@@ -224,8 +224,8 @@
     },
     {
       "path": "connections/connecting-to-a-provider.md",
-      "sha256": "bd38b3c74a222889793d1512ff3c839cde3ab8e5e889b24b3beebd0afc70da77",
-      "bytes": 17408
+      "sha256": "14a050265cc2fa6a5001802376aaf48634a6b1c76de458ad96b48513cfa21f5d",
+      "bytes": 18814
     },
     {
       "path": "connections/decision-models.md",
@@ -244,8 +244,8 @@
     },
     {
       "path": "connections/organizing-connections.md",
-      "sha256": "46b04baf17b8ba8ce261fa3a72503804d3f857f17cc82512d2a2df51c70794d3",
-      "bytes": 13703
+      "sha256": "23c7743cf30397d795c1563833931117de3a26e6e28df325e37dc17707be09b1",
+      "bytes": 14403
     },
     {
       "path": "connections/providers-reference.md",

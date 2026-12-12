@@ -100,11 +100,11 @@ In **Model for**:
 1. Sieh dir die Liste an.
 2. Klick auf ein Modell. Die Liste zeigt es unter **Now** (jetzt), danach deine Modelle unter **Starred** (mit Stern markiert) und dann deine gespeicherten Modelle nach Konto. Klick auf ein Konto, um seine Modelle zu sehen. Tipp in **Search all models or paste a model ID** (alle Modelle durchsuchen oder Modell-ID einfügen), um alle Konten auf einmal zu durchsuchen. Speichern musst du ein Modell vorher nicht.
 
-**If it fails** oben im Fenster wählt ein zweites Modell, das antwortet, wenn das erste fehlschlägt. **Add account** unten öffnet das Fenster zum Hinzufügen.
+**If it fails** oben im Fenster wählt ein zweites Modell, das antwortet, wenn das erste fehlschlägt. Unter **More actions** unten findest du **Add account**, das das Fenster zum Hinzufügen öffnet.
 
 ### Wenn eine Funktion ein Modell braucht
 
-Eine Funktion, die ohne eine bestimmte Art von Modell nicht arbeiten kann, zeigt den Hinweis **Needs an image model** (oder entsprechend für Video, Audio, Decision oder Chat). Du siehst ihn auf der Karte des Agenten im Panel **Agents**, in den **Chat Settings** (Chat-Einstellungen), im Agenten-Editor sowie in den Fenstern für Bilder und Videos. Klick daneben auf **Set up** und wähl dann ein Modell oder klick auf **Add account**. Der Hinweis verschwindet, sobald die Aufgabe ein Modell hat.
+Eine Funktion, die ohne eine bestimmte Art von Modell nicht arbeiten kann, zeigt den Hinweis **Needs an image model** (oder entsprechend für Video, Audio, Decision oder Chat). Du siehst ihn auf der Karte des Agenten im Panel **Agents**, in den **Chat Settings** (Chat-Einstellungen), im Agenten-Editor sowie in den Fenstern für Bilder und Videos. Klick daneben auf **Set up** und wähl dann ein Modell. Du kannst auch unten **More actions** öffnen und auf **Add account** klicken. Der Hinweis verschwindet, sobald die Aufgabe ein Modell hat.
 
 ## Ein Konto testen
 
@@ -116,14 +116,16 @@ Eine Funktion, die ohne eine bestimmte Art von Modell nicht arbeiten kann, zeigt
 
 Ein neuer Chat nutzt dein **Main**-Modell. Um einem einzelnen Chat ein anderes Modell zu geben, klick im Eingabebereich des Chats auf die Modell-Schaltfläche (das Link-Symbol, beschriftet mit dem aktuellen Modell) oder nutze das Feld **Model** (Modell) unter **Chat Settings → Connection** (Chat-Einstellungen → Verbindung). Beide öffnen **Model for this chat** (Modell für diesen Chat):
 
-- **Now** zeigt das Modell, das der Chat nutzt. **This chat only** bedeutet, dass der Chat eine eigene Auswahl hat. **follows Main** bedeutet, dass er Main nutzt.
-- **Starred** listet deine mit Stern markierten Modelle, danach listet **Recent** (zuletzt genutzt) die Modelle, die du zuletzt auf diesem Gerät gewählt hast.
-- **Search models or paste an ID…** (Modelle suchen oder ID einfügen) durchsucht alle Konten.
+- **Now** zeigt das Modell, das der Chat nutzt. Neben dem vollständigen Namen stehen seine Aufgaben wie **Main**, darunter steht sein Konto. Das Modell bleibt sichtbar, solange ein Konto oder **Starred** offen ist.
+- **Starred** listet deine mit Stern markierten Modelle, danach listet **Recent** (zuletzt genutzt) die Modelle, die du zuletzt auf diesem Gerät gewählt hast. Mit **Edit order** (Reihenfolge bearbeiten) änderst du die Reihenfolge unter **Starred** (siehe [Mit Stern markierte Modelle](organizing-connections.md#starred-models)).
+- **Search models or paste an ID…** (Modelle suchen oder ID einfügen) durchsucht alle Konten. Ist ein Konto offen, durchsucht das Feld nur dieses Konto. Klick auf **Search all accounts** (Alle Konten durchsuchen), um die übrigen zu durchsuchen.
 - Klick auf ein Konto, um seine Modelle zu sehen: zuerst **Starred**, dann **Saved** (gespeichert), also deine gespeicherten Modelle mit ihren eigenen Einstellungen, dann alle übrigen. Eine lange Liste ist zunächst hinter **Browse all N models** (alle N Modelle durchsuchen) eingeklappt. Klick darauf, um alle Modelle anzuzeigen.
+- Die Kontenliste richtet sich nach **Group by account** und **Group by folder**. Bei einer Gruppierung nach Ordner steht jedes Konto unter seinem Ordner.
+- Die Modellauswahl öffnet sich auf diesem Gerät dort, wo du sie verlassen hast: unter **Starred**, in einem Konto oder in einem Ordner.
 - In einer langen Liste zeigen Schaltflächen wie **Claude**, **GPT** und **DeepSeek** jeweils nur eine Modellfamilie. **All** (alle) zeigt wieder alle Modelle. Das Suchfeld berücksichtigt diese Schaltflächen nicht.
-- **Follow Main** hebt die eigene Auswahl des Chats auf. **Shuffle** (Zufallsauswahl) wählt jedes Mal ein anderes Modell.
+- In der unteren Zeile stehen **Follow Main**, **Shuffle** (Zufallsauswahl) und **More actions**. **Follow Main** hebt die eigene Auswahl des Chats auf und erscheint gedrückt, solange der Chat Main folgt. **Shuffle** wählt jedes Mal ein anderes Modell. **More actions** enthält **Add account** und die Anzeigeeinstellungen aus dem Menü **⋯** des Panels Connections: **Show cost badges**, **Prices, plan badges and balances** sowie **Group by account** und **Group by folder**, solange die Kontenliste zu sehen ist. Änderungen hier gelten auch im Panel.
 
-Eine Auswahl ändert nur diesen Chat. Die Meldung nach einer Auswahl bietet **Make it my Main model** (zu meinem Main-Modell machen) und **Undo** (rückgängig) an. Im Game Mode heißt das Feld **Game Master model**.
+Eine Auswahl ändert nur diesen Chat. Die Meldung nach einer Auswahl bietet **Make it my Main model** (zu meinem Main-Modell machen) und **Undo** (rückgängig) an. Um diese Meldung auszuschalten, öffne **Connections → Jobs**, klick bei **Main** auf die Schaltfläche für die Einstellungen und schalte **Show model switch notice** (Hinweis zum Modellwechsel anzeigen) aus. Im Game Mode heißt das Feld **Game Master model**.
 
 ## Häufige Fehler
 
