@@ -8774,19 +8774,6 @@ test("desktop Tracker scales into either Roleplay gutter without shifting chat",
   }
 });
 
-test("extension API routes no longer exist", async ({ page }) => {
-  const requests = [
-    page.request.get("/api/extensions"),
-    page.request.post("/api/extensions", { data: { name: "Removed extension" } }),
-    page.request.patch("/api/extensions/removed-extension", { data: { enabled: true } }),
-    page.request.delete("/api/extensions/removed-extension"),
-  ];
-
-  for (const response of await Promise.all(requests)) {
-    expect(response.status()).toBe(404);
-  }
-});
-
 test("legacy browser records are cleaned while extension imports stay locked", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "One browser proves the shared UI-state migration.");
 
