@@ -61,7 +61,6 @@ import { useCoveredSurfaceFlag } from "../../hooks/use-covered-surface-flag";
 import { useOffscreenFlag } from "../../hooks/use-offscreen-flag";
 import { useAgentConfigs } from "../../hooks/use-agents";
 import { useMatchMedia } from "../../hooks/use-match-media";
-import { HomeTouchTips } from "../overhaul/HomeTouchTips";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { useMariAppearancePack } from "../../hooks/use-mari-appearance-pack";
 import { MARI_ASSET_TIER, mariImgLoading } from "../../lib/mari-work-animations";
@@ -2749,8 +2748,6 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                     ) : null}
                   </div>
                 </section>
-                {/* Phones and tablets: the main gestures, once (owner call, Dec 11). */}
-                {overhaulActive ? <HomeTouchTips /> : null}
                 <div ref={feedShellRef} className="mari-home-feed-shell">
                   <div
                     ref={feedGridRef}
