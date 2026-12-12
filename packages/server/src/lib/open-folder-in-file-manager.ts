@@ -1,5 +1,5 @@
-import { spawn } from "child_process";
-import { platform } from "os";
+import { spawn } from "node:child_process";
+import { platform } from "node:os";
 
 /** Open a folder using the host platform's native file manager. */
 export function openFolderInFileManager(path: string): Promise<void> {

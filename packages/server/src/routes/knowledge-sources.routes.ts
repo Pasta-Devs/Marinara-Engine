@@ -2,10 +2,10 @@
 // Routes: Knowledge Sources (file uploads for Knowledge Retrieval agent)
 // ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
-import { join, extname, basename } from "path";
-import { mkdir, readFile, unlink, stat } from "fs/promises";
-import { createWriteStream, existsSync, mkdirSync, readFileSync } from "fs";
-import { pipeline } from "stream/promises";
+import { join, extname, basename } from "node:path";
+import { mkdir, readFile, unlink, stat } from "node:fs/promises";
+import { createWriteStream, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { pipeline } from "node:stream/promises";
 import { nanoid } from "nanoid";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { resolveInside } from "../utils/security.js";
@@ -147,7 +147,7 @@ export async function extractFileText(
   metadata?: { size: number; uploadedAt: string },
 ): Promise<string> {
   // Ensure the resolved path is within SOURCES_DIR (defense-in-depth)
-  const { resolve, sep } = await import("path");
+  const { resolve, sep } = await import("node:path");
   const resolved = resolve(filePath);
   const root = resolve(SOURCES_DIR);
   if (resolved !== root && !resolved.startsWith(root + sep)) {

@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────
 // LLM Provider — Google Gemini
 // ──────────────────────────────────────────────
-import { createHash, createSign } from "crypto";
+import { createHash, createSign } from "node:crypto";
 import {
   ASSISTANT_CONTINUATION_PROMPT,
   BaseLLMProvider,

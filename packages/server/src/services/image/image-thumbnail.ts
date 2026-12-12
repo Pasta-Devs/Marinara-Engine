@@ -1,10 +1,10 @@
 // ──────────────────────────────────────────────
 // Shared on-disk image thumbnailer (backgrounds, gallery + game asset images)
 // ──────────────────────────────────────────────
-import { existsSync, lstatSync, mkdirSync, renameSync, statSync, unlinkSync } from "fs";
-import { open, writeFile, type FileHandle } from "fs/promises";
-import { createHash, randomUUID } from "crypto";
-import { extname, join } from "path";
+import { existsSync, lstatSync, mkdirSync, renameSync, statSync, unlinkSync } from "node:fs";
+import { open, writeFile, type FileHandle } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { extname, join } from "node:path";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { logger } from "../../lib/logger.js";

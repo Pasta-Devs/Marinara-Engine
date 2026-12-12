@@ -6,10 +6,10 @@
 
 import { decryptCustomHeaders } from "../../utils/stored-secrets.js";
 import { sleep } from "../../utils/sleep.js";
-import { createHash, createHmac, randomBytes, randomUUID } from "crypto";
-import { existsSync, mkdirSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "fs";
-import { dirname } from "path";
-import { inflateRawSync, inflateSync } from "zlib";
+import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { inflateRawSync, inflateSync } from "node:zlib";
 import { WebSocket } from "undici";
 import { newId } from "../../utils/id-generator.js";
 import {

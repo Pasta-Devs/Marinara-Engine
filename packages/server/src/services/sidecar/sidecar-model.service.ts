@@ -7,9 +7,9 @@
 // Apple Silicon MLX-native path.
 // ──────────────────────────────────────────────
 
-import { basename, isAbsolute, join, relative, resolve, sep } from "path";
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { sleep } from "../../utils/sleep.js";
-import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, unlinkSync } from "fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, unlinkSync } from "node:fs";
 import {
   SIDECAR_DEFAULT_CONFIG,
   SIDECAR_EMBEDDING_POOLING_TYPES,

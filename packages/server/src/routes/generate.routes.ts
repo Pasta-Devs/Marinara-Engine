@@ -167,9 +167,9 @@ import type { FastifyInstance } from "fastify";
 import type { input as SchemaInput } from "zod";
 import { readChatMetadataSecret } from "../utils/stored-secrets.js";
 import { translateGeneratedMessage } from "../services/translation.service.js";
-import { randomInt, randomUUID } from "crypto";
-import { readFile } from "fs/promises";
-import { extname } from "path";
+import { randomInt, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { extname } from "node:path";
 import {
   DECISION_PROMPT_QUESTION_LIMIT_SETTINGS_KEY,
   parseDecisionPromptQuestionLimit,
@@ -7464,8 +7464,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           agentContext.memory._currentBackground = currentBackground;
           let library: Array<{ filename: string; tags: string[] }> = [];
           try {
-            const { readdirSync, readFileSync, existsSync } = await import("fs");
-            const { join, extname } = await import("path");
+            const { readdirSync, readFileSync, existsSync } = await import("node:fs");
+            const { join, extname } = await import("node:path");
             const bgDir = join(DATA_DIR, "backgrounds");
             if (existsSync(bgDir)) {
               const exts = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);

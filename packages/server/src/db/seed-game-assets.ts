@@ -5,9 +5,18 @@
 // All assets are CC0 — see CREDITS.md in the bundle.
 // ──────────────────────────────────────────────
 import { logger } from "../lib/logger.js";
-import { createHash } from "crypto";
-import { constants, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync } from "fs";
-import { join } from "path";
+import { createHash } from "node:crypto";
+import {
+  constants,
+  copyFileSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+} from "node:fs";
+import { join } from "node:path";
 import {
   GAME_ASSETS_DIR,
   gameAssetEntry,

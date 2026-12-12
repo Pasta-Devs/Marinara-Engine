@@ -2,8 +2,8 @@
 // Server Entry Point
 // ──────────────────────────────────────────────
 import "./lib/compromised-certificate-authorities.js";
-import { dirname, resolve } from "path";
-import { fileURLToPath } from "url";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { buildApp } from "./app.js";
 import { StorageWriterLeaseError } from "./db/file-backed-store.js";
 import { logger } from "./lib/logger.js";

@@ -4,11 +4,11 @@
 import type { FastifyInstance } from "fastify";
 import { logger } from "../lib/logger.js";
 import { APP_VERSION } from "@marinara-engine/shared";
-import { execFile } from "child_process";
-import { existsSync, readFileSync } from "fs";
-import { resolve } from "path";
-import { promisify } from "util";
-import { randomUUID } from "crypto";
+import { execFile } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { promisify } from "node:util";
+import { randomUUID } from "node:crypto";
 import {
   getMonorepoRoot,
   isDockerRuntime,

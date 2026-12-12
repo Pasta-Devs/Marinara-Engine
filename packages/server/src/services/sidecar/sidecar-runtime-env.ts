@@ -1,4 +1,4 @@
-import { delimiter, dirname, win32 } from "path";
+import { delimiter, dirname, win32 } from "node:path";
 
 type LlamaRuntimeEnvInput = {
   serverPath: string;

@@ -1,5 +1,5 @@
-import { existsSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "fs";
-import { join } from "path";
+import { existsSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { NoodlerManagedPost } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";

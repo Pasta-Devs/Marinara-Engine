@@ -146,9 +146,9 @@ import { buildGameDataEditPatch, sameGameDataValue } from "../services/game/game
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { DB } from "../db/connection.js";
 import { validationDetails } from "../middleware/error-handler.js";
-import { createHash, randomInt, randomUUID } from "crypto";
-import { existsSync, readFileSync } from "fs";
-import { basename, extname, join } from "path";
+import { createHash, randomInt, randomUUID } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { basename, extname, join } from "node:path";
 import { z } from "zod";
 import { partialInput } from "@marinara-engine/shared";
 import { type MarinaraArchetype } from "@marinara-engine/shared";

@@ -1,10 +1,10 @@
 // ──────────────────────────────────────────────
 // Importer: SillyTavern Bulk Import (folder scan)
 // ──────────────────────────────────────────────
-import { readdir, readFile, lstat, stat, copyFile, mkdir, open, unlink } from "fs/promises";
-import { join, extname, basename, relative, resolve, sep } from "path";
-import { existsSync, readdirSync } from "fs";
-import { createHash, randomUUID } from "crypto";
+import { readdir, readFile, lstat, stat, copyFile, mkdir, open, unlink } from "node:fs/promises";
+import { join, extname, basename, relative, resolve, sep } from "node:path";
+import { existsSync, readdirSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
 import { inflateSync } from "node:zlib";
 import type { DB } from "../../db/connection.js";
 import {

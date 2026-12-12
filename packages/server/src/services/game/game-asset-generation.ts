@@ -25,10 +25,10 @@ import {
   readSync,
   statSync,
   unlinkSync,
-} from "fs";
-import { createHash } from "crypto";
+} from "node:fs";
+import { createHash } from "node:crypto";
 import { logger } from "../../lib/logger.js";
-import { basename, extname, join } from "path";
+import { basename, extname, join } from "node:path";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { generateImage, type ImageGenRequest, type ImageGenResult } from "../image/image-generation.js";
 import { formatGeneratedImageForStorage } from "../image/generated-image-format.js";

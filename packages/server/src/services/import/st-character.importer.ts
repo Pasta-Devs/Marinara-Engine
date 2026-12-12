@@ -31,10 +31,10 @@ import type {
   CreateRegexScriptInput,
   RegexPlacement,
 } from "@marinara-engine/shared";
-import { existsSync, mkdirSync } from "fs";
-import { unlink, writeFile } from "fs/promises";
-import { join } from "path";
-import { randomUUID } from "crypto";
+import { existsSync, mkdirSync } from "node:fs";
+import { unlink, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { randomUUID } from "node:crypto";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
 import { parseJsonBytes } from "../../utils/large-json.js";

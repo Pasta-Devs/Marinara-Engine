@@ -2,9 +2,9 @@
 // Routes: Global Gallery (profile-wide images + flat folders)
 // ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
-import { existsSync, mkdirSync, unlinkSync } from "fs";
-import { writeFile } from "fs/promises";
-import { basename, join, extname } from "path";
+import { existsSync, mkdirSync, unlinkSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
+import { basename, join, extname } from "node:path";
 import { createGlobalGalleryStorage } from "../services/storage/global-gallery.storage.js";
 import { newId } from "../utils/id-generator.js";
 import { DATA_DIR } from "../utils/data-dir.js";

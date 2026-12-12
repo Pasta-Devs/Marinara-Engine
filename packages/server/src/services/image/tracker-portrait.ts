@@ -1,7 +1,7 @@
 // Character Tracker portraits: the automatic one for a new NPC and the manual redo from a portrait.
-import { randomUUID } from "crypto";
-import { existsSync, mkdirSync, statSync, writeFileSync } from "fs";
-import { join } from "path";
+import { randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   DEFAULT_TRACKER_PORTRAIT_REWRITE_PROMPT,
   findImageStyleProfile,
