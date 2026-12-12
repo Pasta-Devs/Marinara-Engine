@@ -39,6 +39,7 @@ import { resolveGameVideoRuntime } from "../services/video/game-video-runtime.js
 import {
   NovelAiEditInputError,
   generateAndSaveGalleryImage,
+  imageConnectionTakesReferencePicture,
   readNovelAiPngSeed,
   removeSavedImageFromDisk,
 } from "../services/image/image-generation.js";
@@ -2649,18 +2650,12 @@ export async function galleryRoutes(app: FastifyInstance) {
           : await drawImage();
       const { filePath } = generated;
       savedFilePath = filePath;
-      // A fallback connection that made the picture got the references only if it takes them.
+      // A fallback connection that made the picture got the references only if it takes them, judged by the same
+      // source and service hint its request used.
       const fallbackMade = generated.effectiveConnection ? context.imageFallback : null;
       const referencesReached =
         picture?.usesReferences === true &&
-        (!generated.effectiveConnection ||
-          (!!fallbackMade &&
-            imageConnectionTakesReferences({
-              model: fallbackMade.model,
-              baseUrl: fallbackMade.baseUrl,
-              imageService: fallbackMade.imageService,
-              comfyuiWorkflow: fallbackMade.comfyWorkflow,
-            })));
+        (!generated.effectiveConnection || (!!fallbackMade && imageConnectionTakesReferencePicture(fallbackMade)));
       const image = await storage.create({
         chatId,
         filePath,

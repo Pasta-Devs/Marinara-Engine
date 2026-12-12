@@ -36,6 +36,10 @@ const { DEFAULT_NOVELAI_DEFAULTS } =
   await import("../../../packages/shared/src/constants/image-generation-defaults.js");
 const { getSharp } = await import("../../../packages/server/src/services/image/sharp-runtime.js");
 const { characterDataSchema } = await import("../../../packages/shared/dist/index.js");
+const { resolveImageConnectionFallback } =
+  await import("../../../packages/server/src/services/generation/media-connection-fallback.js");
+const { imageConnectionTakesReferencePicture } =
+  await import("../../../packages/server/src/services/image/image-generation.js");
 
 const sharp = await getSharp();
 const png = await sharp({ create: { width: 8, height: 8, channels: 3, background: { r: 200, g: 40, b: 90 } } })
@@ -651,6 +655,33 @@ try {
   await chats.patchMetadata(referenceChat.id, { imageGenConnectionId: editsImage.id });
   const nobodyPicked = await generate(referenceChat.id, { kind: "picture", prompt: "A quiet lake" });
   assert.equal(nobodyPicked.json().usesReferences, false, "nobody picked, nothing to attach");
+
+  // A fallback that made the picture counts only if its own request takes references: a Pollinations-source connection
+  // with a GPT Image model name sends none, though the model name alone would read as OpenAI. (Pollinations calls a
+  // fixed public host, so the route's fallback run is not driven here; this checks the decision it relies on.)
+  const pollinationsFallback = await connections.create({
+    name: "Pollinations fallback fixture",
+    provider: "image_generation",
+    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    model: "gpt-image-1",
+    imageGenerationSource: "pollinations",
+    apiKey: "fixture",
+    fallbackForAgents: true,
+  } as never);
+  assert.ok(pollinationsFallback);
+  const fallback = await resolveImageConnectionFallback(connections, editsImage.id);
+  assert.equal(fallback?.connectionId, pollinationsFallback.id);
+  assert.equal(imageConnectionTakesReferencePicture(fallback!), false, "a Pollinations fallback takes no references");
+  assert.equal(
+    imageConnectionTakesReferencePicture({
+      source: "gpt-image-1",
+      baseUrl: `http://127.0.0.1:${address.port}/v1`,
+      serviceHint: "openai",
+      model: "gpt-image-1",
+    }),
+    true,
+    "the same model on the OpenAI service does",
+  );
 } finally {
   await app.close();
   await closeDB();
