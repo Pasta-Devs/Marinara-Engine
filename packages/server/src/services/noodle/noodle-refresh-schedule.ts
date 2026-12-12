@@ -248,15 +248,6 @@ export function markNoodleRefreshFailure(
   };
 }
 
-export function clearNoodleRefreshFailure(schedule: PersistedNoodleRefreshSchedule): PersistedNoodleRefreshSchedule {
-  return {
-    ...schedule,
-    failureAttempts: 0,
-    nextAttemptAt: null,
-    lastError: null,
-  };
-}
-
 export function noodleRefreshSchedulerStatus(
   schedule: PersistedNoodleRefreshSchedule,
   at: Date,
