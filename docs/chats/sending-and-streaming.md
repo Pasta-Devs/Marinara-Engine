@@ -75,7 +75,7 @@ Besides **Attach files or photos** and **Generate a picture**, the plus menu off
 | **Chat** | **Status**, **Remind me**, **New scene**, **Messages**, **Peek prompt**, **Help** | **Guide the reply**, **Impersonate**, **Speak as**, **New scene**, **Messages**, **Peek prompt**, **Help** |
 
 - **Games**, **Random event**, **Peek prompt** and **Help** run at once, as if you had typed `/games`, `/random`, `/prompt` or `/help`. Whatever you typed stays in the box. **Peek prompt** opens the [prompt preview](peek-prompt.md).
-- The other command rows show an arrow and open a form: a window on a computer, a sheet from the bottom of the screen on a phone. The form asks for the details and shows, under **Same as typing**, the command it will run. Its main button runs that command as if you had typed it, and whatever you typed stays in the box.
+- The other command rows open a form: a window on a computer, a sheet from the bottom of the screen on a phone. The form asks for the details and shows, under **Same as typing**, the command it will run. Its main button runs that command as if you had typed it, and whatever you typed stays in the box.
   - **Video message** asks who. **Selfie** asks who is in it: pick any number of the chat's characters and **Me**, your persona. The first one you pick sends the selfie, and the others are in it. It also asks what the picture should show.
   - **Guide the reply** asks who replies, or **Anyone**, and which way the story should go.
   - **Status** asks for the status, and for the character when the chat has more than one.
@@ -95,7 +95,7 @@ Besides **Attach files or photos** and **Generate a picture**, the plus menu off
 
 ### Submenus and More
 
-A row with an arrow and a list inside, such as **Impersonate** or **Messages**, opens its choices in place. The menu stays open, with a back row on top that names where you are. Press <kbd>Right arrow</kbd> to open a submenu, and <kbd>Left arrow</kbd> or <kbd>Escape</kbd> to go back. <kbd>Escape</kbd> closes the menu from the top level.
+A row with an arrow, such as **Impersonate** or **Messages**, opens its choices in place. The menu stays open, with a back row on top that names where you are. Press <kbd>Right arrow</kbd> to open a submenu, and <kbd>Left arrow</kbd> or <kbd>Escape</kbd> to go back. <kbd>Escape</kbd> closes the menu from the top level.
 
 The last row, **More**, opens a list of every command row, with a pin on each. Every row starts pinned, which means it sits on the top level. Press a row's pin (**Move … to More**) to take it off the top level. It stays in **More**, and **Keep … in the menu** pins it again. To order the pinned rows, drag a row by its grip, or focus the grip and press <kbd>Alt</kbd> + <kbd>Up</kbd> or <kbd>Down</kbd>.
 

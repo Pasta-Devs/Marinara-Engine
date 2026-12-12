@@ -102,7 +102,7 @@ const ROWS = {
     chat: ["Guide the reply", "Impersonate", "Speak as", "New scene", "Messages", "Peek prompt", "Help"],
   },
 } as const;
-/** The rows that open a form, which show a chevron and say they open a dialog. */
+/** The rows that open a form, which say they open a dialog. Only a submenu row shows a chevron. */
 const FORM_ROWS: Record<(typeof MODES)[number], readonly string[]> = {
   conversation: ["Generate a picture", "Selfie", "Video message", "Roll dice", "Status", "Remind me", "New scene"],
   roleplay: [
@@ -196,6 +196,8 @@ for (const mode of MODES) {
           await expect(rows.nth(index)).toContainText(name);
           if (FORM_ROWS[mode].includes(name)) await expect(rows.nth(index)).toHaveAttribute("aria-haspopup", "dialog");
           else await expect(rows.nth(index)).not.toHaveAttribute("aria-haspopup", "dialog");
+          const submenu = (await rows.nth(index).getAttribute("aria-haspopup")) === "menu";
+          await expect(rows.nth(index).locator(".lucide-chevron-right")).toHaveCount(submenu ? 1 : 0);
         }
       }
     });
