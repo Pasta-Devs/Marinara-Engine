@@ -755,6 +755,8 @@ export interface RulesetStatBlockAction {
   beforeAttack?: true;
   /** Its attacks take the lighter steps of `combat.attackRoll.multipleAttack` (1.856). */
   lighter?: true;
+  /** How much of its budget one use spends (1.856), set only above one. */
+  price?: number;
 }
 
 /** An opponent's numbers. A bestiary entry becomes one of these, and a hand-written one is still
@@ -1418,6 +1420,8 @@ export interface RulesetCombatAction {
   strikes?: number;
   /** Costs no budget: whatever else it asks for, a turn may hold as many as it can pay for. */
   free?: true;
+  /** How much of its budget one use spends (1.856), all of it from one budget. Set only above one. */
+  price?: number;
   /** An attack made with this takes the lighter steps of `combat.attackRoll.multipleAttack` (1.856). */
   lighter?: true;
   /** Budgets this hands its user the moment it is used, capped where they land so nothing banks. */
@@ -2474,13 +2478,15 @@ export interface RulesetCombatant {
    *  and the ruleset lets a crash recover. Absent while they are not crashed. */
   crashedTurns?: number;
   /** What a delay held over to their next turn (1.120): the action as it was made, and the budget
-   *  completing it takes. Absent while nothing waits. */
-  delayed?: RulesetActionResume & { label: string; budget: string };
-  /** A cast taking rounds (1.461): the action as it was made, the budget each turn spends on it, the
-   *  turns still `left`, and what it was `paid`, given back if it fails. Absent while nothing is cast. */
+   *  completing it takes, `price` of it where that is more than one (1.856). Absent while nothing waits. */
+  delayed?: RulesetActionResume & { label: string; budget: string; price?: number };
+  /** A cast taking rounds (1.461): the action as it was made, the budget each turn spends on it and how
+   *  much of it where that is more than one (1.856), the turns still `left`, and what it was `paid`,
+   *  given back if it fails. Absent while nothing is cast. */
   casting?: RulesetActionResume & {
     label: string;
     budget?: string;
+    price?: number;
     left: number;
     paid: Array<{ pool: string; amount: number }>;
   };
@@ -4552,6 +4558,8 @@ export interface RulesetCombatOption {
   /** Absent on "end turn", which spends nothing, and on anything that costs no budget: something
    *  the entry called free, or a strike taken out of what a spend already bought. */
   budget?: string;
+  /** How much of `budget` taking it spends (1.856). Set only above one. */
+  price?: number;
   /** Strikes in hand this one would be taken out of. Present only while it costs no budget. */
   strikes?: number;
   /** `repeat`: the same target may be named more than once, each its own attack (1.305). */
@@ -4664,8 +4672,16 @@ export interface RulesetCombatOption {
   /** Slipping free of the condition named by the id, called `label` (1.486). */
   slip?: true;
   /** One attack of its maker's given up for one by a creature they called (1.488): who, with what,
-   *  out of which of its budgets; and the attack action it comes out of, its budget and strikes. */
-  lend?: { calledId: string; actionId: string; spends: string; attackBudget: string; strikes: number };
+   *  out of which of its budgets; and the attack action it comes out of, its budget, strikes and, above
+   *  one, its `price` (1.856). */
+  lend?: {
+    calledId: string;
+    actionId: string;
+    spends: string;
+    attackBudget: string;
+    strikes: number;
+    price?: number;
+  };
   /** Paid out of a budget a condition grants for an attack of one strike (combat C6d, Haste's extra
    *  action): the strikes the attack would otherwise put in hand are not given. */
   oneStrike?: true;

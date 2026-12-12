@@ -4,7 +4,7 @@
  * a catalog entry's mechanics, an item's use, a bestiary action, a contest and (as a column) an
  * ability list, and `lighter` on an entry, an item's attack, an item's use and a bestiary action.
  *
- * What is pinned here (the parse and the package gate; the price is read in a later change):
+ * What is pinned here for the parse and the package gate:
  *   - The design's example and a bestiary action with `actions: 2` and `lighter: true` parse, and
  *     `lighter` needs no column.
  *   - Each wrong use is refused with a message that says what to write.
@@ -16,6 +16,12 @@
  * steps, a contest that strikes on its own side, a sequence and a use at several targets by the place
  * of each strike; none off the actor's own turn (an opportunity strike, a legendary cast, a lair
  * action), the count kept for a readied attack, a held hit counted once; the menu's odds agree.
+ *
+ * And what an action costs (#10563): its whole price out of one budget, its own or a grant's; the entry's
+ * own number before its row's column; a standard action by `standardCosts`; only what costs one readied;
+ * strikes one spend bought, a sequence and the halves of a pair paid for once; a delayed or drawn-out cast
+ * paying each time it pays; a reaction, an altered use, a lent strike and a cast bought with points; the
+ * menu and the rules agreeing; a saved fight and a ruleset without the keys costing one throughout.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -38,6 +44,8 @@ import {
   rulesetItemAttackSchema,
   rulesetSequenceForecastAgainst,
   rulesetSheetBuildSchema,
+  rulesetStatBlockFromCreature,
+  rulesetUnpricedLegendary,
   rulesetWindowOptions,
   type RulesetCatalogEntry,
   type RulesetCombatChoice,
@@ -1661,7 +1669,723 @@ try {
     assert.equal(who(done.state, "hero").flags.attacks, 1, "counted once");
   }
 
-  console.log("combat action costs: parse checks, the 1.856 gate and the attack penalty passed");
+  // ── The fight: what an action costs ──
+  {
+    /** Entries of the spells catalog: each a use that does little, at a price. */
+    const priced = (id: string, label: string, mechanics: Record<string, unknown>, row: Record<string, unknown> = {}) =>
+      ({
+        id,
+        label,
+        rows: [{ list: "spells", values: { name: label, level: 0, prepared: true, ...row } }],
+        mechanics: {
+          kind: "attack",
+          range: 60,
+          autoHit: false,
+          attackRoll: true,
+          amount: { dice: "1d4" },
+          damageType: "fire",
+          ...mechanics,
+        },
+      }) as unknown as RulesetCatalogEntry;
+    const pricedSpells = [
+      priced("bolt", "Bolt", { actions: 2 }),
+      priced("storm", "Storm", { actions: 3 }),
+      priced("over", "Over", { actions: 3 }, { cost: 2 }),
+      priced("column", "Column", {}, { cost: 2 }),
+      priced("blank", "Blank", {}),
+      priced("nought", "Nought", {}, { cost: 0 }),
+      priced("minus", "Minus", {}, { cost: -1 }),
+      priced("half", "Half", {}, { cost: 2.5 }),
+      priced("words", "Words", {}, { cost: "2" }),
+      priced("eleven", "Eleven", {}, { cost: 11 }),
+      priced("freebie", "Freebie", { free: true }, { cost: 2 }),
+      priced("slow", "Slow", { actions: 2, castingRounds: 2 }),
+      priced("held", "Held", { actions: 2, concentration: true, repeats: { budget: "action" } }),
+      priced("great", "Great", { actions: 3, cost: [{ pool: "slots_1", amount: 1 }] }, { level: 1 }),
+      priced("minor", "Minor", { cost: [{ pool: "slots_1", amount: 1 }] }, { level: 1 }),
+      {
+        id: "copycat",
+        label: "Copycat",
+        rows: [{ list: "spells", values: { name: "Copycat", level: 0, prepared: true } }],
+        mechanics: { kind: "utility", actions: 2, duplicates: { catalog: "spells", upTo: 1 } },
+      } as unknown as RulesetCatalogEntry,
+    ];
+    const feature = (id: string, label: string, mechanics: Record<string, unknown>) =>
+      ({
+        id,
+        label,
+        rows: [{ list: "features", values: { name: label } }],
+        mechanics: { kind: "utility", ...mechanics },
+      }) as unknown as RulesetCatalogEntry;
+    const pricedFeatures = [
+      feature("quicken", "Quicken", { alters: { catalogs: ["spells"], budget: { from: "action", to: "bonus" } } }),
+      feature("nerve", "Nerve", { actions: 2, rescue: { roll: "saves", by: "success", budget: "reaction" } }),
+    ];
+    const costRules = (edit?: (document: Record<string, any>) => void) =>
+      rulesOf(false, (document) => {
+        document.combat.economy.budgets[0].count = 3;
+        document.combat.economy.budgets.push({ id: "quick", label: "Quick", per: "turn", count: 0 });
+        document.combat.standardCosts = { ready: 2 };
+        document.combat.abilities[0].actions = { column: "cost" };
+        document.sheet.lists
+          .find((one: any) => one.id === "spells")
+          .columns.push({
+            id: "cost",
+            label: "Cost",
+            min: -5,
+            max: 20,
+            type: "number",
+          });
+        for (const id of ["drained", "hastened", "spent", "netted", "bond"])
+          document.sheet.live.conditions.push({ id, label: id });
+        document.combat.conditions.push(
+          { condition: "drained", budgets: [{ budget: "action", flat: -1 }] },
+          { condition: "spent", budgets: [{ budget: "action", flat: -2 }] },
+          {
+            condition: "hastened",
+            budgets: [{ budget: "quick", flat: 1 }],
+            grants: { budget: "quick", attacks: true, items: true, standard: ["ready", "dash"] },
+          },
+          { condition: "netted", cutFree: { defense: 5, health: 50 } },
+          { condition: "bond", lendsStrikes: { budget: "reaction" } },
+        );
+        document.combat.contests.find((one: any) => one.id === "taunt").actions = 2;
+        document.combat.contests.push({
+          id: "seize",
+          label: "Seize",
+          budget: "action",
+          actions: 2,
+          strike: true,
+          attacker: { checks: ["might"] },
+          onWin: { applies: [{ condition: "blinded" }] },
+          difficulty: 5,
+        });
+        document.catalogs.find((one: any) => one.id === "spells").entries = structuredClone(pricedSpells).filter(
+          (entry) => entry.id !== "words" && entry.id !== "half", // refused in a package; a sheet may hold them
+        );
+        document.catalogs.push({ id: "knacks", label: "Knacks", feeds: ["features"], entries: pricedFeatures });
+        document.catalogs
+          .find((one: any) => one.id === "kit")
+          .entries.push({
+            id: "salve",
+            label: "Salve",
+            item: {
+              category: "gear",
+              use: { kind: "heal", budget: "action", actions: 2, targets: "self", amount: { dice: "1d4" } },
+            },
+          });
+        edit?.(document);
+      });
+    const prices = costRules();
+    const costFight = (
+      options: {
+        rule?: RulesetDefinition;
+        strikes?: number;
+        conditions?: string[];
+        foeActions?: unknown[];
+        foe?: Record<string, unknown>;
+      } = {},
+    ): RulesetEncounterState => {
+      const rule = options.rule ?? prices;
+      const kit = rule.catalogs!.find((catalog) => catalog.id === "kit")!.entries!;
+      const row = (catalog: string, list: string, entries: RulesetCatalogEntry[]) =>
+        entries.flatMap((entry) =>
+          rowsFromCatalogEntry(catalog, entry).flatMap((one) => (one.list === list ? [one.row] : [])),
+        );
+      const state = createRulesetEncounter({
+        definition: rule,
+        seed: 1,
+        roller: () => 10,
+        combatants: [
+          {
+            id: "hero",
+            name: "Hero",
+            side: "party",
+            build: rulesetSheetBuildSchema.parse({
+              abilities: { str: 10, dex: 10, con: 14, int: 16, wis: 10, cha: 10 },
+              fields: {
+                level: 1,
+                ac: 12,
+                speed: 30,
+                hp_max: 200,
+                spellcasting_ability: "int",
+                attacks_per_action: options.strikes ?? 1,
+              },
+              lists: {
+                attacks: [{ name: "Longsword", ability: "str", proficient: true, bonus: 7, damage: "1d8", reach: 5 }],
+                spells: row("spells", "spells", pricedSpells),
+                features: row("knacks", "features", pricedFeatures),
+              },
+            }),
+            live: {},
+            catalogs: { spells: pricedSpells, knacks: pricedFeatures },
+            items: [
+              { item: kit.find((entry) => entry.id === "salve")!.item!, quantity: 1, worn: false, name: "Salve" },
+            ],
+          },
+          {
+            id: "dummy",
+            name: "Dummy",
+            side: "enemy",
+            block: stats(options.foeActions ?? [swing("claw")], options.foe),
+          },
+        ],
+        board: { grid: grid(20, 10), placements: { hero: { x: 2, y: 5 }, dummy: { x: 3, y: 5 } } },
+      });
+      state.order = ["hero", "dummy"];
+      state.turn = 0;
+      for (const condition of options.conditions ?? [])
+        who(state, "hero").tracked.push({ condition, rounds: null } as never);
+      return state;
+    };
+    const left = (state: RulesetEncounterState, id = "hero", budget = "action") => who(state, id).budgets[budget];
+    const menu = (state: RulesetEncounterState, id = "hero", rule = prices) => rulesetCombatOptions(rule, state, id);
+    const called = (state: RulesetEncounterState, label: string, id = "hero", rule = prices) =>
+      menu(state, id, rule).find((one) => one.label === label && !one.ready);
+    const idOf = (state: RulesetEncounterState, label: string, id = "hero") => {
+      const action = who(state, id).actions.find((one) => one.label === label);
+      assert.ok(action, `${id} holds ${label}`);
+      return action.id;
+    };
+    const take = (state: RulesetEncounterState, label: string, more: Partial<RulesetCombatChoice> = {}, id = "hero") =>
+      play(
+        prices,
+        state,
+        { actorId: id, optionId: idOf(state, label, id), targetIds: [id === "hero" ? "dummy" : "hero"], ...more },
+        12,
+        12,
+        12,
+      );
+    const dash = (state: RulesetEncounterState, name = "dash") =>
+      play(prices, state, { actorId: "hero", optionId: `standard:${name}`, targetIds: [] });
+    /** A choice the menu does not hold: refused for `reason`, the fight as it was handed in. */
+    const refuses = (state: RulesetEncounterState, optionId: string, reason: string, actorId = "hero") => {
+      const step = applyRulesetCombatChoice(
+        prices,
+        state,
+        { actorId, optionId, targetIds: [actorId === "hero" ? "dummy" : "hero"] },
+        dice(12),
+      );
+      assert.deepEqual(
+        step.events.map((event) => [event.type, event.type === "refused" ? event.reason : ""]),
+        [["refused", reason]],
+        `${optionId} is refused`,
+      );
+      assert.equal(step.state, state, "and nothing is spent");
+    };
+    const spentEvents = (events: RulesetCombatEvent[], id = "hero") =>
+      events.flatMap((event) => (event.type === "budget" && event.actorId === id ? [[event.budget, event.left]] : []));
+    const round = (state: RulesetEncounterState) => {
+      const events: RulesetCombatEvent[] = [];
+      let now = state;
+      for (const actorId of ["hero", "dummy"]) {
+        const step = play(prices, now, { actorId, optionId: "end-turn", targetIds: [] }, 15, 15);
+        now = step.state;
+        events.push(...step.events);
+      }
+      return { state: now, events };
+    };
+
+    // Three actions: one on a Dash, two on a spell, and no Strike after it.
+    {
+      const state = costFight();
+      assert.equal(called(state, "Bolt")?.price, 2, "the option says its price");
+      assert.equal("price" in called(state, "Longsword")!, false, "a price of one is not said");
+      const dashed = dash(state).state;
+      assert.equal(left(dashed), 2);
+      const cast = take(dashed, "Bolt");
+      assert.equal(left(cast.state), 0);
+      assert.deepEqual(spentEvents(cast.events), [["action", 0]], "one spend of two");
+      assert.equal(called(cast.state, "Longsword"), undefined, "no Strike after it");
+      refuses(cast.state, idOf(cast.state, "Longsword"), "no-budget");
+    }
+    // Three Strikes.
+    {
+      let state = costFight();
+      for (const now of [2, 1, 0]) {
+        state = take(state, "Longsword").state;
+        assert.equal(left(state), now);
+      }
+    }
+    // A Strike, then a spell of three.
+    {
+      const state = take(costFight(), "Longsword").state;
+      assert.equal(called(state, "Storm"), undefined, "not offered with two left");
+      refuses(state, idOf(state, "Storm"), "no-budget");
+      assert.equal(left(state), 2);
+      assert.equal(left(take(costFight(), "Storm").state), 0, "and all three pay for it");
+    }
+    // One action fewer from a condition, then a spell of two.
+    {
+      const state = round(costFight({ conditions: ["drained"] })).state;
+      assert.equal(left(state), 2);
+      assert.equal(left(take(state, "Bolt").state), 0);
+    }
+    // Something free first.
+    {
+      const state = costFight();
+      const free = called(state, "Freebie")!;
+      assert.equal(free.budget, undefined);
+      assert.equal("price" in free, false, "free is free, whatever its column says");
+      const after = take(state, "Freebie").state;
+      assert.equal(left(after), 3);
+      assert.equal(left(take(after, "Bolt").state), 1);
+    }
+    // Two budgets never pay for one thing together; a grant that holds the whole price does.
+    {
+      const state = round(costFight({ conditions: ["hastened"] })).state;
+      assert.equal(left(state, "hero", "quick"), 1);
+      who(state, "hero").budgets.action = 1;
+      assert.equal(called(state, "Bolt"), undefined);
+      assert.equal(called(state, "Salve"), undefined, "an item's use the grant would pay for one of");
+      refuses(state, idOf(state, "Bolt"), "no-budget");
+      refuses(state, idOf(state, "Salve"), "no-budget");
+      who(state, "hero").budgets.quick = 2;
+      const salve = called(state, "Salve");
+      assert.deepEqual([salve?.budget, salve?.price], ["quick", 2], "all of it from the grant");
+      const used = take(state, "Salve", { targetIds: ["hero"] }).state;
+      assert.deepEqual([left(used), left(used, "hero", "quick")], [1, 0]);
+      // A standard action granted on another budget costs one of it, whatever it costs of its own.
+      const granted = menu(state).find((one) => one.id === "standard:dash@quick");
+      assert.ok(granted && !("price" in granted));
+      assert.equal(
+        left(
+          play(prices, state, { actorId: "hero", optionId: "standard:dash@quick", targetIds: [] }).state,
+          "hero",
+          "quick",
+        ),
+        1,
+      );
+    }
+    // An entry's own number, then its row's column, then one.
+    for (const [label, price] of [
+      ["Over", 3],
+      ["Column", 2],
+      ["Blank", 1],
+      ["Nought", 1],
+      ["Minus", 1],
+      ["Half", 1],
+      ["Words", 1],
+      ["Eleven", 1],
+      ["Salve", 2],
+    ] as const) {
+      const state = costFight();
+      assert.equal(called(state, label)?.price, price > 1 ? price : undefined, `${label}: offered at its price`);
+      assert.equal(who(state, "hero").actions.find((one) => one.label === label)?.price, price > 1 ? price : undefined);
+      const targetIds = [label === "Salve" ? "hero" : "dummy"];
+      assert.equal(left(take(state, label, { targetIds }).state), 3 - price, `${label} costs ${price}`);
+    }
+    // An entry cast through one that duplicates others is paid for as that one is, dearer or cheaper.
+    for (const label of ["Copycat: Great", "Copycat: Minor"]) {
+      assert.equal(called(costFight(), label)?.price, 2, label);
+      assert.equal(left(take(costFight(), label).state), 1, label);
+    }
+    // Readying at two with one left is off the menu, while Dodge is still on it.
+    {
+      const readied = (state: RulesetEncounterState) => menu(state).filter((one) => one.ready);
+      const state = costFight();
+      assert.ok(readied(state).length > 0 && readied(state).every((one) => one.price === 2));
+      assert.ok(readied(state).some((one) => one.ready!.label === "Longsword"));
+      assert.ok(
+        readied(state).some((one) => one.ready!.optionId === RULESET_MOVE_OPTION),
+        "a walk may be readied",
+      );
+      for (const dear of ["Bolt", "Storm", "Column", "Taunt", "Salve"])
+        assert.equal(
+          readied(state).some((one) => one.ready!.label === dear),
+          false,
+          `${dear} costs more than one`,
+        );
+      refuses(state, `ready:${idOf(state, "Bolt")}@comes`, "unknown-option");
+      const one = take(take(state, "Longsword").state, "Longsword").state;
+      assert.equal(left(one), 1);
+      assert.deepEqual(readied(one), []);
+      assert.ok(called(one, "dodge"), "Dodge is still offered");
+      refuses(one, `ready:${idOf(one, "Longsword")}@comes`, "no-budget");
+      // Paid for when it is readied, and nothing more of it when it goes off.
+      const option = readied(state).find((entry) => entry.ready!.label === "Longsword" && entry.ready!.on === "acts")!;
+      const set = play(prices, state, { actorId: "hero", optionId: option.id, targetIds: [] });
+      assert.equal(left(set.state), 1);
+      assert.deepEqual(spentEvents(set.events), [["action", 1]]);
+      const turned = play(prices, set.state, { actorId: "hero", optionId: "end-turn", targetIds: [] }).state;
+      const clawed = play(prices, turned, { actorId: "dummy", optionId: "claw", targetIds: ["hero"] }, 1);
+      assert.equal(clawed.state.window?.trigger.kind, "readied");
+      const fired = play(
+        prices,
+        clawed.state,
+        {
+          actorId: "hero",
+          optionId: RULESET_READIED_OPTION,
+          targetIds: ["dummy"],
+          window: clawed.state.window!.id,
+        },
+        15,
+      );
+      assert.equal(attacksIn(fired.events).length, 1);
+      assert.deepEqual([left(fired.state), left(fired.state, "hero", "reaction")], [1, 0]);
+    }
+    // Any standard action by its name, and one whose price is out of reach leaves the next ones on.
+    {
+      const rule = costRules((document) => void (document.combat.standardCosts = { dash: 4, disengage: 3 }));
+      const state = costFight({ rule });
+      assert.equal(called(state, "dash", "hero", rule), undefined);
+      assert.equal(called(state, "disengage", "hero", rule)?.price, 3);
+      assert.equal(called(state, "dodge", "hero", rule)?.price, undefined);
+      const step = applyRulesetCombatChoice(
+        rule,
+        state,
+        { actorId: "hero", optionId: "standard:dash", targetIds: [] },
+        dice(),
+      );
+      assert.deepEqual(
+        step.events.map((event) => event.type === "refused" && event.reason),
+        ["no-budget"],
+      );
+      const away = play(rule, state, { actorId: "hero", optionId: "standard:disengage", targetIds: [] });
+      assert.equal(left(away.state), 0);
+    }
+    // A contest of two.
+    {
+      const state = costFight();
+      assert.equal(called(state, "Taunt")?.price, 2);
+      const taunted = take(state, "Taunt").state;
+      assert.equal(left(taunted), 1);
+      assert.equal(called(taunted, "Taunt"), undefined);
+      refuses(taunted, "contest:taunt", "no-budget");
+    }
+    // One spend that buys three strikes costs its price once: an attack, and a contest that is a strike.
+    for (const label of ["Longsword", "Seize"]) {
+      let state = costFight({ strikes: 3 });
+      if (label === "Longsword") who(state, "hero").actions.find((one) => one.label === label)!.price = 2;
+      assert.equal(called(state, label)?.price, 2);
+      state = take(state, label).state;
+      assert.deepEqual([left(state), who(state, "hero").strikesLeft], [1, 2], `${label}: two spent, two in hand`);
+      const free = called(state, label)!;
+      assert.deepEqual([free.budget, free.price, free.strikes], [undefined, undefined, 2]);
+      for (const inHand of [1, undefined]) {
+        const step = take(state, label);
+        state = step.state;
+        assert.deepEqual(spentEvents(step.events), []);
+        assert.deepEqual([left(state), who(state, "hero").strikesLeft], [1, inHand]);
+      }
+    }
+    // A bestiary action of two, a sequence of two, and a teleport with a strike before or after it.
+    {
+      const creature = (prices.catalogs![0]!.entries![0] as any).creature;
+      const block = rulesetStatBlockFromCreature(prices, {
+        ...creature,
+        actions: [{ ...creature.actions[0], id: "lash", name: "Lash", budget: "action", actions: 2 }],
+      });
+      assert.equal(block?.actions[0]?.price, 2, "read off the bestiary");
+      const bought = rulesetUnpricedLegendary(
+        prices,
+        {},
+        {
+          name: "Boss",
+          points: 3,
+          budget: "action",
+          casts: false,
+          actions: [{ id: "lash", name: "Lash", budget: "action", actions: 2, toHit: 5, damage: { flat: 3 } }] as never,
+        },
+      ).actions;
+      assert.ok(bought.some((one) => one.name === "Lash" && one.signature));
+      assert.ok(
+        bought.every((one) => one.actions === undefined),
+        "bought with points, so no price",
+      );
+      const start = (): RulesetEncounterState => {
+        const state = costFight({
+          foeActions: [
+            swing("claw"),
+            swing("maul", { price: 2 }),
+            { id: "flurry", name: "Flurry", budget: "action", price: 2, sequence: [{ action: "maul", times: 3 }] },
+            { id: "blink", name: "Blink", budget: "action", price: 2, teleport: { distance: 40, strike: "claw" } },
+          ],
+        });
+        state.turn = 1;
+        return state;
+      };
+      const mauled = take(start(), "Maul", {}, "dummy");
+      assert.equal(left(mauled.state, "dummy"), 1);
+      refuses(mauled.state, "maul", "no-budget", "dummy");
+      const flurried = take(start(), "Flurry", {}, "dummy");
+      assert.equal(attacksIn(flurried.events).length, 3, "three strikes");
+      assert.equal(left(flurried.state, "dummy"), 1, "paid for once");
+      assert.deepEqual(spentEvents(flurried.events, "dummy"), [["action", 1]]);
+      for (const [first, second] of [
+        ["blink", "claw"],
+        ["blink:first", "blink"],
+      ] as const) {
+        let state = start();
+        for (const optionId of [first, second]) {
+          const offered = menu(state, "dummy").find((one) => one.id === optionId)!;
+          assert.equal(offered.price, optionId === first ? 2 : undefined, `${first}: ${optionId}`);
+          const to = offered.teleport?.cells.find((cell) => Math.abs(cell.x - 2) <= 1 && Math.abs(cell.y - 5) <= 1);
+          state = play(
+            prices,
+            state,
+            { actorId: "dummy", optionId, targetIds: offered.teleport ? [] : ["hero"], ...(to ? { at: to } : {}) },
+            12,
+          ).state;
+          assert.equal(left(state, "dummy"), 1, `${first}: one price for both halves`);
+        }
+      }
+    }
+    // A fight saved before prices: its actions cost one, and so does what it had under way.
+    {
+      const bare = <T>(value: T): T =>
+        JSON.parse(JSON.stringify(value, (key, entry) => (key === "price" ? undefined : entry))) as T;
+      const state = bare(costFight());
+      assert.equal(called(state, "Bolt")?.price, undefined);
+      assert.equal(left(take(state, "Bolt").state), 2);
+      const begun = bare(take(costFight(), "Slow").state);
+      const landed = round(begun);
+      assert.equal(attacksIn(landed.events).filter((event) => event.actorId === "hero").length, 1);
+      assert.equal(left(landed.state), 2);
+    }
+    // A use moved to another budget keeps its price there.
+    {
+      const state = costFight();
+      const alters = [idOf(state, "Quicken")];
+      assert.deepEqual(called(state, "Bolt")?.alters, undefined, "one bonus action does not pay two");
+      assert.equal(called(state, "Blank")?.alters?.length, 1, "it pays one");
+      const bolt = { actorId: "hero", optionId: idOf(state, "Bolt"), targetIds: ["dummy"], alters };
+      const forced = applyRulesetCombatChoice(prices, state, bolt, dice(12));
+      assert.deepEqual(
+        forced.events.map((event) => event.type === "refused" && event.reason),
+        ["no-budget"],
+      );
+      assert.equal(forced.state, state);
+      who(state, "hero").budgets.bonus = 2;
+      assert.equal(called(state, "Bolt")?.alters?.length, 1);
+      const quick = play(prices, state, bolt, 12, 12).state;
+      assert.deepEqual([left(quick), left(quick, "hero", "bonus")], [3, 0]);
+      who(state, "hero").budgets.action = 1;
+      const needed = called(state, "Bolt")!;
+      assert.deepEqual([needed.budget, needed.price, !!needed.alterNeeded], ["bonus", 2, true]);
+    }
+    // Made again on a budget of its own, as a cast kept up is: one of it.
+    {
+      const state = take(costFight(), "Held").state;
+      assert.equal(left(state), 1);
+      const again = menu(state).find((one) => one.again)!;
+      assert.equal("price" in again, false);
+      const step = play(prices, state, { actorId: "hero", optionId: again.id, targetIds: ["dummy"] }, 12, 12);
+      assert.equal(left(step.state), 0);
+    }
+    // A cast taking rounds pays its price each turn, and one held over pays it again as it lands.
+    for (const [label, conditions] of [
+      ["Slow", []],
+      ["Bolt", ["slowed"]],
+    ] as const) {
+      const cast = (state: RulesetEncounterState) =>
+        play(
+          prices,
+          state,
+          { actorId: "hero", optionId: idOf(state, label), targetIds: ["dummy"] },
+          15, // the delay's own die
+        );
+      const begun = cast(costFight({ conditions: [...conditions] }));
+      const waits = (state: RulesetEncounterState) => who(state, "hero").casting ?? who(state, "hero").delayed;
+      assert.equal(left(begun.state), 1, `${label}: the first turn pays two`);
+      assert.equal(waits(begun.state)?.price, 2);
+      const saved = JSON.parse(JSON.stringify(begun.state)) as RulesetEncounterState;
+      const landed = round(saved);
+      assert.equal(attacksIn(landed.events).filter((event) => event.actorId === "hero").length, 1, `${label} lands`);
+      assert.equal(left(landed.state), 1, `${label}: the next turn pays two`);
+      assert.deepEqual(spentEvents(landed.events), [["action", 1]]);
+      assert.equal(waits(landed.state), undefined);
+      // With one left to pay with, it is lost and the one is kept.
+      const short = structuredClone(begun.state);
+      who(short, "hero").tracked.push({ condition: "spent", rounds: null } as never);
+      const lost = round(short);
+      assert.equal(attacksIn(lost.events).filter((event) => event.actorId === "hero").length, 0);
+      assert.ok(lost.events.some((event) => "outcome" in event && event.outcome === "lost"));
+      assert.deepEqual([left(lost.state), waits(lost.state)], [1, undefined], `${label}: lost, nothing spent`);
+    }
+    // A reaction of two: asked only of one who holds two, and spent whole.
+    {
+      const rule = costRules((document) => {
+        document.combat.economy.budgets.find((one: any) => one.id === "reaction").count = 2;
+      });
+      const start = (reactions: number) => {
+        const state = costFight({ rule, foeActions: [{ ...parry, price: 2 }], foe: { defense: 10 } });
+        who(state, "dummy").budgets.reaction = reactions;
+        return state;
+      };
+      const hit = (state: RulesetEncounterState) =>
+        play(rule, state, { actorId: "hero", optionId: idOf(state, "Longsword"), targetIds: ["dummy"] }, 15);
+      assert.equal(hit(start(1)).state.window, undefined, "one left answers nothing");
+      const asked = hit(start(2)).state;
+      const offered = rulesetWindowOptions(rule, asked, "dummy")[0]!;
+      assert.deepEqual([offered.label, offered.price], ["Parry", 2]);
+      const answer = { actorId: "dummy", optionId: offered.id, targetIds: [], window: asked.window!.id };
+      const answered = play(rule, asked, answer);
+      assert.equal(left(answered.state, "dummy", "reaction"), 0);
+      assert.deepEqual(spentEvents(answered.events, "dummy"), [["reaction", 0]]);
+      // Spent on something else while the window stood open.
+      const raced = structuredClone(asked);
+      who(raced, "dummy").budgets.reaction = 1;
+      const refusedStep = applyRulesetCombatChoice(rule, raced, answer, dice());
+      assert.equal(refusedStep.events[0]?.type, "refused");
+      assert.equal(refusedStep.state, raced);
+      // Spent by itself when a roll fails: its price of the reactions, or not at all.
+      for (const [reactions, rescued] of [
+        [2, true],
+        [1, false],
+      ] as const) {
+        const state = costFight({
+          rule,
+          foeActions: [
+            {
+              id: "gaze",
+              name: "Gaze",
+              budget: "action",
+              range: 60,
+              save: { save: "dex_save", difficulty: 25, onSuccess: "none" },
+              damage: { count: 1, sides: 6, flat: 0 },
+            },
+          ],
+        });
+        state.turn = 1;
+        who(state, "hero").budgets.reaction = reactions;
+        const gazed = play(rule, state, { actorId: "dummy", optionId: "gaze", targetIds: ["hero"] }, 2);
+        assert.equal(
+          gazed.events.some((event) => event.type === "rescued"),
+          rescued,
+        );
+        assert.equal(left(gazed.state, "hero", "reaction"), rescued ? 0 : 1);
+      }
+    }
+    // A strike given up for a called creature's: the price of the attack action it comes out of.
+    {
+      const start = (actions: number, inHand?: number) => {
+        const state = costFight({ strikes: 2, conditions: ["bond"] });
+        const hero = who(state, "hero");
+        hero.actions.find((one) => one.label === "Longsword")!.price = 2;
+        hero.budgets.action = actions;
+        if (inHand) hero.strikesLeft = inHand;
+        const pet = structuredClone(who(state, "dummy"));
+        Object.assign(pet, { id: "pet", name: "Pet", side: "party", calledBy: "hero", x: 3, y: 6 });
+        state.combatants.push(pet);
+        state.order.push("pet");
+        return state;
+      };
+      const lent = (state: RulesetEncounterState) => menu(state).find((one) => one.lend);
+      const give = (state: RulesetEncounterState) =>
+        play(prices, state, { actorId: "hero", optionId: lent(state)!.id, targetIds: ["dummy"] }, 12).state;
+      assert.equal(lent(start(1)), undefined, "one action does not pay two");
+      refuses(start(1), "lend:pet:claw", "no-budget");
+      const given = give(start(3));
+      assert.deepEqual(
+        [left(given), who(given, "hero").strikesLeft, left(given, "pet", "reaction")],
+        [1, 1, 0],
+        "two for the attack action, one of the pet's reactions",
+      );
+      const free = give(start(1, 1));
+      assert.deepEqual([left(free), who(free, "hero").strikesLeft], [1, undefined], "a strike in hand is free");
+    }
+    // A blow at a net pays what a blow pays.
+    {
+      const state = costFight({ conditions: ["netted"] });
+      who(state, "hero").actions.find((one) => one.label === "Longsword")!.price = 2;
+      const cut = take(state, "Longsword", { targetIds: [], cut: { holderId: "hero", condition: "netted" } });
+      assert.ok(cut.events.some((event) => event.type === "cut"));
+      assert.equal(left(cut.state), 1);
+    }
+    // A cast bought with points is lent its whole price, shows none, and spends nothing of its maker's turn.
+    {
+      const rule = costRules();
+      const state = createRulesetEncounter({
+        definition: rule,
+        seed: 1,
+        roller: () => 10,
+        bestiary: { spells: pricedSpells },
+        combatants: [
+          {
+            id: "lich",
+            name: "Lich",
+            side: "enemy",
+            block: {
+              ...stats([
+                { id: "cast", name: "Cast", budget: "action", signature: { cost: 1 }, casting: { cantripsOnly: true } },
+              ]),
+              signaturePoints: 3,
+              spellcasting: {
+                toHit: 12,
+                saveDifficulty: 20,
+                spells: [{ entry: "spells/storm" }, { entry: "spells/column" }, { entry: "spells/blank" }],
+              },
+            } as unknown as RulesetStatBlock,
+          },
+          { id: "knight", name: "Knight", side: "party", block: stats([]) },
+          { id: "page", name: "Page", side: "party", block: stats([]) },
+        ],
+        board: {
+          grid: grid(20, 10),
+          placements: { lich: { x: 2, y: 5 }, knight: { x: 6, y: 5 }, page: { x: 6, y: 6 } },
+        },
+      });
+      state.order = ["lich", "knight", "page"];
+      state.turn = 0;
+      assert.equal(called(state, "Storm", "lich", rule)?.price, 3);
+      assert.equal(called(state, "Column", "lich", rule)?.price, 2, "a creature's spell reads the entry's own row");
+      const spent = play(rule, state, { actorId: "lich", optionId: "spells/column", targetIds: ["knight"] }, 12).state;
+      assert.equal(left(spent, "lich"), 1);
+      const passed = endTurn(rule, spent).state;
+      const window = passed.window ? passed : endTurn(rule, passed).state;
+      assert.equal(window.window?.kind, "signature");
+      const offers = rulesetWindowOptions(rule, window, "lich");
+      const storm = offers.find((one) => one.id === "cast>spells/storm");
+      assert.ok(storm, "the dearest spell is offered with one action left");
+      assert.ok(
+        offers.every((one) => one.budget === undefined && !("price" in one)),
+        "bought with points, so no price in actions",
+      );
+      const cast = play(
+        rule,
+        window,
+        { actorId: "lich", optionId: storm.id, targetIds: ["knight"], window: window.window!.id },
+        14,
+      );
+      assert.equal(attacksIn(cast.events).length, 1);
+      assert.equal(left(cast.state, "lich"), 1, "its own turn's budget is untouched");
+      assert.equal(who(cast.state, "lich").signature?.points, 2);
+    }
+    // The menu and the rules agree: whatever is offered can be paid for, and whatever is held but not
+    // offered for want of it is refused with nothing spent.
+    for (const actions of [0, 1, 2, 3]) {
+      const state = costFight();
+      who(state, "hero").budgets.action = actions;
+      const offered = menu(state);
+      for (const option of offered) {
+        if (option.budget) assert.ok(left(state, "hero", option.budget)! >= (option.price ?? 1), option.id);
+      }
+      for (const action of who(state, "hero").actions) {
+        if (action.budget !== "action" || action.free || action.again || offered.some((one) => one.id === action.id))
+          continue;
+        if ((action.price ?? 1) > actions) refuses(state, action.id, "no-budget");
+      }
+    }
+    // Without the keys no price is written anywhere, and everything costs one.
+    {
+      const plain = rulesOf(false);
+      const start = heroFight({ rule: plain });
+      let state = start;
+      const said: unknown[] = [start, rulesetCombatOptions(plain, start, "hero")];
+      for (const optionId of ["standard:dash", idOf(start, "Ray"), "attack:0:0", "contest:taunt"]) {
+        const before = left(state)!;
+        const step = play(plain, state, { actorId: "hero", optionId, targetIds: ["dummy"] }, 12, 12);
+        assert.equal(left(step.state), before - 1, `${optionId} costs one`);
+        state = step.state;
+        said.push(step, rulesetCombatOptions(plain, state, "hero"));
+      }
+      assert.doesNotMatch(JSON.stringify(said), /"price"/);
+      assert.ok(rulesetCombatOptions(plain, start, "hero").some((one) => one.ready));
+    }
+  }
+
+  console.log("combat action costs: parse checks, the 1.856 gate, the attack penalty and action prices passed");
 } finally {
   if (previousDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = previousDataDir;

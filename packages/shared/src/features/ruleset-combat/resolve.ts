@@ -238,7 +238,10 @@ import {
 import {
   rulesetAttackModifierReaches,
   rulesetTargetMoment,
+  RULESET_READY_OPTION_PREFIX,
+  rulesetActionPrice,
   rulesetBorrowedTurn,
+  rulesetCanPay,
   rulesetLegendaryMoveCells,
   rulesetLentMovement,
   rulesetDamageModifiers,
@@ -325,6 +328,7 @@ import {
   rulesetStandCost,
   rulesetStandardBudget,
   rulesetStandardName,
+  rulesetStandardPrice,
   rulesetTargetRefusal,
   rulesetImposes,
   rulesetWindowMoment,
@@ -3637,7 +3641,7 @@ function rescueEntry(
       // Only against what it names (1.787): a Scarab of Protection's necromancy and undead.
       (!action.rescue.against || rescuesAgainst(action.rescue.against, against)) &&
       // With the budget it takes still to be had (1.257): a ring of evasion's reaction.
-      (!action.rescue.budget || canSpendAnswer(ctx, holder, action.rescue.budget)) &&
+      (!action.rescue.budget || canSpendAnswer(ctx, holder, action, action.rescue.budget)) &&
       (!worth || worth(action)) &&
       rulesetActionAvailable(holder, action, ctx.state, ctx.definition) &&
       !!planRulesetCombatCost(ctx.definition, holder, action),
@@ -3665,10 +3669,15 @@ function rescuesAgainst(
   return !!wanted.fromTypes && !!against.from?.type && wanted.fromTypes.includes(against.from.type);
 }
 
-/** Whether a holder may spend `budget` on something they answer with off their turn (1.257): one
- *  left, and nothing holding them from acting or answering. */
-function canSpendAnswer(ctx: RulesetCombatContext, holder: RulesetCombatant, budget: string): boolean {
-  if ((holder.budgets[budget] ?? 0) < 1) return false;
+/** Whether a holder may spend `budget` on something they answer with off their turn (1.257): its price
+ *  left (1.856), and nothing holding them from acting or answering. */
+function canSpendAnswer(
+  ctx: RulesetCombatContext,
+  holder: RulesetCombatant,
+  action: RulesetCombatAction,
+  budget: string,
+): boolean {
+  if (!rulesetCanPay(holder, budget, rulesetActionPrice(action))) return false;
   const effects = rulesetCombatEffects(ctx.definition, ctx.combat, holder, ctx.state);
   return !effects.has("cannot-act") && !effects.has("cannot-react");
 }
@@ -3695,7 +3704,7 @@ function payAnswer(
       on: action.label,
     });
   }
-  if (budget !== undefined) spendBudget(ctx, holder, budget);
+  if (budget !== undefined) spendBudget(ctx, holder, budget, rulesetActionPrice(action));
   spendAvailability(ctx, holder, action);
 }
 
@@ -3723,7 +3732,7 @@ function lowerRoll(
       return (
         !!lowers?.also?.includes(roll) &&
         worth(lowers.count * lowers.sides + lowers.flat, holder) &&
-        (one.free || canSpendAnswer(ctx, holder, one.budget)) &&
+        (one.free || canSpendAnswer(ctx, holder, one, one.budget)) &&
         rulesetActionAvailable(holder, one, ctx.state, ctx.definition) &&
         !!planRulesetCombatCost(ctx.definition, holder, one) &&
         rulesetOptionTargets(ctx.definition, ctx.state, holder.id, one).includes(roller.id)
@@ -4759,11 +4768,12 @@ function sensePresence(ctx: RulesetCombatContext, holder: RulesetCombatant, agai
 }
 
 /**
- * One of a budget spent, said out loud. Two budgets a condition makes exclusive (combat C6d, as Slow
- * makes the action and the bonus action) are one choice a turn: spending either empties the other.
+ * Some of a budget spent, one unless it costs more (1.856), said out loud. Two budgets a condition makes
+ * exclusive (combat C6d, as Slow makes the action and the bonus action) are one choice a turn: spending
+ * either empties the other.
  */
-function spendBudget(ctx: RulesetCombatContext, combatant: RulesetCombatant, budget: string): void {
-  combatant.budgets[budget] = Math.max(0, (combatant.budgets[budget] ?? 0) - 1);
+function spendBudget(ctx: RulesetCombatContext, combatant: RulesetCombatant, budget: string, price = 1): void {
+  combatant.budgets[budget] = Math.max(0, (combatant.budgets[budget] ?? 0) - price);
   ctx.events.push({ type: "budget", actorId: combatant.id, budget, left: combatant.budgets[budget]! });
   for (const [one, two] of rulesetConditionEconomy(ctx.definition, ctx.combat, combatant, ctx.state).exclusive) {
     const other = one === budget ? two : two === budget ? one : undefined;
@@ -7654,8 +7664,13 @@ function whyNotOffered(
     if (rulesetActionDropped(actor, action)) return "dropped";
     // Something free, or a strike out of what a spend already bought, never fell short of a budget.
     if (action.free || rulesetFreeStrike(actor, action)) return "insufficient";
-    if ((actor.budgets[action.budget] ?? 0) < 1) return "no-budget";
+    if (!rulesetCanPay(actor, action.budget, rulesetActionPrice(action))) return "no-budget";
     return "insufficient";
+  }
+  // Readying at a price (1.856), with too little left for it.
+  if (optionId.startsWith(RULESET_READY_OPTION_PREFIX)) {
+    const price = rulesetStandardPrice(combat, "ready");
+    if (price > 1 && !rulesetCanPay(actor, rulesetStandardBudget(combat), price)) return "no-budget";
   }
   if (optionId.startsWith("standard:")) {
     const granted = rulesetGrantedStandard(definition, actor, optionId);
@@ -7676,7 +7691,8 @@ function whyNotOffered(
         );
         return spent ? "insufficient" : "unknown-option";
       }
-      return (actor.budgets[budget] ?? 0) < 1 ? "no-budget" : "unknown-option";
+      const price = granted ? 1 : rulesetStandardPrice(combat, standard);
+      return rulesetCanPay(actor, budget, price) ? "unknown-option" : "no-budget";
     }
   }
   return "unknown-option";
@@ -8481,7 +8497,7 @@ function applyChoice(
   // One attack given up for one by what they called (1.488): out of a strike in hand, or the attack
   // action taken now with the rest of its strikes put in hand; the called one pays its own budget.
   if (option.lend) {
-    const { calledId, actionId, spends, attackBudget, strikes } = option.lend;
+    const { calledId, actionId, spends, attackBudget, strikes, price } = option.lend;
     const called = rulesetCombatant(ctx.state, calledId);
     const attack = called?.actions.find((entry) => entry.id === actionId);
     if (!called || !attack) return refusal(state, choice.actorId, "unknown-option", option.id);
@@ -8489,7 +8505,7 @@ function applyChoice(
       working.strikesLeft! -= 1;
       if (working.strikesLeft === 0) delete working.strikesLeft;
     } else {
-      spendBudget(ctx, working, attackBudget);
+      spendBudget(ctx, working, attackBudget, price);
       if (strikes > 1) working.strikesLeft = strikes - 1;
     }
     working.flags.attackAction = [...(working.flags.attackAction ?? []), option.label];
@@ -8504,7 +8520,7 @@ function applyChoice(
 
   // The budget goes first: what a turn may hold is not a matter of how the dice fall.
   const budget = option.budget;
-  if (budget) spendBudget(ctx, working, budget);
+  if (budget) spendBudget(ctx, working, budget, option.price);
   // What the bonus-action spell rule reads for the rest of the turn (1.710).
   const cast = working.actions.find((entry) => entry.id === option.id);
   if (cast && budget && rulesetOnOwnTurn(ctx.state, working)) {
@@ -9113,14 +9129,14 @@ function applyChoice(
   // A cast taking rounds (1.461): begun now, and landing as its last round is spent.
   if (action.castingRounds) {
     uncountHeldOver(ctx, working, action);
-    beginCasting(ctx, working, action, resume, budget);
+    beginCasting(ctx, working, action, resume, budget, option.price);
     noteOutcome(ctx);
     return finish();
   }
   // A condition that slows what its holder uses (1.120) may hold it over to their next turn.
   if (budget && delayRoll(ctx, working, action, budget)) {
     uncountHeldOver(ctx, working, action);
-    working.delayed = { ...resume, label: action.label, budget };
+    working.delayed = { ...resume, label: action.label, budget, ...(option.price ? { price: option.price } : {}) };
     noteOutcome(ctx);
     return finish();
   }
@@ -9312,7 +9328,7 @@ function strikeCut(
   const working = rulesetCombatant(ctx.state, actor.id)!;
   const holder = rulesetCombatant(ctx.state, offered.holderId)!;
   const action = working.actions.find((entry) => entry.id === option.id)!;
-  if (option.budget) spendBudget(ctx, working, option.budget);
+  if (option.budget) spendBudget(ctx, working, option.budget, option.price);
   countAttack(ctx, working, action);
   const paid = planRulesetCombatCost(definition, working, action, choice.payWith);
   if (!paid) return refusal(state, choice.actorId, "insufficient", option.id);
@@ -9412,7 +9428,7 @@ function strikeSection(
   const { ctx, finish } = begin(definition, combat, state, roller);
   const working = rulesetCombatant(ctx.state, actor.id)!;
   const action = working.actions.find((entry) => entry.id === option.id)!;
-  if (option.budget) spendBudget(ctx, working, option.budget);
+  if (option.budget) spendBudget(ctx, working, option.budget, option.price);
   countAttack(ctx, working, action);
   const paid = planRulesetCombatCost(definition, working, action, choice.payWith);
   if (!paid) return refusal(state, choice.actorId, "insufficient", option.id);
@@ -9593,15 +9609,15 @@ function completeDelayed(ctx: RulesetCombatContext, actor: RulesetCombatant): vo
   const delayed = actor.delayed;
   if (!delayed) return;
   delete actor.delayed;
-  const { label, budget, place: _begunAt, ...resume } = delayed;
+  const { label, budget, price, place: _begunAt, ...resume } = delayed;
   const found = actor.actions.find((entry) => entry.id === resume.optionId);
   const action = found && rulesetResumedAction(actor, found, resume.alters, resume.spares, resume.heightens);
   const effects = rulesetCombatEffects(ctx.definition, ctx.combat, actor, ctx.state);
-  if (!action || !rulesetCombatStanding(actor) || effects.has("cannot-act") || (actor.budgets[budget] ?? 0) < 1) {
+  if (!action || !rulesetCombatStanding(actor) || effects.has("cannot-act") || !rulesetCanPay(actor, budget, price)) {
     ctx.events.push({ type: "delay", actorId: actor.id, label, outcome: "lost" });
     return;
   }
-  spendBudget(ctx, actor, budget);
+  spendBudget(ctx, actor, budget, price);
   ctx.events.push({ type: "delay", actorId: actor.id, label, outcome: "completed" });
   placeLanded(ctx, actor, action, resume);
   reopenAction(ctx, actor, action, resume);
@@ -9635,13 +9651,21 @@ function beginCasting(
   action: RulesetCombatAction,
   resume: RulesetActionResume,
   budget: string | undefined,
+  price: number | undefined,
 ): void {
   const paid = ctx.events.flatMap((event) =>
     event.type === "spend" && event.actorId === actor.id ? [{ pool: event.pool, amount: event.amount }] : [],
   );
   startConcentration(ctx, actor, { ...action, id: castingHeld(action.id) });
   const left = action.castingRounds! - 1;
-  actor.casting = { ...resume, label: action.label, ...(budget ? { budget } : {}), left, paid };
+  actor.casting = {
+    ...resume,
+    label: action.label,
+    ...(budget ? { budget } : {}),
+    ...(budget && price ? { price } : {}),
+    left,
+    paid,
+  };
   ctx.events.push({ type: "casting", actorId: actor.id, label: action.label, outcome: "started", left });
 }
 
@@ -9665,13 +9689,13 @@ function continueCasting(ctx: RulesetCombatContext, actor: RulesetCombatant): vo
   if (
     !rulesetCombatStanding(actor) ||
     effects.has("cannot-act") ||
-    (casting.budget !== undefined && (actor.budgets[casting.budget] ?? 0) < 1)
+    (casting.budget !== undefined && !rulesetCanPay(actor, casting.budget, casting.price))
   ) {
     if (actor.concentrating?.actionId === castingHeld(casting.optionId)) endConcentration(ctx, actor, "spent");
     loseCasting(ctx, actor);
     return;
   }
-  if (casting.budget !== undefined) spendBudget(ctx, actor, casting.budget);
+  if (casting.budget !== undefined) spendBudget(ctx, actor, casting.budget, casting.price);
   casting.left -= 1;
   if (casting.left > 0) {
     ctx.events.push({
@@ -9690,7 +9714,7 @@ function continueCasting(ctx: RulesetCombatContext, actor: RulesetCombatant): vo
     const concentration = ctx.combat.concentration;
     if (concentration) writeRulesetSheet(ctx.definition, actor, { op: "note", field: concentration.text, value: "" });
   }
-  const { label, budget: _budget, left: _left, paid: _paid, place: _begunAt, ...resume } = casting;
+  const { label, budget: _budget, price: _price, left: _left, paid: _paid, place: _begunAt, ...resume } = casting;
   const found = actor.actions.find((entry) => entry.id === resume.optionId);
   const action = found && rulesetResumedAction(actor, found, resume.alters, resume.spares, resume.heightens);
   if (!action) {
@@ -11032,7 +11056,11 @@ function takeReaction(
   // Let through after it was paid for, it is no longer on the menu (its budget is spent): it was
   // offered when it was chosen.
   const offered = cleared
-    ? { budget: declared?.budget, payWith: choice.payWith !== undefined ? [choice.payWith] : undefined }
+    ? {
+        budget: declared?.budget,
+        price: declared?.price,
+        payWith: choice.payWith !== undefined ? [choice.payWith] : undefined,
+      }
     : rulesetWindowOptions(definition, state, actor.id).find((entry) => entry.id === choice.optionId);
   if (!declared || !offered) return refusal(state, choice.actorId, "unknown-option", choice.optionId);
   // Filled in rather than picked, unless the entry says its holder picks: aimed back at whoever
@@ -11097,8 +11125,9 @@ function takeReaction(
   const budget = offered.budget;
   if (!cleared) {
     if (budget !== undefined) {
-      if ((taking.budgets[budget] ?? 0) < 1) return refusal(state, choice.actorId, "no-budget", choice.optionId);
-      spendBudget(ctx, taking, budget);
+      if (!rulesetCanPay(taking, budget, offered.price))
+        return refusal(state, choice.actorId, "no-budget", choice.optionId);
+      spendBudget(ctx, taking, budget, offered.price);
     }
     const paid = planRulesetCombatCost(definition, taking, action, choice.payWith);
     if (!paid) return refusal(state, choice.actorId, "insufficient", choice.optionId);

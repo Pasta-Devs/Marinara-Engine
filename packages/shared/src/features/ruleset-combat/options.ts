@@ -227,6 +227,22 @@ export function rulesetStandardBudget(combat: RulesetCombat): string {
   return combat.economy.budgets[0]!.id;
 }
 
+/** How much of its budget one use of an action spends (Capability API 1.856): one when it says nothing. */
+export function rulesetActionPrice(action: Pick<RulesetCombatAction, "price">): number {
+  return action.price ?? 1;
+}
+
+/** What a standard action spends of the standard budget (Capability API 1.856): its `standardCosts`, or
+ *  one. Granted on another budget it costs one of that. */
+export function rulesetStandardPrice(combat: RulesetCombat, name: string): number {
+  return (combat.standardCosts as Record<string, number | undefined> | undefined)?.[name] ?? 1;
+}
+
+/** Whether this much of one budget is left to spend (Capability API 1.856): two never pay together. */
+export function rulesetCanPay(actor: RulesetCombatant, budget: string, price = 1): boolean {
+  return (actor.budgets[budget] ?? 0) >= price;
+}
+
 /** The standard action one option id names. An ability that lets its holder buy one with another
  *  budget writes that budget after an `@`, which no standard action's own name may hold. */
 export function rulesetStandardName(optionId: string): string {
@@ -3990,7 +4006,9 @@ function optionFrom(
   if (rulesetBonusSpellBarred(definition, combat, state, actor, action, budget)) return null;
   let oneStrike = false;
   let inReach = false;
-  if (!free && (actor.budgets[budget] ?? 0) < 1) {
+  // Its whole price out of one budget (1.856): its own, or else a grant's.
+  const price = rulesetActionPrice(action);
+  if (!free && !rulesetCanPay(actor, budget, price)) {
     if (following?.budget) return null;
     if (atItsMoment) return null;
     const weapon =
@@ -4001,7 +4019,7 @@ function optionFrom(
     const tags = action.itemUse ? (actor.sheet?.items?.[action.itemUse.item]?.item.tags ?? []) : [];
     const grant = economy.grants.find(
       (entry) =>
-        (actor.budgets[entry.budget] ?? 0) >= 1 &&
+        rulesetCanPay(actor, entry.budget, price) &&
         !action.sequence &&
         ((entry.attacks === true &&
           weapon &&
@@ -4033,7 +4051,7 @@ function optionFrom(
     kind: action.kind,
     label: action.label,
     ...(icons.length ? { icons } : {}),
-    ...(free ? {} : { budget }),
+    ...(free ? {} : { budget, ...(price > 1 ? { price } : {}) }),
     ...(following ? { followUp: true as const } : {}),
     ...(oneStrike ? { oneStrike: true as const } : {}),
     // A melee grant's thrown weapon is swung (1.239): its reach is all it has.
@@ -4572,7 +4590,7 @@ export function rulesetAlterOffers(
   });
 }
 
-/** Whether the actor has this budget left to spend on the action now, on their own turn: one of it,
+/** Whether the actor has this budget left to spend on the action now, on their own turn: its price of it,
  *  and no spell before it this turn that bars it (1.710). Off their turn nothing is spent from it. */
 function budgetLeftFor(
   definition: RulesetDefinition,
@@ -4582,7 +4600,7 @@ function budgetLeftFor(
   budget: string,
 ): boolean {
   if (!rulesetOnOwnTurn(state, actor)) return true;
-  if ((actor.budgets[budget] ?? 0) < 1) return false;
+  if (!rulesetCanPay(actor, budget, rulesetActionPrice(action))) return false;
   return !definition.combat || !rulesetBonusSpellBarred(definition, definition.combat, state, actor, action, budget);
 }
 
@@ -5609,7 +5627,9 @@ function lendOptions(
     (entry) => (entry.kind === "attack" || entry.kind === "block") && !entry.catalog && rulesetIsAttack(entry),
   );
   const base = own.find((entry) => entry.strikes !== undefined) ?? own[0];
-  if (!base || ((actor.strikesLeft ?? 0) < 1 && (actor.budgets[base.budget] ?? 0) < 1)) return [];
+  if (!base) return [];
+  const price = rulesetActionPrice(base);
+  if ((actor.strikesLeft ?? 0) < 1 && !rulesetCanPay(actor, base.budget, price)) return [];
   const out: RulesetCombatOption[] = [];
   for (const called of state.combatants) {
     if (called.calledBy !== actor.id || called.calledTurned || !rulesetCombatStanding(called) || called.defeated)
@@ -5631,6 +5651,7 @@ function lendOptions(
           spends: lends.budget,
           attackBudget: base.budget,
           strikes: base.strikes ?? 1,
+          ...(price > 1 ? { price } : {}),
         },
       };
       if (rulesetOptionTargets(definition, state, actor.id, option).length > 0) out.push(option);
@@ -5919,10 +5940,12 @@ export function rulesetUncompelledOptions(
   const budget = rulesetStandardBudget(combat);
   options.push(...endingOptions(definition, combat, actor, state));
   for (const action of combat.standard ?? []) {
-    if ((actor.budgets[budget] ?? 0) < 1) break;
+    // Each at its own price (1.856), so one too dear leaves the rest on the menu.
+    const price = rulesetStandardPrice(combat, action);
+    if (!rulesetCanPay(actor, budget, price)) continue;
     // Readying for real (1.288): one entry for each option it may ready, and what it waits for.
     if (action === "ready" && combat.readying) {
-      options.push(...readyOptions(options, budget));
+      options.push(...readyOptions(options, budget, price));
       continue;
     }
     options.push(
@@ -5931,6 +5954,7 @@ export function rulesetUncompelledOptions(
         kind: "standard",
         label: action,
         budget,
+        ...(price > 1 ? { price } : {}),
         // Help is the one that reaches somebody else; the rest are the actor's own stance.
         targets: action === "help" ? { side: "ally", count: 1 } : { side: "self", count: 0 },
         ...(action === "help" && combat.standardEffects?.help?.beside ? { besideOnly: true as const } : {}),
@@ -6195,7 +6219,7 @@ export function rulesetLairOptions(
     )) {
       const own = lairs.find((action) => action.id === option.id);
       if (!own || option.budget !== budget) continue;
-      const { budget: _budget, ...rest } = option;
+      const { budget: _budget, price: _price, ...rest } = option;
       options.push({ ...rest, id: `${RULESET_LAIR_OPTION_PREFIX}${option.id}`, lairOf: option.id });
     }
   }
@@ -6207,7 +6231,8 @@ export const RULESET_LAIR_OPTION_PREFIX = "lair>";
 
 /**
  * The fight as its maker's own turn would show it, for a legendary cast (1.284): no window open,
- * its turn, and one of the budget the cast is made with, whatever its own turn left.
+ * its turn, and enough of the budget the cast is made with for the dearest thing it does with it
+ * (1.856), whatever its own turn left.
  */
 export function rulesetBorrowedTurn(
   state: RulesetEncounterState,
@@ -6218,23 +6243,25 @@ export function rulesetBorrowedTurn(
   return {
     ...rest,
     turn: Math.max(0, state.order.indexOf(actorId)),
-    combatants: state.combatants.map((combatant) =>
-      combatant.id === actorId
-        ? { ...combatant, budgets: { ...combatant.budgets, [budget]: Math.max(1, combatant.budgets[budget] ?? 0) } }
-        : combatant,
-    ),
+    combatants: state.combatants.map((combatant) => {
+      if (combatant.id !== actorId) return combatant;
+      const prices = combatant.actions.filter((action) => action.budget === budget).map(rulesetActionPrice);
+      const lent = Math.max(1, combatant.budgets[budget] ?? 0, ...prices);
+      return { ...combatant, budgets: { ...combatant.budgets, [budget]: lent } };
+    }),
   };
 }
 
 /**
  * What the Ready action may ready (1.288): each option on the menu taken with the same budget (an
  * attack, a spell, an item's use), and walking, each waiting for an opponent to come where it can
- * reach them or for one to use something.
+ * reach them or for one to use something. Only what costs one of it (1.856); readying costs `price`.
  */
-function readyOptions(menu: RulesetCombatOption[], budget: string): RulesetCombatOption[] {
+function readyOptions(menu: RulesetCombatOption[], budget: string, price: number): RulesetCombatOption[] {
   const readiable = menu.filter(
     (option) =>
       (option.budget === budget &&
+        option.price === undefined &&
         ["attack", "ability", "block", "contest", "item"].includes(option.kind) &&
         !option.followUp &&
         !option.signature) ||
@@ -6246,6 +6273,7 @@ function readyOptions(menu: RulesetCombatOption[], budget: string): RulesetComba
       kind: "standard" as const,
       label: "ready",
       budget,
+      ...(price > 1 ? { price } : {}),
       targets: { side: "self" as const, count: 0 },
       ...(option.cost ? { cost: option.cost } : {}),
       ...(option.payWith ? { payWith: option.payWith } : {}),
@@ -6458,7 +6486,7 @@ function rulesetSignatureCasts(
     const own = actor.actions.find((entry) => entry.id === spell.id);
     if (!own || !rulesetIsSpell(own) || spell.budget !== action.budget) return [];
     if (action.casting!.cantripsOnly && rulesetPaidLevel(definition, actor, own) !== 0) return [];
-    const { budget: _budget, ...rest } = spell;
+    const { budget: _budget, price: _price, ...rest } = spell;
     return [
       {
         ...rest,
@@ -7004,7 +7032,7 @@ export function rulesetReactionsAt(
       // could not pay for it", again and again, for one who had not prepared it).
       // One whose budget is spent this round says that, not that it could not pay (cloud probe 2026-10-25).
       if (missed && rulesetActionAvailable(actor, action, state, definition))
-        missed(action, (actor.budgets[action.budget] ?? 0) < 1 ? "used" : "cost");
+        missed(action, rulesetCanPay(actor, action.budget, rulesetActionPrice(action)) ? "cost" : "used");
       return false;
     }
     // A bystander's distance is to the creature it protects. An explicit range still limits the
