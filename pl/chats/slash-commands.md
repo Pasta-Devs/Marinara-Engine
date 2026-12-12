@@ -7,7 +7,7 @@ Komenda slash to skrót wpisywany w polu wiadomości, zaczynający się od `/`, 
 1. Wpisz komendę w polu wiadomości na dole czatu.
 2. Kliknij **Send** (wyślij) albo naciśnij <kbd>Enter</kbd>, jeśli dla twojego trybu czatu włączona jest opcja **Send on Enter** (wysyłanie klawiszem Enter). Zobacz [Wysyłanie wiadomości i streaming](sending-and-streaming.md#send-on-enter).
 
-Zaraz po wpisaniu `/` nad polem pojawia się menu pasujących komend. Każdy wiersz pokazuje format komendy i krótki opis. Kliknij wiersz, aby wstawić komendę do pola, dopisz resztę tekstu i wyślij. Wiersz pozostaje widoczny, gdy wpiszesz spację po nazwie komendy, więc nadal możesz odczytać jej format. Pierwsze naciśnięcie <kbd>Enter</kbd> tylko zamyka wtedy menu. Tekst zastępczy pola też przypomina o komendach: **Write your response, / for commands** w trybie Roleplay i "Message @Alice, / for commands" w trybie Conversation. Menu przycisku plusa obok pola pokazuje najczęstsze komendy, a większość z nich otwiera formularz, który wpisuje komendę za ciebie. Zobacz [Menu przycisku plusa](sending-and-streaming.md#the-plus-menu).
+Zaraz po wpisaniu `/` nad polem pojawia się menu pasujących komend. Każdy wiersz pokazuje format komendy i krótki opis. Kliknij wiersz, aby wstawić komendę do pola, dopisz resztę tekstu i wyślij. Wiersz pozostaje widoczny, gdy wpiszesz spację po nazwie komendy, więc nadal możesz odczytać jej format. Pierwsze naciśnięcie <kbd>Enter</kbd> tylko zamyka wtedy menu. Tekst zastępczy pola też przypomina o komendach: **Write your response, / for commands** w trybie Roleplay i "Message @Alice, / for commands" w trybie Conversation. Menu przycisku plusa obok pola pokazuje najczęstsze komendy, a większość z nich otwiera formularz, który wpisuje komendę za ciebie. Zobacz [Menu przycisku plusa](sending-and-streaming.md#the-plus-menu). W obu trybach są to między innymi `/hide`, `/unhide`, `/goto`, `/scene` i `/prompt`. W Roleplay dochodzą `/as`, `/html` i komendy `/impersonate`.
 
 W tabelach format każdej komendy podano w jej wierszu. Zastąp etykiety w nawiasach kwadratowych, takie jak `[name]` lub `[range]`, własnymi wartościami i nie wpisuj samych nawiasów. Argumenty oznaczone `(optional)` można pominąć. Znak `|` rozdziela alternatywy. Wiele komend ma krótsze aliasy, na przykład `/cont` zamiast `/continue`. Aby zobaczyć wszystkie komendy w aplikacji, wpisz:
 
@@ -34,6 +34,7 @@ Te komendy działają w trybach Conversation i Roleplay.
 | `/hide` | Ukrywa wiadomości przed modelem w kolejnych turach. Format: `/hide [range] [name (optional)]`. |
 | `/unhide` | Przywraca wiadomości ukryte globalnie. Format: `/unhide [range]`. |
 | `/sys` | Dodaje wiadomość systemową. Widać ją w czacie i steruje modelem, ale nie wypowiada jej żadna postać. Także `/system`. Format: `/sys [message]`. |
+| `/prompt` | Otwiera podgląd promptu dla tego czatu bez wysyłania wiadomości. Wpisanie `{{prompt}}` działa tak samo. Zobacz [Peek Prompt](peek-prompt.md). |
 | `/macros` | Wypisuje makra promptu, takie jak `{{user}}` i `{{char}}`. Także `/macro`. |
 | `/photo` | Otwiera **Generate a picture** (wygeneruj obraz), aby utworzyć obraz i dołączyć go do następnej wiadomości. Tekst po komendzie staje się opisem obrazu. Wymaga agenta Illustrator. Zobacz [Wygeneruj obraz](sending-and-streaming.md#generate-a-picture). Format: `/photo [what it shows (optional)]`. |
 | `/remind` | Ustawia minutnik, a potem wysyła w czacie przypomnienie. Także `/reminder`, `/timer`. Format: `/remind [time] [message]`. |
@@ -116,7 +117,7 @@ Z imieniem, ale bez wyrazu twarzy, komenda wypisuje wyrazy twarzy tej postaci. W
 
 ### Ilustracje i artefakty
 
-Komenda `/illustrate range=12` ilustruje wiadomość 12. `/illustrate range=12-18` wysyła do agenta Illustrator wiadomości od 12 do 18. Używaj tych samych numerów wiadomości co w `/goto`, w kolejności rosnącej, maksymalnie 200 wiadomości. Ukryte wiadomości są pomijane. Obraz zostaje dołączony do ostatniej widocznej wiadomości w zakresie. Wcześniejsze wiadomości pozostają dostępne przy włączonej funkcji Advanced Memory. Bez `range=` komenda działa na bieżącej scenie.
+Komenda `/illustrate range=12` ilustruje wiadomość 12. `/illustrate range=12-18` wysyła do agenta Illustrator wiadomości od 12 do 18. Używaj tych samych numerów wiadomości co w `/goto`, w kolejności rosnącej, maksymalnie 200 wiadomości. Ukryte wiadomości są pomijane. Obraz zostaje dołączony do ostatniej widocznej wiadomości w zakresie. Wcześniejsze wiadomości pozostają dostępne przy włączonej funkcji Advanced Memory. Bez `range=` komenda działa na bieżącej scenie. Bez `template=` i `characters=` wpisany tekst jest używany dosłownie.
 
 `template=` rysuje jeden obraz w innym stylu z listy **Prompt Mode** (tryb promptu) agenta Illustrator. Czat zachowuje własne ustawienie **Prompt Mode**. Wpisz nazwę stylu tak, jak pokazuje ją lista, przy czym wielkość liter nie ma znaczenia. Spacje, `-` i `_` są traktowane jednakowo, a nazwę ze spacjami ujmij w cudzysłów. `template=default` oznacza styl **Illustration**.
 
@@ -127,7 +128,7 @@ Komenda `/illustrate range=12` ilustruje wiadomość 12. `/illustrate range=12-1
 
 Przy `template=` wpisany tekst (do 2 000 znaków) mówi modelowi piszącemu prompt, co pokazać, a styl nadal pochodzi z trybu. **Attach Card Appearance** (dołączenie wyglądu z karty) i **Send Avatar References** (wysyłanie awatarów jako referencji) działają tak samo jak przy przycisku **Illustrate** (zilustruj) w galerii. Umieść `range=` i `template=` przed swoim tekstem, w dowolnej kolejności. Gdy nazwa nie pasuje do żadnego stylu, komenda wypisuje te, których możesz użyć. Jeśli dwa style mają tę samą nazwę, wpisz identyfikator, który komunikat pokazuje w nawiasie.
 
-W `characters=` podaj osoby na obrazie, rozdzielając je przecinkami. Użyj nazwy znanej w czacie albo samego imienia, a dla swojej persony wpisz `me`. Jeśli postać ma imię twojej persony, komenda odrzuci `me`. Wpisz imię postaci albo pomiń tę pozycję. Model piszący prompt otrzyma tylko wygląd i obrazy referencyjne wskazanych osób, a w NovelAI także ich opisy postaci. Bez `characters=` o doborze postaci decyduje scena. Jeśli podasz tekst z `characters=`, do 2 000 znaków trafi do twórcy promptu jako wskazówka. Bez `template=` i `characters=` wpisany tekst jest używany dosłownie. Możesz podać najwyżej 12 imion.
+W `characters=` podaj osoby na obrazie, rozdzielając je przecinkami. Użyj nazwy znanej w czacie albo samego imienia, a dla swojej persony wpisz `me`. Jeśli postać ma imię twojej persony, komenda odrzuci `me`. Wpisz imię postaci albo pomiń tę pozycję. Model piszący prompt otrzyma tylko wygląd i obrazy referencyjne wskazanych osób, a w NovelAI także ich opisy postaci. Bez `characters=` o doborze postaci decyduje scena. Jeśli podasz tekst z `characters=`, do 2 000 znaków trafi do twórcy promptu jako wskazówka. Możesz podać najwyżej 12 imion.
 
 ```text
 /illustrate characters="Raven, Beast Boy"

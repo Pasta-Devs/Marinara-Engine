@@ -1,6 +1,6 @@
 {
   "language": "pl",
-  "sourceCommit": "3d202cd20f3e182e664bde81002e7c3f77703d9b",
+  "sourceCommit": "dc277156b6b64fac20db8ee140d1c1b6c6f39545",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -199,13 +199,13 @@
     },
     {
       "path": "chats/peek-prompt.md",
-      "sha256": "5769cc483c4c36f04788ca71f1a000ede50bef46a5af6776d08df701883ec325",
-      "bytes": 10667
+      "sha256": "3730ab045111e8b221be30274a52ff0d765f3d8c9fc514065fb3591239f3ba29",
+      "bytes": 10824
     },
     {
       "path": "chats/sending-and-streaming.md",
-      "sha256": "88541369d9ca5f02bd15f8ba01cce221c0f3236db567d07fc2ef3c8731ea8432",
-      "bytes": 16206
+      "sha256": "2b2add4dc4c52c00a618b305686470153aa694ef8ecbcda256ed7ea642960a4a",
+      "bytes": 19216
     },
     {
       "path": "chats/settings-profiles.md",
@@ -214,8 +214,8 @@
     },
     {
       "path": "chats/slash-commands.md",
-      "sha256": "578ed796b9824672bb27099754f5ae1fb81127ebc525a524f2b7823bdc6b655f",
-      "bytes": 14471
+      "sha256": "7eb86c0472c831c4e6a9da8f8f0185f3f9088f2d0113346e30c25cfab36e3695",
+      "bytes": 14782
     },
     {
       "path": "configuration/features.md",
