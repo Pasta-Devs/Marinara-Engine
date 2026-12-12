@@ -63,11 +63,9 @@ export function useUpdateTTSConfig() {
       await qc.cancelQueries({ queryKey: KEYS.config, exact: true });
       qc.setQueryData<TTSConfigResponse>(KEYS.config, (old) => old && { ...old, enabled, source, connectionId });
     },
-    onSettled: (_data, error) => {
+    onSettled: () => {
       // The settling write still counts as pending here. A queued write refreshes when it settles.
-      if (qc.isMutating({ mutationKey: KEYS.config, exact: true }) !== 1) return;
-      if (error) void qc.invalidateQueries({ queryKey: KEYS.config, exact: true });
-      else invalidateTTSSettings(qc);
+      if (qc.isMutating({ mutationKey: KEYS.config, exact: true }) === 1) invalidateTTSSettings(qc);
     },
   });
 }
