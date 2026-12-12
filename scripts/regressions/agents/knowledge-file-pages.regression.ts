@@ -177,7 +177,67 @@ try {
           spaceId: "fixture:refuses",
         });
         await pages.indexFilePages(pdf, embedder);
-        assert.deepEqual(pages.filePageStatus(pdf, embedder), { state: "ready", pages: 2, pictures: false });
+        // The same server once it is known to refuse pictures: its source no longer offers them.
+        const refused = await pages.resolveFilePageEmbedder(null as never, {
+          ...pictureSource,
+          spaceId: "fixture:refuses",
+          embedPictures: undefined,
+        });
+        assert.deepEqual(pages.filePageStatus(pdf, refused), { state: "ready", pages: 2, pictures: false });
+        assert.deepEqual(
+          pages.filePageStatus(pdf, embedder),
+          { state: "none" },
+          "while pictures may still work, the text-only index is made again with them",
+        );
+        refusePictures = false;
+      },
+    },
+    {
+      name: "a page without words whose picture cannot be embedded keeps no index",
+      run: async () => {
+        const embedder = await pages.resolveFilePageEmbedder(null as never, {
+          ...pictureSource,
+          spaceId: "fixture:wordless-fails",
+          async embedPictures(documents: Array<{ picture: string; text?: string }>) {
+            return documents.some((document) => !document.text?.trim()) ? null : pictureSource.embedPictures(documents);
+          },
+        });
+        assert.equal(await pages.indexFilePages(pdf, embedder), null);
+        assert.deepEqual(pages.filePageStatus(pdf, embedder), { state: "none" });
+      },
+    },
+    {
+      name: "a file deleted while it is read leaves no pages behind",
+      run: async () => {
+        const gonePath = join(sourcesDir, "gone.md");
+        writeFileSync(gonePath, "The baker sings.");
+        const gone = { id: "gone", name: "gone.md", filePath: gonePath, size: 3, uploadedAt: notes.uploadedAt };
+        const embedder = await pages.resolveFilePageEmbedder(null as never, {
+          ...textSource,
+          spaceId: "fixture:gone",
+          async embed(texts: string[], signal?: AbortSignal, inputType?: string) {
+            rmSync(gonePath, { force: true });
+            return textSource.embed(texts, signal, inputType);
+          },
+        });
+        assert.equal(await pages.indexFilePages(gone, embedder), null);
+        assert.equal(existsSync(join(sourcesDir, ".pages", "gone")), false);
+      },
+    },
+    {
+      name: "a scanned PDF and a model that reads only text: the file goes whole",
+      run: async () => {
+        const scanPath = join(sourcesDir, "scan.pdf");
+        writeFileSync(scanPath, pdfWithPages([""]));
+        const scan = { id: "scan", name: "scan.pdf", filePath: scanPath, size: 4, uploadedAt: notes.uploadedAt };
+        const embedder = await pages.resolveFilePageEmbedder(null as never, { ...textSource, spaceId: "fixture:scan" });
+        await pages.indexFilePages(scan, embedder);
+        assert.deepEqual(pages.filePageStatus(scan, embedder), { state: "none" });
+        const found = await pages.searchFilePages({ files: [scan], query: "the map", embedder });
+        assert.deepEqual(
+          found.notReady.map((file) => file.id),
+          ["scan"],
+        );
       },
     },
     {
