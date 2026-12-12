@@ -202,7 +202,7 @@ import { insertMemoryChunks, rebuildMemoryChunks } from "../services/memory-reca
 import { createAdvancedMemoryService } from "../services/advanced-memory.js";
 import { copyAdvancedMemoryRecords, remapAdvancedMemoryMetadata } from "../services/advanced-memory-transfer.js";
 import { forwardPromptPreview } from "./generate/prompt-preview.js";
-import { appendSentSelfieNotes } from "./generate/conversation-prompt-formatting.js";
+import { appendUserMediaNotes } from "./generate/conversation-prompt-formatting.js";
 import { normalizePromptAttachments } from "../services/generation/image-captioning-runtime.js";
 import { wrapContent } from "../services/prompt/format-engine.js";
 import { chatSummaryFingerprintMatches, fingerprintChatSummary } from "../services/prompt/chat-summary-fingerprint.js";
@@ -246,6 +246,7 @@ import {
   injectIntoOutputFormatOrLastUser,
   normalizePromptWrapFormat,
   parseGameStateRow,
+  readPersonaSnapshotName,
   stripSpeakerTagsExceptLastAssistant,
 } from "./generate/generate-route-utils.js";
 import {
@@ -4186,7 +4187,11 @@ export async function chatsRoutes(app: FastifyInstance) {
             // A selfie you posted is a user message with no text: its note says what it shows, as in generation.
             content:
               m.role === "user"
-                ? appendSentSelfieNotes((m.content as string) ?? "", normalizePromptAttachments(m.extra))
+                ? appendUserMediaNotes(
+                    (m.content as string) ?? "",
+                    normalizePromptAttachments(m.extra),
+                    readPersonaSnapshotName(m.extra),
+                  )
                 : (m.content as string),
             characterId: typeof m.characterId === "string" && m.characterId ? m.characterId : null,
           }));

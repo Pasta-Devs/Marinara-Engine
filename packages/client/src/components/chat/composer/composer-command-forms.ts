@@ -8,8 +8,14 @@
 // ──────────────────────────────────────────────
 import type { ComposerMenuMode } from "./composer-menu-commands";
 import { quoteSlashArgument, type ConversationStatusChoice } from "./conversation-slash-completions";
-import { findSceneCharacter, parseCommandTokens, resolveGuidedCharacterTarget } from "../../../lib/slash-commands";
-import { parseSelfieCommandArgs } from "../../../lib/selfie-command-args";
+import {
+  findSceneCharacter,
+  ILLUSTRATE_CHARACTER_NAME_MAX,
+  ILLUSTRATE_CHARACTER_NAMES_MAX,
+  parseCommandTokens,
+  resolveGuidedCharacterTarget,
+} from "../../../lib/slash-commands";
+import { parseSelfieCommandArgs, SELFIE_WITH_MAX } from "../../../lib/selfie-command-args";
 
 export type ComposerFormCommand = "selfie" | "video" | "roll" | "remind" | "status" | "illustrate" | "guided";
 
@@ -25,6 +31,8 @@ export interface FormCharacter {
 export interface ComposerFormValues {
   /** A character id, `ME` (your persona) or null (no one in particular). */
   who: string | null;
+  /** A multi-pick form's people: character ids and `ME`, in no particular order. */
+  cast: string[];
   text: string;
   dice: string;
   hours: number | null;
@@ -50,12 +58,17 @@ export interface ComposerFormSpec {
   actionKey: string;
   who?: {
     labelKey: string;
+    hintKey?: string;
     /** Adds "Me" (your persona) above the characters. */
     me?: boolean;
     /** Adds "Anyone" above the characters, picked at first: no one in particular. */
     anyone?: boolean;
     /** Shown only when the chat has more than one character; with one, the command takes them on its own. */
     onlyWithSeveral?: boolean;
+    /** Picks any number of people (and optionally "Me"), none by default, instead of one. */
+    multi?: boolean;
+    /** A multi-pick whose first pick leads (sends the selfie): the picks keep the order they were made in. */
+    ordered?: boolean;
   };
   text?: { labelKey: string; placeholderKey: string; required?: boolean; multiline?: boolean };
   dice?: boolean;
@@ -87,7 +100,7 @@ const FORMS: Record<ComposerMenuMode, Partial<Record<ComposerFormCommand, Compos
       command: "selfie",
       titleKey: "chat.input.menu.commands.selfie.label",
       actionKey: `${KEY}.selfie.action`,
-      who: { labelKey: `${KEY}.selfie.who`, me: true },
+      who: { labelKey: `${KEY}.selfie.who`, hintKey: `${KEY}.selfie.whoHint`, me: true, multi: true, ordered: true },
       text: { labelKey: `${KEY}.selfie.text`, placeholderKey: `${KEY}.selfie.placeholder` },
     },
     video: {
@@ -123,6 +136,7 @@ const FORMS: Record<ComposerMenuMode, Partial<Record<ComposerFormCommand, Compos
       titleKey: "chat.input.menu.commands.illustrate.label",
       actionKey: `${KEY}.illustrate.action`,
       range: true,
+      who: { labelKey: `${KEY}.illustrate.who`, hintKey: `${KEY}.illustrate.whoHint`, me: true, multi: true },
       text: { labelKey: `${KEY}.illustrate.text`, placeholderKey: `${KEY}.illustrate.placeholder`, multiline: true },
     },
     video: {
@@ -157,7 +171,10 @@ export function composerFormFields(spec: ComposerFormSpec, context: ComposerForm
   if (spec.status) fields.push("status");
   if (spec.time) fields.push("time");
   if (spec.range) fields.push("range");
-  if (spec.who && !(spec.who.onlyWithSeveral && context.characters.length < 2)) fields.push("who");
+  if (spec.who && !(spec.who.onlyWithSeveral && context.characters.length < 2)) {
+    // A multi-pick with no one to pick (no characters, no persona to be "Me") has nothing to show.
+    if (!spec.who.multi || context.characters.length > 0 || meIsNamable(spec, context)) fields.push("who");
+  }
   if (spec.dice) fields.push("dice");
   if (spec.text) fields.push("text");
   return fields;
@@ -201,6 +218,24 @@ export function unreachableCharacters(
   return unreachable;
 }
 
+/** The line writes people as `characters="Name, Name"`: a comma would split a name, a quote mark would end the list. */
+const CAST_NAME_BREAKERS = /[,"\u201c\u201d]/u;
+
+/**
+ * Whether the form offers "Me": the spec asks for it, and the line can name the persona. Selfie writes the persona as
+ * the `me` alias, so any name works there; Illustrate writes the persona's real name into the comma list.
+ */
+export function meIsNamable(spec: ComposerFormSpec, context: ComposerFormContext): boolean {
+  if (!spec.who?.me || !context.persona) return false;
+  if (spec.command === "selfie") return true;
+  // "me" in the list would also pick a chat character who has the persona's name.
+  const persona = context.persona.name.trim().toLocaleLowerCase();
+  const sharedWithCharacter = context.characters.some(
+    (character) => character.name.trim().toLocaleLowerCase() === persona,
+  );
+  return !CAST_NAME_BREAKERS.test(context.persona.name.trim()) && !sharedWithCharacter;
+}
+
 /** Whom the command's own reader finds for the name as the form writes it. */
 function namedCharacterId(
   command: ComposerFormCommand,
@@ -210,6 +245,9 @@ function namedCharacterId(
 ): string | undefined {
   switch (command) {
     case "selfie": {
+      // As the sender, a quoted name may hold a comma or a quote mark; as one of the others it can't (see selfieErrors).
+      // A name with both closing quote types can't be delimited, and bare it would read as someone else's.
+      if (name.includes('"') && name.includes("”")) return undefined;
       const target = parseSelfieCommandArgs(selfieName(name), characters, persona);
       return target.kind === "request" ? target.request.characterId : undefined;
     }
@@ -228,15 +266,56 @@ function namedCharacterId(
         .join(" ");
       return findSceneCharacter(characters, requested)?.id;
     }
+    case "illustrate":
+      // The cast is a quoted, comma-separated list, so a name with a comma or a quote mark can't be named, and "me"
+      // reads as your persona.
+      return CAST_NAME_BREAKERS.test(name) || name.toLowerCase() === ME
+        ? undefined
+        : findSceneCharacter(characters, name)?.id;
     default:
       // Conversation's Video looks the name up as it is, the exact name first.
       return findSceneCharacter(characters, name)?.id;
   }
 }
 
+/**
+ * The people a multi-pick form has picked, among the chat's characters as they are now: "Me" first, then the characters
+ * in the chat's order. Someone who has left the chat, or can't be named, drops out, so the line never names them.
+ */
+export function currentCast(
+  spec: ComposerFormSpec,
+  values: ComposerFormValues,
+  context: ComposerFormContext,
+): string[] {
+  if (!spec.who?.multi) return [];
+  const unreachable = unreachableCharacters(spec, context);
+  if (spec.who.ordered) {
+    // The first pick leads, so keep the order of the picks.
+    const known = new Set(context.characters.map((character) => character.id));
+    const picked = values.cast.filter((id, index) =>
+      values.cast.indexOf(id) !== index
+        ? false
+        : id === ME
+          ? meIsNamable(spec, context)
+          : known.has(id) && !unreachable.has(id),
+    );
+    // Someone has to take the selfie: with nobody picked (a fresh form, or one opened before the characters loaded),
+    // the chat's first nameable character leads, as the single pick did.
+    if (picked.length > 0) return picked;
+    const first = context.characters.find((character) => !unreachable.has(character.id));
+    return first ? [first.id] : [];
+  }
+  return [
+    ...(values.cast.includes(ME) && meIsNamable(spec, context) ? [ME] : []),
+    ...context.characters
+      .filter((character) => values.cast.includes(character.id) && !unreachable.has(character.id))
+      .map((character) => character.id),
+  ];
+}
+
 /** The pick a form starts on: the first character its command can name, or no one for "Anyone". */
 function initialWho(spec: ComposerFormSpec, context: ComposerFormContext): string | null {
-  if (!spec.who || spec.who.anyone) return null;
+  if (!spec.who || spec.who.anyone || spec.who.multi) return null;
   const unreachable = unreachableCharacters(spec, context);
   return context.characters.find((character) => !unreachable.has(character.id))?.id ?? null;
 }
@@ -247,7 +326,7 @@ function initialWho(spec: ComposerFormSpec, context: ComposerFormContext): strin
  * picker shows as picked.
  */
 export function currentWho(spec: ComposerFormSpec, who: string | null, context: ComposerFormContext): string | null {
-  if (!spec.who) return null;
+  if (!spec.who || spec.who.multi) return null;
   if (who === ME) return spec.who.me && context.persona ? ME : initialWho(spec, context);
   if (who === null) return spec.who.anyone ? null : initialWho(spec, context);
   const reachable =
@@ -258,6 +337,7 @@ export function currentWho(spec: ComposerFormSpec, who: string | null, context: 
 export function initialComposerFormValues(spec: ComposerFormSpec, context: ComposerFormContext): ComposerFormValues {
   return {
     who: initialWho(spec, context),
+    cast: [],
     text: "",
     dice: spec.dice ? DEFAULT_DICE : "",
     hours: spec.time ? 0 : null,
@@ -291,6 +371,44 @@ export function composerFormErrors(
     const who = currentWho(spec, values.who, context);
     if (context.requiresGuideTarget && !who) errors.push({ field: "who", key: `${KEY}.errors.guidedWho` });
     else if (!who && !text) errors.push({ field: "text", key: `${KEY}.errors.guidedText` });
+  }
+  if (spec.who?.multi && composerFormFields(spec, context).includes("who")) {
+    // Counted as the line names them: the selfie's sender is not one of its companions.
+    const cast = currentCast(spec, values, context);
+    const picked = cast.length;
+    // The others come as with="Name, Name": a comma would split a name, a quote mark would end the list.
+    const unwritable =
+      spec.command === "selfie"
+        ? cast
+            .slice(1)
+            .map((id) => context.characters.find((character) => character.id === id)?.name.trim())
+            .find((name) => name !== undefined && CAST_NAME_BREAKERS.test(name))
+        : undefined;
+    if (unwritable !== undefined) {
+      errors.push({ field: "who", key: `${KEY}.errors.selfieNameInWith`, params: { name: unwritable } });
+    } else if (spec.command === "selfie" && picked - 1 > SELFIE_WITH_MAX) {
+      errors.push({ field: "who", key: `${KEY}.errors.selfieTooMany`, params: { max: SELFIE_WITH_MAX } });
+    } else if (spec.command === "illustrate" && picked > ILLUSTRATE_CHARACTER_NAMES_MAX) {
+      errors.push({
+        field: "who",
+        key: `${KEY}.errors.illustrateTooMany`,
+        params: { max: ILLUSTRATE_CHARACTER_NAMES_MAX },
+      });
+    }
+  }
+  if (spec.command === "illustrate" && composerFormFields(spec, context).includes("who")) {
+    const tooLong = currentCast(spec, values, context)
+      .map((id) =>
+        id === ME ? context.persona?.name : context.characters.find((character) => character.id === id)?.name,
+      )
+      .find((name) => name !== undefined && name.trim().length > ILLUSTRATE_CHARACTER_NAME_MAX);
+    if (tooLong !== undefined) {
+      errors.push({
+        field: "who",
+        key: `${KEY}.errors.illustrateNameLong`,
+        params: { name: tooLong.trim(), max: ILLUSTRATE_CHARACTER_NAME_MAX },
+      });
+    }
   }
   if (spec.range) {
     const range = messageRange(values);
@@ -327,10 +445,20 @@ export function buildComposerCommandLine(
       .join("")}`;
 
   switch (spec.command) {
-    case "selfie":
-      // A leading quoted name must be someone's whole name, so the rest is always what the selfie shows (unquoted,
-      // "me at the beach" would make "me" the subject). `me` is your persona.
-      return line(who === ME ? ME : name ? selfieName(name) : null, text);
+    case "selfie": {
+      // The first pick sends it and the others are in it: with="Name, Name". A leading quoted name must be someone's
+      // whole name, so the rest is always what the selfie shows (unquoted, "me at the beach" would make "me" the
+      // subject). `me` is your persona.
+      const people = (shownFields.includes("who") ? currentCast(spec, values, context) : []).map((id) =>
+        id === ME ? ME : context.characters.find((character) => character.id === id)!.name.trim(),
+      );
+      const [sender, ...others] = people;
+      return line(
+        sender === undefined ? null : sender === ME ? ME : selfieName(sender),
+        others.length > 0 ? `with="${others.join(", ")}"` : null,
+        text,
+      );
+    }
     case "video":
       // Conversation reads the whole argument as one name, as is: quotes would stay part of it. Roleplay reads a
       // description.
@@ -346,8 +474,16 @@ export function buildComposerCommandLine(
       return line(values.status, name ? quoteSlashArgument(name) : null);
     case "illustrate": {
       const range = messageRange(values);
+      const cast = shownFields.includes("who")
+        ? currentCast(spec, values, context).map((id) =>
+            id === ME
+              ? context.persona!.name.trim()
+              : context.characters.find((character) => character.id === id)!.name.trim(),
+          )
+        : [];
       return line(
         range ? `range=${range.start === range.end ? range.start : `${range.start}-${range.end}`}` : null,
+        cast.length > 0 ? `characters="${cast.join(", ")}"` : null,
         text,
       );
     }
@@ -358,11 +494,9 @@ export function buildComposerCommandLine(
   }
 }
 
-/** `/selfie` closes a quoted name at the first `"` (or `”`), with no escapes. */
+/** `/selfie` closes a quoted name at the first `"` (or `”`), with no escapes; a name with both is unreachable. */
 function selfieName(name: string): string {
-  if (!name.includes('"')) return `"${name}"`;
-  if (!name.includes("”")) return `“${name}”`;
-  return name;
+  return name.includes('"') ? `“${name}”` : `"${name}"`;
 }
 
 /**

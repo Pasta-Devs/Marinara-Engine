@@ -69,8 +69,14 @@ export function createRoleplayClipTools(args: {
   signal?: AbortSignal;
 }) {
   // The cast of a clip with no picture of its own: every character or persona it names, with their appearance lines
-  // and, for the Avatar first frame, the avatar of the first one named.
-  const resolveClipCast = async (names: readonly string[], promptText: string, withAvatar: boolean) => {
+  // and, for the Avatar first frame, the avatar of the first one named. `explicitCast`: the names are exactly who
+  // was picked, so a name in the prompt or the chat's other characters add no one.
+  const resolveClipCast = async (
+    names: readonly string[],
+    promptText: string,
+    withAvatar: boolean,
+    explicitCast = false,
+  ) => {
     const resolve = (requestedNames: string[], text: string, opts: { avatars: boolean; fallback: boolean }) =>
       resolveIllustratorCharacterReferences({
         charactersStore: args.charactersStore,
@@ -80,7 +86,8 @@ export function createRoleplayClipTools(args: {
         ...args.cast(),
         requestedNames,
         promptText: text,
-        fallbackToChatCharacters: opts.fallback,
+        fallbackToChatCharacters: opts.fallback && !explicitCast,
+        ...(explicitCast ? { inferCharactersFromPrompt: false } : {}),
         includeReferenceImages: opts.avatars,
         includePersonaWhenMentionedInPrompt: false,
         maxReferences: opts.fallback ? 12 : 1,

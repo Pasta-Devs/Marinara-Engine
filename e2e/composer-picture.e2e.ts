@@ -403,6 +403,9 @@ for (const mode of MODES) {
       await description(page).fill("A cat asleep on a sunny windowsill");
       await generateButton(page).click();
       await expect(result(page)).toBeVisible();
+      // The choice opens at the mode's default: Conversation sends the picture, Roleplay uses it as a reference.
+      const defaultUse = mode === "conversation" ? "Sent in the chat" : "Reference for the narrator";
+      await expect(form(page).getByRole("radio", { name: defaultUse, exact: true })).toBeChecked();
       await form(page).getByRole("button", { name: "Attach", exact: true }).click();
       await expect(form(page)).toHaveCount(0);
       // Conversation sends the attachments with the generation. Roleplay needs a chat connection to send at all, which
@@ -411,7 +414,12 @@ for (const mode of MODES) {
         await composer(page).fill("look at this");
         await composer(page).press("Enter");
         await expect.poll(() => sent.length).toBe(1);
-        expect(sent[0]!.attachments?.[0]).toMatchObject({ galleryId: "picture-1", url: PICTURE_URL });
+        expect(sent[0]!.attachments?.[0]).toMatchObject({
+          galleryId: "picture-1",
+          url: PICTURE_URL,
+          pictureUse: "sent",
+          description: "A cat asleep on a sunny windowsill",
+        });
       }
 
       // A sent message carrying that link opens the picture in the viewer with Regenerate offered.

@@ -1813,9 +1813,26 @@ try {
     galleryId: versionSource.id,
     url: "original",
     prompt: "original version",
+    pictureUse: "sent",
+    description: "a cat on a sill",
+    descriptionGalleryId: versionSource.id,
   };
+  const { formatSentPictureNotes } =
+    await import("../../packages/server/src/routes/generate/conversation-prompt-formatting.js");
   const parsedRequest = generateRequestSchema.parse({ chatId: chat.id, attachments: [sentPicture] });
   assert.deepEqual(parsedRequest.attachments, [sentPicture], "/generate keeps the gallery link of a sent picture");
+  const useChoice = { ...sentPicture, pictureUse: "reference", description: "a cat on a sill" };
+  assert.deepEqual(
+    generateRequestSchema.parse({ chatId: chat.id, attachments: [useChoice] }).attachments,
+    [useChoice],
+    "/generate keeps how a generated picture is sent, and its description",
+  );
+  assert.equal(
+    generateRequestSchema.safeParse({ chatId: chat.id, attachments: [{ ...sentPicture, pictureUse: "story" }] })
+      .success,
+    false,
+    "an unknown pictureUse is refused",
+  );
   const plainUpload = { type: "image/png", data: "data:image/png;base64,UExBSU4=", name: "plain.png" };
   const sentPictureMessage = await chats.createMessage({
     chatId: chat.id,
@@ -1847,6 +1864,12 @@ try {
   assert.equal(sentAfterV3.galleryId, v3.id, "a sent picture follows the version shown");
   assert.equal(sentAfterV3.data, dataUrlOf(v3), "a sent picture's bytes follow the version shown");
   assert.notEqual(sentAfterV3.data, sentPicture.data);
+  assert.equal(sentAfterV3.pictureUse, "sent");
+  // The typed description stays with the version it was typed for: the new one's note reads its own prompt.
+  assert.equal(sentAfterV3.description, "a cat on a sill");
+  assert.equal(sentAfterV3.descriptionGalleryId, versionSource.id);
+  assert.ok(!formatSentPictureNotes([sentAfterV3]).includes("a cat on a sill"), "B's note doesn't use A's text");
+  assert.ok(formatSentPictureNotes([sentAfterV3]).includes(sentAfterV3.prompt.slice(0, 20)));
   assert.deepEqual((await sentPictureAttachments())[1], plainUpload, "an ordinary upload beside it is left as it is");
   // Empty generation references still inherit actual gallery membership, using the same files.
   const sourceIds = new Set([versionSource.id, v2.id, v3.id]);
@@ -1992,6 +2015,11 @@ try {
   assert.equal(choose.statusCode, 200, choose.body);
   assert.equal((await attachmentIds())[0].galleryId, versionSource.id);
   assert.equal((await sentPictureAttachments())[0].data, dataUrlOf(versionSource), "selecting refreshes sent bytes");
+  assert.equal(
+    formatSentPictureNotes([(await sentPictureAttachments())[0]]),
+    "\n[{{user}} sent a picture: a cat on a sill]",
+    "back on A (A to B to A) its typed description is back",
+  );
   // A version that can't be read drops the bytes but keeps the picture's type, so a later readable one restores them.
   const v2File = join(fixtureDir, "gallery", v2.filePath);
   renameSync(v2File, `${v2File}.moved`);
@@ -2073,7 +2101,16 @@ try {
   const { copyChatImageVersionsForBranch, selectChatImageVersion, deleteChatImageVersions } =
     await import("../../packages/server/src/services/image/chat-image-variants.js");
   const branchExtra = {
-    attachments: [{ type: "image", galleryId: versionSource.id, url: "source URL", prompt: "stale prompt" }],
+    attachments: [
+      {
+        type: "image",
+        galleryId: versionSource.id,
+        url: "source URL",
+        prompt: "stale prompt",
+        description: "typed",
+        descriptionGalleryId: versionSource.id,
+      },
+    ],
   };
   await selectChatImageVersion(db, chat.id, v3.id);
   await copyChatImageVersionsForBranch(db, chat.id, otherVersionChat!.id, [branchExtra]);
@@ -2082,6 +2119,38 @@ try {
   assert.notEqual(branchExtra.attachments[0]!.galleryId, versionSource.id);
   assert.equal(groupChatImageVariants(branchRows)[0]!.selected.id, branchExtra.attachments[0]!.galleryId);
   assert.equal(branchExtra.attachments[0]!.prompt, versionSource.prompt);
+  assert.equal(
+    branchExtra.attachments[0]!.descriptionGalleryId,
+    branchExtra.attachments[0]!.galleryId,
+    "a typed description follows its picture into the branch's copy",
+  );
+  // A → B → branch: the description typed for A follows A's own copy, so selecting A there restores it.
+  const describedElsewhereChat = await chats.create({
+    name: "Described elsewhere",
+    mode: "roleplay",
+    characterIds: [],
+  });
+  const describedElsewhereExtra = {
+    attachments: [
+      {
+        type: "image",
+        galleryId: v2.id,
+        url: "v2 URL",
+        prompt: "v2 prompt",
+        description: "typed for the first version",
+        descriptionGalleryId: versionSource.id,
+      },
+    ],
+  };
+  await copyChatImageVersionsForBranch(db, chat.id, describedElsewhereChat!.id, [describedElsewhereExtra]);
+  const describedElsewhereRows = await gallery.listByChatId(describedElsewhereChat!.id);
+  const copiedSource = describedElsewhereRows.find((row) => row.filePath === versionSource.filePath)!;
+  assert.ok(copiedSource);
+  assert.equal(
+    describedElsewhereExtra.attachments[0]!.descriptionGalleryId,
+    copiedSource.id,
+    "a description typed for a version that isn't shown follows that version's copy",
+  );
   const branchV2 = branchRows.find((row) => row.filePath === v2.filePath)!;
   assert.ok(branchV2);
   await selectChatImageVersion(db, otherVersionChat!.id, branchV2.id);

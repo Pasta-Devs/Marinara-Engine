@@ -10,6 +10,7 @@ import {
   buildMariCharacterPromptRules,
   buildStoryboardCharacterPromptInstruction,
   buildUncaptionedCharacterAppearanceBlock,
+  readCharacterPrompts,
   resolveNovelAiCharacterPromptLimit,
   sanitizeCharacterPrompts,
   supportsNovelAiCharacterPrompts,
@@ -21,14 +22,22 @@ import {
 } from "../../../packages/server/src/services/generation/illustrator-background-generation.js";
 import {
   buildManualIllustratorCharacterPromptInstruction,
+  readManualIllustratorPickedCast,
+  resolveManualIllustratorCastNames,
   runManualIllustratorRequest,
+  withManualIllustratorCast,
+  withManualIllustratorCastRequest,
 } from "../../../packages/server/src/services/generation/illustrator-manual-prompt-generation.js";
 import { makeCapturingProvider, makeRegressionAgentConfig } from "../fixtures/prompt-helpers.js";
 import {
   illustratorCastNameMatches,
   selectIllustratorNamedCast,
 } from "../../../packages/server/src/services/image/illustrator-references.js";
-import { WRITER_REFERENCE_NAMES_MEMORY_KEY } from "../../../packages/server/src/services/image/writer-reference-pictures.js";
+import {
+  readWriterReferenceNames,
+  WRITER_REFERENCE_NAMES_MEMORY_KEY,
+} from "../../../packages/server/src/services/image/writer-reference-pictures.js";
+import { parseIllustratorCharacterNames } from "../../../packages/server/src/routes/generate/retry-agents-route.js";
 import { readFileSync } from "node:fs";
 
 // Caption cap follows the model generation.
@@ -592,6 +601,70 @@ console.log("illustrator character prompts regression (manual + executor) passed
     normalAppearance,
     "a persona without an override keeps its normal appearance for image prompts",
   );
+
+  // The picks as typed reach the image step: "Alice" is the card Alice Smith, and with the persona called Smith the
+  // canonical spelling would re-resolve to the persona too.
+  const castChars = [
+    { id: "alice", name: "Alice Smith", avatarPath: null, appearance: "ALICE_LOOK" },
+    { id: "cora", name: "Cora", avatarPath: null, appearance: "CORA_LOOK" },
+  ];
+  const smith = { id: "persona-smith", name: "Smith", appearance: "SMITH_LOOK" };
+  const resolveCast = (requestedNames: string[], extra: Record<string, unknown> = {}) =>
+    resolveIllustratorCharacterReferences({
+      charactersStore: { list: async () => [] },
+      chatCharacters: castChars,
+      persona: smith,
+      requestedNames,
+      promptText: "Cora waits outside",
+      ...extra,
+    });
+  const picked = await resolveCast(["Alice"], { inferCharactersFromPrompt: false });
+  assert.deepEqual(picked.characterIds, ["alice"]);
+  assert.equal(picked.personaId, null, "picking Alice adds no persona");
+  const canonicalNames = resolveManualIllustratorCastNames(
+    { characters: castChars as never, persona: smith as never },
+    ["Alice"],
+  );
+  assert.deepEqual(canonicalNames, ["Alice Smith"]);
+  assert.equal(
+    (await resolveCast(canonicalNames)).personaId,
+    smith.id,
+    "precondition: the canonical spelling alone would pull in the persona",
+  );
+  assert.equal(
+    readManualIllustratorPickedCast({ characters: canonicalNames, pickedCharacters: ["Alice"] })?.join(),
+    "Alice",
+    "the manual run's data carries the picks as typed",
+  );
+  assert.equal(readManualIllustratorPickedCast({ characters: canonicalNames }), null, "no cast picked, no marker");
+
+  // With a cast picked, a name in the scene text adds no one; without one, inference stays.
+  const noInference = await resolveCast(["Alice"], {
+    inferCharactersFromPrompt: false,
+    includePersonaWhenMentionedInPrompt: false,
+  });
+  assert.deepEqual(noInference.characterIds, ["alice"], "Cora in the text is not in the picture");
+  assert.deepEqual(
+    noInference.appearanceSources.map((source) => source.name),
+    ["Alice Smith"],
+  );
+  assert.deepEqual((await resolveCast(["Alice"])).characterIds, ["alice", "cora"], "inference stays otherwise");
+
+  // A character and the persona with one name keep their own appearance lines.
+  const twins = await resolveIllustratorCharacterReferences({
+    charactersStore: { list: async () => [] },
+    chatCharacters: [{ id: "aster", name: "Aster", avatarPath: null, appearance: "CARD_LOOK" }],
+    persona: { id: "persona-aster", name: "Aster", appearance: "PERSONA_LOOK" },
+    requestedNames: ["Aster"],
+    promptText: "",
+  });
+  assert.deepEqual(
+    twins.appearanceSources.map((source) => source.appearance),
+    ["CARD_LOOK", "PERSONA_LOOK"],
+    "the persona's look isn't lost to a character with the same name",
+  );
+  const same = await resolveCast(["Alice", "alice smith"], { inferCharactersFromPrompt: false });
+  assert.equal(same.appearanceSources.filter((source) => source.name === "Alice Smith").length, 1);
 }
 
 // The executor composes the instruction and the appearance reference; both are host-resolved.
@@ -862,6 +935,72 @@ assert.equal(
   assert.match(negativesAll, /glasses/u, "precondition: the persona's negatives are listed without a cast");
   assert.match(negativesRaven, /wings/u);
   assert.doesNotMatch(negativesRaven, /glasses/u, "an unnamed persona's negatives stay out");
+}
+
+// /illustrate characters="…" (the composer's "Who's in it") hands its names to the manual writer the way the narrator's
+// tag does: the writer's appearance reference, reference pictures and captions follow the picked cast, and the request
+// names them. The picked "Raven" matches "Raven Blackwood"; "Me" arrives as the persona's name.
+{
+  const instruction = buildIllustratorCharacterPromptInstruction(22);
+  const base = {
+    characters: [
+      { id: "char-raven", name: "Raven Blackwood", appearance: "1girl, silver hair" },
+      { id: "char-beast", name: "Beast Boy", appearance: "1boy, green skin" },
+    ],
+    persona: { name: "Felix Lockheart", appearance: "1boy, green eyes, scar" },
+    memory: {},
+  } as unknown as Parameters<typeof withManualIllustratorCast>[0];
+
+  assert.equal(withManualIllustratorCast(base, undefined), base, "nobody picked leaves the context as it is");
+  assert.equal(withManualIllustratorCast(base, []), base);
+  const picked = withManualIllustratorCast(base, ["Raven", "Felix Lockheart"]);
+  assert.deepEqual(readWriterReferenceNames(picked.memory), ["Raven", "Felix Lockheart"]);
+  assert.deepEqual(readWriterReferenceNames(base.memory), [], "the original context is not touched");
+
+  const castOnly = buildManualIllustratorCharacterPromptInstruction(picked, instruction, true) ?? "";
+  assert.match(castOnly, /\[Raven Blackwood\] 1girl, silver hair/u);
+  assert.match(castOnly, /\[Felix Lockheart\] /u, "Me arrives as the persona's name");
+  assert.doesNotMatch(castOnly, /Beast Boy|green skin/u, "an unpicked card stays out of the writer's cards");
+  const everyone = buildManualIllustratorCharacterPromptInstruction(base, instruction, true) ?? "";
+  assert.match(everyone, /Beast Boy/u, "precondition: nobody picked keeps the whole cast");
+
+  assert.equal(withManualIllustratorCastRequest("on the roof", undefined), "on the roof");
+  assert.equal(withManualIllustratorCastRequest(undefined, []), undefined);
+  assert.equal(
+    withManualIllustratorCastRequest("on the roof", ["Raven", "Beast Boy"]),
+    "on the roof\nInvolved characters: Raven, Beast Boy. Depict only these participants.",
+  );
+  assert.equal(
+    withManualIllustratorCastRequest(undefined, ["Raven"]),
+    "Involved characters: Raven. Depict only these participants.",
+  );
+
+  // A short name follows through caption validation: the writer captions "Raven Blackwood", and the picture's
+  // `characters` list has to spell her the same way or the caption is dropped as an unknown name.
+  const writerData = { characterPrompts: [{ name: "Raven Blackwood", prompt: "1girl, silver hair" }] };
+  assert.deepEqual(
+    readCharacterPrompts(writerData, ["Raven"], 6),
+    [],
+    "precondition: the typed short name alone drops the writer's caption",
+  );
+  const canonical = resolveManualIllustratorCastNames(base, ["Raven", "Felix Lockheart", "Nobody", "raven"]);
+  assert.deepEqual(canonical, ["Raven Blackwood", "Felix Lockheart", "Nobody"], "unmatched names stay as typed");
+  assert.deepEqual(
+    readCharacterPrompts(writerData, canonical, 6).map((entry) => entry.name),
+    ["Raven Blackwood"],
+    "the writer's caption survives validation",
+  );
+
+  // The request body: trimmed, de-duplicated, bounded; anything else is a 400 (null).
+  assert.equal(parseIllustratorCharacterNames(undefined), undefined);
+  assert.equal(parseIllustratorCharacterNames([]), undefined);
+  assert.deepEqual(parseIllustratorCharacterNames([" Raven ", "raven", "Beast Boy"]), ["Raven", "Beast Boy"]);
+  assert.equal(parseIllustratorCharacterNames("Raven"), null);
+  assert.equal(parseIllustratorCharacterNames([1]), null);
+  assert.equal(parseIllustratorCharacterNames([" "]), null);
+  assert.equal(parseIllustratorCharacterNames(["x".repeat(101)]), null);
+  assert.equal(parseIllustratorCharacterNames(Array.from({ length: 13 }, (_, i) => `P${i}`)), null);
+  assert.equal(parseIllustratorCharacterNames(Array.from({ length: 12 }, (_, i) => `P${i}`))?.length, 12);
 }
 
 // The one manual entry reads the caption rules and appearance reference from the setup's memory, as the

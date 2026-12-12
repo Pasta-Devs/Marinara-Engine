@@ -335,7 +335,11 @@ for (const mode of MODES) {
         await expect(dialog).toBeVisible();
         await expect(dialog).toHaveAttribute("data-component", "ComposerCommandForm");
         // The picker lists this chat's characters only, the first one picked (Guide starts on Anyone).
-        const fixture = dialog.getByRole("button", { name: /Menu fixture/u });
+        // A picker row is a button (its own, not the "Remove Menu fixture" pill's).
+        const fixture = dialog
+          .locator("[data-pick-row]")
+          .filter({ hasText: "Menu fixture" })
+          .and(dialog.getByRole("button"));
         await expect(fixture).toBeVisible();
         if (mode === "conversation") {
           await expect(formLine(page, title)).toHaveText('/selfie "Menu fixture"');

@@ -72,6 +72,76 @@ assert.deepEqual(parse("Emma", { persona: { name: "Emma Lee" } }), {
   matches: ["Emma Frost", "Emma Lee"],
 });
 
+// with="Name, Name" names the others in a group selfie; the first name (or none) is who takes it.
+assert.deepEqual(parse('"Emma Frost" with="James, me" at the beach'), {
+  kind: "request",
+  request: { characterId: "emma", context: "at the beach", withCharacterIds: ["james"], withPersona: true },
+});
+assert.deepEqual(parse('me with="James"'), {
+  kind: "request",
+  request: { persona: true, withCharacterIds: ["james"] },
+});
+assert.deepEqual(parse("James with=\u201cEmma Frost\u201d waving"), {
+  kind: "request",
+  request: { characterId: "james", context: "waving", withCharacterIds: ["emma"] },
+});
+// With no sender named, the default subject takes it; a first name only one has, and a bare word, work as elsewhere.
+assert.deepEqual(parse('with="Emma, James" laughing'), {
+  kind: "request",
+  request: { context: "laughing", withCharacterIds: ["emma", "james"] },
+});
+assert.deepEqual(parse("Emma with=James"), {
+  kind: "request",
+  request: { characterId: "emma", withCharacterIds: ["james"] },
+});
+// A name twice counts once; text that only starts like it stays guidance.
+assert.deepEqual(parse('Emma with="James, james"'), {
+  kind: "request",
+  request: { characterId: "emma", withCharacterIds: ["james"] },
+});
+assert.deepEqual(parse("Emma with a friend"), {
+  kind: "request",
+  request: { characterId: "emma", context: "with a friend" },
+});
+// Someone nobody has, a shared first name, "me" without a persona and too long a list say so instead of guessing.
+assert.deepEqual(parse('Emma with="Zed"'), { kind: "unknown", name: "Zed" });
+assert.deepEqual(parse('James with="Emma Smith"', { characters: twoEmmas }), { kind: "unknown", name: "Emma Smith" });
+assert.deepEqual(parse('James with="Emma"', { characters: twoEmmas }), {
+  kind: "ambiguous",
+  name: "Emma",
+  matches: ["Emma Frost", "Emma Stone"],
+});
+assert.deepEqual(parse('James with="me"', { persona: null }), { kind: "no-persona" });
+const crowd = Array.from({ length: 8 }, (_, index) => ({ id: `c${index}`, name: `Cy${index}` }));
+assert.deepEqual(
+  parse(
+    `Cy0 with="${crowd
+      .slice(1)
+      .map((c) => c.name)
+      .join(", ")}"`,
+    { characters: crowd },
+  ),
+  { kind: "too-many" },
+);
+// The sender takes the selfie, so naming them in with= adds no one: the sender and 6 others is still fine.
+assert.deepEqual(
+  parse(
+    `Cy0 with="Cy0, ${crowd
+      .slice(1, 7)
+      .map((c) => c.name)
+      .join(", ")}"`,
+    { characters: crowd },
+  ),
+  {
+    kind: "request",
+    request: { characterId: "c0", withCharacterIds: crowd.slice(1, 7).map((c) => c.id) },
+  },
+);
+assert.deepEqual(parse('Fel with="me, James"'), {
+  kind: "request",
+  request: { persona: true, withCharacterIds: ["james"] },
+});
+
 // The command hands what it read to the Gallery's selfie action, and says why when it can't.
 i18n.addResourceBundle(
   "en",
@@ -100,6 +170,27 @@ const context: SlashCommandContext = {
 assert.deepEqual(await selfieCommand.execute("me at the beach", context), { handled: true });
 assert.deepEqual(await selfieCommand.execute("a cozy morning", context), { handled: true });
 assert.deepEqual(sent, [{ persona: true, context: "at the beach" }, { context: "a cozy morning" }]);
+assert.deepEqual(await selfieCommand.execute('Emma with="James, me" at the beach', context), { handled: true });
+assert.deepEqual(sent.at(-1), {
+  characterId: "emma",
+  context: "at the beach",
+  withCharacterIds: ["james"],
+  withPersona: true,
+});
+sent.pop();
+assert.equal(
+  (
+    await selfieCommand.execute(
+      `Cy0 with="${crowd
+        .slice(1)
+        .map((c) => c.name)
+        .join(", ")}"`,
+      { ...context, characters: crowd },
+    )
+  ).feedback,
+  translate("ui.chat.slash.selfie.withTooMany", { max: 6 }),
+);
+assert.equal(sent.length, 2, "nothing is drawn for a list that is too long");
 assert.equal(
   (await selfieCommand.execute("me", { ...context, persona: null })).feedback,
   translate("ui.chat.slash.selfie.noPersona"),

@@ -793,6 +793,8 @@ export async function resolveIllustratorCharacterReferences(args: {
   maxReferences?: number;
   includeReferenceImages?: boolean;
   includePersonaWhenMentionedInPrompt?: boolean;
+  /** Off: only the requested names are picked, and a name in `promptText` adds no one (an explicit group). */
+  inferCharactersFromPrompt?: boolean;
   /**
    * Outfit pictures and a Form's later pictures, sent after every main picture (#10096). Off for an image connection
    * that would draw over them (`imageConnectionTakesEntryPictures`); a Form's first picture still takes the main slot.
@@ -884,7 +886,7 @@ export async function resolveIllustratorCharacterReferences(args: {
   }
   const requestedIds = new Set(selected.keys());
 
-  for (const source of chatSources) {
+  for (const source of args.inferCharactersFromPrompt === false ? [] : chatSources) {
     if (selected.has(source.id)) continue;
     if (
       source.promptAliases.some(
@@ -928,16 +930,24 @@ export async function resolveIllustratorCharacterReferences(args: {
   const appearanceNames: string[] = [];
   const requestedAppearanceNames: string[] = [];
 
-  const pushAppearanceLine = (name: string, appearance: string | null | undefined, requested: boolean) => {
+  // One line per subject, not per display name: a character and the persona may share a name.
+  const appearanceSubjects = new Set<string>();
+  const pushAppearanceLine = (
+    subject: string,
+    name: string,
+    appearance: string | null | undefined,
+    requested: boolean,
+  ) => {
     const trimmed = normalizeIllustratorAppearance(appearance);
-    if (!trimmed || appearanceNames.includes(name)) return;
+    if (!trimmed || appearanceSubjects.has(subject)) return;
+    appearanceSubjects.add(subject);
     appearanceNames.push(name);
     appearanceSources.push({ name, appearance: trimmed });
     if (requested) requestedAppearanceNames.push(name);
   };
 
   for (const source of orderedSources) {
-    pushAppearanceLine(source.name, source.appearance, requestedIds.has(source.id));
+    pushAppearanceLine(`character:${source.id}`, source.name, source.appearance, requestedIds.has(source.id));
   }
 
   // #10096: a worn Form's first picture takes its wearer's main slot; the rest of a Form's and every Outfit picture
@@ -1051,6 +1061,7 @@ export async function resolveIllustratorCharacterReferences(args: {
     // provider prompts, e.g. Chroma/NanoGPT) kept sending the raw Appearance
     // prose while the character half sent image tags.
     pushAppearanceLine(
+      "persona",
       args.persona.name,
       normalizeIllustratorAppearance(args.persona.appearanceOverride) ?? args.persona.appearance,
       personaExplicitlyRequested,

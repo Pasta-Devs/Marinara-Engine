@@ -8,7 +8,14 @@ export type ConversationSelfieRequest = {
   persona?: boolean;
   /** What the picture should show, for the selfie's prompt writer. */
   context?: string;
+  /** The other chat characters in it (`with="…"`); the sender takes the selfie. */
+  withCharacterIds?: string[];
+  /** The user's persona is in it too (`with="me"`). */
+  withPersona?: boolean;
 };
+
+/** The most people `with=` adds to the sender: what the server accepts. */
+export const SELFIE_WITH_MAX = 6;
 
 export type SelfieCommandTarget =
   | { kind: "request"; request: ConversationSelfieRequest }
@@ -17,7 +24,9 @@ export type SelfieCommandTarget =
   /** A quoted name nobody has. */
   | { kind: "unknown"; name: string }
   /** A name more than one has; `matches` lists their names. */
-  | { kind: "ambiguous"; name: string; matches: string[] };
+  | { kind: "ambiguous"; name: string; matches: string[] }
+  /** `with=` names more people than a selfie takes. */
+  | { kind: "too-many" };
 
 type Candidate = { id: string | null; name: string; words: string[] };
 /** `used`: how many leading words the name took. */
@@ -50,12 +59,69 @@ export function parseSelfieCommandArgs(
   characters: ReadonlyArray<{ id: string; name: string }>,
   persona: { name: string } | null | undefined,
 ): SelfieCommandTarget {
-  const text = args.trim();
-  if (!text) return { kind: "request", request: {} };
-  const candidates: Candidate[] = [
+  const target = parseSelfieSender(args, characters, persona);
+  if (target.kind !== "request") return target;
+  // `with="Name, Name"` follows the sender (or leads, when none is named).
+  const request = target.request;
+  const named = request.context?.match(WITH_RE);
+  if (!named) return target;
+  const rest = (request.context ?? "").slice(named[0].length).trim();
+  const withNames = (named[1] ?? named[2] ?? named[3] ?? named[4] ?? "").split(",");
+  const candidates = nameCandidates(characters, persona);
+  const withCharacterIds: string[] = [];
+  let withPersona = false;
+  for (const entry of withNames) {
+    const typed = entry.trim();
+    if (!typed) continue;
+    const words = nameWords(typed);
+    const match = words.length > 0 ? matchLeadingName(words, candidates, !!persona) : null;
+    if (match === "no-persona") return { kind: "no-persona" };
+    // The whole entry has to be someone's name, as a quoted sender's does.
+    if (!match || match.used !== words.length) return { kind: "unknown", name: typed };
+    if (match.kind === "ambiguous") return ambiguous(typed, match.matches);
+    if (match.id === null) withPersona = true;
+    else if (!withCharacterIds.includes(match.id)) withCharacterIds.push(match.id);
+  }
+  // The sender takes the selfie, so naming them again adds no one.
+  if (request.characterId) {
+    const at = withCharacterIds.indexOf(request.characterId);
+    if (at >= 0) withCharacterIds.splice(at, 1);
+  }
+  if (request.persona) withPersona = false;
+  if (withCharacterIds.length + (withPersona ? 1 : 0) > SELFIE_WITH_MAX) return { kind: "too-many" };
+  const { context: _context, ...sender } = request;
+  return {
+    kind: "request",
+    request: {
+      ...sender,
+      ...(rest ? { context: rest } : {}),
+      ...(withCharacterIds.length > 0 ? { withCharacterIds } : {}),
+      ...(withPersona ? { withPersona: true } : {}),
+    },
+  };
+}
+
+/** `with="Name, Name"` (straight or curly quotes, or one bare word) at the start of what follows the sender. */
+const WITH_RE = /^with=(?:"([^"]*)"|\u201c([^\u201d]*)\u201d|'([^']*)'|(\S*))(?=\s|$)/iu;
+
+function nameCandidates(
+  characters: ReadonlyArray<{ id: string; name: string }>,
+  persona: { name: string } | null | undefined,
+): Candidate[] {
+  return [
     ...characters.map((character) => ({ id: character.id, name: character.name, words: nameWords(character.name) })),
     ...(persona?.name.trim() ? [{ id: null, name: persona.name, words: nameWords(persona.name) }] : []),
   ].filter((candidate) => candidate.words.length > 0);
+}
+
+function parseSelfieSender(
+  args: string,
+  characters: ReadonlyArray<{ id: string; name: string }>,
+  persona: { name: string } | null | undefined,
+): SelfieCommandTarget {
+  const text = args.trim();
+  if (!text) return { kind: "request", request: {} };
+  const candidates = nameCandidates(characters, persona);
 
   const quoted = readLeadingQuote(text);
   if (quoted) {

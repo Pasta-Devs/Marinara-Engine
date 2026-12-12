@@ -8,7 +8,16 @@
 // Prompt Model writes the image prompt (and NovelAI captions). With "Expose media prompts before sending" on, Generate
 // first shows the prompt for review.
 // ──────────────────────────────────────────────
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type RefObject,
+} from "react";
 import { UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -29,12 +38,13 @@ import { Spinner } from "../../ui/Spinner";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../../ui/neutral-surface-styles";
 import { SettingsSwitch } from "../../panels/settings/SettingControls";
 import { ChatImageLightbox } from "../ChatImageLightbox";
-import type { GalleryLink } from "./composer-attachments";
+import type { GalleryLink, PictureUse } from "./composer-attachments";
 import type { FormCharacter } from "./composer-command-forms";
 import type { ComposerMenuMode } from "./composer-menu-commands";
 
 export type ComposerPictureShape = "wide" | "square" | "tall";
 const SHAPES: readonly ComposerPictureShape[] = ["square", "wide", "tall"];
+const PICTURE_USES: readonly PictureUse[] = ["sent", "reference"];
 
 // ComposerCommandForm's field styles.
 const LABEL = "mb-1.5 block text-xs font-medium text-[var(--foreground)]";
@@ -52,6 +62,68 @@ const NO_CHARACTERS: readonly FormCharacter[] = [];
 // As ChatArea's media prompt previews: a preview that takes this long falls back to generating without a review.
 const PROMPT_PREVIEW_TIMEOUT_MS = 180_000;
 const isPromptPreviewTimeout = (error: unknown) => error instanceof DOMException && error.name === "TimeoutError";
+
+/** A radio group of chips: one tab stop (the picked one), arrow keys and Home/End move and pick, as native radios do. */
+function ChipRadioGroup<T extends string>({
+  labelledBy,
+  choices,
+  value,
+  onChange,
+  disabled,
+  label,
+}: {
+  labelledBy: string;
+  choices: readonly T[];
+  value: T;
+  onChange: (choice: T) => void;
+  disabled: boolean;
+  label: (choice: T) => string;
+}) {
+  const refs = useRef<Array<HTMLButtonElement | null>>([]);
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const last = choices.length - 1;
+    const next =
+      event.key === "ArrowRight" || event.key === "ArrowDown"
+        ? index === last
+          ? 0
+          : index + 1
+        : event.key === "ArrowLeft" || event.key === "ArrowUp"
+          ? index === 0
+            ? last
+            : index - 1
+          : event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? last
+              : null;
+    if (next === null) return;
+    event.preventDefault();
+    onChange(choices[next]!);
+    refs.current[next]?.focus();
+  };
+  return (
+    <div role="radiogroup" aria-labelledby={labelledBy} className="flex flex-wrap gap-1.5">
+      {choices.map((choice, index) => (
+        <button
+          key={choice}
+          ref={(node) => {
+            refs.current[index] = node;
+          }}
+          type="button"
+          role="radio"
+          aria-checked={value === choice}
+          tabIndex={value === choice ? 0 : -1}
+          onClick={() => onChange(choice)}
+          onKeyDown={(event) => onKeyDown(event, index)}
+          disabled={disabled}
+          className={cn(CHIP, value === choice ? CHIP_ON : CHIP_OFF)}
+        >
+          {label(choice)}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 interface ComposerPictureFormProps {
   /** Whether the form is open; it opens with `description` (what `/photo …` typed, or empty from the menu). */
@@ -90,6 +162,7 @@ function ComposerPictureDialog({
   open,
   chatId,
   initialDescription,
+  mode,
   characters = NO_CHARACTERS,
   persona = null,
   onAttach,
@@ -106,6 +179,8 @@ function ComposerPictureDialog({
   const [castIds, setCastIds] = useState<string[]>([]);
   const [includePersona, setIncludePersona] = useState(false);
   const [shape, setShape] = useState<ComposerPictureShape>("square");
+  // Every opening starts at the mode's default: Conversation sends the picture, Roleplay uses it as a reference.
+  const [pictureUse, setPictureUse] = useState<PictureUse>(mode === "roleplay" ? "reference" : "sent");
   const [showErrors, setShowErrors] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [image, setImage] = useState<ChatImage | null>(null);
@@ -286,6 +361,8 @@ function ComposerPictureDialog({
         galleryId: image.id,
         url: image.url,
         prompt: image.prompt,
+        pictureUse,
+        description: description.trim(),
       });
       // The composer already said why it refused the file; the picture stays here, still eligible for cleanup.
       if (!attached) {
@@ -377,21 +454,14 @@ function ComposerPictureDialog({
         <p id={`${formId}-shape`} className={LABEL}>
           {t("chat.input.picture.shape")}
         </p>
-        <div role="radiogroup" aria-labelledby={`${formId}-shape`} className="flex flex-wrap gap-1.5">
-          {SHAPES.map((choice) => (
-            <button
-              key={choice}
-              type="button"
-              role="radio"
-              aria-checked={shape === choice}
-              onClick={() => setShape(choice)}
-              disabled={generating}
-              className={cn(CHIP, shape === choice ? CHIP_ON : CHIP_OFF)}
-            >
-              {t(`chat.input.picture.shapes.${choice}`)}
-            </button>
-          ))}
-        </div>
+        <ChipRadioGroup
+          labelledBy={`${formId}-shape`}
+          choices={SHAPES}
+          value={shape}
+          onChange={setShape}
+          disabled={generating}
+          label={(choice) => t(`chat.input.picture.shapes.${choice}`)}
+        />
       </div>
       {generating && (
         <p role="status" className="flex items-center gap-2 text-xs font-medium text-[var(--foreground)]">
@@ -409,6 +479,20 @@ function ComposerPictureDialog({
         alt={t("chat.input.picture.alt", { description: description.trim() })}
         className="mx-auto max-h-[min(24rem,45dvh)] w-auto max-w-full rounded-lg object-contain"
       />
+      <div>
+        <p id={`${formId}-use`} className={LABEL}>
+          {t("chat.input.picture.useLabel")}
+        </p>
+        <ChipRadioGroup
+          labelledBy={`${formId}-use`}
+          choices={PICTURE_USES}
+          value={pictureUse}
+          onChange={setPictureUse}
+          disabled={attaching}
+          label={(choice) => t(`chat.input.picture.uses.${choice}`)}
+        />
+        <p className={HINT}>{t(`chat.input.picture.useHint.${pictureUse}`)}</p>
+      </div>
       <p className={HINT}>{t("chat.input.picture.resultHint")}</p>
       {image.id === referencesFor && (
         <p className={HINT} data-composer-picture="references">

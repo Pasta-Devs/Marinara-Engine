@@ -260,6 +260,11 @@ try {
   const shortName = await tools.resolveClipCast(["Lena", "Aster"], "Lena and Aster", true);
   assert.equal(shortName.avatar?.name, "Dr. Lena Kowalski", "a short name finds its card's avatar");
   assert.equal(shortName.avatar?.base64, avatarPng.toString("base64"));
+  // A picked Illustrate cast is exactly who was picked: someone the prompt mentions joins only without picks.
+  const inferred = await tools.resolveClipCast(["Aster"], "Aster waves while Cyra waits outside", false);
+  assert.ok(inferred.characterIds.includes(cyra.id), "without picks, a name in the prompt joins the clip");
+  const picked = await tools.resolveClipCast(["Aster"], "Aster waves while Cyra waits outside", false, true);
+  assert.deepEqual(picked.characterIds, [h.aster.id], "a picked cast adds no one from the prompt");
 
   // ── A clip animated from a picture is filed under the people the picture shows, not the whole chat ──
   const duo = await h.createRoleplay("Duo", { characterIds: [h.aster.id, bram.id] });

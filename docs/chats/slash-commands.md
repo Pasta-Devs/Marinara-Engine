@@ -69,7 +69,7 @@ Quote names that contain spaces. The older name-first forms such as `/hide Mauki
 | `/roll` | Rolls dice and posts the result. Also `/r`, `/dice`. Format: `/roll [dice (optional)]`. |
 | `/random` | Asks the model to add a surprise event. Also `/rand`, `/event`. |
 | `/scene` | Starts a Roleplay scene that branches off the conversation. Also `/rp`. Format: `/scene [description (optional)]`. |
-| `/illustrate` | Roleplay only. Generates a gallery image. Needs the Illustrator agent. Also `/ill`. Format: `/illustrate [range=N-M] [template=name] [prompt]`. |
+| `/illustrate` | Roleplay only. Generates a gallery image. Needs the Illustrator agent. Also `/ill`. Format: `/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`. |
 | `/html` | Roleplay only. Makes one in-world artifact, such as `a spellbook page`, at the end of the latest reply. Format: `/html [what you want]`. |
 | `/video` | Roleplay only. Makes a short clip of the latest reply, or of your description, under that reply. Follows Illustrator's **First frame** setting. Needs Illustrator. Format: `/video [description]`. |
 | `/impersonate` | Writes a reply as your persona. It posts it, or writes a draft into your message box if **Result goes to** is **Message draft** in Chat Settings. Also `/imp`. Format: `/impersonate [direction (optional)]`. |
@@ -125,6 +125,13 @@ With a name and no expression, it lists that character's expressions. It needs a
 
 With `template=`, the text you type tells the prompt writer what to show, up to 2,000 characters, and the style still comes from the mode. **Attach Card Appearance** and **Send Avatar References** work as they do for the Gallery's **Illustrate** button. Put `range=` and `template=` before your text, in either order. A name that matches no style lists the ones you can use. If two styles share a name, type the ID that the message shows in parentheses.
 
+`characters=` names who is in the picture, separated by commas. Use a name the way the chat knows it, or just the first name, and `me` for your persona (if a character has your persona's name, `me` is refused: name the character or leave it out). The prompt writer then gets only those people's appearance, reference pictures and, with NovelAI, character captions. Without `characters=`, the scene decides. With text and `characters=`, the text goes to the prompt writer as guidance, up to 2,000 characters, instead of being used as written. At most 12 names.
+
+```text
+/illustrate characters="Raven, Beast Boy"
+/illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
+```
+
 `/html a terminal readout` needs no agent and works whether or not **HTML Artifacts** is on. The narrator can ask for the same with `[html: prompt="..."]` when **HTML Artifacts** is on under **Roleplay Commands**. See [Artifacts on demand](../roleplay/getting-started.md#artifacts-on-demand).
 
 ### Write your reply
@@ -138,7 +145,7 @@ These work only in a Conversation chat.
 | Command | What it does |
 | --- | --- |
 | `/games` | Opens the installed game picker. `/game` and `/play` do the same. |
-| `/selfie` | Sends a selfie with the Illustrator agent: a character's, or yours with `me`, plus what it should show. See [Ask for a selfie by hand](../conversation/selfies.md#ask-for-a-selfie-by-hand). Format: `/selfie [name or me] [what it should show]`. |
+| `/selfie` | Sends a selfie with the Illustrator agent: a character's, or yours with `me`, plus what it should show. See [Ask for a selfie by hand](../conversation/selfies.md#ask-for-a-selfie-by-hand). Add `with="Name, Name"` for a group selfie. Format: `/selfie [name or me] [with="Name, Name"] [what it should show]`. |
 | `/video` | Has a character send a short video message, using the chat's **Video messages** settings. See [Video messages](../conversation/selfies.md#video-messages). Format: `/video [name (optional)]`. |
 | `/uno` | Starts UNO with the characters in the chat. |
 | `/chess` | Starts a one-on-one chess game with a character. |

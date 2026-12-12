@@ -138,7 +138,12 @@ interface ChatInputProps {
     options?: { immediate?: boolean },
   ) => void | Promise<void>;
   onPeekPrompt?: () => void;
-  onIllustrate?: (prompt?: string, messageRange?: [string, string], promptTemplateId?: string) => void | Promise<void>;
+  onIllustrate?: (
+    prompt?: string,
+    messageRange?: [string, string],
+    promptTemplateId?: string,
+    characterNames?: string[],
+  ) => void | Promise<void>;
   onHtml?: (prompt?: string) => void | Promise<void>;
   onRoleplayVideo?: (description?: string) => void | Promise<void>;
   combatAgentEnabled?: boolean;
@@ -721,6 +726,7 @@ export const ChatInput = memo(function ChatInput({
         ? (characterId, expression) => onExpressionChange(characterId, expression, { immediate: true })
         : undefined,
       illustrate: onIllustrate,
+      persona: personaName ? { name: personaName } : null,
       html: onHtml,
       picture: openPictureForm,
       roleplayVideo: onRoleplayVideo,
@@ -743,6 +749,7 @@ export const ChatInput = memo(function ChatInput({
     lastMessageRole,
     onExpressionChange,
     onIllustrate,
+    personaName,
     onHtml,
     onRoleplayVideo,
     availableCapabilityIds,
@@ -2150,6 +2157,7 @@ export const ChatInput = memo(function ChatInput({
         mode={mode}
         chatId={activeChatId}
         characters={activeChatCharacters}
+        persona={personaName ? { name: personaName } : null}
         requiresGuideTarget={requiresManualGuideTarget}
         busy={isInputBusy}
         onRun={runCommandFormLine}

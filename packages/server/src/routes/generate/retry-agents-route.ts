@@ -369,6 +369,10 @@ import {
 } from "../../services/generation/illustrator-background-generation.js";
 import {
   runManualIllustratorRequest,
+  withManualIllustratorCast,
+  readManualIllustratorPickedCast,
+  resolveManualIllustratorCastNames,
+  withManualIllustratorCastRequest,
   writeManualIllustratorPromptPlan,
 } from "../../services/generation/illustrator-manual-prompt-generation.js";
 import {
@@ -777,6 +781,8 @@ async function executeManualIllustratorPromptRequest(args: {
   debugMode: boolean;
   /** Scene guidance typed after /illustrate template=…, depicted by the selected Prompt Mode's writer. */
   request?: string;
+  /** The people /illustrate characters="…" picked: the picture's cast, as for [illustrate: characters="…"]. */
+  characterNames?: string[];
   writerReferences: RetryWriterReferences;
 }): Promise<AgentResult> {
   const startedAt = Date.now();
@@ -822,7 +828,15 @@ async function executeManualIllustratorPromptRequest(args: {
       signal: args.agentContext.signal,
       debugLog: (message, ...values) => logDebugOverride(args.debugMode || isDebugAgentsEnabled(), message, ...values),
       // The writer already followed the style profile, so the image step doesn't append its text again.
-      data: { _styleProfileInstructionApplied: true },
+      data: {
+        _styleProfileInstructionApplied: true,
+        ...(args.characterNames?.length
+          ? {
+              characters: resolveManualIllustratorCastNames(args.agentContext, args.characterNames),
+              pickedCharacters: args.characterNames,
+            }
+          : {}),
+      },
     });
   } catch (error) {
     return {
@@ -4010,6 +4024,8 @@ async function applyRetryResultEffects(args: {
         const negativePrompt = ((illData.negativePrompt as string) ?? "").trim();
         const style = ((illData.style as string) ?? "").trim();
         const illCharacters = Array.isArray(illData.characters) ? (illData.characters as string[]) : [];
+        // A cast picked in /illustrate: the image step resolves those people as picked and infers no one from the text.
+        const pickedCast = readManualIllustratorPickedCast(illData);
 
         if (shouldGenerate && imagePrompt) {
           const rawImagePositivePrompt = imagePromptAgent?.resolved.settings?.imagePositivePrompt;
@@ -4102,7 +4118,12 @@ async function applyRetryResultEffects(args: {
                 withoutPicture: true,
               });
               assertRetryActive();
-              const cast = await clipTools.resolveClipCast(illCharacters, prompt, clipOnlyFrame !== "none");
+              const cast = await clipTools.resolveClipCast(
+                pickedCast ?? illCharacters,
+                prompt,
+                clipOnlyFrame !== "none",
+                !!pickedCast,
+              );
               const video = await generateRoleplayClip(app.db, {
                 chatId,
                 chatMeta: chatMeta,
@@ -4261,7 +4282,7 @@ async function applyRetryResultEffects(args: {
               personaGallery: createPersonaGalleryStorage(app.db),
               // The same cast its clips use: the chat's characters, a character used as the user, and the persona.
               ...clipCast,
-              requestedNames: illCharacters.filter((name): name is string => typeof name === "string"),
+              requestedNames: pickedCast ?? illCharacters.filter((name): name is string => typeof name === "string"),
               promptText: [
                 [...agentContext.recentMessages].reverse().find((message) => message.role === "user")?.content ?? "",
                 imagePrompt,
@@ -4272,6 +4293,7 @@ async function applyRetryResultEffects(args: {
               fallbackToChatCharacters: false,
               includeReferenceImages: useAvatarRefs,
               includePersonaWhenMentionedInPrompt: false,
+              ...(pickedCast ? { inferCharactersFromPrompt: false } : {}),
               includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
               // A reference budget picks among all of them (#10227); without one the location keeps a slot.
               maxReferences: spatialLocationReferenceImage && referenceRoom === null ? 5 : 6,
@@ -4691,7 +4713,14 @@ async function applyRetryResultEffects(args: {
                         avatar:
                           videoFirstFrame === "none"
                             ? null
-                            : (await clipTools.resolveClipCast(illCharacters, imagePrompt, true)).avatar,
+                            : (
+                                await clipTools.resolveClipCast(
+                                  pickedCast ?? illCharacters,
+                                  imagePrompt,
+                                  true,
+                                  !!pickedCast,
+                                )
+                              ).avatar,
                         characterIds: referenceResolution.personaId
                           ? [...referenceResolution.characterIds, referenceResolution.personaId]
                           : referenceResolution.characterIds,
@@ -5018,6 +5047,27 @@ export async function runRetrySetupPhase<T>(signal: AbortSignal, operation: () =
   return result;
 }
 
+/** The most people one manual illustration can name, and the longest name. */
+const ILLUSTRATOR_CHARACTER_NAMES_MAX = 12;
+const ILLUSTRATOR_CHARACTER_NAME_MAX_LENGTH = 100;
+
+/**
+ * The names `/illustrate characters="…"` picked, trimmed and de-duplicated. `undefined` when none were given; `null`
+ * (a 400) when the value is not a list of at most 12 non-empty strings of at most 100 characters.
+ */
+export function parseIllustratorCharacterNames(raw: unknown): string[] | undefined | null {
+  if (raw === undefined) return undefined;
+  if (!Array.isArray(raw) || raw.length > ILLUSTRATOR_CHARACTER_NAMES_MAX) return null;
+  const names: string[] = [];
+  for (const entry of raw) {
+    if (typeof entry !== "string") return null;
+    const name = entry.trim();
+    if (!name || name.length > ILLUSTRATOR_CHARACTER_NAME_MAX_LENGTH) return null;
+    if (!names.some((existing) => existing.toLowerCase() === name.toLowerCase())) names.push(name);
+  }
+  return names.length > 0 ? names : undefined;
+}
+
 /**
  * A Guided CYOA re-roll's direction, trimmed and bounded like `illustratorRequest`. `undefined` when none was typed;
  * `null` (a 400) when the value is not a string or the retry re-rolls anything besides the CYOA choices, because an
@@ -5067,6 +5117,8 @@ export async function registerRetryAgentsRoute(
       illustratorMessageRange?: unknown;
       /** Scene guidance from /illustrate template=…: the manual prompt writer depicts it. */
       illustratorRequest?: unknown;
+      /** Who /illustrate characters="…" picked: the manual prompt writer depicts only these people. */
+      illustratorCharacterNames?: unknown;
       /** Force image generation for retried custom image agents' results (snapshot button, #4682). */
       forceImageGeneration?: boolean;
       lorebookKeeperBackfill?: boolean;
@@ -5104,6 +5156,7 @@ export async function registerRetryAgentsRoute(
       illustratorStillOnly = false,
       illustratorMessageRange,
       illustratorRequest: rawIllustratorRequest,
+      illustratorCharacterNames: rawIllustratorCharacterNames,
       forceImageGeneration = false,
       lorebookKeeperBackfill = false,
       customLorebookBackfill = false,
@@ -5171,6 +5224,13 @@ export async function registerRetryAgentsRoute(
     // Trimmed and bounded like beholderDirective.
     const illustratorRequest =
       typeof rawIllustratorRequest === "string" ? rawIllustratorRequest.trim().slice(0, 2000) || undefined : undefined;
+    const illustratorCharacterNames = parseIllustratorCharacterNames(rawIllustratorCharacterNames);
+    if (
+      illustratorCharacterNames === null ||
+      (illustratorCharacterNames && (!isManualIllustratorImageRequest || illustratorPromptReviewOverride))
+    ) {
+      return reply.status(400).send({ error: "Invalid Illustrator character names" });
+    }
     const cyoaGuidance = parseCyoaGuidance(rawCyoaGuidance, agentTypes);
     if (cyoaGuidance === null) {
       return reply.status(400).send({ error: "Invalid CYOA guidance" });
@@ -5993,6 +6053,8 @@ export async function registerRetryAgentsRoute(
         );
       }
       const preparedCapabilityContexts = new Map<string, AgentContext>();
+      // /illustrate characters="…": the writer's cast, references and captions follow the picked names.
+      const manualIllustratorContext = withManualIllustratorCast(agentContext, illustratorCharacterNames);
       const rawResults = illustratorPromptReviewOverride
         ? [
             {
@@ -6030,10 +6092,19 @@ export async function registerRetryAgentsRoute(
                   chatMeta,
                   conns,
                   illustratorEntry: nonLorebookAgents[0]!,
-                  agentContext,
+                  agentContext: manualIllustratorContext,
                   debugMode,
-                  request: illustratorRequest,
-                  writerReferences: retryWriterReferences({ app, chat, chatId, chatMeta, conns, chars, agentContext }),
+                  request: withManualIllustratorCastRequest(illustratorRequest, illustratorCharacterNames),
+                  characterNames: illustratorCharacterNames,
+                  writerReferences: retryWriterReferences({
+                    app,
+                    chat,
+                    chatId,
+                    chatMeta,
+                    conns,
+                    chars,
+                    agentContext: manualIllustratorContext,
+                  }),
                 }),
               ]
             : nonLorebookAgents.length > 0

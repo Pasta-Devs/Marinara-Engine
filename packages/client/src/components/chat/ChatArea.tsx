@@ -274,6 +274,9 @@ type GenerateConversationSelfiePayload = {
   persona?: boolean;
   /** What the picture should show, for the prompt writer. */
   context?: string;
+  /** The other people in a group selfie; the sender takes it. */
+  withCharacterIds?: string[];
+  withPersona?: boolean;
   promptOverride?: string;
   negativePromptOverride?: string;
   /** The writer's caption from the preview: a reviewed prompt skips the writer. */
@@ -1233,16 +1236,19 @@ const LocalChatArea = memo(function LocalChatArea({
     [activeChatId, retryAgents],
   );
   const handleIllustrate = useCallback(
-    (prompt?: string, messageRange?: [string, string], promptTemplateId?: string) => {
+    (prompt?: string, messageRange?: [string, string], promptTemplateId?: string, characterNames?: string[]) => {
       if (!activeChatId) return;
+      const castOptions = characterNames?.length ? { illustratorCharacterNames: characterNames } : {};
       // /illustrate template=…: that Prompt Mode writes the prompt this once, with the typed text as its guidance.
       // References follow the chat's switches, and a prompt review comes from the server after the writer runs.
-      if (promptTemplateId) {
+      // characters="…" also needs the writer: it narrows who the writer draws, which typed text alone would skip.
+      if (promptTemplateId || (prompt && characterNames?.length)) {
         return retryAgents(activeChatId, ["illustrator"], {
           illustratorRetryTargets: ["illustration"],
           illustratorMessageRange: messageRange,
-          agentPromptTemplateIds: { illustrator: promptTemplateId },
+          ...(promptTemplateId ? { agentPromptTemplateIds: { illustrator: promptTemplateId } } : {}),
           ...(prompt ? { illustratorRequest: prompt } : {}),
+          ...castOptions,
         }).then(() => undefined);
       }
       const resultData = { prompt, characters: [] };
@@ -1265,6 +1271,7 @@ const LocalChatArea = memo(function LocalChatArea({
         illustratorRetryTargets: ["illustration"],
         illustratorMessageRange: messageRange,
         ...(prompt ? { illustratorPromptReviewOverride: { prompt, subjectOnly: true, resultData } } : {}),
+        ...castOptions,
       }).then(() => undefined);
     },
     [activeChatId, localizeUi, retryAgents],
@@ -2166,9 +2173,17 @@ const LocalChatArea = memo(function LocalChatArea({
       if (!request.persona && !targetCharacterId) {
         throw new Error("Add a character to this conversation before generating a selfie.");
       }
+      // A group selfie: the others in it. A character sending is never one of them (your own selfie has no character
+      // sender, so the fallback target stays a companion), and only characters of this chat count.
+      const withCharacterIds = (request.withCharacterIds ?? []).filter(
+        (id) => (request.persona || id !== targetCharacterId) && chatCharIds.includes(id),
+      );
+      const withPersona = !request.persona && request.withPersona === true;
       const payload: GenerateConversationSelfiePayload = {
         ...(request.persona ? { persona: true } : { characterId: targetCharacterId }),
         ...(request.context?.trim() ? { context: request.context.trim() } : {}),
+        ...(withCharacterIds.length > 0 ? { withCharacterIds } : {}),
+        ...(withPersona ? { withPersona: true } : {}),
         queueImageGenerationRequests: useUIStore.getState().queueImageGenerationRequests,
         debugMode: useUIStore.getState().debugMode,
       };

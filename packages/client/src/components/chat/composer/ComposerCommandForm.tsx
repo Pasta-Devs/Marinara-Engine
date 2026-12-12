@@ -21,12 +21,14 @@ import {
   buildComposerCommandLine,
   composerFormErrors,
   composerFormFields,
+  currentCast,
   currentWho,
   DEFAULT_DICE,
   DICE_PRESETS,
   getComposerFormSpec,
   initialComposerFormValues,
   ME,
+  meIsNamable,
   REMIND_PRESETS,
   unreachableCharacters,
   type UnreachableReason,
@@ -322,8 +324,12 @@ function ComposerCommandFormDialog({
       case "who": {
         const who = spec.who!;
         const unreachable = unreachableCharacters(spec, context);
-        const meChoice = who.me && persona;
+        const meChoice = persona && (who.multi ? meIsNamable(spec, context) : who.me);
         const long = characters.length > 6;
+        // A multi-pick toggles people in and out of the cast; the single pick swaps the one.
+        const cast = who.multi ? currentCast(spec, values, context) : [];
+        const toggleCast = (id: string) =>
+          update({ cast: cast.includes(id) ? cast.filter((picked) => picked !== id) : [...cast, id] });
         return field(
           "who",
           t(who.labelKey),
@@ -341,8 +347,11 @@ function ComposerCommandFormDialog({
                 kind="character"
                 only={characters.map((character) => character.id)}
                 searchable={long}
-                characterIds={pickedWho && pickedWho !== ME ? [pickedWho] : []}
-                onPickCharacter={(id) => update({ who: id })}
+                multiple={who.multi}
+                characterIds={
+                  who.multi ? cast.filter((id) => id !== ME) : pickedWho && pickedWho !== ME ? [pickedWho] : []
+                }
+                onPickCharacter={(id) => (who.multi ? toggleCast(id) : update({ who: id }))}
                 unavailable={Object.fromEntries(
                   [...unreachable].map(([id, reason]) => [id, t(UNREACHABLE_KEYS[reason])]),
                 )}
@@ -352,8 +361,8 @@ function ComposerCommandFormDialog({
                         label: t("chat.input.forms.me"),
                         subtitle: persona.name,
                         icon: <UserRound size="0.8rem" />,
-                        picked: pickedWho === ME,
-                        onPick: () => update({ who: ME }),
+                        picked: who.multi ? cast.includes(ME) : pickedWho === ME,
+                        onPick: () => (who.multi ? toggleCast(ME) : update({ who: ME })),
                       }
                     : who.anyone
                       ? {
@@ -368,7 +377,7 @@ function ComposerCommandFormDialog({
               />
             </div>
           ),
-          { group: true },
+          { group: true, hint: who.hintKey ? t(who.hintKey) : undefined },
         );
       }
       case "dice":

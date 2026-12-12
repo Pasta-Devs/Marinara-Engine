@@ -297,6 +297,12 @@ export async function buildConversationCommandsReminder(args: {
     addCommandLines(
       `- [selfie] or [selfie: context="description of what the selfie shows"] - you send a photo of yourself. Use this when the user asks for a selfie, photo, or pic, or when you want to share what you look like right now.`,
       `   If you say you are sending, sharing, taking, or attaching a selfie/photo/pic, include [selfie] in that same response. Do not only narrate the action.`,
+      // Characters only take a selfie together where they chat with each other.
+      ...(chatMeta.characterExchanges && characterIds.length >= 2
+        ? [
+            `   To take it together with other characters in this chat, name them: [selfie: with="Name, Name" context="what it shows"]. Use only the names of characters in this chat, and only when they are really there with you.`,
+          ]
+        : []),
     );
   }
 

@@ -12,7 +12,7 @@ import { startSceneWithPromptPreferences } from "./scene-generation";
 import { isMessageHidden } from "./message-visibility";
 import type { Attachment } from "../components/chat/composer/composer-attachments";
 import { toPersistedAttachments } from "../components/chat/composer/composer-send";
-import { parseSelfieCommandArgs, type ConversationSelfieRequest } from "./selfie-command-args";
+import { parseSelfieCommandArgs, SELFIE_WITH_MAX, type ConversationSelfieRequest } from "./selfie-command-args";
 import { rollWithPersonalExtensionDiceFormats } from "./personal-extension-dice-formats";
 export { isMessageHidden } from "./message-visibility";
 import {
@@ -107,9 +107,15 @@ export interface SlashCommandContext {
   setSpriteExpression?: (characterId: string, expression: string) => void | Promise<void>;
   /**
    * Trigger the same image illustration action exposed in the chat Gallery. With a prompt template id, that
-   * Illustrator option writes the prompt for this call and the prompt is its scene guidance.
+   * Illustrator option writes the prompt for this call and the prompt is its scene guidance. With character names,
+   * the writer depicts only those people.
    */
-  illustrate?: (prompt?: string, messageRange?: [string, string], promptTemplateId?: string) => void | Promise<void>;
+  illustrate?: (
+    prompt?: string,
+    messageRange?: [string, string],
+    promptTemplateId?: string,
+    characterNames?: string[],
+  ) => void | Promise<void>;
   /** Make one in-world HTML artifact on the latest reply. */
   html?: (prompt: string) => void | Promise<void>;
   /** Open the Generate a picture form, with what `/photo` was given as its description. */
@@ -372,6 +378,34 @@ async function buildMacroHelpText(): Promise<string> {
 }
 
 const ILLUSTRATE_SLASH_TIMEOUT_MS = 1_800_000;
+
+/** The most names /illustrate characters="…" takes: what the server accepts. */
+export const ILLUSTRATE_CHARACTER_NAMES_MAX = 12;
+/** The longest name /illustrate characters="…" takes: what the server accepts. */
+export const ILLUSTRATE_CHARACTER_NAME_MAX = 100;
+
+/**
+ * The names in /illustrate characters="Raven, Beast Boy", de-duplicated, with "me" turned into your persona's name.
+ * `undefined` when none were given; `null` when the list is too long.
+ */
+export function parseIllustrateCharacterNames(
+  value: string | undefined,
+  personaName: string | undefined,
+): string[] | undefined | null {
+  if (value === undefined) return undefined;
+  const names: string[] = [];
+  for (const entry of value.split(",")) {
+    const typed = entry.trim();
+    const name = typed.toLowerCase() === "me" && personaName?.trim() ? personaName.trim() : typed;
+    if (name && !names.some((existing) => existing.toLowerCase() === name.toLowerCase())) names.push(name);
+  }
+  if (
+    names.length > ILLUSTRATE_CHARACTER_NAMES_MAX ||
+    names.some((name) => name.length > ILLUSTRATE_CHARACTER_NAME_MAX)
+  )
+    return null;
+  return names.length > 0 ? names : undefined;
+}
 
 function withSlashCommandTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
   let timeout: ReturnType<typeof setTimeout> | null = null;
@@ -1438,7 +1472,8 @@ const COMMANDS: SlashCommand[] = [
     name: "illustrate",
     aliases: ["ill"],
     description: "Generate a gallery illustration for the current chat, optionally in another Illustrator Prompt Mode",
-    usage: "/illustrate [range=N|range=N-M (optional)] [template=name (optional)] [prompt (optional)]",
+    usage:
+      '/illustrate [range=N|range=N-M (optional)] [characters="Name, Name" (optional)] [template=name (optional)] [prompt (optional)]',
     requiredCapabilityId: "illustrator",
     modes: ["roleplay"],
     local: true,
@@ -1450,22 +1485,46 @@ const COMMANDS: SlashCommand[] = [
         return { handled: true, feedback: "Illustration generation is already running for this chat." };
       }
 
-      // range= and template= lead, once each, in either order. The prompt starts at the first other word, so an
-      // "x=y" inside it stays text.
+      // range=, characters= and template= lead, once each, in any order. The prompt starts at the first other word,
+      // so an "x=y" inside it stays text.
       let prompt = args.trim();
       let rangeValue: string | undefined;
       let templateName: string | undefined;
+      let charactersValue: string | undefined;
       for (;;) {
         const named = prompt.match(
-          /^(range|template)=(?:"([^"]*)"|'([^']*)'|\u201c([^\u201d]*)\u201d|\u2018([^\u2019]*)\u2019|(\S*))(?=\s|$)/iu,
+          /^(range|template|characters)=(?:"([^"]*)"|'([^']*)'|\u201c([^\u201d]*)\u201d|\u2018([^\u2019]*)\u2019|(\S*))(?=\s|$)/iu,
         );
         if (!named) break;
-        const isRange = named[1]!.toLowerCase() === "range";
-        if ((isRange ? rangeValue : templateName) !== undefined) break;
+        const key = named[1]!.toLowerCase();
+        if ((key === "range" ? rangeValue : key === "template" ? templateName : charactersValue) !== undefined) break;
         const value = (named[2] ?? named[3] ?? named[4] ?? named[5] ?? named[6] ?? "").trim();
-        if (isRange) rangeValue = value;
-        else templateName = value;
+        if (key === "range") rangeValue = value;
+        else if (key === "template") templateName = value;
+        else charactersValue = value;
         prompt = prompt.slice(named[0].length).trim();
+      }
+
+      // characters="Raven, Beast Boy": the people in the picture; "me" is your persona. The server matches each name
+      // to a card as [illustrate: characters="…"] does, so "Raven" finds "Raven Blackwood".
+      const characterNames = parseIllustrateCharacterNames(charactersValue, ctx.persona?.name);
+      if (characterNames === null) {
+        return { handled: true, feedback: await translateSlash("chat.slash.illustrate.charactersUsage") };
+      }
+
+      // "me" is your persona, but a chat character with the same name would be picked too: name them apart.
+      const personaName = ctx.persona?.name.trim().toLocaleLowerCase();
+      if (
+        personaName &&
+        charactersValue?.split(",").some((entry) => entry.trim().toLowerCase() === "me") &&
+        [...ctx.characterNames, ...(ctx.characters ?? []).map((character) => character.name)].some(
+          (name) => name.trim().toLocaleLowerCase() === personaName,
+        )
+      ) {
+        return {
+          handled: true,
+          feedback: await translateSlash("chat.slash.illustrate.meAmbiguous", { name: ctx.persona!.name.trim() }),
+        };
       }
 
       let messageRange: [string, string] | undefined;
@@ -1544,7 +1603,7 @@ const COMMANDS: SlashCommand[] = [
       useGalleryStore.getState().setChatIllustrating(ctx.chatId, true);
       try {
         await withSlashCommandTimeout(
-          Promise.resolve(ctx.illustrate(prompt || undefined, messageRange, promptTemplateId)),
+          Promise.resolve(ctx.illustrate(prompt || undefined, messageRange, promptTemplateId, characterNames)),
           ILLUSTRATE_SLASH_TIMEOUT_MS,
           "Illustration generation timed out.",
         );
@@ -1576,7 +1635,7 @@ const COMMANDS: SlashCommand[] = [
   {
     name: "selfie",
     description: "Send a selfie of a character or of yourself",
-    usage: "/selfie [name or me] [what it should show]",
+    usage: '/selfie [name or me] [with="Name, Name" (optional)] [what it should show]',
     requiredCapabilityId: "illustrator",
     modes: ["conversation"],
     local: true,
@@ -1592,6 +1651,12 @@ const COMMANDS: SlashCommand[] = [
       const target = parseSelfieCommandArgs(args, ctx.characters ?? [], ctx.persona);
       if (target.kind === "no-persona") {
         return { handled: true, feedback: await translateSlash("ui.chat.slash.selfie.noPersona") };
+      }
+      if (target.kind === "too-many") {
+        return {
+          handled: true,
+          feedback: await translateSlash("ui.chat.slash.selfie.withTooMany", { max: SELFIE_WITH_MAX }),
+        };
       }
       if (target.kind === "ambiguous") {
         return {
