@@ -380,13 +380,13 @@ Fork 可以让 `MARINARA_NOTICES_URL` 指向自己的文件。
 
 ### 稳健性
 
-这里的设置默认全部关闭，保持原有行为。`STORAGE_CACHE_WINDOWS_BOOT_ID`、`SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` 和 `SHUTDOWN_FORCE_EXIT_ON_REPEAT` 需要重启。其余各项在 `.env` 变更后生效。设置了 `PROVIDER_RETRY_TRANSIENT_ERRORS` 时，它优先于 **Settings → Advanced → Features** 中的 **Retry failed provider calls**(重试失败的服务商调用) 开关。否则由开关决定。
+这里的设置默认关闭，保持原有行为，只有 `STORAGE_YIELDING_SERIALIZE` 默认开启。`STORAGE_CACHE_WINDOWS_BOOT_ID`、`SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` 和 `SHUTDOWN_FORCE_EXIT_ON_REPEAT` 需要重启。其余各项在 `.env` 变更后生效。设置了 `PROVIDER_RETRY_TRANSIENT_ERRORS` 时，它优先于 **Settings → Advanced → Features** 中的 **Retry failed provider calls**(重试失败的服务商调用) 开关。否则由开关决定。
 
 | 变量 | 默认值 | 作用 |
 | --- | --- | --- |
 | `PROVIDER_RETRY_TRANSIENT_ERRORS` | `false` | 连接被拒绝或不可达，或者遇到 502 或 503 时，最多重试两次，每次最多等 5 秒，而且只在任何文本到达你之前重试。504 和中断的连接绝不重试。账号设有后备时不使用此机制，而是立即尝试后备。缓慢失败的主机可能让错误晚约 20 秒才显示。 |
 | `STORAGE_SKIP_UNCHANGED_WRITES` | `false` | 如果聊天文件或 `manifest.json` 的内容与本服务器上次写入的相同，且磁盘上的文件未变，保存时就跳过重写。刚从 `.bak` 恢复的文件始终会重写。 |
-| `STORAGE_YIELDING_SERIALIZE` | `false` | 把大型聊天文件的保存准备拆成短时间片进行，这样保存很长的聊天时不会让其他请求停顿。写入的字节相同。 |
+| `STORAGE_YIELDING_SERIALIZE` | `true` | 分成短时间片准备和写入大型聊天文件，保存很长的聊天时不会让其他请求停顿。写入的字节相同。设为 `false` 时，每个文件会像 2026-12 之前一样一次写完。 |
 | `STORAGE_CACHE_WINDOWS_BOOT_ID` | `false` | 仅限 Windows。把存储锁每次启动都要执行的系统启动时间检查（约 1.5 到 2 秒的 PowerShell）记在 `DATA_DIR` 里的 `.writer-boot-id.json` 中，直到下次重启系统。 |
 | `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` | `false` | 仅限 Windows。<kbd>Ctrl</kbd>+<kbd>Break</kbd> 和关闭控制台也会正常停止服务器，并写入待保存的内容。关闭控制台时期限更短，以适应 Windows 允许的约 5 秒。 |
 | `SHUTDOWN_FORCE_EXIT_ON_REPEAT` | `false` | 第一次按下后超过 1.5 秒再按 <kbd>Ctrl</kbd>+<kbd>C</kbd> 或 <kbd>Ctrl</kbd>+<kbd>Break</kbd>，会立即终止服务器。尚未写入的保存可能丢失。不开启时，重复按键会被忽略，适用 8 秒的关闭期限。 |
