@@ -7,7 +7,7 @@
 1. 채팅 아래쪽 메시지 입력란에 명령어를 입력하세요.
 2. **Send**(전송)를 클릭하세요. 사용 중인 채팅 모드에 **Send on Enter**(엔터 키로 전송)가 켜져 있으면 <kbd>Enter</kbd>를 눌러도 됩니다. [메시지 보내기와 스트리밍](sending-and-streaming.md#send-on-enter)을 참고하세요.
 
-`/`를 입력하는 순간 입력란 위에 일치하는 명령어 목록이 나타납니다. 각 줄에는 명령어 형식과 짧은 설명이 표시됩니다. 줄을 클릭해 입력란에 채우고, 필요한 텍스트를 덧붙인 다음 보내세요. 입력란의 안내 문구도 명령어를 알려 줍니다. Roleplay(롤플레이)에서는 **Write your response, / for commands**(응답을 입력, / 입력 시 명령어), Conversation(대화)에서는 "Message @Alice, / for commands"입니다.
+`/`를 입력하는 순간 입력란 위에 일치하는 명령어 목록이 나타납니다. 각 줄에는 명령어 형식과 짧은 설명이 표시됩니다. 줄을 클릭해 입력란에 채우고, 필요한 텍스트를 덧붙인 다음 보내세요. 명령어 이름 뒤에 공백을 입력해도 줄이 남아 형식을 계속 볼 수 있습니다. 이때 처음 누르는 <kbd>Enter</kbd>는 메뉴만 닫습니다. 입력란의 안내 문구에도 명령어가 나옵니다. Roleplay(롤플레이)에서는 **Write your response, / for commands**(응답을 입력, / 입력 시 명령어), Conversation(대화)에서는 "Message @Alice, / for commands"입니다. 입력란 옆의 더하기 메뉴에는 자주 쓰는 명령어가 있고, 대부분의 줄은 명령어를 채워 주는 양식을 엽니다. [더하기 메뉴](sending-and-streaming.md#the-plus-menu)를 참고하세요.
 
 표에는 명령어마다 형식이 해당 줄에 적혀 있습니다. `[name]`이나 `[range]`처럼 대괄호로 묶인 이름은 실제 값으로 바꾸고, 대괄호는 입력하지 마세요. `(optional)`로 표시된 입력은 생략할 수 있습니다. `|`는 선택지를 구분합니다. 명령어 상당수에는 `/continue`의 `/cont`처럼 더 짧은 별칭이 있습니다. 앱의 모든 명령어를 보려면 다음을 입력하세요.
 
@@ -17,7 +17,7 @@
 
 일부 명령어는 브라우저에서 실행되며 비용이 들지 않습니다. 다른 명령어는 모델에게 글을 쓰게 하므로 내 계정을 사용하며, 토큰(서비스가 세고 요금을 매기는 단위)을 쓸 수 있습니다.
 
-슬래시 명령어는 Conversation과 Roleplay 메시지 입력란에서 동작합니다. Game에서는 범위나 프롬프트 없이 입력한 `/illustrate`(또는 `/ill`)만 동작하며, 이것도 Game 일러스트가 이미지 계정으로 설정되어 있을 때만 동작합니다. 그 밖에 슬래시로 시작하는 입력은 모두 일반 텍스트로 전송됩니다. Roleplay와 Conversation에서 `/illustrate`, `/selfie`, `/video` 명령어는 Illustrator 에이전트가 필요하며, 이 에이전트를 설치했을 때만 나타납니다.
+슬래시 명령어는 Conversation과 Roleplay 메시지 입력란에서 동작합니다. Game에서는 범위나 프롬프트 없이 입력한 `/illustrate`(또는 `/ill`)만 동작하며, 이것도 Game 일러스트가 이미지 계정으로 설정되어 있을 때만 동작합니다. 그 밖에 슬래시로 시작하는 입력은 모두 일반 텍스트로 전송됩니다. Roleplay와 Conversation에서 `/photo`, `/illustrate`, `/selfie`, `/video` 명령어는 Illustrator 에이전트가 필요하며, 이 에이전트를 설치했을 때만 나타납니다.
 
 여러 명령어가 메시지 번호를 사용합니다. Marinara는 채팅의 첫 메시지를 1번으로 셉니다. `/goto`, `/hide`, `/unhide`가 이 번호를 사용합니다. **Show message numbers**(메시지 번호 표시)로 번호를 표시할 수 있습니다. [메시지 조작](messages.md#message-display-toggles)을 참고하세요.
 
@@ -35,6 +35,7 @@
 | `/unhide` | 전체 숨김 처리한 메시지를 되돌립니다. 형식은 `/unhide [range]`입니다. |
 | `/sys` | 시스템 메시지를 추가합니다. 채팅에 표시되어 모델을 이끌지만, 어떤 캐릭터도 이 메시지를 말하지 않습니다. 별칭은 `/system`입니다. 형식은 `/sys [message]`입니다. |
 | `/macros` | `{{user}}`, `{{char}}` 같은 프롬프트 매크로를 보여 줍니다. 별칭은 `/macro`입니다. |
+| `/photo` | **Generate a picture**를 열어 그림을 만들고 다음 메시지에 첨부합니다. 명령어 뒤에 입력한 내용이 그림 설명이 됩니다. Illustrator 에이전트가 필요합니다. [그림 생성하기](sending-and-streaming.md#generate-a-picture)를 참고하세요. 형식: `/photo [what it shows (optional)]`. |
 | `/remind` | 타이머를 설정한 다음 채팅에 알림을 게시합니다. 별칭은 `/reminder`, `/timer`입니다. 형식은 `/remind [time] [message]`입니다. |
 
 예시:
