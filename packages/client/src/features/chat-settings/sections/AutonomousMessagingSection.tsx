@@ -12,6 +12,7 @@ import { DraftNumberInput } from "../../../components/ui/DraftNumberInput";
 import { ConversationTimeZoneSelect } from "../../../components/chat/ConversationTimeZoneSelect";
 import { type Chat, type WeekSchedule } from "@marinara-engine/shared";
 import { Select } from "../../../components/ui/Select";
+import { HelpTooltip } from "../../../components/ui/HelpTooltip";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 
 interface AutonomousMessagingSectionProps {
@@ -40,6 +41,9 @@ export function AutonomousMessagingSection({
   const qc = useQueryClient();
   const updateMeta = useUpdateChatMetadata();
   const scheduleControlsRef = useRef<HTMLDivElement | null>(null);
+  // App-wide guidance for every schedule draft; it lives with the schedule controls it steers.
+  const schedulePreferences = useUIStore((s) => s.scheduleGenerationPreferences);
+  const setSchedulePreferences = useUIStore((s) => s.setScheduleGenerationPreferences);
   useEffect(() => {
     if (!open || initialSection !== "autonomous" || !isConversation) return;
     const frame = window.requestAnimationFrame(() => {
@@ -320,6 +324,45 @@ export function AutonomousMessagingSection({
           <div className="rounded-lg bg-[var(--secondary)]/55 px-3 py-2.5 ring-1 ring-[var(--border)]/80">
             <ConversationTimeZoneSelect compact containerQueries />
           </div>
+
+          {/* Schedule generation preferences — free-form authorial guidance */}
+          <label className="flex flex-col gap-1.5">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium">
+              {localizeUi("ui.chat.chatsettingsdrawer.scheduleGenerationPreferences")}
+              <HelpTooltip
+                text={localizeUi("ui.chat.chatsettingsdrawer.freeFormGuidanceThatSteersHowCharacterSchedulesAre")}
+              />
+            </span>
+            <textarea
+              value={schedulePreferences}
+              onChange={(e) => setSchedulePreferences(e.target.value)}
+              placeholder={localizeUi("ui.chat.chatsettingsdrawer.eGMakeEveryoneGoToSleepBeforeMidnight")}
+              className="min-h-[5rem] resize-y rounded-lg border border-[var(--border)] bg-[var(--secondary)] p-2.5 text-[0.6875rem] text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50 placeholder:text-[var(--muted-foreground)]/40"
+            />
+            <p className="text-[0.59375rem] text-[var(--muted-foreground)]/70">
+              {localizeUi("ui.chat.chatsettingsdrawer.globalSettingAppliesToEveryConversationChatSNext")}
+            </p>
+          </label>
+
+          {/* Active schedule-generation preference indicator */}
+          {schedulePreferences.trim() && (
+            <div
+              className="rounded-lg border border-[var(--primary)]/30 bg-[var(--primary)]/10 px-3 py-2.5"
+              title={schedulePreferences.trim()}
+            >
+              <div className="min-w-0 flex-1">
+                <span className="block text-[0.6875rem] font-medium leading-snug text-[var(--foreground)]">
+                  {localizeUi("ui.chat.chatsettingsdrawer.scheduleGenerationPreferenceActive")}
+                </span>
+                <p className="mt-0.5 truncate text-[0.625rem] italic text-[var(--muted-foreground)]">
+                  "{schedulePreferences.trim()}"
+                </p>
+                <p className="mt-1 text-[0.59375rem] text-[var(--muted-foreground)]/70">
+                  {localizeUi("ui.chat.chatsettingsdrawer.willBeAppliedTheNextTimeSchedulesAreRegenerated")}
+                </p>
+              </div>
+            </div>
+          )}
 
           {hasGeneratedConversationSchedules && onOpenScheduleEditor && (
             <div className="mt-2 space-y-1.5">

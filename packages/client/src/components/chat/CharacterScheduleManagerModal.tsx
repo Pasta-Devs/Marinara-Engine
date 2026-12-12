@@ -4,7 +4,10 @@ import {
   getAdjacentScheduleBlocks,
   toConversationScheduleWallClockDate,
   normalizeAvatarCrop,
+  normalizeScheduleLinks,
+  orderScheduleGeneration,
   PROFESSOR_MARI_ID,
+  type ConversationScheduleLink,
   type AvatarCrop,
   type ConversationPresenceStatus,
   type WeekSchedule,
@@ -31,6 +34,7 @@ type ManagerCharacter = {
   avatarPath: string | null;
   avatarCrop: AvatarCrop | null;
   schedule?: WeekSchedule;
+  links: ConversationScheduleLink[];
   conversationStatus: ConversationPresenceStatus;
   autoRenew: boolean;
 };
@@ -55,6 +59,7 @@ function readCard(row: Record<string, unknown>): ManagerCharacter | null {
   const schedule = extensions.conversationSchedule as WeekSchedule | undefined;
   return {
     id,
+    links: normalizeScheduleLinks(extensions.conversationScheduleLinks, id),
     name: typeof data.name === "string" ? data.name : id,
     avatarPath: typeof row.avatarPath === "string" ? row.avatarPath : null,
     avatarCrop: normalizeAvatarCrop(extensions.avatarCrop),
@@ -182,7 +187,8 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
   };
 
   const generate = async () => {
-    const ids = Array.from(selected);
+    // One request per character, so leaders go first and their followers plan around the new schedule.
+    const ids = orderScheduleGeneration(Array.from(selected), characters);
     if (!ids.length || generationAbortRef.current) return;
     const controller = new AbortController();
     generationAbortRef.current = controller;
@@ -440,10 +446,12 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
           characterAvatarCrop={editingCharacter.avatarCrop}
           schedule={editingCharacter.schedule}
           onClose={() => setEditingCharacterId(null)}
-          onSave={(characterId, schedule) =>
-            updateCharacter.mutate({
+          onSave={(characterId, schedule, links) =>
+            updateCharacter.mutateAsync({
               id: characterId,
-              data: { extensions: { conversationSchedule: schedule } },
+              data: {
+                extensions: { conversationSchedule: schedule, ...(links ? { conversationScheduleLinks: links } : {}) },
+              },
               skipVersionSnapshot: true,
             })
           }

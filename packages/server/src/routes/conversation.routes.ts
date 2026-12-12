@@ -12,10 +12,20 @@ import { createCharactersStorage, withCharacterUpdateQueue } from "../services/s
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { createLLMProvider } from "../services/llm/provider-registry.js";
 import { withConnectionFallbackProvider } from "../services/llm/connection-fallback-provider.js";
-import { CONVERSATION_SCHEDULE_DAYS, isChatProvider } from "@marinara-engine/shared";
+import {
+  CONVERSATION_SCHEDULE_DAYS,
+  getScheduleLinksToPlanAround,
+  isChatProvider,
+  applyScheduleLinkEdits,
+  normalizeScheduleLinks,
+  orderScheduleGeneration,
+  resolveScheduleLinks,
+  type ScheduleLinkCard,
+} from "@marinara-engine/shared";
 import { resolveBaseUrl } from "../services/generation/connection-base-url.js";
 import type { CharacterData, ConversationStatusOverride } from "@marinara-engine/shared";
 import {
+  type LinkedSchedulePartner,
   generateCharacterSchedule,
   generateCharacterDaySchedule,
   generateScheduleRoutineSummary,
@@ -516,6 +526,56 @@ export async function conversationRoutes(app: FastifyInstance) {
     return { chat, charData, provider, model: conn.model ?? "" };
   }
 
+  /**
+   * Cards that store schedule links: the main library plus `ids` from either library. A link is stored on one card
+   * only, so the other side has to look at every card; rows without the key skip the JSON parse.
+   */
+  async function loadScheduleLinkCards(ids: readonly string[]): Promise<ScheduleLinkCard[]> {
+    const cards: ScheduleLinkCard[] = [];
+    // A link owner can sit in either library (a cast member moved to personas keeps its links).
+    const rows = [...(await chars.listIncluding(ids)), ...(await chars.list({ library: "persona" }))];
+    const seen = new Set<string>();
+    for (const row of rows) {
+      if (seen.has(row.id)) continue;
+      seen.add(row.id);
+      if (typeof row.data !== "string" || !row.data.includes("conversationScheduleLinks")) continue;
+      try {
+        const data = JSON.parse(row.data) as CharacterData;
+        const links = normalizeScheduleLinks(data.extensions?.conversationScheduleLinks, row.id);
+        if (links.length > 0) cards.push({ id: row.id, links });
+      } catch {
+        // A card that does not parse has no links to offer.
+      }
+    }
+    return cards;
+  }
+
+  /** The linked characters a schedule is planned around; `scheduleFor` wins over the schedule on their card. */
+  async function loadLinkedSchedulePartners(
+    characterId: string,
+    cards: readonly ScheduleLinkCard[],
+    scheduleFor: (id: string) => WeekSchedule | undefined = () => undefined,
+  ): Promise<LinkedSchedulePartner[]> {
+    const partners: LinkedSchedulePartner[] = [];
+    for (const link of getScheduleLinksToPlanAround(resolveScheduleLinks(characterId, cards))) {
+      const row = await chars.getById(link.characterId);
+      if (!row) continue;
+      const data = JSON.parse(row.data as string) as CharacterData;
+      // A stored schedule without a days map counts as none, so it can't break the follower's draft.
+      const usable = (value: WeekSchedule | undefined) =>
+        value && value.days && typeof value.days === "object" ? value : undefined;
+      const schedule = usable(scheduleFor(link.characterId)) ?? usable(readCharacterSchedule(data));
+      partners.push({
+        name: data.name,
+        relation: link.relation === "follows" ? "follows" : "together",
+        notes: link.notes,
+        routineSummary: schedule?.routineSummary,
+        schedule,
+      });
+    }
+    return partners;
+  }
+
   function preserveDraftScheduleFields(schedule: WeekSchedule, existing?: WeekSchedule): WeekSchedule {
     if (!existing) return schedule;
     const merged: WeekSchedule = {
@@ -567,6 +627,8 @@ export async function conversationRoutes(app: FastifyInstance) {
       timeZone?: unknown;
       connectionId?: string;
       debugMode?: boolean;
+      /** The editor's draft links; they replace the ones saved on the card for this draft. */
+      links?: unknown;
     };
   }>("/schedule/draft", async (req, reply) => {
     const signal = scheduleRequestSignal(reply);
@@ -590,6 +652,12 @@ export async function conversationRoutes(app: FastifyInstance) {
     const { charData, provider, model } = context;
 
     try {
+      let linkCards = await loadScheduleLinkCards([characterId]);
+      if (req.body.links !== undefined) {
+        // The editor's unsaved links (every pair, seen from this character) already shape this draft.
+        linkCards = applyScheduleLinkEdits(characterId, linkCards, normalizeScheduleLinks(req.body.links, characterId));
+      }
+      const linkedSchedules = await loadLinkedSchedulePartners(characterId, linkCards);
       if (mode === "day") {
         const day = typeof req.body.day === "string" ? req.body.day : "";
         if (!CONVERSATION_SCHEDULE_DAYS.includes(day)) return reply.status(400).send({ error: "Invalid schedule day" });
@@ -609,6 +677,7 @@ export async function conversationRoutes(app: FastifyInstance) {
             draftMode: req.body.draftMode === undefined ? "vary" : parseWeekScheduleDraftMode(req.body.draftMode),
             debugMode: req.body.debugMode === true,
             signal,
+            linkedSchedules,
           },
         );
         return reply.send({ day, blocks, weekStart: getMonday(scheduleNow).toISOString() });
@@ -629,6 +698,7 @@ export async function conversationRoutes(app: FastifyInstance) {
           timeZone: scheduleTimeZone,
           debugMode: req.body.debugMode === true,
           signal,
+          linkedSchedules,
         },
       );
       const fullSchedule = preserveDraftScheduleFields(
@@ -759,8 +829,12 @@ export async function conversationRoutes(app: FastifyInstance) {
 
     const newSchedules: CharacterSchedules = { ...existingSchedules };
     const results: Record<string, { status: string; schedule?: WeekSchedule }> = {};
+    // Leaders are drafted before their followers, and a linked character drafted earlier in this
+    // run is planned around with its new schedule rather than the one on its card.
+    const linkCards = await loadScheduleLinkCards(characterIds);
+    const generatedThisRun = new Map<string, WeekSchedule>();
 
-    for (const charId of characterIds) {
+    for (const charId of orderScheduleGeneration(characterIds, linkCards)) {
       if (signal.aborted) return;
       // Load character data
       const charRow = await chars.getById(charId, chatId);
@@ -800,6 +874,7 @@ export async function conversationRoutes(app: FastifyInstance) {
         const recentContinuityContext = existing
           ? buildScheduleContinuityContext({ meta, charData, existingSchedule: existing })
           : undefined;
+        const linkedSchedules = await loadLinkedSchedulePartners(charId, linkCards, (id) => generatedThisRun.get(id));
         const { schedule } = await generateCharacterSchedule(
           provider,
           model,
@@ -808,7 +883,7 @@ export async function conversationRoutes(app: FastifyInstance) {
           charData.personality ?? "",
           userSchedulePreferences,
           recentContinuityContext,
-          { timeZone: scheduleTimeZone, signal },
+          { timeZone: scheduleTimeZone, signal, linkedSchedules },
         );
         signal.throwIfAborted();
         logger.info("[schedule] Generated schedule for %s, days: %s", charData.name, Object.keys(schedule.days ?? {}));
@@ -846,6 +921,8 @@ export async function conversationRoutes(app: FastifyInstance) {
           });
         });
 
+        // Only a saved schedule is planned around later in this run; a failed save leaves the card one.
+        generatedThisRun.set(charId, fullSchedule);
         results[charId] = { status: "generated", schedule: fullSchedule };
       } catch (err) {
         if (signal.aborted) return;

@@ -88,6 +88,9 @@ export interface CharacterExtensions {
   conversationSchedule?: import("../utils/conversation-presence.js").WeekSchedule;
   /** Renew the weekly Conversation schedule when its week ends. Defaults on when a schedule exists. */
   conversationScheduleAutoRenew?: boolean;
+  /** Marinara Engine (Conversation mode ONLY): characters this schedule is linked with, stored only on the
+   *  card where the link was made. See `resolveScheduleLinks` for the other side. */
+  conversationScheduleLinks?: import("../utils/conversation-schedule-links.js").ConversationScheduleLink[];
   /** Marinara Engine: pronunciation override used when sending this character's name to TTS. */
   phoneticName?: string;
   /** Marinara Engine (Conversation mode ONLY): display name shown as the sender label

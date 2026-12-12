@@ -341,7 +341,16 @@ export function ConvoProfileFields({
 }
 
 /** The character's weekly Conversation schedule (or the offer to create one), with the button that opens its editor. */
-export function WeeklySchedulePanel({ schedule, onEdit }: { schedule?: WeekSchedule; onEdit: () => void }) {
+export function WeeklySchedulePanel({
+  schedule,
+  onEdit,
+  sharedWith = [],
+}: {
+  schedule?: WeekSchedule;
+  onEdit: () => void;
+  /** Names of the characters this schedule is linked with (Shared time). */
+  sharedWith?: string[];
+}) {
   const { t: localizeUi } = useUiTranslation();
   return (
     <div className="mari-editor-card">
@@ -354,6 +363,11 @@ export function WeeklySchedulePanel({ schedule, onEdit }: { schedule?: WeekSched
         />
       </span>
       <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{scheduleSummary(schedule)}</p>
+      {sharedWith.length > 0 && (
+        <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">
+          {localizeUi("schedule.links.cardSummary", { names: sharedWith.join(", ") })}
+        </p>
+      )}
       <button
         type="button"
         onClick={onEdit}

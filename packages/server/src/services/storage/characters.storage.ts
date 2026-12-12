@@ -88,6 +88,7 @@ function characterVersionedContent(data: CharacterData) {
     // every week and presence changes by the minute, so counting these would
     // bump the card version and snapshot a revision for nothing.
     conversationSchedule: _schedule,
+    conversationScheduleLinks: _scheduleLinks,
     conversationStatusOverride: _override,
     conversationStatus: _status,
     conversationActivity: _activity,
