@@ -33,9 +33,9 @@ export function useTTSConfig() {
   return useQuery({
     queryKey: KEYS.config,
     // A character with a voice of its own always speaks with it; everyone else uses the default voice or pool.
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       api
-        .get<TTSConfigResponse>("/tts/config")
+        .get<TTSConfigResponse>("/tts/config", { signal })
         .then((config): TTSConfigResponse => ({ ...config, voiceMode: "per-character" })),
     staleTime: 60_000,
   });
@@ -55,14 +55,20 @@ function invalidateTTSSettings(qc: QueryClient) {
 export function useUpdateTTSConfig() {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: KEYS.config,
+    scope: { id: "tts-config" },
     mutationFn: (config: TTSConfig) => api.put<void>("/tts/config", config),
-    // The Voice job's switch is visible at once, so a card draft made before it is known to be out of date.
-    onMutate: ({ enabled, source, connectionId }) =>
-      qc.setQueryData<TTSConfigResponse>(KEYS.config, (old) => old && { ...old, enabled, source, connectionId }),
-    onError: () => {
-      void qc.invalidateQueries({ queryKey: KEYS.config });
+    // A new draft can show its Voice choice as soon as older reads are cancelled.
+    onMutate: async ({ enabled, source, connectionId }) => {
+      await qc.cancelQueries({ queryKey: KEYS.config, exact: true });
+      qc.setQueryData<TTSConfigResponse>(KEYS.config, (old) => old && { ...old, enabled, source, connectionId });
     },
-    onSuccess: () => invalidateTTSSettings(qc),
+    onSettled: (_data, error) => {
+      // The settling write still counts as pending here. A queued write refreshes when it settles.
+      if (qc.isMutating({ mutationKey: KEYS.config, exact: true }) !== 1) return;
+      if (error) void qc.invalidateQueries({ queryKey: KEYS.config, exact: true });
+      else invalidateTTSSettings(qc);
+    },
   });
 }
 

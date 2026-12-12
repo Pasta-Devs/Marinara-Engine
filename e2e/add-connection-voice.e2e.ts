@@ -142,7 +142,7 @@ test("a Voice pick whose save fails says so, not that Voice now uses it (#10474)
   expect(response.ok(), await response.text()).toBeTruthy();
   const row = (await response.json()) as { id: string; accountId: string };
   const original = await (await request.get("/api/tts/config")).json();
-  const disabled = { ...original, enabled: false, connectionId: row.id };
+  const disabled = { ...original, enabled: false, connectionId: row.id, speed: 1 };
   let releaseRefresh = () => {};
   const refresh = new Promise<void>((resolve) => {
     releaseRefresh = resolve;
@@ -205,5 +205,83 @@ test("a Voice pick whose save fails says so, not that Voice now uses it (#10474)
     await request.put("/api/tts/config", { data: original });
     await request.delete(`/api/connections/${row.id}`);
     await request.delete(`/api/connection-accounts/${row.accountId}`);
+  }
+});
+
+test("Retrying a Voice selection cancels the older failed save refresh", async ({ page, request }) => {
+  const original = await (await request.get("/api/tts/config")).json();
+  const disabled = { ...original, enabled: false, source: "openai", connectionId: "", speed: 1 };
+  let saved = disabled;
+  let attempts = 0;
+  let reapplied = false;
+  let staleReadStarted = false;
+  let releaseRead = () => {};
+  let releaseSave = () => {};
+  const staleRead = new Promise<void>((resolve) => {
+    releaseRead = resolve;
+  });
+  const nextSave = new Promise<void>((resolve) => {
+    releaseSave = resolve;
+  });
+  await page.route("**/api/tts/config", async (route) => {
+    if (route.request().method() === "GET") {
+      if (attempts === 1 && !staleReadStarted) {
+        staleReadStarted = true;
+        await staleRead;
+        // The retry cancels this request before the old result leaves the fixture.
+        return route.fulfill({ json: disabled }).catch(() => {});
+      }
+      return route.fulfill({ json: saved });
+    }
+    attempts++;
+    if (attempts === 1) return route.fulfill({ status: 500, json: { error: "first save failed" } });
+    await nextSave;
+    saved = route.request().postDataJSON();
+    reapplied = true;
+    return route.fulfill({ json: {} });
+  });
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: true,
+    rightPanel: "connections",
+  });
+  await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
+  await page.goto("/");
+  const jobs = await openJobsPage(page);
+  const picker = page.getByRole("dialog", { name: "Model for Voice", exact: true });
+  const chooseBuiltIn = async () => {
+    await openJobSettings(page, "voice");
+    await page.getByRole("button", { name: "Choose a model", exact: true }).click();
+    const all = picker.getByRole("button", { name: "All connections", exact: true });
+    if (await all.isVisible()) await all.click();
+    await picker
+      .getByRole("button", { name: /This device/ })
+      .first()
+      .click();
+  };
+  try {
+    await chooseBuiltIn();
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Could not save." })).toBeVisible();
+    await expect.poll(() => staleReadStarted).toBe(true);
+    if (await picker.isVisible()) await page.keyboard.press("Escape");
+    await expect(picker).toBeHidden();
+    const canceled = page.waitForEvent("requestfailed", {
+      predicate: (incoming) => incoming.method() === "GET" && new URL(incoming.url()).pathname === "/api/tts/config",
+    });
+    // The Jobs tile remains actionable while the failed save refresh is outstanding.
+    await jobs.locator('[data-defaults-role="voice"] [data-defaults-tile]').click();
+    const all = picker.getByRole("button", { name: "All connections", exact: true });
+    if (await all.isVisible()) await all.click();
+    await picker.getByRole("button", { name: /^Turn voice off/u }).click();
+    await canceled;
+    await expect.poll(() => attempts).toBe(2);
+    releaseRead();
+    releaseSave();
+    await expect.poll(() => reapplied).toBe(true);
+    expect(saved.enabled).toBe(false);
+  } finally {
+    releaseRead();
+    releaseSave();
   }
 });
