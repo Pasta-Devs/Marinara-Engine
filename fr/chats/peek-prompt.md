@@ -21,7 +21,7 @@ Depuis le menu plus ou la zone de saisie, tu peux aussi ouvrir l'aperçu avant t
 - Tape `/prompt` dans la zone de message et envoie la commande.
 - Ou tape exactement ce texte et envoie-le : `{{prompt}}`
 
-Marinara vide la zone et ouvre la fenêtre sans envoyer de message. `{{prompt_preview}}` et `{{preview_prompt}}` font la même chose que `{{prompt}}`.
+**Peek prompt** dans le menu plus conserve ton brouillon. Si tu envoies `/prompt` ou l'un des textes `{{prompt}}`, `{{prompt_preview}}` ou `{{preview_prompt}}` seul, Marinara vide la zone et ouvre la fenêtre sans envoyer de message.
 
 ## Ce que montre la fenêtre
 
