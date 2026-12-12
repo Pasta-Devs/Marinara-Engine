@@ -217,7 +217,7 @@ Knowledge Retrieval 的省钱替代方案。它读取世界书条目的简短描
 
 - **阶段**：Post-Processing。
 - **适用范围**：Roleplay。
-- **主要设置**：**Add as Prompt Section**(默认开启)。见[角色颜色与角色扮演属性](../characters/colors-and-stats.md)。
+- **主要设置**：**Add as Prompt Section**(默认开启)。**Change outfits and forms from the story**(根据剧情更换服装和形态) 位于 **Wardrobe** 下，默认关闭。开启后，用户角色在故事里换衣或变身时，它会从用户角色的衣橱里选出对应的服装或形态，和 Character Tracker 对其他角色的处理方式一样（见[用衣橱给角色换装](../characters/creating-and-editing-characters.md)）。见[角色颜色与角色扮演属性](../characters/colors-and-stats.md)。
 
 ### Custom Tracker
 

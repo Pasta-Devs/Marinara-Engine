@@ -1089,6 +1089,19 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 旧版 Engine 会忽略此选项，因此包始终可以传入它。包依赖此选项时，请声明 1.815。
 
+<a id="capability-api-1853-add-and-change-wardrobe-items"></a>
+
+### Capability API 1.853：添加和修改衣橱项目
+
+包可以给角色卡或用户角色卡添加服装或形态，也可以修改一个项目。两项操作都需要 `character-write`，都和编辑器对同一张卡的保存操作排在同一队列里，而且都不用传卡片版本。早期引擎没有这些方法，调用前先检查。聊天会保存项目 ID，所以不提供删除操作。
+
+- `wardrobe.addItem(ownerId, { name, kind, summary?, description?, tags?, triggerTags?, default? })` 把项目加到末尾，并以 `list` 中的格式返回项目，包含新 ID。`kind` 为 `"outfit"` 或 `"form"`。
+- `wardrobe.updateItem(ownerId, itemId, changes)` 修改指定字段并返回项目。`null` 可清除 `summary`、`description`、`tags` 或 `triggerTags`。ID 不会改变，`itemId` 必须填写项目 ID。
+- `list` 也新增了 `summary`：Character Tracker 和 Persona Stats 挑选服装时看到的一行描述。没有摘要时，该字段为空，它们会读 `description` 的开头。摘要最多保留 120 个字符。
+- `default: true`（仅限服装）会把项目设为默认服装，取代原来的默认服装。`false` 会取消默认。和 `setTags` 一样，`triggerTags` 中不在 `tags` 里的条目会被丢弃。
+- 不能写入图片和立绘文件夹。包看不到的项目字段和此次调用没涉及的项目都原样保留。
+- 两个方法都会在以下情况抛出错误：所有者或项目未知、字段未知或格式有误、缺少名称或类型（`addItem`）、形态被标为默认，或者衣橱已满。这些情况下不会保存。
+
 <a id="capability-api-1851-help-icon"></a>
 
 ### Capability API 1.851：帮助图标
