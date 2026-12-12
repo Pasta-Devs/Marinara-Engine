@@ -84,8 +84,8 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "321cd574cf5e92e0ac7b48455d722494907f01b3981dce3fb03657baf69eb775",
-      "bytes": 15374
+      "sha256": "0b8059bd3aec48018c500adc43c145afc6d7f2056d31b49b0bc01eb0e181b401",
+      "bytes": 16494
     },
     {
       "path": "appearance/card-css-theming.md",
@@ -99,8 +99,8 @@
     },
     {
       "path": "appearance/custom-css-themes.md",
-      "sha256": "ea637659fdcfd41638ee966bb19e9b3d7bf52828d4dd0af27421ed2a472d15e6",
-      "bytes": 30186
+      "sha256": "5cc5f2fe6719a2be304d397e47ab861995edd0a34438f44de6bf838b352f98dd",
+      "bytes": 30661
     },
     {
       "path": "appearance/fonts.md",
@@ -204,8 +204,8 @@
     },
     {
       "path": "chats/sending-and-streaming.md",
-      "sha256": "f7ed80da9698be012169ab1213da4d540c566f1dd167f289ba6b16b7ee6d5905",
-      "bytes": 8339
+      "sha256": "0b8aea813ac2db5c754a1629fe2c8a38c71c32b6724ea7e6b93f10bc59afe379",
+      "bytes": 14977
     },
     {
       "path": "chats/settings-profiles.md",
@@ -214,8 +214,8 @@
     },
     {
       "path": "chats/slash-commands.md",
-      "sha256": "5a735c5f081daee025f6f705825a280d49723b5171e9c0722efa794615d1fe41",
-      "bytes": 12818
+      "sha256": "b334d4961b236dd07f05a61d199cb0abe8bc9415bafc5632e2c24b569529a79d",
+      "bytes": 13543
     },
     {
       "path": "configuration/features.md",
@@ -559,8 +559,8 @@
     },
     {
       "path": "home/professor-mari.md",
-      "sha256": "42a2508fe0159c356d9ccc0589ebb1cd513b400773701dafe965c81d147d47e1",
-      "bytes": 32596
+      "sha256": "6e0b23515757ac12b1ec5a67b1282f0da0bf2f41b18d521a7d4dc0aca478f6a1",
+      "bytes": 32665
     },
     {
       "path": "home/tutorial.md",

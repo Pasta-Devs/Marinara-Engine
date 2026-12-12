@@ -27,13 +27,73 @@ Roleplay está desactivado de forma predeterminada porque los mensajes de rolepl
 
 ## Adjuntar imágenes y archivos
 
-1. Toca el clip de la barra de entrada.
-2. Elige un archivo. Aparece como una pequeña ficha sobre la entrada.
+1. Toca el botón con el signo más en la barra de entrada. En una computadora, el menú se abre sobre el botón. En un teléfono, se abre como panel inferior.
+2. Elige **Attach files or photos** (Adjuntar archivos o fotos) y selecciona un archivo. Aparece como una pequeña ficha sobre la entrada.
 3. Envía como siempre.
+
+También puedes pegar una imagen o un archivo en el cuadro de mensaje, o arrastrarlo allí, sin abrir el menú.
 
 Marinara acepta imágenes, archivos PDF y archivos de texto plano (`.txt`, `.md`, `.markdown`, `.json`, `.jsonl`, `.csv`, `.log`, `.xml`, `.yaml`, `.yml`). Cada archivo debe pesar 20 MB o menos. Marinara rechaza un archivo más grande o un tipo no admitido con un aviso.
 
+Para crear una imagen y enviarla, consulta [Generar una imagen](#generate-a-picture).
+
 Un modelo solo puede ver una imagen si admite visión. Para un modelo de solo texto, activa **Image captioning** (Descripción de imágenes) en **Chat Settings → Advanced Parameters** (Ajustes del chat → Parámetros avanzados). Está desactivado de forma predeterminada. Entonces Marinara describe cada imagen en texto, con un modelo que tú eliges, y envía esa descripción en lugar de la imagen.
+
+<a id="generate-a-picture"></a>
+
+## Generar una imagen
+
+**Generate a picture** (Generar una imagen), en la sección **Attach** del menú más, crea una imagen con tu conexión de imágenes y la adjunta al próximo mensaje. También puedes abrirlo con `/photo`. Lo que escribas después del comando se usa como descripción.
+
+1. En **What it shows** (Qué muestra), describe la imagen. El modelo de imágenes recibe esa descripción tal como la escribiste, con el perfil de estilo y el estilo artístico del chat.
+2. Opcional: en **Who's in it** (Quién aparece), marca los personajes que quieres en la imagen y **Me** (Yo) para incluir a tu persona. Sus aspectos se añaden a la descripción.
+3. Opcional: activa **Write the prompt for me** (Escribe el prompt por mí). El Prompt Model del chat redacta el prompt de imagen a partir de tu descripción y del aspecto de quienes elegiste, en lugar de enviar tus palabras tal como están. Solo lee esos datos, sin leer el chat. La app recuerda el interruptor para todos los chats. Si el chat no tiene Prompt Model o el modelo falla, el formulario indica el motivo y no se genera la imagen.
+4. Elige una **Shape** (Forma): **Square**, **Wide** o **Tall**. Usan los tamaños de **Portraits**, **Backgrounds** e **Illustrations** de los ajustes de **Image Generation**, con la forma elegida.
+5. Elige **Generate** (Generar). Crear una imagen puede tardar un minuto. Si **Expose media prompts before sending** está activado en Settings, primero ves el prompt y puedes editarlo.
+6. Elige **Attach** (Adjuntar). La imagen aparece como una ficha sobre la entrada, igual que un archivo adjunto, y se envía con tu próximo mensaje.
+
+Antes de adjuntar, **Edit** abre la imagen en el visor completo. Allí puedes regenerarla con un prompt distinto o, si tu conexión lo permite, editarla pintando sobre una zona. **Attach** usa la imagen que queda al final en el visor. **Change description** (Cambiar descripción) vuelve al primer paso.
+
+Al cerrar el formulario, cambiar de chat o recargar la página, se borran todas las imágenes que no adjuntaste. Así las pruebas no llenan la galería del chat. La imagen adjunta se conserva en la galería.
+
+Con un modelo de imágenes de NovelAI, cada persona que elijas y que tenga etiquetas de imagen recibe su propia descripción en la imagen. Si **Write the prompt for me** está activado, el Prompt Model redacta esas descripciones también. Aparecen en la revisión y se envían con el prompt que confirmas.
+
+El ajuste del chat decide si los avatares se envían al modelo de imágenes como referencia. En Conversation se usa el ajuste de selfies, en Roleplay el de Illustrator y en Game el propio de Game. Si se enviaron, se indica debajo de la imagen.
+
+La imagen adjunta conserva su vínculo con la galería. Haz clic en ella en el mensaje enviado para abrirla en el visor, donde se muestra el prompt y puedes elegir **Regenerate**. Una versión nueva reemplaza la imagen en el mensaje. Si la borras de la galería, también se quita del mensaje.
+
+Conversation usa la conexión de imágenes del chat, igual que para las selfies. Roleplay usa la conexión de imágenes del agente Illustrator. Si no hay una, Marinara usa la conexión de imágenes predeterminada.
+
+<a id="the-plus-menu"></a>
+
+## El menú más
+
+Además de **Attach files or photos** y **Generate a picture**, el menú más incluye filas con los [comandos slash](slash-commands.md) más usados para que no tengas que recordarlos.
+
+| Sección | Conversation | Roleplay |
+| --- | --- | --- |
+| **Attach** | **Attach files or photos**, **Generate a picture** | **Attach files or photos**, **Generate a picture** |
+| **Fun** | **Selfie**, **Video message**, **Games**, **Roll dice** | **Illustrate**, **Video clip**, **Roll dice**, **Random event** |
+| **Reference** | **Link with @** | Ninguna |
+| **Chat** | **Status**, **Remind me**, **Help** | **Guide the reply**, **Help** |
+
+- **Games**, **Random event** y **Help** se ejecutan directamente, como si hubieras escrito `/games`, `/random` o `/help`. Lo que ya escribiste se conserva en el cuadro.
+- Las demás filas de comandos muestran una flecha y abren un formulario. En una computadora, aparece en una ventana. En un teléfono, se abre como panel inferior. El formulario te pide los datos y muestra en **Same as typing** (Equivale a escribir) el comando que ejecutará. Su botón principal ejecuta ese comando como si lo hubieras escrito y conserva lo que ya tenías en el cuadro.
+  - **Selfie** y **Video message** te preguntan quién aparece. **Selfie** también ofrece **Me**, tu persona, y pregunta qué debe mostrar la imagen.
+  - **Guide the reply** pregunta quién responde, con **Anyone** como opción, y hacia dónde quieres llevar la historia.
+  - **Status** pide el estado y, si el chat tiene más de un personaje, para quién es.
+  - **Roll dice** empieza en `1d20` e incluye botones de d4 a d100. Puedes escribir cualquier tirada, como `2d6+3`.
+  - **Remind me** pregunta cuánto esperar, en horas y minutos o con un botón como **15 min**, y qué debe recordarte.
+  - **Illustrate** admite un intervalo de mensajes para ilustrar, como del 4 al 9, y una descripción de lo que quieres mostrar. Deja vacío el intervalo para usar los mensajes más recientes.
+  - Antes de ejecutar nada, el formulario indica en el campo qué le falta, como el texto de un recordatorio.
+  - Al cerrar un formulario se conserva lo que escribiste para ese chat hasta que lo ejecutes.
+  - Si aún está llegando una respuesta, el botón del formulario espera a que termine.
+  - No puedes elegir dos personajes con el mismo nombre porque el comando no los distingue. Lo mismo pasa con un nombre que el comando interpretaría como otra persona, como un personaje llamado Me en **Selfie**.
+- **Link with @** escribe `@` y abre la lista de personajes del chat, igual que si lo escribieras tú.
+
+Una fila solo se muestra si el chat puede usar su comando. **Generate a picture**, **Selfie**, **Video message**, **Illustrate** y **Video clip** necesitan el agente Illustrator.
+
+Usa las flechas para moverte por el menú y <kbd>Enter</kbd> para elegir. <kbd>Escape</kbd> lo cierra. En un teléfono, arrastra el panel hacia abajo o toca fuera de él para cerrarlo.
 
 ## Mostrar una imagen de la galería dentro de un mensaje
 
