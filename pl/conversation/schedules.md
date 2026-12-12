@@ -86,7 +86,7 @@ Otwórz **Advanced timing** wewnątrz sekcji **Tuning**, aby zobaczyć trzy kole
 Połącz postacie, które spędzają razem dzień, na przykład współlokatorów, członków drużyny lub parę. **Schedule AI** zaplanuje tydzień tej postaci z uwzględnieniem harmonogramu pozostałych. Samo połączenie nie zmienia harmonogramu drugiej postaci.
 
 1. Otwórz **Shared time** (wspólny czas) w edytorze harmonogramu.
-2. Kliknij **Link characters** (połącz postacie) i wybierz co najmniej jedną postać. Każda otrzyma osobny wiersz.
+2. Kliknij **Link characters** (połącz postacie) i wybierz co najmniej jedną postać. Każda otrzyma osobny wiersz. Postacie z otwartego czatu są na początku listy, pod **In this chat** (na tym czacie).
 3. W każdym wierszu wybierz **Link type** (typ połączenia), zgodnie z poniższą tabelą.
 4. Opcjonalnie opisz ich wspólne zajęcia w **What they share** (co robią razem), na przykład `roommates; breakfast together at 7`.
 5. Kliknij **Save schedule**. Połączenia zostaną zapisane razem z harmonogramem.
