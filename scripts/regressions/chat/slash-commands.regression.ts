@@ -6,6 +6,7 @@ import {
   matchSlashCommand,
   parseTargetedHideArguments,
   shouldExecuteQuickPostAsCommand,
+  type SlashCommandContext,
 } from "../../../packages/client/src/lib/slash-commands.js";
 
 assert.equal(shouldExecuteQuickPostAsCommand("/illustrate"), true);
@@ -90,3 +91,28 @@ assert.equal(
   }),
   false,
 );
+
+// /prompt opens the prompt preview in both modes, as {{prompt}} does, and says so when a surface can't.
+for (const mode of ["conversation", "roleplay"] as const) {
+  const match = matchSlashCommand("/prompt", { mode });
+  assert.equal(match?.command.name, "prompt", `${mode} has /prompt`);
+  let peeked = 0;
+  const opened = await match!.command.execute("", {
+    chatId: "chat",
+    mode,
+    peekPrompt: () => void (peeked += 1),
+  } as unknown as SlashCommandContext);
+  assert.deepEqual([opened.handled, peeked], [true, 1]);
+  const unavailable = await match!.command.execute("", { chatId: "chat", mode } as unknown as SlashCommandContext);
+  assert.equal(unavailable.handled, true);
+  assert.ok(unavailable.feedback);
+}
+// The macro list points to /prompt instead of listing {{prompt}} as a macro.
+const macros = await matchSlashCommand("/macros", { mode: "roleplay" })!.command.execute("", {} as SlashCommandContext);
+assert.match(macros.feedback ?? "", /use \/prompt \(typing/);
+const help = await matchSlashCommand("/help", { mode: "roleplay" })!.command.execute("", {
+  chatId: "chat",
+  mode: "roleplay",
+} as SlashCommandContext);
+assert.match(help.feedback ?? "", /\/prompt - Open the prompt preview/);
+assert.doesNotMatch(macros.feedback ?? "", /^\{\{prompt\}\} - /m);

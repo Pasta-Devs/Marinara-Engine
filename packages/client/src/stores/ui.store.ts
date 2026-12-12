@@ -5,6 +5,13 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { generateClientId } from "../lib/utils";
 import {
+  DEFAULT_COMPOSER_MENU_PINS,
+  normalizeComposerMenuPins,
+  type ComposerMenuMode,
+  type ComposerMenuModePins,
+  type ComposerMenuPins,
+} from "../lib/composer-menu-pins";
+import {
   DEFAULT_MESSAGE_ACTION_PINS,
   normalizeMessageActionPins,
   type MessageActionMode,
@@ -1453,6 +1460,8 @@ export interface UIState {
   starredModelOrder: string[];
   /** Message actions shown on the bar per chat mode, in order; the rest sit under More. Synced. */
   messageActionPins: MessageActionPins;
+  /** The plus menu's rows kept on its top level per chat mode, in order; the rest sit under More. Synced. */
+  composerMenuPins: ComposerMenuPins;
   /** The pane each model picker last showed on this device, by place (#10468): Starred, an account or a folder. */
   switcherPanes: Record<string, SwitcherPaneMemory>;
   /** Model rows show what a model costs ("Included", "2x", "Free"). */
@@ -1941,6 +1950,7 @@ export interface UIState {
   rememberModelPick: (pick: RecentModelPick) => void;
   setStarredModelOrder: (keys: string[]) => void;
   setMessageActionPins: (mode: MessageActionMode, ids: string[]) => void;
+  setComposerMenuPins: (mode: ComposerMenuMode, pins: ComposerMenuModePins) => void;
   rememberSwitcherPane: (place: string, memory: SwitcherPaneMemory) => void;
   setShowCostBadges: (v: boolean) => void;
   setConnectionsGroupBy: (v: "connection" | "folder") => void;
@@ -2368,6 +2378,7 @@ export function pickSyncedSettings(state: UIState) {
     connectionsCollapsed: state.connectionsCollapsed,
     starredModelOrder: state.starredModelOrder,
     messageActionPins: state.messageActionPins,
+    composerMenuPins: state.composerMenuPins,
     showCostBadges: state.showCostBadges,
     connectionsGroupBy: state.connectionsGroupBy,
     connectionsPanelTab: state.connectionsPanelTab,
@@ -3024,6 +3035,7 @@ export function pickPersistedUIState(current: UIState) {
     connectionsCollapsed: state.connectionsCollapsed,
     starredModelOrder: state.starredModelOrder,
     messageActionPins: state.messageActionPins,
+    composerMenuPins: state.composerMenuPins,
     // This device only: pickSyncedSettings leaves them out.
     recentModelPicks: state.recentModelPicks,
     switcherPanes: state.switcherPanes,
@@ -3446,6 +3458,7 @@ export const useUIStore = create<UIState>()(
         recentModelPicks: [],
         starredModelOrder: [],
         messageActionPins: normalizeMessageActionPins(DEFAULT_MESSAGE_ACTION_PINS),
+        composerMenuPins: normalizeComposerMenuPins(DEFAULT_COMPOSER_MENU_PINS),
         switcherPanes: {},
         showCostBadges: true,
         connectionsGroupBy: "connection",
@@ -4662,6 +4675,10 @@ export const useUIStore = create<UIState>()(
           set((state) => ({
             messageActionPins: normalizeMessageActionPins({ ...state.messageActionPins, [mode]: ids }),
           })),
+        setComposerMenuPins: (mode, pins) =>
+          set((state) => ({
+            composerMenuPins: normalizeComposerMenuPins({ ...state.composerMenuPins, [mode]: pins }),
+          })),
         rememberSwitcherPane: (place, memory) =>
           set((state) => ({ switcherPanes: { ...state.switcherPanes, [place]: memory } })),
         setShowCostBadges: (v) => set({ showCostBadges: v }),
@@ -5251,6 +5268,8 @@ export const useUIStore = create<UIState>()(
         if (version <= 104) {
           Object.assign(persisted, foldAppBackgroundColor(persisted.appBackgroundColor, persisted.uiStyleOverrides));
         }
+        // v105 -> v106: the plus menu's pins. A blob without them starts with every row pinned (the default is empty).
+        persisted.composerMenuPins = normalizeComposerMenuPins(persisted.composerMenuPins);
         if (typeof persisted.appAccentPulseMode !== "boolean") {
           persisted.appAccentPulseMode = persisted.appAccentRgbMode !== true && getDefaultAppAccentPulseMode();
         }
@@ -5456,6 +5475,7 @@ export const useUIStore = create<UIState>()(
             : [],
           starredModelOrder: normalizeStarredModelOrder(persisted.starredModelOrder),
           messageActionPins: normalizeMessageActionPins(persisted.messageActionPins),
+          composerMenuPins: normalizeComposerMenuPins(persisted.composerMenuPins),
           switcherPanes: normalizeSwitcherPanes(persisted.switcherPanes),
           connectionTestFailures:
             persisted.connectionTestFailures && typeof persisted.connectionTestFailures === "object"

@@ -1,7 +1,7 @@
 // The composer menu behind the plus button, in both composers (roleplay ChatInput, Conversation ConversationInput):
 // the plus button opens it, "Attach files or photos" opens the file picker, the keyboard reaches it, and on a touch phone
 // it is a bottom sheet with a grab handle and thumb-sized rows. Rows that need details open a form (a dialog, a sheet
-// on a phone) that runs the line it shows.
+// on a phone) that runs the line it shows. More is a submenu that pins rows to the top level or keeps them under it.
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
@@ -94,18 +94,27 @@ const ROWS = {
     attach: ["Attach files or photos", "Generate a picture"],
     fun: ["Selfie", "Video message", "Games", "Roll dice"],
     reference: ["Link with @"],
-    chat: ["Status", "Remind me", "Help"],
+    chat: ["Status", "Remind me", "New scene", "Messages", "Peek prompt", "Help"],
   },
   roleplay: {
     attach: ["Attach files or photos", "Generate a picture"],
-    fun: ["Illustrate", "Video clip", "Roll dice", "Random event"],
-    chat: ["Guide the reply", "Help"],
+    fun: ["Illustrate", "Video clip", "Roll dice", "Random event", "HTML panel"],
+    chat: ["Guide the reply", "Impersonate", "Speak as", "New scene", "Messages", "Peek prompt", "Help"],
   },
 } as const;
-/** The rows that open a form, which show a chevron and say they open a dialog. */
+/** The rows that open a form, which say they open a dialog. Only a submenu row shows a chevron. */
 const FORM_ROWS: Record<(typeof MODES)[number], readonly string[]> = {
-  conversation: ["Generate a picture", "Selfie", "Video message", "Roll dice", "Status", "Remind me"],
-  roleplay: ["Generate a picture", "Illustrate", "Video clip", "Roll dice", "Guide the reply"],
+  conversation: ["Generate a picture", "Selfie", "Video message", "Roll dice", "Status", "Remind me", "New scene"],
+  roleplay: [
+    "Generate a picture",
+    "Illustrate",
+    "Video clip",
+    "Roll dice",
+    "HTML panel",
+    "Guide the reply",
+    "Speak as",
+    "New scene",
+  ],
 };
 
 for (const mode of MODES) {
@@ -187,8 +196,94 @@ for (const mode of MODES) {
           await expect(rows.nth(index)).toContainText(name);
           if (FORM_ROWS[mode].includes(name)) await expect(rows.nth(index)).toHaveAttribute("aria-haspopup", "dialog");
           else await expect(rows.nth(index)).not.toHaveAttribute("aria-haspopup", "dialog");
+          const submenu = (await rows.nth(index).getAttribute("aria-haspopup")) === "menu";
+          await expect(rows.nth(index).locator(".lucide-chevron-right")).toHaveCount(submenu ? 1 : 0);
         }
       }
+    });
+
+    test("More lists every row, and a pin moves a row between the top level and More", async ({ page }, testInfo) => {
+      await openChat(page, chatId);
+      await plusButton(page).click();
+      await expect(menu(page)).toHaveAttribute("data-composer-menu-view", "top");
+      await expect(row(page, "More")).toHaveAttribute("aria-haspopup", "menu");
+      await row(page, "More").click();
+      // The list swaps in place: still open, with a back row on top and every command row, pinned.
+      await expect(menu(page)).toHaveAttribute("data-composer-menu-view", "more");
+      await expect(menu(page)).toBeVisible();
+      await expect(row(page, "More")).toContainText("Back");
+      const sectionRows: Record<string, readonly string[]> = ROWS[mode];
+      const commands = [...sectionRows.fun!, ...(sectionRows.reference ?? []), ...sectionRows.chat!];
+      for (const name of commands) {
+        await expect(row(page, name)).toBeVisible();
+        await expect(menu(page).getByRole("button", { name: `Move ${name} to More` })).toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
+      }
+      // Picture for the PR (test-results is gitignored).
+      await page.waitForTimeout(350);
+      mkdirSync(SHOTS, { recursive: true });
+      await page.screenshot({ path: `${SHOTS}/${mode}-more-${testInfo.project.name}.png` });
+
+      // Unpinned: gone from the top level, still in More with its pin off.
+      await menu(page).getByRole("button", { name: "Move Roll dice to More" }).click();
+      await expect(menu(page).getByRole("button", { name: "Keep Roll dice in the menu" })).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      );
+      await expect(row(page, "Roll dice")).toBeVisible();
+      await row(page, "More").click();
+      await expect(menu(page)).toHaveAttribute("data-composer-menu-view", "top");
+      await expect(row(page, "Roll dice")).toHaveCount(0);
+      await expect(row(page, "Help")).toBeVisible();
+
+      // Pinned again: back on the top level.
+      await row(page, "More").click();
+      await menu(page).getByRole("button", { name: "Keep Roll dice in the menu" }).click();
+      await row(page, "More").click();
+      await expect(row(page, "Roll dice")).toBeVisible();
+    });
+
+    test("a reordered pin shows in its new place at the top level", async ({ page }) => {
+      await openChat(page, chatId);
+      await plusButton(page).click();
+      await row(page, "More").click();
+      const [first, second] = [ROWS[mode].fun[2], ROWS[mode].fun[3]];
+      await menu(page)
+        .getByRole("button", { name: `Reorder ${second}` })
+        .focus();
+      await page.keyboard.press("Alt+ArrowUp");
+      await row(page, "More").click();
+      const fun = menu(page).locator('[data-composer-menu-section="fun"] [role="menuitem"]');
+      await expect(fun).toHaveCount(ROWS[mode].fun.length);
+      await expect(fun.nth(2)).toContainText(second);
+      await expect(fun.nth(3)).toContainText(first);
+    });
+
+    test("the keyboard drills into More and back", async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "desktop-chromium", "Keyboard use is the desktop path.");
+      await openChat(page, chatId);
+      await plusButton(page).focus();
+      await page.keyboard.press("Enter");
+      await row(page, "More").focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(menu(page)).toHaveAttribute("data-composer-menu-view", "more");
+      // Focus lands on the first row, not on the back row.
+      await expect(menu(page).locator(":focus")).toHaveAttribute("role", "menuitem");
+      await expect(menu(page).locator(":focus")).not.toContainText("Back");
+      await page.keyboard.press("ArrowLeft");
+      await expect(menu(page)).toHaveAttribute("data-composer-menu-view", "top");
+      await expect(row(page, "More")).toBeFocused();
+      // Escape backs out of More too, and only the next one closes the menu.
+      await page.keyboard.press("ArrowRight");
+      await expect(menu(page)).toHaveAttribute("data-composer-menu-view", "more");
+      await page.keyboard.press("Escape");
+      await expect(menu(page)).toHaveAttribute("data-composer-menu-view", "top");
+      await expect(row(page, "More")).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(menu(page)).toHaveCount(0);
+      await expect(plusButton(page)).toBeFocused();
     });
 
     test("without the Illustrator, its rows stay out of the menu", async ({ page }) => {
@@ -241,6 +336,162 @@ for (const mode of MODES) {
       if (testInfo.project.name.startsWith("mobile")) await expect(composer(page)).not.toBeFocused();
       else await expect(composer(page)).toBeFocused();
     });
+
+    test("Messages opens its three forms, which say what is missing and run the line they show", async ({
+      page,
+    }, testInfo) => {
+      await openChat(page, chatId);
+      await plusButton(page).click();
+      await row(page, "Messages").click();
+      // The submenu swaps in place, with a back row on top.
+      await expect(menu(page)).toBeVisible();
+      await expect(row(page, "Messages").first()).toContainText("Back");
+      for (const name of ["Hide messages", "Unhide messages", "Go to message"])
+        await expect(row(page, name)).toBeVisible();
+      // Picture for the PR (test-results is gitignored).
+      await page.waitForTimeout(350);
+      mkdirSync(SHOTS, { recursive: true });
+      await page.screenshot({ path: `${SHOTS}/${mode}-messages-${testInfo.project.name}.png` });
+
+      await row(page, "Go to message").click();
+      const goto = form(page, "Go to message");
+      await expect(goto).toBeVisible();
+      await expect(composer(page)).toHaveValue("");
+      await goto.getByRole("button", { name: "Go", exact: true }).click();
+      await expect(goto.getByText("Enter a message number, 1 or higher.")).toBeVisible();
+      await goto.getByLabel("Message number").fill("1");
+      await expect(formLine(page, "Go to message")).toHaveText("/goto 1");
+      await goto.getByRole("button", { name: "Go", exact: true }).click();
+      await expect(goto).toHaveCount(0);
+
+      await plusButton(page).click();
+      await row(page, "Messages").click();
+      await row(page, "Hide messages").click();
+      const hide = form(page, "Hide messages");
+      await hide.getByRole("button", { name: "Hide", exact: true }).click();
+      await expect(hide.getByText("Enter a message number, or the first and last.")).toBeVisible();
+      await hide.getByLabel("First message").fill("2");
+      await hide.getByLabel("Last message").fill("4");
+      await expect(formLine(page, "Hide messages")).toHaveText("/hide 2-4");
+      // Roleplay can hide from one character, which Conversation can't.
+      if (mode === "roleplay") {
+        await hide.getByText("Menu fixture", { exact: true }).first().click();
+        await expect(formLine(page, "Hide messages")).toHaveText('/hide 2-4 "Menu fixture"');
+      } else {
+        await expect(hide.getByText("Hide only from (optional)")).toHaveCount(0);
+      }
+    });
+
+    test("Peek prompt opens the prompt preview", async ({ page }) => {
+      await page.route(`**/api/chats/${chatId}/peek-prompt`, (route) =>
+        route.fulfill({
+          json: {
+            messages: [{ role: "system", content: "PEEK_ROW_FIXTURE" }],
+            parameters: {},
+            chatMode: mode,
+            exact: false,
+            source: "live_preview",
+          },
+        }),
+      );
+      await openChat(page, chatId);
+      await composer(page).fill("keep this");
+      await plusButton(page).click();
+      await row(page, "Peek prompt").click();
+      const viewer = page.getByRole("dialog", { name: "Assembled Prompt", exact: true });
+      await expect(viewer).toBeVisible();
+      await expect(viewer.getByText("Live Preview", { exact: true })).toBeVisible();
+      await expect(composer(page)).toHaveValue("keep this");
+    });
+
+    if (mode === "roleplay") {
+      test("Impersonate opens its three forms; the prompt one saves and resets", async ({ page }, testInfo) => {
+        await openChat(page, chatId);
+        await plusButton(page).click();
+        await row(page, "Impersonate").click();
+        await expect(row(page, "Impersonate").first()).toContainText("Back");
+        for (const name of ["Write it as a draft", "Post it", "Impersonate prompt"]) {
+          await expect(row(page, name)).toBeVisible();
+        }
+        // Picture for the PR (test-results is gitignored).
+        await page.waitForTimeout(350);
+        mkdirSync(SHOTS, { recursive: true });
+        await page.screenshot({ path: `${SHOTS}/${mode}-impersonate-${testInfo.project.name}.png` });
+
+        await row(page, "Write it as a draft").click();
+        const draft = form(page, "Write it as a draft");
+        await expect(formLine(page, "Write it as a draft")).toHaveText("/impersonate_draft");
+        await draft.getByLabel("Direction (optional)").fill("Admit she was right");
+        await expect(formLine(page, "Write it as a draft")).toHaveText("/impersonate_draft Admit she was right");
+        await draft.getByRole("button", { name: "Cancel", exact: true }).click();
+
+        await plusButton(page).click();
+        await row(page, "Impersonate").click();
+        await row(page, "Post it").click();
+        await expect(formLine(page, "Post it")).toHaveText("/impersonate_post");
+        await form(page, "Post it").getByRole("button", { name: "Cancel", exact: true }).click();
+
+        await plusButton(page).click();
+        await row(page, "Impersonate").click();
+        await row(page, "Impersonate prompt").click();
+        const prompt = form(page, "Impersonate prompt");
+        await prompt.getByRole("button", { name: "Save prompt", exact: true }).click();
+        await expect(prompt.getByText("Write a prompt, or reset to the default.")).toBeVisible();
+        await prompt.getByLabel("Prompt", { exact: true }).fill("Stay in character");
+        await expect(formLine(page, "Impersonate prompt")).toHaveText('/impersonate_prompt "Stay in character"');
+        await prompt.getByRole("button", { name: "Save prompt", exact: true }).click();
+        await expect(prompt).toHaveCount(0);
+        await expect(page.getByText("Impersonate prompt updated", { exact: true })).toBeVisible();
+
+        await plusButton(page).click();
+        await row(page, "Impersonate").click();
+        await row(page, "Impersonate prompt").click();
+        // The form starts from the prompt the chat has now.
+        await expect(form(page, "Impersonate prompt").getByLabel("Prompt", { exact: true })).toHaveValue(
+          "Stay in character",
+        );
+        await form(page, "Impersonate prompt").getByRole("button", { name: "Reset to default", exact: true }).click();
+        await expect(form(page, "Impersonate prompt")).toHaveCount(0);
+        await expect(page.getByText(/Impersonate prompt reset/u)).toBeVisible();
+      });
+
+      test("New scene builds its line from the description", async ({ page }) => {
+        await openChat(page, chatId);
+        await plusButton(page).click();
+        await row(page, "New scene").click();
+        const scene = form(page, "New scene");
+        await expect(formLine(page, "New scene")).toHaveText("/scene");
+        await scene.getByLabel("What happens (optional)").fill("A rainy night");
+        await expect(formLine(page, "New scene")).toHaveText("/scene A rainy night");
+      });
+
+      test("Speak as and HTML panel build their lines", async ({ page }, testInfo) => {
+        await openChat(page, chatId);
+        await plusButton(page).click();
+        await row(page, "Speak as").click();
+        const speak = form(page, "Speak as");
+        await expect(formLine(page, "Speak as")).toHaveText('/as "Menu fixture"');
+        await speak.getByLabel("Message (optional)").fill("Hello there");
+        await expect(formLine(page, "Speak as")).toHaveText('/as "Menu fixture" Hello there');
+        await speak.getByRole("button", { name: "Send", exact: true }).click();
+        await expect(speak).toHaveCount(0);
+        await expect(page.getByText("Hello there").first()).toBeVisible();
+
+        await plusButton(page).click();
+        await row(page, "HTML panel").click();
+        const html = form(page, "HTML panel");
+        await html.getByRole("button", { name: "Make panel", exact: true }).click();
+        await expect(html.getByText("Describe what the panel should show.")).toBeVisible();
+        await html.getByRole("button", { name: "Map", exact: true }).click();
+        await expect(html.getByLabel("What it shows")).toHaveValue(/top-down tabletop map/u);
+        await expect(formLine(page, "HTML panel")).toContainText("/html A top-down tabletop map");
+        await expect(html.getByText(/without scripts/u)).toBeVisible();
+        // Picture for the PR (test-results is gitignored).
+        await page.waitForTimeout(350);
+        mkdirSync(SHOTS, { recursive: true });
+        await page.screenshot({ path: `${SHOTS}/${mode}-html-map-${testInfo.project.name}.png` });
+      });
+    }
 
     if (mode === "conversation") {
       test("Link with @ types @ and opens the character list", async ({ page }) => {
@@ -404,8 +655,16 @@ for (const mode of MODES) {
           const panel = menu(page).locator("xpath=ancestor::div[contains(@class, 'mari-chat-input-popup')][1]");
           const [buttonBox, panelBox] = await Promise.all([plusButton(page).boundingBox(), panel.boundingBox()]);
           expect(buttonBox && panelBox && panelBox.y + panelBox.height <= buttonBox.y).toBeTruthy();
-          // Every row fits on a 900px-tall window: nothing waits below a scroll.
-          expect(await panel.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
+          // The command rows no longer all fit on a 900px-tall window, so the panel scrolls (it was a fit before the
+          // Messages, Peek prompt and Roleplay rows): the last row stays reachable, and the panel stays on screen.
+          expect(await panel.evaluate((el) => ["auto", "scroll"].includes(getComputedStyle(el).overflowY))).toBe(true);
+          await row(page, "Help").scrollIntoViewIfNeeded();
+          const [helpBox, scrolledPanel] = await Promise.all([row(page, "Help").boundingBox(), panel.boundingBox()]);
+          expect(
+            helpBox && scrolledPanel && helpBox.y + helpBox.height <= scrolledPanel.y + scrolledPanel.height + 1,
+          ).toBe(true);
+          expect(scrolledPanel && scrolledPanel.y).toBeGreaterThanOrEqual(0);
+          await panel.evaluate((el) => (el.scrollTop = 0));
         }
         // Let the sheet's slide-in settle before the picture.
         await page.waitForTimeout(350);

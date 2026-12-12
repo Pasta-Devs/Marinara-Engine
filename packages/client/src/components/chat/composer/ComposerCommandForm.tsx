@@ -86,6 +86,8 @@ interface ComposerCommandFormProps {
   characters?: readonly FormCharacter[];
   persona?: { name: string } | null;
   requiresGuideTarget?: boolean;
+  /** The chat's own impersonate prompt, if it has one: where the Impersonate prompt form starts. */
+  impersonatePrompt?: string;
   /** A reply is still coming: the form waits for it, as a typed command does. */
   busy?: boolean;
   onRun: (commandLine: string) => void;
@@ -124,6 +126,7 @@ function ComposerCommandFormDialog({
   characters = NO_CHARACTERS,
   persona = null,
   requiresGuideTarget = false,
+  impersonatePrompt,
   busy = false,
   onRun,
   onClose,
@@ -135,7 +138,7 @@ function ComposerCommandFormDialog({
 }) {
   const { t } = useTranslation();
   const formId = useId();
-  const context: ComposerFormContext = { mode, characters, persona, requiresGuideTarget };
+  const context: ComposerFormContext = { mode, characters, persona, requiresGuideTarget, impersonatePrompt };
   const [values, setValues] = useState<ComposerFormValues>(
     () => savedForms.get(savedKey) ?? initialComposerFormValues(spec, context),
   );
@@ -304,10 +307,11 @@ function ComposerCommandFormDialog({
           ),
           { group: true },
         );
-      case "range":
+      case "range": {
+        const range = typeof spec.range === "object" ? spec.range : null;
         return field(
           "range",
-          t("chat.input.forms.illustrate.range"),
+          t(range?.labelKey ?? "chat.input.forms.illustrate.range"),
           ({ id, describedBy, invalid }) => (
             <MessageRangeField
               id={id}
@@ -319,7 +323,28 @@ function ComposerCommandFormDialog({
               invalid={invalid}
             />
           ),
-          { hint: t("chat.input.forms.illustrate.rangeHint") },
+          { hint: t(range?.hintKey ?? "chat.input.forms.illustrate.rangeHint") },
+        );
+      }
+      case "number":
+        return field(
+          "number",
+          t(spec.number!.labelKey),
+          ({ id, describedBy, invalid }) => (
+            <DraftNumberInput
+              id={id}
+              allowEmpty
+              commitOnValidChange
+              min={1}
+              value={values.number}
+              onCommit={(number) => update({ number })}
+              ariaLabel={t(spec.number!.labelKey)}
+              ariaDescribedBy={describedBy}
+              ariaInvalid={invalid}
+              className={cn(FIELD, "w-28 text-center tabular-nums")}
+            />
+          ),
+          { hint: spec.number!.hintKey ? t(spec.number!.hintKey) : undefined },
         );
       case "who": {
         const who = spec.who!;
@@ -366,8 +391,8 @@ function ComposerCommandFormDialog({
                       }
                     : who.anyone
                       ? {
-                          label: t("chat.input.forms.anyone"),
-                          subtitle: t("chat.input.forms.anyoneHint"),
+                          label: t(who.anyoneKeys?.label ?? "chat.input.forms.anyone"),
+                          subtitle: t(who.anyoneKeys?.hint ?? "chat.input.forms.anyoneHint"),
                           icon: <Users size="0.8rem" />,
                           picked: pickedWho === null,
                           onPick: () => update({ who: null }),
@@ -419,7 +444,7 @@ function ComposerCommandFormDialog({
         );
       case "text": {
         const text = spec.text!;
-        return field("text", t(text.labelKey), ({ id, describedBy, invalid }) =>
+        const control = ({ id, describedBy, invalid }: FieldIds) =>
           text.multiline ? (
             <textarea
               id={id}
@@ -449,7 +474,59 @@ function ComposerCommandFormDialog({
               autoComplete="off"
               className={FIELD}
             />
+          );
+        const quickButtons = [
+          ...(text.starters ?? []).map((starter) => ({
+            key: starter.labelKey,
+            label: t(starter.labelKey),
+            on: values.text === t(starter.textKey),
+            disabled: false,
+            onClick: () => update({ text: t(starter.textKey) }),
+          })),
+          ...(text.reset
+            ? [
+                {
+                  key: "reset",
+                  label: t(text.reset.labelKey),
+                  on: false,
+                  // It changes the chat as a command does, so it waits for a reply, as Run does.
+                  disabled: busy,
+                  onClick: () => {
+                    // It runs at once and leaves nothing to save, as Run does.
+                    ranRef.current = true;
+                    savedForms.delete(savedKey);
+                    onClose();
+                    onRun(text.reset!.line);
+                  },
+                },
+              ]
+            : []),
+        ];
+        return field(
+          "text",
+          t(text.labelKey),
+          (ids) => (
+            <div className="space-y-2">
+              {control(ids)}
+              {quickButtons.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {quickButtons.map((button) => (
+                    <button
+                      key={button.key}
+                      type="button"
+                      aria-pressed={text.starters ? button.on : undefined}
+                      onClick={button.onClick}
+                      disabled={button.disabled}
+                      className={cn(CHIP, button.on ? CHIP_ON : CHIP_OFF)}
+                    >
+                      {button.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           ),
+          { hint: text.hintKey ? t(text.hintKey) : undefined },
         );
       }
     }
