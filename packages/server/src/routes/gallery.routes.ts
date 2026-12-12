@@ -175,7 +175,7 @@ import {
 import { debugJson, logger, logDebugOverride } from "../lib/logger.js";
 import { tryParseJsonRecord } from "../lib/json-repair.js";
 import { notFound } from "../utils/not-found.js";
-import { parseJsonRecord, isRecord } from "../utils/large-json.js";
+import { parseJsonRecord, isRecord, trimmedStringOrNull } from "../utils/large-json.js";
 import { GALLERY_IMAGE_REGENERATE_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { isNativeNovelAiHost, readPersonaFields } from "@marinara-engine/shared";
 
@@ -511,10 +511,6 @@ function getPersonaName(row: { name?: string | null } | null, fallback: string):
   return typeof row?.name === "string" && row.name.trim() ? row.name.trim() : fallback;
 }
 
-function readTrimmedString(value: unknown): string | null {
-  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
-}
-
 async function resolveGalleryImageConnection(
   app: FastifyInstance,
   chatMode: string,
@@ -529,7 +525,7 @@ async function resolveGalleryImageConnection(
   // Conversation has no Illustrator: its pictures use the chat's image connection, as `/selfie` does.
   const configuredId =
     chatMode === "conversation"
-      ? (readTrimmedString(metadata.imageGenConnectionId) ?? "")
+      ? (trimmedStringOrNull(metadata.imageGenConnectionId) ?? "")
       : resolveIllustratorImageConnectionId(
           chatMode,
           metadata,
@@ -597,7 +593,7 @@ export async function resolveRegenerationImageConnection(
   if (selectedId) return null;
 
   // Conversation selfies use the image connection configured for the chat.
-  const conversationId = chatMode === "conversation" ? readTrimmedString(metadata.imageGenConnectionId) : null;
+  const conversationId = chatMode === "conversation" ? trimmedStringOrNull(metadata.imageGenConnectionId) : null;
   const conversation = conversationId ? await connections.getWithKey(conversationId) : null;
   if (conversation?.provider === "image_generation") return conversation;
   return (await resolveGalleryImageConnection(app, chatMode, metadata)).connection;
@@ -651,10 +647,10 @@ function sourceGalleryImagePathForMetadata(image: ChatGalleryImageRow): string {
 // A shared helper reading it off a parameter is invisible to that sweep, which would let a package claim the key.
 function buildRoleplayVideoSettingLine(chat: ChatRow, meta: Record<string, unknown>, maxPartLength: number): string {
   const parts = [
-    readTrimmedString(meta.groupScenarioText),
-    readTrimmedString(meta.scenario),
-    readTrimmedString(meta.sceneInstructions),
-    readTrimmedString(meta.background),
+    trimmedStringOrNull(meta.groupScenarioText),
+    trimmedStringOrNull(meta.scenario),
+    trimmedStringOrNull(meta.sceneInstructions),
+    trimmedStringOrNull(meta.background),
     chat.name,
   ].filter((part): part is string => Boolean(part));
   const setting = Array.from(new Set(parts.map((part) => compactVideoPromptText(part, maxPartLength)).filter(Boolean)));
@@ -800,8 +796,8 @@ export async function reviseImagePromptDraft(
     const illustrator = await createAgentsStorage(app.db).getByType("illustrator");
     visibleMaxTokens = normalizeAgentMaxTokens(parseJsonRecord(illustrator?.settings).maxTokens);
     const promptConnectionId =
-      readTrimmedString(metadata.illustratorPromptConnectionId) ??
-      readTrimmedString(illustrator?.connectionId) ??
+      trimmedStringOrNull(metadata.illustratorPromptConnectionId) ??
+      trimmedStringOrNull(illustrator?.connectionId) ??
       resolveAgentsDefaultConnectionId({
         useLocalSidecarAsAgentsDefault: sidecarModelService.getConfig().useAsAgentsDefault,
         localSidecarAvailable: sidecarModelService.getConfiguredModelRef() !== null,
@@ -994,7 +990,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     if (chat.mode === "game" && metadata.enableSpriteGeneration !== true) {
       throw new GalleryImageRequestError(400, "Enable Game Illustrator in Chat Settings before creating map artwork.");
     }
-    if (chat.mode === "game" && !readTrimmedString(metadata.gameImageConnectionId)) {
+    if (chat.mode === "game" && !trimmedStringOrNull(metadata.gameImageConnectionId)) {
       throw new GalleryImageRequestError(400, "Choose the Game Illustrator image connection in Chat Settings first.");
     }
     const { connection: imageConnection, connections } = await resolveGalleryImageConnection(app, chat.mode, metadata);
@@ -1013,16 +1009,16 @@ export async function galleryRoutes(app: FastifyInstance) {
     const imageDefaults = resolveConnectionImageDefaults(imageConnection);
     const setupConfig = parseJsonRecord(metadata.gameSetupConfig);
     const styleProfileId =
-      readTrimmedString(setupConfig.imageStyleProfileId) ??
-      readTrimmedString(metadata.imageStyleProfileId) ??
+      trimmedStringOrNull(setupConfig.imageStyleProfileId) ??
+      trimmedStringOrNull(metadata.imageStyleProfileId) ??
       imageDefaults?.styleProfileId ??
       imageSettings.styleProfiles.defaultProfileId;
     const styleProfile = findImageStyleProfile(imageSettings.styleProfiles, styleProfileId);
     const artStyle = resolveGameSetupArtStylePrompt(setupConfig);
-    const genre = readTrimmedString(setupConfig.genre);
-    const setting = readTrimmedString(setupConfig.setting);
-    const worldOverview = readTrimmedString(metadata.gameWorldOverview);
-    const imagePromptInstructions = readTrimmedString(metadata.gameImagePromptInstructions);
+    const genre = trimmedStringOrNull(setupConfig.genre);
+    const setting = trimmedStringOrNull(setupConfig.setting);
+    const worldOverview = trimmedStringOrNull(metadata.gameWorldOverview);
+    const imagePromptInstructions = trimmedStringOrNull(metadata.gameImagePromptInstructions);
     const imageTarget = resolveGalleryImageTarget(imageConnection);
     const imageFallback = await resolveImageConnectionFallback(connections, imageConnection.id);
 
@@ -1455,7 +1451,7 @@ export async function galleryRoutes(app: FastifyInstance) {
       const data = parseJsonRecord(row.data);
       chatCharacters.push({
         id,
-        name: readTrimmedString(data.name) ?? "",
+        name: trimmedStringOrNull(data.name) ?? "",
         avatarPath: row.avatarPath ?? null,
         appearance: getCharacterAppearance(data).appearance,
       });
@@ -2007,7 +2003,7 @@ export async function galleryRoutes(app: FastifyInstance) {
       const { appearance, imageAppearance } = getCharacterAppearance(data);
       charInfo.push({
         id,
-        name: readTrimmedString(data.name) ?? "character",
+        name: trimmedStringOrNull(data.name) ?? "character",
         avatarPath: row.avatarPath ?? null,
         appearance,
         imageAppearanceOverride: imageAppearance || null,
@@ -2183,7 +2179,7 @@ export async function galleryRoutes(app: FastifyInstance) {
           const row = await characters.getById(id, chat.id);
           if (!row) continue;
           candidates.push({
-            name: readTrimmedString(parseJsonRecord(row.data).name) ?? "",
+            name: trimmedStringOrNull(parseJsonRecord(row.data).name) ?? "",
             // A worn Form's picture starts the clip instead of the avatar (#10239).
             read: async () =>
               (await readWornFormVideoFrame(row.data)) ??
@@ -2334,7 +2330,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     }
 
     const meta = parseChatMetadata(chat.metadata);
-    const imageConnectionId = readTrimmedString(meta.imageGenConnectionId);
+    const imageConnectionId = trimmedStringOrNull(meta.imageGenConnectionId);
     if (!imageConnectionId) {
       return reply.status(400).send({
         error: "No image generation connection configured for this chat. Set one in Conversation Chat Settings.",

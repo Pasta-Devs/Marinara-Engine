@@ -1,4 +1,5 @@
 import { DEFAULT_IMPERSONATE_PROMPT } from "@marinara-engine/shared";
+import { trimmedStringOrEmpty } from "../../utils/large-json.js";
 
 interface BuildImpersonateInstructionArgs {
   customPrompt?: unknown;
@@ -12,12 +13,8 @@ const LEGACY_IMPERSONATION_DIRECTION_PREFIXES = [
   "[Impersonation instruction - write {{user}}'s next response, steering it toward the following:",
 ] as const;
 
-function normalizeText(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
 function normalizeDirection(direction: string | null | undefined): string {
-  const rawDirection = normalizeText(direction);
+  const rawDirection = trimmedStringOrEmpty(direction);
   if (!rawDirection.endsWith("]")) return rawDirection;
   const prefix = LEGACY_IMPERSONATION_DIRECTION_PREFIXES.find((candidate) => rawDirection.startsWith(candidate));
   if (!prefix || rawDirection.length === prefix.length + 1) return rawDirection;
@@ -83,10 +80,10 @@ export function buildImpersonateInstruction({
   personaName,
   personaDescription,
 }: BuildImpersonateInstructionArgs): string {
-  const normalizedCustomPrompt = normalizeText(customPrompt);
+  const normalizedCustomPrompt = trimmedStringOrEmpty(customPrompt);
   const impersonationDirection = normalizeDirection(direction);
-  const personaLabel = normalizeText(personaName) || "{{user}}";
-  const description = normalizeText(personaDescription);
+  const personaLabel = trimmedStringOrEmpty(personaName) || "{{user}}";
+  const description = trimmedStringOrEmpty(personaDescription);
 
   if (normalizedCustomPrompt) {
     const resolvedCustomPrompt = renderImpersonateTemplate(normalizedCustomPrompt, {

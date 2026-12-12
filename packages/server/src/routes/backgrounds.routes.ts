@@ -65,7 +65,7 @@ import {
   resolveGameSetupArtStylePrompt,
   sceneShelter,
 } from "@marinara-engine/shared";
-import { parseJsonRecord } from "../utils/large-json.js";
+import { parseJsonRecord, trimmedStringOrNull } from "../utils/large-json.js";
 import { notFound } from "../utils/not-found.js";
 
 const BG_DIR = join(DATA_DIR, "backgrounds");
@@ -196,15 +196,11 @@ function encodeAssetPath(path: string): string {
     .join("/");
 }
 
-function readTrimmedString(value: unknown): string | null {
-  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
-}
-
 async function readIllustratorImageConnectionId(
   agents: ReturnType<typeof createAgentsStorage>,
 ): Promise<string | null> {
   const agent = await agents.getByType("illustrator");
-  return readTrimmedString(parseJsonRecord(agent?.settings).imageConnectionId);
+  return trimmedStringOrNull(parseJsonRecord(agent?.settings).imageConnectionId);
 }
 
 async function resolveSceneBackgroundImageConnection(
@@ -219,9 +215,9 @@ async function resolveSceneBackgroundImageConnection(
   };
 
   if (mode === "game") {
-    pushCandidate(readTrimmedString(metadata.gameImageConnectionId));
+    pushCandidate(trimmedStringOrNull(metadata.gameImageConnectionId));
   } else {
-    pushCandidate(readTrimmedString(metadata.illustratorImageConnectionId));
+    pushCandidate(trimmedStringOrNull(metadata.illustratorImageConnectionId));
   }
   pushCandidate(await readIllustratorImageConnectionId(agents));
 
@@ -482,7 +478,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     const imageSettings = await loadImageGenerationUserSettings(app.db);
     const imageFallback = await resolveImageConnectionFallback(connections, imgConn.id);
     const styleProfileId =
-      readTrimmedString(setupConfig.imageStyleProfileId) ?? readTrimmedString(metadata.imageStyleProfileId);
+      trimmedStringOrNull(setupConfig.imageStyleProfileId) ?? trimmedStringOrNull(metadata.imageStyleProfileId);
     const locationSlug = input.locationSlug?.trim() || input.reason?.trim() || chat.name || "current-scene";
     const promptOverride = (input.promptOverrides ?? []).find(
       (item) => item.id === sceneBackgroundPromptReviewId(input),
@@ -516,12 +512,12 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       chatId: input.chatId,
       locationSlug: context.locationSlug,
       sceneDescription: input.sceneDescription.trim(),
-      genre: readTrimmedString(context.setupConfig.genre) ?? undefined,
-      setting: readTrimmedString(context.setupConfig.setting) ?? undefined,
+      genre: trimmedStringOrNull(context.setupConfig.genre) ?? undefined,
+      setting: trimmedStringOrNull(context.setupConfig.setting) ?? undefined,
       currentLocation: context.gameState?.location ?? null,
       currentWeather: context.gameState?.weather ?? null,
       currentTimeOfDay: context.gameState?.time ?? null,
-      worldOverview: readTrimmedString(context.metadata.gameWorldOverview),
+      worldOverview: trimmedStringOrNull(context.metadata.gameWorldOverview),
       artStyle: resolveGameSetupArtStylePrompt(context.setupConfig) || undefined,
       imgModel: context.imgConn.model || "",
       imgBaseUrl: context.imgConn.baseUrl || "https://image.pollinations.ai",
@@ -573,12 +569,12 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       chatId: input.chatId,
       locationSlug: context.locationSlug,
       sceneDescription: input.sceneDescription.trim(),
-      genre: readTrimmedString(context.setupConfig.genre) ?? undefined,
-      setting: readTrimmedString(context.setupConfig.setting) ?? undefined,
+      genre: trimmedStringOrNull(context.setupConfig.genre) ?? undefined,
+      setting: trimmedStringOrNull(context.setupConfig.setting) ?? undefined,
       currentLocation: context.gameState?.location ?? null,
       currentWeather: context.gameState?.weather ?? null,
       currentTimeOfDay: context.gameState?.time ?? null,
-      worldOverview: readTrimmedString(context.metadata.gameWorldOverview),
+      worldOverview: trimmedStringOrNull(context.metadata.gameWorldOverview),
       artStyle: resolveGameSetupArtStylePrompt(context.setupConfig) || undefined,
       reason: input.reason?.trim() || "Manual Gallery background request",
       sourceMode: context.mode === "game" ? "game" : "roleplay",
@@ -637,7 +633,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     const chat = await chats.getById(input.chatId);
     if (!chat) return reply.status(404).send({ error: "Chat not found" });
     const metadata = parseJsonRecord(chat.metadata);
-    const background = readTrimmedString(metadata.background);
+    const background = trimmedStringOrNull(metadata.background);
     const plain = background ? chatBackgroundPlainPicture(background) : null;
     if (!background || !plain) {
       return reply.status(400).send({ error: "This chat's background isn't a picture from your library." });
@@ -652,7 +648,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     const showIfStillShown = async (filename: string) => {
       let shown = false;
       await chats.patchMetadata(input.chatId, (current) => {
-        if (readTrimmedString(current.background) !== background) return {};
+        if (trimmedStringOrNull(current.background) !== background) return {};
         shown = true;
         return { background: filename };
       });

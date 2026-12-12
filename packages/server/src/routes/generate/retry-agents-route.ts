@@ -415,6 +415,7 @@ import {
 } from "../../services/generation/spotify-agent-runtime.js";
 import { readPersonaFields } from "@marinara-engine/shared";
 import { pickFromRandomPool } from "../../services/connections/random-pool.js";
+import { trimmedStringOrNull } from "../../utils/large-json.js";
 
 /** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
@@ -2103,10 +2104,6 @@ async function persistRetryMacroVariables(
   signal.throwIfAborted();
 }
 
-function readTrimmedRetryString(value: unknown): string | null {
-  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
-}
-
 function resolveRetryAgentConnectionRequest(args: {
   agentType: string;
   configuredConnectionId: string | null | undefined;
@@ -2122,8 +2119,8 @@ function resolveRetryAgentConnectionRequest(args: {
     });
   }
 
-  const promptConnectionId = readTrimmedRetryString(args.chatMeta.illustratorPromptConnectionId);
-  const configuredConnectionId = readTrimmedRetryString(args.configuredConnectionId);
+  const promptConnectionId = trimmedStringOrNull(args.chatMeta.illustratorPromptConnectionId);
+  const configuredConnectionId = trimmedStringOrNull(args.configuredConnectionId);
   const requestedConnectionId = promptConnectionId ?? configuredConnectionId;
 
   return resolveAgentConnectionId({

@@ -55,6 +55,7 @@ import { handleConversationScheduleCommand } from "../generation/conversation-sc
 import type { ScheduleUpdateCommand } from "../conversation/character-commands.js";
 import { resolveCharacterNameMap } from "../../routes/generate/generate-route-utils.js";
 import { conversationPromptHistoryContent } from "../../routes/generate/conversation-prompt-formatting.js";
+import { trimmedStringOrNull } from "../../utils/large-json.js";
 
 function parseStringArray(value: unknown): string[] {
   if (Array.isArray(value)) return value.filter((entry): entry is string => typeof entry === "string");
@@ -79,10 +80,6 @@ function parseMetadata(value: unknown): Record<string, unknown> | null {
     }
   }
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-}
-
-function readTrimmedString(value: unknown): string | null {
-  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
 }
 
 const CHARACTER_STATUSES = new Set(["online", "idle", "dnd", "offline"]);
@@ -125,10 +122,10 @@ function mapBranchMetadata(value: unknown): CapabilityChatRecord["branch"] {
     (key) => Object.prototype.hasOwnProperty.call(metadata, key),
   );
   if (!hasBranchMetadata) return null;
-  const title = readTrimmedString(metadata.branchName);
-  const parentChatId = readTrimmedString(metadata.branchParentChatId);
-  const rawParentMessageId = readTrimmedString(metadata.branchParentMessageId);
-  const rawChildMessageId = readTrimmedString(metadata.branchMessageId);
+  const title = trimmedStringOrNull(metadata.branchName);
+  const parentChatId = trimmedStringOrNull(metadata.branchParentChatId);
+  const rawParentMessageId = trimmedStringOrNull(metadata.branchParentMessageId);
+  const rawChildMessageId = trimmedStringOrNull(metadata.branchMessageId);
   const hasMessagePair = rawParentMessageId !== null && rawChildMessageId !== null;
   const isEmptyBranch = rawParentMessageId === null && rawChildMessageId === null;
   const hasKnownLineage = parentChatId !== null && (hasMessagePair || isEmptyBranch);
