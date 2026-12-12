@@ -387,17 +387,23 @@ try {
     assert.equal(pickRulesetChoice(definition, keyless.state, keyless.encounter, "boss")?.option.id, "blast");
 
     // A gift of actions buys a two-action blow only if it gives two.
-    const gift = (count: number) => {
+    const gift = (count: number, left = 0, how: Record<string, unknown> = {}) => {
       const made = scene(blast(29, 2));
       const boss = rulesetCombatant(made.encounter, "boss")!;
       boss.actions = boss.actions.filter((action) => action.id !== "strike");
-      give(made.encounter, "boss", { ...surge, gives: [{ budget: "action", count }] });
-      // Its own action already spent, as after the turn's first blow.
-      boss.budgets.action = 0;
+      give(made.encounter, "boss", { ...surge, gives: [{ budget: "action", count }], ...how });
+      // Its own actions already spent, as after the turn's first blow, or all but a few.
+      boss.budgets.action = left;
       return pickRulesetChoice(three, made.state, made.encounter, "boss")?.option.id;
     };
     assert.notEqual(gift(1), "surge", "one action given cannot buy a blast that costs two");
     assert.equal(gift(2), "surge", "two can");
+    // With what is left: one more makes two. Left enough for the blow itself, the gift waits. And one that is
+    // paid for out of what is left adds only what it gives beyond that.
+    assert.equal(gift(1, 1), "surge", "one left and one given buy it");
+    assert.notEqual(gift(1, 2), "surge", "two left buy it without the gift");
+    assert.notEqual(gift(1, 1, { free: undefined }), "surge", "one left, spent to be given one");
+    assert.equal(gift(2, 1, { free: undefined }), "surge", "one left, spent to be given two");
 
     // A dear blast does not set the bar the lean is judged against: an instinctive boss with a weak foe
     // beside it still Strikes, as it does with no lean at all, rather than blasting for the weak one.

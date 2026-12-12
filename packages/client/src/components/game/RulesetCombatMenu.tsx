@@ -674,6 +674,8 @@ export function RulesetCombatMenu({
     // Which of a spell's variants (1.769): Magic Circle against fiends, or against undead
     if (step?.stage === "variant") {
       const ways = rulesetMenuVariants(view.options, step.option);
+      // What each one spends, where any costs more than one (1.856): the row before said only its spell's.
+      const priced = ways.some((way) => (way.price ?? 1) > 1);
       return (
         <div className="flex flex-col gap-2 p-3">
           <p className={`text-xs ${ink.muted}`} id="ruleset-variant-prompt">
@@ -699,6 +701,11 @@ export function RulesetCombatMenu({
                   className={cn(buttonClass, `${ink.border} ${ink.fill} ${ink.body} ${ink.hover}`)}
                 >
                   {rulesetOptionLabel(way, t)}
+                  {priced && (
+                    <span className={`block text-[0.6875rem] ${ink.muted}`}>
+                      {rulesetOptionCostText(way, budgetLabel, t, distance)}
+                    </span>
+                  )}
                 </button>
               );
             })}

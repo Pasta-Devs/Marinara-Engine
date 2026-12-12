@@ -4144,14 +4144,14 @@ function rulesetKeepsDefensive(
  */
 /** What budgets handed over for this turn (Action Surge, Flurry of Blows) buy now, as the average
  *  harm of the best blow they pay for times how many: nothing unless the turn's own of each is
- *  already spent, and something paid from it reaches a standing opponent from here or from where
- *  the movement left takes it. A blow its menu pays from the budget counts, as well as one written
+ *  already spent (or what is left of it buys no blow, where blows have prices), and something paid
+ *  from it reaches a standing opponent from here or from where the movement left takes it. A blow its menu pays from the budget counts, as well as one written
  *  with it (class pass 2026-10-24: Flurry's unarmed strikes, the strike's own budget the action). */
 function rulesetGiftStrikes(
   definition: RulesetDefinition,
   encounter: RulesetEncounterState,
   actor: RulesetCombatant,
-  gives: Array<{ budget: string; count?: number }>,
+  gift: Pick<RulesetCombatAction, "gives" | "budget" | "free" | "price">,
   /** Whom its orders or its ground keep it near: it walks nowhere off that to strike. */
   leash?: RulesetLeash,
 ): number {
@@ -4181,18 +4181,16 @@ function rulesetGiftStrikes(
       else actor.budgets[budget] = before;
     }
   };
-  let best = 0;
-  for (const gift of gives) {
-    if ((actor.budgets[gift.budget] ?? 0) > 0) continue;
-    // The gift's own count (1.856): a two-action blow is not offered for one action given.
-    const given = Math.max(1, gift.count ?? 1);
-    const menu = offered(gift.budget, given);
+  /** The best blows `count` of a budget buys. */
+  const buys = (budget: string, count: number): number => {
+    let best = 0;
+    const menu = offered(budget, count);
     for (const action of actor.actions) {
       const option = menu.get(action.id);
       const paid =
-        (option?.budget ?? action.budget) === gift.budget ||
+        (option?.budget ?? action.budget) === budget ||
         (actor.strikeGrants ?? []).some(
-          (grant) => grant.budget === gift.budget && (!grant.names || rulesetAttackNamed(action.label, grant.names)),
+          (grant) => grant.budget === budget && (!grant.names || rulesetAttackNamed(action.label, grant.names)),
         );
       if (!option || !paid || !(action.damage || action.sequence)) continue;
       const reached = encounter.combatants.some(
@@ -4205,9 +4203,20 @@ function rulesetGiftStrikes(
       if (!reached) continue;
       // A Multiattack's parts are not read here: it counts as a blow bought, worth at least a little.
       const average = Math.max(0.01, rulesetSafeAverage(action.damage) * Math.max(1, action.strikes ?? 1));
-      // As many blows as the gift pays for, each at its price.
-      best = Math.max(best, average * Math.max(1, Math.floor(given / rulesetActionPrice(option))));
+      // As many blows as it pays for, each at its price.
+      best = Math.max(best, average * Math.max(1, Math.floor(count / rulesetActionPrice(option))));
     }
+    return best;
+  };
+  const priced = actor.actions.some((action) => rulesetActionPrice(action) > 1);
+  let best = 0;
+  for (const { budget, count } of gift.gives ?? []) {
+    const have = actor.budgets[budget] ?? 0;
+    // What is left buys a blow itself, so the gift can wait. Too little for a dear one is not that (1.856).
+    if (have > 0 && (!priced || buys(budget, have) > 0)) continue;
+    // With the gift's own count, less what taking it spends: a two-action blow is not offered for one given.
+    const spends = !gift.free && gift.budget === budget ? rulesetActionPrice(gift) : 0;
+    best = Math.max(best, buys(budget, Math.max(0, have - spends) + Math.max(1, count ?? 1)));
   }
   return best;
 }
@@ -5483,7 +5492,7 @@ function rulesetCandidatesFrom(
       } else if (fallingAction?.gives?.length) {
         // A budget handed to itself for this turn (Action Surge) is worth only a blow it can buy:
         // once the turn's own is spent, with something that reaches an opponent from here.
-        const bought = rulesetGiftStrikes(definition, encounter, actor, fallingAction.gives);
+        const bought = rulesetGiftStrikes(definition, encounter, actor, fallingAction);
         if (bought <= 0) continue;
         self.support = 1;
         // And the harm those blows do, as likely to land as a blow mostly is.
@@ -5782,7 +5791,7 @@ function rulesetCandidatesFrom(
         // once the turn's own is spent, with something that reaches an opponent from where it can
         // still walk to. Never a Dash with it, and never a surge it then stands about with.
         if (fallingAction?.gives?.length) {
-          if (rulesetGiftStrikes(definition, encounter, actor, fallingAction.gives) <= 0) continue;
+          if (rulesetGiftStrikes(definition, encounter, actor, fallingAction) <= 0) continue;
           candidate.support = 1;
         } else if (way.mode && fallingAction?.modes?.find((one) => one.id === way.mode)?.form) {
           // A form put on a friend or taken (Wild Shape, Polymorph on an ally), by what it brings them.
@@ -8251,10 +8260,10 @@ function weighChoices(
   const leash = (orders ? rulesetLeashOf(state, encounter, actor, orders) : undefined) ?? territory;
   if (leash) {
     const kept = candidates.filter((candidate) => {
-      const gives = actor.actions.find(
+      const gift = actor.actions.find(
         (one) => one.id === (candidate.action.option.castOf?.optionId ?? candidate.action.option.id),
-      )?.gives;
-      return !gives?.length || rulesetGiftStrikes(definition, encounter, actor, gives, leash) > 0;
+      );
+      return !gift?.gives?.length || rulesetGiftStrikes(definition, encounter, actor, gift, leash) > 0;
     });
     candidates.splice(0, candidates.length, ...kept);
   }

@@ -6252,6 +6252,8 @@ const RIDER_ENTRY_FORBIDS = [
   "free",
   "gives",
   "standard",
+  "actions",
+  "lighter",
 ] as const;
 
 /** Senses named by the ruleset, never by the Engine (Capability API 1.127). */
@@ -24769,6 +24771,7 @@ export function rulesetItemIssues(definition: RulesetDefinition, item: RulesetCa
   // A basic save (1.855) is refused where the attack roll does not read the bands, as in a catalog.
   if (definition.combat?.attackRoll?.outcomes !== "resolution")
     basicSaveIssues(item, [], (_path, message) => found.push(message));
+  lighterIssues(definition, [{ item }], (_path, message) => found.push(message));
   return found;
 }
 
@@ -25446,6 +25449,22 @@ export function eachRulesetActionPrice856(document: unknown, visit: (path: (stri
   each(combat?.abilities, ["combat", "abilities"], read);
 }
 
+/** An attack marked lighter (1.856) takes steps the ruleset has to write. Only entries can carry the mark. */
+function lighterIssues(
+  definition: RulesetDefinition,
+  entries: readonly unknown[],
+  add: (path: (string | number)[], message: string) => void,
+): void {
+  if (definition.combat?.attackRoll?.multipleAttack?.lighter) return;
+  eachRulesetActionPrice856({ entries }, (path) => {
+    if (path.at(-1) === "lighter")
+      add(
+        path,
+        '"lighter" marks an attack that takes the lighter steps, so write them in combat.attackRoll.multipleAttack.lighter.steps',
+      );
+  });
+}
+
 export function rulesetCatalogEntryIssues(
   definition: RulesetDefinition,
   catalog: RulesetCatalogHeader,
@@ -25456,16 +25475,7 @@ export function rulesetCatalogEntryIssues(
   const issues: RulesetCatalogEntryIssue[] = [];
   const add = (path: (string | number)[], message: string) => issues.push({ path, message });
   if (definition.combat?.attackRoll?.outcomes !== "resolution") basicSaveIssues(entries, [], add);
-  // An attack marked lighter (1.856) takes steps the ruleset has to write. Only entries can carry the mark.
-  if (!definition.combat?.attackRoll?.multipleAttack?.lighter) {
-    eachRulesetActionPrice856({ entries }, (path) => {
-      if (path.at(-1) === "lighter")
-        add(
-          path.slice(1),
-          '"lighter" marks an attack that takes the lighter steps, so write them in combat.attackRoll.multipleAttack.lighter.steps',
-        );
-    });
-  }
+  lighterIssues(definition, entries, (path, message) => add(path.slice(1), message));
   if (catalog.asset)
     builderChoicesIssues(
       {

@@ -306,6 +306,7 @@ assert.doesNotMatch(formatCatalogMechanics({ kind: "attack", actions: 1 } as nev
   };
   assert.match(spends(["answer", "answer"]), /spendsMany\(budget=Answer,count=2\)/u);
   assert.match(spends([]), /spendsMany\(budget=Beat,count=2\)/u);
+  assert.match(spends(["answer", "beat"]), /mechanics\.spendsCount\(count=2\)/u);
   assert.doesNotMatch(spends(["answer", "beat"]), /spendsMany/u);
   assert.match(spends(["answer", "beat"], { budget: "beat" }), /spendsMany\(budget=Beat,count=2\)/u);
 }

@@ -5465,6 +5465,7 @@
   "game.ruleset.catalog.mechanics.saveNone": "{{save}}: a success changes nothing",
   "game.ruleset.catalog.mechanics.seen": "a creature you can see",
   "game.ruleset.catalog.mechanics.selfOrTouch": "self or touch",
+  "game.ruleset.catalog.mechanics.spendsCount": "spends {{count}} of its budget",
   "game.ruleset.catalog.mechanics.spendsMany": "spends {{count}} × {{budget}}",
   "game.ruleset.catalog.mechanics.stabilizes": "stabilizes the dying",
   "game.ruleset.catalog.mechanics.standard": "{{actions}} for a {{budget}}",

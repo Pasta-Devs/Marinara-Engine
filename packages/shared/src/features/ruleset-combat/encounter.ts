@@ -3267,6 +3267,8 @@ export const RULESET_FAKE_EFFECT_KEYS = [
   "concentration",
   // What a scroll's spell leaves behind (1.174) is what it truly does too.
   "zone",
+  // And which steps of a penalty on later attacks it truly takes (1.856).
+  "lighter",
 ] as const satisfies ReadonlyArray<keyof RulesetCombatAction>;
 
 /** The action a use resolves as: for a fake (1.79), the one offered with what it truly does in place
@@ -5031,6 +5033,9 @@ function innateActions(
     const parent = byRef.get(spell.entry);
     if (!parent) return [];
     const catalogId = spell.entry.split("/")[0]!;
+    const parentSource = definition.combat?.abilities?.find((ability) =>
+      parent.rows?.some((row) => row.list === ability.list),
+    );
     // The spell, then each of its variants (1.769): Chromatic Orb's kinds, each cast by its own
     // label from the spell's own uses and slots.
     const ways = [
@@ -5057,7 +5062,11 @@ function innateActions(
         kind: "ability",
         label: entry.label,
         budget: entry.mechanics.budget ?? source?.budget ?? definition.combat!.economy.budgets[0]!.id,
-        price: entryRowPrice(source, entry),
+        // A variant that writes no row of its own costs what its spell does, as on a sheet (1.856).
+        price:
+          "variantOf" in way && !entry.rows?.length
+            ? entryRowPrice(parentSource, parent)
+            : entryRowPrice(source, entry),
         toHit:
           spell.toHit ??
           casting.toHit ??
@@ -5714,9 +5723,11 @@ function blockActions(
       pairedWith: [port.id, strike.id],
       followUp: port.id,
     };
-    // Paid for as the teleport is, whichever half comes first (1.856).
+    // Paid for as the teleport is, whichever half comes first (1.856), though the strike alone be free.
     if (port.price !== undefined) first.price = port.price;
     else delete first.price;
+    if (port.free) first.free = true;
+    else delete first.free;
     delete first.uses;
     delete first.recharge;
     built.push(first);
@@ -5964,9 +5975,11 @@ function sheetCombatant(
       if (wish.use) action.use = { ...wish.use };
       else delete action.use;
       if (wish.itemUse) action.itemUse = structuredClone(wish.itemUse);
-      // Its price too (1.856).
+      // Its price too (1.856), whether or not the entry it copies is free.
       if (wish.price !== undefined) action.price = wish.price;
       else delete action.price;
+      if (wish.free) action.free = true;
+      else delete action.free;
       delete action.components;
       action.duplicatedBy = wish.id;
       actions.push(action);

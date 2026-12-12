@@ -488,7 +488,8 @@ export type CatalogMechanicsLabels = {
    *  back or buy a standard action with one. Empty for a ruleset that resolves no combat. */
   budgets: Readonly<Record<string, string>>;
   /** The budget an entry spends when it names none: that of the abilities lists the catalog feeds,
-   *  else the ruleset's first. Its label, for the price line (1.856). None where those lists differ. */
+   *  else the ruleset's first. Its label, for the price line (1.856). None where those lists differ: the price
+   *  is then said without it. */
   defaultBudget?: string;
   /** A sheet value by the ruleset's own name, for an amount that adds one (1.83). */
   value?: (ref: RulesetValueRef) => string;
@@ -631,7 +632,11 @@ export function formatCatalogMechanics(
   // What one use spends where it is more than one (1.856). A price read off a list's column is not here.
   if (mechanics.actions !== undefined && mechanics.actions > 1) {
     const budget = (mechanics.budget && labels.budgets[mechanics.budget]) || labels.defaultBudget;
-    if (budget) parts.push(t("game.ruleset.catalog.mechanics.spendsMany", { count: mechanics.actions, budget }));
+    parts.push(
+      budget
+        ? t("game.ruleset.catalog.mechanics.spendsMany", { count: mechanics.actions, budget })
+        : t("game.ruleset.catalog.mechanics.spendsCount", { count: mechanics.actions }),
+    );
   }
   for (const given of mechanics.gives ?? []) {
     parts.push(

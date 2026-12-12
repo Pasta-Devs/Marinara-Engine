@@ -35,7 +35,9 @@ import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
   parseRulesetCatalogFile,
+  defaultRulesetSheetBuild,
   parseRulesetDefinition,
+  readRulesetInventedItems,
   rowsFromCatalogEntry,
   rulesetCombatant,
   rulesetCombatOptions,
@@ -230,6 +232,49 @@ try {
     doc(gear({ use: { kind: "utility", free: true, actions: 2 } })),
     /entries\.0\.item\.use\.actions: Something free spends no budget/,
   );
+  // A rider is never used by itself, so it has no price and takes no step.
+  for (const extra of [{ actions: 2 }, { lighter: true }]) {
+    refused(
+      withPenalty((document) => {
+        const entry = feat(document);
+        for (const key of Object.keys(entry)) delete entry[key];
+        Object.assign(entry, {
+          kind: "rider",
+          rider: { on: "hit", oncePer: "turn", amount: { dice: "1d6" } },
+          ...extra,
+        });
+      }),
+      new RegExp(Object.keys(extra)[0]!),
+    );
+  }
+  // An item read by itself, as a saved invented one is, is held to the same.
+  {
+    const saved = [
+      {
+        id: "dirk",
+        name: "Dirk",
+        item: {
+          category: "gear",
+          slots: { hands: 1 },
+          attack: { budget: "action", damage: { dice: "1d6" }, lighter: true },
+        },
+      },
+    ];
+    const withGear = (make: typeof doc) =>
+      accepted(
+        make((document) => {
+          document.items = {
+            categories: [{ id: "gear", label: "Gear" }],
+            slots: [{ id: "hands", label: "Hands", count: 2 }],
+          };
+        }),
+      );
+    assert.deepEqual(
+      readRulesetInventedItems(withGear(withPenalty), saved).map((one) => one.id),
+      ["dirk"],
+    );
+    assert.deepEqual(readRulesetInventedItems(withGear(doc), saved), [], "no lighter steps to take");
+  }
   // Said once for an entry in the ruleset, and said of a catalog file's entries too.
   {
     const marked: [string, Record<string, unknown>, string][] = [
@@ -344,7 +389,7 @@ try {
   for (const [what, edit] of gated) {
     const document = doc(edit);
     assert.match(gate(855, document) ?? "", /capabilityApi 1\.856/, `${what} is gated`);
-    assert.doesNotMatch(gate(856, document) ?? "", /capabilityApi 1\.856/, `${what} installs at 1.856`);
+    assert.equal(gate(856, document), null, `${what} installs at 1.856`);
   }
   // In a catalog file as well as inline.
   for (const mechanics of [{ actions: 2 }, { actions: { column: "level" } }, { lighter: true }]) {
@@ -354,7 +399,7 @@ try {
       /capabilityApi 1\.856/,
       `${JSON.stringify(mechanics)} in a file is gated`,
     );
-    assert.doesNotMatch(gate(856, doc(), files) ?? "", /capabilityApi 1\.856/);
+    assert.equal(gate(856, doc(), files), null, `${JSON.stringify(mechanics)} in a file installs at 1.856`);
   }
   // Maps keyed by ids the author chose may hold a key called `actions` or `lighter`: not a price.
   const keyed: [string, (document: Record<string, any>) => void][] = [
@@ -1259,6 +1304,59 @@ try {
     }
   }
 
+  // A fake item takes the steps of what it truly is, whichever way round.
+  for (const truly of [true, false]) {
+    const vial = (lighter: boolean) => ({
+      category: "gear",
+      use: {
+        kind: "attack" as const,
+        budget: "action",
+        range: 30,
+        attackRoll: true as const,
+        amount: { dice: "1d4" },
+        damageType: "fire",
+        ...(lighter ? { lighter: true as const } : {}),
+      },
+    });
+    let state = createRulesetEncounter({
+      definition: rules,
+      seed: 1,
+      roller: () => 10,
+      combatants: [
+        {
+          id: "hero",
+          name: "Hero",
+          side: "party",
+          build: { ...defaultRulesetSheetBuild(rules) },
+          live: {},
+          catalogs: {},
+          items: [
+            {
+              item: vial(!truly) as never,
+              quantity: 5,
+              worn: false,
+              name: "Vial",
+              truly: { item: vial(truly) as never, name: "Other vial" },
+            },
+          ],
+        },
+        { id: "dummy", name: "Dummy", side: "enemy", block: stats([], { health: 300 }) },
+      ],
+      board: { grid: grid(12, 3), placements: { hero: { x: 1, y: 1 }, dummy: { x: 3, y: 1 } } },
+    });
+    state.order = ["hero", "dummy"];
+    state.turn = 0;
+    const bonuses: unknown[] = [];
+    for (let use = 0; use < 2; use++) {
+      who(state, "hero").budgets.action = 1;
+      const optionId = rulesetCombatOptions(rules, state, "hero").find((one) => one.label === "Vial")!.id;
+      const step = play(rules, state, { actorId: "hero", optionId, targetIds: ["dummy"] }, 12);
+      bonuses.push(...attacksIn(step.events).map((event) => read(event).bonuses));
+      state = step.state;
+    }
+    assert.deepEqual(bonuses, [[], [place(2, truly ? -4 : -5)]], `truly ${truly ? "lighter" : "not lighter"}`);
+  }
+
   // An attack turned back at its maker is the same attack, at the place it had, and is counted once.
   {
     const mirrored = rulesOf(true, (document) => {
@@ -2141,6 +2239,7 @@ try {
         conditions?: string[];
         foeActions?: unknown[];
         foe?: Record<string, unknown>;
+        spells?: RulesetCatalogEntry[];
       } = {},
     ): RulesetEncounterState => {
       const rule = options.rule ?? prices;
@@ -2170,12 +2269,12 @@ try {
               },
               lists: {
                 attacks: [{ name: "Longsword", ability: "str", proficient: true, bonus: 7, damage: "1d8", reach: 5 }],
-                spells: row("spells", "spells", pricedSpells),
+                spells: row("spells", "spells", options.spells ?? pricedSpells),
                 features: row("knacks", "features", pricedFeatures),
               },
             }),
             live: {},
-            catalogs: { spells: pricedSpells, knacks: pricedFeatures },
+            catalogs: { spells: options.spells ?? pricedSpells, knacks: pricedFeatures },
             items: [
               { item: kit.find((entry) => entry.id === "salve")!.item!, quantity: 1, worn: false, name: "Salve" },
             ],
@@ -2217,6 +2316,7 @@ try {
       play(prices, state, { actorId: "hero", optionId: `standard:${name}`, targetIds: [] });
     /** A choice the menu does not hold: refused for `reason`, the fight as it was handed in. */
     const refuses = (state: RulesetEncounterState, optionId: string, reason: string, actorId = "hero") => {
+      const before = structuredClone(state);
       const step = applyRulesetCombatChoice(
         prices,
         state,
@@ -2228,7 +2328,8 @@ try {
         [["refused", reason]],
         `${optionId} is refused`,
       );
-      assert.equal(step.state, state, "and nothing is spent");
+      assert.deepEqual(step.state, before, "and nothing is spent");
+      assert.deepEqual(state, before, "nor in the fight handed in");
     };
     const spentEvents = (events: RulesetCombatEvent[], id = "hero") =>
       events.flatMap((event) => (event.type === "budget" && event.actorId === id ? [[event.budget, event.left]] : []));
@@ -2382,6 +2483,53 @@ try {
       assert.equal(called(costFight(), label)?.price, 2, label);
       assert.equal(left(take(costFight(), label).state), 1, label);
     }
+    // A free entry too: dear through a dear one, and free only through a free one.
+    for (const free of [false, true]) {
+      const trick = priced("trick", "Trick", { free: true, cost: [{ pool: "slots_1", amount: 1 }] }, { level: 1 });
+      const entries = structuredClone([...pricedSpells, trick]);
+      const copycat = entries.find((entry) => entry.id === "copycat")!.mechanics as Record<string, unknown>;
+      if (free) {
+        delete copycat.actions;
+        copycat.free = true;
+      }
+      const state = costFight({ spells: entries });
+      const copied = called(state, "Copycat: Trick")!;
+      assert.deepEqual([copied.budget, copied.price], free ? [undefined, undefined] : ["action", 2]);
+      assert.equal(left(take(state, "Copycat: Trick").state), free ? 3 : 1);
+    }
+    // A creature's spell with variants: one that writes no row costs what its spell's row says, as on a sheet.
+    {
+      const kinds = [
+        { ...priced("orb", "Orb", {}, { cost: 2 }), variants: ["orb-fire", "orb-cold"] },
+        { ...priced("orb-fire", "Orb of Fire", {}), variantOf: "orb", rows: undefined },
+        { ...priced("orb-cold", "Orb of Cold", { actions: 3 }), variantOf: "orb", rows: undefined },
+      ] as unknown as RulesetCatalogEntry[];
+      const state = createRulesetEncounter({
+        definition: prices,
+        seed: 1,
+        roller: () => 10,
+        bestiary: { spells: kinds },
+        combatants: [
+          {
+            id: "mage",
+            name: "Mage",
+            side: "enemy",
+            block: stats([], { spellcasting: { toHit: 6, spells: [{ entry: "spells/orb" }] } }),
+          },
+          { id: "knight", name: "Knight", side: "party", block: stats([]) },
+        ],
+      });
+      state.order = ["mage", "knight"];
+      state.turn = 0;
+      assert.deepEqual(
+        menu(state, "mage").flatMap((one) => (one.id.startsWith("spells/") ? [[one.id, one.price]] : [])),
+        [
+          ["spells/orb", 2],
+          ["spells/orb-fire", 2],
+          ["spells/orb-cold", 3],
+        ],
+      );
+    }
     // Readying at two with one left is off the menu, while Dodge is still on it.
     {
       const readied = (state: RulesetEncounterState) => menu(state).filter((one) => one.ready);
@@ -2495,10 +2643,10 @@ try {
         bought.every((one) => one.actions === undefined),
         "bought with points, so no price",
       );
-      const start = (): RulesetEncounterState => {
+      const start = (claw: Record<string, unknown> = {}): RulesetEncounterState => {
         const state = costFight({
           foeActions: [
-            swing("claw"),
+            swing("claw", claw),
             swing("maul", { price: 2 }),
             { id: "flurry", name: "Flurry", budget: "action", price: 2, sequence: [{ action: "maul", times: 3 }] },
             { id: "blink", name: "Blink", budget: "action", price: 2, teleport: { distance: 40, strike: "claw" } },
@@ -2514,11 +2662,13 @@ try {
       assert.equal(attacksIn(flurried.events).length, 3, "three strikes");
       assert.equal(left(flurried.state, "dummy"), 1, "paid for once");
       assert.deepEqual(spentEvents(flurried.events, "dummy"), [["action", 1]]);
-      for (const [first, second] of [
+      for (const [first, second, claw] of [
         ["blink", "claw"],
         ["blink:first", "blink"],
-      ] as const) {
-        let state = start();
+        // The strike is free by itself, and no cheaper for going first.
+        ["blink:first", "blink", { free: true }],
+      ] as Array<[string, string, Record<string, unknown>?]>) {
+        let state = start(claw);
         for (const optionId of [first, second]) {
           const offered = menu(state, "dummy").find((one) => one.id === optionId)!;
           assert.equal(offered.price, optionId === first ? 2 : undefined, `${first}: ${optionId}`);
