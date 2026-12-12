@@ -106,11 +106,11 @@ try {
   );
   refused(
     withPenalty((document) => void (document.combat.attackRoll.multipleAttack.steps = [5])),
-    /steps|0/i,
+    /multipleAttack\.steps\.0: Too big: expected number to be <=0/,
   );
   refused(
     withPenalty((document) => void (document.combat.attackRoll.multipleAttack.steps = [])),
-    /steps|least/i,
+    /multipleAttack\.steps: Too small: expected array to have >=1 items/,
   );
   refused(
     withPenalty((document) => void (document.combat.attackRoll.multipleAttack.lighter.column = "nothing")),
@@ -150,15 +150,15 @@ try {
   );
   refused(
     withPenalty((document) => void (document.combat.standardCosts = { ready: 0 })),
-    /ready|at least|1/i,
+    /standardCosts\.ready: Too small: expected number to be >=1/,
   );
   refused(
     withPenalty((document) => void (document.combat.standardCosts = { ready: 11 })),
-    /ready|at most|10/i,
+    /standardCosts\.ready: Too big: expected number to be <=10/,
   );
   refused(
     withPenalty((document) => void (creatureActions(document)[0].actions = 0)),
-    /actions|at least|1/i,
+    /creature\.actions\.0\.actions: Too small: expected number to be >=1/,
   );
 
   // Refused: a lighter attack needs the lighter steps (for entries written in the ruleset).
@@ -172,6 +172,25 @@ try {
   refused(
     doc((document) => void (creatureActions(document)[0].lighter = true)),
     /lighter.*multipleAttack\.lighter/i,
+  );
+  refused(
+    doc((document) => void (feat(document).lighter = true)),
+    /catalogs\.1\.entries\.1\.mechanics\.lighter: "lighter" marks an attack/,
+  );
+  const gear = (item: Record<string, unknown>) => (document: Record<string, any>) =>
+    void document.catalogs.push({
+      id: "gear",
+      label: "Gear",
+      holds: "items",
+      entries: [{ id: "tool", label: "Tool", item: { category: "gear", ...item } }],
+    });
+  refused(
+    doc(gear({ attack: { budget: "action", damage: { dice: "1d6" }, lighter: true } })),
+    /entries\.0\.item\.attack\.lighter: "lighter" marks an attack/,
+  );
+  refused(
+    doc(gear({ use: { kind: "utility", free: true, actions: 2 } })),
+    /entries\.0\.item\.use\.actions: Something free spends no budget/,
   );
   // Left as it is when the ruleset declares them.
   accepted(withPenalty((document) => void (creatureActions(document)[0].lighter = true)));
@@ -225,6 +244,32 @@ try {
       `${JSON.stringify(mechanics)} in a file is gated`,
     );
     assert.doesNotMatch(gate(856, doc(), files) ?? "", /capabilityApi 1\.856/);
+  }
+  // Maps keyed by ids the author chose may hold a key called `actions` or `lighter`: not a price.
+  const keyed: [string, (document: Record<string, any>) => void][] = [
+    ["creature senses", (d) => void (d.catalogs[0].entries[0].creature.senses = { actions: 2, lighter: 3 })],
+    ["creature tracks", (d) => void (d.catalogs[0].entries[0].creature.tracks = { actions: 2 })],
+    ["creature bonuses", (d) => void (d.catalogs[0].entries[0].creature.bonuses = { actions: 2, lighter: true })],
+    ["a builder profile's budgets", (d) => void (d.sheet.builder = { budgets: { actions: 4 } })],
+    ["defaults", (d) => void (d.sheet.fields[0].defaults = { actions: 3, lighter: true })],
+    ["takes", (d) => void (d.catalogs[1].entries[0].rows[0].takes = { actions: 3 })],
+    ["item slots", (d) => void (d.items = { slots: { actions: 1 }, lighter: true })],
+    [
+      "an attacks list's always row",
+      (d) => void (d.combat.attacks[0].always = [{ name: "Fist", actions: 2, lighter: true }]),
+    ],
+    [
+      "a map holding a position's name",
+      (d) => void (d.sheet.fields[0].defaults = { mechanics: { actions: 2, lighter: true } }),
+    ],
+  ];
+  for (const [what, edit] of keyed) {
+    const document = doc(edit);
+    assert.doesNotMatch(gate(855, document) ?? "", /1\.856/, `${what}: not gated`);
+    assert.ok(
+      !issuesOf(document).some((issue) => /lighter.*multipleAttack|spends no budget/.test(issue)),
+      `${what}: not read as a price or a lighter attack`,
+    );
   }
   // Not flagged: the lists the file already writes under `actions`, and value labels holding one.
   const bystanders: [string, (document: Record<string, any>) => void][] = [

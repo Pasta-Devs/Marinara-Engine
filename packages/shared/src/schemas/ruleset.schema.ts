@@ -25407,34 +25407,55 @@ function basicSaveIssues(
   );
 }
 
-/** Every price an action carries (Capability API 1.856) and every `lighter: true`, inside `value`:
- *  `actions` holding a positive number or a `{ column }`, and `lighter` set to true. `actions` is
- *  also written as a list of names (a bestiary's, `standard`, `against`), which is no price, and
- *  the free-data maps are skipped. `visit` gets the path of the key. The import check and the
- *  package gate read these the same way. */
-export function eachRulesetActionPrice856(
-  value: unknown,
-  visit: (path: (string | number)[]) => void,
-  path: (string | number)[] = [],
-  depth = 0,
-): void {
-  if (depth > 40 || value === null || typeof value !== "object") return;
-  if (Array.isArray(value)) {
-    value.forEach((one, index) => eachRulesetActionPrice856(one, visit, [...path, index], depth + 1));
-    return;
-  }
-  for (const [key, one] of Object.entries(value)) {
-    if (RULESET_FREE_DATA_KEYS.has(key)) continue;
-    const priced =
-      key === "actions" &&
-      ((typeof one === "number" && one > 0) ||
-        (one !== null &&
-          typeof one === "object" &&
-          !Array.isArray(one) &&
-          typeof (one as Record<string, unknown>).column === "string"));
-    if (priced || (key === "lighter" && one === true)) visit([...path, key]);
-    eachRulesetActionPrice856(one, visit, [...path, key], depth + 1);
-  }
+/** Every price an action carries (Capability API 1.856) and every `lighter: true` in a ruleset or a
+ *  catalog file: `actions` holding a positive number or a `{ column }`, and `lighter` set to true.
+ *  Read by position, never by key name anywhere: only the objects that accept the keys are looked
+ *  at (an entry's `mechanics`, a creature's actions and `onDeath`, an item's `attack`, `use`,
+ *  `useTable` and `moreUses` rows, and `combat.contests` and `combat.abilities`), because many
+ *  maps are keyed by ids the author chose, and a field or a budget may be called `actions`.
+ *  `visit` gets the path of the key. The import check and the package gate read these alike. */
+export function eachRulesetActionPrice856(document: unknown, visit: (path: (string | number)[]) => void): void {
+  const plain = (value: unknown): Record<string, unknown> | undefined =>
+    value !== null && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : undefined;
+  const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+  /** One object that accepts the keys. */
+  const read = (value: unknown, path: (string | number)[]) => {
+    const one = plain(value);
+    if (!one) return;
+    const price = one.actions;
+    if ((typeof price === "number" && price > 0) || typeof plain(price)?.column === "string") {
+      visit([...path, "actions"]);
+    }
+    if (one.lighter === true) visit([...path, "lighter"]);
+  };
+  const each = (value: unknown, path: (string | number)[], inside: (one: unknown, at: (string | number)[]) => void) =>
+    list(value).forEach((one, index) => inside(one, [...path, index]));
+  const entry = (value: unknown, at: (string | number)[]) => {
+    const one = plain(value);
+    if (!one) return;
+    read(one.mechanics, [...at, "mechanics"]);
+    const creature = plain(one.creature);
+    if (creature) {
+      each(creature.actions, [...at, "creature", "actions"], read);
+      read(creature.onDeath, [...at, "creature", "onDeath"]);
+    }
+    const item = plain(one.item);
+    if (item) {
+      read(item.attack, [...at, "item", "attack"]);
+      read(item.use, [...at, "item", "use"]);
+      each(item.useTable, [...at, "item", "useTable"], (row, where) => read(plain(row)?.use, [...where, "use"]));
+      each(item.moreUses, [...at, "item", "moreUses"], (row, where) => read(plain(row)?.use, [...where, "use"]));
+    }
+  };
+  const root = plain(document);
+  if (!root) return;
+  each(root.entries, ["entries"], entry);
+  each(root.catalogs, ["catalogs"], (catalog, at) => each(plain(catalog)?.entries, [...at, "entries"], entry));
+  const combat = plain(root.combat);
+  each(combat?.contests, ["combat", "contests"], read);
+  each(combat?.abilities, ["combat", "abilities"], read);
 }
 
 export function rulesetCatalogEntryIssues(
