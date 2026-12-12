@@ -7,9 +7,21 @@ import {
   countNoodlerPostsSince,
 } from "../../../packages/shared/src/utils/noodle-unseen.js";
 import type { NoodleInteraction, NoodlePost, NoodlerViewerScope } from "../../../packages/shared/src/types/noodle.js";
+import { normalizeNoodleAccountSettings } from "../../../packages/server/src/services/storage/noodle.storage.js";
 
 const seenAt = "2026-08-04T10:00:00.000Z";
 const me = "viewer-a";
+
+// ── Each feed keeps its own stored timestamp ──
+const noodleSeenAt = "2026-08-05T10:00:00.000Z";
+for (const stored of [
+  { social: { noodlerFeedSeenAt: seenAt, noodleFeedSeenAt: noodleSeenAt } },
+  { noodlerFeedSeenAt: seenAt, noodleFeedSeenAt: noodleSeenAt },
+]) {
+  const { social } = normalizeNoodleAccountSettings(JSON.stringify(stored));
+  assert.equal(social.noodlerFeedSeenAt, seenAt);
+  assert.equal(social.noodleFeedSeenAt, noodleSeenAt);
+}
 
 // ── Counting rules ──
 const post = (id: string, createdAt: string) =>
