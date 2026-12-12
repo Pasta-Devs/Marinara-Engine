@@ -2424,14 +2424,6 @@ function buildStandardAgentMessages(config: AgentExecConfig, template: string, c
   });
 }
 
-export function buildKnowledgeRetrievalAgentMessagesForTest(
-  config: AgentExecConfig,
-  template: string,
-  context: AgentContext,
-): ChatMessage[] {
-  return buildKnowledgeRetrievalAgentMessages(config, template, context);
-}
-
 function buildKnowledgeRetrievalAgentMessages(
   config: AgentExecConfig,
   template: string,

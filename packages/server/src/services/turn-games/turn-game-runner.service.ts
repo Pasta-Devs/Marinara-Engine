@@ -469,16 +469,6 @@ export async function getTurnGameContextBuilder(
   };
 }
 
-/**
- * One-shot convenience wrapper over getTurnGameContextBuilder for single-seat
- * callers (and tests). Prefer the builder when injecting for several
- * characters in one request.
- */
-export async function getTurnGameContextText(db: DB, chatId: string, seatId?: string | null): Promise<string | null> {
-  const build = await getTurnGameContextBuilder(db, chatId);
-  return build ? build(seatId) : null;
-}
-
 /** End and remove the game for a chat. Experience-state rows are not the runner's to destroy. */
 export async function resignTurnGame(db: DB, chatId: string): Promise<void> {
   await createGameEngineStateStorage(db).deleteForChat(chatId, TURN_GAME_SCOPE);

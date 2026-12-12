@@ -11,7 +11,6 @@
  * own subdirectory, and never stops or restarts the main process.
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { createHash } from "node:crypto";
 import { createServer } from "node:net";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
@@ -626,20 +625,6 @@ export class UtilitySidecarService {
     });
 
     return this.stopping;
-  }
-
-  /** Digest of the active model file, for the operator to confirm what is loaded. */
-  activeModelDigest(): string | null {
-    const modelId = this.config.activeModelId;
-    const installed = modelId ? this.config.models[modelId] : null;
-    if (!modelId || !installed) return null;
-    const path = modelFilePath(modelId, installed.file);
-    if (!existsSync(path)) return null;
-    // The recorded blob id is the version; this is only a local integrity hint.
-    return createHash("sha256")
-      .update(`${installed.oid ?? ""}:${statSync(path).size}`)
-      .digest("hex")
-      .slice(0, 16);
   }
 }
 

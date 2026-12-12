@@ -2,7 +2,7 @@ import type { CommandCenterCategoryFilter } from "../../../lib/command-center";
 import type { OmnibarCategory, OmnibarResult } from "../../../lib/omnibar-search";
 import type { OmnibarScopeId } from "../../../lib/omnibar-scope";
 import type { RichCommandResult } from "../../command-center/command-result-preview.types";
-export { formatDate, readNamedRow, readString } from "../../../lib/omnibar-row-readers";
+export { readNamedRow } from "../../../lib/omnibar-row-readers";
 
 /** The pane union lives with the session state that persists it. */
 export type { CommandCenterPane as OmnibarPane } from "../../../lib/command-center";

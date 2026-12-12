@@ -53,7 +53,6 @@ import { rollDieSecurely, type DieRoller } from "./dice-rng.js";
 import {
   attributeModifier,
   getGoverningAttribute,
-  mapSheetAttributeName,
   readContextAttributeScore,
   SHEET_ATTRIBUTE_LABELS,
 } from "./skill-check.service.js";
@@ -471,6 +470,3 @@ function formatSigned(value: number): string {
 /** The longest skill name the block will print, and how many. A sheet is not that long. */
 const CHECK_MODIFIER_NAME_MAX = 40;
 const CHECK_MODIFIER_NAMES_MAX = 40;
-
-/** Re-exported so a caller that only needs the name mapping does not reach past this module. */
-export { mapSheetAttributeName };

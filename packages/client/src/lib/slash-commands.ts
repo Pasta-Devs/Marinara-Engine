@@ -14,7 +14,6 @@ import type { Attachment } from "../components/chat/composer/composer-attachment
 import { toPersistedAttachments } from "../components/chat/composer/composer-send";
 import { parseSelfieCommandArgs, SELFIE_WITH_MAX, type ConversationSelfieRequest } from "./selfie-command-args";
 import { rollWithPersonalExtensionDiceFormats } from "./personal-extension-dice-formats";
-export { isMessageHidden } from "./message-visibility";
 import {
   SUPPORTED_MACROS,
   buildGuidedGenerationInstructionMessage,

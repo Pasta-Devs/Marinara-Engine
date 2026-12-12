@@ -59,24 +59,6 @@ export function readCharacterConvoFields(data: CharacterData | null | undefined)
   };
 }
 
-/** Parse a persona's convoBehavior JSON string column into a config (or null). */
-export function parsePersonaConvoBehavior(raw: unknown): ConvoBehaviorConfig | null {
-  if (!raw) return null;
-  if (typeof raw === "object") {
-    const b = raw as ConvoBehaviorConfig;
-    return typeof b.instruction === "string" ? b : null;
-  }
-  if (typeof raw === "string" && raw.trim()) {
-    try {
-      const parsed = JSON.parse(raw) as ConvoBehaviorConfig;
-      return parsed && typeof parsed.instruction === "string" ? parsed : null;
-    } catch {
-      return null;
-    }
-  }
-  return null;
-}
-
 /** Resolve a behavior directive's placement text for a given strategy. */
 function resolveBehaviorText(
   strategy: ConvoBehaviorInsertionStrategy,

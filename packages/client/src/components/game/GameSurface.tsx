@@ -4891,7 +4891,7 @@ function GameSurfaceComponent({
       }
       lastProcessedMsgRef.current = latestAssistantTurnKey;
       // Clear restored flag so subsequent new messages are processed normally
-      // by processScene (which skips when isRestoredRef.current is true).
+      // by processSceneRef.current (which skips when isRestoredRef.current is true).
       isRestoredRef.current = false;
     }
   }, [
@@ -6402,7 +6402,7 @@ function GameSurfaceComponent({
   const retrySceneAnalysis = useCallback(() => {
     const msg = latestAssistantMsgRef.current;
     if (!msg?.content) return;
-    // Allow processScene to run for this message again
+    // Allow processSceneRef.current to run for this message again
     lastProcessedMsgRef.current = null;
     processSceneRef.current?.();
   }, []);
@@ -14333,7 +14333,7 @@ function GameSurfaceComponent({
                     </div>
                   )}
 
-                  {/* Game content — Combat UI / TravelView / Narration */}
+                  {/* Game content — Combat UI / GameTravelView / Narration */}
                   {(() => {
                     const choicesVisible = Boolean(activeChoices && narrationDone);
 

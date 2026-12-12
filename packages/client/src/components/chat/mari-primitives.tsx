@@ -9,8 +9,8 @@ import { cn } from "../../lib/utils";
  * `TranscriptRow`, controls use `.mari-chrome-control`, and a risky prompt
  * is a `MariCard`.
  *
- * Direction A (`docs/development/mockups/mari-v3/index.html`): text first,
- * chrome last. See `docs/development/omnibar-concept.md` R41-R48.
+ * Direction A: text first, chrome last. The R numbers below (R41-R48) are rules
+ * of the omnibar concept, which is not kept in the repository.
  */
 
 /** R43: one muted line. Colour is its only variation. */

@@ -13,7 +13,7 @@
 //   absorb heals); a skill with a choice of types uses the best one against the target.
 //   Magic skills cost MP (no regeneration); the rest cost stamina, which comes back each turn.
 //   Turn order is a timeline: each action pushes the actor's next turn back by
-//   weight × TIMELINE / (Speed + SPEED_FLOOR), so fast characters act more often.
+//   weight × timeline / (Speed + speedFloor) (both in MARINARA_TUNING), so fast characters act more often.
 //
 // A fighter is plain JSON, so a fight's state can be saved between steps.
 // ──────────────────────────────────────────────

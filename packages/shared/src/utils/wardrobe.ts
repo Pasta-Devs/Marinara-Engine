@@ -301,7 +301,8 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
 
   // An outfit without prose still has to reach a card that sends prose: its description, else its ticked tags.
   const outfitText = outfit ? wardrobeItemFullText(outfit) : "";
-  // The segment appended to the card's tags, kept so the prompt writer can label it (labelWardrobeOutfitTags).
+  // The segment appended to the card's tags, kept so the image prompt writer can split it off and label it
+  // (splitWardrobeOutfit).
   let outfitTags = "";
   if (outfit) {
     appearance = [appearance, wardrobeOutfitLine({ name: outfit.name, prose: outfitText })]

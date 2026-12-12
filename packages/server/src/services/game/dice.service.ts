@@ -41,7 +41,7 @@ import { SKILL_CHECK_MAX_DC, SKILL_CHECK_MIN_DC } from "./skill-check-resolution
 import { loadRulesetRegistry, resolveGameRuleset } from "./ruleset-registry.service.js";
 import type { DB } from "../../db/connection.js";
 
-export { isDiceNotation, isDicePoolNotation } from "@marinara-engine/shared";
+export { isDiceNotation } from "@marinara-engine/shared";
 
 /**
  * Whether `rollDice` takes this notation: any NdM or pool, except a pool past the dice ceilings.

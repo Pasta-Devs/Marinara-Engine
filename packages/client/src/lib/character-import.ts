@@ -251,9 +251,3 @@ export async function inspectCharacterFiles(
   }
   return allResults;
 }
-
-export async function inspectCharacterFilesForEmbeddedLorebooks(
-  files: File[],
-): Promise<EmbeddedLorebookImportPreview[]> {
-  return (await inspectCharacterFiles(files)).filter((item) => item.success && item.hasEmbeddedLorebook);
-}
