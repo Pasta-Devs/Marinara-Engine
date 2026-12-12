@@ -3,6 +3,7 @@ import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { useQuery, useQueryClient, useQueries } from "@tanstack/react-query";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../../lib/error-text";
 import { type CastCharacter } from "../sections/cast-shared";
 import { type ChatConnectionOption } from "../sections/ConnectionSection";
 import {
@@ -364,9 +365,7 @@ export function useChatAgents({
       const controller = useChatStore.getState().abortControllers.get(chat.id);
       await abortGenerationForChat(chat.id, controller);
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.couldNotStopGeneration"),
-      );
+      toastError(error, localizeUi("ui.chat.chatsettingsdrawer.couldNotStopGeneration"));
     } finally {
       await refetchGenerationStatus();
       setStoppingGeneration(false);
@@ -1779,9 +1778,7 @@ export function useChatAgents({
           settings: { ...parseAgentSettingsRecord(config.settings), ...patch },
         });
       } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.chat.customAgentBackfill.couldNotSaveSettings"),
-        );
+        toastError(error, localizeUi("ui.chat.customAgentBackfill.couldNotSaveSettings"));
       }
     },
     [agentConfigsByType, localizeUi, updateAgentConfig],

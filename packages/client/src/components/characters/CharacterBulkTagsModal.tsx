@@ -8,6 +8,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { ArrowRight, Plus, X } from "lucide-react";
 import {
   isEmptyCharacterTagEdit,
@@ -85,7 +86,7 @@ export function CharacterBulkTagsModal({ open, onClose, selectedIds, onApplied }
       reset();
       onApplied(result.failedIds);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("characters.bulkTags.failure"));
+      toastError(error, t("characters.bulkTags.failure"));
     }
   };
 

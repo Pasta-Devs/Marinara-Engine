@@ -100,7 +100,7 @@ Clearing a color field returns it to the scheme default.
 
 ### Atmosphere
 
-**Dynamic weather effects (rain, snow, fog, etc.)** is on by default. It shows weather particles based on the story's weather and time of day. It shows something only when the **World State** agent is on for the chat. See [Agents: AI Helpers for Your Chats](../agents/agents-overview.md).
+**Weather effects** is on by default. It shows weather particles based on the story's weather and time of day. With the **World State** agent on for the chat, the agent reads the weather from the story and the effect changes by itself. See [Agents: AI Helpers for Your Chats](../agents/agents-overview.md). In Roleplay you can also pick the effect yourself under **Weather effect** in **Chat Settings → Background**. The World State agent replaces your pick when the story's weather changes.
 
 ### Backgrounds
 

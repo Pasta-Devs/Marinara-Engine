@@ -7,6 +7,7 @@ import { api } from "../../../lib/api-client";
 import { useCharacters, usePersonaCardRows } from "../../../hooks/use-characters";
 import { getLinkedCharacterNames, readScheduleLinkRoster } from "../../../lib/character-schedule-links";
 import { toast } from "sonner";
+import { toastError } from "../../../lib/error-text";
 import { Bot, RefreshCw } from "lucide-react";
 import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
 import { cn } from "../../../lib/utils";
@@ -166,9 +167,7 @@ export function AutonomousMessagingSection({
         }
       } catch (error) {
         if (controller.signal.aborted) return;
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.failedToGenerateSchedules"),
-        );
+        toastError(error, localizeUi("ui.chat.chatsettingsdrawer.failedToGenerateSchedules"));
       } finally {
         scheduleGenerationAbortRef.current = null;
         isRegeneratingSchedulesRef.current = false;

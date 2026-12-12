@@ -34,6 +34,7 @@ import {
   FolderPlus,
 } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { NeedsModelChip, agentModelNeed } from "../connections/NeedsModelChip";
 import { useUIStore, type ResourcePanelSort } from "../../stores/ui.store";
 import {
@@ -482,7 +483,7 @@ export function AgentsPanel() {
       try {
         await updateChatMetadata.mutateAsync({ id: chat.id, activeAgentIds: next });
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : localizeUi("ui.panels.agentspanel.removeFromChatFailed"));
+        toastError(error, localizeUi("ui.panels.agentspanel.removeFromChatFailed"));
         return;
       }
       toast.success(localizeUi("commandCenter.actions.removedFromChat", { name: agent.name }), {
@@ -688,9 +689,7 @@ export function AgentsPanel() {
       await uninstallCapabilityPackage.mutateAsync(packageId);
       toast.success(localizeUi("ui.agents.agentcatalogview.value1Uninstalled", { value1: name }));
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.agents.agentcatalogview.agentUninstallFailed"),
-      );
+      toastError(error, localizeUi("ui.agents.agentcatalogview.agentUninstallFailed"));
     }
   };
 
@@ -730,12 +729,11 @@ export function AgentsPanel() {
           toast.success(localizeUi("ui.agents.agentcatalogview.value1Uninstalled", { value1: name }));
         }
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : packageId
-              ? localizeUi("ui.agents.agentcatalogview.agentUninstallFailed")
-              : localizeUi("ui.panels.agentspanel.failedToDeleteValue1AgentValue2", { value1: 1, value2: "" }),
+        toastError(
+          error,
+          packageId
+            ? localizeUi("ui.agents.agentcatalogview.agentUninstallFailed")
+            : localizeUi("ui.panels.agentspanel.failedToDeleteValue1AgentValue2", { value1: 1, value2: "" }),
         );
       }
     },
@@ -774,7 +772,7 @@ export function AgentsPanel() {
           exitSelectionMode();
         }
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : localizeUi("ui.folders.moveFailed"));
+        toastError(error, localizeUi("ui.folders.moveFailed"));
       }
     } finally {
       setMovingSelected(false);
@@ -935,7 +933,7 @@ export function AgentsPanel() {
             }),
           );
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : localizeUi("ui.panels.agentspanel.failedToExportAgents"));
+        toastError(error, localizeUi("ui.panels.agentspanel.failedToExportAgents"));
       } finally {
         setExportingSelected(false);
       }
@@ -958,7 +956,7 @@ export function AgentsPanel() {
         toast.success(localizeUi("ui.panels.agentspanel.copiedValue1", { value1: getAgentLibraryDisplayName(agent) }));
         if (createdId) openAgentDetail(createdId);
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : localizeUi("ui.panels.agentspanel.failedToCopyAgent"));
+        toastError(error, localizeUi("ui.panels.agentspanel.failedToCopyAgent"));
       }
     },
     [builtInAgentIds, capabilityAgentRegistryReady, createAgent, openAgentDetail, localizeUi, packageIdByAgentType],
@@ -1450,7 +1448,7 @@ export function AgentsPanel() {
             ? Number(error.payload.games) || 0
             : null;
         if (inUse === null) {
-          toast.error(error instanceof Error ? error.message : localizeUi("game.ruleset.remove.failed"));
+          toastError(error, localizeUi("game.ruleset.remove.failed"));
           return;
         }
         const forced = await showConfirmDialog({
@@ -1463,7 +1461,7 @@ export function AgentsPanel() {
         try {
           await remove(true);
         } catch (retryError) {
-          toast.error(retryError instanceof Error ? retryError.message : localizeUi("game.ruleset.remove.failed"));
+          toastError(retryError, localizeUi("game.ruleset.remove.failed"));
         }
       }
     },
@@ -1595,9 +1593,7 @@ export function AgentsPanel() {
           await uploadAgentImage.mutateAsync({ id: agentId, image });
           toast.success(localizeUi("ui.panels.agentspanel.agentPictureUpdated"));
         } catch (error) {
-          toast.error(
-            error instanceof Error ? error.message : localizeUi("ui.panels.agentspanel.failedToUploadAgentPicture"),
-          );
+          toastError(error, localizeUi("ui.panels.agentspanel.failedToUploadAgentPicture"));
         } finally {
           imageTargetAgentIdRef.current = null;
         }
@@ -2796,7 +2792,7 @@ function TilePacksSection() {
       );
       for (const note of result.notes.slice(0, 3)) toast.info(note);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("game.tilePacks.importFailed"));
+      toastError(error, t("game.tilePacks.importFailed"));
     }
   };
   const onExport = async (packId: string, name: string) => {
@@ -2804,7 +2800,7 @@ function TilePacksSection() {
       const { pack } = await api.get<{ pack: TilePack }>(`/game-tile-packs/pack?id=${encodeURIComponent(packId)}`);
       downloadJsonFile(pack, `${name.replace(/[^\w.-]+/g, "_")}.tilepack.json`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("game.tilePacks.exportFailed"));
+      toastError(error, t("game.tilePacks.exportFailed"));
     }
   };
   const onRemove = async (packId: string, name: string) => {
@@ -2818,7 +2814,7 @@ function TilePacksSection() {
     try {
       await removePack.mutateAsync(packId);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("game.tilePacks.removeFailed"));
+      toastError(error, t("game.tilePacks.removeFailed"));
     }
   };
 

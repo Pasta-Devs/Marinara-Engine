@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { BookOpen, Check, Plus, Trash2 } from "lucide-react";
 import {
   type Chat,
@@ -113,11 +114,7 @@ export function LorebookAssignmentSection({
           : localizeUi("ui.lorebooks.lorebookassignmentsection.embeddedValue1IntoTheCard", { value1: lorebook.name }),
       );
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.lorebooks.lorebookassignmentsection.failedToEmbedLorebook"),
-      );
+      toastError(error, localizeUi("ui.lorebooks.lorebookassignmentsection.failedToEmbedLorebook"));
     } finally {
       onEmbeddingChange?.(false);
     }
@@ -215,11 +212,7 @@ export function LorebookAssignmentSection({
       );
       setDraft(null);
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.lorebooks.lorebookassignmentsection.failedToAssignLorebook"),
-      );
+      toastError(error, localizeUi("ui.lorebooks.lorebookassignmentsection.failedToAssignLorebook"));
     }
   };
 
@@ -242,11 +235,7 @@ export function LorebookAssignmentSection({
           : localizeUi("ui.lorebooks.lorebookassignmentsection.removedValue1", { value1: lorebook.name }),
       );
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.lorebooks.lorebookassignmentsection.failedToRemoveLorebook"),
-      );
+      toastError(error, localizeUi("ui.lorebooks.lorebookassignmentsection.failedToRemoveLorebook"));
     }
   };
 

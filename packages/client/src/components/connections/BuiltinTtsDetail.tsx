@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { HardDriveDownload, Play, Plus, Power, PowerOff, Settings2, Square, Trash2, X } from "lucide-react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   BUILTIN_TTS_DEFAULT_VOICE,
   BUILTIN_TTS_LATIN_LANGUAGES,
@@ -154,7 +155,7 @@ function usePreviewPlayer() {
       await element.play();
     } catch (error) {
       stop();
-      toast.error(error instanceof Error ? error.message : t("connections.builtinTts.previewFailed"));
+      toastError(error, t("connections.builtinTts.previewFailed"));
     } finally {
       setPending(null);
     }
@@ -290,8 +291,7 @@ function BlendCard({
   const total = parts.reduce((sum, part) => sum + part.weight, 0);
   const spec = parts.map((part) => `${part.voice}:${part.weight}`).join("+");
   const sameVoices = new Set(parts.map((part) => part.voice)).size < parts.length;
-  const report = (error: unknown) =>
-    toast.error(error instanceof Error ? error.message : t("connections.builtinEmbedding.failed"));
+  const report = (error: unknown) => toastError(error, t("connections.builtinEmbedding.failed"));
   const setPart = (index: number, next: Partial<{ voice: string; weight: number }>) =>
     setParts((current) => current.map((part, i) => (i === index ? { ...part, ...next } : part)));
 
@@ -490,8 +490,7 @@ export function BuiltinTtsDetail() {
   if (!data.supported) {
     return <p className="text-xs text-[var(--muted-foreground)]">{t("connections.builtinTts.unsupported")}</p>;
   }
-  const report = (error: unknown) =>
-    toast.error(error instanceof Error ? error.message : t("connections.builtinEmbedding.failed"));
+  const report = (error: unknown) => toastError(error, t("connections.builtinEmbedding.failed"));
 
   const installed = (id: BuiltinTtsModelId) => data.installed.includes(id);
   const downloading = data.download?.status === "downloading" ? data.download : null;

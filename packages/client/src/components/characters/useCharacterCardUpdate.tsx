@@ -10,6 +10,7 @@ import { FileUp, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { characterKeys } from "../../hooks/use-characters";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
 import { regexKeys } from "../../hooks/use-regex-scripts";
@@ -89,7 +90,7 @@ export function useCharacterCardUpdate({
         row: { key: "file", name: inspection.name ?? file.name, version: inspection.version, matches },
       });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("ui.modals.importcharactermodal.importFailed"));
+      toastError(error, t("ui.modals.importcharactermodal.importFailed"));
     } finally {
       setWorking(false);
     }
@@ -123,7 +124,7 @@ export function useCharacterCardUpdate({
       void qc.invalidateQueries({ queryKey: regexKeys.all });
       if (row.lorebook) void qc.invalidateQueries({ queryKey: lorebookKeys.all });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("ui.modals.importcharactermodal.importFailed"));
+      toastError(error, t("ui.modals.importcharactermodal.importFailed"));
     } finally {
       setWorking(false);
     }

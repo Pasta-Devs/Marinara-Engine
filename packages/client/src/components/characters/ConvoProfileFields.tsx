@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CalendarClock, RotateCcw, Smile, Wand2 } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   type ConvoBehaviorConfig,
   type ConvoBehaviorInsertionStrategy,
@@ -179,9 +180,7 @@ export function ConvoProfileFields({
         onBehaviorChange({ instruction: text, insertionStrategy: behaviorStrategy });
       }
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.characters.convoprofilefields.generationFailed"),
-      );
+      toastError(error, localizeUi("ui.characters.convoprofilefields.generationFailed"));
     } finally {
       setGenerating(null);
     }

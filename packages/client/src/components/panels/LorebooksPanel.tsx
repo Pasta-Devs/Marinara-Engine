@@ -18,6 +18,7 @@ import {
   type TouchEvent,
 } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   Bot,
   Copy,
@@ -481,7 +482,7 @@ export function LorebooksPanel() {
           exitSelectionMode();
         }
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : localizeUi("ui.folders.moveFailed"));
+        toastError(error, localizeUi("ui.folders.moveFailed"));
       }
     } finally {
       setMovingSelected(false);
@@ -672,9 +673,7 @@ export function LorebooksPanel() {
         toast.success(localizeUi("ui.panels.agentspanel.copiedValue1", { value1: lorebook.name }));
         openLorebookDetail(createdId);
       } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.panels.lorebookspanel.failedToCopyLorebook"),
-        );
+        toastError(error, localizeUi("ui.panels.lorebookspanel.failedToCopyLorebook"));
       }
     },
     [createLorebook, openLorebookDetail, localizeUi],
@@ -704,11 +703,7 @@ export function LorebooksPanel() {
           await uploadLorebookImage.mutateAsync({ id: lorebookId, image });
           toast.success(localizeUi("ui.panels.lorebookspanel.lorebookPictureUpdated"));
         } catch (error) {
-          toast.error(
-            error instanceof Error
-              ? error.message
-              : localizeUi("ui.panels.lorebookspanel.failedToUploadLorebookPicture"),
-          );
+          toastError(error, localizeUi("ui.panels.lorebookspanel.failedToUploadLorebookPicture"));
         } finally {
           imageTargetLorebookIdRef.current = null;
         }

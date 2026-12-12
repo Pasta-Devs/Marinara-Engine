@@ -8,6 +8,7 @@ import { RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   supportsSubscriptionUsageWidget,
   takesBalanceToken,
@@ -307,7 +308,7 @@ function UsageKeySheet({
       await action();
       onClose();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("connections.accounts.editor.saveFailed"));
+      toastError(error, t("connections.accounts.editor.saveFailed"));
     }
   };
   const save = () =>

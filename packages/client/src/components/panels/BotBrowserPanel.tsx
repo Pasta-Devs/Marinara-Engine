@@ -4,6 +4,7 @@
 import { PanelVirtualList } from "./PanelVirtualList";
 import { useState, useMemo, useCallback } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useCharacters, useDeleteCharacter } from "../../hooks/use-characters";
 import { useStartChatFromCharacter } from "../../hooks/use-start-chat-from-character";
 import { useUIStore, type ResourcePanelSort } from "../../stores/ui.store";
@@ -121,9 +122,7 @@ export function BotBrowserPanel() {
         if (characterDetailId === character.id) closeCharacterDetail();
         toast.success(localizeUi("ui.panels.botbrowserpanel.deletedValue1", { value1: character.name }));
       } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.panels.botbrowserpanel.failedToDeleteCharacter"),
-        );
+        toastError(error, localizeUi("ui.panels.botbrowserpanel.failedToDeleteCharacter"));
       } finally {
         setDeletingCharacterId(null);
       }

@@ -12,6 +12,7 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Dices, Hammer, PencilRuler, Plus, ScrollText, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
   defaultRulesetSheetBuild,
@@ -87,7 +88,7 @@ function usePinRoleplayRuleset(chatId: string) {
       await queryClient.invalidateQueries({ queryKey: chatKeys.list() });
       if (rulesetId) toast.success(localizeUi("chat.settings.ruleset.pinned", { count: pinned.added }));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("chat.settings.ruleset.pinFailed"));
+      toastError(error, localizeUi("chat.settings.ruleset.pinFailed"));
     } finally {
       setBusy(false);
     }

@@ -15,6 +15,7 @@ import {
   Swords,
 } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { updateCurrentInputSnapshot, useChatStore } from "../../stores/chat.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
@@ -1108,7 +1109,7 @@ export const ChatInput = memo(function ChatInput({
           const result = await match.command.execute(match.args, ctx);
           if (result.feedback) setFeedback(result.feedback);
         } catch (error) {
-          toast.error(error instanceof Error ? error.message : fallbackError);
+          toastError(error, fallbackError);
         }
         return;
       }

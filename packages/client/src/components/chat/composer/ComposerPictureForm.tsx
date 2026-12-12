@@ -21,6 +21,7 @@ import {
 import { UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../../lib/error-text";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../lib/api-client";
 import { cn } from "../../../lib/utils";
@@ -231,6 +232,11 @@ function ComposerPictureDialog({
     };
   }, [deleteUnattached]);
 
+  // "Open setting" on a failure toast closes this form first, or its focus trap keeps the keyboard from Settings.
+  const closeForSetting = () => {
+    if (!closedRef.current) close();
+  };
+
   const remember = (next: ChatImage) => {
     triesRef.current = [...triesRef.current, next.id];
     if (closedRef.current) deleteUnattached();
@@ -262,7 +268,7 @@ function ComposerPictureDialog({
       setImage(next);
     } catch (error) {
       if (!closedRef.current) {
-        toast.error(error instanceof Error ? error.message : t("chat.input.picture.failed"));
+        toastError(error, t("chat.input.picture.failed"), closeForSetting);
       }
     } finally {
       if (!closedRef.current) setGenerating(false);
@@ -298,7 +304,7 @@ function ComposerPictureDialog({
     } catch (error) {
       if (closedRef.current) return;
       if (!isPromptPreviewTimeout(error)) {
-        toast.error(error instanceof Error ? error.message : t("chat.input.picture.failed"));
+        toastError(error, t("chat.input.picture.failed"), closeForSetting);
         setGenerating(false);
         return;
       }

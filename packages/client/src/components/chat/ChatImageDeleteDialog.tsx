@@ -2,6 +2,7 @@ import { Layers, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import type { ChatImage } from "../../hooks/use-gallery";
 import { useDeleteChatImageVersions } from "../../hooks/use-regenerate-chat-image";
 import { useGalleryStore } from "../../stores/gallery.store";
@@ -40,7 +41,7 @@ export function ChatImageDeleteDialog({
         onClose();
         return;
       }
-      toast.error(error instanceof Error ? error.message : t("ui.chat.chatgallery.failedToDeleteImage"));
+      toastError(error, t("ui.chat.chatgallery.failedToDeleteImage"));
     }
   };
   return (

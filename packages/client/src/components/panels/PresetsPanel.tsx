@@ -17,6 +17,7 @@ import {
   type SetStateAction,
 } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   usePresets,
   useDeletePreset,
@@ -643,9 +644,7 @@ export function PresetsPanel() {
           await uploadPresetImage.mutateAsync({ id: presetId, image });
           toast.success(localizeUi("ui.panels.presetspanel.presetPictureUpdated"));
         } catch (error) {
-          toast.error(
-            error instanceof Error ? error.message : localizeUi("ui.panels.presetspanel.failedToUploadPresetPicture"),
-          );
+          toastError(error, localizeUi("ui.panels.presetspanel.failedToUploadPresetPicture"));
         } finally {
           imageTargetPresetIdRef.current = null;
         }
@@ -1096,7 +1095,7 @@ export function PresetsPanel() {
           exitSelectionMode();
         }
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : localizeUi("ui.folders.moveFailed"));
+        toastError(error, localizeUi("ui.folders.moveFailed"));
       }
     } finally {
       setMovingSelected(false);

@@ -7,6 +7,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { AlertTriangle, Flag, History, Trash2 } from "lucide-react";
 import type { GameCheckpoint, GameState } from "@marinara-engine/shared";
 import { Modal } from "../ui/Modal";
@@ -64,7 +65,7 @@ export function GameCheckpointsModal({ open, onClose, chatId, highlight }: GameC
         await api.post("/game/checkpoint/load", { chatId, checkpointId: checkpoint.id });
         window.dispatchEvent(new Event(GAME_CHECKPOINT_LOADED_EVENT));
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : localizeUi("ui.game.checkpoints.loadFailed"));
+        toastError(error, localizeUi("ui.game.checkpoints.loadFailed"));
         setBusyId(null);
         return;
       }
@@ -108,7 +109,7 @@ export function GameCheckpointsModal({ open, onClose, chatId, highlight }: GameC
         await api.delete(`/game/checkpoint/${checkpoint.id}?chatId=${chatId}`);
         void qc.invalidateQueries({ queryKey });
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : localizeUi("ui.game.checkpoints.deleteFailed"));
+        toastError(error, localizeUi("ui.game.checkpoints.deleteFailed"));
       } finally {
         setBusyId(null);
       }

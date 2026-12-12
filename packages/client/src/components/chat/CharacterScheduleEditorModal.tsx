@@ -21,6 +21,7 @@ import { api, ApiError } from "../../lib/api-client";
 import type { AvatarCrop } from "@marinara-engine/shared";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useUIStore } from "../../stores/ui.store";
 import { ConversationTimeZoneSelect } from "./ConversationTimeZoneSelect";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -733,11 +734,7 @@ export function CharacterScheduleEditorModal({
         links = await commitLinkWritesRef.current();
       } catch (linkError) {
         // The summary stays in the draft; Save schedule retries the link writes with it.
-        toast.error(
-          linkError instanceof Error
-            ? linkError.message
-            : localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule"),
-        );
+        toastError(linkError, localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule"));
         return;
       }
       await onSave(characterId, draftToSchedule(nextDraft, schedule), links);
@@ -983,11 +980,7 @@ export function CharacterScheduleEditorModal({
         } else closeEditor();
       })
       .catch((error: unknown) =>
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule"),
-        ),
+        toastError(error, localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule")),
       )
       .finally(() => {
         savingRef.current = false;

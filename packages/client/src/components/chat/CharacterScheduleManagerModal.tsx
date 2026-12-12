@@ -28,6 +28,7 @@ import { folderTree } from "../../lib/folder-tree";
 import { Modal } from "../ui/Modal";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { CharacterScheduleEditorModal } from "./CharacterScheduleEditorModal";
 import { getAvatarCropStyle } from "../../lib/utils";
 import { Spinner } from "../ui/Spinner";
@@ -252,7 +253,7 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
       setSelected(new Set());
       toast.success(localizeUi("ui.characters.schedulemanager.schedulesRemoved"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("ui.characters.schedulemanager.removalFailed"));
+      toastError(error, localizeUi("ui.characters.schedulemanager.removalFailed"));
     } finally {
       setWorking(null);
     }
