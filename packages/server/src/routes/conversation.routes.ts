@@ -1143,7 +1143,24 @@ export async function conversationRoutes(app: FastifyInstance) {
 
     // Settle each linked group's shared plans first, so a group's times don't depend on who is drafted first.
     const runIds = queue.map((entry) => entry.charId);
-    const suppliedPlans = req.body.sharedPlans === undefined ? null : normalizeSharedPlans(req.body.sharedPlans);
+    // The Manager sends every group's plans with each request: keep this run's before the plan cap applies.
+    const runIdSet = new Set(runIds);
+    const suppliedPlans =
+      req.body.sharedPlans === undefined
+        ? null
+        : normalizeSharedPlans(
+            Array.isArray(req.body.sharedPlans)
+              ? req.body.sharedPlans.filter(
+                  (plan: unknown) =>
+                    !!plan &&
+                    typeof plan === "object" &&
+                    Array.isArray((plan as { memberIds?: unknown }).memberIds) &&
+                    (plan as { memberIds: unknown[] }).memberIds.some(
+                      (id) => typeof id === "string" && runIdSet.has(id),
+                    ),
+                )
+              : req.body.sharedPlans,
+          );
     const planned = suppliedPlans
       ? { plans: suppliedPlans, plannedIds: runIds }
       : await planScheduleGroups(

@@ -463,22 +463,49 @@ try {
   assert.equal(savedA.linkStamps?.[pairB!.id], hashScheduleDays(savedB), "The first-drafted member is re-stamped");
   assert.equal(savedB.linkStamps?.[pairA!.id], hashScheduleDays(savedA));
 
-  // A failed group plan never fails the run: the members are drafted one by one and keep the plans they saved.
-  respond = (prompt) =>
-    prompt.includes("You plan the shared week")
-      ? "not json at all"
-      : JSON.stringify({ ...schedule, days: weekOf("Solo") });
+  // A failed group plan never fails the run: the members are drafted one by one and keep the plans they saved. A
+  // reply that parses but has no sharedPlans list counts as failed too.
+  for (const badReply of ["not json at all", "{}"]) {
+    respond = (prompt) =>
+      prompt.includes("You plan the shared week") ? badReply : JSON.stringify({ ...schedule, days: weekOf("Solo") });
+    response = await app.inject({
+      method: "POST",
+      url: "/api/conversation/schedule/generate",
+      payload: { characterIds: [pairA!.id, pairB!.id], forceRefresh: true },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    assert.equal(response.json().results[pairA!.id].status, "generated");
+    assert.deepEqual(
+      response.json().results[pairB!.id].schedule.sharedPlans?.map((plan: { activity: string }) => plan.activity),
+      ["team training"],
+      `A group whose plan failed keeps its saved plans (${badReply})`,
+    );
+  }
+
+  // Plans passed in for other characters never crowd this run's plans out of the 24-plan cap.
+  const otherPlans = Array.from({ length: 30 }, (_, index) => ({
+    activity: `other plan ${index}`,
+    days: ["monday"],
+    time: "10:00-11:00",
+    memberIds: ["someone-else", "another-one"],
+  }));
+  respond = () => JSON.stringify({ ...schedule, days: weekOf("Crowded") });
   response = await app.inject({
     method: "POST",
     url: "/api/conversation/schedule/generate",
-    payload: { characterIds: [pairA!.id, pairB!.id], forceRefresh: true },
+    payload: {
+      characterIds: [pairB!.id],
+      forceRefresh: true,
+      sharedPlans: [
+        ...otherPlans,
+        { activity: "late plan", days: ["tuesday"], time: "18:00-19:00", memberIds: [pairA!.id, pairB!.id] },
+      ],
+    },
   });
   assert.equal(response.statusCode, 200, response.body);
-  assert.equal(response.json().results[pairA!.id].status, "generated");
   assert.deepEqual(
     response.json().results[pairB!.id].schedule.sharedPlans?.map((plan: { activity: string }) => plan.activity),
-    ["team training"],
-    "A group whose plan failed keeps its saved plans",
+    ["late plan"],
   );
 
   // The Manager settles plans once, then drafts one character per request with those plans: no second plan call.

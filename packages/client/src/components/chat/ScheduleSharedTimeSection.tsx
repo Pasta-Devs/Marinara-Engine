@@ -38,10 +38,12 @@ type Props = {
   redraftingId?: string | null;
   /** Redrafts this character's own week (as a draft for review) when it was planned around an older partner schedule. */
   onRedraftSelf?: () => void;
+  redraftSelfDisabled?: boolean;
   /** Partners just redrafted from here; each shows "Redrafted". */
   redraftedIds?: readonly string[];
   /** Opens a partner's schedule editor; without it a partner's name is plain text and Open is hidden. */
   onOpenCharacter?: (id: string) => void;
+  canOpenCharacter?: (id: string) => boolean;
 };
 
 const KIND_LABEL_KEYS: Record<ConversationScheduleLinkKind, string> = {
@@ -114,8 +116,10 @@ export function ScheduleSharedTimeSection({
   onRedraftPartner,
   redraftingId,
   onRedraftSelf,
+  redraftSelfDisabled,
   redraftedIds,
   onOpenCharacter,
+  canOpenCharacter,
 }: Props) {
   const { t: localizeUi, i18n } = useUiTranslation();
   const [open, setOpen] = useState(false);
@@ -185,7 +189,7 @@ export function ScheduleSharedTimeSection({
                 >
                   {/* On a phone the link type drops to its own row, so the name keeps the width. */}
                   <div className="flex flex-wrap items-center gap-2">
-                    {onOpenCharacter ? (
+                    {onOpenCharacter && (canOpenCharacter?.(link.characterId) ?? true) ? (
                       <button
                         type="button"
                         onClick={() => onOpenCharacter(link.characterId)}
@@ -231,6 +235,7 @@ export function ScheduleSharedTimeSection({
                         <button
                           type="button"
                           onClick={onRedraftSelf}
+                          disabled={redraftSelfDisabled}
                           className="rounded-md bg-[var(--secondary)] px-3 py-1.5 font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] max-sm:min-h-11"
                         >
                           {localizeUi("schedule.links.redraftSelf")}
@@ -261,7 +266,7 @@ export function ScheduleSharedTimeSection({
                   {redraftedIds?.includes(link.characterId) && redraftingId !== link.characterId && (
                     <p className="flex flex-wrap items-center gap-2 text-[var(--muted-foreground)]">
                       <span className="min-w-0 flex-1">{localizeUi("schedule.links.redrafted")}</span>
-                      {onOpenCharacter && (
+                      {onOpenCharacter && (canOpenCharacter?.(link.characterId) ?? true) && (
                         <button
                           type="button"
                           onClick={() => onOpenCharacter(link.characterId)}

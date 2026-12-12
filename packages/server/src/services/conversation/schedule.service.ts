@@ -620,7 +620,11 @@ export async function generateScheduleGroupPlan(
   const idByName = new Map(members.map((member) => [labelOf.get(member.id)!.toLowerCase(), member.id]));
   try {
     const parsed = parseRepairedJson<{ sharedPlans?: unknown }>(content);
-    const plans = Array.isArray(parsed.sharedPlans) ? parsed.sharedPlans : [];
+    // A reply without the array is a failed plan, so the group keeps its saved plans; an empty array is a real answer.
+    if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.sharedPlans)) {
+      throw new Error("The group plan reply has no sharedPlans list");
+    }
+    const plans = parsed.sharedPlans;
     const withIds = plans.map((plan) => {
       if (!plan || typeof plan !== "object") return plan;
       const record = plan as Record<string, unknown>;
@@ -635,7 +639,7 @@ export async function generateScheduleGroupPlan(
     return { sharedPlans: normalizeSharedPlans(withIds, new Set(members.map((member) => member.id))), raw: content };
   } catch {
     // Unreadable is a failed plan, not an empty one: the caller keeps the group's saved plans.
-    throw new Error("The group plan reply was not valid JSON");
+    throw new Error("The group plan reply could not be read");
   }
 }
 

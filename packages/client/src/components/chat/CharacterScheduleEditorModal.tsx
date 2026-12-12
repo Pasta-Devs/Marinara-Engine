@@ -62,6 +62,8 @@ type CharacterScheduleEditorModalProps = {
   onClose: () => void;
   /** Switches the host to another character's editor (a Shared time partner); hidden when absent. */
   onOpenCharacter?: (characterId: string) => void;
+  /** Which partners `onOpenCharacter` can open; the rest stay plain text. */
+  canOpenCharacter?: (characterId: string) => boolean;
   /** `links` is set only when Shared time was changed; it replaces the links saved on the card. */
   /** Resolves once the card is saved; a rejection keeps the editor and its draft open (the editor shows the error). */
   onSave: (characterId: string, schedule: WeekSchedule, links?: ConversationScheduleLink[]) => Promise<unknown>;
@@ -379,6 +381,7 @@ export function CharacterScheduleEditorModal({
   initialDay,
   onClose,
   onOpenCharacter,
+  canOpenCharacter,
   onSave,
 }: CharacterScheduleEditorModalProps) {
   const { t: localizeUi } = useUiTranslation();
@@ -545,7 +548,9 @@ export function CharacterScheduleEditorModal({
   // The saved schedule's hash when the editor opened for this character: Generate summary also saves the draft, so
   // the prop alone can no longer tell whether Save schedule changed the week.
   const openedHashRef = useRef<string | null>(null);
-  const appliedRef = useRef<{ characterId: string; initialDay?: string | null; json: string } | null>(null);
+  const appliedRef = useRef<{ characterId: string; initialDay?: string | null; json: string; bare: string } | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!open) {
@@ -553,13 +558,19 @@ export function CharacterScheduleEditorModal({
       return;
     }
     const json = JSON.stringify(schedule ?? null);
+    const bare = JSON.stringify(schedule ? { ...schedule, linkStamps: undefined } : null);
     const applied = appliedRef.current;
-    // A refetch hands over a new object with the same content; keep the draft being edited.
-    if (applied && applied.characterId === characterId && applied.initialDay === initialDay && applied.json === json) {
+    // A refetch with the same content keeps the draft being edited. A restamp (a redraft this editor started) changes
+    // only the stamps: take them and keep the unsaved edits.
+    if (applied && applied.characterId === characterId && applied.initialDay === initialDay && applied.bare === bare) {
+      if (applied.json !== json) {
+        appliedRef.current = { ...applied, json };
+        setDraft((current) => ({ ...current, linkStamps: schedule?.linkStamps }));
+      }
       return;
     }
     if (!applied || applied.characterId !== characterId) openedHashRef.current = hashScheduleDays(schedule);
-    appliedRef.current = { characterId, initialDay, json };
+    appliedRef.current = { characterId, initialDay, json, bare };
     setDraft(createDraft(schedule));
     setExpandedDay(initialDay && CONVERSATION_SCHEDULE_DAYS.includes(initialDay) ? initialDay : null);
     setGenerationGuidance("");
@@ -1447,8 +1458,10 @@ export function CharacterScheduleEditorModal({
           }}
           redraftingId={scheduleRun.running ? (Object.keys(scheduleRun.states)[0] ?? null) : null}
           onRedraftSelf={() => void generateWeek()}
+          redraftSelfDisabled={generationBusy || generationUnavailable}
           redraftedIds={redraftedIds}
           onOpenCharacter={openCharacter}
+          canOpenCharacter={canOpenCharacter}
         />
 
         <details

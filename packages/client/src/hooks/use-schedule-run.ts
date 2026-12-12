@@ -152,7 +152,8 @@ export function useScheduleRun({ roster, chatId, timeZone }: Options) {
         if (attemptedIds.length > 0) {
           await refetchCharacters();
           void queryClient.invalidateQueries({ queryKey: personaCacheKeys.cardRows, exact: true });
-          for (const id of ids) void queryClient.invalidateQueries({ queryKey: characterKeys.detail(id) });
+          for (const id of anchorId && !ids.includes(anchorId) ? [...ids, anchorId] : ids)
+            void queryClient.invalidateQueries({ queryKey: characterKeys.detail(id) });
           if (runChatId) {
             void queryClient.invalidateQueries({ queryKey: chatKeys.detail(runChatId) });
             void queryClient.invalidateQueries({ queryKey: conversationStatusKeys.detail(runChatId) });
