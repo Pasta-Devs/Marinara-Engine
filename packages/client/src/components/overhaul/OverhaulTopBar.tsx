@@ -39,7 +39,6 @@ import {
   Pencil,
   Regex,
   Search,
-  Settings,
   Settings2,
   Sparkles,
   Users,
@@ -1242,7 +1241,6 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
   const modeLabel = activeChat
     ? localize(activeChat.mode === "conversation" ? "Conversation" : activeChat.mode === "game" ? "Game" : "Roleplay")
     : "";
-  const settingsOn = current?.kind === "library" && current.id === "settings";
 
   return (
     <>
@@ -1286,8 +1284,7 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
         <Suspense fallback={<nav className="ov-tabs" aria-label={localize("Open tabs")} />}>
           <DesktopTabStrip chats={chats} current={current} currentKey={currentKey} rowSlot={tabRowSlot} />
         </Suspense>
-        {/* Search (+), AIO, Settings (owner, Dec 11): the Settings gear took the pancake's old place, the same order
-            as the phone's All tabs (New tab, AIO, Settings). */}
+        {/* Search (+), then AIO, then Docs (owner, Dec 12: no Settings gear here, too many buttons beside Docs). */}
         <button
           type="button"
           className="ov-icon-btn"
@@ -1314,19 +1311,6 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
         >
           <PancakeIcon size={15} />
           <span>{localize("AIO")}</span>
-        </button>
-        {/* Library › Settings, one press from every page (QC panel 7, p1-15 and others: testers looked for it here). */}
-        <button
-          type="button"
-          className={cn("ov-icon-btn", settingsOn && "is-on")}
-          aria-pressed={settingsOn}
-          onClick={() => openLibrarySection("settings")}
-          data-tour="settings-button"
-          title={localize("Settings")}
-          aria-label={localize("Settings")}
-          {...splitDragProps(() => ({ kind: "library", id: "settings" }))}
-        >
-          <Settings size={15} aria-hidden="true" />
         </button>
         <div className="ov-topbar__right">
           <MariTopbarStatus state={mariEdgeGlow} />
