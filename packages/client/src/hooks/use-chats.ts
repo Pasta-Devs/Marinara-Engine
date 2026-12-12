@@ -45,6 +45,7 @@ import {
   agentLorebookAttachmentPatchesSchema,
   mergeAgentLorebookAttachments,
   normalizeAdvancedMemorySettings,
+  normalizeChatSummaryEntries,
   type ChatModelPick,
 } from "@marinara-engine/shared";
 import type {
@@ -1499,11 +1500,12 @@ export function useRollingSummaryBackfill() {
       let summaryEntries: ChatSummaryEntry[];
       try {
         allMessages = await api.get(`/chats/${chatId}/messages`);
-        // Until the full chat loads, the panel shows the chat list's copy, which leaves summaries out (#10579). Count
-        // from the full chat too, cached or fetched now. Only message ids are read below, so more entries only skip more.
-        const chat = qc.getQueryData<Chat>(chatKeys.detail(chatId)) ?? (await api.get<Chat>(`/chats/${chatId}`));
-        const stored = (normalizeChatMetadataValue(chat.metadata) as Record<string, unknown>).summaryEntries;
-        summaryEntries = [...input.summaryEntries, ...(Array.isArray(stored) ? (stored as ChatSummaryEntry[]) : [])];
+        // Until the full chat loads, the panel and even the detail cache can hold the chat list's copy, which leaves
+        // summaries out (#10579), so count from the server's full chat too. Only message ids are read below, so more
+        // entries only skip more.
+        const chat = await api.get<Chat>(`/chats/${chatId}`);
+        const stored = normalizeChatSummaryEntries(normalizeChatMetadataValue(chat.metadata).summaryEntries);
+        summaryEntries = [...input.summaryEntries, ...stored];
       } catch {
         if (!isCurrentRun()) return;
         useRollingBackfillStore.getState().stopBackfill();
