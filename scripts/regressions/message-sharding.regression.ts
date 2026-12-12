@@ -1858,30 +1858,47 @@ for (const invalidExpectedCount of ["1", 1.5]) {
   const dir = tempStorageDir();
   mkdirSync(join(dir, "tables", "memory_chunks"), { recursive: true });
   const nonCanonical = "[1.0, 1E-3]";
+  // Two more that must stay strings: "-0" serializes back as "0", and a
+  // canonical array of non-numbers passes the text check but is no vector.
+  const keptAsText: Record<string, string> = {
+    "chunk-a": nonCanonical,
+    "chunk-zero": "[-0,0.5]",
+    "chunk-nulls": "[null,0.5]",
+  };
   writeFileSync(
     join(dir, "tables", "memory_chunks", `${encodeShardKey("chat-a")}.json`),
-    JSON.stringify([
-      {
-        id: "chunk-a",
+    JSON.stringify(
+      Object.entries(keptAsText).map(([id, embedding]) => ({
+        id,
         chat_id: "chat-a",
         content: "chunked",
-        embedding: nonCanonical,
+        embedding,
         embedding_space_id: "space-1",
         message_count: 1,
         first_message_at: "2026-08-08T10:00:00.000Z",
         last_message_at: "2026-08-08T10:00:00.000Z",
         created_at: "2026-08-08T10:00:00.000Z",
-      },
-    ]),
+      })),
+    ),
   );
   const db = await createFileNativeDB();
   try {
     const rows = await db.select().from(memoryChunks);
-    assert.equal(rows[0]!.embedding, nonCanonical, "non-canonical text is left as a string");
-    await db.update(memoryChunks).set({ content: "touched" }).where(eq(memoryChunks.id, "chunk-a"));
+    const projected = await db.select({ id: memoryChunks.id, embedding: memoryChunks.embedding }).from(memoryChunks);
+    for (const [id, text] of Object.entries(keptAsText)) {
+      assert.equal(rows.find((row) => row.id === id)?.embedding, text, `${text} is left as a string`);
+      assert.equal(
+        projected.find((row) => row.id === id)?.embedding,
+        text,
+        `${text} is never packed, so projected selects get the string too`,
+      );
+    }
+    await db.update(memoryChunks).set({ content: "touched" }).where(eq(memoryChunks.chatId, "chat-a"));
     await db._fileStore.flush();
     const persisted = readFileSync(join(dir, "tables", "memory_chunks", `${encodeShardKey("chat-a")}.json`), "utf8");
-    assert.ok(persisted.includes(JSON.stringify(nonCanonical)), "a rewrite preserves the non-canonical text verbatim");
+    for (const text of Object.values(keptAsText)) {
+      assert.ok(persisted.includes(JSON.stringify(text)), `a rewrite preserves ${text} verbatim`);
+    }
 
     // lorebook_entries.embedding gets the same packed treatment (#5592):
     // canonical vectors round-trip byte-identically and unprojected reads
