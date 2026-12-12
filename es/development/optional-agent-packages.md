@@ -1307,6 +1307,19 @@ for (const book of books) {
 }
 ```
 
+<a id="capability-api-1853-add-and-change-wardrobe-items"></a>
+
+### Capability API 1.853: añadir y cambiar elementos del vestuario
+
+Los paquetes pueden añadir un atuendo o una forma a una tarjeta de personaje o de persona, y modificar un elemento. Ambas operaciones requieren `character-write`, se turnan con los guardados del editor de esa tarjeta y se llaman sin indicar la versión de la tarjeta. Comprueba que los métodos estén disponibles, pues las versiones anteriores de Marinara Engine no los incluyen. Los chats guardan los ID de los elementos, así que no hay un método para eliminarlos.
+
+- `wardrobe.addItem(ownerId, { name, kind, summary?, description?, tags?, triggerTags?, default? })` añade el elemento al final y resuelve con el elemento tal como lo muestra `list`, con su nuevo ID. `kind` es `"outfit"` o `"form"`.
+- `wardrobe.updateItem(ownerId, itemId, changes)` cambia los campos indicados y resuelve con el elemento. `null` borra `summary`, `description`, `tags` o `triggerTags`. El ID no cambia y `itemId` debe ser un ID, no un nombre.
+- `list` también incorpora `summary`, la descripción de una línea que Character Tracker y Persona Stats ven al elegir atuendos. Si está vacía, leen el comienzo de `description`. El texto se corta a los 120 caracteres.
+- `default: true` (solo para atuendos) pone el elemento como atuendo predeterminado en lugar del anterior. `false` le quita esa condición. Las entradas de `triggerTags` que no están en `tags` se descartan, como en `setTags`.
+- Los métodos no escriben imágenes ni carpetas de sprites. Los campos que los paquetes no pueden ver y los elementos que la llamada no modifica se conservan tal como se guardaron.
+- Ambos métodos lanzan un error si el propietario o el elemento es desconocido, si hay un campo desconocido o mal formado, si falta el nombre o el tipo (`addItem`), si se marca una forma como predeterminada o si el vestuario está lleno. En esos casos no se guarda nada.
+
 ### Capability API 1.845: las formas y el atuendo predeterminado, palabras clave de las formas
 
 - Una forma puesta cuya prosa reemplaza Appearance quita el atuendo predeterminado de la tarjeta. `wardrobe.active(ownerId, { chatId })` devuelve entonces `outfit: null` sin `outfitIsDefault`, salvo que el chat haya elegido un atuendo para llevar sobre la forma. Una forma sin prosa deja puesto el predeterminado. Una elección del atuendo predeterminado allí donde ya se llevaría de todos modos informa `outfitIsDefault: true`.
