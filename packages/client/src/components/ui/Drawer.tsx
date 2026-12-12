@@ -507,7 +507,7 @@ export function Drawer({
             className="flex min-w-0 flex-1 items-center gap-2 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]"
           >
             {icon && <span className="mari-drawer__icon">{icon}</span>}
-            <span className="mari-drawer__title flex-1 text-xs font-semibold">{title}</span>
+            <span className="mari-drawer__title min-w-0 flex-1 truncate text-xs font-semibold">{title}</span>
           </button>
         </h3>
         {summary && !open && <span className="mari-drawer__summary flex shrink-0 items-center">{summary}</span>}
@@ -521,7 +521,7 @@ export function Drawer({
         )}
         {(actions || canPopOut) && (
           <span
-            className="mari-drawer__actions flex items-center"
+            className="mari-drawer__actions flex shrink-0 items-center"
             data-popout-only={actions ? undefined : ""}
             onClick={(event) => event.stopPropagation()}
           >

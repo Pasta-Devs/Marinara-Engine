@@ -33,6 +33,8 @@ import {
   SIDEBAR_WIDTH_MAX,
   SIDEBAR_WIDTH_MIN,
   TRACKER_PANEL_DEFAULT_BACKGROUND_COLOR,
+  TRACKER_PANEL_SIZE_PROFILE_WIDTHS,
+  type TrackerPanelSizeProfile,
   useUIStore,
 } from "../../stores/ui.store";
 import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
@@ -833,6 +835,10 @@ export function AppShell({
   // A panel squeezed to its slim rail widens over the chat while editing or showing a tile; the chat keeps
   // the room it left for the slim panel, so nothing behind it moves.
   const trackerPanelWidened = useTrackerPanelWidenStore((s) => s.widened);
+  // Edit mode shows a grip on the panel's moving edge; a drag previews the width live and snaps to the
+  // nearest size (Compact, Standard, Expanded) on release. Outside Edit mode the edge stays plain.
+  const trackerPanelEditing = useTrackerPanelWidenStore((s) => s.editing);
+  const [trackerPanelDragWidth, setTrackerPanelDragWidth] = useState<number | null>(null);
   // A touch screen held sideways (iPad landscape): the gutter beside the chat is too narrow for a readable panel and
   // the slim rail's tiles are small targets, so the panel opens over the chat's edge at a readable width instead
   // (p7-02). It stays inside the main area, beside the one sidebar, never under it.
@@ -1788,7 +1794,10 @@ export function AppShell({
     return () => document.documentElement.removeAttribute("data-mari-page-covers");
   }, [pageCoversScreen]);
   const trackerPanelModeAvailable = activeChat?.mode === "roleplay";
-  const trackerPanelActive = trackerPanelEnabled && trackerPanelOpen && trackerPanelSurfaceOpen;
+  // Phones and upright tablets have one tracker view whatever the computer uses: the strip under the top bar and the
+  // Tracker sheet it opens. The Tracker panel setting and the chat's panel/window choice only pick the computer's.
+  const trackerPanelChosen = (trackerPanelEnabled && trackerPanelOpen) || overhaulMobile;
+  const trackerPanelActive = trackerPanelChosen && trackerPanelSurfaceOpen;
   const trackerPanelDetached = trackerPanelWindowTarget !== null;
   const trackerPanelSurfaceAvailable =
     trackerPanelModeAvailable && !botBrowserOpen && !gameAssetsBrowserOpen && !hasDetailView;
@@ -1802,11 +1811,10 @@ export function AppShell({
   }, [trackerPanelVisible]);
   const mobileTrackerStripVisible =
     overhaulMobile &&
-    trackerPanelEnabled &&
-    trackerPanelOpen &&
     trackerPanelSurfaceAvailable &&
     (activeChatMetadata.enableAgents === true || activeChatMetadata.advancedMemory?.enabled === true);
-  // Tracker panel off: the HUD's World state and Trackers sheets open from the same strip (lib/mobile-tracker-launchers).
+  // A chat without the agents the strip needs: the HUD's World state and Trackers sheets open from the same strip
+  // (lib/mobile-tracker-launchers).
   const hudTrackerLaunchersChatId = useMobileTrackerLaunchers((state) =>
     state.world || state.player ? state.chatId : null,
   );
@@ -2283,6 +2291,7 @@ export function AppShell({
           ),
         )
       : trackerPanelResolvedWidth;
+  const trackerPanelLiveWidth = trackerPanelDragWidth ?? trackerPanelShownWidth;
   const trackerPanelContentScale = resolveTrackerPanelContentScale(trackerPanelWidth, trackerPanelShownWidth);
   // The room the chat makes on the panel's side (globals.css, .rpg-chat-area), gone again as the panel closes.
   const trackerPanelDocked = trackerPanelReflow && trackerPanelDock !== null;
@@ -2380,7 +2389,7 @@ export function AppShell({
           maxHeight: `calc(100vh - ${trackerPanelTop + TRACKER_PANEL_EDGE_OFFSET}px)`,
           // A full-height column when docked beside the chat.
           ...(trackerPanelDocked ? { height: `calc(100vh - ${trackerPanelTop + TRACKER_PANEL_EDGE_OFFSET}px)` } : {}),
-          width: trackerPanelShownWidth,
+          width: trackerPanelLiveWidth,
           transformOrigin: `${side === "left" ? "left" : "right"} ${Math.max(
             -56,
             Math.min(56, (trackerPanelToggleAnchorY ?? trackerPanelTop) - trackerPanelTop),
@@ -2404,6 +2413,18 @@ export function AppShell({
         >
           <TrackerPanelHostSlot host={trackerPanelHost} />
         </div>
+        {trackerPanelEditing && !shellOverlayMode ? (
+          <TrackerPanelResizeGrip
+            edge={side === "right" && !trackerPanelDocked ? "left" : "right"}
+            width={trackerPanelShownWidth}
+            label={localizeUi("ui.layout.appshell.trackerPanelResize")}
+            onDrag={setTrackerPanelDragWidth}
+            onRelease={(width) => {
+              setTrackerPanelDragWidth(null);
+              useUIStore.getState().setTrackerPanelSizeProfile(nearestTrackerPanelSizeProfile(width));
+            }}
+          />
+        ) : null}
       </motion.aside>
     ) : null;
 
@@ -2985,6 +3006,99 @@ export function AppShell({
           </>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/** The size whose width is closest to a dragged width. */
+function nearestTrackerPanelSizeProfile(width: number): TrackerPanelSizeProfile {
+  let best: TrackerPanelSizeProfile = "standard";
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const [profile, profileWidth] of Object.entries(TRACKER_PANEL_SIZE_PROFILE_WIDTHS) as [
+    TrackerPanelSizeProfile,
+    number,
+  ][]) {
+    const distance = Math.abs(profileWidth - width);
+    if (distance < bestDistance) {
+      best = profile;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+/** The Tracker panel's resize grip, shown in Edit mode only, on the edge that moves. */
+function TrackerPanelResizeGrip({
+  edge,
+  width,
+  label,
+  onDrag,
+  onRelease,
+}: {
+  edge: "left" | "right";
+  width: number;
+  label: string;
+  onDrag: (width: number) => void;
+  onRelease: (width: number) => void;
+}) {
+  const min = TRACKER_PANEL_SIZE_PROFILE_WIDTHS.compact - 40;
+  const max = TRACKER_PANEL_SIZE_PROFILE_WIDTHS.expanded + 40;
+  const clamp = (value: number) => Math.max(min, Math.min(max, value));
+  const step = (direction: 1 | -1) => {
+    const widths = Object.values(TRACKER_PANEL_SIZE_PROFILE_WIDTHS).sort((a, b) => a - b);
+    const next =
+      direction > 0 ? widths.find((value) => value > width + 1) : [...widths].reverse().find((value) => value < width - 1);
+    if (next !== undefined) onRelease(next);
+  };
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={label}
+      aria-valuemin={TRACKER_PANEL_SIZE_PROFILE_WIDTHS.compact}
+      aria-valuemax={TRACKER_PANEL_SIZE_PROFILE_WIDTHS.expanded}
+      aria-valuenow={Math.round(width)}
+      title={label}
+      tabIndex={0}
+      data-tracker-resize-grip={edge}
+      className={cn(
+        "mari-tracker-resize-grip group absolute inset-y-0 z-10 flex w-3 cursor-ew-resize touch-none items-center justify-center outline-none",
+        edge === "left" ? "left-0" : "right-0",
+      )}
+      onKeyDown={(event) => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        const wider = (event.key === "ArrowRight") === (edge === "right");
+        step(wider ? 1 : -1);
+      }}
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        const target = event.currentTarget;
+        target.setPointerCapture(event.pointerId);
+        const startX = event.clientX;
+        const startWidth = width;
+        let last = startWidth;
+        const move = (moveEvent: PointerEvent) => {
+          const delta = moveEvent.clientX - startX;
+          last = clamp(edge === "right" ? startWidth + delta : startWidth - delta);
+          onDrag(last);
+        };
+        const end = () => {
+          target.removeEventListener("pointermove", move);
+          target.removeEventListener("pointerup", end);
+          target.removeEventListener("pointercancel", end);
+          onRelease(last);
+        };
+        target.addEventListener("pointermove", move);
+        target.addEventListener("pointerup", end);
+        target.addEventListener("pointercancel", end);
+      }}
+    >
+      <span
+        aria-hidden="true"
+        className="h-12 w-1 rounded-full bg-[var(--marinara-app-accent-solid)]/55 transition-colors group-hover:bg-[var(--marinara-app-accent-solid)] group-focus-visible:bg-[var(--marinara-app-accent-solid)]"
+      />
     </div>
   );
 }

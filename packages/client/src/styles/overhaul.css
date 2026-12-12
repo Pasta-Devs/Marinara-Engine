@@ -5806,6 +5806,8 @@ input.ov-edhead__title:focus {
   display: none !important;
 }
 .ov-cs .mari-drawer__title {
+  /* Chat settings' section titles may wrap; only tracker drawers shorten theirs with an ellipsis. */
+  white-space: normal;
   color: var(--ov-text);
   font-size: 0.875rem !important;
   font-weight: 700 !important;

@@ -931,12 +931,12 @@ export function PersonaStatsPanel({
 
   return (
     <>
-      <div className={cn(NEUTRAL_PANEL_HEADER, "flex items-center justify-between")}>
+      <div className={cn(NEUTRAL_PANEL_HEADER, "flex items-center justify-between gap-2")}>
         <span className={NEUTRAL_PANEL_TITLE}>
-          <BarChart3 size="0.625rem" className="text-[var(--marinara-chat-chrome-accent)]" />
-          {localizeUi("ui.chat.personastatswidget.personaStats")}
+          <BarChart3 size="0.625rem" className="shrink-0 text-[var(--marinara-chat-chrome-accent)]" />
+          <span className="min-w-0 truncate">{localizeUi("ui.chat.personastatswidget.personaStats")}</span>
         </span>
-        <TrackerHeadTools className="mari-hud-head-tools flex items-center gap-1">
+        <TrackerHeadTools className="mari-hud-head-tools shrink-0 flex items-center gap-1">
           <TrackerSectionRefresh
             agentType="persona-stats"
             onRerunSingleTracker={onRerunSingleTracker}
@@ -1136,12 +1136,12 @@ export function CharactersPanel({
 
   return (
     <>
-      <div className={cn(NEUTRAL_PANEL_HEADER, "flex items-center justify-between")}>
+      <div className={cn(NEUTRAL_PANEL_HEADER, "flex items-center justify-between gap-2")}>
         <span className={NEUTRAL_PANEL_TITLE}>
-          <Users size="0.625rem" className="text-sky-400/80" />{" "}
-          {localizeUi("ui.chat.characterswidget.presentCharacters")}
+          <Users size="0.625rem" className="shrink-0 text-sky-400/80" />
+          <span className="min-w-0 truncate">{localizeUi("ui.chat.characterswidget.presentCharacters")}</span>
         </span>
-        <div className="mari-hud-head-tools flex items-center gap-2">
+        <div className="mari-hud-head-tools shrink-0 flex items-center gap-2">
           <TrackerSectionRefresh
             agentType="character-tracker"
             onRerunSingleTracker={onRerunSingleTracker}
@@ -1402,12 +1402,12 @@ export function QuestsPanel({ quests, onUpdate, onRerunSingleTracker, isTrackerR
 
   return (
     <>
-      <div className={cn(NEUTRAL_PANEL_HEADER, "flex items-center justify-between")}>
+      <div className={cn(NEUTRAL_PANEL_HEADER, "flex items-center justify-between gap-2")}>
         <span className={NEUTRAL_PANEL_TITLE}>
-          <Scroll size="0.625rem" className="text-[var(--marinara-chat-chrome-accent)]" />{" "}
-          {localizeUi("ui.chat.questspanel.quests")}
+          <Scroll size="0.625rem" className="shrink-0 text-[var(--marinara-chat-chrome-accent)]" />
+          <span className="min-w-0 truncate">{localizeUi("ui.chat.questspanel.quests")}</span>
         </span>
-        <TrackerHeadTools className="mari-hud-head-tools flex items-center gap-1">
+        <TrackerHeadTools className="mari-hud-head-tools shrink-0 flex items-center gap-1">
           <TrackerSectionRefresh
             agentType="quest"
             onRerunSingleTracker={onRerunSingleTracker}
@@ -1490,12 +1490,12 @@ export function CustomTrackerPanel({
 
   return (
     <>
-      <div className={cn(NEUTRAL_PANEL_HEADER, "flex items-center justify-between")}>
+      <div className={cn(NEUTRAL_PANEL_HEADER, "flex items-center justify-between gap-2")}>
         <span className={NEUTRAL_PANEL_TITLE}>
-          <SlidersHorizontal size="0.625rem" className="text-[var(--marinara-chat-chrome-accent)]" />{" "}
-          {localizeUi("ui.chat.customtrackerwidget.customTracker")}
+          <SlidersHorizontal size="0.625rem" className="shrink-0 text-[var(--marinara-chat-chrome-accent)]" />
+          <span className="min-w-0 truncate">{localizeUi("ui.chat.customtrackerwidget.customTracker")}</span>
         </span>
-        <TrackerHeadTools className="mari-hud-head-tools flex items-center gap-1">
+        <TrackerHeadTools className="mari-hud-head-tools shrink-0 flex items-center gap-1">
           <TrackerSectionRefresh
             agentType="custom-tracker"
             onRerunSingleTracker={onRerunSingleTracker}

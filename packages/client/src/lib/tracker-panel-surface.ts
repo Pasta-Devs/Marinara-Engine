@@ -15,9 +15,14 @@ import { useUIStore } from "../stores/ui.store";
 export const useTrackerPanelWidenStore = create<{
   widened: boolean;
   setWidened: (widened: boolean) => void;
+  /** The panel is in Edit mode: only then does its docked edge show the resize grip. */
+  editing: boolean;
+  setEditing: (editing: boolean) => void;
 }>((set) => ({
   widened: false,
   setWidened: (widened) => set({ widened }),
+  editing: false,
+  setEditing: (editing) => set({ editing }),
 }));
 
 /** Width the slim rail widens to: the panel's chosen width, at least a readable card's. */

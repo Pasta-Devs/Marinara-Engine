@@ -246,8 +246,10 @@ export function RoleplayHUD({
 
   const isTrackerBusy = isAgentProcessing || isStreaming || gameStateRefreshing;
   const phoneLayout = useMatchMedia("(max-width: 767px)");
-  // Phones only: on a computer, trackers live in the Tracker Panel or the Tracker window.
-  const showHudTrackerWidgets = !(trackerPanelEnabled && trackerPanelOpen);
+  // The new layout's phones and upright tablets always use the Tracker sheet (AppShell), so the HUD keeps its
+  // tracker widgets only where the chat chose them on a computer.
+  const overhaulMobile = useOverhaulMobile();
+  const showHudTrackerWidgets = !(trackerPanelEnabled && trackerPanelOpen) && !overhaulMobile;
 
   useEffect(() => {
     if (!chatId) return;
@@ -279,7 +281,6 @@ export function RoleplayHUD({
   const hasWorldSheet = mobileSheetsShown && enabledAgentTypes.has("world-state");
   const hasPlayerSheet = mobileSheetsShown && hasMobilePlayerTrackerSections;
   // New layout: the tracker strip under the top bar opens these sheets (lib/mobile-tracker-launchers).
-  const overhaulMobile = useOverhaulMobile();
   useEffect(() => {
     if (!overhaulMobile || (!hasWorldSheet && !hasPlayerSheet)) return;
     const launchers = useMobileTrackerLaunchers.getState();

@@ -291,13 +291,20 @@ export function TrackerDataSidebar({
     setPeekTarget(null);
     setWidened(false);
   }, [setWidened]);
-  useEffect(() => () => useTrackerPanelWidenStore.getState().setWidened(false), []);
+  useEffect(
+    () => () => {
+      useTrackerPanelWidenStore.getState().setWidened(false);
+      useTrackerPanelWidenStore.getState().setEditing(false);
+    },
+    [],
+  );
   useEffect(() => {
     if (activeChatId) return;
     collapseWidened();
   }, [activeChatId, collapseWidened]);
   const handleEditingChange = useCallback(
     (editing: boolean) => {
+      if (!detached) useTrackerPanelWidenStore.getState().setEditing(editing);
       if (editing && (squeezed || widenReason === "peek")) {
         setWidenReason("edit");
         setWidened(true);
@@ -305,7 +312,7 @@ export function TrackerDataSidebar({
         collapseWidened();
       }
     },
-    [collapseWidened, setWidened, squeezed, widenReason],
+    [collapseWidened, detached, setWidened, squeezed, widenReason],
   );
   const openSlimTarget = useCallback(
     (target: TrackerSlimTarget) => {
