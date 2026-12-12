@@ -17,7 +17,7 @@ Si ça n'a pas marché : sans agent tracker activé, le HUD n'affiche aucun widg
 
 ## Où le HUD apparaît
 
-Sur téléphone, les trackers sont les boutons déplaçables **World State** et **Player & Tracker**. Appuie sur l'un d'eux pour ouvrir son panneau, et sur **X** pour le fermer. Dès que World State a des détails, son bouton affiche une petite bannière avec le lieu, le jour, l'heure, la météo et la température. Fais glisser les boutons où tu veux. Ton chat mémorise l'endroit où tu les as placés. Ils suivent ton **Chat widget style** (style des widgets du chat) dans **Settings → Appearance → App** (Paramètres → Apparence → Application).
+Sur téléphone, les trackers sont les boutons déplaçables **World State** et **Player & Tracker**. Appuie sur l'un d'eux pour ouvrir son panneau, et sur **X** pour le fermer. Dès que World State a des détails, son bouton affiche une petite bannière avec le lieu, le jour, l'heure, la météo et la température. Fais glisser un bouton flottant où tu veux. Ton chat mémorise l'endroit où tu l'as placé. Ils suivent ton **Chat widget style** (style des widgets du chat) dans **Settings → Appearance → App Style** (Paramètres → Apparence → Style de l'application). Pour retirer le bouton World State du chat, active **World State in the top bar** (World State dans la barre du haut) dans **Settings → Appearance → Tracker Panel**. Le bouton est alors dans la barre du haut et ne peut pas être déplacé.
 
 Sur ordinateur, les mêmes trackers apparaissent à l'un de ces deux endroits :
 

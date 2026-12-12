@@ -12,7 +12,22 @@ Les plus utilisés :
 - **Regenerate** (régénérer) demande au modèle une nouvelle version d'une réponse de l'IA. Chaque version s'appelle un swipe.
 - **Delete** (supprimer) retire le message.
 
-Les boutons sont des icônes. Leurs libellés sont listés ci-dessous. Certains n'apparaissent que dans des situations précises.
+La barre d'outils affiche quelques boutons épinglés et **More actions** (plus d'actions, ⋯). Le menu donne le nom de chaque action disponible pour le message, sans que tu aies à deviner ce que signifie une icône. Certaines actions n'apparaissent que dans des cas précis.
+
+Épinglées par défaut :
+
+- **Roleplay** : Copy, Edit, Regenerate, Peek prompt, View model thoughts, Branch from here, Delete.
+- **Conversation** : Reply, Add reaction, Copy, Edit, Regenerate, Peek prompt, View model thoughts, Branch from here.
+
+### Choisir quoi garder dans la barre d'outils
+
+1. Ouvre **More actions** sur n'importe quel message.
+2. Appuie sur l'épingle à côté d'une action pour la garder dans la barre. Appuie sur une épingle pleine pour remettre l'action dans le menu.
+3. Fais glisser la poignée d'une action épinglée pour la déplacer, ou place le focus sur la poignée et appuie sur <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd>.
+
+Roleplay et Conversation enregistrent chacun leur propre choix. Il s'applique à tous les chats du mode et sur tous les appareils. Une action épinglée ne s'affiche pas si elle ne s'applique pas au message, par exemple si le modèle n'a pas renvoyé de raisonnement, si le texte n'a pas été réécrit ou si Text to Speech est désactivé.
+
+### Ce que fait chaque action
 
 | Bouton | Ce qu'il fait |
 | --- | --- |
@@ -31,6 +46,8 @@ Les boutons sont des icônes. Leurs libellés sont listés ci-dessous. Certains 
 | **View model thoughts** (voir les pensées du modèle) | Ouvre le raisonnement caché du modèle. Seulement si le modèle a renvoyé un raisonnement. |
 | **Show original before rewrite** / **Show rewritten version** (voir l'original avant réécriture / voir la version réécrite) | Bascule entre le texte d'origine et le texte réécrit quand un agent (une aide qui s'exécute en parallèle des réponses) a réécrit le message. |
 | **Mark as new start** (marquer comme nouveau début) | Roleplay uniquement. Fait partir de ce message la mémoire que le modèle garde du chat, quand Advanced Memory (la fonctionnalité de mémoire à long terme de Marinara) est activé. Voir [Advanced Memory](../agents/memory.md). |
+| **Speak** / **Stop speaking** (lire / arrêter la lecture) | Lit le message à haute voix lorsque Text to Speech est activé. |
+| **Voice controls** (commandes vocales) | Roleplay uniquement. Ouvre les commandes pour lire, mettre en pause, vider le cache audio ou régler le volume de ce message. |
 | **Pause speaking** / **Resume speaking** / **Restart speaking** (mettre en pause / reprendre / relancer la lecture) | Pilote l'audio parlé quand Text to Speech (une voix lit les messages à haute voix) est activé et en train de parler. |
 
 Pour aller plus loin : [Peek Prompt](peek-prompt.md), [Branches de chat](branches.md), [Les scènes](../roleplay/scenes.md) (un chat de scène est un court Roleplay créé en branche à partir d'un chat), [Traduction des messages](../integrations/message-translation.md), [Configuration du Text to Speech (TTS)](../media/tts-setup.md), [Génération guidée et Impersonate](guided-and-impersonate.md), [notes privées](../roleplay/getting-started.md#your-private-notes).

@@ -10,6 +10,8 @@
 
 Chat Settings s'ouvre tout seul quand tu crées un chat. Pour le fermer, appuie sur son **X** ou à nouveau sur le bouton de curseurs.
 
+Sur téléphone, le bouton flotte au-dessus du chat et tu peux le faire glisser où tu veux. Pour le placer dans la barre du haut, à côté de **More**, active **Chat Settings in the top bar** (Chat Settings dans la barre du haut) dans **Settings → Appearance → App Style**.
+
 Sur ordinateur, le bouton de curseurs se trouve au départ en haut à droite du chat. Si le Tracker Panel est affiché à droite, il se trouve au départ à gauche de ce panneau. Le Tracker Panel est un panneau latéral de Roleplay qui montre ce que suivent les agents (des aides qui s'exécutent en parallèle des réponses), comme les personnages présents dans la scène.
 
 Tu peux faire glisser le bouton de curseurs à un endroit plus pratique. Il s'aligne sur les boutons voisins du chat pendant le déplacement. Sur ordinateur, maintiens <kbd>Alt</kbd> pour le placer librement. Chaque chat mémorise sa position. Un petit point sur le bouton indique que les agents travaillent. Dans un chat Roleplay avec Advanced Memory Recall, un point fixe dans l'autre coin signale que certains souvenirs de scène demandent ton attention. Voir [Corriger les problèmes de mémoire](../agents/memory.md#fixing-memory-problems).
