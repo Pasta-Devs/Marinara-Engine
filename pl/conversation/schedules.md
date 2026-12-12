@@ -55,7 +55,7 @@ Automatyczne tygodniowe odnawianie jest wyłączone, chyba że włączysz **Rene
 
 Aplikacja próbuje odnowić harmonogram raz dla każdego czatu przy każdym wczytaniu strony aplikacji. Jeśli się to nie uda, nie próbuje ponownie, dopóki nie wczytasz strony od nowa. Kliknij **Generate**, aby spróbować jeszcze raz.
 
-Pole **Schedule generation preferences** w tym samym obszarze **Schedules** w **Chat Settings** zawiera wskazówki w wolnym tekście o tym, jak pisać harmonogramy. Obowiązuje we wszystkich czatach Conversation przy następnym generowaniu harmonogramów. Przykład:
+Pole **Schedule generation preferences** poniżej strefy czasowej w **Chat Settings → Autonomous Messaging** zawiera wskazówki w wolnym tekście o tym, jak pisać harmonogramy. Obowiązuje we wszystkich czatach Conversation przy następnym generowaniu harmonogramów. Przykład:
 
 ```text
 Make everyone go to sleep before midnight. I work 9-5 on weekdays.
@@ -80,6 +80,49 @@ Otwórz **Advanced timing** wewnątrz sekcji **Tuning**, aby zobaczyć trzy kole
 - **Daily safety limit**: największa liczba odezwań na dobę dla tej postaci. Zostaw **Default** albo wpisz liczbę całkowitą równą 1 lub większą. Jeśli czat ma też limit liczbowy, wygrywa niższa liczba. W przeciwnym razie ta liczba zastępuje liczbę wynikającą z gadatliwości.
 - **Delay while you're away**: dodatkowe minuty, zanim postać odpowie, gdy jej status to **Away**. Zostaw puste, aby losowo czekać od 1 do 3 minut. Możesz ustawić od 0 do 120.
 - **Delay while you're busy**: to samo, gdy jej status to **Busy**. Zostaw puste, aby losowo czekać od 2 do 5 minut. Możesz ustawić od 0 do 120.
+
+### Wspólny czas: połącz harmonogramy postaci
+
+Połącz postacie, które spędzają razem dzień, na przykład współlokatorów, członków drużyny lub parę. **Schedule AI** zaplanuje tydzień tej postaci z uwzględnieniem harmonogramu pozostałych. Samo połączenie nie zmienia harmonogramu drugiej postaci.
+
+1. Otwórz **Shared time** (wspólny czas) w edytorze harmonogramu.
+2. Kliknij **Link characters** (połącz postacie) i wybierz co najmniej jedną postać. Każda otrzyma osobny wiersz.
+3. W każdym wierszu wybierz **Link type** (typ połączenia), zgodnie z poniższą tabelą.
+4. Opcjonalnie opisz ich wspólne zajęcia w **What they share** (co robią razem), na przykład `roommates; breakfast together at 7`.
+5. Kliknij **Save schedule**. Połączenia zostaną zapisane razem z harmonogramem.
+
+| Typ połączenia | Wynik |
+| --- | --- |
+| **Together** (razem) | Obie postacie uwzględniają siebie nawzajem przy planowaniu. |
+| **Follows** (dopasowuje się) | Ta postać dopasowuje się do harmonogramu drugiej postaci. |
+| **Leads** (wyznacza plan) | Druga postać dopasowuje się do harmonogramu tej postaci. |
+
+Każda para postaci ma jedno połączenie. Widać je w edytorze każdej postaci z jej perspektywy (**Follows** po jednej stronie to **Leads** po drugiej). Z obu stron można je zmienić lub usunąć. Jeśli połączenia **Follows** tworzą pętlę trzech lub więcej postaci (A dopasowuje się do B, B do C, a C do A), każda połączona bezpośrednio para uwzględnia siebie nawzajem, tak jak przy **Together**.
+
+Podczas generowania harmonogramów kilku postaci naraz przyciskiem **Generate** w **Chat Settings** lub w **Character Schedule Manager** połączone postacie są planowane jako grupa:
+
+1. **Schedule AI** najpierw ustala, co każda połączona grupa robi razem, na przykład trening drużyny lub kolację, o jednej godzinie dla wszystkich. W tym czasie **Character Schedule Manager** pokazuje w wierszach **Planning shared time** (planowanie wspólnego czasu).
+2. Następnie układa tydzień każdej postaci wokół tych planów. Najpierw układa harmonogramy postaci, do których dopasowują się inne. Potem układa harmonogramy tych, które się dopasowują, na podstawie nowych planów.
+
+Plany, w których uczestniczy dany harmonogram, są w edytorze w sekcji **Shared time**, po **Planned with the group** (zaplanowane z grupą). Nie można ich edytować. Aby je zmienić, wygeneruj harmonogramy grupy ponownie.
+
+Karta **Weekly schedule** w **Character Editor** (sekcja **Conversation**) podsumowuje harmonogram, a pod podsumowaniem po **Shared time with** (wspólny czas z) wymienia połączone postacie. Wymieniają je też wiersze pod **Edit schedules** w **Chat Settings** i w **Character Schedule Manager**.
+
+#### Nieaktualne harmonogramy
+
+Harmonogram zapamiętuje połączone harmonogramy, na których się opiera. Jeśli któryś z nich później się zmieni, pojawi się oznaczenie **Out of date** (nieaktualny) z nazwą postaci, której harmonogram się zmienił:
+
+- plakietka w wierszu w **Character Schedule Manager**, gdzie opcja **Select out of date** (zaznacz nieaktualne) pozwala wygenerować je ponownie razem,
+- wiersz tekstu przy tej postaci w sekcji **Shared time** edytora,
+- wiersz tekstu na karcie **Weekly schedule** w **Character Editor**.
+
+Nowe połączenie dodane po ułożeniu harmonogramu ani połączona postać bez harmonogramu nie oznaczają harmonogramu jako nieaktualnego.
+
+#### Ułóż ponownie połączone harmonogramy
+
+Gdy zapiszesz zmieniony harmonogram, do którego dopasowują się inne postacie, edytor przed zamknięciem pokaże **Redraft N linked schedules** (ułóż ponownie N połączonych harmonogramów). Ułoży tygodnie tych postaci wokół zapisanego harmonogramu i od razu je zapisze, tak jak **Generate**, pokazując postęp dla każdej postaci. Kliknij **Done**, aby pominąć. Możesz też ułożyć harmonogram jednej połączonej postaci, jeśli jest nieaktualny z powodu tego harmonogramu: kliknij **Redraft** (ułóż ponownie) w jej wierszu pod **Shared time**.
+
+> **Uwaga:** Każde połączenie **Together** lub **Follows** dodaje harmonogram drugiej postaci do żądania Schedule AI, więc więcej połączeń oznacza więcej tokenów. **Leads** niczego nie dodaje do żądania tej postaci, chyba że połączenia tworzą pętlę. Pętla liczy się jako **Together**. Dla połączonej postaci bez harmonogramu Schedule AI korzysta z **What they share** oraz podsumowania jej karty lub początku opisu. Generowanie harmonogramów kilku połączonych postaci naraz dodaje po jednym żądaniu Schedule AI na grupę, aby ustalić wspólne plany.
 
 ### Schedule AI: przepisanie tygodnia
 
