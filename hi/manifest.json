@@ -99,7 +99,7 @@
     },
     {
       "path": "appearance/custom-css-themes.md",
-      "sha256": "a374c346fac3fc3d59bfa9232d70fe9e7a78ebdcd51d4eb870b26b0c00dde827",
+      "sha256": "c2eecaf68da7ea3cc3c78f9a0785ebe2840041b84b4e61a66f64c4559ec2850b",
       "bytes": 54460
     },
     {
@@ -374,8 +374,8 @@
     },
     {
       "path": "development/logging.md",
-      "sha256": "10e554282b5fbccda9c686f6030bb96702b1deeeb170c99086e133bff361df8d",
-      "bytes": 24264
+      "sha256": "4c06bde6ab46926c4e803b004ebd3e89f7820b7883712655cd0b60f169993e88",
+      "bytes": 24281
     },
     {
       "path": "development/ltx-director-storyboard.md",
@@ -394,8 +394,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "02ee67c6b3d8489399091e07766e36dadd10cf1ebd7b6a9bfa3b3aaa93f7891e",
-      "bytes": 435384
+      "sha256": "91d717467980ebbc0c91b8ce604d9a0c54b62d7a5cfbeabb98a95b3caa7cc24b",
+      "bytes": 435391
     },
     {
       "path": "development/overworld-games.md",
