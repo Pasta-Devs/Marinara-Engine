@@ -37,8 +37,8 @@ import {
   Link,
   MessageCircle,
   Pencil,
+  Plus,
   Regex,
-  Search,
   Settings2,
   Sparkles,
   Users,
@@ -1291,13 +1291,14 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
           onClick={() => setOmnibarOpen(true)}
           data-tour="omnibar-button"
           title={t("shortcuts.withKeys", {
-            label: localize("Search or open anything"),
+            label: localize("New tab: search or open anything"),
             keys: buttonShortcut(["Mod", "K"]).label,
           })}
-          aria-label={localize("Search or open anything")}
+          aria-label={localize("New tab: search or open anything")}
           aria-keyshortcuts={buttonShortcut(["Mod", "K"]).aria}
         >
-          <Search size={15} />
+          {/* A "+" like the phone's New tab (owner, Dec 12): Search opens whatever you pick in a tab. */}
+          <Plus size={16} aria-hidden="true" />
         </button>
         <button
           type="button"

@@ -118,7 +118,7 @@ Click **Tags** (the tag button beside the search box). Pick one or more tags, or
 
 ### Find a message in all chats
 
-Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> (<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> on a Mac), or search for it with the search button in the top bar. It searches every chat and can filter by mode, character, sender and date.
+Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> (<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> on a Mac), or search for it with the **+** button (Search) in the top bar. It searches every chat and can filter by mode, character, sender and date.
 
 ### Sort
 

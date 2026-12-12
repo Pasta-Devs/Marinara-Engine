@@ -35,7 +35,7 @@ Click **Next** to go to the next card. On a phone or tablet the cards and highli
 | 4 | **Three Ways to Chat** | The **Conversation**, **Roleplay** and **Game** tabs and what each mode is for. |
 | 5 | **Connections: Set This Up First** | Opens the Connections page. Add a connection before you chat. |
 | 6 | **Settings (and SillyTavern Imports)** | Opens **Settings** on the **General** tab, and says SillyTavern imports are under **Data → SillyTavern import**. |
-| 7 | **Tabs and Search** | The tabs in the top bar and the search button (<kbd>Ctrl</kbd>+<kbd>K</kbd>). On a phone, or a tablet held upright, it says to tap the title in the middle of the top bar to search. On a tablet held sideways, it says to tap the magnifier. |
+| 7 | **Tabs and Search** | The tabs in the top bar and the **+** button for Search (<kbd>Ctrl</kbd>+<kbd>K</kbd>). On a phone, or a tablet held upright, it says to tap the title in the middle of the top bar to search. On a tablet held sideways, it says to tap **+**. |
 | 8 | **The Docs, and You're Set!** | The **Docs** button, the language list for the guides, and **Teach me the AI basics**. |
 
 On a phone or tablet the tour adds a **Handy Gestures** card (nine steps in all): swipe in from the left edge to go back, swipe the title to change tabs (in the touch layout), swipe the newest reply for its other versions, swipe a chat row for its actions, and long-press a message, chat or tab for its menu. It ends by saying that the full list, and the switch that turns the swipes off, are in **Settings → Touch gestures** (a row of its own on a phone, a button next to the title on a tablet).
