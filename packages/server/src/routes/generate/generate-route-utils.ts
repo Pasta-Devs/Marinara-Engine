@@ -1883,6 +1883,14 @@ export function stripSpeakerTagsExceptLastAssistant(messages: SimpleMessage[]): 
   }
 }
 
+/**
+ * The merged Roleplay group's speaker-tag instruction. Live generation and Peek Prompt both build it here, so the
+ * preview shows what the model is sent; live generation once lacked the names line the preview had (#10593).
+ */
+export function groupSpeakerInstruction(names: readonly string[]): string {
+  return `- Since this is a group chat, wrap each character's dialogue in <speaker="name"> tags. Tags can appear inline with narration, they don't need to be on separate lines. Example: <speaker="${names[0] ?? "John"}">"Hello there,"</speaker> [action beat/dialogue tag]. Available characters: ${names.join(", ")}. Use their exact names.`;
+}
+
 /** Build wrapped field parts from a record of { fieldName: value }. */
 export function wrapFields(
   fields: Record<string, string | undefined | null>,

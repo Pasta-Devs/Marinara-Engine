@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   buildInlineNameColorMap,
+  buildSpeakerColorMap,
   resolvePersonaInlineNames,
+  speakerTagColor,
 } from "../../../packages/client/src/lib/inline-name-colors.ts";
 
 const kate = { name: "Kate", convoDisplayName: "Katie", nameAliases: ["Kitty", "  "], nameColor: "#ff0000" };
@@ -100,6 +102,25 @@ assert.deepEqual(
   ],
   ["#111"],
 );
+
+// #10593: a speaker tag takes the dialogue color of any name the card goes by, in any case.
+const gon = { name: "Gon Freecss", nameAliases: ["Gon"], dialogueColor: "#00aa00" };
+const killua = { name: "Killua Zoldyck", convoDisplayName: "Kil", dialogueColor: "#aaaaff" };
+const speakerMap = buildSpeakerColorMap([gon, killua], { name: "Gon", dialogueColor: "#ff00ff" });
+assert.equal(speakerTagColor(speakerMap, "Gon Freecss"), "#00aa00");
+assert.equal(speakerTagColor(speakerMap, "Gon"), "#00aa00", "an other name matches, and the character keeps it");
+assert.equal(speakerTagColor(speakerMap, " gon "), "#00aa00", "case and spacing do not matter");
+assert.equal(speakerTagColor(speakerMap, "Kil"), "#aaaaff", "the conversation display name matches");
+assert.equal(speakerTagColor(speakerMap, "Leorio"), undefined);
+assert.equal(buildSpeakerColorMap([{ name: "Leorio" }]), undefined, "no dialogue colors, no map");
+// A character without a dialogue color still keeps its names from the persona's other names.
+const plainGon = buildSpeakerColorMap([{ name: "Gon" }, killua], {
+  name: "Mari",
+  nameAliases: ["Gon"],
+  dialogueColor: "#ff00ff",
+});
+assert.equal(speakerTagColor(plainGon, "Gon"), undefined);
+assert.equal(speakerTagColor(plainGon, "Mari"), "#ff00ff");
 
 // The persona switch: its own value when set, otherwise whatever the character switch resolved to.
 assert.equal(resolvePersonaInlineNames(undefined, true), true);

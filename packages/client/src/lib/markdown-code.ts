@@ -1,3 +1,5 @@
+import { splitRoleplaySpeakerParts, type RoleplaySpeakerPart } from "@marinara-engine/shared";
+
 // Match Markdown code before interpreting HTML. The HTML-tag alternative skips
 // backticks inside quoted attributes, while escaped backticks remain authored text.
 const CODE_OR_TAG_RE =
@@ -49,5 +51,20 @@ export function protectMarkdownCode(source: string) {
     text,
     restoreSource: (value: string) => restore(value, "source"),
     restoreHtml: (value: string) => restore(value, "html"),
+  };
+}
+
+/**
+ * Split each Markdown block of one Roleplay reply into its `<speaker="Name">` parts, in order (#10593). A tag left open
+ * at the end of a block goes on into the next block until it closes, and a tag written inside code is text.
+ */
+export function createSpeakerPartSplitter() {
+  let open: string | null = null;
+  return (text: string): RoleplaySpeakerPart[] => {
+    if (open === null && !text.includes("speaker")) return [{ speaker: null, text }];
+    const code = protectMarkdownCode(text);
+    const split = splitRoleplaySpeakerParts(code.text, open);
+    open = split.openAtEnd;
+    return split.parts.map((part) => ({ ...part, text: code.restoreSource(part.text) }));
   };
 }
