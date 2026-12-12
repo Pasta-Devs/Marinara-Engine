@@ -61,6 +61,18 @@ const db = await startup.phase("storage.open", () => getDB());
 
 Les phases n'ajoutent pas `stage` au contexte de log. Les services lancés pendant une phase gardent des minuteurs, qui porteraient sinon cette étape pendant toute la vie du processus.
 
+<a id="storage-timing"></a>
+
+## Durée des opérations de stockage
+
+`db/file-backed-store.ts` écrit une ligne avec `logStorageStep` chaque fois qu'il charge en mémoire les fichiers d'un chat ou qu'il enregistre un fragment :
+
+- `event: "storage.load"` contient l'identifiant du chat dans `key`, `elapsedMs`, `rows` (y compris les lignes mal classées lues dans les fichiers d'autres chats) et `bytes` (la taille sur disque des fichiers de fragments du chat connus du stockage, ou 0 pour chaque fichier dont la taille n'est pas lisible). Le chargement lit et analyse les données de façon synchrone. Toutes les autres requêtes attendent sa fin. À partir de 500 ms, la ligne est écrite au niveau warn et s'affiche donc avec la valeur par défaut `LOG_LEVEL=warn`.
+- `event: "storage.save"` contient `table/key`, `elapsedMs` et `chars` (la longueur du JSON sérialisé). Si `STORAGE_SKIP_UNCHANGED_WRITES` est activé, un fragment dont le contenu n'a pas changé n'est pas réécrit, mais sa ligne apparaît quand même. Lorsque `STORAGE_YIELDING_SERIALIZE` est activé, comme par défaut, l'enregistrement rend la main entre les tranches. Un enregistrement long prend donc surtout du temps écoulé sans bloquer les autres requêtes. La sérialisation d'une ligne très volumineuse et l'assemblage du texte final les bloquent toujours, environ 100 ms pour un chat de 16 000 messages. À partir de 500 ms, la ligne est écrite au niveau info.
+- En dessous de 500 ms, les deux opérations écrivent une ligne au niveau debug. À partir de ce seuil, chaque clé écrit au plus une ligne par minute (`takeRateLimitedSlot`). Une ligne ne compte que si le niveau de journalisation l'affiche.
+
+Une personne qui signale des ralentissements dans les longs chats peut envoyer directement les lignes `storage.load` de niveau warn. Pour les enregistrements, demande-lui d'utiliser `LOG_LEVEL=info`.
+
 <a id="one-line-per-failure"></a>
 
 ## Une ligne par échec
