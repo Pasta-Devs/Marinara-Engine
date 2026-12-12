@@ -213,11 +213,11 @@ Knowledge Retrievalより費用を抑えられる代替手段です。ロアブ�
 
 ### Persona Stats
 
-満腹度、体力、清潔さなど、自分のキャラクターのステータスバーを記録します。自分で追加したバーも対象です。サバイバル物や生活シミュレーション風のプレイに向いています。
+満腹度、体力、清潔さなど、自分のキャラクターのステータスバーと状態を示す1行を記録します。自分で追加したバーも対象です。ペルソナのRPGプール、服装、カスタムフィールドも記録できます。サバイバル物や生活シミュレーション風のプレイに向いています。
 
 - **フェーズ**: Post-Processing。
 - **使える場所**: Roleplay。
-- **主な設定**: **Add as Prompt Section**(デフォルトでオン)。[キャラクターの色とロールプレイ用ステータス](../characters/colors-and-stats.md)を参照してください。
+- **主な設定**: **Add as Prompt Section**(デフォルトでオン)。**Change outfits and forms from the story**(**Wardrobe**内。デフォルトでオフ)をオンにすると、物語でペルソナが着替えたり変身したりしたときに、ペルソナのワードローブから一致する衣装や姿に切り替えます。Character Trackerによるキャラクターの切り替えと同じ仕組みです([ワードローブでの着せ替え](../characters/creating-and-editing-characters.md)を参照)。**Persona fields**(ペルソナフィールド)には**Status**、**Status bars**、**RPG pools**、**Outfit**、**Custom fields**のスイッチがあります。デフォルトでは**Status**と**Status bars**がオンで、ほかはオフです。**RPG pools**はペルソナのRoleplay StatsにあるHP、MPなどのプールをチャットごとに記録します。初期値はペルソナの設定値で、能力値はそこで設定したままです。**Outfit**はペルソナが身に着けている物を示す短い1行で、ワードローブとは別です。**Custom fields**を使うときは、**Custom field names**に1行に1つずつ名前を入れます。ペルソナフィールドのないチャットはそれらのフィールドで始まり、エージェントが値を入力します。オフにしたフィールドは、どのチャットでもエージェントのプロンプト、トラッカー、プロンプトに送るトラッカー状態に含まれません。保存済みの値は残り、再びオンにすると表示されます。[キャラクターの色とロールプレイ用ステータス](../characters/colors-and-stats.md)を参照してください。
 
 ### Custom Tracker
 

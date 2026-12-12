@@ -31,7 +31,7 @@ HUD(ヘッドアップディスプレイ)は、Roleplayチャットで物語の�
 | ウィジェット | 必要なエージェント | 表示する内容 |
 | --- | --- | --- |
 | **World State** | World State | 場所、日付、時刻、天候、気温、および自分で追加した世界の項目 |
-| **Persona Stats** | Persona Stats | ペルソナのステータスバーと、状態を示す1行 |
+| **Persona Stats** | Persona Stats | ペルソナのステータスバーと状態を示す1行。設定でオンにすると、RPGプール、服装、カスタムフィールドも表示 |
 | **Present Characters** | Character Tracker | シーンにいるキャラクターと、その気分、外見、独自項目 |
 | **Inventory** | Persona Stats | 持ち物と、その個数 |
 | **Inventory Tracker** | Inventory Tracker | 通貨、装備中の装具、持ち歩いている品物を分けた一覧 |
@@ -52,7 +52,7 @@ HUD(ヘッドアップディスプレイ)は、Roleplayチャットで物語の�
 2. 値をクリックして、新しい値を入力します。
 
 - **World State**: **Location**、**Date**、**Time**、**Weather**、**Temperature**と、独自に追加した世界の項目。
-- **Persona Stats**: **Status**の行と、現在値と最大値を持つ名前付きのバー。バーは追加も削除もできます。
+- **Persona Stats**: **Status**の行と、現在値と最大値を持つ名前付きのバー。バーは追加も削除もできます。エージェントの**Persona fields**で対応する設定がオンなら、**Outfit**の行、カスタムフィールド、HPやMPなどのRPGプールもバーの下に表示されます。バーと同じように編集やロックができます。プールとカスタムフィールドの名前は、ペルソナとエージェントの設定から取得します。
 - **Present Characters**: キャラクターの追加と削除。各キャラクターの絵文字、名前、**Mood**、**Look**、**Outfit**、**Thinks**(心の中の思考)、独自項目を編集できます。キャラクターごとにアバターをアップロードできます。**Auto**ボタンで「Auto-generate avatars」のオンとオフを切り替えます。
 - **Inventory**: アイテムの追加と削除。名前と個数を編集できます。
 - **Inventory Tracker**: **Currencies**、**Equipped**、**Inventory**の下で項目を追加、削除できます。品物を別のグループに移すには、削除してから移動先に追加します。
