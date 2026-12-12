@@ -9,9 +9,9 @@ import {
   normalizeDocsLanguage,
 } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
-import { existsSync } from "fs";
-import { readdir, readFile, realpath, stat } from "fs/promises";
-import { join, resolve } from "path";
+import { existsSync } from "node:fs";
+import { readdir, readFile, realpath, stat } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import { getMonorepoRoot } from "../config/runtime-config.js";
 import { assertInsideDir, resolveInside } from "../utils/security.js";
 import { isExcludedDevelopmentDoc, USER_DEVELOPMENT_DOCS } from "../services/professor-mari/documentation-tools.js";

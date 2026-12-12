@@ -3,7 +3,7 @@ import { applyChatModelOverride, readChatModelOverride } from "../../services/ge
 import { configuredPersonaPools } from "../../services/agents/persona-stat-bars.js";
 import type { FastifyInstance } from "fastify";
 import type { ConversationPresenceSkips } from "./conversation-presence-runtime.js";
-import { randomUUID } from "crypto";
+import { randomUUID } from "node:crypto";
 import { logger, logDebugOverride } from "../../lib/logger.js";
 import {
   activeWardrobeReferenceImages,
@@ -1883,8 +1883,8 @@ async function buildRetryAgentContext(args: {
     )
   ) {
     try {
-      const { readdirSync, readFileSync, existsSync } = await import("fs");
-      const { join, extname } = await import("path");
+      const { readdirSync, readFileSync, existsSync } = await import("node:fs");
+      const { join, extname } = await import("node:path");
       const availableBackgrounds: Array<{
         filename: string;
         tags: string[];

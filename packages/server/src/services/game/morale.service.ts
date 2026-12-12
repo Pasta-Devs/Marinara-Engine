@@ -85,22 +85,6 @@ export function applyMoraleEvent(
   return { value: newValue, tier, change: modifier, previousTier };
 }
 
-/** Get dice roll bonus/penalty from current morale tier. */
-export function moraleDiceModifier(tier: MoraleTier): number {
-  switch (tier) {
-    case "inspired":
-      return 2;
-    case "high":
-      return 1;
-    case "steady":
-      return 0;
-    case "low":
-      return -1;
-    case "broken":
-      return -2;
-  }
-}
-
 /** Format morale for GM context injection. */
 export function formatMoraleContext(state: MoraleState): string {
   const tierDescriptions: Record<MoraleTier, string> = {

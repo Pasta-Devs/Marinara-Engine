@@ -11,10 +11,10 @@
 //
 // The model is downloaded once from HuggingFace Hub on first use
 // and cached in data/models/.
-import { existsSync } from "fs";
-import { createRequire } from "module";
-import { availableParallelism } from "os";
-import { dirname, join } from "path";
+import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
+import { availableParallelism } from "node:os";
+import { dirname, join } from "node:path";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { logger } from "../lib/logger.js";
 

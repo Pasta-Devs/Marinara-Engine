@@ -785,10 +785,6 @@ function isTrustedPeer(request: FastifyRequest): boolean {
   return getRequestAccess(request).trustedPeer;
 }
 
-export function hasBasicAuthConfigured(): boolean {
-  return loadConfig() !== null;
-}
-
 export function isBasicAuthSatisfied(request: FastifyRequest): boolean {
   const policy = getRequestAccess(request);
   if (policy.trustedPeer) return true;

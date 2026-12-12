@@ -146,9 +146,9 @@ import { buildGameDataEditPatch, sameGameDataValue } from "../services/game/game
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { DB } from "../db/connection.js";
 import { validationDetails } from "../middleware/error-handler.js";
-import { createHash, randomInt, randomUUID } from "crypto";
-import { existsSync, readFileSync } from "fs";
-import { basename, extname, join } from "path";
+import { createHash, randomInt, randomUUID } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { basename, extname, join } from "node:path";
 import { z } from "zod";
 import { partialInput } from "@marinara-engine/shared";
 import { type MarinaraArchetype } from "@marinara-engine/shared";
@@ -13336,7 +13336,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           role: "system",
           // The system slot, never userContent: the lore must not compete with the
           // player's own preferences against that field's separate 8,000 cap. The
-          // append happens AFTER experienceGenerationSchema.parse because only the
+          // append happens AFTER gameRouteExperienceGenerationSchema.parse because only the
           // server can resolve macros, so the lore never passes the 16,000-char
           // `instructions` cap — the completed prompt is checked against model context.
           content: lorebookContext

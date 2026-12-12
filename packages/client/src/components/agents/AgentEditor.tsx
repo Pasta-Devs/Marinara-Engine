@@ -5923,7 +5923,7 @@ function TrackerDataSourceRow({
           : "bg-[var(--primary)]/10 text-[var(--foreground)] ring-[var(--primary)]/40",
       )}
     >
-      {/* Same label and description styles as the Characters and Persona rows (AgentCardSourceRow). */}
+      {/* Same label and description styles as the Characters and Persona rows. */}
       <div className="flex flex-col">
         <span className="font-semibold">{label}</span>
         <span className="mt-0.5 block text-[0.625rem] leading-relaxed text-[var(--marinara-chat-chrome-panel-muted)]">

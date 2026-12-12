@@ -1,6 +1,6 @@
 import AdmZip from "adm-zip";
-import { execFile } from "child_process";
-import { promisify } from "util";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import {
   chmodSync,
   copyFileSync,
@@ -14,8 +14,8 @@ import {
   statSync,
   unlinkSync,
   writeFileSync,
-} from "fs";
-import { basename, dirname, join, relative, resolve, sep } from "path";
+} from "node:fs";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import type {
   SidecarBackend,
   SidecarDownloadProgress,

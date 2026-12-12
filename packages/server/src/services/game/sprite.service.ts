@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from "fs";
-import { join, extname } from "path";
+import { existsSync, readFileSync } from "node:fs";
+import { join, extname } from "node:path";
 import {
   isSpriteTalkOrBlinkFrame,
   heldBackSpriteFolderIds,

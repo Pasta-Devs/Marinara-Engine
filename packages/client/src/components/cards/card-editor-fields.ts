@@ -16,7 +16,6 @@ export interface CardDraft {
 }
 
 export type CardFieldKey = string;
-export type CardFieldView = Record<CardFieldKey, unknown>;
 
 export const CARD_COMMENT_FIELD = "comment";
 const DATA_PREFIX = "data.";

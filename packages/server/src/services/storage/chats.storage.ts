@@ -48,8 +48,8 @@ import {
 import { newId, now } from "../../utils/id-generator.js";
 import { parseSourceMessageRefs } from "./lorebook-provenance.js";
 import { removeSwipeKeyedRows } from "./swipe-state.js";
-import { existsSync, rmSync } from "fs";
-import { join } from "path";
+import { existsSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import {
   getRoleplayCommandActivity,

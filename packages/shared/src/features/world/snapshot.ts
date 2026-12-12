@@ -299,8 +299,8 @@ const snapshotShape = z
  *  later format than this Engine knows is refused; an earlier one is brought up to this format first.
  *
  *  ponytail: the kit is checked by today's kit schema, so a kit field a later Engine drops would make an
- *  old snapshot unreadable; `migrateSnapshot` is where such a change is carried, a format version at a
- *  time, when one first happens. */
+ *  old snapshot unreadable; a migration step, written here when such a change first happens, would carry
+ *  it a format version at a time. */
 export function readWorldSnapshot(
   value: unknown,
 ): { ok: true; snapshot: WorldSnapshot } | { ok: false; issues: string[] } {

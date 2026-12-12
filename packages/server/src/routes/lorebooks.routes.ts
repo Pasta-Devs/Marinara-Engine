@@ -21,9 +21,9 @@ import type { FastifyInstance } from "fastify";
 import type { DB } from "../db/connection.js";
 import { eq } from "../db/file-query.js";
 import { lorebookEntries } from "../db/schema/index.js";
-import { existsSync } from "fs";
-import { mkdir, readFile, writeFile } from "fs/promises";
-import { extname, join } from "path";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { extname, join } from "node:path";
 import { logger } from "../lib/logger.js";
 import { validationDetails } from "../middleware/error-handler.js";
 import {

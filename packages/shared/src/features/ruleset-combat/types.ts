@@ -2183,7 +2183,7 @@ export interface RulesetCombatant {
   hitBy?: { at: string; ids: string[] };
   /** The points a signature action is bought with, when this combatant has any. */
   signature?: { points: number; max: number };
-  /** It fights in its lair (1.315): its lair actions are taken, on `lairAt`, losing ties. */
+  /** It fights in its lair (1.315): its lair actions are taken, on `lair.at`, losing ties. */
   lair?: {
     at: number;
     last?: { round: number; id: string };

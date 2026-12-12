@@ -185,15 +185,3 @@ export function processReputationActions(
     milestones,
   };
 }
-
-/** Get a summary of NPC relationships for prompt injection. */
-export function buildNpcRelationshipSummary(npcs: GameNpc[]): string {
-  if (npcs.length === 0) return "";
-
-  const lines = npcs.map((n) => {
-    const tier = getReputationTier(n.reputation);
-    return `- ${n.emoji} ${n.name}: ${tier} (${n.reputation}/100)`;
-  });
-
-  return lines.join("\n");
-}

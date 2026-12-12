@@ -404,11 +404,6 @@ class LocalModelManager {
     return this.state(id)?.memoryWarning ?? null;
   }
 
-  clearMemoryWarning(id: LocalModelSlotId): void {
-    const slot = this.state(id);
-    if (slot) slot.memoryWarning = null;
-  }
-
   slotStatus(id: LocalModelSlotId): LocalModelSlotStatus | null {
     const slot = this.state(id);
     if (!slot) return null;

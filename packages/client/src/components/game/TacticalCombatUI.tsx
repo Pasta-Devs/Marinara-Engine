@@ -2579,5 +2579,3 @@ function TileInspect({
     </motion.div>
   );
 }
-
-export default TacticalCombatUI;

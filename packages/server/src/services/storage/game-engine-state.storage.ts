@@ -285,11 +285,6 @@ export function createGameEngineStateStorage(db: DB) {
       await db.update(gameEngineState).set({ committed: 1 }).where(condition);
     },
 
-    /** Mark every snapshot for a chat committed (used when a turn cycle finishes). */
-    async commitForChat(chatId: string) {
-      await db.update(gameEngineState).set({ committed: 1 }).where(eq(gameEngineState.chatId, chatId));
-    },
-
     /** Drop snapshots strictly newer than a reference timestamp (rewind on regenerate/branch). */
     async deleteAfter(chatId: string, createdAtExclusive: string) {
       await db

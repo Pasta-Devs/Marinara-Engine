@@ -105,8 +105,12 @@ jobs:
       - name: Test dependency update handoff
         run: pnpm regression:launcher-update
 
+      # Built once for the job: the security regressions and the check lanes below both read shared's built output.
+      - name: Build shared package
+        run: pnpm build:shared
+
       - name: Run focused security regressions
-        run: pnpm regression:security
+        run: pnpm regression:security:run
 
       - name: Test release tag validation
         run: pnpm regression:release
@@ -123,21 +127,11 @@ jobs:
       - name: Check tracked installer artifacts
         run: pnpm guard:installer-artifacts
 
-      # The lanes validate-check skips (MARINARA_CHECK_SKIP_LANES). They need shared's built declarations, as in pnpm check.
-      - name: Build shared package
-        run: pnpm build:shared
-
-      - name: Check formatting
-        run: pnpm format:check
-
-      - name: Type-check the Playwright specs
-        run: pnpm check:e2e-types
-
-      - name: Type-check the token estimation regressions
-        run: pnpm check:token-estimation-types
-
-      - name: Type-check the character activity regressions
-        run: pnpm check:character-activity-types
+      # The lanes validate-check skips, side by side as in pnpm check. This step skips the lanes validate-check runs.
+      - name: Run the format and type-check lanes
+        env:
+          MARINARA_CHECK_SKIP_LANES: client-build,server-build,client-lint
+        run: node scripts/check.mjs
 
   # The job always runs and only its steps check the base branch, so it
   # reports success on PRs that don't target staging.

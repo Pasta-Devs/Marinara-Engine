@@ -1,4 +1,4 @@
-import { randomUUID } from "crypto";
+import { randomUUID } from "node:crypto";
 import type { GameCampaignPlan, GameNpc } from "@marinara-engine/shared";
 import { normalizeCharacterLookupName } from "./name-normalization.js";
 

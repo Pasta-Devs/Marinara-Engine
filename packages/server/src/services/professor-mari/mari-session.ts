@@ -5,9 +5,4 @@
  * pending review belongs to without duplicating this logic. See the shared module for
  * the full rules.
  */
-export {
-  MARI_WORKSPACE_SESSION_ID,
-  mariWorkspaceSessionId,
-  chatIdForMariSession,
-  isMariReviewVisibleInChat,
-} from "@marinara-engine/shared";
+export { mariWorkspaceSessionId, chatIdForMariSession, isMariReviewVisibleInChat } from "@marinara-engine/shared";

@@ -43,7 +43,7 @@ import {
   type AvatarEmotionModel,
 } from "./classifier/local-emotion-model.js";
 
-export { AVATAR_EMOTION_MODEL_ID, type AvatarEmotionModel };
+export { AVATAR_EMOTION_MODEL_ID };
 
 const IDLE_UNLOAD_MS = 10 * 60_000;
 const LOAD_RETRY_MS = 10 * 60_000;

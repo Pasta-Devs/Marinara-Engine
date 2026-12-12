@@ -1,9 +1,9 @@
-import { createHash } from "crypto";
+import { createHash } from "node:crypto";
 import { sleep } from "../../utils/sleep.js";
-import { createWriteStream, existsSync, mkdirSync, renameSync, statSync, unlinkSync } from "fs";
-import { dirname } from "path";
-import { Readable } from "stream";
-import { pipeline as streamPipeline } from "stream/promises";
+import { createWriteStream, existsSync, mkdirSync, renameSync, statSync, unlinkSync } from "node:fs";
+import { dirname } from "node:path";
+import { Readable } from "node:stream";
+import { pipeline as streamPipeline } from "node:stream/promises";
 import type { SidecarDownloadProgress } from "@marinara-engine/shared";
 import { sanitizeApiError } from "../llm/base-provider.js";
 

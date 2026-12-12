@@ -30,9 +30,9 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { randomUUID } from "node:crypto";
 import { CONNECTION_TEST_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { validationDetails } from "../middleware/error-handler.js";
-import { existsSync } from "fs";
-import { mkdir, readFile, writeFile } from "fs/promises";
-import { extname, join } from "path";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { extname, join } from "node:path";
 import {
   APP_VERSION,
   ATLAS_CLOUD_IMAGE_MODELS,

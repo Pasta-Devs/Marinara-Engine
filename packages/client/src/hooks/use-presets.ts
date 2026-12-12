@@ -27,7 +27,6 @@ export const presetKeys = {
   sections: (presetId: string) => [...presetKeys.all, "sections", presetId] as const,
   groups: (presetId: string) => [...presetKeys.all, "groups", presetId] as const,
   choiceBlocks: (presetId: string) => [...presetKeys.all, "choices", presetId] as const,
-  sectionChoice: (sectionId: string) => [...presetKeys.all, "section-choice", sectionId] as const,
   default: () => [...presetKeys.all, "default"] as const,
 };
 

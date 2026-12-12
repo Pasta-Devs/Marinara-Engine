@@ -12,7 +12,7 @@
 // the usage flags, the local-endpoint flag and the review flag. `baseUrl` is mirrored ONLY to rows whose
 // `provider` equals the account's `provider`: an image/video/audio row keeps its own endpoint, because its
 // path and meaning differ from the chat endpoint (e.g. NanoGPT chat `/api/v1` vs video `/api`).
-import { createHash } from "crypto";
+import { createHash } from "node:crypto";
 import { eq, and, ne } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { apiConnections, connectionAccounts } from "../../db/schema/index.js";

@@ -105,10 +105,7 @@ assert.equal(
   false,
   "Agent retry options must not expose arbitrary post-allowlist tool execution authority",
 );
-assert.equal(toolRuntimeSource.includes("SpotifyAgentToolExecutionAdapter"), false);
 assert.equal(toolRuntimeSource.includes("enabledConfigs?:"), false, "configuration identity input must be required");
-assert.equal(retryRouteSource.includes("attachRetrySpotifyToolContexts"), false);
-assert.equal(retryRouteSource.includes("applyDefaultBuiltInAgentTools"), false);
 
 // The pure fixtures below cannot observe whether the Fastify route still wires these
 // seams, so keep one narrow caller-contract guard without pinning call counts or order.

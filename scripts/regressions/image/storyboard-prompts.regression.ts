@@ -544,10 +544,6 @@ const cases: RegressionCase[] = [
         new URL("../../../packages/shared/src/constants/game-storyboard-image-prompts.ts", import.meta.url),
         "utf8",
       );
-      const settingsSource = readFileSync(
-        new URL("../../../packages/client/src/components/panels/SettingsPanel.tsx", import.meta.url),
-        "utf8",
-      );
       const drawerSource = readFileSync(
         new URL("../../../packages/client/src/features/chat-settings/ChatSettingsDrawer.tsx", import.meta.url),
         "utf8",
@@ -710,7 +706,6 @@ const cases: RegressionCase[] = [
       assert.doesNotMatch(sharedImageSource, /promptTemplate:/u);
       assert.equal(listPromptOverrideKeys().includes("game.storyboardIllustrationDirector"), false);
       assert.equal(listPromptOverrideKeys().includes("game.storyboardAnimationDirector"), false);
-      assert.doesNotMatch(settingsSource, /game\.storyboardIllustrationDirector|game\.storyboardAnimationDirector/u);
       for (const source of [drawerSource, roleplayAgentsSource, agentRenderersSource, chatAgentsSource]) {
         assert.doesNotMatch(source, /gameStoryboard/u);
       }
@@ -786,7 +781,6 @@ const cases: RegressionCase[] = [
         /gameStoryboard(?:Prompt|Image|Video)ConnectionId|gameStoryboard(?:IncludeCharacterAppearance|UseAvatarReferences)/u,
       );
       assert.match(roleplayAgentsSource, /<StoryboardChatSettingsPanel[\s\S]*?<\/Suspense>\s*<\/AgentSettingsCard>/u);
-      assert.doesNotMatch(setupSource, /setEnableStoryboard|setStoryboardKeyframeCount/u);
       assert.match(setupSource, /setGamePresentation/u);
       assert.match(
         setupSource,
@@ -908,7 +902,6 @@ const cases: RegressionCase[] = [
       assert.match(sharedStagesSource, /data-storyboard-still-flow-note/u);
       assert.match(sharedStagesSource, /settings\.usePromptTemplate \? \(/u);
       assert.match(sharedStagesSource, /settings\.imageAwareShotPlanningEnabled \? \(/u);
-      assert.doesNotMatch(editorSource, /StoryboardAdvancedPromptLibrary|storyboardPromptLibraryOpen/u);
       assert.match(
         editorSource,
         /\{!isStoryboardAgent && !isAvatarAgent \? \(\s*<FieldGroup\s*label=\{localizeUi\("ui\.agents\.agenteditor\.promptTemplate"\)\}/u,
@@ -1039,7 +1032,6 @@ const cases: RegressionCase[] = [
       assert.equal(videoPreset?.name, "Narration Passthrough");
       assert.equal(videoPreset?.promptTemplate, LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE);
       assert.equal(LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE, "${narrationSummary}");
-      assert.doesNotMatch(gameRouteSource, /buildLtxDirectorStoryboardPrompt|sanitizeLtxDirectorStoryboardSegments/);
       assert.doesNotMatch(gameRouteSource, /ltxDirectorPrompt:\s*promptBuild|storyboardVideoTemplateId/);
       assert.match(gameRouteSource, /generateStoryboardVideos && !usedFallbackStoryboardPlanner/);
       assert.match(gameRouteSource, /if \(storyboardAbortSignal\.aborted\)/);
@@ -1697,10 +1689,7 @@ const cases: RegressionCase[] = [
       assert.match(storyboardSettingsSource, /update\(\{ includeCharacterAppearance: checked \}\)/u);
       assert.match(storyboardSettingsSource, /settings\.useAvatarReferences/u);
       assert.match(storyboardSettingsSource, /update\(\{ useAvatarReferences: checked \}\)/u);
-      assert.doesNotMatch(gameStoryboardChatSettingsSource, /gameStoryboardIncludeCharacterAppearance/u);
-      assert.doesNotMatch(gameStoryboardChatSettingsSource, /gameStoryboardUseAvatarReferences/u);
       assert.doesNotMatch(gameStoryboardChatSettingsSource, /appearanceOverridden/u);
-      assert.doesNotMatch(gameStoryboardChatSettingsSource, /avatarReferencesOverridden/u);
       assert.doesNotMatch(gameSurfaceSource, /useGamePromptTemplate/u);
       assert.match(gameRouteSource, /characterAppearanceContextBlock:\s*storyboardAppearanceContextBlock/u);
       assert.equal(gameRouteSource.match(/^\s+characterAppearanceContextBlock,\s*$/gmu)?.length, 2);

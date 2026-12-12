@@ -1,6 +1,6 @@
 import { allowsDefaultChatModel } from "../../services/llm/local-context-limit.js";
 import type { FastifyInstance } from "fastify";
-import { randomUUID } from "crypto";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
   BUILTIN_EMBEDDING_CONNECTION_ID,

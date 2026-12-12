@@ -7,7 +7,9 @@ on:
     branches: [staging]
   schedule:
     # The default-branch scheduler dispatches testing in staging's own cache scope.
-    - cron: "17 2 * * *"
+    # The matrix starts 56 shard jobs at once and holds the runners for about half an hour, so it runs in the hours with
+    # the fewest pull request pushes (08 and 09 UTC, measured 2026-12-05 to 2026-12-12).
+    - cron: "17 8 * * *"
   workflow_dispatch:
     inputs:
       expected_sha:
@@ -205,11 +207,10 @@ jobs:
   # --shard splits by test COUNT in file order (Playwright has no duration-based
   # sharding), so the slow game-* specs land together in a few shards. At
   # 10/8/10, run 39258556275 had 7 of 28 shards hit the old 30-minute timeout.
-  # Taking each test's cost from its shard log (the gap between consecutive
-  # results, failures included) and Playwright's own --list --shard
-  # assignment, plus ~2 minutes of setup and server boot per shard, the slowest
-  # shard is now about 25 min (desktop), 22 (mobile Chromium) and 24 (WebKit),
-  # and no boundary shift puts more than 27 min in one shard.
+  # Over the eleven full runs on staging from 2026-12-04 to 2026-12-12, the
+  # slowest shard job of a run took a median of 29 min (desktop), 31 (mobile
+  # Chromium) and 27 (WebKit), and at most 32, 36 and 31, image pull included.
+  # Mobile Chromium is the lane closest to its budget.
   # The 40-minute budget starts before checkout, after the runner has pulled the
   # Playwright image, and includes action setup.
   # Playwright gets only the remaining time, leaving five minutes of the

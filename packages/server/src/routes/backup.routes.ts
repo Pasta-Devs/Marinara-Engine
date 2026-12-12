@@ -12,9 +12,9 @@ import {
 } from "../utils/stored-secrets.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { Transform } from "node:stream";
-import { extname, join, relative } from "path";
-import { createReadStream, createWriteStream, existsSync, readdirSync, statSync } from "fs";
-import type { Dirent, WriteStream } from "fs";
+import { extname, join, relative } from "node:path";
+import { createReadStream, createWriteStream, existsSync, readdirSync, statSync } from "node:fs";
+import type { Dirent, WriteStream } from "node:fs";
 import {
   chmod,
   cp,
@@ -29,13 +29,13 @@ import {
   rm,
   open,
   rename,
-} from "fs/promises";
-import type { FileHandle } from "fs/promises";
-import { tmpdir } from "os";
-import { pipeline } from "stream/promises";
-import { StringDecoder } from "string_decoder";
-import { randomBytes, randomUUID } from "crypto";
-import { createInflateRaw, inflateRawSync } from "zlib";
+} from "node:fs/promises";
+import type { FileHandle } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { pipeline } from "node:stream/promises";
+import { StringDecoder } from "node:string_decoder";
+import { randomBytes, randomUUID } from "node:crypto";
+import { createInflateRaw, inflateRawSync } from "node:zlib";
 import AdmZip from "adm-zip";
 import { FILE_BACKED_TABLES, STORAGE_WRITER_LEASE_FILENAME, isLazyUnitTable } from "../db/file-backed-store.js";
 import { migrateLegacyNoodleAccountRow } from "../db/noodle-platform-migration.js";
@@ -4486,7 +4486,7 @@ export async function backupRoutes(app: FastifyInstance) {
     }
 
     // Remove recursively
-    const { rm } = await import("fs/promises");
+    const { rm } = await import("node:fs/promises");
     await rm(backupDir, { recursive: true, force: true });
 
     return { success: true };
@@ -4786,7 +4786,7 @@ export async function backupRoutes(app: FastifyInstance) {
                 const dataDir = getDataDir();
                 const avatarDir = join(dataDir, "avatars");
                 await mkdir(avatarDir, { recursive: true });
-                const { writeFile } = await import("fs/promises");
+                const { writeFile } = await import("node:fs/promises");
                 const avatarFile = resolveAvatarWritePath(dataDir, result.avatarPath);
                 if (avatarFile) {
                   await writeFile(avatarFile, Buffer.from(c.avatarBase64, "base64"));

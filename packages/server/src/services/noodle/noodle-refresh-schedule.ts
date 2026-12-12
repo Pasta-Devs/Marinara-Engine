@@ -205,17 +205,6 @@ export function rescheduleNoodleRefreshTime(
   };
 }
 
-export function markNoodleRefreshAttempt(
-  schedule: PersistedNoodleRefreshSchedule,
-  at: Date,
-): PersistedNoodleRefreshSchedule {
-  return {
-    ...schedule,
-    lastAttemptAt: at.toISOString(),
-    nextAttemptAt: null,
-  };
-}
-
 export function markNoodleRefreshSuccess(
   schedule: PersistedNoodleRefreshSchedule,
   consumedTimes: string[],

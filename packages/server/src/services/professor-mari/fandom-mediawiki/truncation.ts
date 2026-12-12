@@ -32,16 +32,3 @@ export function truncateUtf8(
     },
   };
 }
-
-export function mergeTruncation(
-  primary: WikiTruncation | undefined,
-  secondary: WikiTruncation | undefined,
-): WikiTruncation | undefined {
-  if (!primary) return secondary;
-  if (!secondary) return primary;
-  return {
-    ...primary,
-    continueFrom: primary.continueFrom ?? secondary.continueFrom,
-    remedyHint: primary.remedyHint ?? secondary.remedyHint,
-  };
-}

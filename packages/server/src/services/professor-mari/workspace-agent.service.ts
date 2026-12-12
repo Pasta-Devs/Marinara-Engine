@@ -4350,7 +4350,7 @@ export class ProfessorMariWorkspaceService {
       this.latestUnderstoodRequest = runUnderstoodRequest;
     };
     // Slice 70: the chips her last answer offered, saved on the message so they survive a reload; and the one
-    // chips-only round a question-shaped answer without chips may get (see askedWithoutChips below).
+    // chips-only round a question-shaped answer without chips may get (see chipRepairPending below).
     let runSuggestions: MariSuggestionChip[] = [];
     let runQuestions: MariQuestion[] = [];
     // Her to-do list, set once the run calls `todo` (`[]` = cleared); left undefined when it never does.

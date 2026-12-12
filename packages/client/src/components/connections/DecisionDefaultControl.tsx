@@ -36,18 +36,6 @@ export function decisionUnavailableReason(t: TFunction, entry: DecisionModelOpti
 }
 
 /**
- * One row of a Decision model Select, also used by Advanced Memory's own choice: an unavailable
- * entry is greyed out with its reason as the second line.
- */
-export function decisionModelOption(t: TFunction, entry: DecisionModelOption) {
-  return {
-    value: entry.id,
-    label: entry.label,
-    disabledReason: entry.unavailable ? decisionUnavailableReason(t, entry) : undefined,
-  };
-}
-
-/**
  * The one place the decision model is chosen.
  *
  * Three groups in one list: None, the local model slots, and the Decision connections.

@@ -13,14 +13,14 @@ import {
   type AvatarExtraFeeling,
 } from "@marinara-engine/shared";
 import AdmZip from "adm-zip";
-import { execFile } from "child_process";
-import { existsSync, readdirSync, unlinkSync, statSync, readFileSync, lstatSync } from "fs";
-import { randomUUID } from "crypto";
-import { writeFile, mkdir, unlink, copyFile, rm, readFile, mkdtemp } from "fs/promises";
-import { tmpdir } from "os";
-import { basename, delimiter, dirname, extname, isAbsolute, join, relative, resolve } from "path";
-import { fileURLToPath } from "url";
-import { promisify } from "util";
+import { execFile } from "node:child_process";
+import { existsSync, readdirSync, unlinkSync, statSync, readFileSync, lstatSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { writeFile, mkdir, unlink, copyFile, rm, readFile, mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { basename, delimiter, dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { getBackgroundRemoverStatus } from "../services/image/background-remover.service.js";
 import {

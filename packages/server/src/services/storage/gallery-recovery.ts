@@ -26,9 +26,9 @@
 // its host unit loads, so its image can be re-registered as a duplicate
 // row. The pre-#5612 scan only avoided that by loading every unit —
 // the exact behavior this fix removes.
-import { existsSync, readdirSync, readFileSync, statSync } from "fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { logger } from "../../lib/logger.js";
-import { join, extname } from "path";
+import { join, extname } from "node:path";
 import { eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { encodeShardKey, isLazyUnitTable, type FileNativeStoreController } from "../../db/file-backed-store.js";

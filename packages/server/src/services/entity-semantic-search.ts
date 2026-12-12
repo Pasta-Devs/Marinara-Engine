@@ -281,9 +281,3 @@ export async function tieredResolveEntity(
   if (substringMatches.length >= 1) return { kind: "candidates", candidates: substringMatches.slice(0, topK) };
   return { kind: "none" };
 }
-
-export const ENTITY_SEARCH_TUNING = {
-  AUTO_OPEN_MIN_SIMILARITY,
-  AUTO_OPEN_MIN_MARGIN,
-  DEFAULT_CANDIDATE_TOP_K,
-} as const;

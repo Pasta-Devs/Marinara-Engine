@@ -53,7 +53,7 @@ import {
   roleplayHiddenWhisperMessageIds,
   latestRoleplayUserInput,
 } from "../../services/generation/roleplay-commands.js";
-import { randomUUID } from "crypto";
+import { randomUUID } from "node:crypto";
 import { createChatsStorage } from "../../services/storage/chats.storage.js";
 import {
   createAdvancedMemoryService,

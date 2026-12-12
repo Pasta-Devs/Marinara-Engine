@@ -1732,7 +1732,7 @@ function renderContent(
 
   const isHtmlPath = HTML_TAG_RE.test(withoutSpeakerTags);
 
-  // Markdown path — renderWithHeadings handles headings, *** and --- horizontal rules,
+  // Markdown path — renderMarkdownBlocks handles headings, *** and --- horizontal rules,
   // and delegates the rest to speaker-tag / dialogue rendering.
   // Name coloring runs AFTER on the React tree so injected spans don't
   // interfere with paragraph splitting or trigger the HTML path.

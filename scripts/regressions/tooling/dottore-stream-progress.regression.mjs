@@ -503,7 +503,10 @@ class StreamProgress(unittest.TestCase):
         lock = threading.Lock()
         class TrackedPool(ThreadPoolExecutor):
             def submit(self, *args, **kwargs):
-                future = super().submit(*args, **kwargs)
+                # The failing finder is the first one submitted, the one run_finders waits on first. Whichever
+                # worker reached the lock first used to fail, and when that was the second, the review waited
+                # on a finder that only this test releases.
+                future = super().submit(*args, submitted=len(futures), **kwargs)
                 futures.append(future)
                 return future
             def shutdown(self, *args, **kwargs):
@@ -512,9 +515,8 @@ class StreamProgress(unittest.TestCase):
         deadline = reviewer.time.monotonic() + 600
         def finder(*args, **kwargs):
             with lock:
-                index = len(calls)
                 calls.append(kwargs["deadline"])
-            if index == 0:
+            if kwargs["submitted"] == 0:
                 if not active.wait(3): raise RuntimeError("Fixture worker did not start")
                 raise RuntimeError("First finder failed")
             active.set()

@@ -46,7 +46,6 @@ import { symbolDiceResolution } from "../game/dice.service.js";
 
 type ToolExecutionOutcome =
   { result: unknown; success: true; httpStatus?: never } | { result: unknown; success: false; httpStatus?: number };
-export type { ToolArgumentsValidator };
 
 export interface ToolExecutionResult {
   toolCallId: string;

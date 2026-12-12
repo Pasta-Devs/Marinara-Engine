@@ -331,11 +331,6 @@ assert.match(
   /const previewCrop: SourceRectAvatarCrop \| null/u,
   "AvatarCropWidget preview must be typed as SourceRectAvatarCrop",
 );
-assert.doesNotMatch(
-  widgetSource,
-  /AvatarCropValue|parseAvatarCropJson/u,
-  "AvatarCropWidget must not use removed aliases",
-);
 
 // Both editors render the one Basics section (cards/CardMetadataSection.tsx), which writes the crop to the card's
 // `extensions.avatarCrop` through the editor's setter; the shared picture band hands the change to the widget.
