@@ -316,8 +316,8 @@ test("request timeouts can be found, saved and reloaded in Advanced Settings", a
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.getState().openRightPanel("settings");
       });
-      await page.getByPlaceholder("Search settings").fill("request timeouts");
-      await page.getByRole("button", { name: /Request timeouts/ }).click();
+      await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("request timeouts");
+      await page.getByRole("button", { name: /Advanced › Request timeouts Request timeouts/ }).click();
       // The search jump focuses its section after two animation frames.
       await expect(page.locator("#settings-section-request-timeouts")).toBeFocused();
     };
@@ -331,11 +331,9 @@ test("request timeouts can be found, saved and reloaded in Advanced Settings", a
     await page.reload();
     await openTimeouts();
     await expect(text).toHaveValue("1234");
-    await expect(page.getByText(/Restart the server to apply media changes and refresh/)).toBeVisible();
+    await expect(page.getByText(/Restart to apply media and installed agent package limits/)).toBeVisible();
     await page.locator("#settings-section-request-timeouts").scrollIntoViewIfNeeded();
-    await expect(
-      page.locator("#settings-section-request-timeouts").getByText("Request timeouts", { exact: true }),
-    ).toBeInViewport();
+    await expect(page.getByRole("heading", { name: "Request timeouts", exact: true })).toBeInViewport();
     await page.screenshot({ path: info.outputPath("request-timeouts.png") });
   } finally {
     await request.put("/api/admin/request-timeouts", { data: original, failOnStatusCode: true });

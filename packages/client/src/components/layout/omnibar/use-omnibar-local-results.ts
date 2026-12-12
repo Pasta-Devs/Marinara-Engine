@@ -28,13 +28,6 @@ export function useOmnibarLocalResults({
 }) {
   const { t } = useTranslation();
   const localize = useLocalizedUiText();
-  const reduceAmbientEffects = useUIStore((state) => state.reduceAmbientEffects);
-  const musicPlayerEnabled = useUIStore((state) => state.musicPlayerEnabled);
-  const speechToTextEnabled = useUIStore((state) => state.speechToTextEnabled);
-  const notificationSoundsOnlyWhenUnfocused = useUIStore((state) => state.notificationSoundsOnlyWhenUnfocused);
-  const showTimestamps = useUIStore((state) => state.showTimestamps);
-  const showModelName = useUIStore((state) => state.showModelName);
-  const showTokenUsage = useUIStore((state) => state.showTokenUsage);
   // One shallow-compared subscription for every settings-registry toggle the
   // omnibar can flip in place, so adding a binding never means adding a hook.
   const settingsToggleValues = useUIStore(
@@ -49,33 +42,13 @@ export function useOmnibarLocalResults({
     () =>
       buildOmnibarControlResults({
         localize,
-        musicPlayerEnabled,
-        notificationSoundsOnlyWhenUnfocused,
-        reduceAmbientEffects,
         settingsToggleValues,
         setters: useUIStore.getState(),
-        showModelName,
-        showTimestamps,
-        showTokenUsage,
-        speechToTextEnabled,
         t,
         theme,
         userStatus,
       }),
-    [
-      localize,
-      musicPlayerEnabled,
-      notificationSoundsOnlyWhenUnfocused,
-      reduceAmbientEffects,
-      settingsToggleValues,
-      showModelName,
-      showTimestamps,
-      showTokenUsage,
-      speechToTextEnabled,
-      t,
-      theme,
-      userStatus,
-    ],
+    [localize, settingsToggleValues, t, theme, userStatus],
   );
 
   // Chat state as inline controls: the changes a user makes most often are to
@@ -140,11 +113,14 @@ export function useOmnibarLocalResults({
   );
   const searchableCommandResults = useMemo<OmnibarResult[]>(
     () =>
-      data.commands.map((command) => ({
-        ...command,
-        category: command.kind === "settings" ? ("settings" as const) : ("navigation" as const),
-        score: 160,
-      })),
+      // The Settings registry row opens the same Voice settings window.
+      data.commands
+        .filter((command) => command.id !== "tts-settings")
+        .map((command) => ({
+          ...command,
+          category: command.kind === "settings" ? ("settings" as const) : ("navigation" as const),
+          score: 160,
+        })),
     [data.commands],
   );
   const allLocalResults = useMemo(

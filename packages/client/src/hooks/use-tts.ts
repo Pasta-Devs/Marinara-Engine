@@ -33,9 +33,9 @@ export function useTTSConfig() {
   return useQuery({
     queryKey: KEYS.config,
     // A character with a voice of its own always speaks with it; everyone else uses the default voice or pool.
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       api
-        .get<TTSConfigResponse>("/tts/config")
+        .get<TTSConfigResponse>("/tts/config", { signal })
         .then((config): TTSConfigResponse => ({ ...config, voiceMode: "per-character" })),
     staleTime: 60_000,
   });
@@ -47,19 +47,36 @@ export function getCachedTTSConfig(qc: QueryClient): TTSConfigResponse | undefin
 }
 
 function invalidateTTSSettings(qc: QueryClient) {
-  qc.invalidateQueries({ queryKey: KEYS.config });
-  qc.invalidateQueries({ queryKey: ["tts", "voices"] });
-  qc.invalidateQueries({ queryKey: ["tts", "models"] });
+  const catalogKeys = [
+    ["tts", "voices"],
+    ["tts", "models"],
+  ] as const;
+  for (const queryKey of catalogKeys) void qc.invalidateQueries({ queryKey, refetchType: "none" });
+  // Catalogs with no Audio connection use the source from the saved config.
+  void qc.invalidateQueries({ queryKey: KEYS.config, exact: true }, { throwOnError: true }).then(
+    () => {
+      if (qc.isMutating({ mutationKey: KEYS.config, exact: true })) return;
+      for (const queryKey of catalogKeys) void qc.refetchQueries({ queryKey, type: "active" });
+    },
+    () => undefined,
+  );
 }
 
 export function useUpdateTTSConfig() {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: KEYS.config,
+    scope: { id: "tts-config" },
     mutationFn: (config: TTSConfig) => api.put<void>("/tts/config", config),
-    // The Voice job's switch is visible at once, so a card draft made before it is known to be out of date.
-    onMutate: ({ enabled, source, connectionId }) =>
-      qc.setQueryData<TTSConfigResponse>(KEYS.config, (old) => old && { ...old, enabled, source, connectionId }),
-    onSuccess: () => invalidateTTSSettings(qc),
+    // A new draft can show its Voice choice as soon as older reads are cancelled.
+    onMutate: async ({ enabled, source, connectionId }) => {
+      await qc.cancelQueries({ queryKey: KEYS.config, exact: true });
+      qc.setQueryData<TTSConfigResponse>(KEYS.config, (old) => old && { ...old, enabled, source, connectionId });
+    },
+    onSettled: () => {
+      // The settling write still counts as pending here. A queued write refreshes when it settles.
+      if (qc.isMutating({ mutationKey: KEYS.config, exact: true }) === 1) invalidateTTSSettings(qc);
+    },
   });
 }
 
@@ -156,11 +173,15 @@ export function useUpdateTTSVoiceMode() {
 
 // ── Voices ───────────────────────────────────────
 
+function ttsCatalogPath(catalog: "voices" | "models", connectionId: string) {
+  return `/tts/${catalog}${connectionId ? `?connectionId=${encodeURIComponent(connectionId)}` : ""}`;
+}
+
 /** The voices of the card's saved choice: its source settings, or its Audio connection when `connectionId` is set. */
 export function useTTSVoices(source: TTSSource, baseUrl: string, enabled: boolean, connectionId = "") {
   return useQuery({
     queryKey: KEYS.voices(source, baseUrl, connectionId),
-    queryFn: () => api.get<TTSVoicesResponse>("/tts/voices"),
+    queryFn: ({ signal }) => api.get<TTSVoicesResponse>(ttsCatalogPath("voices", connectionId), { signal }),
     enabled: enabled && Boolean(baseUrl),
     staleTime: 5 * 60_000,
     retry: 1,
@@ -181,7 +202,7 @@ export function useTTSSourceVoices(connectionId: string, enabled: boolean) {
 export function useTTSModels(source: TTSSource, baseUrl: string, enabled: boolean, connectionId = "") {
   return useQuery({
     queryKey: KEYS.models(source, baseUrl, connectionId),
-    queryFn: () => api.get<TTSModelsResponse>("/tts/models"),
+    queryFn: ({ signal }) => api.get<TTSModelsResponse>(ttsCatalogPath("models", connectionId), { signal }),
     enabled: enabled && source === "elevenlabs" && Boolean(baseUrl),
     staleTime: 5 * 60_000,
     retry: 1,

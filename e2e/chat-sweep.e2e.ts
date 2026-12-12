@@ -1241,12 +1241,11 @@ test("Notification position is selectable, moves errors, and survives reload", a
   await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), version);
   await page.goto("/");
   const selector = page.getByRole("combobox", { name: /Notification position/ });
-  await page.getByPlaceholder("Search settings").fill("notification position");
-  await page
-    .locator(".mari-settings-search-header button")
-    .filter({ hasText: "Notification position" })
-    .first()
-    .click();
+  const openNotificationPosition = async () => {
+    await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("notification position");
+    await page.locator("#settings-search-results button").filter({ hasText: "Notification position" }).first().click();
+  };
+  await openNotificationPosition();
   await expect(selector).toBeFocused();
   await expect(selector).toHaveAttribute("data-value", "top");
   await chooseOption(page, selector, "Bottom");
@@ -1262,6 +1261,7 @@ test("Notification position is selectable, moves errors, and survives reload", a
     "Notification position fixture",
   );
   await page.reload();
+  await openNotificationPosition();
   await expect(selector).toHaveAttribute("data-value", "bottom");
   // Like a native select, the keys start from the current choice, and Back closes the list, not the panel.
   await selector.click();

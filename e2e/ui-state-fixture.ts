@@ -121,3 +121,25 @@ export async function seedUIState(
 export async function isolateSyncedUISettings(page: Page | BrowserContext) {
   await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
 }
+
+/** Keep access notices from obscuring controls in specs unrelated to access configuration. */
+export async function mockLoopbackAccess(page: Page | BrowserContext) {
+  await page.route("**/api/access/status", (route) =>
+    route.fulfill({
+      json: {
+        loopbackOnly: true,
+        host: "127.0.0.1",
+        basicAuth: false,
+        loginSource: null,
+        loginUser: null,
+        adminSecret: true,
+        allowlist: false,
+        trustedAuthProxy: false,
+        passwordlessPeers: [],
+        loginKeepsOpen: [],
+        viaProxy: false,
+        needsCurrentPassword: false,
+      },
+    }),
+  );
+}

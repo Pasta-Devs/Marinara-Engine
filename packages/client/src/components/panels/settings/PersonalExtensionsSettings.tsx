@@ -59,6 +59,7 @@ import {
 } from "../../../lib/personal-extension-import";
 import { downloadZipFile } from "../../../lib/download-zip";
 import { formatBytes } from "../../../lib/format";
+import { HelpTooltip } from "../../ui/HelpTooltip";
 import {
   getPersonalExtensionTraffic,
   subscribePersonalExtensionTraffic,
@@ -72,8 +73,9 @@ import {
   SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS,
   SETTINGS_ICON_BUTTON_CLASS,
   SETTINGS_PRIMARY_FULL_BUTTON_CLASS,
-  SettingsIntro,
   SettingsSection,
+  SettingsTopic,
+  useSettingsTopicHidden,
 } from "./SettingControls";
 import { Spinner } from "../../ui/Spinner";
 import { Checkbox } from "../../ui/Checkbox";
@@ -191,7 +193,7 @@ function normalizeImportedName(fileName: string) {
 
 type ExtensionSettingsMode = "personal" | "external";
 
-export function ExtensionRevisionHistorySettings() {
+export function ExtensionRevisionHistorySettings({ anchorId }: { anchorId?: string } = {}) {
   const { t } = useTranslation();
   const limitId = useId();
   const { data, error, refetch } = usePersonalExtensionRevisionRetention();
@@ -226,10 +228,19 @@ export function ExtensionRevisionHistorySettings() {
     }
   };
   return (
-    <SettingsSection title={t("settings.extensions.revisionHistory.title")} icon={<History size="0.875rem" />}>
-      <p className="text-xs text-[var(--muted-foreground)]">{t("settings.extensions.revisionHistory.description")}</p>
-      <div className="flex items-center justify-between gap-3 text-xs">
-        <label htmlFor={limitId}>{t("settings.extensions.revisionHistory.limit")}</label>
+    <SettingsSection
+      anchorId={anchorId}
+      title={t("settings.extensions.revisionHistory.title")}
+      icon={<History size="0.875rem" />}
+    >
+      <div
+        id="settings-control-extension-revision-limit"
+        className="flex scroll-mt-3 items-center justify-between gap-3 text-xs"
+      >
+        <div className="flex items-center gap-1">
+          <label htmlFor={limitId}>{t("settings.extensions.revisionHistory.limit")}</label>
+          <HelpTooltip text={t("settings.extensions.revisionHistory.description")} />
+        </div>
         <Select
           id={limitId}
           value={String(data?.limit ?? PERSONAL_EXTENSION_DEFAULT_REVISIONS)}
@@ -255,15 +266,53 @@ export function ExtensionRevisionHistorySettings() {
   );
 }
 
-export function PersonalExtensionsSettings({ showIntro = true }: { showIntro?: boolean }) {
-  return <ExtensionSettings showIntro={showIntro} mode="personal" />;
+export function PersonalExtensionsSettings({ showExternal }: { showExternal: boolean }) {
+  const [editors, setEditors] = useState<Array<{ mode: ExtensionSettingsMode; id: string }>>([]);
+  const [previousShowExternal, setPreviousShowExternal] = useState(showExternal);
+  if (showExternal !== previousShowExternal) {
+    setPreviousShowExternal(showExternal);
+    if (!showExternal) setEditors(editors.filter((editor) => editor.mode !== "external"));
+  }
+  const setEditor = useCallback((mode: ExtensionSettingsMode, id: string | null) => {
+    setEditors((current) => {
+      const others = current.filter((editor) => editor.mode !== mode);
+      return id ? [...others, { mode, id }] : others;
+    });
+  }, []);
+  const panelShowing = useUIStore(selectSettingsShown);
+  const topicHidden = useSettingsTopicHidden("settings-section-personal-extensions");
+  // One Back handler preserves which editor opened last even when the topic is hidden and shown again.
+  const lastEditor = editors.at(-1);
+  useBackDismiss(panelShowing && !topicHidden && !!lastEditor, () => {
+    if (lastEditor) setEditor(lastEditor.mode, null);
+  });
+  return (
+    <>
+      <ExtensionSettings
+        mode="personal"
+        editorId={editors.find((editor) => editor.mode === "personal")?.id ?? null}
+        setEditor={setEditor}
+      />
+      {showExternal && (
+        <ExtensionSettings
+          mode="external"
+          editorId={editors.find((editor) => editor.mode === "external")?.id ?? null}
+          setEditor={setEditor}
+        />
+      )}
+    </>
+  );
 }
 
-export function ExternalExtensionsSettings({ showIntro = false }: { showIntro?: boolean }) {
-  return <ExtensionSettings showIntro={showIntro} mode="external" />;
-}
-
-function ExtensionSettings({ showIntro, mode }: { showIntro: boolean; mode: ExtensionSettingsMode }) {
+function ExtensionSettings({
+  mode,
+  editorId,
+  setEditor,
+}: {
+  mode: ExtensionSettingsMode;
+  editorId: string | null;
+  setEditor: (mode: ExtensionSettingsMode, id: string | null) => void;
+}) {
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
   const { data: allExtensions = [], isLoading, error } = usePersonalExtensions();
@@ -275,12 +324,12 @@ function ExtensionSettings({ showIntro, mode }: { showIntro: boolean; mode: Exte
     [allExtensions, mode],
   );
   const isExternal = mode === "external";
+  const sectionId = isExternal ? "external-extensions" : "personal-extensions";
   const createExtension = useCreatePersonalExtension();
   const updateExtension = useUpdatePersonalExtension();
   const approveExtension = useApprovePersonalExtension();
   const rollbackExtension = useRollbackPersonalExtension();
   const deleteExtension = useDeletePersonalExtension();
-  const [editorId, setEditorId] = useState<string | null>(null);
   const [draft, setDraft] = useState<EditorDraft>(EMPTY_DRAFT);
   const [importing, setImporting] = useState(false);
   const [, refreshTraffic] = useState(0);
@@ -307,19 +356,15 @@ function ExtensionSettings({ showIntro, mode }: { showIntro: boolean; mode: Exte
     deleteExtension.isPending ||
     importing;
 
-  const openExisting = useCallback((extension: PersonalExtensionListItem) => {
-    setDraft(extensionDraft(extension));
-    setEditorId(extension.id);
-  }, []);
+  const openExisting = useCallback(
+    (extension: PersonalExtensionListItem) => {
+      setDraft(extensionDraft(extension));
+      setEditor(mode, extension.id);
+    },
+    [mode, setEditor],
+  );
 
-  const closeEditor = useCallback(() => {
-    setEditorId(null);
-    setDraft({ ...EMPTY_DRAFT });
-  }, []);
-
-  // Phone Back steps from the editor to the list exactly like the button: same function, no extra discard.
-  const panelShowing = useUIStore(selectSettingsShown);
-  useBackDismiss(panelShowing && !!editorId, closeEditor);
+  const closeEditor = useCallback(() => setEditor(mode, null), [mode, setEditor]);
 
   const saveDraft = useCallback(async () => {
     if (!editingExtension) {
@@ -609,7 +654,7 @@ function ExtensionSettings({ showIntro, mode }: { showIntro: boolean; mode: Exte
     const fullPageAccess = draft.capabilities.includes(PERSONAL_EXTENSION_FULL_PAGE_CAPABILITY);
     const currentTraffic = current ? getPersonalExtensionTraffic(current.id) : null;
     return (
-      <div className="flex flex-col gap-3">
+      <SettingsTopic sectionId={sectionId} className="flex flex-col gap-3">
         {/* Pinned while the editor scrolls: -top-3 cancels the scroller's p-3 so it sits flush, and the row must stay a direct child of this root. */}
         <div className="sticky -top-3 z-10 -mb-2 -mt-1.5 bg-[var(--background)] pb-1 pt-1.5">
           <button type="button" onClick={closeEditor} className={cn(SETTINGS_BUTTON_CLASS, "self-start")}>
@@ -946,26 +991,18 @@ function ExtensionSettings({ showIntro, mode }: { showIntro: boolean; mode: Exte
             </div>
           </details>
         )}
-      </div>
+      </SettingsTopic>
     );
   }
 
   return (
     <div className="flex flex-col gap-3">
-      {showIntro && (
-        <SettingsIntro>
-          {isExternal ? t("settings.externalExtensions.intro") : t("settings.personalExtensions.empty.description")}
-        </SettingsIntro>
-      )}
       <SettingsSection
         title={
           isExternal ? t("settings.externalExtensions.title") : localizeUi("settings.sections.personalExtensions.title")
         }
-        description={
-          isExternal ? t("settings.externalExtensions.description") : t("settings.personalExtensions.empty.description")
-        }
         icon={isExternal ? <ShieldAlert size="0.875rem" /> : <Code2 size="0.875rem" />}
-        anchorId={isExternal ? "settings-section-external-extensions" : "settings-section-personal-extensions"}
+        anchorId={`settings-section-${sectionId}`}
       >
         <div className="flex flex-col gap-3">
           {isExternal && (
@@ -1036,11 +1073,11 @@ function ExtensionSettings({ showIntro, mode }: { showIntro: boolean; mode: Exte
                   ? t("settings.externalExtensions.empty.title")
                   : localizeUi("ui.panels.extensionsettings.noPersonalExtensionsYet")}
               </div>
-              <p className="max-w-md text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
-                {isExternal
-                  ? t("settings.externalExtensions.empty.description")
-                  : t("settings.personalExtensions.empty.description")}
-              </p>
+              {!isExternal && (
+                <p className="max-w-md text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
+                  {t("settings.personalExtensions.empty.description")}
+                </p>
+              )}
             </div>
           ) : (
             <div className="flex flex-col gap-1.5">

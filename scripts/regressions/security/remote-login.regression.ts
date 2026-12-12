@@ -630,6 +630,7 @@ try {
   );
   const made = await adminSecretCall("POST", "127.0.0.1", {});
   assert.equal(made.statusCode, 200, made.body);
+  assert.doesNotMatch(String(made.headers["set-cookie"]), /; Secure/u, "direct HTTP still works");
   const appSecret = (made.json() as { secret: string }).secret;
   assert.match(appSecret, /^[2-9A-HJKMNP-Z]{4}(-[2-9A-HJKMNP-Z]{4}){5}$/, "this computer makes a readable secret");
   assert.ok(
@@ -638,7 +639,51 @@ try {
   );
   assert.equal((await local("GET", "/api/access/status")).json().adminSecretSource, "app");
   const typed = appSecret.toLowerCase().replaceAll("-", " ");
+  const browserGrantCall = (method: "PUT" | "DELETE", headers: Record<string, string> = {}) =>
+    app.inject({
+      method,
+      url: "/api/access/admin-browser",
+      remoteAddress: "203.0.113.71",
+      headers: { ...HOST, ...fromBrowser, "x-marinara-csrf": "1", ...headers },
+    });
+  assert.equal((await browserGrantCall("PUT")).statusCode, 403, "the login alone cannot save admin access");
+  const grant = await browserGrantCall("PUT", { "x-admin-secret": typed, "x-forwarded-proto": "https" });
+  assert.equal(grant.statusCode, 204, grant.body);
+  const cookie = cookieOf(grant);
+  assert.match(cookie, /^marinara_admin_access=/u);
+  assert.match(String(grant.headers["set-cookie"]), /HttpOnly; SameSite=Strict.*; Secure/u);
+  assert.ok(!cookie.includes(appSecret), "the cookie does not store the admin secret");
+  const adminBrowser = { cookie: `${adminSession}; ${cookie}`, "x-marinara-csrf": "1" };
+  assert.equal(
+    (await get("/api/access/admin-browser", "203.0.113.71", fromBrowser)).json().saved,
+    false,
+    "verification checks for the browser grant itself",
+  );
+  assert.equal((await get("/api/access/admin-browser", "203.0.113.71", adminBrowser)).json().saved, true);
+  assert.equal(
+    (await get("/api/access/status", "203.0.113.71", adminBrowser)).json().needsCurrentPassword,
+    false,
+    "the API recognizes the remembered admin access",
+  );
+  assert.equal(
+    (await get("/api/access/status", "203.0.113.71", { cookie: adminBrowser.cookie })).json().needsCurrentPassword,
+    true,
+    "an API request without the CSRF header cannot use the grant",
+  );
+  assert.equal(
+    (await get("/api/access/status", "203.0.113.71", { ...adminBrowser, "sec-fetch-site": "same-site" })).json()
+      .needsCurrentPassword,
+    true,
+    "a request from a different origin cannot use the grant",
+  );
+  const cleared = await browserGrantCall("DELETE", adminBrowser);
+  assert.match(String(cleared.headers["set-cookie"]), /marinara_admin_access=;.*Max-Age=0/u);
   const rotated = await adminSecretCall("POST", "203.0.113.70", { ...fromBrowser, "x-admin-secret": typed });
+  assert.equal(
+    (await get("/api/access/status", "203.0.113.71", adminBrowser)).json().needsCurrentPassword,
+    true,
+    "rotating the secret revokes existing browser grants",
+  );
   assert.equal(rotated.statusCode, 200, "the current secret, typed loosely, makes a new one from another device");
   assert.equal(
     (await adminSecretCall("DELETE", "203.0.113.70", { ...fromBrowser, "x-admin-secret": appSecret })).statusCode,

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { chooseOption } from "./select-field.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -141,13 +142,29 @@ for (const theme of ["dark", "light"] as const) {
     await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
     await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
     await page.goto("/");
-    await page.getByPlaceholder("Search settings").fill("assets");
-    await page.locator(".mari-settings-search-header button").filter({ hasText: "Game Assets" }).first().click();
+    await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("assets");
+    await page.locator("#settings-search-results button").filter({ hasText: "Game Assets" }).first().click();
     const section = page.locator("#settings-section-game-assets");
     await expect(section).toBeInViewport();
     await expect(section.getByRole("button", { name: "Asset Browser", exact: true })).toBeVisible();
     await expect(section.getByRole("button", { name: "Rescan", exact: true })).toBeVisible();
     await expect(section.locator('input[type="file"]')).toHaveCount(1);
+    const type = section.getByRole("combobox", { name: "Type", exact: true });
+    const folder = section.getByRole("textbox", { name: "Folder", exact: true });
+    const example = "Use state/genre/intensity, like exploration/fantasy/calm.";
+    for (const [name, help] of [
+      ["Sprites", "PNG / JPG / JPEG / GIF / WebP / AVIF / SVG"],
+      ["Music", "MP3 / OGG / WAV / FLAC / M4A / AAC / WebM"],
+      ["Ambient", "MP3 / OGG / WAV / FLAC / M4A / AAC / WebM"],
+      ["Sound Effects", "MP3 / OGG / WAV / FLAC / M4A / AAC / WebM"],
+      ["Backgrounds", "PNG / JPG / JPEG / GIF / WebP / AVIF"],
+    ] as const) {
+      await chooseOption(page, type, name);
+      if (name === "Music") await expect(folder).toHaveAccessibleDescription(example);
+      else await expect(section.getByText(example, { exact: true })).toHaveCount(0);
+      await expect(type).toHaveAccessibleDescription(help);
+      await expect(section.getByText(help, { exact: true })).toBeVisible();
+    }
     await testInfo.attach(`assets-${theme}`, { body: await page.screenshot(), contentType: "image/png" });
     await section.getByRole("button", { name: "Asset Browser", exact: true }).click();
     if (testInfo.project.name.includes("mobile"))

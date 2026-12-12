@@ -828,6 +828,7 @@ export interface UIState {
   trackerPanelCollapsedSections: TrackerPanelCollapsedSections;
   trackerPanelSectionOrder: TrackerPanelSectionOrder;
   settingsTab: string;
+  settingsShowAll: boolean;
   /** A page of the Connections panel ("device:local-model", ...) that a button elsewhere asked to open. Not saved. */
   connectionsPanelPage: string | null;
   /** Transient control id that the Settings panel should reveal and focus. */
@@ -1394,6 +1395,7 @@ export interface UIState {
   conversationMobileNotifications: boolean;
   generationBrowserNotifications: boolean;
   generationMobileNotifications: boolean;
+  notificationsWhenFocused: boolean;
 
   // ── Custom Conversation Prompt ──
   /** User's custom default system prompt for new conversations (null = built-in default). */
@@ -1507,7 +1509,7 @@ export interface UIState {
    * Transient (Q2): the omnibar's settings view is open; `controlId` names the setting to scroll
    * to and focus. Main Settings, search rows and Mari's links open it through `openOmnibarSettings`.
    */
-  omnibarSettings: { controlId: string | null } | null;
+  omnibarSettings: { controlId: string | null; returnToSettings: boolean } | null;
   /** Transient: Mari's pane in the omnibar is open and showing her, so her result counts as seen (P3). */
   mariPaneVisible: boolean;
 
@@ -1541,6 +1543,7 @@ export interface UIState {
   closeRightPanel: () => void;
   toggleRightPanel: (panel: Panel) => void;
   setSettingsTab: (tab: string) => void;
+  setSettingsShowAll: (showAll: boolean) => void;
   setActiveEditorField: (field: { id: string; label: string } | null) => void;
   setMariFieldDraft: (draft: UIState["mariFieldDraft"]) => void;
   revealMariField: (entityId: string, path: string, options?: { scroll?: boolean }) => void;
@@ -1882,7 +1885,7 @@ export interface UIState {
   setCenterCompact: (v: boolean) => void;
   requestChatModeShortcut: (mode: ChatModeShortcut) => void;
   setOmnibarOpen: (open: boolean) => void;
-  openOmnibarSettings: (controlId?: string | null) => void;
+  openOmnibarSettings: (controlId?: string | null, returnToSettings?: boolean) => void;
   closeOmnibarSettings: () => void;
   setMariPaneVisible: (visible: boolean) => void;
   setVisualTheme: (v: VisualTheme) => void;
@@ -1898,6 +1901,7 @@ export interface UIState {
   setConversationMobileNotifications: (v: boolean) => void;
   setGenerationBrowserNotifications: (v: boolean) => void;
   setGenerationMobileNotifications: (v: boolean) => void;
+  setNotificationsWhenFocused: (v: boolean) => void;
   setCustomConversationPrompt: (v: string | null) => void;
   setScheduleGenerationPreferences: (v: string) => void;
   setConversationTimeZone: (v: string) => void;
@@ -2381,6 +2385,7 @@ export function pickSyncedSettings(state: UIState) {
     conversationMobileNotifications: state.conversationMobileNotifications,
     generationBrowserNotifications: state.generationBrowserNotifications,
     generationMobileNotifications: state.generationMobileNotifications,
+    notificationsWhenFocused: state.notificationsWhenFocused,
     customConversationPrompt: state.customConversationPrompt,
     scheduleGenerationPreferences: state.scheduleGenerationPreferences,
     conversationTimeZone: state.conversationTimeZone,
@@ -2777,6 +2782,7 @@ export function pickPersistedUIState(current: UIState) {
     rightPanel: state.rightPanel,
     sidebarSide: state.sidebarSide,
     settingsTab: state.settingsTab,
+    settingsShowAll: state.settingsShowAll,
     characterDetailId: state.characterDetailId,
     lorebookDetailId: state.lorebookDetailId,
     presetDetailId: state.presetDetailId,
@@ -3040,6 +3046,7 @@ export function pickPersistedUIState(current: UIState) {
     conversationMobileNotifications: state.conversationMobileNotifications,
     generationBrowserNotifications: state.generationBrowserNotifications,
     generationMobileNotifications: state.generationMobileNotifications,
+    notificationsWhenFocused: state.notificationsWhenFocused,
     customConversationPrompt: state.customConversationPrompt,
     scheduleGenerationPreferences: state.scheduleGenerationPreferences,
     conversationTimeZone: state.conversationTimeZone,
@@ -3110,6 +3117,7 @@ export const useUIStore = create<UIState>()(
         trackerPanelCollapsedSections: {},
         trackerPanelSectionOrder: [...TRACKER_DATA_PANEL_SECTIONS],
         settingsTab: "general",
+        settingsShowAll: false,
         connectionsPanelPage: null,
         activeEditorField: null,
         connectionTestFailures: {},
@@ -3409,6 +3417,7 @@ export const useUIStore = create<UIState>()(
         conversationMobileNotifications: false,
         generationBrowserNotifications: false,
         generationMobileNotifications: false,
+        notificationsWhenFocused: false,
         customConversationPrompt: null,
         scheduleGenerationPreferences: "",
         conversationTimeZone: detectConversationTimeZone(),
@@ -3603,6 +3612,7 @@ export const useUIStore = create<UIState>()(
           }),
 
         setSettingsTab: (tab) => set({ settingsTab: tab }),
+        setSettingsShowAll: (showAll) => set({ settingsShowAll: showAll }),
         setActiveEditorField: (field) => set({ activeEditorField: field }),
         setMariFieldDraft: (draft) => set({ mariFieldDraft: draft }),
         revealMariField: (entityId, path, options) => set({ mariRevealField: { entityId, path, ...options } }),
@@ -4169,11 +4179,14 @@ export const useUIStore = create<UIState>()(
           if (open && !get().omnibarOpen && get().debugMode) markOmnibarOpenStart();
           set(open ? { omnibarOpen: true } : { omnibarOpen: false, omnibarSettings: null, mariFieldDraft: null });
         },
-        openOmnibarSettings: (controlId = null) => {
+        openOmnibarSettings: (controlId = null, returnToSettings = false) => {
           if (!get().omnibarOpen && get().debugMode) markOmnibarOpenStart();
-          set({ omnibarOpen: true, omnibarSettings: { controlId } });
+          set({ omnibarOpen: true, omnibarSettings: { controlId, returnToSettings } });
         },
-        closeOmnibarSettings: () => set({ omnibarSettings: null }),
+        closeOmnibarSettings: () => {
+          if (get().omnibarSettings?.returnToSettings) get().setOmnibarOpen(false);
+          else set({ omnibarSettings: null });
+        },
         setMariPaneVisible: (visible) => set({ mariPaneVisible: visible }),
 
         // Settings actions
@@ -4555,6 +4568,7 @@ export const useUIStore = create<UIState>()(
         setConversationMobileNotifications: (v) => set({ conversationMobileNotifications: v }),
         setGenerationBrowserNotifications: (v) => set({ generationBrowserNotifications: v }),
         setGenerationMobileNotifications: (v) => set({ generationMobileNotifications: v }),
+        setNotificationsWhenFocused: (v) => set({ notificationsWhenFocused: v }),
         setCustomConversationPrompt: (v) => set({ customConversationPrompt: v }),
         setScheduleGenerationPreferences: (v) => set({ scheduleGenerationPreferences: v }),
         setConversationTimeZone: (v) => set({ conversationTimeZone: normalizeConversationTimeZone(v) }),
@@ -5401,6 +5415,7 @@ export const useUIStore = create<UIState>()(
                 : [],
           lorebookPanelExcludedTags: normalizePanelStringArray(persisted.lorebookPanelExcludedTags),
           lorebookPanelTagMode: persisted.lorebookPanelTagMode === "any" ? "any" : "all",
+          settingsShowAll: persisted.settingsShowAll === true,
           mariFloating: persisted.mariFloating === true,
           mariFloatRect: normalizeMariFloatRect(persisted.mariFloatRect),
           mariFloatZone: isMariFloatZone(persisted.mariFloatZone) ? persisted.mariFloatZone : null,

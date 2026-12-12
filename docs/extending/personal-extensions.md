@@ -95,7 +95,7 @@ Legacy, profile-imported, manually stored and unknown-source records are also tr
 
 Turning either step off disables all imported extensions. Turning it back on does not run them again. Reload the page if a full page extension left changes behind.
 
-If it did not work: if the import controls do not appear, check that both steps are done and that you are on the server computer or have saved the admin secret under **Settings → Advanced → Admin Access**.
+If it did not work: if the import controls do not appear, check that both steps are done and that you are on the server computer or have saved the admin secret under **Settings → Advanced → Server & Updates → Admin Access**.
 
 ## Export, revisions and recovery
 

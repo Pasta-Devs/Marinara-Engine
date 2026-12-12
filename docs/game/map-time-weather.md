@@ -7,7 +7,7 @@ Use the map panel to see where your party is and to move it. This guide also cov
 Game Mode shows a map panel on the game screen. It lists the current map name, the game day and a sky icon for the time of day.
 
 - **On a computer**, the map is an inline panel you can read at a glance. You can drag it and lock it in place. For how draggable panels work, see [Game Mode: HUD Widgets](hud-widgets.md).
-- **On a phone**, tap **Map** to open the panel. Its button starts near the top left and can be dragged around the chat. Use **Lock window** to keep the button in place, and **Close** to return to it. The position is saved with the chat. The phone map uses your chat widget style from **Settings → Appearance → App**, and its button stays separate from the three-dot **Chat tools** menu.
+- **On a phone**, tap **Map** to open the panel. Its button starts near the top left and can be dragged around the chat. Use **Lock window** to keep the button in place, and **Close** to return to it. The position is saved with the chat. The phone map uses your chat widget style from **Settings → Appearance → App Style**, and its button stays separate from the three-dot **Chat tools** menu.
 
 ### Grid view and node view
 
@@ -51,14 +51,14 @@ This is a manual override, apart from the automatic clock. The clock may also sh
 
 The game clock uses fixed math, not the AI. Every new game starts at Day 1, 08:00. Each action moves the clock forward:
 
-| Action | Time added |
-| --- | --- |
-| Talking | 15 minutes |
-| Exploring | 30 minutes |
-| A combat round | 5 minutes |
-| A short rest | 1 hour |
-| A long rest | 8 hours |
-| Travel | 2 hours |
+| Action         | Time added |
+| -------------- | ---------- |
+| Talking        | 15 minutes |
+| Exploring      | 30 minutes |
+| A combat round | 5 minutes  |
+| A short rest   | 1 hour     |
+| A long rest    | 8 hours    |
+| Travel         | 2 hours    |
 
 When the clock passes midnight, the day number goes up by one.
 

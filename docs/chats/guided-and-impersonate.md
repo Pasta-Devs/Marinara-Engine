@@ -25,7 +25,7 @@ You can type `/narrator`, `/narrate` or `/nar` instead of `/guided`. In a group 
 
 This reuses the text in your message box as a one-time direction for a regenerate.
 
-1. Open **Settings → Advanced → Message Tools** and turn on **Guide swipes/regens with chat input**. It is off by default.
+1. Open **Settings → General → Input & Editing** and turn on **Use drafts to guide replies**. It is off by default.
 2. In a chat, type a direction in the message box but do not send it.
 3. Click **Regenerate** on the AI message. With text in the box, the button is labeled **Regenerate (guided)**.
 

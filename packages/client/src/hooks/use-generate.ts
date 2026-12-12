@@ -3945,21 +3945,23 @@ export function useGenerate() {
               fallbackCharacterId,
             );
             const characterName = notifiedCharacterId ? getCachedCharacterName(qc, notifiedCharacterId) : null;
-            const uiState = useUIStore.getState();
             const notification = {
               characterName,
               title: replyNotificationTitle(chat?.mode ?? chatModeForGeneration, characterName),
               tag: `marinara-chat-${params.chatId}`,
             };
             notifyWhenReady(() => {
+              const uiState = useUIStore.getState();
               void showLocalMessageNotification({
                 ...notification,
+                allowWhenFocused: uiState.notificationsWhenFocused,
                 enabled: params.autonomous
                   ? uiState.conversationBrowserNotifications
                   : uiState.generationBrowserNotifications,
               });
               showNativeMessageNotification({
                 ...notification,
+                allowWhenFocused: uiState.notificationsWhenFocused,
                 enabled: params.autonomous
                   ? uiState.conversationMobileNotifications
                   : uiState.generationMobileNotifications,

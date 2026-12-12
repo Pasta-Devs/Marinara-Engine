@@ -11,7 +11,7 @@ export type OmnibarSettingsDestination = {
   id: string;
   title: string;
   description: string;
-  /** `en.json` keys for a control's `title` and `description`; tabs and sections have none. */
+  /** Semantic `en.json` keys for localized destination text. */
   titleKey?: string;
   descriptionKey?: string;
   aliases: readonly string[];
@@ -90,6 +90,7 @@ function buildDestinations(): OmnibarSettingsDestination[] {
       id: `settings-section-detail:${section.id}`,
       title: section.label,
       description: section.description,
+      descriptionKey: section.descriptionKey,
       aliases: section.aliases,
       tab: section.tab,
       sectionLabel: SETTINGS_TABS.find((tab) => tab.id === section.tab)?.label ?? section.label,

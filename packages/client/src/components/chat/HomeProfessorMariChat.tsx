@@ -1661,6 +1661,7 @@ export function HomeProfessorMariChat({
     for (const approval of fresh) notifiedApprovalIdsRef.current.add(approval.id);
     const uiState = useUIStore.getState();
     const notification = {
+      allowWhenFocused: uiState.notificationsWhenFocused,
       characterName: "Professor Mari",
       title: "Professor Mari needs your approval",
       tag: "marinara-mari-approval",

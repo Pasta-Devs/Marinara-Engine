@@ -94,7 +94,7 @@ Models read only so much text at once, so old messages drop out of long chats. T
 
 ## How do I back up my data?
 
-Open **Settings → Advanced → Backup & Export** and click **Download Backup**. This saves a `.zip` of your data and uploads. To restore, use **Import Profile (JSON/ZIP)** under **Settings → Imports**. The same section can run a daily, weekly or monthly backup. See [Backing Up and Restoring](data/backup-and-restore.md).
+Open **Settings → Data → Backup & Restore** and click **Download Backup**. This saves a `.zip` of your data and uploads. To restore, click **Import Profile (JSON/ZIP)** in the same topic. The same section can run a daily, weekly or monthly backup. See [Backing Up and Restoring](data/backup-and-restore.md).
 
 ## How do extensions work, and can I import third-party code?
 

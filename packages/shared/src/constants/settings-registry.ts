@@ -31,6 +31,7 @@ export type SettingsSectionId =
   | "chat-backgrounds"
   | "prompt-overrides"
   | "personal-extensions"
+  | "extension-history"
   | "theme-library"
   | "profile-marinara"
   | "sillytavern-import"
@@ -52,6 +53,7 @@ export type SettingsSectionMeta = {
   tab: SettingsTabId;
   label: string;
   description: string;
+  descriptionKey?: string;
   aliases: string[];
 };
 
@@ -77,31 +79,31 @@ export const SETTINGS_TABS: readonly {
     id: "appearance",
     label: "Appearance",
     description: "Theme, chat display, art, motion, and backgrounds.",
-    aliases: ["appearance", "style", "display", "font", "background"],
+    aliases: ["appearance", "style", "display", "font", "background", "themes", "custom css"],
   },
   {
     id: "generations",
-    label: "Generations",
+    label: "Images & Video",
     description: "Image, video, asset, and prompt defaults.",
-    aliases: ["generation", "image", "video", "assets", "prompts"],
+    aliases: ["generations", "generation", "image", "video", "assets", "prompts"],
   },
   {
     id: "addons",
     label: "Addons",
-    description: "Personal extensions and custom themes.",
-    aliases: ["addons", "extensions", "custom css", "themes"],
+    description: "Personal and external extensions.",
+    aliases: ["addons", "extensions"],
   },
   {
     id: "import",
-    label: "Imports",
-    description: "Profiles, assets, and data transfer.",
-    aliases: ["import", "restore", "profile", "transfer"],
+    label: "Data",
+    description: "Import, export, backups, storage, and game assets.",
+    aliases: ["data", "imports", "import", "export", "restore", "profile", "transfer", "backup", "storage"],
   },
   {
     id: "advanced",
     label: "Advanced",
-    description: "Updates, diagnostics, backups, and tools.",
-    aliases: ["advanced", "admin", "debug", "backup", "diagnostics", "storage"],
+    description: "Updates, diagnostics, and tools.",
+    aliases: ["advanced", "admin", "debug", "diagnostics"],
   },
 ];
 
@@ -114,12 +116,11 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     aliases: ["language", "delete", "confirm", "music", "achievements", "app"],
   },
   {
-    // Q2: lives in the omnibar's own settings view, not in this panel. General shows one row
-    // that opens it, and every jump to this section or its controls opens the omnibar instead.
+    // Shared by General and the settings view opened directly from Search or Mari.
     id: "omnibar",
     tab: "general",
     label: "Search and Professor Mari",
-    description: "Search, quick answers, Professor Mari and her appearance. Opens in Search.",
+    description: "Search, quick answers, Professor Mari and her appearance.",
     aliases: ["omnibar", "search", "command palette", "ctrl k", "quick answers", "professor mari", "mari", "mini mari"],
   },
   {
@@ -157,20 +158,6 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     ],
   },
   {
-    id: "text-rules",
-    tab: "general",
-    label: "Text Rules",
-    description: "Formatting applied to chat text.",
-    aliases: ["quotes", "bold", "dialogue", "latex", "symbols", "typographic"],
-  },
-  {
-    id: "game-playback",
-    tab: "general",
-    label: "Game Playback",
-    description: "Game mode reading and navigation.",
-    aliases: ["game", "text speed", "auto play", "middle mouse", "navigation", "vn"],
-  },
-  {
     id: "overall-generations",
     tab: "generations",
     label: "Overall Generations",
@@ -192,6 +179,24 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     aliases: ["video", "clip", "duration", "conversation call", "animated", "scene"],
   },
   {
+    id: "backup-export",
+    tab: "import",
+    label: "Backup & Restore",
+    description: "Download backups, export profiles, or restore Marinara data.",
+    aliases: [
+      "backup & export",
+      "profile & marinara",
+      "download backup",
+      "export profile",
+      "import profile",
+      "archive",
+      "automatic",
+      "scheduled",
+      "json",
+      "zip",
+    ],
+  },
+  {
     id: "game-assets",
     tab: "import",
     label: "Game Assets",
@@ -204,6 +209,13 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     label: "App Style",
     description: "Theme family, color scheme, accent, and app chrome controls.",
     aliases: ["theme", "accent", "rgb", "cursor", "background", "style", "color scheme"],
+  },
+  {
+    id: "theme-library",
+    tab: "appearance",
+    label: "Theme Library",
+    description: "Synced themes and custom theme CSS.",
+    aliases: ["themes", "custom css", "css", "library", "export theme"],
   },
   {
     id: "text-scale",
@@ -220,14 +232,12 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
       "outline",
       "chrome text",
       "legibility",
+      "text rules",
+      "quotes",
+      "bold",
+      "latex",
+      "symbols",
     ],
-  },
-  {
-    id: "chat-display",
-    tab: "appearance",
-    label: "Conversation Display",
-    description: "Conversation layout and shared message text presentation.",
-    aliases: ["chat", "conversation", "messages", "timestamps", "token", "model", "grouping"],
   },
   {
     id: "roleplay-tracker",
@@ -235,6 +245,13 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     label: "Tracker Panel",
     description: "Roleplay HUD tracker panel, card layout, and tracker portrait behavior.",
     aliases: ["roleplay", "tracker", "hud", "cards", "thoughts", "temperature", "portrait"],
+  },
+  {
+    id: "chat-display",
+    tab: "appearance",
+    label: "Conversation Presentation",
+    description: "Conversation layout, avatars, swipe controls, and backgrounds.",
+    aliases: ["Conversation Display", "chat", "conversation", "messages", "timestamps", "token", "model", "grouping"],
   },
   {
     id: "roleplay-messages",
@@ -248,7 +265,18 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     tab: "appearance",
     label: "Game Presentation",
     description: "Game VN art scale and dialogue display.",
-    aliases: ["game", "vn", "dialogue", "portrait", "sprite", "full body", "presentation"],
+    aliases: [
+      "game",
+      "vn",
+      "dialogue",
+      "portrait",
+      "sprite",
+      "full body",
+      "presentation",
+      "playback",
+      "auto play",
+      "text speed",
+    ],
   },
   {
     id: "motion-backgrounds",
@@ -258,17 +286,10 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     aliases: ["motion", "weather", "effects", "atmosphere", "rain", "snow", "fog", "roleplay"],
   },
   {
-    id: "conversation-theme",
-    tab: "appearance",
-    label: "Conversation Theme",
-    description: "Conversation-mode background gradient by color scheme.",
-    aliases: ["conversation", "gradient", "theme", "dark", "light"],
-  },
-  {
     id: "chat-backgrounds",
     tab: "appearance",
     label: "Backgrounds",
-    description: "Chat background images, blur, and default roleplay background.",
+    description: "Chat background images, blur, chat list backgrounds, and the default Roleplay background.",
     aliases: ["background", "blur", "scene", "image", "roleplay background", "chat background"],
   },
   {
@@ -279,25 +300,19 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     aliases: ["prompt", "template", "override", "video prompt", "image prompt"],
   },
   {
+    id: "extension-history",
+    tab: "addons",
+    label: "Revision history",
+    description: "Saved extension revisions and retention.",
+    descriptionKey: "settings.sections.extensionHistory.searchDescription",
+    aliases: ["extension", "history", "revisions", "retention", "prune"],
+  },
+  {
     id: "personal-extensions",
     tab: "addons",
     label: "Personal Extensions",
     description: "Sandboxed extension drafts authored by Professor Mari.",
     aliases: ["extensions", "addons", "local code", "browser", "server", "professor mari"],
-  },
-  {
-    id: "theme-library",
-    tab: "addons",
-    label: "Theme Library",
-    description: "Synced themes and custom theme CSS.",
-    aliases: ["themes", "custom css", "css", "library", "export theme"],
-  },
-  {
-    id: "profile-marinara",
-    tab: "import",
-    label: "Profile & Marinara",
-    description: "Restore full profiles or import individual Marinara files.",
-    aliases: ["profile", "import", "restore", "marinara", "json", "zip"],
   },
   {
     id: "sillytavern-import",
@@ -314,18 +329,11 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     aliases: ["password", "login", "remote", "network", "security", "exposed"],
   },
   {
-    id: "admin-access",
-    tab: "advanced",
-    label: "Admin Access",
-    description: "Admin authorization for privileged actions.",
-    aliases: ["admin", "secret", "access", "authorization"],
-  },
-  {
     id: "multiplayer",
     tab: "advanced",
-    label: "Multiplayer WIP",
+    label: "Multiplayer",
     description: "Optional shared roleplay, conversation and game sessions.",
-    aliases: ["multiplayer", "host", "join", "players", "invite", "shared", "online"],
+    aliases: ["multiplayer wip", "host", "join", "players", "invite", "shared", "online"],
   },
   {
     id: "features",
@@ -337,16 +345,18 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "updates",
     tab: "advanced",
-    label: "Updates",
-    description: "Version and update controls.",
-    aliases: ["update", "version", "refresh", "release"],
+    label: "Server & Updates",
+    description: "Admin access, server restart, updates, and browser refresh.",
+    descriptionKey: "settings.sections.updates.searchDescription",
+    aliases: ["updates", "admin access", "admin secret", "restart server", "refresh app", "version", "release"],
   },
   {
     id: "support-diagnostics",
     tab: "advanced",
-    label: "Support Diagnostics",
-    description: "Copy technical details for support tickets.",
-    aliases: ["support", "diagnostics", "system info", "gpu", "model", "ticket", "bug report"],
+    label: "Debug & Support",
+    description: "Open the server console, log model requests, time interactions, or copy support diagnostics.",
+    descriptionKey: "settings.sections.diagnostics.searchDescription",
+    aliases: ["support diagnostics", "debugging", "console", "logs", "system info", "gpu", "ticket", "bug report"],
   },
   {
     id: "request-timeouts",
@@ -358,9 +368,18 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "parameters",
     tab: "advanced",
-    label: "Parameters",
+    label: "Model Request Parameters",
     description: "Reusable numeric controls for provider-specific request fields.",
-    aliases: ["custom parameters", "generation", "provider", "min p", "min_p"],
+    aliases: [
+      "parameters",
+      "custom parameters",
+      "generation",
+      "provider",
+      "api parameters",
+      "connection parameters",
+      "min p",
+      "min_p",
+    ],
   },
   {
     id: "message-tools",
@@ -370,15 +389,8 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     aliases: ["messages", "tools", "repair", "cleanup"],
   },
   {
-    id: "backup-export",
-    tab: "advanced",
-    label: "Backup & Export",
-    description: "Backups and manual export tools.",
-    aliases: ["backup", "export", "download", "archive", "automatic", "scheduled"],
-  },
-  {
     id: "storage-optimization",
-    tab: "advanced",
+    tab: "import",
     label: "Storage Optimization",
     description: "Find and remove abandoned avatar files.",
     aliases: ["storage", "avatar", "cleanup", "optimize", "orphan", "abandoned"],
@@ -397,3 +409,10 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
 export const SETTINGS_SECTION_BY_ID = new Map<string, SettingsSectionMeta>(
   SETTINGS_SECTIONS.map((section) => [section.id, section]),
 );
+
+// Older navigation requests still land on the topic that owns these controls.
+SETTINGS_SECTION_BY_ID.set("text-rules", SETTINGS_SECTION_BY_ID.get("text-scale")!);
+SETTINGS_SECTION_BY_ID.set("game-playback", SETTINGS_SECTION_BY_ID.get("game-presentation")!);
+SETTINGS_SECTION_BY_ID.set("profile-marinara", SETTINGS_SECTION_BY_ID.get("backup-export")!);
+SETTINGS_SECTION_BY_ID.set("conversation-theme", SETTINGS_SECTION_BY_ID.get("chat-display")!);
+SETTINGS_SECTION_BY_ID.set("admin-access", SETTINGS_SECTION_BY_ID.get("updates")!);

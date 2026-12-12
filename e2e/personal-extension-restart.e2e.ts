@@ -134,8 +134,12 @@ test("the extension editor keeps its back link pinned and Back returns to the li
     createdAt: stamp,
     updatedAt: stamp,
   };
+  const external = { ...fixture, id: "external-fixture", name: "External Fixture", source: "external" };
   await page.route("**/api/personal-extensions", (route) =>
-    route.request().method() === "GET" ? route.fulfill({ json: [fixture] }) : route.fallback(),
+    route.request().method() === "GET" ? route.fulfill({ json: [fixture, external] }) : route.fallback(),
+  );
+  await page.route("**/api/personal-extensions/policy", (route) =>
+    route.fulfill({ json: { externalExtensionsEnabled: true, externalExtensionsEnvEnabled: true } }),
   );
   await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
   await seedUIState(page, {
@@ -150,20 +154,23 @@ test("the extension editor keeps its back link pinned and Back returns to the li
     localStorage.setItem("marinara:whats-new:seen-version", appVersion);
   }, version);
   // A short window, so the editor is taller than the panel and has to scroll.
-  await page.setViewportSize({ width: page.viewportSize()!.width, height: 600 });
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 550 });
   await page.goto("/");
 
   const panel = page.locator("#settings-panel-addons");
+  const personalTopic = panel.locator("#settings-topic-personal-extensions");
+  const topics = page.getByRole("button", { name: "Back to topics", exact: true });
+  const historyTopic = panel.locator("#settings-topic-extension-history");
+  await personalTopic.click();
   const row = panel.getByRole("button", { name: /Step Back Fixture/ }).first();
   await row.click();
   const back = panel.getByRole("button", { name: "Personal Extensions", exact: true });
   await expect(back).toBeVisible();
-  // Scroll part-way into the editor: the pinned row is bounded by the editor, so the very bottom of the
-  // panel (the Themes section below it) is out of its range.
+  // Scroll inside the editor while its lower controls are still below the viewport.
   const scrolled = await back.evaluate((element) => {
     const scroller = element.closest(".overflow-y-auto")!;
     const editor = element.parentElement!.parentElement!;
-    const start = element.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+    const start = editor.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
     scroller.scrollTop = start + 200;
     const editorBottom = editor.getBoundingClientRect().bottom;
     return {
@@ -178,11 +185,45 @@ test("the extension editor keeps its back link pinned and Back returns to the li
   expect(Math.abs(scrolled.pinnedGap)).toBeLessThan(2);
   await expect(back).toBeInViewport({ ratio: 1 });
 
+  await topics.click();
+  await historyTopic.click();
+  await expect(panel.locator("#settings-section-personal-extensions")).toBeHidden();
+  await page.getByRole("button", { name: "All settings", exact: true }).click();
+  await expect(back).toBeVisible();
+  await page.getByRole("button", { name: "Topics", exact: true }).click();
+  await personalTopic.click();
+  await expect(back).toBeVisible();
+
   // Back from the editor shows the list with Settings still open.
   await page.goBack();
   await expect(back).toHaveCount(0);
   await expect(row).toBeVisible();
   await expect(panel).toBeVisible();
+
+  await panel
+    .getByRole("button", { name: /External Fixture/ })
+    .first()
+    .click();
+  const externalEditor = panel.locator("#settings-section-external-extensions");
+  const description = externalEditor.getByRole("textbox", { name: "Description", exact: true });
+  await description.fill("Unsaved external extension description");
+  await topics.click();
+  await historyTopic.click();
+  await expect(externalEditor).toBeHidden();
+  await topics.click();
+  await personalTopic.click();
+  await expect(description).toHaveValue("Unsaved external extension description");
+  await row.click();
+  await expect(back).toBeVisible();
+  await topics.click();
+  await historyTopic.click();
+  await topics.click();
+  await personalTopic.click();
+  await page.goBack();
+  await expect(back).toHaveCount(0);
+  await expect(description).toHaveValue("Unsaved external extension description");
+  await externalEditor.getByRole("button", { name: "External Extensions", exact: true }).click();
+
   if (info.project.name.startsWith("mobile-")) {
     // The phone's overlay panel is the next layer: one more Back closes it.
     await page.goBack();

@@ -2071,6 +2071,7 @@ export const ChatMessage = memo(function ChatMessage({
     showModelName,
     showTokenUsage,
     showMessageNumbers,
+    showTimestamps,
     boldDialogue,
     legacyColorInlineNames,
     disableInlineNameGradients,
@@ -2097,6 +2098,7 @@ export const ChatMessage = memo(function ChatMessage({
       showModelName: s.showModelName,
       showTokenUsage: s.showTokenUsage,
       showMessageNumbers: s.showMessageNumbers,
+      showTimestamps: s.showTimestamps,
       boldDialogue: s.boldDialogue ?? true,
       legacyColorInlineNames: s.colorInlineNames,
       disableInlineNameGradients: s.disableInlineNameGradients,
@@ -4738,7 +4740,11 @@ export const ChatMessage = memo(function ChatMessage({
                     <NameColorText color={msgNameColor}>{displayName}</NameColorText>
                   )}
                 </span>
-                <span className="text-[0.625rem] text-white/30">{formatTime(message.createdAt)}</span>
+                {showTimestamps && (
+                  <span className="mari-message-timestamp text-[0.625rem] text-white/30">
+                    {formatTime(message.createdAt)}
+                  </span>
+                )}
                 {genLabel && (
                   <span className="text-[0.5625rem] text-white/25 italic truncate max-w-[15.625rem]" title={genLabel}>
                     {genLabel}
@@ -5267,9 +5273,11 @@ export const ChatMessage = memo(function ChatMessage({
           {/* Timestamp + model — only for last in a group or standalone */}
           {!isGrouped && (
             <div className={cn("mari-message-meta flex items-center gap-2 px-3", isUser && "flex-row-reverse")}>
-              <span className="mari-message-timestamp text-[0.625rem] text-[var(--muted-foreground)]/50">
-                {formatTime(message.createdAt)}
-              </span>
+              {showTimestamps && (
+                <span className="mari-message-timestamp text-[0.625rem] text-[var(--muted-foreground)]/50">
+                  {formatTime(message.createdAt)}
+                </span>
+              )}
               {genLabel && (
                 <span
                   className="text-[0.5625rem] text-[var(--muted-foreground)]/40 italic truncate max-w-[15.625rem]"

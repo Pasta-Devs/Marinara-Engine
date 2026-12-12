@@ -114,10 +114,15 @@ test("An Audio connection chosen as the Source is saved by ID and reported when 
   const view = await (await request.get("/api/tts/config")).text();
   expect(view).not.toContain("e2e-connection-secret");
   expect(JSON.parse(view)).toMatchObject({ connectionId: id, model: "studio-model" });
+  await page.route("**/api/tts/voices*", (route) =>
+    route.fulfill({ json: { voices: ["studio-fixture-voice"], fromProvider: true } }),
+  );
+  const voiceCatalog = page.waitForRequest((incoming) => new URL(incoming.url()).pathname === "/api/tts/voices");
   await page.goto("/");
   await openJobSettings(page, "voice");
   await expect(ttsConfigCard(page)).toBeVisible();
   await expect(cardTimeout()).toBeHidden();
+  expect(new URL((await voiceCatalog).url()).searchParams.get("connectionId")).toBe(id);
 
   picker = await openPicker();
   // The Model tab names the chosen model on every screen size.

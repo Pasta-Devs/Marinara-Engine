@@ -8,7 +8,7 @@ Function calling means the AI asks the app to run an action and then uses the re
 
 ## Create a tool
 
-Before you start, open the **Presets** panel from the top bar. Tools live on its **Tools** tab. If you open Marinara from another device, save the admin secret first under **Settings → Advanced → Admin Access**. It must match the server's `ADMIN_SECRET`; see the [Server Configuration Reference](../CONFIGURATION.md).
+Before you start, open the **Presets** panel from the top bar. Tools live on its **Tools** tab. If you open Marinara from another device, save the admin secret first under **Settings → Advanced → Server & Updates → Admin Access**. It must match the server's `ADMIN_SECRET`; see the [Server Configuration Reference](../CONFIGURATION.md).
 
 For a first try, pick **Static Result**: it needs nothing else.
 

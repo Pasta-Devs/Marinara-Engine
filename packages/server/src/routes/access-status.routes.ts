@@ -39,7 +39,13 @@ import {
   isLoopbackIp,
   isProxiedRequest,
 } from "../middleware/ip-allowlist.js";
-import { isOwnerWithoutLogin, requirePrivilegedAccess } from "../middleware/privileged-gate.js";
+import {
+  forgetAdminBrowser,
+  hasAdminBrowserGrant,
+  isOwnerWithoutLogin,
+  rememberAdminBrowser,
+  requirePrivilegedAccess,
+} from "../middleware/privileged-gate.js";
 import { ACCESS_LOGIN_RATE_LIMIT, RUNTIME_DIAGNOSTICS_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { listRefusals } from "../middleware/refused-devices.js";
 import { notFound } from "../utils/not-found.js";
@@ -158,6 +164,24 @@ export async function accessStatusRoutes(app: FastifyInstance) {
     },
   );
 
+  app.get("/admin-browser", async (request, reply) =>
+    reply.header("Cache-Control", "no-store").send({ saved: hasAdminBrowserGrant(request) }),
+  );
+
+  // Exchange the secret for a browser grant. A normal login or existing grant cannot mint one.
+  app.put("/admin-browser", { config: { rateLimit: ACCESS_LOGIN_RATE_LIMIT } }, async (request, reply) => {
+    if (!requirePrivilegedAccess(request, reply, { feature: "Admin access", adminSecretOnly: true })) return;
+    if (!rememberAdminBrowser(request, reply)) {
+      return reply.status(500).send({ error: "This browser could not save admin access. See the server log." });
+    }
+    return reply.status(204).send();
+  });
+
+  app.delete("/admin-browser", async (request, reply) => {
+    forgetAdminBrowser(request, reply);
+    return reply.status(204).send();
+  });
+
   // Makes a new admin secret and returns it once. Only a caller that already has
   // admin rights may do this: this computer, or a device that sends the current
   // secret. A signed-in browser alone may not, so a stolen session cannot take over.
@@ -165,14 +189,16 @@ export async function accessStatusRoutes(app: FastifyInstance) {
     if (!requirePrivilegedAccess(request, reply, { feature: "Admin secret" })) return;
     if (getAdminSecretSource() === "env") return reply.status(409).send(ADMIN_SECRET_ENV_MANAGED);
     const secret = createStoredAdminSecret();
+    const remembered = rememberAdminBrowser(request, reply);
     logger.info("[login] A new admin secret was made in the app");
-    return { secret };
+    return reply.header("Cache-Control", "no-store").send({ secret, remembered });
   });
 
   app.delete("/admin-secret", { config: { rateLimit: ACCESS_LOGIN_RATE_LIMIT } }, async (request, reply) => {
     if (!requirePrivilegedAccess(request, reply, { feature: "Admin secret" })) return;
     // Also while .env wins, so an old app secret cannot come back when .env is cleared.
     clearStoredAdminSecret();
+    if (getAdminSecretSource() !== "env") forgetAdminBrowser(request, reply);
     logger.info("[login] The admin secret made in the app was removed");
     return reply.status(204).send();
   });

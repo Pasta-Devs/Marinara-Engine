@@ -1,0 +1,393 @@
+import { chatSettingsDrawer, drawerToggle, openChatSettings } from "./chat-settings-tools.js";
+import { expect, test } from "@playwright/test";
+import { clickTopbarPanel } from "./topbar-navigation.js";
+import { readFileSync } from "node:fs";
+import { mockLoopbackAccess, seedUIState } from "./ui-state-fixture.js";
+
+test.use({ serviceWorkers: "block" });
+
+const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+const extensionAdvice = JSON.parse(
+  readFileSync(new URL("../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
+)["settings.personalExtensions.empty.description"];
+const illustrator = {
+  id: "illustrator",
+  name: "Illustrator",
+  description: "Preview fixture",
+  author: "Preview",
+  phase: "post_processing",
+  execution: "feature",
+  enabledByDefault: false,
+  category: "misc",
+  modeAllowlist: ["conversation", "roleplay", "game"],
+  defaultPromptTemplate: "",
+};
+const installedIllustrator = {
+  id: "illustrator",
+  version: "1.0.0",
+  status: "active",
+  readiness: "ready",
+  manifest: {
+    schemaVersion: 1,
+    id: "illustrator",
+    name: "Illustrator",
+    version: "1.0.0",
+    engine: { min: "2.0.0", maxExclusive: "3.0.0" },
+    kind: ["agent"],
+    entrypoints: { agents: "agents.json" },
+    permissions: ["agent-runtime"],
+    files: [],
+  },
+};
+
+test.beforeEach(async ({ page }) => {
+  await mockLoopbackAccess(page);
+  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+  await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
+});
+
+test("Admin Access migrates the saved secret and keeps manual save and clear in Settings", async ({ page }) => {
+  const saved: { method: string; value?: string }[] = [];
+  let acceptsCookie = true;
+  let browserSaved = false;
+  await page.addInitScript(() => localStorage.setItem("marinara_admin_secret", "legacy-admin-fixture"));
+  await page.route("**/api/access/admin-browser", (route) => {
+    const request = route.request();
+    const method = request.method();
+    if (method === "GET") return route.fulfill({ json: { saved: browserSaved } });
+    saved.push({ method, value: request.headers()["x-admin-secret"] });
+    browserSaved = method === "PUT" && acceptsCookie;
+    return route.fulfill({ status: 204 });
+  });
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: true,
+    rightPanel: "settings",
+    settingsTab: "advanced",
+  });
+  await page.goto("/");
+  const pane = page.locator(".mari-settings-panel-chrome");
+  await pane.getByRole("button", { name: "Server & Updates", exact: true }).click();
+  await expect.poll(() => saved[0]).toEqual({ method: "PUT", value: "legacy-admin-fixture" });
+  const secret = pane.getByPlaceholder("ADMIN_SECRET", { exact: true });
+  await expect(secret).toHaveValue("");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("marinara_admin_secret"))).toBeNull();
+
+  acceptsCookie = false;
+  await secret.fill("different-admin-fixture");
+  const save = pane.getByRole("button", { name: "Save", exact: true });
+  await save.click();
+  await expect(page.getByText("Could not verify admin access for this browser", { exact: true })).toBeVisible();
+  await expect(secret).toHaveValue("different-admin-fixture");
+  acceptsCookie = true;
+  await page.route("**/api/access/admin-secret", (route) => {
+    browserSaved = true;
+    return route.fulfill({ json: { secret: "new-admin-fixture", remembered: true } });
+  });
+  await pane.getByRole("button", { name: "Make admin secret", exact: true }).click();
+  await expect(pane.getByText("new-admin-fixture", { exact: true })).toBeVisible();
+  await expect(pane.getByRole("alert")).toHaveCount(0);
+  await expect(secret).toHaveValue("");
+
+  await secret.fill("different-admin-fixture");
+  await save.click();
+  await expect.poll(() => saved[2]).toEqual({ method: "PUT", value: "different-admin-fixture" });
+  await expect(secret).toHaveValue("");
+  await save.click();
+  await expect.poll(() => saved[3]?.method).toBe("DELETE");
+});
+
+test("Admin Access retries migration and keeps the legacy secret until the grant works", async ({ page }) => {
+  const now = Date.now();
+  await page.clock.setFixedTime(now);
+  await page.addInitScript(() => localStorage.setItem("marinara_admin_secret", "existing-admin-fixture"));
+  let attempts = 0;
+  let checks = 0;
+  await page.route("**/api/access/admin-browser", (route) => {
+    if (route.request().method() === "GET") {
+      checks += 1;
+      return route.fulfill({ json: { saved: attempts >= 3 } });
+    }
+    attempts += 1;
+    return route.fulfill({ status: attempts === 1 ? 503 : 204 });
+  });
+  await page.route("**/api/updates/check*", (route) => route.fulfill({ json: { updateAvailable: false } }));
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: true,
+    rightPanel: "settings",
+    settingsTab: "advanced",
+  });
+  await page.goto("/");
+  const pane = page.locator(".mari-settings-panel-chrome");
+  await pane.getByRole("button", { name: "Server & Updates", exact: true }).click();
+  await expect.poll(() => attempts).toBe(1);
+  const checkForUpdates = pane.getByRole("button", { name: "Check for Updates", exact: true });
+  const localSecret = () => page.evaluate(() => localStorage.getItem("marinara_admin_secret"));
+  expect(await localSecret()).toBe("existing-admin-fixture");
+
+  await page.clock.setFixedTime(now + 3_000);
+  await checkForUpdates.click();
+  await expect.poll(() => checks).toBe(1);
+  expect(await localSecret()).toBe("existing-admin-fixture");
+
+  await page.clock.setFixedTime(now + 6_000);
+  await checkForUpdates.click();
+  await expect.poll(localSecret).toBeNull();
+  expect(attempts).toBe(3);
+});
+
+test("Admin Access clear stops migration even when verification fails", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("marinara_admin_secret", "existing-admin-fixture"));
+  let attempts = 0;
+  let clears = 0;
+  await page.route("**/api/access/admin-browser", (route) => {
+    const method = route.request().method();
+    if (method === "DELETE") {
+      clears += 1;
+      return route.fulfill({ status: 204 });
+    }
+    if (method === "GET") return route.fulfill({ json: { saved: true } });
+    attempts += 1;
+    return route.fulfill({ status: 503, json: { error: "Migration temporarily unavailable" } });
+  });
+  await page.route("**/api/updates/check*", (route) => route.fulfill({ json: { updateAvailable: false } }));
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: true,
+    rightPanel: "settings",
+    settingsTab: "advanced",
+  });
+  await page.goto("/");
+  const pane = page.locator(".mari-settings-panel-chrome");
+  await pane.getByRole("button", { name: "Server & Updates", exact: true }).click();
+  await expect.poll(() => attempts).toBeGreaterThan(0);
+  const verification = page.waitForResponse(
+    (response) => response.url().endsWith("/api/access/admin-browser") && response.request().method() === "GET",
+  );
+  const save = pane.getByRole("button", { name: "Save", exact: true });
+  await save.click();
+  expect(await (await verification).json()).toEqual({ saved: true });
+  await expect(save).toBeEnabled();
+  expect(clears).toBe(1);
+  expect(await page.evaluate(() => localStorage.getItem("marinara_admin_secret"))).toBeNull();
+
+  const attemptsAfterClear = attempts;
+  await page.clock.setFixedTime(Date.now() + 3_000);
+  const updateCheck = page.waitForResponse("**/api/updates/check*");
+  await pane.getByRole("button", { name: "Check for Updates", exact: true }).click();
+  await updateCheck;
+  expect(attempts).toBe(attemptsAfterClear);
+});
+
+test("Focused sections keep one title and restore section headings in Show all", async ({ page }) => {
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: true,
+    rightPanel: "settings",
+    settingsTab: "general",
+  });
+  await page.goto("/");
+  const pane = page.locator(".mari-settings-panel-chrome");
+  await pane.locator("#settings-topic-application").click();
+  await expect(pane.getByText("App Behavior", { exact: true })).toHaveCount(1);
+  await expect(pane.locator("#settings-section-application button").first()).toBeVisible();
+  await pane.getByRole("button", { name: "All settings", exact: true }).click();
+  await expect(pane.locator("#settings-section-application").getByText("App Behavior", { exact: true })).toBeVisible();
+  await pane.getByRole("tab", { name: "Data", exact: true }).click();
+  await pane.getByRole("button", { name: "Topics", exact: true }).click();
+  await pane.locator("#settings-topic-backup-export").click();
+  await expect(pane.getByRole("heading", { name: "Backup & Restore", exact: true })).toBeVisible();
+  const backup = pane.locator("#settings-section-backup-export");
+  for (const name of ["Download Backup", "Export Profile", "Import Profile (JSON/ZIP)"]) {
+    await expect(backup.getByRole("button", { name, exact: true })).toBeVisible();
+    await expect(pane.getByRole("button", { name, exact: true })).toHaveCount(1);
+  }
+  await expect(backup.getByRole("switch", { name: "Keep my current versions" })).toBeVisible();
+  await expect(backup.locator(":scope > div").first()).toHaveClass(/mari-settings-section__content/);
+  await pane.getByRole("button", { name: "Back to topics", exact: true }).click();
+  await expect(pane.locator("#settings-topic-profile-marinara")).toHaveCount(0);
+});
+
+test("Empty Personal Extensions shows its guidance once and retains External Extensions", async ({ page }) => {
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: true,
+    rightPanel: "settings",
+    settingsTab: "addons",
+  });
+  await page.route("**/api/personal-extensions", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/personal-extensions/policy", (route) =>
+    route.fulfill({ json: { externalExtensionsEnabled: true, externalExtensionsEnvEnabled: true } }),
+  );
+  await page.goto("/");
+  const pane = page.locator(".mari-settings-panel-chrome");
+  await pane.locator("#settings-topic-personal-extensions").click();
+  await expect(pane.getByText(extensionAdvice, { exact: true })).toHaveCount(1);
+  await expect(pane.locator("#settings-section-external-extensions")).toBeVisible();
+  await expect(pane.locator("#settings-section-external-extensions button").first()).toBeVisible();
+  await pane.getByRole("button", { name: "All settings", exact: true }).click();
+  await expect(pane.getByText(extensionAdvice, { exact: true })).toHaveCount(1);
+});
+
+test("Chat Image and Video shortcuts open their specific generation topics", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: false,
+    chatHelpSeenModes: ["conversation", "roleplay", "game"],
+  });
+  await page.route("**/api/capability-packages/agents", (route) => route.fulfill({ json: [illustrator] }));
+  await page.route("**/api/capability-packages/installed", (route) => route.fulfill({ json: [installedIllustrator] }));
+  await page.route("**/api/agents", (route) => route.fulfill({ json: [] }));
+  const created: string[] = [];
+  try {
+    for (const mode of ["conversation", "game"]) {
+      const response = await request.post("/api/chats", {
+        data: { name: "Settings shortcut fixture", mode, characterIds: [] },
+      });
+      expect(response.ok()).toBeTruthy();
+      const { id } = await response.json();
+      created.push(id);
+      expect(
+        (
+          await request.patch(`/api/chats/${id}/metadata`, {
+            data: {
+              enableAgents: true,
+              activeAgentIds: ["illustrator"],
+              gameId: "settings-shortcut-fixture",
+              gameSessionStatus: "active",
+              gameSessionNumber: 1,
+              gameIntroPresented: true,
+              gameSceneVideosEnabled: true,
+            },
+          })
+        ).ok(),
+      ).toBeTruthy();
+      if (mode === "game")
+        expect(
+          (
+            await request.post(`/api/chats/${id}/messages`, {
+              data: { role: "assistant", content: "Settings shortcut fixture." },
+            })
+          ).ok(),
+        ).toBeTruthy();
+      await page.addInitScript((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), id);
+      for (const topic of mode === "game" ? ["image", "video"] : ["image"]) {
+        await page.goto("/");
+        await openChatSettings(page);
+        const drawer = chatSettingsDrawer(page, "agents");
+        const agents = drawerToggle(drawer);
+        if ((await agents.getAttribute("aria-expanded")) !== "true") await agents.click();
+        const card = drawer.locator(`#chat-settings-agent-menu-${id}-illustrator`);
+        const toggle = card.locator("button[aria-expanded]").first();
+        await expect(toggle).toBeVisible();
+        if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+        await expect(
+          card
+            .getByRole("button")
+            .filter({ hasText: topic === "image" ? "Image generation settings" : "Video generation settings" }),
+        ).toBeVisible();
+        await card
+          .getByRole("button")
+          .filter({ hasText: topic === "image" ? "Image generation settings" : "Video generation settings" })
+          .click();
+        const pane = page.locator(".mari-settings-panel-chrome");
+        await expect(pane.locator(`#settings-section-${topic}-generation`)).toBeVisible();
+        await expect(
+          pane.locator(`#settings-section-${topic === "image" ? "video" : "image"}-generation`),
+        ).toBeHidden();
+        await expect(pane.getByRole("button", { name: "Back to topics", exact: true })).toBeVisible();
+      }
+    }
+  } finally {
+    for (const id of created)
+      expect((await request.delete(`/api/chats/${id}?force=true`, { timeout: 10000 })).ok()).toBeTruthy();
+  }
+});
+
+test("Advanced topics put debugging and maintenance in their own places", async ({ page }) => {
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: true,
+    rightPanel: "settings",
+    settingsTab: "advanced",
+  });
+  await page.goto("/");
+  const pane = page.locator(".mari-settings-panel-chrome");
+  await expect(pane.getByRole("button", { name: "Multiplayer", exact: true })).toBeVisible();
+  await expect(pane.getByRole("button", { name: "Model Request Parameters", exact: true })).toBeVisible();
+  await expect(pane.locator("#settings-topic-admin-access")).toHaveCount(0);
+  await pane.getByRole("button", { name: "Server & Updates", exact: true }).click();
+  const maintenance = pane.locator("#settings-section-updates");
+  await expect(maintenance.getByText("Admin Access", { exact: true })).toBeVisible();
+  await expect(maintenance.getByRole("button", { name: "Refresh App", exact: true })).toBeVisible();
+  await expect(maintenance.getByRole("button", { name: "Restart Server", exact: true })).toBeVisible();
+  await pane.getByRole("button", { name: "Back to topics", exact: true }).click();
+  await pane.getByRole("button", { name: "Debug & Support", exact: true }).click();
+  const support = pane.locator("#settings-section-support-diagnostics");
+  for (const name of ["Debug mode", "Show tap timings"]) {
+    await expect(support.getByRole("switch", { name, exact: true })).toBeVisible();
+  }
+  await expect(support.getByRole("button", { name: "Open Console", exact: true })).toBeVisible();
+  const row = support.locator("#settings-control-copy-support-diagnostics");
+  const copy = row.getByRole("button", { name: "Copy Support Diagnostics", exact: true });
+  const help = row.getByRole("button", { name: "Show help", exact: true });
+  await expect(copy).toBeVisible();
+  await expect(help).toBeInViewport();
+  const [rowBounds, helpBounds] = await Promise.all([row.boundingBox(), help.boundingBox()]);
+  expect(rowBounds).not.toBeNull();
+  expect(helpBounds).not.toBeNull();
+  expect(helpBounds!.x + helpBounds!.width).toBeLessThanOrEqual(rowBounds!.x + rowBounds!.width + 1);
+  await help.click();
+  await expect(page.getByText(/Copies app version, system, GPU/)).toBeVisible();
+});
+
+for (const mode of ["conversation", "roleplay"] as const) {
+  test("Show message timestamps controls the " + mode + " transcript", async ({ page, request }) => {
+    await seedUIState(page, {
+      hasCompletedOnboarding: true,
+      sidebarOpen: false,
+      rightPanelOpen: false,
+      settingsTab: "advanced",
+      roleplayDisplayStyle: "classic",
+      chatHelpSeenModes: ["conversation", "roleplay", "game"],
+      showTimestamps: false,
+    });
+    const created = await request.post("/api/chats", { data: { name: "Timestamp fixture", mode, characterIds: [] } });
+    expect(created.ok()).toBeTruthy();
+    const { id } = await created.json();
+    try {
+      expect(
+        (
+          await request.post("/api/chats/" + id + "/messages", {
+            data: { role: "user", content: "A message with a saved time." },
+          })
+        ).ok(),
+      ).toBeTruthy();
+      await page.addInitScript((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), id);
+      await page.goto("/");
+      const transcript = page.locator('[data-chat-mode="' + mode + '"]');
+      await expect(transcript.getByText("A message with a saved time.", { exact: true })).toBeVisible();
+      const timestamps = transcript.locator(".mari-message-timestamp");
+      await expect(timestamps).toHaveCount(0);
+      await clickTopbarPanel(page, "settings");
+      const pane = page.locator(".mari-settings-panel-chrome");
+      await pane.locator("#settings-topic-message-tools").click();
+      const toggle = pane.getByRole("switch", { name: "Show message timestamps", exact: true });
+      await toggle.click();
+      await expect(timestamps).toHaveCount(1);
+      await toggle.click();
+      await expect(timestamps).toHaveCount(0);
+    } finally {
+      await request.delete("/api/chats/" + id + "?force=true");
+    }
+  });
+}

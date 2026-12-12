@@ -1,5 +1,15 @@
 import { expect, type Page } from "@playwright/test";
 
+export async function pressGlobalSearchShortcut(page: Page) {
+  const shortcut = await page.evaluate(() => {
+    const platform =
+      (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ??
+      navigator.platform;
+    return /mac|iphone|ipad|ipod/i.test(platform ?? "") ? "Meta+k" : "Control+k";
+  });
+  await page.keyboard.press(shortcut);
+}
+
 /**
  * Use the same panel action through desktop navigation or the phone More menu. `"chats"` is the Chats toggle, which a
  * phone also lists first in the More menu.

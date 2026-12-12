@@ -2,7 +2,7 @@
 // Settings: registered prompt overrides editor
 // ──────────────────────────────────────────────
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Check, ChevronDown, Code2, FileText, RotateCcw, Save, Sparkles } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Code2, RotateCcw, Save, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { estimateTextTokens } from "@marinara-engine/shared";
 import { formatEstimatedTokens } from "../../../lib/character-token-count";
@@ -28,9 +28,9 @@ const ROLEPLAY_GALLERY_VIDEO_DIRECTOR_PROMPT_KEY = "roleplay.galleryVideoDirecto
 
 type PromptOverridesEditorProps = {
   title?: string;
-  description?: string;
   help?: string;
   keys?: readonly string[];
+  excludeKeys?: readonly string[];
   preferredKey?: string;
   defaultOpen?: boolean;
 };
@@ -115,9 +115,9 @@ function renderTemplatePreview(
 
 export function PromptOverridesEditor({
   title = "Prompt Overrides",
-  description = "Edit the templates used by image and sprite prompt builders.",
   help = "Global templates for registered prompt builders, including the conversation selfie prompt writer.",
   keys,
+  excludeKeys,
   preferredKey = PREFERRED_PROMPT_KEY,
   defaultOpen = false,
 }: PromptOverridesEditorProps) {
@@ -131,52 +131,50 @@ export function PromptOverridesEditor({
   };
 
   return (
-    <section className="overflow-hidden rounded-xl bg-[var(--secondary)]/40 ring-1 ring-[var(--border)]">
-      <div className="flex items-start gap-2 p-3">
+    <div className="min-w-0">
+      <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={toggleOpen}
           aria-expanded={isOpen}
           aria-controls={contentId}
-          className="flex min-w-0 flex-1 items-start gap-2 rounded-lg text-left transition-colors hover:text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg text-left transition-colors hover:text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
         >
           <ChevronDown
             size="0.875rem"
-            className={cn(
-              "mt-0.5 shrink-0 text-[var(--muted-foreground)] transition-transform",
-              !isOpen && "-rotate-90",
-            )}
+            aria-hidden="true"
+            className={cn("shrink-0 text-[var(--muted-foreground)] transition-transform", !isOpen && "-rotate-90")}
           />
-          <span className="min-w-0">
-            <span className="flex items-center gap-1.5">
-              <FileText size="0.75rem" className="text-[var(--muted-foreground)]" />
-              <span className="text-xs font-medium text-[var(--foreground)]">{title}</span>
-            </span>
-            <span className="mt-1 block text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-              {description}
-            </span>
-          </span>
+          <span className="min-w-0 text-xs font-medium text-[var(--foreground)]">{title}</span>
         </button>
         <HelpTooltip text={help} />
       </div>
 
       {hasOpened && (
-        <div id={contentId} hidden={!isOpen} className="border-t border-[var(--border)]/70 p-3 pt-2.5">
-          <PromptOverridesEditorBody keys={keys} preferredKey={preferredKey} />
+        <div id={contentId} hidden={!isOpen} className="pt-2.5">
+          <PromptOverridesEditorBody keys={keys} excludeKeys={excludeKeys} preferredKey={preferredKey} />
         </div>
       )}
-    </section>
+    </div>
   );
 }
 
-function PromptOverridesEditorBody({ keys, preferredKey }: { keys?: readonly string[]; preferredKey: string }) {
+function PromptOverridesEditorBody({
+  keys,
+  excludeKeys,
+  preferredKey,
+}: {
+  keys?: readonly string[];
+  excludeKeys?: readonly string[];
+  preferredKey: string;
+}) {
   const { t: localizeUi } = useUiTranslation();
   const { data: entries = [], isLoading: loadingEntries, isError: listFailed } = usePromptOverrides();
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const keySet = useMemo(() => (keys ? new Set(keys) : null), [keys]);
   const filteredEntries = useMemo(
-    () => (keySet ? entries.filter((entry) => keySet.has(entry.key)) : entries),
-    [entries, keySet],
+    () => entries.filter((entry) => (!keySet || keySet.has(entry.key)) && !excludeKeys?.includes(entry.key)),
+    [entries, keySet, excludeKeys],
   );
   const selectedEntry = useMemo(
     () => filteredEntries.find((entry) => entry.key === selectedKey),
@@ -195,6 +193,7 @@ function PromptOverridesEditorBody({ keys, preferredKey }: { keys?: readonly str
   const saveOverride = useSavePromptOverride();
   const resetOverride = useResetPromptOverride();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const appliedSource = useRef<{ key: string; template: string; enabled: boolean } | null>(null);
   const [draft, setDraft] = useState("");
   const [enabled, setEnabled] = useState(true);
   const [lastError, setLastError] = useState<string | null>(null);
@@ -232,6 +231,14 @@ function PromptOverridesEditorBody({ keys, preferredKey }: { keys?: readonly str
 
   useEffect(() => {
     if (!selectedKey || !defaultQuery.data || detailQuery.isLoading) return;
+    // Activity reconnects effects when returning from Topics; unchanged source must not replace a draft.
+    if (
+      appliedSource.current?.key === selectedKey &&
+      appliedSource.current.template === sourceTemplate &&
+      appliedSource.current.enabled === sourceEnabled
+    )
+      return;
+    appliedSource.current = { key: selectedKey, template: sourceTemplate, enabled: sourceEnabled };
     setDraft(sourceTemplate);
     setEnabled(sourceEnabled);
     setLastError(null);
@@ -407,13 +414,8 @@ function PromptOverridesEditorBody({ keys, preferredKey }: { keys?: readonly str
       </label>
 
       <div className="rounded-lg bg-[var(--background)]/55 p-2.5 ring-1 ring-[var(--border)]/70">
-        <div className="mb-1.5 flex items-center justify-between gap-2">
-          <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-            {localizeUi("ui.panels.promptoverrideseditorbody.renderedPreview")}
-          </span>
-          <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
-            {localizeUi("ui.panels.promptoverrideseditorbody.exampleValues")}
-          </span>
+        <div className="mb-1.5 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+          {localizeUi("settings.promptOverrides.previewWithExampleValues")}
         </div>
         <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-[var(--secondary)]/70 p-2 font-mono text-[0.625rem] leading-relaxed text-[var(--foreground)]">
           {loadingPrompt

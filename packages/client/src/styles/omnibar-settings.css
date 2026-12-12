@@ -1,8 +1,7 @@
 /* The omnibar's settings view (trigger, sheet, sections, rows, appearance packs). Imported by globals.css at
    its old place, so the cascade order is unchanged. */
 /* ── Omnibar settings menu ─────────────────────────────────────────────────
-   A small trigger in the omnibar header. The popover is the only place the
-   omnibar's own preferences can be reached. */
+   A small trigger in the omnibar header, with the same preferences also hosted in General. */
 
 .omnibar-settings-menu__trigger {
   display: inline-flex;
@@ -396,10 +395,6 @@
 .omnibar-settings-sheet[data-sizing] .omnibar-settings-sheet__card {
   height: auto;
   overflow: visible;
-}
-
-.omnibar-settings-sheet[data-sizing] .omnibar-settings-sheet__header {
-  display: none;
 }
 
 .omnibar-settings-sheet[data-sizing="search"]

@@ -6,6 +6,7 @@ import { useState, useEffect, useId, useMemo, useRef } from "react";
 import { Volume2, Check, RefreshCw, Play, Square, Plus, X, Download, UserRound, AlertTriangle } from "lucide-react";
 import { cn } from "../../../lib/utils";
 import { toast } from "sonner";
+import { i18n } from "../../../localization/i18n";
 import {
   useTTSConfig,
   useUpdateTTSConfig,
@@ -88,6 +89,10 @@ function FieldRow({ label, help, children }: { label: string; help?: string; chi
 }
 
 const INPUT_CLS = "mari-chrome-field w-full px-3 py-2.5 text-sm placeholder:text-[var(--muted-foreground)]";
+
+function warnVoiceDraftDiscarded() {
+  toast.warning(i18n.t("tts.voiceChangedBeforeSave"));
+}
 
 const TTS_SOURCE_DEFAULTS: Record<TTSSource, { label: string; baseUrl: string; model: string; voice: string }> = {
   openai: {
@@ -817,11 +822,12 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   // Populate draft from server on load. The refetch after an earlier save must not take back a newer edit that
   // is still waiting or being saved, such as the speaker picked right after "Add voice" saved its new row.
   useEffect(() => {
-    // The Voice job moved (on/off, source or row): an unsaved edit belongs to the old choice, so it is dropped, not saved here.
+    // A draft belongs to the Voice selection it was made against.
     if (savedConfig && pendingSaveRef.current && voiceJobMoved(pendingSaveRef.current)) {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       saveTimerRef.current = null;
       pendingSaveRef.current = null;
+      warnVoiceDraftDiscarded();
     }
     if (!savedConfig || pendingSaveRef.current || savesInFlightRef.current > 0) return;
     setEnabled(savedConfig.enabled);
@@ -895,7 +901,10 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     () => () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       const pending = pendingSaveRef.current;
-      if (pending && !voiceJobMoved(pending)) void putConfig(pending).catch(() => undefined);
+      if (pending) {
+        if (voiceJobMoved(pending)) warnVoiceDraftDiscarded();
+        else void putConfig(pending).catch(() => undefined);
+      }
       if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
     },
     [putConfig, voiceJobMoved],
@@ -972,7 +981,10 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
       saveTimerRef.current = null;
     }
     pendingSaveRef.current = null;
-    if (voiceJobMoved(payload)) return;
+    if (voiceJobMoved(payload)) {
+      warnVoiceDraftDiscarded();
+      return;
+    }
     setSaveStatus("saving");
     savesInFlightRef.current += 1;
     try {

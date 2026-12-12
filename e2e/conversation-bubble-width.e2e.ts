@@ -175,10 +175,7 @@ test("Custom bubble width sets the cap as a share of the chat pane on wide scree
   await openChat(page);
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
-  await page
-    .getByRole("group", { name: "Appearance by chat mode", exact: true })
-    .getByRole("button", { name: "Conversation", exact: true })
-    .click();
+  await page.locator("#settings-topic-chat-display").click();
   await page.getByText("Custom bubble width", { exact: true }).scrollIntoViewIfNeeded();
   await expect(page.getByRole("switch", { name: "Custom bubble width", exact: true })).not.toBeChecked();
   await page.getByText("Custom bubble width", { exact: true }).click();
