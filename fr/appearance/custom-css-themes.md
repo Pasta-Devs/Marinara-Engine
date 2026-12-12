@@ -143,6 +143,33 @@ L'éditeur de thème contient une section dépliable **CSS Variable Reference** 
 
 Un thème peut définir n'importe quelle variable CSS utilisée par Marinara, pas seulement celles-ci. Certains effets ont leurs propres variables. Par exemple, `--marinara-theme-accent-pulse: enabled` demande l'animation de pulsation de l'accentuation.
 
+## Quelle variable peint quelle surface
+
+Certaines variables peignent plus que ne le laisse penser leur nom dans le tableau, et dans Settings deux d'entre elles sont remplacées par une autre. Si un changement semble ne rien faire, cherche la surface ici.
+
+| Surface | Peinte par |
+| --- | --- |
+| La barre latérale, et un panneau ouvert à côté d'elle ou flottant dans sa propre fenêtre (Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections, Agents) | `--sidebar` |
+| Les pages d'éditeur (éditeurs de personnage, de persona, de preset, de lorebook, de connexion et d'agent) | `--sidebar` en Dark avec le style visuel **Default (Marinara)**, sinon `--background` |
+| Les cartes, les boîtes à l'intérieur des éditeurs, et les panneaux et boutons des contrôles du chat | `--card` |
+| Les menus déroulants | `--popover` |
+| Chat Settings et les autres fenêtres du chat | `--mari-window-bg`. Sans valeur, elle se rabat sur la couleur propre au style de widgets du chat (les styles **Prof. Mari** et **Dottore** en définissent une), puis sur `--card`. Avec ces styles, `--card` seule ne repeint pas les fenêtres ; définis `--mari-window-bg` (voir [Habiller les fenêtres et tiroirs du chat](#styling-chat-windows-and-drawers)) |
+| La page derrière tout | `--background` |
+
+**Dans Settings**, `--background` et `--secondary` sont toutes deux réglées sur `--sidebar`, donc modifier `--background` n'y change rien. Les cartes de section de Settings sont dessinées à 55 % de cette couleur, si bien qu'un `--sidebar` translucide transparaît deux fois : avec une opacité de 0.65, les cartes finissent à environ 0.36.
+
+**Pour un thème translucide (effet de verre)**, garde `--background` opaque et rends translucides les surfaces posées dessus. Un panneau qui flotte au-dessus d'autres contenus a besoin de plus d'opacité pour rester lisible qu'un panneau placé à côté. Quand des panneaux sont difficiles à lire, augmente d'abord l'opacité de `--sidebar`, puis celle de `--card`, puis celle des couleurs `--mari-window-*` :
+
+```css
+:root {
+  --background: #0b1220;
+  --sidebar: rgb(16 28 46 / 0.88);
+  --card: rgb(24 40 64 / 0.8);
+}
+```
+
+<a id="styling-chat-windows-and-drawers"></a>
+
 ## Habiller les fenêtres et tiroirs du chat
 
 Sur ordinateur, **Chat Settings** (réglages du chat) s'ouvre dans une fenêtre déplaçable. Ses sections repliables sont appelées **drawers** (tiroirs). Un tiroir peut se détacher dans sa propre fenêtre, puis se réduire à un petit bouton déplaçable, appelé **bubble** (bulle).
@@ -237,6 +264,33 @@ Définis une variable dans `:root` pour changer toutes les fenêtres, ou sur un 
   --mari-drawer-border: transparent;
 }
 ```
+
+## Habiller les panneaux flottants
+
+Sur ordinateur, Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections et Agents peuvent flotter dans leur propre fenêtre (voir [Faire flotter un panneau à côté de ton travail (ordinateur)](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)). Ces fenêtres ne sont pas des fenêtres de chat, donc les classes ci-dessus ne les atteignent pas. Un thème peut utiliser celles-ci :
+
+| Élément | Classe ou attribut |
+| --- | --- |
+| La couche qui contient un panneau flottant | `.mari-snap-float` |
+| La fenêtre du panneau | `.mari-snap-float__panel` |
+| Sa barre de titre | `.mari-snap-float__header` |
+| L'emplacement de la fenêtre | `data-snap-float` sur `.mari-snap-float` : `"free"` quand elle est placée n'importe où, `"left"` ou `"right"` quand elle est ancrée au bord de l'écran, `"max"` quand elle remplit l'écran |
+
+L'arrière-plan de la fenêtre est `--sidebar` : un thème qui définit `--sidebar` la repeint donc déjà. Utilise les classes pour les bordures, les arrondis, les ombres ou un flou derrière la fenêtre. Les règles de ton thème remplacent les valeurs par défaut sans `!important` :
+
+```css
+.mari-snap-float__panel {
+  backdrop-filter: blur(14px);
+}
+
+.mari-snap-float[data-snap-float="free"] > .mari-snap-float__panel {
+  box-shadow:
+    0 0 0 1px rgb(120 170 255 / 0.3),
+    0 24px 48px -12px rgb(0 0 0 / 0.5);
+}
+```
+
+Habille uniquement ces fenêtres. Ne les utilise jamais pour masquer, recouvrir ou déplacer un contrôle.
 
 ## Habiller les messages, les champs de saisie et les contrôles du chat
 
