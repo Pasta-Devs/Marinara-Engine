@@ -15,12 +15,13 @@ Depuis un message :
 
 L'action n'apparaît que sur le dernier message de l'IA. Les messages plus anciens ne l'affichent pas.
 
-Depuis la zone de saisie, ce qui fonctionne aussi avant toute réponse de l'IA :
+Depuis le menu plus ou la zone de saisie, tu peux aussi ouvrir l'aperçu avant toute réponse de l'IA :
 
-1. Saisis exactement ce texte dans la zone de message : `{{prompt}}`
-2. Appuie sur <kbd>Enter</kbd> ou clique sur **Send** (envoyer).
+- Clique sur le bouton plus, puis sur **Peek prompt**. Voir [Le menu plus](sending-and-streaming.md#the-plus-menu).
+- Tape `/prompt` dans la zone de message et envoie la commande.
+- Ou tape exactement ce texte et envoie-le : `{{prompt}}`
 
-Marinara vide la zone et ouvre la fenêtre au lieu d'envoyer un message. `{{prompt_preview}}` et `{{preview_prompt}}` font la même chose.
+Marinara vide la zone et ouvre la fenêtre sans envoyer de message. `{{prompt_preview}}` et `{{preview_prompt}}` font la même chose que `{{prompt}}`.
 
 ## Ce que montre la fenêtre
 
