@@ -525,10 +525,13 @@ async function resolveEmbeddingSource(
 
 /**
  * A server's answer that it does not take pictures. Others (a sign-in, a picture too large, a busy server) give text
- * for this request only.
+ * for this request only. A 400 counts only when it says so, as llama.cpp's "image input is not supported" does:
+ * a 400 for one request (too long for the context, say) must not stop pictures for good.
  */
 function refusesPictures(error: unknown): boolean {
-  return error instanceof LLMHttpError && [400, 415, 422, 501].includes(error.status);
+  if (!(error instanceof LLMHttpError)) return false;
+  if ([415, 422, 501].includes(error.status)) return true;
+  return error.status === 400 && /not supported|unsupported|mmproj|multimodal/iu.test(error.message);
 }
 
 export async function isMemoryRecallVectorizerAvailable(

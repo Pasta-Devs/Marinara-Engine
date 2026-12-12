@@ -35,6 +35,8 @@ const PAGES_DIR = join(DATA_DIR, "knowledge-sources", ".pages");
 const INDEX_VERSION = 1;
 /** A text file is cut into sections about this long, at paragraph breaks where it can. */
 const SECTION_CHARS = 1_800;
+/** An index missing pictures after a failure is made again after this long, while the model reads pictures. */
+const PICTURE_RETRY_MS = 60 * 60 * 1000;
 /** Longest side of a rendered page picture: llama.cpp reads Nemotron's pictures at 1,120 px. */
 const PAGE_PICTURE_SIDE = 1_120;
 /** Pages sent to the agent each turn. ponytail: fixed; a "Pages to send" setting is the upgrade path. */
@@ -65,6 +67,11 @@ interface PageIndex {
   space: string;
   /** Pictures were offered to the embedding model for this index. */
   pictures: boolean;
+  /** Pictures stopped partway (the server failed), so some pages went as text only. */
+  picturesPartial?: boolean;
+  /** Pages with no words whose picture could not be drawn or embedded: not searchable. */
+  missingPages?: number[];
+  builtAt?: number;
   size: number;
   uploadedAt: string;
   pages: StoredPage[];
@@ -153,7 +160,23 @@ function currentIndex(file: FilePageSource, embedder: FilePageEmbedder): PageInd
   if (index.space !== embedder.space || index.size !== file.size || index.uploadedAt !== file.uploadedAt) return null;
   // A model that reads pictures arrived after the file was indexed: index its pages again with their pictures.
   if (!index.pictures && isPdf(file.filePath) && embedder.source?.embedPictures) return null;
+  // Pictures failed partway: keep using it, and try them again once in a while.
+  if (
+    (index.picturesPartial || index.missingPages?.length) &&
+    embedder.source?.embedPictures &&
+    Date.now() - (index.builtAt ?? 0) > PICTURE_RETRY_MS
+  ) {
+    return null;
+  }
   return index;
+}
+
+/**
+ * Page search can stand in for the whole file: it has pages, and none is missing that this model could have read
+ * as a picture. Otherwise the file goes whole.
+ */
+function searchable(index: PageIndex, embedder: FilePageEmbedder): boolean {
+  return index.pages.length > 0 && !(index.missingPages?.length && embedder.source?.embedPictures);
 }
 
 /** Cut a text file into sections at paragraph breaks, each about SECTION_CHARS long. */
@@ -280,6 +303,7 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
     progress.set(file.id, { done: 0, total: pages.length });
     const stored: StoredPage[] = [];
     let picturesTaken = withPictures;
+    const missingPages: number[] = [];
     for (const entry of pages) {
       let vector: number[] | null = null;
       let picture = false;
@@ -309,6 +333,7 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
         if (!vector) throw new Error(`Could not embed ${isPdf(file.filePath) ? "page" : "section"} ${entry.page}`);
       }
       if (vector) stored.push({ page: entry.page, text: entry.text, picture, vector });
+      else if (withPictures) missingPages.push(entry.page);
       progress.set(file.id, { done: stored.length, total: pages.length });
     }
     // Deleted while it was being read: leave nothing behind.
@@ -319,8 +344,10 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
     const index: PageIndex = {
       version: INDEX_VERSION,
       space: embedder.space,
-      // Pictures that stopped partway count as not taken, so a later turn reads them again.
-      pictures: picturesTaken,
+      pictures: withPictures,
+      ...(withPictures && !picturesTaken ? { picturesPartial: true } : {}),
+      ...(missingPages.length > 0 ? { missingPages } : {}),
+      builtAt: Date.now(),
       size: file.size,
       uploadedAt: file.uploadedAt,
       pages: stored,
@@ -367,7 +394,7 @@ export function filePageStatus(file: FilePageSource, embedder: FilePageEmbedder)
   if (running.has(`${file.id}:${embedder.space}`)) return { state: "indexing", done: 0, total: 0 };
   const index = currentIndex(file, embedder);
   // A file with no searchable page (a scanned PDF and a model that reads only text) is sent whole.
-  return index && index.pages.length > 0
+  return index && searchable(index, embedder)
     ? { state: "ready", pages: index.pages.length, pictures: index.pages.some((page) => page.picture) }
     : { state: "none" };
 }
@@ -387,7 +414,7 @@ export async function searchFilePages(args: {
   const notReady: FilePageSource[] = [];
   for (const file of args.files) {
     const index = currentIndex(file, args.embedder);
-    if (index && index.pages.length > 0) ready.push({ file, index });
+    if (index && searchable(index, args.embedder)) ready.push({ file, index });
     else if (index) notReady.push(file);
     else {
       notReady.push(file);
