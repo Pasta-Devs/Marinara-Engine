@@ -49,8 +49,8 @@
     },
     {
       "path": "agents/built-in-agents.md",
-      "sha256": "b6117237660237934a265192985e15c4ed402b181675b0a660797d27cf7e86b8",
-      "bytes": 53019
+      "sha256": "cb2866febb51c60daf577c54256fde7e2d61da09de44f9b4f58fab0b6ebfa769",
+      "bytes": 53037
     },
     {
       "path": "agents/custom-agents.md",
@@ -99,7 +99,7 @@
     },
     {
       "path": "appearance/custom-css-themes.md",
-      "sha256": "f93e6516ef54d925857b0562f60b29d6b5d980d893449f4af1f0bd223087492b",
+      "sha256": "02ecb53064b69ba0a82ecfe4bb75f38977383a7b23c486842b2a10293b3f9c0b",
       "bytes": 36664
     },
     {
@@ -374,8 +374,8 @@
     },
     {
       "path": "development/logging.md",
-      "sha256": "15fdc52d945aa639054943b678bcd33c53f09da1c96bc6bec61a3829d9d90d8b",
-      "bytes": 15269
+      "sha256": "726c0721c1a64d4a7b1502342cc49c4e56560da107aa32146f9a4ff9941517ac",
+      "bytes": 15299
     },
     {
       "path": "development/ltx-director-storyboard.md",
@@ -394,8 +394,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "5cde161ff7b6a2286ea67038f7e5c49df035e73c040cf5771a2a45aac65f6109",
-      "bytes": 274923
+      "sha256": "178d1fe57a181f1d9f7c2f466bfe30d0f32a887142b8a6ae1c0b299913cd8e2b",
+      "bytes": 274944
     },
     {
       "path": "development/overworld-games.md",

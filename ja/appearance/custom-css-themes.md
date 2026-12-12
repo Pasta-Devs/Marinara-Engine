@@ -101,8 +101,6 @@ CSSはCascading Style Sheetsの略で、色、枠線、余白を決めるコー�
 | --- | --- |
 | **Apply preset font**(プリセットのフォントを適用) | ウィジェットのフォント。メッセージ、入力欄、チャットの操作部品に使います。 |
 | **Apply preset shape**(プリセットの形を適用) | 枠の形。Roleplayメッセージ(クラシックとビジュアルノベル)、Gameの会話ボックス、入力欄、操作部品に使います。Conversationメッセージは元の形を保ちます。 |
-
-Conversationの吹き出しはデフォルトで`32rem`までです。**Apply preset**のスイッチに関係なく、`--mari-conversation-bubble-max-width`で変更できます。例: `:root { --mari-conversation-bubble-max-width: 100%; }`。コンピューターでは**Settings → Appearance → Conversation Presentation**の**Custom bubble width**がオンの間、その設定が優先されます。
 | **Apply preset colors**(プリセットの色を適用) | これらの領域の枠線、背景、文字の色。Conversationメッセージも対象です。独自の色やグラデーションも適用されます。引用符で囲まれたセリフは、キャラクターやペルソナごとのDialogue Highlight Colorを保ちます。エージェントの装飾付きカードのようにHTMLでできたメッセージは、それ自体が指定した文字の色を保ちます。 |
 
 **Load More**(さらに読み込む)や**Show older**(古いものを表示)などの履歴のボタンも、ほかのチャットの操作部品と同じくスイッチに従います。Game Modeでは、スイッチは補足の発言、HUDウィジェット、マップパネル、キャラクターシート、ログ、インベントリー、戦闘画面のパネル、ダイアログにも適用されます。Professor Mariに、これらの領域のカスタムテーマを作成してもらうこともできます。
@@ -335,6 +333,8 @@ Game controls、Session、Volume、Game Assets、接続したチャット、パ�
 ```
 
 未設定の変数は、ウィジェットの設定とプリセットに従います。組み込みのスタイルを通してこれらの変数を適用するには、対応するスイッチがオンである必要があります。**Apply preset shape**がオンでも、Conversationメッセージは元の形を保ちます。カスタムテーマでクラスを直接指定することもできます。装飾のために切り抜く場合も、フォーカスの輪郭、メニュー、メッセージの内容は切り抜かないようにしてください。
+
+Conversationの吹き出しはデフォルトで`32rem`までです。**Apply preset**のスイッチに関係なく、`--mari-conversation-bubble-max-width`で変更できます。例: `:root { --mari-conversation-bubble-max-width: 100%; }`。コンピューターでは**Settings → Appearance → Conversation Presentation**の**Custom bubble width**がオンの間、その設定が優先されます。
 
 スマートフォンでは、3点メニューを開くと丸いボタンが展開されます。開閉ボタンは`[data-chat-tools-menu-button]`、開いたボタン列は`[data-chat-tools-menu]`で、各リスト項目の`data-chat-tools-menu-item`には、そのウィンドウのIDが設定されます。ツールのボタンは`.mari-window-bubble.mari-chat-tools-button`を使い、`data-chat-tools-menu-tool`にも同じIDが設定されます。ボタン列にはウィンドウの枠がありません。ボタンは丸い形を保ち、チャットのほかの部分に適用する3つのスイッチとは独立して、ウィジェットの色とボタンのサイズに従います。
 
