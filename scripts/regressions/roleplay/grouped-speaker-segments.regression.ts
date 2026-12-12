@@ -1,6 +1,7 @@
 // Merged group replies: leading message timestamps are stripped, and a reply splits into each speaker's lines.
 import assert from "node:assert/strict";
 import {
+  balanceSpeakerTags,
   countReactableSpeakers,
   parseGroupedSpeakerSegments,
   splitGroupedSegmentDisplayLines,
@@ -68,3 +69,19 @@ const annotatedPartiallyPrefixedReply = annotateContentWithReactions(
   "Paige",
 );
 assert.equal(annotatedPartiallyPrefixedReply, `${partiallyPrefixedConversationReply}\n[Mari reacted with 🔥]`);
+
+// #10593: a Roleplay reply's speaker tags are closed for display, so no part of the reply is left unparsed.
+const wellFormed = '<speaker="Gon">"Hi."</speaker> He waves. <speaker="Killua">"Yo."</speaker>';
+assert.equal(balanceSpeakerTags(wellFormed), wellFormed, "well-formed tags stay as they are");
+assert.equal(balanceSpeakerTags("No tags here."), "No tags here.");
+assert.equal(
+  balanceSpeakerTags('<speaker="Gon">"Hi."</speaker> <speaker="Killua">"Yo," he says.'),
+  '<speaker="Gon">"Hi."</speaker> <speaker="Killua">"Yo," he says.</speaker>',
+  "a tag left open at the end closes there",
+);
+assert.equal(
+  balanceSpeakerTags('<speaker="Gon">"Hi." <speaker="Killua">"Yo."</speaker>'),
+  '<speaker="Gon">"Hi." </speaker><speaker="Killua">"Yo."</speaker>',
+  "an opener while a tag is open closes that tag first",
+);
+assert.equal(balanceSpeakerTags('He nods.</speaker> "Fine."'), 'He nods. "Fine."', "a stray closer is dropped");

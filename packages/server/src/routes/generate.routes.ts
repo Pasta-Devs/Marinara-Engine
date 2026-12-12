@@ -730,6 +730,7 @@ import {
   computeSummaryHideIds,
   computeSummaryMessageRange,
   selectRollingSummaryMessages,
+  groupSpeakerInstruction,
   injectIntoOutputFormatOrLastUser,
   getMessageConversationStartCharacterIds,
   getMessageHiddenFromAICharacterIds,
@@ -6698,10 +6699,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }
 
           if (groupChatMode === "merged" && groupSpeakerColors && chatMode !== "conversation") {
-            const charNames = charInfo.map((c) => c.name);
-            groupInstructions.push(
-              `- Since this is a group chat, wrap each character's dialogue in <speaker="name"> tags. Tags can appear inline with narration, they don't need to be on separate lines. Example: <speaker="${charNames[0] ?? "John"}">"Hello there,"</speaker> [action beat/dialogue tag].`,
-            );
+            groupInstructions.push(groupSpeakerInstruction(charInfo.map((c) => c.name)));
           }
 
           if (groupInstructions.length > 0) {

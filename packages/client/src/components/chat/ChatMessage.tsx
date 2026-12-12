@@ -32,7 +32,12 @@ import {
   replaceRoleplayCommandMarkers,
 } from "./RoleplayCommandResults";
 import { splitRoleplayParagraphs } from "../../lib/roleplay-vn-paragraphs";
-import { buildInlineNameColorMap, resolvePersonaInlineNames } from "../../lib/inline-name-colors";
+import {
+  buildInlineNameColorMap,
+  buildSpeakerColorMap,
+  resolvePersonaInlineNames,
+  speakerTagColor,
+} from "../../lib/inline-name-colors";
 import { withCssPaintAlpha } from "../../lib/css-colors";
 import {
   notifyRoleplayTTSParagraph,
@@ -88,6 +93,7 @@ import {
   Shield,
 } from "lucide-react";
 import {
+  balanceSpeakerTags,
   decodeEncodedSpeakerTags,
   formatTextQuotes,
   type Message,
@@ -1201,6 +1207,8 @@ function renderWithSpeakerTags(
   const renderLine = (line: string, color = defaultDialogueColor, own = ownDialogueColor) =>
     highlightDialogue(line, color, boldDialogue, own);
 
+  // #10593: a tag the reply left open runs to the end of this segment instead of showing as text.
+  text = balanceSpeakerTags(text);
   if (!SPEAKER_TAG_RE.test(text)) {
     return renderLine(text, defaultDialogueColor);
   }
@@ -1220,7 +1228,7 @@ function renderWithSpeakerTags(
     }
     const speakerName = match[1]!;
     const dialogue = match[2]!;
-    const speakerColor = speakerColorMap?.get(speakerName);
+    const speakerColor = speakerTagColor(speakerColorMap, speakerName);
     // Render the dialogue content (without the tags) using the speaker's color
     nodes.push(
       <span key={`s${key++}`}>{speakerColor ? renderLine(dialogue, speakerColor, true) : renderLine(dialogue)}</span>,
@@ -1762,12 +1770,13 @@ function renderContent(
     nameColorMap && nameColorMap.size > 0 ? colorNamesSkippingQuotes(normalized, nameColorMap, textShadow) : normalized;
 
   // For HTML content, replace speaker tags with color-annotated spans (preserves per-character colors)
+  const balancedSpeakers = balanceSpeakerTags(withNameColors);
   const stripped = speakerColorMap
-    ? withNameColors.replace(SPEAKER_TAG_RE, (_, name, dialogue) => {
-        const color = speakerColorMap.get(name as string);
+    ? balancedSpeakers.replace(SPEAKER_TAG_RE, (_, name, dialogue) => {
+        const color = speakerTagColor(speakerColorMap, name as string);
         return color ? `<span data-spk="${color}">${dialogue as string}</span>` : (dialogue as string);
       })
-    : withNameColors.replace(SPEAKER_TAG_RE, "$2");
+    : balancedSpeakers.replace(SPEAKER_TAG_RE, "$2");
 
   const { html: strippedWithoutStyleBlocks, css: rawStyleBlocks } = extractChatStyleBlocks(stripped);
 
@@ -3236,20 +3245,22 @@ export const ChatMessage = memo(function ChatMessage({
     });
   }, [colorInlineNames, colorPersonaInlineNames, scopedCharacterMap, personaInfo, disableInlineNameGradients]);
 
-  // Build speaker → dialogueColor map for group chat speaker tag coloring
+  // Speaker name → dialogueColor for group chat speaker tags: any name a card goes by, in any case (#10593).
   const speakerColorMap = useMemo(() => {
     if (!scopedCharacterMap || scopedCharacterMap.size <= 1) return undefined;
-    const map = new Map<string, string>();
-    for (const [, info] of scopedCharacterMap) {
-      if (info.name && info.dialogueColor) {
-        map.set(info.name, info.dialogueColor);
-      }
-    }
-    if (personaInfo?.name && personaInfo.dialogueColor) {
-      map.set(personaInfo.name, personaInfo.dialogueColor);
-    }
-    return map.size > 0 ? map : undefined;
-  }, [personaInfo?.dialogueColor, personaInfo?.name, scopedCharacterMap]);
+    return buildSpeakerColorMap(scopedCharacterMap.values(), {
+      name: personaInfo?.name,
+      convoDisplayName: personaInfo?.convoDisplayName,
+      nameAliases: personaInfo?.nameAliases,
+      dialogueColor: personaInfo?.dialogueColor,
+    });
+  }, [
+    personaInfo?.convoDisplayName,
+    personaInfo?.dialogueColor,
+    personaInfo?.name,
+    personaInfo?.nameAliases,
+    scopedCharacterMap,
+  ]);
 
   // Merged group chat: cycling avatars + cycling name color
   // References affect only this reply's avatars, never the group roster or speakers.

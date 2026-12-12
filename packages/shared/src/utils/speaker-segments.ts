@@ -79,6 +79,28 @@ export function decodeEncodedSpeakerTags(value: string): string {
 }
 
 /**
+ * Close the `<speaker="Name">` tags a Roleplay reply left open, for display (#10593): an opener while another tag is
+ * open closes that tag first, an opener left open at the end closes there, and a stray `</speaker>` with nothing open
+ * is dropped. Well-formed text comes back unchanged. Conversation segments keep parseSpeakerTags, whose offsets the
+ * server shares.
+ */
+export function balanceSpeakerTags(text: string): string {
+  if (!text.includes("<speaker=") && !text.includes("</speaker>")) return text;
+  let open = false;
+  const balanced = text.replace(/<speaker="[^"]*">|<\/speaker>/g, (tag) => {
+    if (tag === "</speaker>") {
+      if (!open) return "";
+      open = false;
+      return tag;
+    }
+    const closePrevious = open ? "</speaker>" : "";
+    open = true;
+    return closePrevious + tag;
+  });
+  return open ? `${balanced}</speaker>` : balanced;
+}
+
+/**
  * Strip leaked line-leading `[HH:MM]`, `[DD.MM.YYYY]`, or combined
  * `[DD.MM HH:MM]` / `[DD.MM.YYYY HH:MM]` timestamp tokens — the
  * display shape the conversation client renders and segments. The server strips
