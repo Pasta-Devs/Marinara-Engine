@@ -20,7 +20,7 @@ Los botones agrupan las configuraciones por modo de chat, y la pestaña muestra 
 | Botón | Secciones |
 | --- | --- |
 | **App** | **App Style**, **Text & Scale**, **Atmosphere**, **Backgrounds** |
-| **Conversation** | **Conversation Display**, **Conversation Theme** |
+| **Conversation** | **Conversation Presentation**, **Conversation Theme** |
 | **Roleplay** | **Tracker Panel**, **Roleplay Presentation** |
 | **Game** | **Game Presentation** |
 
