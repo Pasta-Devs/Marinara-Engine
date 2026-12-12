@@ -199,8 +199,8 @@
     },
     {
       "path": "chats/peek-prompt.md",
-      "sha256": "9b0669accc53c024f5720f00b3b383d46863e8068f3446c90c97a51480f9f659",
-      "bytes": 11956
+      "sha256": "559fc5987f144ccd647d057cb09fdbcaa64fce89ed9cb2e988954c96882b884c",
+      "bytes": 12056
     },
     {
       "path": "chats/sending-and-streaming.md",

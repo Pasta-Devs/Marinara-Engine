@@ -21,7 +21,7 @@ AI 답변이 아직 없어도 더하기 메뉴나 입력란에서 열 수 있습
 - 메시지 입력란에 `/prompt`를 입력하고 보내세요.
 - 또는 다음 텍스트를 그대로 입력하고 보내세요. `{{prompt}}`
 
-Marinara는 메시지를 보내는 대신 입력란을 비우고 창을 엽니다. `{{prompt_preview}}`와 `{{preview_prompt}}`는 `{{prompt}}`와 똑같이 동작합니다.
+더하기 메뉴의 **Peek prompt**는 입력란의 초안을 그대로 둡니다. `/prompt`나 `{{prompt}}`, `{{prompt_preview}}`, `{{preview_prompt}}` 중 하나만 입력해 보내면 Marinara는 메시지를 전송하지 않고 입력란을 비운 뒤 창을 엽니다.
 
 ## 창에 표시되는 내용
 
