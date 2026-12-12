@@ -12,6 +12,7 @@
  *     a name still held is that item, one this book made is found again, one nobody holds is an item
  *     of its own under a new id (an older telling may hold the first), and ids never collide. The player's book cannot invent. Saved invented items are read back only while the
  *     ruleset can still read them.
+ *   - An invented item with a basic save (1.855) is read back only where the attack roll reads the bands.
  *   - The inventory tag reads a proposal's parts, the answer says what was changed, and a game
  *     without a ruleset adds the name as it always did.
  *   - The Game Master is shown the proposal form and the ruleset's words only when it may invent, and
@@ -464,6 +465,54 @@ try {
     assert.equal(shadowed.itemNamed("Hand axe")?.item, "outfitter/hand-axe");
     assert.equal(rulesetInventedItemId("Ünter Blade"), "unter-blade");
     assert.match(rulesetInventedItemId("Меч"), /^item-[a-z0-9]+$/);
+  }
+
+  // ── A basic save (Capability API 1.855) on an invented item needs the switch, as in a catalog ──
+  {
+    const fiveEText = read("../../../docs/development/ruleset-5e-2014.example.json");
+    const fiveE = (switched: boolean) =>
+      parsedOrThrow(
+        variant(fiveEText, (doc) => {
+          doc.items = { categories: [{ id: "potion", label: "Potion" }] };
+          if (!switched) return;
+          doc.resolution.outcomes = {
+            by: "margin",
+            tiers: [
+              { id: "crit_success", label: "Critical success", atLeast: 10, success: true, critical: true },
+              { id: "success", label: "Success", atLeast: 0, success: true },
+              { id: "failure", label: "Failure", atLeast: -9 },
+              { id: "crit_failure", label: "Critical failure", critical: true },
+            ],
+          };
+          Object.assign(doc.combat.attackRoll, { naturals: { max: "none", min: "none" }, outcomes: "resolution" });
+        }),
+        switched ? "5e with the bands read" : "5e",
+      );
+    const saved = [
+      {
+        id: "basic-poison",
+        name: "Basic Poison",
+        item: {
+          category: "potion",
+          use: {
+            kind: "attack",
+            budget: "action",
+            range: 0,
+            targets: "self",
+            amount: { dice: "3d6" },
+            save: { save: "con_save", onSuccess: "basic" },
+            saveDifficulty: 13,
+            consumes: true,
+          },
+        },
+      },
+    ];
+    assert.deepEqual(readRulesetInventedItems(fiveE(false), saved), [], "refused without the switch");
+    assert.deepEqual(
+      readRulesetInventedItems(fiveE(true), saved).map((one) => one.id),
+      ["basic-poison"],
+      "kept under the switch",
+    );
   }
 
   // ── The inventory tag ──

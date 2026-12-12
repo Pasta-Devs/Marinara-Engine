@@ -2225,13 +2225,16 @@ export function rulesetHitChance(
   const bands = combat.attackRoll.outcomes === "resolution" ? outcomes : undefined;
   let single: number | null = null;
   if (bands && dice.count === 1) {
-    // A higher face never lands in a worse band, so the kept-of-two sums below hold for bands too.
-    let hits = 0;
-    for (let face = 1; face <= dice.sides; face++) {
-      if (rulesetOutcomeBand(bands, { face, sides: dice.sides, total: face + toHit, against: defense }).success)
-        hits += 1;
+    // Bands need not rise with the margin (a success can sit between two failures), so each face that
+    // lands is weighed by how often it is the one kept: of the s * s pairs, face f is the higher in
+    // 2f - 1 and the lower in 2(s - f) + 1.
+    const sides = dice.sides;
+    let weight = 0;
+    for (let face = 1; face <= sides; face++) {
+      if (!rulesetOutcomeBand(bands, { face, sides, total: face + toHit, against: defense }).success) continue;
+      weight += mode === "advantage" ? 2 * face - 1 : mode === "disadvantage" ? 2 * (sides - face) + 1 : 1;
     }
-    single = hits / dice.sides;
+    return mode === "normal" ? weight / sides : weight / (sides * sides);
   } else if (dice.count === 1) {
     let hits = 0;
     const landsFrom =

@@ -149,6 +149,44 @@ const poisoned = (live: unknown) =>
   assert.equal(left(20), 30, "a natural 20, one band better: nothing");
   assert.equal(left(5), 21, "a failure: all 9");
   assert.equal(left(2), 12, "ten under: double, 18");
+
+  // A ruleset whose checks make a natural 20 a critical success, and whose bands do not shift on a
+  // natural: a basic save reads only its band, as in a fight. A natural 20 is 20 against DC 25, five
+  // short: a failure, all 9.
+  const strict = structuredClone(banded);
+  delete strict.resolution.outcomes.naturals;
+  strict.resolution.naturals = { check: "both", save: "both" };
+  strict.catalogs
+    .find((one: { id: string }) => one.id === "gear")
+    .entries.push({
+      id: "hard",
+      label: "Potion of Hard Poison",
+      item: { category: "potion", use: { ...poison("basic"), saveDifficulty: 25 } },
+    });
+  const strictParsed = parseRulesetDefinition(strict);
+  assert.ok(strictParsed.ok, strictParsed.ok ? "" : strictParsed.issues.join("; "));
+  const strictRules = strictParsed.definition;
+  const strictBook = rulesetItemBook(
+    strictRules,
+    Object.fromEntries((strictRules.catalogs ?? []).map((catalog) => [catalog.id, catalog.entries ?? []])),
+  );
+  const strictBuild = defaultRulesetSheetBuild(strictRules);
+  strictBuild.fields = { ...strictBuild.fields, hp_max: 30 };
+  const hard = useRulesetItemOutsideFight({
+    definition: strictRules,
+    itemOf: strictBook.itemOf,
+    stacks: [{ id: "st", name: "Bottle", item: "gear/hard", quantity: 2 }],
+    stackId: "st",
+    user: { name: "Ada", build: strictBuild, live: {} },
+    roll: (sides: number) => (sides === 20 ? 20 : 3),
+  });
+  assert.ok(hard.ok, JSON.stringify(hard));
+  assert.equal(
+    readRulesetLive(strictRules, strictBuild, hard.live).pools.find((one) => one.key === "hp")!.value,
+    21,
+    "a natural 20 five short of the DC fails a basic save: all 9",
+  );
+  assert.match(rulesetItemUseLine(hard.said), /20 against 25, failed/u);
 }
 // A drinker with no live state yet who makes the save: still a state, never undefined (2026-10-23 retest:
 // the server read its keys and threw).

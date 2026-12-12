@@ -11,6 +11,7 @@
  *   - `critical: "double-total"` parses without the switch.
  *   - A definition without the new keys parses as before.
  *   - A packaged ruleset that uses any of the three declares 1.855; one without them installs as before.
+ *   - Only a save object is a basic save: an enum value labelled "basic" parses and installs as before.
  *
  * And the fight (#10557's worked rolls, dice fixed):
  *   - An attack lands in the band its margin over the defense reads, a natural 20 one band better and
@@ -18,8 +19,9 @@
  *     else a miss, and the attack event names the band.
  *   - Rolled twice, the natural is the kept die's.
  *   - What changes the outcome after the roll (Adamantine, a blow from beside one held still) still
- *     does, and the band named is the one that outcome is.
- *   - The hit-chance estimate counts the bands, the natural shift included.
+ *     does, and the band named is the one that outcome is, or none where the ruleset has no band for it.
+ *   - The hit-chance estimate counts the bands, the natural shift included, and rolled twice weighs each
+ *     face by how often it is kept, so bands that do not rise with the margin are counted right.
  *   - `critical: "double-total"` doubles each damaged part's own total (dice and flat), riders too, and
  *     leaves a clause that exists only on a critical as it rolled; the other rules are as they were.
  *   - A save reads the bands too (#10559's worked rolls), and the save event names its band. A basic
@@ -30,7 +32,8 @@
  *   - A natural already in the best or worst band stays there, on an attack and on a save.
  *   - A basic save parses on a spell's save and a weapon clause's save, and is refused without the switch.
  *   - Bands declared without the switch change nothing: attacks and saves are as before.
- *   - The combat log names the band in place of hit, miss or success, and reads as before without one.
+ *   - The combat log names the band in place of hit, miss or success, and reads as before without one;
+ *     the board's log colours the band as it colours "a hit".
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -60,10 +63,28 @@ const previousDataDir = process.env.DATA_DIR;
 process.env.DATA_DIR = dataDir;
 
 try {
-  const [{ getCapabilityPackageInstallIssue }, { rulesetCombatEventLine, rulesetCombatNames }] = await Promise.all([
+  const [
+    { getCapabilityPackageInstallIssue },
+    { rulesetCombatEventLine, rulesetCombatNames },
+    { rulesetRichLogLines },
+  ] = await Promise.all([
     import("../../../../packages/server/src/services/capability-packages/package-manager.service.js"),
     import("../../../../packages/client/src/lib/ruleset-combat-log.js"),
+    import("../../../../packages/client/src/lib/ruleset-combat-log-rich.js"),
   ]);
+  /** The word the board's log colours on one event's line: the good or bad piece, if any. */
+  const toned = (rules: RulesetDefinition, state: RulesetEncounterState, event: RulesetCombatEvent) =>
+    rulesetRichLogLines(
+      rules,
+      {
+        round: 1,
+        combatants: state.combatants.map((one) => ({ id: one.id, name: one.name, side: one.side })),
+        events: [{ seq: 1, event }],
+      } as never,
+      t,
+    )[0]
+      ?.pieces.filter((piece) => piece.kind === "good" || piece.kind === "bad")
+      .map((piece) => [piece.kind, piece.text.trim()]);
   const english = JSON.parse(
     readFileSync(
       fileURLToPath(new URL("../../../../packages/client/src/localization/locales/en.json", import.meta.url)),
@@ -195,6 +216,19 @@ try {
     );
   }
 
+  // Only a save is a basic save: an enum whose value "onSuccess" is labelled "basic" is no save at all,
+  // and parses without the switch.
+  const labelled = (document: Record<string, any>) => {
+    document.sheet.fields.push({
+      id: "tactic",
+      label: "Tactic",
+      type: "enum",
+      values: ["onSuccess"],
+      valueLabels: { onSuccess: "basic" },
+      section: "combat",
+    });
+  };
+  assert.deepEqual(issuesOf(doc(labelled)), [], "a value label reading basic is not a basic save");
   // A basic save in a catalog: a spell's own save, and the save on a clause of a weapon's attack.
   {
     const spells = { id: "spells", label: "Spells", feeds: ["spells"], entries: [] } as never;
@@ -295,6 +329,7 @@ try {
     assert.equal(gate(855, document), null, `${what} installs at 1.855`);
   }
   assert.doesNotMatch(gate(854, doc()) ?? "", /1\.855/, "a ruleset without the new keys is not gated");
+  assert.doesNotMatch(gate(854, doc(labelled)) ?? "", /1\.855/, "a value label reading basic is not gated");
 
   // ── The fight: #10557's worked rolls ──
   {
@@ -417,6 +452,24 @@ try {
     assert.deepEqual([armored.outcome, armored.band], ["hit", "Success"], "adamantine takes the critical");
     const still = strike(fight(9, 18, ["held_still"]), 9);
     assert.deepEqual([still.outcome, still.band], ["critical", "Critical success"], "a blow from beside one held");
+    // A table with no plain success band: Adamantine leaves a hit no band names, so the event names none
+    // and the log says a plain hit, never the critical band it was read in.
+    {
+      const sparse = parseRulesetDefinition(
+        banded((document) => {
+          document.resolution.outcomes.tiers = [
+            { id: "crit_success", label: "Critical success", atLeast: 10, success: true, critical: true },
+            { id: "failure", label: "Failure" },
+          ];
+          document.sheet.live.conditions.push({ id: "adamantine", label: "Adamantine" });
+          document.combat.conditions.push({ condition: "adamantine", effects: ["criticals-against-normal"] });
+        }),
+      );
+      assert.ok(sparse.ok, sparse.ok ? "" : sparse.issues.join("; "));
+      const sparseRules = sparse.definition as RulesetDefinition;
+      const downgraded = strikeIn(sparseRules, fight(9, 18, ["adamantine"], [], sparseRules), 19);
+      assert.deepEqual([downgraded.outcome, downgraded.band], ["hit", undefined], "no band names the hit it became");
+    }
 
     // Held while the one it hit parries (+2), the band is read again against the new defense.
     const parried = (d20: number) => {
@@ -453,6 +506,30 @@ try {
     assert.equal(chance(9, 18), 0.6);
     assert.equal(chance(9, 8), 0.95, "all but the natural 1");
     assert.equal(chance(20, 10), 1, "even the natural 1");
+    // Rolled twice, each face counts as often as it is the one kept, so bands that do not rise with the
+    // margin are counted right: success from 0 to 4 over, failure at 5 or more and below 0. d20 + 0
+    // against 10 lands on 10-14.
+    {
+      const window = parseRulesetDefinition(
+        banded((document) => {
+          document.resolution.outcomes.tiers = [
+            { id: "over", label: "Overshot", atLeast: 5 },
+            { id: "success", label: "Success", atLeast: 0, success: true },
+            { id: "failure", label: "Failure" },
+          ];
+        }),
+      );
+      assert.ok(window.ok, window.ok ? "" : window.issues.join("; "));
+      const rules = window.definition as RulesetDefinition;
+      const odds = (mode: "normal" | "advantage" | "disadvantage") =>
+        rulesetHitChance(rules.combat!, 0, 10, mode, undefined, undefined, rules.resolution.outcomes);
+      assert.equal(odds("normal"), 0.25);
+      assert.equal(odds("advantage"), 0.2875, "the kept higher face: (19 + 21 + 23 + 25 + 27) / 400");
+      assert.equal(odds("disadvantage"), 0.2125, "the kept lower face: (21 + 19 + 17 + 15 + 13) / 400");
+    }
+    // The four degrees, rolled twice, are as they were: 1 - (1 - p)^2 and p^2.
+    assert.equal(rulesetHitChance(definition.combat!, 9, 18, "advantage", undefined, undefined, outcomes), 0.84);
+    assert.equal(rulesetHitChance(definition.combat!, 9, 18, "disadvantage", undefined, undefined, outcomes), 0.36);
     assert.equal(rulesetHitChances(definition, fight(9, 30), "ogre", "stab", ["knight"]).knight, 0.05);
     assert.equal(rulesetHitChances(definition, fight(9, 8), "ogre", "stab", ["knight"]).knight, 0.95);
   }
@@ -691,10 +768,13 @@ try {
         t,
       );
       const { band: _band, ...plainSave } = save;
-      assert.match(rulesetCombatEventLine(save, names, t), /against 20: Success\.$/);
+      assert.match(rulesetCombatEventLine(save, names, t), /against 20, Success\.$/);
+      // The board's log colours the band as it colours "a success": the clause after the last comma.
+      assert.deepEqual(toned(definition, state, save), [["good", "Success"]]);
       assert.match(rulesetCombatEventLine(plainSave, names, t), /against 20, a success\.$/);
       const failed = blast([2]).save;
-      assert.match(rulesetCombatEventLine(failed, names, t), /against 20: Critical failure\.$/);
+      assert.match(rulesetCombatEventLine(failed, names, t), /against 20, Critical failure\.$/);
+      assert.deepEqual(toned(definition, state, failed), [["bad", "Critical failure"]]);
     }
 
     // Under the switch, a half save reads the bands too: a natural 20 short of the DC is a success.
@@ -838,10 +918,14 @@ try {
         (sides) => (sides === 20 ? 19 : 4),
       ).events.find((one): one is Extract<RulesetCombatEvent, { type: "attack" }> => one.type === "attack")!;
       assert.equal(attack.band, "Critical success");
-      assert.match(rulesetCombatEventLine(attack, names, t), /against .*: Critical success\.$/);
+      assert.match(rulesetCombatEventLine(attack, names, t), /against .*, Critical success\.$/);
+      assert.deepEqual(toned(bandedRules, state, attack), [["good", "Critical success"]]);
+      assert.deepEqual(toned(bandedRules, state, { ...attack, outcome: "miss", band: "Failure" }), [
+        ["bad", "Failure"],
+      ]);
       const { band: _band, ...plain } = attack;
       assert.match(rulesetCombatEventLine(plain, names, t), /, a critical hit\.$/);
-      assert.match(rulesetCombatEventLine({ ...attack, outcome: "miss", band: "Failure" }, names, t), /: Failure\.$/);
+      assert.match(rulesetCombatEventLine({ ...attack, outcome: "miss", band: "Failure" }, names, t), /, Failure\.$/);
       // A recheck names its band too: a critical a Parry took away is a Success, not one that "still hits".
       const recheck = {
         type: "recheck",

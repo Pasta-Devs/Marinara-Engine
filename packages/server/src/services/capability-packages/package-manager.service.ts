@@ -67,6 +67,7 @@ import {
   RULESET_BUILDER_STEPS_MAX_BEFORE_1715,
   RULESET_BUILDER_CATALOG_PICKS_MAX_BEFORE_1715,
   RULESET_COMBAT_MODIFIER_TARGETS,
+  isRulesetBasicSave,
   type RulesetCatalogItem,
 } from "@marinara-engine/shared";
 import {
@@ -8341,9 +8342,8 @@ function carriesSaveAgainst(value: unknown, depth = 0): boolean {
 function carriesBasicSave855(value: unknown, depth = 0): boolean {
   if (depth > 40 || value === null || typeof value !== "object") return false;
   if (Array.isArray(value)) return value.some((one) => carriesBasicSave855(one, depth + 1));
-  const record = value as Record<string, unknown>;
-  if (record.onSuccess === "basic") return true;
-  return Object.values(record).some((one) => carriesBasicSave855(one, depth + 1));
+  if (isRulesetBasicSave(value)) return true;
+  return Object.values(value).some((one) => carriesBasicSave855(one, depth + 1));
 }
 
 /** A save rolled only when its holder takes damage (1.129), wherever an `applies` is written. */

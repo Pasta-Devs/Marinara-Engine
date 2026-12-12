@@ -60,6 +60,7 @@ import {
   rulesetBasicSaveShare,
   rulesetCheckAdjust,
   rulesetCheckModifier,
+  rulesetOutcomeBand,
   rulesetSymbolPoolRatings,
   rollSymbolPoolCheck,
   rollDiceHighestCheck,
@@ -461,8 +462,24 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
         },
         roll,
       );
-      saved = thrown.success;
-      savedCritical = thrown.critical;
+      // A basic save (1.855) reads only its band, as a fight's save does: by the margin and the kept
+      // die's natural, never the check's own natural success (a natural 20 short of the DC fails).
+      const { resolution } = definition;
+      const band =
+        use.save.onSuccess === "basic" &&
+        definition.combat?.attackRoll?.outcomes === "resolution" &&
+        resolution.kind === "dice-sum" &&
+        resolution.outcomes &&
+        thrown.face !== undefined
+          ? rulesetOutcomeBand(resolution.outcomes, {
+              face: thrown.face,
+              sides: resolution.dice.sides,
+              total: thrown.total,
+              against: thrown.difficulty,
+            })
+          : undefined;
+      saved = band ? band.success : thrown.success;
+      savedCritical = band ? band.critical : thrown.critical;
       const named = save?.label ?? use.save.save;
       saveSaid = `${/\bsave$/iu.test(named) ? named : `${named} save`} ${thrown.total} against ${thrown.difficulty}, ${saved ? "made" : "failed"}`;
     }
@@ -728,13 +745,14 @@ export const rollRulesetCheckOutsideFight = rollGateOutsideFight;
 function rollGateOutsideFight(
   ...args: Parameters<typeof throwGateOutsideFight>
 ): Omit<NonNullable<RulesetItemUseSaid["gate"]>, "check"> {
-  const { critical: _critical, ...thrown } = throwGateOutsideFight(...args);
+  const { critical: _critical, face: _face, ...thrown } = throwGateOutsideFight(...args);
   return thrown;
 }
 
 /** `rollGateOutsideFight`, and whether the roll landed in a critical band of its result: a critical
  *  success when it succeeded, a critical failure when it failed, read from the ruleset's own outcome
- *  bands where a summed check has them (1.855), for a basic save. False for any other kind of check. */
+ *  bands where a summed check has them (1.855), for a basic save. False for any other kind of check.
+ *  `face` is the single die a summed check kept, for a basic save to read its band by (1.855). */
 function throwGateOutsideFight(
   definition: RulesetDefinition,
   user: { build: RulesetSheetBuild; live: unknown },
@@ -743,7 +761,7 @@ function throwGateOutsideFight(
   roll: (sides: number) => number,
   /** A lean the check is made with besides what the sheet gives it (1.802): a tell's `advantageIf`. */
   lean?: "advantage" | "disadvantage",
-): Omit<NonNullable<RulesetItemUseSaid["gate"]>, "check"> & { critical: boolean } {
+): Omit<NonNullable<RulesetItemUseSaid["gate"]>, "check"> & { critical: boolean; face?: number } {
   const resolution = definition.resolution;
   // The sheet as it stands, for what a change reads off it (1.429).
   const evaluated = evaluateRulesetSheetLive(definition, user.build, user.live, held);
@@ -804,12 +822,31 @@ function throwGateOutsideFight(
     },
     roll,
   );
+  // The single die it kept, by worth as the roll kept it. ponytail: none for an open-ended die, whose
+  // sets' lengths the result does not keep, so a basic save there reads the check's own outcome. The
+  // upgrade: carry the kept natural on RulesetCheckRoll.
+  const sum = resolution.kind === "dice-sum" ? resolution : undefined;
+  const [one, other] = rolled.rolls;
+  const worth = (face: number) => (sum?.dice.faces ? (sum.dice.faces[face - 1] ?? 0) : face);
+  const face =
+    !sum || sum.dice.count !== 1 || sum.openEnded || one === undefined
+      ? undefined
+      : other === undefined
+        ? one
+        : rolled.rollMode === "advantage"
+          ? worth(other) > worth(one)
+            ? other
+            : one
+          : worth(other) < worth(one)
+            ? other
+            : one;
   return {
     total: rolled.total,
     difficulty: ask.difficulty,
     success: rolled.success,
     rolls: rolled.rolls,
     critical: rolled.success ? rolled.criticalSuccess : rolled.criticalFailure,
+    ...(face !== undefined ? { face } : {}),
   };
 }
 

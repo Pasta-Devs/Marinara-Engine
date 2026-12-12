@@ -1761,7 +1761,7 @@ export function rulesetItemUseDoes(use: RulesetItemUseFact): string[] {
             : use.save.onSuccess === "negates"
               ? " negates it"
               : use.save.onSuccess === "basic"
-                ? " basic save"
+                ? " (basic)"
                 : ""
         }`
       : "",

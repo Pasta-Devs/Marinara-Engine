@@ -24670,6 +24670,9 @@ function plusClauseIssues(
 export function rulesetItemIssues(definition: RulesetDefinition, item: RulesetCatalogItem): string[] {
   const found: string[] = [];
   itemIssues(definition, item, [], (_path, message) => found.push(message));
+  // A basic save (1.855) is refused where the attack roll does not read the bands, as in a catalog.
+  if (definition.combat?.attackRoll?.outcomes !== "resolution")
+    basicSaveIssues(item, [], (_path, message) => found.push(message));
   return found;
 }
 
@@ -25252,7 +25255,16 @@ function shapeFormsIssues(
   }
 }
 
-/** Every `onSuccess: "basic"` inside `value` (Capability API 1.855), said once each: it needs the ruleset's
+/** Whether `value` is a basic save (Capability API 1.855): a save object, which always names the save
+ *  it rolls, with `onSuccess: "basic"`. A value map or a labels record that only has an `onSuccess`
+ *  key reading "basic" is not one. The import check and the package gate both read saves by this. */
+export function isRulesetBasicSave(value: unknown): boolean {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  return record.onSuccess === "basic" && typeof record.save === "string";
+}
+
+/** Every basic save inside `value` (Capability API 1.855), said once each: it needs the ruleset's
  *  `combat.attackRoll.outcomes` to be "resolution", because the outcome bands are what it reads. */
 function basicSaveIssues(
   value: unknown,
@@ -25265,8 +25277,9 @@ function basicSaveIssues(
     value.forEach((one, index) => basicSaveIssues(one, [...path, index], add, depth + 1));
     return;
   }
+  const basic = isRulesetBasicSave(value);
   for (const [key, one] of Object.entries(value)) {
-    if (key === "onSuccess" && one === "basic") {
+    if (key === "onSuccess" && basic) {
       add([...path, key], 'A basic save reads the outcome bands, so it needs combat.attackRoll.outcomes "resolution"');
     } else basicSaveIssues(one, [...path, key], add, depth + 1);
   }

@@ -16721,19 +16721,15 @@ function attackOutcomeOf(band: RulesetOutcomeBand): "hit" | "miss" | "critical" 
 
 /** The band an attack is said to land in: the one it was read in, unless what came after the roll
  *  (Adamantine, Stroke of Luck, a blow from beside one held still) made it another result, when it is
- *  the ruleset's own band for that result. */
+ *  the ruleset's own band for that result. None where the ruleset has no band for it (a critical
+ *  success with no plain success below): the event then names no band and the log a plain hit. */
 function bandMatching(
   bands: NonNullable<RulesetDefinition["resolution"]["outcomes"]>,
   read: RulesetOutcomeBand,
   outcome: "hit" | "miss" | "critical",
-): RulesetOutcomeBand {
+): RulesetOutcomeBand | undefined {
   if (attackOutcomeOf(read) === outcome) return read;
-  return (
-    rulesetOutcomeBandFor(bands, { success: outcome !== "miss", critical: outcome === "critical" }) ??
-    // A ruleset with no plain band for it (a critical success with no plain success below) names
-    // the band it was read in.
-    read
-  );
+  return rulesetOutcomeBandFor(bands, { success: outcome !== "miss", critical: outcome === "critical" });
 }
 
 function resolveActionBodyIn(
