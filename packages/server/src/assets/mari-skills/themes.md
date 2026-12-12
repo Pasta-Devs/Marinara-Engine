@@ -35,7 +35,7 @@ Floating panels (Settings, Chats and the editors in their own window) have their
 The variable table's labels undersell two tokens. Before changing a colour or an opacity, find the surface here:
 
 - `--sidebar` paints the sidebar, a docked panel and every floating panel window (`.mari-snap-float__panel`), always; and the editor pages (`.mari-editor-shell`) in dark mode with the Default visual theme, where they use `--background` otherwise. It is the panel knob.
-- `--card` paints cards, the boxes inside editors and the chat controls (it feeds `--marinara-chat-chrome-*`), and `--mari-window-bg` falls back to it.
+- `--card` paints cards, the boxes inside editors and the chat controls (it feeds `--marinara-chat-chrome-*`). Chat windows read `--mari-window-bg`, then the chat-widget preset's `--mari-widget-custom-background` / `--mari-widget-bg` (the Mari and Dottore presets set it), and only then `--card`: to repaint them under a preset, set `--mari-window-bg`.
 - `--popover` paints dropdowns; `--background` the page behind everything.
 - **Inside Settings** (`.mari-settings-panel-chrome`), `--background` and `--secondary` are set to `--sidebar`, so `--background` changes nothing there, and the section cards are `bg-[var(--background)]/55`: a translucent `--sidebar` compounds (`.65` reads as about `.36` on the cards).
 

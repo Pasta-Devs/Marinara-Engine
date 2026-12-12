@@ -147,7 +147,7 @@ Some variables paint more than their name in the table suggests, and Settings sw
 | Editor pages (character, persona, preset, lorebook, connection and agent editors) | `--sidebar` in dark mode with the Default visual theme, otherwise `--background` |
 | Cards, the boxes inside editors, and the chat controls' panels and buttons | `--card` |
 | Dropdown menus | `--popover` |
-| Chat Settings and the other chat windows | `--mari-window-bg`, which falls back to `--card` (see [Styling chat windows and drawers](#styling-chat-windows-and-drawers)) |
+| Chat Settings and the other chat windows | `--mari-window-bg`. Unset, it falls back to the chat widget style's own color (the Mari and Dottore styles set one), then to `--card`. With those styles, `--card` alone doesn't repaint the windows; set `--mari-window-bg` (see [Styling chat windows and drawers](#styling-chat-windows-and-drawers)) |
 | The page behind everything | `--background` |
 
 **Inside Settings**, `--background` and `--secondary` are both set to `--sidebar`, so changing `--background` does nothing there. Settings' section cards are drawn at 55% of that color, so a see-through `--sidebar` shows through twice: at an opacity of 0.65, the cards end up at about 0.36.
