@@ -227,6 +227,38 @@ try {
         } finally {
           Date.now = realNow;
         }
+
+        // Two pictures whose waits are over: one that keeps failing does not keep the other from its retry.
+        writeFileSync(join(backgrounds, "anvil.png"), await png(200, 200, 20));
+        writeFileSync(join(backgrounds, "reef.png"), await png(20, 200, 200));
+        const pair = [{ filename: "anvil.png" }, { filename: "reef.png" }];
+        let broken = "";
+        let reefDown = true;
+        let reefRead = false;
+        const fair = {
+          ...source,
+          spaceId: "fixture:background-pictures-fair",
+          async embedPictures(documents: Array<{ picture: string }>) {
+            const [document] = documents;
+            broken ||= document!.picture;
+            if (document!.picture === broken || reefDown) return null;
+            reefRead = true;
+            return [[0, 1]];
+          },
+        };
+        const fairClock = Date.now;
+        try {
+          for (let look = 0; look < 5; look += 1) {
+            Date.now = () => fairClock() + look * 3_600_000;
+            // Both have failed once by the third look; from then on the reef picture can be read.
+            if (look === 2) reefDown = false;
+            await rankLibraryBackgroundsByPicture(null as never, "the sea", pair, 2, undefined, fair);
+            await settleBackgroundPictureRanking();
+          }
+        } finally {
+          Date.now = fairClock;
+        }
+        assert.equal(reefRead, true, "a due picture is retried even when another due picture keeps failing first");
       },
     },
   ]);

@@ -263,9 +263,20 @@ const unreadPictures = new PictureRetryDelays();
 async function embedMissingPictures(entries: readonly AssetEntry[], embedder: Embedder): Promise<void> {
   if (!embedder.source?.embedPictures) return;
   // Pictures that failed before go after the rest, once their wait is over.
+  const backgrounds = entries.filter((entry) => entry.category === "backgrounds");
   for (const pass of ["fresh", "due"] as const) {
-    for (const entry of entries) {
-      if (entry.category !== "backgrounds") continue;
+    // Due pictures go oldest attempt first, so one that fails again cannot keep the others from their retry.
+    let meta: ReturnType<typeof readGameAssetMeta> | undefined;
+    const order =
+      pass === "fresh"
+        ? backgrounds
+        : unreadPictures.oldestFirst(backgrounds, (entry) => {
+            const picture = backgroundFile(entry);
+            if (!picture) return null;
+            meta ??= readGameAssetMeta();
+            return `${embedder.space}:${pictureKey(assetMeaningText(entry, meta), entry, picture)}`;
+          });
+    for (const entry of order) {
       const goOn = await oneAtATime(async () => {
         const picture = backgroundFile(entry);
         if (!picture) return true;

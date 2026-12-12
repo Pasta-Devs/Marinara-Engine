@@ -68,7 +68,15 @@ function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: str
     }
     // Pictures that failed before go after the rest, once their wait is over.
     pictures: for (const pass of ["fresh", "due"] as const) {
-      for (const filename of filenames) {
+      // Due pictures go oldest attempt first, so one that fails again cannot keep the others from their retry.
+      const order =
+        pass === "fresh"
+          ? filenames
+          : unreadPictures.oldestFirst(filenames, (filename) => {
+              const file = backgroundFile(filename);
+              return file ? `${space}:${filename}:${file.stamp}` : null;
+            });
+      for (const filename of order) {
         const file = backgroundFile(filename);
         if (!file || store.vectors[filename]?.stamp === file.stamp) continue;
         const unread = `${space}:${filename}:${file.stamp}`;
