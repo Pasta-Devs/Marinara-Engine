@@ -55,7 +55,7 @@ Le renouvellement hebdomadaire automatique est désactivé, sauf si tu actives *
 
 Marinara tente un renouvellement une fois pour chaque chat à chaque chargement de la page de l'application. S'il échoue, il ne réessaie pas avant que tu recharges la page. Clique sur **Generate** pour réessayer.
 
-**Schedule generation preferences**, dans la même zone **Schedules** de **Chat Settings**, contient des consignes en texte libre sur la façon d'écrire les emplois du temps. Elles s'appliquent à chaque chat Conversation la prochaine fois que des emplois du temps sont générés. Exemple :
+**Schedule generation preferences**, sous le fuseau horaire dans **Chat Settings → Autonomous Messaging**, contient des consignes en texte libre sur la façon d'écrire les emplois du temps. Elles s'appliquent à chaque chat Conversation la prochaine fois que des emplois du temps sont générés. Exemple :
 
 ```text
 Make everyone go to sleep before midnight. I work 9-5 on weekdays.
@@ -80,6 +80,55 @@ Ouvre **Advanced timing** dans **Tuning** pour trois contrôles de plus.
 - **Daily safety limit** : le maximum de check-ins par jour pour ce personnage. Laisse **Default**, ou saisis un nombre entier de 1 ou plus. Si le chat a aussi un plafond numérique, le nombre le plus bas gagne. Sinon, ce nombre remplace le nombre de sociabilité.
 - **Delay while you're away** : des minutes en plus avant que le personnage réponde quand son statut est **Away**. Laisse vide pour un délai aléatoire de 1 à 3 minutes. Tu peux utiliser de 0 à 120.
 - **Delay while you're busy** : la même chose quand son statut est **Busy**. Laisse vide pour un délai aléatoire de 2 à 5 minutes. Tu peux utiliser de 0 à 120.
+
+<a id="shared-time-link-characters-schedules"></a>
+
+### Temps partagé : lier les emplois du temps des personnages
+
+Lie les personnages qui partagent leur quotidien, par exemple des colocataires, les membres d'une escouade ou un couple. **Schedule AI** prévoit alors la semaine de ce personnage autour de la leur. Un lien ne modifie jamais l'emploi du temps de l'autre personnage par lui-même.
+
+1. Ouvre **Shared time** (temps partagé) dans l'éditeur d'emploi du temps.
+2. Clique sur **Link characters** (lier des personnages) et choisis un ou plusieurs personnages. Chacun a sa propre ligne.
+3. Choisis un **Link type** (type de lien) pour chaque ligne (voir le tableau).
+4. Facultatif : indique ce que les personnages partagent dans **What they share** (ce qu'ils partagent), par exemple `roommates; breakfast together at 7`.
+5. Clique sur **Save schedule** (enregistrer l'emploi du temps). Les liens sont enregistrés avec l'emploi du temps.
+
+| Type de lien | Résultat |
+| --- | --- |
+| **Together** (ensemble) | Les deux personnages tiennent compte de l'emploi du temps de l'autre. |
+| **Follows** (suit) | Ce personnage s'adapte à l'emploi du temps de l'autre. |
+| **Leads** (mène) | L'autre personnage s'adapte à l'emploi du temps de celui-ci. |
+
+Chaque paire de personnages a un seul lien. Leurs deux éditeurs le montrent de leur propre point de vue : **Follows** d'un côté correspond à **Leads** de l'autre. Tu peux modifier ou retirer le lien des deux côtés. Si des liens **Follows** forment une boucle entre trois personnages ou plus (A suit B, B suit C et C suit A), les deux personnages de chaque paire directement liée tiennent compte de l'emploi du temps de l'autre, comme avec **Together**.
+
+Quand tu génères les emplois du temps de plusieurs personnages à la fois avec **Generate** dans **Chat Settings** ou dans le **Character Schedule Manager**, les personnages liés sont planifiés en groupe :
+
+1. **Schedule AI** décide d'abord ce que chaque groupe lié fait ensemble, comme un entraînement d'équipe ou un dîner, à la même heure pour tout le groupe. Dans le **Character Schedule Manager**, les lignes affichent **Planning shared time** pendant cette étape.
+2. La semaine de chaque personnage est ensuite organisée autour de ces activités. Les personnages que d'autres suivent passent en premier. Ceux qui les suivent s'adaptent ensuite aux nouveaux emplois du temps.
+
+Les activités auxquelles un emploi du temps participe sont indiquées dans son éditeur sous **Shared time**, après **Planned with the group** (prévu avec le groupe). Elles sont en lecture seule. Génère à nouveau les emplois du temps du groupe pour les modifier.
+
+La carte **Weekly schedule** du **Character Editor** (section **Conversation**) nomme sous le résumé les personnages liés, après **Shared time with** (temps partagé avec). Les lignes de **Edit schedules** dans **Chat Settings** et dans le **Character Schedule Manager** les nomment aussi.
+
+<a id="out-of-date-schedules"></a>
+
+#### Emplois du temps à mettre à jour
+
+Un emploi du temps garde la trace des emplois du temps liés dont il a tenu compte. Si l'un d'eux change plus tard, il affiche **Out of date** (à mettre à jour) avec le nom du personnage dont l'emploi du temps a changé :
+
+- un badge dans sa ligne dans le **Character Schedule Manager**, où **Select out of date** (sélectionner ceux à mettre à jour) permet de les régénérer ensemble ;
+- une mention dans la ligne de ce personnage sous **Shared time** dans l'éditeur ;
+- une mention sur la carte **Weekly schedule** dans le **Character Editor**.
+
+Un lien ajouté après la création de l'emploi du temps, ou un personnage lié sans emploi du temps, ne déclenche pas ce signalement.
+
+<a id="redraft-linked-schedules"></a>
+
+#### Refaire les emplois du temps liés
+
+Quand tu enregistres un emploi du temps modifié auquel d'autres personnages s'adaptent, l'éditeur propose **Redraft N linked schedules** (refaire N emplois du temps liés) avant de se fermer. Il refait leurs semaines autour de l'emploi du temps enregistré et les enregistre directement, comme **Generate**, avec un suivi de la progression pour chaque personnage. Clique sur **Done** pour passer cette étape. Si l'emploi du temps d'un personnage lié est à mettre à jour à cause de cette modification, tu peux aussi le refaire seul avec **Redraft** (refaire) sur sa ligne sous **Shared time**.
+
+> **Remarque :** chaque lien **Together** ou **Follows** ajoute l'emploi du temps de l'autre personnage à la requête de Schedule AI. Plus de liens utilisent donc plus de tokens. Un lien **Leads** n'ajoute rien à la requête de ce personnage, sauf si les liens forment une boucle. La boucle compte alors comme **Together**. Un personnage lié qui n'a pas encore d'emploi du temps est décrit par **What they share** et le résumé de sa fiche (ou le début de sa description). Générer plusieurs personnages liés à la fois nécessite une requête supplémentaire à Schedule AI par groupe pour prévoir les activités communes.
 
 ### Schedule AI : réécrire la semaine
 
