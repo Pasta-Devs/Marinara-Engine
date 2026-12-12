@@ -460,9 +460,14 @@ export function CharacterScheduleEditorModal({
     (!!chatId && chatLoading) ||
     (!selectedConnection && !(connectionId === "random" && hasRandomPool));
   const generationBusy = isGeneratingSummary || isGeneratingWeek || !!generatingDay;
-  const handleClose = () => {
+  const closeEditor = () => {
     generationAbortRef.current?.abort();
     onClose();
+  };
+  // A save in flight would otherwise write a reopened editor's reset draft.
+  const handleClose = () => {
+    if (savingRef.current) return;
+    closeEditor();
   };
 
   useEffect(() => {
@@ -843,7 +848,7 @@ export function CharacterScheduleEditorModal({
       .then(async (links) => {
         // The latest draft: edits made while the link writes ran are kept.
         await onSave(characterId, draftToSchedule(draftRef.current, schedule), links);
-        handleClose();
+        closeEditor();
       })
       .catch((error: unknown) =>
         toast.error(
@@ -1246,7 +1251,7 @@ export function CharacterScheduleEditorModal({
           links={linksDraft ?? savedLinks}
           onChange={setLinksDraft}
           roster={linkRoster}
-          disabled={generationBusy || !linkRosterReady}
+          disabled={generationBusy || saving || !linkRosterReady}
         />
 
         <details
