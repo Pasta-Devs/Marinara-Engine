@@ -7,7 +7,7 @@
 1. 채팅 아래쪽 메시지 입력란에 명령어를 입력하세요.
 2. **Send**(전송)를 클릭하세요. 사용 중인 채팅 모드에 **Send on Enter**(엔터 키로 전송)가 켜져 있으면 <kbd>Enter</kbd>를 눌러도 됩니다. [메시지 보내기와 스트리밍](sending-and-streaming.md#send-on-enter)을 참고하세요.
 
-`/`를 입력하는 순간 입력란 위에 일치하는 명령어 목록이 나타납니다. 각 줄에는 명령어 형식과 짧은 설명이 표시됩니다. 줄을 클릭해 입력란에 채우고, 필요한 텍스트를 덧붙인 다음 보내세요. 명령어 이름 뒤에 공백을 입력해도 줄이 남아 형식을 계속 볼 수 있습니다. 이때 처음 누르는 <kbd>Enter</kbd>는 메뉴만 닫습니다. 입력란의 안내 문구에도 명령어가 나옵니다. Roleplay(롤플레이)에서는 **Write your response, / for commands**(응답을 입력, / 입력 시 명령어), Conversation(대화)에서는 "Message @Alice, / for commands"입니다. 입력란 옆의 더하기 메뉴에는 자주 쓰는 명령어가 있고, 대부분의 줄은 명령어를 채워 주는 양식을 엽니다. [더하기 메뉴](sending-and-streaming.md#the-plus-menu)를 참고하세요.
+`/`를 입력하는 순간 입력란 위에 일치하는 명령어 목록이 나타납니다. 각 줄에는 명령어 형식과 짧은 설명이 표시됩니다. 줄을 클릭해 입력란에 채우고, 필요한 텍스트를 덧붙인 다음 보내세요. 명령어 이름 뒤에 공백을 입력해도 줄이 남아 형식을 계속 볼 수 있습니다. 이때 처음 누르는 <kbd>Enter</kbd>는 메뉴만 닫습니다. 입력란의 안내 문구에도 명령어가 나옵니다. Roleplay(롤플레이)에서는 **Write your response, / for commands**(응답을 입력, / 입력 시 명령어), Conversation(대화)에서는 "Message @Alice, / for commands"입니다. 입력란 옆의 더하기 메뉴에는 자주 쓰는 명령어가 있고, 대부분의 줄은 명령어를 채워 주는 양식을 엽니다. [더하기 메뉴](sending-and-streaming.md#the-plus-menu)를 참고하세요. 두 모드에서는 `/hide`, `/unhide`, `/goto`, `/scene`, `/prompt`를 쓸 수 있습니다. Roleplay에서는 `/as`, `/html`과 `/impersonate` 명령어도 쓸 수 있습니다.
 
 표에는 명령어마다 형식이 해당 줄에 적혀 있습니다. `[name]`이나 `[range]`처럼 대괄호로 묶인 이름은 실제 값으로 바꾸고, 대괄호는 입력하지 마세요. `(optional)`로 표시된 입력은 생략할 수 있습니다. `|`는 선택지를 구분합니다. 명령어 상당수에는 `/continue`의 `/cont`처럼 더 짧은 별칭이 있습니다. 앱의 모든 명령어를 보려면 다음을 입력하세요.
 
@@ -34,6 +34,7 @@
 | `/hide` | 이후 턴에서 모델이 메시지를 보지 못하게 숨깁니다. 형식은 `/hide [range] [name (optional)]`입니다. |
 | `/unhide` | 전체 숨김 처리한 메시지를 되돌립니다. 형식은 `/unhide [range]`입니다. |
 | `/sys` | 시스템 메시지를 추가합니다. 채팅에 표시되어 모델을 이끌지만, 어떤 캐릭터도 이 메시지를 말하지 않습니다. 별칭은 `/system`입니다. 형식은 `/sys [message]`입니다. |
+| `/prompt` | 메시지를 보내지 않고 이 채팅의 프롬프트 미리 보기를 엽니다. `{{prompt}}`를 입력해도 같은 동작을 합니다. [Peek Prompt](peek-prompt.md)를 참고하세요. |
 | `/macros` | `{{user}}`, `{{char}}` 같은 프롬프트 매크로를 보여 줍니다. 별칭은 `/macro`입니다. |
 | `/photo` | **Generate a picture**를 열어 그림을 만들고 다음 메시지에 첨부합니다. 명령어 뒤에 입력한 내용이 그림 설명이 됩니다. Illustrator 에이전트가 필요합니다. [그림 생성하기](sending-and-streaming.md#generate-a-picture)를 참고하세요. 형식: `/photo [what it shows (optional)]`. |
 | `/remind` | 타이머를 설정한 다음 채팅에 알림을 게시합니다. 별칭은 `/reminder`, `/timer`입니다. 형식은 `/remind [time] [message]`입니다. |
@@ -116,7 +117,7 @@ Roleplay에서는 범위 뒤에 캐릭터 이름을 붙이면 그 캐릭터에�
 
 ### 일러스트와 아티팩트 만들기
 
-`/illustrate range=12`는 12번 메시지를 그림으로 만듭니다. `/illustrate range=12-18`은 12번부터 18번까지의 메시지를 Illustrator에 보냅니다. `/goto`와 같은 메시지 번호를 오름차순으로 쓰며, 최대 200개까지입니다. 숨긴 메시지는 제외됩니다. 이미지는 범위에서 마지막으로 보이는 메시지에 첨부됩니다. Advanced Memory를 켜 두면 이전 메시지도 계속 쓸 수 있습니다. `range=`가 없으면 명령어는 현재 장면을 대상으로 합니다. `template=`이 없으면 직접 입력한 프롬프트는 적은 그대로 사용됩니다.
+`/illustrate range=12`는 12번 메시지를 그림으로 만듭니다. `/illustrate range=12-18`은 12번부터 18번까지의 메시지를 Illustrator에 보냅니다. `/goto`와 같은 메시지 번호를 오름차순으로 쓰며, 최대 200개까지입니다. 숨긴 메시지는 제외됩니다. 이미지는 범위에서 마지막으로 보이는 메시지에 첨부됩니다. Advanced Memory를 켜 두면 이전 메시지도 계속 쓸 수 있습니다. `range=`가 없으면 명령어는 현재 장면을 대상으로 합니다. `template=`과 `characters=`을 모두 생략하면 직접 입력한 프롬프트를 적은 그대로 사용합니다.
 
 `template=`은 Illustrator의 **Prompt Mode**(프롬프트 모드) 선택기에 있는 다른 그림체로 그림 한 장을 그립니다. 채팅은 자체 **Prompt Mode**를 그대로 유지합니다. 그림체 이름은 대소문자와 관계없이 선택기에 표시된 대로 입력하세요. 공백, `-`, `_`는 같은 문자로 취급됩니다. 공백이 있는 이름은 따옴표로 감싸세요. `template=default`는 **Illustration**입니다.
 

@@ -45,7 +45,7 @@ Marinara는 이미지, PDF 파일, 일반 텍스트 파일(`.txt`, `.md`, `.mark
 
 더하기 메뉴의 **Attach** 구역에 있는 **Generate a picture**는 내 이미지 연결로 그림을 만들어 다음 메시지에 첨부합니다. `/photo`를 입력해도 열리며, 명령어 뒤에 입력한 내용이 그림 설명으로 들어갑니다.
 
-1. **What it shows**에 그림을 설명하세요. 입력한 내용은 채팅의 스타일 프로필과 아트 스타일을 더해 이미지 모델에 그대로 보냅니다.
+1. **What it shows**에 그림을 설명하세요. **Write the prompt for me**가 꺼져 있으면 입력한 내용에 채팅의 스타일 프로필과 아트 스타일을 더해 이미지 모델에 그대로 보냅니다.
 2. 선택 사항: **Who's in it**에서 그림에 넣을 캐릭터와 내 페르소나인 **Me**에 체크하세요. 고른 인물의 외모가 설명에 더해집니다.
 3. 선택 사항: **Write the prompt for me**를 켜세요. 그러면 입력한 문구를 그대로 보내는 대신 채팅의 Prompt Model이 그림 설명과 고른 인물의 외모를 이미지 프롬프트로 바꿉니다. 모델은 그 두 가지 정보만 읽으며 채팅은 읽지 않습니다. 스위치 상태는 모든 채팅에서 기억합니다. 채팅에 Prompt Model이 없거나 모델이 실패하면 양식에 이유가 표시되고 그림은 생성되지 않습니다.
 4. **Shape**를 **Square**, **Wide**, **Tall** 중에서 고르세요. **Image Generation** 설정의 **Portraits**, **Backgrounds**, **Illustrations** 크기를 사용하며 고른 모양이 유지됩니다.
@@ -74,23 +74,38 @@ Conversation은 셀피와 같이 채팅의 이미지 연결을 사용합니다. 
 | 구역 | Conversation | Roleplay |
 | --- | --- | --- |
 | **Attach** | **Attach files or photos**, **Generate a picture** | **Attach files or photos**, **Generate a picture** |
-| **Fun** | **Selfie**, **Video message**, **Games**, **Roll dice** | **Illustrate**, **Video clip**, **Roll dice**, **Random event** |
+| **Fun** | **Selfie**, **Video message**, **Games**, **Roll dice** | **Illustrate**, **Video clip**, **Roll dice**, **Random event**, **HTML panel** |
 | **Reference** | **Link with @** | 없음 |
-| **Chat** | **Status**, **Remind me**, **Help** | **Guide the reply**, **Help** |
+| **Chat** | **Status**, **Remind me**, **New scene**, **Messages**, **Peek prompt**, **Help** | **Guide the reply**, **Impersonate**, **Speak as**, **New scene**, **Messages**, **Peek prompt**, **Help** |
 
-- **Games**, **Random event**, **Help**는 각각 `/games`, `/random`, `/help`를 입력한 것처럼 즉시 실행됩니다. 이미 입력한 텍스트는 그대로 남습니다.
-- 다른 명령어 줄에는 화살표가 있으며 양식을 엽니다. 컴퓨터에서는 창으로, 휴대폰에서는 화면 아래에서 올라오는 시트로 열립니다. 양식에 세부 내용을 입력하면 **Same as typing** 아래에 실행할 명령어가 표시됩니다. 주 버튼은 직접 입력한 것처럼 그 명령어를 실행하며, 이미 입력한 텍스트는 남아 있습니다.
-  - **Video message**는 누가 보낼지 묻습니다. **Selfie**는 누가 찍히는지 묻습니다. 채팅의 캐릭터와 내 페르소나인 **Me** 중에서 원하는 만큼 고르세요. 처음 고른 인물이 셀카를 보내고, 나머지는 사진에 함께 나옵니다. 사진에 무엇을 담을지도 묻습니다.
+- **Games**, **Random event**, **Peek prompt**, **Help**는 각각 `/games`, `/random`, `/prompt`, `/help`를 입력한 것처럼 즉시 실행됩니다. 이미 입력한 텍스트는 그대로 남습니다. **Peek prompt**는 [프롬프트 미리 보기](peek-prompt.md)를 엽니다.
+- 다른 명령어 줄은 양식을 엽니다. 컴퓨터에서는 창으로, 휴대폰에서는 화면 아래에서 올라오는 시트로 열립니다. 양식에 세부 내용을 입력하면 **Same as typing** 아래에 실행할 명령어가 표시됩니다. 주 버튼은 직접 입력한 것처럼 그 명령어를 실행하며, 이미 입력한 텍스트는 남아 있습니다.
+  - **Video message**는 누가 보낼지 묻습니다. **Selfie**는 누가 찍히는지 묻습니다. 채팅의 캐릭터와 내 페르소나인 **Me** 중에서 총 7명까지 고르세요. 처음 고른 인물이 셀카를 보내고, 나머지 최대 6명은 사진에 함께 나옵니다. 사진에 무엇을 담을지도 묻습니다.
   - **Guide the reply**는 답할 인물 또는 **Anyone**과 이야기를 어떻게 이끌지 묻습니다.
   - **Status**는 상태를 묻고, 채팅에 여러 캐릭터가 있으면 대상 캐릭터도 묻습니다.
   - **Roll dice**는 `1d20`에서 시작하며 d4에서 d100까지 버튼이 있습니다. `2d6+3` 같은 어떤 주사위 식이든 입력할 수 있습니다.
   - **Remind me**는 기다릴 시간을 시와 분 또는 **15 min** 같은 버튼으로 정하고 무엇을 알려 줄지 묻습니다.
-  - **Illustrate**에는 그림에 참고할 메시지 범위(예: 4번부터 9번까지), 그림에 나올 인물, 그릴 내용을 지정할 수 있습니다. 채팅의 캐릭터와 내 페르소나인 **Me** 중에서 원하는 만큼 고르세요. 아무도 고르지 않으면 장면에 따라 정해집니다. 범위를 비우면 최근 메시지를 사용합니다.
+  - **Impersonate**(Roleplay)는 [하위 메뉴](#submenus-and-more)입니다. **Write it as a draft**는 먼저 고칠 수 있도록 입력란에 답변을 작성합니다. **Post it**은 답변을 작성해 바로 보냅니다. 두 옵션 모두 원한다면 어떤 방향으로 쓸지 정할 수 있습니다. **Impersonate prompt**에서는 이 채팅에서 대리 답변에 쓰는 지시를 확인하고 고칠 수 있으며, **Reset to default**로 되돌릴 수도 있습니다. [유도 생성과 Impersonate](guided-and-impersonate.md)를 참고하세요.
+  - **Speak as**(Roleplay)는 말할 인물과 메시지 내용을 묻습니다. 메시지를 비우면 그 캐릭터가 직접 답변을 씁니다.
+  - **New scene**은 다음에 무슨 일이 일어날지 묻습니다. 비우면 지금까지의 대화에서 이어집니다. `/scene`처럼 채팅에서 Roleplay 장면을 분기합니다.
+  - **HTML panel**(Roleplay)은 패널에 무엇을 보여 줄지 묻습니다. **Map**, **Letter**, **Notice board**, **Character sheet**를 출발점으로 삼을 수 있습니다. 패널은 스크립트 없이 그리므로 말을 움직이는 판이 아닌 정적인 그림입니다.
+  - **Messages**는 **Hide messages**, **Unhide messages**, **Go to message**가 있는 하위 메뉴입니다. 앞의 두 옵션에는 메시지 하나의 번호나 범위의 처음과 끝 번호를 입력합니다. 채팅의 첫 메시지부터 셉니다. Roleplay에서 **Hide messages**를 사용하면 특정 캐릭터 한 명에게만 메시지를 숨길 수 있습니다. **Go to message**는 번호 하나를 입력하면 그 메시지로 스크롤합니다.
+  - **Illustrate**에는 그림에 참고할 메시지 범위(예: 4번부터 9번까지), 그림에 나올 인물, 그릴 내용을 지정할 수 있습니다. 채팅의 캐릭터와 내 페르소나인 **Me** 중에서 총 12명까지 고르세요. 아무도 고르지 않으면 장면에 따라 정해집니다. 범위를 비우면 최근 메시지를 사용합니다.
   - 알림에 메시지가 없는 등 빠진 내용이 있으면 양식을 실행하기 전에 해당 입력란에 표시합니다.
   - 양식을 닫아도 실행하기 전까지는 그 채팅에 입력한 내용이 남습니다.
   - 답변이 만들어지는 중에는 양식 버튼이 답변이 끝날 때까지 기다립니다.
   - 명령어로 구분할 수 없으므로 이름이 같은 캐릭터는 어느 쪽도 고를 수 없습니다. **Selfie**에서 Me라는 이름의 캐릭터처럼 명령어가 다른 인물로 해석할 이름도 마찬가지입니다. **Illustrate**는 인물을 목록으로 기록하므로 쉼표나 따옴표가 든 이름은 고를 수 없습니다. 캐릭터 이름이 내 페르소나의 이름과 같으면 **Me**도 고를 수 없습니다. **Selfie**에서 이름에 쉼표나 따옴표가 든 캐릭터는 셀카를 보낼 수 있지만 함께 찍힐 인물 목록에는 넣을 수 없습니다. 양식에 이 제한과 해당 캐릭터를 먼저 고르라는 안내가 표시됩니다. **Illustrate**에서는 100자를 넘는 이름도 사용할 수 없습니다.
 - **Link with @**는 입력란에 `@`를 넣습니다. 직접 `@`를 입력했을 때처럼 채팅의 캐릭터 목록이 열립니다.
+
+<a id="submenus-and-more"></a>
+
+### 하위 메뉴와 More
+
+**Impersonate** 또는 **Messages**처럼 화살표가 있는 줄은 그 자리에서 선택지를 엽니다. 메뉴는 열린 상태로 유지되며, 맨 위의 뒤로 가기 줄에 현재 위치가 표시됩니다. <kbd>Right arrow</kbd>로 하위 메뉴를 열고 <kbd>Left arrow</kbd> 또는 <kbd>Escape</kbd>로 돌아가세요. 최상위에서 <kbd>Escape</kbd>를 누르면 메뉴가 닫힙니다.
+
+마지막 줄 **More**를 열면 핀이 달린 모든 명령어 줄이 표시됩니다. 처음에는 모든 줄이 고정되어 최상위에 표시됩니다. 줄의 핀(**Move … to More**)을 누르면 최상위에서 빠집니다. 해당 줄은 **More**에 남으며, **Keep … in the menu**로 다시 고정할 수 있습니다. 순서를 바꾸려면 줄의 손잡이를 끌거나, 손잡이에 포커스를 두고 <kbd>Alt</kbd> + <kbd>Up</kbd> 또는 <kbd>Down</kbd>을 누르세요.
+
+Roleplay와 Conversation은 고정 상태를 따로 관리합니다. 설정에 저장되므로 어떤 기기에서든 같은 메뉴가 표시됩니다.
 
 채팅에서 해당 명령어를 쓸 수 있을 때만 줄이 표시됩니다. **Generate a picture**, **Selfie**, **Video message**, **Illustrate**, **Video clip**에는 Illustrator 에이전트가 필요합니다.
 
