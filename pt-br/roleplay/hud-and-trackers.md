@@ -17,7 +17,7 @@ Se não funcionou: sem nenhum agente de tracker ativado, o HUD não mostra widge
 
 ## Onde o HUD aparece
 
-No celular, os trackers são os botões móveis **World State** e **Player & Tracker**. Toque em um deles para abrir o painel e em **X** para fechá-lo. Assim que World State tem detalhes, o botão dele mostra um pequeno banner com o local, o dia, a hora, o clima e a temperatura. Arraste os botões para qualquer lugar. O seu chat lembra onde você os deixou. Eles seguem o **Chat widget style** (estilo dos widgets do chat) escolhido em **Settings → Appearance → App** (Configurações → Aparência → Aplicativo).
+No celular, os trackers são os botões móveis **World State** e **Player & Tracker**. Toque em um deles para abrir o painel e em **X** para fechá-lo. Assim que World State tem detalhes, o botão dele mostra um pequeno banner com o local, o dia, a hora, o clima e a temperatura. Arraste um botão flutuante para qualquer lugar. O chat lembra onde você o deixou. Eles seguem o **Chat widget style** (estilo dos widgets do chat) escolhido em **Settings → Appearance → App Style** (Configurações → Aparência → Estilo do aplicativo). Para tirar o World State de cima do chat, ative **World State in the top bar** (estado do mundo na barra superior) no card **Tracker Panel** em **Settings → Appearance → Tracker Panel**. O botão passa para a barra superior e não pode ser arrastado.
 
 No computador, os mesmos trackers aparecem em um de dois lugares:
 

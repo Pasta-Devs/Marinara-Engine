@@ -66,6 +66,7 @@ Se o dispositivo pedir movimento reduzido, as duas animações são puladas.
 - **Show Dice Rolls as Text** (mostrar as rolagens de dados como texto, desativado por padrão) mostra cada rolagem de dados como uma linha curta de texto com os dados, os resultados deles e o total, em vez de dados animados. As rolagens continuam acontecendo, e o modelo e o jogo continuam recebendo os resultados. Vale em todos os modos de chat, inclusive para os dados dentro dos testes de perícia.
 - **Largura da barra lateral no computador** define a largura da barra lateral no computador, de 280 a 480 px. **Chats** e os painéis, como **Personagens** e **Configurações**, abrem todos nessa única barra lateral. **Redefinir a largura** restaura o valor de 320 px. Você também pode arrastar a borda interna da barra lateral. Celulares e tablets mantêm os painéis em tela cheia.
 - **Lado da barra lateral** posiciona a barra lateral à **Direita** (o padrão) ou à **Esquerda** da janela. Com **Esquerda**, a barra superior se inverte: **Chats** e os botões dos painéis vão para a esquerda, e **Início** vai para a direita. Em celulares e tablets, a barra superior também se inverte: em um celular na vertical, o botão **Mais** vai para a esquerda e o menu dele abre a partir desse lado. Os painéis continuam abrindo em tela cheia.
+- **Chat Settings in the top bar** (configurações do chat na barra superior, desativado por padrão) move o botão **Chat Settings** para a barra superior, ao lado de **More** (mais), em celulares e janelas com menos de 768 pixels de largura. Funciona em todos os modos de chat. Em janelas mais largas, o botão continua flutuando sobre o chat.
 
 ### Chat widget style
 
@@ -120,6 +121,8 @@ A seção **Backgrounds** reúne o seletor **Chat Background** (plano de fundo d
 - **Conversation Theme** define um gradiente de duas cores atrás de todos os chats do Conversation Mode. As abas **Dark** e **Light** guardam cada uma o próprio gradiente. Esse é um padrão para o dispositivo inteiro, e não uma configuração por chat.
 
 ## Botão Roleplay
+
+**World State in the top bar** (estado do mundo na barra superior, desativado por padrão no card **Tracker Panel**) move o botão **World State** para a barra superior em celulares e janelas com menos de 768 pixels de largura. O botão fica centralizado no espaço disponível. Toque nele para abrir World State e toque de novo para fechar. Janelas mais largas continuam como estavam.
 
 **Tracker Panel** define o estilo do painel lateral de trackers do Roleplay. Veja [HUD e trackers do Roleplay](../roleplay/hud-and-trackers.md).
 
