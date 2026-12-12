@@ -85,7 +85,7 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 把每天会一起活动的角色关联起来，例如室友、小队成员或伴侣。**Schedule AI** 就会根据对方的日程安排这个角色的一周。关联本身不会改变对方的日程。
 
 1. 在日程编辑器里打开 **Shared time**(共处时间)。
-2. 点击 **Link characters**(关联角色)，选择一个或多个角色。每个角色各占一行。
+2. 点击 **Link characters**(关联角色)，选择一个或多个角色。每个角色各占一行。当前聊天中的角色排在最前面，列在 **In this chat**(在此聊天中) 下。
 3. 给每行选一个 **Link type**(关联类型)，见下表。
 4. 可选：在 **What they share**(共同活动) 中写下他们会一起做什么，例如 `roommates; breakfast together at 7`。
 5. 点击 **Save schedule**。关联会随日程一起保存。
