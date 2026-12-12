@@ -31,7 +31,7 @@ Você usa só um dos dois de cada vez. Veja [O Tracker Panel](#the-tracker-panel
 | Widget | Precisa deste agente | Mostra |
 | --- | --- | --- |
 | **World State** | World State | Local, data, hora, clima, temperatura e os seus campos de mundo personalizados |
-| **Persona Stats** | Persona Stats | As barras de status da sua persona e uma linha de status |
+| **Persona Stats** | Persona Stats | As barras de status da persona e uma linha de status, além de recursos de RPG, roupa e campos personalizados quando ativados |
 | **Present Characters** | Character Tracker | Quem está na cena, com humor, aparência e campos personalizados |
 | **Inventory** | Persona Stats | Os itens que você carrega, com as quantidades |
 | **Inventory Tracker** | Inventory Tracker | Listas separadas para moedas, equipamento em uso e itens carregados |
@@ -52,7 +52,7 @@ Todos os campos são editáveis, então você pode corrigir um valor que a IA er
 2. Clique no valor e digite o novo.
 
 - **World State**: **Location**, **Date**, **Time**, **Weather**, **Temperature** e os campos de mundo personalizados.
-- **Persona Stats**: uma linha **Status** e barras com nome, com valor atual e valor máximo. Adicione ou remova barras.
+- **Persona Stats**: uma linha **Status** e barras com nome, com valor atual e valor máximo. Adicione ou remova barras. Com as opções correspondentes de **Persona fields** (campos da persona) ligadas no agente, aparecem abaixo das barras uma linha **Outfit** (roupa), os campos personalizados e os recursos de RPG, como HP e MP. Edite e trave esses valores como os das barras. Os recursos vêm da persona, e os nomes dos campos, das configurações do agente.
 - **Present Characters**: adicione ou remova personagens. Edite o emoji, o nome, **Mood**, **Look**, **Outfit**, **Thinks** (pensamentos particulares) e os campos personalizados de cada um. Você pode enviar um avatar para cada um. O botão **Auto** liga ou desliga "Auto-generate avatars".
 - **Inventory**: adicione ou remova itens. Edite os nomes e as quantidades.
 - **Inventory Tracker**: adicione ou remova entradas em **Currencies**, **Equipped** e **Inventory**. Para mover um item para outro grupo, remova-o e adicione-o lá.
