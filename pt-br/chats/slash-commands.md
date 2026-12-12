@@ -7,7 +7,7 @@ Um comando de barra é um atalho que você digita na caixa de mensagem, começan
 1. Digite o comando na caixa de mensagem, na parte de baixo do chat.
 2. Clique em **Send** (enviar) ou pressione <kbd>Enter</kbd> se **Send on Enter** (enviar com Enter) estiver ativado para o seu modo de chat. Veja [Enviar mensagens e streaming](sending-and-streaming.md#send-on-enter).
 
-Assim que você digita `/`, um menu com os comandos correspondentes aparece acima da caixa. Cada linha mostra o formato do comando e uma descrição curta. Clique em uma linha para preenchê-la na caixa, acrescente o texto extra e envie. A dica da caixa também menciona os comandos: **Write your response, / for commands** em Roleplay e "Message @Alice, / for commands" em Conversation.
+Assim que você digita `/`, um menu com os comandos correspondentes aparece acima da caixa. Cada linha mostra o formato do comando e uma descrição curta. Clique em uma linha para preenchê-la na caixa, acrescente o texto extra e envie. A linha continua visível quando você digita um espaço depois do nome do comando, para que ainda possa ler o formato. Nesse momento, o primeiro <kbd>Enter</kbd> só fecha o menu. A dica da caixa também menciona os comandos: **Write your response, / for commands** em Roleplay e "Message @Alice, / for commands" em Conversation. O menu do botão de mais, ao lado da caixa, oferece os comandos mais usados em linhas. A maioria abre um formulário que preenche o comando para você. Veja [O menu do botão de mais](sending-and-streaming.md#the-plus-menu).
 
 Nas tabelas, o formato de cada comando fica na linha dele. Substitua os rótulos entre colchetes, como `[name]` ou `[range]`, pelos seus próprios valores e não digite os colchetes. As entradas marcadas com `(optional)` podem ser omitidas. O `|` separa alternativas. Muitos comandos têm apelidos mais curtos, como `/cont` para `/continue`. Para ver todos os comandos no aplicativo, digite:
 
@@ -17,7 +17,7 @@ Nas tabelas, o formato de cada comando fica na linha dele. Substitua os rótulos
 
 Alguns comandos rodam no navegador e não custam nada. Outros pedem que o modelo escreva texto, o que usa a sua conta e pode consumir tokens (as unidades que os serviços contam e cobram).
 
-Os comandos de barra funcionam nas caixas de mensagem de Conversation e de Roleplay. Em Game, só funciona `/illustrate` (ou `/ill`) sozinho, sem intervalo nem prompt, e só quando as ilustrações de Game estão configuradas com uma conta de imagem. Qualquer outra coisa que comece com barra é enviada como texto comum. Em Roleplay e em Conversation, os comandos `/illustrate`, `/selfie` e `/video` precisam do agente Illustrator e só aparecem quando ele está instalado.
+Os comandos de barra funcionam nas caixas de mensagem de Conversation e de Roleplay. Em Game, só funciona `/illustrate` (ou `/ill`) sozinho, sem intervalo nem prompt, e só quando as ilustrações de Game estão configuradas com uma conta de imagem. Qualquer outra coisa que comece com barra é enviada como texto comum. Em Roleplay e em Conversation, os comandos `/photo`, `/illustrate`, `/selfie` e `/video` precisam do agente Illustrator e só aparecem quando ele está instalado.
 
 Vários comandos usam números de mensagem. Marinara conta a partir da primeira mensagem do chat, que é a número 1. `/goto`, `/hide` e `/unhide` usam esses números. **Show message numbers** (mostrar os números das mensagens) os exibe. Veja [Ações de mensagem](messages.md#message-display-toggles).
 
@@ -35,6 +35,7 @@ Estes funcionam em Conversation e em Roleplay.
 | `/unhide` | Devolve as mensagens escondidas globalmente. Formato: `/unhide [range]`. |
 | `/sys` | Acrescenta uma mensagem de sistema. Ela aparece no chat e orienta o modelo, mas nenhum personagem a diz. Também `/system`. Formato: `/sys [message]`. |
 | `/macros` | Lista as macros de prompt, como `{{user}}` e `{{char}}`. Também `/macro`. |
+| `/photo` | Abre **Generate a picture** (gerar imagem) para criar uma imagem e anexá-la à próxima mensagem. O que você digitar depois do comando vira a descrição. Precisa do agente Illustrator. Veja [Gere uma imagem](sending-and-streaming.md#generate-a-picture). Formato: `/photo [what it shows (optional)]`. |
 | `/remind` | Marca um tempo e depois publica um lembrete no chat. Também `/reminder`, `/timer`. Formato: `/remind [time] [message]`. |
 
 Exemplos:

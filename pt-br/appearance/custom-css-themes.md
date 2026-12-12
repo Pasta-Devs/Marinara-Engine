@@ -332,6 +332,8 @@ Por exemplo, com **Apply preset font** e **Apply preset colors** ativados:
 
 As variáveis não definidas seguem as configurações e o preset dos widgets. O botão correspondente precisa estar ativado para essas variáveis se aplicarem pelo estilo integrado. As mensagens de Conversation mantêm sua própria forma mesmo com **Apply preset shape** ativado. Os temas personalizados também podem usar as classes diretamente; mantenha os contornos de foco, os menus e o conteúdo das mensagens fora de qualquer recorte decorativo.
 
+Os balões do Conversation têm largura máxima de `32rem` por padrão. Defina `--mari-conversation-bubble-max-width` para mudar esse limite, com ou sem os controles **Apply preset**, por exemplo: `:root { --mari-conversation-bubble-max-width: 100%; }`. No computador, **Custom bubble width** (largura personalizada de balões), em **Settings → Appearance → Conversation Presentation**, prevalece enquanto estiver ativada.
+
 No celular, o menu de três pontos se expande em botões redondos. Seu acionador é `[data-chat-tools-menu-button]`, a pilha aberta é `[data-chat-tools-menu]` e cada item da lista tem `data-chat-tools-menu-item` definido com o ID de sua janela. Os botões de ferramentas usam `.mari-window-bubble.mari-chat-tools-button` e `data-chat-tools-menu-tool` com esse mesmo ID. A pilha não tem moldura de janela; seus botões seguem as cores dos widgets e o tamanho dos botões, independentemente dos três botões liga/desliga para o restante do chat, mantendo sua forma redonda.
 
 ## Estilizar fichas de personagem

@@ -115,7 +115,10 @@ A seção **Backgrounds** reúne o seletor **Chat Background** (plano de fundo d
 
 ## Botão Conversation
 
-- **Chat Layout** (layout do chat), em **Conversation Display**, muda a aparência das mensagens do Conversation Mode, com uma prévia ao vivo. **Linear** (o padrão) mostra linhas em estilo de chat. **Bubbles** mostra balões em estilo de mensageiro.
+- **Chat Layout** (layout do chat), em **Conversation Presentation**, muda a aparência das mensagens do Conversation Mode, com uma prévia ao vivo. **Linear** (o padrão) mostra linhas em estilo de chat. **Bubbles** mostra balões em estilo de mensageiro.
+- **Custom bubble width** (largura personalizada de balões, desativada por padrão) limita até onde os balões podem crescer no layout **Bubbles** em telas largas. Com a opção desativada, o limite deixa cerca de 65 a 75 caracteres por linha para facilitar a leitura. Ative para mostrar o controle **Bubble width** (largura dos balões), de 40% a 100% da área do chat, começando em 75%. Em 100%, eles ocupam a linha ao lado do avatar. Vale para os seus balões, os dos personagens e respostas em que vários personagens falam. As linhas de **Linear** já usam toda a largura.
+- **Custom message box width** (largura personalizada da caixa de mensagens, desativada por padrão) estreita e centraliza a caixa de mensagens na parte de baixo do chat. Ative para mostrar o controle **Message box width** (largura da caixa de mensagens), de 40% a 100% da área do chat, começando em 75%.
+- Celulares e janelas com menos de 768 pixels de largura mantêm as larguras padrão das duas opções.
 - **Avatar Shape** (formato do avatar) é **Circular** ou **Square**. O tamanho do avatar não muda.
 - **Always display swipe menu** (sempre mostrar o menu de swipe) mostra as setas de swipe e o contador desde a primeira resposta. Desative para mostrá-los só depois de regenerar.
 - **Conversation Theme** define um gradiente de duas cores atrás de todos os chats do Conversation Mode. As abas **Dark** e **Light** guardam cada uma o próprio gradiente. Esse é um padrão para o dispositivo inteiro, e não uma configuração por chat.

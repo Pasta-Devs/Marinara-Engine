@@ -80,7 +80,7 @@ Ela não recebe um item inteiro só porque você abriu o editor dele.
 
 Antes de começar: adicione uma conta de geração de texto. Veja [Conectando a um provedor de IA](../connections/connecting-to-a-provider.md).
 
-1. Clique no botão de conexão ao lado do clipe de papel. Ele mostra o nome da conta dela, ou **Select connection** (selecionar conexão) quando nenhuma foi escolhida.
+1. Clique no botão de conexão ao lado do botão de mais. Ele mostra o nome da conta dela, ou **Select connection** (selecionar conexão) quando nenhuma foi escolhida.
 2. Escolha uma conta de geração de texto na lista **Connections**. Se você baixou o **Built-in model** (modelo embutido), ele também aparece aqui.
 3. Clique em um modelo da lista para usá-lo. O modelo fica salvo na conta, então os seus outros chats nessa conta também passam a usá-lo. O **Built-in model** não tem lista de modelos.
 
@@ -109,9 +109,9 @@ Uma mudança retida espera, em vez de ser salva. Essa mudança mostra **Apply** 
 
 Quando ela cria ou atualiza um personagem, uma persona, um lorebook ou um preset, o resultado pode mostrar **Open**, que abre esse item. Um resultado atualizado também pode mostrar **Review** (revisar) enquanto há uma revisão pendente.
 
-## O menu do clipe de papel
+## O menu do botão de mais
 
-Clique no botão do clipe de papel, chamado **Attach** (anexar). O menu tem três seções.
+Clique no botão de mais, chamado **Attach and more** (anexar e mais). O menu tem três seções.
 
 | Seção | Itens |
 | --- | --- |
