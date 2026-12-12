@@ -109,7 +109,7 @@
 
 ### 氛围
 
-**Dynamic weather effects (rain, snow, fog, etc.)**(动态天气效果) 默认开启。它会根据故事里的天气和时段显示天气粒子。只有这个聊天开启了 **World State**(世界状态) 智能体时，它才会显示出效果。见[智能体：聊天里的 AI 帮手](../agents/agents-overview.md)。
+**Weather effects**(天气效果) 默认开启。它会根据故事里的天气和时段显示天气粒子。这个聊天开启了 **World State**(世界状态) 智能体时，智能体会从故事里读取天气，效果也会随之自动变化。见[智能体：聊天里的 AI 帮手](../agents/agents-overview.md)。在 Roleplay 中，你也可以在 **Chat Settings → Background**(聊天设置 → 背景) 的 **Weather effect**(天气效果) 里自己选择效果。故事里的天气发生变化时，World State 智能体会替换你选的效果。
 
 ### 背景
 

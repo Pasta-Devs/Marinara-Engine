@@ -107,7 +107,7 @@ Ao limpar um campo de cor, ele volta ao padrão do esquema.
 
 ### Atmosphere
 
-**Dynamic weather effects (rain, snow, fog, etc.)** vem ativado por padrão. Ele mostra partículas de clima de acordo com o clima e a hora do dia na história. Só aparece algo quando o agente **World State** está ativado no chat. Veja [Agentes: ajudantes de IA para os seus chats](../agents/agents-overview.md).
+**Weather effects** (efeitos de clima) vem ativado por padrão. Ele mostra partículas de clima de acordo com o clima e a hora do dia na história. Com o agente **World State** ativado no chat, o agente lê o clima na história e o efeito muda sozinho. Veja [Agentes: ajudantes de IA para os seus chats](../agents/agents-overview.md). No Roleplay, você também pode escolher o efeito por conta própria no menu suspenso **Weather effect** (efeito de clima), em **Chat Settings → Background** (configurações do chat → plano de fundo). O agente World State substitui a sua escolha quando o clima da história muda.
 
 ### Backgrounds
 
