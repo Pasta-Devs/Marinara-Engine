@@ -141,6 +141,7 @@ export async function checkTargetStorageFormat({
 // Every file-backed table is sharded as of storage format 5.
 // (this script must run offline, so it cannot import server code).
 const SHARDED_TABLES = [
+  "chat_summary_entries",
   "chats",
   "messages",
   "message_swipes",
@@ -223,7 +224,6 @@ const SHARDED_TABLES = [
   "message_trash",
   "memory_chunks",
   "advanced_memory_records",
-  "chat_summary_entries",
   "chat_folders",
   "api_connection_folders",
   "custom_themes",

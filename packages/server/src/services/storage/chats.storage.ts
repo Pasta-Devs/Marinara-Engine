@@ -136,6 +136,7 @@ function summaryEntryId(entry: unknown): string | null {
 /**
  * Combine stored rows with entries still found in a chat row's metadata: a chat the startup move missed, or one an
  * older build wrote to after a downgrade. The metadata copy is the newer one for ids in both; the rest follow in order.
+ * An entry without an id that is already stored is not added twice, so a move cut short can run again.
  */
 export function mergeSummaryEntryLists(stored: readonly unknown[], fromMetadata: readonly unknown[]): unknown[] {
   const newer = new Map<string, unknown>();
@@ -150,9 +151,12 @@ export function mergeSummaryEntryLists(stored: readonly unknown[], fromMetadata:
     replaced.add(id);
     return newer.get(id);
   });
+  const storedWithoutId = new Set(
+    stored.filter((entry) => !summaryEntryId(entry)).map((entry) => JSON.stringify(entry)),
+  );
   for (const entry of fromMetadata) {
     const id = summaryEntryId(entry);
-    if (!id || !replaced.has(id)) merged.push(entry);
+    if (id ? !replaced.has(id) : !storedWithoutId.has(JSON.stringify(entry))) merged.push(entry);
   }
   return merged;
 }

@@ -436,6 +436,9 @@ const SAFETY_SAVE_MS = 10_000;
 // can be merged into the character tables. No comment goes inside the list: the launcher regression
 // parses it by commas.
 const BUILT_IN_FILE_BACKED_TABLES = [
+  // Saves write tables in this order. Summary entries go before chats: a chat row that no longer holds its
+  // summaryEntries (#10629) must never reach disk before the rows that now hold them.
+  "chat_summary_entries",
   "chats",
   "messages",
   "message_swipes",
@@ -518,7 +521,6 @@ const BUILT_IN_FILE_BACKED_TABLES = [
   "message_trash",
   "memory_chunks",
   "advanced_memory_records",
-  "chat_summary_entries",
   "chat_folders",
   "api_connection_folders",
   "custom_themes",

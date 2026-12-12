@@ -130,6 +130,7 @@ import {
   RoleplayInterruptionConflictError,
   readRoleplayInterruption,
   parseMessageCursor,
+  metadataTextWithSummaryEntries,
   withChatMetadataPatchQueue,
   withChatSwipeSelectionQueue,
 } from "../services/storage/chats.storage.js";
@@ -1209,12 +1210,18 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (queryError) return reply.status(400).send({ error: queryError });
     await cleanupEmptyRoleplayDmChats();
     const chats = await storage.list();
+    // The full list keeps each chat's summary entries, which live in their own table (#10629); ?view=list omits them.
+    const summaryEntryTexts = req.query.view === "list" ? null : await storage.summaryEntryTexts();
     const response = pageChatList(
       chats.filter((chat) => !shouldHideProfessorMariChat(chat)),
       req.query,
     ).map((chat) => {
       // List only public fields; stored embeddings and write counters belong to the database/export.
-      const normalized = normalizeChatForResponse(chat);
+      const normalized = normalizeChatForResponse(
+        summaryEntryTexts
+          ? { ...chat, metadata: metadataTextWithSummaryEntries(chat.metadata, summaryEntryTexts.get(chat.id)) }
+          : chat,
+      );
       return {
         id: normalized.id,
         name: normalized.name,

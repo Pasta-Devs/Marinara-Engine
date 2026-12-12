@@ -16,6 +16,7 @@ process.env.LOG_LEVEL = "silent";
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { eq } = await import("../../../packages/server/src/db/file-query.js");
+const { FILE_BACKED_TABLES } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { chats: chatsTable } = await import("../../../packages/server/src/db/schema/index.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { chatPresetsRoutes } = await import("../../../packages/server/src/routes/chat-presets.routes.js");
@@ -213,6 +214,26 @@ try {
   assert.deepEqual(await ids(chatId), ["b", "a"], "a package write that carries entries replaces them");
   await assertRowHoldsNoEntries(chatId, "package activity write");
 
+  // ── The full chat list keeps the entries; the app's slim list leaves them out ──
+  type ListedChat = { id: string; metadata: Record<string, unknown> };
+  const listedChat = async (url: string) => {
+    const response = await app.inject({ method: "GET", url });
+    assert.equal(response.statusCode, 200, response.body);
+    const found = (response.json() as ListedChat[]).find((item) => item.id === chatId);
+    assert(found, `${url} lists the chat`);
+    return found;
+  };
+  assert.deepEqual(
+    (await listedChat("/api/chats")).metadata.summaryEntries,
+    await chats.getSummaryEntries(chatId),
+    "the full chat list keeps the entries",
+  );
+  assert.equal(
+    Object.hasOwn((await listedChat("/api/chats?view=list")).metadata, "summaryEntries"),
+    false,
+    "?view=list leaves them out",
+  );
+
   // ── Startup move: entries left in a chat row go to the table; an id in both takes the row's newer copy ──
   const legacy = await createChat();
   const legacyEntries = [entry("x", legacy.messageIds.slice(0, 1)), entry("y", [])];
@@ -264,6 +285,26 @@ try {
   );
   await assertRowHoldsNoEntries(downgraded.chatId, "merge");
   assert.deepEqual(await moveSummaryEntriesOutOfChatRows(db), { moved: 0, failed: 0 }, "a second run moves nothing");
+
+  // ── A move cut short (rows on disk, chat row not yet) runs again without adding anything twice ──
+  assert(
+    FILE_BACKED_TABLES.indexOf("chat_summary_entries") < FILE_BACKED_TABLES.indexOf("chats"),
+    "saves write the summary entries before the chat rows that no longer hold them",
+  );
+  const torn = await createChat();
+  const tornEntries = [entry("t", []), { kind: "rolling", content: "An entry from before ids." }];
+  await chats.replaceSummaryEntries(torn.chatId, tornEntries);
+  await db
+    .update(chatsTable)
+    .set({ metadata: JSON.stringify({ summaryEntries: tornEntries }) })
+    .where(eq(chatsTable.id, torn.chatId));
+  assert.deepEqual(
+    await moveSummaryEntriesOutOfChatRows(db),
+    { moved: 1, failed: 0 },
+    "the cut-short chat moves again",
+  );
+  assert.deepEqual(await chats.getSummaryEntries(torn.chatId), tornEntries, "nothing is added twice, ids or not");
+  await assertRowHoldsNoEntries(torn.chatId, "resumed move");
 
   // ── Deleting a chat removes its entries ──
   await chats.remove(chatId);

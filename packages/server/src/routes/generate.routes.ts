@@ -1984,7 +1984,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       ...roomGenerationMetadata(parseExtra(raw)),
       summaryEntries: await chats.getSummaryEntries(input.chatId, raw),
     });
-    let chatMeta = await withChatSummaryEntries(chat.metadata);
+    let chatMeta = await withChatSummaryEntries(chat.metadata).catch(releaseActiveGenerationAndRethrow);
     const requestTimeZone = normalizePromptTimeZone(input.userTimeZone);
     const storedPromptTimeZone = normalizePromptTimeZone(chatMeta.promptTimeZone);
     const conversationTimeZone =
