@@ -211,11 +211,11 @@ Suit les vêtements de chaque personnage par zone du corps, ainsi que les objets
 
 ### Persona Stats
 
-Suit les barres d'état de ton propre personnage, comme Satiety, Energy et Hygiene, plus toutes les barres personnalisées que tu ajoutes. Utilise-le pour une partie de survie ou de simulation de vie.
+Suit les barres d'état de ton propre personnage, comme Satiety, Energy et Hygiene, toutes les barres personnalisées que tu ajoutes, ainsi qu'une ligne de statut. Il peut aussi suivre les réserves de RPG de ton persona, une tenue et des champs personnalisés. Utilise-le pour une partie de survie ou de simulation de vie.
 
 - **Phase** : Post-Processing.
 - **Où ça marche** : Roleplay.
-- **Réglages clés** : **Add as Prompt Section** (activé par défaut). Voir [Couleurs des personnages et Caractéristiques de Roleplay](../characters/colors-and-stats.md).
+- **Réglages clés** : **Add as Prompt Section** (activé par défaut). **Change outfits and forms from the story**, désactivé par défaut sous **Wardrobe**, laisse l'agent choisir la tenue ou la forme correspondante dans la garde-robe de ton persona quand l'histoire lui fait changer de vêtements ou le transforme. Le Character Tracker fait de même pour les personnages (voir [Habiller un personnage avec la garde-robe](../characters/creating-and-editing-characters.md)). **Persona fields** (champs du persona) propose un interrupteur pour **Status**, **Status bars** (barres d'état), **RPG pools** (réserves de RPG), **Outfit** et **Custom fields** (champs personnalisés). **Status** et **Status bars** sont activés par défaut. Les autres sont désactivés. **RPG pools** suit les HP, les MP et les autres réserves des caractéristiques de Roleplay du persona dans chaque chat, en partant des valeurs de sa fiche. Les attributs gardent les valeurs de la fiche. **Outfit** est une courte ligne qui décrit ce que porte ton persona, indépendamment de la garde-robe. Pour **Custom fields**, saisis un nom par ligne sous **Custom field names** (noms des champs personnalisés). Un chat sans champs de persona commence avec ces champs, que l'agent remplit. Dans tous les chats, un champ désactivé disparaît du prompt de l'agent, des trackers et de l'état du tracker envoyé dans les prompts. Les valeurs déjà enregistrées sont conservées et reviennent quand tu réactives le champ. Voir [Couleurs des personnages et Caractéristiques de Roleplay](../characters/colors-and-stats.md).
 
 ### Custom Tracker
 
