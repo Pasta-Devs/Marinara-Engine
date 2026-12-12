@@ -97,11 +97,30 @@ Link characters who share their days, such as roommates, a squad or a couple. **
 
 Each pair of characters has one link. Both characters' editors show it, each from its own side (**Follows** on one side is **Leads** on the other), and you can change or remove it from either one. If **Follows** links go in a circle through three or more characters (A follows B, B follows C and C follows A), each directly linked pair plans around each other, as with **Together**.
 
-When you generate schedules for several characters at once, with **Generate** in **Chat Settings** or in the **Character Schedule Manager**, the characters others follow go first. Their followers then plan around the new schedules.
+When you generate schedules for several characters at once, with **Generate** in **Chat Settings** or in the **Character Schedule Manager**, linked characters are planned as a group:
 
-The **Weekly schedule** card in the **Character Editor** (**Conversation** section) names the linked characters under the summary, after **Shared time with**.
+1. **Schedule AI** first settles what each linked group does together, such as team training or dinner, with one time for everyone in it. The **Character Schedule Manager** shows **Planning shared time** on the rows meanwhile.
+2. Each character's week is then drafted around those plans. The characters others follow go first, and their followers plan around the new schedules.
 
-> **Note:** Each **Together** or **Follows** link adds the other character's schedule to the Schedule AI request, so more links use more tokens. A **Leads** link adds nothing to this character's request, unless the links run in a circle: a circle counts as **Together**. A linked character with no schedule yet is described only by **What they share**.
+The plans a schedule takes part in are listed in its editor under **Shared time**, after **Planned with the group**. They are read-only; generate the group again to change them.
+
+The **Weekly schedule** card in the **Character Editor** (**Conversation** section) names the linked characters under the summary, after **Shared time with**. The rows under **Edit schedules** in **Chat Settings** and in the **Character Schedule Manager** name them too.
+
+#### Out of date schedules
+
+A schedule remembers the linked schedules it was planned around. When one of those changes later, the schedule is marked **Out of date**, with the name of the character whose schedule changed:
+
+- a badge on its row in the **Character Schedule Manager**, which can also **Select out of date** to regenerate them together,
+- a line on that character's row under **Shared time** in the editor,
+- a line on the **Weekly schedule** card in the **Character Editor**.
+
+A link added after the schedule was drafted, or a linked character with no schedule, doesn't mark anything out of date.
+
+#### Redraft linked schedules
+
+When you save a changed schedule that other characters plan around, the editor offers **Redraft N linked schedules** before it closes. It redrafts those characters' weeks around the saved one and saves them directly, as **Generate** does, with each character's progress. Click **Done** to skip it. A linked character whose schedule is out of date because of this one can also be redrafted on its own, with **Redraft** on its row under **Shared time**.
+
+> **Note:** Each **Together** or **Follows** link adds the other character's schedule to the Schedule AI request, so more links use more tokens. A **Leads** link adds nothing to this character's request, unless the links run in a circle: a circle counts as **Together**. A linked character with no schedule yet is described by **What they share** and by its card's summary (or the start of its description). Generating several linked characters at once adds one more Schedule AI request per group, for the plans they share.
 
 ### Schedule AI: redraft the week
 
