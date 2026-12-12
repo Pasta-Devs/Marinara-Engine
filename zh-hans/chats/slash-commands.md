@@ -69,7 +69,7 @@
 | `/roll` | 掷骰子并把结果发出来。也可以用 `/r`、`/dice`。格式：`/roll [dice (optional)]`。 |
 | `/random` | 让模型加一个意外事件。也可以用 `/rand`、`/event`。 |
 | `/scene` | 从这段对话分支出一个 Roleplay 场景。也可以用 `/rp`。格式：`/scene [description (optional)]`。 |
-| `/illustrate` | 仅限 Roleplay。生成一张图库图像，需要 Illustrator 智能体。也可以用 `/ill`。格式：`/illustrate [range=N-M] [template=name] [prompt]`。 |
+| `/illustrate` | 仅限 Roleplay。生成一张图库图像，需要 Illustrator 智能体。也可以用 `/ill`。格式：`/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`。 |
 | `/html` | 仅限 Roleplay。在最新回复的末尾生成一件世界观内的物件，例如 `a spellbook page`。格式：`/html [what you want]`。 |
 | `/video` | 仅限 Roleplay。为最新回复或你的描述生成一段短片，显示在这条回复下方。遵循 Illustrator 的 **First frame**(首帧) 设置，需要 Illustrator。格式：`/video [description]`。 |
 | `/impersonate` | 以用户角色的身份撰写回复。通常会发布；若聊天设置中 **结果去向** 为 **消息草稿**，则写入消息框成为草稿。也可用 `/imp`。格式：`/impersonate [direction (optional)]`。 |
@@ -127,6 +127,13 @@
 
 带 `template=` 时，你输入的文字（最多 2,000 个字符）会告诉写提示词的模型要画什么，画风仍由该模式决定。**Attach Card Appearance**(附带角色卡外貌) 和 **Send Avatar References**(发送头像参考图) 的作用与用 Gallery(图库) 的 **Illustrate**(生成插图) 按钮时相同。把 `range=` 和 `template=` 放在你的文字前面，顺序不限。名称匹配不到任何画风时，会列出你可以用的画风。如果两种画风同名，就输入消息里括号中显示的 ID。
 
+`characters=` 用于指定入镜人物，名字用逗号分隔。输入聊天中使用的名字，或者只写名（不写姓）。用 `me` 表示你的用户角色。如果有角色和你的用户角色同名，命令不会接受 `me`，可以写该角色的名字，或者省略这个人。写提示词的模型只会收到选中人物的外貌和参考图。使用 NovelAI 时，它还会收到这些人物各自的角色描述。不加 `characters=` 就由场景决定谁入镜。加了 `characters=` 后，你写的文字会作为指引交给写提示词的模型，最多 2,000 个字符，不会原样使用。最多可以指定 12 个名字。
+
+```text
+/illustrate characters="Raven, Beast Boy"
+/illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
+```
+
 `/html a terminal readout` 不需要智能体，无论 **HTML Artifacts**(HTML 物件) 是否开启都能用。在 **Roleplay Commands**(Roleplay 命令) 下开启 **HTML Artifacts** 后，旁白也可以用 `[html: prompt="..."]` 发出同样的请求。见[按需生成物件](../roleplay/getting-started.md#artifacts-on-demand)。
 
 ### 代写你的回复
@@ -140,7 +147,7 @@
 | 命令 | 作用 |
 |---|---|
 | `/games` | 打开已安装游戏的选择器。`/game` 和 `/play` 的作用相同。 |
-| `/selfie` | 用 Illustrator 智能体生成一张自拍。加上名字即可选择角色。格式：`/selfie [name (optional)]`。 |
+| `/selfie` | 用 Illustrator 智能体发送角色的自拍，也可以用 `me` 发送你的用户角色的自拍。你还可以描述照片要展示什么。见[手动请求自拍](../conversation/selfies.md#ask-for-a-selfie-by-hand)。添加 `with="Name, Name"` 可拍合照。格式：`/selfie [name or me] [with="Name, Name"] [what it should show]`。 |
 | `/video` | 让角色发一条短视频消息，使用这个聊天的 **Video messages**(视频消息) 设置。见[视频消息](../conversation/selfies.md#video-messages)。格式：`/video [name (optional)]`。 |
 | `/uno` | 和聊天里的角色开一局 UNO。 |
 | `/chess` | 和一个角色单挑国际象棋。 |
