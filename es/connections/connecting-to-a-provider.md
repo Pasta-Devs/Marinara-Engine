@@ -100,11 +100,11 @@ En **Model for**:
 1. Mira la lista.
 2. Haz clic en un modelo. La lista lo muestra en **Now** (Ahora), luego tus modelos **Starred** (Con estrella) y después tus modelos guardados por cuenta. Haz clic en una cuenta para ver sus modelos. Escribe en **Search all models or paste a model ID** (Buscar en todos los modelos o pegar un ID de modelo) para buscar en todas las cuentas a la vez. No tienes que guardar un modelo antes.
 
-**If it fails**, en la parte superior de la ventana, elige un segundo modelo que responde cuando el primero falla. **Add account**, en la parte inferior, abre la ventana Add.
+**If it fails**, en la parte superior de la ventana, elige un segundo modelo que responde cuando el primero falla. En la parte inferior, **More actions** tiene **Add account**, que abre la ventana Add.
 
 ### Cuando una función necesita un modelo
 
-Una función que no puede funcionar sin cierto tipo de modelo muestra una etiqueta **Needs an image model** (Necesita un modelo de imagen), o su equivalente para video, audio, decisión o chat. La ves en la tarjeta del agente en el panel **Agents**, en **Chat Settings** (Ajustes del chat), en el editor de agentes y en las ventanas de imagen y video. Haz clic en **Set up**, junto a ella, y luego elige un modelo o haz clic en **Add account**. La etiqueta desaparece en cuanto la tarea tiene un modelo.
+Una función que no puede funcionar sin cierto tipo de modelo muestra una etiqueta **Needs an image model** (Necesita un modelo de imagen), o su equivalente para video, audio, decisión o chat. La ves en la tarjeta del agente en el panel **Agents**, en **Chat Settings** (Ajustes del chat), en el editor de agentes y en las ventanas de imagen y video. Haz clic en **Set up**, junto a ella, y luego elige un modelo o abre **More actions** en la parte inferior y haz clic en **Add account**. La etiqueta desaparece en cuanto la tarea tiene un modelo.
 
 ## Probar una cuenta
 
@@ -116,14 +116,16 @@ Una función que no puede funcionar sin cierto tipo de modelo muestra una etique
 
 Un chat nuevo usa tu modelo **Main**. Para darle a un chat un modelo distinto, haz clic en el botón de modelo de la entrada del chat (el icono de enlace, con el nombre del modelo actual), o usa el campo **Model** (Modelo) en **Chat Settings → Connection** (Ajustes del chat → Conexión). Ambos abren **Model for this chat** (Modelo para este chat):
 
-- **Now** muestra el modelo que usa el chat. **This chat only** (Solo este chat) significa que el chat tiene su propia elección. **follows Main** (sigue al principal) significa que usa Main.
-- **Starred** enumera tus modelos con estrella y luego **Recent** (Recientes) enumera los últimos modelos que elegiste en este dispositivo.
-- **Search models or paste an ID…** (Buscar modelos o pegar un ID…) busca en todas las cuentas.
+- **Now** muestra el modelo que usa el chat, con sus tareas (como **Main**) junto al nombre completo y su cuenta debajo. Sigue a la vista mientras tienes abierta una cuenta o **Starred**.
+- **Starred** enumera tus modelos con estrella y **Recent** (Recientes) muestra los últimos modelos que elegiste en este dispositivo. **Edit order** (Editar orden) cambia el orden de **Starred** (consulta [Modelos con estrella](organizing-connections.md#starred-models)).
+- **Search models or paste an ID…** (Buscar modelos o pegar un ID…) busca en todas las cuentas. Si tienes una cuenta abierta, solo busca en esa cuenta. Usa **Search all accounts** (Buscar en todas las cuentas) para buscar en las demás.
 - Haz clic en una cuenta para ver sus modelos: primero los **Starred**, luego los **Saved** (Guardados; modelos que guardaste, con sus propios ajustes) y después el resto. Una lista larga empieza plegada detrás de **Browse all N models** (Explorar los N modelos). Haz clic en él para mostrar todos los modelos.
+- La lista de cuentas sigue el ajuste **Group by account** / **Group by folder**. Si agrupas por carpeta, cada cuenta aparece bajo la suya.
+- El selector se abre donde lo dejaste en este dispositivo: **Starred**, una cuenta o una carpeta.
 - En una lista larga, botones como **Claude**, **GPT** y **DeepSeek** muestran una familia de modelos a la vez. **All** (Todos) vuelve a mostrar todos los modelos. El cuadro de búsqueda ignora estos botones.
-- **Follow Main** quita la elección propia del chat. **Shuffle** (Aleatorio) elige un modelo distinto cada vez.
+- La fila inferior tiene **Follow Main**, **Shuffle** (Aleatorio) y **More actions**. **Follow Main** quita la elección propia del chat y aparece pulsado mientras el chat sigue a Main. **Shuffle** elige un modelo distinto cada vez. **More actions** tiene **Add account** y los ajustes de vista del menú **⋯** del panel Connections: **Show cost badges**, **Prices, plan badges and balances** y, mientras ves la lista de cuentas, **Group by account** / **Group by folder**. Los cambios también se aplican al panel.
 
-Una elección cambia solo ese chat. El mensaje que aparece después de una elección ofrece **Make it my Main model** (Convertirlo en mi modelo principal) y **Undo** (Deshacer). En Game Mode el campo se llama **Game Master model** (Modelo del Game Master).
+Una elección cambia solo ese chat. El mensaje que aparece después de una elección ofrece **Make it my Main model** (Convertirlo en mi modelo principal) y **Undo** (Deshacer). Para dejar de ver ese aviso, abre **Connections → Jobs**, haz clic en el botón de ajustes de **Main** y desactiva **Show model switch notice** (Mostrar aviso de cambio de modelo). En Game Mode el campo se llama **Game Master model** (Modelo del Game Master).
 
 ## Errores comunes
 
