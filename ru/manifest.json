@@ -49,8 +49,8 @@
     },
     {
       "path": "agents/built-in-agents.md",
-      "sha256": "cd08f42281951dba6b9e3e8922107e5a22f613a793cd2754bb3d4abac4f8cff2",
-      "bytes": 66214
+      "sha256": "419510865ac0f622a92cfb371d857a91de15f54b5ef1c7665bc1b14ddb42f465",
+      "bytes": 68489
     },
     {
       "path": "agents/custom-agents.md",
@@ -119,8 +119,8 @@
     },
     {
       "path": "characters/colors-and-stats.md",
-      "sha256": "962f000b2c54aecef37e28dec0af9fbd42d426f6cc4a0dfec1f259169e14767a",
-      "bytes": 23299
+      "sha256": "d24eff2c83eb3846517dd6aa0e4bf59ace79086ed5f13266e196cea99e85d104",
+      "bytes": 23614
     },
     {
       "path": "characters/creating-and-editing-characters.md",
@@ -739,8 +739,8 @@
     },
     {
       "path": "roleplay/hud-and-trackers.md",
-      "sha256": "20855dd0ba8d2ce5bfa80e4e037389943bde9e9e7600fbd52f02310d0597b9a8",
-      "bytes": 29810
+      "sha256": "4b2fbab91487ba0478287c72babdabfcf4812fd803d4afe9db4ed926c899f5ba",
+      "bytes": 30494
     },
     {
       "path": "roleplay/narrative-director.md",
