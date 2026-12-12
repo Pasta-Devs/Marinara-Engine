@@ -5,13 +5,19 @@
 import assert from "node:assert/strict";
 import {
   applyScheduleLinkEdits,
+  findScheduleLinkGroups,
+  getOutOfDatePartners,
   getScheduleLinksToPlanAround,
+  hashScheduleDays,
+  normalizeLinkStamps,
+  normalizeSharedPlans,
   normalizeScheduleLinks,
   orderScheduleGeneration,
   planScheduleLinkWrites,
   resolveScheduleLinks,
   scheduleLinksSeenFrom,
   type ScheduleLinkCard,
+  withoutScheduleRunState,
 } from "../../../packages/shared/src/utils/conversation-schedule-links.js";
 import type { WeekSchedule } from "../../../packages/shared/src/utils/conversation-presence.js";
 
@@ -266,6 +272,71 @@ const byId = (links: ReturnType<typeof resolveScheduleLinks>) =>
     undefined,
     "a removed pair is gone both ways",
   );
+}
+
+// Group plans (#10584): groups are the run's linked components; links through characters outside the run don't join groups.
+{
+  const cards: ScheduleLinkCard[] = [
+    { id: "nightwing", links: [{ characterId: "cyborg", kind: "together" }] },
+    { id: "beastboy", links: [{ characterId: "cyborg", kind: "follows" }] },
+    { id: "raven", links: [{ characterId: "starfire", kind: "together" }] },
+    { id: "starfire", links: [{ characterId: "outsider", kind: "together" }] },
+    { id: "kid", links: [{ characterId: "outsider", kind: "together" }] },
+  ];
+  assert.deepEqual(findScheduleLinkGroups(["beastboy", "nightwing", "cyborg", "raven", "starfire", "kid"], cards), [
+    ["beastboy", "nightwing", "cyborg"],
+    ["raven", "starfire"],
+  ]);
+  assert.deepEqual(findScheduleLinkGroups(["nightwing"], cards), [], "a single member is no group");
+}
+
+// Shared plans: valid ones only, days in week order, members limited to the group.
+{
+  const plans = normalizeSharedPlans(
+    [
+      {
+        days: ["friday", "Monday", "Funday"],
+        time: "07:00 - 08:00",
+        activity: " team training ",
+        memberIds: ["a", "b", "x"],
+      },
+      { days: ["Monday"], time: "7am", activity: "bad time", memberIds: ["a", "b"] },
+      { days: ["Monday"], time: "09:00-10:00", activity: "alone", memberIds: ["a", "a"] },
+      { days: [], time: "09:00-10:00", activity: "no day", memberIds: ["a", "b"] },
+    ],
+    new Set(["a", "b"]),
+  );
+  assert.deepEqual(plans, [
+    { days: ["Monday", "Friday"], time: "07:00-08:00", activity: "team training", memberIds: ["a", "b"] },
+  ]);
+  assert.deepEqual(normalizeLinkStamps({ a: "1f", "": "x", b: 3, c: " " }), { a: "1f" });
+}
+
+// Out-of-date stamps hash the days only, the same way whatever the spacing or a missing status.
+{
+  const week = (activity: string): Pick<WeekSchedule, "days"> => ({
+    days: { Monday: [{ time: "07:00-08:00", activity, status: "dnd" }] },
+  });
+  const stamp = hashScheduleDays(week("training"));
+  assert.match(stamp, /^[0-9a-f]{8}$/);
+  assert.equal(
+    hashScheduleDays({ days: { Monday: [{ time: "07:00 - 08:00", activity: " training ", status: "dnd" }] } }),
+    stamp,
+  );
+  assert.equal(hashScheduleDays({ days: {} }), "", "an empty week has no hash");
+  const follower = { linkStamps: { leader: stamp, gone: "abcd1234" } };
+  assert.deepEqual(getOutOfDatePartners(follower, [{ id: "leader", schedule: week("training") }]), []);
+  assert.deepEqual(getOutOfDatePartners(follower, [{ id: "leader", schedule: week("sparring") }]), ["leader"]);
+  assert.deepEqual(
+    getOutOfDatePartners(follower, [
+      { id: "gone", schedule: { days: {} } },
+      { id: "new", schedule: week("sparring") },
+    ]),
+    [],
+    "no blocks or no stamp: never out of date",
+  );
+  const exported = withoutScheduleRunState({ ...week("x"), sharedPlans: [], linkStamps: { a: "b" } });
+  assert.equal("sharedPlans" in exported || "linkStamps" in exported, false);
 }
 
 console.log("character-schedule-links regression passed");
