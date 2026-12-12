@@ -5201,21 +5201,19 @@ class FileTableStore {
       let strayFoundThisMerge = false;
       let replacedThisMerge = 0;
       let duplicateCount = 0;
-      // Every row's raw shard key is collected in this one pass, and only a key that differs from the previous
-      // row's is encoded: rows in one file nearly all share their chat's key, and encodeShardKey costs about
-      // 2.5 µs per call (64 ms for a 25,000-row chat, #10577).
-      const keys = new Set<string>();
-      let lastRawKey: string | null = null;
-      let lastEncoded = "";
+      // Every row's raw shard key is collected in this one pass and encoded once per distinct key: rows in one
+      // file nearly all share their chat's key, and encodeShardKey costs about 2.5 µs per call (64 ms for a
+      // 25,000-row chat, #10577).
+      const encodedByRawKey = new Map<string, string>();
       for (const row of incoming) {
         const id = primaryKey && typeof row[primaryKey] === "string" ? (row[primaryKey] as string) : null;
         const rawKey = this.shardKeyForRow(table, row);
-        keys.add(rawKey);
-        if (rawKey !== lastRawKey) {
-          lastRawKey = rawKey;
-          lastEncoded = encodeShardKey(rawKey);
+        let encoded = encodedByRawKey.get(rawKey);
+        if (encoded === undefined) {
+          encoded = encodeShardKey(rawKey);
+          encodedByRawKey.set(rawKey, encoded);
         }
-        const isCanonical = lastEncoded === sourceEncoded;
+        const isCanonical = encoded === sourceEncoded;
         if (id && residentIds) {
           if (residentIds.has(id)) {
             if (isCanonical && strayIds?.has(id)) {
@@ -5261,7 +5259,7 @@ class FileTableStore {
       if (replacedThisMerge > 0 && duplicateCount === 0) {
         this.tableWriteGenerations.set(table, (this.tableWriteGenerations.get(table) ?? 0) + 1);
       }
-      for (const key of keys) allKeys.add(key);
+      for (const key of encodedByRawKey.keys()) allKeys.add(key);
       // A merge that saw any corruption-healing event (dropped duplicates,
       // canonical replacements, stray rows) pins every involved unit against
       // eviction (#5592 PR-B): these states interweave per-file read-once
@@ -5271,7 +5269,7 @@ class FileTableStore {
       // unit loaded afterwards, silently disabling the eviction cap on the
       // corrupt installs it most needs to protect.
       if (duplicateCount > 0 || replacedThisMerge > 0 || strayFoundThisMerge) {
-        for (const key of keys) {
+        for (const key of encodedByRawKey.keys()) {
           if (!this.pinnedUnits.has(key)) {
             this.pinnedUnits.add(key);
             logger.warn(
