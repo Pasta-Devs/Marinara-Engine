@@ -22,13 +22,19 @@ import {
 import {
   buildManualIllustratorCharacterPromptInstruction,
   runManualIllustratorRequest,
+  withManualIllustratorCast,
+  withManualIllustratorCastRequest,
 } from "../../../packages/server/src/services/generation/illustrator-manual-prompt-generation.js";
 import { makeCapturingProvider, makeRegressionAgentConfig } from "../fixtures/prompt-helpers.js";
 import {
   illustratorCastNameMatches,
   selectIllustratorNamedCast,
 } from "../../../packages/server/src/services/image/illustrator-references.js";
-import { WRITER_REFERENCE_NAMES_MEMORY_KEY } from "../../../packages/server/src/services/image/writer-reference-pictures.js";
+import {
+  readWriterReferenceNames,
+  WRITER_REFERENCE_NAMES_MEMORY_KEY,
+} from "../../../packages/server/src/services/image/writer-reference-pictures.js";
+import { parseIllustratorCharacterNames } from "../../../packages/server/src/routes/generate/retry-agents-route.js";
 import { readFileSync } from "node:fs";
 
 // Caption cap follows the model generation.
@@ -862,6 +868,56 @@ assert.equal(
   assert.match(negativesAll, /glasses/u, "precondition: the persona's negatives are listed without a cast");
   assert.match(negativesRaven, /wings/u);
   assert.doesNotMatch(negativesRaven, /glasses/u, "an unnamed persona's negatives stay out");
+}
+
+// /illustrate characters="…" (the composer's "Who's in it") hands its names to the manual writer the way the narrator's
+// tag does: the writer's appearance reference, reference pictures and captions follow the picked cast, and the request
+// names them. The picked "Raven" matches "Raven Blackwood"; "Me" arrives as the persona's name.
+{
+  const instruction = buildIllustratorCharacterPromptInstruction(22);
+  const base = {
+    characters: [
+      { id: "char-raven", name: "Raven Blackwood", appearance: "1girl, silver hair" },
+      { id: "char-beast", name: "Beast Boy", appearance: "1boy, green skin" },
+    ],
+    persona: { name: "Felix Lockheart", appearance: "1boy, green eyes, scar" },
+    memory: {},
+  } as unknown as Parameters<typeof withManualIllustratorCast>[0];
+
+  assert.equal(withManualIllustratorCast(base, undefined), base, "nobody picked leaves the context as it is");
+  assert.equal(withManualIllustratorCast(base, []), base);
+  const picked = withManualIllustratorCast(base, ["Raven", "Felix Lockheart"]);
+  assert.deepEqual(readWriterReferenceNames(picked.memory), ["Raven", "Felix Lockheart"]);
+  assert.deepEqual(readWriterReferenceNames(base.memory), [], "the original context is not touched");
+
+  const castOnly = buildManualIllustratorCharacterPromptInstruction(picked, instruction, true) ?? "";
+  assert.match(castOnly, /\[Raven Blackwood\] 1girl, silver hair/u);
+  assert.match(castOnly, /\[Felix Lockheart\] /u, "Me arrives as the persona's name");
+  assert.doesNotMatch(castOnly, /Beast Boy|green skin/u, "an unpicked card stays out of the writer's cards");
+  const everyone = buildManualIllustratorCharacterPromptInstruction(base, instruction, true) ?? "";
+  assert.match(everyone, /Beast Boy/u, "precondition: nobody picked keeps the whole cast");
+
+  assert.equal(withManualIllustratorCastRequest("on the roof", undefined), "on the roof");
+  assert.equal(withManualIllustratorCastRequest(undefined, []), undefined);
+  assert.equal(
+    withManualIllustratorCastRequest("on the roof", ["Raven", "Beast Boy"]),
+    "on the roof\nInvolved characters: Raven, Beast Boy. Depict only these participants.",
+  );
+  assert.equal(
+    withManualIllustratorCastRequest(undefined, ["Raven"]),
+    "Involved characters: Raven. Depict only these participants.",
+  );
+
+  // The request body: trimmed, de-duplicated, bounded; anything else is a 400 (null).
+  assert.equal(parseIllustratorCharacterNames(undefined), undefined);
+  assert.equal(parseIllustratorCharacterNames([]), undefined);
+  assert.deepEqual(parseIllustratorCharacterNames([" Raven ", "raven", "Beast Boy"]), ["Raven", "Beast Boy"]);
+  assert.equal(parseIllustratorCharacterNames("Raven"), null);
+  assert.equal(parseIllustratorCharacterNames([1]), null);
+  assert.equal(parseIllustratorCharacterNames([" "]), null);
+  assert.equal(parseIllustratorCharacterNames(["x".repeat(101)]), null);
+  assert.equal(parseIllustratorCharacterNames(Array.from({ length: 13 }, (_, i) => `P${i}`)), null);
+  assert.equal(parseIllustratorCharacterNames(Array.from({ length: 12 }, (_, i) => `P${i}`))?.length, 12);
 }
 
 // The one manual entry reads the caption rules and appearance reference from the setup's memory, as the

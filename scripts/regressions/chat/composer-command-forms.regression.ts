@@ -9,6 +9,7 @@ import {
   getComposerFormSpec,
   initialComposerFormValues,
   ME,
+  meIsNamable,
   sharedNameCharacterIds,
   unreachableCharacters,
   type ComposerFormContext,
@@ -72,8 +73,11 @@ function commandContext(
     prepareUserMessage: async (text) => text,
     invalidate: () => {},
     invalidateCharacter: () => {},
-    illustrate: async (prompt, messageRange, promptTemplateId) =>
-      void calls.push(["illustrate", { prompt, messageRange, promptTemplateId }]),
+    illustrate: async (prompt, messageRange, promptTemplateId, characterNames) =>
+      void calls.push([
+        "illustrate",
+        { prompt, messageRange, promptTemplateId, ...(characterNames ? { characterNames } : {}) },
+      ]),
     ...(mode === "conversation"
       ? {
           selfie: async (request) => void calls.push(["selfie", request]),
@@ -128,6 +132,16 @@ async function runForm(
     commandContext(mode, characters, { requiresManualGuideTarget: options.requiresGuideTarget, ...options.ctx }),
   );
   assert.equal(result.handled, true, `${line} is handled`);
+  return { line, calls, requests, feedback: result.feedback };
+}
+
+/** Run a line typed in the roleplay message box through its command. */
+async function runTyped(line: string): Promise<FormRun> {
+  const match = matchSlashCommand(line, { mode: "roleplay", availableCapabilityIds: new Set(["illustrator"]) });
+  assert.ok(match, `${line} is a roleplay command`);
+  calls = [];
+  requests = [];
+  const result = await match.command.execute(match.args, commandContext("roleplay", cast));
   return { line, calls, requests, feedback: result.feedback };
 }
 
@@ -368,6 +382,104 @@ async function runForm(
   assert.deepEqual(composerFormErrors(spec, { ...base, rangeFrom: 1, rangeTo: 201 }, context), [
     { field: "range", key: "chat.input.forms.errors.rangeSize", params: { max: 200 } },
   ]);
+}
+
+// ── Illustrate, who's in it: any number of people, written as characters="…" before the text. ──
+{
+  const spec = getComposerFormSpec("roleplay", "illustrate")!;
+  const context = { mode: "roleplay" as const, characters: cast, persona };
+  assert.deepEqual(composerFormFields(spec, context), ["range", "who", "text"]);
+  assert.deepEqual(initialComposerFormValues(spec, context).cast, [], "nobody is picked at first");
+
+  // Nobody picked: the line is what it was before the field existed.
+  const nobody = await runForm("roleplay", "illustrate", { rangeFrom: 3, rangeTo: 5, text: "the harbour" });
+  assert.equal(nobody.line, "/illustrate range=3-5 the harbour");
+
+  // Names with spaces stay whole inside the quotes; the list reaches the command as separate names, in chat order,
+  // with "Me" (the persona's name) first.
+  const several = await runForm("roleplay", "illustrate", {
+    rangeFrom: 3,
+    rangeTo: 5,
+    cast: ["emma", ME, "emma-frost"],
+    text: "on the rooftop",
+  });
+  assert.equal(several.line, '/illustrate range=3-5 characters="Fel, Emma Frost, Emma" on the rooftop');
+  assert.deepEqual(several.calls, [
+    [
+      "illustrate",
+      {
+        prompt: "on the rooftop",
+        messageRange: ["m3", "m5"],
+        promptTemplateId: undefined,
+        characterNames: ["Fel", "Emma Frost", "Emma"],
+      },
+    ],
+  ]);
+  const alone = await runForm("roleplay", "illustrate", { cast: ["emma-frost"] });
+  assert.equal(alone.line, '/illustrate characters="Emma Frost"');
+  assert.deepEqual(alone.calls, [
+    [
+      "illustrate",
+      { prompt: undefined, messageRange: undefined, promptTemplateId: undefined, characterNames: ["Emma Frost"] },
+    ],
+  ]);
+
+  // Typed by hand: same result, in either order with range=, "me" is the persona, and doubles collapse.
+  const typed = await runTyped("/illustrate characters='Emma Frost, me, emma frost' range=2 in the rain");
+  assert.deepEqual(typed.calls, [
+    [
+      "illustrate",
+      {
+        prompt: "in the rain",
+        messageRange: ["m2", "m2"],
+        promptTemplateId: undefined,
+        characterNames: ["Emma Frost", "Fel"],
+      },
+    ],
+  ]);
+  const bare = await runTyped("/illustrate characters=Emma");
+  assert.deepEqual(bare.calls, [
+    [
+      "illustrate",
+      { prompt: undefined, messageRange: undefined, promptTemplateId: undefined, characterNames: ["Emma"] },
+    ],
+  ]);
+  const empty = await runTyped('/illustrate characters="" a quiet street');
+  assert.deepEqual(empty.calls, [
+    ["illustrate", { prompt: "a quiet street", messageRange: undefined, promptTemplateId: undefined }],
+  ]);
+  const tooMany = await runTyped(
+    `/illustrate characters="${Array.from({ length: 13 }, (_, i) => `P${i}`).join(", ")}"`,
+  );
+  assert.equal(tooMany.calls.length, 0, "more than 12 names is refused");
+  assert.ok(tooMany.feedback, "and says so");
+
+  // A pick who has left the chat, "Me" without a persona, and a name the line can't carry drop out.
+  const left = buildComposerCommandLine(
+    spec,
+    { ...initialComposerFormValues(spec, context), cast: ["gone", "darcy"] },
+    context,
+  );
+  assert.equal(left, '/illustrate characters="D\'Arcy"');
+  const noPersona = { mode: "roleplay" as const, characters: cast, persona: null };
+  assert.equal(
+    buildComposerCommandLine(spec, { ...initialComposerFormValues(spec, noPersona), cast: [ME] }, noPersona),
+    "/illustrate",
+  );
+  assert.equal(unreachableCharacters(spec, context).get("bob"), "unnamable", 'a name with " in it is greyed out');
+  const commaNamed = [{ id: "c", name: "Smith, John" }, { id: "m", name: "Me" }, ...cast.slice(0, 1)];
+  const commaContext = { mode: "roleplay" as const, characters: commaNamed, persona: { name: 'Fel "Shadow"' } };
+  assert.equal(unreachableCharacters(spec, commaContext).get("c"), "unnamable", "a comma would split the name");
+  assert.equal(unreachableCharacters(spec, commaContext).get("m"), "unnamable", '"Me" would read as the persona');
+  assert.equal(
+    buildComposerCommandLine(
+      spec,
+      { ...initialComposerFormValues(spec, commaContext), cast: ["c", "m", ME, "emma-frost"] },
+      commaContext,
+    ),
+    '/illustrate characters="Emma Frost"',
+  );
+  assert.equal(meIsNamable(spec, commaContext), false);
 }
 
 // ── Guide the reply: respond as a quoted whole name, or a direction for whoever replies. ──

@@ -48,6 +48,7 @@ import { normalizeAgentMaxTokens, normalizeMaxContext } from "./generation-param
 import { appendImagePromptInstructions, formatOptionalVideoOffer } from "./image-prompt-instructions.js";
 import {
   readWriterReferenceNames,
+  WRITER_REFERENCE_NAMES_MEMORY_KEY,
   withWriterReferencePictures,
   writerVisionKey,
 } from "../image/writer-reference-pictures.js";
@@ -197,6 +198,27 @@ export function buildManualIllustratorCharacterPromptInstruction(
   const sources = buildIllustratorAppearanceSources(context, cast);
   if (!characterPromptInstruction) return buildCharacterNegativeTagsReferenceBlock(sources) || undefined;
   return [characterPromptInstruction, buildCharacterAppearanceReferenceBlock(sources)].filter(Boolean).join("\n");
+}
+
+/**
+ * The cast a manual illustration was asked for (`/illustrate characters="…"`): the writer's reference pictures,
+ * appearance reference and captions follow these names, as for `[illustrate: characters="…"]`. No names leaves the
+ * context as it is.
+ */
+export function withManualIllustratorCast(context: AgentContext, names: readonly string[] | undefined): AgentContext {
+  if (!names?.length) return context;
+  return { ...context, memory: { ...context.memory, [WRITER_REFERENCE_NAMES_MEMORY_KEY]: [...names] } };
+}
+
+/** The request the writer depicts, with the cast spelled out the way `[illustrate: characters="…"]` does. */
+export function withManualIllustratorCastRequest(
+  request: string | undefined,
+  names: readonly string[] | undefined,
+): string | undefined {
+  if (!names?.length) return request;
+  return [request, `Involved characters: ${names.join(", ")}. Depict only these participants.`]
+    .filter(Boolean)
+    .join("\n");
 }
 
 /**

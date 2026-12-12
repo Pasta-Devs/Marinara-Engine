@@ -1233,16 +1233,19 @@ const LocalChatArea = memo(function LocalChatArea({
     [activeChatId, retryAgents],
   );
   const handleIllustrate = useCallback(
-    (prompt?: string, messageRange?: [string, string], promptTemplateId?: string) => {
+    (prompt?: string, messageRange?: [string, string], promptTemplateId?: string, characterNames?: string[]) => {
       if (!activeChatId) return;
+      const castOptions = characterNames?.length ? { illustratorCharacterNames: characterNames } : {};
       // /illustrate template=…: that Prompt Mode writes the prompt this once, with the typed text as its guidance.
       // References follow the chat's switches, and a prompt review comes from the server after the writer runs.
-      if (promptTemplateId) {
+      // characters="…" also needs the writer: it narrows who the writer draws, which typed text alone would skip.
+      if (promptTemplateId || (prompt && characterNames?.length)) {
         return retryAgents(activeChatId, ["illustrator"], {
           illustratorRetryTargets: ["illustration"],
           illustratorMessageRange: messageRange,
-          agentPromptTemplateIds: { illustrator: promptTemplateId },
+          ...(promptTemplateId ? { agentPromptTemplateIds: { illustrator: promptTemplateId } } : {}),
           ...(prompt ? { illustratorRequest: prompt } : {}),
+          ...castOptions,
         }).then(() => undefined);
       }
       const resultData = { prompt, characters: [] };
@@ -1265,6 +1268,7 @@ const LocalChatArea = memo(function LocalChatArea({
         illustratorRetryTargets: ["illustration"],
         illustratorMessageRange: messageRange,
         ...(prompt ? { illustratorPromptReviewOverride: { prompt, subjectOnly: true, resultData } } : {}),
+        ...castOptions,
       }).then(() => undefined);
     },
     [activeChatId, localizeUi, retryAgents],

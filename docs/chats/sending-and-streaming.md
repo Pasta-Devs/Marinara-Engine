@@ -81,7 +81,7 @@ Besides **Attach files or photos** and **Generate a picture**, the plus menu off
   - **Status** asks for the status, and for the character when the chat has more than one.
   - **Roll dice** starts at `1d20`, with buttons from d4 to d100. You can type any dice, such as `2d6+3`.
   - **Remind me** asks how long to wait, in hours and minutes or with a button such as **15 min**, and what to remind you about.
-  - **Illustrate** can take a range of messages to draw from, such as 4 to 9, and what to show. Leave the range empty for the latest messages.
+  - **Illustrate** can take a range of messages to draw from, such as 4 to 9, who is in it (the chat's characters and **Me**, any number, or nobody to let the scene decide), and what to show. Leave the range empty for the latest messages.
   - A form says at the field what is missing, such as a reminder with no message, before it runs anything.
   - Closing a form keeps what you entered in it for that chat, until you run it.
   - While a reply is still coming, the form's button waits until the reply has finished.

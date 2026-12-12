@@ -104,6 +104,8 @@ type RetryAgentsOptions = {
   illustratorMessageRange?: [string, string];
   /** Scene guidance from /illustrate template=…, for that Prompt Mode's prompt writer. */
   illustratorRequest?: string;
+  /** Who /illustrate characters="…" picked: the prompt writer depicts only these people. */
+  illustratorCharacterNames?: string[];
   /** Force image generation for the retried custom image agents' results (snapshot button, #4682). */
   forceImageGeneration?: boolean;
   /** The player's direction for a Guided CYOA re-roll. */
@@ -4101,6 +4103,9 @@ export function useGenerate() {
             ...(options?.illustratorStillOnly ? { illustratorStillOnly: true } : {}),
             ...(options?.illustratorMessageRange ? { illustratorMessageRange: options.illustratorMessageRange } : {}),
             ...(options?.illustratorRequest ? { illustratorRequest: options.illustratorRequest } : {}),
+            ...(options?.illustratorCharacterNames?.length
+              ? { illustratorCharacterNames: options.illustratorCharacterNames }
+              : {}),
             ...(options?.forceImageGeneration ? { forceImageGeneration: true } : {}),
             ...(options?.cyoaGuidance ? { cyoaGuidance: options.cyoaGuidance } : {}),
             musicPlayerEnabled: useUIStore.getState().musicPlayerEnabled,

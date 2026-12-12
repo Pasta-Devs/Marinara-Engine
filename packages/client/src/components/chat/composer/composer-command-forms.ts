@@ -25,6 +25,8 @@ export interface FormCharacter {
 export interface ComposerFormValues {
   /** A character id, `ME` (your persona) or null (no one in particular). */
   who: string | null;
+  /** A multi-pick form's people: character ids and `ME`, in no particular order. */
+  cast: string[];
   text: string;
   dice: string;
   hours: number | null;
@@ -50,12 +52,15 @@ export interface ComposerFormSpec {
   actionKey: string;
   who?: {
     labelKey: string;
+    hintKey?: string;
     /** Adds "Me" (your persona) above the characters. */
     me?: boolean;
     /** Adds "Anyone" above the characters, picked at first: no one in particular. */
     anyone?: boolean;
     /** Shown only when the chat has more than one character; with one, the command takes them on its own. */
     onlyWithSeveral?: boolean;
+    /** Picks any number of people (and optionally "Me"), none by default, instead of one. */
+    multi?: boolean;
   };
   text?: { labelKey: string; placeholderKey: string; required?: boolean; multiline?: boolean };
   dice?: boolean;
@@ -123,6 +128,7 @@ const FORMS: Record<ComposerMenuMode, Partial<Record<ComposerFormCommand, Compos
       titleKey: "chat.input.menu.commands.illustrate.label",
       actionKey: `${KEY}.illustrate.action`,
       range: true,
+      who: { labelKey: `${KEY}.illustrate.who`, hintKey: `${KEY}.illustrate.whoHint`, me: true, multi: true },
       text: { labelKey: `${KEY}.illustrate.text`, placeholderKey: `${KEY}.illustrate.placeholder`, multiline: true },
     },
     video: {
@@ -157,7 +163,10 @@ export function composerFormFields(spec: ComposerFormSpec, context: ComposerForm
   if (spec.status) fields.push("status");
   if (spec.time) fields.push("time");
   if (spec.range) fields.push("range");
-  if (spec.who && !(spec.who.onlyWithSeveral && context.characters.length < 2)) fields.push("who");
+  if (spec.who && !(spec.who.onlyWithSeveral && context.characters.length < 2)) {
+    // A multi-pick with no one to pick (no characters, no persona to be "Me") has nothing to show.
+    if (!spec.who.multi || context.characters.length > 0 || meIsNamable(spec, context)) fields.push("who");
+  }
   if (spec.dice) fields.push("dice");
   if (spec.text) fields.push("text");
   return fields;
@@ -201,6 +210,14 @@ export function unreachableCharacters(
   return unreachable;
 }
 
+/** The line writes people as `characters="Name, Name"`: a comma would split a name, a quote mark would end the list. */
+const CAST_NAME_BREAKERS = /[,"\u201c\u201d]/u;
+
+/** Whether the form offers "Me": the spec asks for it, and the persona's name survives the comma list. */
+export function meIsNamable(spec: ComposerFormSpec, context: ComposerFormContext): boolean {
+  return !!spec.who?.me && !!context.persona && !CAST_NAME_BREAKERS.test(context.persona.name.trim());
+}
+
 /** Whom the command's own reader finds for the name as the form writes it. */
 function namedCharacterId(
   command: ComposerFormCommand,
@@ -228,15 +245,40 @@ function namedCharacterId(
         .join(" ");
       return findSceneCharacter(characters, requested)?.id;
     }
+    case "illustrate":
+      // The cast is a quoted, comma-separated list, so a name with a comma or a quote mark can't be named, and "me"
+      // reads as your persona.
+      return CAST_NAME_BREAKERS.test(name) || name.toLowerCase() === ME
+        ? undefined
+        : findSceneCharacter(characters, name)?.id;
     default:
       // Conversation's Video looks the name up as it is, the exact name first.
       return findSceneCharacter(characters, name)?.id;
   }
 }
 
+/**
+ * The people a multi-pick form has picked, among the chat's characters as they are now: "Me" first, then the characters
+ * in the chat's order. Someone who has left the chat, or can't be named, drops out, so the line never names them.
+ */
+export function currentCast(
+  spec: ComposerFormSpec,
+  values: ComposerFormValues,
+  context: ComposerFormContext,
+): string[] {
+  if (!spec.who?.multi) return [];
+  const unreachable = unreachableCharacters(spec, context);
+  return [
+    ...(values.cast.includes(ME) && meIsNamable(spec, context) ? [ME] : []),
+    ...context.characters
+      .filter((character) => values.cast.includes(character.id) && !unreachable.has(character.id))
+      .map((character) => character.id),
+  ];
+}
+
 /** The pick a form starts on: the first character its command can name, or no one for "Anyone". */
 function initialWho(spec: ComposerFormSpec, context: ComposerFormContext): string | null {
-  if (!spec.who || spec.who.anyone) return null;
+  if (!spec.who || spec.who.anyone || spec.who.multi) return null;
   const unreachable = unreachableCharacters(spec, context);
   return context.characters.find((character) => !unreachable.has(character.id))?.id ?? null;
 }
@@ -247,7 +289,7 @@ function initialWho(spec: ComposerFormSpec, context: ComposerFormContext): strin
  * picker shows as picked.
  */
 export function currentWho(spec: ComposerFormSpec, who: string | null, context: ComposerFormContext): string | null {
-  if (!spec.who) return null;
+  if (!spec.who || spec.who.multi) return null;
   if (who === ME) return spec.who.me && context.persona ? ME : initialWho(spec, context);
   if (who === null) return spec.who.anyone ? null : initialWho(spec, context);
   const reachable =
@@ -258,6 +300,7 @@ export function currentWho(spec: ComposerFormSpec, who: string | null, context: 
 export function initialComposerFormValues(spec: ComposerFormSpec, context: ComposerFormContext): ComposerFormValues {
   return {
     who: initialWho(spec, context),
+    cast: [],
     text: "",
     dice: spec.dice ? DEFAULT_DICE : "",
     hours: spec.time ? 0 : null,
@@ -346,8 +389,16 @@ export function buildComposerCommandLine(
       return line(values.status, name ? quoteSlashArgument(name) : null);
     case "illustrate": {
       const range = messageRange(values);
+      const cast = shownFields.includes("who")
+        ? currentCast(spec, values, context).map((id) =>
+            id === ME
+              ? context.persona!.name.trim()
+              : context.characters.find((character) => character.id === id)!.name.trim(),
+          )
+        : [];
       return line(
         range ? `range=${range.start === range.end ? range.start : `${range.start}-${range.end}`}` : null,
+        cast.length > 0 ? `characters="${cast.join(", ")}"` : null,
         text,
       );
     }
