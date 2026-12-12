@@ -143,6 +143,33 @@ Marinara에는 사용자 지정 CSS를 넣는 방법이 두 가지 있으며, �
 
 테마는 이 목록뿐 아니라 Marinara가 쓰는 CSS 변수라면 무엇이든 정할 수 있습니다. 일부 효과에는 전용 변수가 있습니다. 예를 들어 `--marinara-theme-accent-pulse: enabled`는 강조색이 맥동하는 애니메이션을 요청합니다.
 
+## 어떤 변수가 어떤 면을 칠하는가
+
+일부 변수는 표에 적힌 이름보다 넓은 범위를 칠하며, Settings에서는 그중 두 개를 다른 변수로 바꿔 씁니다. 바꿨는데 아무 변화가 없다면 여기서 해당 면을 찾아보세요.
+
+| 면 | 칠하는 변수 |
+| --- | --- |
+| 사이드바, 그리고 그 옆에 열렸거나 별도 창으로 띄운 패널(Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections, Agents) | `--sidebar` |
+| 편집기 페이지(캐릭터, 페르소나, 프리셋, 로어북, 연결, 에이전트 편집기) | Default 비주얼 테마의 다크 모드에서는 `--sidebar`, 그 외에는 `--background` |
+| 카드, 편집기 안의 상자, 채팅 컨트롤의 패널과 버튼 | `--card` |
+| 드롭다운 메뉴 | `--popover` |
+| Chat Settings와 그 밖의 채팅 창 | `--mari-window-bg`. 지정하지 않으면 채팅 스타일 자체의 색(Mari 스타일과 Dottore 스타일은 색이 있습니다), 그다음 `--card` 순으로 적용됩니다. 이 스타일에서는 `--card`만으로는 창 색이 바뀌지 않으므로 `--mari-window-bg`를 지정하세요([채팅 창과 드로어 꾸미기](#styling-chat-windows-and-drawers) 참고) |
+| 모든 것의 뒤에 있는 페이지 | `--background` |
+
+**Settings 안에서는** `--background`와 `--secondary`가 모두 `--sidebar`로 설정되므로 `--background`를 바꿔도 아무 변화가 없습니다. Settings의 섹션 카드는 그 색의 55%로 그려지기 때문에 투명한 `--sidebar`는 두 번 비쳐 보입니다. 불투명도가 0.65이면 카드는 약 0.36이 됩니다.
+
+**투명한("글래스") 테마에서는** `--background`를 불투명하게 두고 그 위의 면들을 반투명하게 만드세요. 다른 내용 위에 떠 있는 패널은 옆에 놓인 패널보다 불투명도가 높아야 읽기 쉽습니다. 패널이 읽기 어렵다면 먼저 `--sidebar`의 불투명도를 높이고, 그다음 `--card`, 마지막으로 `--mari-window-*` 색을 높이세요.
+
+```css
+:root {
+  --background: #0b1220;
+  --sidebar: rgb(16 28 46 / 0.88);
+  --card: rgb(24 40 64 / 0.8);
+}
+```
+
+<a id="styling-chat-windows-and-drawers"></a>
+
 ## 채팅 창과 드로어 꾸미기
 
 컴퓨터에서 **Chat Settings**(채팅 설정)는 이동 가능한 창으로 열립니다. 펼치고 접는 섹션을 **드로어**라고 합니다. 드로어를 별도 창으로 꺼낸 뒤 작은 이동 버튼으로 최소화할 수 있습니다. 이 버튼을 **버블**이라고 합니다.
@@ -237,6 +264,33 @@ Game controls, Session, Volume, Game Assets, 연결된 채팅과 패키지 컨�
   --mari-drawer-border: transparent;
 }
 ```
+
+## 플로팅 패널 꾸미기
+
+컴퓨터에서는 Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections, Agents를 별도 창으로 띄울 수 있습니다([작업 옆에 패널 띄워 두기](../settings/settings-overview.md#float-a-panel-beside-your-work-computer) 참고). 이 창들은 채팅 창이 아니므로 위의 클래스가 적용되지 않습니다. 테마에서는 다음을 사용할 수 있습니다.
+
+| 부분 | 클래스 또는 속성 |
+| --- | --- |
+| 플로팅 패널을 담는 레이어 | `.mari-snap-float` |
+| 패널의 창 | `.mari-snap-float__panel` |
+| 제목 표시줄 | `.mari-snap-float__header` |
+| 창이 놓인 위치 | `.mari-snap-float`의 `data-snap-float`: 아무 곳에나 놓았으면 `"free"`, 화면 가장자리에 붙였으면 `"left"` 또는 `"right"`, 화면을 가득 채우면 `"max"` |
+
+창의 배경은 `--sidebar`이므로 `--sidebar`를 정하는 테마는 이미 이 창도 다시 칠합니다. 테두리, 둥근 모서리, 그림자, 창 뒤의 흐림 효과에는 클래스를 사용하세요. 테마의 규칙은 `!important` 없이 기본값을 덮어씁니다.
+
+```css
+.mari-snap-float__panel {
+  backdrop-filter: blur(14px);
+}
+
+.mari-snap-float[data-snap-float="free"] > .mari-snap-float__panel {
+  box-shadow:
+    0 0 0 1px rgb(120 170 255 / 0.3),
+    0 24px 48px -12px rgb(0 0 0 / 0.5);
+}
+```
+
+이 창들의 모양만 바꾸세요. 컨트롤을 숨기거나 가리거나 옮기는 데는 절대 쓰지 마세요.
 
 <a id="styling-messages-input-boxes-and-chat-controls"></a>
 
