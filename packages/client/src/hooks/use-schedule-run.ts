@@ -40,7 +40,10 @@ export function useScheduleRun({ roster, chatId, timeZone }: Options) {
   useEffect(() => stop, [stop, chatId]);
 
   const run = useCallback(
-    async (characterIds: readonly string[]): Promise<ScheduleRunResult | null> => {
+    async (
+      characterIds: readonly string[],
+      { anchorId }: { anchorId?: string } = {},
+    ): Promise<ScheduleRunResult | null> => {
       const {
         roster: currentRoster,
         chatId: runChatId,
@@ -122,12 +125,13 @@ export function useScheduleRun({ roster, chatId, timeZone }: Options) {
             failed += 1;
           }
         }
-        // Each row was stamped against partners drafted before it; stamp the run against its final weeks.
-        if (draftedIds.length >= 2) {
+        // Each row was stamped against partners drafted before it; stamp the run against its final weeks. An anchor
+        // (the character whose editor started the run) joins the list, so it stops reading as out of date.
+        if (draftedIds.length >= (anchorId ? 1 : 2)) {
           try {
             await api.post(
               "/conversation/schedule/restamp",
-              { characterIds: draftedIds },
+              { characterIds: anchorId ? [anchorId, ...draftedIds.filter((id) => id !== anchorId)] : draftedIds },
               { signal: controller.signal },
             );
           } catch {

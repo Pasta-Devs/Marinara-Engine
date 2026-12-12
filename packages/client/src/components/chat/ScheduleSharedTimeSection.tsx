@@ -36,6 +36,12 @@ type Props = {
   onRedraftPartner?: (partnerId: string) => void;
   /** The partner a redraft is running for. */
   redraftingId?: string | null;
+  /** Redrafts this character's own week (as a draft for review) when it was planned around an older partner schedule. */
+  onRedraftSelf?: () => void;
+  /** Partners just redrafted from here; each shows "Redrafted". */
+  redraftedIds?: readonly string[];
+  /** Opens a partner's schedule editor; without it a partner's name is plain text and Open is hidden. */
+  onOpenCharacter?: (id: string) => void;
 };
 
 const KIND_LABEL_KEYS: Record<ConversationScheduleLinkKind, string> = {
@@ -107,6 +113,9 @@ export function ScheduleSharedTimeSection({
   disabled,
   onRedraftPartner,
   redraftingId,
+  onRedraftSelf,
+  redraftedIds,
+  onOpenCharacter,
 }: Props) {
   const { t: localizeUi, i18n } = useUiTranslation();
   const [open, setOpen] = useState(false);
@@ -176,8 +185,22 @@ export function ScheduleSharedTimeSection({
                 >
                   {/* On a phone the link type drops to its own row, so the name keeps the width. */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <RosterAvatar entry={roster.get(link.characterId)} />
-                    <span className="min-w-0 flex-1 truncate font-medium">{otherName}</span>
+                    {onOpenCharacter ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenCharacter(link.characterId)}
+                        aria-label={localizeUi("schedule.links.openSchedule", { name: otherName })}
+                        className="flex min-w-0 flex-1 items-center gap-2 rounded-md text-left transition-colors hover:text-[var(--primary)] max-sm:min-h-11"
+                      >
+                        <RosterAvatar entry={roster.get(link.characterId)} />
+                        <span className="min-w-0 flex-1 truncate font-medium">{otherName}</span>
+                      </button>
+                    ) : (
+                      <>
+                        <RosterAvatar entry={roster.get(link.characterId)} />
+                        <span className="min-w-0 flex-1 truncate font-medium">{otherName}</span>
+                      </>
+                    )}
                     <Select
                       label={localizeUi("schedule.links.kindLabel")}
                       value={link.kind}
@@ -200,8 +223,19 @@ export function ScheduleSharedTimeSection({
                       : kindHint(link.kind, otherName)}
                   </p>
                   {outOfDate.has(link.characterId) && (
-                    <p className="text-[var(--muted-foreground)]">
-                      {localizeUi("schedule.links.outOfDateTitle", { names: otherName })}
+                    <p className="flex flex-wrap items-center gap-2 text-[var(--muted-foreground)]">
+                      <span className="min-w-0 flex-1">
+                        {localizeUi("schedule.links.outOfDateTitle", { names: otherName })}
+                      </span>
+                      {onRedraftSelf && (
+                        <button
+                          type="button"
+                          onClick={onRedraftSelf}
+                          className="rounded-md bg-[var(--secondary)] px-3 py-1.5 font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] max-sm:min-h-11"
+                        >
+                          {localizeUi("schedule.links.redraftSelf")}
+                        </button>
+                      )}
                     </p>
                   )}
                   {staleFollowers.has(link.characterId) && (
@@ -221,6 +255,20 @@ export function ScheduleSharedTimeSection({
                             {localizeUi("schedule.links.redraft")}
                           </button>
                         )
+                      )}
+                    </p>
+                  )}
+                  {redraftedIds?.includes(link.characterId) && redraftingId !== link.characterId && (
+                    <p className="flex flex-wrap items-center gap-2 text-[var(--muted-foreground)]">
+                      <span className="min-w-0 flex-1">{localizeUi("schedule.links.redrafted")}</span>
+                      {onOpenCharacter && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenCharacter(link.characterId)}
+                          className="rounded-md bg-[var(--secondary)] px-3 py-1.5 font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] max-sm:min-h-11"
+                        >
+                          {localizeUi("schedule.links.open")}
+                        </button>
                       )}
                     </p>
                   )}

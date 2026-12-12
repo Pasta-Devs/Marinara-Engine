@@ -35,6 +35,7 @@ import { useConnections } from "../../hooks/use-connections";
 import { useChat } from "../../hooks/use-chats";
 import { useCharacter, useCharacters, usePersonaCardRows, useUpdateCharacter } from "../../hooks/use-characters";
 import { readScheduleLinkRoster, rosterScheduleLinkCards } from "../../lib/character-schedule-links";
+import { showConfirmDialog } from "../../lib/app-dialogs";
 import { useScheduleRun } from "../../hooks/use-schedule-run";
 import { ScheduleRunStatus } from "./ScheduleRunStatus";
 import { ScheduleSharedTimeSection } from "./ScheduleSharedTimeSection";
@@ -59,6 +60,8 @@ type CharacterScheduleEditorModalProps = {
   schedule?: WeekSchedule;
   initialDay?: string | null;
   onClose: () => void;
+  /** Switches the host to another character's editor (a Shared time partner); hidden when absent. */
+  onOpenCharacter?: (characterId: string) => void;
   /** `links` is set only when Shared time was changed; it replaces the links saved on the card. */
   /** Resolves once the card is saved; a rejection keeps the editor and its draft open (the editor shows the error). */
   onSave: (characterId: string, schedule: WeekSchedule, links?: ConversationScheduleLink[]) => Promise<unknown>;
@@ -375,6 +378,7 @@ export function CharacterScheduleEditorModal({
   schedule,
   initialDay,
   onClose,
+  onOpenCharacter,
   onSave,
 }: CharacterScheduleEditorModalProps) {
   const { t: localizeUi } = useUiTranslation();
@@ -429,6 +433,8 @@ export function CharacterScheduleEditorModal({
   /** Characters offered a redraft after Save; this character stays out of the run and so stays fixed. */
   const [cascadeIds, setCascadeIds] = useState<string[] | null>(null);
   const cascadeRunning = !!cascadeIds && scheduleRun.running;
+  /** Partners just redrafted from Shared time; cleared when another run starts or the character changes. */
+  const [redraftedIds, setRedraftedIds] = useState<string[]>([]);
   /** The links drafts and Save use: the edits, else the saved pairs once both card lists are in. */
   const effectiveLinks = linksDraft ?? (linkRosterReady ? savedLinks : undefined);
   /**
@@ -499,6 +505,27 @@ export function CharacterScheduleEditorModal({
     if (savingRef.current || cascadeRunning) return;
     closeEditor();
   };
+  // Same guard as closing: nothing switches while a save or the redraft panel's run is in flight.
+  const openCharacter = onOpenCharacter
+    ? async (id: string) => {
+        if (savingRef.current || cascadeRunning) return;
+        // Switching drops the draft, so ask first when it holds edits.
+        const edited =
+          linksDraftRef.current != null || JSON.stringify(draftRef.current) !== JSON.stringify(createDraft(schedule));
+        if (
+          edited &&
+          !(await showConfirmDialog({
+            title: localizeUi("ui.chat.characterscheduleeditormodal.switchTitle"),
+            message: localizeUi("ui.chat.characterscheduleeditormodal.switchMessage"),
+            confirmLabel: localizeUi("ui.chat.characterscheduleeditormodal.switchConfirm"),
+            cancelLabel: localizeUi("chat.delete.dialog.cancel"),
+          }))
+        ) {
+          return;
+        }
+        onOpenCharacter(id);
+      }
+    : undefined;
 
   useEffect(() => {
     if (generationError) generationErrorRef.current?.scrollIntoView({ block: "nearest" });
@@ -552,7 +579,9 @@ export function CharacterScheduleEditorModal({
   useEffect(() => {
     if (open) setLinksDraft(null);
     setCascadeIds(null);
-  }, [characterId, open]);
+    setRedraftedIds([]);
+    scheduleRun.reset();
+  }, [characterId, open, scheduleRun.reset]);
 
   useEffect(() => {
     setGenerationConnectionId(null);
@@ -1036,8 +1065,23 @@ export function CharacterScheduleEditorModal({
                   className="flex items-center justify-between gap-3 rounded-md bg-[var(--background)] px-3 py-2 text-sm ring-1 ring-[var(--border)]"
                 >
                   <span className="min-w-0 truncate font-medium">{linkRoster.get(id)?.name ?? id}</span>
-                  <span className="shrink-0 text-xs text-[var(--muted-foreground)] max-sm:text-[13px]">
-                    {scheduleRun.states[id] && <ScheduleRunStatus state={scheduleRun.states[id]} />}
+                  <span className="flex shrink-0 items-center gap-2 text-xs text-[var(--muted-foreground)] max-sm:text-[13px]">
+                    {scheduleRun.states[id] === "generated" ? (
+                      <>
+                        {localizeUi("schedule.links.redrafted")}
+                        {openCharacter && (
+                          <button
+                            type="button"
+                            onClick={() => openCharacter(id)}
+                            className="rounded-md bg-[var(--secondary)] px-3 py-1.5 font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] max-sm:min-h-11"
+                          >
+                            {localizeUi("schedule.links.open")}
+                          </button>
+                        )}
+                      </>
+                    ) : (
+                      scheduleRun.states[id] && <ScheduleRunStatus state={scheduleRun.states[id]} />
+                    )}
                   </span>
                 </li>
               ))}
@@ -1053,7 +1097,7 @@ export function CharacterScheduleEditorModal({
                 {Object.keys(scheduleRun.states).length === 0 && (
                   <button
                     type="button"
-                    onClick={() => void scheduleRun.run(cascadeIds)}
+                    onClick={() => void scheduleRun.run(cascadeIds, { anchorId: characterId })}
                     className={SHEET_BUTTON_PRIMARY}
                   >
                     {localizeUi("ui.chat.characterscheduleeditormodal.redraftLinked", { count: cascadeIds.length })}
@@ -1393,8 +1437,18 @@ export function CharacterScheduleEditorModal({
           roster={linkRoster}
           schedule={draft}
           disabled={generationBusy || saving || scheduleRun.running || !linkRosterReady}
-          onRedraftPartner={(partnerId) => void scheduleRun.run([partnerId]).then(scheduleRun.reset)}
+          onRedraftPartner={(partnerId) => {
+            setRedraftedIds([]);
+            void scheduleRun.run([partnerId], { anchorId: characterId }).then((result) => {
+              if (result && !result.aborted && result.generated > 0 && result.failed === 0)
+                setRedraftedIds([partnerId]);
+              scheduleRun.reset();
+            });
+          }}
           redraftingId={scheduleRun.running ? (Object.keys(scheduleRun.states)[0] ?? null) : null}
+          onRedraftSelf={() => void generateWeek()}
+          redraftedIds={redraftedIds}
+          onOpenCharacter={openCharacter}
         />
 
         <details

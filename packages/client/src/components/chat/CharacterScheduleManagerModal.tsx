@@ -437,6 +437,7 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
           characterAvatarCrop={editingCharacter.avatarCrop}
           schedule={editingCharacter.schedule}
           onClose={() => setEditingCharacterId(null)}
+          onOpenCharacter={setEditingCharacterId}
           onSave={(characterId, schedule, links) =>
             updateCharacter.mutateAsync({
               id: characterId,
