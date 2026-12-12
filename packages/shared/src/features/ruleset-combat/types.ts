@@ -59,7 +59,7 @@ export interface RulesetCombatAmount {
 export interface RulesetCombatClauseSave {
   save: string;
   difficulty: number;
-  onSuccess: "none" | "half";
+  onSuccess: "none" | "half" | "basic";
 }
 
 /** A damage pool as thrown, including its floor and target's chosen wound kind. */
@@ -355,7 +355,7 @@ export interface RulesetConditionBonus {
 export interface RulesetCombatSaveRider {
   save: string;
   difficulty: number;
-  onSuccess: "none" | "half" | "negates";
+  onSuccess: "none" | "half" | "negates" | "basic";
   /** Cover does not help the target with this save (combat C6a-2). */
   ignoresCover?: true;
   /** What else it counts as being against, for a save modifier's `against` (1.181). */
@@ -3100,6 +3100,9 @@ export interface RulesetHeldAttack {
     natural: boolean;
     /** What answers took off it after it hit (1.250): Cutting Words. */
     lowered?: number;
+    /** Read off the outcome bands (1.855): the kept die's face, to read the band again against the
+     *  defense as it then is, and whether the band it was read in was a critical success. */
+    band?: { face: number; critical: boolean };
     /** A symbol fight's throw (1.382): the symbols it left, spent once it is known to land. */
     symbols?: Record<string, number>;
     /** What each side asked has chosen to buy with them so far, by spend id. A side that is here was
@@ -3483,6 +3486,10 @@ export type RulesetCombatEvent =
       /** With `guards`: the defense they rose from, where `defense` is that plus them (#8273). */
       unguarded?: number;
       outcome: RulesetCombatAttackOutcome;
+      /** Where the attack reads the ruleset's outcome bands (`combat.attackRoll.outcomes:
+       *  "resolution"`, Capability API 1.855): the label of the band it landed in, or of the band for
+       *  the result something after the roll made it (Adamantine's plain hit). */
+      band?: string;
       /** Under `dice-pool`: the pool as it was thrown. `total` is its net successes and `defense` the
        *  successes it needed. */
       pool?: RulesetCombatPoolRoll;
@@ -3507,6 +3514,10 @@ export type RulesetCombatEvent =
       total: number;
       difficulty: number;
       success: boolean;
+      /** Where the fight reads the ruleset's outcome bands (`combat.attackRoll.outcomes:
+       *  "resolution"`, Capability API 1.855): the label of the band the save landed in, against
+       *  the difficulty, the natural shift included. `success` is that band's. */
+      band?: string;
       /** A condition that fails this save automatically rolls nothing. */
       automatic?: boolean;
       /** Under `dice-pool`: the pool as it was thrown. `total` is its net successes and `difficulty`
@@ -4321,6 +4332,8 @@ export type RulesetCombatEvent =
       /** With `guards`: the defense they rose from, where `defense` is that plus them (#8273). */
       unguarded?: number;
       outcome: RulesetCombatAttackOutcome;
+      /** The band it now lands in, where the attack reads the outcome bands (1.855). */
+      band?: string;
     }
   /** What the ground the target stands on added to the defense the next attack is rolled against. */
   /** Cover between the target and an attack (`defense` is what it is rolled against now), or between
@@ -4486,7 +4499,7 @@ export interface RulesetCombatOption {
   cancelSave?: { save: string; dc: number; label: string };
   /** The save whoever it lands on makes against it, in the sheet's own words, and what a made one
    *  leaves: the menu and the aim say it beside the damage. */
-  saveAgainst?: { label: string; dc: number; onSuccess: "none" | "half" | "negates" };
+  saveAgainst?: { label: string; dc: number; onSuccess: "none" | "half" | "negates" | "basic" };
   /** Rolling the sphere its actor is shut in (1.314): `condition` is the sphere's. */
   rollsSealed?: { condition: string; label: string };
   /** Picking up somebody shut in a sphere (1.314), or putting them down (`down`). */

@@ -49,8 +49,9 @@ export interface RulesetLogLine {
 
 /** The event keys whose last clause says a roll went the roller's way, and those that say it did
  *  not. Read off the key the line was written with, never off its words. */
-const GOOD_KEYS = /\.(attackHit|attackCritical|attackPoolHit|saveSuccess|savePoolSuccess)$/u;
-const BAD_KEYS = /\.(attackMiss|attackPoolMiss|saveFailure|savePoolFailure)$/u;
+const GOOD_KEYS =
+  /\.(attackHit|attackCritical|attackBandHit|attackPoolHit|saveSuccess|saveBandSuccess|savePoolSuccess)$/u;
+const BAD_KEYS = /\.(attackMiss|attackBandMiss|attackPoolMiss|saveFailure|saveBandFailure|savePoolFailure)$/u;
 /** The keys whose `health` and `maxHealth` are a combatant's health after a blow. */
 const HEALTH_KEYS = /\.(damage|damageUntyped)$/u;
 

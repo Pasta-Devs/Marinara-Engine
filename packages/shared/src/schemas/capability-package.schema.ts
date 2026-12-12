@@ -1699,7 +1699,13 @@ const capabilityPackageManifestBaseSchema = z
 // 1.854: Persona Stats fields (#10479). The agent's settings switch status, stats, pools, outfit and customFields;
 //        switched-off keys are cut from its output schema. Replies may carry `pools` (live RPG pool totals),
 //        `outfit` and `customFields`. Persona Stats packages using those keys require this minor.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 854 } as const);
+// 1.855: a ruleset's attack-vs-defense fight may read its own outcome bands (#10557, #10559):
+//        `combat.attackRoll.outcomes: "resolution"` makes attacks and saves land in the bands of
+//        `resolution.outcomes` (four degrees of success), `onSuccess: "basic"` on a save takes nothing, half,
+//        all or twice by band, and `combat.attackRoll.critical: "double-total"` doubles the whole blow, flat
+//        included. Not a soft seam: an Engine that cannot read them refuses the whole ruleset file, so a
+//        package that ships any declares 1.855. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 855 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

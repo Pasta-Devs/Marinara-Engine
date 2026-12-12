@@ -5079,12 +5079,14 @@ export const RULESET_DAMAGE_MAX_PLUS = 3;
  *  source it came from rolls saves against. `onSuccess` says what a success leaves of THIS clause:
  *  nothing at all, or half of it. (The action's own `save` uses the same word for something else:
  *  there "none" means the save changes nothing. A clause is only ever rolled against to take
- *  something off it, so it has no third value.) */
+ *  something off it, so it has no third value.) `basic` (Capability API 1.855) lets the ruleset's
+ *  own outcome bands say what is left: nothing on a critical success, half on a success, all of it on
+ *  a failure, twice on a critical failure. Only where `combat.attackRoll.outcomes` is "resolution". */
 const catalogClauseSaveSchema = z
   .object({
     save: sheetId,
     difficulty: z.number().int().min(0).max(1000).optional(),
-    onSuccess: z.enum(["none", "half"]),
+    onSuccess: z.enum(["none", "half", "basic"]),
   })
   .strict();
 
@@ -7362,7 +7364,7 @@ const catalogMechanicsObject = z
     save: z
       .object({
         save: sheetId,
-        onSuccess: z.enum(["none", "half", "negates"]),
+        onSuccess: z.enum(["none", "half", "negates", "basic"]),
         ignoresCover: z.literal(true).optional(),
         ...saveExtrasShape,
         /** A failure by at least `atLeast` puts these on in place of its `applies` (Capability API
@@ -9156,7 +9158,7 @@ const creatureSaveSchema = z
   .object({
     save: sheetId,
     difficulty: z.number().int().min(0).max(1000),
-    onSuccess: z.enum(["none", "half", "negates"]),
+    onSuccess: z.enum(["none", "half", "negates", "basic"]),
     /** The target gains nothing from cover on this save (Capability API 1.74). */
     ignoresCover: z.literal(true).optional(),
     ...saveExtrasShape,
@@ -11428,7 +11430,7 @@ const itemPlusClauseSchema: z.ZodType<RulesetItemPlusClause, unknown> = z
       .object({
         save: sheetId,
         difficulty: z.number().int().min(0).max(1000),
-        onSuccess: z.enum(["none", "half"]),
+        onSuccess: z.enum(["none", "half", "basic"]),
       })
       .strict()
       .optional(),
@@ -11460,7 +11462,7 @@ export interface RulesetItemPlusClause {
   dice?: string;
   flat?: number;
   type?: string;
-  save?: { save: string; difficulty: number; onSuccess: "none" | "half" };
+  save?: { save: string; difficulty: number; onSuccess: "none" | "half" | "basic" };
   targetIs?: RulesetTargetIs;
   not?: RulesetTargetIs;
   when?: "always" | "critical" | "toggled";
@@ -16457,12 +16459,20 @@ const combatObjectSchema = z
         /** Whether a fight may roll twice and keep one. */
         advantage: z.boolean().default(false),
         naturals: combatNaturalsSchema.prefault({}),
-        /** What a critical hit does to the damage: roll the dice twice, or add their highest faces. */
-        critical: z.enum(["double-dice", "max-dice", "none"]).default("none"),
+        /** What a critical hit does to the damage: roll the dice twice, or add their highest faces.
+         *  `double-total` (Capability API 1.855) deals twice what the blow rolled, dice and flat
+         *  together, for the first amount and every clause. */
+        critical: z.enum(["double-dice", "max-dice", "double-total", "none"]).default("none"),
         /** The lowest natural face of the attack die that is a critical, read off the attacker's sheet
          *  (Capability API 1.81): 19 for a 5e Champion. The die's highest face when left out, or when
          *  the sheet reads higher; never below 2. Needs `naturals.max: "critical"` and a single die. */
         criticalFrom: rulesetValueRefSchema.optional(),
+        /** `resolution` (Capability API 1.855): attacks and saves read the ruleset's own outcome bands
+         *  (`resolution.outcomes`, by margin) in place of a hit or a miss. A band that is a critical
+         *  success is a critical hit, a success is a hit, anything else a miss; a save's
+         *  `onSuccess: "basic"` reads them too. Needs a single die with no natural results
+         *  (`naturals` none and none) and no `criticalFrom`. Without it, attacks work as before. */
+        outcomes: z.literal("resolution").optional(),
       })
       .strict()
       .describe("Required when kind is attack-vs-defense, and refused when it is dice-pool.")
@@ -19943,6 +19953,12 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
     });
   }
 
+  // A basic save (1.855) reads the outcome bands an attack roll reads, so it is refused wherever the
+  // attack roll does not. (Inline catalogs are read entry by entry in rulesetCatalogEntryIssues.)
+  if (def.combat?.attackRoll?.outcomes !== "resolution") {
+    basicSaveIssues({ ...def, catalogs: undefined }, [], (path, message) => issue(path, message));
+  }
+
   // Combat. Everything the block names has to exist and be the right sort of thing, because a fight
   // runs on these numbers and a dangling name would be a missing attack bonus in the middle of a
   // turn rather than a message an author can act on.
@@ -20181,6 +20197,31 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
         issue(
           at("attackRoll", "criticalFrom"),
           'A critical range needs a single attack die whose highest face is a critical (naturals.max "critical")',
+        );
+      }
+    }
+    if (combat.attackRoll?.outcomes === "resolution") {
+      const outcomesAt = at("attackRoll", "outcomes");
+      if (!resolution.outcomes || resolution.outcomes.by !== "margin") {
+        issue(outcomesAt, 'Reading the outcome bands needs resolution.outcomes read by "margin"');
+      }
+      if (resolution.kind !== "dice-sum") {
+        issue(
+          outcomesAt,
+          'Reading the outcome bands needs a "dice-sum" resolution: only a summed roll has a margin over a defense',
+        );
+      }
+      if (combat.attackRoll.dice.count !== 1) issue(outcomesAt, "Reading the outcome bands needs a single attack die");
+      if (naturals?.max !== "none" || naturals.min !== "none") {
+        issue(
+          outcomesAt,
+          'Reading the outcome bands needs naturals "none" and "none": the bands say what a natural is',
+        );
+      }
+      if (combat.attackRoll.criticalFrom) {
+        issue(
+          outcomesAt,
+          "Reading the outcome bands leaves no critical range (criticalFrom): the bands say what a critical is",
         );
       }
     }
@@ -24629,6 +24670,9 @@ function plusClauseIssues(
 export function rulesetItemIssues(definition: RulesetDefinition, item: RulesetCatalogItem): string[] {
   const found: string[] = [];
   itemIssues(definition, item, [], (_path, message) => found.push(message));
+  // A basic save (1.855) is refused where the attack roll does not read the bands, as in a catalog.
+  if (definition.combat?.attackRoll?.outcomes !== "resolution")
+    basicSaveIssues(item, [], (_path, message) => found.push(message));
   return found;
 }
 
@@ -25211,6 +25255,50 @@ function shapeFormsIssues(
   }
 }
 
+/** Keys under which an author writes free data, never a save: a field's value labels, a value map
+ *  (a sheet row's values, a borrowed catalog's `from.sheet.values`) and a resolution override's
+ *  patch. Their keys are the author's own strings, so a map there may read `{ save, onSuccess }`. */
+const RULESET_FREE_DATA_KEYS = new Set(["valueLabels", "values", "set"]);
+
+/** Every basic save (Capability API 1.855) inside `value`. Each save that can be basic is the
+ *  object under a `save` key (an action's, a creature action's, a clause's, a damage part's), so
+ *  only those are read, and the free-data maps above are skipped. `visit` gets the path of its
+ *  `onSuccess`. The import check and the package gate both read saves by this, so they agree. */
+export function eachRulesetBasicSave(
+  value: unknown,
+  visit: (path: (string | number)[]) => void,
+  path: (string | number)[] = [],
+  depth = 0,
+): void {
+  if (depth > 40 || value === null || typeof value !== "object") return;
+  if (Array.isArray(value)) {
+    value.forEach((one, index) => eachRulesetBasicSave(one, visit, [...path, index], depth + 1));
+    return;
+  }
+  for (const [key, one] of Object.entries(value)) {
+    if (RULESET_FREE_DATA_KEYS.has(key)) continue;
+    if (key === "save" && one !== null && typeof one === "object" && !Array.isArray(one)) {
+      const save = one as Record<string, unknown>;
+      if (save.onSuccess === "basic" && typeof save.save === "string") visit([...path, key, "onSuccess"]);
+    }
+    eachRulesetBasicSave(one, visit, [...path, key], depth + 1);
+  }
+}
+
+/** Every basic save inside `value`, said once each: it needs the ruleset's
+ *  `combat.attackRoll.outcomes` to be "resolution", because the outcome bands are what it reads. */
+function basicSaveIssues(
+  value: unknown,
+  path: (string | number)[],
+  add: (path: (string | number)[], message: string) => void,
+): void {
+  eachRulesetBasicSave(
+    value,
+    (at) => add(at, 'A basic save reads the outcome bands, so it needs combat.attackRoll.outcomes "resolution"'),
+    path,
+  );
+}
+
 export function rulesetCatalogEntryIssues(
   definition: RulesetDefinition,
   catalog: RulesetCatalogHeader,
@@ -25220,6 +25308,7 @@ export function rulesetCatalogEntryIssues(
 ): RulesetCatalogEntryIssue[] {
   const issues: RulesetCatalogEntryIssue[] = [];
   const add = (path: (string | number)[], message: string) => issues.push({ path, message });
+  if (definition.combat?.attackRoll?.outcomes !== "resolution") basicSaveIssues(entries, [], add);
   if (catalog.asset)
     builderChoicesIssues(
       {

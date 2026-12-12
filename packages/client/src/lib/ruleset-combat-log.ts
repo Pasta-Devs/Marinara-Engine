@@ -449,17 +449,25 @@ export function rulesetCombatEventLine(
       ]
         .filter(Boolean)
         .join(" ");
+      // Read off the ruleset's outcome bands (1.855): the band's own label in place of hit, miss or
+      // critical. The band the event names is already the one its outcome settled in.
+      const banded = !pool && event.band !== undefined;
       const line = key(
         pool
           ? event.outcome === "miss"
             ? "attackPoolMiss"
             : "attackPoolHit"
-          : event.outcome === "critical"
-            ? "attackCritical"
-            : event.outcome === "hit"
-              ? "attackHit"
-              : "attackMiss",
+          : banded
+            ? event.outcome === "miss"
+              ? "attackBandMiss"
+              : "attackBandHit"
+            : event.outcome === "critical"
+              ? "attackCritical"
+              : event.outcome === "hit"
+                ? "attackHit"
+                : "attackMiss",
         {
+          ...(banded ? { band: event.band } : {}),
           actor: names.combatant(event.actorId),
           target: names.combatant(event.targetId),
           label: event.style
@@ -505,12 +513,24 @@ export function rulesetCombatEventLine(
           needed: t("game.combat.ruleset.roll.needed", { count: event.difficulty }),
         });
       }
-      return key(event.success ? "saveSuccess" : "saveFailure", {
-        actor: names.combatant(event.actorId),
-        save: saveName,
-        roll: rulesetRollText(event, t, bonusNamer(names, t)),
-        difficulty: event.difficulty,
-      });
+      // Where the save read the outcome bands (1.855), the band's own label says how it went.
+      const bandedSave = event.band !== undefined;
+      return key(
+        bandedSave
+          ? event.success
+            ? "saveBandSuccess"
+            : "saveBandFailure"
+          : event.success
+            ? "saveSuccess"
+            : "saveFailure",
+        {
+          ...(event.band !== undefined ? { band: event.band } : {}),
+          actor: names.combatant(event.actorId),
+          save: saveName,
+          roll: rulesetRollText(event, t, bonusNamer(names, t)),
+          difficulty: event.difficulty,
+        },
+      );
     }
     case "damage": {
       // A pool fight's damage is its own throw: what the dice counted (and the automatic successes
@@ -1689,13 +1709,26 @@ export function rulesetCombatEventLine(
       // reader saw it called a hit a moment ago.
       const named = bonusNamer(names, t);
       const defense = defenseText(names, event.defense);
-      return key(event.outcome === "miss" ? "recheckMiss" : "recheckHit", {
-        actor: names.combatant(event.actorId),
-        target: names.combatant(event.targetId),
-        label: event.label,
-        total: event.total,
-        defense: event.guards?.length ? guardedText(t, named, defense, event.guards, event.unguarded) : defense,
-      });
+      // Where the ruleset reads outcome bands (1.855), the band it landed in is said: a critical a Parry
+      // took away is a plain hit, not one that "still hits".
+      const banded = event.band !== undefined;
+      return key(
+        event.outcome === "miss"
+          ? banded
+            ? "recheckBandMiss"
+            : "recheckMiss"
+          : banded
+            ? "recheckBandHit"
+            : "recheckHit",
+        {
+          ...(banded ? { band: event.band } : {}),
+          actor: names.combatant(event.actorId),
+          target: names.combatant(event.targetId),
+          label: event.label,
+          total: event.total,
+          defense: event.guards?.length ? guardedText(t, named, defense, event.guards, event.unguarded) : defense,
+        },
+      );
     }
     case "pass":
       return key("pass", { actor: names.combatant(event.actorId) });
