@@ -135,7 +135,7 @@ Obie opcje są domyślnie wyłączone; wtedy prompty i dane są identyczne bajt 
 
 ## A4. Odporność
 
-Wszystkie zmiany są sterowane domyślnie wyłączonymi zmiennymi, opisanymi w tabeli odporności `docs/CONFIGURATION.md` i `.env.example`. Osobne pliki pozwalają niezależnie przeglądać, wydzielać i wycofywać. Nowe parametry/pola są opcjonalne; `isRateLimitError` i `base-provider.ts` nie zmieniają się w tym commicie.
+Wszystkie zmiany są sterowane domyślnie wyłączonymi zmiennymi (z wyjątkiem `STORAGE_YIELDING_SERIALIZE`, włączonej od #10574), opisanymi w tabeli odporności `docs/CONFIGURATION.md` i `.env.example`. Osobne pliki pozwalają niezależnie przeglądać, wydzielać i wycofywać. Nowe parametry/pola są opcjonalne; `isRateLimitError` i `base-provider.ts` nie zmieniają się w tym commicie.
 
 <a id="a4a-storage-writes"></a>
 
@@ -146,13 +146,13 @@ Wszystkie zmiany są sterowane domyślnie wyłączonymi zmiennymi, opisanymi w t
 **Dodatki.**
 
 - `STORAGE_SKIP_UNCHANGED_WRITES` pomija zapis, gdy treść odpowiada ostatniemu trwałemu zapisowi procesu, a plik zachował rozmiar i mtime. Plik odzyskany z `.bak` zawsze jest nadpisywany.
-- `STORAGE_YIELDING_SERIALIZE` serializuje duże fragmenty w odcinkach 12 ms, oddając sterowanie pętli zdarzeń. Długi czat nie blokuje innych żądań; wynik bajtowo zgodny z `serializeTableRows`.
+- `STORAGE_YIELDING_SERIALIZE`: duże fragmenty są serializowane w odcinkach 12 ms z oddaniem sterowania pętli zdarzeń, żeby zapis bardzo długiego czatu nie blokował innych żądań. Wynik jest bajtowo identyczny z `serializeTableRows`. **Domyślnie włączone od #10574**. Ta zmiana zapisuje też tekst dłuższy niż 2 mln znaków w porcjach (`textWriteSlices`, bez rozdzielania par surogatów). Kodowanie fragmentu o rozmiarze 100 MB w jednym wywołaniu `writeFile` blokowało inne żądania przez około 240 ms. Ustaw `STORAGE_YIELDING_SERIALIZE=false`, aby przywrócić serializację i zapis w pojedynczych wywołaniach.
 
-**Bez zmian.** Obie wyłączone: `serializeTableRows`, `beforeTableWrite`, `atomicWriteFile` jak wcześniej. Każdy rzeczywisty zapis używa `atomicWriteFile`.
+**Bez zmian.** Przy wyłączonym `STORAGE_SKIP_UNCHANGED_WRITES` i `STORAGE_YIELDING_SERIALIZE=false`: `serializeTableRows`, `beforeTableWrite`, `atomicWriteFile` jak wcześniej. Każdy rzeczywisty zapis używa `atomicWriteFile`.
 
 **Jak sprawdzić.** `node scripts/run-regressions.mjs --filter robustness-storage-write`
 
-**Jak wyłączyć / wycofać.** Pozostaw obie nieustawione.
+**Jak wyłączyć / wycofać.** Nie ustawiaj `STORAGE_SKIP_UNCHANGED_WRITES) i ustaw `STORAGE_YIELDING_SERIALIZE=false`.
 
 <a id="a4b-windows-boot"></a>
 
