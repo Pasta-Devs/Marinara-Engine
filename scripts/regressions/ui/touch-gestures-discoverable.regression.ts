@@ -42,7 +42,7 @@ assert.match(en["onboarding.device.gestures.body"]!, /Swipe the title/u);
 for (const key of ["onboarding.overhaul.search.phoneBody", "onboarding.overhaul.search.phoneBodyKeyboard"]) {
   assert.match(en[key]!, /\*\*Tap the title\*\*/u, `${key}: tap the title to search`);
 }
-assert.match(en["onboarding.overhaul.search.tabletWideBody"]!, /Tap the magnifier/u, "a sideways tablet taps");
+assert.match(en["onboarding.overhaul.search.tabletWideBody"]!, /Tap \+\*\* to search/u, "a sideways tablet taps +");
 assert.doesNotMatch(en["onboarding.overhaul.search.tabletWideBody"]!, /\bClick\b/u);
 for (const key of [
   "home.touchTips.edgeBack",
