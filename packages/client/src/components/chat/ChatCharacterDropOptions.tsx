@@ -120,6 +120,8 @@ export function ChatCharacterDropOptions({
       return;
     }
     setSaving(true);
+    // A failed lorebook save isn't a failed greeting: each step has its own fallback.
+    let failure = t("ui.chat.chatcharacterdropoptions.lorebooksFailed");
     try {
       if (excludedIds.length > 0) {
         const metadata = parseChatMetadata(useChatStore.getState().activeChat?.metadata);
@@ -129,6 +131,7 @@ export function ChatCharacterDropOptions({
           excludedLorebookIds: Array.from(new Set([...current, ...excludedIds])),
         });
       }
+      failure = t("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting");
       const selected = addGreeting ? greetings[selectedIndex] : null;
       if (selected) {
         const message = await createMessage.mutateAsync({
@@ -141,7 +144,7 @@ export function ChatCharacterDropOptions({
       }
       onClose();
     } catch (error) {
-      toastError(error, t("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"));
+      toastError(error, failure);
     } finally {
       setSaving(false);
     }

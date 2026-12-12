@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { translate } from "../localization/i18n";
 import { toastError } from "./error-text";
 
 export async function translateDraftText(text: string): Promise<string | null> {
@@ -15,7 +16,7 @@ export async function translateDraftText(text: string): Promise<string | null> {
     }
     return next;
   } catch (error) {
-    toastError(error, "Failed to translate draft");
+    toastError(error, translate("chat.input.translateDraftFailed"));
     return null;
   }
 }
