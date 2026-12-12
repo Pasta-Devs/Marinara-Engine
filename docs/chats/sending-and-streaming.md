@@ -35,15 +35,33 @@ You can also paste a picture or a file into the message box, or drop one on it, 
 
 Marinara accepts images, PDF files, and plain text files (`.txt`, `.md`, `.markdown`, `.json`, `.jsonl`, `.csv`, `.log`, `.xml`, `.yaml`, `.yml`). Each file must be 20 MB or smaller. Marinara rejects a larger file or an unsupported type with a note.
 
+To make a picture to send instead, see [Generate a picture](#generate-a-picture).
+
 A model can see an image only if it supports vision. For a text-only model, turn on **Image captioning** in **Chat Settings → Advanced Parameters**. It is off by default. Marinara then describes each image in text, with a model you pick, and sends that description in place of the image.
+
+## Generate a picture
+
+**Generate a picture**, in the plus menu's **Attach** section, makes a picture with your image connection and attaches it to your next message. Typing `/photo` opens it too, with anything after the command as the description.
+
+1. Under **What it shows**, describe the picture. It goes to the image model as written, with the chat's style profile and art style.
+2. Optional: under **Who's in it**, tick the characters in the picture, and **Me** for your persona. Their looks are added to the description.
+3. Choose a **Shape**: **Square**, **Wide** or **Tall**. They use the **Portraits**, **Backgrounds** and **Illustrations** sizes in the **Image Generation** settings, kept to that shape.
+4. Choose **Generate**. A picture can take a minute. With **Expose media prompts before sending** on in Settings, you first see the prompt and can edit it.
+5. Choose **Attach**. The picture shows as a chip above the input, like an attached file, and goes with your next message.
+
+Before attaching, **Edit** opens the picture in the full image viewer, where you can regenerate it with a changed prompt or, if your connection supports it, edit it by painting over an area. The picture the viewer ends on is the one **Attach** uses. **Change description** goes back to the first step.
+
+Every picture you don't attach is deleted when the form closes, also when you switch chats or reload the page, so tries don't fill up the chat's gallery. The attached picture stays in the gallery.
+
+Conversation uses the chat's image connection, as selfies do. Roleplay uses the Illustrator agent's image connection. Without one, Marinara uses the default image connection.
 
 ## The plus menu
 
-Besides **Attach files or photos**, the plus menu offers the most-used [slash commands](slash-commands.md) as rows, so you don't have to remember them.
+Besides **Attach files or photos** and **Generate a picture**, the plus menu offers the most-used [slash commands](slash-commands.md) as rows, so you don't have to remember them.
 
 | Section | Conversation | Roleplay |
 | --- | --- | --- |
-| **Attach** | **Attach files or photos** | **Attach files or photos** |
+| **Attach** | **Attach files or photos**, **Generate a picture** | **Attach files or photos**, **Generate a picture** |
 | **Fun** | **Selfie**, **Video message**, **Games**, **Roll dice** | **Illustrate**, **Video clip**, **Roll dice**, **Random event** |
 | **Reference** | **Link with @** | none |
 | **Chat** | **Status**, **Remind me**, **Help** | **Guide the reply**, **Help** |
@@ -62,7 +80,7 @@ Besides **Attach files or photos**, the plus menu offers the most-used [slash co
   - Two characters with the same name can't be picked, because the command can't tell them apart. The same goes for a character whose name the command would read as someone else, such as one called Me in **Selfie**.
 - **Link with @** types `@` and opens the list of characters in the chat, as typing `@` does.
 
-A row shows only when the chat can use its command: **Selfie**, **Video message**, **Illustrate** and **Video clip** need the Illustrator agent.
+A row shows only when the chat can use its command: **Generate a picture**, **Selfie**, **Video message**, **Illustrate** and **Video clip** need the Illustrator agent.
 
 Use the arrow keys to move through the menu and <kbd>Enter</kbd> to choose. <kbd>Escape</kbd> closes it. On a phone, pull the sheet down or tap outside it to close it.
 

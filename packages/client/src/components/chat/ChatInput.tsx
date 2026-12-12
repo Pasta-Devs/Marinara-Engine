@@ -74,6 +74,7 @@ import { SpeechToTextButton } from "../ui/SpeechToTextButton";
 import { QuickConnectionSwitcher } from "./QuickConnectionSwitcher";
 import { ComposerMenu } from "./composer/ComposerMenu";
 import { ComposerCommandForm } from "./composer/ComposerCommandForm";
+import { ComposerPictureForm } from "./composer/ComposerPictureForm";
 import { buildComposerMenuSections } from "./composer/composer-menu-commands";
 import { resizeChatInputTextarea } from "./composer/composer-textarea";
 import { createUserMessageWithRollback, toPersistedAttachments } from "./composer/composer-send";
@@ -120,6 +121,8 @@ const submittedDrafts = createSubmittedDraftHold({
 
 interface ChatInputProps {
   mode?: "conversation" | "roleplay";
+  /** The persona's name, for the picture form's "Me" row; null when the chat has none. */
+  personaName?: string | null;
   characterNames?: string[];
   groupResponseOrder?: string;
   chatCharacters?: Array<{
@@ -155,6 +158,7 @@ export const ChatInput = memo(function ChatInput({
   combatAgentEnabled,
   onStartEncounter,
   interactionsLocked = false,
+  personaName = null,
 }: ChatInputProps) {
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
@@ -251,6 +255,19 @@ export const ChatInput = memo(function ChatInput({
     () => new Set(installedCapabilities.filter((item) => item.status === "active").map((item) => item.id)),
     [installedCapabilities],
   );
+  // The picture form opens where `/photo` can run (the Illustrator capability installed).
+  const canGeneratePicture = matchSlashCommand("/photo", { mode, availableCapabilityIds }) !== null;
+  // Generate a picture (the menu's Attach row and /photo): its own form, which attaches the picture it makes.
+  const [pictureForm, setPictureForm] = useState<{ chatId: string; description: string } | null>(null);
+  if (pictureForm && pictureForm.chatId !== activeChatId) setPictureForm(null);
+  const openPictureForm = useCallback(
+    (description = "") => {
+      if (activeChatId) setPictureForm({ chatId: activeChatId, description });
+    },
+    [activeChatId],
+  );
+  const closePictureForm = useCallback(() => setPictureForm(null), []);
+  const attachPicture = useCallback(async (file: File) => (await addFiles([file])) > 0, [addFiles]);
   const inactiveCharacterIds = useMemo(
     () =>
       new Set(
@@ -701,11 +718,13 @@ export const ChatInput = memo(function ChatInput({
         : undefined,
       illustrate: onIllustrate,
       html: onHtml,
+      picture: openPictureForm,
       roleplayVideo: onRoleplayVideo,
       availableCapabilityIds,
     };
   }, [
     activeChatId,
+    openPictureForm,
     mode,
     generateWithNarrativeDirector,
     createMessage,
@@ -834,7 +853,9 @@ export const ChatInput = memo(function ChatInput({
       const submittedDraft = textareaRef.current?.value ?? "";
       slashSubmittedTextRef.current = submittedDraft;
       const submittedHeight = textareaRef.current?.style.height ?? "auto";
-      const submittedAttachments = attachments;
+      // A command that keeps attachments leaves them in place, so a failure has none to put back.
+      const keepsAttachments = match.command.keepsAttachments === true;
+      const submittedAttachments = keepsAttachments ? [] : attachments;
       const submittedCompletions = completions;
       if (textareaRef.current) {
         textareaRef.current.value = "";
@@ -842,7 +863,7 @@ export const ChatInput = memo(function ChatInput({
       }
       syncInputState("");
       setCompletions([]);
-      replaceAttachments([]);
+      if (!keepsAttachments) replaceAttachments([]);
 
       const restoreSubmittedDraft = () => {
         const activeChatIdAfterFailure = useChatStore.getState().activeChatId;
@@ -1962,6 +1983,7 @@ export const ChatInput = memo(function ChatInput({
           disabled={!activeChatId || isInputBusy}
           className="disabled:cursor-not-allowed disabled:text-foreground/25 disabled:opacity-50"
           sections={composerMenuSections}
+          onGeneratePicture={canGeneratePicture ? () => openPictureForm() : undefined}
         />
 
         {/* Quick Switchers — desktop: inline, mobile: chevron */}
@@ -2128,6 +2150,17 @@ export const ChatInput = memo(function ChatInput({
         busy={isInputBusy}
         onRun={runCommandFormLine}
         onClose={closeCommandForm}
+        restoreFocusRef={textareaRef}
+      />
+      <ComposerPictureForm
+        open={pictureForm !== null}
+        description={pictureForm?.description}
+        mode={mode}
+        chatId={activeChatId}
+        characters={activeChatCharacters}
+        persona={personaName ? { name: personaName } : null}
+        onAttach={attachPicture}
+        onClose={closePictureForm}
         restoreFocusRef={textareaRef}
       />
 

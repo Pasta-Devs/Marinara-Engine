@@ -123,9 +123,10 @@ export function useComposerAttachments({ activeChatId, localizeUi, notifyTooLarg
   );
 
   const addFiles = useCallback(
-    async (files: FileList | File[]) => {
+    /** Resolves to how many files were attached; the ones it refuses or can't read get a toast. */
+    async (files: FileList | File[]): Promise<number> => {
       const originChatId = useChatStore.getState().activeChatId;
-      if (!originChatId) return;
+      if (!originChatId) return 0;
 
       const acceptedFiles = Array.from(files).filter((file) => {
         if (file.size > MAX_ATTACHMENT_BYTES) {
@@ -143,14 +144,16 @@ export function useComposerAttachments({ activeChatId, localizeUi, notifyTooLarg
         return true;
       });
 
-      if (acceptedFiles.length === 0) return;
+      if (acceptedFiles.length === 0) return 0;
       adjustPendingAttachmentReads(originChatId, acceptedFiles.length);
+      let attached = 0;
 
       for (const file of acceptedFiles) {
         const displayName = file.name || "pasted-file";
         if (file.type.startsWith("image/")) {
           try {
             appendAttachmentForChat(originChatId, await prepareImageAttachment(file, displayName));
+            attached += 1;
           } catch {
             toast.error(localizeUi("ui.chat.chatinput.failedToPrepareValue1", { value1: displayName }));
           } finally {
@@ -162,12 +165,14 @@ export function useComposerAttachments({ activeChatId, localizeUi, notifyTooLarg
         try {
           const data = await readBlobAsDataUrl(file);
           appendAttachmentForChat(originChatId, { type: inferAttachmentType(file), data, name: displayName });
+          attached += 1;
         } catch {
           toast.error(localizeUi("ui.chat.chatinput.failedToReadValue1", { value1: displayName }));
         } finally {
           adjustPendingAttachmentReads(originChatId, -1);
         }
       }
+      return attached;
     },
     [adjustPendingAttachmentReads, appendAttachmentForChat, localizeUi, notifyTooLarge],
   );
