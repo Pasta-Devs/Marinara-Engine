@@ -50,7 +50,7 @@ Digite `/selfie` na caixa de mensagem ou clique em **Selfie** na seção **Galle
    - `/selfie Emma at the beach`: a personagem Emma. Basta o primeiro nome se só um personagem o tiver. Caso contrário, digite o nome completo.
    - `/selfie me in the rain`: a sua persona. `myself` e o nome dela também funcionam.
    - `/selfie Emma with="James, me" at the beach`: uma selfie em grupo. Emma tira a selfie. James e você aparecem nela. Coloque `with=` depois do nome de quem tira a selfie. Você pode incluir até 6 pessoas, usando o nome completo, o primeiro nome quando for único ou `me`.
-2. Clique em **Send** ou pressione <kbd>Enter</kbd> se **Send on Enter** estiver ativado para o seu modo de chat.
+2. Clique em **Send** ou pressione <kbd>Enter</kbd> se **Send on Enter** estiver ativado para o seu modo de chat. Se o menu de comandos ainda estiver aberto, pressione <kbd>Enter</kbd> de novo para enviar.
 3. Se **Expose media prompts before sending** estiver ativado (**Settings → Generations → Overall Generations**), revise ou edite o prompt e clique em **Generate**. Se você cancelar, nenhuma requisição é enviada.
 
 A selfie chega como uma nova mensagem de quem a tirou e é salva na Gallery. Sua própria selfie é publicada como sua mensagem e não pede uma resposta. Envie uma mensagem quando quiser que os personagens respondam. As respostas posteriores recebem uma nota curta sobre a imagem, como nas selfies que um personagem envia.
@@ -59,7 +59,7 @@ O modelo que escreve o prompt da imagem também acrescenta uma frase simples sob
 
 O modelo que escreve a descrição da imagem lê tantas mensagens recentes quanto o Illustrator lê para gerar uma imagem (**Agent Budget**). O texto que você digita depois do nome vai por último e orienta a imagem. Para incluir todos os personagens, peça uma selfie em grupo, por exemplo `/selfie me group selfie with everyone`. Você também aparece na sua própria selfie.
 
-A opção **Selfie** no menu do botão de mais abre um formulário para o mesmo comando. Em **Who's in it** (quem aparece na imagem), escolha quantos personagens quiser e **Me**. A primeira pessoa escolhida envia a selfie. As outras aparecem nela. O formulário mostra o comando que executa, por exemplo `/selfie "Emma" with="James, me"`. Um personagem com vírgula ou aspas no nome pode enviar a selfie se você o escolher primeiro. O formulário avisa que esse nome não pode aparecer na lista `with="..."`. Repetir em `with=` o nome de quem envia não acrescenta ninguém.
+A opção **Selfie** no menu do botão de mais abre um formulário para o mesmo comando. Em **Who's in it** (quem aparece na imagem), escolha até sete pessoas no total, incluindo **Me** se quiser aparecer. A primeira pessoa escolhida envia a selfie. As outras aparecem nela. O formulário mostra o comando que executa, por exemplo `/selfie "Emma" with="James, me"`. Um personagem com vírgula ou aspas no nome pode enviar a selfie se você o escolher primeiro. O formulário avisa que esse nome não pode aparecer na lista `with="..."`. Repetir em `with=` o nome de quem envia não acrescenta ninguém.
 
 Quem tira a selfie em grupo também a publica. O modelo que prepara a imagem recebe os nomes das outras pessoas e desenha cada uma com sua própria aparência e imagem de referência, conforme **Send Avatar References** e **Attach Card Appearance**. As **Negative tags** dessas pessoas ficam de fora. As respostas posteriores recebem uma nota como `[Emma sent a selfie with James and Fel: …]`.
 

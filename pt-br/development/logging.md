@@ -61,7 +61,7 @@ const db = await startup.phase("storage.open", () => getDB());
 
 Fases não acrescentam `stage` ao contexto de log. Serviços iniciados numa fase mantêm temporizadores, que do contrário carregariam essa etapa por toda a vida do processo.
 
-<a id="one-line-per-failure"></a>
+<a id="storage-timing"></a>
 
 ## Tempos de armazenamento
 
@@ -72,6 +72,8 @@ Fases não acrescentam `stage` ao contexto de log. Serviços iniciados numa fase
 - Abaixo de 500 ms, os dois tipos de registro ficam no nível debug. A partir de 500 ms, cada chave gera no máximo um registro por minuto (`takeRateLimitedSlot`). Só conta quando o nível atual permite exibir a linha.
 
 Se alguém relatar lentidão em chats longos, pode enviar as linhas warn de `storage.load` como estão. Para diagnosticar salvamentos, peça que defina `LOG_LEVEL=info`.
+
+<a id="one-line-per-failure"></a>
 
 ## Uma linha por falha
 
