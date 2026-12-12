@@ -1,6 +1,6 @@
 {
   "language": "ru",
-  "sourceCommit": "89aa65e8585090f751b32c2be6872b25caa9fdad",
+  "sourceCommit": "b9bbfe5c0c5bfe440d84b5ff074bcf632f1775c5",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -99,8 +99,8 @@
     },
     {
       "path": "appearance/custom-css-themes.md",
-      "sha256": "0edcef3387f1896feea5f85cb0b178efc9c69291e1802452505a0a1a8bc7d8ad",
-      "bytes": 39665
+      "sha256": "31e695e8f7fa4d637f8b421eaa568fe3ee38171492783f3d06754c84089e631c",
+      "bytes": 44883
     },
     {
       "path": "appearance/fonts.md",
