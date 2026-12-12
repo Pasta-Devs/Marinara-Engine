@@ -581,9 +581,28 @@ export function normalizeChatForResponse<T extends { metadata?: unknown; charact
     metadata: maskChatMetadataSecrets(parseChatMetadata(chat.metadata)),
   });
 }
+
+/**
+ * Metadata keys the app's chat list (`GET /chats?view=list`) leaves out (#10579). Each can run to hundreds of KB on
+ * a long chat (one chat's summaries were 609 KB of a 755 KB list), and the app refetches its list after ordinary
+ * actions. Plain `GET /chats` keeps complete metadata (#8486), and `GET /chats/:id` returns them too.
+ */
+export const CHAT_LIST_OMITTED_METADATA_KEYS = [
+  "summaryEntries",
+  "summary",
+  "archivedCharacterSnapshots",
+  "spatialSharedWorldLink",
+] as const;
+
+export function omitChatListMetadata(metadata: Record<string, unknown>): Record<string, unknown> {
+  const listed = { ...metadata };
+  for (const key of CHAT_LIST_OMITTED_METADATA_KEYS) delete listed[key];
+  return listed;
+}
 /** `before` must match the stored `updatedAt` form (ISO, UTC), since pages compare the strings. */
-export function chatListQueryError(query: { limit?: string; before?: string }): string | null {
+export function chatListQueryError(query: { limit?: string; before?: string; view?: string }): string | null {
   if (query.limit !== undefined && !/^[1-9]\d{0,5}$/.test(query.limit)) return "limit must be a whole number from 1";
+  if (query.view !== undefined && query.view !== "list") return "view must be list";
   const { before } = query;
   if (before !== undefined && (Number.isNaN(Date.parse(before)) || new Date(before).toISOString() !== before)) {
     return "before must be an ISO timestamp";
@@ -1166,8 +1185,9 @@ export async function chatsRoutes(app: FastifyInstance) {
   };
 
   // List all chats
-  // No query: the whole list (what the app loads). `?limit=N&before=<updatedAt>` pages it.
-  app.get<{ Querystring: { limit?: string; before?: string } }>("/", async (req, reply) => {
+  // No query: the whole list with complete metadata. `?limit=N&before=<updatedAt>` pages it, and `?view=list`
+  // (what the app loads) leaves out the heavy metadata in CHAT_LIST_OMITTED_METADATA_KEYS.
+  app.get<{ Querystring: { limit?: string; before?: string; view?: string } }>("/", async (req, reply) => {
     const queryError = chatListQueryError(req.query);
     if (queryError) return reply.status(400).send({ error: queryError });
     await cleanupEmptyRoleplayDmChats();
@@ -1194,7 +1214,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         lastMessageAt: normalized.lastMessageAt,
         createdAt: normalized.createdAt,
         updatedAt: normalized.updatedAt,
-        metadata: normalized.metadata,
+        metadata: req.query.view === "list" ? omitChatListMetadata(normalized.metadata) : normalized.metadata,
       } satisfies Omit<Chat, "metadata"> & { metadata: Record<string, unknown> };
     });
     return prepareJsonResponse(req, reply, response);

@@ -16,8 +16,10 @@ import {
   compareChatsByCreatedAtDesc,
 } from "../../../packages/client/src/lib/chat-recency.js";
 import {
+  CHAT_LIST_OMITTED_METADATA_KEYS,
   chatListQueryError,
   normalizeChatForResponse,
+  omitChatListMetadata,
   pageChatList,
 } from "../../../packages/server/src/routes/chats.routes.js";
 import { normalizeHydratedMessage } from "../../../packages/client/src/lib/message-hydration.js";
@@ -115,6 +117,25 @@ assert.deepEqual(metadataSaveOrder, ["first", "second"]);
   assert.equal(parseMessageCursor("2026-08-09T12:00:00.000Z"), null, "bare timestamps are not cursors");
   assert.equal(parseMessageCursor("not-a-date|42"), null, "cursor timestamps must be valid");
   assert.equal(parseMessageCursor("2026-08-09T12:00:00.000Z|%"), null, "cursor ids must be valid URI components");
+}
+
+{
+  // GET /chats leaves heavy metadata out (#10579); every other key reaches the list, and the chat keeps its own.
+  const metadata: Record<string, unknown> = {
+    summaryEntries: [{ id: "entry-1", content: "A long recap." }],
+    summary: "The old rolling summary.",
+    archivedCharacterSnapshots: { "char-1": { name: "Ada" } },
+    spatialSharedWorldLink: { worldId: "world-1" },
+    multiplayer: null,
+    autonomousMessages: true,
+    windowLayout: { chat: { x: 0 } },
+  };
+  const listed = omitChatListMetadata(metadata);
+  for (const key of CHAT_LIST_OMITTED_METADATA_KEYS) {
+    assert.equal(Object.hasOwn(listed, key), false, `the list leaves out ${key}`);
+  }
+  assert.deepEqual(listed, { multiplayer: null, autonomousMessages: true, windowLayout: { chat: { x: 0 } } });
+  assert.equal(Array.isArray(metadata.summaryEntries), true, "the chat's own metadata keeps its summaries");
 }
 
 {
