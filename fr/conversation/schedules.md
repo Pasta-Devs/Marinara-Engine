@@ -88,7 +88,7 @@ Ouvre **Advanced timing** dans **Tuning** pour trois contrôles de plus.
 Lie les personnages qui partagent leur quotidien, par exemple des colocataires, les membres d'une escouade ou un couple. **Schedule AI** prévoit alors la semaine de ce personnage autour de la leur. Un lien ne modifie jamais l'emploi du temps de l'autre personnage par lui-même.
 
 1. Ouvre **Shared time** (temps partagé) dans l'éditeur d'emploi du temps.
-2. Clique sur **Link characters** (lier des personnages) et choisis un ou plusieurs personnages. Chacun a sa propre ligne.
+2. Clique sur **Link characters** (lier des personnages) et choisis un ou plusieurs personnages. Chacun a sa propre ligne. Les personnages du chat ouvert s'affichent en premier, sous **In this chat** (dans ce chat).
 3. Choisis un **Link type** (type de lien) pour chaque ligne (voir le tableau).
 4. Facultatif : indique ce que les personnages partagent dans **What they share** (ce qu'ils partagent), par exemple `roommates; breakfast together at 7`.
 5. Clique sur **Save schedule** (enregistrer l'emploi du temps). Les liens sont enregistrés avec l'emploi du temps.
