@@ -146,7 +146,8 @@ import { buildGameDataEditPatch, sameGameDataValue } from "../services/game/game
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { DB } from "../db/connection.js";
 import { validationDetails } from "../middleware/error-handler.js";
-import { createHash, randomInt, randomUUID } from "node:crypto";
+import { randomInt } from "node:crypto";
+import { sha256Hex } from "../utils/sha256.js";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import { z } from "zod";
@@ -4361,7 +4362,7 @@ function uniqueKeeperEntryName(name: string, usedNames: Set<string>): string {
     }
   }
 
-  const fallback = truncateKeeperName(`${base} (${randomUUID().slice(0, 8)})`);
+  const fallback = truncateKeeperName(`${base} (${crypto.randomUUID().slice(0, 8)})`);
   usedNames.add(fallback.toLowerCase());
   return fallback;
 }
@@ -4968,7 +4969,7 @@ function buildGameNpcId(name: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
-  return slug || randomUUID();
+  return slug || crypto.randomUUID();
 }
 
 function buildNpcAvatarUrl(chatId: string, name: string): string | null {
@@ -5338,7 +5339,7 @@ export function upsertGameNpcAvatarEntries(
     // A full entry, like the ones setup makes: a portrait is often how an NPC met mid-session first
     // reaches the journal, and nothing else comes back later to fill a bare one in.
     nextNpcs.push({
-      id: randomUUID(),
+      id: crypto.randomUUID(),
       name: entry.name,
       emoji: "👤",
       description: entry.description,
@@ -6197,10 +6198,6 @@ function sanitizeStoryboardPlan(
   };
 }
 
-function storyboardSourceNarrationHash(sourceNarration: string): string {
-  return createHash("sha256").update(sourceNarration).digest("hex");
-}
-
 function storyboardTurnNumberForMessage(
   messages: Array<{ id: string; role: string }>,
   messageId: string,
@@ -6968,7 +6965,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         const name = uniqueNpcName(rawName, `NPC ${i + 1}`);
         const description = typeof n.description === "string" ? n.description : "";
         return {
-          id: randomUUID(),
+          id: crypto.randomUUID(),
           name,
           emoji: typeof n.emoji === "string" && n.emoji ? n.emoji : "🧑",
           description,
@@ -7315,7 +7312,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     const chats = createChatsStorage(app.db);
     const connectionStorage = createConnectionsStorage(app.db);
 
-    const gameId = randomUUID();
+    const gameId = crypto.randomUUID();
 
     // Reuse an existing chat if one was already created (e.g. from sidebar)
     let sessionChat: Awaited<ReturnType<typeof chats.getById>>;
@@ -11853,7 +11850,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         throw Object.assign(new Error("The party has moved since; try again."), { statusCode: 409 });
       }
       visit = {
-        id: randomUUID(),
+        id: crypto.randomUUID(),
         settlementId: found.town.settlementId,
         to,
         minutes: (found.visit?.minutes ?? 0) + minutes,
@@ -11908,7 +11905,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       minutes = dungeonWalkMinutes(path.length);
       const pending = gameDungeonWalkFromMetadata(fresh);
       walk = {
-        id: randomUUID(),
+        id: crypto.randomUUID(),
         map: kept.id,
         from: pending?.map === kept.id ? pending.from : kept.at,
         to: { x: body.x, y: body.y },
@@ -12013,7 +12010,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
             hand,
             name,
             set,
-            randomUUID(),
+            crypto.randomUUID(),
             placeKey,
             (person) => worldCast(world, person.replace(/-e?\d+$/u, "")).find((each) => each.id === person)?.name,
           ),
@@ -12022,7 +12019,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         map = kept.data;
       } else {
         const made = generateDungeonMap(set.id, gameDungeonSeed(chatId, name), "medium");
-        map = { ...gameDungeonMapFromDungeon(made, name, randomUUID()), place: placeKey };
+        map = { ...gameDungeonMapFromDungeon(made, name, crypto.randomUUID()), place: placeKey };
       }
       return { gameDungeonMap: map, gameDungeonWalk: null, gameDungeonLeft: null, gameDungeonView: "map" };
     });
@@ -12546,7 +12543,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       if ((worldWalkFromMetadata(fresh)?.id ?? null) !== (walk?.id ?? null)) {
         throw Object.assign(new Error("The party has moved since; try again."), { statusCode: 409 });
       }
-      walked = worldWalkJoined(walk, route, randomUUID());
+      walked = worldWalkJoined(walk, route, crypto.randomUUID());
       time = addMinutes((fresh.gameTime as GameTime) ?? createInitialTime(), Math.round(route.days * 24 * 60));
       return { gameWorldWalk: walked, gameTime: time };
     });
@@ -15019,7 +15016,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         turnNumber: ownerMode === "game" ? storyboardTurnNumberForMessage(allMessages, input.messageId) : null,
         title: plan.title,
         sourceNarration,
-        sourceNarrationHash: roleplaySourceNarrationHash ?? storyboardSourceNarrationHash(sourceNarration),
+        sourceNarrationHash: roleplaySourceNarrationHash ?? sha256Hex(sourceNarration),
         status: "rendering_images",
         provider: conn.provider,
         model: conn.model ?? "",

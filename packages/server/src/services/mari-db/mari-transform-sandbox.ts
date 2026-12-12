@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { StringDecoder } from "node:string_decoder";
@@ -191,7 +190,7 @@ async function spawnTransformProcess(workspaceRoot: string, args: string[]): Pro
 
 export async function runMariTransformSandbox(input: RunMariTransformInput): Promise<MariTransformOutput[]> {
   const workspaceRoot = resolve(input.workspaceRoot);
-  const marker = `MARINARA_TRANSFORM_${randomUUID()}:`;
+  const marker = `MARINARA_TRANSFORM_${crypto.randomUUID()}:`;
   const sandboxed = await spawnTransformProcess(workspaceRoot, [
     "--permission",
     // Seatbelt/bubblewrap owns the read boundary. Node's permission layer is

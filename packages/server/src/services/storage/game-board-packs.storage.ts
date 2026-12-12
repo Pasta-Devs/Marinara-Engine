@@ -5,7 +5,7 @@
 // again are a no-op, different bytes under a stored version a conflict the maker resolves by raising the
 // version), and the latest version of a pack is the one boards draw with.
 // ──────────────────────────────────────────────
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import type { BoardPack } from "@marinara-engine/shared";
 import { and, eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
@@ -52,7 +52,7 @@ export function createGameBoardPacksStorage(db: DB) {
 
     /** Store one version of a checked pack, its text kept as given. */
     async put(pack: BoardPack, definition: string): Promise<{ status: "added" | "unchanged"; row: GameBoardPackRow }> {
-      const sha256 = createHash("sha256").update(definition, "utf8").digest("hex");
+      const sha256 = sha256Hex(definition);
       return db.transaction(async (tx) => {
         const rows = (await tx
           .select()

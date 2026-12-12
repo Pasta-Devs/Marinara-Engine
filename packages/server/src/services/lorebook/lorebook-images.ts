@@ -1,6 +1,5 @@
 import { constants } from "node:fs";
 import { lstat, mkdir, open, writeFile, unlink } from "node:fs/promises";
-import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import {
   avatarCropSchema,
@@ -25,7 +24,7 @@ export function lorebookImageInfo(buffer: Buffer) {
 export async function saveLorebookImage(buffer: Buffer): Promise<LorebookEntryImage> {
   const info = lorebookImageInfo(buffer);
   if (!info) throw new Error("Reference images must be PNG, JPEG, or WebP and no larger than 5 MB");
-  const filename = `${randomUUID()}.${info.ext}`;
+  const filename = `${crypto.randomUUID()}.${info.ext}`;
   await mkdir(lorebookImagesDirectory(), { recursive: true });
   await writeFile(join(lorebookImagesDirectory(), filename), buffer, { flag: "wx" });
   return { path: `/api/lorebooks/entry-images/${filename}`, caption: "" };

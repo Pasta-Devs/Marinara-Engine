@@ -14,7 +14,7 @@
  * Answers are cached for the turn, so a regeneration, a swipe and Peek Prompt all see
  * the same branches, and the model is only asked again when a new message arrives.
  */
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import {
   collectDecisionQuestions,
   decisionLocalSlotForId,
@@ -208,7 +208,7 @@ export function reachableDecisionStatements(texts: readonly string[], ctx: Macro
  * than handed the previous reply's answers.
  */
 export function replyDecisionTurnId(messageId: string | null | undefined, reply: string): string {
-  return `${messageId || "reply"}:${createHash("sha256").update(reply).digest("hex").slice(0, 16)}`;
+  return `${messageId || "reply"}:${sha256Hex(reply).slice(0, 16)}`;
 }
 
 /**

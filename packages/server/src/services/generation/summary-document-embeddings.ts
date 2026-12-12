@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import type { MemoryRecallEmbeddingOptions } from "../memory-recall.js";
 import { DEFAULT_LOCAL_MEMORY_EMBEDDING_SPACE_ID, embedMemoryRecallTexts } from "../memory-recall.js";
 
@@ -12,7 +12,7 @@ function cacheKey(text: string, options: MemoryRecallEmbeddingOptions): string |
       ? null
       : DEFAULT_LOCAL_MEMORY_EMBEDDING_SPACE_ID;
   if (!spaceId) return null;
-  const contentHash = createHash("sha256").update(text).digest("hex");
+  const contentHash = sha256Hex(text);
   return `${spaceId}:${contentHash}`;
 }
 

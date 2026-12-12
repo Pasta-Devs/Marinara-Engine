@@ -12,7 +12,6 @@
 // Import routes and generation call only these functions, so every write goes through one per-owner
 // queue and every path through one containment check. Backups cover the folder (BACKUP_DIRS), and
 // deleting a character or persona removes its folder.
-import { randomUUID } from "node:crypto";
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -117,7 +116,7 @@ async function writeFilesAtomic(writes: readonly PendingWrite[]) {
   try {
     for (const { target, dir, name, bytes } of writes) {
       await mkdir(dir, { recursive: true });
-      const temporary = join(dir, `.${name}.${randomUUID()}.tmp`);
+      const temporary = join(dir, `.${name}.${crypto.randomUUID()}.tmp`);
       staged.push({ temporary, target });
       await writeFile(temporary, bytes);
     }

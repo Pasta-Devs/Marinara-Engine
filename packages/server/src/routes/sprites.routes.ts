@@ -15,7 +15,6 @@ import {
 import AdmZip from "adm-zip";
 import { execFile } from "node:child_process";
 import { existsSync, readdirSync, unlinkSync, statSync, readFileSync, lstatSync } from "node:fs";
-import { randomUUID } from "node:crypto";
 import { writeFile, mkdir, unlink, copyFile, rm, readFile, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, delimiter, dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
@@ -1548,7 +1547,7 @@ export async function spritesRoutes(app: FastifyInstance) {
         )
       )
         return reply.code(409).send({ error: "A folder with that name already exists" });
-      catalog.folders.push({ id: randomUUID(), ...body.data, category: body.data.category ?? "expressions" });
+      catalog.folders.push({ id: crypto.randomUUID(), ...body.data, category: body.data.category ?? "expressions" });
       await writeSpriteCatalog(req.params.characterId, catalog);
       return listSpriteCatalog(req.params.characterId);
     });
@@ -1801,7 +1800,7 @@ export async function spritesRoutes(app: FastifyInstance) {
             });
           expression = matches[0]!.expression;
         } else if (current.some((sprite) => sprite.expression.toLowerCase() === expression.toLowerCase()))
-          expression = `${expression}_sprite_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
+          expression = `${expression}_sprite_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
       }
       const previous = current.find((sprite) => sprite.expression.toLowerCase() === expression.toLowerCase());
       if (previous) expression = previous.expression;
@@ -1910,7 +1909,7 @@ export async function spritesRoutes(app: FastifyInstance) {
       return notFound(reply, "No matching sprites found");
     }
 
-    const backupId = `${Date.now()}-${randomUUID()}`;
+    const backupId = `${Date.now()}-${crypto.randomUUID()}`;
     const backupDir = join(dir, ".cleanup-backups", backupId);
     const manifest: SpriteCleanupBackupManifest = {
       id: backupId,

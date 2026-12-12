@@ -44,7 +44,6 @@ import { addGameLoot, planGameVictoryLoot, planMarinaraVictoryLoot } from "../se
 import { rollDieSecurely } from "../services/game/dice-rng.js";
 import { rollGameFightItemGate } from "../services/game/game-item-use.service.js";
 import type { FastifyInstance } from "fastify";
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
   assignCombatTactics,
@@ -1126,7 +1125,7 @@ export async function combatDirectorRoutes(
             ),
             ...(marinaraEncounter(input) ? { encounter: marinaraEncounter(input)! } : {}),
             ...marinaraRare(input),
-            seed: randomUUID(),
+            seed: crypto.randomUUID(),
             away: roomAwayCharacters(meta),
             ammo: marinaraOwnedAmmo(fightItems.lines.flatMap((line) => [line.name, line.ownName ?? line.name])),
             woundingAmmo: marinaraOwnsWoundingAmmo(
@@ -1178,7 +1177,7 @@ export async function combatDirectorRoutes(
             (input.enemies.map(({ creature: _c, tier: _t, proposed: _p, ...unit }) => unit) as Combatant[]),
           ...(marinara ? { marinara: marinara.fighters } : {}),
           ...(marinara ? { marinaraPlace: marinaraGameItemPlace(meta) } : {}),
-          id: randomUUID(),
+          id: crypto.randomUUID(),
           // Who the scene caught unaware: an opponent among them checks its morale first (combat AI E1).
           surprised: input.enemies.flatMap((one) => (one.surprised ? [one.id] : [])),
           gm: setup.gmBossControl === true,
@@ -2028,7 +2027,12 @@ export async function combatDirectorRoutes(
           ?.aim?.find((cell) => cell.x === at.x && cell.y === at.y);
         if (aim) command = { ...command, targetIds: aim.targetIds.slice(0, 20) };
       }
-      const parsed = combatDirectorCommandBodySchema.safeParse({ chatId, ...input, command, requestId: randomUUID() });
+      const parsed = combatDirectorCommandBodySchema.safeParse({
+        chatId,
+        ...input,
+        command,
+        requestId: crypto.randomUUID(),
+      });
       if (!parsed.success) return { ok: false, stale: false };
       const answer = await runCommand(parsed.data, viewer);
       if (answer.code !== 200) return { ok: false, stale: false };

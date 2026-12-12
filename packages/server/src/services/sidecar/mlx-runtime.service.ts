@@ -1,5 +1,5 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import {
   chmodSync,
   copyFileSync,
@@ -124,7 +124,7 @@ function writeInstalledPackageSpec(): void {
 }
 
 function verifyRequirementsLock(): void {
-  const actualSha256 = createHash("sha256").update(readFileSync(MLX_REQUIREMENTS_LOCK_PATH)).digest("hex");
+  const actualSha256 = sha256Hex(readFileSync(MLX_REQUIREMENTS_LOCK_PATH));
   if (actualSha256 !== MLX_RUNTIME_MANIFEST.mlxLm.requirementsLockSha256) {
     throw new Error(
       "The bundled MLX dependency lock failed integrity verification. Update or reinstall Marinara Engine before retrying; do not bypass the runtime integrity check.",

@@ -16,7 +16,6 @@
 // for resume. The same minimal shape is used by `claude-openai-proxy` and
 // validated to round-trip cleanly.
 
-import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -119,7 +118,7 @@ export type SyntheticEntry = SyntheticUserEntry | SyntheticAssistantEntry;
 const DATA_URL_RE = /^data:(image\/[^;]+);base64,([A-Za-z0-9+/]+=*)$/;
 
 function shortHex(): string {
-  return randomUUID().replace(/-/g, "").slice(0, 24);
+  return crypto.randomUUID().replace(/-/g, "").slice(0, 24);
 }
 
 function parseToolArguments(args: string, toolName: string): Record<string, unknown> {
@@ -206,10 +205,10 @@ export function buildUserEntry(args: {
   return {
     parentUuid: args.parentUuid,
     isSidechain: false,
-    promptId: args.promptId ?? randomUUID(),
+    promptId: args.promptId ?? crypto.randomUUID(),
     type: "user",
     message: { role: "user", content },
-    uuid: args.uuid ?? randomUUID(),
+    uuid: args.uuid ?? crypto.randomUUID(),
     timestamp: args.timestamp ?? new Date().toISOString(),
     permissionMode: args.meta.permissionMode,
     userType: "external",
@@ -274,7 +273,7 @@ export function buildAssistantEntry(args: {
     },
     requestId: args.requestId ?? `req_${shortHex()}`,
     type: "assistant",
-    uuid: args.uuid ?? randomUUID(),
+    uuid: args.uuid ?? crypto.randomUUID(),
     timestamp: args.timestamp ?? new Date().toISOString(),
     userType: "external",
     entrypoint: "cli",

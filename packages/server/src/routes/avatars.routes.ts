@@ -1,7 +1,6 @@
 // ──────────────────────────────────────────────
 // Routes: Avatar file serving
 // ──────────────────────────────────────────────
-import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -175,7 +174,7 @@ export async function avatarsRoutes(app: FastifyInstance) {
     }
     const isScenePortrait = scenePortrait === true;
     const filename = isScenePortrait
-      ? `scene-${safeName}-${randomUUID().slice(0, 8)}.${image.ext}`
+      ? `scene-${safeName}-${crypto.randomUUID().slice(0, 8)}.${image.ext}`
       : `${safeName}.${image.ext}`;
     const filePath = resolveInside(npcDir, filename);
     writeFileSync(filePath, imageBuffer);

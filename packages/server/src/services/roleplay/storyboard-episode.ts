@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 
 export const ROLEPLAY_STORYBOARD_MAX_SOURCE_MESSAGES = 20;
 export const ROLEPLAY_STORYBOARD_MAX_SOURCE_CHARACTERS = 12_000;
@@ -166,6 +166,6 @@ export function selectRoleplayStoryboardEpisode(args: {
     assistantMessageCount,
     sections,
     sourceNarration,
-    sourceNarrationHash: createHash("sha256").update(sourceNarration).digest("hex"),
+    sourceNarrationHash: sha256Hex(sourceNarration),
   };
 }

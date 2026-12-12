@@ -12,7 +12,7 @@
 // pictures as PNGTuber layers through services/avatars/storage.ts, merged into the stored setup inside its
 // per-owner queue. The final prompt is logged with logDebugOverride (debugMode / DEBUG_AGENTS) before it
 // reaches the provider.
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../../utils/sha256.js";
 import {
   AVATAR_EXTRA_FEELINGS,
   AVATAR_PNGTUBER_VARIANTS,
@@ -219,9 +219,7 @@ export function pngtuberVariantFilePath(key: string, part: "base" | AvatarPngtub
     .replace(/^-+|-+$/gu, "")
     .slice(0, 48);
   const stem =
-    ascii && ascii === key.replace(/_/gu, "-")
-      ? ascii
-      : `${ascii || "expression"}-${createHash("sha256").update(key).digest("hex").slice(0, 8)}`;
+    ascii && ascii === key.replace(/_/gu, "-") ? ascii : `${ascii || "expression"}-${sha256Hex(key).slice(0, 8)}`;
   const path = `pngtuber/${stem}-${part}.png`;
   if (!isAvatarFilePath(path)) throw new AvatarGenerationError(400, `"${key}" can't be used as an expression name.`);
   return path;

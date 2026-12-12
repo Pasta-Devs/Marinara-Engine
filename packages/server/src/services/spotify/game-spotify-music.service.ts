@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────
 // Spotify Game Music — deterministic shortlist + playback
 // ──────────────────────────────────────────────
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { sleep } from "../../utils/sleep.js";
 import type {
   GameSpotifySourceType,
@@ -133,7 +133,7 @@ function clampCount(value: unknown, fallback: number, min: number, max: number):
 }
 
 function hashFraction(value: string): number {
-  const hex = createHash("sha256").update(value).digest("hex").slice(0, 8);
+  const hex = sha256Hex(value).slice(0, 8);
   return Number.parseInt(hex, 16) / 0xffffffff;
 }
 
@@ -278,7 +278,7 @@ function selectSpotifyTrackCandidates(args: {
 }
 
 function spotifyTrackCacheKey(credentials: SpotifyCredentialsResult, sourceKey: string): string {
-  const digest = createHash("sha256").update(credentials.accessToken).digest("hex").slice(0, 12);
+  const digest = sha256Hex(credentials.accessToken).slice(0, 12);
   return `${digest}:${sourceKey}`;
 }
 

@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { mkdir, open, readdir, rename, rm, stat, type FileHandle } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { ImageGenResult, SaveImageToDiskOptions } from "@marinara-engine/shared";
@@ -122,7 +121,7 @@ export async function withGeneratedImageFiles<T>(
   await mkdir(GENERATED_IMAGE_STAGING_DIR, { recursive: true });
   const staged = new Set<string>();
   const stagePath = () => {
-    const path = resolveInside(GENERATED_IMAGE_STAGING_DIR, `${process.pid}-${randomUUID()}.tmp`);
+    const path = resolveInside(GENERATED_IMAGE_STAGING_DIR, `${process.pid}-${crypto.randomUUID()}.tmp`);
     staged.add(path);
     return path;
   };

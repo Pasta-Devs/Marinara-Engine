@@ -1,5 +1,5 @@
 import { partialInput } from "@marinara-engine/shared";
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../utils/sha256.js";
 import {
   ADVANCED_MEMORY_SCENE_AUDIENCE as SCENE_AUDIENCE,
   ADVANCED_MEMORY_SCENE_AUDIENCE_UNMATCHED as SCENE_AUDIENCE_UNMATCHED,
@@ -473,7 +473,7 @@ function longTermMemoryListed(metadata: Metadata): boolean {
 }
 
 function hash(value: unknown): string {
-  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  return sha256Hex(JSON.stringify(value));
 }
 
 /** Only prompt-relevant source state invalidates memory; UI reactions must not trigger resummarization. */

@@ -27,7 +27,6 @@ import {
 // Routes: Connections
 // ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { randomUUID } from "node:crypto";
 import { CONNECTION_TEST_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { validationDetails } from "../middleware/error-handler.js";
 import { existsSync } from "node:fs";
@@ -183,7 +182,7 @@ export async function saveConnectionImage(
 
   const ext = extensionFromImageMime(imageInfo.mimeType);
   await mkdir(CONNECTION_IMAGES_DIR, { recursive: true });
-  const filename = `connection-${randomUUID()}.${ext}`;
+  const filename = `connection-${crypto.randomUUID()}.${ext}`;
   const filepath = resolveInside(CONNECTION_IMAGES_DIR, filename);
   await writeFile(filepath, buffer);
   return { imagePath: `/api/connections/images/file/${filename}` };

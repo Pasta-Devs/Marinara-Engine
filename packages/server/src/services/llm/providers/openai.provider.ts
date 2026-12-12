@@ -2,6 +2,7 @@
 // LLM Provider — OpenAI (& OAI-Compatible)
 // ──────────────────────────────────────────────
 import { createHash } from "node:crypto";
+import { sha256Hex } from "../../../utils/sha256.js";
 import { historyCacheBreakpointDepth } from "../history-cache-breakpoint.js";
 import {
   BaseLLMProvider,
@@ -2184,7 +2185,7 @@ export class OpenAIProvider extends BaseLLMProvider {
    */
   private formatToolCallId(id: string): string {
     if (this.providerKind !== "mistral" || /^[a-zA-Z0-9]{9}$/u.test(id)) return id;
-    return createHash("sha256").update(id).digest("hex").slice(0, 9);
+    return sha256Hex(id).slice(0, 9);
   }
 
   /**

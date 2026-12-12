@@ -6,7 +6,8 @@
 
 import { decryptCustomHeaders } from "../../utils/stored-secrets.js";
 import { sleep } from "../../utils/sleep.js";
-import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { existsSync, mkdirSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { inflateRawSync, inflateSync } from "node:zlib";
@@ -1810,7 +1811,7 @@ export async function generateChatGPTImage(
         "Content-Type": "application/json",
         Authorization: `Bearer ${auth.accessToken}`,
         ...buildOpenAIChatGPTHeaders(auth),
-        "x-codex-image-turn-id": randomUUID(),
+        "x-codex-image-turn-id": crypto.randomUUID(),
       },
       body: JSON.stringify(body),
       signal: imageRequestSignal(request),
@@ -2178,7 +2179,7 @@ async function generateSpicyApi(baseUrl: string, apiKey: string, request: ImageG
     buildSpicyApiUrl(baseUrl, "jobs/createTask", { wait: "50" }),
     {
       method: "POST",
-      headers: { ...headers, "Content-Type": "application/json", "Idempotency-Key": randomUUID() },
+      headers: { ...headers, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
       body: JSON.stringify(body),
       signal,
     },
@@ -5013,7 +5014,7 @@ async function uploadComfyReferenceImage(
 ): Promise<string> {
   const decoded = decodeReferenceImage(reference);
   const imageBytes = Buffer.from(decoded.base64, "base64");
-  const hash = createHash("sha256").update(imageBytes).digest("hex").slice(0, 16);
+  const hash = sha256Hex(imageBytes).slice(0, 16);
   const filename = `marinara-ref-${hash}.${decoded.ext}`;
 
   const formData = new FormData();

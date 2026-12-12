@@ -4,7 +4,7 @@
 // The owner's name, appearance and sprites; the 2D Avatars agent's prompt templates and connection;
 // the image request that edits a sprite; and the one-job-per-avatar guard. Card text is untrusted:
 // it reaches a prompt only as one capped line inside a template variable, never as instructions.
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../../utils/sha256.js";
 import { existsSync, readdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
@@ -219,7 +219,7 @@ export async function readAvatarSourceSprite(ownerId: string, label: string): Pr
     width: info.width,
     height: info.height,
     transparent: !stats.isOpaque,
-    hash: createHash("sha256").update(bytes).digest("hex"),
+    hash: sha256Hex(bytes),
   };
 }
 

@@ -1,6 +1,5 @@
 import { pathToFileURL } from "node:url";
 import { existsSync } from "node:fs";
-import { randomUUID } from "node:crypto";
 import { chmod, lstat, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -344,7 +343,7 @@ class CapabilityModuleRuntime {
     verified: Awaited<ReturnType<typeof capabilityPackageManager.verifiedRuntimeFiles>>,
   ) {
     const snapshotsRoot = join(DATA_DIR, "capability-runtime-snapshots");
-    const root = join(snapshotsRoot, `${installed.id}-${installed.version}-${randomUUID()}`);
+    const root = join(snapshotsRoot, `${installed.id}-${installed.version}-${crypto.randomUUID()}`);
     const clientEntrypoint = installed.manifest.entrypoints.client
       ? normalizeArchivePath(installed.manifest.entrypoints.client)
       : null;

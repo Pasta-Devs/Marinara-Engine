@@ -16,7 +16,7 @@
 // What comes out is each document as it was parsed (`JSON.stringify` of what was read), so a repeated
 // key, a byte-order mark or padding in a file never reaches the store.
 // ──────────────────────────────────────────────
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import {
   capabilityPackageManifestSchema,
   isRulesetCatalogAssetPath,
@@ -63,7 +63,6 @@ export type RulesetPackageRead =
   | { ok: false; issues: string[] };
 
 const refused = (...issues: string[]): RulesetPackageRead => ({ ok: false, issues });
-const sha256Of = (data: Buffer) => createHash("sha256").update(data).digest("hex");
 
 /** The cap on a file's size, by its name; null for a name a ruleset package does not have. */
 function capOf(name: string): number | null {
@@ -227,7 +226,7 @@ function readPackage(value: unknown): RulesetPackageRead {
   } else {
     for (const file of declared) {
       const data = texts.get(file.path)!.data;
-      if (data.length !== file.bytes || sha256Of(data) !== file.sha256)
+      if (data.length !== file.bytes || sha256Hex(data) !== file.sha256)
         issues.push(`manifest: ${file.path} is not the file it lists`);
     }
   }

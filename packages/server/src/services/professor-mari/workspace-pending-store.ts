@@ -5,7 +5,6 @@
 // of chat metadata (every chat load would pay for it) and out of a table. Her file tools and shell cannot reach
 // the folder: workspacePathAccessPolicy calls it forbidden. Nothing here is a "held" flag; a pending message
 // with no run going is held by definition, so a restart leaves them waiting and nothing auto-sends.
-import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rm, stat } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import {
@@ -129,7 +128,7 @@ export async function addPending(
       );
     }
     const message: MariPendingMessage = {
-      id: randomUUID(),
+      id: crypto.randomUUID(),
       text: input.text,
       createdAt: new Date().toISOString(),
       attachments: input.attachments ?? [],

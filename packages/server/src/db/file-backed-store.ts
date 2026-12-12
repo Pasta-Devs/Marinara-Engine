@@ -25,7 +25,8 @@ import {
 } from "node:fs";
 import { chmod, copyFile, open, rename, unlink, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
+import { sha256Hex } from "../utils/sha256.js";
 import { createConnection, createServer, type Server, type Socket } from "node:net";
 import { dirname, join, resolve, sep } from "node:path";
 import { hostname, networkInterfaces, uptime } from "node:os";
@@ -789,7 +790,7 @@ export function encodeShardKey(rawKey: string): string {
   }
   const upper = encoded.toUpperCase();
   if (encoded.length > 120 || WINDOWS_RESERVED_BASENAMES.has(upper) || encoded.endsWith(".") || encoded.endsWith(" ")) {
-    return `%h${createHash("sha256").update(rawKey, "utf8").digest("hex").slice(0, 32)}`;
+    return `%h${sha256Hex(rawKey).slice(0, 32)}`;
   }
   return encoded;
 }
@@ -1657,9 +1658,7 @@ const CURRENT_LEGACY_HOST_ID = (() => {
     .filter((mac) => mac !== "00:00:00:00:00:00")
     .sort();
   if (!machineId && macs.length === 0) return null;
-  return createHash("sha256")
-    .update([CURRENT_HOSTNAME, machineId ?? "", ...macs].join("\n"))
-    .digest("hex");
+  return sha256Hex([CURRENT_HOSTNAME, machineId ?? "", ...macs].join("\n"));
 })();
 
 function readStableMachineId() {
@@ -1793,9 +1792,7 @@ export function writerLeaseBootIdsMatch(
 const CURRENT_HOST_ID = (() => {
   const machineId = readStableMachineId();
   if (!machineId) return null;
-  return createHash("sha256")
-    .update(`marinara-writer-lease-v2\n${process.platform}\n${machineId.toLowerCase()}`)
-    .digest("hex");
+  return sha256Hex(`marinara-writer-lease-v2\n${process.platform}\n${machineId.toLowerCase()}`);
 })();
 const CURRENT_BOOT_ID = readBootId();
 // PID liveness and start-time checks only mean something inside one PID
@@ -3109,15 +3106,13 @@ class FileTableStore {
       isTermuxPrivateHomeStorage(this.rootDir);
     const writerScopeId =
       this.testHooks?.writerLeaseScopeId ??
-      (useLiveness && writerBootId
-        ? createHash("sha256").update(`marinara-writer-lease-boot\n${writerBootId}`).digest("hex")
-        : null);
+      (useLiveness && writerBootId ? sha256Hex(`marinara-writer-lease-boot\n${writerBootId}`) : null);
     const writerPidNamespace = this.testHooks?.writerLeasePidNamespace ?? CURRENT_PID_NAMESPACE;
     const writerHostId =
       this.testHooks?.writerLeaseHostId !== undefined ? this.testHooks.writerLeaseHostId : CURRENT_HOST_ID;
     const writerPlatform = this.testHooks?.writerLeasePlatform ?? process.platform;
     for (let attempt = 0; attempt < 10; attempt++) {
-      const token = randomUUID();
+      const token = crypto.randomUUID();
       let created = false;
       try {
         mkdirSync(path, { mode: PRIVATE_DIRECTORY_MODE });

@@ -3,7 +3,6 @@ import { applyChatModelOverride, readChatModelOverride } from "../../services/ge
 import { configuredPersonaPools } from "../../services/agents/persona-stat-bars.js";
 import type { FastifyInstance } from "fastify";
 import type { ConversationPresenceSkips } from "./conversation-presence-runtime.js";
-import { randomUUID } from "node:crypto";
 import { logger, logDebugOverride } from "../../lib/logger.js";
 import {
   activeWardrobeReferenceImages,
@@ -5261,7 +5260,7 @@ export async function registerRetryAgentsRoute(
     const runs = activeAgentRuns.get(chatId) ?? new Set<ActiveAgentRun>();
     runs.add(activeAgentRun);
     activeAgentRuns.set(chatId, runs);
-    const generationId = randomUUID();
+    const generationId = crypto.randomUUID();
     const customLorebookReadBehindRunKeys = new Set<string>();
     let clientDisconnected = false;
     const stopSseKeepalive = startSseKeepalive(reply);

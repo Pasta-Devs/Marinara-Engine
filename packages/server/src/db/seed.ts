@@ -28,7 +28,7 @@ import {
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../utils/sha256.js";
 import { eq, inArray } from "./file-query.js";
 import { migrateLegacyDefaultConversationPromptLead } from "./default-conversation-prompt-migration.js";
 
@@ -57,7 +57,7 @@ function readBundledDefaultPreset(): { hash: string; envelope: BundledPresetEnve
   const raw = readFileSync(jsonPath, "utf-8");
   const envelope = JSON.parse(raw) as BundledPresetEnvelope;
   return {
-    hash: createHash("sha256").update(raw).digest("hex"),
+    hash: sha256Hex(raw),
     envelope,
   };
 }
@@ -98,7 +98,7 @@ function stableStringify(value: unknown): string {
 }
 
 function contentHash(value: unknown): string {
-  return createHash("sha256").update(stableStringify(value)).digest("hex");
+  return sha256Hex(stableStringify(value));
 }
 
 function withoutRowIdentity(value: unknown): unknown {
