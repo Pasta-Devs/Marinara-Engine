@@ -153,7 +153,7 @@ Manche Variablen färben mehr, als ihr Name in der Tabelle vermuten lässt, und 
 | Editor-Seiten (Editoren für Charaktere, Personas, Presets, Lorebooks, Verbindungen und Agenten) | `--sidebar` in Dark mit dem visuellen Stil **Default (Marinara)**, sonst `--background` |
 | Karten, die Kästen in Editoren sowie die Panels und Schaltflächen der Chat-Bedienelemente | `--card` |
 | Dropdown-Menüs | `--popover` |
-| Chat Settings und die übrigen Chat-Fenster | `--mari-window-bg`. Ohne Wert greift es auf die eigene Farbe des Widget-Designs im Chat zurück (die Stile **Prof. Mari** und **Dottore** setzen eine), dann auf `--card`. Mit diesen Stilen färbt `--card` allein die Fenster nicht um; setze `--mari-window-bg` (siehe [Chat-Fenster und aufklappbare Abschnitte gestalten](#styling-chat-windows-and-drawers)) |
+| Chat Settings und die übrigen Chat-Fenster | `--mari-window-bg`. Ohne Wert greift es auf die eigene Farbe des Chat-Widget-Stils zurück (die Stile **Prof. Mari** und **Dottore** setzen eine), dann auf `--card`. Mit diesen Stilen färbt `--card` allein die Fenster nicht um; setze `--mari-window-bg` (siehe [Chat-Fenster und aufklappbare Abschnitte gestalten](#styling-chat-windows-and-drawers)) |
 | Die Seite hinter allem | `--background` |
 
 **In Settings** sind `--background` und `--secondary` beide auf `--sidebar` gesetzt, deshalb bewirkt eine Änderung von `--background` dort nichts. Die Abschnittskarten von Settings werden mit 55 % dieser Farbe gezeichnet, ein durchscheinendes `--sidebar` scheint also doppelt durch: Bei einer Deckkraft von 0.65 landen die Karten bei etwa 0.36.
