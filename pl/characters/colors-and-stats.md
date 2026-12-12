@@ -145,6 +145,7 @@ Zakładka **Stats** ustawia stan początkowy czatu. Agenci aktualizują tylko wa
 | --- | --- |
 | **Pools** postaci, takie jak HP | Agent **Character Tracker**, na podstawie walki, leczenia i wydarzeń fabularnych. Nie śledzi persony gracza. |
 | **Persona Status Bars** | Agent **Persona Stats**, po każdej wiadomości. |
+| **Pools** persony, takie jak HP | Agent **Persona Stats**, gdy w **Persona fields** (polach persony) włączone jest **RPG pools** (pule RPG). Każdy czat zaczyna od podanych tu wartości. |
 | **Roleplay Stats** (Statystyki Roleplay), takie jak STR i DEX | Żaden agent. Są wysyłane razem z kartą na potrzeby walki i trybu Game Mode oraz opcjonalnych rzutów w trybie Roleplay lub Game Mode. |
 
 Jeśli nie włączysz odpowiedniego agenta, wartości należące do trackerów pozostają na ustawionych przez ciebie wartościach domyślnych. Sama zakładka **Stats** niczego nie aktualizuje w trakcie gry. Sposób włączania tych agentów opisuje przewodnik [Agenci do pobrania: przegląd pakietów](../agents/built-in-agents.md).

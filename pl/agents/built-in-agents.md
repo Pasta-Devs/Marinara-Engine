@@ -213,11 +213,11 @@ Kiedy postać wraca po opuszczeniu sceny, tracker używa jej ostatnich zapisanyc
 
 ### Persona Stats
 
-Śledzi paski stanu twojej własnej postaci, na przykład Satiety, Energy i Hygiene, a także dowolne paski dodane samodzielnie. Przydaje się w rozgrywce survivalowej albo w symulacji życia.
+Śledzi paski stanu twojej własnej postaci, na przykład Satiety, Energy i Hygiene, wszelkie dodane przez ciebie paski oraz wiersz stanu. Może też śledzić pule RPG, strój i pola niestandardowe persony. Przydaje się w rozgrywce survivalowej albo w symulacji życia.
 
 - **Faza**: Post-Processing.
 - **Gdzie działa**: Roleplay.
-- **Najważniejsze ustawienia**: **Add as Prompt Section** (domyślnie włączone). **Change outfits and forms from the story** (zmiana strojów i form na podstawie fabuły, domyślnie wyłączone w **Wardrobe**) pozwala wybrać pasujący strój lub formę z garderoby persony, gdy w fabule zmienia ona ubranie lub przechodzi przemianę. Działa tak jak Character Tracker dla postaci (zobacz [Ubierz postać za pomocą garderoby](../characters/creating-and-editing-characters.md)). Zobacz [Kolory postaci i Statystyki Roleplay](../characters/colors-and-stats.md).
+- **Najważniejsze ustawienia**: **Add as Prompt Section** (domyślnie włączone). **Change outfits and forms from the story** (zmiana strojów i form na podstawie fabuły, domyślnie wyłączone w **Wardrobe**) pozwala wybrać pasujący strój lub formę z garderoby persony, gdy w fabule zmienia ona ubranie lub przechodzi przemianę. Działa tak jak Character Tracker dla postaci (zobacz [Ubierz postać za pomocą garderoby](../characters/creating-and-editing-characters.md)). W **Persona fields** (pola persony) są przełączniki **Status**, **Status bars** (paski stanu), **RPG pools** (pule RPG), **Outfit** (strój) i **Custom fields** (pola niestandardowe). **Status** i **Status bars** są domyślnie włączone, a pozostałe wyłączone. **RPG pools** śledzi HP, MP i inne pule ze statystyk Roleplay persony w każdym czacie. Pule zaczynają od wartości z karty persony, a atrybuty pozostają takie, jak ustawiono na karcie. **Outfit** to krótki wiersz opisujący ubranie persony, niezależny od garderoby. Dla **Custom fields** wpisz po jednej nazwie w wierszu w **Custom field names** (nazwy pól niestandardowych). Czat, w którym nie ma pól persony, zaczyna od tych pól, a agent je uzupełnia. Wyłączone pole nie trafia do promptu agenta, trackerów ani stanu trackerów przekazywanego w promptach, w żadnym czacie. Zapisane wartości pozostają i wracają po ponownym włączeniu pola. Zobacz [Kolory postaci i Statystyki Roleplay](../characters/colors-and-stats.md).
 
 ### Custom Tracker
 
