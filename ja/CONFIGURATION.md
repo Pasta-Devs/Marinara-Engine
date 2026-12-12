@@ -380,13 +380,13 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 
 ### 堅牢性
 
-どれもデフォルトでオフで、従来の動作のままになります。`STORAGE_CACHE_WINDOWS_BOOT_ID`、`SHUTDOWN_WINDOWS_CONSOLE_SIGNALS`、`SHUTDOWN_FORCE_EXIT_ON_REPEAT`の変更には再起動が必要です。それ以外は、`.env`を変更すると適用されます。`PROVIDER_RETRY_TRANSIENT_ERRORS`を設定すると、**Settings → Advanced → Features**(設定 → 詳細設定 → 機能)の**Retry failed provider calls**(失敗したプロバイダー呼び出しを再試行)スイッチより優先されます。設定しない場合は、スイッチで決まります。
+デフォルトでは`STORAGE_YIELDING_SERIALIZE`だけがオンです。それ以外はオフで、従来の動作のままです。`STORAGE_CACHE_WINDOWS_BOOT_ID`、`SHUTDOWN_WINDOWS_CONSOLE_SIGNALS`、`SHUTDOWN_FORCE_EXIT_ON_REPEAT`の変更には再起動が必要です。それ以外は、`.env`を変更すると適用されます。`PROVIDER_RETRY_TRANSIENT_ERRORS`を設定すると、**Settings → Advanced → Features**(設定 → 詳細設定 → 機能)の**Retry failed provider calls**(失敗したプロバイダー呼び出しを再試行)スイッチより優先されます。設定しない場合は、スイッチで決まります。
 
 | 変数 | デフォルト | 説明 |
 | --- | --- | --- |
 | `PROVIDER_RETRY_TRANSIENT_ERRORS` | `false` | 接続が拒否されたか到達できなかった場合、または502か503の場合に、最大5秒の待機を挟んで最大2回再試行します。対象は、テキストが届き始める前だけです。504や途中で切れた接続は再試行しません。アカウントにフォールバックがある場合は使われず、すぐにフォールバックを試します。失敗の確定が遅いホストでは、エラーの表示が約20秒遅れることがあります。 |
 | `STORAGE_SKIP_UNCHANGED_WRITES` | `false` | チャットファイルまたは`manifest.json`の内容が、このサーバーが最後に書き込んだものと同じで、ディスク上のファイルも変わっていない場合、保存時に書き直しを省略します。`.bak`から復元した直後のファイルは必ず書き直します。 |
-| `STORAGE_YIELDING_SERIALIZE` | `false` | 大きなチャットファイルの保存準備を短い区間に分けて行い、非常に長いチャットの保存でほかのリクエストが止まらないようにします。書き込まれるバイト列は同じです。 |
+| `STORAGE_YIELDING_SERIALIZE` | `true` | 大きなチャットファイルの準備と書き込みを短い区間に分け、非常に長いチャットを保存してもほかのリクエストが止まらないようにします。書き込まれるバイト列は同じです。`false`にすると、2026年12月より前と同じようにファイルごとに一度に保存します。 |
 | `STORAGE_CACHE_WINDOWS_BOOT_ID` | `false` | Windowsのみ。ストレージロックが起動のたびに行う起動時刻の確認(約1.5～2秒のPowerShell処理)の結果を、次の再起動まで`DATA_DIR`内の`.writer-boot-id.json`に記憶します。 |
 | `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` | `false` | Windowsのみ。<kbd>Ctrl</kbd>+<kbd>Break</kbd>やコンソールを閉じる操作でも、サーバーを正常に停止し、保留中の保存を書き込みます。コンソールを閉じる場合は、Windowsが許す約5秒に収まるよう、短い期限を使います。 |
 | `SHUTDOWN_FORCE_EXIT_ON_REPEAT` | `false` | 最初の<kbd>Ctrl</kbd>+<kbd>C</kbd>または<kbd>Ctrl</kbd>+<kbd>Break</kbd>から1.5秒より後にもう一度押すと、サーバーをすぐに終了します。書き込まれていない保存が失われる場合があります。この設定がない場合、繰り返しは無視され、8秒の終了期限が適用されます。 |

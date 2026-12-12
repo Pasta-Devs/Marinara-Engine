@@ -135,7 +135,7 @@ node scripts/run-regressions.mjs --filter logging-
 
 ## A4. 堅牢性
 
-すべて既定で無効な環境設定で、`docs/CONFIGURATION.md`の堅牢性表と`.env.example`に記載します。別ファイルなので個別レビュー・分割・取り消しが可能です。追加引数とフィールドは任意で、このコミットは`isRateLimitError`と`base-provider.ts`を変更しません。
+ここでの動作の変更は環境設定で切り替えられます。`STORAGE_YIELDING_SERIALIZE`は#10574からデフォルトでオンで、それ以外はオフです。各設定は`docs/CONFIGURATION.md`の堅牢性表と`.env.example`に記載します。別ファイルなので個別レビュー・分割・取り消しが可能です。追加引数とフィールドは任意で、このコミットは`isRateLimitError`と`base-provider.ts`を変更しません。
 
 <a id="a4a-storage-writes"></a>
 
@@ -146,13 +146,13 @@ node scripts/run-regressions.mjs --filter logging-
 **追加内容。**
 
 - `STORAGE_SKIP_UNCHANGED_WRITES`は、プロセスの最後の永続書き込みと内容が同じで、ディスクのサイズとmtimeも一致すれば省略します。`.bak`から復旧したファイルは必ず再書き込みします。
-- `STORAGE_YIELDING_SERIALIZE`は大きなシャードを12ミリ秒単位でシリアライズし、イベントループへ制御を戻します。長いチャット保存でも他の要求を止めず、出力は`serializeTableRows`とバイト単位で一致します。
+- `STORAGE_YIELDING_SERIALIZE`は大きなシャードを12ミリ秒単位でシリアライズし、イベントループへ制御を戻します。長いチャット保存でも他の要求を止めず、出力は`serializeTableRows`とバイト単位で一致します。**#10574からデフォルトでオンです。** 200万文字を超えるテキストの書き込みも分割します(`textWriteSlices`。サロゲートペアは分割しません)。100 MBのシャードを1回の`writeFile`でエンコードすると約240 ms処理が止まっていました。`STORAGE_YIELDING_SERIALIZE=false`で、シリアライズと書き込みをそれぞれ1回で行う処理に戻せます。
 
-**変わらない点。** 両方無効なら`serializeTableRows`、`beforeTableWrite`、`atomicWriteFile`は従来どおりです。実書き込みは常に`atomicWriteFile`経由です。
+**変わらない点。** `STORAGE_SKIP_UNCHANGED_WRITES`をオフにして`STORAGE_YIELDING_SERIALIZE=false`にすると、`serializeTableRows`、`beforeTableWrite`、`atomicWriteFile`は従来どおりです。実書き込みは常に`atomicWriteFile`経由です。
 
 **確認方法。** `node scripts/run-regressions.mjs --filter robustness-storage-write`
 
-**無効化／取り消し。** 両方未設定にします。
+**無効化／取り消し。** `STORAGE_SKIP_UNCHANGED_WRITES`は未設定のままにし、`STORAGE_YIELDING_SERIALIZE=false`にします。
 
 <a id="a4b-windows-boot"></a>
 

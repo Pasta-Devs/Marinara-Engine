@@ -4,8 +4,8 @@
   "files": [
     {
       "path": "CONFIGURATION.md",
-      "sha256": "e19d251f116f84807dd9d216e7c324a07f7273dc8f1bb13cf6eb1651a16cb1c3",
-      "bytes": 65012
+      "sha256": "7808506519c94b2ebb4f5fc6a3ebd47e52e7bcc32eb2a81c32846fc75231ef5d",
+      "bytes": 65178
     },
     {
       "path": "FAQ.md",
@@ -259,8 +259,8 @@
     },
     {
       "path": "contrib/engine-foundations-overview.md",
-      "sha256": "d5f78030db48ba5c61d27bfcf227215ab7495ec9e058c23f3cf02fa5b8aac56f",
-      "bytes": 35052
+      "sha256": "b7c136ce80bd0e1256653ad94ff92eb0b8dfecea05560b21de858e2d4f7f9d81",
+      "bytes": 35779
     },
     {
       "path": "conversation/calls.md",
@@ -374,8 +374,8 @@
     },
     {
       "path": "development/logging.md",
-      "sha256": "dd4e6a203c2cb7790112f38b868a3d2b2a53395b8a825fdd08a10347fb5b59f2",
-      "bytes": 13360
+      "sha256": "15fdc52d945aa639054943b678bcd33c53f09da1c96bc6bec61a3829d9d90d8b",
+      "bytes": 15269
     },
     {
       "path": "development/ltx-director-storyboard.md",
