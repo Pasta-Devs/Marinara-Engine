@@ -2649,6 +2649,18 @@ export async function galleryRoutes(app: FastifyInstance) {
           : await drawImage();
       const { filePath } = generated;
       savedFilePath = filePath;
+      // A fallback connection that made the picture got the references only if it takes them.
+      const fallbackMade = generated.effectiveConnection ? context.imageFallback : null;
+      const referencesReached =
+        picture?.usesReferences === true &&
+        (!generated.effectiveConnection ||
+          (!!fallbackMade &&
+            imageConnectionTakesReferences({
+              model: fallbackMade.model,
+              baseUrl: fallbackMade.baseUrl,
+              imageService: fallbackMade.imageService,
+              comfyuiWorkflow: fallbackMade.comfyWorkflow,
+            })));
       const image = await storage.create({
         chatId,
         filePath,
@@ -2665,7 +2677,7 @@ export async function galleryRoutes(app: FastifyInstance) {
           connectionId: generated.effectiveConnection?.connectionId ?? context.imageConnection.id,
           negativePrompt: compiledPrompt.negativePrompt,
           characterPrompts: picture?.characterPrompts,
-          ...picture?.recordedReferences,
+          ...(referencesReached ? picture?.recordedReferences : {}),
           seed: generated.seed,
         }),
       });
@@ -2675,7 +2687,7 @@ export async function galleryRoutes(app: FastifyInstance) {
       return {
         ...image,
         url: buildGalleryImageUrl(image, chatId),
-        ...(picture ? { usesReferences: picture.usesReferences } : {}),
+        ...(picture ? { usesReferences: referencesReached } : {}),
       };
     } catch (err) {
       if (savedFilePath && !metadataSaved) {

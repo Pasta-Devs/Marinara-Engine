@@ -195,11 +195,24 @@ export async function writeComposerPicturePrompt(args: {
     : [];
   // A person with image tags but no caption (over the limit, or left out) keeps their looks: the tags end the prompt.
   const captioned = new Set(characterPrompts.map((caption) => caption.name.toLowerCase()));
+  // Tag by tag, so a tag the writer already used is not repeated.
+  const promptTags = new Set(
+    prompt
+      .split(/[,\n]/)
+      .map((tag) => tag.trim().toLowerCase())
+      .filter(Boolean),
+  );
   const uncaptionedTags = captions
     ? args.people
         .filter((person) => person.hasImageTags && person.looks && !captioned.has(person.name.toLowerCase()))
-        .map((person) => person.looks)
-        .filter((tags) => !prompt.includes(tags))
+        .flatMap((person) => person.looks.split(","))
+        .map((tag) => tag.trim())
+        .filter((tag) => {
+          const key = tag.toLowerCase();
+          if (!key || promptTags.has(key)) return false;
+          promptTags.add(key);
+          return true;
+        })
     : [];
   return {
     prompt: uncaptionedTags.length ? `${prompt}\n${uncaptionedTags.join(", ")}` : prompt,

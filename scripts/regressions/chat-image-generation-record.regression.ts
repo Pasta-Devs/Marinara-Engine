@@ -1816,11 +1816,13 @@ try {
   };
   const parsedRequest = generateRequestSchema.parse({ chatId: chat.id, attachments: [sentPicture] });
   assert.deepEqual(parsedRequest.attachments, [sentPicture], "/generate keeps the gallery link of a sent picture");
+  const plainUpload = { type: "image/png", data: "data:image/png;base64,UExBSU4=", name: "plain.png" };
   const sentPictureMessage = await chats.createMessage({
     chatId: chat.id,
     role: "user",
     content: "Look",
-    extra: { attachments: parsedRequest.attachments },
+    // An ordinary upload next to the sent picture: no gallery id, so version changes never touch it.
+    extra: { attachments: [...parsedRequest.attachments, plainUpload] },
   } as never);
   const sentPictureAttachments = async () =>
     JSON.parse((await chats.getMessage(sentPictureMessage!.id))!.extra).attachments;
@@ -1845,6 +1847,7 @@ try {
   assert.equal(sentAfterV3.galleryId, v3.id, "a sent picture follows the version shown");
   assert.equal(sentAfterV3.data, dataUrlOf(v3), "a sent picture's bytes follow the version shown");
   assert.notEqual(sentAfterV3.data, sentPicture.data);
+  assert.deepEqual((await sentPictureAttachments())[1], plainUpload, "an ordinary upload beside it is left as it is");
   // Empty generation references still inherit actual gallery membership, using the same files.
   const sourceIds = new Set([versionSource.id, v2.id, v3.id]);
   const entityStackRows = (rows: Awaited<ReturnType<typeof characterImages.listByCharacterId>>) =>
@@ -2154,7 +2157,11 @@ try {
   });
   assert.equal(removeStack.statusCode, 200, removeStack.body);
   assert.deepEqual(await attachmentIds(), []);
-  assert.deepEqual(await sentPictureAttachments(), [], "deleting the stack removes a sent picture too");
+  assert.deepEqual(
+    await sentPictureAttachments(),
+    [plainUpload],
+    "deleting the stack removes a sent picture too, and only it",
+  );
   const importedProfile = await app.inject({
     method: "POST",
     url: "/api/backup/import-profile",
