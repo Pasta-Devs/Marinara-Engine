@@ -4,10 +4,15 @@ import {
   CONVERSATION_SCHEDULE_DAYS,
   type ConversationMessageIntent,
   type ConversationScheduleLink,
+  type ConversationSharedPlan,
   type ConversationPresenceStatus,
   type ScheduleBlock,
   type WeekSchedule,
+  applyScheduleLinkEdits,
+  getScheduleLinksToPlanAround,
+  hashScheduleDays,
   planScheduleLinkWrites,
+  resolveScheduleLinks,
   scheduleLinksSeenFrom,
 } from "@marinara-engine/shared";
 import { Modal } from "../ui/Modal";
@@ -30,6 +35,9 @@ import { useConnections } from "../../hooks/use-connections";
 import { useChat } from "../../hooks/use-chats";
 import { useCharacter, useCharacters, usePersonaCardRows, useUpdateCharacter } from "../../hooks/use-characters";
 import { readScheduleLinkRoster, rosterScheduleLinkCards } from "../../lib/character-schedule-links";
+import { showConfirmDialog } from "../../lib/app-dialogs";
+import { useScheduleRun } from "../../hooks/use-schedule-run";
+import { ScheduleRunStatus } from "./ScheduleRunStatus";
 import { ScheduleSharedTimeSection } from "./ScheduleSharedTimeSection";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
@@ -52,6 +60,10 @@ type CharacterScheduleEditorModalProps = {
   schedule?: WeekSchedule;
   initialDay?: string | null;
   onClose: () => void;
+  /** Switches the host to another character's editor (a Shared time partner); hidden when absent. */
+  onOpenCharacter?: (characterId: string) => void;
+  /** Which partners `onOpenCharacter` can open; the rest stay plain text. */
+  canOpenCharacter?: (characterId: string) => boolean;
   /** `links` is set only when Shared time was changed; it replaces the links saved on the card. */
   /** Resolves once the card is saved; a rejection keeps the editor and its draft open (the editor shows the error). */
   onSave: (characterId: string, schedule: WeekSchedule, links?: ConversationScheduleLink[]) => Promise<unknown>;
@@ -68,6 +80,9 @@ type DraftSchedule = {
   routineSummary: string;
   routineSummaryGeneratedAt: string;
   disabledAutonomousIntents: ConversationMessageIntent[];
+  /** Carried through a save untouched; the editor has no controls for them. */
+  sharedPlans?: ConversationSharedPlan[];
+  linkStamps?: Record<string, string>;
 };
 
 type DraftScheduleResponse = { schedule: WeekSchedule };
@@ -163,6 +178,8 @@ function createDraft(schedule?: WeekSchedule): DraftSchedule {
     disabledAutonomousIntents: Array.isArray(schedule?.disabledAutonomousIntents)
       ? schedule.disabledAutonomousIntents
       : [],
+    sharedPlans: schedule?.sharedPlans,
+    linkStamps: schedule?.linkStamps,
   };
 }
 
@@ -186,6 +203,8 @@ function draftToSchedule(draft: DraftSchedule, schedule?: WeekSchedule): WeekSch
   if (idleDelay !== undefined) next.idleResponseDelayMinutes = idleDelay;
   if (dndDelay !== undefined) next.dndResponseDelayMinutes = dndDelay;
   next.autonomousDailyCapOverride = parseOptionalCap(draft.autonomousDailyCapOverride);
+  if (draft.sharedPlans) next.sharedPlans = draft.sharedPlans;
+  if (draft.linkStamps) next.linkStamps = draft.linkStamps;
   return next;
 }
 
@@ -361,6 +380,8 @@ export function CharacterScheduleEditorModal({
   schedule,
   initialDay,
   onClose,
+  onOpenCharacter,
+  canOpenCharacter,
   onSave,
 }: CharacterScheduleEditorModalProps) {
   const { t: localizeUi } = useUiTranslation();
@@ -409,6 +430,14 @@ export function CharacterScheduleEditorModal({
   const linkCards = useMemo(() => rosterScheduleLinkCards(linkRoster), [linkRoster]);
   const savedLinks = useMemo(() => scheduleLinksSeenFrom(characterId, linkCards), [characterId, linkCards]);
   const updateCharacter = useUpdateCharacter();
+  const conversationTimeZone = useUIStore((state) => state.conversationTimeZone);
+  // Redrafts the characters that plan around this one: after a Save that changed the week, and from Shared time.
+  const scheduleRun = useScheduleRun({ roster: linkRoster, chatId, timeZone: conversationTimeZone });
+  /** Characters offered a redraft after Save; this character stays out of the run and so stays fixed. */
+  const [cascadeIds, setCascadeIds] = useState<string[] | null>(null);
+  const cascadeRunning = !!cascadeIds && scheduleRun.running;
+  /** Partners just redrafted from Shared time; cleared when another run starts or the character changes. */
+  const [redraftedIds, setRedraftedIds] = useState<string[]>([]);
   /** The links drafts and Save use: the edits, else the saved pairs once both card lists are in. */
   const effectiveLinks = linksDraft ?? (linkRosterReady ? savedLinks : undefined);
   /**
@@ -471,13 +500,35 @@ export function CharacterScheduleEditorModal({
   const generationBusy = isGeneratingSummary || isGeneratingWeek || !!generatingDay;
   const closeEditor = () => {
     generationAbortRef.current?.abort();
+    scheduleRun.stop();
     onClose();
   };
   // A save in flight would otherwise write a reopened editor's reset draft.
   const requestClose = () => {
-    if (savingRef.current) return;
+    if (savingRef.current || cascadeRunning) return;
     closeEditor();
   };
+  // Same guard as closing: nothing switches while a save or the redraft panel's run is in flight.
+  const openCharacter = onOpenCharacter
+    ? async (id: string) => {
+        if (savingRef.current || cascadeRunning) return;
+        // Switching drops the draft, so ask first when it holds edits.
+        const edited =
+          linksDraftRef.current != null || JSON.stringify(draftRef.current) !== JSON.stringify(createDraft(schedule));
+        if (
+          edited &&
+          !(await showConfirmDialog({
+            title: localizeUi("ui.chat.characterscheduleeditormodal.switchTitle"),
+            message: localizeUi("ui.chat.characterscheduleeditormodal.switchMessage"),
+            confirmLabel: localizeUi("ui.chat.characterscheduleeditormodal.switchConfirm"),
+            cancelLabel: localizeUi("chat.delete.dialog.cancel"),
+          }))
+        ) {
+          return;
+        }
+        onOpenCharacter(id);
+      }
+    : undefined;
 
   useEffect(() => {
     if (generationError) generationErrorRef.current?.scrollIntoView({ block: "nearest" });
@@ -494,8 +545,32 @@ export function CharacterScheduleEditorModal({
     draftRef.current = draft;
   }, [draft]);
 
+  // The saved schedule's hash when the editor opened for this character: Generate summary also saves the draft, so
+  // the prop alone can no longer tell whether Save schedule changed the week.
+  const openedHashRef = useRef<string | null>(null);
+  const appliedRef = useRef<{ characterId: string; initialDay?: string | null; json: string; bare: string } | null>(
+    null,
+  );
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      appliedRef.current = null;
+      return;
+    }
+    const json = JSON.stringify(schedule ?? null);
+    const bare = JSON.stringify(schedule ? { ...schedule, linkStamps: undefined } : null);
+    const applied = appliedRef.current;
+    // A refetch with the same content keeps the draft being edited. A restamp (a redraft this editor started) changes
+    // only the stamps: take them and keep the unsaved edits.
+    if (applied && applied.characterId === characterId && applied.initialDay === initialDay && applied.bare === bare) {
+      if (applied.json !== json) {
+        appliedRef.current = { ...applied, json };
+        setDraft((current) => ({ ...current, linkStamps: schedule?.linkStamps }));
+      }
+      return;
+    }
+    if (!applied || applied.characterId !== characterId) openedHashRef.current = hashScheduleDays(schedule);
+    appliedRef.current = { characterId, initialDay, json, bare };
     setDraft(createDraft(schedule));
     setExpandedDay(initialDay && CONVERSATION_SCHEDULE_DAYS.includes(initialDay) ? initialDay : null);
     setGenerationGuidance("");
@@ -514,7 +589,10 @@ export function CharacterScheduleEditorModal({
   // must not drop links not saved yet; only opening the editor or switching character starts them over.
   useEffect(() => {
     if (open) setLinksDraft(null);
-  }, [characterId, open]);
+    setCascadeIds(null);
+    setRedraftedIds([]);
+    scheduleRun.reset();
+  }, [characterId, open, scheduleRun.reset]);
 
   useEffect(() => {
     setGenerationConnectionId(null);
@@ -740,6 +818,8 @@ export function CharacterScheduleEditorModal({
         routineSummary: current.routineSummary,
         routineSummaryGeneratedAt: current.routineSummaryGeneratedAt,
         disabledAutonomousIntents: current.disabledAutonomousIntents,
+        sharedPlans: nextSchedule.sharedPlans ?? current.sharedPlans,
+        linkStamps: nextSchedule.linkStamps ?? current.linkStamps,
       }));
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -857,15 +937,41 @@ export function CharacterScheduleEditorModal({
     }
   };
 
+  /** Saved schedules of other characters that plan around this one, as the links will be once Save writes them. */
+  const findScheduleDependents = () => {
+    if (!linkRosterReady) return [];
+    const cards = applyScheduleLinkEdits(characterId, linkCards, linksDraftRef.current ?? savedLinks);
+    return [...linkRoster.values()]
+      .filter(
+        (entry) =>
+          entry.id !== characterId &&
+          entry.schedule &&
+          getScheduleLinksToPlanAround(resolveScheduleLinks(entry.id, cards)).some(
+            (link) => link.characterId === characterId,
+          ),
+      )
+      .map((entry) => entry.id);
+  };
+
   const save = () => {
     if (!validateDailyCap()) return;
     if (savingRef.current) return;
     savingRef.current = true;
     setSaving(true);
+    const nextSchedule = draftToSchedule(draftRef.current, schedule);
+    // Those who plan around this schedule are offered a redraft when its blocks changed.
+    const nextHash = hashScheduleDays(nextSchedule);
+    const dependentIds =
+      (openedHashRef.current ?? hashScheduleDays(schedule)) === nextHash ? [] : findScheduleDependents();
     void commitLinkWrites()
       .then(async (links) => {
-        await onSave(characterId, draftToSchedule(draftRef.current, schedule), links);
-        if (activeRef.current) closeEditor();
+        await onSave(characterId, nextSchedule, links);
+        openedHashRef.current = nextHash;
+        if (!activeRef.current) return;
+        if (dependentIds.length > 0) {
+          scheduleRun.reset();
+          setCascadeIds(dependentIds);
+        } else closeEditor();
       })
       .catch((error: unknown) =>
         toast.error(
@@ -930,24 +1036,94 @@ export function CharacterScheduleEditorModal({
       pullToClose={false}
       open={open}
       onClose={requestClose}
-      closeDisabled={saving}
+      closeDisabled={saving || cascadeRunning}
       title={localizeUi("ui.chat.characterscheduleeditormodal.editValue1Schedule", { value1: characterName })}
       width="max-w-5xl"
       chatFloatingPanel
       closeButtonClassName="max-sm:hidden"
       footer={
-        <>
-          <button type="button" onClick={save} disabled={generationBusy || saving} className={SHEET_BUTTON_PRIMARY}>
-            {localizeUi("ui.chat.characterscheduleeditormodal.saveSchedule")}
-          </button>
-          <button type="button" onClick={requestClose} disabled={saving} className={SHEET_BUTTON_QUIET}>
-            {localizeUi("chat.delete.dialog.cancel")}
-          </button>
-        </>
+        cascadeIds ? undefined : (
+          <>
+            <button
+              type="button"
+              onClick={save}
+              disabled={generationBusy || saving || scheduleRun.running}
+              className={SHEET_BUTTON_PRIMARY}
+            >
+              {localizeUi("ui.chat.characterscheduleeditormodal.saveSchedule")}
+            </button>
+            <button type="button" onClick={requestClose} disabled={saving} className={SHEET_BUTTON_QUIET}>
+              {localizeUi("chat.delete.dialog.cancel")}
+            </button>
+          </>
+        )
       }
     >
+      {/* After a Save that changed the week, this panel takes the editor's place to offer the linked redrafts. */}
+      {cascadeIds && (
+        <div className="space-y-3 rounded-lg bg-[var(--secondary)] p-4 ring-1 ring-[var(--border)]">
+          <p className="text-sm">
+            {localizeUi("ui.chat.characterscheduleeditormodal.redraftPrompt", {
+              count: cascadeIds.length,
+              names: cascadeIds.map((id) => linkRoster.get(id)?.name ?? id).join(", "),
+            })}
+          </p>
+          {Object.keys(scheduleRun.states).length > 0 && (
+            <ul className="space-y-1.5">
+              {cascadeIds.map((id) => (
+                <li
+                  key={id}
+                  className="flex items-center justify-between gap-3 rounded-md bg-[var(--background)] px-3 py-2 text-sm ring-1 ring-[var(--border)]"
+                >
+                  <span className="min-w-0 truncate font-medium">{linkRoster.get(id)?.name ?? id}</span>
+                  <span className="flex shrink-0 items-center gap-2 text-xs text-[var(--muted-foreground)] max-sm:text-[13px]">
+                    {scheduleRun.states[id] === "generated" ? (
+                      <>
+                        {localizeUi("schedule.links.redrafted")}
+                        {openCharacter && (
+                          <button
+                            type="button"
+                            onClick={() => openCharacter(id)}
+                            className="rounded-md bg-[var(--secondary)] px-3 py-1.5 font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] max-sm:min-h-11"
+                          >
+                            {localizeUi("schedule.links.open")}
+                          </button>
+                        )}
+                      </>
+                    ) : (
+                      scheduleRun.states[id] && <ScheduleRunStatus state={scheduleRun.states[id]} />
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex flex-wrap justify-end gap-2">
+            {scheduleRun.running ? (
+              <button type="button" onClick={scheduleRun.stop} className={SHEET_BUTTON_QUIET}>
+                {localizeUi("ui.chat.summarypopover.stop")}
+              </button>
+            ) : (
+              <>
+                {Object.keys(scheduleRun.states).length === 0 && (
+                  <button
+                    type="button"
+                    onClick={() => void scheduleRun.run(cascadeIds, { anchorId: characterId })}
+                    className={SHEET_BUTTON_PRIMARY}
+                  >
+                    {localizeUi("ui.chat.characterscheduleeditormodal.redraftLinked", { count: cascadeIds.length })}
+                  </button>
+                )}
+                <button type="button" onClick={closeEditor} className={SHEET_BUTTON_QUIET}>
+                  {localizeUi("ui.chat.characterscheduleeditormodal.redraftDone")}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
       {/* Inert while saving: an edit made after the save snapshot would be lost when the editor closes. */}
-      <div className="space-y-4" inert={saving}>
+      <div className="space-y-4" inert={saving} hidden={!!cascadeIds}>
         <div className="rounded-lg bg-[var(--secondary)] p-3 ring-1 ring-[var(--border)]">
           <ConversationTimeZoneSelect compact />
         </div>
@@ -1270,7 +1446,22 @@ export function CharacterScheduleEditorModal({
           links={linksDraft ?? savedLinks}
           onChange={setLinksDraft}
           roster={linkRoster}
-          disabled={generationBusy || saving || !linkRosterReady}
+          schedule={draft}
+          disabled={generationBusy || saving || scheduleRun.running || !linkRosterReady}
+          onRedraftPartner={(partnerId) => {
+            setRedraftedIds([]);
+            void scheduleRun.run([partnerId], { anchorId: characterId }).then((result) => {
+              if (result && !result.aborted && result.generated > 0 && result.failed === 0)
+                setRedraftedIds([partnerId]);
+              scheduleRun.reset();
+            });
+          }}
+          redraftingId={scheduleRun.running ? (Object.keys(scheduleRun.states)[0] ?? null) : null}
+          onRedraftSelf={() => void generateWeek()}
+          redraftSelfDisabled={generationBusy || generationUnavailable}
+          redraftedIds={redraftedIds}
+          onOpenCharacter={openCharacter}
+          canOpenCharacter={canOpenCharacter}
         />
 
         <details

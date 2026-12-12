@@ -4279,6 +4279,11 @@ const LocalChatArea = memo(function LocalChatArea({
         schedule={(chatMeta.characterSchedules as Record<string, WeekSchedule> | undefined)?.[scheduleModalCharacterId]}
         initialDay={scheduleModalInitialDay}
         onClose={handleCloseScheduleEditor}
+        canOpenCharacter={(id) => chatCharIds.includes(id)}
+        onOpenCharacter={(id) => {
+          setScheduleModalInitialDay(null);
+          setScheduleModalCharacterId(id);
+        }}
         onSave={handleSaveCharacterSchedule}
       />
     </Suspense>

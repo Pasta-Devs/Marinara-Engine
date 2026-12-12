@@ -4,6 +4,7 @@ import {
   type ConversationPresenceStatus,
   type ScheduleBlock,
   type WeekSchedule,
+  withoutScheduleRunState,
 } from "@marinara-engine/shared";
 
 export const CHARACTER_SCHEDULE_EXPORT_KIND = "marinara.character-schedule";
@@ -140,7 +141,7 @@ function normalizeMessageIntents(value: unknown): ConversationMessageIntent[] | 
 
 function cloneSchedule(schedule: WeekSchedule): WeekSchedule {
   return {
-    ...schedule,
+    ...withoutScheduleRunState(schedule),
     days: Object.fromEntries(
       CONVERSATION_SCHEDULE_DAYS.map((day) => [day, (schedule.days[day] ?? []).map((block) => ({ ...block }))]),
     ),

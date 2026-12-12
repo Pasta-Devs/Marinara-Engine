@@ -6,15 +6,22 @@ import { useRef, useState } from "react";
 import { ChevronRight, Link2, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
+  CONVERSATION_SCHEDULE_DAYS,
   MAX_SCHEDULE_LINK_NOTE_LENGTH,
   PROFESSOR_MARI_ID,
   type ConversationScheduleLink,
   type ConversationScheduleLinkKind,
+  type WeekSchedule,
 } from "@marinara-engine/shared";
 import { CharacterSelect } from "../characters/CharacterSelect";
 import { Select } from "../ui/Select";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
-import { resolveRosterScheduleLinks, type ScheduleLinkRosterEntry } from "../../lib/character-schedule-links";
+import { Spinner } from "../ui/Spinner";
+import {
+  getOutOfDateLinkPartners,
+  resolveRosterScheduleLinks,
+  type ScheduleLinkRosterEntry,
+} from "../../lib/character-schedule-links";
 
 type Props = {
   characterId: string;
@@ -22,7 +29,21 @@ type Props = {
   links: ConversationScheduleLink[];
   onChange: (links: ConversationScheduleLink[]) => void;
   roster: ReadonlyMap<string, ScheduleLinkRosterEntry>;
+  /** The edited schedule: its link stamps and group plans. */
+  schedule?: Pick<WeekSchedule, "linkStamps" | "sharedPlans">;
   disabled?: boolean;
+  /** Redrafts a partner whose schedule was planned around an older one of this character. */
+  onRedraftPartner?: (partnerId: string) => void;
+  /** The partner a redraft is running for. */
+  redraftingId?: string | null;
+  /** Redrafts this character's own week (as a draft for review) when it was planned around an older partner schedule. */
+  onRedraftSelf?: () => void;
+  redraftSelfDisabled?: boolean;
+  /** Partners just redrafted from here; each shows "Redrafted". */
+  redraftedIds?: readonly string[];
+  /** Opens a partner's schedule editor; without it a partner's name is plain text and Open is hidden. */
+  onOpenCharacter?: (id: string) => void;
+  canOpenCharacter?: (id: string) => boolean;
 };
 
 const KIND_LABEL_KEYS: Record<ConversationScheduleLinkKind, string> = {
@@ -46,6 +67,24 @@ const KIND_HINT_KEYS: Record<ConversationScheduleLinkKind, string> = {
 const CHIP_CLASS =
   "rounded-full bg-[var(--background)] px-2 py-1 text-[0.625rem] max-sm:text-[13px] font-normal text-[var(--muted-foreground)] ring-1 ring-[var(--border)]";
 
+/** Mon-Fri for three or more days in a row, otherwise a comma list; day names follow the UI language. */
+function formatPlanDays(days: readonly string[], language: string): string {
+  const indexes = CONVERSATION_SCHEDULE_DAYS.map((day, index) => (days.includes(day) ? index : -1)).filter(
+    (index) => index >= 0,
+  );
+  // 2024-01-01 is a Monday.
+  const short = (index: number) => new Date(2024, 0, 1 + index).toLocaleDateString(language, { weekday: "short" });
+  const parts: string[] = [];
+  for (let start = 0; start < indexes.length;) {
+    let end = start;
+    while (end + 1 < indexes.length && indexes[end + 1] === indexes[end]! + 1) end += 1;
+    if (end - start >= 2) parts.push(`${short(indexes[start]!)}\u2013${short(indexes[end]!)}`);
+    else for (let i = start; i <= end; i += 1) parts.push(short(indexes[i]!));
+    start = end + 1;
+  }
+  return parts.join(", ");
+}
+
 function RosterAvatar({ entry }: { entry: ScheduleLinkRosterEntry | undefined }) {
   if (entry?.avatarPath) {
     return (
@@ -66,13 +105,40 @@ function RosterAvatar({ entry }: { entry: ScheduleLinkRosterEntry | undefined })
   );
 }
 
-export function ScheduleSharedTimeSection({ characterId, characterName, links, onChange, roster, disabled }: Props) {
-  const { t: localizeUi } = useUiTranslation();
+export function ScheduleSharedTimeSection({
+  characterId,
+  characterName,
+  links,
+  onChange,
+  roster,
+  schedule,
+  disabled,
+  onRedraftPartner,
+  redraftingId,
+  onRedraftSelf,
+  redraftSelfDisabled,
+  redraftedIds,
+  onOpenCharacter,
+  canOpenCharacter,
+}: Props) {
+  const { t: localizeUi, i18n } = useUiTranslation();
   const [open, setOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
   const resolved = resolveRosterScheduleLinks(roster, characterId, links);
   const nameOf = (id: string) => roster.get(id)?.name ?? id;
+  const outOfDate = new Map(
+    getOutOfDateLinkPartners(roster, characterId, schedule, links).map((partner) => [partner.id, partner.name]),
+  );
+  // Partners whose own schedule was planned around an older one of this character: this side can redraft them.
+  const staleFollowers = new Set(
+    links
+      .filter((link) =>
+        getOutOfDateLinkPartners(roster, link.characterId).some((partner) => partner.id === characterId),
+      )
+      .map((link) => link.characterId),
+  );
+  const sharedPlans = schedule?.sharedPlans ?? [];
   const circularIds = new Set(resolved.filter((link) => link.circular).map((link) => link.characterId));
   const kindOptions = (["together", "follows", "leads"] as const).map((kind) => ({
     value: kind,
@@ -123,8 +189,22 @@ export function ScheduleSharedTimeSection({ characterId, characterName, links, o
                 >
                   {/* On a phone the link type drops to its own row, so the name keeps the width. */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <RosterAvatar entry={roster.get(link.characterId)} />
-                    <span className="min-w-0 flex-1 truncate font-medium">{otherName}</span>
+                    {onOpenCharacter && (canOpenCharacter?.(link.characterId) ?? true) ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenCharacter(link.characterId)}
+                        aria-label={localizeUi("schedule.links.openSchedule", { name: otherName })}
+                        className="flex min-w-0 flex-1 items-center gap-2 rounded-md text-left transition-colors hover:text-[var(--primary)] max-sm:min-h-11"
+                      >
+                        <RosterAvatar entry={roster.get(link.characterId)} />
+                        <span className="min-w-0 flex-1 truncate font-medium">{otherName}</span>
+                      </button>
+                    ) : (
+                      <>
+                        <RosterAvatar entry={roster.get(link.characterId)} />
+                        <span className="min-w-0 flex-1 truncate font-medium">{otherName}</span>
+                      </>
+                    )}
                     <Select
                       label={localizeUi("schedule.links.kindLabel")}
                       value={link.kind}
@@ -146,6 +226,57 @@ export function ScheduleSharedTimeSection({ characterId, characterName, links, o
                       ? localizeUi("schedule.links.circular")
                       : kindHint(link.kind, otherName)}
                   </p>
+                  {outOfDate.has(link.characterId) && (
+                    <p className="flex flex-wrap items-center gap-2 text-[var(--muted-foreground)]">
+                      <span className="min-w-0 flex-1">
+                        {localizeUi("schedule.links.outOfDateTitle", { names: otherName })}
+                      </span>
+                      {onRedraftSelf && (
+                        <button
+                          type="button"
+                          onClick={onRedraftSelf}
+                          disabled={redraftSelfDisabled}
+                          className="rounded-md bg-[var(--secondary)] px-3 py-1.5 font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] max-sm:min-h-11"
+                        >
+                          {localizeUi("schedule.links.redraftSelf")}
+                        </button>
+                      )}
+                    </p>
+                  )}
+                  {staleFollowers.has(link.characterId) && (
+                    <p className="flex flex-wrap items-center gap-2 text-[var(--muted-foreground)]">
+                      <span className="min-w-0 flex-1">
+                        {localizeUi("schedule.links.redraftLine", { partner: otherName, name: characterName })}
+                      </span>
+                      {redraftingId === link.characterId ? (
+                        <Spinner size="sm" />
+                      ) : (
+                        onRedraftPartner && (
+                          <button
+                            type="button"
+                            onClick={() => onRedraftPartner(link.characterId)}
+                            className="rounded-md bg-[var(--secondary)] px-3 py-1.5 font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] max-sm:min-h-11"
+                          >
+                            {localizeUi("schedule.links.redraft")}
+                          </button>
+                        )
+                      )}
+                    </p>
+                  )}
+                  {redraftedIds?.includes(link.characterId) && redraftingId !== link.characterId && (
+                    <p className="flex flex-wrap items-center gap-2 text-[var(--muted-foreground)]">
+                      <span className="min-w-0 flex-1">{localizeUi("schedule.links.redrafted")}</span>
+                      {onOpenCharacter && (canOpenCharacter?.(link.characterId) ?? true) && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenCharacter(link.characterId)}
+                          className="rounded-md bg-[var(--secondary)] px-3 py-1.5 font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] max-sm:min-h-11"
+                        >
+                          {localizeUi("schedule.links.open")}
+                        </button>
+                      )}
+                    </p>
+                  )}
                   <label className="block">
                     <span className="mb-1 block font-medium">{localizeUi("schedule.links.note")}</span>
                     <input
@@ -160,6 +291,26 @@ export function ScheduleSharedTimeSection({ characterId, characterName, links, o
               );
             })}
           </ul>
+        )}
+        {sharedPlans.length > 0 && (
+          <div className="space-y-1">
+            <span className="block font-medium">{localizeUi("schedule.links.groupPlans")}</span>
+            <ul className="space-y-1 text-[var(--muted-foreground)]">
+              {sharedPlans.map((plan, index) => (
+                <li key={`${plan.days.join()}-${plan.time}-${index}`}>
+                  {localizeUi("schedule.links.groupPlanLine", {
+                    days: formatPlanDays(plan.days, i18n.language),
+                    time: plan.time,
+                    activity: plan.activity,
+                    names: plan.memberIds
+                      .filter((id) => id !== characterId)
+                      .map(nameOf)
+                      .join(", "),
+                  })}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         <button
           ref={addButtonRef}

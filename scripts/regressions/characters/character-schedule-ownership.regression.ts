@@ -41,7 +41,8 @@ try {
   const { buildApp } = await import("../../../packages/server/src/app.js");
   const { getDB } = await import("../../../packages/server/src/db/connection.js");
   const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-  const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+  const { createCharactersStorage } =
+    await import("../../../packages/server/src/services/storage/characters.storage.js");
 
   app = await buildApp();
   const db = await getDB();
@@ -211,6 +212,59 @@ try {
     staleSchedule,
     "a schedule from last week still resolves instead of being cleared",
   );
+
+  // ── 9. The schedule is stored whole: a dropped linkStamps key stays dropped, and null clears it ──
+  const saveSchedule = async (schedule: WeekSchedule | null) => {
+    const current = JSON.parse((await chars.getById(characterId))!.data as string) as {
+      extensions: Record<string, unknown>;
+    };
+    await chars.update(
+      characterId,
+      { extensions: { ...current.extensions, conversationSchedule: schedule } } as never,
+      undefined,
+      { skipVersionSnapshot: true },
+    );
+  };
+  await saveSchedule({ ...makeSchedule("Stamped"), linkStamps: { a: "x", b: "y" } });
+  assert.deepEqual((await readCardSchedule())?.linkStamps, { a: "x", b: "y" }, "link stamps are stored");
+  await saveSchedule({ ...makeSchedule("Stamped"), linkStamps: { a: "x" } });
+  assert.deepEqual((await readCardSchedule())?.linkStamps, { a: "x" }, "a removed link stamp does not come back");
+  await saveSchedule(null);
+  assert.equal(await readCardSchedule(), undefined, "null removes the schedule");
+
+  // ── 10. Copies and imports start without the source's shared plans and link stamps ──
+  const planned: WeekSchedule = {
+    ...makeSchedule("Planned"),
+    linkStamps: { partner: "x" },
+    sharedPlans: [{ days: ["Monday"], time: "07:00-08:00", activity: "training", memberIds: ["a", "b"] }],
+  };
+  const persona = await chars.createPersona({
+    persona: { name: "Planner" },
+    data: { extensions: { conversationSchedule: planned } },
+  } as never);
+  assert.deepEqual(persona?.data.extensions?.conversationSchedule?.linkStamps, { partner: "x" }, "source keeps stamps");
+  const personaCopy = await chars.duplicatePersona(persona!.id);
+  const copiedSchedule = personaCopy?.data.extensions?.conversationSchedule as WeekSchedule | undefined;
+  assert.ok(copiedSchedule, "the persona copy keeps the schedule");
+  assert.equal(copiedSchedule.linkStamps, undefined, "the persona copy drops link stamps");
+  assert.equal(copiedSchedule.sharedPlans, undefined, "the persona copy drops shared plans");
+  assert.ok(
+    (await chars.getPersona(persona!.id))?.data.extensions?.conversationSchedule?.sharedPlans,
+    "the persona source is unchanged",
+  );
+
+  const { importSTCharacter } = await import("../../../packages/server/src/services/import/st-character.importer.js");
+  const imported = await importSTCharacter(
+    { name: "Imported Planner", extensions: { conversationSchedule: planned } },
+    db,
+  );
+  assert.ok(imported.success && imported.characterId, "the card imported");
+  const importedRow = JSON.parse((await chars.getById(imported.characterId!))!.data as string) as {
+    extensions?: { conversationSchedule?: WeekSchedule };
+  };
+  assert.ok(importedRow.extensions?.conversationSchedule, "the imported card keeps its schedule");
+  assert.equal(importedRow.extensions?.conversationSchedule?.linkStamps, undefined, "an import drops link stamps");
+  assert.equal(importedRow.extensions?.conversationSchedule?.sharedPlans, undefined, "an import drops shared plans");
 
   console.log("character-schedule-ownership regression passed");
 } finally {
