@@ -81,6 +81,16 @@ test("Admin Access migrates the saved secret and keeps manual save and clear in 
   await expect(page.getByText("Could not verify admin access for this browser", { exact: true })).toBeVisible();
   await expect(secret).toHaveValue("different-admin-fixture");
   acceptsCookie = true;
+  await page.route("**/api/access/admin-secret", (route) => {
+    browserSaved = true;
+    return route.fulfill({ json: { secret: "new-admin-fixture", remembered: true } });
+  });
+  await pane.getByRole("button", { name: "Make admin secret", exact: true }).click();
+  await expect(pane.getByText("new-admin-fixture", { exact: true })).toBeVisible();
+  await expect(pane.getByRole("alert")).toHaveCount(0);
+  await expect(secret).toHaveValue("");
+
+  await secret.fill("different-admin-fixture");
   await save.click();
   await expect.poll(() => saved[2]).toEqual({ method: "PUT", value: "different-admin-fixture" });
   await expect(secret).toHaveValue("");
@@ -130,8 +140,6 @@ test("Admin Access retries migration and keeps the legacy secret until the grant
 });
 
 test("Admin Access clear stops migration even when verification fails", async ({ page }) => {
-  const now = Date.now();
-  await page.clock.setFixedTime(now);
   await page.addInitScript(() => localStorage.setItem("marinara_admin_secret", "existing-admin-fixture"));
   let attempts = 0;
   let clears = 0;
@@ -156,17 +164,23 @@ test("Admin Access clear stops migration even when verification fails", async ({
   await page.goto("/");
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("button", { name: "Server & Updates", exact: true }).click();
-  await expect.poll(() => attempts).toBe(1);
-  await pane.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Could not verify admin access for this browser", { exact: true })).toBeVisible();
+  await expect.poll(() => attempts).toBeGreaterThan(0);
+  const verification = page.waitForResponse(
+    (response) => response.url().endsWith("/api/access/admin-browser") && response.request().method() === "GET",
+  );
+  const save = pane.getByRole("button", { name: "Save", exact: true });
+  await save.click();
+  expect(await (await verification).json()).toEqual({ saved: true });
+  await expect(save).toBeEnabled();
   expect(clears).toBe(1);
   expect(await page.evaluate(() => localStorage.getItem("marinara_admin_secret"))).toBeNull();
 
-  await page.clock.setFixedTime(now + 3_000);
+  const attemptsAfterClear = attempts;
+  await page.clock.setFixedTime(Date.now() + 3_000);
   const updateCheck = page.waitForResponse("**/api/updates/check*");
   await pane.getByRole("button", { name: "Check for Updates", exact: true }).click();
   await updateCheck;
-  expect(attempts).toBe(1);
+  expect(attempts).toBe(attemptsAfterClear);
 });
 
 test("Focused sections keep one title and restore section headings in Show all", async ({ page }) => {

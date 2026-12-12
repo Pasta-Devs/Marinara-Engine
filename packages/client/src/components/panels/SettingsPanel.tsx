@@ -7824,7 +7824,12 @@ function AdvancedSettings() {
                   : localizeUi("settings.sections.adminAccess.saveFailed")}
               </p>
             )}
-            <AdminSecretMaker onSaved={() => setAdminSecret("")} />
+            <AdminSecretMaker
+              onSaved={() => {
+                if (saveAdminSecret.isError) saveAdminSecret.reset();
+                setAdminSecret("");
+              }}
+            />
           </div>
           <div className="flex flex-col gap-2">
             <div
