@@ -41,6 +41,7 @@ import { changedId } from "../../components/characters/CharacterSelect";
 import { ChatSettingsSection as Section } from "./ChatSettingsSection";
 import { ActiveChatBackgroundPicker } from "../../components/panels/settings/BackgroundPicker";
 import { LocationBackgroundPins } from "./LocationBackgroundPins";
+import { ChatWeatherEffect } from "./ChatWeatherEffect";
 import { MakeBackgroundVersion } from "./MakeBackgroundVersion";
 import { AdvancedParametersSection } from "./sections/AdvancedParametersSection";
 import { CardFieldAlternativesSection } from "./sections/CardFieldAlternativesSection";
@@ -2229,6 +2230,7 @@ export function ChatSettingsDrawer({
               help={localizeUi("chat.settings.backgroundHelp")}
             >
               <ActiveChatBackgroundPicker game={isGame} />
+              {isRoleplayMode && <ChatWeatherEffect chatId={chat.id} />}
               {isRoleplayMode && typeof metadata.background === "string" && metadata.background.trim() && (
                 <MakeBackgroundVersion chatId={chat.id} background={metadata.background.trim()} />
               )}

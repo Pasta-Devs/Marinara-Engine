@@ -33,6 +33,8 @@ assert.equal(shared.sceneWeatherCategory("Heavy thunderstorm"), "storm");
 assert.equal(shared.sceneWeatherCategory("light rain"), "rain");
 assert.equal(shared.sceneWeatherCategory("Overcast"), "cloudy");
 assert.equal(shared.sceneWeatherCategory(""), "");
+// Chat Settings → Background saves a picked weather effect as the kind's own word, which must read back as that kind.
+for (const kind of shared.SCENE_WEATHER_CATEGORIES) assert.equal(shared.sceneWeatherCategory(kind), kind);
 assert.equal(shared.backgroundWeatherVersion("drizzle and rain"), "rain");
 assert.equal(shared.backgroundWeatherVersion("Sunny"), "");
 assert.equal(shared.backgroundWeatherVersion("windy"), "", "wind keeps the plain picture");
