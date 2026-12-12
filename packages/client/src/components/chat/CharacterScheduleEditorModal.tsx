@@ -465,7 +465,7 @@ export function CharacterScheduleEditorModal({
     onClose();
   };
   // A save in flight would otherwise write a reopened editor's reset draft.
-  const handleClose = () => {
+  const requestClose = () => {
     if (savingRef.current) return;
     closeEditor();
   };
@@ -912,7 +912,7 @@ export function CharacterScheduleEditorModal({
     <Modal
       pullToClose={false}
       open={open}
-      onClose={handleClose}
+      onClose={requestClose}
       title={localizeUi("ui.chat.characterscheduleeditormodal.editValue1Schedule", { value1: characterName })}
       width="max-w-5xl"
       chatFloatingPanel
@@ -922,7 +922,7 @@ export function CharacterScheduleEditorModal({
           <button type="button" onClick={save} disabled={generationBusy || saving} className={SHEET_BUTTON_PRIMARY}>
             {localizeUi("ui.chat.characterscheduleeditormodal.saveSchedule")}
           </button>
-          <button type="button" onClick={handleClose} className={SHEET_BUTTON_QUIET}>
+          <button type="button" onClick={requestClose} disabled={saving} className={SHEET_BUTTON_QUIET}>
             {localizeUi("chat.delete.dialog.cancel")}
           </button>
         </>
