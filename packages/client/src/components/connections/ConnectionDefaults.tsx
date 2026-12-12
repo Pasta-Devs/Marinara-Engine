@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // ConnectionDefaults — the jobs' Models. The Jobs card at the top of the Connections panel shows Main, one
 // sentence on what the other jobs follow, and their problems; the Jobs page lists every job: the ones with a
 // Model of their own as rows (with "If it fails"), the ones that follow Main or Agents or are off as chips. A row
 // or chip opens the job's one picker; a job with settings of its own keeps them behind a gear.
-// ──────────────────────────────────────────────
 import {
   Suspense,
   useCallback,

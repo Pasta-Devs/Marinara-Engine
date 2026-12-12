@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Server console feed
 //
 // Reads the server's recent log lines (GET /api/admin/logs) while `active`: the whole buffer first, then only
 // what is new every couple of seconds. It waits while the tab is hidden, and after a 403 asks again only every
 // 30 s, so saving the admin secret recovers it. The lines stay in this component's state; closing the console
 // drops them.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, api } from "../lib/api-client";
 import { toConsoleLine, type ConsoleRow, type ServerLogReply } from "../lib/server-console";

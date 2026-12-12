@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Kokoro's text clean-up before eSpeak reads it (a port of kokoro-js's English one)
-// ──────────────────────────────────────────────
 
 function splitNum(match: string): string {
   if (match.includes(".")) return match;

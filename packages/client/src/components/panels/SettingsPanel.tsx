@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Panel: Settings (polished)
-// ──────────────────────────────────────────────
 import {
   TRACKER_DATA_PANEL_SECTIONS,
   TRACKER_PANEL_DEFAULT_BACKGROUND_COLOR,
@@ -3717,7 +3714,7 @@ function AppearanceSettings() {
               {localizeUi("ui.panels.appearancesettings.resetAppearance")}
             </button>
           </div>
-          {/* ── Visual Style ── */}
+          {/* Visual Style */}
           <div className="flex min-w-0 flex-col gap-2" id={getSettingsControlAnchorId("desktop-sidebar-width")}>
             <span className="inline-flex items-center gap-1.5 text-xs font-medium">
               <label htmlFor="desktop-sidebar-width">{localizeUi("settings.appearance.sidebarWidth")}</label>
@@ -5588,7 +5585,7 @@ function ThemesSettings() {
       );
     }
   };
-  // ── CSS Editor View ──
+  // CSS Editor View
   if (editorOpen) {
     return (
       <SettingsTopic sectionId="theme-library" className="flex flex-col gap-3">
@@ -5712,7 +5709,7 @@ function ThemesSettings() {
     );
   }
 
-  // ── Theme List View ──
+  // Theme List View
   return (
     <SettingsSection
       title={localizeUi("settings.sections.themeLibrary.title")}

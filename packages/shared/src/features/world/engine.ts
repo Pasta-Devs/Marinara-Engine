@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // The world engine in play (worldgen W5): a week of the world's own business at a time, on the world
 // as the story has left it. The rules are the history's (W3) at a week's grain: fortunes and how groups
 // get on drift and are pulled back toward the middle, heads step down, trouble finds places on hard
@@ -6,7 +5,6 @@
 // change the world has, scaled by its pace. It never resolves a change where the party is (that is a
 // hook for the scene) and never touches the party. Its dice come from the seed and the step, and the
 // state the story has built so far, so the same replies always give the same world.
-// ──────────────────────────────────────────────
 import type { WorldChangeKind } from "../../schemas/world-kit.schema.js";
 import { worldStream, type WorldPlace } from "./compile.js";
 import { worldPlaceNamed } from "./edits.js";

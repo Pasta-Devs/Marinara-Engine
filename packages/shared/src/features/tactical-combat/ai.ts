@@ -1,9 +1,7 @@
 import { normalizeGameDifficulty } from "../combat-conditions.js";
 import { decideProfileAction, pursueOpponent } from "./profile-ai.js";
 import { applyAction, currentTacticalActor } from "./engine.js";
-// ──────────────────────────────────────────────
 // Tactical Combat — enemy AI (player-phase → enemy-phase resolver)
-// ──────────────────────────────────────────────
 // New encounters use saved role/temperament priorities. Snapshots without
 // profiles retain the legacy policy below. Both policies use the same resolver;
 // AI companions and enemies re-evaluate the accepted state before each action.

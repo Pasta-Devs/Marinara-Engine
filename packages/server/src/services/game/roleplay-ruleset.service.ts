@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Roleplay rulesets: a Roleplay chat that plays by a Game Mode ruleset
 //
 // A Game Mode game pins its ruleset once, at setup, and gives every party card its own copy of the
@@ -14,7 +13,6 @@
 // takes the removal back. Pinning another ruleset starts
 // the cards over, since a sheet built for one ruleset means nothing to another. Unpinning keeps the
 // cards, so pinning the same ruleset again picks up where the chat left off.
-// ──────────────────────────────────────────────
 import {
   copyRulesetSheetForGame,
   isCommunityRulesetId,

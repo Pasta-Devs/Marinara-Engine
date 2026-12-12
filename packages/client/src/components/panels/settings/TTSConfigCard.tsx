@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // TTS Configuration Card (Connections Panel)
-// ──────────────────────────────────────────────
 import { saveBlobToDevice } from "../../../lib/file-download";
 import { useState, useEffect, useId, useMemo, useRef } from "react";
 import { Volume2, Check, RefreshCw, Play, Square, Plus, X, Download, UserRound, AlertTriangle } from "lucide-react";
@@ -61,7 +59,7 @@ import { useUIStore } from "../../../stores/ui.store";
 import { Spinner } from "../../ui/Spinner";
 import { Checkbox } from "../../ui/Checkbox";
 
-// ── Sub-components ───────────────────────────────
+// Sub-components
 
 /** A warning in the theme's accent, held steady while Accent Pulse animates it. */
 function TtsNotice({ children }: { children: React.ReactNode }) {
@@ -692,7 +690,7 @@ function NpcDefaultVoicePool({
   );
 }
 
-// ── Main card ─────────────────────────────────────
+// Main card
 
 export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const { t: localizeUi } = useUiTranslation();

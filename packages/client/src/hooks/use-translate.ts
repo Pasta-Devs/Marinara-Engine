@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hook: Translation — multi-provider message translation
-// ──────────────────────────────────────────────
 import { useCallback } from "react";
 import { useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
 import type { Message } from "@marinara-engine/shared";
@@ -127,7 +124,7 @@ export function translateMessage(
   return request;
 }
 
-// ── Hook ──
+// Hook
 export function useTranslate() {
   const queryClient = useQueryClient();
   const translations = useTranslationStore((s) => s.translations);

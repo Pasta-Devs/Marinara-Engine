@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Storage: Mari Instructions (#4851)
 //
 // Read/write surface for Professor Mari's persistent standing instructions.
@@ -10,7 +9,6 @@
 // pipeline in mari-db.service.ts so she gets a review card. Do NOT route panel
 // writes through that pipeline (it would raise a Keep/Restore card for the user's
 // own direct edit).
-// ──────────────────────────────────────────────
 import { eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { mariInstructions } from "../../db/schema/index.js";

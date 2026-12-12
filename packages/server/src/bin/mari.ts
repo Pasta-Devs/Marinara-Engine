@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// ──────────────────────────────────────────────
-// Marinara local CLI
-// ──────────────────────────────────────────────
 import { CSRF_HEADER, CSRF_HEADER_VALUE } from "@marinara-engine/shared";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";

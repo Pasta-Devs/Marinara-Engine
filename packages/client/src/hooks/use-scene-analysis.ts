@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Hook: useSceneAnalysis
 //
 // Sends completed narration to the local sidecar
@@ -7,7 +6,6 @@
 // structured result. Falls back to a regular
 // connection via /game/scene-wrap when sidecar
 // is not available.
-// ──────────────────────────────────────────────
 
 import { useMutation } from "@tanstack/react-query";
 import type { SceneAnalysis, SceneAnalysisRequest } from "@marinara-engine/shared";

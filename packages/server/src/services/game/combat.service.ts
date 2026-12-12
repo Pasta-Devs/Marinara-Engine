@@ -8,13 +8,11 @@ import {
 } from "@marinara-engine/shared";
 import { chooseClassicAction } from "./combat-ai.service.js";
 import type { CombatController, CombatTactics } from "@marinara-engine/shared";
-// ──────────────────────────────────────────────
 // Game: Combat Math Service
 //
 // Deterministic combat calculations — initiative,
 // damage, defense, status effects. The LLM only
 // narrates the results; it never does the math.
-// ──────────────────────────────────────────────
 
 import { rollDice } from "./dice.service.js";
 import type {
@@ -31,7 +29,7 @@ import { resolveElementApplication, applyReactionDamage } from "./element-reacti
 const elementSetOf = (preset: string | WorldElementSet | undefined) =>
   preset && typeof preset === "object" ? preset : undefined;
 
-// ── Types ──
+// Types
 
 export interface CombatantStats extends CombatAttackTraits {
   side?: "player" | "party" | "enemy";
@@ -439,7 +437,7 @@ function chooseAutoSkill(
   return { skill, target };
 }
 
-// ── Functions ──
+// Functions
 
 /** Roll initiative for all combatants. Returns sorted order (highest first). */
 export function rollInitiative(combatants: CombatantStats[]): InitiativeEntry[] {

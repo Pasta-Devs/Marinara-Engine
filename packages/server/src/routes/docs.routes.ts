@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Routes: In-app documentation (serves docs/*.md)
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import {
   DEFAULT_DOCS_LANGUAGE,
@@ -346,10 +344,8 @@ function docSortKey(doc: DocSummary): [number, number, string, number, string] {
   return [1, rankIn(DIR_ORDER, doc.dir), doc.dir, rankIn(DOC_ORDER[doc.dir], fileName), fileName];
 }
 
-// ──────────────────────────────────────────────
 // Documentation language (downloaded packs under DATA_DIR/doc-packs/<code>
 // overlay the English paths; English stays built-in under docs/)
-// ──────────────────────────────────────────────
 
 type AppSettingsStorage = ReturnType<typeof createAppSettingsStorage>;
 

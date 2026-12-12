@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Tactical Combat — class profiles + derivation
-// ──────────────────────────────────────────────
 // Round 3: every combatant resolves to a TacticalClass that fixes its basic-
 // attack reach, a flat movement bonus, and a crit bonus. Derivation is pure
 // (string/stat logic, no RNG) so the same Combatant always yields the same

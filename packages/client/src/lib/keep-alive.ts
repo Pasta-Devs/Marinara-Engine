@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Keep-Alive: Prevent Chrome/Edge tab sleeping
-// ──────────────────────────────────────────────
 // Chrome and Edge aggressively throttle/freeze background tabs
 // ("Sleeping Tabs" / Tab Discarding). This kills timers, stales
 // React Query data, and makes the app feel laggy when returning.
@@ -13,7 +11,6 @@
 // 3. On Android localhost only, a visible-page health request keeps the
 //    Termux-hosted server responsive on devices that freeze an otherwise idle
 //    background host. Hidden pages and remote clients remain quiet.
-// ──────────────────────────────────────────────
 
 import { api } from "./api-client";
 import { TOUCH_ONLY_QUERY } from "../hooks/use-match-media";
@@ -94,7 +91,7 @@ export function startKeepAlive() {
   if (window.matchMedia(TOUCH_ONLY_QUERY).matches) {
     return;
   }
-  // ── Web Lock (primary defense) ──
+  // Web Lock (primary defense)
   // navigator.locks.request() holds a lock for as long as the returned
   // promise is pending. We never resolve it → lock held forever → tab
   // won't be discarded while the page is open.
@@ -102,7 +99,7 @@ export function startKeepAlive() {
     navigator.locks.request("marinara-engine-keep-alive", () => new Promise(() => {}));
   }
 
-  // ── Periodic activity (fallback for older Edge) ──
+  // Periodic activity (fallback for older Edge)
   // A tiny BroadcastChannel message every 20s counts as "tab activity"
   // and resets the idle timer that triggers tab sleeping.
   try {

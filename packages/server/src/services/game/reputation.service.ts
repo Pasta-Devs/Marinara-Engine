@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Game: NPC Reputation Math Service
 //
 // Deterministic reputation adjustments from tagged
 // player actions. No LLM needed for the math.
-// ──────────────────────────────────────────────
 
 import type { GameNpc } from "@marinara-engine/shared";
 
@@ -53,7 +51,7 @@ export function getReputationTier(reputation: number): ReputationTier {
   return "enemy";
 }
 
-// ── Relationship milestones ──
+// Relationship milestones
 
 export interface RelationshipMilestone {
   npcName: string;

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Rate-limit-aware provider decorator
-// ──────────────────────────────────────────────
 // Three behaviours, all keyed by connection id so they cover every caller of a connection
 // (Professor Mari's rapid tool-call loop, normal chat generation, embeddings, …):
 //

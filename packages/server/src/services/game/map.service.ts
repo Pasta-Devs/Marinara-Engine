@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: Map Generation Service
-// ──────────────────────────────────────────────
 import type { TacticalEnvironment, WorldBattlefields } from "@marinara-engine/shared";
 
 /** Battlefields that are rooms and corridors rather than open ground. */

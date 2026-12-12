@@ -121,7 +121,7 @@ export function rulesetSymbolSuccess(definition: RulesetDefinition): string | un
   return definition.resolution.kind === "symbol-pool" ? definition.resolution.success.symbol : undefined;
 }
 
-// ── The spread of symbols ──
+// The spread of symbols
 
 /** One way a throw may come out: the symbols left after cancelling, and how likely it is. */
 export interface RulesetSymbolOutcome {
@@ -243,7 +243,7 @@ export function rulesetSymbolSuccessDistribution(
   return [...totals];
 }
 
-// ── Spends ──
+// Spends
 
 /** Whether a spend lands on the side that chose it. */
 function onOwnSide(on: string, by: RulesetSymbolSpend["by"]): boolean {

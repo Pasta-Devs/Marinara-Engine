@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // An Experience's people (Capability API 1.346): the named people of its worlds, dressed for play. Each is
 // a person the world already has (generated and named, or added by hand), given a portrait and expressions
 // for the narration and the journal, a walking look from the map pack's tiles, how they speak and what is
 // known of them as lore. A `.people.json` file of its map pack, read strictly, as its kit and worlds are.
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { promptSafeText, rulesetSheetBuildSchema, type RulesetSheetBuild } from "../../schemas/ruleset.schema.js";
 import type { GameWorld } from "./game-world.js";

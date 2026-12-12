@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Storage format 12: personas join the character tables (#10015, D3b)
 //
 // Format 11 kept personas in their own table family. Format 12 files each
@@ -11,7 +10,6 @@
 // This module holds the pure row mapping and the collision scan, shared by
 // the boot-time merge in the store, the structured profile import and the
 // Mari review restore, so an old-shape row lands the same way from anywhere.
-// ──────────────────────────────────────────────
 import { completePersonaRow, storedPersonaFromRow } from "../services/personas/persona-card-storage.js";
 import type { PersonaStorageRow } from "../services/personas/persona-card-storage.js";
 import { migrateLegacyPersonaRow } from "./persona-card-migration.js";

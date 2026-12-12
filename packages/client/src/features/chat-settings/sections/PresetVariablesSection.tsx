@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Preset Variables Chat Settings Section (#10344)
 // Lets users adjust preset variables inline or pop them out into their own
 // floating window / minimizable bubble alongside other chat controls.
-// ──────────────────────────────────────────────
 import { useCallback, useMemo, useState } from "react";
 import { ListChecks, Save, Shuffle, ToggleLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Subscription Usage Widget (NanoGPT, Claude and ChatGPT plans)
-// ──────────────────────────────────────────────
 //
 // A Claude or ChatGPT plan reports only a percentage and a reset time per
 // window, for the whole account, so its bars carry no token counts.

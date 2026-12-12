@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Small avatar embedding for standalone HTML exports
-// ──────────────────────────────────────────────
 import { readFile, stat } from "node:fs/promises";
 import { extname } from "node:path";
 import { resolveStoredAvatarFile } from "../image/avatar-file-lifecycle.js";

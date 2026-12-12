@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Routes: avatar generation from sprites (lane: generation)
-// ──────────────────────────────────────────────
 // Registered at /api/avatar-generation (AVATAR_API_PREFIXES.generation). Generating returns drafts and
 // stores nothing, so an avatar stays as it was until the user keeps the result:
 //   POST /pngtuber-variants/preview   AvatarPngtuberVariantsRequest → { items } for the image prompt review

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: Noodle Fake Social Media
-// ──────────────────────────────────────────────
 import { and, eq, inArray } from "../../db/file-query.js";
 import {
   DEFAULT_NOODLE_WALLET_COINS,

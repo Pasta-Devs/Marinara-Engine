@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// TTS Types
-// ──────────────────────────────────────────────
 import { z } from "zod";
 
 export const ttsSourceSchema = z.enum(["openai", "elevenlabs", "pockettts", "xai", "builtin"]);
@@ -517,7 +514,7 @@ export interface TTSModelsResponse {
   source: TTSSource;
 }
 
-// ── Speech to text ──────────────────────────────
+// Speech to text
 
 /** App-settings key for the speech-to-text server that Calls can use instead of Local Whisper. */
 export const SPEECH_TO_TEXT_SETTINGS_KEY = "speech-to-text";

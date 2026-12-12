@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Resource Library Folders
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import {
   createLibraryFolderSchema,

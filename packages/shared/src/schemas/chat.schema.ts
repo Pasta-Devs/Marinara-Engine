@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Chat Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { partialInput } from "../utils/zod-input.js";
 import { pendingSpatialTransitionSchema } from "./spatial-context.schema.js";

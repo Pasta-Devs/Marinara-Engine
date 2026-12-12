@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Chat statistics: words, sittings, days and token totals
-// ──────────────────────────────────────────────
 import type {
   ChatDayCount,
   ChatLongestMessage,

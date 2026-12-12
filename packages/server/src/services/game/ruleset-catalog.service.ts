@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Game: reading one catalog of a registered ruleset
-// ──────────────────────────────────────────────
 // A catalog's entries sit inline in `ruleset.json` or in a hash-pinned `catalogs/<id>.json` asset
 // beside it: a package's installed file, or, for a ruleset imported from a package file (RM), the file
 // kept with it in the store, under `local/<its id>`. Two callers need them: the route the sheet editor's picker reads, and the turn that

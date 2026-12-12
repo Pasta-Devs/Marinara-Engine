@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: GM Tag Parser
 //
 // Extracts [music:], [sfx:], [bg:], [ambient:],
@@ -6,7 +5,6 @@
 // [direction:], [widget:], and other command tags
 // from GM narration output.
 // Returns clean content + extracted commands.
-// ──────────────────────────────────────────────
 
 import { parseSkillCheckTagBody, readGmTagAttributes, type SkillCheckTag } from "./skill-check-tag.js";
 import {

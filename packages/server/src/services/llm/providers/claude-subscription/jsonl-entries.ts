@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Synthetic JSONL entry builder for Claude Code session replay
-// ──────────────────────────────────────────────
 //
 // The Claude Agent SDK's `resume` option replays a JSONL transcript as the
 // conversation history the model sees. Marinara builds these entries in-process
@@ -314,9 +312,7 @@ export function assembleEntries(
   return entries;
 }
 
-// ──────────────────────────────────────────────
 // History split for SDK resume + current-turn shaping
-// ──────────────────────────────────────────────
 
 /** Synthetic user prompt when no history exists (connection-test pings, dry runs). */
 const SYNTHETIC_START = "[Start]";
@@ -440,9 +436,7 @@ function moveHistoryCloseToCurrent(history: ChatMessage[], current: ChatMessage)
   return { ...current, content: `${close.trimStart()}\n${current.content ?? ""}` };
 }
 
-// ──────────────────────────────────────────────
 // Current-turn → SDK prompt message shape
-// ──────────────────────────────────────────────
 
 /**
  * Shape of `SDKUserMessage` from `@anthropic-ai/claude-agent-sdk` that the
@@ -509,9 +503,7 @@ export function currentToSdkUserMessage(message: ChatMessage): SdkUserMessageFor
   };
 }
 
-// ──────────────────────────────────────────────
 // SDK version stamp
-// ──────────────────────────────────────────────
 
 /**
  * Read the @anthropic-ai/claude-agent-sdk version once at module load and

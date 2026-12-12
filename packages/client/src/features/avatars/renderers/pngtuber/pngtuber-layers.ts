@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // PNGTuber avatars: layer sets from sprites, and the frame rules the renderer follows (lane: 2D)
-// ──────────────────────────────────────────────
 // Pure functions (no DOM), shared by the renderer and the setup panel and pinned by
 // scripts/regressions/avatars/avatar-2d-renderers.regression.ts.
 import {

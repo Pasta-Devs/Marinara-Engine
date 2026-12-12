@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar stage: mount one avatar's lazy renderer on a canvas (lane: base)
-// ──────────────────────────────────────────────
 // Shared by the chat stage and the setup preview. Loads the kind's renderer chunk on first use, mounts it,
 // keeps its size in step with the canvas (device pixel ratio capped by the budget), and disposes it when
 // anything it was mounted with changes. Frames come from the caller's loop; this hook draws nothing itself.

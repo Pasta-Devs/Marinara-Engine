@@ -50,9 +50,7 @@ import {
   marinaraGameWorldKit,
   omitCharacterTrackerFields,
 } from "@marinara-engine/shared";
-// ──────────────────────────────────────────────
 // Game: Main Surface (rendered by ChatArea when mode === "game")
-// ──────────────────────────────────────────────
 import { readBlobAsDataUrl } from "../../lib/chat-attachment-images";
 import { useExperienceMapPack } from "../../hooks/use-map-pack";
 import { ExperiencePeopleSpritesContext } from "../../hooks/use-overworld-view";
@@ -2745,7 +2743,7 @@ function GameSurfaceComponent({
     });
   }, [gameTimeMeta]);
 
-  // ── Fetch game state on mount (WeatherEffects needs weather/time from the DB) ──
+  // Fetch game state on mount (WeatherEffects needs weather/time from the DB)
   useEffect(() => {
     const existing = useGameStateStore.getState().current;
     if (existing?.chatId === activeChatId) return;
@@ -2759,7 +2757,7 @@ function GameSurfaceComponent({
       .catch(() => {});
   }, [activeChatId]);
 
-  // ── Patch game state snapshot with chatMeta weather/time when the snapshot is missing them ──
+  // Patch game state snapshot with chatMeta weather/time when the snapshot is missing them
   // This handles: (a) server snapshot has no weather/time, (b) chatMeta loaded after the fetch,
   // (c) no server snapshot at all (creates a minimal one from chatMeta).
   useEffect(() => {
@@ -2796,7 +2794,7 @@ function GameSurfaceComponent({
     }
   }, [activeChatId, metaWeather, metaTime]);
 
-  // ── Client-side backup: ensure location is added to journal when game state reports one ──
+  // Client-side backup: ensure location is added to journal when game state reports one
   const lastJournaledLocationRef = useRef<string | null>(null);
   useEffect(() => {
     const loc = gameSnapshot?.location;
@@ -4782,7 +4780,7 @@ function GameSurfaceComponent({
     [messages],
   );
 
-  // ── Scene preparation gating ──
+  // Scene preparation gating
   // Track which message has had its scene effects prepared so narration
   // isn't displayed until backgrounds/music/etc. are ready.
   const sceneReadyMsgIdRef = useRef<string | undefined>(undefined);
@@ -4802,7 +4800,7 @@ function GameSurfaceComponent({
   // NEVER pre-seed lastProcessedMsgRef here — let the processing effect decide.
   const isRestoredRef = useRef(false);
 
-  // ── Restore scene assets (background/music/ambient) from chat metadata on page load ──
+  // Restore scene assets (background/music/ambient) from chat metadata on page load
   const sceneRestoredRef = useRef(false);
   const partyDialogueRestoredRef = useRef(false);
   const restoredSceneScopeRef = useRef(sceneRuntimeScopeKey);
@@ -4912,7 +4910,7 @@ function GameSurfaceComponent({
     useMusicDjPlayerMusic,
   ]);
 
-  // ── Restore party dialogue from the last [party-chat] message on page load ──
+  // Restore party dialogue from the last [party-chat] message on page load
   useEffect(() => {
     if (partyDialogueRestoredRef.current || isMessagesLoading) return;
     partyDialogueRestoredRef.current = true;
@@ -4931,7 +4929,7 @@ function GameSurfaceComponent({
     }
   }, [isMessagesLoading, messages]);
 
-  // ── Persist scene assets to chat metadata (debounced) ──
+  // Persist scene assets to chat metadata (debounced)
   const scenePersistTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     // Subscribe to asset store changes and persist to chat metadata
@@ -5012,7 +5010,7 @@ function GameSurfaceComponent({
     setCombatDialogueCues([]);
   }, [activeChatId]);
 
-  // ── Restore in-progress combat state from chat metadata on page load ──
+  // Restore in-progress combat state from chat metadata on page load
   // Without this, refreshing during a fight drops the user back into prose narration even
   // though gameActiveState is still "combat", because the live party/enemy snapshot only
   // lived in component-local React state.
@@ -5114,7 +5112,7 @@ function GameSurfaceComponent({
     isMessagesLoading,
   ]);
 
-  // ── Persist live combat snapshot to chat metadata (debounced) ──
+  // Persist live combat snapshot to chat metadata (debounced)
   // Mirrors the scene-asset persistence above but only fires while combat is active.
   // The snapshot doesn't include per-round transient state (animations, log entries) —
   // those reset on restore and combat resumes from the start of the round.
@@ -5182,7 +5180,7 @@ function GameSurfaceComponent({
     gameState,
   ]);
 
-  // ── Self-heal stale "user" persona name in restored combat state ──
+  // Self-heal stale "user" persona name in restored combat state
   // Snapshots written before the encounter prompt was taught about chat-scoped personas
   // have the player combatant's name baked in as the literal fallback string "user" /
   // "User" (because `buildPersonaContext` returned that). Once persona resolution is
@@ -5211,7 +5209,7 @@ function GameSurfaceComponent({
     if (changed) setCombatParty(corrected);
   }, [combatParty, personaInfo?.name, personaInfo?.avatarUrl, personaInfo?.combatIcon]);
 
-  // ── Persist narration segment index (localStorage for instant reads + server for durability) ──
+  // Persist narration segment index (localStorage for instant reads + server for durability)
   const segmentStorageKey = `narration-idx:${activeChatId}`;
   const segmentPersistTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const narrationProgressMessageId = latestAssistantTurnKey;
@@ -5348,7 +5346,7 @@ function GameSurfaceComponent({
     gameSnapshot?.location,
   ]);
 
-  // ── Scene processing: fires once when streaming ends for a new message ──
+  // Scene processing: fires once when streaming ends for a new message
   // Uses a Zustand subscription to detect isStreaming going false, which is
   // immune to React effect timing / dependency issues.
   const processSceneRef = useRef<(() => void) | null>(null);
@@ -5457,7 +5455,7 @@ function GameSurfaceComponent({
     // Preserve reading order, including the legacy endpoint fallback. A late
     // fallback from another chat or swipe must never append to the new queue.
     setPendingSkillChecks([]);
-    // ── One-request dice: the sighted pool's client gate (#6215) ──
+    // One-request dice: the sighted pool's client gate (#6215)
     // This fallback rolls a fresh d20 through POST /game/skill-check for every check tag
     // a freshly read turn still owes, with no setting guard at all. That is right for
     // every other mode and wrong for the pool: an overflowed check would be rolled live,
@@ -9434,7 +9432,7 @@ function GameSurfaceComponent({
     ];
   }, [combatEnemies, combatParty]);
 
-  // ── Battles on a ruleset sheet ──
+  // Battles on a ruleset sheet
   // A ruleset that opted in with a `battle` block lends the fight the sheet's own health, energy
   // and slots, and turns the catalog rows the sheet carries into skills. Health travels as a share
   // of the maximum, because the damage is still Marinara's and the two scales are nothing alike,
@@ -11307,7 +11305,7 @@ function GameSurfaceComponent({
     [activeChatId, chatMeta.gameCharacterCards, updateChatMetadata, localizeUi],
   );
 
-  // ── Ruleset sheets ──
+  // Ruleset sheets
   // A game that pinned a ruleset carries a per-card BUILD on `gameCharacterCards[].rulesetSheet`
   // and LIVE state in the game-state snapshot, so a swipe rewinds what was spent. The resolution
   // itself (`gameRuleset`) is read further up, where battles start.

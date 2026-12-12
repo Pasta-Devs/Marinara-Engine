@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Sidebar panels: title, icon, colour and help (#10021)
 //
 // One copy for the sidebar's header (RightPanel) and a floating panel's (PanelFloatHost), so the same panel looks
 // the same in both places. Every panel has its own colour; Settings' is grey on purpose.
-// ──────────────────────────────────────────────
 import type { ReactNode } from "react";
 import {
   Users,

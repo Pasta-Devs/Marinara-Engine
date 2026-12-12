@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Speech to Text: an OpenAI-compatible transcription server
 // that Calls can use instead of Local Whisper
-// ──────────────────────────────────────────────
 import {
   SPEECH_TO_TEXT_DEFAULT_MODEL,
   SPEECH_TO_TEXT_SETTINGS_KEY,

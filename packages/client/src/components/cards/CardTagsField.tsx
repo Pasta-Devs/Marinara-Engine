@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Card tags: the chip field with suggestions from the card's own library, shared by both editors.
 // The editor owns the draft (`newTag`) and the tag edits; this field owns the suggestion list.
-// ──────────────────────────────────────────────
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Tag, X } from "lucide-react";

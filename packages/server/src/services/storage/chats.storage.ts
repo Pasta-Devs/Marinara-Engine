@@ -1,9 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { currentRoomGeneration, resolveRoomGenerationPolicy } from "../multiplayer/generation-policy.js";
 import { hasChatMetadataSecretMask, sealChatMetadataSecrets } from "../../utils/stored-secrets.js";
-// ──────────────────────────────────────────────
-// Storage: Chats
-// ──────────────────────────────────────────────
 import {
   eq,
   ne,
@@ -437,7 +434,7 @@ function mergeMetadataPatch(current: MetadataPatch, patch: MetadataPatch): Metad
   return merged;
 }
 
-// ── Per-chat write ordering (#5406) ──────────────────────────────────────────
+// Per-chat write ordering (#5406)
 // A game-surface Experience keeps its save in two stores: the per-anchor
 // game_engine_state row (the authority, rewinds with the story) and a top-level chat-metadata
 // key it maintains as a boot cache (chat-global, never rewinds). Nothing let a client tell
@@ -2690,7 +2687,7 @@ export function createChatsStorage(db: DB) {
       await db.delete(chats).where(eq(chats.groupId, groupId));
     },
 
-    // ── Messages ──
+    // Messages
 
     async lastContactByCharacter(chatId: string): Promise<Record<string, string>> {
       // Aggregate in JS because the file-native query builder intentionally
@@ -4416,7 +4413,7 @@ export function createChatsStorage(db: DB) {
       );
     },
 
-    // ── Chat Connections ──
+    // Chat Connections
 
     /** Bidirectionally link two chats. */
     async connectChats(chatIdA: string, chatIdB: string) {
@@ -4437,7 +4434,7 @@ export function createChatsStorage(db: DB) {
       }
     },
 
-    // ── OOC Influences ──
+    // OOC Influences
 
     /** Create a queued influence from a conversation → its connected roleplay. */
     async createInfluence(sourceChatId: string, targetChatId: string, content: string, anchorMessageId?: string) {
@@ -4481,7 +4478,7 @@ export function createChatsStorage(db: DB) {
       await db.delete(oocInfluences).where(eq(oocInfluences.targetChatId, chatId));
     },
 
-    // ── Conversation Notes ──
+    // Conversation Notes
 
     /** Create a durable note from a conversation → its connected roleplay, then prune oldest past the char budget. */
     async createNote(sourceChatId: string, targetChatId: string, content: string, anchorMessageId?: string) {

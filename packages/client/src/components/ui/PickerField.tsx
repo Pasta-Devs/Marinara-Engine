@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Picker fields: a trigger that opens PickerWindow with a searchable PickerFolderList.
 // PickerField picks one item (a pick closes the window); PickerListField picks several and
 // lists them under the trigger with a remove button each. The library pickers (presets,
 // lorebooks), the settings-profile field and the profile builder are built on these.
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Ban, ChevronDown, Trash2, type LucideIcon } from "lucide-react";
 import { useEngineTranslation } from "../../localization/use-engine-translation";

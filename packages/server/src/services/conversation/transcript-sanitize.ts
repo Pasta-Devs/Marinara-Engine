@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Conversation: Transcript Sanitizers
-// ──────────────────────────────────────────────
 import {
   CLOCK_TOKEN_SOURCE,
   DATE_TIME_TOKEN_SOURCE,

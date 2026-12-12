@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// LLM Provider — Abstract Base
-// ──────────────────────────────────────────────
 import { logger } from "../../lib/logger.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 import {

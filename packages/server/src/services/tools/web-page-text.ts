@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Readable text from a fetched web page
-// ──────────────────────────────────────────────
 // The web_fetch tool hands the model page text, not markup. This is the same shape as the
 // web-search MCP's extractor, minus its browser fallback: chrome and scripts are removed, the
 // first real content container wins over the surrounding page, block boundaries become line

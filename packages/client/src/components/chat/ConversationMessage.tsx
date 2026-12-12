@@ -1,10 +1,8 @@
 import { ConversationSceneInvitation } from "./ConversationSceneInvitation";
 import { useMessagePresetVariables } from "../../hooks/use-message-preset-variables";
-// ──────────────────────────────────────────────
 // Chat: Conversation message shell
 // Resolves character/persona identity, builds render context,
 // and delegates to the appropriate layout component.
-// ──────────────────────────────────────────────
 import { useState, useCallback, useRef, useEffect, memo, useMemo, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChatImageLightbox } from "./ChatImageLightbox";
@@ -90,7 +88,7 @@ function formatCallTimestamp(value: unknown): string {
   return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-// ── Public props interface (unchanged external API) ──────────────
+// Public props interface (unchanged external API)
 
 interface ConversationMessageProps {
   message: MessageData;
@@ -138,7 +136,7 @@ interface ConversationMessageProps {
   translationDisplayOnly?: boolean;
 }
 
-// ── Shell component ──────────────────────────────────────────────
+// Shell component
 
 export const ConversationMessage = memo(function ConversationMessage({
   message,
@@ -184,7 +182,7 @@ export const ConversationMessage = memo(function ConversationMessage({
   translationDisplayOnly = false,
 }: ConversationMessageProps) {
   const { t: localizeUi } = useUiTranslation();
-  // ── Local state ──
+  // Local state
   const [editing, setEditing] = useState(false);
   const [editValue, setEditValue] = useState(message.content);
   const [showActions, setShowActions] = useState(false);
@@ -202,7 +200,7 @@ export const ConversationMessage = memo(function ConversationMessage({
   const thinkingButtonRef = useRef<HTMLButtonElement>(null);
   const editSwipeIndexRef = useRef<number | null>(null);
 
-  // ── Store selectors ──
+  // Store selectors
   const collapseHiddenMessages = useUIStore((s) => s.summaryPopoverSettings.collapseHiddenMessages);
   const guideGenerations = useUIStore((s) => s.guideGenerations);
   const chatFontSize = useUIStore((s) => s.chatFontSize);
@@ -217,13 +215,13 @@ export const ConversationMessage = memo(function ConversationMessage({
   const chatVariables = useMemo(() => readChatVariables(activeChatMetadata), [activeChatMetadata]);
   const { applyToAIOutput, applyToUserDisplay } = useApplyRegex();
 
-  // ── Translation ──
+  // Translation
   const { translate, translations, translationSources, translating } = useTranslate();
   const translatedText = translations[message.id];
   const translationSource = translationSources[message.id];
   const isTranslating = !!translating[message.id];
 
-  // ── Derived flags ──
+  // Derived flags
   const isUser = message.role === "user";
   const isSystem = message.role === "system";
   const isBubbleStyle = messageStyle === "bubble";
@@ -240,7 +238,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     [chatFontSize, chatFontColor],
   );
 
-  // ── Parse extra ──
+  // Parse extra
   const extra = useMemo(() => {
     if (!message.extra) return {} as Record<string, any>;
     return typeof message.extra === "string" ? JSON.parse(message.extra) : message.extra;
@@ -270,7 +268,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     [extra.reactions],
   );
 
-  // ── Character / persona resolution ──
+  // Character / persona resolution
   const scopedCharacterMap = useMemo(() => {
     if (!characterMap) return null;
     if (!chatCharacterIds) return characterMap;
@@ -506,7 +504,7 @@ export const ConversationMessage = memo(function ConversationMessage({
   const displayedContent = showTranslationOnly ? translatedText : renderedContent;
   const displayedContentParts = showTranslationOnly ? null : renderedContentParts;
 
-  // ── Attachment removal ──
+  // Attachment removal
   const qc = useQueryClient();
   const handleRemoveAttachment = useCallback(
     async (index: number) => {
@@ -539,7 +537,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     [extra.attachments, message.chatId, message.id, qc, localizeUi],
   );
 
-  // ── Reactions ──
+  // Reactions
   // Persist a new reactions array for this message; optimistic, then PATCH extra
   // (mirrors handleRemoveAttachment). Character reactions are applied server-side.
   const applyReactions = useCallback(
@@ -599,7 +597,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     [applyReactions, reactions],
   );
 
-  // ── Speaker-segment parsing (for grouped / group-in-bubble) ──
+  // Speaker-segment parsing (for grouped / group-in-bubble)
   // Built as a pair in one pass: CharInfo carries no id, and grouped segments
   // need the speaker's id to resolve portable card://self gallery refs.
   const { charByName, charIdByName } = useMemo(() => {
@@ -669,7 +667,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     [applyReactions, messageReactions, reactions, segmentReactions],
   );
 
-  // ── Staggered reveal for multi-speaker segments ──
+  // Staggered reveal for multi-speaker segments
   const segmentCount = groupedSegments?.length ?? 0;
   const prevContentRef = useRef(displayedContent);
   const prevTranslationOnlyRef = useRef(showTranslationOnly);
@@ -709,7 +707,7 @@ export const ConversationMessage = memo(function ConversationMessage({
   const visibleSegments =
     segmentCount > 0 ? Math.max(1, Math.min(visibleSegmentCount ?? internalVisibleSegments, segmentCount)) : 0;
 
-  // ── Hidden from AI ──
+  // Hidden from AI
   const isHiddenExpanded =
     isHiddenFromAI && (!collapseHiddenMessages || manuallyExpandedHidden || editing || !!isStreaming);
   const isHiddenCollapsed = isHiddenFromAI && collapseHiddenMessages && !isHiddenExpanded;
@@ -721,7 +719,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     />
   ) : null;
 
-  // ── Edit ──
+  // Edit
   const editSourceContent = originalContent ?? message.content;
   const formattedEditSourceContent = useMemo(
     () => formatTextQuotes(editSourceContent, quoteFormat),
@@ -796,7 +794,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     return () => window.removeEventListener("marinara:start-edit-message", handler);
   }, [message.id, onEdit, handleStartEdit]);
 
-  // ── Copy / translate ──
+  // Copy / translate
   const handleCopy = useCallback(async () => {
     // Show "Copied" only once it really is: the clipboard can refuse (no focus, insecure page).
     if (!(await copyToClipboard(displayedContent))) {
@@ -812,7 +810,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     [message.content, message.id, message.chatId, renderedContent, translate],
   );
 
-  // ── Mobile tap (show actions / multi-select) ──
+  // Mobile tap (show actions / multi-select)
   const handleMobileTap = useCallback(
     (e: React.MouseEvent) => {
       const target = e.target as HTMLElement;
@@ -833,7 +831,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     [isSelected, message.id, messageOrderIndex, multiSelectMode, onToggleSelect],
   );
 
-  // ── Effects ──
+  // Effects
   useEffect(() => {
     setManuallyExpandedHidden(false);
   }, [message.id]);
@@ -857,7 +855,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     return () => document.removeEventListener("touchstart", handleTouch);
   }, [showActions]);
 
-  // ── Bubble-specific derived values ──
+  // Bubble-specific derived values
   const streamingBubbleDraftContent =
     isBubbleStyle && !!isStreaming && displayedContentParts?.length ? displayedContentParts.join("\n\n") : null;
   const shouldHideUserAvatar = (isUser && !!hideUserAvatar) || (isBubbleStyle && isUser);
@@ -877,7 +875,7 @@ export const ConversationMessage = memo(function ConversationMessage({
           ? "rounded-2xl rounded-l-md"
           : "rounded-2xl rounded-tl-md";
 
-  // ── Build shared render context ──
+  // Build shared render context
   // Convo-only: clicking an avatar opens the about-me viewer for that identity.
   // The component only mounts in conversation mode, so this never applies elsewhere.
   const aboutMeIdentity = msgPersona?.personaId
@@ -1019,7 +1017,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     shouldHideUserAvatar,
   };
 
-  // ── Reaction chip row ──
+  // Reaction chip row
   // Rendered by the shell as a sibling of the message row, OUTSIDE the
   // [data-card-css] container, so a character's bubble theme can't restyle it.
   // Sits before the revealable action row, indented under the message body
@@ -1038,7 +1036,7 @@ export const ConversationMessage = memo(function ConversationMessage({
       </div>
     ) : null;
 
-  // ── Shared modals (portals, rendered outside the layout) ──
+  // Shared modals (portals, rendered outside the layout)
   const modals = (
     <>
       {showThinking && hasReasoning && (
@@ -1090,7 +1088,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     </>
   );
 
-  // ── System message ──
+  // System message
   if (isSystem) {
     if (conversationCallEvent) {
       const status = typeof conversationCallEvent.status === "string" ? conversationCallEvent.status : "";
@@ -1206,7 +1204,7 @@ export const ConversationMessage = memo(function ConversationMessage({
   // Conversation replies show no model label, so the marker gets its own line under the reply (#7697).
   const fallback = isUser ? null : extra.generationInfo?.fallback;
 
-  // ── Grouped multi-speaker layout ──
+  // Grouped multi-speaker layout
   if (groupedLayoutActive) {
     return (
       <>
@@ -1219,7 +1217,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     );
   }
 
-  // ── Main layout (bubble or line) ──
+  // Main layout (bubble or line)
   return (
     <>
       <div

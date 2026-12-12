@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Routes: streaming emotion classifier for avatars (lane: director)
-// ──────────────────────────────────────────────
 // Registered at /api/avatar-classify (AVATAR_API_PREFIXES.classify):
 //   POST /       AvatarClassifyRequest (avatarClassifyRequestSchema) → AvatarClassifyResponse
 //   GET  /model  AvatarEmotionModelStatus: the local model's download and load state, for the agents' pages

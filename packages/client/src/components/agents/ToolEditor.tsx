@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Full-Page Custom Tool Editor
-// ──────────────────────────────────────────────
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useUIStore } from "../../stores/ui.store";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -38,9 +35,7 @@ const EXEC_TYPES = [
 const SECTIONS = [{ id: "tool", label: "Tool", icon: Wrench }] as const;
 const keepSection = () => {};
 
-// ═══════════════════════════════════════════════
-//  Main Editor
-// ═══════════════════════════════════════════════
+// Main Editor
 export function ToolEditor() {
   const { t: localizeUi } = useUiTranslation();
   const scriptToolsDisabledMessage = `${localizeUi("ui.agents.tooleditor.scriptToolsAreDisabledOnThisServer")} ${localizeUi("ui.agents.tooleditor.set")} ${localizeUi("ui.agents.tooleditor.customToolScriptEnabledTrue")} ${localizeUi("ui.agents.tooleditor.andRestartMarinaraOnlyForTrustedInProcessScript")}`;
@@ -61,7 +56,7 @@ export function ToolEditor() {
 
   const isNew = toolDetailId === "__new__";
 
-  // ── Local state ──
+  // Local state
   const [localName, setLocalName] = useState("");
   const [localDesc, setLocalDesc] = useState("");
   const [localExecType, setLocalExecType] = useState<"static" | "webhook" | "script">("static");
@@ -351,7 +346,7 @@ export function ToolEditor() {
     closeToolDetail();
   };
 
-  // ── Not found ──
+  // Not found
   if (!toolDetailId || (!dbTool && !isNew)) {
     return (
       <div className="mari-editor-shell flex flex-1 items-center justify-center">
@@ -444,16 +439,16 @@ export function ToolEditor() {
           </>
         }
       >
-        {/* ── Body ── */}
+        {/* Body */}
         <div data-editor-section="tool" className="mx-auto max-w-3xl space-y-6">
-          {/* ── Name hint ── */}
+          {/* Name hint */}
           <p className="text-[0.625rem] text-[var(--muted-foreground)]">
             {localizeUi("ui.agents.tooleditor.toolNameMustBeLowercaseSnakeCaseEG")}{" "}
             <code className="rounded bg-[var(--secondary)] px-1">{"check_weather"}</code>
             {localizeUi("ui.agents.tooleditor.thisIsTheIdentifierTheAiWillUseTo")}
           </p>
 
-          {/* ── Description ── */}
+          {/* Description */}
           <FieldGroup
             label={localizeUi("chat.settings.inlineEditor.fields.description")}
             icon={<Info size="0.875rem" className="text-[var(--primary)]" />}
@@ -470,7 +465,7 @@ export function ToolEditor() {
             />
           </FieldGroup>
 
-          {/* ── Parameters ── */}
+          {/* Parameters */}
           <FieldGroup
             label={localizeUi("ui.agents.tooleditor.parameters")}
             icon={<Code2 size="0.875rem" className="text-[var(--primary)]" />}
@@ -564,7 +559,7 @@ export function ToolEditor() {
             </div>
           </FieldGroup>
 
-          {/* ── Execution Type ── */}
+          {/* Execution Type */}
           <FieldGroup
             label={localizeUi("ui.agents.tooleditor.executionType")}
             icon={<Wrench size="0.875rem" className="text-[var(--primary)]" />}
@@ -651,7 +646,7 @@ export function ToolEditor() {
             />
           </FieldGroup>
 
-          {/* ── Execution Config ── */}
+          {/* Execution Config */}
           {localExecType === "static" && (
             <FieldGroup
               label={localizeUi("ui.agents.tooleditor.staticResult")}
@@ -729,9 +724,7 @@ export function ToolEditor() {
   );
 }
 
-// ═══════════════════════════════════════════════
-//  Shared Components
-// ═══════════════════════════════════════════════
+// Shared Components
 
 interface ParamDef {
   name: string;

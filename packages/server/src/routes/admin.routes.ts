@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Admin (clear data, maintenance)
-// ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { and, eq, inArray, like, ne } from "../db/file-query.js";
 import { readFileSync } from "node:fs";

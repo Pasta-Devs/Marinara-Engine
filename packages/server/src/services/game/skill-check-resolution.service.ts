@@ -1,7 +1,6 @@
 import { gamePartyRoster, rulesetAdvancementTurnStart } from "./ruleset-sheet-turn.service.js";
 import { currentRoomGeneration, roomHostIdentity } from "../multiplayer/generation-policy.js";
 import { marinaraCardClassicByName } from "./marinara-card-classic.service.js";
-// ──────────────────────────────────────────────
 // Service: Skill Check Resolution (chat-scoped)
 //
 // The modifier lookup a check needs — the skill bonus
@@ -13,7 +12,6 @@ import { marinaraCardClassicByName } from "./marinara-card-classic.service.js";
 // It lives here now: the endpoint is a thin caller, and
 // generation post-processing rolls the GM's sparse tags
 // through the same path.
-// ──────────────────────────────────────────────
 
 import {
   applyRulesetSheetOp,
@@ -686,7 +684,7 @@ export function buildSkillCheckRulesetContext(
   };
 }
 
-// ── What a check may BUY ──
+// What a check may BUY
 //
 // Some systems let a player spend a resource to change a roll they are about to make: a point of
 // will for an automatic success. It cannot be two tags in one reply, because the dice are thrown
@@ -2565,7 +2563,7 @@ export async function resolveSkillCheckTagsInContent(
         left += 1;
         continue;
       }
-      // ── The sighted pool's attachment point ──
+      // The sighted pool's attachment point
       // Placed BEFORE the two short-circuits below on purpose. A pool tag arrives either
       // complete (its own numbers, which are never believed) or sparse with a `rolls=` the
       // sparse path would otherwise adopt as a player-submitted die. Both readers return

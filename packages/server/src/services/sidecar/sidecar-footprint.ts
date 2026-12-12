@@ -36,7 +36,7 @@ const PROBE_TIMEOUT_MS = 4000;
 /** Matches detectCapabilities' own cache, so a slow probe is never on a request path. */
 const PROBE_CACHE_MS = 60_000;
 
-// ── the pure half ─────────────────────────────────────────────────────────────
+// the pure half
 
 /**
  * Parse `nvidia-smi --query-compute-apps=pid,used_memory` into bytes by pid.
@@ -250,7 +250,7 @@ export function resolveSharedDevice(devices: GpuDevice[], deviceName: string | n
   return devices.find((device) => device.name.toLowerCase().includes(needle)) ?? null;
 }
 
-// ── the probe ─────────────────────────────────────────────────────────────────
+// the probe
 
 let cached: { probe: GpuProbe; usageByPid: Map<number, number>; at: number } | null = null;
 let inFlight: Promise<{ probe: GpuProbe; usageByPid: Map<number, number> }> | null = null;

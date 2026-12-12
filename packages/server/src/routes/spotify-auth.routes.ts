@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Routes: Spotify OAuth (PKCE)
-// ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import crypto from "node:crypto";
 import { createAgentsStorage } from "../services/storage/agents.storage.js";

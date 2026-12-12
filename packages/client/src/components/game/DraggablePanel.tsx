@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Game: Lock + drag helpers for HUD panels
 //
 // Each panel (widget cards, map) uses `useDraggablePanel`
 // to persist a lock flag and {x,y} offset. State is scoped
 // by chatId so positions don't bleed across games.
 // `PanelLockButton` renders the lock toggle in headers.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMotionValue } from "framer-motion";
 import { Lock, Unlock } from "lucide-react";

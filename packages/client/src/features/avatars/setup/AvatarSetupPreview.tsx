@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar setup: live preview through the lazy renderer (lane: base)
-// ──────────────────────────────────────────────
 // Draws one avatar with its own small loop (the chat stage is not mounted on the Agent editor page). "Try a
 // face" and "Talk" show how the faces and mouth look (a talking head also offers its extra feelings' faces); the
 // owner's switches apply as they do in chats.

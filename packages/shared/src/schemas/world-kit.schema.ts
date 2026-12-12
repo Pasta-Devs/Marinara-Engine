@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // A setting kit (worldgen W0): the words and scales one kind of setting is written in, so a world
 // can be high fantasy, a wuxia empire, a modern town or a space sector without the Engine knowing
 // any of them. Data, not code: the player sees it at setup and can change any word, and a world
 // generated later is written only in its words. Every word can reach the Game Master's prompt, so
 // it follows the same hygiene as a ruleset's labels.
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { TACTICAL_ENVIRONMENTS, TACTICAL_TERRAINS } from "../features/tactical-combat/environments.js";
 import { promptSafeText } from "./ruleset.schema.js";

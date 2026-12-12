@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Chat Setup Wizard — step-by-step new chat configuration
-// ──────────────────────────────────────────────
 import { getChatCharacterIds } from "../../lib/chat-macros";
 import { withChatPersona, mergeCardsById } from "../../lib/chat-cards";
 import { useCardsByIds } from "../../hooks/use-chat-cards";
@@ -141,7 +138,7 @@ import { CharacterSelect, changedId } from "../characters/CharacterSelect";
 import { Spinner } from "../ui/Spinner";
 import { Switch } from "../ui/Switch";
 
-// ─── Step definitions ─────────────────────────
+// Step definitions
 
 interface WizardStep {
   key: string;
@@ -239,7 +236,7 @@ const CONVERSATION_COMMAND_TOGGLE_OPTIONS: Array<ConversationCommandToggleOption
   },
 ];
 
-// ─── Main component ───────────────────────────
+// Main component
 
 interface ChatSetupWizardProps {
   chat: Chat;
@@ -858,9 +855,7 @@ function SavedChatSetupWizard({
   );
 }
 
-// ──────────────────────────────────────────────
 // Conversation Quick Setup — Discord-style "New DM" picker
-// ──────────────────────────────────────────────
 
 function ConversationQuickSetup({
   chat,
@@ -1837,9 +1832,7 @@ function ConversationQuickSetup({
   );
 }
 
-// ──────────────────────────────────────────────
 // Roleplay Setup Wizard — step-by-step guided setup
-// ──────────────────────────────────────────────
 
 function RoleplaySetupWizard({
   chat,
@@ -2212,7 +2205,7 @@ function RoleplaySetupWizard({
     [charInfoMap],
   );
 
-  // ── Mutations ──
+  // Mutations
   const setConnection = useCallback(
     (connectionId: string | null) => {
       updateChat.mutate({ id: chat.id, connectionId });
@@ -2621,7 +2614,7 @@ function RoleplaySetupWizard({
     localizeUi,
   ]);
 
-  // ─── Step content renderers ───────────────────
+  // Step content renderers
 
   function renderConnection() {
     return (

@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Floating panels (#10004, #10021, #10024)
 //
 // Every panel that can float, in the shared floating window (PanelFloatHost). Its body is the panel's one instance
 // (PanelSlot), laid out narrow or medium by the window's width (panelLayoutFor); each panel decides what medium means.
-// ──────────────────────────────────────────────
 import { FLOAT_PANEL_IDS, type FloatPanelId } from "../../stores/ui.store";
 import { panelLayoutFor } from "./panel-layout";
 import { PanelFloatHost } from "./PanelFloatHost";

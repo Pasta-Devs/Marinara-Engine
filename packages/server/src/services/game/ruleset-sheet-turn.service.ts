@@ -1,8 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { roomHostIdentity } from "../multiplayer/generation-policy.js";
-// ──────────────────────────────────────────────
 // Game: one turn of a ruleset game's live sheet state
-// ──────────────────────────────────────────────
 // The Game Master records what happens to a character sheet with `[sheet: ...]` commands. The
 // Engine owns the arithmetic: every command is checked against the live state the turn started
 // with, applied or refused, and written back into the saved reply with its outcome. The live state

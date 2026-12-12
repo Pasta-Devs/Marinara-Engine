@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// React Query: Character, Group & Persona hooks
-// ──────────────────────────────────────────────
 import {
   useInfiniteQuery,
   useQueries,
@@ -106,7 +103,7 @@ export type CharacterSummary = {
   conversationStatus?: string;
 };
 
-// ── Characters ──
+// Characters
 
 type UseCharactersOptions =
   | boolean
@@ -505,7 +502,7 @@ export function useDuplicateCharacter() {
   });
 }
 
-// ── Character Sprites ──
+// Character Sprites
 
 export interface SpriteInfo {
   expression: string;
@@ -927,7 +924,7 @@ export function useChatGalleryFilenameIndex(characterIds: string[] | undefined):
   }, [enabled, idsKey, dataFingerprint]);
 }
 
-// ── Card media: gallery images, videos and call clips ──
+// Card media: gallery images, videos and call clips
 // Characters and personas are one stored card, but each library keeps its own media routes and caches (the
 // persona gallery is its own storage). These hooks pick both by library, so one gallery component serves either
 // editor. The older per-library hook names below are thin wrappers over them.
@@ -1217,7 +1214,7 @@ export function useTagCharacterGalleryImage(characterId: string) {
   return useTagCardGalleryImage<CharacterGalleryImage>("character", characterId);
 }
 
-// ── Persona Gallery ──
+// Persona Gallery
 
 export interface PersonaGalleryImage extends CardGalleryImage {
   personaId: string;
@@ -1239,7 +1236,7 @@ export function useTagPersonaGalleryImage(personaId: string) {
   return useTagCardGalleryImage<PersonaGalleryImage>("persona", personaId);
 }
 
-// ── Personas ──
+// Personas
 
 type PersonaSheetUpdateFields = {
   characterSheetImageId?: string | null;
@@ -1428,7 +1425,7 @@ export function useUpdatePersonaTrackerCard() {
   });
 }
 
-// ── Card versions, both libraries ──
+// Card versions, both libraries
 
 export function cardVersionsKey(library: CardLibrary, id: string) {
   return library === "persona" ? characterKeys.personaVersions(id) : characterKeys.versions(id);
@@ -1543,7 +1540,7 @@ export function useRemovePersonaAvatar() {
   });
 }
 
-// ── Character Groups ──
+// Character Groups
 
 export function useCharacterGroups() {
   const pendingEdits = useMutationState({
@@ -1624,7 +1621,7 @@ export function useDeleteGroup() {
   });
 }
 
-// ── Persona Groups ──
+// Persona Groups
 
 /** Mutation key of persona group updates, so usePersonaGroups can show a move while it is saving (#10402). */
 const personaGroupUpdateKey = ["persona-group-update"] as const;
@@ -1682,7 +1679,7 @@ export function useDeletePersonaGroup() {
   });
 }
 
-// ── Library maintenance: bulk tags ──
+// Library maintenance: bulk tags
 
 export function useBulkEditCharacterTags() {
   const qc = useQueryClient();

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Professor Mari native command workspace runtime
-// ──────────────────────────────────────────────
 import { existsSync, lstatSync, readlinkSync, realpathSync } from "node:fs";
 import { delimiter, dirname, join, relative, resolve } from "node:path";
 import type { FastifyInstance } from "fastify";

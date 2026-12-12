@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Layout: Right Panel (polished with panel transitions)
-// ──────────────────────────────────────────────
 import { Activity, Suspense, useRef, useState } from "react";
 import { X, PictureInPicture2 } from "lucide-react";
 import { isFloatPanel, useUIStore } from "../../stores/ui.store";

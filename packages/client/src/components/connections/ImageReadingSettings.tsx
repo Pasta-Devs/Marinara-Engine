@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // ImageReadingSettings — the Image reading job's own settings: what the reading Model is told, what it is asked
 // with each picture, and how long and how varied its answer may be. Engine-wide; a chat can still use its own
 // prompt in Chat settings › Advanced Parameters.
-// ──────────────────────────────────────────────
 import { RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {

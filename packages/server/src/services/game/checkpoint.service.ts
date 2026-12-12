@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Service: Game Checkpoints
 //
 // Auto-save and manual checkpoint creation,
 // listing, and loading for game mode.
-// ──────────────────────────────────────────────
 
 import {
   compileGameWorld,

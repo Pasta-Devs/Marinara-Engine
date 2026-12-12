@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // A ruleset package file, read (RM): the one reader the import, the check and the ruleset editor's open
 // share. A ruleset package is one plain JSON file, `<name>.ruleset.json` (see the shared package-file
 // module): its manifest, and its ruleset.json and catalogs/<id>.json documents, each as its exact bytes in
@@ -15,7 +14,6 @@
 //   - each document the one the manifest lists, by its size and its sha256.
 // What comes out is each document as it was parsed (`JSON.stringify` of what was read), so a repeated
 // key, a byte-order mark or padding in a file never reaches the store.
-// ──────────────────────────────────────────────
 import { sha256Hex } from "../../utils/sha256.js";
 import {
   capabilityPackageManifestSchema,
@@ -113,7 +111,7 @@ export function readRulesetPackageFile(value: unknown): RulesetPackageRead {
 }
 
 function readPackage(value: unknown): RulesetPackageRead {
-  // ── The file itself: its four keys, of the one format and version ──
+  // The file itself: its four keys, of the one format and version
   if (!isRecord(value) || value.format !== RULESET_PACKAGE_FILE_FORMAT) {
     return refused(`The file is not a ruleset package (its "format" is not "${RULESET_PACKAGE_FILE_FORMAT}")`);
   }
@@ -133,7 +131,7 @@ function readPackage(value: unknown): RulesetPackageRead {
     return refused(`The package has ${names.length} files; a ruleset package has at most ${MAX_FILES}`);
   }
 
-  // ── Every file, by its name and its size, before any is decoded ──
+  // Every file, by its name and its size, before any is decoded
   // Names are matched exactly, and a ruleset package's names are lower case: none can stand twice.
   const issues: string[] = [];
   let total = 0;
@@ -157,7 +155,7 @@ function readPackage(value: unknown): RulesetPackageRead {
   if (total > TOTAL_MAX_BYTES) issues.push(`The package holds over ${TOTAL_MAX_BYTES} bytes`);
   if (issues.length) return refused(...issues.slice(0, 20));
 
-  // ── Each file, decoded, as UTF-8 ──
+  // Each file, decoded, as UTF-8
   const decoder = new TextDecoder("utf-8", { fatal: true });
   const texts = new Map<string, { text: string; data: Buffer }>();
   for (const name of names) {
@@ -170,7 +168,7 @@ function readPackage(value: unknown): RulesetPackageRead {
     }
   }
 
-  // ── The manifest: its own key, held to its size and shape before anything walks it ──
+  // The manifest: its own key, held to its size and shape before anything walks it
   const manifestShape = rulesetShapeIssue(value.manifest);
   if (manifestShape) return refused(`manifest ${manifestShape}`);
   const manifestText = JSON.stringify(value.manifest ?? null);
@@ -178,7 +176,7 @@ function readPackage(value: unknown): RulesetPackageRead {
     return refused(`The manifest is over its ${MANIFEST_MAX_BYTES}-byte limit`);
   }
 
-  // ── The documents ──
+  // The documents
   const json = (name: string): { value: unknown } | { issue: string } => {
     const file = texts.get(name);
     if (!file) return { issue: `The package has no ${name}` };

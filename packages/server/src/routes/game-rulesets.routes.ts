@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Routes: community Game Mode rulesets
 //
 // Importing one `ruleset.json` the user picked, and removing an imported ruleset again. Both are
@@ -14,7 +13,6 @@
 // the one reader, its ruleset and catalog files kept, nothing in it ever run. A ruleset editor checks a
 // ruleset (or a package file) without saving it, opens an installed ruleset's files from its source, and builds its
 // forms from the ruleset schema the Engine publishes.
-// ──────────────────────────────────────────────
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";

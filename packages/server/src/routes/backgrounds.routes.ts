@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Chat Backgrounds (upload, list, delete, serve, tags, rename)
-// ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyReply } from "fastify";
 import {
   existsSync,

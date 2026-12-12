@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Service: Local Embedder
-// ──────────────────────────────────────────────
 // Runs a small sentence-transformer model (all-MiniLM-L6-v2, ~23MB)
 // locally via ONNX Runtime for zero-cost, zero-config embeddings.
 //

@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Service: Skill Check Resolution
 //
 // Resolves d20-based skill checks using player
 // stats. Supports advantage/disadvantage, crits,
 // and attribute-linked modifiers.
-// ──────────────────────────────────────────────
 
 import { rollDieSecurely, type MarinaraStat, type RPGAttributes } from "@marinara-engine/shared";
 
@@ -268,7 +266,7 @@ export function resolveSkillCheck(input: SkillCheckInput): SkillCheckResult {
   };
 }
 
-// ── MRPG (Marinara RPG classes) checks ──
+// MRPG (Marinara RPG classes) checks
 // Owner 2026-11-06: in a game on MRPG classes, a check outside battle reads the character's MRPG stats
 // (their active class's body), not the Legacy attributes a card may still carry. The stats run 0 to
 // about 30 over thirty levels, so a check adds a fifth of the stat, at most +5 (see mrpgCheckModifier).

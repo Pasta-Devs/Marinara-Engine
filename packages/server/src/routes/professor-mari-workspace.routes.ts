@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Professor Mari Workspace Agent
-// ──────────────────────────────────────────────
 import { redactStoredSecretsDeep } from "../utils/stored-secrets.js";
 import {
   chatIdForMariSession,

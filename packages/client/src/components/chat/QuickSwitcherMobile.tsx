@@ -1,12 +1,10 @@
 import { openAddConnection } from "../../lib/add-connection";
-// ──────────────────────────────────────────────
 // Quick Switcher Mobile — single chevron opens
 // a tabbed menu with Connections + Personas
 // (with persona group support). The Connections
 // tab is the shared chooser: Now pinned at the
 // top, a Connection's Browse opens its catalog in
 // place; a pick applies to this chat only.
-// ──────────────────────────────────────────────
 import { useState, useRef, useCallback, useMemo } from "react";
 import { ChevronUp, Link, CircleUser } from "lucide-react";
 import { Modal } from "../ui/Modal";

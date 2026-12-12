@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hook: Speech to Text server settings
-// ──────────────────────────────────────────────
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { TTS_API_KEY_MASK, type SpeechToTextConfig } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";

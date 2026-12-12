@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Diagnostic: owner-only access warning banner
-// ──────────────────────────────────────────────
 // Reads /api/access/status, which answers only the owner (this computer, a browser
 // signed in with the login, or the admin secret). Everyone else gets 403 and sees nothing. Warns on every page
 // while some visitor can open Marinara without a password.

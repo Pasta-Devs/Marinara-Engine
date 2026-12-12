@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Service: Elemental Reaction System
 //
 // Implements element-based combat chains: the
 // "default" preset defines elements, auras, and
 // reaction rules.
-// ──────────────────────────────────────────────
 
 import {
   WORLD_DEFAULT_ELEMENTS,
@@ -14,7 +12,7 @@ import {
   type WorldElementSet,
 } from "@marinara-engine/shared";
 
-// ── Core types ──
+// Core types
 
 export interface ReactionRule {
   /** Element already applied (aura) */
@@ -54,7 +52,7 @@ export interface ReactionResult {
   consumedAura: boolean;
 }
 
-// ── The game's elements (worldgen W6c) ──
+// The game's elements (worldgen W6c)
 // The classic six and their reactions live in shared (`WORLD_DEFAULT_ELEMENTS`), beside a setting
 // kit's own (`worldElementSet`), so the fight, the weather, the tactical wheel and the screen read one set.
 
@@ -74,7 +72,7 @@ export function getElementPreset(preset?: string | WorldElementSet | null): Elem
   };
 }
 
-// ── Reaction resolution ──
+// Reaction resolution
 
 /**
  * Apply an element to a target that may already have an aura.

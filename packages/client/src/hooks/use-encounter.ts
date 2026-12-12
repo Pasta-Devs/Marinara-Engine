@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hook: Combat Encounter API calls
-// ──────────────────────────────────────────────
 import { useShallow } from "zustand/react/shallow";
 import { useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";

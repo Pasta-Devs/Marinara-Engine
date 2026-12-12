@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// React Query: Atlas Cloud video model schema
-// ──────────────────────────────────────────────
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 import type { AtlasCloudVideoModelSchemaResponse } from "@marinara-engine/shared";

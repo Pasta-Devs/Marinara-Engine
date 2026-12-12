@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Game: a chat's world (worldgen W1, W11)
 //
 // Every server reader of a game's world comes here. A world is its snapshot (W11) when the chat keeps
 // one, read without the generator, so the game plays on in the same world after the generator changes;
 // a world with no snapshot (made before W11, on a development build) is made from its recipe on every
 // read, as before, and only while this Engine's generator made it.
-// ──────────────────────────────────────────────
 import { gameWorldFromMetadata, gameWorldFromSnapshot, worldSnapshot, type GameWorld } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";

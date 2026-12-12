@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // A setting's battlefields (worldgen W6d): the kinds of place its fights happen in, in its own words,
 // each laid out on a tactical board like one of the engine's sixteen (so the generated terrain and the
 // weather still know what a "rooftop" or a "teahouse" is), and its words for the six kinds of tile. The
 // model picks a scene by the setting's word; the engine reads the battlefield it is like.
-// ──────────────────────────────────────────────
 import { gameWorldKitFromMetadata, type WorldKit } from "../../schemas/world-kit.schema.js";
 import {
   TACTICAL_ENVIRONMENTS,

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Chat Gallery (upload, list, delete, serve)
-// ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { existsSync, mkdirSync, readFileSync, unlinkSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";

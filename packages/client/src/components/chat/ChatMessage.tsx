@@ -1,7 +1,4 @@
 import { useMessagePresetVariables } from "../../hooks/use-message-preset-variables";
-// ──────────────────────────────────────────────
-// Chat: Message — mode-aware rendering
-// ──────────────────────────────────────────────
 import { createPortal } from "react-dom";
 import {
   cn,
@@ -3800,7 +3797,7 @@ export const ChatMessage = memo(function ChatMessage({
     setTimeout(() => setCopied(false), 1500);
   };
 
-  // ─── Swipe navigation ───
+  // Swipe navigation
   const swipeCount = message.swipeCount ?? 0;
   // Alternate greetings are swipes on the chat's first message.
   const swipePicker = {
@@ -4447,7 +4444,7 @@ export const ChatMessage = memo(function ChatMessage({
     );
   }
 
-  // ─── System messages (shared across modes) ───
+  // System messages (shared across modes)
   if (isSystem) {
     return (
       <SystemMessage
@@ -4483,9 +4480,7 @@ export const ChatMessage = memo(function ChatMessage({
     );
   }
 
-  // ═══════════════════════════════════════════════
   // Roleplay Mode — immersive narrative
-  // ═══════════════════════════════════════════════
   if (isRoleplay) {
     // Narrator messages
     if (isNarrator) {
@@ -5032,9 +5027,7 @@ export const ChatMessage = memo(function ChatMessage({
     );
   }
 
-  // ═══════════════════════════════════════════════
   // Conversation Mode — iMessage / texting style
-  // ═══════════════════════════════════════════════
   return (
     <div
       ref={msgRef}
@@ -5577,7 +5570,7 @@ function TTSLineVolumeSlider({
   );
 }
 
-// ── Action button ──
+// Action button
 const GuidedRegenerateActionBtn = memo(function GuidedRegenerateActionBtn({ onClick }: { onClick: () => void }) {
   const { t: localizeUi } = useUiTranslation();
   const guideGenerations = useUIStore((state) => state.guideGenerations);

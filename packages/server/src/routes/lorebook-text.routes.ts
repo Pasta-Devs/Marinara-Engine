@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Routes: Lorebook Markdown / CSV import and export
 // Registered inside lorebooksRoutes, so paths sit under /api/lorebooks.
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import {
   createLorebookSchema,

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: Assets (Backgrounds, Sprites)
-// ──────────────────────────────────────────────
 import { fileTable, text } from "../file-schema.js";
 
 export const assets = fileTable("assets", {

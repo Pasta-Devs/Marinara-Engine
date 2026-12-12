@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Game: the director's third style, a fight the ruleset resolves itself
-// ──────────────────────────────────────────────
 // The same ledger as the other two styles: one storage row, one revision, one request-id guard and
 // one per-chat queue. Only what happens inside a step is different, and all of it goes through the
 // pure resolver in `@marinara-engine/shared`: the menu decides legality, the dice come from the
@@ -589,7 +587,7 @@ function settled(state: CombatDirectorState): RulesetCommandResult {
   return { ok: true };
 }
 
-// ── Building the fight ──
+// Building the fight
 
 export interface RulesetFightOpponent {
   id: string;
@@ -2651,7 +2649,7 @@ export function rulesetBoardLightFor(
   return undefined;
 }
 
-// ── Reading the fight ──
+// Reading the fight
 
 const fightOf = (state: CombatDirectorState): RulesetFightState | null =>
   state.style === "ruleset" ? (state.rulesetFight ?? null) : null;
@@ -3761,7 +3759,7 @@ function rulesetViewOf(
   };
 }
 
-// ── Choosing, for everybody no human plays ──
+// Choosing, for everybody no human plays
 
 interface RulesetCandidate {
   choice: RulesetCombatChoice;
@@ -9521,7 +9519,7 @@ function brokenLairMenu(
   return menu.filter((option) => !option.lairOf || catches.get(option.id) === most);
 }
 
-// ── One step ──
+// One step
 
 /** One choice, and then the window it may have opened, answered by everybody in it the player is
  *  not playing. Every caller that acts for somebody wants both: a walk that provokes a strike must
@@ -11149,7 +11147,7 @@ function rulesetApproachedOpponent(
   return best?.one;
 }
 
-// ── The Game Master's window ──
+// The Game Master's window
 
 const windowKind = (kind: RulesetCombatOption["kind"]): CombatDecisionOption["kind"] =>
   kind === "ability"
@@ -11493,8 +11491,8 @@ export function releaseRulesetHeldGround(
   return settled(state);
 }
 
-// ── Commands ──
-// ── Commands ──
+// Commands
+// Commands
 
 /**
  * One command against a ruleset fight. Never throws: a refusal changes nothing, bumps nothing and

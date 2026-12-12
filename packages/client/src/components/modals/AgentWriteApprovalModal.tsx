@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Modal: Confirm agent-proposed lorebook and summary writes
-// ──────────────────────────────────────────────
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, FilePenLine, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";

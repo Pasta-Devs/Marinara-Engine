@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Sprite Overlay — VN-style character sprites in chat
 // Supports persisted free placement to avoid group-chat overlap.
-// ──────────────────────────────────────────────
 import { useState, useEffect, useMemo, useRef, type CSSProperties, type RefObject } from "react";
 import { motion, AnimatePresence, type TargetAndTransition } from "framer-motion";
 import { Check } from "lucide-react";
@@ -351,7 +349,7 @@ export function SpriteOverlay({
   );
 }
 
-// ── Transition animation variants ──────────────────────────
+// Transition animation variants
 
 interface SpriteVariant {
   initial: TargetAndTransition;
@@ -397,7 +395,7 @@ const TRANSITION_VARIANTS: Record<Transition, SpriteVariant> = {
   none: NONE_VARIANT,
 };
 
-// ── Character Sprite ───────────────────────────────────────
+// Character Sprite
 
 function CharacterSprite({
   characterId,

@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Hand-made battlefields (worldgen W9g): tactical boards painted for a world's places, kept in its hand
 // edits so they travel wherever the world does (world files, map packs, the library, a new game's
 // setup). A fight that starts while the party is at a place, or at a place inside it, is fought on one
 // of that place's boards exactly as painted, instead of a generated one: the nearest place up that has
 // any, and of several, the one the fight's seed picks.
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { promptSafeText } from "../../schemas/ruleset.schema.js";
 import { TACTICAL_ENVIRONMENTS, TACTICAL_TERRAINS } from "../tactical-combat/environments.js";

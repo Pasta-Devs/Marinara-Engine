@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: Game State Snapshots
-// ──────────────────────────────────────────────
 import { sha256Hex } from "../../utils/sha256.js";
 import { eq, and, ne, asc, desc, inArray, lte } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";

@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Chat summary cache fingerprint helpers
-// ──────────────────────────────────────────────
-
 function normalizeChatSummaryFingerprint(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();

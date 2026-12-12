@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Game Mode rulesets: the items a game's inventory can hold
 //
 // A ruleset lists its items in catalogs that hold items. The inventory reads them through one book:
 // which name is which item (a label, in any case), how many of one a stack holds, and what the
 // screen and the Game Master are shown about it. The server builds the book from the catalogs it
 // loads and the browser from the ones it fetches, so both read an item the same way.
-// ──────────────────────────────────────────────
 import { parseRulesetCombatDice, rulesetChargesStart, rulesetFoundStored } from "../ruleset-combat/dice.js";
 import {
   rulesetCoinAmount,

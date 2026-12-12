@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // 3D avatars: match a plain rig's bone and blend shape names (GLB and FBX models)
-// ──────────────────────────────────────────────
 // A GLB or FBX model has no VRM humanoid table, so its bones are matched by name: Mixamo (`mixamorig:LeftArm`),
 // Unity humanoid (`LeftUpperArm`), VRoid (`J_Bip_L_UpperArm`), 3ds Max Biped (`Bip01 L UpperArm`), Unreal
 // (`upperarm_l`), Maya HumanIK (`Character1_LeftArm`), Character Creator (`CC_Base_L_Upperarm`), DAZ Genesis
@@ -223,7 +221,7 @@ export function matchAvatarHumanoidBones(names: readonly string[]): AvatarHumano
   return { bones, missing: AVATAR_REQUIRED_HUMANOID_BONES.filter((bone) => !bones[bone]) };
 }
 
-// ── Blend shapes ──
+// Blend shapes
 
 const MORPH_SIDE_RE = /^(.+?)(?:[._ -]?(?:Left|Right|left|right|LEFT|RIGHT)|[._ -][LRlr])$/u;
 

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: API Connection Folders
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import {
   createConnectionFolderSchema,
@@ -16,7 +13,7 @@ export async function connectionFoldersRoutes(app: FastifyInstance) {
 
   registerFolderCrudRoutes(app, createConnectionFolderSchema, storage);
 
-  // ── Move a connection into (or out of) a folder ──
+  // Move a connection into (or out of) a folder
   app.post("/move-connection", async (req, reply) => {
     const { connectionId, folderId } = moveConnectionToFolderSchema.parse(req.body);
     if (folderId) {
@@ -27,7 +24,7 @@ export async function connectionFoldersRoutes(app: FastifyInstance) {
     return reply.send({ ok: true });
   });
 
-  // ── Reorder connections within a folder (or root) ──
+  // Reorder connections within a folder (or root)
   app.post("/reorder-connections", async (req, reply) => {
     const { orderedConnectionIds, folderId } = reorderConnectionsInFolderSchema.parse(req.body);
     await storage.reorderConnections(orderedConnectionIds, folderId);

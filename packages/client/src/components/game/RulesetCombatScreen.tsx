@@ -174,7 +174,7 @@ export function RulesetCombatScreen({
     if (optionsBox.current) optionsBox.current.scrollTop = 0;
   }, [view.actorId, view.round, window?.id]);
 
-  // ── A phone ──
+  // A phone
   // The board, the pane, the turn order and the log are four tabs. A step finished on the board takes the phone to the board,
   // and it stays there once the step is sent or dropped so the player sees what it did. A new turn
   // or a new question chooses again: a question and the player's own turn go to the options,

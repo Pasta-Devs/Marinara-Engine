@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Onboarding persona-field copy
 // The five fields a card's onboarding template writes reuse the persona editor's
 // Card copy. They live here, not inside CharacterEditor, so the player's persona
 // preview can share the same labels without pulling the whole lazy-loaded
 // editor into the setup-wizard chunk.
-// ──────────────────────────────────────────────
 import type { OnboardingPersonaField } from "@marinara-engine/shared";
 
 export interface OnboardingFieldCopy {

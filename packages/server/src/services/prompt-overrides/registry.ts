@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Prompt Override Registry — barrel
 //
 // Per-domain entries live in registry/*.ts. This
 // file aggregates them into the lookup table.
-// ──────────────────────────────────────────────
 import type { PromptOverrideKeyDef } from "./types.js";
 
 import {

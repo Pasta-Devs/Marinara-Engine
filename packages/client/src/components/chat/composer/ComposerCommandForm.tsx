@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Chat: the form a composer menu row opens (shared by ChatInput and ConversationInput)
 //
 // The shell is ChatCharacterDropOptions' chat dialog: a Modal (a bottom sheet on phones) with the main action and
 // Cancel in its footer. The fields come from the command's spec (composer-command-forms.ts); the form shows the line
 // it will run and hands it to the composer, which runs it as if typed. Closing keeps what you entered, per chat and
 // command, until it runs: no "Discard changes?", and every way out behaves the same.
-// ──────────────────────────────────────────────
 import { useCallback, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { UserRound, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";

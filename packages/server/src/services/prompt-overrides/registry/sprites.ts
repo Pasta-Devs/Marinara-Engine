@@ -1,14 +1,12 @@
-// ──────────────────────────────────────────────
 // Registered prompt-override keys: sprite generation
 //
 // Sprite-sheet generation is a 4-way switch in
 // sprites.routes.ts. Each branch is its own
 // override key so users can customise them
 // independently.
-// ──────────────────────────────────────────────
 import type { PromptOverrideKeyDef } from "../types.js";
 
-// ── Multi-cell expression sheet ──
+// Multi-cell expression sheet
 
 export interface SpritesExpressionSheetCtx extends Record<string, string | number | undefined> {
   cols: number;
@@ -81,7 +79,7 @@ export const SPRITES_EXPRESSION_SHEET: PromptOverrideKeyDef<SpritesExpressionShe
   },
 };
 
-// ── Single portrait (1×1, head & shoulders) ──
+// Single portrait (1×1, head & shoulders)
 //
 // Used both for explicit 1×1 portrait requests and as the GPT-Image
 // fallback path that generates expressions one at a time. Same prompt
@@ -119,7 +117,7 @@ export const SPRITES_SINGLE_PORTRAIT: PromptOverrideKeyDef<SpritesSinglePortrait
   },
 };
 
-// ── Animated portrait expression clip ──
+// Animated portrait expression clip
 
 export interface SpritesAnimatedPortraitCtx extends Record<string, string | number | undefined> {
   appearance: string;
@@ -169,7 +167,7 @@ export const SPRITES_ANIMATED_PORTRAIT: PromptOverrideKeyDef<SpritesAnimatedPort
   },
 };
 
-// ── Single full-body sprite (1×1) ──
+// Single full-body sprite (1×1)
 
 export interface SpritesSingleFullBodyCtx extends Record<string, string | number | undefined> {
   appearance: string;
@@ -205,7 +203,7 @@ export const SPRITES_SINGLE_FULL_BODY: PromptOverrideKeyDef<SpritesSingleFullBod
   },
 };
 
-// ── Multi-cell full-body pose sheet ──
+// Multi-cell full-body pose sheet
 
 export interface SpritesFullBodySheetCtx extends Record<string, string | number | undefined> {
   cols: number;

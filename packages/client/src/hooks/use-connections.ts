@@ -1,8 +1,5 @@
 import { useTranslation } from "react-i18next";
 import { showConfirmDialog } from "../lib/app-dialogs";
-// ──────────────────────────────────────────────
-// React Query: Connection hooks
-// ──────────────────────────────────────────────
 import {
   DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY,
   OUTSIDE_READS_SETTINGS_KEY,

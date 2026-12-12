@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Global Gallery (profile-wide images + flat folders)
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { existsSync, mkdirSync, unlinkSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
@@ -51,7 +48,7 @@ function isValidCustomDimension(value: unknown, max: number): value is number {
 export async function globalGalleryRoutes(app: FastifyInstance) {
   const storage = createGlobalGalleryStorage(app.db);
 
-  // ── Folders ──
+  // Folders
 
   app.get("/folders", async () => {
     return storage.listFolders();
@@ -81,7 +78,7 @@ export async function globalGalleryRoutes(app: FastifyInstance) {
     return { success: true };
   });
 
-  // ── Images ──
+  // Images
 
   // ?folderId=<id> filters to a folder; ?folderId=root (or empty) filters to unfiled; omitted = all
   app.get<{ Querystring: { folderId?: string } }>("/", async (req) => {

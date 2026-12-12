@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Chat: Input — mode-aware styling
-// ──────────────────────────────────────────────
 import { useState, useRef, useCallback, useEffect, useMemo, memo, type FormEvent } from "react";
 import {
   Send,

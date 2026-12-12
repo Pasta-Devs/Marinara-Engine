@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Decision Model installer
 //
 // Installs and runs the managed decision sidecar, on the built-in
@@ -6,7 +5,6 @@
 // job's. Built from the same pieces as ModelDownloadModal (warning block,
 // radio rows, fact line, primary action) so the two installers read as
 // one feature.
-// ──────────────────────────────────────────────
 
 import { useState } from "react";
 import { toast } from "sonner";

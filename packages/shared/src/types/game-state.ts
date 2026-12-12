@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Game State Types (RPG Companion replacement)
-// ──────────────────────────────────────────────
-
 /** Complete game state snapshot, linked to a message. */
 export type TrackerFieldLocks = Record<string, boolean>;
 export type TrackerHiddenFields = Record<string, boolean>;
@@ -13,7 +9,7 @@ export interface GameState {
   /** Swipe index this state corresponds to */
   swipeIndex: number;
 
-  // ── Scene ──
+  // Scene
   date: string | null;
   time: string | null;
   location: string | null;
@@ -22,16 +18,16 @@ export interface GameState {
   /** User-defined world tracker fields displayed alongside the built-in scene fields. */
   worldCustomFields?: WorldCustomField[];
 
-  // ── Characters ──
+  // Characters
   presentCharacters: PresentCharacter[];
 
-  // ── Events ──
+  // Events
   recentEvents: string[];
 
-  // ── Player ──
+  // Player
   playerStats: PlayerStats | null;
 
-  // ── Persona ──
+  // Persona
   /** Persona status bars (Satiety, Energy, etc.) — tracked by persona-stats agent */
   personaStats: CharacterStat[] | null;
   /** Live RPG pool totals, initialized from the enabled persona card. */

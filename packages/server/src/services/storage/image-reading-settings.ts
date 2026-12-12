@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: engine-wide Image reading prompt, request and limits
-// ──────────────────────────────────────────────
 import {
   IMAGE_READING_SETTINGS_KEY,
   parseImageReadingSettings,

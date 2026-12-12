@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // File-Native Storage
-// ──────────────────────────────────────────────
 //
 // Marinara stores user data as JSON table snapshots under DATA_DIR/storage.
 // This in-memory table store persists dirty tables back to those files.
@@ -4857,7 +4855,7 @@ class FileTableStore {
     }
   }
 
-  // ── Lazy chat-unit loading (#5592 Phase 2) ────────────────────────────
+  // Lazy chat-unit loading (#5592 Phase 2)
 
   /** Unit key a shard-column VALUE resolves to — mirrors shardKeyForRow. */
   private unitKeyForShardValue(value: unknown): string {
@@ -5402,7 +5400,7 @@ class FileTableStore {
     return allKeys;
   }
 
-  // ── Unit eviction (#5592 Phase 2 PR-B) ────────────────────────────────
+  // Unit eviction (#5592 Phase 2 PR-B)
 
   /**
    * Same safety argument as the flush-tail sweep: it runs right after a successful flush, and the

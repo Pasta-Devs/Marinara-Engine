@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Chat: Conversation Input — Discord-style
-// ──────────────────────────────────────────────
 import { useState, useRef, useCallback, useEffect, useMemo, type FormEvent } from "react";
 import {
   Send,

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Browser — JannyAI provider
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { logger } from "../lib/logger.js";
 import { fetchJannyCharacterCard } from "../services/bot-browser/janny-character-card.js";
@@ -248,7 +245,7 @@ async function backfillFromSearch(name: string, charId: string): Promise<JannyMe
 }
 
 export async function botBrowserJannyRoutes(app: FastifyInstance) {
-  // ── Expose the scraped MeiliSearch token so the browser can POST search directly ──
+  // Expose the scraped MeiliSearch token so the browser can POST search directly
   // (Server-side search.jannyai.com calls are blocked by Cloudflare. The upstream
   // SillyTavern extension works because the request comes from the user's browser,
   // which carries cf_clearance and a real TLS fingerprint. We do the same.)
@@ -260,7 +257,7 @@ export async function botBrowserJannyRoutes(app: FastifyInstance) {
     return { token };
   });
 
-  // ── Search characters on JannyAI via MeiliSearch (server-side fallback only) ──
+  // Search characters on JannyAI via MeiliSearch (server-side fallback only)
   app.get<{
     Querystring: {
       q?: string;
@@ -360,7 +357,7 @@ export async function botBrowserJannyRoutes(app: FastifyInstance) {
     }
   });
 
-  // ── Download the complete PNG character card through JannyAI's supported API ──
+  // Download the complete PNG character card through JannyAI's supported API
   app.get<{ Params: { id: string } }>("/janny/download/:id", async (req, reply) => {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 45_000);
@@ -381,7 +378,7 @@ export async function botBrowserJannyRoutes(app: FastifyInstance) {
     }
   });
 
-  // ── Fetch full character details by scraping JannyAI page ──
+  // Fetch full character details by scraping JannyAI page
   app.get<{ Params: { id: string } }>("/janny/character/:id", async (req, reply) => {
     const charId = req.params.id;
     if (!charId) throw new Error("Missing character ID");
@@ -522,7 +519,7 @@ export async function botBrowserJannyRoutes(app: FastifyInstance) {
     }
   });
 
-  // ── Proxy JannyAI avatar images ──
+  // Proxy JannyAI avatar images
   app.get<{ Params: { "*": string } }>("/janny/avatar/*", async (req, reply) => {
     const avatarPath = (req.params as Record<string, string>)["*"];
     if (!avatarPath) throw new Error("Missing avatar path");

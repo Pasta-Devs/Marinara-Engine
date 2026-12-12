@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // The built-in embedding model's page: a small search model the Engine downloads and runs itself, for semantic
 // search (lorebooks, Long-term memory). Same anatomy as the built-in model's page: hero with state, labelled
 // actions, one facts card, then its own controls.
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { HardDriveDownload, Power, PowerOff, Trash2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";

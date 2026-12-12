@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: community rulesets
 //
 // A ruleset the user imported, from a file or from a GitHub repository, rather than one an
@@ -14,7 +13,6 @@
 // `definition` holds the EXACT bytes that were imported, never a re-serialization, so `sha256`
 // stays a statement about the file the user actually chose and a re-import of the same file is
 // recognisable as the same bytes.
-// ──────────────────────────────────────────────
 
 import { fileTable, text, integer } from "../file-schema.js";
 

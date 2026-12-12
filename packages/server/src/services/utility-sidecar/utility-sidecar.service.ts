@@ -148,7 +148,7 @@ export class UtilitySidecarService {
     this.config = this.readConfig();
   }
 
-  // ── configuration ─────────────────────────────────────────────────────────
+  // configuration
   private readConfig(): UtilitySidecarConfig {
     try {
       if (!existsSync(CONFIG_PATH)) return { ...UTILITY_SIDECAR_DEFAULT_CONFIG };
@@ -235,7 +235,7 @@ export class UtilitySidecarService {
     return utilitySlotServesAgent(this.getStatus(), agentType);
   }
 
-  // ── model installation ────────────────────────────────────────────────────
+  // model installation
   /** The file list for a repo, with the blob id that identifies each version. */
   private async listRepoFiles(repo: string): Promise<HuggingFaceTreeEntry[]> {
     const entries = await fetchJson<HuggingFaceTreeEntry[]>(`${HF_API}/${encodeURI(repo)}/tree/main?recursive=1`);
@@ -411,7 +411,7 @@ export class UtilitySidecarService {
     return this.getConfig();
   }
 
-  // ── process ───────────────────────────────────────────────────────────────
+  // process
   private static async allocatePort(): Promise<number> {
     return new Promise((resolvePort, reject) => {
       const server = createServer();

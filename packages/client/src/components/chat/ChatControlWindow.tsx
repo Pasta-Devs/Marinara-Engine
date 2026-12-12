@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Chat control windows: the chat's top controls as minimizable windows
 //
 // Game's Session, Volume, Assets and Game controls, the connected chat, package
 // toolbars and Beholder each open in a small window that minimizes to a button (its
 // bubble). They start minimized, their bubbles in a row at the chat's top right where
 // the buttons (and a phone's menu button) used to be. On a phone each opens as a sheet.
-// ──────────────────────────────────────────────
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRightLeft, Undo2 } from "lucide-react";

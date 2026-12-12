@@ -1,8 +1,5 @@
 import { roomAgentAllowed } from "../multiplayer/generation-policy.js";
 import { resolvePersonaStatBars } from "./persona-stat-bars.js";
-// ──────────────────────────────────────────────
-// Agent Executor — Single & Batched LLM execution
-// ──────────────────────────────────────────────
 import { existsSync, readdirSync, statSync, type Dirent } from "node:fs";
 import {
   buildCharacterAppearanceReferenceBlock,
@@ -1472,9 +1469,7 @@ async function executeAgentWithTools(
   };
 }
 
-// ──────────────────────────────────────────────
 // Batched Execution — Multiple agents in one LLM call
-// ──────────────────────────────────────────────
 
 /**
  * Execute multiple agents in a single LLM call.
@@ -1810,7 +1805,7 @@ function buildBatchSystemPrompt(
     `</role>`,
   ].join("\n");
 
-  // ── Agents ──
+  // Agents
   parts.push(`<agents>`);
   parts.push(`Fulfill each of the requested tasks here and return the outputs in the formats they're specified:`);
   for (const config of configs) {
@@ -1827,7 +1822,7 @@ function buildBatchSystemPrompt(
   }
   parts.push(`</agents>`);
 
-  // ── Agent-specific extras (sprites, backgrounds, etc.) ──
+  // Agent-specific extras (sprites, backgrounds, etc.)
   const extras = buildAgentExtras(
     context,
     configs.map((c) => c.type),
@@ -2053,7 +2048,7 @@ function escapeRegex(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// ── Helpers ──
+// Helpers
 
 function makeError(config: AgentExecConfig, error: string, startTime: number): AgentResult {
   return {
@@ -3019,10 +3014,10 @@ function buildAgentMessages(
     authorNotes?: string;
   } = {},
 ): ChatMessage[] {
-  // ── 1. System message — already contains <role>, <lore>, <agents>, and extras ──
+  // 1. System message — already contains <role>, <lore>, <agents>, and extras
   const messages: ChatMessage[] = [{ role: "system", content: systemPrompt }];
 
-  // ── 2. Chat history as proper multi-turn messages ──
+  // 2. Chat history as proper multi-turn messages
   appendAgentHistoryMessages(messages, context, {
     contextSize,
     includeMessageIds: options.includeMessageIds,
@@ -3031,7 +3026,7 @@ function buildAgentMessages(
   });
   insertAgentAuthorNotes(messages, options.authorNotes, context.authorNotesDepth);
 
-  // ── 3. Final instruction (user message) ──
+  // 3. Final instruction (user message)
   const finalParts: string[] = [];
 
   // This turn's data changes every turn, so it sits after the history: the prompt above it stays cacheable.

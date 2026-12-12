@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Speaker-segment parsing for merged multi-character conversation replies.
 // A merged reply carries several characters' turns in one message, either as
 // <speaker="Name">...</speaker> tags or as `Name: text` / `Name:\ntext` prefixes. The client
 // splits on these for the grouped display; the server splits on them to attribute
 // reactions to the exact part they were aimed at. Shared so the two sides can
 // never drift: a segment index stored by one is resolvable by the other.
-// ──────────────────────────────────────────────
 import { normalizeTextForMatch } from "./text-matching.js";
 
 export const CLOCK_TOKEN_SOURCE = String.raw`\d{1,2}[:.]\d{2}(?:\s*(?:am|pm))?`;

@@ -4,9 +4,6 @@ import {
   type StampedCapabilityCatalogPackage,
 } from "@marinara-engine/shared";
 import { readMarkdownHeading } from "../professor-mari/documentation-tools.js";
-// ──────────────────────────────────────────────
-// Professor Mari DB service
-// ──────────────────────────────────────────────
 import {
   hasChatMetadataSecretMask,
   redactStoredSecretsDeep,
@@ -2963,7 +2960,7 @@ function truncateStr(value: string, max: number): string {
   return value.length > max ? `${value.slice(0, max - 1)}…` : value;
 }
 
-// ── Field-aware bounding for full-object reads (#4767) ──────────────────────
+// Field-aware bounding for full-object reads (#4767)
 // A `.get` returns the whole parsed row, which for a heavy card (many long
 // alternate greetings, a big lorebook body) used to overflow the workspace
 // output cap and get sliced mid-field — silently, and sometimes dropping

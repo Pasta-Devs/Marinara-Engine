@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // File-Native Query Expressions
-// ──────────────────────────────────────────────
 // Query operands deliberately accept both columns and literal runtime values.
 type QueryValue = unknown;
 

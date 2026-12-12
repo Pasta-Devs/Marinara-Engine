@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Knowledge Router Agent — Catalog-based entry selection
-// ──────────────────────────────────────────────
 // A lower-cost alternative to the knowledge-retrieval agent. Instead of
 // summarizing every lorebook entry, the router reads a short catalog
 // (entry id + name + summary) and returns the IDs of the entries it
@@ -12,7 +10,6 @@
 // entry's content (~60 tokens). This keeps the router useful out of
 // the box for casual users while letting power users tune precision
 // by writing tight descriptions.
-// ──────────────────────────────────────────────
 import {
   sliceTextToTokenBudget,
   type AgentContext,

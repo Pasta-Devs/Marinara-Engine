@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // React Query: the built-in embedding model (its own llama-server for semantic search)
-// ──────────────────────────────────────────────
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { BuiltinEmbeddingDevice, BuiltinEmbeddingModelId, BuiltinEmbeddingStatus } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";

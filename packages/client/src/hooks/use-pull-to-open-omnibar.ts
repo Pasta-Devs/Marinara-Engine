@@ -317,7 +317,7 @@ export function usePullToOpenOmnibar({
   }).current;
   const swallowClickRef = useRef(false);
 
-  // ── Paint: one per frame, straight to the DOM ──────────────────────────
+  // Paint: one per frame, straight to the DOM
   const paint = useCallback(() => {
     const { glass, rim, rimClip, rimEdge, rimHair, rimGrad, edgeGrad, ring, shadow, icon, portrait, tag } = els;
     if (!glass || !rim) return;
@@ -509,7 +509,7 @@ export function usePullToOpenOmnibar({
     };
   }, [mv, paint, schedulePaint]);
 
-  // ── States ─────────────────────────────────────────────────────────────
+  // States
   function detach() {
     if (g.detached) return;
     g.detached = true;
@@ -559,7 +559,7 @@ export function usePullToOpenOmnibar({
     });
   }, [g, hide, mv, reduceMotion]);
 
-  // ── The close in reverse (zap home, #10240) ─────────────────────────────
+  // The close in reverse (zap home, #10240)
   /**
    * Her window, closed by hand on a computer, folds into the circle at `from` (the dialog animates that); then the
    * circle goes back the way the pull brought it out. It rises to about where a pull lets go of it while the bar

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Marinara notices: maintainer-published warnings from the `notices` branch
-// ──────────────────────────────────────────────
 // The server validates the file and only answers the owner. Polls hourly so a tab
 // that stays open for days still sees a newly published notice.
 import { useEffect, useState } from "react";

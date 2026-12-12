@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Pinned Image Overlay — Draggable floating gallery media in the chat area
-// ──────────────────────────────────────────────
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { Film, GripHorizontal, Lock, Unlock, X } from "lucide-react";
 import { useGalleryStore } from "../../stores/gallery.store";

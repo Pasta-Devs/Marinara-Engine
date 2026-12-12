@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // TTS Service — Server-proxied audio playback
-// ──────────────────────────────────────────────
 import { TTS_DIALOGUE_PAUSE_MAX_SECONDS } from "@marinara-engine/shared";
 import {
   deleteCachedTTSAudioKeys,
@@ -329,7 +327,7 @@ class TTSService {
   private livePlaybackMuted: boolean | null = null;
   private playback: TTSPlayback | null = null;
 
-  // ── Listeners ─────────────────────────────────
+  // Listeners
 
   subscribe(fn: StateListener): () => void {
     this.listeners.add(fn);
@@ -402,7 +400,7 @@ class TTSService {
     return this.sequence === sequence;
   }
 
-  // ── Playback ──────────────────────────────────
+  // Playback
 
   private getPlaybackElement(): HTMLAudioElement {
     return (this.playbackElement ??= new Audio());

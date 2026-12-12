@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Theme CSS utilities
-// ──────────────────────────────────────────────
-
 /** Normalize CSS accidentally saved with escaped newlines from JSON/string output. */
 export function normalizeThemeCss(css: string): string {
   if (!css.includes("\\n") && !css.includes("\\r") && !css.includes("\\t")) return css;

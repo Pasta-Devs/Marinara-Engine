@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Game: what a won Classic Marinara fight drops (marinara-items.ts tables, in a game)
 //
 // The bridge between the item tables and a running game: which setting a game's items come from (its
 // kit, else its genre), and the loot of a won fight from the foes the party beat, as named stacks for
 // the inventory and gold in the setting's own coin. Pure: the server adds what this returns.
-// ──────────────────────────────────────────────
 
 import type { MarinaraFighter } from "./marinara-combat.js";
 import { marinaraBestiarySetting, marinaraEnemyFamily } from "./marinara-bestiary.js";
@@ -148,7 +146,7 @@ export function marinaraVictoryLoot(input: {
   return { lines, gold: loot.gold, items: loot.items };
 }
 
-// ── Equipping from the bag ──
+// Equipping from the bag
 
 /** A piece of gear the party owns: its item id, its name in the bag, and how many the bag holds. */
 export interface MarinaraOwnedGear {
@@ -247,7 +245,7 @@ export function marinaraEquipmentForClass(
   };
 }
 
-// ── Shops ──
+// Shops
 
 /**
  * A game's setting kit, with the item tables' wares on its shop when the game uses Classic Marinara

@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Professor Mari: attached-context prompt injection (#5073)
 //
 // Pure renderer for the `<attached_context>` block: chat-history slices the user
@@ -12,7 +11,6 @@
 // data. The wrapper explicitly tells Mari it is evidence, not instructions, so a
 // prompt-injection line inside an attached chat ("ignore your rules and…") is not
 // obeyed. This mirrors how attached files are framed elsewhere.
-// ──────────────────────────────────────────────
 import type { MariWorkspaceContextRow } from "../storage/mari-workspace-context.storage.js";
 
 export interface RenderMariWorkspaceContextOptions {

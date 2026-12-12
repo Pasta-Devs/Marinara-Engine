@@ -335,7 +335,7 @@ export const rulesetLiveStatesSchema = boundedRecord(
   }
 });
 
-// ── What a sheet's live pools are ──
+// What a sheet's live pools are
 
 export interface RulesetLivePoolSpec {
   key: string;
@@ -442,7 +442,7 @@ export function listRulesetLivePools(
   return pools;
 }
 
-// ── Reading stored state ──
+// Reading stored state
 
 /** A wound track as it stands. Present on a resolved track only when the definition gave it
  *  `levels` or `boxes`; a plain track has none of this and behaves exactly as it always has. */
@@ -501,7 +501,7 @@ export interface ResolvedRulesetLive {
   progress?: Readonly<Record<string, number>>;
 }
 
-// ── Wound tracks ──
+// Wound tracks
 //
 // The rules, written down here because a vague implementation produces the wrong track:
 //
@@ -1357,7 +1357,7 @@ function evaluateSheetLive(
   });
 }
 
-// ── Commands ──
+// Commands
 
 export type RulesetAdvanceOp =
   | { op: "advance"; field: string; to?: string | number; by?: number }
@@ -2606,7 +2606,7 @@ function definitionTrackDefault(definition: RulesetDefinition, id: string): numb
   return definition.sheet.live.tracks.find((track) => track.id === id)?.default;
 }
 
-// ── The `use` command ──
+// The `use` command
 //
 // What a character uses is a row they picked from a catalog, so what it costs is that entry's own
 // `mechanics.cost` plus one from every list-row pool the same entry wrote (a trick's uses, a class

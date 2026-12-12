@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // A world's brief (worldgen W1): what exists, written once by the model at setup in the setting kit's
 // words, and read by the compile, which decides where everything is. Pixelforge's rule: the model says
 // what exists, code says where. Bounded lists and the kit's own ids; a reference the kit does not have
 // is dropped with a note rather than trusted.
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { promptSafeText } from "./ruleset.schema.js";
 import { WORLD_CHANGE_KINDS, type WorldKit } from "./world-kit.schema.js";

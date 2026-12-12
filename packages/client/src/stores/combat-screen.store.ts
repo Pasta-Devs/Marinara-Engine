@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Zustand Store: Combat Screen Slice
-// ──────────────────────────────────────────────
 // What the top bar needs to know about a fight on a board while it runs: its round, and whether the
 // log under the board and the combat pane beside it are showing. The fight screen sets `round` while
 // it is mounted and clears it when it goes, so the top bar shows the combat controls only then. The

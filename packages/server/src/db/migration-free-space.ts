@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Storage migrations: refuse to start one the disk cannot finish
 //
 // A format migration rewrites table files and keeps the old bytes beside them
@@ -6,7 +5,6 @@
 // fails halfway, which leaves a half-converted directory and an unreadable
 // error. Checking free space first lets the server say so before anything
 // changes.
-// ──────────────────────────────────────────────
 import { statfsSync } from "node:fs";
 import { logger } from "../lib/logger.js";
 

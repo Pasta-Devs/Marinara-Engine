@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Readable transcript documents: Markdown and a standalone HTML story
-// ──────────────────────────────────────────────
-
 export interface TranscriptDocumentEntry {
   /** Stable key for avatar lookup and color assignment. */
   speakerKey: string;
@@ -64,7 +60,7 @@ export function describeTranscriptDateRange(entries: readonly TranscriptDocument
   return start === end ? start : `${start} to ${end}`;
 }
 
-// ── Markdown ──
+// Markdown
 
 function escapeMarkdownInline(value: string): string {
   return value.replace(/([\\`*_[\]#<>|])/gu, "\\$1");
@@ -90,7 +86,7 @@ export function renderTranscriptMarkdown(input: TranscriptDocumentInput): string
   return `${lines.join("\n").trimEnd()}\n`;
 }
 
-// ── HTML ──
+// HTML
 
 export function escapeHtml(value: string): string {
   return value

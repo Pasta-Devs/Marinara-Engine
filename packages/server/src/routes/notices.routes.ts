@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Routes: Marinara notices published on the repo's `notices` branch
-// ──────────────────────────────────────────────
 // GET /api/notices — notices that match this version, for the owner only.
 // The file is remote content: validate it strictly and keep it plain text.
 import { Resolver } from "node:dns/promises";

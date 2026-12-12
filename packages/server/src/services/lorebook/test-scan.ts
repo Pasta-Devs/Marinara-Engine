@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Lorebook: Test Scan
 // Answers "which entries of this lorebook would fire on this text, and why"
 // by running the real scanner (scanForActivatedEntries / recursiveScan), so
 // the editor's test tool cannot drift from generation. Timing state is
 // ignored and chance rolls always succeed; entries whose keys matched but
 // that a gate held back are reported separately with the reason.
-// ──────────────────────────────────────────────
 import {
   compareLorebookEntriesByPromptOrder,
   LIMITS,

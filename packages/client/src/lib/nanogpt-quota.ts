@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // NanoGPT quota reading helpers
-// ──────────────────────────────────────────────
 //
 // Pure display math, kept out of the widget so it can be proven without
 // rendering. Quota semantics that these must respect (see NanoGPT's docs):

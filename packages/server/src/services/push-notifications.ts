@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Push notifications through ntfy (#9752)
-// ──────────────────────────────────────────────
 // Publishes a short notice to the user's ntfy topic when a character reply is saved, so a phone
 // with the ntfy app hears about it while Marinara is closed. ntfy's JSON publishing goes to the
 // server root, which keeps the topic out of the request URL and lets titles hold any script.

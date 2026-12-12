@@ -94,7 +94,7 @@ export class BuiltinEmbeddingService {
     this.config = this.readConfig();
   }
 
-  // ── configuration ───────────────────────────────────────────────────────────
+  // configuration
   private readConfig(): BuiltinEmbeddingConfig {
     try {
       if (!existsSync(CONFIG_PATH)) return { ...DEFAULT_CONFIG, installed: {} };
@@ -153,7 +153,7 @@ export class BuiltinEmbeddingService {
     };
   }
 
-  // ── files ─────────────────────────────────────────────────────────────────
+  // files
   /**
    * Reserve the one download slot for a model and return the download itself, so a caller can report "downloading"
    * at once and run the download later. Throws when a download is already running.
@@ -256,7 +256,7 @@ export class BuiltinEmbeddingService {
     if (this.child) await this.stop();
   }
 
-  // ── process ───────────────────────────────────────────────────────────────
+  // process
   private static allocatePort(): Promise<number> {
     return new Promise((resolvePort, reject) => {
       const server = createServer();
@@ -464,7 +464,7 @@ export class BuiltinEmbeddingService {
     return this.stopping;
   }
 
-  // ── embeddings ────────────────────────────────────────────────────────────
+  // embeddings
   private async post(baseUrl: string, path: string, body: unknown, signal?: AbortSignal): Promise<unknown> {
     const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
     const response = await fetch(`${baseUrl}${path}`, {

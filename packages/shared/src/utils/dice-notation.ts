@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Dice Notation — the one NdM grammar
 //
 // The tool executor, the /roll service, the GM
@@ -15,7 +14,6 @@
 // It also holds the one roller shape (`DieRoller`),
 // so the code that reads a roll never chooses where
 // its dice come from.
-// ──────────────────────────────────────────────
 
 import type { DiceRollResult } from "../types/game.js";
 import { deriveSubSeed, mulberry32 } from "../features/tactical-combat/rng.js";

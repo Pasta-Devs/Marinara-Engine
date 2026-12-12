@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Chat: Generate a picture (the plus menu row and /photo; shared by ChatInput and ConversationInput)
 //
 // The command forms' shell (ComposerCommandForm: a Modal, a bottom sheet on phones), in two steps. Describe: what the
@@ -7,7 +6,6 @@
 // the chat's gallery and from disk, so unused generations don't pile up. With "Write the prompt for me" on, the chat's
 // Prompt Model writes the image prompt (and NovelAI captions). With "Expose media prompts before sending" on, Generate
 // first shows the prompt for review.
-// ──────────────────────────────────────────────
 import {
   useCallback,
   useEffect,

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // The built-in voice model's worker thread for Supertonic 3
-// ──────────────────────────────────────────────
 // Supertonic reads characters directly (no phoneme step): a duration predictor, a text encoder, a few flow-matching
 // steps and a vocoder, all ONNX on the processor. Loads the already-downloaded files only and answers
 // { id, text, voice, speed, language, latinLanguage } with { id, samples } (44.1 kHz mono) or { id, error }.

@@ -170,7 +170,7 @@ function amountOf(amount: RulesetCatalogMechanics["amount"]): RulesetCombatAmoun
   };
 }
 
-// ── Reading a combatant ──
+// Reading a combatant
 
 /** A stat block as one fight has it (1.363): its Legendary Resistance and its health (a fixed number, its
  *  dice no longer thrown) in place of its own, and the type its writer said it is. */
@@ -2275,7 +2275,7 @@ export function rulesetSymbolSpendStanding(
   return { chosen, choices, engine };
 }
 
-// ── Building what a combatant can do ──
+// Building what a combatant can do
 
 const ABILITY_COLUMN_MISS = 0;
 
@@ -6693,7 +6693,7 @@ export function refreshRulesetMovement(
   grantRulesetMovement(definition, combat, combatant, state);
 }
 
-// ── Starting the fight ──
+// Starting the fight
 
 export interface RulesetEncounterInput {
   definition: RulesetDefinition;

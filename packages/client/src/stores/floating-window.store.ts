@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Store: floating windows (open state, z-order, remembered layout)
 //
 // Every window built on <FloatingWindow> shares this store, keyed by window id.
 // Open state, hosts and stacking order are runtime only; pinned windows reopen from the layout (geometry,
 // pinned, locked, popped-out drawers) belongs to the open chat, which loads it
 // with `hydrate` and saves `selectWindowLayoutSnapshot` (use-chat-window-layout).
-// ──────────────────────────────────────────────
 import { create } from "zustand";
 import { PHONE_LAYOUT_QUERY } from "../hooks/use-match-media";
 import {

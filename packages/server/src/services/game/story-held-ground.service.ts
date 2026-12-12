@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Held Ground let go (Capability API 1.369): the story's held ground stops holding (the Held Autumn's year
 // turns) and what it held comes due. In a ruleset fight still running on it, the fight director lets it go
 // there and then (1.330), in the very step that let it go: the hymn's last verse sung, the Year-Wheel
 // broken. Out of a fight, each of the party rolls the dying saves their marks of Owing cost, off their own
 // sheet, by the ruleset's own dying rule, as the fight would have. A turn that lets go of ground a fight
 // already let go of rolls nothing twice.
-// ──────────────────────────────────────────────
 import {
   gameStoryFromMetadata,
   normalizeCharacterLookupName,

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// LLM Provider — Registry & Factory
-// ──────────────────────────────────────────────
 import { chatRequestBaseUrl } from "@marinara-engine/shared";
 import { OpenAIProvider } from "./providers/openai.provider.js";
 import { OpenAIChatGPTProvider } from "./providers/openai-chatgpt.provider.js";

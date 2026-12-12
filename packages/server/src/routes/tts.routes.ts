@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Text-to-Speech
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import type { DB } from "../db/connection.js";
 import { z } from "zod";
@@ -241,7 +238,7 @@ export async function resolveRoleplaySoundCue(
   return { path: generated.path, library: false };
 }
 
-// ── Helpers ─────────────────────────────────────
+// Helpers
 
 export function buildRoleplaySpeakerExtractorPrompt(input: {
   group: string;
@@ -1324,7 +1321,7 @@ async function fetchProviderVoices(cfg: TTSConfig): Promise<TTSVoicesResponse> {
   return voices.length > 0 ? responseFromVoiceOptions(cfg.source, voices, true) : fallbackVoices(cfg.source);
 }
 
-// ── Routes ──────────────────────────────────────
+// Routes
 
 export async function ttsRoutes(app: FastifyInstance) {
   const storage = createAppSettingsStorage(app.db);

@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Gallery picture descriptions: a short note on what a picture shows, written by
 // hand or by the Image reading model. Every gallery keeps one per picture.
 // Custom emojis and stickers use it to pick and explain them in Conversation.
-// ──────────────────────────────────────────────
 
 /** Longest description a picture keeps. */
 export const GALLERY_DESCRIPTION_MAX_LENGTH = 500;

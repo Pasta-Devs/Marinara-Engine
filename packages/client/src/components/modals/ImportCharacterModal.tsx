@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Modal: Import Character (JSON / PNG)
-// ──────────────────────────────────────────────
 import { useState, useRef } from "react";
 import { createDecisionImportTracker } from "../../lib/decision-import-notice";
 import { Modal } from "../ui/Modal";

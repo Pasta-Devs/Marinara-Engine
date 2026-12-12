@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// File Browser — Folder Tree (sidebar)
-// ──────────────────────────────────────────────
 import { Check, ChevronDown, ChevronRight, Folder, Minus } from "lucide-react";
 import type { TreeNode } from "../../hooks/use-game-assets";
 import type { GameAssetSelectionStatus } from "../../lib/game-asset-selection";

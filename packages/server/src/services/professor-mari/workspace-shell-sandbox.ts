@@ -308,7 +308,7 @@ export async function workspacePolicyPaths(workspaceRoot: string) {
   };
 }
 
-// ── #5786: post-execution safety net ────────────────────────────────────────────
+// #5786: post-execution safety net
 // The deny list above is spawn-time-only: a command can create a NEW
 // sensitive-by-name file (a package.json in a fresh directory, a root
 // Dockerfile that was absent) with no rule attached and no review. The

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Routes: Knowledge Sources (file uploads for Knowledge Retrieval agent)
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { join, extname, basename } from "node:path";
 import { mkdir, readFile, unlink, stat } from "node:fs/promises";
@@ -205,14 +203,14 @@ export async function extractFileText(
 }
 
 export async function knowledgeSourcesRoutes(app: FastifyInstance) {
-  // ── List all uploaded sources ──
+  // List all uploaded sources
   app.get("/", async () => {
     ensureDir();
     const meta = readMeta();
     return Object.values(meta).sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime());
   });
 
-  // ── Upload a new source file ──
+  // Upload a new source file
   app.post("/upload", async (req, reply) => {
     await mkdir(SOURCES_DIR, { recursive: true });
     const data = await req.file();
@@ -251,7 +249,7 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
     return entry;
   });
 
-  // ── Delete a source file ──
+  // Delete a source file
   app.delete<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const { id } = req.params;
     const meta = readMeta();
@@ -282,7 +280,7 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
     return { success: true };
   });
 
-  // ── Get text content of a source (for preview / debugging) ──
+  // Get text content of a source (for preview / debugging)
   app.get<{ Params: { id: string } }>("/:id/text", async (req, reply) => {
     const { id } = req.params;
     const meta = readMeta();

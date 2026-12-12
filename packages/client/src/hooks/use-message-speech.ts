@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hook: speak one chat message aloud on demand
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Message } from "@marinara-engine/shared";
 import { useTTSConfig } from "./use-tts";

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Chat Gallery — Image grid for per-chat generated images
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Camera,

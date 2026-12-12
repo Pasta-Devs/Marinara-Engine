@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Message action bar: the pinned actions, then More
 //
 // A message hands over every action that applies to it, each under its id from `lib/message-action-pins.ts`. The
@@ -6,7 +5,6 @@
 // ones first, with a grip to reorder them, then the rest. A pin on each row keeps it on the bar or moves it back to
 // More, the way the Home tab menu pins apps (HomeBrowserHub). Each action keeps its own component, so a row opens the
 // same popup (marks, hide from AI, voice) its icon would.
-// ──────────────────────────────────────────────
 import {
   Fragment,
   useEffect,

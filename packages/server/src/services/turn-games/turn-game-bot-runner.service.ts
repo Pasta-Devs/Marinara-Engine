@@ -1,7 +1,5 @@
 import type { GenerationOutput } from "../../routes/generate/sse.js";
-// ──────────────────────────────────────────────
 // Turn-Game Bot Runner (LLM narration + auto-play)
-// ──────────────────────────────────────────────
 // Drives the bot seats of an active turn-game, one at a time in engine seat
 // order, until it becomes the human's turn or the game ends. Each bot:
 //   1. is shown the engine-authored board + legal moves,
@@ -352,7 +350,7 @@ export async function runTurnGameBotTurns(args: RunBotTurnsArgs): Promise<void> 
     // from throwing and aborting the bot-turn loop (matches the other emits below).
     sendSseEvent(reply, { type: "group_turn", data: { characterId: seatId, characterName: seatName, index: turn } });
 
-    // ── Ask the bot for a move ──
+    // Ask the bot for a move
     const view = engine.describeForModel(state, seatId);
     const tools: LLMToolDefinition[] = engine.toolManifests().map((t) => ({
       type: "function",
@@ -421,7 +419,7 @@ export async function runTurnGameBotTurns(args: RunBotTurnsArgs): Promise<void> 
       logger.warn(err, "[turn-game] bot %s move generation failed; using fallback", seatId);
     }
 
-    // ── Apply (engine-authoritative) with deterministic fallback ──
+    // Apply (engine-authoritative) with deterministic fallback
     let applied = proposed ? engine.applyMove(state, seatId, proposed) : { ok: false as const };
     if (!applied || !applied.ok) {
       const fallback = engine.pickFallbackMove(state, seatId);
@@ -443,7 +441,7 @@ export async function runTurnGameBotTurns(args: RunBotTurnsArgs): Promise<void> 
     if (engine.silentBotMoves === true || SILENT_BOT_MOVE_GAME_TYPES.has(engine.gameType)) {
       await engineStorage.updateStateById(active.row.id, JSON.stringify(nextState), true, active.row.chatId);
     } else {
-      // ── Narration: a natural in-character turn — may banter with the table AND flavor the move ──
+      // Narration: a natural in-character turn — may banter with the table AND flavor the move
       let narration = await narrateOutcome(
         provider,
         model,
@@ -456,7 +454,7 @@ export async function runTurnGameBotTurns(args: RunBotTurnsArgs): Promise<void> 
       );
       if (!narration) narration = eventSummary || `${seatName} makes a move.`;
 
-      // ── Persist narration message + per-message engine snapshot ──
+      // Persist narration message + per-message engine snapshot
       const saved = await chats.createMessage({ chatId, role: "assistant", characterId: seatId, content: narration });
       if (saved) {
         await engineStorage.create({

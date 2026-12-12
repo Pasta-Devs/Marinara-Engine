@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Full-Page Regex Script Editor
-// ──────────────────────────────────────────────
 import { useState, useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useUIStore } from "../../stores/ui.store";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -40,9 +37,7 @@ import { EditorRevertButton, EditorSaveFailedBanner, EditorSaveStatus } from "..
 import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { useEditorSections } from "../../hooks/use-editor-sections";
 
-// ═══════════════════════════════════════════════
-//  Placement metadata
-// ═══════════════════════════════════════════════
+// Placement metadata
 const PLACEMENT_META: Record<RegexPlacement, { label: string; description: string }> = {
   ai_output: {
     label: "ui.agents.regexscripteditor.placementAiOutput",
@@ -204,9 +199,7 @@ function ScopeTargetPicker({
 const SECTIONS = [{ id: "script", label: "Script", icon: Regex }] as const;
 const keepSection = () => {};
 
-// ═══════════════════════════════════════════════
-//  Main Editor
-// ═══════════════════════════════════════════════
+// Main Editor
 export function RegexScriptEditor() {
   const { t: localizeUi } = useUiTranslation();
   const regexDetailId = useUIStore((s) => s.regexDetailId);
@@ -231,7 +224,7 @@ export function RegexScriptEditor() {
     return (regexScripts as RegexScriptRow[]).find((r) => r.id === regexDetailId) ?? null;
   }, [regexDetailId, isNew, regexScripts]);
 
-  // ── Local editable state ──
+  // Local editable state
   const [localName, setLocalName] = useState("");
   const [localEnabled, setLocalEnabled] = useState(true);
   const [localFindRegex, setLocalFindRegex] = useState("");
@@ -261,7 +254,7 @@ export function RegexScriptEditor() {
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  // ── Test area ──
+  // Test area
   const [testInput, setTestInput] = useState("");
 
   const promptPresetOptions = useMemo(
@@ -586,7 +579,7 @@ export function RegexScriptEditor() {
     );
   };
 
-  // ── Loading / not found ──
+  // Loading / not found
   if (!regexDetailId || (!dbRow && !isNew)) {
     return (
       <div className="mari-editor-shell flex flex-1 items-center justify-center">
@@ -704,9 +697,9 @@ export function RegexScriptEditor() {
           </>
         }
       >
-        {/* ── Body ── */}
+        {/* Body */}
         <div data-editor-section="script" className="mx-auto max-w-3xl space-y-6">
-          {/* ── Find Regex ── */}
+          {/* Find Regex */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.findPatternRegex")}
             icon={<Regex size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
@@ -729,7 +722,7 @@ export function RegexScriptEditor() {
             </div>
           </FieldGroup>
 
-          {/* ── Replace String ── */}
+          {/* Replace String */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.replaceWith")}
             icon={<Info size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
@@ -746,7 +739,7 @@ export function RegexScriptEditor() {
             />
           </FieldGroup>
 
-          {/* ── Flags ── */}
+          {/* Flags */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.regexFlags")}
             icon={<Info size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
@@ -776,7 +769,7 @@ export function RegexScriptEditor() {
             </div>
           </FieldGroup>
 
-          {/* ── Placement ── */}
+          {/* Placement */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.applyTo")}
             icon={<Play size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
@@ -910,7 +903,7 @@ export function RegexScriptEditor() {
             </div>
           </FieldGroup>
 
-          {/* ── Trim Strings ── */}
+          {/* Trim Strings */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.trimStrings")}
             icon={<Minus size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
@@ -969,7 +962,7 @@ export function RegexScriptEditor() {
             </div>
           </FieldGroup>
 
-          {/* ── Advanced Options ── */}
+          {/* Advanced Options */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.advancedOptions")}
             icon={<Info size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
@@ -1072,7 +1065,7 @@ export function RegexScriptEditor() {
             </div>
           </FieldGroup>
 
-          {/* ── Live Test ── */}
+          {/* Live Test */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.liveTest")}
             icon={<Play size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
@@ -1102,7 +1095,7 @@ export function RegexScriptEditor() {
             </div>
           </FieldGroup>
 
-          {/* ── Info Card ── */}
+          {/* Info Card */}
           <div className="rounded-xl bg-[var(--card)] p-4 ring-1 ring-[var(--border)]">
             <h3 className="mb-2 text-xs font-semibold text-[var(--foreground)]">
               {localizeUi("ui.agents.regexscripteditor.aboutRegexScripts")}
@@ -1159,9 +1152,7 @@ export function RegexScriptEditor() {
   );
 }
 
-// ═══════════════════════════════════════════════
-//  Field Group wrapper (same pattern as AgentEditor)
-// ═══════════════════════════════════════════════
+// Field Group wrapper (same pattern as AgentEditor)
 function FieldGroup({
   label,
   icon,

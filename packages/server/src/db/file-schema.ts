@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// File-Native Table Definitions
-// ──────────────────────────────────────────────
-
 export type FileColumn<TData = unknown, TNotNull extends boolean = boolean, THasDefault extends boolean = boolean> = {
   readonly kind: "file-column";
   key: string;

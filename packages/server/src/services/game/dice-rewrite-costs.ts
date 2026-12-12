@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: what a dice rewrite may not drop
 //
 // A Game turn that rolls dice is written twice: the GM's draft asks for the
@@ -15,7 +14,6 @@
 // and the player was never told). An item found or coin earned is the dice's.
 // The place the trades were made at goes in front of them: a rewrite that left
 // out the draft's place had every kept buy refused as made nowhere.
-// ──────────────────────────────────────────────
 
 import {
   createInventoryTagRegex,

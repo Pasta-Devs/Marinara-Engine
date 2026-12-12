@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: Agent Configs & Runs
-// ──────────────────────────────────────────────
 import { fileTable, text, integer } from "../file-schema.js";
 
 export const agentConfigs = fileTable("agent_configs", {

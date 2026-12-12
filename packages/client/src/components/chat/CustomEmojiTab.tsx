@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Custom Emoji tab — the EmojiPicker's "Custom" panel (Conversation mode).
 // Lists global custom emojis (click → insert :name:), uploads new ones, and
 // (in edit mode) renames/deletes them. Rendered into EmojiPicker via its
 // optional `customTab` slot so the picker itself stays generic.
-// ──────────────────────────────────────────────
 import { useCallback, useRef, useState, type ChangeEvent } from "react";
 import { ImagePlus, Settings, Trash2 } from "lucide-react";
 import {

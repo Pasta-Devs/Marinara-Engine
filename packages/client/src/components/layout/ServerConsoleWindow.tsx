@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Server console window: the server's recent log lines, read-only, inside the app
 //
 // Opened from Settings → Advanced → Open Console on every platform, so installs without a terminal at
 // hand (NAS, VPS, Docker, a phone) can still see what the server logs. A window on a computer, a sheet
 // on a phone. It reads the server's in-memory buffer only while it is open (use-server-console-logs).
-// ──────────────────────────────────────────────
 import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, Check, Copy, Download, Eraser, ExternalLink, Terminal, X } from "lucide-react";
 import { useTranslation } from "react-i18next";

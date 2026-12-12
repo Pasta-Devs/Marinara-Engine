@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Game data edits (#7743): checks a State Editor hand edit of the game's own
 // chat-metadata keys before it is written. Each allow-listed key has its own
 // check; names can't change, because cards, NPCs, the party, live sheets and
 // bags all find each other by name.
-// ──────────────────────────────────────────────
 import { isDeepStrictEqual } from "node:util";
 import {
   normalizeCharacterLookupName,

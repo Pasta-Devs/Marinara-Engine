@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Note under a prompt field that asks the Decision model
-// ──────────────────────────────────────────────
 import { useMemo } from "react";
 import { AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";

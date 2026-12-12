@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Game: Audio Manager
 //
 // Handles music playback with crossfade, SFX,
 // and ambient sound layers. Uses Web Audio API
 // for smooth transitions.
-// ──────────────────────────────────────────────
 
 import { worldFamilySound } from "@marinara-engine/shared";
 import { gameAssetFileUrl } from "./game-asset-urls";

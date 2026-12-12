@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // UI overhaul: the MRPG half of a card's Game Mode section (owner's pick 2026-11-05, mockup "Card B")
 //
 // MRPG stats are rolled fresh for every game, so the card holds no numbers: only the starting tree
@@ -8,7 +7,6 @@
 // Owner 2026-11-07: set up as a guided builder like the ruleset one, one question a step. Once
 // finished, the card shows the character as a new game starts them, with Edit to run the builder
 // again. Every pick saves as it is made, so leaving halfway loses nothing.
-// ──────────────────────────────────────────────
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {

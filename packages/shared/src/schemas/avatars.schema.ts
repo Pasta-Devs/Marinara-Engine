@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar agents: Zod schemas for avatar.json and the API bodies
-// ──────────────────────────────────────────────
 // `avatar.json` is read back from disk and arrives in PUT bodies, so both go through these strict
 // schemas. File paths are checked with isAvatarFilePath here, which keeps every stored reference
 // inside the owner's own avatar folder.

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar director: chat activity → avatar frames (lane: director)
-// ──────────────────────────────────────────────
 // Roleplay: the visible stream text (the chat store's stream buffer, after think-tag filtering and rewrite agents)
 // is cut into sentences and sent to the streaming classifier (/api/avatar-classify: keywords, or the local emotion
 // model where the server has one; never an LLM), at most once every 1.2 s, with a cache per sentence. Faces change
@@ -954,7 +952,7 @@ export function createAvatarDirector(options: AvatarDirectorOptions, hooks: Avat
     },
   };
 
-  // ── Feeds ──
+  // Feeds
   let lastStoreText: string | null = null;
   let lastStoreSpeakerId: string | null = null;
   const readChatStore = (state: ReturnType<typeof useChatStore.getState>) => {

@@ -14362,7 +14362,7 @@ function readRulesetFileEntries(bytes: Buffer): PackageEntry[] {
   ];
 }
 
-// ── A ruleset's language packs (Capability API 1.811) ──
+// A ruleset's language packs (Capability API 1.811)
 // A catalog ruleset's translations are not in its file: the catalog lists one pack per language,
 // `<id>-<version>.<lang>.json`, pinned by sha256 and size. Only the pack in the language the Engine is
 // set to is fetched, kept in the installed version's folder under that name. Each install and each

@@ -468,7 +468,7 @@ function PersonaStats({
         </>
       )}
 
-      {/* ── RPG Attributes ── */}
+      {/* RPG Attributes */}
       <div className="border-t border-[var(--border)] pt-6">
         <SectionHeader
           title={localizeUi("ui.personas.personastatstab.rpgAttributes")}

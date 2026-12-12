@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Chat Variables Editor — the State Editor opened on a chat's `{{name}}`
 // variables, for searching and bulk-editing them as one JSON map.
-// ──────────────────────────────────────────────
 import { useCallback, useMemo, useRef } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";

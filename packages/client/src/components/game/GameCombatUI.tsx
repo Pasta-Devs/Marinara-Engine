@@ -2,7 +2,6 @@ import { artPortraitFor } from "@marinara-engine/shared";
 import { ArtIcon } from "./ArtIcon";
 import { CombatAiControls } from "./CombatAiControls";
 import { RulesetSpendToggle } from "./RulesetSpendToggle";
-// ──────────────────────────────────────────────
 // Game: Turn-Based Combat UI
 //
 // Classic JRPG/FF-style battle screen with:
@@ -13,7 +12,6 @@ import { RulesetSpendToggle } from "./RulesetSpendToggle";
 // - Floating damage numbers
 // - Status effect icons
 // - Victory / defeat overlays
-// ──────────────────────────────────────────────
 import {
   useCallback,
   useEffect,
@@ -403,7 +401,7 @@ function sanitizeCombatantForRound(combatant: Combatant): Omit<Combatant, "sprit
 
 type MobileDrawerKind = null | "mechanics" | "cues" | "log" | "party";
 
-// ── Types ──
+// Types
 
 type CombatPhase =
   | "intro"
@@ -565,7 +563,7 @@ interface GameCombatUIProps {
   isStreaming?: boolean;
 }
 
-// ── Constants ──
+// Constants
 
 const ACTION_MENU = [
   { id: "attack", label: "Attack", icon: Sword, color: "text-red-400" },
@@ -762,7 +760,7 @@ function combatItemTargetsEnemies(effect?: CombatItemEffect): boolean {
   return effect?.target === "enemy" || effect?.target === "any";
 }
 
-// ── Component ──
+// Component
 
 export function GameCombatUI({
   elements,
@@ -1455,7 +1453,7 @@ export function GameCombatUI({
     );
   }, [directedRound, directedActorId, directedOutcome, directedCanAct, initialParty, initialEnemies]);
 
-  // ── Intro phase ──
+  // Intro phase
   useEffect(() => {
     if (phase !== "intro" || directed) return;
     introTimer.current = setTimeout(() => {
@@ -1464,7 +1462,7 @@ export function GameCombatUI({
     return () => clearTimeout(introTimer.current);
   }, [phase, directed]);
 
-  // ── All combatants merged for server requests ──
+  // All combatants merged for server requests
   const allCombatants = useMemo(
     () => [
       ...party.map((c) => ({ ...c, side: "player" as const })),
@@ -1473,7 +1471,7 @@ export function GameCombatUI({
     [party, enemies],
   );
 
-  // ── Build a post-combat summary for the GM ──
+  // Build a post-combat summary for the GM
   const buildSummary = useCallback(
     (outcome: "victory" | "defeat" | "flee"): CombatSummary => {
       return {
@@ -1502,7 +1500,7 @@ export function GameCombatUI({
     [party, enemies, round],
   );
 
-  // ── Active player ──
+  // Active player
   const activePlayer = party[activePlayerIndex] ?? null;
   const selectedSkill = activePlayer?.skills?.find((skill) => skill.id === selectedSkillId) ?? null;
   const selectedItemEffect = selectedItemName ? getCombatItemEffect(selectedItemName, combatItemEffects) : undefined;
@@ -1585,7 +1583,7 @@ export function GameCombatUI({
     };
   }, [combatSpriteSuggestion, onSpriteSuggestionChange]);
 
-  // ── Play SFX helper ──
+  // Play SFX helper
   const playSfx = useCallback(
     (tag: string) => {
       audioManager.playSfx(tag, assets);
@@ -1598,7 +1596,7 @@ export function GameCombatUI({
     playSfx(COMBAT_SFX.start);
   }, [phase, playSfx, directed]);
 
-  // ── Spawn damage popup ──
+  // Spawn damage popup
   const spawnDamage = useCallback(
     (
       targetId: string,
@@ -1618,13 +1616,13 @@ export function GameCombatUI({
     [],
   );
 
-  // ── Update a combatant's HP during animation ──
+  // Update a combatant's HP during animation
   const updateCombatantHp = useCallback((id: string, newHp: number) => {
     setParty((prev) => prev.map((c) => (c.id === id ? { ...c, hp: Math.max(0, newHp) } : c)));
     setEnemies((prev) => prev.map((c) => (c.id === id ? { ...c, hp: Math.max(0, newHp) } : c)));
   }, []);
 
-  // ── Apply round end — check victory/defeat ──
+  // Apply round end — check victory/defeat
   const applyRoundEnd = useCallback(
     (updatedCombatants: Combatant[]) => {
       const updatedParty = party.map((p) => {
@@ -1702,7 +1700,7 @@ export function GameCombatUI({
     [party, enemies, onCombatantsChange, playSfx],
   );
 
-  // ── Animate round results one action at a time ──
+  // Animate round results one action at a time
   const animateRoundResults = useCallback(
     (result: CombatRoundResult, updatedCombatants: Combatant[]) => {
       setPhase("animating");
@@ -1772,7 +1770,7 @@ export function GameCombatUI({
     [allCombatants, appendCombatLog, playSfx, spawnDamage, applyRoundEnd, updateCombatantHp, localizeUi],
   );
 
-  // ── Resolve a combat round on the server ──
+  // Resolve a combat round on the server
   const resolveRound = useCallback(
     (playerAction: CombatPlayerAction) => {
       if (directed) {
@@ -1896,7 +1894,7 @@ export function GameCombatUI({
       : ACTION_MENU.filter((a) => a.id === "attack" || a.id === "skill" || a.id === "defend")
   ).filter((a) => !directed || a.id !== "custom");
 
-  // ── Handle action selection ──
+  // Handle action selection
   const handleActionSelect = useCallback(
     (actionId: string) => {
       if (directed && actionId === "custom") return;
@@ -1994,7 +1992,7 @@ export function GameCombatUI({
     [activePlayer, combatItemEffects, party, playSfx, resolveRound],
   );
 
-  // ── Handle target selection ──
+  // Handle target selection
   const handleTargetSelect = useCallback(
     (targetId: string) => {
       playSfx(
@@ -2050,7 +2048,7 @@ export function GameCombatUI({
     </>
   );
 
-  // ── Keyboard navigation for action menu ──
+  // Keyboard navigation for action menu
   useEffect(() => {
     // The ruleset's own menu is a list of ordinary buttons, reached with Tab, so the Classic
     // menu's arrow keys must not also be sending Classic actions the fight would refuse.
@@ -2082,7 +2080,7 @@ export function GameCombatUI({
     return () => window.removeEventListener("keydown", handleKey);
   }, [phase, actionMenuIndex, handleActionSelect, playSfx, actionMenu, rulesetFight]);
 
-  // ── Mobile layout state ──
+  // Mobile layout state
   // Keyboard parity for tablets / external keyboards: Escape dismisses the drawer
   // (matches the existing close button + backdrop tap behavior).
   useEffect(() => {
@@ -2094,7 +2092,7 @@ export function GameCombatUI({
     return () => window.removeEventListener("keydown", onKey);
   }, [openDrawer]);
 
-  // ── Render ──
+  // Render
 
   if (isMobile) {
     return (
@@ -2896,7 +2894,7 @@ export function GameCombatUI({
 
   return (
     <div className="absolute inset-0 z-30 flex min-h-0 flex-col overflow-hidden">
-      {/* ── Battle scene ── */}
+      {/* Battle scene */}
       <div
         className={cn(
           // The enemy row keeps its cards' height and the scene scrolls, rather than the cards spilling over the party when the menu below grows.
@@ -2995,7 +2993,7 @@ export function GameCombatUI({
           </div>
         ) : (
           <>
-            {/* ── Enemy area (top section) ── */}
+            {/* Enemy area (top section) */}
             <div className="relative flex flex-nowrap items-start justify-center gap-[clamp(0.25rem,1vw,1rem)] overflow-visible px-3 pt-[clamp(3.25rem,13svh,5.5rem)] sm:px-6">
               {enemies.map((enemy) => (
                 <div key={enemy.id} className="relative flex flex-col items-center">
@@ -3020,7 +3018,7 @@ export function GameCombatUI({
               ))}
             </div>
 
-            {/* ── Party area (bottom section) ── */}
+            {/* Party area (bottom section) */}
             <div className="relative flex shrink-0 flex-nowrap items-end justify-center gap-[clamp(0.25rem,1vw,1rem)] overflow-visible px-3 pb-[clamp(0.25rem,2svh,1rem)] sm:px-6">
               {party.map((member, i) => (
                 <div key={member.id} className="relative flex flex-col items-center">
@@ -3129,7 +3127,7 @@ export function GameCombatUI({
         </div>
       )}
 
-      {/* ── Bottom panel: Action menu / Narration ── */}
+      {/* Bottom panel: Action menu / Narration */}
       <div
         data-game-section="combat-actions"
         className={cn(
@@ -3593,7 +3591,7 @@ export function GameCombatUI({
   );
 }
 
-// ── Sub-components ──
+// Sub-components
 
 function CombatDialoguePanel({
   lines,

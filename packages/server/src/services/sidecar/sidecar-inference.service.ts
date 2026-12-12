@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Sidecar Local Model — Inference Service
 //
 // Talks to a spawned llama-server subprocess via
 // its OpenAI-compatible localhost HTTP API.
-// ──────────────────────────────────────────────
 
 import type { SceneAnalysis } from "@marinara-engine/shared";
 import { fitMessagesToContext, llmFetch, sanitizeApiError, type ChatMessage } from "../llm/base-provider.js";

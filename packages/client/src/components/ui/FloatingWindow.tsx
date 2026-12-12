@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Shared floating window: move, resize, pin, lock, close
 //
 // Every chat window (Chat Settings, popped-out drawers, the Trackers window, the
@@ -8,7 +7,6 @@
 // place anywhere; on a phone it shows as its bubble and opens as a sheet. Custom
 // themes style the stable `mari-window…` classes, the data attributes and the
 // `--mari-window-*` variables documented in globals.css.
-// ──────────────────────────────────────────────
 import {
   useCallback,
   useEffect,

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Sprite Generation Modal
-// ──────────────────────────────────────────────
 // Generates a character expression sheet via image generation,
 // slices it into individual sprites, and lets the user label/save them.
 import { useState, useRef, useMemo, useCallback, useEffect } from "react";
@@ -28,7 +26,7 @@ import { Checkbox } from "./Checkbox";
 import { VisionDecisionHint } from "./VisionDecisionHint";
 import { useDecisionReadsPictures } from "../../hooks/use-decision-model";
 
-// ── Types ──
+// Types
 
 interface SpriteGenerationModalProps {
   open: boolean;
@@ -182,7 +180,7 @@ class SpriteGenerationRequestTimeoutError extends Error {
   }
 }
 
-// ── Constants ──
+// Constants
 
 const EXPRESSION_PRESETS = {
   "1 (1×1)": {
@@ -622,7 +620,7 @@ function getMatchedFullBodyGrid(count: number): { cols: number; rows: number } {
   return { cols: 4, rows: 4 };
 }
 
-// ── Component ──
+// Component
 
 export function SpriteGenerationModal({
   open,
@@ -1062,7 +1060,7 @@ export function SpriteGenerationModal({
     };
   }, [activeFrameCell, frameAdjustments]);
 
-  // ── Handlers ──
+  // Handlers
 
   const handleReferenceUpload = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -2218,7 +2216,7 @@ export function SpriteGenerationModal({
 
   const selectedCount = cells.filter((c) => c.selected).length;
 
-  // ── Render ──
+  // Render
 
   return (
     <>

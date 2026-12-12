@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Game: Readable Display (Notes & Books)
 //
 // Shows a fullscreen overlay with stylized text
 // when the GM wraps content in [Note: ...] or [Book: ...].
 // 5 random visual styles per type.
-// ──────────────────────────────────────────────
 import { useMemo } from "react";
 import { X } from "lucide-react";
 import DOMPurify from "dompurify";

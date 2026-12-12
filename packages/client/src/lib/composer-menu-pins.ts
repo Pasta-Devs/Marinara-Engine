@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Composer menu: which rows sit on the plus menu's top level, and in what order
 //
 // Every row is pinned unless its id is in `unpinned`, so a row added in a later version shows up at the top level for
 // everyone; `order` only ranks the pins the user has arranged. Pinned rows follow `order`, then the rest in their
 // default order; the others live under More. Each chat mode keeps its own pins (synced, so every device agrees). The
 // ids are what the setting stores, so renaming one resets that row.
-// ──────────────────────────────────────────────
 import { reorderMessageActionPins } from "./message-action-pins";
 
 export type ComposerMenuMode = "roleplay" | "conversation";

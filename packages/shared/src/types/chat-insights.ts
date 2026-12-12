@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Chat insights: global search, chat stats and activity overview
-// ──────────────────────────────────────────────
 import type { ChatMode } from "./chat.js";
 
 export type ChatSearchRole = "user" | "assistant" | "narrator" | "system";

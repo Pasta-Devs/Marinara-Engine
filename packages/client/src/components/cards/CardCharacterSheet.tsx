@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Card character sheet: the reference image picked from the card's gallery, shared by both editors.
 // The editor owns the save: characters write it immediately, personas put it in the draft (onChange).
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";

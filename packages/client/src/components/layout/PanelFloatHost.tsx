@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Floating panels (#10004, #10021)
 //
 // On a computer, a sidebar panel can leave the one sidebar and float like Prof. Mari's window: dragged by its
@@ -7,7 +6,6 @@
 // header (#10021: a rubber band, then it tears off under the pointer); Dock back returns it.
 // A panel renders in one place at a time, so the sidebar leaves it out while it floats (RightPanel). Each floating
 // panel's host comes from one table (PanelFloatHosts) with its body and layout.
-// ──────────────────────────────────────────────
 import {
   useCallback,
   useEffect,

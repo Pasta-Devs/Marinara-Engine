@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Professor Mari: custom-skill prompt injection.
 //
 // Mirrors the memory injection (#4851): only a title + one-liner index is always in
@@ -8,7 +7,6 @@
 // Two kinds share the block: `builtin` skills ship with the app and hold Mari's own
 // task procedures (always on, never inlined, always first so the index cap cannot
 // drop the routing lines), and `user` skills are the user's own.
-// ──────────────────────────────────────────────
 import type { MariWorkspaceSkillDetail } from "@marinara-engine/shared";
 import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
 

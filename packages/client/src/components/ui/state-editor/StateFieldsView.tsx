@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // State Editor — the Fields view: a section's simple values (text, numbers,
 // on/off) as inputs, grouped the way the JSON nests them. It writes the same
 // JSON draft as the JSON view, so both views always show the same edit.
 // Fields, entries and values can be added, filled in and removed here too; an
 // added entry copies the shape of the entry above it, so it stays readable.
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";

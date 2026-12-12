@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Interactive onboarding ("skeleton persona")
 //
 // A card's `extensions.onboarding` holds the five persona Card fields as prose
@@ -6,7 +5,6 @@
 // answers. Everything here leans on the macro engine — there is no onboarding
 // parser: which questions are relevant is whatever the engine actually reads
 // while resolving the fields with the answers given so far.
-// ──────────────────────────────────────────────
 import { characterOnboardingSchema } from "../schemas/character.schema.js";
 import type { CharacterOnboarding, CharacterOnboardingVariable } from "../types/character.js";
 import { CHAT_VARIABLE_NAME_RE, MAX_CHAT_VARIABLE_VALUE_LENGTH, isReservedMacroName } from "./chat-variables.js";
@@ -446,7 +444,6 @@ export function resolveOnboardingGreeting(
   return blankOnboardingNames(onboardingNames(onboarding), resolveMacros(greeting, ctx, { trimResult: false }));
 }
 
-// ──────────────────────────────────────────────
 // Card variables (#7434)
 //
 // A second list of questions whose answers become CHAT variables instead of
@@ -454,7 +451,6 @@ export function resolveOnboardingGreeting(
 // that each chat fills in during setup, so the card stays modular and is never
 // modified. The prompt path needs nothing new: a card field already resolves a
 // chat variable (measured 2026-10-11).
-// ──────────────────────────────────────────────
 
 /** True when the block has any question or field text to work from. */
 function hasQuestion(variables: CharacterOnboardingVariable[] | undefined): boolean {

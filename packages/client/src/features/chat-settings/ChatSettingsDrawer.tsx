@@ -1,9 +1,6 @@
 import { withChatPersona, mergeCardsById } from "../../lib/chat-cards";
 import { useCardsByIds } from "../../hooks/use-chat-cards";
 import { ChatButtonLayoutSettings } from "./ChatButtonLayoutSettings";
-// ──────────────────────────────────────────────
-// Chat: Settings Drawer — per-chat configuration
-// ──────────────────────────────────────────────
 import { lazy, Suspense, useState, useRef, useEffect, useMemo, useCallback, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
@@ -731,7 +728,7 @@ export function ChatSettingsDrawer({
     [chat.id, updateMeta],
   );
 
-  // ── Helpers ──
+  // Helpers
   const characters = useMemo(() => (allCharacters ?? []) as CastCharacter[], [allCharacters]);
 
   const chatCharacters = useMemo(
@@ -854,7 +851,7 @@ export function ChatSettingsDrawer({
     );
   };
 
-  // ── First message confirm state ──
+  // First message confirm state
   type FirstMesConfirm = {
     charId: string;
     charName: string;
@@ -930,7 +927,7 @@ export function ChatSettingsDrawer({
     setFirstMesConfirm((current) => (current === confirmation ? null : current));
   }, [firstMesConfirm, createMessage, chat.id, qc, localizeUi]);
 
-  // ── Mutations ──
+  // Mutations
   const syncGamePartyMetadata = (nextCharacterIds: string[]) => {
     if (!isGame) return;
     const storedPartyIds: unknown[] = Array.isArray(metadata.gamePartyCharacterIds)

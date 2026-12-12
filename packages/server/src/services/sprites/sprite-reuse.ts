@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Reusing a character's saved sprites
-// ──────────────────────────────────────────────
 // One rule for every feature and package that needs a character's picture: use what the user chose, else
 // a saved sprite that already shows the requested expression or outfit, else draw a new one with saved
 // sprites as references, else draw one from nothing. Packages reach it through `api.runtime.sprites`

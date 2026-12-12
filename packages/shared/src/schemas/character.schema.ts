@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Character Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { wardrobeSchema } from "./wardrobe.schema.js";
 import { normalizeWardrobeItems } from "../utils/wardrobe.js";

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Linear message layout (chat-style rows)
-// ──────────────────────────────────────────────
 import { User } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { PendingTypingDots } from "./PendingTypingDots";

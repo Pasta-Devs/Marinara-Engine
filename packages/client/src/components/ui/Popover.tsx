@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Popover — a layer anchored to an element, plus shared menu rows
 //
 // Anchored below or above its anchor, it flips when there is no room and stays inside the window. It renders into
 // the anchor's own document, so a popover opened in a popped-out window (`DetachedWindow`) shows there. Escape,
 // outside presses and back close it through `useDismiss`, topmost layer first.
-// ──────────────────────────────────────────────
 import {
   useCallback,
   useEffect,
@@ -232,7 +230,7 @@ export function Popover({
   );
 }
 
-// ── Menu rows ──
+// Menu rows
 
 export interface MenuItem {
   label: string;

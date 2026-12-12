@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game Assets: matching by meaning (#10013)
 //
 // When "Match assets by meaning" is on, a request with no exact tag is ranked against its category by embedding
@@ -6,7 +5,6 @@
 // app-wide embedding default (Connection defaults > Embeddings), else the built-in local embedder, as Lorebook
 // semantic search and Memory Recall use them. They are kept in game-assets/.meaning-vectors.json by the hash of the
 // text they were made from, so a rescan only embeds new or changed assets.
-// ──────────────────────────────────────────────
 import { sha256Hex } from "../../utils/sha256.js";
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";

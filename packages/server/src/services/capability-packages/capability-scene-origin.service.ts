@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Capability scene-origin registry — gives the `scenes` permission its mechanism.
 //
 // A scene usually branches from a Conversation. A package may register one provider so its own threads
 // (a direct-message thread, for example) can be a scene origin too: the provider supplies the planning
 // context, holds the lock while the scene runs and receives the outcome. Contract: `SceneOriginProvider`.
-// ──────────────────────────────────────────────
 import type {
   SceneOriginEnd,
   SceneOriginProvider,

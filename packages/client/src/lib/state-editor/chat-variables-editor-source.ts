@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Chat variables as a State Editor source: the chat's `{{name}}` values
 // (`metadata.macroVariables`) as one section, saved as a merge patch.
-// ──────────────────────────────────────────────
 import {
   MAX_CHAT_VARIABLE_VALUE_LENGTH,
   MAX_CHAT_VARIABLES,

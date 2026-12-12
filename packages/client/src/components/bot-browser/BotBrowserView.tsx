@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // View: Browser (full-page, replaces chat area)
 // Multi-provider: ChubAI, JannyAI, Pygmalion, Wyvern, DataCat, PlotLight (CharacterTavern is listed as unavailable)
 // With a login modal for Pygmalion NSFW, PNG download for all providers
-// ──────────────────────────────────────────────
 import { saveBlobToDevice } from "../../lib/file-download";
 import { useState, useCallback, useEffect, useId, useLayoutEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
@@ -91,9 +89,7 @@ import {
   type CreatorNotesUpdate,
 } from "../characters/CardUpdateChoices";
 
-// ════════════════════════════════════════════════
 // Types
-// ════════════════════════════════════════════════
 
 type TagImportMode = "all" | "none" | "existing";
 
@@ -300,9 +296,7 @@ function hasJannyCharacterDefinition(detail: CardDetail | null | undefined): boo
   );
 }
 
-// ════════════════════════════════════════════════
 // Helpers
-// ════════════════════════════════════════════════
 
 function fmtNum(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -416,9 +410,7 @@ async function filterPersonaImportTags(sourceTags: string[], mode: TagImportMode
   return sourceTags.filter((tag) => existingTagKeys.has(tag.toLocaleLowerCase()));
 }
 
-// ════════════════════════════════════════════════
 // LocalStorage persistence helpers
-// ════════════════════════════════════════════════
 
 const STORAGE_KEY = "marinara-bot-browser";
 
@@ -466,9 +458,7 @@ function setPersistLogin(sourceId: string, value: boolean) {
   savePersist(data);
 }
 
-// ════════════════════════════════════════════════
 // JannyAI tag map
-// ════════════════════════════════════════════════
 
 const JANNY_TAG_MAP: Record<number, string> = {
   1: "Male",
@@ -545,9 +535,7 @@ function jannyTagNamesToIds(names: string[]): string[] {
     .map(String);
 }
 
-// ════════════════════════════════════════════════
 // Provider: ChubAI
-// ════════════════════════════════════════════════
 
 const CHUB_SORT_PRESETS: { value: string; sort: string; days: number; special_mode: string }[] = [
   { value: "popular_week", sort: "download_count", days: 7, special_mode: "" },
@@ -687,9 +675,7 @@ const chubProvider: ProviderConfig = {
   },
 };
 
-// ════════════════════════════════════════════════
 // Provider: JannyAI
-// ════════════════════════════════════════════════
 
 const jannyProvider: ProviderConfig = {
   id: "janny",
@@ -1053,9 +1039,7 @@ const jannyProvider: ProviderConfig = {
   },
 };
 
-// ════════════════════════════════════════════════
 // Provider: CharacterTavern (unavailable)
-// ════════════════════════════════════════════════
 
 // CharacterTavern's rebuilt site no longer serves the search API Marinara used (#7072).
 // It stays in the picker so choosing it explains why instead of failing a search.
@@ -1078,9 +1062,7 @@ const chartavernProvider: ProviderConfig = {
   fetchDetail: async () => null,
 };
 
-// ════════════════════════════════════════════════
 // Provider: Pygmalion
-// ════════════════════════════════════════════════
 
 /** Pygmalion rejected the saved login; the view logs out and asks for a new one. */
 class PygmalionSessionExpiredError extends Error {}
@@ -1201,9 +1183,7 @@ const pygmalionProvider: ProviderConfig = {
   },
 };
 
-// ════════════════════════════════════════════════
 // Provider: Wyvern
-// ════════════════════════════════════════════════
 
 const wyvernProvider: ProviderConfig = {
   id: "wyvern",
@@ -1304,10 +1284,8 @@ const wyvernProvider: ProviderConfig = {
   },
 };
 
-// ════════════════════════════════════════════════
 // Provider: DataCat
 // (Aggregator surfacing JanitorAI characters via datacat.run REST API)
-// ════════════════════════════════════════════════
 
 // Cache of DataCat tags (name <-> id) populated from the faceted endpoint.
 // Names are lowercased so user input from the tag panel can match either the
@@ -1526,10 +1504,8 @@ const datacatProvider: ProviderConfig = {
   },
 };
 
-// ════════════════════════════════════════════════
 // Provider: PlotLight (characters and personas)
 // The public content API allows browser calls, so there is no server proxy.
-// ════════════════════════════════════════════════
 
 /** An error whose message is already written for the user. */
 class BrowserSourceError extends Error {}
@@ -1632,9 +1608,7 @@ function createPlotlightProvider(type: PlotLightContentType): ProviderConfig {
   };
 }
 
-// ════════════════════════════════════════════════
 // Provider: Chub lorebooks
-// ════════════════════════════════════════════════
 
 function readLorebookEntryPreviews(lorebook: unknown): LorebookEntryPreview[] {
   const entries = (lorebook as { entries?: unknown } | null)?.entries;
@@ -1735,9 +1709,7 @@ const chubLorebookProvider: ProviderConfig = {
   },
 };
 
-// ════════════════════════════════════════════════
 // Provider Registry
-// ════════════════════════════════════════════════
 
 const ALL_PROVIDERS: ProviderConfig[] = [
   chubProvider,
@@ -1765,9 +1737,7 @@ function getProvider(id: string): ProviderConfig {
   return ALL_PROVIDERS.find((p) => p.id === id) ?? chubProvider;
 }
 
-// ════════════════════════════════════════════════
 // Main Component
-// ════════════════════════════════════════════════
 
 export function BotBrowserView() {
   const { t: localizeUi } = useUiTranslation();
@@ -1884,7 +1854,7 @@ export function BotBrowserView() {
   // Each detail fetch gets a number; a reply for an older one (another card opened since, or closed) is dropped.
   const detailRequestRef = useRef(0);
 
-  // ── Auth state ──
+  // Auth state
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [pygLoggedIn, setPygLoggedInRaw] = useState(() => getPersistLogin("pygmalion"));
   const [loginLoading, setLoginLoading] = useState(false);
@@ -1895,7 +1865,7 @@ export function BotBrowserView() {
   }, []);
   const searchTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  // ── Check auth sessions on mount — sync persisted state with server ──
+  // Check auth sessions on mount — sync persisted state with server
   useEffect(() => {
     fetch("/api/bot-browser/pygmalion/session")
       .then((r) => r.json())
@@ -1909,7 +1879,7 @@ export function BotBrowserView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [localizeUi]);
 
-  // ── Dynamically update nsfwAvailable based on auth ──
+  // Dynamically update nsfwAvailable based on auth
   const effectiveNsfwAvailable = useMemo(() => {
     if (provider.nsfwMode === "free") return true;
     if (provider.nsfwMode === "wyvern") return false;
@@ -2667,7 +2637,7 @@ export function BotBrowserView() {
     return groups;
   }, [provider]);
 
-  // ── NSFW click handler ──
+  // NSFW click handler
   const handleNsfwClick = (e: React.MouseEvent) => {
     if (effectiveNsfwAvailable) return; // Let the checkbox handle it
     e.preventDefault();
@@ -2678,7 +2648,7 @@ export function BotBrowserView() {
     }
   };
 
-  // ── Auth handlers ──
+  // Auth handlers
   const handlePygmalionSetToken = async (token: string) => {
     setLoginLoading(true);
     try {
@@ -2723,7 +2693,7 @@ export function BotBrowserView() {
       data-component="BotBrowserView"
       className="mari-chrome-token-scope flex h-full min-h-0 flex-col overflow-hidden bg-[radial-gradient(circle_at_top_left,_color-mix(in_srgb,var(--marinara-chat-chrome-accent)_14%,transparent),_transparent_30%),radial-gradient(circle_at_top_right,_color-mix(in_srgb,var(--marinara-chat-chrome-text)_10%,transparent),_transparent_26%),var(--background)] text-[var(--marinara-chat-chrome-panel-text)]"
     >
-      {/* ═══ Header ═══ */}
+      {/* Header */}
       <header className="relative z-10 flex shrink-0 flex-col gap-2 border-b border-[var(--marinara-chat-chrome-panel-divider)] bg-[var(--card)]/85 px-3 py-2 backdrop-blur-xl md:px-6 md:py-3 lg:flex-row lg:items-center lg:justify-between">
         <div className={cn("flex min-w-0 items-center gap-3", showsClose && "max-lg:pr-12")}>
           <SurfaceBackButton
@@ -2833,7 +2803,7 @@ export function BotBrowserView() {
       </header>
 
       <div className="flex flex-1 overflow-hidden">
-        {/* ═══ Tag Sidebar ═══ */}
+        {/* Tag Sidebar */}
         <div
           key={sourceId}
           className={cn(
@@ -2970,7 +2940,7 @@ export function BotBrowserView() {
             )}
           </div>
         </div>
-        {/* ═══ Main area ═══ */}
+        {/* Main area */}
         <div ref={mainScrollRef} className="flex-1 overflow-y-auto p-4">
           {provider.unavailable ? (
             <ProviderUnavailableNotice provider={provider} />
@@ -2990,7 +2960,7 @@ export function BotBrowserView() {
             />
           ) : (
             <div className="flex flex-col gap-4">
-              {/* ═══ Toolbar ═══ */}
+              {/* Toolbar */}
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative min-w-[200px] flex-1">
                   <Search
@@ -3175,7 +3145,7 @@ export function BotBrowserView() {
                 </button>
               </div>
 
-              {/* ═══ Filters panel ═══ */}
+              {/* Filters panel */}
               {showFiltersPanel && (
                 <div className="mari-chrome-selection-bar flex flex-wrap gap-6 px-4 py-3">
                   {(provider.features.length > 0 || provider.extraToggles.length > 0) && (
@@ -3274,7 +3244,7 @@ export function BotBrowserView() {
                 </div>
               )}
 
-              {/* ═══ Results ═══ */}
+              {/* Results */}
               {loading ? (
                 <div className="flex flex-1 items-center justify-center py-12">
                   <Spinner size="lg" className="text-[var(--muted-foreground)]" />
@@ -3585,7 +3555,7 @@ export function BotBrowserView() {
         onClose={() => setSplitSummaryOpen(false)}
       />
 
-      {/* ═══ Login Modal ═══ */}
+      {/* Login Modal */}
       {showLoginModal && (
         <LoginModal
           sourceId={sourceId}
@@ -3598,7 +3568,7 @@ export function BotBrowserView() {
         />
       )}
 
-      {/* ═══ DataCat NSFW Warning ═══ */}
+      {/* DataCat NSFW Warning */}
       {pendingDatacatSwitch && (
         <div
           className="fixed inset-0 z-[9999] flex items-center justify-center"
@@ -3651,9 +3621,7 @@ export function BotBrowserView() {
   );
 }
 
-// ════════════════════════════════════════════════
 // Login Modal
-// ════════════════════════════════════════════════
 
 function LoginModal({
   sourceId,
@@ -3820,9 +3788,7 @@ function LoginModal({
   );
 }
 
-// ════════════════════════════════════════════════
 // Unavailable provider notice
-// ════════════════════════════════════════════════
 
 function ProviderUnavailableNotice({ provider }: { provider: ProviderConfig }) {
   const { t: localizeUi } = useUiTranslation();
@@ -3866,9 +3832,7 @@ function ProviderUnavailableNotice({ provider }: { provider: ProviderConfig }) {
   );
 }
 
-// ════════════════════════════════════════════════
 // Card Tile
-// ════════════════════════════════════════════════
 
 function CardTile({ card, onClick }: { card: BrowseCard; onClick: () => void }) {
   const { t: localizeUi } = useUiTranslation();
@@ -3937,9 +3901,7 @@ function CardTile({ card, onClick }: { card: BrowseCard; onClick: () => void }) 
   );
 }
 
-// ════════════════════════════════════════════════
 // Detail View
-// ════════════════════════════════════════════════
 
 function DetailView({
   card,
@@ -4316,9 +4278,7 @@ function LorebookEntriesPreview({ entries }: { entries: LorebookEntryPreview[] }
   );
 }
 
-// ════════════════════════════════════════════════
 // PNG Character Card Builder
-// ════════════════════════════════════════════════
 
 /** Build a SillyTavern-compatible PNG character card with embedded V2 JSON in a tEXt chunk. */
 /**
@@ -4496,9 +4456,7 @@ function crc32(data: Uint8Array): number {
 }
 crc32.table = null as Uint32Array | null;
 
-// ════════════════════════════════════════════════
 // Definition Section
-// ════════════════════════════════════════════════
 
 function DefSection({ title, content, allowHtml = false }: { title: string; content: string; allowHtml?: boolean }) {
   const sectionId = useId();

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Presets panel → Profiles tab. Game chats have no profiles.
-// ──────────────────────────────────────────────
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Copy, Download, FolderInput, SlidersHorizontal, Star, Trash2, Upload } from "lucide-react";

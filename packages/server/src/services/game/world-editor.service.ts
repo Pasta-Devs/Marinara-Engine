@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // A world for a maker (worldgen W9c, W9f, W10): what a world editor draws, a place's people, what a
 // story can name, and whether hand edits leave a story whole. Shared by a game's world and a world in
 // the library, so a maker edits either the same way.
-// ──────────────────────────────────────────────
 import {
   STORY_EXPRESSIONS,
   WORLD_DEED_KINDS,

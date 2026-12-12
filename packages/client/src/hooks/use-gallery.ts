@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hook: Chat Gallery Images
-// ──────────────────────────────────────────────
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 import { chatKeys } from "../lib/chat-keys";

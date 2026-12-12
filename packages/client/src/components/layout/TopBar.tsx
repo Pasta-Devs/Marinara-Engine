@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Layout: Top Bar (polished, with hover glow)
-// ──────────────────────────────────────────────
 import {
   MessageSquareText,
   Home,

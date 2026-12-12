@@ -98,7 +98,7 @@ export function normalizeSettings(raw: Partial<LocalModelSettings>): LocalModelS
   };
 }
 
-// ── memory readings ───────────────────────────────────────────────────────────
+// memory readings
 
 /** Linux: MemAvailable counts reclaimable cache, which `os.freemem()` may not on older libuv. */
 function linuxAvailableBytes(): number | null {
@@ -204,7 +204,7 @@ function sharesMemory(left: LocalModelPlacement, right: LocalModelPlacement): bo
   return left === right;
 }
 
-// ── the manager ───────────────────────────────────────────────────────────────
+// the manager
 
 class LocalModelManager {
   private slots = new Map<LocalModelSlotId, SlotState>();

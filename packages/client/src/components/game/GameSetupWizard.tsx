@@ -21,9 +21,7 @@ import {
   type GenerateSpatialMapDraftResponse,
   type WorldKitInput,
 } from "@marinara-engine/shared";
-// ──────────────────────────────────────────────
 // Game: Setup Wizard (initial game setup modal)
-// ──────────────────────────────────────────────
 import { lazy, Suspense, useState, useMemo, useCallback, useEffect, useRef, type ChangeEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar import: plain GLB and FBX models (lane: 3D)
-// ──────────────────────────────────────────────
 // A rigged character that is not a VRM. It has no humanoid table, so its bones are matched to the humanoid by
 // name (matchAvatarHumanoidBones: Mixamo, Unity, VRoid, Unreal, Blender, 3ds Max and more), and its blend
 // shapes (morph targets) stand in for the faces, mouth shapes and blink. Only names are read here, as the VRM
@@ -91,7 +89,7 @@ export function requireHumanoidRig(boneNames: readonly string[]): Partial<Record
   return bones;
 }
 
-// ── GLB ──
+// GLB
 
 function inspectGlb(bytes: Uint8Array): ValidatedGlbFbxFile {
   const json = readGlbJson(bytes, GLB_TEXT);
@@ -126,7 +124,7 @@ function inspectGlb(bytes: Uint8Array): ValidatedGlbFbxFile {
   return { format: "glb", bones: requireHumanoidRig([...new Set(boneNames)]), morphNames, warnings: [] };
 }
 
-// ── FBX ──
+// FBX
 
 interface FbxObject {
   name: string;
@@ -244,7 +242,7 @@ function tooOld(version: number): AvatarImportError {
   );
 }
 
-// ── Import ──
+// Import
 
 /** Turns a validated file into stored files and GLB/FBX data. Faces and mouth shapes bind to blend shapes by
  *  the same names as VRM expressions (aa, A, あ, viseme_aa, mouthOpen; happy, Joy; blink, eyeBlink...). */

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Service: Character ↔ Linked Lorebook sync
-// ──────────────────────────────────────────────
 //
 // When an embedded lorebook is imported via
 // POST /characters/:id/embedded-lorebook/import the resulting standalone

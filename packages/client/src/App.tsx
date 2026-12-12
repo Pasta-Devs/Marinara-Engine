@@ -1,8 +1,5 @@
 import { useRefreshLocalContext } from "./hooks/use-connections";
 import { useMigrateFeatureModels } from "./hooks/use-connection-accounts";
-// ──────────────────────────────────────────────
-// App: Root component with layout
-// ──────────────────────────────────────────────
 import {
   Component,
   lazy,

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Speech to Text server settings
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { speechToTextConfigSchema } from "@marinara-engine/shared";
 import {

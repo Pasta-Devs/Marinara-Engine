@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Music DJ Spotify prompt constraints
-// ──────────────────────────────────────────────
 import { normalizeSpotifySourceType } from "@marinara-engine/shared";
 import { trimmedStringOrNull } from "../../utils/large-json.js";
 

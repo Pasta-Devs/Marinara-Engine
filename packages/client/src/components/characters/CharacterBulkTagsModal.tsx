@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Character library: bulk tag editor
 // Add, remove, and rename tags across the selected characters. The review
 // step previews the exact change with the same shared function the server
 // applies, then one request updates each card through its normal versioned
 // save path.
-// ──────────────────────────────────────────────
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";

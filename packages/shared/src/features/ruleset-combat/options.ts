@@ -2007,7 +2007,7 @@ export function rulesetPaidTargetCount(
   return Math.min(20, action.targets.count + per * rulesetCostSteps(definition, action, payWith, combatant));
 }
 
-// ── Forecasts ──
+// Forecasts
 
 /** How much of the dice a sum leaves above a number, computed exactly for the dice a fight rolls
  *  and skipped for a handful too large to count, so a forecast never costs a turn its time. */
@@ -2255,7 +2255,7 @@ export function rulesetHitChance(
   return single;
 }
 
-// ── The menu ──
+// The menu
 
 /** Whether the actor's own conditions stop them doing anything at all. */
 function blocked(

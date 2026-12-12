@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Custom Sticker Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 
 /** Custom sticker names are slugs used in `sticker:name:` tokens — lowercase letters, digits, underscores. */

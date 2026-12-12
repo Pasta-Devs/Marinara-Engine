@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Experience files (Capability API 1.373): an Experience as one plain JSON file, `<name>.experience.json`,
 // in place of a package zip. Nothing in it is compressed, so what it holds is never more than the file
 // itself, and it carries no code: only pictures, music and data, each named, sized and hashed in its
@@ -12,7 +11,6 @@
 // start of the file alone: the review reads the manifest and stops, and the import reads the files as a
 // stream, one at a time, so a file of any size is never held whole. Read strictly: escapes in a file's
 // path, whitespace inside its base64, a key out of place or a repeated file are refused.
-// ──────────────────────────────────────────────
 import {
   capabilityPackageManifestSchema,
   type CapabilityPackageManifest,

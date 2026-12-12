@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Error text: what a failure toast says (#10587)
-// ──────────────────────────────────────────────
 // The server marks failures it can explain with `{ code, params }` (packages/shared/src/types/app-errors.ts).
 // This turns them into a localized sentence, offers the setting that fixes them, and never shows the bare
 // "Internal Server Error" of an unexpected failure: the caller's own fallback says more.

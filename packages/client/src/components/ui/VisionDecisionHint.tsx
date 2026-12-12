@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// ⓘ beside a setting that needs a decision model that reads pictures
-// ──────────────────────────────────────────────
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { HelpTooltip } from "./HelpTooltip";
 
