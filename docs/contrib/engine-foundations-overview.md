@@ -134,7 +134,7 @@ Every behaviour change here is an environment setting that defaults to off (exce
 
 **How to check it yourself.** `node scripts/run-regressions.mjs --filter robustness-storage-write`
 
-**How to turn it off / revert.** Leave both settings unset.
+**How to turn it off / revert.** Leave `STORAGE_SKIP_UNCHANGED_WRITES` unset and set `STORAGE_YIELDING_SERIALIZE=false`.
 
 ### A4b. Windows boot
 

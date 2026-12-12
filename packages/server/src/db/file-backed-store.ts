@@ -5006,14 +5006,6 @@ class FileTableStore {
     if (scope.size > 0) this.ensureUnitsLoaded(scope);
   }
 
-  /**
-   * Loads whole chat units: for each key, every lazy table's shard for that
-   * key enters memory together, messages first. A key with no shard files is
-   * still marked loaded — that is how brand-new chats become writable. Stray
-   * rows found in a unit's files but belonging to OTHER units (interrupted
-   * re-homes, hand edits) pull those units in transitively, so the resident
-   * set never holds a partial unit.
-   */
   /** Bytes on disk of a chat unit's shard files, for the load timing line only. */
   private unitShardBytes(encoded: string): number {
     let bytes = 0;
@@ -5028,6 +5020,14 @@ class FileTableStore {
     return bytes;
   }
 
+  /**
+   * Loads whole chat units: for each key, every lazy table's shard for that
+   * key enters memory together, messages first. A key with no shard files is
+   * still marked loaded — that is how brand-new chats become writable. Stray
+   * rows found in a unit's files but belonging to OTHER units (interrupted
+   * re-homes, hand edits) pull those units in transitively, so the resident
+   * set never holds a partial unit.
+   */
   ensureUnitsLoaded(keys: Iterable<string>) {
     if (LAZY_UNIT_TABLES.size === 0) return;
     const requested = [...new Set(keys)];
