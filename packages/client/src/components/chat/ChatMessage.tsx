@@ -2366,7 +2366,14 @@ export const ChatMessage = memo(function ChatMessage({
     (e: React.MouseEvent) => {
       if (!matchMedia("(pointer: coarse)").matches) return;
       // e.detail is 0 for a keyboard or assistive-tech click, which has no finger to wait for.
-      if (e.detail && !showActions && !editing && !showStreamingThinkingAction) {
+      // React bubbles a portaled menu's click through the bar, so only cancel taps on the bar's own DOM.
+      if (
+        e.detail &&
+        !showActions &&
+        !editing &&
+        !showStreamingThinkingAction &&
+        e.currentTarget.contains(e.target as Node)
+      ) {
         e.preventDefault();
         e.stopPropagation();
       }
