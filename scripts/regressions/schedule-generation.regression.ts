@@ -528,6 +528,21 @@ try {
   assert.deepEqual(response.json().restamped, [pairA!.id]);
   assert.equal((await weekOfCard(pairA!.id)).linkStamps?.[pairB!.id], hashScheduleDays(await weekOfCard(pairB!.id)));
   assert.equal((await weekOfCard(pairA!.id)).sharedPlans?.length, 1, "Re-stamping keeps the rest of the week");
+  // Redrafting one member alone keeps the plans it settled with its group, with every member named.
+  response = await app.inject({
+    method: "POST",
+    url: "/api/conversation/schedule/generate",
+    payload: { characterIds: [pairB!.id], forceRefresh: true },
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  assert.match(
+    requests
+      .at(-1)!
+      .messages.map((message) => message.content)
+      .join("\n"),
+    /team training \(with Pair A, Pair B\)/,
+  );
+  assert.equal((await weekOfCard(pairB!.id)).sharedPlans?.length, 1);
   respond = null;
 } finally {
   provider.closeAllConnections();

@@ -16,6 +16,7 @@ import {
 import { CharacterSelect } from "../characters/CharacterSelect";
 import { Select } from "../ui/Select";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { Spinner } from "../ui/Spinner";
 import {
   getOutOfDateLinkPartners,
   resolveRosterScheduleLinks,
@@ -31,6 +32,10 @@ type Props = {
   /** The edited schedule: its link stamps and group plans. */
   schedule?: Pick<WeekSchedule, "linkStamps" | "sharedPlans">;
   disabled?: boolean;
+  /** Redrafts a partner whose schedule was planned around an older one of this character. */
+  onRedraftPartner?: (partnerId: string) => void;
+  /** The partner a redraft is running for. */
+  redraftingId?: string | null;
 };
 
 const KIND_LABEL_KEYS: Record<ConversationScheduleLinkKind, string> = {
@@ -100,6 +105,8 @@ export function ScheduleSharedTimeSection({
   roster,
   schedule,
   disabled,
+  onRedraftPartner,
+  redraftingId,
 }: Props) {
   const { t: localizeUi, i18n } = useUiTranslation();
   const [open, setOpen] = useState(false);
@@ -109,6 +116,14 @@ export function ScheduleSharedTimeSection({
   const nameOf = (id: string) => roster.get(id)?.name ?? id;
   const outOfDate = new Map(
     getOutOfDateLinkPartners(roster, characterId, schedule, links).map((partner) => [partner.id, partner.name]),
+  );
+  // Partners whose own schedule was planned around an older one of this character: this side can redraft them.
+  const staleFollowers = new Set(
+    links
+      .filter((link) =>
+        getOutOfDateLinkPartners(roster, link.characterId).some((partner) => partner.id === characterId),
+      )
+      .map((link) => link.characterId),
   );
   const sharedPlans = schedule?.sharedPlans ?? [];
   const circularIds = new Set(resolved.filter((link) => link.circular).map((link) => link.characterId));
@@ -187,6 +202,26 @@ export function ScheduleSharedTimeSection({
                   {outOfDate.has(link.characterId) && (
                     <p className="text-[var(--muted-foreground)]">
                       {localizeUi("schedule.links.outOfDateTitle", { names: otherName })}
+                    </p>
+                  )}
+                  {staleFollowers.has(link.characterId) && (
+                    <p className="flex flex-wrap items-center gap-2 text-[var(--muted-foreground)]">
+                      <span className="min-w-0 flex-1">
+                        {localizeUi("schedule.links.redraftLine", { partner: otherName, name: characterName })}
+                      </span>
+                      {redraftingId === link.characterId ? (
+                        <Spinner size="sm" />
+                      ) : (
+                        onRedraftPartner && (
+                          <button
+                            type="button"
+                            onClick={() => onRedraftPartner(link.characterId)}
+                            className="rounded-md bg-[var(--secondary)] px-3 py-1.5 font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] max-sm:min-h-11"
+                          >
+                            {localizeUi("schedule.links.redraft")}
+                          </button>
+                        )
+                      )}
                     </p>
                   )}
                   <label className="block">

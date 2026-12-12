@@ -180,3 +180,51 @@ test("schedule editor links characters' schedules in Shared time", async ({ page
     for (const id of ids) await request.delete(`/api/characters/${id}`);
   }
 });
+
+// Saving a changed schedule that others plan around offers to redraft them (the editor keeps the edited character fixed).
+test("saving a changed schedule offers to redraft the characters that follow it", async ({ page, request }, info) => {
+  const prefix = `Redraft ${info.project.name} ${Date.now().toString(36)}`;
+  const [lead, follower] = ["Lead", "Follower"].map((name) => `${prefix} ${name}`) as [string, string];
+  const ids: string[] = [];
+  const generated: Array<{ characterIds: string[]; forceRefresh: boolean }> = [];
+  try {
+    await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+    await page.route("**/api/conversation/schedule/generate", async (route) => {
+      const body = route.request().postDataJSON() as { characterIds: string[]; forceRefresh: boolean };
+      generated.push(body);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await route.fulfill({ json: { results: { [body.characterIds[0]!]: { status: "generated" } } } });
+    });
+    const leadId = await createCharacter(request, ids, lead, { conversationSchedule: schedule });
+    const followerId = await createCharacter(request, ids, follower, {
+      conversationSchedule: schedule,
+      conversationScheduleLinks: [{ characterId: leadId, kind: "follows" }],
+    });
+    await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: true, rightPanelOpen: false });
+    await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), version);
+    await page.goto("/");
+
+    const { editor } = await openScheduleEditor(page, prefix, lead);
+    await editor
+      .locator("section")
+      .filter({ hasText: /^Monday/ })
+      .getByRole("button")
+      .first()
+      .click();
+    await editor.getByRole("textbox", { name: "Monday block activity", exact: true }).fill("New patrol route");
+    await editor.getByRole("button", { name: "Save schedule", exact: true }).click();
+
+    await expect(editor.getByText(`${follower} plans around this schedule.`, { exact: true })).toBeVisible();
+    await expect(editor.getByRole("button", { name: "Save schedule", exact: true })).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath("redraft-panel.png"), animations: "disabled" });
+    await editor.getByRole("button", { name: "Redraft 1 linked schedule", exact: true }).click();
+    await expect(editor.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
+    await page.screenshot({ path: info.outputPath("redraft-panel-running.png"), animations: "disabled" });
+    await expect(editor.getByRole("button", { name: "Done", exact: true })).toBeVisible();
+    expect(generated).toEqual([{ characterIds: [followerId], forceRefresh: true, timeZone: expect.anything() }]);
+    await editor.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(editor).toBeHidden();
+  } finally {
+    for (const id of ids) await request.delete(`/api/characters/${id}`);
+  }
+});

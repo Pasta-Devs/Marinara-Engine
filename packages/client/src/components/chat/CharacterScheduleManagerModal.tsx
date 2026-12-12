@@ -1,11 +1,10 @@
 import { Check, ChevronDown, ChevronRight, Folder, FolderOpen, RefreshCw, Search, Trash2, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   getAdjacentScheduleBlocks,
   toConversationScheduleWallClockDate,
   normalizeAvatarCrop,
   normalizeScheduleLinks,
-  orderScheduleGeneration,
   PROFESSOR_MARI_ID,
   type ConversationScheduleLink,
   type AvatarCrop,
@@ -17,12 +16,11 @@ import { useCharacterGroups } from "../../hooks/use-characters";
 import { useChatStore } from "../../stores/chat.store";
 import { useChats } from "../../hooks/use-chats";
 import { useUIStore } from "../../stores/ui.store";
-import { api } from "../../lib/api-client";
+import { useScheduleRun, type ScheduleRunState } from "../../hooks/use-schedule-run";
 import {
   getLinkedCharacterNames,
   getOutOfDateLinkPartners,
   readScheduleLinkRoster,
-  rosterScheduleLinkCards,
   type ScheduleLinkRosterEntry,
 } from "../../lib/character-schedule-links";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -33,6 +31,7 @@ import { toast } from "sonner";
 import { CharacterScheduleEditorModal } from "./CharacterScheduleEditorModal";
 import { getAvatarCropStyle } from "../../lib/utils";
 import { Spinner } from "../ui/Spinner";
+import { ScheduleRunStatus } from "./ScheduleRunStatus";
 import { Checkbox } from "../ui/Checkbox";
 
 type ManagerCharacter = {
@@ -45,8 +44,6 @@ type ManagerCharacter = {
   conversationStatus: ConversationPresenceStatus;
   autoRenew: boolean;
 };
-
-type GenerationState = "planning" | "queued" | "generating" | "generated" | "failed" | "skipped";
 
 function readCard(row: Record<string, unknown>): ManagerCharacter | null {
   const id = typeof row.id === "string" ? row.id : "";
@@ -115,7 +112,7 @@ interface Props {
 
 export function CharacterScheduleManagerModal({ open, onClose }: Props) {
   const { t: localizeUi } = useUiTranslation();
-  const { data: rows, isLoading, refetch: refetchCharacters } = useCharacters(open);
+  const { data: rows, isLoading } = useCharacters(open);
   // Link owners filed as personas still count for links and drafting order.
   const { data: personaCardRows } = usePersonaCardRows(open);
   const { data: chats } = useChats();
@@ -124,23 +121,10 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
   const activeChatId = useChatStore((state) => state.activeChatId);
   const conversationTimeZone = useUIStore((state) => state.conversationTimeZone);
   const [query, setQuery] = useState("");
-  const generationAbortRef = useRef<AbortController | null>(null);
-  useEffect(() => () => generationAbortRef.current?.abort(), [open]);
-  const handleClose = () => {
-    generationAbortRef.current?.abort();
-    onClose();
-  };
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [working, setWorking] = useState<"generate" | "remove" | null>(null);
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
   const [editingCharacterId, setEditingCharacterId] = useState<string | null>(null);
-  const [generationStates, setGenerationStates] = useState<Record<string, GenerationState>>({});
-
-  useEffect(() => {
-    if (!open) return;
-    setSelected(new Set());
-    setGenerationStates({});
-  }, [open]);
 
   const characters = useMemo(
     () =>
@@ -163,13 +147,29 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
       ),
     [characters, linkRoster],
   );
+  const activeConversationChat = chats?.find((chat) => chat.id === activeChatId && chat.mode === "conversation");
+  const scheduleRun = useScheduleRun({
+    roster: linkRoster,
+    chatId: activeConversationChat?.id,
+    timeZone: conversationTimeZone,
+  });
+  const { stop: stopRun, reset: resetRun, states: generationStates } = scheduleRun;
+  useEffect(() => stopRun, [open, stopRun]);
+  useEffect(() => {
+    if (!open) return;
+    setSelected(new Set());
+    resetRun();
+  }, [open, resetRun]);
+  const handleClose = () => {
+    stopRun();
+    onClose();
+  };
   const filtered = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     return characters.filter((character) => !normalized || character.name.toLowerCase().includes(normalized));
   }, [characters, query]);
   const scheduled = filtered.filter((character) => character.schedule);
   const unscheduled = filtered.filter((character) => !character.schedule);
-  const activeConversationChat = chats?.find((chat) => chat.id === activeChatId && chat.mode === "conversation");
   const parsedGroups = useMemo(
     () =>
       (groups ?? []).map((group) => {
@@ -211,89 +211,12 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
 
   const generate = async () => {
     // One request per character, so leaders go first and their followers plan around the new schedule.
-    const ids = orderScheduleGeneration(Array.from(selected), rosterScheduleLinkCards(linkRoster));
-    if (!ids.length || generationAbortRef.current) return;
-    const controller = new AbortController();
-    generationAbortRef.current = controller;
+    const ids = Array.from(selected);
+    if (!ids.length || scheduleRun.running) return;
     setWorking("generate");
-    setGenerationStates(Object.fromEntries(ids.map((id) => [id, "queued" as const])));
-    let generatedCount = 0;
-    let failedCount = 0;
-    const draftedIds: string[] = [];
     try {
-      // Linked groups settle their shared plans once, so every row drafts against the same ones.
-      let sharedPlans: unknown[] | undefined;
-      if (ids.length >= 2) {
-        setGenerationStates(Object.fromEntries(ids.map((id) => [id, "planning" as const])));
-        try {
-          const planned = await api.post<{ sharedPlans?: unknown[] }>(
-            "/conversation/schedule/group-plan",
-            {
-              ...(activeConversationChat ? { chatId: activeConversationChat.id } : {}),
-              characterIds: ids,
-              timeZone: conversationTimeZone,
-            },
-            { signal: controller.signal },
-          );
-          if (Array.isArray(planned.sharedPlans)) sharedPlans = planned.sharedPlans;
-        } catch {
-          // A failed group plan falls back to drafting each row without shared plans.
-        }
-        if (controller.signal.aborted) return;
-        setGenerationStates(Object.fromEntries(ids.map((id) => [id, "queued" as const])));
-      }
-      for (const id of ids) {
-        if (controller.signal.aborted) return;
-        setGenerationStates((current) => ({ ...current, [id]: "generating" }));
-        try {
-          const response = await api.post<{ results?: Record<string, { status?: string }> }>(
-            "/conversation/schedule/generate",
-            {
-              ...(activeConversationChat ? { chatId: activeConversationChat.id } : {}),
-              characterIds: [id],
-              forceRefresh: !!characters.find((character) => character.id === id)?.schedule,
-              timeZone: conversationTimeZone,
-              ...(sharedPlans ? { sharedPlans } : {}),
-            },
-            { signal: controller.signal },
-          );
-          if (controller.signal.aborted) return;
-          const resultStatus = response.results?.[id]?.status ?? "error: missing result";
-          if (resultStatus === "generated") draftedIds.push(id);
-          if (resultStatus === "generated" || resultStatus === "fresh" || resultStatus === "shared") {
-            setGenerationStates((current) => ({ ...current, [id]: "generated" }));
-            generatedCount += 1;
-          } else if (resultStatus === "renewal_disabled") {
-            setGenerationStates((current) => ({ ...current, [id]: "skipped" }));
-          } else {
-            setGenerationStates((current) => ({ ...current, [id]: "failed" }));
-            failedCount += 1;
-          }
-        } catch {
-          if (controller.signal.aborted) return;
-          setGenerationStates((current) => ({ ...current, [id]: "failed" }));
-          failedCount += 1;
-        }
-      }
-      // Each row was stamped against partners drafted before it; stamp the run against its final weeks.
-      if (draftedIds.length >= 2) {
-        await api
-          .post("/conversation/schedule/restamp", { characterIds: draftedIds }, { signal: controller.signal })
-          .catch(() => undefined);
-        if (controller.signal.aborted) return;
-      }
-      toast[failedCount > 0 ? "error" : "success"](
-        failedCount > 0
-          ? localizeUi("ui.characters.schedulemanager.generationSummary", {
-              generated: generatedCount,
-              failed: failedCount,
-            })
-          : localizeUi("ui.characters.schedulemanager.schedulesGenerated"),
-      );
+      await scheduleRun.run(ids);
     } finally {
-      if (generatedCount > 0) await refetchCharacters();
-      if (controller.signal.aborted) setGenerationStates({});
-      generationAbortRef.current = null;
       setWorking(null);
     }
   };
@@ -466,7 +389,7 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
             {working === "generate" && (
               <button
                 type="button"
-                onClick={() => generationAbortRef.current?.abort()}
+                onClick={stopRun}
                 className="mari-chrome-control px-2.5 py-1.5 text-xs max-sm:!min-h-11 max-sm:text-sm"
               >
                 {localizeUi("ui.chat.summarypopover.stop")}
@@ -552,7 +475,7 @@ function CharacterScheduleGroup({
   locked: boolean;
   roster: ReadonlyMap<string, ScheduleLinkRosterEntry>;
   localizeUi: (key: string, options?: Record<string, unknown>) => string;
-  generationStates: Record<string, GenerationState>;
+  generationStates: Record<string, ScheduleRunState>;
   conversationTimeZone?: string;
 }) {
   if (!characters.length) return null;
@@ -631,24 +554,8 @@ function CharacterScheduleGroup({
               <p className="truncate text-xs text-[var(--muted-foreground)] max-sm:text-[13px]">
                 <span className="inline-flex items-center gap-1.5">
                   <span className={`h-2 w-2 rounded-full ${statusDotClass(currentStatus)}`} />
-                  {generationState === "planning" ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Spinner size="sm" />
-                      {localizeUi("ui.characters.schedulemanager.planning")}
-                    </span>
-                  ) : generationState === "generating" ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Spinner size="sm" />
-                      {localizeUi("ui.characters.schedulemanager.generating")}
-                    </span>
-                  ) : generationState === "queued" ? (
-                    localizeUi("ui.characters.schedulemanager.queued")
-                  ) : generationState === "failed" ? (
-                    <span className="text-[var(--destructive)]">
-                      {localizeUi("ui.characters.schedulemanager.failed")}
-                    </span>
-                  ) : generationState === "skipped" ? (
-                    localizeUi("ui.characters.schedulemanager.skipped")
+                  {generationState && generationState !== "generated" ? (
+                    <ScheduleRunStatus state={generationState} />
                   ) : character.schedule ? (
                     currentBlock?.activity ||
                     (state === "due"

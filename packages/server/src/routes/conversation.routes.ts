@@ -1137,8 +1137,24 @@ export async function conversationRoutes(app: FastifyInstance) {
         signal,
       ));
     if (signal.aborted) return;
-    const plansOf = (id: string) => groupPlans.filter((plan) => plan.memberIds.includes(id));
+    // A character whose linked group isn't part of this run (a lone redraft) keeps the plans it saved with them.
+    const plannedHere = new Set(suppliedPlans ? runIds : findScheduleLinkGroups(runIds, linkCards).flat());
+    const savedPlansOf = new Map(queue.map((entry) => [entry.charId, entry.existing?.sharedPlans]));
+    const plansOf = (id: string) =>
+      plannedHere.has(id)
+        ? groupPlans.filter((plan) => plan.memberIds.includes(id))
+        : normalizeSharedPlans(savedPlansOf.get(id)).filter((plan) => plan.memberIds.includes(id));
     const namesById = new Map(queue.map((entry) => [entry.charId, entry.charData.name]));
+    // Kept plans can name group members outside this run; the prompts need their names too.
+    for (const { charId } of queue) {
+      for (const plan of plansOf(charId)) {
+        for (const memberId of plan.memberIds) {
+          if (namesById.has(memberId)) continue;
+          const row = await chars.getById(memberId);
+          if (row) namesById.set(memberId, (JSON.parse(row.data as string) as CharacterData).name);
+        }
+      }
+    }
     const nameOf = (id: string) => namesById.get(id);
 
     for (const { charId, charData, existing } of queue) {
