@@ -100,7 +100,7 @@ Os editores de personagem, persona, lorebook, predefinição, função, regex e 
 - Solte a janela sobre o botão do painel na barra superior para fechá-la: **Characters**, **Personas**, **Lorebooks**, **Presets** para predefinições, funções e scripts regex, ou **Agents** para agentes. O próximo editor volta a abrir em página inteira. Não dá para soltar ali uma função, um script regex ou um agente com mudanças não salvas. Salve antes ou use **Close the editor**.
 - <kbd>Esc</kbd> dentro da janela volta uma etapa, como o botão **Back** do editor.
 - Prof. Mari mantém a própria janela. Ela não se encaixa ao lado de um editor flutuante.
-- No layout de celular, os editores continuam a abrir em uma folha.
+- No layout de celular, os editores continuam a abrir em um painel inferior.
 
 ## A aba General
 

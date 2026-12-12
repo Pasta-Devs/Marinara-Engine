@@ -1121,7 +1121,7 @@ Engines mais antigos ignoram a opção, então um pacote sempre pode passá-la. 
 
 ### Capability API 1.853: adicionar e alterar itens de guarda-roupa
 
-Pacotes podem adicionar uma roupa ou forma ao card de um personagem ou persona e alterar um item por vez. As duas operações exigem `character-write`, entram na mesma fila dos salvamentos do card no editor e não recebem uma versão do card. Versões anteriores do motor não oferecem esses métodos, então verifique se estão disponíveis. Não é possível excluir itens, pois os chats guardam os IDs.
+Pacotes podem adicionar uma roupa ou forma ao card de um personagem ou persona e alterar um item por vez. As duas operações exigem `character-write`, entram na mesma fila dos salvamentos do card no editor e não recebem a versão do card como argumento. Versões anteriores do motor não oferecem esses métodos, então verifique se estão disponíveis. Não é possível excluir itens, pois os chats guardam os IDs.
 
 - `wardrobe.addItem(ownerId, { name, kind, summary?, description?, tags?, triggerTags?, default? })` adiciona o item ao fim e retorna o item no formato de `list`, com o novo ID. `kind` é `"outfit"` ou `"form"`.
 - `wardrobe.updateItem(ownerId, itemId, changes)` altera os campos informados e retorna o item. `null` limpa `summary`, `description`, `tags` ou `triggerTags`. O ID não muda, e `itemId` precisa ser um ID do item.
