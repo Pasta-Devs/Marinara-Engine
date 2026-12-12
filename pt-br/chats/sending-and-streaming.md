@@ -45,7 +45,7 @@ Um modelo só consegue ver uma imagem se tiver suporte a visão. Para um modelo 
 
 **Generate a picture** (gerar imagem), na seção **Attach** (anexar) do menu do botão de mais, cria uma imagem com sua conexão de imagem e a anexa à próxima mensagem. Digitar `/photo` também abre essa opção, com o texto depois do comando como descrição.
 
-1. Em **What it shows** (o que a imagem mostra), descreva a imagem. A descrição vai para o modelo de imagem do jeito que você escreveu, junto com o perfil de estilo e o estilo artístico do chat.
+1. Em **What it shows** (o que a imagem mostra), descreva a imagem. Com **Write the prompt for me** desativado, a descrição vai para o modelo de imagem do jeito que você escreveu, junto com o perfil de estilo e o estilo artístico do chat.
 2. Opcional: em **Who's in it** (quem aparece na imagem), marque os personagens que devem aparecer e **Me** (eu) para incluir a persona. A aparência de cada um é acrescentada à descrição.
 3. Opcional: ative **Write the prompt for me** (escrever o prompt para mim). O Prompt Model do chat transforma a descrição e a aparência das pessoas escolhidas no prompt de imagem, no lugar de enviar o texto como foi escrito. Ele só lê esses dados, sem acesso ao chat. O app lembra a opção em todos os chats. Se o chat não tiver Prompt Model ou o modelo falhar, o formulário mostra o motivo e não gera imagem.
 4. Escolha um **Shape** (formato): **Square** (quadrado), **Wide** (horizontal) ou **Tall** (vertical). Eles usam, respectivamente, os tamanhos **Portraits**, **Backgrounds** e **Illustrations** das configurações de **Image Generation**, mantendo o formato escolhido.
@@ -74,23 +74,38 @@ Além de **Attach files or photos** e **Generate a picture**, o menu do botão d
 | Seção | Conversation | Roleplay |
 | --- | --- | --- |
 | **Attach** | **Attach files or photos**, **Generate a picture** | **Attach files or photos**, **Generate a picture** |
-| **Fun** (diversão) | **Selfie**, **Video message**, **Games**, **Roll dice** | **Illustrate**, **Video clip**, **Roll dice**, **Random event** |
+| **Fun** (diversão) | **Selfie**, **Video message**, **Games**, **Roll dice** | **Illustrate**, **Video clip**, **Roll dice**, **Random event**, **HTML panel** |
 | **Reference** (referência) | **Link with @** | nenhuma |
-| **Chat** | **Status**, **Remind me**, **Help** | **Guide the reply**, **Help** |
+| **Chat** | **Status**, **Remind me**, **New scene**, **Messages**, **Peek prompt**, **Help** | **Guide the reply**, **Impersonate**, **Speak as**, **New scene**, **Messages**, **Peek prompt**, **Help** |
 
-- **Games**, **Random event** e **Help** rodam na hora, como se você tivesse digitado `/games`, `/random` ou `/help`. O que você já digitou continua na caixa.
-- As outras opções com comandos mostram uma seta e abrem um formulário: uma janela no computador ou um painel que sobe da parte de baixo da tela no celular. O formulário pede os detalhes e mostra, em **Same as typing** (equivale a digitar), o comando que vai rodar. O botão principal roda o comando como se você o tivesse digitado. O que você já digitou continua na caixa.
-  - **Video message** (mensagem em vídeo) pergunta quem aparece. Em **Selfie**, escolha quantos personagens do chat quiser e **Me** para a sua persona. A primeira pessoa escolhida envia a selfie, e as outras aparecem nela. O formulário também pergunta o que a imagem deve mostrar.
+- **Games**, **Random event**, **Peek prompt** e **Help** rodam na hora, como se você tivesse digitado `/games`, `/random`, `/prompt` ou `/help`. O que você já digitou continua na caixa. **Peek prompt** abre a [prévia do prompt](peek-prompt.md).
+- As outras opções com comandos abrem um formulário em uma janela no computador ou em um painel que sobe da parte de baixo da tela no celular. O formulário pede os detalhes e mostra, em **Same as typing** (equivale a digitar), o comando que vai rodar. O botão principal roda o comando como se você o tivesse digitado. O que você já digitou continua na caixa.
+  - **Video message** (mensagem em vídeo) pergunta quem aparece. Em **Selfie**, escolha até 7 pessoas entre os personagens do chat e **Me** para a sua persona. A primeira pessoa escolhida envia a selfie, e até 6 outras aparecem nela. O formulário também pergunta o que a imagem deve mostrar.
   - **Guide the reply** (guiar a resposta) pergunta quem deve responder ou oferece **Anyone** (qualquer um). Também pergunta que rumo a história deve tomar.
   - **Status** pede o status e, em chats com mais de um personagem, pede o personagem.
   - **Roll dice** (rolar dados) começa com `1d20` e tem botões de d4 a d100. Você pode digitar qualquer combinação de dados, como `2d6+3`.
   - **Remind me** (me lembre) pergunta quanto tempo esperar, em horas e minutos ou com um botão como **15 min**, e o que deve lembrar.
-  - Em **Illustrate** (ilustrar), indique o que a imagem deve mostrar. Você também pode informar um intervalo de mensagens, como de 4 a 9, e selecionar quantos personagens do chat quiser e **Me**. Para a cena decidir quem aparece, deixe a seleção vazia. Deixe o intervalo vazio para usar as mensagens mais recentes.
+  - **Impersonate** em Roleplay abre um submenu. Veja [Submenus](#submenus-and-more). **Write it as a draft** (escrever como rascunho) coloca a resposta na caixa de mensagem para você editá-la primeiro. **Post it** (publicar) escreve e envia a resposta na hora. Você pode dar uma orientação nas duas opções. **Impersonate prompt** (prompt de Impersonate) mostra a instrução usada por Impersonate neste chat. Você pode editá-la ou restaurá-la com **Reset to default** (restaurar padrão). Veja [Geração guiada e Impersonate](guided-and-impersonate.md).
+  - **Speak as** (falar como) em Roleplay pede quem fala e o texto da mensagem. Deixe a mensagem em branco para o personagem escrever a própria resposta.
+  - **New scene** (nova cena) pergunta o que acontece. Se você deixar em branco, a cena continua a conversa até aqui. A opção cria uma cena de Roleplay como ramificação do chat, assim como `/scene`.
+  - **HTML panel** (painel HTML) em Roleplay pergunta o que o painel deve mostrar, com quatro pontos de partida: **Map** (mapa), **Letter** (carta), **Notice board** (quadro de avisos) e **Character sheet** (ficha de personagem). O painel é desenhado sem scripts e mostra uma imagem estática.
+  - **Messages** (mensagens) abre um submenu com **Hide messages** (ocultar mensagens), **Unhide messages** (reexibir mensagens) e **Go to message** (ir para a mensagem). As duas primeiras opções pedem o número de uma mensagem ou o primeiro e o último número de um intervalo. A contagem começa na primeira mensagem do chat. Em Roleplay, **Hide messages** pode ocultá-las de um único personagem. **Go to message** pede um número e rola o chat até essa mensagem.
+  - Em **Illustrate** (ilustrar), indique o que a imagem deve mostrar. Você também pode informar um intervalo de mensagens, como de 4 a 9, e selecionar até 12 pessoas entre os personagens do chat e **Me**. Para a cena decidir quem aparece, deixe a seleção vazia. Deixe o intervalo vazio para usar as mensagens mais recentes.
   - Antes de rodar algo, o formulário indica no próprio campo o que falta, como o texto de um lembrete.
   - Fechar um formulário guarda o que você preencheu para aquele chat, até rodar o comando.
   - Enquanto chega uma resposta, o botão do formulário espera a resposta terminar.
   - Se dois personagens têm o mesmo nome, nenhum deles pode ser escolhido porque o comando não consegue distingui-los. O mesmo vale para um nome que o comando interpreta como outra pessoa, como Me em **Selfie**. Como **Illustrate** escreve os participantes em uma lista, ele também recusa nomes com vírgula ou aspas e a opção **Me** quando um personagem tem o nome da sua persona. Em **Selfie**, um personagem com vírgula ou aspas no nome pode enviar a selfie, mas não pode entrar na lista das outras pessoas. O formulário avisa e pede para selecionar esse personagem primeiro. **Illustrate** também recusa nomes com mais de 100 caracteres.
 - **Link with @** (vincular com @) digita `@` e abre a lista de personagens do chat, assim como digitar `@` diretamente.
+
+<a id="submenus-and-more"></a>
+
+### Submenus e More
+
+Uma opção com seta, como **Impersonate** ou **Messages**, abre as escolhas no mesmo menu. O menu fica aberto, com uma opção de voltar no topo que indica onde você está. Pressione <kbd>Right arrow</kbd> para abrir um submenu e <kbd>Left arrow</kbd> ou <kbd>Escape</kbd> para voltar. No nível principal, <kbd>Escape</kbd> fecha o menu.
+
+A última opção, **More** (mais), abre a lista de todos os comandos do menu. Cada linha tem um alfinete. Inicialmente todas estão fixadas no nível principal. Pressione o alfinete de uma linha (**Move … to More**) para retirá-la desse nível. Ela continua em **More** e **Keep … in the menu** a fixa de novo. Para reorganizar as linhas fixadas, arraste uma linha pela alça ou coloque o foco na alça e pressione <kbd>Alt</kbd> + <kbd>Up</kbd> ou <kbd>Down</kbd>.
+
+Roleplay e Conversation guardam suas próprias opções fixadas. Elas ficam salvas com as configurações, então você vê o mesmo menu em todos os dispositivos que usa.
 
 Uma opção só aparece se o chat puder usar o comando. **Generate a picture**, **Selfie**, **Video message**, **Illustrate** e **Video clip** precisam do agente Illustrator.
 
