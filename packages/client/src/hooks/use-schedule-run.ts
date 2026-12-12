@@ -5,11 +5,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { orderScheduleGeneration } from "@marinara-engine/shared";
+import { findScheduleLinkGroups, orderScheduleGeneration } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
 import { useUIStore } from "../stores/ui.store";
 import { rosterScheduleLinkCards, type ScheduleLinkRosterEntry } from "../lib/character-schedule-links";
 import { characterKeys, useCharacters } from "./use-characters";
+import { personaCacheKeys } from "../lib/persona-cache";
 import { chatKeys, conversationStatusKeys } from "./use-chats";
 
 export type ScheduleRunState = "planning" | "queued" | "generating" | "generated" | "failed" | "skipped";
@@ -58,9 +59,12 @@ export function useScheduleRun({ roster, chatId, timeZone }: Options) {
       let generated = 0;
       let failed = 0;
       const draftedIds: string[] = [];
+      const attemptedIds: string[] = [];
+      let restampFailed = false;
       try {
         // Linked groups settle their shared plans once, so every row drafts against the same ones.
         let sharedPlans: unknown[] | undefined;
+        const grouped = new Set(findScheduleLinkGroups(ids, rosterScheduleLinkCards(currentRoster)).flat());
         if (ids.length >= 2) {
           setStates(Object.fromEntries(ids.map((id) => [id, "planning" as const])));
           try {
@@ -83,6 +87,7 @@ export function useScheduleRun({ roster, chatId, timeZone }: Options) {
         }
         for (const id of ids) {
           if (controller.signal.aborted) return { generated, failed, aborted: true };
+          attemptedIds.push(id);
           setStates((current) => ({ ...current, [id]: "generating" }));
           try {
             const response = await api.post<{ results?: Record<string, { status?: string }> }>(
@@ -93,7 +98,7 @@ export function useScheduleRun({ roster, chatId, timeZone }: Options) {
                 forceRefresh: !!currentRoster.get(id)?.schedule,
                 timeZone: runTimeZone,
                 ...guidance,
-                ...(sharedPlans ? { sharedPlans } : {}),
+                ...(sharedPlans && grouped.has(id) ? { sharedPlans } : {}),
               },
               { signal: controller.signal },
             );
@@ -117,20 +122,30 @@ export function useScheduleRun({ roster, chatId, timeZone }: Options) {
         }
         // Each row was stamped against partners drafted before it; stamp the run against its final weeks.
         if (draftedIds.length >= 2) {
-          await api
-            .post("/conversation/schedule/restamp", { characterIds: draftedIds }, { signal: controller.signal })
-            .catch(() => undefined);
+          try {
+            await api.post(
+              "/conversation/schedule/restamp",
+              { characterIds: draftedIds },
+              { signal: controller.signal },
+            );
+          } catch {
+            restampFailed = true;
+          }
           if (controller.signal.aborted) return { generated, failed, aborted: true };
         }
-        toast[failed > 0 ? "error" : "success"](
-          failed > 0
-            ? localizeUi("ui.characters.schedulemanager.generationSummary", { generated, failed })
-            : localizeUi("ui.characters.schedulemanager.schedulesGenerated"),
-        );
+        if (restampFailed) toast.warning(localizeUi("ui.characters.schedulemanager.restampFailed"));
+        else {
+          toast[failed > 0 ? "error" : "success"](
+            failed > 0
+              ? localizeUi("ui.characters.schedulemanager.generationSummary", { generated, failed })
+              : localizeUi("ui.characters.schedulemanager.schedulesGenerated"),
+          );
+        }
         return { generated, failed, aborted: false };
       } finally {
-        if (generated > 0) {
+        if (attemptedIds.length > 0) {
           await refetchCharacters();
+          void queryClient.invalidateQueries({ queryKey: personaCacheKeys.cardRows, exact: true });
           for (const id of ids) void queryClient.invalidateQueries({ queryKey: characterKeys.detail(id) });
           if (runChatId) {
             void queryClient.invalidateQueries({ queryKey: chatKeys.detail(runChatId) });

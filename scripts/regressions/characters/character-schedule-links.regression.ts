@@ -309,6 +309,15 @@ const byId = (links: ReturnType<typeof resolveScheduleLinks>) =>
   assert.deepEqual(plans, [
     { days: ["Monday", "Friday"], time: "07:00-08:00", activity: "team training", memberIds: ["a", "b"] },
   ]);
+  // Both endpoints are checked, single-digit hours are padded, overnight ranges stay.
+  const timeOf = (time: string) =>
+    normalizeSharedPlans([{ days: ["Monday"], time, activity: "x", memberIds: ["a", "b"] }])[0]?.time;
+  assert.equal(timeOf("7:00-8:30"), "07:00-08:30");
+  assert.equal(timeOf("22:00-02:00"), "22:00-02:00");
+  assert.equal(timeOf("07:00-25:00"), undefined, "the end hour is checked");
+  assert.equal(timeOf("07:00-08:75"), undefined, "the end minute is checked");
+  assert.equal(timeOf("24:00-08:00"), undefined, "the start hour is checked");
+  assert.equal(timeOf("07:60-08:00"), undefined, "the start minute is checked");
   assert.deepEqual(normalizeLinkStamps({ a: "1f", "": "x", b: 3, c: " " }), { a: "1f" });
 }
 

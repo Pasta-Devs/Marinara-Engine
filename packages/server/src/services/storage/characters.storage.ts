@@ -1736,6 +1736,12 @@ export function createCharactersStorage(db: DB) {
             },
           }),
         );
+        // Shared plans and link stamps name the source's partners; the copy plans its own.
+        if (isRecord(data.extensions?.conversationSchedule)) {
+          data.extensions.conversationSchedule = withoutScheduleRunState(
+            data.extensions.conversationSchedule,
+          ) as typeof data.extensions.conversationSchedule;
+        }
         await insertPersonaCard(db, {
           id: newPId,
           data,

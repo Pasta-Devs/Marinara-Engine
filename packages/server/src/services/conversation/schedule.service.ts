@@ -559,26 +559,33 @@ export async function generateScheduleGroupPlan(
     `Characters:`,
   ];
   // Labels are unique even when two members share a name, so each plan maps back to the right ids.
-  const labelCounts = new Map<string, number>();
+  // A suffixed label is bumped until free, so a member literally named "Alex (2)" never collides with it.
   const labelOf = new Map<string, string>();
+  const labelByName = new Map<string, string>();
+  const takenLabels = new Set<string>();
   for (const member of members) {
-    const key = member.name.trim().toLowerCase();
-    const count = (labelCounts.get(key) ?? 0) + 1;
-    labelCounts.set(key, count);
-    labelOf.set(member.id, count === 1 ? member.name.trim() : `${member.name.trim()} (${count})`);
+    const name = member.name.trim();
+    let label = name;
+    for (let count = 2; takenLabels.has(label.toLowerCase()); count += 1) label = `${name} (${count})`;
+    takenLabels.add(label.toLowerCase());
+    labelOf.set(member.id, label);
+    if (!labelByName.has(name.toLowerCase())) labelByName.set(name.toLowerCase(), label);
   }
   for (const member of members) {
-    lines.push(``, `- ${labelOf.get(member.id)}`);
+    const memberLabel = labelOf.get(member.id)!;
+    lines.push(``, `- ${memberLabel}`);
     if (member.summary.trim()) lines.push(`About: ${member.summary.trim()}`);
     for (const link of member.links) {
+      // Links carry names; a partner inside the group goes by its label.
+      const partner = labelByName.get(link.name.trim().toLowerCase()) ?? link.name;
       const relation =
         link.relation === "follows"
-          ? `follows ${link.name} (fits around ${link.name})`
+          ? `follows ${partner} (fits around ${partner})`
           : link.relation === "leads"
-            ? `is followed by ${link.name}`
-            : `plans together with ${link.name}`;
+            ? `is followed by ${partner}`
+            : `plans together with ${partner}`;
       lines.push(
-        `  ${member.name} ${relation}${link.notes.length > 0 ? `. What they share: ${link.notes.join("; ")}` : ""}`,
+        `  ${memberLabel} ${relation}${link.notes.length > 0 ? `. What they share: ${link.notes.join("; ")}` : ""}`,
       );
     }
   }

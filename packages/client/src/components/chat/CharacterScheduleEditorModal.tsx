@@ -515,8 +515,24 @@ export function CharacterScheduleEditorModal({
     draftRef.current = draft;
   }, [draft]);
 
+  // The saved schedule's hash when the editor opened for this character: Generate summary also saves the draft, so
+  // the prop alone can no longer tell whether Save schedule changed the week.
+  const openedHashRef = useRef<string | null>(null);
+  const appliedRef = useRef<{ characterId: string; initialDay?: string | null; json: string } | null>(null);
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      appliedRef.current = null;
+      return;
+    }
+    const json = JSON.stringify(schedule ?? null);
+    const applied = appliedRef.current;
+    // A refetch hands over a new object with the same content; keep the draft being edited.
+    if (applied && applied.characterId === characterId && applied.initialDay === initialDay && applied.json === json) {
+      return;
+    }
+    if (!applied || applied.characterId !== characterId) openedHashRef.current = hashScheduleDays(schedule);
+    appliedRef.current = { characterId, initialDay, json };
     setDraft(createDraft(schedule));
     setExpandedDay(initialDay && CONVERSATION_SCHEDULE_DAYS.includes(initialDay) ? initialDay : null);
     setGenerationGuidance("");
@@ -904,10 +920,13 @@ export function CharacterScheduleEditorModal({
     setSaving(true);
     const nextSchedule = draftToSchedule(draftRef.current, schedule);
     // Those who plan around this schedule are offered a redraft when its blocks changed.
-    const dependentIds = hashScheduleDays(schedule) === hashScheduleDays(nextSchedule) ? [] : findScheduleDependents();
+    const nextHash = hashScheduleDays(nextSchedule);
+    const dependentIds =
+      (openedHashRef.current ?? hashScheduleDays(schedule)) === nextHash ? [] : findScheduleDependents();
     void commitLinkWrites()
       .then(async (links) => {
         await onSave(characterId, nextSchedule, links);
+        openedHashRef.current = nextHash;
         if (!activeRef.current) return;
         if (dependentIds.length > 0) {
           scheduleRun.reset();

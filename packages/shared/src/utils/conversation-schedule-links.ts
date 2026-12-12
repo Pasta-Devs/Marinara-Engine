@@ -320,9 +320,25 @@ export function findScheduleLinkGroups(
   return groups;
 }
 
-const SCHEDULE_TIME_RANGE = /^\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}$/;
+const SCHEDULE_TIME_RANGE = /^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/;
 export const MAX_SHARED_PLANS = 24;
 const MAX_SHARED_PLAN_ACTIVITY_LENGTH = 200;
+
+/** "H:MM-H:MM" as zero-padded "HH:MM-HH:MM" (overnight ranges stay), or "" when an endpoint is not a real time. */
+function normalizeSharedPlanTime(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const match = SCHEDULE_TIME_RANGE.exec(value.trim());
+  if (!match) return "";
+  const [, startHour, startMinute, endHour, endMinute] = match;
+  const valid = [
+    [startHour, 23],
+    [startMinute, 59],
+    [endHour, 23],
+    [endMinute, 59],
+  ].every(([part, max]) => Number(part) <= (max as number));
+  if (!valid) return "";
+  return `${startHour!.padStart(2, "0")}:${startMinute}-${endHour!.padStart(2, "0")}:${endMinute}`;
+}
 
 /**
  * Valid shared plans only: known day names in week order, an "HH:MM-HH:MM" time, an activity, and at
@@ -339,7 +355,7 @@ export function normalizeSharedPlans(value: unknown, allowedMemberIds?: Readonly
     const days = CONVERSATION_SCHEDULE_DAYS.filter((day) =>
       rawDays.some((raw) => typeof raw === "string" && raw.trim().toLowerCase() === day.toLowerCase()),
     );
-    const time = typeof record.time === "string" ? record.time.trim().replace(/\s*-\s*/, "-") : "";
+    const time = normalizeSharedPlanTime(record.time);
     const activity =
       typeof record.activity === "string" ? record.activity.trim().slice(0, MAX_SHARED_PLAN_ACTIVITY_LENGTH) : "";
     const rawMembers = Array.isArray(record.memberIds) ? record.memberIds : [];
@@ -351,7 +367,7 @@ export function normalizeSharedPlans(value: unknown, allowedMemberIds?: Readonly
           .filter((id) => !allowedMemberIds || allowedMemberIds.has(id)),
       ),
     ];
-    if (days.length === 0 || !SCHEDULE_TIME_RANGE.test(time) || !activity || memberIds.length < 2) continue;
+    if (days.length === 0 || !time || !activity || memberIds.length < 2) continue;
     plans.push({ days, time, activity, memberIds });
   }
   return plans;

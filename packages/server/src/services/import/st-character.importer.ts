@@ -17,9 +17,11 @@ import {
   capImportedRulesetSheets,
   containsDecisionStatements,
   dropUnreadableOnboarding,
+  isJsonRecord,
   isPatternSafe,
   ONBOARDING_MAX_QUESTIONS,
   splitCharacterDescription,
+  withoutScheduleRunState,
   type DescriptionSplitResult,
 } from "@marinara-engine/shared";
 import type {
@@ -465,7 +467,19 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
 
   let character: unknown;
   try {
-    character = await storage.create(data, avatarPath, normalizedTimestamps, null, options?.library);
+    // Shared plans and link stamps name other characters' ids; a new card plans its own. An update keeps its own.
+    const createData = isJsonRecord(data.extensions?.conversationSchedule)
+      ? {
+          ...data,
+          extensions: {
+            ...data.extensions,
+            conversationSchedule: withoutScheduleRunState(
+              data.extensions.conversationSchedule,
+            ) as typeof data.extensions.conversationSchedule,
+          },
+        }
+      : data;
+    character = await storage.create(createData, avatarPath, normalizedTimestamps, null, options?.library);
   } catch (err) {
     // The picture was saved first; without a character it would stay behind as an orphan file.
     await removeUnusedImportedAvatar(db, avatarPath);

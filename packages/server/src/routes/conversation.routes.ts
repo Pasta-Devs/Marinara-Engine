@@ -697,12 +697,15 @@ export async function conversationRoutes(app: FastifyInstance) {
     for (const [charId, schedule] of run) {
       if (signal.aborted) break;
       const stamps = normalizeLinkStamps(schedule.linkStamps);
+      // Only this run's changes: the rest is read again inside the queue, where newer stamps may already stand.
+      const changedStamps: Record<string, string> = {};
       let changed = false;
       for (const { characterId: partnerId } of getScheduleLinksToPlanAround(resolveScheduleLinks(charId, cards))) {
         const partner = run.get(partnerId);
         const hash = partner ? hashScheduleDays(partner) : "";
         if (hash && hash !== stamps[partnerId]) {
           stamps[partnerId] = hash;
+          changedStamps[partnerId] = hash;
           changed = true;
         }
       }
@@ -720,7 +723,10 @@ export async function conversationRoutes(app: FastifyInstance) {
           ) {
             return null;
           }
-          const next: WeekSchedule = { ...current, linkStamps: stamps };
+          const next: WeekSchedule = {
+            ...current,
+            linkStamps: { ...normalizeLinkStamps(current.linkStamps), ...changedStamps },
+          };
           await chars.update(
             charId,
             { extensions: { conversationSchedule: next } } as Partial<CharacterData>,

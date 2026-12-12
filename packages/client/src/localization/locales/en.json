@@ -10829,6 +10829,7 @@
   "ui.characters.schedulemanager.remove": "Remove schedules",
   "ui.characters.schedulemanager.removeSchedules": "Remove schedules",
   "ui.characters.schedulemanager.removeSchedulesConfirm": "Remove schedules from {{count}} character(s)? This affects every Conversation chat that uses them.",
+  "ui.characters.schedulemanager.restampFailed": "Schedules saved, but Out of date markers weren't refreshed. Generate them again to refresh them.",
   "ui.characters.schedulemanager.scheduled": "Characters with schedules",
   "ui.characters.schedulemanager.schedulesGenerated": "Schedules generated.",
   "ui.characters.schedulemanager.schedulesRemoved": "Schedules removed.",
