@@ -1361,6 +1361,8 @@ export async function galleryRoutes(app: FastifyInstance) {
     metadata: Record<string, unknown>,
   ) {
     if (context.chat.mode === "conversation") return metadata.selfieUseAvatarReferences === true;
+    // Game's own setting, on unless turned off, as its scene pictures read it.
+    if (context.chat.mode === "game") return metadata.gameImageUseAvatarReferences !== false;
     if (context.chat.mode !== "roleplay") return false;
     const agentSettings = parseJsonRecord((await createAgentsStorage(app.db).getByType("illustrator"))?.settings);
     const on =
