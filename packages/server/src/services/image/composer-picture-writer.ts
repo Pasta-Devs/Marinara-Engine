@@ -114,7 +114,8 @@ export async function writeComposerPicturePrompt(args: {
         ? [
             `This image connection supports native NovelAI character prompts. Return at most ${args.captionLimit} captions. Keep the main scene and each character's caption separate.`,
             'Return only JSON in the format {"prompt":"…","negativePrompt":"…","characterPrompts":[{"name":"…","prompt":"…","negativePrompt":"…"}]}.',
-            "One caption per listed person who is visible, spelled exactly as listed. Base prompt: subject-count tags, the shared interaction, camera, composition, environment, lighting and mood. No person's appearance or clothing in it.",
+            "One caption per listed person who is visible, spelled exactly as listed. Base prompt: subject-count tags, the shared interaction, camera, composition, environment, lighting and mood. No captioned person's appearance or clothing in it.",
+            `If more people are listed than ${args.captionLimit}, caption the first ${args.captionLimit} and put the looks of the rest in the base prompt, so nobody's looks are lost.`,
             ...NOVELAI_CHARACTER_PROMPT_RULES,
           ]
         : [

@@ -249,6 +249,17 @@ function ComposerPictureDialog({
     setImage((current) => (current?.id === active.id ? current : active));
   };
 
+  // Attaching failed or was refused: the picture is a try again, and goes now if the form closed meanwhile.
+  const release = (id: string) => {
+    if (keptRef.current === id) keptRef.current = null;
+    if (closedRef.current) {
+      triesRef.current = [...triesRef.current, id];
+      deleteUnattached();
+      return;
+    }
+    setAttaching(false);
+  };
+
   const attach = async () => {
     if (!image || attaching) return;
     setAttaching(true);
@@ -262,6 +273,8 @@ function ComposerPictureDialog({
         setAttaching(false);
         return;
       }
+      // Kept from here on: closing while the composer prepares the file must not delete the picture it attaches.
+      keptRef.current = image.id;
       const attached = await onAttach(new File([blob], `picture.${extension}`, { type: blob.type || "image/png" }), {
         galleryId: image.id,
         url: image.url,
@@ -269,14 +282,13 @@ function ComposerPictureDialog({
       });
       // The composer already said why it refused the file; the picture stays here, still eligible for cleanup.
       if (!attached) {
-        setAttaching(false);
+        release(image.id);
         return;
       }
-      keptRef.current = image.id;
       close();
     } catch {
       toast.error(t("chat.input.picture.attachFailed"));
-      setAttaching(false);
+      release(image.id);
     }
   };
 

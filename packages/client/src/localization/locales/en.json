@@ -1024,7 +1024,7 @@
   "chat.input.picture.shapes.wide": "Wide",
   "chat.input.picture.title": "Generate a picture",
   "chat.input.picture.writePrompt": "Write the prompt for me",
-  "chat.input.picture.writePromptHint": "Your description goes to the chat's prompt model, which writes the image prompt. Off: sent as written.",
+  "chat.input.picture.writePromptHint": "The chat's prompt model turns your description into the image prompt. When this is off, your description is sent as written.",
   "chat.input.removeAttachment": "Remove {{name}}",
   "chat.input.retryGeneration": "Retry generation",
   "chat.input.roleplay": "Write your response, / for commands",
