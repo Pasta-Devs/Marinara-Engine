@@ -466,7 +466,11 @@ async function generateImageResult(
     const deadlineOptions = {
       signal: request.signal,
       waitForWorker: Boolean(streamTarget),
-      timeoutSetting: comfyUiTimeout ? ("comfyui" as const) : ("images" as const),
+      // The ComfyUI-family deadline is the larger of both limits: name the row that supplied it.
+      timeoutSetting:
+        comfyUiTimeout && COMFYUI_GEN_TIMEOUT_SECONDS * 1000 > IMAGE_GEN_TIMEOUT
+          ? ("comfyui" as const)
+          : ("images" as const),
     };
     const physicalRequest = () =>
       withImageGenerationDeadline(deadlineOptions, generationTimeoutMs, async (signal) => {

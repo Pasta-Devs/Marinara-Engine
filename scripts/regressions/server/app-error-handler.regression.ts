@@ -57,6 +57,11 @@ try {
     },
   );
   assert.equal(readAppError({ code: "generation_timeout", params: { seconds: 5, task: "teleport" } }), null);
+  assert.deepEqual(
+    readAppError({ code: "generation_timeout", params: { seconds: 5, task: "image", setting: "toString" } })?.params,
+    { seconds: 5, task: "image" },
+    "inherited names are not settings",
+  );
   assert.equal(readAppError({ code: "generation_timeout", params: { seconds: -1, task: "image" } }), null);
   assert.equal(readAppError({ code: "future_code", params: {} }), null);
   assert.equal(readAppError({ error: "Internal Server Error" }), null);

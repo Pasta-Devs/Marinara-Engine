@@ -41,7 +41,7 @@ export function readAppError(body: unknown): AppErrorInfo | null {
     const { seconds, task, setting } = params;
     if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0) return null;
     if (typeof task !== "string" || !(GENERATION_TIMEOUT_TASKS as readonly string[]).includes(task)) return null;
-    const validSetting = typeof setting === "string" && setting in REQUEST_TIMEOUTS;
+    const validSetting = typeof setting === "string" && Object.hasOwn(REQUEST_TIMEOUTS, setting);
     return {
       code: "generation_timeout",
       params: {

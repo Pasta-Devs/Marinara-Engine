@@ -89,7 +89,8 @@ test("a timed-out portrait says what took too long and opens the setting that fi
     await expect(page.getByText("Game image prompts").first()).toBeVisible({ timeout: 15_000 });
     await page.screenshot({ path: test.info().outputPath("request-timeouts.png") });
   } finally {
-    await request.delete(`/api/chats/${chatId}`);
+    // A game campaign needs force to be hard-deleted.
+    expect((await request.delete(`/api/chats/${chatId}?force=true`)).ok()).toBeTruthy();
   }
 });
 
@@ -105,6 +106,7 @@ test("a bare server error shows the screen's own message, not Internal Server Er
     await expect(page.getByText("Internal Server Error")).toHaveCount(0);
     await page.screenshot({ path: test.info().outputPath("fallback-toast.png") });
   } finally {
-    await request.delete(`/api/chats/${chatId}`);
+    // A game campaign needs force to be hard-deleted.
+    expect((await request.delete(`/api/chats/${chatId}?force=true`)).ok()).toBeTruthy();
   }
 });
