@@ -497,6 +497,8 @@ const runtime = await resolveAgentGenerationTools({
     }),
     updateMessageContent: async () => ({}),
     patchMetadata: async (_chatId, patcher) => ({ metadata: await patcher(metadata) }),
+    // Summary entries live in their own table (#10629); these chats have none.
+    getSummaryEntries: async () => [],
   },
   agentsStore: createSpotifyAgentsStore(["user-modify-playback-state"]),
   customToolsStore: { listEnabled: async () => customTools },
@@ -581,6 +583,8 @@ await resolveAgentGenerationTools({
     getMessage: async () => null,
     updateMessageContent: async () => ({}),
     patchMetadata: async (_chatId, patcher) => ({ metadata: await patcher(metadata) }),
+    // Summary entries live in their own table (#10629); these chats have none.
+    getSummaryEntries: async () => [],
   },
   agentsStore: createSpotifyAgentsStore([]),
   customToolsStore: { listEnabled: async () => [] },
@@ -694,6 +698,8 @@ await resolveAgentGenerationTools({
     getMessage: async (id) => ({ id, chatId: "another-chat", role: "assistant" }),
     updateMessageContent: async () => ({}),
     patchMetadata: async (_chatId, patcher) => ({ metadata: await patcher(metadata) }),
+    // Summary entries live in their own table (#10629); these chats have none.
+    getSummaryEntries: async () => [],
   },
   agentsStore: {},
   customToolsStore: { listEnabled: async () => [] },
@@ -734,6 +740,8 @@ await resolveAgentGenerationTools({
     getMessage: async () => null,
     updateMessageContent: async () => ({}),
     patchMetadata: async (_chatId, patcher) => ({ metadata: await patcher(metadata) }),
+    // Summary entries live in their own table (#10629); these chats have none.
+    getSummaryEntries: async () => [],
   },
   agentsStore: createSpotifyAgentsStore([]),
   customToolsStore: { listEnabled: async () => [] },
@@ -781,6 +789,8 @@ const youtubeToolFreeRuntime = await resolveAgentGenerationTools({
     getMessage: async () => null,
     updateMessageContent: async () => ({}),
     patchMetadata: async (_chatId, patcher) => ({ metadata: await patcher({}) }),
+    // Summary entries live in their own table (#10629); these chats have none.
+    getSummaryEntries: async () => [],
   },
   agentsStore: {},
   customToolsStore: {
@@ -832,6 +842,8 @@ await resolveAgentGenerationTools({
     getMessage: async () => null,
     updateMessageContent: async () => ({}),
     patchMetadata: async (_chatId, patcher) => ({ metadata: await patcher({}) }),
+    // Summary entries live in their own table (#10629); these chats have none.
+    getSummaryEntries: async () => [],
   },
   agentsStore: {
     getById: async () => {
@@ -923,6 +935,8 @@ try {
       getMessage: async () => null,
       updateMessageContent: async () => ({}),
       patchMetadata: async (_chatId, patcher) => ({ metadata: await patcher(metadata) }),
+      // Summary entries live in their own table (#10629); these chats have none.
+      getSummaryEntries: async () => [],
     },
     agentsStore: createSpotifyAgentsStore(["user-read-playback-state", "user-modify-playback-state"]),
     customToolsStore: {

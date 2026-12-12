@@ -1979,7 +1979,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       impersonateFallbackConnection ??
       (await connections.getFallbackForMain().catch(releaseActiveGenerationAndRethrow));
     const mainFallbackBaseUrl = mainFallbackConnection ? resolveBaseUrl(mainFallbackConnection) : "";
-    let chatMeta = roomGenerationMetadata(parseExtra(chat.metadata));
+    // Summary entries live in their own table (#10629); the prompt reads them from chatMeta with the other settings.
+    const withChatSummaryEntries = async (raw: unknown): Promise<Record<string, unknown>> => ({
+      ...roomGenerationMetadata(parseExtra(raw)),
+      summaryEntries: await chats.getSummaryEntries(input.chatId, raw),
+    });
+    let chatMeta = await withChatSummaryEntries(chat.metadata).catch(releaseActiveGenerationAndRethrow);
     const requestTimeZone = normalizePromptTimeZone(input.userTimeZone);
     const storedPromptTimeZone = normalizePromptTimeZone(chatMeta.promptTimeZone);
     const conversationTimeZone =
@@ -1992,7 +1997,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           (current) => ({ ...current, promptTimeZone: requestTimeZone }),
           { touchUpdatedAt: false },
         );
-        if (updatedChat) chatMeta = roomGenerationMetadata(parseExtra(updatedChat.metadata));
+        if (updatedChat) chatMeta = await withChatSummaryEntries(updatedChat.metadata);
       } catch (err) {
         logger.warn(err, "[generate] Failed to remember timezone for chat %s", input.chatId);
       }
@@ -2100,7 +2105,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           { touchUpdatedAt: false },
         );
         if (updatedChat) {
-          chatMeta = roomGenerationMetadata(parseExtra(updatedChat.metadata));
+          chatMeta = await withChatSummaryEntries(updatedChat.metadata);
         }
       } catch (err) {
         logger.warn(err, "[generate] Failed to record autonomous accounting for chat %s", input.chatId);
@@ -3327,7 +3332,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               }),
               { touchUpdatedAt: false },
             );
-            if (updatedChat) chatMeta = roomGenerationMetadata(parseExtra(updatedChat.metadata));
+            if (updatedChat) chatMeta = await withChatSummaryEntries(updatedChat.metadata);
             sendSseEvent(reply, {
               type: "metadata_patch",
               data: { inactiveCharacterIds: selectedActivity.inactiveCharacterIds },
@@ -3422,7 +3427,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               (current) => ({ ...current, inactiveCharacterIds: nextInactiveIds }),
               { touchUpdatedAt: false },
             );
-            if (updatedChat) chatMeta = roomGenerationMetadata(parseExtra(updatedChat.metadata));
+            if (updatedChat) chatMeta = await withChatSummaryEntries(updatedChat.metadata);
             characterIds = resolveActiveCharacterIds(allCharacterIds, chatMeta, { mode: chatMode, allowEmpty: true });
             sendSseEvent(reply, { type: "metadata_patch", data: { inactiveCharacterIds: nextInactiveIds } });
             logger.info(
@@ -14209,7 +14214,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   summaryEntries = appended.entries;
                   return { ...basePatch, summary: appended.summary, summaryEntries: appended.entries };
                 },
-                { touchUpdatedAt: false, metadataQueueHeld: true },
+                { touchUpdatedAt: false, metadataQueueHeld: true, withSummaryEntries: true },
               );
               if (!updated && hiddenMessageIds.length > 0) {
                 await chats.bulkSetHiddenFromAI(input.chatId, hiddenMessageIds, false);
@@ -14224,7 +14229,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           });
 
           if (updatedChat) {
-            chatMeta = roomGenerationMetadata(parseExtra(updatedChat.metadata));
+            chatMeta = await withChatSummaryEntries(updatedChat.metadata);
           }
           if (newText) {
             if (shouldReviewSummary) {
@@ -16943,7 +16948,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // visible to the next pass.
           const freshChat = await chats.getById(input.chatId);
           if (freshChat) {
-            chatMeta = roomGenerationMetadata(parseExtra(freshChat.metadata));
+            chatMeta = await withChatSummaryEntries(freshChat.metadata);
           }
 
           // Reset hoisted per-iteration accumulators before continuing.

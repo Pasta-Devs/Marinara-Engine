@@ -426,7 +426,10 @@ type InsertValuesBuilder = Executable<number> & {
 // Format 12 files personas in `characters` (`library: "persona"`) with their versions, gallery and groups
 // in the character tables (#10015). The legacy persona tables are merged once at load and their
 // directories kept as `tables/<name>.pre-v12`; format-11 builds would not see the personas at all.
-export const STORAGE_VERSION = 12;
+// Format 13 keeps chat summary entries in `chat_summary_entries`, one row per entry, instead of the chat row's
+// metadata (#10629). Rows move at startup (summary-entries-migration.ts); a format-12 build would show the compiled
+// summary as one made-up entry, and an entry edited there would come back twice.
+export const STORAGE_VERSION = 13;
 export const STORAGE_WRITER_LEASE_FILENAME = ".writer-lease";
 export const STORAGE_WRITER_OWNER_FILENAME = "owner.json";
 export const STORAGE_WRITER_LIVENESS_FILENAME = "live.sock";
@@ -437,6 +440,9 @@ const SAFETY_SAVE_MS = 10_000;
 // can be merged into the character tables. No comment goes inside the list: the launcher regression
 // parses it by commas.
 const BUILT_IN_FILE_BACKED_TABLES = [
+  // Saves write tables in this order. Summary entries go before chats: a chat row that no longer holds its
+  // summaryEntries (#10629) must never reach disk before the rows that now hold them.
+  "chat_summary_entries",
   "chats",
   "messages",
   "message_swipes",
@@ -612,6 +618,7 @@ const SHARD_KEY_COLUMNS: Record<string, string> = {
   message_trash: "chatId",
   memory_chunks: "chatId",
   advanced_memory_records: "chatId",
+  chat_summary_entries: "chatId",
   mari_workspace_context: "chatId",
 };
 // Deliberately mutable, unlike the arrays it mirrors: SHARDED_TABLES aliases
@@ -974,6 +981,7 @@ export const CASCADES: Array<{ parent: FileBackedTable; child: FileBackedTable; 
     { parent: "chats", child: "chat_images", parentKey: "id", childKey: "chatId" },
     { parent: "chats", child: "memory_chunks", parentKey: "id", childKey: "chatId" },
     { parent: "chats", child: "advanced_memory_records", parentKey: "id", childKey: "chatId" },
+    { parent: "chats", child: "chat_summary_entries", parentKey: "id", childKey: "chatId" },
     // #5073: a Mari workspace chat's attached context is scoped to it and must
     // not outlive it (a leaked shard + stale injection into a reused chat id).
     { parent: "chats", child: "mari_workspace_context", parentKey: "id", childKey: "chatId" },

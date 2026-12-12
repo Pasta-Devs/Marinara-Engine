@@ -75,7 +75,9 @@ type ChatsStore = {
   patchMetadata(
     chatId: string,
     patcher: (currentMeta: Record<string, unknown>) => Promise<Record<string, unknown>> | Record<string, unknown>,
+    opts?: { withSummaryEntries?: boolean },
   ): Promise<{ metadata?: unknown } | null>;
+  getSummaryEntries(chatId: string, metadata?: unknown): Promise<unknown[]>;
 };
 
 type LorebooksStore = {
@@ -1086,14 +1088,25 @@ async function resolveToolRuntime(
 
   const updateChatMetadataForTools = async (patchOrUpdater: MetadataPatchInput): Promise<MetadataPatch> => {
     let emittedPatch: Record<string, unknown> = {};
-    const updatedChat = await chats.patchMetadata(chatId, async (currentMeta) => {
-      const patch = typeof patchOrUpdater === "function" ? await patchOrUpdater({ ...currentMeta }) : patchOrUpdater;
-      emittedPatch = patch;
-      return patch;
-    });
+    // Tools may append summary entries, which live in their own table (#10629): the updater reads them, and the
+    // chat metadata generation goes on with keeps them.
+    const updatedChat = await chats.patchMetadata(
+      chatId,
+      async (currentMeta) => {
+        const patch = typeof patchOrUpdater === "function" ? await patchOrUpdater({ ...currentMeta }) : patchOrUpdater;
+        emittedPatch = patch;
+        return patch;
+      },
+      { withSummaryEntries: true },
+    );
     const hasUpdatedMetadata = updatedChat && Object.prototype.hasOwnProperty.call(updatedChat, "metadata");
     const updatedMeta = roomGenerationMetadata(
-      hasUpdatedMetadata ? parseExtra(updatedChat.metadata) : { ...chatMetadata, ...emittedPatch },
+      hasUpdatedMetadata
+        ? {
+            ...parseExtra(updatedChat.metadata),
+            summaryEntries: await chats.getSummaryEntries(chatId, updatedChat.metadata),
+          }
+        : { ...chatMetadata, ...emittedPatch },
     );
     if (hasUpdatedMetadata) {
       for (const key of Object.keys(chatMetadata)) {

@@ -29,6 +29,7 @@ import { recoverGalleryImages } from "./services/storage/gallery-recovery.js";
 import { sweepAbandonedGeneratedImages } from "./services/image/generated-image-files.js";
 import { createLibraryFoldersStorage } from "./services/storage/library-folders.storage.js";
 import { reconcileCardLibraryFolders } from "./services/storage/card-library-folders.js";
+import { moveSummaryEntriesOutOfChatRows } from "./db/summary-entries-migration.js";
 import { migrateCharacterExtendedDescriptionsToLorebooks } from "./services/lorebook/extended-descriptions-migration.js";
 import { migrateTtsSettingsToAudioConnection } from "./services/connections/tts-audio-connection-migration.js";
 import { migrateGenerativeAudioConnections } from "./services/connections/generative-audio-connection-migration.js";
@@ -280,6 +281,12 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     await startup.phase("migrate.card-library-folders", () => reconcileCardLibraryFolders(db));
   } catch (error) {
     app.log.warn(error, "Card folder repair did not complete; it will retry next startup");
+  }
+  try {
+    // Chat summary entries kept in chat metadata move to their own table (#10629).
+    await startup.phase("migrate.summary-entries", () => moveSummaryEntriesOutOfChatRows(db));
+  } catch (error) {
+    app.log.warn(error, "Moving chat summary entries did not complete; it will retry next startup");
   }
   try {
     await startup.phase("migrate.tts-audio", () => migrateTtsSettingsToAudioConnection(db));
