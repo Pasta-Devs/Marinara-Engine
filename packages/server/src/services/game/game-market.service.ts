@@ -33,8 +33,9 @@ import { parseExtra } from "../generation/prompt-attachments.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { createGameWorldSnapshotsStorage } from "../storage/game-world-snapshots.storage.js";
 import type { ResolvedGameRuleset } from "./ruleset-registry.service.js";
-import { gameRulesetLayerOptions, readMetadata } from "./game-inventory.service.js";
+import { gameRulesetLayerOptions } from "./game-inventory.service.js";
 import { loadGameRulesetSheetContext } from "./ruleset-sheet-turn.service.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 /** The Game Master's own replies before the telling a regeneration replaces, oldest first. */
 export interface GameRepliesBefore {
@@ -84,7 +85,7 @@ export async function gameRepliesBefore(db: DB, chatId: string, replacing?: stri
   const end = replacing ? messages.findIndex((message) => message.id === replacing) : -1;
   const before = end >= 0 ? messages.slice(0, end) : messages;
   // Each session is its own chat: what the earlier ones did to the world comes first, as one reply.
-  const meta = readMetadata(chat?.metadata);
+  const meta = parseJsonRecord(chat?.metadata);
   const carried = worldLedgerCarry(meta.gameLedgerCarry);
   const all: string[] = carried?.tags ? [carried.tags] : [];
   const places: Array<string | null> = carried?.tags ? [null] : [];

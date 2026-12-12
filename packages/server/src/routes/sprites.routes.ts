@@ -50,6 +50,7 @@ import {
 } from "../services/sprites/sprite-catalog.js";
 import { notFound } from "../utils/not-found.js";
 import { resolveCharacterSprite } from "../services/sprites/sprite-reuse.js";
+import { parseJsonRecord } from "../utils/large-json.js";
 
 async function getSpriteCapabilities() {
   try {
@@ -426,23 +427,8 @@ export function compileSpritePrompt(
   };
 }
 
-function parseDefaultParametersRoot(raw: unknown): Record<string, unknown> {
-  if (!raw) return {};
-  let parsed: unknown = raw;
-  if (typeof parsed === "string") {
-    try {
-      parsed = JSON.parse(parsed) as unknown;
-    } catch {
-      return {};
-    }
-  }
-  return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-    ? { ...(parsed as Record<string, unknown>) }
-    : {};
-}
-
 function getStoredVideoDefaults(raw: unknown) {
-  const root = parseDefaultParametersRoot(raw);
+  const root = parseJsonRecord(raw);
   return normalizeVideoGenerationProfile(root[VIDEO_DEFAULTS_STORAGE_KEY]).profile;
 }
 

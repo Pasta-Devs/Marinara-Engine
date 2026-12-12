@@ -12,8 +12,8 @@ import {
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
-import { readMetadata } from "./game-inventory.service.js";
 import { loadRulesetRegistry, resolveGameRuleset } from "./ruleset-registry.service.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 /** A shared sheet past this many serialized bytes is refused, as a character's stored sheet is. */
 const PARTY_SHEET_MAX_BYTES = 64 * 1024;
@@ -45,7 +45,7 @@ export async function saveGamePartySheet(
   const chats = createChatsStorage(db);
   const chat = await chats.getById(input.chatId);
   if (!chat) return { ok: false, status: 404, error: "Chat not found", reason: "no-party" };
-  const metadata = readMetadata(chat.metadata);
+  const metadata = parseJsonRecord(chat.metadata);
   if (metadata.gameRuleset == null)
     return { ok: false, status: 409, error: "This game plays by no ruleset", reason: "no-party" };
   const resolved = resolveGameRuleset(metadata, await loadRulesetRegistry(db));
