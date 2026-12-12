@@ -97,8 +97,8 @@ Agregator to usługa, w której jeden klucz daje dostęp do modeli wielu firm. A
 | Starsze modele GPT, DeepSeek, Grok, Kimi i inne | Usługa samodzielnie korzysta z pamięci podręcznej, niezależnie od przełącznika | Ustala usługa |
 
 Marinara prosi też usługę OpenRouter o kierowanie każdego czatu do tego samego backendu, żeby pamięć podręczna z ostatniej wiadomości nadal była dostępna. Działa to także przy wyłączonym przełączniku. Opcja **Preferowany dostawca** przypina backend zamiast tego mechanizmu.
-Gdy GPT-5.6 lub nowszy uruchamia sama firma OpenAI, historia czatu pozostaje w pamięci podręcznej. Gdy model uruchamia usługa Google Vertex, nowa wiadomość odczytuje z pamięci podręcznej tylko prompt systemowy, a w całości odczytywany jest tylko niezmieniony prompt wysłany ponownie. Inne usługi, do których OpenRouter kieruje GPT, takie jak Azure i Amazon Bedrock, nie zostały przetestowane. Żeby OpenRouter najpierw próbował usługi OpenAI, ustaw opcję **Preferowany dostawca** modelu na `openai`. Gdy OpenAI nie może przyjąć żądania, OpenRouter może mimo to wysłać je do innej usługi, a ta wiadomość ponownie odczyta historię czatu bez pamięci podręcznej.
 
+Gdy GPT-5.6 lub nowszy uruchamia sama firma OpenAI, historia czatu pozostaje w pamięci podręcznej. Gdy model uruchamia usługa Google Vertex, nowa wiadomość odczytuje z pamięci podręcznej tylko prompt systemowy, a w całości odczytywany jest tylko niezmieniony prompt wysłany ponownie. Inne usługi, do których OpenRouter kieruje GPT, takie jak Azure i Amazon Bedrock, nie zostały przetestowane. Żeby OpenRouter najpierw próbował usługi OpenAI, ustaw opcję **Preferowany dostawca** modelu na `openai`. Gdy OpenAI nie może przyjąć żądania, OpenRouter może mimo to wysłać je do innej usługi, a ta wiadomość ponownie odczyta historię czatu bez pamięci podręcznej.
 
 Pamięć podręczna daje największe oszczędności, gdy początek promptu pozostaje taki sam między wiadomościami. Zobacz [Pamięć podręczna promptów](../prompts/conditional-prompts.md#prompt-caching).
 
@@ -230,6 +230,20 @@ Embeddingi zamieniają tekst na listy liczb, dzięki czemu Marinara może znajdo
 **Anthropic**, **Claude (Subscription)**, **OpenAI (ChatGPT)** i **Grok CLI (Subscription)** nie potrafią tworzyć embeddingów. W ich przypadku użyj listy rozwijanej **Embedding provider** (dostawca embeddingów), żeby pożyczyć inne konto, na przykład zgodne z OpenAI, **Google Gemini** albo **Built-in model** (model wbudowany).
 
 Żeby używać jednego źródła embeddingów dla każdego konta bez własnych ustawień embeddingów, kliknij **Embeddings** (embeddingi) na stronie **Jobs**. **Marinara's own search** (własne wyszukiwanie aplikacji Marinara) zachowuje wbudowany model embeddingów. Własny model embeddingów konta albo jego **Embedding provider** nadal ma pierwszeństwo. Po zmianie ponownie zwektoryzuj lorebooki i wspomnienia. Zobacz [Wyszukiwanie semantyczne w lorebookach](../lorebooks/semantic-search.md).
+
+### Wbudowany model embeddingów
+
+Marinara może uruchomić model embeddingów na twoim komputerze, bez konta. Otwórz **Połączenia**, przejdź do zakładki **Built-in** i otwórz **Model wbudowany**. Przewiń do sekcji **Wbudowany model (embeddingi)**, wybierz model w polu **Model** i pobierz go. Przycisk **Używaj do embeddingów** przypisuje go do zadania **Embeddingi**.
+
+| Model                                  | Pobieranie | Zastosowanie                         |
+| -------------------------------------- | -------- | -------------------------------- |
+| Qwen3-Embedding-0.6B (**Zalecane**) | 0,64 GB  | Najlepsze wyniki dla tekstu, długie teksty    |
+| EmbeddingGemma-300M                    | 0,33 GB  | Słabsze komputery, krótsze teksty |
+| Nemotron-3.5-Embed-1B                  | 2,06 GB  | Tekst i obrazy                |
+
+Nemotron-3.5-Embed-1B odczytuje też obrazy. Gdy wybierzesz go jako model w zadaniu **Embeddingi**, agent [Knowledge Retrieval](../agents/knowledge-sources.md#search-files-by-page) znajduje strony PDF na podstawie tego, co przedstawiają, opcja [Dopasuj zasoby według znaczenia](../game/game-assets.md#match-assets-by-meaning) analizuje obrazy teł, a funkcja [ponownego użycia teł](../media/illustrator-agent.md#check-pictures-with-a-decision-model) analizuje obrazy z biblioteki. Model potrzebuje więcej pamięci (około 3,6 GB podczas pracy) i odczytuje obraz w około 10 do 15 sekund na procesorze, a szybciej na karcie graficznej. Wraz z modelem pobierana jest też nowsza wersja programu llama.cpp używana przez modele decyzyjne, jeśli nie ma jej jeszcze na twoim komputerze. Model nie obsługuje języka polskiego.
+
+Zmiana modelu jest bezpieczna: Marinara nigdy nie miesza wektorów z dwóch modeli, tylko tworzy je ponownie przy użyciu nowego modelu.
 
 <a id="timeouts"></a>
 

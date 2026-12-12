@@ -229,6 +229,20 @@ Embeddings verwandeln Text in Zahlenlisten, damit Marinara verwandten Text finde
 
 Um eine Embedding-Quelle für jedes Konto ohne eigene Embedding-Einstellungen zu nutzen, klick auf der Seite **Jobs** auf **Embeddings**. **Marinara's own search** (Marinaras eigene Suche) behält das eingebaute Embedding-Modell bei. Das eigene Embedding-Modell oder der **Embedding provider** eines Kontos hat weiterhin Vorrang. Vektorisiere deine Lorebooks und Erinnerungen neu, nachdem du die Quelle geändert hast. Siehe [Semantische Suche für Lorebooks](../lorebooks/semantic-search.md).
 
+### Integriertes Embedding-Modell
+
+Marinara kann ein Embedding-Modell auf deinem eigenen Computer ausführen, ganz ohne Konto. Öffne **Verbindungen**, wechsle zum Tab **Built-in** und öffne **Integriertes Modell**. Scrolle zu **Integriertes Modell (Embeddings)**, wähle unter **Modell** ein Modell aus und lade es herunter. **Für Embeddings verwenden** weist es der Aufgabe **Embeddings** zu.
+
+| Modell | Download | Gut für |
+| -------------------------------------- | -------- | -------------------------------- |
+| Qwen3-Embedding-0.6B (**Empfohlen**) | 0,64 GB | Beste Ergebnisse bei Text, lange Texte |
+| EmbeddingGemma-300M | 0,33 GB | Kleinere Computer, kürzere Texte |
+| Nemotron-3.5-Embed-1B | 2,06 GB | Text und Bilder |
+
+Nemotron-3.5-Embed-1B liest auch Bilder. Wenn du es als **Embeddings**-Modell nutzt, findet [Knowledge Retrieval](../agents/knowledge-sources.md#search-files-by-page) PDF-Seiten anhand ihres Bildinhalts, [Assets nach Bedeutung zuordnen](../game/game-assets.md#match-assets-by-meaning) berücksichtigt Hintergrundbilder, und die [Wiederverwendung von Hintergründen](../media/illustrator-agent.md#check-pictures-with-a-decision-model) berücksichtigt deine Bibliotheksbilder. Es braucht mehr Arbeitsspeicher (etwa 3,6 GB während der Arbeit) und liest ein Bild in etwa 10 bis 15 Sekunden auf einem Prozessor, auf einer Grafikkarte schneller. Beim Herunterladen kommt auch das neuere Programm llama.cpp mit, das die Decision-Modelle nutzen, sofern es auf deinem Computer noch nicht vorhanden ist. Polnisch wird nicht unterstützt.
+
+Ein Modellwechsel ist sicher: Marinara mischt nie Vektoren aus zwei Modellen, sondern erstellt sie mit dem neuen Modell erneut.
+
 <a id="timeouts"></a>
 
 ## Zeitlimits

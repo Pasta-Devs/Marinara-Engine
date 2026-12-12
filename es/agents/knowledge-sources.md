@@ -54,7 +54,22 @@ En los ajustes de **Knowledge Retrieval**, haz clic en **Upload file** (Subir ar
 Los tipos admitidos son `.txt`, `.md`, `.csv`, `.json`, `.xml`, `.html`, `.htm`, `.log`, `.yaml`, `.yml`, `.tsv` y `.pdf`. El selector de archivos bloquea otros tipos. Cada archivo muestra su nombre y su tamaño, con un botón de eliminar.
 
 - Todos los archivos excepto los PDF se leen como texto plano. Un archivo que no es texto, como una imagen renombrada a `.txt`, se sube pero añade contenido ilegible.
-- Un PDF escaneado o solo de imagen no tiene capa de texto. El agente inserta un marcador de posición en lugar de contenido. Usa un PDF con texto seleccionable.
+- Un PDF escaneado o solo de imagen no tiene capa de texto. El agente inserta un marcador de posición en lugar de contenido. Usa un PDF con texto seleccionable, o activa **Buscar en archivos por página** con un modelo de embeddings que lea imágenes (más abajo).
+
+## Buscar en archivos por página
+
+De forma predeterminada, Knowledge Retrieval envía cada archivo elegido completo en cada turno. Así, un archivo largo llena el contexto del agente y cuesta más. **Buscar en archivos por página** envía solo las páginas relacionadas con los últimos mensajes: hasta 6 páginas o secciones, elegidas por su significado.
+
+Antes de empezar: elige un modelo en la tarea **Embeddings** de **Conexiones**, o conserva **Marinara's own search** (La búsqueda propia de Marinara). Consulta [Embeddings](../connections/providers-reference.md#embeddings).
+
+1. En los ajustes de **Recuperación de conocimiento** del chat, marca los archivos en **Archivos subidos**.
+2. Activa **Buscar en archivos por página**.
+
+Cada archivo muestra entonces su estado, por ejemplo **Preparando páginas: 2 de 10**, y luego **10 páginas listas**. Un PDF se divide por páginas. Los demás archivos se dividen en secciones de unos pocos párrafos. Un archivo que aún no está listo se envía completo en ese turno.
+
+Con un modelo de embeddings que lea imágenes, como el Nemotron-3.5-Embed-1B integrado, cada página de un PDF también se encuentra por lo que muestra, y el archivo indica **páginas listas, con imágenes**. Una página con poco o ningún texto, como un mapa o una página escaneada, llega al agente como imagen, así que usa para el agente un modelo de chat que pueda ver imágenes. Las imágenes tardan más en prepararse: unos 10 a 15 segundos por página en un procesador.
+
+El editor de agentes tiene el mismo interruptor, como valor predeterminado para los chats nuevos. Marinara vuelve a preparar las páginas cuando subes una nueva versión de un archivo o cambias el modelo de **Embeddings**.
 
 ## Escribir buenas descripciones de entrada
 

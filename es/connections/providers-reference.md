@@ -96,8 +96,8 @@ Un agregador es un servicio en el que una sola clave da acceso a modelos de much
 | GPT anteriores, DeepSeek, Grok, Kimi y otros | El servicio guarda en caché por su cuenta, con el interruptor activado o desactivado | Lo establece el servicio |
 
 Marinara también pide a OpenRouter que mantenga cada chat en un mismo backend, para que la caché de tu último mensaje siga ahí. Esto también funciona con el interruptor desactivado. **Proveedor preferido** fija el backend en su lugar.
-Cuando la propia OpenAI ejecuta GPT-5.6 o posteriores, el historial del chat se mantiene en caché. Cuando lo ejecuta Google Vertex, un mensaje nuevo solo lee de la caché el prompt del sistema, y solo un prompt que se vuelve a enviar sin cambios se lee completo. Otros servicios a los que OpenRouter envía GPT, como Azure y Amazon Bedrock, no se han probado. Para que OpenRouter pruebe primero con OpenAI, configura el **Proveedor preferido** del modelo como `openai`. Cuando OpenAI no puede aceptar una solicitud, OpenRouter aún puede enviarla a otro servicio, y ese mensaje vuelve a leer el historial del chat sin la caché.
 
+Cuando la propia OpenAI ejecuta GPT-5.6 o posteriores, el historial del chat se mantiene en caché. Cuando lo ejecuta Google Vertex, un mensaje nuevo solo lee de la caché el prompt del sistema, y solo un prompt que se vuelve a enviar sin cambios se lee completo. Otros servicios a los que OpenRouter envía GPT, como Azure y Amazon Bedrock, no se han probado. Para que OpenRouter pruebe primero con OpenAI, configura el **Proveedor preferido** del modelo como `openai`. Cuando OpenAI no puede aceptar una solicitud, OpenRouter aún puede enviarla a otro servicio, y ese mensaje vuelve a leer el historial del chat sin la caché.
 
 La caché ahorra más cuando el inicio del prompt se mantiene igual entre mensajes. Consulta [Caché de prompts](../prompts/conditional-prompts.md#prompt-caching).
 
@@ -227,6 +227,20 @@ Los embeddings convierten el texto en listas de números para que Marinara pueda
 **Anthropic**, **Claude (Subscription)**, **OpenAI (ChatGPT)** y **Grok CLI (Subscription)** no pueden crear embeddings. Para esos, usa el menú desplegable **Embedding provider** (Proveedor de embeddings) para tomar prestada otra cuenta, como una compatible con OpenAI, **Google Gemini** o el **Built-in model** (Modelo integrado).
 
 Para usar una sola fuente de embeddings en todas las cuentas que no tienen ajustes de embeddings propios, haz clic en **Embeddings** en la página **Jobs**. **Marinara's own search** (La búsqueda propia de Marinara) conserva el modelo de embeddings integrado. El modelo de embeddings propio de una cuenta o su **Embedding provider** siguen teniendo prioridad. Vuelve a vectorizar tus lorebooks y memorias después de cambiarlo. Consulta [Búsqueda semántica para lorebooks](../lorebooks/semantic-search.md).
+
+### Modelo de embeddings integrado
+
+Marinara puede ejecutar un modelo de embeddings en tu propia computadora, sin una cuenta. Abre **Conexiones**, ve a la pestaña **Built-in** (Integrado) y abre **Modelo integrado**. Desplázate hasta **Modelo integrado (embeddings)**, elige un modelo en **Modelo** y descárgalo. **Usar para embeddings** lo asigna a la tarea **Embeddings**.
+
+| Modelo                                  | Descarga | Ideal para                         |
+| -------------------------------------- | -------- | -------------------------------- |
+| Qwen3-Embedding-0.6B (**Recomendado**) | 0,64 GB  | Los mejores resultados con texto, textos largos    |
+| EmbeddingGemma-300M                    | 0,33 GB  | Computadoras más pequeñas, textos más cortos |
+| Nemotron-3.5-Embed-1B                  | 2,06 GB  | Texto e imágenes                |
+
+Nemotron-3.5-Embed-1B también lee imágenes. Al usarlo como modelo de **Embeddings**, [Recuperación de conocimiento](../agents/knowledge-sources.md#search-files-by-page) encuentra páginas de PDF por lo que muestran, [Emparejar recursos por su significado](../game/game-assets.md#match-assets-by-meaning) examina las imágenes de fondo, y la [reutilización de fondos](../media/illustrator-agent.md#check-pictures-with-a-decision-model) examina las imágenes de tu biblioteca. Necesita más memoria (unos 3,6 GB mientras funciona) y lee una imagen en unos 10 a 15 segundos en un procesador, más rápido en una tarjeta gráfica. Su descarga también incluye el programa llama.cpp más reciente que usan los modelos de decisión, si tu computadora aún no lo tiene. No admite polaco.
+
+Cambiar de modelo es seguro: Marinara nunca mezcla vectores de dos modelos, sino que los vuelve a crear con el nuevo.
 
 <a id="timeouts"></a>
 

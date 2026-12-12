@@ -148,7 +148,7 @@ Illustrator 也会绘制背景。在 **Chat Settings → Agents**(聊天设置 �
 - **图片检查** 会查看每张新图片、天气版本和自拍，检查是否画出了要求的内容。自拍还会与角色头像比较。**不符合要求时再生成一张** 会在不符合时重画一次。**始终生成两张，保留较好的一张** 会画两张并保留更好的一张。每多画一张，就多一次图像生成。
 - **Also check**(额外检查)（在 **Picture check** 下）可以添加自己的检查项，每行一条，最多 6 条，例如 `Kaelen has short red hair`。图片中不应出现的内容，以 `not:` 开头，例如 `not: The picture has writing or a watermark`。
 - **Skip a picture the newest one already shows**(最新图片已展示的内容不再绘制) 会把聊天里最新的图片和准备绘制的内容比较，跳过重复内容。主动要求的图片始终会生成。
-- **Reuse a library background that looks like the place**(复用图库中看起来符合该地点的背景) 辅助 **Generate Scene Backgrounds**(生成场景背景)：如果图库里没有以新地点命名的背景，判定模型会查看最多 4 张名称中含有相同词语的图库背景，显示其中符合地点的一张，不再画新背景。
+- **Reuse a library background that looks like the place**(复用图库中看起来符合该地点的背景) 辅助 **Generate Scene Backgrounds**(生成场景背景)：如果图库里没有以新地点命名的背景，判定模型会查看最多 4 张名称中含有相同词语的图库背景，显示其中符合地点的一张，不再画新背景。如果**嵌入**模型能读取图片，比如内置的 Nemotron-3.5-Embed-1B，就会优先查看画面最符合地点的 2 张背景，即使它们的名称与地点没有相同词语（见[内置嵌入模型](../connections/providers-reference.md#built-in-embedding-model)）。
 
 在 Conversation 聊天里，Illustrator 卡片上的 **Picture check** 用于自拍。
 

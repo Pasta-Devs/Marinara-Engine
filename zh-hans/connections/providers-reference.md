@@ -232,6 +232,20 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI 和 Google 的图像和视�
 
 想让所有没有自己嵌入设置的账号都使用同一个嵌入来源，在 **Jobs** 页面上点击 **Embeddings**(嵌入)。**Marinara's own search**(Marinara 自带的搜索) 会保留内置的嵌入模型。账号自己的嵌入模型或 **Embedding provider** 仍然优先。更改之后，请重新向量化你的世界书和记忆。见[世界书的语义搜索](../lorebooks/semantic-search.md)。
 
+### 内置嵌入模型
+
+Marinara 可以在你的电脑上运行嵌入模型，不需要账号。打开**连接**，切到**内置**选项卡，再打开**内置模型**。向下滚动到**内置模型（嵌入）**，在**模型**里选一个模型并下载。**用于嵌入**会把它设为**嵌入**工作所用的模型。
+
+| 模型 | 下载大小 | 适合用途 |
+| -------------------------------------- | -------- | -------------------------------- |
+| Qwen3-Embedding-0.6B (**推荐**) | 0.64 GB | 文本效果最佳，适合长文本 |
+| EmbeddingGemma-300M | 0.33 GB | 配置较低的电脑、较短的文本 |
+| Nemotron-3.5-Embed-1B | 2.06 GB | 文本和图片 |
+
+Nemotron-3.5-Embed-1B 也能读取图片。把它设为**嵌入**模型后，[知识检索](../agents/knowledge-sources.md#search-files-by-page)会按画面内容查找 PDF 页面，[按含义匹配素材](../game/game-assets.md#match-assets-by-meaning)会查看背景图片，[背景复用](../media/illustrator-agent.md#check-pictures-with-a-decision-model)会查看图库里的图片。它需要更多内存（运行时约 3.6 GB），使用处理器读取一张图片约需 10 到 15 秒，使用显卡则更快。如果电脑上还没有决策模型所用的新版 llama.cpp 程序，下载时也会一并下载。它不支持波兰语。
+
+可以安全切换模型：Marinara 不会混用两个模型的向量，而是用新模型重新生成。
+
 <a id="timeouts"></a>
 
 ## 超时

@@ -148,7 +148,7 @@ Illustratorは背景も描きます。**Chat Settings → Agents**(チャット�
 - **画像の確認**は、新しい画像、天候別の画像、自撮り写真を1枚ずつ見て、依頼どおりに描かれているか確認します。自撮り写真はキャラクターのアバターとも比較します。**合っていなければ別の画像を作る**(合っていなければもう1枚作る)は、合わない場合にもう1回描きます。**常に2枚作り、良い方を残す**(常に2枚作り、よいほうを残す)は、2枚描いてよいほうを残します。追加の画像1枚ごとに、画像生成がもう1回行われます。
 - **Also check**(追加の確認項目、**Picture check**の下)では、`Kaelen has short red hair`のような独自の確認項目を1行に1つ、最大6つ追加できます。画像に含めたくないものは、行頭に`not:`を付けて、`not: The picture has writing or a watermark`のように書いてください。
 - **Skip a picture the newest one already shows**(最新の画像にすでに描かれている内容は描かない)は、チャットの最新の画像とこれから描く内容を比較し、同じ内容の繰り返しを省きます。手動で依頼した画像は必ず作成します。
-- **Reuse a library background that looks like the place**(場所の見た目に合う背景をライブラリーから再利用)は、**Generate Scene Backgrounds**(シーンの背景を生成)を補助します。新しい場所と同じ名前の背景がライブラリーにない場合、判定モデルが、その場所と名前に共通の単語を含む背景を最大4枚確認し、合うものがあれば、新しく描かずにその背景を表示します。
+- **Reuse a library background that looks like the place**(場所の見た目に合う背景をライブラリーから再利用)は、**Generate Scene Backgrounds**(シーンの背景を生成)を補助します。新しい場所と同じ名前の背景がライブラリーにない場合、判定モデルが、その場所と名前に共通の単語を含む背景を最大4枚確認し、合うものがあれば、新しく描かずにその背景を表示します。内蔵のNemotron-3.5-Embed-1Bのように、**埋め込み**モデルが画像を読み取れる場合は、場所と名前に共通の単語がなくても、見た目が最も近い背景2枚を優先して確認します([内蔵の埋め込みモデル](../connections/providers-reference.md#built-in-embedding-model)を参照)。
 
 Conversationのチャットでは、自撮り写真用の**Picture check**がIllustratorのカードにあります。
 
