@@ -79,7 +79,7 @@ export function createGameStoryboardsStorage(db: DB) {
 
     async getById(id: string, chatId?: string) {
       // The optional chatId keeps the read's unit scope resolvable when the
-      // row's unit is not resident (#5592 PR-B) — a bare-PK probe miss would
+      // row's unit is not resident (#5592) — a bare-PK probe miss would
       // otherwise lease the whole table, permanently for this process.
       const condition = chatId
         ? and(eq(gameTurnStoryboards.chatId, chatId), eq(gameTurnStoryboards.id, id))
@@ -133,7 +133,7 @@ export function createGameStoryboardsStorage(db: DB) {
     },
 
     /**
-     * `chatId` scopes the sweep to one chat so the lazy store (#5592 Phase 2)
+     * `chatId` scopes the sweep to one chat so the lazy store (#5592)
      * loads only that chat's unit; the storyboard routes sweep their own chat
      * before reading, with a cutoff that also covers pre-boot crash leftovers.
      * The unscoped form remains for eager storage but leases the whole table.

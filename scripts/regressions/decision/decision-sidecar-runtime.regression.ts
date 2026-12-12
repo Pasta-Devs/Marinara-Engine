@@ -126,7 +126,7 @@ const nextRequest = () =>
 try {
   // ── which files a repository may contain ──────────────────────────────────────
 
-  // Recorded from the two pinned curated revisions on 2026-09-23. Every one of them
+  // Recorded from the two pinned curated revisions. Every one of them
   // must pass, or the allowlist would break the shipped model.
   const curated = [
     "package/LICENSE",

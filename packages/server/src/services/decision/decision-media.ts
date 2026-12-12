@@ -338,7 +338,7 @@ export function decisionRequestWithMedia(
  * What one picture and one clip cost in a model's input, in tokens, so a scene that
  * carries them leaves room for them and never runs past the model's limit (which is an
  * error, not a cut). At 512 px: about 550 tokens a picture on Liquid d1 and 180 on
- * Valen, measured 2026-11-18; Winnow's is not measured, so it gets d1's. A Valen clip
+ * Valen; Winnow's is not measured, so it gets d1's. A Valen clip
  * read 460. Generous on each. Zero for what the model does not read.
  */
 export function decisionMediaTokens(
@@ -370,7 +370,7 @@ export function decisionSpeedEstimate(
   return {
     sceneSeconds: seconds(msPerToken * DECISION_SPEED_SCENE_TOKENS),
     // Reading a picture also runs its vision encoder: on d1 a 512 px picture (550 tokens)
-    // took about 1.5 times its tokens' reading time, measured 2026-11-18.
+    // took about 1.5 times its tokens' reading time.
     ...(model.inputs?.includes("image") ? { pictureSeconds: seconds(msPerToken * (valen ? 180 : 550) * 1.5) } : {}),
     // Four frames, plus decoding them.
     ...(model.inputs?.includes("video") ? { clipSeconds: seconds(msPerToken * 460 * 1.5 + 1_000) } : {}),

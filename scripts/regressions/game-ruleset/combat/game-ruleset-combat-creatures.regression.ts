@@ -1,5 +1,5 @@
 /**
- * Ruleset combat, slice C2: bestiary catalogs, the actions a creature carries and the threat clamp.
+ * Ruleset combat: bestiary catalogs, the actions a creature carries and the threat clamp.
  *
  * What is pinned here:
  *   - A catalog holds rows OR creatures, never a mix, and an entry carries rows OR a creature,

@@ -1,4 +1,4 @@
-// Game: the Classic picks on the party's library cards (owner's pick 2026-11-05)
+// Game: the Classic picks on the party's library cards
 //
 // A character card's Game Mode section holds the starting tree and the stats they are strong and weak
 // in (extensions.classic); a persona keeps the same in personaStats.classic. A new Classic progression
@@ -33,7 +33,7 @@ export async function marinaraCardClassicByName(
 ): Promise<Map<string, MarinaraCardClassic>> {
   const out = new Map<string, MarinaraCardClassic>();
   if (!chat) return out;
-  // A room guest's picks come with the persona they brought (owner 2026-11-06: a guest builds their
+  // A room guest's picks come with the persona they brought (a guest builds their
   // character as any player would), kept under the game card bound to them.
   const meta = parseJson(chat.metadata) as Record<string, unknown> | undefined;
   const room = meta?.multiplayer as { participants?: unknown } | undefined;

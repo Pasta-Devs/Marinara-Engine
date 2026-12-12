@@ -1,4 +1,4 @@
-// #10015 D1: Professor Mari's persona actions take and return the same card shape as `character.*`. A
+// #10015: Professor Mari's persona actions take and return the same card shape as `character.*`. A
 // persona-only value is `patch.extensions.<key>` like any character extension (imageNegativeTags had no
 // persona procedure before), the old flat keys still land in the card, "" clears, and extensions the
 // persona does not know survive an update. Drives the REAL MariDbService against a file-native store.

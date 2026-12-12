@@ -123,7 +123,7 @@ interface GameInventoryProps {
    *  a ruleset that takes only its own items (`freeform: "refuse"`) offers only the picker. */
   itemBook?: RulesetItemBook;
   rulesetDefinition?: RulesetDefinition;
-  /** A Classic game's item place: a Classic item shows what it does when picked (owner 2026-11-06). */
+  /** A Classic game's item place: a Classic item shows what it does when picked. */
   marinaraPlace?: MarinaraItemPlace;
   /** Called with the items picked from the ruleset, one of each, into the open tab's bag. Resolves to
    *  the stack the last one went onto. */

@@ -197,7 +197,7 @@ function openFromWindow(id: string) {
 }
 
 // Switched away and back while editing: still on the list when the editor closes, so it comes back like any other
-// time and the sidebar is cleaned up (Ylli, #10122): closed again here, as it was. A window, open, place kept.
+// time and the sidebar is cleaned up (#10122): closed again here, as it was. A window, open, place kept.
 {
   setUp(null, "closed");
   openFromWindow("c1");

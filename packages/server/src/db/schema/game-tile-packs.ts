@@ -1,4 +1,4 @@
-// Game: tile packs (worldgen W9a)
+// Game: tile packs
 //
 // The overworld's and the towns' art made in Pixelforge or imported from a file: one row per
 // (namespaced pack id, VERSION), the file kept exactly as it was saved, so a re-save of the same bytes

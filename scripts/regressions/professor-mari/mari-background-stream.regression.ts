@@ -38,7 +38,7 @@ assert.doesNotMatch(
 
 // ── Mari's send closure uses it, with hidden-page tracking ──────────────────
 const mariChat = readSource("packages/client/src/components/chat/HomeProfessorMariChat.tsx");
-// Slice 82: her send closure and its helpers moved into components/chat/mari/.
+// Her send closure and its helpers moved into components/chat/mari/.
 const mariRun = readSource("packages/client/src/components/chat/mari/use-mari-workspace-run.ts");
 const mariHelpers = readSource("packages/client/src/components/chat/mari/mari-chat-helpers.tsx");
 const mariChatDir = "packages/client/src/components/chat/mari";
@@ -63,7 +63,7 @@ assert.match(
 );
 
 // ── Clean close without a reply settles before it toasts ────────────────────
-// R14 (slice 62h): keyed on the missing "done", not on "no reply yet" - a socket can also close
+// Keyed on the missing "done", not on "no reply yet" - a socket can also close
 // after her first round spoke, and the settle then reloads what the server saved.
 assert.match(mariRun, /if \(!sawDone && !controller\.signal\.aborted\) \{/u);
 assert.match(

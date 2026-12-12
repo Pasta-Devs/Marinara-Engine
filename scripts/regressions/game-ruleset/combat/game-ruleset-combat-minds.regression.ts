@@ -227,7 +227,7 @@ try {
     assert.equal(state.enemies[0]!.tactics!.mind, mind, "its profile made with its mind");
   }
 
-  // Whom it goes for by what it is (P6): a genius at whoever has done its side the most harm, an animal
+  // Whom it goes for by what it is: a genius at whoever has done its side the most harm, an animal
   // at the weaker.
   for (const [mind, expected] of [
     ["genius", "striker"],
@@ -735,7 +735,7 @@ try {
         }
   }
 
-  // A tactician keeps the slot its Counterspell needs (P8): with one 3rd-level slot left it casts its
+  // A tactician keeps the slot its Counterspell needs: with one 3rd-level slot left it casts its
   // cantrip, and spends the slot freely with another left or as a creature that thinks less.
   {
     const caster = [
@@ -785,7 +785,7 @@ try {
     assert.equal(cast("cunning", { "3": 1 }), "bolt", "a cunning creature does not plan for it");
   }
 
-  // ── Planning ahead (P8): a help put up while the fight is far, and keeping its distance ──
+  // ── Planning ahead: a help put up while the fight is far, and keeping its distance ──
   {
     const wide = (
       placements: Record<string, { x: number; y: number }>,
@@ -885,8 +885,7 @@ try {
     assert.deepEqual(far?.targetIds, ["mage"]);
     assert.equal(prepares("genius", 20)?.optionId, "veil");
     assert.equal(prepares("cunning", 20)?.optionId, "spark", "a cunning one just shoots");
-    // With the knight a walk away the ward is worth the blows it turns aside before long (class pass
-    // 2026-10-24: Shield of Faith never cast), more than a 1d6 chip shot.
+    // With the knight a walk away the ward is worth the blows it turns aside before long (Shield of Faith never cast), more than a 1d6 chip shot.
     assert.equal(prepares("tactical", 6)?.optionId, "veil", "with the knight a walk away, it wards itself");
 
     // Keeping its distance: a tactician shoots and steps back out of the knight's walk; a cunning one
@@ -1029,7 +1028,7 @@ try {
       assert.notEqual(shot?.mode, "disadvantage", "and not at disadvantage");
     }
     // Hurt, it steps out of the reach of a glaive that reaches two squares, not just off the cell
-    // beside it (AI pass 2026-10-24: a Misty Step two squares from a young dragon, in its bite).
+    // beside it (a Misty Step two squares from a young dragon, in its bite).
     {
       const misty = { id: "misty", name: "Misty Step", budget: "bonus", teleport: { distance: 10 } };
       const glaive = { ...claw, id: "glaive", name: "Glaive", reach: 10 };
@@ -1102,7 +1101,7 @@ try {
       );
     }
     // Nearly dead and standing in the knight's aura, whose next start-of-turn tick would finish it: it
-    // walks out and shoots from the edge rather than staying to claw and die (playtest 2026-10-23: two
+    // walks out and shoots from the edge rather than staying to claw and die (two
     // cultists that stayed in Spirit Guardians). With health to spare it may stay.
     {
       const stays = (health: number) => {
@@ -1146,7 +1145,7 @@ try {
       assert.equal(stays(4), false, "at 4 health it leaves the aura");
     }
     // With nothing worth doing at all, it does not end its turn inside the aura either: it steps out
-    // (re-test 2026-10-24: a cleric at 8 health stood up in Spirit Guardians and stood there).
+    // (a cleric at 8 health stood up in Spirit Guardians and stood there).
     {
       const { encounter, state } = wide(
         { cultist: { x: 3, y: 3 }, knight: { x: 2, y: 3 } },
@@ -1192,7 +1191,7 @@ try {
       );
     }
     // It does not walk through its own burning oil to reach whoever it goes for when another is as
-    // near on its own side of it (I3 re-test 2026-10-24: a rogue that walked through his own oil to
+    // near on its own side of it (a rogue that walked through his own oil to
     // reach a ghoul).
     {
       const stab = {
@@ -1251,7 +1250,7 @@ try {
         `the one on its own side of the oil: ${JSON.stringify(picked)}`,
       );
     }
-    // Nor steps into it to strike the one beyond it (re-test 2026-10-24: a rogue at 7 health that
+    // Nor steps into it to strike the one beyond it (a rogue at 7 health that
     // stepped into his own burning oil to stab an ogre, and again to scatter caltrops).
     {
       const stab = {
@@ -1304,7 +1303,7 @@ try {
       assert.ok(!picked?.to || picked.to.x < 5, `it stays out of its own oil: ${JSON.stringify(picked)}`);
     }
     // Nor sprints through it, or its caltrops, to close on somebody far off: it stops short of them
-    // (AI pass 2026-10-24: a rogue dashed through his own burning oil and caltrops).
+    // (a rogue dashed through his own burning oil and caltrops).
     {
       const stab = {
         id: "stab",
@@ -1356,7 +1355,7 @@ try {
       );
     }
     // Nor poured beside a friend at grips with somebody, who steps where the fight goes and into it
-    // (re-test 2026-10-24: burning oil a cell from the fighter brawling the ghouls).
+    // (burning oil a cell from the fighter brawling the ghouls).
     {
       const pour = {
         id: "pour",
@@ -1405,8 +1404,7 @@ try {
         `not beside the orc at grips with the knight: ${JSON.stringify(there)}`,
       );
     }
-    // Nor poured on a square one of its own stands on, to catch the foe beside them (re-test
-    // 2026-10-24: burning oil on the fighter's square to reach a wolf).
+    // Nor poured on a square one of its own stands on, to catch the foe beside them (burning oil on the fighter's square to reach a wolf).
     {
       const pour = {
         id: "pour",
@@ -1456,8 +1454,7 @@ try {
         `not on the orc's square: ${JSON.stringify(picked)}`,
       );
     }
-    // A blow worth little against a sturdy target still says why it was struck (re-test 2026-10-24:
-    // a zombie's slam on the fighter with no reason given).
+    // A blow worth little against a sturdy target still says why it was struck (a zombie's slam on the fighter with no reason given).
     {
       const tap = {
         id: "tap",
@@ -1493,7 +1490,7 @@ try {
         `the slam says why: ${JSON.stringify(turn)}`,
       );
     }
-    // A fight in which nothing can change is called off rather than played for ever (K1, K6, K8: a
+    // A fight in which nothing can change is called off rather than played for ever (a
     // board nobody could cross, spare orders that never knock anybody out, a hill both sides stood on).
     {
       const { encounter, state } = wide(

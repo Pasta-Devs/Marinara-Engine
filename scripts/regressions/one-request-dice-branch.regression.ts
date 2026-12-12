@@ -496,8 +496,7 @@ const removeSpatial = registerCapabilityService("hierarchical-maps:state-resolut
 
 // `rolls="N"` is the player's own d20 echoed by the GM, which the resolver uses instead of
 // throwing its own. That is what makes a route-driven turn deterministic without replacing
-// the crypto roller the real path uses. The player's message throws that die: laptop 2026-10-26,
-// a `rolls="N"` the player never threw is the Game Master picking its face, and the Engine rolls it.
+// the crypto roller the real path uses. The player's message throws that die: a `rolls="N"` the player never threw is the Game Master picking its face, and the Engine rolls it.
 let preRolled = 12;
 let calls = 0;
 function draftFor(roll: number): string {

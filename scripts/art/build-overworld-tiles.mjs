@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // ──────────────────────────────────────────────
-// The overworld's tiles (worldgen W8), drawn in code: every ground look, the settlement markers by
+// The overworld's tiles, drawn in code: every ground look, the settlement markers by
 // size, a place in ruins and the party, for each setting family, from that family's palette. Shading,
 // not outlines. Deterministic: the same script always writes the same pixels.
 //
 //   pnpm art:overworld   (node scripts/art/build-overworld-tiles.mjs)
 //
-// The Engine's own base set, replacing the placeholder tiles W8 began with (the user, 2026-10-02: our
+// The Engine's own base set, replacing the first placeholder tiles (our
 // own base assets, and community asset packs later in the same format). Change the art here and rerun;
 // the world-overworld lane checks the committed images are this script's.
 //
@@ -575,7 +575,7 @@ function grounds(p) {
       speckle(t, p.stone, 4, s + 90);
       return t;
     }),
-    // More forests (user, 2026-10-05): conifers for cold regions, autumn broadleaf, and jungle.
+    // More forests: conifers for cold regions, autumn broadleaf, and jungle.
     conifer_forest: [70, 71].map((s) => {
       const t = ground(p, "grassDark", "leafDark", "leaf", s, 0.6);
       pine(t, Math.floor(noise(s, 0, 5) * 3), 0, p);
@@ -711,7 +711,7 @@ function party(p) {
   return t;
 }
 
-// ── Towns (worldgen W8b): streets, the square, roofs and fronts by the family's style, and townsfolk ──
+// ── Towns: streets, the square, roofs and fronts by the family's style, and townsfolk ──
 
 /** The street each family paves: cobbles, flagstones, asphalt or a dirt track. */
 const STREET = {
@@ -879,7 +879,7 @@ function towns(p, family) {
   return out;
 }
 
-// ── Inside buildings (worldgen W13): floors, walls and furniture, in the family's palette only ──
+// ── Inside buildings: floors, walls and furniture, in the family's palette only ──
 // Drawn with the palette's own colours at full strength, so the family's pack keeps under its colour limit.
 
 /** The floor each family lays: boards, tatami, tiles, parquet, deck plating or poured concrete. */

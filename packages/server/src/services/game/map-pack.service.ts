@@ -1,4 +1,4 @@
-// Experience map packs (worldgen W9e): an Experience's own setting kit, ready-made worlds built with it
+// Experience map packs: an Experience's own setting kit, ready-made worlds built with it
 // and tile pack, read from the installed package through the same verification as every package asset,
 // and checked as share files are. A game started with the Experience is locked to them.
 import {
@@ -182,7 +182,7 @@ export async function checkMapPackFiles(
       name: world.name,
       world: world.world,
       ...(world.story ? { story: world.story } : {}),
-      // A world another generator made is played from its snapshot (W11).
+      // A world another generator made is played from its snapshot.
       ...(world.snapshot ? { snapshot: world.snapshot } : {}),
     });
   }

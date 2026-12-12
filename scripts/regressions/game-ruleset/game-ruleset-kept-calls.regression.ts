@@ -1,5 +1,5 @@
 /**
- * Calls kept on the sheet (Capability API 1.798, Alyssa 2026-10-24: "Keep on sheet").
+ * Calls kept on the sheet (Capability API 1.798: "Keep on sheet").
  *
  *   - Find Familiar used outside a fight names its creature (`as=`), checked against what it calls;
  *     one left unnamed is refused with the names it may call. Paid for once, and kept on the sheet.
@@ -133,7 +133,7 @@ try {
         ],
       },
       {
-        // As a real warlock's sheet has them (cloud batch 2026-10-25): the plain spell's row first,
+        // As a real warlock's sheet has them: the plain spell's row first,
         // unprepared, standing for the plain spell, then the Pact's own, prepared.
         id: "chain-reversed",
         label: "Pact of the Chain (older sheet)",

@@ -47,8 +47,14 @@ export interface WriterReferencePayload {
   pictures: WriterReferencePicture[];
 }
 
-export function readWriterReferencePayload(memory: Record<string, unknown>): WriterReferencePayload | null {
-  const value = memory[WRITER_REFERENCE_MEMORY_KEY] as Partial<WriterReferencePayload> | undefined;
+/** Knowledge Retrieval file pages whose text says too little, sent to the agent as pictures (same shape). */
+export const KNOWLEDGE_PAGE_PICTURES_MEMORY_KEY = "_knowledgePagePictures";
+
+export function readWriterReferencePayload(
+  memory: Record<string, unknown>,
+  key: string = WRITER_REFERENCE_MEMORY_KEY,
+): WriterReferencePayload | null {
+  const value = memory[key] as Partial<WriterReferencePayload> | undefined;
   if (!value || !Array.isArray(value.pictures) || value.pictures.length === 0) return null;
   const pictures = value.pictures.filter(
     (picture): picture is WriterReferencePicture =>

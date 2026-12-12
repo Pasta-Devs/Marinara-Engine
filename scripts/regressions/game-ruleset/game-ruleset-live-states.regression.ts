@@ -1,5 +1,5 @@
 /**
- * Game Mode rulesets, slice 6 (#6656): live states, the numbers that follow them, and rests that put
+ * Game Mode rulesets (#6656): live states, the numbers that follow them, and rests that put
  * them back.
  *
  * What is pinned here:

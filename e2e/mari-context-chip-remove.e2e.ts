@@ -9,7 +9,7 @@ const APP_VERSION = (
 ).version;
 
 /**
- * Slice 73: the composer's "Context" chip is what the server gets. From a chat, ⌘J brings that chat
+ * The composer's "Context" chip is what the server gets. From a chat, ⌘J brings that chat
  * along: kept, the send carries it and a "why does he forget" question runs the reply checkup first;
  * removed with its X (keyboard only), the next send carries no chat and no checkup runs.
  */

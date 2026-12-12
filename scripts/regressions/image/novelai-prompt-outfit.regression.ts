@@ -21,7 +21,7 @@ import {
 import { wardrobePictureMarks } from "../../../packages/shared/src/utils/wardrobe.js";
 import { wardrobeItemSchema } from "../../../packages/shared/src/schemas/wardrobe.schema.js";
 
-// The caption table, as NovelAI's own client sends it (network tab, 2026-12-03).
+// The caption table, as NovelAI's own client sends it (network tab).
 const caption = resolveNovelAiReferenceCaption;
 assert.equal(caption("identity", "character&style"), "character&style_anyoutfit");
 assert.equal(caption("outfit", "character&style"), "character&style");

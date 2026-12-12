@@ -1,4 +1,4 @@
-// Storage format 12: personas join the character tables (#10015, D3b)
+// Storage format 12: personas join the character tables (#10015)
 //
 // Format 11 kept personas in their own table family. Format 12 files each
 // persona in `characters` with `library: "persona"`, its saved versions in

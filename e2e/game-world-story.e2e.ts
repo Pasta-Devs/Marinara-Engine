@@ -13,7 +13,7 @@ import { openChatTool } from "./chat-settings-tools.js";
 import { openGame } from "./game-ruleset-fight-fixture.js";
 
 /**
- * A world's story (worldgen W10), on screen: a scene the Engine showed before a reply plays in the
+ * A world's story, on screen: a scene the Engine showed before a reply plays in the
  * narration as written, its speaker named and its tags never shown, and the journal's World tab lists
  * the objectives the story has shown.
  */

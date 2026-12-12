@@ -180,7 +180,7 @@ const capabilityPackageManifestBaseSchema = z
               })
               .strict()
               .optional(),
-            /** A map pack (worldgen W9e): the Experience's own setting kit, ready-made worlds built with it
+            /** A map pack: the Experience's own setting kit, ready-made worlds built with it
              *  and its own tile pack, as the kit, world and tile pack share files among its assets. A new
              *  game with the Experience on is locked to its kit, and to one of its worlds when it ships
              *  any; its overworld and towns are drawn with its tiles. Requires Capability API 1.72. */
@@ -734,7 +734,7 @@ const capabilityPackageManifestBaseSchema = z
 // 1.71: `listMessages` records carry `agentContent` in Roleplay outside hosted rooms: the message as Engine
 //        agents read it, with its whispers. Soft seam: a package reads `agentContent ?? content`, so it does not
 //        need to declare 1.71. Requires `chat-read`, like `listMessages`.
-// 1.72: an Experience may ship a map pack (`contributions.gameSurface.mapPack`, worldgen W9e): its
+// 1.72: an Experience may ship a map pack (`contributions.gameSurface.mapPack`): its
 //        setting kit, ready-made worlds and tile pack as kit, world and tile pack share files among
 //        its declared assets. A new game with the Experience on is locked to them.
 // 1.73: the Engine hosts the 2D and 3D avatar agents (`2d-avatars`, `3d-avatars`, types/avatars.ts): it
@@ -748,11 +748,11 @@ const capabilityPackageManifestBaseSchema = z
 //        read these refuses the whole ruleset or catalog file, so a package that ships any of them
 //        declares 1.74. No permission.
 // 1.75: a ruleset's `combat.elevation` says what a board's height does in its fights: how high a level
-//        is, what higher ground gives an attack and a shot, and what a fall does (combat C6b). Boards
+//        is, what higher ground gives an attack and a shot, and what a fall does. Boards
 //        may have height whatever a ruleset says. Not a soft seam, for the same reason as 1.20 through
 //        1.74: an Engine that cannot read it refuses the whole ruleset file, so a package that ships it
 //        declares 1.75. No permission.
-// 1.76: a ruleset's conditions may change the action economy (combat C6d, as Haste and Slow do):
+// 1.76: a ruleset's conditions may change the action economy (as Haste and Slow do):
 //        `budgets`, `grants`, `exclusive`, `attacksPerTurn` and `onEnd`, and a budget may have a count of
 //        0 for one only a condition fills. Not a soft seam, for the same reason as 1.20 through 1.75: an
 //        Engine that cannot read these refuses the whole ruleset file, so a package that ships any of
@@ -760,7 +760,7 @@ const capabilityPackageManifestBaseSchema = z
 // 1.77: a ruleset's `sheet.migrations` say how a sheet stored on an older layout reads on this one
 //        (C6e-0): fields, abilities, skills and saves renamed, one field routed by another's text, and
 //        a live pool or track routed to the one the migrated sheet shows. A rest's poolGroup restore
-//        may also be `shared` (C6e): its fraction worked out on the whole group. Not a soft seam, for
+//        may also be `shared`: its fraction worked out on the whole group. Not a soft seam, for
 //        the same reason as 1.20 through 1.76: an Engine that cannot read it refuses the whole ruleset
 //        file, so a package that ships it declares 1.77. No permission.
 // 1.78: a ruleset's `items.startingGear` (P1-6): gear a character may take into their bag at the start,

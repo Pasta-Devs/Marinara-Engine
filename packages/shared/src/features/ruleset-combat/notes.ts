@@ -1,4 +1,4 @@
-// How a fight's opponents and party were built, said in words (2026-10-26, Alyssa: the fight's
+// How a fight's opponents and party were built, said in words (the fight's
 // English-only lines are translated). Each line the Engine writes into a fight's adjustments is one
 // of these templates, filled in. The server keeps writing the English, which the Game Master reads;
 // a screen reads a line back into its template and values and shows the template's translation

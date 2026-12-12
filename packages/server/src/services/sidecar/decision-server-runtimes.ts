@@ -85,8 +85,7 @@ const llamaAsset = (variant: string, file: string, size: number, sha256: string,
 });
 
 /**
- * The pinned server builds, by runtime. Sizes and digests were read from the release
- * files themselves on 2026-11-18.
+ * The pinned server builds, by runtime. Sizes and digests were read from the release files themselves.
  */
 export const DECISION_SERVER_RUNTIMES: Record<"llama_systemone" | "valen_gguf" | "winnow_cuda", DecisionServerRuntime> =
   {
@@ -218,7 +217,8 @@ export function decisionServerAsset(runtime: DecisionRuntimeKind): DecisionServe
   return find(`${prefix}-${vulkan ? "vulkan" : "cpu"}`) ?? find(`${prefix}-cpu`);
 }
 
-function installDir(runtime: PinnedRuntime, asset: DecisionServerAsset): string {
+/** Where a pinned build is installed (regressions put a stand-in there). */
+export function installDir(runtime: PinnedRuntime, asset: DecisionServerAsset): string {
   return join(SERVERS_DIR, `${DECISION_SERVER_RUNTIMES[runtime].id}-${asset.variant}`);
 }
 
@@ -238,7 +238,7 @@ export interface DecisionServerInstall {
 /**
  * FFmpeg for Valen's full release, by platform. The `ffmpeg-static` project's release
  * `b6.1.1` (FFmpeg 6.1.1); each file is gzip-compressed, and its size and sha256 were
- * read from the release files themselves on 2026-11-18.
+ * read from the release files themselves.
  */
 const FFMPEG_TAG = "b6.1.1";
 const FFMPEG_BUILDS: Record<string, Record<"ffmpeg" | "ffprobe", { size: number; sha256: string }>> = {

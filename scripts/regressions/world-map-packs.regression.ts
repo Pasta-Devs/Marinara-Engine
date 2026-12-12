@@ -1,5 +1,5 @@
 /**
- * Experience map packs (worldgen W9e).
+ * Experience map packs.
  *
  *   - A manifest may declare a map pack on its game surface from Capability API 1.72: its kit, worlds and
  *     tiles, each also a declared asset.
@@ -52,7 +52,7 @@ const worldOf = (seed: number) => ({
 });
 const ashford = compileGameWorld({ kit, ...worldOf(9) }).places.find((place) => place.name === "Ashford")!;
 const edits = { editsVersion: 1 as const, places: [{ id: ashford.id, name: "Newhaven" }] };
-// A map may ship its story (worldgen W10): it is part of the map the game is locked to.
+// A map may ship its story: it is part of the map the game is locked to.
 const parsedStory = checkStoryScript(
   { kit, ...worldOf(9), edits, world: compileGameWorld({ kit, ...worldOf(9), edits }) },
   { storyVersion: 1, events: [{ id: "home", when: { on: "arrive", place: ashford.id }, do: [{ tell: "Home." }] }] },

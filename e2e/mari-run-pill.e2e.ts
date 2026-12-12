@@ -9,7 +9,7 @@ const APP_VERSION = (
 ).version;
 
 /**
- * Slice 83 (item 6): Mari's top-bar pill ("Done", "Failed") and the run timer live on the server, so a
+ * Mari's top-bar pill ("Done", "Failed") and the run timer live on the server, so a
  * reload keeps them. The pill clears only when her window shows that run (the seen marker). A scripted
  * fake model runs the real workspace loop; each round can hold its answer, or fail with an HTTP error.
  */

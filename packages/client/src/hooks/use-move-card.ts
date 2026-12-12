@@ -9,7 +9,7 @@ import { flushEditorSave } from "../lib/editor-leave";
 import { useUIStore } from "../stores/ui.store";
 import { characterKeys } from "./use-characters";
 
-// Move a card between Characters and Personas (#10015, D4c). The card keeps its id, so its chats, lorebooks and
+// Move a card between Characters and Personas (#10015). The card keeps its id, so its chats, lorebooks and
 // voices follow it; the move refuses nothing it can't undo, so it asks no question and offers Undo instead.
 
 export type MoveCardRequest = { id: string; name: string; from: CardLibrary };

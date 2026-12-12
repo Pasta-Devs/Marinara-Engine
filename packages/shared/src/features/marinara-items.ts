@@ -18,7 +18,7 @@
 //     coatings and enchantments ride on top (`MARINARA_WEAPON_COATINGS`).
 //
 // Names are original: nothing is lifted from another game's item list (no borrowed material ladders,
-// potion grades or named weapons). Alyssa 2026-10-31: western take on traditional JRPG.
+// potion grades or named weapons). Western take on traditional JRPG.
 
 import {
   MARINARA_DAMAGE_TYPES,
@@ -1054,7 +1054,7 @@ export type MarinaraConsumableEffect =
   | { kind: "revive"; pct: number }
   | { kind: "cleanse"; statuses: readonly MarinaraStatus[] | "all" }
   | { kind: "coat"; rider: MarinaraDamageType }
-  /** Marksman ammunition (Alyssa 2026-11-01): owning it lets a Marksman's bow or gun shoot this type,
+  /** Marksman ammunition: owning it lets a Marksman's bow or gun shoot this type,
    *  loaded by hand mid-fight (an AI-run one loads the best). Not spent: owning it is having it. */
   | { kind: "ammo"; type: MarinaraDamageType; wounds?: true }
   /** Magic damage of `type`, cast as if by a caster with `marinaraBombMagic(tier)` Magic and
@@ -1588,7 +1588,7 @@ export const MARINARA_CONSUMABLES: readonly MarinaraConsumableDef[] = [
       summary: `Coats a weapon: hits carry ${coating.rider} on top (${coating.rider === "poison" ? "poisons" : "40% of the hit"}) for 5 turns.`,
     }),
   ),
-  // Ammunition: a Marksman's bow or gun shoots any type the party owns (Alyssa 2026-11-01). Kept, not
+  // Ammunition: a Marksman's bow or gun shoots any type the party owns. Kept, not
   // spent, so it costs more than a use-once item: martial types a little, elements more.
   ...MARINARA_DAMAGE_TYPES.filter((type) => type !== "arcane").map((type) =>
     consumable({
@@ -1601,7 +1601,7 @@ export const MARINARA_CONSUMABLES: readonly MarinaraConsumableDef[] = [
       summary: `Ammunition: a Marksman's bow or gun can shoot ${type} once the party owns it. Loaded by hand mid-fight; never used up.`,
     }),
   ),
-  // Serrated ammunition (Alyssa 2026-11-03: the Marksman's anti-heal comes as an ammo type): pierce
+  // Serrated ammunition (the Marksman's anti-heal comes as an ammo type): pierce
   // shots that also open a Wound (healing halved) for 3 turns.
   consumable({
     id: "ammo-serrated",
@@ -1819,7 +1819,7 @@ export function marinaraItemName(id: string, place: MarinaraItemPlace): string {
 
 // Equipping
 
-/** What a character wears: item ids (Engine build thread, 2026-10-31: stored on the game card). */
+/** What a character wears: item ids (stored on the game card). */
 export interface MarinaraEquipment {
   weapon?: string;
   armor?: string;
@@ -1977,7 +1977,7 @@ export function marinaraStandardEquipment(archetype: MarinaraArchetype, tier: Ma
 
 /**
  * What a fighter wears: its own pieces, and the class's standard kit for its tier in any empty weapon
- * or armour slot, so a looted ring never costs the kit's sword (items playtest I1, 2026-11-01).
+ * or armour slot, so a looted ring never costs the kit's sword.
  */
 export function marinaraWornEquipment(
   archetype: MarinaraArchetype,
@@ -2520,7 +2520,7 @@ export function marinaraItemIdByName(name: string, place: MarinaraItemPlace): st
   );
 }
 
-// Legacy gear (owner 2026-11-06)
+// Legacy gear
 // A Legacy game's weapons and armour are free-text items no MRPG class can wear. The upgrade offers each
 // one the nearest MRPG piece: the family its name points at, at the tier of its carrier's level. The
 // Legacy name stays on the stack as its nickname, so an heirloom keeps its name and gains MRPG stats.

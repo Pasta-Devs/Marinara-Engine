@@ -321,7 +321,7 @@ console.log("illustrator character prompts regression (manual + executor) passed
   );
   assert.match(dressed, /A "\[Name\] Outfit \(name\):" line is what this chat dressed them in/u);
   assert.match(native, /verbatim into that character's caption negativePrompt/);
-  // #10018 (Ylli's request): a lone character has a caption too, so every visible character's negatives go in its
+  // #10018: a lone character has a caption too, so every visible character's negatives go in its
   // own caption negativePrompt, never the picture's top-level one.
   assert.match(
     native,

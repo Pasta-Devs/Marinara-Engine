@@ -895,7 +895,7 @@ async function dotCentre(png: Buffer) {
 
 // ── Routes and the job guard ──
 {
-  // The saves check that the owner's card exists in the owner type's library (#10015, D4a).
+  // The saves check that the owner's card exists in the owner type's library (#10015).
   const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
   const { createCharactersStorage } =
     await import("../../../packages/server/src/services/storage/characters.storage.js");

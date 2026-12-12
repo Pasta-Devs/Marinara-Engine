@@ -1,5 +1,5 @@
 /**
- * Walks across town (map editor Phase 2, the Game Mode side): the shortest four-way way between two
+ * Walks across town (the Game Mode side): the shortest four-way way between two
  * spots' doors on the streets, the square and paths, else across open ground, never through a building,
  * a tree, a well, water or a hedge; the old L when a door is boxed in. The minutes are the way's
  * cells, and every starter world's towns are walked on their streets.

@@ -1,6 +1,5 @@
 /**
- * A fight's setup is JSON a model wrote. One that broke a line inside a string (laptop playtest
- * 2026-10-30: "Shape Dru" / "id", and the first Start combat failed) is read with the break escaped,
+ * A fight's setup is JSON a model wrote. One that broke a line inside a string ("Shape Dru" / "id", and the first Start combat failed) is read with the break escaped,
  * and nothing else about the reading changes.
  */
 import assert from "node:assert/strict";

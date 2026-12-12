@@ -1,4 +1,4 @@
-// Slice 5: Professor Mari's change shown in the editor field itself. While her change to the open
+// Professor Mari's change shown in the editor field itself. While her change to the open
 // character waits, each changed field shows her diff in place (read-only) with Keep / Not this one
 // / Edit / Next; after Keep the field says "Edited by Prof. Mari" with Undo until the user edits
 // it, leaves, or the undo window ends. Her card stays the full record; this is an extra surface.

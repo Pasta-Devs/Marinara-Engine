@@ -4,7 +4,7 @@ import { WORLD_STARTER_KITS, parseWorldKit } from "@marinara-engine/shared";
 import { openGame, savedInventory } from "./game-ruleset-fight-fixture.js";
 
 /**
- * A refused buy on a later turn (laptop playtest 2026-10-25): a turn that already told the player of a
+ * A refused buy on a later turn: a turn that already told the player of a
  * buy left its segment marked as told, so the next turn's refusal at the same segment was never shown,
  * though the reply carried it. Each turn is announced afresh, rolled or not.
  */

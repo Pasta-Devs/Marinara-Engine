@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       scan:
-        description: "pull-request: the suite every pull request and push runs. weekly: the one slow query on its own."
+        description: "pull-request: the suite every pull request and push runs. weekly: the whole suite, with the query pull requests skip."
         type: choice
         options: [pull-request, weekly]
         default: pull-request
@@ -30,8 +30,8 @@ jobs:
     timeout-minutes: 120
     env:
       # weekly: the schedule, or a manual run that asks for it. It runs the whole suite, which is the only scan
-      # that includes js/prototype-polluting-assignment: that query set the wait on pull requests (#10605).
-      # Run alone it took 277 minutes on 2026-12-12; the whole suite with it took 26 to 42 minutes on pushes.
+      # that includes js/prototype-polluting-assignment (it set the wait on pull requests, #10605). With the
+      # #10666 fix the whole suite took 32 minutes, 28 of them in that query, and the pull request suite 15.
       CODEQL_SCAN: ${{ (github.event_name == 'schedule' || inputs.scan == 'weekly') && 'weekly' || 'pull-request' }}
       # Build the incremental (overlay) base database on staging pushes, so PRs into staging
       # can analyse only their diff. The action otherwise builds it only on the default branch.

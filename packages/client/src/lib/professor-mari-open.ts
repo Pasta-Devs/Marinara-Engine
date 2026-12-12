@@ -2,7 +2,7 @@ import type { ProfessorMariHandoff } from "@marinara-engine/shared";
 
 export const PROFESSOR_MARI_OPEN_EVENT = "marinara:home-professor-mari-open";
 export type ProfessorMariOpenDetail = ProfessorMariHandoff & {
-  /** Slice 73: back to her current thread as it is (the top-bar pill), never routed to this screen's. */
+  /** Back to her current thread as it is (the top-bar pill), never routed to this screen's. */
   resume?: boolean;
 };
 

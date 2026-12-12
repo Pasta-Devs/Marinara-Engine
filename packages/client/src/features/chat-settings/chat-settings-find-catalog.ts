@@ -365,6 +365,14 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
   },
   {
     section: "roleplay-agents",
+    label: "ui.chat.knowledgeagentsettingscard.searchFilesByPage",
+    description: "ui.chat.knowledgeagentsettingscard.searchFilesByPageHint",
+    card: "knowledge-retrieval",
+    cardTitle: "ui.agents.agenteditor.knowledgeRetrieval",
+    shownBy: ENABLE_AGENTS,
+  },
+  {
+    section: "roleplay-agents",
     label: "ui.chat.expressionsetupfields.expressionAvatars",
     description: "ui.chat.expressionsetupfields.replaceMessageAvatarsWithTheSelectedExpressionSprite",
     card: "expression",

@@ -274,7 +274,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     app.log.warn(error, "Preset folder cleanup did not complete; it will retry next startup");
   }
   try {
-    // A card move that stopped between its folder rename and its library write (#10015, D4a).
+    // A card move that stopped between its folder rename and its library write (#10015).
     await startup.phase("migrate.card-library-folders", () => reconcileCardLibraryFolders(db));
   } catch (error) {
     app.log.warn(error, "Card folder repair did not complete; it will retry next startup");

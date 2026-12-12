@@ -1,5 +1,5 @@
 /**
- * Scattered terrain in a battlefield brief (laptop playtest 2026-10-30: a brief of "every other cell
+ * Scattered terrain in a battlefield brief (a brief of "every other cell
  * deep water" came out as 582 plains and 138 water, since a brief could only place up to four patches
  * or barriers). `scatter` turns a share of the open ground into one terrain, outside the deployment
  * strips, and the sides can still reach each other. A share out of bounds, or plains, is refused, and
@@ -29,7 +29,7 @@ assert.ok(
   `about half the open ground is water: ${water} water, with ${open} open cells before`,
 );
 assert.deepEqual(flooded.battlefield.brief?.scatter, { terrain: "water", share: 0.5 }, "the brief is kept");
-// Of the whole board as a player counts it, strips and all (laptop 2026-10-30: 0.5 came out a third
+// Of the whole board as a player counts it, strips and all (0.5 came out a third
 // on a small board), on every size.
 for (const size of ["small", "medium", "large"] as const) {
   const board = generateTacticalBattlefield(4, deterministicRng(9, 0), "plains", {

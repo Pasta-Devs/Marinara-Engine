@@ -1,5 +1,5 @@
 /**
- * The larger boards (2026-10-24, Alyssa: a fireball took up most of the board; some fights are in a
+ * The larger boards (a fireball took up most of the board; some fights are in a
  * dragon's castle ruins or on a war's battlefield).
  *
  *   - Huge 24x16, vast 40x26 and colossal 64x40 boards generate, a brief may name them, and past 20
@@ -10,7 +10,7 @@
  *   - A ruleset fight left to the Engine whose board has no room for the gaps its blasts need grows
  *     to a size that has, up to the vast one; one the Game Master or the player sized stays as named.
  *   - A turn on the colossal board still takes a moment, not a minute.
- *   - Shaped boards (2026-10-24, Alyssa: why are all the maps rectangular?): a round tower, a cavern,
+ *   - Shaped boards (why are all the maps rectangular?): a round tower, a cavern,
  *     a valley and a broken ruin, each its place's by default (a cave a cavern). Off the map is a wall
  *     drawn as nothing; the strips the sides line up on stay on the map, all of it is one piece, and
  *     nobody is placed off it. A saved board whose cells off the map are not walls is refused, and
@@ -82,7 +82,7 @@ try {
     const across =
       Math.min(...units.filter((u) => u.side === "enemy").map((u) => u.x)) -
       Math.max(...units.filter((u) => u.side === "party").map((u) => u.x));
-    // No farther apart than on a large board, whatever the size (re-test B1).
+    // No farther apart than on a large board, whatever the size.
     assert.ok(across <= 12, `${size}: the sides start ${across} apart, as on a large board`);
   }
   assert.deepEqual(tacticalArena({ width: 14, height: 10 }), { x: 0, y: 0, width: 14, height: 10 });

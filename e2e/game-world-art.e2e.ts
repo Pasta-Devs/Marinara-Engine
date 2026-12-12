@@ -5,7 +5,7 @@ import { openGame } from "./game-ruleset-fight-fixture.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 /**
- * A setting's art and music (worldgen W6f), on screen. A cyberpunk fight makes none of the bundled
+ * A setting's art and music, on screen. A cyberpunk fight makes none of the bundled
  * fantasy sounds while a game without a setting kit still does, and the Game Assets panel names the
  * open game's family.
  */

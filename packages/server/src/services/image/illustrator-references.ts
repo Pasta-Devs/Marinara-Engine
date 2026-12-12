@@ -738,7 +738,7 @@ export async function readRecordedReferencePictures(
   return images;
 }
 
-/** The library rows plus the chat's own cards the library does not list (moved to Personas, #10015 D4c). */
+/** The library rows plus the chat's own cards the library does not list (moved to Personas, #10015). */
 async function listWithChatCards(
   store: { list: () => Promise<CharacterRowLike[]>; getByIds?: (ids: string[]) => Promise<CharacterRowLike[]> },
   chatIds: ReadonlySet<string>,
@@ -766,7 +766,7 @@ async function projectChatRows(
 }
 
 export async function resolveIllustratorCharacterReferences(args: {
-  /** `getByIds` adds the chat's own cards from the other library (#10015, D4c); optional for test stores. */
+  /** `getByIds` adds the chat's own cards from the other library (#10015); optional for test stores. */
   charactersStore: {
     list: () => Promise<CharacterRowLike[]>;
     getByIds?: (ids: string[]) => Promise<CharacterRowLike[]>;

@@ -21,7 +21,7 @@ const professorMariHomeSource = readFileSync(
   new URL("../../packages/client/src/components/chat/HomeProfessorMariChat.tsx", import.meta.url),
   "utf8",
 );
-// Slice 82: the chat's parts live in components/chat/mari/; "nowhere" checks read all of them.
+// The chat's parts live in components/chat/mari/; "nowhere" checks read all of them.
 const mariChatDir = new URL("../../packages/client/src/components/chat/mari/", import.meta.url);
 const mariChatPart = (name: string) => readFileSync(new URL(name, mariChatDir), "utf8");
 const mariChatAll = [professorMariHomeSource, ...readdirSync(mariChatDir).map(mariChatPart)].join("\n");
@@ -111,7 +111,7 @@ assert.match(
   /reviews=\{renderTurnReviews\(message\.id\)\}/u,
   "A pending review must render inside the turn that asked for it",
 );
-// M5a (slice 36): a turn's reviews split into its outcome group - "what changed" and "needs your OK".
+// A turn's reviews split into its outcome group - "what changed" and "needs your OK".
 assert.match(
   professorMariHomeSource,
   /const entries = \(reviewsByTurn\.byMessageId\.get\(messageId\) \?\? \[\]\)\.filter\([\s\S]*?needsOk: \[[\s\S]*?waiting\.filter\([\s\S]*?\.map\(renderTurnPrompt\)/u,
@@ -176,7 +176,7 @@ assert.equal(
   "broken",
   "Recovery and workspace errors must win over every lower-priority presentation state",
 );
-// R14: a new run or a retry answers the failure, so a stale error never reads as "broken" while she works.
+// A new run or a retry answers the failure, so a stale error never reads as "broken" while she works.
 assert.notEqual(
   presentation.resolveProfessorMariPresentationState({ ...presentationDefaults, hasRecovery: true, working: true }),
   "broken",

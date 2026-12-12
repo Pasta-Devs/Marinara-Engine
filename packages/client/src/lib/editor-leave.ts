@@ -52,7 +52,7 @@ export async function confirmEditorLeave(
 }
 
 /**
- * Saves the open editor `key` without leaving it (#10015 D4c: a card moves to the other library only once its
+ * Saves the open editor `key` without leaving it (#10015: a card moves to the other library only once its
  * edits are saved). True when nothing is unsaved or that editor isn't the open one; false when the save failed or
  * the editor is busy, which the editor reports itself.
  */

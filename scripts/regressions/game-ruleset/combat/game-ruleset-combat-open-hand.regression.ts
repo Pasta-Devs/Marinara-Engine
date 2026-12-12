@@ -231,7 +231,7 @@ try {
     assert.deepEqual(holds(shook.state), ["unreacting"]);
   }
 
-  // ── A hit its target's Parry turns into a miss takes no rider (cheap-GM playtest 2026-10-26: Open
+  // ── A hit its target's Parry turns into a miss takes no rider (Open
   //    Hand Technique knocked a captain prone on a hit his Parry then turned into a miss) ──
   {
     const total = take(flurried(), "Unarmed Strike", "flurry").state.window?.trigger;

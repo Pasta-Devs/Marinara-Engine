@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 
-/** A world in the library (worldgen W9f), as the library lists it. */
+/** A world in the library, as the library lists it. */
 export interface LibraryWorld {
   id: string;
   name: string;

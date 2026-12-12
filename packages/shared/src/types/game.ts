@@ -193,7 +193,7 @@ export interface GameNpc {
   emoji: string;
   description: string;
   /** Origin of the description. "model", "library", "user" and "world" descriptions are canonical profile
-   *  text; "world" is a person the game's world drew (worldgen W2), described by their sheet. */
+   *  text; "world" is a person the game's world drew, described by their sheet. */
   descriptionSource?: "model" | "library" | "narration" | "user" | "world";
   /** Optional presentation hint used for systems like NPC voice matching. */
   gender?: string | null;
@@ -206,7 +206,7 @@ export interface GameNpc {
   notes: string[];
   /** Optional avatar URL (generated or uploaded) */
   avatarUrl?: string | null;
-  /** The world's id for this person, when the game's world drew them (worldgen W2). */
+  /** The world's id for this person, when the game's world drew them. */
   worldId?: string;
   /** What they do, for a person the world drew. */
   role?: string;
@@ -277,9 +277,9 @@ export interface GameSetupConfig {
   combatDirector?: boolean;
   gmBossControl?: boolean;
   /** With `gmBossControl`, the Game Master also plays every named opponent and every one with a
-   *  genius's mind (combat AI P9). Absent is bosses only, as every game before it. */
+   *  genius's mind. Absent is bosses only, as every game before it. */
   gmNamedControl?: boolean;
-  /** A cruel opponent (a `cruel` temperament, combat AI T3) may strike those already down. Absent is
+  /** A cruel opponent (a `cruel` temperament) may strike those already down. Absent is
    *  never: off unless the game asks for it. */
   cruelOpponents?: boolean;
   /** Classic Marinara classes (combat overhaul): party members fight with the class progression kept
@@ -288,11 +288,11 @@ export interface GameSetupConfig {
   /** With `marinaraClasses`, a party member who falls in a fight is gone for good. Absent is off. */
   permadeath?: boolean;
   /** The player plays every companion in a fight themselves. Absent, each companion fights on its
-   *  own (the Engine plays it) until the player takes it (Alyssa 2026-10-26). */
+   *  own (the Engine plays it) until the player takes it. */
   playerRunsCompanions?: boolean;
   /** Optional tactical battlefield preferences used for newly-created encounters. */
   tacticalBattlefield?: TacticalBattlefieldSetup;
-  /** Who acts when in a new tactical fight (combat C6c): one unit at a time in a rolled order, or the
+  /** Who acts when in a new tactical fight: one unit at a time in a rolled order, or the
    *  party's phase then the enemies'. Absent means by side, as every game before it was. */
   tacticalTurnOrder?: "side" | "initiative";
   /** Optional user prompt used to create the initial hierarchical world map draft. */
@@ -321,17 +321,17 @@ export interface GameSetupConfig {
   /** The Game Mode ruleset chosen for a NEW game. The server pins it as `chat.metadata.gameRuleset`
    *  from its own registry, so only `id` is trusted. Absent means Marinara's own rules. */
   ruleset?: import("../schemas/ruleset.schema.js").RulesetRef;
-  /** The setting kit chosen or written for a NEW game (worldgen W0): the world's own words and the
+  /** The setting kit chosen or written for a NEW game: the world's own words and the
    *  kinds of change it allows. The server stores it as `chat.metadata.gameWorldKit`. Absent means
    *  no kit: the Game Master works from genre, setting and tone alone, as before. */
   worldKit?: import("../schemas/world-kit.schema.js").WorldKit;
-  /** The generated world for a NEW game (worldgen W1): its seed, generator version, grounding and
+  /** The generated world for a NEW game: its seed, generator version, grounding and
    *  brief, stored as `chat.metadata.gameWorld`. Needs `worldKit`; absent means no world. */
   world?: import("../features/world/game-world.js").GameWorldInput;
-  /** A world another generator made, as it was made (W11): sent to create a game from it and in a setup
+  /** A world another generator made, as it was made: sent to create a game from it and in a setup
    *  file, never kept in a game's metadata. */
   worldSnapshot?: import("../features/world/snapshot.js").WorldSnapshot;
-  /** The world's story script (worldgen W10), checked against the world and stored as
+  /** The world's story script, checked against the world and stored as
    *  `chat.metadata.gameStory`. Needs `world`. */
   story?: import("../features/world/story.js").StoryScript;
   /** Whatever the experience's own setup collected, stored verbatim and never interpreted by the host, so
@@ -828,7 +828,7 @@ export interface CombatSkill extends CombatAttackTraits {
   /** Can't be used now (Classic Marinara): not enough MP or stamina, cooling down, or used up. */
   unavailable?: "cost" | "cooldown" | "used" | "row" | "immune" | "companion" | "unchanneled";
   /** A bonus-action skill offered on the extra action a bonus already gave (Classic Marinara): using it
-   *  takes that action rather than giving another (Sonnet panel r6: Mark Prey then Sic lost the shot). */
+   *  takes that action rather than giving another (Mark Prey then Sic lost the shot). */
   takesAction?: boolean;
   /** What one use would do now (Classic Marinara): damage per foe or healing per ally, from the user's stats. */
   estimate?: import("../features/marinara-combat.js").MarinaraSkillEstimate;
@@ -948,9 +948,9 @@ export interface CombatSummary {
      *  party member (Classic Tame), now their companion. */
     left?: "fled" | "surrendered" | "tamed";
   }>;
-  /** The party gave itself up to honourable opponents (combat AI T6), who take it alive. */
+  /** The party gave itself up to honourable opponents, who take it alive. */
   yielded?: true;
-  /** The fight broke off with both sides standing, after rounds in which nothing changed (K8). */
+  /** The fight broke off with both sides standing, after rounds in which nothing changed. */
   stalled?: true;
   /** Resolved tactical terrain retained after the live combat snapshot is cleared. */
   battlefieldSummary?: string;

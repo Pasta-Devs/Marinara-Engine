@@ -1,4 +1,4 @@
-// A world's snapshot (worldgen W11): the world as this Engine made it, kept as data, so a game plays on
+// A world's snapshot: the world as this Engine made it, kept as data, so a game plays on
 // in the same world after the generator changes. The recipe (seed, brief, edits) makes the world once,
 // when the game is made and whenever its edits are saved; every read after that is the snapshot's:
 // its compiled world, its history, the people of every place and every town as laid out, the story's
@@ -15,8 +15,8 @@ import { worldCast, type WorldPerson } from "./people.js";
 import { WORLD_TOWN_KINDS, worldTownBase, type WorldTown } from "./town.js";
 import { WORLD_INTERIOR_USES } from "./furniture.js";
 
-/** 3 (map editor Phases 2 and 3): towns may hold placed buildings, the new ground kinds and decorations
- *  (`editsVersion` 3); 2 (W13c): hand edits may hold rooms drawn by hand (`editsVersion` 2). Older snapshots
+/** 3: towns may hold placed buildings, the new ground kinds and decorations
+ *  (`editsVersion` 3); 2: hand edits may hold rooms drawn by hand (`editsVersion` 2). Older snapshots
  *  read as they are. An older Engine refuses a newer snapshot as made by a newer Marinara Engine. */
 export const WORLD_SNAPSHOT_VERSION = 3;
 

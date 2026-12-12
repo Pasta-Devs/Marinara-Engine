@@ -922,6 +922,7 @@ export function AgentEditor() {
   const [localTriggerLorebooksForAgentCalls, setLocalTriggerLorebooksForAgentCalls] = useState(false);
   const [localBatchWithOtherAgents, setLocalBatchWithOtherAgents] = useState(true);
   const [localSourceFileIds, setLocalSourceFileIds] = useState<string[]>([]);
+  const [localSearchFilesByPage, setLocalSearchFilesByPage] = useState(false);
   const [localAutoGenerateAvatars, setLocalAutoGenerateAvatars] = useState(false);
   const [localIncludeOutfitInAvatars, setLocalIncludeOutfitInAvatars] = useState(true);
   const [localUseCardReferenceInPortraits, setLocalUseCardReferenceInPortraits] = useState(false);
@@ -1165,6 +1166,7 @@ export function AgentEditor() {
       setLocalTriggerLorebooksForAgentCalls(settings.triggerLorebooksForAgentCalls === true);
       setLocalBatchWithOtherAgents(settings.batchWithOtherAgents !== false);
       setLocalSourceFileIds(normalizeStringArray(settings.sourceFileIds));
+      setLocalSearchFilesByPage(settings.searchFilesByPage === true);
       setLocalAutoGenerateAvatars(settings.autoGenerateAvatars === true);
       setLocalIncludeOutfitInAvatars(settings.includeOutfitInAvatars !== false);
       setLocalUseCardReferenceInPortraits(settings.useCardReferenceInPortraits === true);
@@ -1266,6 +1268,7 @@ export function AgentEditor() {
       setLocalTriggerLorebooksForAgentCalls(false);
       setLocalBatchWithOtherAgents(defaultSettings.batchWithOtherAgents !== false);
       setLocalSourceFileIds([]);
+      setLocalSearchFilesByPage(false);
       setLocalAutoGenerateAvatars(false);
       setLocalIncludeOutfitInAvatars(true);
       setLocalUseCardReferenceInPortraits(false);
@@ -1353,6 +1356,7 @@ export function AgentEditor() {
       setLocalTriggerLorebooksForAgentCalls(false);
       setLocalBatchWithOtherAgents(true);
       setLocalSourceFileIds([]);
+      setLocalSearchFilesByPage(false);
       setLocalAutoGenerateAvatars(false);
       setLocalIncludeOutfitInAvatars(true);
       setLocalUseCardReferenceInPortraits(false);
@@ -1816,6 +1820,7 @@ export function AgentEditor() {
         // Retrieval to Router would leave behind stale file IDs the user can no
         // longer see or remove via the UI.
         ...(isKnowledgeRetrievalAgent && localSourceFileIds.length > 0 ? { sourceFileIds: localSourceFileIds } : {}),
+        ...(isKnowledgeRetrievalAgent && localSearchFilesByPage ? { searchFilesByPage: true } : {}),
         ...(savedImageConnectionId ? { imageConnectionId: savedImageConnectionId } : {}),
         ...(localAutoGenerateAvatars ? { autoGenerateAvatars: true } : {}),
         ...(localIncludeOutfitInAvatars ? {} : { includeOutfitInAvatars: false }),
@@ -1925,6 +1930,7 @@ export function AgentEditor() {
     localBatchWithOtherAgents,
     localSourceLorebookIds,
     localSourceFileIds,
+    localSearchFilesByPage,
     localAutoGenerateAvatars,
     localIncludeOutfitInAvatars,
     localUseCardReferenceInPortraits,
@@ -2212,6 +2218,7 @@ export function AgentEditor() {
         ? { sourceLorebookIds: localSourceLorebookIds }
         : {}),
       ...(isKnowledgeRetrievalAgent && localSourceFileIds.length > 0 ? { sourceFileIds: localSourceFileIds } : {}),
+      ...(isKnowledgeRetrievalAgent && localSearchFilesByPage ? { searchFilesByPage: true } : {}),
       ...(agentType !== "background" && localImageConnectionId ? { imageConnectionId: localImageConnectionId } : {}),
       ...(localAutoGenerateAvatars ? { autoGenerateAvatars: true } : {}),
       ...(localIncludeOutfitInAvatars ? {} : { includeOutfitInAvatars: false }),
@@ -5420,6 +5427,15 @@ export function AgentEditor() {
                         </>
                       )}
                     </button>
+                    <EditorSwitchRow
+                      label={localizeUi("ui.chat.knowledgeagentsettingscard.searchFilesByPage")}
+                      checked={localSearchFilesByPage}
+                      onChange={() => {
+                        setLocalSearchFilesByPage((value) => !value);
+                        markDirty();
+                      }}
+                      description={localizeUi("ui.chat.knowledgeagentsettingscard.searchFilesByPageHint")}
+                    />
                   </div>
                 )}
 

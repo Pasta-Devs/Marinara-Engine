@@ -1,5 +1,5 @@
 /**
- * Blink and talk pictures change only the eyes or the mouth (maintainer report, 2026-10-19: generated "Eyes
+ * Blink and talk pictures change only the eyes or the mouth (generated "Eyes
  * closed" and "Mouth open" pictures of a bust cut flat at the canvas bottom showed white bars along the bottom
  * and slightly wrong pixels everywhere else, because the model's whole picture was pasted back although models
  * pad, move and scale what they return):

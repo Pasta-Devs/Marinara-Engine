@@ -506,7 +506,7 @@ function TourCardContent({
   const { t: localizeUi } = useUiTranslation();
   const localize = useLocalizedUiText();
   const { poses } = useMariAppearancePack();
-  // UX-06: the phone shell (landscape too) has no search field to point at; the same step tells the user about the pull-down.
+  // The phone shell (landscape too) has no search field to point at; the same step tells the user about the pull-down.
   const mobileShell = useMatchMedia(MOBILE_SHELL_MEDIA_QUERY);
   // #10224: the Float button is only in the docked Chats header, on a screen where panels can float.
   const floatAvailable = usePanelFloatAvailable();

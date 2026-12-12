@@ -9,11 +9,11 @@ import "./mari-appearance.css";
  * One story, then a resting pose. The surrounding UI supplies the status text. With `settleTo`, the
  * story plays once and then that one takes over (a finished run: success, then idle).
  *
- * M17: she is also the present Mari the pull-to-open circle morphs into (`mari-current`). Exactly one
+ * She is also the present Mari the pull-to-open circle morphs into (`mari-current`). Exactly one
  * Mari sprite is on screen at a time, by construction: the live-line `MariSprite` while a run is live
  * (the transcript's `latestTurnRestStory` is null then), else the one resting beside the newest reply
  * (only the latest turn gets a `restStory`), else the arrival/welcome one (only in an empty chat), else
- * (D1) an appended arrival at the bottom of an existing transcript — callers pass `pullTarget={false}`
+ * an appended arrival at the bottom of an existing transcript — callers pass `pullTarget={false}`
  * on the other sprites while one is shown, so the marker still only ever sits on one element.
  */
 export function MariStorySprite({
@@ -44,7 +44,7 @@ export function MariStorySprite({
           style={{ "--mari-work-sprite": `url(${sheet.src})` } as CSSProperties}
           onAnimationEnd={settleTo ? () => setSettled(true) : undefined}
         />
-        {/* Slice 85 hover: the pointer rests on her, so her portrait takes the same 2:3 box (mouse only). */}
+        {/* Hover: the pointer rests on her, so her portrait takes the same 2:3 box (mouse only). */}
         <img className="mari-story-sprite__hover" src={pack.portraits.hover} alt="" draggable={false} />
       </span>
     </MariHold>

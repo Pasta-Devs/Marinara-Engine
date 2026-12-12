@@ -126,7 +126,7 @@ export interface GmPromptContext {
   /** Pre-computed party morale context */
   moraleContext?: string;
   /** Bestiary creatures the player's latest message names, by their labels: used as written there,
-   *  never made up again (laptop 2026-10-26: an "Enraged River Queen" for the SRD's Giant Crocodile). */
+   *  never made up again (an "Enraged River Queen" for the SRD's Giant Crocodile). */
   bestiaryNamed?: string[];
   /** Available sprite expressions per character (name → expressions + custom fullBody aliases) */
   characterSprites?: CharacterSpriteInfo[];
@@ -148,7 +148,7 @@ export interface GmPromptContext {
   /** Whose name the player's own bag goes by when it is not the player's (1.789 playtest): the first
    *  character card of a game with no persona, which plays as the player. */
   playerBagName?: string;
-  /** The party members who have not taken their ruleset's starting gear yet (laptop v3 2026-10-26: the
+  /** The party members who have not taken their ruleset's starting gear yet (the
    *  Game Master's opening handed out class gear, then the kit doubled it). */
   startingGearWaiting?: string[];
   partyInventory?: Array<{
@@ -189,15 +189,15 @@ export interface GmPromptContext {
   gameSpecialInstructions?: string | null;
   /** The game's resolved ruleset, for its stable GM rules reference. */
   ruleset?: import("@marinara-engine/shared").RulesetDefinition;
-  /** The game's setting kit (worldgen W0): the world's own words and the kinds of change it
+  /** The game's setting kit: the world's own words and the kinds of change it
    *  allows. Fixed for the game, so it sits in the cached system prompt. */
   worldKit?: WorldKit | null;
-  /** The game's generated world (worldgen W1), when it has one: its premise and outer places, fixed
+  /** The game's generated world, when it has one: its premise and outer places, fixed
    *  for the game and so in the cached system prompt. Where the party is goes in the reminder. */
   world?: GameWorld | null;
   /** Where the party is in that world and where it can go from there (`worldWhereYouAreText`). */
   whereYouAre?: string;
-  /** The world's story script (worldgen W10): what of it is the Game Master's own goes in the cached
+  /** The world's story script: what of it is the Game Master's own goes in the cached
    *  system prompt. */
   story?: StoryScript | null;
   /** What the story says this turn (`storyTurnPromptText`). */
@@ -1584,7 +1584,7 @@ function renderRulesetSheetSection(
     `The Engine keeps every character sheet. Record each change with one command per change, written where it happens:`,
     `- [sheet: who="Name" op="spend" pool="Pool" amount="N"] - uses up a resource. Refused when not enough is left.`,
     `- [sheet: who="Name" op="restore" pool="Pool" amount="N"] - gives it back, up to the maximum (healing included).`,
-    // A pool only a rest gives back (laptop 2026-10-26: a cleric's spell slots restored after a short
+    // A pool only a rest gives back (a cleric's spell slots restored after a short
     // rest that gives back none of them).
     ...(ruleset.rests.length > 0
       ? [
@@ -1617,7 +1617,7 @@ function renderRulesetSheetSection(
     `- [sheet: who="Name" op="note" field="Field" value="text"] - an empty value clears it.`,
     ...(ruleset.rests.length > 0
       ? [
-          // Narrated without the tag, a rest gives back nothing (laptop playtest 2026-10-25: "a full eight
+          // Narrated without the tag, a rest gives back nothing ("a full eight
           // hours... spells are prepared" twice, the sheets still at 1 health).
           `- [sheet: who="party" op="rest" rest="Rest"] - rests: ${names(ruleset.rests)}. Write it in the same reply whenever the story says they rest; a rest told without it restores nothing.`,
         ]
@@ -1680,7 +1680,7 @@ function renderRulesetSheetSection(
             : []),
         ]
       : []),
-    // A ritual (1.807) pays no pool (laptop 2026-10-26: a ritual Detect Magic spent a slot).
+    // A ritual (1.807) pays no pool (a ritual Detect Magic spent a slot).
     ...(() => {
       const marked = ruleset.sheet.lists.flatMap((list) => {
         const column = list.ritual ? list.columns.find((one) => one.id === list.ritual) : undefined;
@@ -1692,7 +1692,7 @@ function renderRulesetSheetSection(
           ]
         : [];
     })(),
-    // What a caster has ready (1.378's prepared mark), changed in the story (playtest 2026-10-26: a
+    // What a caster has ready (1.378's prepared mark), changed in the story (a
     // cleric swapping Sanctuary for Detect Magic after a long rest, with no command to write).
     ...(() => {
       const marked = ruleset.sheet.lists.flatMap((list) => {
@@ -1714,7 +1714,7 @@ function renderRulesetSheetSection(
           }), add recover="Pool:count, Pool:count" with the pools the player picks; the Engine checks what they may.`,
         ]
       : []),
-    // A creature its bestiary holds is never made up again under another name (laptop 2026-10-26: an
+    // A creature its bestiary holds is never made up again under another name (an
     // "Enraged River Queen" for the SRD's own Giant Crocodile).
     ...(ruleset.combat && ruleset.catalogs?.some((catalog) => catalog.holds === "creatures")
       ? [`- When the story or a player names a creature the bestiary holds, use that entry rather than inventing one.`]
@@ -1872,7 +1872,7 @@ export function buildRulesetRoleplayReminder(args: {
 }
 
 /** The ruleset rest the player's turn asks for by name ("we take a long rest"), the longest name that
- *  matches when several do, for the turn's reminder (laptop playtest 2026-10-25: a long rest the
+ *  matches when several do, for the turn's reminder (a long rest the
  *  player asked for was told with no rest command, and nothing came back). */
 export function rulesetRestAskedFor(
   ruleset: Pick<import("@marinara-engine/shared").RulesetDefinition, "rests">,
@@ -1941,10 +1941,10 @@ export function buildGmFormatReminder(
      *  with `[map:]`. Absent or false is Classic Game Mode, which never teaches the tag. */
     overworld?: boolean;
     /** A game on MRPG classes without a ruleset: a joiner's party_change may carry their level, growths
-     *  and stats (owner 2026-11-06). */
+     *  and stats. */
     mrpg?: boolean;
     /** An MRPG game shared in a room: room players' characters who are away, and newly seated players
-     *  the GM brings in with `[mrpg_join]` (owner 2026-11-06). */
+     *  the GM brings in with `[mrpg_join]`. */
     mrpgRoom?: { away: string[]; newcomers: string[]; partyLevel: number; underWay: boolean };
     /** Special non-scene-advancing address mode inferred from the current player turn prefix. */
     addressMode?: "party" | "gm";
@@ -1960,8 +1960,7 @@ export function buildGmFormatReminder(
      *  difficulty ladder replace the built-in skill-check lines. Absent is the Engine's own rules
      *  and renders today's reminder byte for byte. */
     ruleset?: import("@marinara-engine/shared").RulesetDefinition;
-    /** A game with no ruleset's money and market, built from its setting kit (worldgen W6b,
-     *  `worldKitItems`): taught as a ruleset's coins and market are, and nothing else of a ruleset. */
+    /** A game with no ruleset's money and market, built from its setting kit (`worldKitItems`): taught as a ruleset's coins and market are, and nothing else of a ruleset. */
     kitItems?: import("@marinara-engine/shared").RulesetDefinition;
     /** One rendered sheet block per party member (`renderRulesetSheetBlock`), current as of this
      *  turn. They live in this late reminder and never in the system prompt, because live state
@@ -2798,9 +2797,9 @@ export interface SetupPromptContext {
    *  ruleset text world generation reads: everything else a ruleset says reaches the per-turn
    *  reminder instead, because the world is designed once and the sheets change every turn. */
   rulesetWorldGuidance?: string | null;
-  /** The game's setting kit (worldgen W0), so the world is designed in its words. */
+  /** The game's setting kit, so the world is designed in its words. */
   worldKit?: WorldKit | null;
-  /** The game's generated world (worldgen W1), so the story is set among its places. */
+  /** The game's generated world, so the story is set among its places. */
   world?: GameWorld | null;
   /** Language for natural-language JSON values */
   language?: string;

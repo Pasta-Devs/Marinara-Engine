@@ -1025,11 +1025,11 @@ interface ChatMessageProps {
   onDelete?: (messageId: string) => void;
   onRegenerate?: (messageId: string) => void;
   onEdit?: (messageId: string, content: string) => void | Promise<void>;
-  /** N1: this message's reply failed — renders the quiet "Failed · Retry" line. */
+  /** This message's reply failed — renders the quiet "Failed · Retry" line. */
   failedReply?: boolean;
   failedReplyReason?: string;
   onRetryFailedReply?: () => void;
-  /** R2: the reply checkup's quiet line, set only on the reply it describes. */
+  /** The reply checkup's quiet line, set only on the reply it describes. */
   replyCheckup?: ReactNode;
   onSetActiveSwipe?: (messageId: string, index: number) => void | Promise<boolean | undefined>;
   onToggleConversationStart?: ToggleConversationStart;

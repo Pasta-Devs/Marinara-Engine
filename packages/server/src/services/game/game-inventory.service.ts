@@ -143,7 +143,7 @@ export async function loadGameInventoryItemBook(
     playerName = source.playerName;
   }
   if (metadata.gameRuleset == null) {
-    // A game with no ruleset buys, pays and earns in its setting kit's money (worldgen W6b), the rest of
+    // A game with no ruleset buys, pays and earns in its setting kit's money, the rest of
     // its items staying the plain ones it always had.
     const kitItems = worldKitItems(marinaraGameWorldKit(metadata));
     return kitItems

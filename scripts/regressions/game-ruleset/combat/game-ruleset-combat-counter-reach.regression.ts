@@ -188,7 +188,7 @@ try {
     );
   };
 
-  // ── An answer held but not given says why (laptop party A 2026-10-25: a silent Counterspell) ──
+  // ── An answer held but not given says why (a silent Counterspell) ──
   {
     const state = fight(definition);
     rulesetCombatant(state, "corwin")!.budgets.reaction = 0;
@@ -203,7 +203,7 @@ try {
     assert.deepEqual(cast.unanswered, [{ actorId: "corwin", label: "Counter", because: "used" }]);
     const asked = bolt(fight(definition));
     assert.equal(asked.unanswered, undefined, "one who can answer is asked, and nothing is said");
-    // One that does not have it ready is not said to have failed to pay for it (laptop 2026-10-25).
+    // One that does not have it ready is not said to have failed to pay for it.
     const entries = spells();
     const counter = entries.find((entry) => entry.id === "counter")!;
     (counter.mechanics as Record<string, unknown>).usableWhen = { value: { const: 0 }, atLeast: 1 };

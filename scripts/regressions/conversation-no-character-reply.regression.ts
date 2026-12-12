@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-// A Conversation chat with no character never answered (playtest 2026-10-26): the presence check
+// A Conversation chat with no character never answered: the presence check
 // found nobody online, ended the request with a bare "done" and never called the model. With no
 // character there is no presence to wait on, so the message is answered.
 const dir = mkdtempSync(join(tmpdir(), "marinara-convo-no-character-"));

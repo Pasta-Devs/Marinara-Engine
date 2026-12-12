@@ -1,5 +1,5 @@
 /**
- * A setting's art and music (worldgen W6f).
+ * A setting's art and music.
  *
  *   - Every kit names the family its art and music live in; folders named for a family the Engine
  *     knows are used only by games of that family, and the bundled fantasy backgrounds and combat

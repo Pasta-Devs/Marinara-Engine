@@ -10,7 +10,7 @@
  *     own uses.
  *   - Refused shapes; the install gate.
  *   - The fight pane keeps a spell's row open through the steps of the way picked under it, a target
- *     and a form for Polymorph (unwilling), since that way has no row of its own (playtest 2026-10-27).
+ *     and a form for Polymorph (unwilling), since that way has no row of its own.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";

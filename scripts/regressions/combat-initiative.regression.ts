@@ -1,5 +1,5 @@
 /**
- * Individual initiative for the Engine's own tactical fights (combat C6c).
+ * Individual initiative for the Engine's own tactical fights.
  *
  *   - The order is rolled once from the fight's seed: the same fight always rolls the same order, and
  *     every unit is in it.

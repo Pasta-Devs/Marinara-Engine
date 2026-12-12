@@ -1,5 +1,5 @@
 /**
- * Classic Marinara fights in the combat director (2026-11-01): a Classic fight of fighters built from
+ * Classic Marinara fights in the combat director: a Classic fight of fighters built from
  * the class tables runs on the timeline with the shared math, the Engine's combat AI plays every unit
  * the player doesn't, the director's units mirror the fighters, a manual party member is asked for
  * its action on its own turn, and a Game Master's window offers the fighter's own options.
@@ -153,7 +153,7 @@ assert.ok(
 );
 assert.equal(withBoss.budgets.foe0?.legendary ?? 0, 0, "no legendary actions on the timeline");
 
-// A fighter with 0 Speed still takes its turns (playtest 2026-11-01: a heavy-kit Guard never acted).
+// A fighter with 0 Speed still takes its turns (a heavy-kit Guard never acted).
 {
   const slow = fight(21, 1, ["standard"]);
   const bo = slow.marinara!.fighters.find((f) => f.id === "bo")!;
@@ -169,7 +169,7 @@ assert.equal(withBoss.budgets.foe0?.legendary ?? 0, 0, "no legendary actions on 
 
 console.log("game-marinara-director: ok");
 
-// Classic UI review (2026-11-01): the log says when a side's back row becomes its front, and a roll reads
+// Classic UI review: the log says when a side's back row becomes its front, and a roll reads
 // in words ("rolled 63, needed under 34"), not "(63 vs 34%)".
 {
   const { createMarinaraDirectorState, performMarinaraAction, marinaraEventText } =
@@ -202,7 +202,7 @@ console.log("game-marinara-director: ok");
   assert.match(missed, /\(rolled 63, needed under 34\)/);
 }
 
-// The AI's reasons (Debug log, Alyssa's playtest rule): every pick the Engine makes for a foe is logged
+// The AI's reasons (Debug log): every pick the Engine makes for a foe is logged
 // with its score, its largest parts and the runner-up, under its own kind; explaining a pick never
 // changes it.
 {

@@ -16,7 +16,7 @@ import { translate } from "../../../localization/i18n";
 import { toMessageExtra } from "./mari-chat-helpers";
 
 /**
- * Slice 72: a failed step she did not work around (a write, a command) fails the run; a missed read does not.
+ * A failed step she did not work around (a write, a command) fails the run; a missed read does not.
  * A failed write she retried and finished later in the run (`later`: same call on the same record) is worked around too.
  */
 export function isHardStepFailure(tool: WorkspaceToolCall, later: readonly WorkspaceToolCall[] = []) {
@@ -135,7 +135,7 @@ export function getMessageWorkspaceTrace(message: Message): MariWorkspaceTraceIt
   return items.length > 0 ? items : null;
 }
 
-/** R14: why this turn failed (`mariRunError`); null when it did not, or once you dismissed it. */
+/** Why this turn failed (`mariRunError`); null when it did not, or once you dismissed it. */
 /** The run's start or end on the server clock (ms), saved on the request and reply messages; null for older messages. */
 export function getMessageRunTime(message: Message, key: "mariRunStartedAt" | "mariRunFinishedAt"): number | null {
   const value = asRecord(toMessageExtra(message))?.[key];
@@ -153,7 +153,7 @@ export function getMessageRunError(
 }
 
 /**
- * Your saved question for `text`, if the server has it. F3: when a later round failed, the newest message
+ * Your saved question for `text`, if the server has it. When a later round failed, the newest message
  * is her partial reply (mariRunError set), not your question, so look past it.
  */
 export function findSavedUserMessage(messages: Message[] | undefined, text: string) {
@@ -183,7 +183,7 @@ export function isMariWorkspaceActionResult(value: unknown): value is MariWorksp
   );
 }
 
-/** Slice 74: a receipt excerpt the card can draw; anything else is dropped, never rendered half. */
+/** A receipt excerpt the card can draw; anything else is dropped, never rendered half. */
 function isMariChangeExcerpt(value: unknown): boolean {
   const change = asRecord(value);
   if (typeof change?.field !== "string") return false;
@@ -311,7 +311,7 @@ export function timelineItemsFromTrace(trace: MariWorkspaceTraceItem[], message:
 
 /**
  * #9394: the saved trace has no narration mark, only the order. A round's words are stored right after its steps,
- * which is exactly when the live run marks them (slice 72), so a text that follows a step is that round's caption.
+ * which is exactly when the live run marks them, so a text that follows a step is that round's caption.
  * Her last words stay unmarked: they end the run, so they are her answer. Without this a reloaded run showed each
  * round's words under the next step ("Let me see what image models…" under the image it generated).
  */
@@ -327,14 +327,14 @@ export function markReplayedNarration(items: WorkspaceTimelineItem[]): Workspace
 export function appendTextTimeline(current: WorkspaceTimelineItem[], delta: string): WorkspaceTimelineItem[] {
   if (!delta) return current;
   const last = current[current.length - 1];
-  // A round's narration is closed when the server marks it (slice 72); her next words are a new item.
+  // A round's narration is closed when the server marks it; her next words are a new item.
   if (last?.type === "text" && !last.narration) {
     return [...current.slice(0, -1), { ...last, content: `${last.content}${delta}` }];
   }
   return [...current, { id: timelineId("text"), type: "text", content: delta }];
 }
 
-/** Slice 72: the words just sent belong to the round whose steps came before them. */
+/** The words just sent belong to the round whose steps came before them. */
 export function markNarrationTimeline(current: WorkspaceTimelineItem[]): WorkspaceTimelineItem[] {
   const last = current.at(-1);
   return last?.type === "text" ? [...current.slice(0, -1), { ...last, narration: true }] : current;
@@ -950,7 +950,7 @@ export function inferToolPresentation(tool: WorkspaceToolCall): ToolPresentation
   if (appDataAction && /app[ _-]?data/i.test(name)) {
     const actionTitles: Record<string, string> = {
       "chat.get": "Reading chat",
-      // UX-17: was the raw action, "Read chat diagnose".
+      // Was the raw action, "Read chat diagnose".
       "chat.diagnose": "Checking the last reply",
       // #10220: was the raw action, "Reading chat effective".
       "chat.effective": translate("mari.workCard.step.chatEffective"),
@@ -1001,7 +1001,7 @@ export function inferToolPresentation(tool: WorkspaceToolCall): ToolPresentation
     input?.path ?? input?.pattern ?? input?.query ?? input?.url ?? input?.command ?? tool.detail,
     90,
   );
-  // Slice 72: her help docs are not "files" to the user.
+  // Her help docs are not "files" to the user.
   if (name === "docs search") return { eyebrow: "Help", title: "Searching help for", detail, tone: "search" };
   if (name === "docs read") return { eyebrow: "Help", title: "Reading help page", detail, tone: "file" };
   if (/grep|find|search/i.test(name)) {

@@ -1,7 +1,7 @@
 // VRM setup on the 3D Avatars agent page (lane: 3D): import a `.vrm` (and an optional `.vrma`), show the
 // author's terms from the file, and check or change which expression shows each face and mouth shape. "Get a 3D
 // model" points to VRoid Studio and the import, with the guide link and a prompt copied from the owner's look.
-// One-click Tripo models were withdrawn (maintainer decision, 2026-10-19); one made earlier, like any model
+// One-click Tripo models were withdrawn; one made earlier, like any model
 // without expressions, is shown as body only, with no faces to pick.
 import { useState } from "react";
 import { BookOpen, Copy, ExternalLink, Info, Trash2 } from "lucide-react";

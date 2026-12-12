@@ -11,7 +11,7 @@ import { openGame } from "./game-ruleset-fight-fixture.js";
 import { chatSettingsWindow, openChatTool } from "./chat-settings-tools.js";
 
 /**
- * The overworld (worldgen W8), on screen: a game with a world opens on it; the party walks along the
+ * The overworld, on screen: a game with a world opens on it; the party walks along the
  * world's ways from the Places list or the map, the walk's days pass on the clock, and the next turn tells
  * the Game Master. The scene view is a switch away.
  */

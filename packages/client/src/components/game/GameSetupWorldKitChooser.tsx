@@ -1,4 +1,4 @@
-// The Setting kit choice of the Game setup wizard (worldgen W0): none, one of the starter kits, or
+// The Setting kit choice of the Game setup wizard: none, one of the starter kits, or
 // one the model writes for the player's own setting. A kit gives the Game Master the words this
 // kind of world uses and the kinds of change it allows. Every word can be changed here before the
 // game starts; the game keeps the kit it was created with.
@@ -174,7 +174,7 @@ export function GameSetupWorldKitChooser({
 }: {
   kit: WorldKitInput | null;
   onChange: (kit: WorldKitInput | null) => void;
-  /** A world file read (worldgen W9d): its kit and world, both taken. */
+  /** A world file read: its kit and world, both taken. */
   onImportWorld: (kit: WorldKit, world: WorldFileWorld, story?: StoryScript, snapshot?: WorldSnapshot) => void;
   /** What the model writes a kit for; null until a connection is chosen. */
   writeRequest: WorldKitWriteRequest | null;
@@ -185,7 +185,7 @@ export function GameSetupWorldKitChooser({
   const [writing, setWriting] = useState(false);
   const writingSeconds = useWritingSeconds(writing);
   const [writeError, setWriteError] = useState<string | null>(null);
-  // Kit and world files (worldgen W9d): what was read, or why it could not be.
+  // Kit and world files: what was read, or why it could not be.
   const [fileNote, setFileNote] = useState<{ error: boolean; text: string } | null>(null);
   const kitFileRef = useRef<HTMLInputElement>(null);
   const worldFileRef = useRef<HTMLInputElement>(null);
@@ -230,7 +230,7 @@ export function GameSetupWorldKitChooser({
       text: [t("game.worldKit.setup.worldImported", { name: read.name }), ...read.notes.slice(0, 3)].join(" "),
     });
   };
-  // Worlds made outside any game (worldgen W9f): one picked comes in as a world file does.
+  // Worlds made outside any game: one picked comes in as a world file does.
   const library = useWorldLibrary();
   const pickLibraryWorld = async (id: string) => {
     if (!id) return;
@@ -1240,7 +1240,7 @@ export function GameSetupWorldKitChooser({
   );
 }
 
-/** The kit, and the maps when it ships any, an Experience's map pack (worldgen W9e) sets while the
+/** The kit, and the maps when it ships any, an Experience's map pack sets while the
  *  Experience is on: shown, not chosen. One of its maps is picked here. */
 export function MapPackLock({
   name,

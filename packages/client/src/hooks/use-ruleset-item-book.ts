@@ -20,7 +20,7 @@ import type { ResolvedGameRulesetClient } from "./use-game-ruleset";
  *  block. A catalog still loading, or one that failed, is simply not in it yet. `sheets` are the
  *  party's, which what each character carries and binds is read off; keep the object stable.
  *  `invented` is the chat's `gameInventedItems` as saved: the items the Game Master invented. A game
- *  with no ruleset reads its setting `kit`'s money and shop instead (worldgen W6b), as the server does. */
+ *  with no ruleset reads its setting `kit`'s money and shop instead, as the server does. */
 export function useRulesetItemBook(
   ruleset: ResolvedGameRulesetClient,
   sheets?: RulesetItemBookSheets,

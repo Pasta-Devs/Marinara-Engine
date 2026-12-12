@@ -23,7 +23,7 @@ export interface PerceptionContext {
   presentNpcNames: string[];
   /** Current danger level (0-1, higher = more dangerous area) */
   dangerLevel?: number;
-  /** The setting's own scenes (worldgen W6d): a place named like one of them reads as the battlefield it
+  /** The setting's own scenes: a place named like one of them reads as the battlefield it
    *  is like, so a "megablock corridor" is somewhere enclosed and a "neon street" somewhere crowded. */
   scenes?: ReadonlyArray<{ label: string; like: string }>;
 }

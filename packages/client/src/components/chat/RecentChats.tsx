@@ -276,8 +276,11 @@ export function RecentChats() {
                 loading="lazy"
                 decoding="async"
                 className={cn(
-                  "absolute bottom-0 right-0 origin-bottom object-contain object-bottom object-center opacity-95 drop-shadow-[0_10px_18px_rgba(0,0,0,0.48)]",
-                  sprite.layout === "full-body" ? "h-[96%] w-[46%] px-1 pt-1" : "h-[90%] w-[44%] pb-1 pr-1",
+                  "absolute bottom-0 right-0 origin-bottom object-contain object-center opacity-95 drop-shadow-[0_10px_18px_rgba(0,0,0,0.48)]",
+                  // Expression pictures are often opaque, so their width matches the text's right padding below.
+                  sprite.layout === "full-body"
+                    ? "h-[96%] w-[46%] px-1 pt-1"
+                    : "h-[90%] w-[25%] object-bottom-right pb-1 pr-1 md:w-[30%]",
                 )}
               />
             ) : character?.avatarUrl ? (

@@ -3,9 +3,10 @@
 // content), the client's prefetch of those matches, and a Roleplay [sound] cue taking a library clip before it
 // generates one.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createRequire } from "node:module";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
 const directory = mkdtempSync(join(tmpdir(), "marinara-asset-resolver-"));
@@ -25,6 +26,17 @@ const { resolveRoleplaySoundCue } = await import("../../../packages/server/src/r
 const { AudioGenerationConfigurationError } =
   await import("../../../packages/server/src/services/audio/generative-audio.service.js");
 const client = await import("../../../packages/client/src/lib/asset-fuzzy-match.js");
+
+// sharp is optional for the server: without it pictures are left to their text, and only the picture case is skipped.
+const sharp = await (async () => {
+  try {
+    return createRequire(new URL("../../../packages/server/package.json", import.meta.url))(
+      "sharp",
+    ) as typeof import("sharp");
+  } catch {
+    return null;
+  }
+})();
 
 const generatedHash = "0123456789abcdef0bed0123456789abcdef0123456789abcdef0123456789ab";
 const files = [
@@ -191,6 +203,240 @@ try {
         assert.equal(Object.keys(kept.vectors).length, 7, "a vector per asset; the old prompt's is dropped");
         describeGeneratedGameAsset(`sfx/generated/${generatedHash}.mp3`, "Knuckles knocking on wood");
         buildAssetManifest();
+        await setAssetMeaningMatchEnabled(db, false);
+      },
+    },
+    {
+      name: "with a model that reads pictures, a background is embedded as its picture, read again when replaced",
+      run: async () => {
+        if (!sharp) {
+          console.log("sharp is not installed here: the picture case is skipped");
+          return;
+        }
+        await setAssetMeaningMatchEnabled(db, true);
+        const backgroundPath = join(GAME_ASSETS_DIR, "backgrounds/custom/castle-hall.png");
+        const png = (color: { r: number; g: number; b: number }) =>
+          sharp({ create: { width: 64, height: 48, channels: 3, background: color } })
+            .png()
+            .toBuffer();
+        writeFileSync(backgroundPath, await png({ r: 200, g: 40, b: 40 }));
+        const pictureCalls: Array<{ picture: string; text?: string }> = [];
+        let refuse = false;
+        const pictureSource = {
+          ...embeddingSource,
+          spaceId: "fixture:pictures",
+          async embedPictures(documents: Array<{ picture: string; text?: string }>) {
+            pictureCalls.push(...documents);
+            if (refuse) return null;
+            return documents.map(() => [0, 0, 0, 0, 0, 0, 1, ...Array.from({ length: 31 }, () => 0)]);
+          },
+        };
+        embedded.length = 0;
+        await warmAssetMeaningVectors(db, pictureSource);
+        assert.equal(pictureCalls.length, 1, "only the background goes as a picture");
+        assert.match(pictureCalls[0]!.picture, /^data:image\/jpeg;base64,/u);
+        assert.match(pictureCalls[0]!.text ?? "", /castle/u, "its name goes with its picture");
+        const firstPicture = pictureCalls[0]!.picture;
+        assert.ok(!embedded.some((text) => text.includes("castle")), "the background is not also embedded as text");
+        pictureCalls.length = 0;
+        await warmAssetMeaningVectors(db, pictureSource);
+        assert.equal(pictureCalls.length, 0, "an unchanged picture keeps its vector");
+        writeFileSync(backgroundPath, await png({ r: 20, g: 40, b: 220 }));
+        utimesSync(backgroundPath, new Date(), new Date(Date.now() + 5000));
+        await warmAssetMeaningVectors(db, pictureSource);
+        assert.equal(pictureCalls.length, 1, "a replaced picture is read again");
+        assert.notEqual(pictureCalls[0]!.picture, firstPicture, "the new picture is the one sent");
+        pictureCalls.length = 0;
+        embedded.length = 0;
+        refuse = true;
+        utimesSync(backgroundPath, new Date(), new Date(Date.now() + 10000));
+        await warmAssetMeaningVectors(db, pictureSource);
+        assert.equal(pictureCalls.length, 1);
+        assert.ok(
+          embedded.some((text) => text.includes("castle")),
+          "a server that turns pictures down gets the text",
+        );
+
+        // A match does not wait for pictures (seconds each on a processor): it goes by text, and the picture
+        // follows in the background.
+        utimesSync(backgroundPath, new Date(), new Date(Date.now() + 15000));
+        let release = () => {};
+        const held = new Promise<void>((resolve) => (release = resolve));
+        let started = () => {};
+        const embeddingStarted = new Promise<"started">((resolve) => (started = () => resolve("started")));
+        pictureCalls.length = 0;
+        const slowSource = {
+          ...pictureSource,
+          spaceId: "fixture:pictures-slow",
+          async embedPictures(documents: Array<{ picture: string; text?: string }>) {
+            pictureCalls.push(...documents);
+            started();
+            await held;
+            return documents.map(() => [0, 0, 0, 0, 0, 0, 1, ...Array.from({ length: 31 }, () => 0)]);
+          },
+        };
+        const manifest = buildAssetManifest();
+        const ranked = await Promise.race([
+          rankAssetsByMeaning(db, "a castle hall", "backgrounds", { embeddingSource: slowSource, manifest }),
+          new Promise<"waited">((resolve) => setTimeout(() => resolve("waited"), 3000)),
+        ]);
+        assert.notEqual(ranked, "waited", "the match answers while the picture is still being embedded");
+        assert.equal(
+          await Promise.race([
+            embeddingStarted,
+            new Promise<"never">((resolve) => setTimeout(() => resolve("never"), 3000)),
+          ]),
+          "started",
+          "the picture is embedded in the background",
+        );
+        release();
+        await warmAssetMeaningVectors(db, slowSource);
+        assert.equal(pictureCalls.length, 1, "and kept, so the next warm does not send it again");
+
+        // A background replaced while the query is embedded is not ranked by its old picture.
+        const fire = [0, 1, ...Array.from({ length: 36 }, () => 0)];
+        const fireSource = {
+          ...embeddingSource,
+          spaceId: "fixture:pictures-fire",
+          async embedPictures(documents: Array<{ picture: string; text?: string }>) {
+            return documents.map(() => fire);
+          },
+        };
+        await warmAssetMeaningVectors(db, fireSource);
+        assert.ok(
+          (
+            await rankAssetsByMeaning(db, "roaring flames", "backgrounds", { embeddingSource: fireSource, manifest })
+          ).includes("backgrounds:custom:castle-hall"),
+        );
+        const replacement = await png({ r: 240, g: 200, b: 40 });
+        const replacing = {
+          ...fireSource,
+          async embed(texts: string[], signal?: AbortSignal, inputType?: string) {
+            writeFileSync(backgroundPath, replacement);
+            utimesSync(backgroundPath, new Date(), new Date(Date.now() + 25000));
+            return embeddingSource.embed(texts, signal, inputType);
+          },
+        };
+        assert.ok(
+          !(
+            await rankAssetsByMeaning(db, "roaring flames", "backgrounds", { embeddingSource: replacing, manifest })
+          ).includes("backgrounds:custom:castle-hall"),
+          "a background replaced during the query embedding is not ranked by its old picture",
+        );
+
+        // A picture the model cannot read does not hold back the ones after it.
+        const secondPath = join(GAME_ASSETS_DIR, "backgrounds/custom/stone-bridge.png");
+        writeFileSync(secondPath, await png({ r: 90, g: 90, b: 90 }));
+        buildAssetManifest();
+        try {
+          const sent: string[] = [];
+          let unreadable = "";
+          const picky = {
+            ...embeddingSource,
+            spaceId: "fixture:pictures-picky",
+            async embedPictures(documents: Array<{ picture: string; text?: string }>) {
+              const text = documents[0]!.text ?? "";
+              sent.push(text);
+              unreadable ||= text;
+              return text === unreadable ? null : documents.map(() => fire);
+            },
+          };
+          // An hour between warms: the failed picture's wait is over each time, and it still goes after the rest.
+          const clock = Date.now;
+          try {
+            for (let warm = 0; warm < 3; warm += 1) {
+              Date.now = () => clock() + warm * 3_600_000;
+              await warmAssetMeaningVectors(db, picky);
+            }
+          } finally {
+            Date.now = clock;
+          }
+          assert.ok(
+            sent.some((text) => text !== unreadable),
+            "the next background is embedded past the one that fails",
+          );
+        } finally {
+          rmSync(secondPath, { force: true });
+          buildAssetManifest();
+        }
+
+        // A picture whose embedding failed while the provider was down is read once the wait is over.
+        let down = true;
+        let tries = 0;
+        const flaky = {
+          ...embeddingSource,
+          spaceId: "fixture:pictures-flaky",
+          async embedPictures(documents: Array<{ picture: string; text?: string }>) {
+            tries += 1;
+            return down ? null : documents.map(() => fire);
+          },
+        };
+        await warmAssetMeaningVectors(db, flaky);
+        assert.equal(tries, 1);
+        down = false;
+        await warmAssetMeaningVectors(db, flaky);
+        assert.equal(tries, 1, "a picture that just failed waits before it is tried again");
+        const realNow = Date.now;
+        Date.now = () => realNow() + 60_000;
+        try {
+          await warmAssetMeaningVectors(db, flaky);
+          assert.equal(tries, 2, "the picture is tried again after the wait");
+          await warmAssetMeaningVectors(db, flaky);
+          assert.equal(tries, 2, "and kept once read");
+        } finally {
+          Date.now = realNow;
+        }
+
+        // A warm held behind a picture while the library is rescanned keeps the vectors the newer scan made: for an
+        // asset it added, and for a clip whose description it changed.
+        const addedPath = join(GAME_ASSETS_DIR, "sfx/exploration/wind-howl.ogg");
+        const rescans = [
+          { word: "wind", change: () => writeFileSync(addedPath, Buffer.from([0])) },
+          {
+            word: "whistling",
+            change: () => describeGeneratedGameAsset(`sfx/generated/${generatedHash}.mp3`, "A kettle whistling"),
+          },
+        ];
+        try {
+          for (const [round, rescan] of rescans.entries()) {
+            let releaseStale = () => {};
+            const staleHeld = new Promise<void>((resolve) => (releaseStale = resolve));
+            let staleStarted = () => {};
+            const staleEmbedding = new Promise<void>((resolve) => (staleStarted = resolve));
+            const staleSource = {
+              ...embeddingSource,
+              spaceId: `fixture:pictures-stale-${round}`,
+              async embedPictures(documents: Array<{ picture: string; text?: string }>) {
+                staleStarted();
+                await staleHeld;
+                return documents.map(() => fire);
+              },
+            };
+            const staleWarm = warmAssetMeaningVectors(db, staleSource);
+            await staleEmbedding;
+            rescan.change();
+            const rescanned = buildAssetManifest();
+            const newerMatch = rankAssetsByMeaning(db, rescan.word, "sfx", {
+              embeddingSource: staleSource,
+              manifest: rescanned,
+            });
+            releaseStale();
+            await Promise.all([staleWarm, newerMatch]);
+            embedded.length = 0;
+            await rankAssetsByMeaning(db, rescan.word, "sfx", { embeddingSource: staleSource, manifest: rescanned });
+            assert.ok(
+              !embedded.some((text) => text.includes(rescan.word)),
+              `the older warm kept the vector the rescan made (${rescan.word})`,
+            );
+            embedded.length = 0;
+            await warmAssetMeaningVectors(db, staleSource);
+            assert.equal(embedded.length, 0, "a warm of the current scan still finds every vector kept");
+          }
+        } finally {
+          rmSync(addedPath, { force: true });
+          describeGeneratedGameAsset(`sfx/generated/${generatedHash}.mp3`, "Knuckles knocking on wood");
+          buildAssetManifest();
+        }
         await setAssetMeaningMatchEnabled(db, false);
       },
     },

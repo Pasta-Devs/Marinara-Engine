@@ -323,7 +323,7 @@ export function ensureAssetDirs(): void {
     join(GAME_ASSETS_DIR, "ambient", "interior"),
     join(GAME_ASSETS_DIR, "sprites", "generic-fantasy"),
     join(GAME_ASSETS_DIR, "sprites", "generic-scifi"),
-    // One folder per art family the Engine knows (worldgen W6f), where a setting's backgrounds go.
+    // One folder per art family the Engine knows, where a setting's backgrounds go.
     ...WORLD_ART_FAMILIES.map((family) => join(GAME_ASSETS_DIR, "backgrounds", family)),
   ];
   // The folder itself may be a link (to another disk); every folder in it is created in its checked real path.

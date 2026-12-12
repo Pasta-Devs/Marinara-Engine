@@ -410,7 +410,7 @@ export class WorkspaceCommands {
     } catch (err) {
       const output = err instanceof Error ? err.message : String(err);
       const endedAt = Date.now();
-      // Slice 87: an apply that did not save leaves its "Not saved" card on the message.
+      // An apply that did not save leaves its "Not saved" card on the message.
       const failed =
         err instanceof Error ? (err as { actionResult?: MariWorkspaceActionResult }).actionResult : undefined;
       if (failed) {
@@ -1250,7 +1250,7 @@ export class WorkspaceCommands {
       // #7949 run 3: refusing before the call ran hid its own error (a bogus `linked_characters`
       // field), so a 12b fixed one problem per round. A dry run of the same call saves nothing and
       // names that error in the same answer.
-      // T15 (round 2): the same holds for a missing "apply", which only showed on the resend.
+      // The same holds for a missing "apply", which only showed on the resend.
       const { result: probe, savesWithoutApply } = await probeAppDataCall(() =>
         service.executeAction({ ...envelope, apply: false }),
       );
@@ -1269,7 +1269,7 @@ ${missingApplyMessage(action, args)}`
             : gate,
       );
     }
-    // Slice 87: every applied change keeps a restore copy in every permissions mode; the mode only
+    // Every applied change keeps a restore copy in every permissions mode; the mode only
     // decides whether she asks first.
     const result = await service.executeAction(envelope);
     // #7949 run 3: a 12b sent one character.update without "apply" five times; each dry run read as a

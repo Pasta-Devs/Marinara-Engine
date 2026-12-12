@@ -1,4 +1,4 @@
-// Folders a card owns per library (#10015, D4a)
+// Folders a card owns per library (#10015)
 //
 // A card's avatar models live in `avatar-models/<library>/<id>` and its uploaded gallery videos in
 // `gallery/<library>-videos/<id>`, so a card that moves to the other library takes both folders along.

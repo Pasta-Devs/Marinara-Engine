@@ -1,5 +1,5 @@
 /**
- * Setting kits (worldgen W0): the words and scales a kind of setting is written in.
+ * Setting kits: the words and scales a kind of setting is written in.
  *
  *   - Every starter kit reads as a kit, in the order the picker shows them, with ids of its own.
  *   - The first set is the approved eight, more than one of them not European, and a modern-day kit
@@ -353,7 +353,7 @@ try {
     // The connection the setup ran on becomes the game's own, for the start screen and the turns after.
     assert.equal((await createChatsStorage(db).getById(withKit.json().sessionChat.id))!.connectionId, connection!.id);
     assert.ok(!(await setupAsks(withoutKit.json().sessionChat.id)).includes("<world>"));
-    // One world created at a time (laptop playtest 2026-10-24): a game's setup open in two tabs,
+    // One world created at a time: a game's setup open in two tabs,
     // Create world pressed in both, and the second is refused while the first runs.
     {
       const chatId = withoutKit.json().sessionChat.id as string;

@@ -1,5 +1,5 @@
 /**
- * Taunt probe (thread "Review Classic AI action weighing", 2026-11-03): how the party AI spends its turns
+ * Taunt probe (thread "Review Classic AI action weighing"): how the party AI spends its turns
  * against a foe group with Guard-kit taunters, e.g. 1920s L30: 2 shieldbearers, a shooter and a captain.
  *
  *   tsx scripts/class-lab/taunt-probe.ts [fights]   (GROUP=shieldbearer:standard,shieldbearer:standard,shooter:standard,captain:elite LEVEL=30 SETTING=the_1920s)
@@ -70,7 +70,7 @@ for (const partyName of Object.keys(REFERENCE_PARTIES))
     for (const e of (s as unknown as { log: Array<{ kind?: string; text: string; actorId?: string }> }).log ?? [])
       if (e.actorId && fam.has(e.actorId) && e.kind?.startsWith("marinara:")) bump(foePicks, `${fam.get(e.actorId)} ${e.kind}`);
     for (const f of s.marinara!.fighters) if (f.side === "party" && f.hp <= 0) bump(foePicks, `party downed`);
-    // The AI reasons log is on for every run (Alyssa 2026-11-03).
+    // The AI reasons log is on for every run.
     keepFightReasons("taunt-probe", `${partyName}:${k}`, s);
     played++;
     rounds += s.round;

@@ -72,7 +72,7 @@ export function deriveActiveLorebookViews({
       if (isPinned) reasons.push("Chat");
       if (lorebook.isGlobal) reasons.push("Global");
       // Linked to a cast card or the player by either link list, like the server's rule: a card moved to the
-      // other library keeps its books (#10015, D5).
+      // other library keeps its books (#10015).
       if (lorebookLinkedToCards(lorebook, chatCharacterIds)) reasons.push("Character");
       if (lorebookLinkedToCards(lorebook, [chatPlayerCardId(chat)])) reasons.push("Persona");
       if (lorebook.chatId === chat.id && !reasons.includes("Chat")) reasons.push("Chat");

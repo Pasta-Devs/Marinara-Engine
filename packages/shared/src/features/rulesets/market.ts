@@ -164,11 +164,11 @@ export function rulesetMarketPrice(
     }));
   // The family's smallest coin, worth 1, is always left, so some coin says the price exactly. Where
   // its own coin does not, a coin some price of the ruleset is written in says it before one none is
-  // (laptop playtest 2026-10-25: a Mace sold for "5 electrum pieces", a coin no 5e price uses).
+  // (a Mace sold for "5 electrum pieces", a coin no 5e price uses).
   const own = family.find((coin) => coin.item === gameInventoryCoinRef(cost.unit));
   const exact = (coin: GameInventoryCoin) => owed % coin.value === 0;
   // Where its own coin is too big to say it alone, it is said in that coin and the smaller ones
-  // prices are written in (laptop pass 6 2026-10-26: a sale for 12.5 gold came in as 125 silver).
+  // prices are written in (a sale for 12.5 gold came in as 125 silver).
   if (own && !exact(own) && owed >= own.value) {
     const split = (coins: readonly GameInventoryCoin[]) => {
       let rest = owed;
@@ -521,8 +521,7 @@ export function rulesetMarketQuoter(
         worth: price.owed,
         price: price.said,
         paidIn: price.saidIn,
-        // Paid out in the coins prices are written in, where they make the sum (laptop playtest
-        // 2026-10-25: a Mace sold for electrum).
+        // Paid out in the coins prices are written in, where they make the sum (a Mace sold for electrum).
         ...(priced.size > 0 ? { payIn: [...priced] } : {}),
         ...(revealed ? { revealed } : {}),
         ...(seller ? { seller: seller.label } : {}),
@@ -728,7 +727,7 @@ export function rulesetMarketPromptText(
   const lines = [
     `MARKET: ${where}, a ${at.label}. Prices at ${fair.label}, the default level (${levels}).`,
     ...sellers,
-    // Laptop playtest 2026-10-25: a temple's last vial offered at fifty gold pieces, and the buy
+    // A temple's last vial offered at fifty gold pieces, and the buy
     // refused, since no seller there had it.
     "Never name a price or say how many are left of a ware this block does not name: try the buy first and narrate what the Engine answers.",
   ];

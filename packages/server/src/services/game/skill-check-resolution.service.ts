@@ -168,7 +168,7 @@ export interface SkillCheckModifierContext {
   ruleset?: SkillCheckRulesetContext;
   /**
    * In a game on MRPG classes, the character's MRPG stats (their active class's body), which a check
-   * then reads instead of any Legacy attributes (owner 2026-11-06). Absent for a card with no MRPG
+   * then reads instead of any Legacy attributes. Absent for a card with no MRPG
    * progression yet, which reads its sheet as before.
    */
   mrpgStats?: MarinaraStats;
@@ -212,7 +212,7 @@ export interface SkillCheckRulesetContext {
   /** Names two cards share, which a `who=` cannot pick between, so no shorter name reaches either. */
   ambiguous?: Set<string>;
   /** True when no card is the player's own and `playerKey` is only the first card. A check that
-   *  names nobody then picks its roller from the narration instead (laptop 2026-10-26). */
+   *  names nobody then picks its roller from the narration instead. */
   playerByPosition?: boolean;
   /** Normalized names of the cards whose member was taken out of the party: a card stays when its
    *  member leaves. Nobody is away in a game whose party list cannot be read in full. */
@@ -433,7 +433,7 @@ async function findPlayerCharacterCardMatch(
   const wanted = normalizeCharacterLookupName(personaName);
   const playerCard = cards.find((card) => normalizeCharacterLookupName(trimmedStringOrEmpty(card.name)) === wanted);
   if (playerCard) return { card: playerCard, byPosition: false };
-  // laptop 2026-10-26: a persona called by a shorter name than its card ("Lethariel" for "Lethariel
+  // A persona called by a shorter name than its card ("Lethariel" for "Lethariel
   // Moonwhisper") is still that card, when no other card answers to the same words.
   const keys = cards.map((card) => normalizeCharacterLookupName(trimmedStringOrEmpty(card.name)));
   const shortKey = uniqueCardKeyFor(keys, personaName);
@@ -550,9 +550,9 @@ export async function loadSkillCheckModifierContext(
           ...ruleset,
           ...(away?.size ? { away } : {}),
           // Nothing said which card is the player's, so the first card is only a stand-in for a check
-          // that names nobody (laptop 2026-10-26: Dorra's Stealth was rolled for Pip's sneak).
+          // that names nobody (Dorra's Stealth was rolled for Pip's sneak).
           // Nor in a shared room, where the chat's persona is the host's and a check that names nobody
-          // may be any player's (laptop room playtest 2026-10-30: the guest's Deception rolled with
+          // may be any player's (the guest's Deception rolled with
           // the host's Charisma).
           ...(byPosition || currentRoomGeneration() ? { playerByPosition: true } : {}),
         },
@@ -897,7 +897,7 @@ export function readRulesetDifficulty(request: SkillCheckRequest, definition?: R
 
 /**
  * The sheet key a `who=` names. The card's whole name first, then a shorter name only one card
- * answers to: laptop 2026-10-26, `who="Lethariel"` for the card "Lethariel Moonwhisper" rolled with
+ * answers to: `who="Lethariel"` for the card "Lethariel Moonwhisper" rolled with
  * no modifier at all. A name two cards share stays theirs and nobody's, and a name no card answers
  * to is kept as written, which is a stranger with no sheet.
  */
@@ -945,7 +945,7 @@ export function rulesetCheckTargetFor(
 }
 
 /** A tool, kit or set the sheet does not name, rolled with no `with=`: the roller's best ability
- *  (laptop room playtest 2026-10-30: three leatherworking checks named Dexterity in the action, never
+ *  (three leatherworking checks named Dexterity in the action, never
  *  in the tag, and rolled +0). The Game Master's `with=` still decides when it writes one. */
 function rulesetToolCheckTarget(
   ruleset: SkillCheckRulesetContext,
@@ -1264,7 +1264,7 @@ function resolveRulesetSkillCheck(
   let modifier = rulesetCheckModifierFor(ruleset, request.skill, request.who, request.withAbility);
   const rollerKey = rulesetRollerKey(ruleset, request.who);
   // A stranger rolls with no modifier, which is right for the guard and wrong for a party member the
-  // Game Master misnamed, so it is said rather than done silently (laptop 2026-10-26).
+  // Game Master misnamed, so it is said rather than done silently.
   if (request.who && rollerKey && !ruleset.sheets.has(rollerKey)) {
     logger.warn(
       '[game/skill-check] who="%s" names no party card%s; rolling %s with no sheet modifier',
@@ -1721,11 +1721,10 @@ function lastCheckTagEnd(text: string): number {
 }
 
 /**
- * Who rolls a check that names nobody, in a game where no card is the player's own. laptop
- * 2026-10-26: with no persona the first card stood in for the player, and Dorra's +1 Stealth was
+ * Who rolls a check that names nobody, in a game where no card is the player's own. With no persona the first card stood in for the player, and Dorra's +1 Stealth was
  * rolled for the sneak the narration gave Pip (+8). So: the party member the narration names last
  * before the tag, since the check before it; else the one it names first after the tag, up to the
- * paragraph's end. Undefined when the narration names nobody (cheap-GM playtest 2026-10-26: picking
+ * paragraph's end. Undefined when the narration names nobody (picking
  * someone there rolled for a hero the story never sent; `rulesetCheckRollerRefused` refuses it), and
  * wherever the player has a card of their own or there is one card to roll for: there the check is
  * the player's, as it always was.
@@ -1787,8 +1786,7 @@ function whoReadsAsPartyMember(ruleset: SkillCheckRulesetContext, who: string): 
 }
 
 /**
- * Whether a ruleset check is refused for want of one party member to roll it (cheap-GM playtest
- * 2026-10-26): its `who=` reads as a party member but picks out no one card (a name or nickname
+ * Whether a ruleset check is refused for want of one party member to roll it: its `who=` reads as a party member but picks out no one card (a name or nickname
  * several share, a name half-right, the party), which used to roll a silent flat die for a hero; or
  * it names nobody where nobody is the player's own and the party has several members, which used to
  * pick one. A `who=` naming somebody outside the party (an NPC) is still rolled, on a plain die.
@@ -1817,7 +1815,7 @@ export function rulesetPartyMemberActive(ruleset: SkillCheckRulesetContext, key:
 }
 
 /**
- * The party members a group check rolls for (Alyssa 2026-10-30), in party order. A ruleset check
+ * The party members a group check rolls for, in party order. A ruleset check
  * whose `who=` names the whole party ("party", "everyone", "the whole party") is everyone's, each
  * on their own sheet, and the party succeeds when at least half of them do. Nobody who left the
  * party or is dead rolls or counts. Undefined for any other `who=`, and in a game with no party cards.
@@ -2086,8 +2084,7 @@ function rulesetVouchesFor(ruleset: SkillCheckRulesetContext, tag: SkillCheckTag
 
 /** A card's MRPG stats, in a game on MRPG classes without a ruleset; undefined otherwise. A card with no
  *  progression yet (no fight so far) gets the stats its first fight will give it: the same seed, tree
- *  picks and temperament, so a check before any fight never falls back to a Legacy sheet's numbers
- *  (owner 2026-11-06). */
+ *  picks and temperament, so a check before any fight never falls back to a Legacy sheet's numbers. */
 function mrpgStatsOf(
   meta: Record<string, unknown>,
   card: Record<string, unknown> | null | undefined,
@@ -2236,7 +2233,7 @@ export interface SkillCheckTagResolutionOptions {
    * The d20 faces somebody other than the Game Master threw for this turn: the player's own
    * `[dice: ...]` and the Engine's own rolls. Supplied by generation only.
    *
-   * laptop 2026-10-26: a die the Game Master wrote was honoured whenever its sums held up, so it
+   * A die the Game Master wrote was honoured whenever its sums held up, so it
    * could pick its own face. With this given, a sparse `rolls="N"` is the player's die only when N
    * is one of these, and a ruleset game's complete record is vouched for only when its dice are;
    * each face answers one check. Anything else the Engine rolls. Absent, every written die is read
@@ -2337,7 +2334,7 @@ export function skillCheckCorrectionLine(result: SkillCheckResult, claimed: bool
 
 /**
  * An earlier turn as the Game Master reads it back: each check the Engine settled is a plain line
- * saying what it came to, not the record it was saved as. Cheap-GM playtest 2026-10-26: models copied
+ * saying what it came to, not the record it was saved as. Models copied
  * the saved `rolls=`/`total=`/`result=` records into new turns, picking their own dice. A check still
  * owed is left as written, and so is anything that does not read as a check.
  */
@@ -2531,7 +2528,7 @@ export async function resolveSkillCheckTagsInContent(
   const claims = new Map<number, boolean>();
   let corrected = 0;
   /** The record the Engine writes, and where its outcome is not the one the model wrote and narrated,
-   *  a line saying so right after it (cheap-GM playtest 2026-10-26: a check re-rolled for a wrong
+   *  a line saying so right after it (a check re-rolled for a wrong
    *  modifier came out 22, a success, and the reply still told it as the failure the model had
    *  written). The narration is the model's and is not rewritten; the record and this line are the
    *  Engine's, and the next turn reads both. */

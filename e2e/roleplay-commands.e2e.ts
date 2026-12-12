@@ -103,7 +103,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
     // A message without macros must not wait.
     let releasePersonas = () => {};
     const personasHeld = new Promise<void>((resolve) => (releasePersonas = resolve));
-    // The persona list is the persona library's card list (#10015 D4b), read in pages.
+    // The persona list is the persona library's card list (#10015), read in pages.
     await page.route(
       (url) => url.pathname === "/api/characters" && url.searchParams.get("library") === "persona",
       async (route) => {

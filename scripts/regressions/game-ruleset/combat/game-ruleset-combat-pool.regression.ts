@@ -839,7 +839,7 @@ try {
     assert.ok(clamped.adjusted.some((line) => /soaks nothing/.test(line)));
   }
 
-  // ── What a spell puts on a target is weighed by the pool's own odds of the save (combat AI E4) ──
+  // ── What a spell puts on a target is weighed by the pool's own odds of the save ──
   {
     const { rulesetEffectWorth } =
       await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");

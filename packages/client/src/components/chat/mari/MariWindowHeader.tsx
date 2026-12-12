@@ -24,7 +24,7 @@ type MariWindowHeaderProps = {
   handleOpenContextViewer: () => Promise<void>;
   handoffContext: ProfessorMariAskContext | null;
   isBusy: boolean;
-  /** UX-30: no model connection yet, so she is not ready to help. */
+  /** No model connection yet, so she is not ready to help. */
   noConnection?: boolean;
   memories: MariInstructionDetail[];
   memoriesMenuOpen: boolean;

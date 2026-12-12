@@ -46,6 +46,11 @@ export interface KnowledgeAgentSourceSettings {
   sourceLorebookIds?: string[];
   /** Uploaded file source IDs. Used by Knowledge Retrieval only. */
   sourceFileIds?: string[];
+  /**
+   * Knowledge Retrieval only: send the pages of the files closest to the latest messages instead of every file
+   * whole. Pages are found by text, and by picture when the Embeddings model reads pictures.
+   */
+  searchFilesByPage?: boolean;
 }
 
 /**
@@ -1124,18 +1129,18 @@ export interface MessageExtra {
   references?: MariComposerReference[] | null;
   /** True when this Mari turn deferred mutating commands behind an Accept action (#5725 Manual mode). */
   mariDeferredMutations?: boolean | null;
-  /** Slice 71: what those held commands would change, for the "Needs you" card. */
+  /** What those held commands would change, for the "Needs you" card. */
   mariHeldChanges?: MariHeldChange[] | null;
   /** The raw held commands, so Accept can apply exactly them server-side (server-validated on read). */
   mariHeldCalls?: unknown;
-  /** Slice 70: the quick-reply chips this Mari turn offered (raw; the client sanitizes), so a reload keeps them. */
+  /** The quick-reply chips this Mari turn offered (raw; the client sanitizes), so a reload keeps them. */
   mariSuggestions?: unknown;
   /** The question card this Mari turn ended on (raw; the client sanitizes). */
   mariQuestions?: unknown;
   /** Her to-do list as of this Mari reply, saved only when the run called `todo` (raw; `[]` means cleared). */
   mariTodos?: unknown;
   /**
-   * R14: why this Mari turn failed, on the turn's last saved message (her partial reply, or your message
+   * Why this Mari turn failed, on the turn's last saved message (her partial reply, or your message
    * when she saved nothing), so a reload still shows it failed. `dismissed` once you close its card.
    */
   mariRunError?: { message: string; dismissed?: boolean } | null;

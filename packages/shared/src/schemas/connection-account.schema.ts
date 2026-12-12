@@ -91,7 +91,7 @@ export interface ConnectionAccountListItem {
 
 /**
  * A chat's model choice. Without `model`: the saved Model `connectionId` as it is. With `model`: a catalog model
- * run on that Model's Connection for this chat only (maintainer decision 25). No row is created; the chat keeps
+ * run on that Model's Connection for this chat only. No row is created; the chat keeps
  * the catalog limits, and every other setting is the neutral default.
  */
 export const chatModelChoiceSchema = z.object({

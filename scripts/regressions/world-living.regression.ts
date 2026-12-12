@@ -1,5 +1,5 @@
 /**
- * A living world (worldgen W5): the world engine keeps stepping in play.
+ * A living world: the world engine keeps stepping in play.
  *
  *   - Time passes by the Game Master's word (`[world: days=]`, 1 to 365), and the world steps a week at a
  *     time; the same replies always give the same world (a committed fingerprint), and a still world

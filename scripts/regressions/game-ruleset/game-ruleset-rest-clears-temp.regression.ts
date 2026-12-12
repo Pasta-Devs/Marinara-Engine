@@ -2,7 +2,7 @@
  * A rest that clears temporary points (Capability API 1.804).
  *
  *   - A long rest with `clear.temp` takes temporary hit points away and says so; one without leaves
- *     them be (laptop playtest 2026-10-25: temporary hit points kept past a long rest).
+ *     them be (temporary hit points kept past a long rest).
  *   - The install gate.
  */
 import assert from "node:assert/strict";

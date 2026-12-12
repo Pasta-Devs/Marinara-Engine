@@ -1,5 +1,5 @@
 /**
- * A Legacy game never meets the MRPG bestiary (owner's question, 2026-11-07): the encounter prompt
+ * A Legacy game never meets the MRPG bestiary: the encounter prompt
  * offers its families only to an MRPG game, and a Legacy fight that is handed an enemy carrying a
  * family and tier anyway (a model that wrote them unasked) starts as a Legacy fight, the enemy with the
  * numbers it came with. An MRPG game is offered the families and fights them as MRPG foes.

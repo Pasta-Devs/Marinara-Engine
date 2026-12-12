@@ -1,5 +1,5 @@
 /**
- * Kit and world share files (worldgen W9d).
+ * Kit and world share files.
  *
  *   - A setting kit file and a world file (its kit, seed, brief and hand edits) read back as written.
  *   - Read strictly: not JSON, another format, a newer version, a kit or brief that does not read, a world

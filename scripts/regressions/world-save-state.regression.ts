@@ -1,5 +1,5 @@
 /**
- * A world's snapshot (worldgen W11): the world kept as data, so a game plays on in the same world after
+ * A world's snapshot: the world kept as data, so a game plays on in the same world after
  * the generator changes.
  *
  *   - For every starter kit, a world read back from its snapshot (through JSON, as storage keeps it) is the
@@ -530,7 +530,7 @@ try {
     assert.equal(refused.statusCode, 409, `${path} is refused for a world from an earlier generator`);
     assert.match(refused.json().error, /earlier version of the world generator/);
   }
-  // Its file carries the snapshot (W11d): read back, it is the world as made, kit, recipe and all.
+  // Its file carries the snapshot: read back, it is the world as made, kit, recipe and all.
   const oldFile = await app.inject({ method: "GET", url: `/api/game/${chatId}/world/file` });
   assert.equal(oldFile.statusCode, 200, oldFile.body);
   assert.equal(oldFile.json().world.generatorVersion, WORLD_GENERATOR_VERSION + 1, "the generator that made it");
@@ -619,7 +619,7 @@ try {
   const started = await app.inject({ method: "POST", url: "/api/game/session/start", payload: { gameId } });
   assert.equal(started.statusCode, 200, started.body);
   const second = started.json().sessionChat.id as string;
-  // It folds on from the living world the first session left (W11), not from the carried tags: with them
+  // It folds on from the living world the first session left, not from the carried tags: with them
   // wiped, the twenty days still stand.
   const fold = await snapshots.getFold(second);
   assert.equal(fold?.present.day, 20, "the session starts from the first one's living world");

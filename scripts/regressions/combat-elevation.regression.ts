@@ -1,5 +1,5 @@
 /**
- * Height on the combat board (combat C6b), for the Engine's own fights and the board itself.
+ * Height on the combat board, for the Engine's own fights and the board itself.
  *
  *   - Walking: climbing a level costs one more, coming down nothing, and a step of two levels or more is a
  *     cliff nobody walks, either way; flyers take no notice. The AI's own routes agree.

@@ -16,7 +16,7 @@ import type { WrapFormat } from "@marinara-engine/shared";
 // `<thinking>`, HTML styling breaks, editing shows raw `&lt;`, and it wastes
 // tokens — while the "injection" it guards against is, for local single-user
 // RP, at worst a rare, self-inflicted, self-fixable annoyance (the user sees
-// the wacky output and edits their own card). Maintainer decision: verbatim
+// the wacky output and edits their own card). Verbatim
 // content wins. If you think this needs escaping again, it almost certainly
 // does not — check with a maintainer before changing it.
 //

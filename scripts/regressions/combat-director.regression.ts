@@ -89,7 +89,7 @@ s.tactical!.units[0]!.y = 1;
 s.tactical!.units[1]!.x = 2;
 s.tactical!.units[1]!.y = 1;
 s.tactical!.grid.tiles = s.tactical!.grid.tiles.map((row) => row.map(() => "plains"));
-// A bare board is level ground too: clear the generated foothills (combat C6b).
+// A bare board is level ground too: clear the generated foothills.
 delete s.tactical!.grid.elevation;
 commandCombatDirector(s, {
   type: "tactical",
@@ -172,7 +172,7 @@ s.tactical!.units[0]!.y = 1;
 s.tactical!.units[1]!.x = 2;
 s.tactical!.units[1]!.y = 1;
 s.tactical!.grid.tiles = s.tactical!.grid.tiles.map((row) => row.map(() => "plains"));
-// A bare board is level ground too: clear the generated foothills (combat C6b).
+// A bare board is level ground too: clear the generated foothills.
 delete s.tactical!.grid.elevation;
 s.tactical!.units[1]!.tactics!.adjective = "patient";
 s.tactical!.units[0]!.attack = 1;
@@ -212,7 +212,7 @@ s = createCombatDirector({
   seed: 11,
 });
 s.tactical!.grid.tiles = s.tactical!.grid.tiles.map((row) => row.map(() => "plains"));
-// A bare board is level ground too: clear the generated foothills (combat C6b).
+// A bare board is level ground too: clear the generated foothills.
 delete s.tactical!.grid.elevation;
 for (const [i, u] of s.tactical!.units.entries()) {
   u.x = i + 1;
@@ -248,7 +248,7 @@ s.tactical!.units[0]!.y = 1;
 s.tactical!.units[1]!.x = 2;
 s.tactical!.units[1]!.y = 1;
 s.tactical!.grid.tiles = s.tactical!.grid.tiles.map((row) => row.map(() => "plains"));
-// A bare board is level ground too: clear the generated foothills (combat C6b).
+// A bare board is level ground too: clear the generated foothills.
 delete s.tactical!.grid.elevation;
 s.tactical!.units[1]!.skills.find((k) => k.id === "counter")!.slotLevel = 3;
 s.tactical!.units[1]!.spellSlots = { "3": 1 };
@@ -263,7 +263,7 @@ assert.equal(s.tactical!.units[1]!.spellSlots!["3"], 0);
 assert.equal(s.tactical!.units[1]!.mp, 0);
 commandCombatDirector(s, { type: "choose", candidateId: "pass" });
 assert.equal(s.tactical!.units[1]!.spellSlots!["3"], 0);
-// A wall blocks sight (combat C6): the Fireball cannot be cast through it, so no Counterspell answers
+// A wall blocks sight: the Fireball cannot be cast through it, so no Counterspell answers
 // it and nothing is spent.
 s = make();
 commandCombatDirector(s, { type: "begin", unitId: "hero" });
@@ -309,7 +309,7 @@ const witnessed = (walled: boolean) => {
       { x, y },
     );
   fight.tactical!.grid.tiles = fight.tactical!.grid.tiles.map((row) => row.map(() => "plains"));
-  // A bare board is level ground too: clear the generated foothills (combat C6b).
+  // A bare board is level ground too: clear the generated foothills.
   delete fight.tactical!.grid.elevation;
   at("hero", 1, 1);
   at("foe", 5, 1);
@@ -345,7 +345,7 @@ const guarded = (walled: boolean) => {
     seed: 11,
   });
   fight.tactical!.grid.tiles = fight.tactical!.grid.tiles.map((row) => row.map(() => "plains"));
-  // A bare board is level ground too: clear the generated foothills (combat C6b).
+  // A bare board is level ground too: clear the generated foothills.
   delete fight.tactical!.grid.elevation;
   const at = (id: string, x: number, y: number) =>
     Object.assign(

@@ -4,7 +4,7 @@
 import { z } from "zod";
 
 /** A string held to `max` characters: a longer one is cut at the last word that fits, never refused
- *  (laptop playtest 2026-10-24: one encounter principle over 160 characters dropped a blueprint). */
+ *  (one encounter principle over 160 characters dropped a blueprint). */
 export function clipText(value: string, max: number): string {
   if (value.length <= max) return value;
   let cut = value.slice(0, max - 1);

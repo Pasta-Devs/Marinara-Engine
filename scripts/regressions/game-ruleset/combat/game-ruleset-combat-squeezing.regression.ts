@@ -339,8 +339,7 @@ try {
     assert.ok(best?.to && best.to.x >= 13, `from open ground: ${JSON.stringify(best?.to)}`);
   }
 
-  // ── A blow planned from a gap is reached from as much of it as fits there (cloud AI fights
-  //    2026-10-25: a Draft Horse walked up to strike beside the water, squeezed on arriving, could not
+  // ── A blow planned from a gap is reached from as much of it as fits there (a Draft Horse walked up to strike beside the water, squeezed on arriving, could not
   //    reach, and readied instead) ──
   {
     const definition = parsed(fiveE());

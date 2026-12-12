@@ -1,5 +1,5 @@
 /**
- * Ruleset combat, slice C5f (#6719): numbers a condition changes, check effects, conditions that end
+ * Ruleset combat (#6719): numbers a condition changes, check effects, conditions that end
  * after one use or as a turn begins, and levels of a live track.
  *
  * What is pinned here:
@@ -649,7 +649,7 @@ try {
     );
 
     // A blow that kills marks nothing: a body gains no condition, and one already on it never runs
-    // out (playtest 2026-10-23: Chilled put on a dead foe, then logged as ending).
+    // out (Chilled put on a dead foe, then logged as ending).
     {
       const caster = { ...snag(), side: "party" } as RulesetCombatantInput;
       const frail = { ...snag(), id: "rag", name: "Rag" } as RulesetCombatantInput & { block: RulesetStatBlock };
@@ -661,8 +661,7 @@ try {
       assert.ok(rulesetCombatant(killed.state, "rag")!.defeated, "the brand kills it");
       assert.deepEqual(conditionsOf(killed.state, "rag"), [], "and leaves no mark on the body");
       assert.ok(!eventsOf(killed.events, "condition").some((event) => event.targetId === "rag"));
-      // And what was on it before it fell comes off with the fight's end, untold (AI pass 2026-10-24:
-      // "dazed expired" on a body as the fight ended).
+      // And what was on it before it fell comes off with the fight's end, untold ("dazed expired" on a body as the fight ended).
       const body = rulesetCombatant(killed.state, "rag")!;
       body.tracked.push({ condition: "marked", rounds: 2, source: "snag" } as never);
       const lifted = liftRulesetFightEffects(fiveE, killed.state);

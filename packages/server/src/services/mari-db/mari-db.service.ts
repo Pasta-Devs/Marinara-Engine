@@ -220,7 +220,7 @@ type Plan = {
   reason: string | null;
   request: ParsedMutationRequest;
   /**
-   * L5 (#chat.updateMessage): set when this plan's apply went through chat storage's
+   * chat.updateMessage: set when this plan's apply went through chat storage's
    * addSwipe rather than the generic row engine. Restore must undo it the same way —
    * setActiveSwipe back to the old swipe, then removeSwipe the fixed one — never the
    * generic restorePlan() raw-row write-back, which never ran for this change.
@@ -882,7 +882,7 @@ function serializeRow(table: string, row: Row): Row {
   return out;
 }
 
-// L5: exported for the regression lane (raw mari db writes to messages/message_swipes must be
+// Exported for the regression lane (raw mari db writes to messages/message_swipes must be
 // refused, pointing the caller at chat.updateMessage instead).
 export function guardRawMessageTableWrite(table: string | undefined): void {
   if (table === "messages" || table === "message_swipes") {
@@ -893,7 +893,7 @@ export function guardRawMessageTableWrite(table: string | undefined): void {
 }
 
 /**
- * L5/L7: the tables a transform runs over. parseMutation only guards positionals[0], which for
+ * The tables a transform runs over. parseMutation only guards positionals[0], which for
  * `transform all <script>` is the literal "all", so "all" expands here and skips the message tables:
  * raw writes there are refused, and the untrusted script only ever gets the tables it may change.
  * A named message table still throws.
@@ -1008,7 +1008,7 @@ function compactReadBackValue(value: unknown): unknown {
   return text.length > READ_BACK_VALUE_LIMIT ? `${text.slice(0, READ_BACK_VALUE_LIMIT)}… (truncated)` : value;
 }
 
-// Thrown by restorePlan (#4852 F2) when a row a Restore would revert was changed by a newer
+// Thrown by restorePlan (#4852) when a row a Restore would revert was changed by a newer
 // write after this review applied. Caught in restoreAppliedReview so the newer data is left
 // untouched and the pending review survives instead of silently clobbering it.
 class RestoreStateChangedError extends Error {}
@@ -1533,7 +1533,7 @@ function appDataCreateApply(source: Row): boolean {
 /**
  * Runs a call as a dry run and also reports whether it would have saved with "apply" left out:
  * creates do, edits and deletes preview. The skill gate uses it to name a missing "apply" in the
- * same refusal (T15, round 2: a 12b learned of it only after fixing the gate).
+ * same refusal (round 2: a 12b learned of it only after fixing the gate).
  */
 export async function probeAppDataCall<T>(run: () => Promise<T>): Promise<{ result: T; savesWithoutApply: boolean }> {
   const store = { savesWithoutApply: false };
@@ -3331,11 +3331,11 @@ function summarizeAgentConfigRow(row: Row): Row {
   };
 }
 
-/** L1: one merged row per agent type, combining the installed registry (built-in plus installed
+/** One merged row per agent type, combining the installed registry (built-in plus installed
  *  package agents, the same source `GET /capability-packages/agents` reads) with the user's
  *  `agent_configs` row for that type, if any. A type present only in the registry (never
  *  configured) and a type present only in `agent_configs` (a custom agent) both surface here. */
-// Exported for the regression lane (L1: a registry-only type must still surface in `agent.list`).
+// Exported for the regression lane (a registry-only type must still surface in `agent.list`).
 export function summarizeMergedAgentRow(manifest: BuiltInAgentManifest | undefined, configRow: Row | undefined): Row {
   const configSettings = parseJsonRecord(configRow?.settings);
   const settingKeys = Object.keys(
@@ -4480,7 +4480,7 @@ export class MariDbService {
     args: Row,
     context: { command: string; sessionId: string; cwd?: string },
   ): Promise<MariDbCommandResult> {
-    // A persona reads and writes as the same card as a character (#10015 D1): `data` is the card,
+    // A persona reads and writes as the same card as a character (#10015): `data` is the card,
     // persona-only values sit under `data.extensions`, record columns stay on the row.
     switch (sub) {
       case "folder.list":
@@ -5371,7 +5371,7 @@ export class MariDbService {
           .map(summarizeLorebookRow);
         return { ok: true, mode: "read", command: context.command, output: rows };
       }
-      // L4: why an entry did or did not fire. Wraps the same scanner the editor's
+      // Why an entry did or did not fire. Wraps the same scanner the editor's
       // test tool and real generations use (`runLorebookTestScan`), so Mari's
       // answer cannot drift from what actually happens. Only keys and gate
       // reasons leave this call - never the scanned message text.
@@ -5393,7 +5393,7 @@ export class MariDbService {
         let activeCharacterIds: string[] = [];
         let activeCharacterTags: string[] = [];
         let generationTriggers = ["chat"];
-        // F2: the newest reply's lorebook scan, so entries the last real generation's token budget
+        // The newest reply's lorebook scan, so entries the last real generation's token budget
         // skipped are not reported here as "activated" just because the scanner alone would fire them.
         let lastBudgetSkippedEntries: Array<{
           id?: unknown;
@@ -7125,7 +7125,7 @@ export class MariDbService {
         );
         const usedIdentifiers = new Set(presetSections.map((section) => String(section.identifier)));
         const row = buildPromptSectionInsertRow(data, presetId, sectionId, sectionOrder.length + 1, usedIdentifiers);
-        // T10 (round 2): a 12b set injectionOrder 850 to place a section before Chat History, then
+        // A 12b set injectionOrder 850 to place a section before Chat History, then
         // reported it there. Only sectionOrder places a section, so say where it landed.
         const lastSection = presetSections.find((section) => String(section.id) === sectionOrder.at(-1));
         // Insert the section AND append its id to the parent sectionOrder in one reviewable plan;
@@ -7467,7 +7467,7 @@ export class MariDbService {
     } catch (err) {
       if (err instanceof RestoreStateChangedError) {
         await this.reactivatePendingSidecar(record, retiredSidecar);
-        // #4852 F2: a newer edit landed after Mari staged this change, so reverting would
+        // #4852: a newer edit landed after Mari staged this change, so reverting would
         // overwrite it. Leave the live data AND the pending review in place (do not delete the
         // pending record, drop the sidecar, or record a "restored" history entry) so the user can
         // re-review against current state instead of silently losing the newer edit.
@@ -7631,7 +7631,7 @@ export class MariDbService {
     } catch (err) {
       if (err instanceof RestoreStateChangedError) {
         await this.reactivatePendingSidecar(record, retiredSidecar);
-        // #4852 F2: a newer edit landed after Mari staged one of these rows, so reverting would
+        // #4852: a newer edit landed after Mari staged one of these rows, so reverting would
         // overwrite it. Leave the live data AND the whole pending review intact (nothing was
         // written; the tx rolled back) so the user can re-review against current state.
         return {
@@ -9265,10 +9265,10 @@ export class MariDbService {
     args: Row,
     context: { command: string; sessionId: string; cwd?: string },
   ): Promise<MariDbCommandResult> {
-    // L5: a repair write, not a read — handled on its own path (chat storage's addSwipe +
+    // A repair write, not a read — handled on its own path (chat storage's addSwipe +
     // a bespoke Keep/Restore review), never through the read-only CLI commands below.
     if (sub === "updatemessage") return this.executeChatUpdateMessage(args, context);
-    // R3: the reply checkup for Professor Mari — numbers and names only, never message text.
+    // The reply checkup for Professor Mari — numbers and names only, never message text.
     if (sub === "diagnose") return this.executeChatDiagnose(args, context);
     // #10220: where the chat's connection, preset and generation parameters come from.
     if (sub === "effective") return this.executeChatEffective(args, context);
@@ -9318,11 +9318,11 @@ export class MariDbService {
   }
 
   /**
-   * L5: repair an assistant/narrator reply without destroying the original. Reuses chat
+   * Repair an assistant/narrator reply without destroying the original. Reuses chat
    * storage's addSwipe (messages.ts / message_swipes.ts stay untouched as rows; addSwipe only
    * inserts a new swipe row and, when not silent, flips the message's activeSwipeIndex to it —
    * see chats.storage.ts `addSwipe`), so the old reply is always still there as another swipe.
-   * Always produces a change card with Undo (slice 87: every mode keeps a restore copy).
+   * Always produces a change card with Undo (every mode keeps a restore copy).
    */
   private async executeChatUpdateMessage(
     args: Row,
@@ -9373,7 +9373,7 @@ export class MariDbService {
     const previousIndex = message.activeSwipeIndex ?? 0;
     const previousContent = message.content;
 
-    // L6: chatId/chatName ride along unchanged on both sides (so they never show as a field change)
+    // chatId/chatName ride along unchanged on both sides (so they never show as a field change)
     // for the review card's "Reply · <chat name>" title and the open chat's messages refresh on Keep.
     const label = { chatId, chatName: chat.name };
     const change: PlanChange = {
@@ -9452,9 +9452,9 @@ export class MariDbService {
   }
 
   /**
-   * R3: Professor Mari's read on the reply checkup (R2's `diagnoseReply`). Returns findings,
+   * Professor Mari's read on the reply checkup (R2's `diagnoseReply`). Returns findings,
    * the generation's raw numbers, attached lorebook budgets and the active preset's name and
-   * sampler keys — never the message's own text, per R22. `messageId` omitted means the chat's
+   * sampler keys — never the message's own text. `messageId` omitted means the chat's
    * newest assistant/narrator reply (same lookup `ChatArea.tsx` uses for the quiet checkup line).
    */
   private async executeChatDiagnose(
@@ -9949,7 +9949,7 @@ export class MariDbService {
     const apply = hasFlag(flags, "apply");
     const cascade = hasFlag(flags, "cascade");
     const reason = flagString(flags, "reason") ?? null;
-    // L5: a raw mari db write can insert/patch/replace/delete a messages or message_swipes row
+    // A raw mari db write can insert/patch/replace/delete a messages or message_swipes row
     // directly, which skips chat storage's addSwipe/setActiveSwipe entirely (no new swipe, no
     // memory-chunk invalidation, no inventory-telling bookkeeping) and can destroy the row chat.
     // updateMessage exists to repair non-destructively. Refuse it here, before any plan is built.
@@ -11399,7 +11399,7 @@ export class MariDbService {
   // callers must pass a dependency-closed subset; this helper does not compute cascade closure.
   private async restoreChanges(changes: PlanChange[]): Promise<void> {
     await this.db.transaction(async (tx) => {
-      // #4852 F2: abort the whole restore if any row it would revert was changed by a newer
+      // #4852: abort the whole restore if any row it would revert was changed by a newer
       // write after this review applied. Read inside the tx, because restore is NOT serialized against
       // a concurrent Mari apply (serializeWorkspaceMutation wraps only Mari's own tool mutations,
       // not this direct-service path), so reading here is what closes the race. The throw rolls

@@ -226,7 +226,7 @@ test("multiplayer requires separate consent and reviews only selected persona te
           expiresAt: new Date(Date.now() + 60_000).toISOString(),
         },
       });
-    // The persona list is the persona library's card list (#10015 D4b).
+    // The persona list is the persona library's card list (#10015).
     if (path === "/api/characters" && new URL(request.url()).searchParams.get("library") === "persona")
       return route.fulfill({
         json: {

@@ -803,7 +803,7 @@ export function DictationSettings() {
         checked={speechToTextEnabled}
         onChange={setSpeechToTextEnabled}
       />
-      {/* ponytail: the speech-to-text server keeps its own address and key here; an account for it comes in S4. */}
+      {/* ponytail: the speech-to-text server keeps its own address and key here; an account for it comes later. */}
       {callsInstalled && <SpeechToTextCard inDictation />}
       {/* The same Local Whisper card as the This device page, so Dictation can download its model here. */}
       {callsInstalled && import.meta.env.VITE_MARINARA_LITE !== "true" && <LocalWhisper />}

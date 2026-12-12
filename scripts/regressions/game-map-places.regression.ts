@@ -1,5 +1,5 @@
 /**
- * Maps for places (map editor Phase 3, the Game Mode side, generated): a place in town that reads as a
+ * Maps for places (the Game Mode side, generated): a place in town that reads as a
  * cave, a mine, a crypt or a sewer (by its name and tags) is one the party can go down into from where
  * it stands. Its map is laid out from the game and the place's name, kept with the place's id, the same
  * one while the party is on it, and leaving it puts the party back in town where it went down. A place
@@ -214,7 +214,7 @@ try {
     assert.equal((await enter(inn.id)).statusCode, 400, "no going down in an inn");
     assert.equal((await meta()).gameDungeonMap, null);
 
-    // A place with a map made for it by hand (map editor Phase 3): that map is gone down into, whatever
+    // A place with a map made for it by hand: that map is gone down into, whatever
     // its name, its props never in the way, and out where the party came in.
     // Someone of the city stands by the pool by day.
     const smith = worldCast(game, city.id)[0]!;

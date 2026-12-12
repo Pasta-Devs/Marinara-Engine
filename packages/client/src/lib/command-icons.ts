@@ -31,7 +31,7 @@ import { CHAT_MODE_ICON_COMPONENTS } from "../components/chat/ChatModeIcon";
 import type { CommandIcon, CommandKind } from "./command-center";
 
 /**
- * Q6: one icon per kind of thing, everywhere a row, card or chip names one. Each is the icon the
+ * One icon per kind of thing, everywhere a row, card or chip names one. Each is the icon the
  * app already shows for that kind in its own panel (top bar, panel header, chat mode pill), so a
  * search result looks like the Lorebooks panel's lorebook. A lorebook entry has no panel of its
  * own and the editor's Entries tab shares FileText with presets, so it takes the open book with

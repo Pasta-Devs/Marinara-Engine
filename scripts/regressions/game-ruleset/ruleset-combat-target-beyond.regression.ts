@@ -1,5 +1,4 @@
-/** Whom an option cannot be pointed at now, and why, with how far each one it can is (laptop playtest
- *  2026-10-25: Hold Person read "Nobody in reach" at 61 ft with a range of 60, its target list gave
+/** Whom an option cannot be pointed at now, and why, with how far each one it can is (Hold Person read "Nobody in reach" at 61 ft with a range of 60, its target list gave
  *  only the odds, and a foe out of sight simply dropped off it). */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

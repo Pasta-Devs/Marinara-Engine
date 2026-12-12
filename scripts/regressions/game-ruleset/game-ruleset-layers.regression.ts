@@ -1,5 +1,5 @@
 /**
- * Ruleset layers (L1): variants a ruleset ships INSIDE its own file, turned on when a game is
+ * Ruleset layers: variants a ruleset ships INSIDE its own file, turned on when a game is
  * created and frozen into the pin.
  *
  * What is pinned here:

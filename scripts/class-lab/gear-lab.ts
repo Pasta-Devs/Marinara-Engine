@@ -1,6 +1,5 @@
 /**
- * Gear lab: checks Classic Marinara's weapon and armour families against the class lab's budget
- * (2026-10-31). For each archetype, at the middle level of each tier, with expected stats:
+ * Gear lab: checks Classic Marinara's weapon and armour families against the class lab's budget. For each archetype, at the middle level of each tier, with expected stats:
  *
  *   - weapons: damage over time of a basic attack with every family the archetype can carry,
  *     against a same-level foe of every archetype, as a share of the tree's standard family

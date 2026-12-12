@@ -52,7 +52,7 @@ export interface ReactionResult {
   consumedAura: boolean;
 }
 
-// The game's elements (worldgen W6c)
+// The game's elements
 // The classic six and their reactions live in shared (`WORLD_DEFAULT_ELEMENTS`), beside a setting
 // kit's own (`worldElementSet`), so the fight, the weather, the tactical wheel and the screen read one set.
 

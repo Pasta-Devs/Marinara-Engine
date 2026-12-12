@@ -270,7 +270,7 @@ const night = { "layer.long_night": true };
     "a price in pennies stays in pennies, though a crown would pay it",
   );
   // Where its own coin does not pay it, a coin some price is written in says it before one none is
-  // (laptop playtest 2026-10-25: a Mace sold for "5 electrum pieces", a coin no 5e price uses).
+  // (a Mace sold for "5 electrum pieces", a coin no 5e price uses).
   assert.equal(rulesetMarketPrice(gravewatch, { amount: 1, unit: "crown" }, 0.6, 1)?.said, "3 shillings");
   assert.equal(
     rulesetMarketPrice(gravewatch, { amount: 1, unit: "crown" }, 0.6, 1, null, new Set(["coin:crown", "coin:penny"]))
@@ -350,7 +350,7 @@ const buy = (tag: string, stacks: GameInventoryStack[], market = quoter()) =>
     ["shillings", 5, ""],
     ["Warming tonic", 3, "Bram"],
   ]);
-  // A member short of coin pays the rest out of the party's (laptop pass 5 2026-10-26: "Hessa buys
+  // A member short of coin pays the rest out of the party's ("Hessa buys
   // with the party's coin" refused with 62 gp in another's purse).
   const broke = buy(
     '[inventory: action="buy" item="Warming tonic" count="3" who="Bram"]',
@@ -407,7 +407,7 @@ const buy = (tag: string, stacks: GameInventoryStack[], market = quoter()) =>
       book,
     );
     assert.equal(readResolvedInventoryTags(two.content).length, 2, two.content);
-    // Each comma name in a list is found whole too (laptop 2026-10-25).
+    // Each comma name in a list is found whole too.
     const listed = applyGameInventoryTags(
       '[inventory: action="add" item="Tonic, warming, Grave spade"]',
       [],
@@ -662,7 +662,7 @@ const buy = (tag: string, stacks: GameInventoryStack[], market = quoter()) =>
     lines[3],
     "- chapel of the Vigil (to wardens of Nerve 3 or more only): Page of the vigil litany 1 shillings",
   );
-  // And nothing it does not name is priced or counted (laptop playtest 2026-10-25: a temple's last vial).
+  // And nothing it does not name is priced or counted (a temple's last vial).
   assert.equal(
     lines[4],
     "Never name a price or say how many are left of a ware this block does not name: try the buy first and narrate what the Engine answers.",
@@ -732,7 +732,7 @@ const buy = (tag: string, stacks: GameInventoryStack[], market = quoter()) =>
   assert.match(taught, /\[inventory: action="buy" item="Name" count="1" level="fair" seller="Seller" who="Name"\]/);
   assert.match(taught, /Levels: cheap ×0\.75, fair ×1 \(the default\), dear ×1\.5/);
   assert.match(taught, /Buying is a buy \(below\)/);
-  // A shop the block does not list is narrated as for sale nowhere (laptop playtest 2026-10-25: a
+  // A shop the block does not list is narrated as for sale nowhere (a
   // village herbalist's "shelf of red-tinged vials", where no potion was sold).
   assert.match(taught, /Describe only the sellers and wares it lists: .*never narrate one as for sale\./);
   assert.ok(taught.includes(text), "the block");
@@ -1178,7 +1178,7 @@ const manifest = (minor: number) => ({
     { item: "Lantern-keeper's coat", action: "sold", quantity: 1 },
     { item: "shillings", action: "acquired", quantity: 4 },
   ]);
-  // Paid in the coin its price is said in, never a bigger one (laptop playtest 2026-10-25: a 60 gold
+  // Paid in the coin its price is said in, never a bigger one (a 60 gold
   // sale came in as 6 platinum).
   const threeSold = dayTags(
     '[inventory: action="sell" item="Lantern-keeper\'s coat" count="3"]',
@@ -1383,7 +1383,7 @@ try {
     extra: { isConversationStart: true },
   });
   assert.equal(await gamePlaceBefore(db, chat.id), null);
-  // The world's ledger (worldgen W4) reads every reply: a conversation start scopes what the Game
+  // The world's ledger reads every reply: a conversation start scopes what the Game
   // Master reads, not what the story did to the world.
   const replies = await gameRepliesBefore(db, chat.id);
   assert.equal(replies.scoped.length, 0);

@@ -1157,6 +1157,7 @@ export function useChatAgents({
       };
       if (agentType === "knowledge-router") {
         delete nextEntry.sourceFileIds;
+        delete nextEntry.searchFilesByPage;
       }
       updateMeta.mutate({
         id: chat.id,
@@ -1339,7 +1340,7 @@ export function useChatAgents({
     100,
   );
 
-  // The player card from either library, as the library it lives in now (#10015, D5).
+  // The player card from either library, as the library it lives in now (#10015).
   const chatPlayer = useMemo(
     () =>
       findChatPlayerCard(
@@ -1378,7 +1379,7 @@ export function useChatAgents({
   });
   const chatSpriteSubjectsLoading =
     (chatCharIds.length > 0 && allCharacters == null) ||
-    // A player found in either list needs nothing more; an unresolved one waits for both (#10015, D5).
+    // A player found in either list needs nothing more; an unresolved one waits for both (#10015).
     (!!chatPlayerCardId(chat) && !chatPlayer && (allPersonas == null || allCharacters == null));
   const chatSpriteChoicesLoading =
     chatSpriteSubjects.length > 0 &&

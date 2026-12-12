@@ -207,7 +207,7 @@ export function MariChatsPanel({
                                 {selected ? <Check size="0.875rem" /> : <Square size="0.875rem" />}
                               </span>
                             )}
-                            {/* Q6 / R10: the slot says it is a Mari chat; the fact says what it is about. */}
+                            {/* The slot says it is a Mari chat; the fact says what it is about. */}
                             <span className="mari-row__slot" aria-hidden="true">
                               <ResultTypeIcon type="mari-chat" glyph />
                             </span>
@@ -217,7 +217,7 @@ export function MariChatsPanel({
                               </span>
                               <span className="mari-row__fact">
                                 {[
-                                  // R7: what the thread is about ("Zylo's chat · 2 days ago · 4 messages").
+                                  // What the thread is about ("Zylo's chat · 2 days ago · 4 messages").
                                   thread.contextLabel || localizeUi("ui.chat.homeprofessormarichat.generalThread"),
                                   formatRelativeContact(item.lastMessageAt ?? item.updatedAt),
                                   localizeUi("ui.chat.homeprofessormarichat.messageCount", {

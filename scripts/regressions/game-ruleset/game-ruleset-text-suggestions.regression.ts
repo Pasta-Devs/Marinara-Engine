@@ -1,5 +1,5 @@
 /**
- * Words a text field offers to pick (Capability API 1.796, laptop class builds 2026-10-24): a
+ * Words a text field offers to pick (Capability API 1.796): a
  * `type: "text"` field or list column's `suggestions`, shown as chips under it, the field still typed
  * in freely. A ranger's favored enemies out of the creature types.
  *

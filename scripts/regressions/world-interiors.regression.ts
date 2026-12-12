@@ -1,5 +1,5 @@
 /**
- * Inside buildings (worldgen W13).
+ * Inside buildings.
  *
  *   - Every building in every starter world's towns has rooms that hold together: walls round them, the
  *     way out in the main room's bottom wall, furniture only on the floor and never on a doorway, every
@@ -360,7 +360,7 @@ try {
       if (free) assert.ok(!bed, `${building.id}: awake, beside the bed`);
     }
   }
-  // ── Rooms drawn by hand (W13c): walls, floor and doorways painted, furniture anywhere ──
+  // ── Rooms drawn by hand: walls, floor and doorways painted, furniture anywhere ──
   {
     const home = tavernTown.buildings.find(
       (each) => each.kind === "home" && each.people.filter((id) => tavernTown.homeOf[id] === each.id).length >= 2,
@@ -561,7 +561,7 @@ try {
     );
     assert.match(said, /That time is counted already/);
 
-    // ── Rooms furnished by hand (W13b), through the world editor's routes ──
+    // ── Rooms furnished by hand, through the world editor's routes ──
     const editor = (building: string, place = settlement.id) =>
       app.inject({
         method: "GET",

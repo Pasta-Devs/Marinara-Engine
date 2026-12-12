@@ -4,7 +4,7 @@ import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 /**
- * A battlefield painted for a world's place (worldgen W9g), on screen: a tactical fight that starts
+ * A battlefield painted for a world's place, on screen: a tactical fight that starts
  * where the party is, at that place, draws the board exactly as painted and names it, and a restart
  * keeps it.
  */
