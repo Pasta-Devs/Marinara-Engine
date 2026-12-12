@@ -56,7 +56,7 @@ Avant de joindre l'image, **Edit** (modifier) l'ouvre dans la visionneuse compl�
 
 Les images que tu ne joins pas sont supprimées à la fermeture du formulaire, même si tu changes de chat ou recharges la page. Les essais ne remplissent donc pas la galerie du chat. L'image jointe y reste.
 
-Avec un modèle d'images NovelAI, chaque personne choisie qui a des tags d'image reçoit sa propre description dans l'image. Quand **Write the prompt for me** est activé, le modèle de prompt rédige aussi ces descriptions. Tu les vois dans la vérification et elles sont envoyées avec le prompt que tu confirmes.
+Avec un modèle d'images NovelAI, le prompt d'image comprend une description de personnage pour chaque personne choisie qui a des tags d'image. Quand **Write the prompt for me** est activé, le modèle de prompt rédige aussi ces descriptions. Tu les vois dans la vérification et elles sont envoyées avec le prompt que tu confirmes.
 
 L'envoi des avatars comme images de référence au modèle d'images suit le réglage du chat : celui des selfies en Conversation, celui d'Illustrator en Roleplay et le réglage propre à Game. Une ligne sous l'image indique quand ces références ont été envoyées.
 
@@ -88,7 +88,7 @@ En plus de **Attach files or photos** et de **Generate a picture**, le menu plus
   - Avant d'exécuter la commande, le formulaire indique au niveau du champ ce qui manque, par exemple le texte d'un rappel.
   - Quand tu fermes un formulaire, tes saisies restent mémorisées pour ce chat jusqu'à ce que tu exécutes la commande.
   - Tant qu'une réponse est en cours, le bouton du formulaire attend qu'elle se termine.
-  - Tu ne peux pas choisir deux personnages qui ont le même nom, car la commande ne peut pas les distinguer. Il en va de même quand un nom désigne quelqu'un d'autre pour la commande, par exemple Me dans **Selfie**.
+  - Si deux personnages ont le même nom, tu ne peux choisir ni l'un ni l'autre, car la commande ne peut pas les distinguer. Il en va de même quand un nom désigne quelqu'un d'autre pour la commande, par exemple Me dans **Selfie**.
 - **Link with @** tape `@` et ouvre la liste des personnages du chat, comme quand tu tapes `@` toi-même.
 
 Une option ne s'affiche que si le chat peut utiliser sa commande. **Generate a picture**, **Selfie**, **Video message**, **Illustrate** et **Video clip** ont besoin de l'agent Illustrator.

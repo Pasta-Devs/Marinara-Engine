@@ -1372,7 +1372,7 @@ for (const book of books) {
 <a id="capability-api-1853-add-and-change-wardrobe-items"></a>
 ### Capability API 1.853 : ajouter et modifier des éléments de garde-robe
 
-Les paquets peuvent ajouter une tenue ou une forme à une fiche de personnage ou de persona, et modifier un élément existant. Les deux opérations nécessitent `character-write`. Elles s'exécutent à tour de rôle avec les enregistrements de la même fiche par l'éditeur et ne créent pas de version de la fiche. Les anciennes versions du moteur ne proposent pas ces méthodes : vérifie qu'elles existent. La suppression est impossible, car les chats enregistrent les identifiants des éléments.
+Les paquets peuvent ajouter une tenue ou une forme à une fiche de personnage ou de persona, et modifier un élément existant. Les deux opérations nécessitent `character-write`. Elles s'exécutent à tour de rôle avec les enregistrements de la même fiche par l'éditeur. Aucune des deux méthodes ne prend la version de la fiche en paramètre. Les anciennes versions du moteur ne proposent pas ces méthodes : vérifie qu'elles existent. La suppression est impossible, car les chats enregistrent les identifiants des éléments.
 
 - `wardrobe.addItem(ownerId, { name, kind, summary?, description?, tags?, triggerTags?, default? })` ajoute l'élément en fin de liste et le renvoie sous la même forme que `list`, avec son nouvel identifiant. `kind` vaut `"outfit"` ou `"form"`.
 - `wardrobe.updateItem(ownerId, itemId, changes)` modifie les champs indiqués et renvoie l'élément. `null` vide `summary`, `description`, `tags` ou `triggerTags`. L'identifiant reste le même. `itemId` doit être un identifiant, pas un nom.

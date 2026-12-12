@@ -115,7 +115,7 @@ La section **Backgrounds** (arrière-plans) contient le sélecteur **Chat Backgr
 
 ## Le bouton Conversation
 
-- **Chat Layout** (disposition du chat, dans **Conversation Display**) change l'aspect des messages en mode Conversation, avec un aperçu en direct. **Linear** (valeur par défaut) affiche des lignes façon chat. **Bubbles** affiche des bulles façon messagerie.
+- **Chat Layout** (disposition du chat, dans **Conversation Presentation**) change l'aspect des messages en mode Conversation, avec un aperçu en direct. **Linear** (valeur par défaut) affiche des lignes façon chat. **Bubbles** affiche des bulles façon messagerie.
 - **Custom bubble width** (largeur personnalisée des bulles), désactivé par défaut, fixe la largeur maximale des bulles en disposition **Bubbles** sur un écran large. Quand le réglage est désactivé, la bulle s'arrête à une largeur de lecture d'environ 65 à 75 caractères par ligne. Active-le pour afficher le curseur **Bubble width** (largeur des bulles), de 40 % à 100 % de la zone du chat, avec 75 % comme valeur de départ. À 100 %, les bulles occupent toute la rangée à côté de l'avatar. Le réglage s'applique à tes bulles, à celles des personnages et aux réponses où plusieurs personnages parlent. Les rangées **Linear** utilisent déjà toute la largeur et gardent leur taille.
 - **Custom message box width** (largeur personnalisée de la zone de message), désactivé par défaut, rétrécit et centre la zone de message en bas du chat. Active-le pour afficher le curseur **Message box width** (largeur de la zone de message), de 40 % à 100 % de la zone du chat, avec 75 % comme valeur de départ.
 - Les téléphones et les fenêtres de moins de 768 pixels gardent les largeurs par défaut pour les deux réglages.
