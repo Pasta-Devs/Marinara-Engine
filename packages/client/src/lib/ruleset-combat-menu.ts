@@ -455,7 +455,14 @@ export function rulesetOptionForecastText(option: DirectedRulesetOption, t: TFun
         ? t("game.combat.ruleset.option.forecastSavedHalf", { damage, amount: Math.floor(amount / 2) })
         : save?.onSuccess === "negates"
           ? t("game.combat.ruleset.option.forecastSavedNone", { damage })
-          : damage,
+          : save?.onSuccess === "basic"
+            ? t("game.combat.ruleset.option.forecastSavedBasic", {
+                damage,
+                half: Math.floor(amount / 2),
+                amount,
+                double: amount * 2,
+              })
+            : damage,
     );
   }
   return parts.join(", ");
