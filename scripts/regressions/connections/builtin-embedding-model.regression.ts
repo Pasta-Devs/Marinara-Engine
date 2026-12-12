@@ -9,6 +9,7 @@
  */
 import assert from "node:assert/strict";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -69,6 +70,7 @@ const {
   resolvePseudoEmbeddingSource,
   resolveMemoryRecallEmbeddingSource,
   resolveMemoryRecallEmbeddingInputProfile,
+  resolveConnectionTestEmbeddingSource,
 } = await import("../../../packages/server/src/services/memory-recall-embedding.js");
 const { builtinEmbeddingRoutes } = await import("../../../packages/server/src/routes/builtin-embedding.routes.js");
 const { appSettingsRoutes } = await import("../../../packages/server/src/routes/app-settings.routes.js");
@@ -334,6 +336,46 @@ try {
   });
   assert.equal(cleared.json().connectionId, null);
   assert.equal(resolvePseudoEmbeddingSource(BUILTIN_EMBEDDING_CONNECTION_ID), null);
+
+  // A server of one's own running Nemotron: a 400 for one picture (too long for its context) does not stop pictures
+  // for good; a 400 that says pictures are not supported does.
+  let pictureAnswers: Array<{ status: number; body: unknown }> = [];
+  const pictureServer = createServer((req, res) => {
+    req.resume();
+    req.on("end", () => {
+      const answer = pictureAnswers.shift() ?? { status: 200, body: { data: [{ embedding: [1, 0] }] } };
+      res.writeHead(answer.status, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(answer.body));
+    });
+  });
+  await new Promise<void>((resolve) => pictureServer.listen(0, "127.0.0.1", resolve));
+  try {
+    const port = (pictureServer.address() as { port: number }).port;
+    const ownServer = await resolveConnectionTestEmbeddingSource(
+      db,
+      {
+        id: "own-nemotron",
+        name: "Own Nemotron",
+        provider: "custom",
+        baseUrl: `http://127.0.0.1:${port}/v1`,
+        apiKey: "",
+        embeddingModel: "Nemotron-3.5-Embed-1B-Q8_0",
+        treatAsLocalEndpoint: "true",
+      } as never,
+      false,
+    );
+    assert.ok(ownServer?.embedPictures);
+    const tooLong = { status: 400, body: { error: { message: "input is too large to process" } } };
+    pictureAnswers = [tooLong];
+    assert.equal(await ownServer.embedPictures([{ picture }]), null, "that picture goes as text");
+    assert.deepEqual(await ownServer.embedPictures([{ picture }]), [[1, 0]], "the next picture still goes");
+    pictureAnswers = [{ status: 400, body: { error: { message: "image input is not supported" } } }];
+    assert.equal(await ownServer.embedPictures([{ picture }]), null);
+    assert.equal(await ownServer.embedPictures([{ picture }]), null, "a server without pictures is not asked again");
+    assert.equal(pictureAnswers.length, 0);
+  } finally {
+    pictureServer.close();
+  }
 } finally {
   await builtinEmbeddingService.stop();
   await app.close();

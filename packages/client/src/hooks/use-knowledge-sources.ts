@@ -95,6 +95,7 @@ export function useKnowledgePageStatus(ids: string[], enabled: boolean) {
         .filter(([id, file]) => file.state === "none" && mayAskToPrepare(id, now))
         .map(([id]) => id);
       if (waiting.length > 0) {
+        const before = new Map(waiting.map((id) => [id, pagePrepareTries.get(id)]));
         for (const id of waiting) {
           pagePrepareTries.set(id, { tries: (pagePrepareTries.get(id)?.tries ?? 0) + 1, at: now });
         }
@@ -102,7 +103,11 @@ export function useKnowledgePageStatus(ids: string[], enabled: boolean) {
           await api.post("/knowledge-sources/pages/prepare", { ids: waiting });
           for (const id of waiting) status.files[id] = { state: "indexing", done: 0, total: 0 };
         } catch {
-          // Not asked after all: the next look tries again once its wait is over.
+          // Not asked after all (the server could not be reached): this does not count as a try.
+          for (const [id, tried] of before) {
+            if (tried) pagePrepareTries.set(id, tried);
+            else pagePrepareTries.delete(id);
+          }
         }
       }
       return status;

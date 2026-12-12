@@ -5,7 +5,7 @@
 // send it whole, a failed embedding keeps no index and fails the search (so files go whole), and deleting the file
 // drops its pages.
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runNamedCases } from "../fixtures/named-cases.js";
@@ -187,9 +187,19 @@ try {
         assert.deepEqual(
           pages.filePageStatus(pdf, embedder),
           { state: "none" },
-          "while pictures may still work, the text-only index is made again with them",
+          "while pictures may still work, the page without words is missing, so the file goes whole",
         );
         refusePictures = false;
+        await pages.indexFilePages(pdf, embedder);
+        assert.equal(pages.filePageStatus(pdf, embedder).state, "none", "not read again at once");
+        const kept = join(sourcesDir, ".pages", "atlas", "index.json");
+        writeFileSync(kept, JSON.stringify({ ...JSON.parse(readFileSync(kept, "utf8")), builtAt: 0 }));
+        await pages.indexFilePages(pdf, embedder);
+        assert.deepEqual(
+          pages.filePageStatus(pdf, embedder),
+          { state: "ready", pages: 3, pictures: true },
+          "an hour later the pictures are tried again",
+        );
       },
     },
     {
