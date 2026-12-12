@@ -57,7 +57,7 @@ The model that writes the picture's prompt also adds one plain sentence about wh
 
 The model that writes the picture description reads the latest messages of the chat, as many as Illustrator reads for a picture (its **Agent Budget**). What you type after the name comes last, so it steers the picture. Ask for a group selfie, such as `/selfie me group selfie with everyone`, to have every character in it. Yours includes you.
 
-The **Selfie** row in the plus menu opens a form for the same thing. Under **Who's in it**, pick any number of characters and **Me**. The first one you pick sends the selfie, and the others are in it. The form shows the line it runs as `/selfie "Emma" with="James, me"`. A character whose name has a comma or a quote mark in it can't be picked there, because the line couldn't write it.
+The **Selfie** row in the plus menu opens a form for the same thing. Under **Who's in it**, pick any number of characters and **Me**. The first one you pick sends the selfie, and the others are in it. The form shows the line it runs as `/selfie "Emma" with="James, me"`. A character whose name has a comma or a quote mark in it can send the selfie when picked first, but can't be one of the others, because the `with="..."` list couldn't write it; the form says so. Naming the sender again in `with=` adds no one.
 
 A group selfie is posted by the one who took it. The model that writes the picture is told who else is in it, and each of them is drawn from their own appearance and reference picture, as the **Send Avatar References** and **Attach Card Appearance** settings say. Their **Negative tags** are left out. Later replies see a note such as `[Emma sent a selfie with James and Fel: …]`.
 

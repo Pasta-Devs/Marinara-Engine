@@ -246,6 +246,7 @@ import {
   injectIntoOutputFormatOrLastUser,
   normalizePromptWrapFormat,
   parseGameStateRow,
+  readPersonaSnapshotName,
   stripSpeakerTagsExceptLastAssistant,
 } from "./generate/generate-route-utils.js";
 import {
@@ -4186,7 +4187,11 @@ export async function chatsRoutes(app: FastifyInstance) {
             // A selfie you posted is a user message with no text: its note says what it shows, as in generation.
             content:
               m.role === "user"
-                ? appendUserMediaNotes((m.content as string) ?? "", normalizePromptAttachments(m.extra))
+                ? appendUserMediaNotes(
+                    (m.content as string) ?? "",
+                    normalizePromptAttachments(m.extra),
+                    readPersonaSnapshotName(m.extra),
+                  )
                 : (m.content as string),
             characterId: typeof m.characterId === "string" && m.characterId ? m.characterId : null,
           }));

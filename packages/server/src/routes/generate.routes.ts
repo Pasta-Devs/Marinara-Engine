@@ -2899,7 +2899,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             updatedAttachments ?? attachments,
             chatMode === "conversation" && attachments?.some(isSentVideoAttachment) ? await getChatSpeakerNames() : [],
           );
-        else if (m.role === "user") content = appendUserMediaNotes(content, updatedAttachments ?? attachments);
+        else if (m.role === "user")
+          content = appendUserMediaNotes(content, updatedAttachments ?? attachments, personaSnapshotName);
         const hiddenFromAICharacterIds = getMessageHiddenFromAICharacterIds(m);
         const conversationStartForCharacterIds = getMessageConversationStartCharacterIds(m);
 

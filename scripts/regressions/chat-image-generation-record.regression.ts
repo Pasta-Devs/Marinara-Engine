@@ -1813,6 +1813,8 @@ try {
     galleryId: versionSource.id,
     url: "original",
     prompt: "original version",
+    pictureUse: "sent",
+    description: "a cat on a sill",
   };
   const parsedRequest = generateRequestSchema.parse({ chatId: chat.id, attachments: [sentPicture] });
   assert.deepEqual(parsedRequest.attachments, [sentPicture], "/generate keeps the gallery link of a sent picture");
@@ -1859,6 +1861,12 @@ try {
   assert.equal(sentAfterV3.galleryId, v3.id, "a sent picture follows the version shown");
   assert.equal(sentAfterV3.data, dataUrlOf(v3), "a sent picture's bytes follow the version shown");
   assert.notEqual(sentAfterV3.data, sentPicture.data);
+  assert.equal(sentAfterV3.pictureUse, "sent");
+  assert.equal(
+    sentAfterV3.description,
+    undefined,
+    "the typed description told the old picture, so the new one has none",
+  );
   assert.deepEqual((await sentPictureAttachments())[1], plainUpload, "an ordinary upload beside it is left as it is");
   // Empty generation references still inherit actual gallery membership, using the same files.
   const sourceIds = new Set([versionSource.id, v2.id, v3.id]);

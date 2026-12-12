@@ -646,12 +646,50 @@ try {
     payload: { persona: true, withPersona: true },
   });
   assert.equal(twice.statusCode, 400, twice.body);
+
+  // A crowded chat, with the sender last in chat order: the sender and 6 others are all drawn, and a 7th other is
+  // refused for the limit (not for being outside the chat). Naming a group scopes the cast to it, so a name in the
+  // request ("at Cora Smith's house") adds no one; a lone selfie still picks that up.
+  const crowd = [];
+  for (const [index, name] of ["Cy0", "Cy1", "Cy2", "Cy3", "Cy4", "Cy5", "Cora Smith"].entries()) {
+    const member = await characters.create(
+      characterDataSchema.parse({
+        name,
+        appearance: index < 6 ? `CROWD${index}_LOOK` : "CORA_LOOK",
+        extensions: { imageAppearanceEnabled: true },
+      }),
+    );
+    assert.ok(member);
+    crowd.push(member);
+  }
+  const crowdChat = await chats.create({
+    name: "Crowd selfies",
+    mode: "conversation",
+    characterIds: [...crowd.map((member) => member.id), brin.id, aster.id],
+    personaId: fel.id,
+    connectionId: text.id,
+  });
+  assert.ok(crowdChat);
+  await chats.patchMetadata(crowdChat.id, a1111Meta);
+  const sixOthers = crowd.slice(0, 6);
+  const crowded = await groupSelfie(crowdChat.id, {
+    characterId: aster.id,
+    withCharacterIds: sixOthers.map((member) => member.id),
+    context: "at Cora Smith's house",
+  });
+  assert.ok(crowded.id);
+  assert.match(imagePrompts[0]!, /ASTER_LOOK/u, "the sender keeps their appearance with 6 others");
+  for (let index = 0; index < 6; index += 1) assert.match(imagePrompts[0]!, new RegExp(`CROWD${index}_LOOK`, "u"));
+  assert.doesNotMatch(imagePrompts[0]!, /CORA_LOOK/u, "a name in the request adds no one to a named group");
+  await groupSelfie(crowdChat.id, { characterId: aster.id, context: "at Cora Smith's house" });
+  assert.match(imagePrompts[0]!, /CORA_LOOK/u, "precondition: a lone selfie still picks up a name from the request");
   const tooMany = await app.inject({
     method: "POST",
-    url: `/api/gallery/${personaChat.id}/selfie`,
-    payload: { characterId: aster.id, withCharacterIds: Array.from({ length: 7 }, (_, index) => `id-${index}`) },
+    url: `/api/gallery/${crowdChat.id}/selfie`,
+    payload: { characterId: aster.id, withCharacterIds: [...sixOthers, brin].map((member) => member.id) },
   });
-  assert.equal(tooMany.statusCode, 400, "the list is capped");
+  assert.equal(tooMany.statusCode, 400, tooMany.body);
+  assert.match(tooMany.body, /at most 6 people/u, "refused for the limit, not for a stranger");
 
   // A character's own [selfie: with="Brin"] counts only where Character Exchanges is on, and only for characters of
   // the chat; otherwise it is a solo selfie.

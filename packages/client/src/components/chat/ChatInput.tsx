@@ -2157,6 +2157,7 @@ export const ChatInput = memo(function ChatInput({
         mode={mode}
         chatId={activeChatId}
         characters={activeChatCharacters}
+        persona={personaName ? { name: personaName } : null}
         requiresGuideTarget={requiresManualGuideTarget}
         busy={isInputBusy}
         onRun={runCommandFormLine}

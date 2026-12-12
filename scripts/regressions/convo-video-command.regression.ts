@@ -721,6 +721,21 @@ try {
     "a picture-only message starts the turn with its note",
   );
 
+  // A message sent as another persona names that persona, not whoever {{user}} is now.
+  assert.equal(
+    appendUserMediaNotes("Look", [{ ...pictureBase, pictureUse: "sent", description: "a cat" }], " Fel "),
+    "Look\n[Fel sent a picture: a cat]",
+  );
+  assert.equal(
+    formatSentPictureNotes([{ ...pictureBase, pictureUse: "reference", description: "a cat" }], "Fel"),
+    "\n[Reference picture from Fel, not part of the story: a cat]",
+  );
+  assert.equal(
+    formatSentPictureNotes([{ ...pictureBase, pictureUse: "sent", description: "a cat" }], null),
+    "\n[{{user}} sent a picture: a cat]",
+    "no snapshot name, the macro still resolves it",
+  );
+
   // Attaching reports whether the clip landed: a message deleted meanwhile gets nothing and reports false.
   const { attachVideoToMessage, buildChatVideoAttachment } =
     await import("../../packages/server/src/services/video/chat-video-messages.js");

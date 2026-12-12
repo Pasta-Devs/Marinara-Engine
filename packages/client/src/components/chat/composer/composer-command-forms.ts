@@ -10,6 +10,7 @@ import type { ComposerMenuMode } from "./composer-menu-commands";
 import { quoteSlashArgument, type ConversationStatusChoice } from "./conversation-slash-completions";
 import {
   findSceneCharacter,
+  ILLUSTRATE_CHARACTER_NAME_MAX,
   ILLUSTRATE_CHARACTER_NAMES_MAX,
   parseCommandTokens,
   resolveGuidedCharacterTarget,
@@ -226,7 +227,13 @@ const CAST_NAME_BREAKERS = /[,"\u201c\u201d]/u;
  */
 export function meIsNamable(spec: ComposerFormSpec, context: ComposerFormContext): boolean {
   if (!spec.who?.me || !context.persona) return false;
-  return spec.command === "selfie" || !CAST_NAME_BREAKERS.test(context.persona.name.trim());
+  if (spec.command === "selfie") return true;
+  // "me" in the list would also pick a chat character who has the persona's name.
+  const persona = context.persona.name.trim().toLocaleLowerCase();
+  const sharedWithCharacter = context.characters.some(
+    (character) => character.name.trim().toLocaleLowerCase() === persona,
+  );
+  return !CAST_NAME_BREAKERS.test(context.persona.name.trim()) && !sharedWithCharacter;
 }
 
 /** Whom the command's own reader finds for the name as the form writes it. */
@@ -238,8 +245,7 @@ function namedCharacterId(
 ): string | undefined {
   switch (command) {
     case "selfie": {
-      // The others come as with="Name, Name", so a comma or a quote mark in a name can't be named there.
-      if (CAST_NAME_BREAKERS.test(name)) return undefined;
+      // As the sender, a quoted name may hold a comma or a quote mark; as one of the others it can't (see selfieErrors).
       const target = parseSelfieCommandArgs(selfieName(name), characters, persona);
       return target.kind === "request" ? target.request.characterId : undefined;
     }
@@ -366,14 +372,39 @@ export function composerFormErrors(
   }
   if (spec.who?.multi && composerFormFields(spec, context).includes("who")) {
     // Counted as the line names them: the selfie's sender is not one of its companions.
-    const picked = currentCast(spec, values, context).length;
-    if (spec.command === "selfie" && picked - 1 > SELFIE_WITH_MAX) {
+    const cast = currentCast(spec, values, context);
+    const picked = cast.length;
+    // The others come as with="Name, Name": a comma would split a name, a quote mark would end the list.
+    const unwritable =
+      spec.command === "selfie"
+        ? cast
+            .slice(1)
+            .map((id) => context.characters.find((character) => character.id === id)?.name.trim())
+            .find((name) => name !== undefined && CAST_NAME_BREAKERS.test(name))
+        : undefined;
+    if (unwritable !== undefined) {
+      errors.push({ field: "who", key: `${KEY}.errors.selfieNameInWith`, params: { name: unwritable } });
+    } else if (spec.command === "selfie" && picked - 1 > SELFIE_WITH_MAX) {
       errors.push({ field: "who", key: `${KEY}.errors.selfieTooMany`, params: { max: SELFIE_WITH_MAX } });
     } else if (spec.command === "illustrate" && picked > ILLUSTRATE_CHARACTER_NAMES_MAX) {
       errors.push({
         field: "who",
         key: `${KEY}.errors.illustrateTooMany`,
         params: { max: ILLUSTRATE_CHARACTER_NAMES_MAX },
+      });
+    }
+  }
+  if (spec.command === "illustrate" && composerFormFields(spec, context).includes("who")) {
+    const tooLong = currentCast(spec, values, context)
+      .map((id) =>
+        id === ME ? context.persona?.name : context.characters.find((character) => character.id === id)?.name,
+      )
+      .find((name) => name !== undefined && name.trim().length > ILLUSTRATE_CHARACTER_NAME_MAX);
+    if (tooLong !== undefined) {
+      errors.push({
+        field: "who",
+        key: `${KEY}.errors.illustrateNameLong`,
+        params: { name: tooLong.trim(), max: ILLUSTRATE_CHARACTER_NAME_MAX },
       });
     }
   }

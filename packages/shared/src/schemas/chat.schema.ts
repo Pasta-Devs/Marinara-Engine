@@ -139,7 +139,7 @@ export const generateRequestSchema = z.object({
         /** How the model reads a generated picture: sent in the chat, or a reference outside the story. */
         pictureUse: z.enum(["sent", "reference"]).optional(),
         /** What the user typed in Generate a picture; the text the model reads in the note. */
-        description: z.string().max(4_000).optional(),
+        description: z.string().max(7_000).optional(),
       }),
     )
     .optional()

@@ -10,6 +10,7 @@ import {
   buildMariCharacterPromptRules,
   buildStoryboardCharacterPromptInstruction,
   buildUncaptionedCharacterAppearanceBlock,
+  readCharacterPrompts,
   resolveNovelAiCharacterPromptLimit,
   sanitizeCharacterPrompts,
   supportsNovelAiCharacterPrompts,
@@ -21,6 +22,7 @@ import {
 } from "../../../packages/server/src/services/generation/illustrator-background-generation.js";
 import {
   buildManualIllustratorCharacterPromptInstruction,
+  resolveManualIllustratorCastNames,
   runManualIllustratorRequest,
   withManualIllustratorCast,
   withManualIllustratorCastRequest,
@@ -906,6 +908,22 @@ assert.equal(
   assert.equal(
     withManualIllustratorCastRequest(undefined, ["Raven"]),
     "Involved characters: Raven. Depict only these participants.",
+  );
+
+  // A short name follows through caption validation: the writer captions "Raven Blackwood", and the picture's
+  // `characters` list has to spell her the same way or the caption is dropped as an unknown name.
+  const writerData = { characterPrompts: [{ name: "Raven Blackwood", prompt: "1girl, silver hair" }] };
+  assert.deepEqual(
+    readCharacterPrompts(writerData, ["Raven"], 6),
+    [],
+    "precondition: the typed short name alone drops the writer's caption",
+  );
+  const canonical = resolveManualIllustratorCastNames(base, ["Raven", "Felix Lockheart", "Nobody", "raven"]);
+  assert.deepEqual(canonical, ["Raven Blackwood", "Felix Lockheart", "Nobody"], "unmatched names stay as typed");
+  assert.deepEqual(
+    readCharacterPrompts(writerData, canonical, 6).map((entry) => entry.name),
+    ["Raven Blackwood"],
+    "the writer's caption survives validation",
   );
 
   // The request body: trimmed, de-duplicated, bounded; anything else is a 400 (null).

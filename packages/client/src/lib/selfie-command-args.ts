@@ -82,6 +82,12 @@ export function parseSelfieCommandArgs(
     if (match.id === null) withPersona = true;
     else if (!withCharacterIds.includes(match.id)) withCharacterIds.push(match.id);
   }
+  // The sender takes the selfie, so naming them again adds no one.
+  if (request.characterId) {
+    const at = withCharacterIds.indexOf(request.characterId);
+    if (at >= 0) withCharacterIds.splice(at, 1);
+  }
+  if (request.persona) withPersona = false;
   if (withCharacterIds.length + (withPersona ? 1 : 0) > SELFIE_WITH_MAX) return { kind: "too-many" };
   const { context: _context, ...sender } = request;
   return {

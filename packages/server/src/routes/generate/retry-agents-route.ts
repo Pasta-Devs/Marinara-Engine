@@ -370,6 +370,7 @@ import {
 import {
   runManualIllustratorRequest,
   withManualIllustratorCast,
+  resolveManualIllustratorCastNames,
   withManualIllustratorCastRequest,
   writeManualIllustratorPromptPlan,
 } from "../../services/generation/illustrator-manual-prompt-generation.js";
@@ -828,7 +829,9 @@ async function executeManualIllustratorPromptRequest(args: {
       // The writer already followed the style profile, so the image step doesn't append its text again.
       data: {
         _styleProfileInstructionApplied: true,
-        ...(args.characterNames?.length ? { characters: args.characterNames } : {}),
+        ...(args.characterNames?.length
+          ? { characters: resolveManualIllustratorCastNames(args.agentContext, args.characterNames) }
+          : {}),
       },
     });
   } catch (error) {

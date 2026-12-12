@@ -125,7 +125,7 @@ With a name and no expression, it lists that character's expressions. It needs a
 
 With `template=`, the text you type tells the prompt writer what to show, up to 2,000 characters, and the style still comes from the mode. **Attach Card Appearance** and **Send Avatar References** work as they do for the Gallery's **Illustrate** button. Put `range=` and `template=` before your text, in either order. A name that matches no style lists the ones you can use. If two styles share a name, type the ID that the message shows in parentheses.
 
-`characters=` names who is in the picture, separated by commas. Use a name the way the chat knows it, or just the first name, and `me` for your persona. The prompt writer then gets only those people's appearance, reference pictures and, with NovelAI, character captions. Without `characters=`, the scene decides. With text and `characters=`, the text goes to the prompt writer as guidance, up to 2,000 characters, instead of being used as written. At most 12 names.
+`characters=` names who is in the picture, separated by commas. Use a name the way the chat knows it, or just the first name, and `me` for your persona (if a character has your persona's name, `me` is refused: name the character or leave it out). The prompt writer then gets only those people's appearance, reference pictures and, with NovelAI, character captions. Without `characters=`, the scene decides. With text and `characters=`, the text goes to the prompt writer as guidance, up to 2,000 characters, instead of being used as written. At most 12 names.
 
 ```text
 /illustrate characters="Raven, Beast Boy"

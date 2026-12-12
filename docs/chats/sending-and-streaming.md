@@ -85,7 +85,7 @@ Besides **Attach files or photos** and **Generate a picture**, the plus menu off
   - A form says at the field what is missing, such as a reminder with no message, before it runs anything.
   - Closing a form keeps what you entered in it for that chat, until you run it.
   - While a reply is still coming, the form's button waits until the reply has finished.
-  - Two characters with the same name can't be picked, because the command can't tell them apart. The same goes for a character whose name the command would read as someone else, such as one called Me in **Selfie**. In **Selfie** and **Illustrate**, which write the people as a list, it also goes for a name with a comma or a quote mark in it.
+  - Two characters with the same name can't be picked, because the command can't tell them apart. The same goes for a character whose name the command would read as someone else, such as one called Me in **Selfie**. **Illustrate** writes the people as a list, so there it also goes for a name with a comma or a quote mark in it, and for **Me** when a character has your persona's name. **Selfie** can send a selfie as a character whose name has a comma or a quote mark, but can't add that character to the list of others: the form says so and asks you to pick it first. **Illustrate** also refuses a name longer than 100 characters.
 - **Link with @** types `@` and opens the list of characters in the chat, as typing `@` does.
 
 A row shows only when the chat can use its command: **Generate a picture**, **Selfie**, **Video message**, **Illustrate** and **Video clip** need the Illustrator agent.

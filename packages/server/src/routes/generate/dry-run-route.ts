@@ -965,7 +965,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           m.role === "assistant"
             ? appendSentMediaNotes(content, attachments, attachments, chatSpeakerNames)
             : m.role === "user"
-              ? appendUserMediaNotes(content, attachments)
+              ? appendUserMediaNotes(content, attachments, personaSnapshotName)
               : content,
           extra.replyTo,
           m.role === "user" && m.id === latestReplyUserMessageId,

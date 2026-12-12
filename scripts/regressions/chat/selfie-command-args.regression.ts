@@ -123,6 +123,24 @@ assert.deepEqual(
   ),
   { kind: "too-many" },
 );
+// The sender takes the selfie, so naming them in with= adds no one: the sender and 6 others is still fine.
+assert.deepEqual(
+  parse(
+    `Cy0 with="Cy0, ${crowd
+      .slice(1, 7)
+      .map((c) => c.name)
+      .join(", ")}"`,
+    { characters: crowd },
+  ),
+  {
+    kind: "request",
+    request: { characterId: "c0", withCharacterIds: crowd.slice(1, 7).map((c) => c.id) },
+  },
+);
+assert.deepEqual(parse('Fel with="me, James"'), {
+  kind: "request",
+  request: { persona: true, withCharacterIds: ["james"] },
+});
 
 // The command hands what it read to the Gallery's selfie action, and says why when it can't.
 i18n.addResourceBundle(

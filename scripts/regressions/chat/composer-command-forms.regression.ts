@@ -193,15 +193,53 @@ async function runTyped(line: string): Promise<FormRun> {
   assert.deepEqual(meLast.calls, [
     ["selfie", { characterId: "emma-frost", context: "waving", withCharacterIds: ["emma"], withPersona: true }],
   ]);
-  // A pick of someone who left the chat, or who can't be named, is dropped; Bob's name has quote marks in it.
-  const dropped = await runForm("conversation", "selfie", { cast: ["gone", "bob", "emma"] });
+  // A pick of someone who left the chat is dropped.
+  const dropped = await runForm("conversation", "selfie", { cast: ["gone", "emma"] });
   assert.equal(dropped.line, '/selfie "Emma"');
   assert.deepEqual(dropped.calls, [["selfie", { characterId: "emma" }]]);
   const selfieSpec = getComposerFormSpec("conversation", "selfie")!;
-  assert.deepEqual(
-    [...unreachableCharacters(selfieSpec, { mode: "conversation", characters: cast, persona })],
-    [["bob", "unnamable"]],
+  const selfieContext = { mode: "conversation" as const, characters: cast, persona };
+  assert.equal(unreachableCharacters(selfieSpec, selfieContext).size, 0, "every name can send a selfie");
+
+  // A name with straight quotes in it can still send one: it gets the curly pair, which the command also reads.
+  const bob = await runForm("conversation", "selfie", { cast: ["bob"], text: "on site" });
+  assert.equal(bob.line, '/selfie “Bob "Builder" Lee” on site');
+  assert.deepEqual(bob.calls, [["selfie", { characterId: "bob", context: "on site" }]]);
+  const bobWithEmma = await runForm("conversation", "selfie", { cast: ["bob", "emma"] });
+  assert.equal(bobWithEmma.line, '/selfie “Bob "Builder" Lee” with="Emma"');
+  assert.deepEqual(bobWithEmma.calls, [["selfie", { characterId: "bob", withCharacterIds: ["emma"] }]]);
+  // A comma is fine in a quoted sender too.
+  const commaCast = [{ id: "jr", name: "Bob, Jr." }, ...cast];
+  const jr = await runForm("conversation", "selfie", { cast: ["jr"] }, { characters: commaCast });
+  assert.equal(jr.line, '/selfie "Bob, Jr."');
+  assert.deepEqual(jr.calls, [["selfie", { characterId: "jr" }]]);
+  // As one of the others it would break the with="…" list, so the form says so instead of greying the name.
+  for (const [pickedCast, who] of [
+    [["emma", "bob"], 'Bob "Builder" Lee'],
+    [["emma", "jr"], "Bob, Jr."],
+  ] as const) {
+    const withBreaker = { ...initialComposerFormValues(selfieSpec, selfieContext), cast: [...pickedCast] };
+    assert.deepEqual(composerFormErrors(selfieSpec, withBreaker, { ...selfieContext, characters: commaCast }), [
+      { field: "who", key: "chat.input.forms.errors.selfieNameInWith", params: { name: who } },
+    ]);
+  }
+  assert.equal(
+    i18n.t("chat.input.forms.errors.selfieNameInWith", { name: "Bob, Jr." }),
+    '"Bob, Jr." has a comma or quote mark in the name, so it can only take the selfie. Pick it first, or leave it out.',
   );
+
+  // Who has left, nobody picked and Me, as the single pick fell back: the first nameable character leads, and Me
+  // needs a persona.
+  const fresh = initialComposerFormValues(selfieSpec, selfieContext);
+  const castOf = (cast: string[], context = selfieContext) => currentCast(selfieSpec, { ...fresh, cast }, context);
+  assert.deepEqual(castOf(["gone"]), ["emma-frost"], "a pick who has left the chat");
+  assert.deepEqual(castOf([]), ["emma-frost"], "a form opened before the characters loaded");
+  assert.deepEqual(castOf([ME]), [ME]);
+  assert.deepEqual(castOf([ME], { ...selfieContext, persona: null }), ["emma-frost"], "no persona, no Me");
+  assert.deepEqual(castOf(["emma"]), ["emma"]);
+  const stale = await runForm("conversation", "selfie", { cast: ["gone"], text: "waving" });
+  assert.equal(stale.line, '/selfie "Emma Frost" waving');
+  assert.deepEqual(stale.calls, [["selfie", { characterId: "emma-frost", context: "waving" }]]);
   // Without a persona there is no Me to pick.
   assert.deepEqual(
     currentCast(
@@ -525,6 +563,40 @@ async function runTyped(line: string): Promise<FormRun> {
   assert.equal(meIsNamable(spec, commaContext), false);
 }
 
+// ── Illustrate: "Me" and a chat character with the persona's name can't be told apart in the list, and a name past the
+// command's length limit would close the form with nothing run. ──
+{
+  const spec = getComposerFormSpec("roleplay", "illustrate")!;
+  const felChar = [...cast, { id: "fel-char", name: "fel " }];
+  const sharedContext = { mode: "roleplay" as const, characters: felChar, persona };
+  assert.equal(meIsNamable(spec, sharedContext), false, "Me is left out while a character has the persona's name");
+  assert.equal(meIsNamable(spec, { ...sharedContext, characters: cast }), true);
+  calls = [];
+  const typed = matchSlashCommand('/illustrate characters="me, Emma"', {
+    mode: "roleplay",
+    availableCapabilityIds: new Set(["illustrator"]),
+  })!;
+  const ambiguous = await typed.command.execute(typed.args, commandContext("roleplay", felChar));
+  assert.equal(ambiguous.handled, true);
+  assert.equal(calls.length, 0, "nothing is drawn until the two are told apart");
+  assert.match(String(ambiguous.feedback), /"me" is your persona, but a character here is also called Fel/u);
+  const unambiguous = await typed.command.execute(typed.args, commandContext("roleplay", cast));
+  assert.equal(unambiguous.handled, true);
+  assert.equal(calls.length, 1, "without a namesake, me is the persona");
+
+  const longName = "L".repeat(101);
+  const longCast = [...cast, { id: "long", name: longName }];
+  const longContext = { mode: "roleplay" as const, characters: longCast, persona };
+  assert.deepEqual(
+    composerFormErrors(spec, { ...initialComposerFormValues(spec, longContext), cast: ["long"] }, longContext),
+    [{ field: "who", key: "chat.input.forms.errors.illustrateNameLong", params: { name: longName, max: 100 } }],
+  );
+  assert.deepEqual(
+    composerFormErrors(spec, { ...initialComposerFormValues(spec, longContext), cast: ["emma"] }, longContext),
+    [],
+  );
+}
+
 // ── A persona whose name has a comma or quote mark is still pickable in Selfie (written as `me`), not in Illustrate. ──
 {
   const odd = { name: 'Fel, "Shadow"' };
@@ -694,7 +766,6 @@ async function runTyped(line: string): Promise<FormRun> {
   // /selfie "Me" is you, "Fel" is both you and a character, and the selfie reader drops quote marks, so it can't tell
   // 'Ghost' from Ghost.
   assert.deepEqual(Object.fromEntries(unreachableCharacters(selfie, selfieContext)), {
-    bob: "unnamable",
     "me-char": "unnamable",
     "fel-char": "unnamable",
     ghost: "unnamable",

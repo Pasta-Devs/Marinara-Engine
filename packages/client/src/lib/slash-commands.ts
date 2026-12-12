@@ -381,6 +381,8 @@ const ILLUSTRATE_SLASH_TIMEOUT_MS = 1_800_000;
 
 /** The most names /illustrate characters="…" takes: what the server accepts. */
 export const ILLUSTRATE_CHARACTER_NAMES_MAX = 12;
+/** The longest name /illustrate characters="…" takes: what the server accepts. */
+export const ILLUSTRATE_CHARACTER_NAME_MAX = 100;
 
 /**
  * The names in /illustrate characters="Raven, Beast Boy", de-duplicated, with "me" turned into your persona's name.
@@ -397,7 +399,11 @@ export function parseIllustrateCharacterNames(
     const name = typed.toLowerCase() === "me" && personaName?.trim() ? personaName.trim() : typed;
     if (name && !names.some((existing) => existing.toLowerCase() === name.toLowerCase())) names.push(name);
   }
-  if (names.length > ILLUSTRATE_CHARACTER_NAMES_MAX || names.some((name) => name.length > 100)) return null;
+  if (
+    names.length > ILLUSTRATE_CHARACTER_NAMES_MAX ||
+    names.some((name) => name.length > ILLUSTRATE_CHARACTER_NAME_MAX)
+  )
+    return null;
   return names.length > 0 ? names : undefined;
 }
 
@@ -1504,6 +1510,21 @@ const COMMANDS: SlashCommand[] = [
       const characterNames = parseIllustrateCharacterNames(charactersValue, ctx.persona?.name);
       if (characterNames === null) {
         return { handled: true, feedback: await translateSlash("chat.slash.illustrate.charactersUsage") };
+      }
+
+      // "me" is your persona, but a chat character with the same name would be picked too: name them apart.
+      const personaName = ctx.persona?.name.trim().toLocaleLowerCase();
+      if (
+        personaName &&
+        charactersValue?.split(",").some((entry) => entry.trim().toLowerCase() === "me") &&
+        [...ctx.characterNames, ...(ctx.characters ?? []).map((character) => character.name)].some(
+          (name) => name.trim().toLocaleLowerCase() === personaName,
+        )
+      ) {
+        return {
+          handled: true,
+          feedback: await translateSlash("chat.slash.illustrate.meAmbiguous", { name: ctx.persona!.name.trim() }),
+        };
       }
 
       let messageRange: [string, string] | undefined;

@@ -210,6 +210,28 @@ export function withManualIllustratorCast(context: AgentContext, names: readonly
   return { ...context, memory: { ...context.memory, [WRITER_REFERENCE_NAMES_MEMORY_KEY]: [...names] } };
 }
 
+/**
+ * The picked names as the cards spell them, so the picture's `characters` list matches what the writer's captions
+ * call each person ("Raven" is "Raven Blackwood"). A name no card or persona matches stays as typed.
+ */
+export function resolveManualIllustratorCastNames(
+  context: Pick<AgentContext, "characters" | "persona">,
+  names: readonly string[],
+): string[] {
+  const resolved: string[] = [];
+  for (const name of names) {
+    const cast = selectIllustratorNamedCast([name], context.characters, context.persona);
+    const matches = [
+      ...cast.characters.map((character) => character.name),
+      ...(cast.persona ? [context.persona!.name] : []),
+    ];
+    for (const match of matches.length > 0 ? matches : [name]) {
+      if (!resolved.some((existing) => existing.toLowerCase() === match.toLowerCase())) resolved.push(match);
+    }
+  }
+  return resolved;
+}
+
 /** The request the writer depicts, with the cast spelled out the way `[illustrate: characters="…"]` does. */
 export function withManualIllustratorCastRequest(
   request: string | undefined,

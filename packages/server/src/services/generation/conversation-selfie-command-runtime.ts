@@ -551,7 +551,10 @@ async function generateSelfie(
       requestedNames,
       promptText: [args.charName, args.command.context ?? "", imagePrompt].join("\n"),
       fallbackToChatCharacters: false,
-      maxReferences: 6,
+      // A named group is exactly who was named, so a name in the prompt ("at Cora's house") adds no one; the budget
+      // covers the whole group (the sender and up to 6 more), so no one loses their appearance or picture.
+      ...(isGroupSelfie ? { inferCharactersFromPrompt: false, includePersonaWhenMentionedInPrompt: false } : {}),
+      maxReferences: Math.max(6, requestedNames.length),
       includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
       personaGallery: createPersonaGalleryStorage(args.db),
     });

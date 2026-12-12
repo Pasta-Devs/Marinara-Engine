@@ -793,6 +793,8 @@ export async function resolveIllustratorCharacterReferences(args: {
   maxReferences?: number;
   includeReferenceImages?: boolean;
   includePersonaWhenMentionedInPrompt?: boolean;
+  /** Off: only the requested names are picked, and a name in `promptText` adds no one (an explicit group). */
+  inferCharactersFromPrompt?: boolean;
   /**
    * Outfit pictures and a Form's later pictures, sent after every main picture (#10096). Off for an image connection
    * that would draw over them (`imageConnectionTakesEntryPictures`); a Form's first picture still takes the main slot.
@@ -884,7 +886,7 @@ export async function resolveIllustratorCharacterReferences(args: {
   }
   const requestedIds = new Set(selected.keys());
 
-  for (const source of chatSources) {
+  for (const source of args.inferCharactersFromPrompt === false ? [] : chatSources) {
     if (selected.has(source.id)) continue;
     if (
       source.promptAliases.some(

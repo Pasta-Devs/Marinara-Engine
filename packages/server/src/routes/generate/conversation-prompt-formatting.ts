@@ -342,10 +342,15 @@ export function appendSentSelfieNotes(content: string, attachments: PromptAttach
 }
 
 /**
- * History notes for pictures the user made with Generate a picture. `{{user}}` stays literal: the history macro pass
- * turns it into the persona's name. Pictures without `pictureUse` (older ones, plain uploads) get no note.
+ * History notes for pictures the user made with Generate a picture. The sender is the persona the message was sent
+ * as (`senderName`); without one, `{{user}}` stays literal and the history macro pass turns it into the current
+ * persona's name. Pictures without `pictureUse` (older ones, plain uploads) get no note.
  */
-export function formatSentPictureNotes(attachments: PromptAttachment[] | undefined): string {
+export function formatSentPictureNotes(
+  attachments: PromptAttachment[] | undefined,
+  senderName?: string | null,
+): string {
+  const sender = senderName?.trim() || "{{user}}";
   const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
   return (Array.isArray(attachments) ? attachments : [])
     .filter(
@@ -364,15 +369,19 @@ export function formatSentPictureNotes(attachments: PromptAttachment[] | undefin
         .slice(0, SENT_SELFIE_DESCRIPTION_MAX_CHARS);
       const suffix = description ? `: ${description}` : "";
       return attachment.pictureUse === "sent"
-        ? `\n[{{user}} sent a picture${suffix}]`
-        : `\n[Reference picture from {{user}}, not part of the story${suffix}]`;
+        ? `\n[${sender} sent a picture${suffix}]`
+        : `\n[Reference picture from ${sender}, not part of the story${suffix}]`;
     })
     .join("");
 }
 
 /** A user message's history text with notes for the selfies and Generate a picture pictures it carries. */
-export function appendUserMediaNotes(content: string, attachments: PromptAttachment[] | undefined): string {
-  return joinMediaNotes(content, formatSentSelfieNotes(attachments) + formatSentPictureNotes(attachments));
+export function appendUserMediaNotes(
+  content: string,
+  attachments: PromptAttachment[] | undefined,
+  senderName?: string | null,
+): string {
+  return joinMediaNotes(content, formatSentSelfieNotes(attachments) + formatSentPictureNotes(attachments, senderName));
 }
 
 /** A media-only message has no text of its own; its notes then start the turn without a blank line. */
