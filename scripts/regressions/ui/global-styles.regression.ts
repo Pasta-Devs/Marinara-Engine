@@ -104,9 +104,10 @@ const allGlobalStyles = [
     readFileSync(new URL(`../../../packages/client/src/styles/${name}`, import.meta.url), "utf8"),
   ),
 ].join("\n");
+// Any rule that names the scope, alone, in a selector list or inside :where().
 assert.doesNotMatch(
   allGlobalStyles,
-  /\.mari-chrome-token-scope\s*\{[^}]*--primary:/u,
+  /\.mari-chrome-token-scope\b[^{}]*\{[^}]*--primary:/u,
   "The shared chat-chroma scope must not replace the configured app accent",
 );
 assert.match(
