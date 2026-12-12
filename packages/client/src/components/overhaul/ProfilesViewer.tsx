@@ -12,7 +12,7 @@
 // ──────────────────────────────────────────────
 import { ToolbarSelect } from "./ToolbarSelect";
 import { useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { Badge, BadgeCheck, CheckSquare, Copy, Download, FolderPlus, Trash2, Upload } from "lucide-react";
+import { CheckSquare, Copy, Download, FolderPlus, Star, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import type { ChatPreset } from "@marinara-engine/shared";
@@ -67,7 +67,7 @@ function NewChatsStar({ profile, onSet }: { profile: ChatPreset; onSet: () => vo
   return (
     <button
       type="button"
-      className={cn("ov-prof-default", profile.isActive && "is-on")}
+      className={cn("ov-prof-star", profile.isActive && "is-on")}
       aria-pressed={profile.isActive}
       aria-label={label}
       title={label}
@@ -76,7 +76,7 @@ function NewChatsStar({ profile, onSet }: { profile: ChatPreset; onSet: () => vo
         if (!profile.isActive) onSet();
       }}
     >
-      {profile.isActive ? <BadgeCheck size={14} aria-hidden="true" /> : <Badge size={14} aria-hidden="true" />}
+      <Star size={14} aria-hidden="true" />
     </button>
   );
 }
@@ -201,7 +201,7 @@ export function OvProfilesViewer({ children }: { children: ReactNode }) {
     {
       key: "new-chats",
       label: t("ui.overhaul.profiles.useForNewChats"),
-      icon: <BadgeCheck size={14} />,
+      icon: <Star size={14} />,
       disabled: profile.isActive,
       onSelect: () => setActiveProfile.mutate(profile.id),
     },

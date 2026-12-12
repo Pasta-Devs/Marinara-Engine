@@ -8,7 +8,7 @@
 import { lazy, Suspense, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Badge, BadgeCheck, Copy } from "lucide-react";
+import { Copy, Star } from "lucide-react";
 import type { ChatPreset } from "@marinara-engine/shared";
 import { ChatProfileBuilder } from "../chat/ChatProfileBuilder";
 import {
@@ -152,11 +152,7 @@ function BuiltInProfilePage({ profile }: { profile: ChatPreset }) {
                 disabled={profile.isActive || setActiveProfile.isPending}
                 onClick={() => setActiveProfile.mutate(profile.id)}
               >
-                {profile.isActive ? (
-                  <BadgeCheck size={13} aria-hidden="true" />
-                ) : (
-                  <Badge size={13} aria-hidden="true" />
-                )}
+                <Star size={13} aria-hidden="true" className={profile.isActive ? "fill-current" : undefined} />
                 {t(profile.isActive ? "ui.overhaul.profiles.usedForNewChats" : "ui.overhaul.profiles.useForNewChats")}
               </button>
               <button type="button" className="ov-edbtn" disabled={duplicateProfile.isPending} onClick={duplicate}>

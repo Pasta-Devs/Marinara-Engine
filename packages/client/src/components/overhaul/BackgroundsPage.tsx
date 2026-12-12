@@ -20,20 +20,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import {
-  Badge,
-  BadgeCheck,
-  Download,
-  FolderInput,
-  Layers,
-  Pencil,
-  Star,
-  Tag,
-  Trash2,
-  Upload,
-  User,
-  X,
-} from "lucide-react";
+import { Check, Download, FolderInput, Layers, Pencil, Pin, Star, Tag, Trash2, Upload, User, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { backgroundDisplayTitle, backgroundVersionName } from "../../lib/background-version-label";
 import { useBackSteps } from "../../hooks/use-back-steps";
@@ -226,7 +213,7 @@ export function BackgroundsPage() {
       {
         key: "default",
         label: t(isDefault ? "library.backgrounds.removeDefault" : "library.backgrounds.useAsDefault"),
-        icon: <BadgeCheck size={14} />,
+        icon: <Pin size={14} />,
         onSelect: () => setDefaultRoleplayBackground(isDefault ? DEFAULT_ROLEPLAY_BACKGROUND_URL : background.url),
       },
       {
@@ -1044,7 +1031,7 @@ function BackgroundDetail({
             aria-pressed={isDefault}
             onClick={() => onDefault(!isDefault)}
           >
-            {isDefault ? <BadgeCheck size={14} aria-hidden="true" /> : <Badge size={14} aria-hidden="true" />}
+            {isDefault ? <Check size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
             {t(isDefault ? "library.backgrounds.isDefault" : "library.backgrounds.useAsDefault")}
           </button>
           <button
@@ -1151,7 +1138,7 @@ function OwnerDetail({
             aria-pressed={isDefault}
             onClick={() => onDefault(!isDefault)}
           >
-            {isDefault ? <BadgeCheck size={14} aria-hidden="true" /> : <Badge size={14} aria-hidden="true" />}
+            {isDefault ? <Check size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
             {t(isDefault ? "library.backgrounds.isDefault" : "library.backgrounds.useAsDefault")}
           </button>
         </div>
