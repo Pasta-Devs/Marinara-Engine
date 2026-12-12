@@ -113,6 +113,7 @@ packages/server/src/services/decision/picture-decisions.ts
 packages/server/src/services/decision/prompt-decisions.ts
 packages/server/src/services/docs/docs-pack.service.ts
 packages/server/src/services/docs/ui-pack.service.ts
+packages/server/src/services/embedding-pictures.ts
 packages/server/src/services/extensions/personal-extension-hash.ts
 packages/server/src/services/extensions/personal-extension-sandbox.ts
 packages/server/src/services/extensions/personal-server-extension-runtime.ts
@@ -131,6 +132,7 @@ packages/server/src/services/game/story-item-uses.service.ts
 packages/server/src/services/generation/agent-result-effects/character-tracker.ts
 packages/server/src/services/generation/agent-result-effects/world-state.ts
 packages/server/src/services/generation/background-agent-candidates.ts
+packages/server/src/services/generation/background-picture-ranking.ts
 packages/server/src/services/generation/background-reuse-by-looking.ts
 packages/server/src/services/generation/conversation-emoji-sheet.ts
 packages/server/src/services/generation/conversation-video-runtime.ts
@@ -167,6 +169,7 @@ packages/server/src/services/import/profile-import-assets.ts
 packages/server/src/services/import/st-bulk.importer.ts
 packages/server/src/services/import/st-character.importer.ts
 packages/server/src/services/import/st-chat.importer.ts
+packages/server/src/services/knowledge/file-pages.ts
 packages/server/src/services/llm/base-provider.ts
 packages/server/src/services/llm/openai-chatgpt-auth.ts
 packages/server/src/services/llm/parameter-refusals.ts
