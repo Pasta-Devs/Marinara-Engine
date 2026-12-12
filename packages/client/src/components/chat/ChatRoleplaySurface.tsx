@@ -1,7 +1,7 @@
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { normalizeSemanticSummaryRetrievalSettings } from "@marinara-engine/shared";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   Suspense,
   lazy,
@@ -1712,9 +1712,7 @@ export function ChatRoleplaySurface({
       });
       if ("storyboard" in result) storeGeneratedStoryboard(result.storyboard);
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatgallery.storyboardGenerationFailed"),
-      );
+      toastError(error, localizeUi("ui.chat.chatgallery.storyboardGenerationFailed"));
     }
   }, [activeChatId, generateRoleplayStoryboard, latestStoryboardMessage, localizeUi, storeGeneratedStoryboard]);
 

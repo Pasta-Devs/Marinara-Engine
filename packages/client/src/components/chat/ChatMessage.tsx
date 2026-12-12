@@ -191,6 +191,7 @@ import type { ChatImage } from "../../hooks/use-gallery";
 import { ChatImageLightbox } from "./ChatImageLightbox";
 import { SwipeJumpControl } from "./SwipeJumpControl";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { MessageThinkingModal } from "./MessageThinkingModal";
 import { MESSAGE_ACTION_ICON_SIZE, MessageActionButton, MessageActionRowContext } from "./MessageActionButton";
 import { MessageActionBar, type MessageActionItem } from "./MessageActionBar";
@@ -2444,9 +2445,7 @@ export const ChatMessage = memo(function ChatMessage({
         updated?.activeSwipeIndex ?? message.activeSwipeIndex ?? null,
       );
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatmessage.couldNotSwitchMessageVersions"),
-      );
+      toastError(error, localizeUi("ui.chat.chatmessage.couldNotSwitchMessageVersions"));
     } finally {
       setSwitchingRewriteVersion(false);
       qc.invalidateQueries({ queryKey: msgKey });

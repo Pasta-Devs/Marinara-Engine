@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { toastError } from "./error-text";
 
 export async function translateDraftText(text: string): Promise<string | null> {
   const trimmed = text.trim();
@@ -14,7 +15,7 @@ export async function translateDraftText(text: string): Promise<string | null> {
     }
     return next;
   } catch (error) {
-    toast.error(error instanceof Error ? error.message : "Failed to translate draft");
+    toastError(error, "Failed to translate draft");
     return null;
   }
 }

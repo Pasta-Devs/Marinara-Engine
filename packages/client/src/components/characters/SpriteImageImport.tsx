@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { isSpriteImageFile } from "../../lib/sprite-folder-import";
 import { ImageUploadDropzone } from "../ui/ImageUploadDropzone";
@@ -41,7 +42,7 @@ export function SpriteImageImport({
       )
         await onImport(files);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("sprites.library.importFailed", { count }));
+      toastError(error, t("sprites.library.importFailed", { count }));
     } finally {
       busy.current = false;
       setConfirming(false);

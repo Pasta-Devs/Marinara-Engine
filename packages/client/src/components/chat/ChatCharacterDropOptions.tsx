@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, Check } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useTranslation } from "react-i18next";
 import { readCardOnboarding } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
@@ -140,7 +141,7 @@ export function ChatCharacterDropOptions({
       }
       onClose();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"));
+      toastError(error, t("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"));
     } finally {
       setSaving(false);
     }

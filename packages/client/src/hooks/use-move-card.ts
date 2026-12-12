@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../lib/error-text";
 import { PROFESSOR_MARI_ID, personaViewOfCard, type CardLibrary, type Character } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
 import { flushEditorSave } from "../lib/editor-leave";
@@ -129,7 +130,7 @@ async function moveCard(qc: QueryClient, t: Translate, card: MoveCardRequest, re
       if (!(await flushEditorSave(editorKey(from, id)))) return false;
       moved = await api.post<Character>(`/characters/${encodeURIComponent(id)}/move`, { library: to });
     } catch (error) {
-      toast.error(error instanceof Error && error.message ? error.message : t("ui.cards.move.failed"));
+      toastError(error, t("ui.cards.move.failed"));
       return false;
     }
     void applyMovedCard(qc, moved, useUIStore.getState().routeCardEditorToLibrary);

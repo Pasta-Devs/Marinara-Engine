@@ -7,6 +7,7 @@ import { useCardsByIds } from "../../hooks/use-chat-cards";
 import { useState, useMemo, useCallback, useEffect, useId, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   ChevronRight,
   Loader2,
@@ -2603,11 +2604,7 @@ function RoleplaySetupWizard({
       );
       setAgentAddPreview(null);
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.chat.roleplaysetupwizard.couldNotAddThisAgentToTheChat"),
-      );
+      toastError(error, localizeUi("ui.chat.roleplaysetupwizard.couldNotAddThisAgentToTheChat"));
     } finally {
       setAddingAgentToChat(false);
     }

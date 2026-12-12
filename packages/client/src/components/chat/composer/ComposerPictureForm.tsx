@@ -21,6 +21,7 @@ import {
 import { UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../../lib/error-text";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../lib/api-client";
 import { cn } from "../../../lib/utils";
@@ -261,7 +262,7 @@ function ComposerPictureDialog({
       setImage(next);
     } catch (error) {
       if (!closedRef.current) {
-        toast.error(error instanceof Error ? error.message : t("chat.input.picture.failed"));
+        toastError(error, t("chat.input.picture.failed"));
       }
     } finally {
       if (!closedRef.current) setGenerating(false);
@@ -297,7 +298,7 @@ function ComposerPictureDialog({
     } catch (error) {
       if (closedRef.current) return;
       if (!isPromptPreviewTimeout(error)) {
-        toast.error(error instanceof Error ? error.message : t("chat.input.picture.failed"));
+        toastError(error, t("chat.input.picture.failed"));
         setGenerating(false);
         return;
       }

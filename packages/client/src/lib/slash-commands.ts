@@ -8,6 +8,7 @@ import { impersonateResultsGoToDraft } from "../stores/impersonate-draft.store";
 import { useConversationGamesStore } from "../stores/conversation-games.store";
 import { useGalleryStore } from "../stores/gallery.store";
 import { toast } from "sonner";
+import { toastError } from "./error-text";
 import { startSceneWithPromptPreferences } from "./scene-generation";
 import { isMessageHidden } from "./message-visibility";
 import type { Attachment } from "../components/chat/composer/composer-attachments";
@@ -1613,7 +1614,7 @@ const COMMANDS: SlashCommand[] = [
           "Illustration generation timed out.",
         );
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Image generation failed.");
+        toastError(error, "Image generation failed.");
       } finally {
         useGalleryStore.getState().setChatIllustrating(ctx.chatId, false);
       }
@@ -1693,7 +1694,7 @@ const COMMANDS: SlashCommand[] = [
           await translateSlash("ui.chat.slash.selfie.timedOut"),
         );
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : await translateSlash("ui.chat.slash.selfie.failed"));
+        toastError(error, await translateSlash("ui.chat.slash.selfie.failed"));
       } finally {
         useGalleryStore.getState().setChatGeneratingSelfie(ctx.chatId, false);
       }
@@ -1720,7 +1721,7 @@ const COMMANDS: SlashCommand[] = [
             await translateSlash("ui.chat.slash.video.timedOut"),
           );
         } catch (error) {
-          toast.error(error instanceof Error ? error.message : await translateSlash("ui.chat.slash.video.failed"));
+          toastError(error, await translateSlash("ui.chat.slash.video.failed"));
         } finally {
           useGalleryStore.getState().setChatGeneratingVideo(ctx.chatId, false);
         }
@@ -1775,7 +1776,7 @@ const COMMANDS: SlashCommand[] = [
           await translateSlash("ui.chat.slash.video.timedOut"),
         );
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : await translateSlash("ui.chat.slash.video.failed"));
+        toastError(error, await translateSlash("ui.chat.slash.video.failed"));
       } finally {
         useGalleryStore.getState().setChatGeneratingVideo(ctx.chatId, false);
       }

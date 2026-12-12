@@ -28,6 +28,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { api, ApiError } from "../../lib/api-client";
 import {
   SPOTIFY_SCENE_TRACK_CHANGE_EVENT,
@@ -569,9 +570,7 @@ export function SpotifyMiniPlayer({
         toast.info(localizeUi("ui.spotify.spotifyminiplayer.spotifyRejectedThatCommandOnTheCurrentDeviceOpen"));
         return;
       }
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.spotify.spotifyminiplayer.spotifyControlFailed"),
-      );
+      toastError(error, localizeUi("ui.spotify.spotifyminiplayer.spotifyControlFailed"));
     },
   });
 
@@ -596,9 +595,7 @@ export function SpotifyMiniPlayer({
         toast.info(SPOTIFY_VOLUME_UNSUPPORTED_MESSAGE);
         return;
       }
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.spotify.spotifyminiplayer.spotifyVolumeFailed"),
-      );
+      toastError(error, localizeUi("ui.spotify.spotifyminiplayer.spotifyVolumeFailed"));
     },
   });
 
@@ -682,11 +679,7 @@ export function SpotifyMiniPlayer({
     },
     onError: (error) => {
       dismissDjMariToast();
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.spotify.spotifyminiplayer.djMariCouldNotCreateThePlaylist"),
-      );
+      toastError(error, localizeUi("ui.spotify.spotifyminiplayer.djMariCouldNotCreateThePlaylist"));
     },
   });
 

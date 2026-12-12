@@ -21,7 +21,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import type { GameInitialSetupSnapshot, GameMap, GameNpc, PartyArc, SessionSummary } from "@marinara-engine/shared";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { AnimatedText } from "./AnimatedText";
 import { GameSetupSummary } from "./GameSetupSummary";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -313,11 +313,7 @@ export function GameSessionHistory({
         }
         statsSnapshot = parsed as Record<string, unknown>;
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.game.gamesessionhistory.statsSnapshotMustBeValidJson"),
-        );
+        toastError(error, localizeUi("ui.game.gamesessionhistory.statsSnapshotMustBeValidJson"));
         return;
       }
     }
@@ -370,11 +366,7 @@ export function GameSessionHistory({
       });
       setEditingSecrets(false);
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.game.gamesessionhistory.couldNotSaveCurrentSessionSpoilers"),
-      );
+      toastError(error, localizeUi("ui.game.gamesessionhistory.couldNotSaveCurrentSessionSpoilers"));
     }
   };
 

@@ -9,6 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Pencil, RotateCcw, Save, Smile, Trash2, Undo2, User, X } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import type { Chat } from "@marinara-engine/shared";
 import { useChat, useUpdateChatMetadata } from "../../hooks/use-chats";
 import { useCharacter, usePersona, usePersonas } from "../../hooks/use-characters";
@@ -287,7 +288,7 @@ export function AboutMeViewerModal({
           : localizeUi("ui.modals.aboutmeviewermodal.revertedToTheDefaultAboutMe"),
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : localizeUi("ui.modals.aboutmeviewermodal.failedToSave"));
+      toastError(err, localizeUi("ui.modals.aboutmeviewermodal.failedToSave"));
     }
   };
 
@@ -300,7 +301,7 @@ export function AboutMeViewerModal({
       setEditing(false);
       toast.success(localizeUi("ui.modals.aboutmeviewermodal.revertedToTheDefaultAboutMe"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : localizeUi("ui.modals.aboutmeviewermodal.failedToClear"));
+      toastError(err, localizeUi("ui.modals.aboutmeviewermodal.failedToClear"));
     }
   };
 

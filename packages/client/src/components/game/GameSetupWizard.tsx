@@ -28,6 +28,7 @@ import { lazy, Suspense, useState, useMemo, useCallback, useEffect, useRef, type
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   Wand2,
   ArrowRight,
@@ -1392,11 +1393,7 @@ export function GameSetupWizard({
       }
     } catch (error) {
       setImportedSetupNotice(null);
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.game.gamesetupwizard.couldNotImportThisGameModeSetupFile"),
-      );
+      toastError(error, localizeUi("ui.game.gamesetupwizard.couldNotImportThisGameModeSetupFile"));
     }
   };
 

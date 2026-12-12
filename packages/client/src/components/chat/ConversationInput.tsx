@@ -15,6 +15,7 @@ import {
   WandSparkles,
 } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { cancelDelayedReply, useChatStore } from "../../stores/chat.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
@@ -888,7 +889,7 @@ export function ConversationInput({
       if (succeeded === false) restoreSubmittedInput(submittedInput);
     } catch (error) {
       restoreSubmittedInput(submittedInput);
-      toast.error(error instanceof Error ? error.message : localizeUi("chat.reply.sendFailed"));
+      toastError(error, localizeUi("chat.reply.sendFailed"));
     }
   }, [
     activeChatId,
@@ -981,7 +982,7 @@ export function ConversationInput({
           const result = await matched.command.execute(matched.args, slashCtx);
           if (result.feedback) setFeedback(result.feedback);
         } catch (error) {
-          toast.error(error instanceof Error ? error.message : fallbackError);
+          toastError(error, fallbackError);
         }
         return;
       }
@@ -1638,9 +1639,7 @@ export function ConversationInput({
             : {}),
         });
       } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.chat.conversationpresencecard.failedToReplyNow"),
-        );
+        toastError(error, localizeUi("ui.chat.conversationpresencecard.failedToReplyNow"));
       }
     },
     [activeChatId, isSendBlocked, delayedCharacterInfo, generate, guideGenerations, hasInput, localizeUi],
