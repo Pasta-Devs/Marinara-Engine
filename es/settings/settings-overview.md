@@ -88,6 +88,23 @@ También puedes sacar un panel de su botón de la barra superior: pulsa el botó
 - Flotar y acoplar conservan tu lugar: la búsqueda, las carpetas abiertas y la posición de desplazamiento quedan como estaban.
 - En una ventana de menos de 1.024 píxeles de ancho, o cuando la app usa su diseño para teléfono, los paneles se abren en la barra lateral. Vuelven a flotar cuando la ventana vuelve a medir al menos 1.024 píxeles de ancho y la app sale del diseño para teléfono.
 
+- Haz clic en **Home** (Inicio, el logotipo) para despejar la pantalla. Cierra las ventanas que flotan sin acoplar y los editores abiertos como página o en una ventana flotante sin acoplar. Las ventanas y los editores acoplados a un borde o que llenan la pantalla siguen abiertos, igual que la barra lateral. Si una biblioteca pasó a la barra lateral para dejar sitio al editor, vuelve a su ventana. Al cerrar un editor de personaje, persona, lorebook o preset, se guardan tus cambios. Si hay cambios sin guardar en una función, un script de regex o un agente, se te pide confirmación. **Cancel** deja todo como estaba.
+
+<a id="float-an-editor-over-the-chat-computer"></a>
+
+### Hacer flotar un editor sobre el chat (computadora)
+
+Los editores de personajes, personas, lorebooks, presets, funciones, regex y agentes se abren a página completa, al igual que la página de ajustes de un agente que viene de su paquete. Si una página de paquete dibuja su propia cabecera, no tiene botón **Float** y solo flota si el último editor que abriste también flotaba. Para seguir leyendo el chat mientras editas, haz clic en **Float** (Hacer flotar) en la cabecera del editor, o arrastra la cabecera con firmeza hacia abajo. Es el botón de imagen en imagen y lleva el nombre del editor, como **Float Character** o **Float Agent**. El editor se separa en una ventana sobre el chat. El chat sigue activo debajo y se conserva lo que escribiste.
+
+- Mueve, redimensiona y acopla el editor a los bordes de la pantalla como un panel flotante. Sus ventanas se apilan juntas. Haz clic en una para traerla al frente. Una ventana estrecha muestra el diseño estrecho. En los editores por secciones, elige una sección en la lista de arriba. En el editor de agentes, los ajustes se apilan en una columna.
+- Como en las ventanas de panel, su cabecera dice qué editor es (**Character**, **Persona**, etc.) y tiene **Back to a full page** (Volver a página completa, el botón de imagen en imagen) y **Close the editor** (Cerrar el editor). Si lo cierras con **Close the editor** o con <kbd>Esc</kbd> en el último paso, la ventana se encoge hasta el botón de su panel en la barra superior, como una ventana de panel.
+- Todos estos editores comparten una ventana. Si abres un lorebook desde un personaje, se abre en esa misma ventana. El próximo editor que abras recuerda si la ventana flotaba y dónde estaba.
+- El editor flotante sigue abierto si eliges otro chat. Si está acoplado a un borde o llena la pantalla, también sigue abierto al hacer clic en **Home**.
+- Suelta la ventana sobre el botón de su panel en la barra superior para cerrarla: **Characters**, **Personas**, **Lorebooks**, **Presets** para presets, funciones y scripts de regex, o **Agents** para agentes. El próximo editor vuelve a abrirse a página completa. No puedes soltar ahí una función, un script de regex ni un agente con cambios sin guardar. Guarda primero los cambios o usa **Close the editor**.
+- <kbd>Esc</kbd> dentro de la ventana retrocede un paso, como el botón **Back** del editor.
+- Prof. Mari conserva su propia ventana. No se acopla junto a un editor flotante.
+- En el diseño para teléfonos, los editores siguen abriéndose como un panel inferior.
+
 ## La pestaña General
 
 Cada sección de la pestaña **General** está en **Settings → General**.
