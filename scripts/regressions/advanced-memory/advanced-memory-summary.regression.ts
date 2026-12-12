@@ -96,9 +96,11 @@ assert(address && typeof address === "object");
 const baseUrl = `http://127.0.0.1:${address.port}/v1`;
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
-const { createAppSettingsStorage } = await import("../../../packages/server/src/services/storage/app-settings.storage.js");
+const { createAppSettingsStorage } =
+  await import("../../../packages/server/src/services/storage/app-settings.storage.js");
 const {
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
   characterDataSchema,
@@ -422,7 +424,7 @@ try {
   assert.match(povRequest.instructions!, /The narrator is "Narrator"/u);
   assert(JSON.stringify(povRequest.input).includes("PANTALONE_SOURCE"), "the cutoff recap includes the second POV");
   await memory.checkScenesAfterGeneration(povChat.id);
-  const povStored = JSON.parse((await chats.getById(povChat.id))!.metadata).summaryEntries;
+  const povStored = await chats.getSummaryEntries(povChat.id);
   assert.equal(
     povStored.find((entry: { content: string }) => entry.content.includes("MAUKIE_SECRET"))?.content,
     povSummary,
@@ -547,9 +549,7 @@ try {
     beforePartialToggle,
     "constants reuse prepared partial scene knowledge without another summary call",
   );
-  const partialConstants = normalizeChatSummaryEntries(
-    JSON.parse((await chats.getById(partialChat.id))!.metadata).summaryEntries,
-  );
+  const partialConstants = normalizeChatSummaryEntries(await chats.getSummaryEntries(partialChat.id));
   const constantCoverage = new Set(partialConstants.flatMap((entry) => entry.messageIds ?? []));
   assert(
     partialSource.every((message) => constantCoverage.has(message.id)),

@@ -127,6 +127,7 @@ import {
   RoleplayInterruptionConflictError,
   readRoleplayInterruption,
   parseMessageCursor,
+  metadataTextWithSummaryEntries,
   withChatMetadataPatchQueue,
   withChatSwipeSelectionQueue,
 } from "../services/storage/chats.storage.js";
@@ -1091,6 +1092,21 @@ export async function chatsRoutes(app: FastifyInstance) {
   const appSettings = createAppSettingsStorage(app.db);
 
   /**
+   * A chat's metadata with its summary entries, which live in their own table (#10629). Only replies that show or
+   * change a chat's summaries carry them; the rest leave the key out, which the client reads as "unchanged".
+   */
+  const metaWithSummaryEntries = async (chat: { id: string; metadata: unknown }) => {
+    const meta = parseExtra(chat.metadata) as Record<string, unknown>;
+    meta.summaryEntries = await storage.getSummaryEntries(chat.id, chat.metadata);
+    return meta;
+  };
+  /** A chat row whose metadata carries its summary entries again, for the responses the Summaries panel reads. */
+  const withSummaryEntries = async <T extends { id: string; metadata: string } | null | undefined>(chat: T) => {
+    if (!chat) return chat;
+    return { ...chat, metadata: JSON.stringify(await metaWithSummaryEntries(chat)) };
+  };
+
+  /**
    * Append a summary entry and recompile the prompt-facing summary without replacing concurrent metadata
    * changes. When the chat hides summarized messages, the entry's messages (minus the protected tail) are
    * hidden first. Hiding and the entry write share the per-chat queue with deletion, so neither can
@@ -1115,14 +1131,14 @@ export async function chatsRoutes(app: FastifyInstance) {
       ]);
       if (!latestChat) return null;
       checkAborted();
-      const latestMeta = parseExtra(latestChat.metadata) as Record<string, unknown>;
+      const latestMeta = await metaWithSummaryEntries(latestChat);
       // A repeated save of the same new entry (say, a retried request) finds it already written.
       const alreadySaved =
         !!entry.id &&
         normalizeChatSummaryEntries(latestMeta.summaryEntries, {
           legacySummary: typeof latestMeta.summary === "string" ? latestMeta.summary : null,
         }).some((existing) => existing.id === entry.id);
-      if (alreadySaved) return latestChat;
+      if (alreadySaved) return withSummaryEntries(latestChat);
       const eligibleToHide =
         latestMeta.hideSummarisedMessages === true
           ? computeSummaryHideIds({
@@ -1153,12 +1169,12 @@ export async function chatsRoutes(app: FastifyInstance) {
             );
             return { summary: appended.summary, summaryEntries: appended.entries, ...options.metadata };
           },
-          { metadataQueueHeld: true },
+          { metadataQueueHeld: true, withSummaryEntries: true },
         );
         if (!updated && hideMessageIds.length > 0) {
           await storage.bulkSetHiddenFromAI(req.params.id, hideMessageIds, false);
         }
-        return maskChatRowSecrets(updated);
+        return maskChatRowSecrets(await withSummaryEntries(updated));
       } catch (err) {
         if (hideMessageIds.length > 0) {
           await storage.bulkSetHiddenFromAI(req.params.id, hideMessageIds, false);
@@ -1191,12 +1207,18 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (queryError) return reply.status(400).send({ error: queryError });
     await cleanupEmptyRoleplayDmChats();
     const chats = await storage.list();
+    // The full list keeps each chat's summary entries, which live in their own table (#10629); ?view=list omits them.
+    const summaryEntryTexts = req.query.view === "list" ? null : await storage.summaryEntryTexts();
     const response = pageChatList(
       chats.filter((chat) => !shouldHideProfessorMariChat(chat)),
       req.query,
     ).map((chat) => {
       // List only public fields; stored embeddings and write counters belong to the database/export.
-      const normalized = normalizeChatForResponse(chat);
+      const normalized = normalizeChatForResponse(
+        summaryEntryTexts
+          ? { ...chat, metadata: metadataTextWithSummaryEntries(chat.metadata, summaryEntryTexts.get(chat.id)) }
+          : chat,
+      );
       return {
         id: normalized.id,
         name: normalized.name,
@@ -1599,12 +1621,12 @@ export async function chatsRoutes(app: FastifyInstance) {
       try {
         await storage.resolveConversationPresenceState(chat.id);
         const resolved = await storage.getById(chat.id);
-        if (resolved) return normalizeChatForResponse(resolved);
+        if (resolved) return normalizeChatForResponse(await withSummaryEntries(resolved));
       } catch (err) {
         logger.warn(err, "Failed to resolve Conversation presence for chat %s", chat.id);
       }
     }
-    return normalizeChatForResponse(chat);
+    return normalizeChatForResponse(await withSummaryEntries(chat));
   });
 
   // Create chat
@@ -2213,21 +2235,26 @@ export async function chatsRoutes(app: FastifyInstance) {
               ...mergeIncoming(freshMeta),
             })),
           }),
-          { metadataQueueHeld: true, afterWrite: cancelReplacedAdvancedMemory },
+          // Hiding and showing rewrite the entries' hidden ids, so the updater reads them and the reply carries them.
+          { metadataQueueHeld: true, afterWrite: cancelReplacedAdvancedMemory, withSummaryEntries: true },
         );
-        return updated ? normalizeChatForResponse(updated) : updated;
+        return updated ? normalizeChatForResponse(await withSummaryEntries(updated)) : updated;
       }
       // Rearranging windows or dismissing their hint is a view preference, not new chat activity.
       const changedKeys = Object.keys(incoming);
       const viewOnly =
         changedKeys.length > 0 &&
         changedKeys.every((key) => key === "windowLayout" || key === "chatSettingsHintDismissed");
+      // A save that carries summary entries replaces the chat's rows (#10629), and its reply carries them back.
+      const savesSummaryEntries = Object.hasOwn(incoming, "summaryEntries");
       const updated = await storage.patchMetadata(req.params.id, mergeIncoming, {
         metadataQueueHeld: true,
         touchUpdatedAt: !viewOnly,
         afterWrite: cancelReplacedAdvancedMemory,
+        withSummaryEntries: savesSummaryEntries,
       });
-      return updated ? normalizeChatForResponse(updated) : updated;
+      if (!updated) return updated;
+      return normalizeChatForResponse(savesSummaryEntries ? await withSummaryEntries(updated) : updated);
     });
   });
 
@@ -2377,7 +2404,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (rangeEntry) {
       const chat = await storage.getById(req.params.id);
       if (!chat) return notFound(reply, "Chat not found");
-      const meta = parseExtra(chat.metadata) as Record<string, unknown>;
+      const meta = await metaWithSummaryEntries(chat);
       const existingEntries = normalizeChatSummaryEntries(meta.summaryEntries, {
         legacySummary: typeof meta.summary === "string" ? meta.summary : null,
       });
@@ -2413,69 +2440,73 @@ export async function chatsRoutes(app: FastifyInstance) {
     }
 
     let reorderConflict = false;
-    const updated = await storage.patchMetadata(req.params.id, async (freshMeta) => {
-      const entries = normalizeChatSummaryEntries(freshMeta.summaryEntries, {
-        legacySummary: typeof freshMeta.summary === "string" ? freshMeta.summary : null,
-      });
-      let nextEntries: ChatSummaryEntry[];
+    const updated = await storage.patchMetadata(
+      req.params.id,
+      async (freshMeta) => {
+        const entries = normalizeChatSummaryEntries(freshMeta.summaryEntries, {
+          legacySummary: typeof freshMeta.summary === "string" ? freshMeta.summary : null,
+        });
+        let nextEntries: ChatSummaryEntry[];
 
-      if (body.operation === "replace") {
-        const now = new Date().toISOString();
-        const existing = entries.find((entry) => entry.id === body.entry.id);
-        const replacement = createChatSummaryEntry(
-          {
-            ...existing,
-            ...body.entry,
-            id: body.entry.id,
-            content: body.entry.content,
-            updatedAt: now,
-            createdAt: existing?.createdAt ?? body.entry.createdAt ?? now,
-          },
-          { createId: newId, now },
-        );
-        nextEntries = entries.some((entry) => entry.id === replacement.id)
-          ? entries.map((entry) => (entry.id === replacement.id ? replacement : entry))
-          : [...entries, replacement];
-      } else if (body.operation === "delete") {
-        const deletedIds = new Set(deleteEntryIds);
-        // Restore visibility from the same serialized metadata snapshot we
-        // remove from. Unhiding first leaves a benign visible+summarised state
-        // if the later metadata write fails, never hidden messages with no
-        // retained summary to justify them.
-        const toUnhide = getChatSummaryMessageIdsToUnhideAfterDelete(entries, deletedIds);
-        if (toUnhide.length > 0) {
-          await storage.bulkSetHiddenFromAI(req.params.id, toUnhide, false);
-        }
-        nextEntries = entries.filter((entry) => !deletedIds.has(entry.id));
-      } else if (body.operation === "toggle") {
-        const now = new Date().toISOString();
-        const toggledIds = new Set(body.entryIds ?? [body.entryId]);
-        nextEntries = entries.map((entry) =>
-          toggledIds.has(entry.id) ? { ...entry, enabled: body.enabled, updatedAt: now } : entry,
-        );
-      } else if (body.operation === "reorder") {
-        const entriesById = new Map(entries.map((entry) => [entry.id, entry]));
-        if (body.entryIds.length !== entries.length || body.entryIds.some((id) => !entriesById.has(id))) {
-          reorderConflict = true;
-          nextEntries = entries;
+        if (body.operation === "replace") {
+          const now = new Date().toISOString();
+          const existing = entries.find((entry) => entry.id === body.entry.id);
+          const replacement = createChatSummaryEntry(
+            {
+              ...existing,
+              ...body.entry,
+              id: body.entry.id,
+              content: body.entry.content,
+              updatedAt: now,
+              createdAt: existing?.createdAt ?? body.entry.createdAt ?? now,
+            },
+            { createId: newId, now },
+          );
+          nextEntries = entries.some((entry) => entry.id === replacement.id)
+            ? entries.map((entry) => (entry.id === replacement.id ? replacement : entry))
+            : [...entries, replacement];
+        } else if (body.operation === "delete") {
+          const deletedIds = new Set(deleteEntryIds);
+          // Restore visibility from the same serialized metadata snapshot we
+          // remove from. Unhiding first leaves a benign visible+summarised state
+          // if the later metadata write fails, never hidden messages with no
+          // retained summary to justify them.
+          const toUnhide = getChatSummaryMessageIdsToUnhideAfterDelete(entries, deletedIds);
+          if (toUnhide.length > 0) {
+            await storage.bulkSetHiddenFromAI(req.params.id, toUnhide, false);
+          }
+          nextEntries = entries.filter((entry) => !deletedIds.has(entry.id));
+        } else if (body.operation === "toggle") {
+          const now = new Date().toISOString();
+          const toggledIds = new Set(body.entryIds ?? [body.entryId]);
+          nextEntries = entries.map((entry) =>
+            toggledIds.has(entry.id) ? { ...entry, enabled: body.enabled, updatedAt: now } : entry,
+          );
+        } else if (body.operation === "reorder") {
+          const entriesById = new Map(entries.map((entry) => [entry.id, entry]));
+          if (body.entryIds.length !== entries.length || body.entryIds.some((id) => !entriesById.has(id))) {
+            reorderConflict = true;
+            nextEntries = entries;
+          } else {
+            nextEntries = body.entryIds.map((id) => entriesById.get(id)!);
+          }
         } else {
-          nextEntries = body.entryIds.map((id) => entriesById.get(id)!);
+          nextEntries = entries;
         }
-      } else {
-        nextEntries = entries;
-      }
 
-      return {
-        summaryEntries: nextEntries,
-        summary: compileChatSummaryEntries(nextEntries),
-      };
-    });
+        return {
+          summaryEntries: nextEntries,
+          summary: compileChatSummaryEntries(nextEntries),
+        };
+      },
+      { withSummaryEntries: true },
+    );
 
     if (reorderConflict) {
       return reply.status(409).send({ error: "Summary entries changed before they could be reordered" });
     }
     if (!updated) return notFound(reply, "Chat not found");
-    return normalizeChatForResponse(updated);
+    return normalizeChatForResponse(await withSummaryEntries(updated));
   });
 
   app.post<{
@@ -2524,35 +2555,39 @@ export async function chatsRoutes(app: FastifyInstance) {
       let combined: string | null = text;
       let createdEntry: ChatSummaryEntry | null = null;
       let summaryEntries: ChatSummaryEntry[] = [];
-      const updated = await storage.patchMetadata(req.params.id, (freshMeta) => {
-        const now = new Date().toISOString();
-        const result = appendChatSummaryEntryToMetadata(
-          freshMeta,
-          {
-            kind: "rolling",
-            origin: "automated",
-            sourceMode: "agent",
-            ...(summaryTitle ? { title: summaryTitle } : {}),
-            content: text,
-            enabled: true,
-            ...(messageCount ? { messageCount } : {}),
-            ...(rangeStartIndex ? { rangeStartIndex } : {}),
-            ...(rangeEndIndex ? { rangeEndIndex } : {}),
-            ...(messageIds.length > 0 ? { messageIds } : {}),
-            promptTemplateId,
-            createdAt: now,
-            updatedAt: now,
-          },
-          { createId: newId, now },
-        );
-        combined = result.summary;
-        createdEntry = result.entry;
-        summaryEntries = result.entries;
-        return {
-          summary: result.summary,
-          summaryEntries: result.entries,
-        };
-      });
+      const updated = await storage.patchMetadata(
+        req.params.id,
+        (freshMeta) => {
+          const now = new Date().toISOString();
+          const result = appendChatSummaryEntryToMetadata(
+            freshMeta,
+            {
+              kind: "rolling",
+              origin: "automated",
+              sourceMode: "agent",
+              ...(summaryTitle ? { title: summaryTitle } : {}),
+              content: text,
+              enabled: true,
+              ...(messageCount ? { messageCount } : {}),
+              ...(rangeStartIndex ? { rangeStartIndex } : {}),
+              ...(rangeEndIndex ? { rangeEndIndex } : {}),
+              ...(messageIds.length > 0 ? { messageIds } : {}),
+              promptTemplateId,
+              createdAt: now,
+              updatedAt: now,
+            },
+            { createId: newId, now },
+          );
+          combined = result.summary;
+          createdEntry = result.entry;
+          summaryEntries = result.entries;
+          return {
+            summary: result.summary,
+            summaryEntries: result.entries,
+          };
+        },
+        { withSummaryEntries: true },
+      );
       if (!updated) return notFound(reply, "Chat not found");
       // Auto-hide is intentionally NOT applied on the approval-gated commit path:
       // the proposal's messageIds/ordering are captured at proposal time but the
@@ -2920,6 +2955,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     let start = messages.length - 1;
     while (start > 0 && parseExtra(messages[start]!.extra).isConversationStart !== true) start--;
     const history = messages.slice(Math.max(0, start)).filter((message) => !isMessageHiddenFromAI(message));
+    chatMeta.summaryEntries = await storage.getSummaryEntries(chat.id, chat.metadata);
     return { backlog: capSummarizedHistory(history, chatMeta).backlog };
   });
 
@@ -3970,7 +4006,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (requestedMessageId && !requestedMessage) {
       return notFound(reply, "Message not found in this chat");
     }
-    const chatMeta = typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : (chat.metadata ?? {});
+    const chatMeta = await metaWithSummaryEntries(chat);
     const chatMode = (chat.mode as string) ?? "roleplay";
     const advancedMemoryEnabled =
       chatMode === "roleplay" && normalizeAdvancedMemorySettings(chatMeta.advancedMemory).enabled;
@@ -5458,7 +5494,10 @@ export async function chatsRoutes(app: FastifyInstance) {
     // upgrade path if excerpts of very long chats get slow.
     const rawMessages = await storage.listMessages(chat.id);
     const charIds = parseExportCharacterIds(chat.characterIds);
-    const metadata = parseExportMetadata(chat.metadata);
+    const metadata = { ...parseExportMetadata(chat.metadata) };
+    // Summary entries live in their own table (#10629); the export carries them in the metadata as before.
+    const exportedSummaryEntries = await storage.getSummaryEntries(chat.id, chat.metadata);
+    if (exportedSummaryEntries.length) metadata.summaryEntries = exportedSummaryEntries;
     const allMsgs = rawMessages.map((message) => ({ ...message }));
     if (chat.mode === "game") applyAllSegmentEdits(allMsgs, metadata, rawMessages);
     // Boundaries are found in the stored order, since segment edits can drop messages from the copy.
@@ -5933,9 +5972,12 @@ export async function chatsRoutes(app: FastifyInstance) {
 
     const sourceMeta =
       typeof sourceChat.metadata === "string" ? JSON.parse(sourceChat.metadata) : (sourceChat.metadata ?? {});
-    const sourceSummaryEntries = normalizeChatSummaryEntries(sourceMeta.summaryEntries, {
-      legacySummary: typeof sourceMeta.summary === "string" ? sourceMeta.summary : null,
-    });
+    const sourceSummaryEntries = normalizeChatSummaryEntries(
+      await storage.getSummaryEntries(sourceChat.id, sourceChat.metadata),
+      {
+        legacySummary: typeof sourceMeta.summary === "string" ? sourceMeta.summary : null,
+      },
+    );
     const advancedMemoryTransfer =
       sourceChat.mode === "roleplay"
         ? await createAdvancedMemoryService(app.db).exportTransferRecords(sourceChat.id)
@@ -6472,7 +6514,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (!chat) return notFound(reply, "Chat not found");
     const signal = createChatSummaryAbortTracker(reply);
 
-    const chatMeta = typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : (chat.metadata ?? {});
+    const chatMeta = await metaWithSummaryEntries(chat);
 
     // Accept context size from request body, fall back to chat meta, then default 50.
     // Manual UI generation may also pass inclusive message ID anchors.
@@ -6612,50 +6654,54 @@ export async function chatsRoutes(app: FastifyInstance) {
       let combinedEntries: ChatSummaryEntry[] = [];
       let combinedSummary: string | null = null;
       throwIfChatSummaryAborted(signal);
-      const updatedChat = await storage.patchMetadata(req.params.id, (freshMeta) => {
-        throwIfChatSummaryAborted(signal);
-        const entries = normalizeChatSummaryEntries(freshMeta.summaryEntries, {
-          legacySummary: typeof freshMeta.summary === "string" ? freshMeta.summary : null,
-        });
-        const selected = entries.filter((entry) => requestedIds.has(entry.id));
-        if (selected.length !== requestedIds.size) {
-          throw new Error("One or more selected summary entries changed while they were being combined");
-        }
+      const updatedChat = await storage.patchMetadata(
+        req.params.id,
+        (freshMeta) => {
+          throwIfChatSummaryAborted(signal);
+          const entries = normalizeChatSummaryEntries(freshMeta.summaryEntries, {
+            legacySummary: typeof freshMeta.summary === "string" ? freshMeta.summary : null,
+          });
+          const selected = entries.filter((entry) => requestedIds.has(entry.id));
+          if (selected.length !== requestedIds.size) {
+            throw new Error("One or more selected summary entries changed while they were being combined");
+          }
 
-        const messageIds = Array.from(new Set(selected.flatMap((entry) => entry.messageIds ?? [])));
-        const hiddenMessageIds = Array.from(new Set(selected.flatMap((entry) => entry.hiddenMessageIds ?? [])));
-        const starts = selected.flatMap((entry) => entry.rangeStartIndex ?? []);
-        const ends = selected.flatMap((entry) => entry.rangeEndIndex ?? []);
-        const now = new Date().toISOString();
-        combinedEntry = createChatSummaryEntry(
-          {
-            kind: "rolling",
-            origin: "manual",
-            title: parsedSummary.title || "Combined summary",
-            content: summaryText,
-            enabled: selected.some((entry) => entry.enabled),
-            sourceMode: starts.length > 0 || ends.length > 0 ? "range" : "last",
-            messageCount:
-              messageIds.length > 0
-                ? messageIds.length
-                : selected.reduce((total, entry) => total + (entry.messageCount ?? 0), 0) || undefined,
-            rangeStartIndex: starts.length > 0 ? Math.min(...starts) : undefined,
-            rangeEndIndex: ends.length > 0 ? Math.max(...ends) : undefined,
-            messageIds,
-            hiddenMessageIds,
-            promptTemplateId: requestedPromptTemplateId,
-            createdAt: selected[0]?.createdAt ?? now,
-            updatedAt: now,
-          },
-          { createId: newId, now },
-        );
-        combinedEntries = combineChatSummaryEntryHistory(entries, requestedIds, combinedEntry, now);
-        combinedSummary = compileChatSummaryEntries(combinedEntries);
-        return {
-          summary: combinedSummary,
-          summaryEntries: combinedEntries,
-        };
-      });
+          const messageIds = Array.from(new Set(selected.flatMap((entry) => entry.messageIds ?? [])));
+          const hiddenMessageIds = Array.from(new Set(selected.flatMap((entry) => entry.hiddenMessageIds ?? [])));
+          const starts = selected.flatMap((entry) => entry.rangeStartIndex ?? []);
+          const ends = selected.flatMap((entry) => entry.rangeEndIndex ?? []);
+          const now = new Date().toISOString();
+          combinedEntry = createChatSummaryEntry(
+            {
+              kind: "rolling",
+              origin: "manual",
+              title: parsedSummary.title || "Combined summary",
+              content: summaryText,
+              enabled: selected.some((entry) => entry.enabled),
+              sourceMode: starts.length > 0 || ends.length > 0 ? "range" : "last",
+              messageCount:
+                messageIds.length > 0
+                  ? messageIds.length
+                  : selected.reduce((total, entry) => total + (entry.messageCount ?? 0), 0) || undefined,
+              rangeStartIndex: starts.length > 0 ? Math.min(...starts) : undefined,
+              rangeEndIndex: ends.length > 0 ? Math.max(...ends) : undefined,
+              messageIds,
+              hiddenMessageIds,
+              promptTemplateId: requestedPromptTemplateId,
+              createdAt: selected[0]?.createdAt ?? now,
+              updatedAt: now,
+            },
+            { createId: newId, now },
+          );
+          combinedEntries = combineChatSummaryEntryHistory(entries, requestedIds, combinedEntry, now);
+          combinedSummary = compileChatSummaryEntries(combinedEntries);
+          return {
+            summary: combinedSummary,
+            summaryEntries: combinedEntries,
+          };
+        },
+        { withSummaryEntries: true },
+      );
       const persistedCombinedEntry = combinedEntry as ChatSummaryEntry | null;
       if (!updatedChat || !persistedCombinedEntry) {
         return notFound(reply, "Chat not found");

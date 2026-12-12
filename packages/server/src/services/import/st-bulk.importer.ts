@@ -3,7 +3,7 @@ import { join, extname, basename, relative, resolve, sep } from "node:path";
 import { existsSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { sha256Hex } from "../../utils/sha256.js";
-import { inflateSync } from "node:zlib";
+import { extractCharaFromPng } from "../../utils/png-chunks.js";
 import type { DB } from "../../db/connection.js";
 import {
   convertStRegexScripts,
@@ -40,90 +40,6 @@ const IMPORT_RESIDENT_CHATS = 16;
 const BG_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 
 // Helpers
-
-const CHARA_KEYWORDS = new Set(["ccv3", "chara"]);
-
-/** Read PNG tEXt/zTXt/iTXt chunks with keyword "ccv3" or "chara" → base64 JSON. Prefers ccv3 (V3). */
-function extractCharaFromPng(buf: Buffer): Record<string, unknown> | null {
-  // PNG signature: 8 bytes
-  if (buf.length < 8) return null;
-  const found = new Map<string, Record<string, unknown>>();
-  let offset = 8; // skip signature
-
-  while (offset < buf.length - 8) {
-    const length = buf.readUInt32BE(offset);
-    const type = buf.subarray(offset + 4, offset + 8).toString("ascii");
-    const payload = buf.subarray(offset + 8, offset + 8 + length);
-
-    if (type === "tEXt") {
-      const nullIdx = payload.indexOf(0);
-      if (nullIdx >= 0) {
-        const keyword = payload.subarray(0, nullIdx).toString("ascii");
-        if (CHARA_KEYWORDS.has(keyword) && !found.has(keyword)) {
-          const b64 = payload.subarray(nullIdx + 1).toString("ascii");
-          try {
-            const json = Buffer.from(b64, "base64").toString("utf-8");
-            found.set(keyword, JSON.parse(json));
-          } catch {
-            /* skip malformed */
-          }
-        }
-      }
-    } else if (type === "zTXt") {
-      // zTXt: keyword\0 compressionMethod(1 byte, 0 = zlib deflate) compressedText.
-      // Character Tavern cards store their chara/ccv3 payloads this way.
-      const nullIdx = payload.indexOf(0);
-      if (nullIdx >= 0) {
-        const keyword = payload.subarray(0, nullIdx).toString("ascii");
-        if (CHARA_KEYWORDS.has(keyword) && !found.has(keyword) && payload[nullIdx + 1] === 0) {
-          try {
-            const text = inflateSync(payload.subarray(nullIdx + 2), { maxOutputLength: 4 * 1024 * 1024 }).toString(
-              "utf-8",
-            );
-            try {
-              found.set(keyword, JSON.parse(text));
-            } catch {
-              found.set(keyword, JSON.parse(Buffer.from(text, "base64").toString("utf-8")));
-            }
-          } catch {
-            /* skip malformed */
-          }
-        }
-      }
-    } else if (type === "iTXt") {
-      const nullIdx = payload.indexOf(0);
-      if (nullIdx >= 0) {
-        const keyword = payload.subarray(0, nullIdx).toString("ascii");
-        if (CHARA_KEYWORDS.has(keyword) && !found.has(keyword)) {
-          const compressionFlag = payload[nullIdx + 1];
-          const langEnd = payload.indexOf(0, nullIdx + 3);
-          if (langEnd >= 0) {
-            const transEnd = payload.indexOf(0, langEnd + 1);
-            if (transEnd >= 0 && compressionFlag === 0) {
-              const text = payload.subarray(transEnd + 1).toString("utf-8");
-              try {
-                found.set(keyword, JSON.parse(text));
-              } catch {
-                try {
-                  const decoded = Buffer.from(text, "base64").toString("utf-8");
-                  found.set(keyword, JSON.parse(decoded));
-                } catch {
-                  /* skip */
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-
-    // Move past length(4) + type(4) + data(length) + crc(4)
-    offset += 12 + length;
-    if (type === "IEND") break;
-  }
-
-  return found.get("ccv3") ?? found.get("chara") ?? null;
-}
 
 /** Try multiple possible ST data folder layouts */
 function resolveSTDataDir(rootPath: string): string | null {

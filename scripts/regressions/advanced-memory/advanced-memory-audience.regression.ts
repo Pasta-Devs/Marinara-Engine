@@ -67,7 +67,8 @@ const provider = createServer(async (request, response) => {
 });
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAdvancedMemoryService, advancedMemorySourceFingerprint } =
   await import("../../../packages/server/src/services/advanced-memory.js");
 const { advancedMemoryRecords } = await import("../../../packages/server/src/db/schema/advanced-memory.js");
@@ -856,7 +857,7 @@ try {
   // A summary whose sections all render empty for its reader adds nothing, not even its range header. The one
   // Cara reads covers only #1–#2, from before she joined, so it shows her no range or date of those (#7454).
   assert.equal(cara.chatSummary, "CONST_PLAIN The compass promise.", "no bare header for Cara");
-  const groupEntries = JSON.parse((await chats.getById(group.id))!.metadata).summaryEntries;
+  const groupEntries = await chats.getSummaryEntries(group.id);
   const narratorNote = createChatSummaryEntry({
     content: '{{#if char == "Narrator"}}NARRATOR_ONLY_NOTE{{/if}}',
     enabled: true,

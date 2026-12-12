@@ -938,7 +938,8 @@ export function syncCachedChat(qc: QueryClient, chat: Chat) {
   }
   const chatStore = useChatStore.getState();
   if (chatStore.activeChatId === normalized.id || chatStore.activeChat?.id === normalized.id) {
-    chatStore.setActiveChat(normalized);
+    // The cached copy, which kept the summary entries a reply may leave out (#10629).
+    chatStore.setActiveChat(qc.getQueryData<Chat>(chatKeys.detail(normalized.id)) ?? normalized);
   }
 }
 

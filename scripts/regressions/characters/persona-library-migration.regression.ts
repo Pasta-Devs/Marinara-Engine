@@ -127,7 +127,7 @@ try {
     const root = scratchStorage();
     writeFileSync(shardFile(root, "characters", FORMAT_11_IDS.rich), movedRow);
     await boot(root);
-    assert.equal(manifestVersion(root), 12, "the resumed merge finishes");
+    assert.equal(manifestVersion(root), 13, "the resumed merge finishes on the current format 13");
     assert.ok(existsSync(markerPath(root)), "and records its marker");
     process.env.FILE_STORAGE_DIR = root;
     const db = await createFileNativeDB();
@@ -153,7 +153,7 @@ try {
     return response.json();
   }
 
-  assert.equal(manifestVersion(storageDir), 12, "the install is on format 12");
+  assert.equal(manifestVersion(storageDir), 13, "the install is on the current format 13");
   assert.ok(existsSync(markerPath(storageDir)), "the merge marker exists");
   for (const table of ["personas", "persona_card_versions", "persona_groups", "persona_images"]) {
     assert.ok(existsSync(join(storageDir, "tables", `${table}.pre-v12`)), `${table} is kept as ${table}.pre-v12`);

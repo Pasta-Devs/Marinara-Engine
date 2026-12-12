@@ -826,7 +826,13 @@ async function importSTChatInto(
   let indexImportedMemory = false;
   if (importedMode === "roleplay" && marinaraMetadata.advancedMemory) {
     const existing = await storage.getById(chat.id);
-    const metadata = existing?.metadata ? (JSON.parse(existing.metadata) as Record<string, unknown>) : {};
+    // The summary entries written above live in their own table (#10629), not in the row.
+    const metadata: Record<string, unknown> = existing?.metadata
+      ? {
+          ...(JSON.parse(existing.metadata) as Record<string, unknown>),
+          summaryEntries: await storage.getSummaryEntries(chat.id, existing.metadata),
+        }
+      : {};
     const remappedMetadata = remapAdvancedMemoryMetadata(
       metadata,
       sourceToImportedMessageId,

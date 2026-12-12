@@ -1,6 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { execFile } from "node:child_process";
-import { inflateSync } from "node:zlib";
 import { platform, homedir } from "node:os";
 import { realpathSync } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
@@ -35,6 +34,7 @@ import {
 import { characters as charactersTable } from "../db/schema/index.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { newId } from "../utils/id-generator.js";
+import { extractCharaFromPng } from "../utils/png-chunks.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
 import { getImportAllowedRoots } from "../config/runtime-config.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
@@ -221,105 +221,6 @@ function pickFolder(): Promise<string | null> {
       );
     }
   });
-}
-
-/** Read PNG tEXt chunk with keyword "chara" → base64-encoded JSON character data */
-const CHARA_KEYWORDS = new Set(["ccv3", "chara"]);
-
-/** Parse chunk text that may be raw JSON or base64-encoded JSON. */
-function parseCharaChunkText(text: string): Record<string, unknown> | null {
-  try {
-    return JSON.parse(text) as Record<string, unknown>;
-  } catch {
-    try {
-      return JSON.parse(Buffer.from(text, "base64").toString("utf-8")) as Record<string, unknown>;
-    } catch {
-      return null;
-    }
-  }
-}
-
-/** Extract character JSON from a PNG buffer, checking tEXt, zTXt, and iTXt chunks for "ccv3" (V3) or "chara" (V2) keywords. */
-export function extractCharaFromPng(buf: Buffer): Record<string, unknown> | null {
-  if (buf.length < 8) return null;
-  const found = new Map<string, Record<string, unknown>>();
-  let offset = 8; // skip PNG signature
-
-  while (offset < buf.length - 8) {
-    const length = buf.readUInt32BE(offset);
-    const type = buf.subarray(offset + 4, offset + 8).toString("ascii");
-    const payload = buf.subarray(offset + 8, offset + 8 + length);
-
-    if (type === "tEXt") {
-      const nullIdx = payload.indexOf(0);
-      if (nullIdx >= 0) {
-        const keyword = payload.subarray(0, nullIdx).toString("ascii");
-        if (CHARA_KEYWORDS.has(keyword) && !found.has(keyword)) {
-          const b64 = payload.subarray(nullIdx + 1).toString("ascii");
-          try {
-            const json = Buffer.from(b64, "base64").toString("utf-8");
-            found.set(keyword, JSON.parse(json));
-          } catch {
-            /* skip malformed */
-          }
-        }
-      }
-    } else if (type === "zTXt") {
-      // zTXt: keyword\0 compressionMethod(1 byte, 0 = zlib deflate) compressedText.
-      // Character Tavern cards store their chara/ccv3 payloads this way.
-      const nullIdx = payload.indexOf(0);
-      if (nullIdx >= 0) {
-        const keyword = payload.subarray(0, nullIdx).toString("ascii");
-        if (CHARA_KEYWORDS.has(keyword) && !found.has(keyword) && payload[nullIdx + 1] === 0) {
-          try {
-            const text = inflateSync(payload.subarray(nullIdx + 2), { maxOutputLength: 4 * 1024 * 1024 }).toString(
-              "utf-8",
-            );
-            const parsed = parseCharaChunkText(text);
-            if (parsed) found.set(keyword, parsed);
-          } catch {
-            /* skip malformed */
-          }
-        }
-      }
-    } else if (type === "iTXt") {
-      const nullIdx = payload.indexOf(0);
-      if (nullIdx >= 0) {
-        const keyword = payload.subarray(0, nullIdx).toString("ascii");
-        if (CHARA_KEYWORDS.has(keyword) && !found.has(keyword)) {
-          const compressionFlag = payload[nullIdx + 1];
-          // Skip compressionMethod, then find languageTag\0 and translatedKeyword\0
-          const langEnd = payload.indexOf(0, nullIdx + 3);
-          if (langEnd >= 0) {
-            const transEnd = payload.indexOf(0, langEnd + 1);
-            if (transEnd >= 0) {
-              const textBuf = payload.subarray(transEnd + 1);
-              if (compressionFlag === 0) {
-                const text = textBuf.toString("utf-8");
-                try {
-                  // iTXt may be raw JSON or base64-encoded
-                  found.set(keyword, JSON.parse(text));
-                } catch {
-                  try {
-                    const decoded = Buffer.from(text, "base64").toString("utf-8");
-                    found.set(keyword, JSON.parse(decoded));
-                  } catch {
-                    /* skip */
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-
-    offset += 12 + length;
-    if (type === "IEND") break;
-  }
-
-  // Prefer ccv3 (V3 full data) over chara (V2 / backward-compat)
-  return found.get("ccv3") ?? found.get("chara") ?? null;
 }
 
 function readTimestampOverridesValue(value: unknown) {

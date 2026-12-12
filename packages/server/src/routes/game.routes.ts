@@ -8180,6 +8180,9 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       if (!latestSession) throw new Error("No previous session found for this game");
 
       const prevMeta = parseMeta(latestSession.metadata);
+      // The previous session's summary entries live in their own table (#10629); some carry over below.
+      const previousSummaryEntries = await chats.getSummaryEntries(latestSession.id, latestSession.metadata);
+      if (previousSummaryEntries.length) prevMeta.summaryEntries = previousSummaryEntries;
       const baseSessionName = latestSession.name.replace(/ — Session \d+$/, "");
       const latestStatus = (prevMeta.gameSessionStatus as string) || "active";
       const prevSetupConfig = (prevMeta.gameSetupConfig as GameSetupConfig | null) ?? null;

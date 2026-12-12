@@ -37,6 +37,7 @@ import {
   agentRuns,
   agentMemory,
   memoryChunks,
+  chatSummaryEntries,
   conversationCallSessions,
   conversationCallMessages,
   lorebookEntries,
@@ -105,6 +106,84 @@ export const CONVERSATION_NOTES_BUDGET_CHARS = 4000;
 
 export type MetadataPatch = Record<string, unknown>;
 export type MetadataUpdater = (current: MetadataPatch) => MetadataPatch | Promise<MetadataPatch>;
+
+// ── Summary entries (#10629) ─────────────────────────────────────────────────
+// A chat's summary entries live in `chat_summary_entries`, one row per entry, not in the stored metadata: on a long
+// chat they were most of the chat row, which every metadata save rewrote and every boot parsed. The metadata writes
+// below never store the key. A write that carries it replaces the chat's rows; a write without it leaves them alone.
+
+const SUMMARY_ENTRIES_KEY = "summaryEntries";
+
+/**
+ * Remove `summaryEntries` from a metadata object (mutates it). Returns the entries it carried, `null` to clear them,
+ * or `undefined` when it carried no key (or `undefined`), which leaves the stored rows alone.
+ */
+export function takeSummaryEntries(metadata: MetadataPatch): unknown[] | null | undefined {
+  if (!Object.hasOwn(metadata, SUMMARY_ENTRIES_KEY)) return undefined;
+  const value = metadata[SUMMARY_ENTRIES_KEY];
+  delete metadata[SUMMARY_ENTRIES_KEY];
+  if (value === undefined) return undefined;
+  return Array.isArray(value) ? value : null;
+}
+
+function summaryEntryId(entry: unknown): string | null {
+  return isPlainRecord(entry) && typeof entry.id === "string" && entry.id ? entry.id : null;
+}
+
+/**
+ * Combine stored rows with entries still found in a chat row's metadata: a chat the startup move missed, or one an
+ * older build wrote to after a downgrade. The metadata copy is the newer one for ids in both; the rest follow in order.
+ * An entry without an id that is already stored is not added twice, so a move cut short can run again.
+ */
+export function mergeSummaryEntryLists(stored: readonly unknown[], fromMetadata: readonly unknown[]): unknown[] {
+  const newer = new Map<string, unknown>();
+  for (const entry of fromMetadata) {
+    const id = summaryEntryId(entry);
+    if (id) newer.set(id, entry);
+  }
+  const replaced = new Set<string>();
+  const merged = stored.map((entry) => {
+    const id = summaryEntryId(entry);
+    if (!id || !newer.has(id)) return entry;
+    replaced.add(id);
+    return newer.get(id);
+  });
+  const storedWithoutId = new Set(
+    stored.filter((entry) => !summaryEntryId(entry)).map((entry) => JSON.stringify(entry)),
+  );
+  for (const entry of fromMetadata) {
+    const id = summaryEntryId(entry);
+    if (id ? !replaced.has(id) : !storedWithoutId.has(JSON.stringify(entry))) merged.push(entry);
+  }
+  return merged;
+}
+
+/**
+ * A chat row's stored metadata text with its summary entries put back (#10629), for callers that pass chat rows on as
+ * text (capability packages read `metadata.summaryEntries`). Entries are stored as JSON text, so they are spliced in
+ * rather than parsed; a row that still holds the key itself goes through the merge instead. No entries, no key.
+ */
+export function metadataTextWithSummaryEntries(metadata: string, entryTexts: readonly string[] | undefined): string {
+  if (!entryTexts?.length) return metadata;
+  const body = metadata.trimEnd();
+  if (body.endsWith("}") && !body.includes(`"${SUMMARY_ENTRIES_KEY}"`)) {
+    const open = body.slice(0, -1).trimEnd();
+    return `${open}${open.endsWith("{") ? "" : ","}"${SUMMARY_ENTRIES_KEY}":[${entryTexts.join(",")}]}`;
+  }
+  const parsed = parseMetadata(metadata);
+  const stored = entryTexts.flatMap((text) => {
+    try {
+      return [JSON.parse(text) as unknown];
+    } catch {
+      return [];
+    }
+  });
+  const left = parsed[SUMMARY_ENTRIES_KEY];
+  return JSON.stringify({
+    ...parsed,
+    [SUMMARY_ENTRIES_KEY]: Array.isArray(left) ? mergeSummaryEntryLists(stored, left) : stored,
+  });
+}
 type RoomMetadataKey = "multiplayerCharacterMemories" | "multiplayerGameAppliedMessages" | "multiplayerGameTurn";
 
 function protectRoomMetadata(patch: MetadataPatch, allowed: readonly RoomMetadataKey[] = []): void {
@@ -1800,6 +1879,105 @@ export function createChatsStorage(db: DB) {
       return rows[0] ?? null;
     },
 
+    /**
+     * Stored summary entry texts by chat, each chat's in order (#10629); only `chatId`'s when given. The table is not
+     * lazy, so this reads memory and loads no chat's messages.
+     */
+    async summaryEntryTexts(chatId?: string): Promise<Map<string, string[]>> {
+      const columns = {
+        chatId: chatSummaryEntries.chatId,
+        position: chatSummaryEntries.position,
+        entry: chatSummaryEntries.entry,
+      };
+      const rows = chatId
+        ? await db.select(columns).from(chatSummaryEntries).where(eq(chatSummaryEntries.chatId, chatId))
+        : await db.select(columns).from(chatSummaryEntries);
+      rows.sort((a, b) => a.position - b.position);
+      const byChat = new Map<string, string[]>();
+      for (const row of rows) {
+        const texts = byChat.get(row.chatId);
+        if (texts) texts.push(row.entry);
+        else byChat.set(row.chatId, [row.entry]);
+      }
+      return byChat;
+    },
+
+    /** A chat's summary entries in stored order (#10629), with any still left in its metadata merged in. */
+    async getSummaryEntries(chatId: string, metadata?: unknown, conn: DB = db): Promise<unknown[]> {
+      const rows = await conn
+        .select({ position: chatSummaryEntries.position, entry: chatSummaryEntries.entry })
+        .from(chatSummaryEntries)
+        .where(eq(chatSummaryEntries.chatId, chatId));
+      const stored = rows
+        .sort((a, b) => a.position - b.position)
+        .flatMap((row) => {
+          try {
+            return [JSON.parse(row.entry) as unknown];
+          } catch {
+            return [];
+          }
+        });
+      const left = metadata === undefined ? undefined : parseMetadata(metadata)[SUMMARY_ENTRIES_KEY];
+      return Array.isArray(left) ? mergeSummaryEntryLists(stored, left) : stored;
+    },
+
+    /** Replace a chat's summary entries (#10629). Writes nothing when they are unchanged. */
+    async replaceSummaryEntries(chatId: string, entries: readonly unknown[], conn: DB = db) {
+      const next = entries.filter((entry) => entry !== undefined).map((entry) => JSON.stringify(entry));
+      const rows = await conn
+        .select({ position: chatSummaryEntries.position, entry: chatSummaryEntries.entry })
+        .from(chatSummaryEntries)
+        .where(eq(chatSummaryEntries.chatId, chatId));
+      rows.sort((a, b) => a.position - b.position);
+      if (rows.length === next.length && rows.every((row, index) => row.entry === next[index])) return;
+      // One transaction: a failed insert puts the old rows back, and two replacements never leave two lists.
+      await conn.transaction(async () => {
+        await conn.delete(chatSummaryEntries).where(eq(chatSummaryEntries.chatId, chatId));
+        if (next.length > 0) {
+          await conn
+            .insert(chatSummaryEntries)
+            .values(next.map((entry, position) => ({ id: newId(), chatId, position, entry })));
+        }
+      });
+    },
+
+    /**
+     * Settle the summary part of a chat row write: `incoming` is what the write carried (see `takeSummaryEntries`),
+     * `left` what the stored row still held. A row never keeps the key, so entries left in it move to the rows here.
+     * Run it in the same transaction as the row write (see `writeRowWithSummaryEntries`).
+     */
+    async writeSummaryEntries(
+      chatId: string,
+      incoming: unknown[] | null | undefined,
+      left: unknown[] | null | undefined,
+    ) {
+      if (incoming !== undefined) return this.replaceSummaryEntries(chatId, incoming ?? []);
+      if (left?.length)
+        return this.replaceSummaryEntries(chatId, mergeSummaryEntryLists(await this.getSummaryEntries(chatId), left));
+    },
+
+    /**
+     * A chat row write that may settle summary entries (#10629). `incoming` is what the write carried (see
+     * `takeSummaryEntries`); `rowHeldEntries` says the caller's copy of the row still held some. Then the entries and
+     * the row are written in one transaction: a failure rolls both back, a flush never saves one without the other, and
+     * two writers never interleave. Entries left in the row are read again inside it, since another writer may have
+     * moved them meanwhile (a row never gets the key back, so a copy without it stays right). A write that leaves the
+     * entries alone stays a plain row write, so settings saves pay nothing.
+     */
+    async writeRowWithSummaryEntries<T>(
+      chatId: string,
+      incoming: unknown[] | null | undefined,
+      rowHeldEntries: boolean,
+      writeRow: () => PromiseLike<T>,
+    ): Promise<T> {
+      if (incoming === undefined && !rowHeldEntries) return writeRow();
+      return db.transaction(async () => {
+        const [row] = await db.select({ metadata: chats.metadata }).from(chats).where(eq(chats.id, chatId));
+        await this.writeSummaryEntries(chatId, incoming, takeSummaryEntries(parseMetadata(row?.metadata)));
+        return writeRow();
+      });
+    },
+
     async create(
       input: Omit<CreateChatInput, "personaCharacterId"> & { personaCharacterId?: string | null },
       timestampOverrides?: TimestampOverrides | null,
@@ -2081,20 +2259,25 @@ export function createChatsStorage(db: DB) {
       const room = currentRoomGeneration();
       if (room) {
         // A model/agent's old snapshot must never restore an ended room or overwrite its coordinator.
-        return this.patchMetadata(id, () => metadata);
+        return this.patchMetadata(id, () => metadata, {
+          withSummaryEntries: Object.hasOwn(metadata, SUMMARY_ENTRIES_KEY),
+        });
       }
-      await db
-        .update(chats)
-        .set({
-          metadata: JSON.stringify(
-            sealChatMetadataSecrets(
-              { ...metadata },
-              hasChatMetadataSecretMask(metadata) ? parseMetadata((await this.getById(id))?.metadata) : null,
+      const stored = parseMetadata((await this.getById(id))?.metadata);
+      const next = { ...metadata };
+      const incoming = takeSummaryEntries(next);
+      const rowHeldEntries = !!takeSummaryEntries(stored)?.length;
+      await this.writeRowWithSummaryEntries(id, incoming, rowHeldEntries, () =>
+        db
+          .update(chats)
+          .set({
+            metadata: JSON.stringify(
+              sealChatMetadataSecrets(next, hasChatMetadataSecretMask(metadata) ? stored : null),
             ),
-          ),
-          updatedAt: now(),
-        })
-        .where(eq(chats.id, id));
+            updatedAt: now(),
+          })
+          .where(eq(chats.id, id)),
+      );
       return this.getById(id);
     },
 
@@ -2169,6 +2352,11 @@ export function createChatsStorage(db: DB) {
         allowRoomKeys?: readonly RoomMetadataKey[];
         /** Synchronous side effects after a successful row write, while the metadata queue is still held. */
         afterWrite?: (previous: MetadataPatch, saved: MetadataPatch) => void;
+        /**
+         * Hand an updater `current` with the chat's summary entries (#10629), which the row no longer holds. An updater
+         * that returns `summaryEntries` must set this: without it, it would rebuild them from an empty list.
+         */
+        withSummaryEntries?: boolean;
       } = {},
     ) {
       const applyPatch = async () => {
@@ -2176,6 +2364,7 @@ export function createChatsStorage(db: DB) {
         if (!existing) return null;
 
         const current = parseMetadata(existing.metadata);
+        const leftSummaryEntries = takeSummaryEntries(current);
         const room = currentRoomGeneration();
         if (room) {
           if (id !== room.chatId) throw new Error("Shared-room generation cannot modify another chat.");
@@ -2185,11 +2374,28 @@ export function createChatsStorage(db: DB) {
         // updater that mutates a nested value in place mutates `current`'s value too and the
         // post-hoc comparison would see two identical objects and skip the stamp.
         const before = typeof patchOrUpdater === "function" ? fingerprintMetadata(current) : null;
-        const raw = typeof patchOrUpdater === "function" ? await patchOrUpdater({ ...current }) : patchOrUpdater;
-        const patch = exclusiveMemoryRecallPatch(current, stripOrdinalMirrorKey(room ? { ...raw } : raw));
+        const raw =
+          typeof patchOrUpdater !== "function"
+            ? patchOrUpdater
+            : await patchOrUpdater(
+                opts.withSummaryEntries
+                  ? {
+                      ...current,
+                      [SUMMARY_ENTRIES_KEY]: await this.getSummaryEntries(id, {
+                        [SUMMARY_ENTRIES_KEY]: leftSummaryEntries,
+                      }),
+                    }
+                  : { ...current },
+              );
+        // A copy: the summary entries come off it, and a plain patch is the caller's object.
+        const patch = { ...exclusiveMemoryRecallPatch(current, stripOrdinalMirrorKey(room ? { ...raw } : raw)) };
         if (room) {
           room.signal?.throwIfAborted();
           protectRoomMetadata(patch, opts.allowRoomKeys);
+        }
+        const incomingSummaryEntries = takeSummaryEntries(patch);
+        if (incomingSummaryEntries !== undefined && typeof patchOrUpdater === "function" && !opts.withSummaryEntries) {
+          throw new Error("A metadata updater that returns summaryEntries needs withSummaryEntries (#10629).");
         }
         const merged = mergeMetadataPatch(current, patch);
         // Explicitly detaching a pinned book resets its chat-local entry state.
@@ -2214,14 +2420,16 @@ export function createChatsStorage(db: DB) {
         const stamp = stampMetadataWriteOrdinals(existing.writeOrdinalCounter, current, merged, patch, before);
         applyOrdinalStamp(merged, stamp);
 
-        await db
-          .update(chats)
-          .set({
-            metadata: JSON.stringify(sealChatMetadataSecrets(merged, current)),
-            ...(stamp && { writeOrdinalCounter: stamp.ordinal }),
-            ...(opts.touchUpdatedAt !== false && { updatedAt: now() }),
-          })
-          .where(eq(chats.id, id));
+        await this.writeRowWithSummaryEntries(id, incomingSummaryEntries, !!leftSummaryEntries?.length, () =>
+          db
+            .update(chats)
+            .set({
+              metadata: JSON.stringify(sealChatMetadataSecrets(merged, current)),
+              ...(stamp && { writeOrdinalCounter: stamp.ordinal }),
+              ...(opts.touchUpdatedAt !== false && { updatedAt: now() }),
+            })
+            .where(eq(chats.id, id)),
+        );
         opts.afterWrite?.(current, merged);
         return this.getById(id);
       };
@@ -2250,6 +2458,7 @@ export function createChatsStorage(db: DB) {
         if (!existing) return null;
 
         const current = parseMetadata(existing.metadata);
+        const leftSummaryEntries = takeSummaryEntries(current);
         const room = currentRoomGeneration();
         if (room) {
           if (id !== room.chatId) throw new Error("Shared-room generation cannot modify another chat.");
@@ -2257,7 +2466,10 @@ export function createChatsStorage(db: DB) {
         }
         const before = fingerprintMetadata(current);
         const { metadata: raw, characterIds } = await updater({ ...current });
-        const patch = exclusiveMemoryRecallPatch(current, stripOrdinalMirrorKey(room ? { ...raw } : raw));
+        const patch = { ...exclusiveMemoryRecallPatch(current, stripOrdinalMirrorKey(room ? { ...raw } : raw)) };
+        if (takeSummaryEntries(patch) !== undefined) {
+          throw new Error("Party updates cannot change summaryEntries (#10629).");
+        }
         if (room) {
           if (characterIds.some((characterId) => !room.characterIds.includes(characterId)))
             throw new Error("The character is not approved for this room.");
@@ -2268,15 +2480,17 @@ export function createChatsStorage(db: DB) {
         const stamp = stampMetadataWriteOrdinals(existing.writeOrdinalCounter, current, merged, patch, before);
         applyOrdinalStamp(merged, stamp);
 
-        await db
-          .update(chats)
-          .set({
-            metadata: JSON.stringify(sealChatMetadataSecrets(merged, current)),
-            characterIds: JSON.stringify(characterIds),
-            ...(stamp && { writeOrdinalCounter: stamp.ordinal }),
-            ...(opts.touchUpdatedAt !== false && { updatedAt: now() }),
-          })
-          .where(eq(chats.id, id));
+        await this.writeRowWithSummaryEntries(id, undefined, !!leftSummaryEntries?.length, () =>
+          db
+            .update(chats)
+            .set({
+              metadata: JSON.stringify(sealChatMetadataSecrets(merged, current)),
+              characterIds: JSON.stringify(characterIds),
+              ...(stamp && { writeOrdinalCounter: stamp.ordinal }),
+              ...(opts.touchUpdatedAt !== false && { updatedAt: now() }),
+            })
+            .where(eq(chats.id, id)),
+        );
         return this.getById(id);
       };
       // The caller may already hold the queue (a checkpoint load takes it before opening the
@@ -2407,7 +2621,7 @@ export function createChatsStorage(db: DB) {
         // Empty means no durable content, including imported memory or restorable deleted messages.
         if (chat.mode === "game" ? await isProtectedGameDeleteTarget(chat) : await hasGameDeletePayload(id))
           return null;
-        for (const table of [memoryChunks, agentMemory, messageTrash]) {
+        for (const table of [memoryChunks, agentMemory, messageTrash, chatSummaryEntries]) {
           const rows = await tx.select({ id: table.id }).from(table).where(eq(table.chatId, id)).limit(1);
           if (rows.length) return null;
         }

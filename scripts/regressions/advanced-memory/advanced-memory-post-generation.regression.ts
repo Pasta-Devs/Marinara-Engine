@@ -1049,7 +1049,7 @@ try {
     /"type":"advanced_memory_status"[^\n]*"contextStarts"/u,
     "the shared cutoff is published to the live UI",
   );
-  const usageConstants = JSON.parse((await chats.getById(actualUsageChat.id))!.metadata).summaryEntries;
+  const usageConstants = await chats.getSummaryEntries(actualUsageChat.id);
   assert(
     usageConstants.some(
       (entry: { rangeStartIndex: number; rangeEndIndex: number; enabled: boolean }) =>
@@ -1362,7 +1362,7 @@ try {
   );
   assert(JSON.stringify(calls[0]!.messages).includes(constantText.trim()), "the existing constant is included intact");
   assert(!JSON.stringify(calls[0]!.messages).includes("ALREADY_SUMMARIZED_RAW"));
-  const beforeConstants = JSON.parse((await chats.getById(constantsChat.id))!.metadata).summaryEntries;
+  const beforeConstants = await chats.getSummaryEntries(constantsChat.id);
   assert.equal(beforeConstants.length, 1, "no parallel continuity store is populated");
   assert(!(await memory.status(constantsChat.id)).records.some((record) => record.kind === "continuity"));
 
@@ -1379,7 +1379,7 @@ try {
   await memory.checkScenesAfterGeneration(constantsChat.id);
   assert.equal(calls.length, 0, "live-range constants do not consume the archived constant budget");
   assert.deepEqual(
-    JSON.parse((await chats.getById(constantsChat.id))!.metadata).summaryEntries,
+    await chats.getSummaryEntries(constantsChat.id),
     [...beforeConstants, liveConstant],
     "compaction cannot merge an archived constant into a still-live range",
   );
@@ -1404,7 +1404,7 @@ try {
     assert(combine.messages[0]!.content.includes(`about ${halfOf(combine.messages[1]!.content)} tokens, about half`));
     assert(JSON.stringify(calls[0]!.messages).includes(content.trim()), "the crossing reply keeps its constants");
     assert.doesNotMatch(JSON.stringify(combine.messages), /STILL_LIVE_SUMMARY/u);
-    const afterCombine = JSON.parse((await chats.getById(constantsChat.id))!.metadata).summaryEntries;
+    const afterCombine = await chats.getSummaryEntries(constantsChat.id);
     assert.deepEqual(
       afterCombine.find((entry: { id: string }) => entry.id === liveConstant.id),
       liveConstant,
@@ -1524,7 +1524,7 @@ try {
     "a result within the constant share needs no paid retry",
   );
   summaryResponse = undefined;
-  const combinedEntries = JSON.parse((await chats.getById(constantsChat.id))!.metadata).summaryEntries;
+  const combinedEntries = await chats.getSummaryEntries(constantsChat.id);
   assert.equal(combinedEntries.filter((entry: { enabled: boolean }) => entry.enabled).length, 1);
   assert.equal(
     combinedEntries.find((entry: { id: string }) => entry.id === "existing-ranged-summary").enabled,
@@ -1591,9 +1591,7 @@ try {
       "compaction covers hidden source ranges and legacy constants according to their character conditions",
     );
     assert.doesNotMatch(JSON.stringify(calls[0]!.messages), /LIVE_RAW_NOT_COMPACTION_INPUT|HIDDEN_CONSTANT/u);
-    const active = JSON.parse((await chats.getById(liveChat.id))!.metadata).summaryEntries.find(
-      (entry: { enabled: boolean }) => entry.enabled,
-    );
+    const active = (await chats.getSummaryEntries(liveChat.id)).find((entry: { enabled: boolean }) => entry.enabled);
     assert.equal(active.rangeStartIndex, ranged ? 1 : undefined, "legacy summaries acquire no invented coverage");
   }
   const privateCharacters = await Promise.all(
@@ -1688,7 +1686,7 @@ try {
   assert.equal(calls[0]!.kind, "summary");
   assert.match(JSON.stringify(calls[0]!.messages), /PRIVATE_A_CONSTANT/u);
   assert.doesNotMatch(JSON.stringify(calls[0]!.messages), /PRIVATE_B_CONSTANT/u);
-  const privateAfter = JSON.parse((await chats.getById(privateChat.id))!.metadata).summaryEntries;
+  const privateAfter = await chats.getSummaryEntries(privateChat.id);
   assert.deepEqual(
     privateAfter.find((entry: { id: string }) => entry.id === "private-1"),
     privateEntries[1],
@@ -1763,7 +1761,7 @@ try {
   );
   for (const call of calls)
     assert.doesNotMatch(call.messages[1]!.content, /\{\{|MAUKIE[\s\S]*(?:PANTALONE|STABLE)|PANTALONE[\s\S]*STABLE/u);
-  const macroAfter = JSON.parse((await chats.getById(macroChat.id))!.metadata).summaryEntries;
+  const macroAfter = await chats.getSummaryEntries(macroChat.id);
   assert.equal(
     macroAfter.find((entry: { id: string }) => entry.id === template.id).content,
     template.content,
@@ -1809,9 +1807,7 @@ try {
     "shared-mode compaction must not resolve a mixed-POV template as only the first character",
   );
   assert.match(
-    JSON.parse((await chats.getById(macroChat.id))!.metadata).summaryEntries.find(
-      (entry: { enabled: boolean }) => entry.enabled,
-    ).content,
+    (await chats.getSummaryEntries(macroChat.id)).find((entry: { enabled: boolean }) => entry.enabled).content,
     /^\{\{#if char == "Maukie"\}\}SHORT MAUKIE_SECTION\{\{\/if\}\}\n\n\{\{#if char == "Pantalone"\}\}SHORT PANTALONE_SECTION\{\{\/if\}\}/u,
     "all POV sections keep their conditions",
   );
@@ -1851,7 +1847,7 @@ try {
   const askedTokens = Number(/about (\d+) tokens, about half/u.exec(calls[0]!.messages[0]!.content)?.[1]);
   assert.equal(askedTokens, halfOf(longConstant.content), `the target is half the summary: ${askedTokens}`);
   assert.equal(calls[0]!.maxTokens, 2 * askedTokens + 1024);
-  const softBudgetAfter = JSON.parse((await chats.getById(macroChat.id))!.metadata).summaryEntries;
+  const softBudgetAfter = await chats.getSummaryEntries(macroChat.id);
   assert.deepEqual(
     softBudgetAfter.find((entry: { id: string }) => entry.id === tightTemplate.id),
     tightTemplate,
@@ -1869,10 +1865,7 @@ try {
   summaryResponse = longConstant.content;
   calls.length = 0;
   await memory.checkScenesAfterGeneration(macroChat.id, { blocking: false });
-  assert.deepEqual(JSON.parse((await chats.getById(macroChat.id))!.metadata).summaryEntries, [
-    tightTemplate,
-    longConstant,
-  ]);
+  assert.deepEqual(await chats.getSummaryEntries(macroChat.id), [tightTemplate, longConstant]);
   await memory.checkScenesAfterGeneration(macroChat.id, { blocking: false });
   assert.equal(calls.length, 1, "unchanged constants reuse a completed non-shrinking attempt");
   summaryResponse = undefined;
@@ -1889,14 +1882,14 @@ try {
     summaryFinishReason = reason;
     await assert.rejects(memory.checkScenesAfterGeneration(macroChat.id), /summary model.*complete/u);
     assert.deepEqual(
-      JSON.parse((await chats.getById(macroChat.id))!.metadata).summaryEntries,
+      await chats.getSummaryEntries(macroChat.id),
       failureEntries,
       `a ${reason} result neither adds a constant nor disables its originals`,
     );
   }
   summaryFinishReason = "stop";
   await memory.initialize(macroChat.id);
-  const replacementEntries = JSON.parse((await chats.getById(macroChat.id))!.metadata).summaryEntries;
+  const replacementEntries = await chats.getSummaryEntries(macroChat.id);
   assert.equal(replacementEntries.filter((entry: { enabled: boolean }) => entry.enabled).length, 1);
   assert.equal(replacementEntries.find((entry: { id: string }) => entry.id === failureEntries[0]!.id).enabled, false);
   assert.equal(replacementEntries.find((entry: { enabled: boolean }) => entry.enabled).title, "Messages #1–#1");
@@ -1910,7 +1903,7 @@ try {
   await memory.checkScenesAfterGeneration(macroChat.id);
   summaryFinishReason = "stop";
   assert.equal(calls.length, 1, "a cut-off attempt is not asked again");
-  assert.deepEqual(JSON.parse((await chats.getById(macroChat.id))!.metadata).summaryEntries, cutEntries);
+  assert.deepEqual(await chats.getSummaryEntries(macroChat.id), cutEntries);
   assert.equal((await memory.status(macroChat.id)).job.status, "ready");
   assert.equal((await memory.status(macroChat.id)).job.error, null);
 
@@ -1971,7 +1964,7 @@ try {
   calls.length = 0;
   summaryFinishReason = "error";
   await assert.rejects(memory.checkScenesAfterGeneration(partialChat.id), /summary model.*complete/u);
-  const afterFailure = JSON.parse((await chats.getById(partialChat.id))!.metadata).summaryEntries;
+  const afterFailure = await chats.getSummaryEntries(partialChat.id);
   assert.deepEqual(afterFailure.slice(0, 2), [manual, maukieManual]);
   // The scene's constant that needs no Helper call is saved first, so the failed re-summary of a partly
   // covered copy doesn't hold it back.
@@ -2001,7 +1994,7 @@ try {
     1,
     "Maukie still needs the second message; Dottore's existing range already covers it",
   );
-  const addedEntries = JSON.parse((await chats.getById(partialChat.id))!.metadata).summaryEntries;
+  const addedEntries = await chats.getSummaryEntries(partialChat.id);
   assert.equal(addedEntries.length, 5);
   assert.deepEqual(addedEntries[0], manual, "pre-existing ranged constants remain intact");
   assert.deepEqual(addedEntries[1], maukieManual);
@@ -2075,9 +2068,7 @@ try {
   await memory.checkScenesAfterGeneration(whisperChat.id, { blocking: false });
   summaryReply = undefined;
   const whisperEntries = (
-    JSON.parse((await chats.getById(whisperChat.id))!.metadata).summaryEntries as Array<
-      ReturnType<typeof createChatSummaryEntry>
-    >
+    (await chats.getSummaryEntries(whisperChat.id)) as Array<ReturnType<typeof createChatSummaryEntry>>
   ).filter((entry) => entry.enabled);
   const whisperSource = await chats.listMessages(whisperChat.id);
   assert.equal(whisperEntries.length, 1, "readers who get the same recap share one constant");
@@ -2152,7 +2143,7 @@ try {
       `{{#if char == "Pantalone"}}${"FILL_P ".repeat(150)}PANTALONE_COINS{{/if}}`;
     await memory.initialize(chat.id);
     await memory.checkScenesAfterGeneration(chat.id, { blocking: false });
-    const entries = JSON.parse((await chats.getById(chat.id))!.metadata).summaryEntries as Array<{ content: string }>;
+    const entries = (await chats.getSummaryEntries(chat.id)) as Array<{ content: string }>;
     assert.equal(entries.length, 1, "the scene has one constant for every reader");
     assert.match(entries[0]!.content, /PANTALONE_COINS/u);
     summaryReply = (prompt) => (JSON.parse(prompt).at(-1).content as string).replace(/(?:FILL_\w+ )+/gu, "SHORT ");
@@ -2191,7 +2182,7 @@ try {
     "Pantalone's part reaches the Helper alone, without its condition",
   );
   const departureEntry = (
-    JSON.parse((await chats.getById(departure.chat.id))!.metadata).summaryEntries as Array<{
+    (await chats.getSummaryEntries(departure.chat.id)) as Array<{
       enabled: boolean;
       content: string;
     }>
@@ -2272,9 +2263,7 @@ try {
     summaryEntries: [privateRecap, sharedRecap],
   });
   const combineEntries = async () =>
-    JSON.parse((await chats.getById(combineChat.id))!.metadata).summaryEntries as Array<
-      ReturnType<typeof createChatSummaryEntry>
-    >;
+    (await chats.getSummaryEntries(combineChat.id)) as Array<ReturnType<typeof createChatSummaryEntry>>;
   const recallFor = async (id: string) =>
     (
       await memory.prepare({
@@ -2499,7 +2488,7 @@ try {
     2,
     "summaries different characters read are combined, each reader set's part in its own call",
   );
-  const rangeEntries = JSON.parse((await chats.getById(rangeChat.id))!.metadata).summaryEntries as Array<
+  const rangeEntries = (await chats.getSummaryEntries(rangeChat.id)) as Array<
     ReturnType<typeof createChatSummaryEntry>
   >;
   assert.deepEqual(
@@ -2659,9 +2648,7 @@ try {
   await memory.checkScenesAfterGeneration(canonChat.id, { blocking: false });
   assert.equal(calls.length, 5, "one call per set of readers combines summaries different characters read");
   for (const call of calls) assert.doesNotMatch(call.messages[1]!.content, /\{\{/u, "no request carries a condition");
-  const canonAfter = JSON.parse((await chats.getById(canonChat.id))!.metadata).summaryEntries as Array<
-    ReturnType<typeof createChatSummaryEntry>
-  >;
+  const canonAfter = (await chats.getSummaryEntries(canonChat.id)) as Array<ReturnType<typeof createChatSummaryEntry>>;
   assert.equal(canonAfter.filter((entry) => entry.enabled).length, 1);
   assert.deepEqual(
     canonAfter.filter((entry) => !entry.enabled),
@@ -2688,7 +2675,7 @@ try {
   await chats.patchMetadata(canonChat.id, { summaryEntries: unmergeable });
   for (let pass = 0; pass < 2; pass++) await memory.checkScenesAfterGeneration(canonChat.id, { blocking: false });
   assert.deepEqual(calls, [], "no view has room to win back");
-  assert.deepEqual(JSON.parse((await chats.getById(canonChat.id))!.metadata).summaryEntries, unmergeable);
+  assert.deepEqual(await chats.getSummaryEntries(canonChat.id), unmergeable);
 
   // A condition that names the narrator is kept as it is, and each set of readers' part is sent on its own.
   const mapSecret = "HIDE_A Maukie hid the map in the cellar.";
@@ -2702,7 +2689,7 @@ try {
   await memory.checkScenesAfterGeneration(canonChat.id, { blocking: false });
   assert.equal(calls.length, 2);
   for (const call of calls) assert.doesNotMatch(call.messages[1]!.content, /HIDE_A[\s\S]*HIDE_B/u);
-  const slipEntries = JSON.parse((await chats.getById(canonChat.id))!.metadata).summaryEntries as Array<{
+  const slipEntries = (await chats.getSummaryEntries(canonChat.id)) as Array<{
     enabled: boolean;
   }>;
   assert.equal(slipEntries.filter((entry) => entry.enabled).length, 1);
@@ -2725,7 +2712,7 @@ try {
   calls.length = 0;
   await memory.checkScenesAfterGeneration(canonChat.id, { blocking: false });
   assert.equal(calls.length, 2, "one call per set, none for smaller groups");
-  const partialEntries = JSON.parse((await chats.getById(canonChat.id))!.metadata).summaryEntries as Array<{
+  const partialEntries = (await chats.getSummaryEntries(canonChat.id)) as Array<{
     enabled: boolean;
     content: string;
   }>;
@@ -2752,9 +2739,7 @@ try {
   assert.equal(calls.length, 1);
   assert.doesNotMatch(JSON.stringify(calls), /CYNO_SECRET/u, "the departed character's summary is not sent");
   assert.deepEqual(
-    JSON.parse((await chats.getById(canonChat.id))!.metadata).summaryEntries.find(
-      (entry: { id: string }) => entry.id === departed.id,
-    ),
+    (await chats.getSummaryEntries(canonChat.id)).find((entry: { id: string }) => entry.id === departed.id),
     departed,
     "the departed character's summary stays as it is",
   );
@@ -2771,9 +2756,7 @@ try {
   calls.length = 0;
   await memory.checkScenesAfterGeneration(canonChat.id, { blocking: false });
   assert.equal(calls.length, 2, "one call per set of readers");
-  const setEntries = JSON.parse((await chats.getById(canonChat.id))!.metadata).summaryEntries as Array<
-    ReturnType<typeof createChatSummaryEntry>
-  >;
+  const setEntries = (await chats.getSummaryEntries(canonChat.id)) as Array<ReturnType<typeof createChatSummaryEntry>>;
   assert.deepEqual(
     setEntries.filter((entry) => entry.enabled).map((entry) => entry.messageIds),
     [canonSource.slice(0, 4).map((message) => message.id)],
@@ -2858,7 +2841,7 @@ try {
   calls.length = 0;
   await memory.checkScenesAfterGeneration(startsChat.id, { blocking: false });
   assert.equal(calls.length, 1, "only Pantalone's summary is shortened");
-  const startsEntries = JSON.parse((await chats.getById(startsChat.id))!.metadata).summaryEntries as Array<
+  const startsEntries = (await chats.getSummaryEntries(startsChat.id)) as Array<
     ReturnType<typeof createChatSummaryEntry>
   >;
   assert(

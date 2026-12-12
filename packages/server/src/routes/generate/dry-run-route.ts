@@ -683,7 +683,11 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     const baseUrl = resolveBaseUrl(conn);
     if (!baseUrl) return reply.status(400).send({ error: "No base URL configured for this connection" });
 
-    const chatMeta = parseExtra(chat.metadata) as Record<string, unknown>;
+    // Summary entries live in their own table (#10629).
+    const chatMeta: Record<string, unknown> = {
+      ...(parseExtra(chat.metadata) as Record<string, unknown>),
+      summaryEntries: await chats.getSummaryEntries(chat.id, chat.metadata),
+    };
     const modelAccessPolicy = resolveModelAccessPolicy({
       provider: conn.provider,
       model: conn.model,
