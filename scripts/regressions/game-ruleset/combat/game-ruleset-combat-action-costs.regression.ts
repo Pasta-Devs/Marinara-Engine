@@ -337,6 +337,14 @@ try {
       },
     }) as unknown as RulesetCatalogEntry;
   const spells = [cantrip("ray", "Ray"), cantrip("dart", "Dart", { lighter: true })];
+  const whirlEntries = [
+    {
+      id: "whirlwind",
+      label: "Whirlwind",
+      rows: [{ list: "features", values: { name: "Whirlwind" } }],
+      mechanics: { kind: "utility", strikesWith: "melee", area: { shape: "burst", size: 5, around: true } },
+    },
+  ] as unknown as RulesetCatalogEntry[];
   const rulesOf = (withKey: boolean, edit?: (doc: Record<string, any>) => void): RulesetDefinition => {
     const result = parseRulesetDefinition(
       doc((document) => {
@@ -356,6 +364,7 @@ try {
           defender: { checks: ["might"] },
           onWin: { applies: [{ condition: "blinded" }] },
         });
+        document.catalogs.push({ id: "whirls", label: "Whirls", feeds: ["features"], entries: whirlEntries });
         document.items = {
           categories: [{ id: "gear", label: "Gear" }],
           slots: [{ id: "hands", label: "Hands", count: 2 }],
@@ -470,13 +479,21 @@ try {
   /** An ogre beside two dummies; the ogre's turn first. */
   const ogreFight = (
     rule: RulesetDefinition,
-    options: { defense?: number; knight?: boolean; order?: string[] } = {},
+    options: {
+      defense?: number;
+      knight?: boolean;
+      order?: string[];
+      /** More for the ogre, and what it defends with. */
+      ogre?: { actions?: unknown[]; defense?: number };
+      /** What the first dummy can do instead of nothing (or the parry). */
+      dummyActions?: unknown[];
+    } = {},
   ): RulesetEncounterState => {
     const dummy = (id: string, extra: Record<string, unknown> = {}): RulesetCombatantInput => ({
       id,
       name: id,
       side: "party",
-      block: stats(id === "dummy" && options.knight ? [parry] : [], {
+      block: stats(id === "dummy" ? (options.dummyActions ?? (options.knight ? [parry] : [])) : [], {
         ...(options.defense !== undefined ? { defense: options.defense } : {}),
         ...extra,
       }),
@@ -486,7 +503,14 @@ try {
       seed: 1,
       roller: () => 10,
       combatants: [
-        { id: "ogre", name: "Ogre", side: "enemy", block: stats(ogreActions) },
+        {
+          id: "ogre",
+          name: "Ogre",
+          side: "enemy",
+          block: stats([...ogreActions, ...(options.ogre?.actions ?? [])], {
+            ...(options.ogre?.defense !== undefined ? { defense: options.ogre.defense } : {}),
+          }),
+        },
         dummy("dummy", { checks: { might: 0, agility: 0 } }),
         dummy("dummy2", { checks: { might: 0, agility: 0 } }),
       ],
@@ -718,10 +742,13 @@ try {
                 },
               ],
               spells: rows,
+              features: whirlEntries.flatMap((entry) =>
+                rowsFromCatalogEntry("whirls", entry).flatMap((one) => (one.list === "features" ? [one.row] : [])),
+              ),
             },
           }),
           live: {},
-          catalogs: { spells },
+          catalogs: { spells, whirls: whirlEntries },
           ...(kit ? { items: [{ item: kit, quantity: 1, worn: true, name: "Dirk" }] } : {}),
         },
         ...Object.keys(foes).map((id): RulesetCombatantInput => ({
@@ -914,11 +941,21 @@ try {
     // And before it is released, the odds the window quotes are the same.
     const offered = rulesetWindowOptions(rules, walked.state, "hero")[0]!;
     const aimed = rulesetHitChances(rules, walked.state, "hero", "attack:0:0", ["gob"]).gob;
-    assert.ok(offered.forecast?.hitChance !== undefined && aimed !== undefined);
+    const wanted = rulesetHitChance(
+      rules.combat!,
+      struck[0]!.modifier - 5,
+      40,
+      struck[0]!.mode,
+      undefined,
+      undefined,
+      rules.resolution.outcomes,
+    );
+    assert.equal(offered.forecast?.hitChance, Math.round(wanted * 1000) / 1000, "the window's odds are the roll's");
+    assert.equal(aimed, Math.round(wanted * 1000) / 1000, "and so are the menu's");
   }
 
-  // A lair action and a legendary cast run on a borrowed turn that starts from none, and what they
-  // count does not undo the count the turn really has.
+  // A lair action and a legendary cast take no place in a turn, and what they count is added to the
+  // count the turn really has, as it always was.
   {
     const lairActions = [
       swing("touch"),
@@ -1026,6 +1063,304 @@ try {
     );
     assert.equal(offered.forecast?.hitChance, Math.round(wanted * 1000) / 1000, "and its odds are the plain ones");
     assert.equal(who(cast.state, "lich").flags.attacks, 5, "counted on top, as it always was");
+  }
+
+  // ── An attack's place is settled once, where it is counted, and carried with it (1.856) ──
+  const answerWith = (
+    rule: RulesetDefinition,
+    state: RulesetEncounterState,
+    asking: string,
+    label: string,
+    targetIds: string[],
+    ...faces: number[]
+  ) => {
+    const window = state.window!;
+    assert.equal(window.waiting[0], asking, `the window asks ${asking}`);
+    const option = rulesetWindowOptions(rule, state, asking).find((one) => one.label === label);
+    assert.ok(option, `${asking} may ${label}`);
+    return play(rule, state, { actorId: asking, optionId: option.id, targetIds, window: window.id }, ...faces);
+  };
+  const passWindow = (rule: RulesetDefinition, state: RulesetEncounterState, asking: string) =>
+    play(rule, state, { actorId: asking, optionId: "pass", targetIds: [], window: state.window!.id });
+  const chanceAt = (event: Attack, defense: number, shift: number) =>
+    Math.round(
+      rulesetHitChance(
+        rules.combat!,
+        event.modifier + shift,
+        defense,
+        event.mode,
+        undefined,
+        undefined,
+        rules.resolution.outcomes,
+      ) * 1000,
+    ) / 1000;
+  const endTurn = (rule: RulesetDefinition, state: RulesetEncounterState) =>
+    play(rule, state, { actorId: state.order[state.turn]!, optionId: "end-turn", targetIds: [] });
+
+  // A reaction taken on its maker's own turn is one of that turn's attacks, and the odds its window
+  // quotes are the roll's.
+  {
+    const reactions = (rule: RulesetDefinition) =>
+      ogreFight(rule, {
+        defense: 15,
+        ogre: {
+          defense: 15,
+          actions: [swing("retort", { budget: "reaction", reaction: { on: "harmed" } })],
+        },
+      });
+    for (const keyed of [true, false]) {
+      const rule = keyed ? rules : plainRules;
+      const first = play(rule, reactions(rule), { actorId: "ogre", optionId: "sword", targetIds: ["dummy"] }, 12);
+      // The ogre is hurt by a foe in the middle of its own turn: the window it would open for it.
+      const hurt = structuredClone(first.state);
+      hurt.windows = 1;
+      hurt.window = {
+        id: "w1",
+        kind: "reaction",
+        trigger: { kind: "harmed", sourceId: "dummy", label: "Jab" },
+        waiting: ["ogre"],
+      };
+      const recoiled = { state: hurt };
+      assert.equal(recoiled.state.order[recoiled.state.turn], "ogre", "it is the ogre's own turn");
+      const offered = rulesetWindowOptions(rule, recoiled.state, "ogre").find((one) => one.label === "Retort");
+      assert.ok(offered, "the ogre may retort");
+      const retort = answerWith(rule, recoiled.state, "ogre", "Retort", ["dummy"], 16);
+      const struck = attacksIn(retort.events).filter((event) => event.actorId === "ogre");
+      assert.equal(struck.length, 1);
+      if (keyed) {
+        assert.deepEqual(read(struck[0]!), { total: 20, bonuses: [place(2, -5)] }, "the second attack of its turn");
+        assert.equal(who(retort.state, "ogre").flags.attacks, 2);
+        assert.equal(offered.forecast?.hitChance, chanceAt(struck[0]!, 15, -5), "the window quotes the roll's odds");
+        assert.notEqual(offered.forecast?.hitChance, chanceAt(struck[0]!, 15, 0), "and not the first attack's");
+      } else {
+        assert.deepEqual(read(struck[0]!), { total: 25, bonuses: [] });
+        assert.equal(who(retort.state, "ogre").flags.attacks, 1, "a ruleset without the key counts as before");
+      }
+    }
+  }
+
+  // The attacks a lair action or a legendary cast makes take no place, and nothing is cleared or put back:
+  // what a cap on attacks a turn reads is the count it always read.
+  const lairActions = [
+    swing("touch"),
+    { id: "multi", name: "Multi", budget: "action", sequence: [{ action: "touch", times: 3 }] },
+    { id: "quake", name: "Quake", budget: "action", lair: true, toHit: 30, damage: { count: 1, sides: 1, flat: 6 } },
+    { id: "lairmulti", name: "Lair Multi", budget: "action", lair: true, sequence: [{ action: "touch", times: 3 }] },
+  ];
+  const lichFight = (rule: RulesetDefinition, steady = false) => {
+    const state = createRulesetEncounter({
+      definition: rule,
+      seed: 1,
+      roller: () => 10,
+      combatants: [
+        { id: "lich", name: "Lich", side: "enemy", block: stats(lairActions, { health: 300 }) },
+        { id: "knight", name: "Knight", side: "party", block: stats([], { defense: 20 }) },
+        { id: "page", name: "Page", side: "party", block: stats([], { defense: 40 }) },
+      ],
+      board: {
+        grid: grid(20, 10),
+        placements: { lich: { x: 2, y: 5 }, knight: { x: 3, y: 5 }, page: { x: 3, y: 6 } },
+      },
+      inLair: ["lich"],
+    });
+    for (const one of state.combatants) one.initiative = { lich: 20, knight: 15, page: 10 }[one.id]!;
+    state.order = ["lich", "knight", "page"];
+    state.turn = 0;
+    if (steady) who(state, "lich").tracked.push({ condition: "steady", rounds: null });
+    return state;
+  };
+  // A lair action that is three attacks: 0, 0, 0 after the turn's own three.
+  {
+    let state = play(
+      rules,
+      lichFight(rules),
+      { actorId: "lich", optionId: "multi", targetIds: ["knight"] },
+      12,
+      12,
+      12,
+    ).state;
+    assert.equal(who(state, "lich").flags.attacks, 3);
+    state = endTurn(rules, state).state;
+    assert.equal(state.window?.kind, "signature", "a window for the lich's lair action");
+    const lair = play(
+      rules,
+      state,
+      { actorId: "lich", optionId: "lair>lairmulti", targetIds: ["page"], window: state.window!.id },
+      13,
+      14,
+      15,
+    );
+    assert.deepEqual(attacksIn(lair.events).map(read), [
+      { total: 13 + 9, bonuses: [] },
+      { total: 14 + 9, bonuses: [] },
+      { total: 15 + 9, bonuses: [] },
+    ]);
+  }
+  // I1: a cap on attacks a turn reads the real count in a lair's window, with the key or without it.
+  {
+    const steadyRules = (withKey: boolean) =>
+      rulesOf(withKey, (document) => {
+        document.sheet.live.conditions.push({ id: "steady", label: "Steady" });
+        document.combat.conditions.push({ condition: "steady", attacksPerTurn: 1 });
+      });
+    for (const withKey of [false, true]) {
+      const rule = steadyRules(withKey);
+      const offered = (steady: boolean) => {
+        let state = lichFight(rule, steady);
+        state = play(rule, state, { actorId: "lich", optionId: "touch", targetIds: ["knight"] }, 12).state;
+        state = endTurn(rule, state).state;
+        return (
+          state.window?.kind === "signature" &&
+          rulesetWindowOptions(rule, state, "lich").some((one) => one.id === "lair>quake")
+        );
+      };
+      assert.equal(offered(false), true, "no cap: the lair attack is offered");
+      assert.equal(offered(true), false, "capped at one by its own attack: it is not, as before");
+    }
+  }
+
+  // A readied attack goes off at the place its user's turn left it, and keeps it through a hold, saved
+  // and resumed.
+  {
+    const readied = (rule: RulesetDefinition, label: string) => {
+      let state = ogreFight(rule, {
+        defense: 5,
+        knight: true,
+        dummyActions: [parry, swing("claw")],
+      });
+      const first = play(rule, state, { actorId: "ogre", optionId: "sword", targetIds: ["dummy"] }, 12);
+      state = passWindow(rule, first.state, "dummy").state;
+      const option = rulesetCombatOptions(rule, state, "ogre").find(
+        (one) => one.ready?.label === label && one.ready.on === "acts",
+      );
+      assert.ok(option, `${label} may be readied`);
+      state = play(rule, state, { actorId: "ogre", optionId: option.id, targetIds: [] }).state;
+      state = endTurn(rule, state).state;
+      assert.equal(state.order[state.turn], "dummy");
+      const clawed = play(rule, state, { actorId: "dummy", optionId: "claw", targetIds: ["ogre"] }, 1);
+      assert.equal(clawed.state.window?.trigger.kind, "readied");
+      return clawed.state;
+    };
+    const release = (rule: RulesetDefinition, state: RulesetEncounterState, targetIds: string[], ...faces: number[]) =>
+      play(
+        rule,
+        state,
+        { actorId: "ogre", optionId: RULESET_READIED_OPTION, targetIds, window: state.window!.id },
+        ...faces,
+      );
+    for (const keyed of [true, false]) {
+      const rule = keyed ? rules : plainRules;
+      const at = (...penalty: Array<ReturnType<typeof place> | undefined>) => penalty.map((one) => (one ? [one] : []));
+      // One use at two targets, the first held for a parry: the second is at the same place.
+      const volley = readied(rule, "Volley");
+      assert.equal(who(volley, "ogre").flags.attacks, 1);
+      const out = release(rule, volley, ["dummy", "dummy2"], 15, 16);
+      assert.equal(out.state.window?.waiting[0], "dummy", "the first hit is held for the dummy's parry");
+      const saved = JSON.parse(JSON.stringify(out.state)) as RulesetEncounterState;
+      const heldAt = attacksIn(out.events).filter((event) => event.actorId === "ogre");
+      const resumed = passWindow(rule, saved, "dummy");
+      const both = [...heldAt, ...attacksIn(resumed.events).filter((event) => event.actorId === "ogre")];
+      assert.equal(both.length, 2, "one roll for each target");
+      assert.deepEqual(
+        both.map((event) => read(event).bonuses),
+        keyed ? at(place(2, -5), place(2, -5)) : [[], []],
+        keyed ? "both at its user's second attack" : "a ruleset without the key",
+      );
+      // A sequence of three, the first held: the rest go on from its place.
+      const multi = readied(rule, "Multi");
+      const run = release(rule, multi, ["dummy"], 15, 15, 15);
+      assert.equal(run.state.window?.waiting[0], "dummy");
+      let state = JSON.parse(JSON.stringify(run.state)) as RulesetEncounterState;
+      const rolls = attacksIn(run.events).filter((event) => event.actorId === "ogre");
+      for (let guard = 0; state.window && guard < 6; guard++) {
+        const step = passWindow(rule, state, state.window.waiting[0]!);
+        rolls.push(...attacksIn(step.events).filter((event) => event.actorId === "ogre"));
+        state = JSON.parse(JSON.stringify(step.state)) as RulesetEncounterState;
+      }
+      assert.deepEqual(
+        rolls.map((event) => read(event).bonuses),
+        keyed ? at(place(2, -5), place(3, -10), place(4, -10)) : [[], [], []],
+        keyed ? "its strikes are the second, third and fourth" : "a ruleset without the key",
+      );
+    }
+  }
+
+  // I5: a strike made with a weapon at everyone an area catches is one attack, in one place.
+  {
+    const trio = (rule: RulesetDefinition) => heroFight({ rule, foes: { a: { x: 3, y: 5 }, b: { x: 2, y: 6 } } });
+    const longsword = (rule: RulesetDefinition, state: RulesetEncounterState, ...faces: number[]) =>
+      play(
+        rule,
+        state,
+        { actorId: "hero", optionId: optionLabelled(state, "Longsword").id, targetIds: ["a"] },
+        ...faces,
+      );
+    for (const keyed of [true, false]) {
+      const rule = keyed ? rules : plainRules;
+      const one = longsword(rule, trio(rule), 12, 12);
+      const whirl = play(
+        rule,
+        one.state,
+        { actorId: "hero", optionId: optionLabelled(one.state, "Whirlwind").id, targetIds: [] },
+        14,
+        14,
+        15,
+        15,
+      );
+      const swings = attacksIn(whirl.events).filter((event) => event.actorId === "hero");
+      assert.deepEqual(swings.map((event) => event.targetId).sort(), ["a", "b"], "both foes it catches");
+      const third = longsword(rule, whirl.state, 16, 16);
+      const last = attacksIn(third.events).find((event) => event.actorId === "hero")!;
+      if (keyed) {
+        for (const event of swings) assert.equal(read(event).bonuses[0]?.multipleAttack, 2, "the second attack, twice");
+        assert.equal(read(swings[0]!).bonuses.length, 1);
+        assert.equal(read(swings[0]!).bonuses[0]!.value, read(swings[1]!).bonuses[0]!.value, "the same step each");
+        assert.deepEqual(read(last).bonuses, [place(3, -10)], "Strike, Whirl, Strike: 0, -5, -10");
+        assert.equal(who(whirl.state, "hero").flags.attacks, 2, "the area is counted once");
+      } else {
+        for (const event of swings) assert.deepEqual(read(event).bonuses, []);
+        assert.equal(who(whirl.state, "hero").flags.attacks, 1, "a ruleset without the key does not count it");
+      }
+    }
+  }
+
+  // A follow-up an attack's sequence lands, and the part an action picks: counted where they are made.
+  {
+    const extra = [
+      swing("follow"),
+      {
+        id: "multi2",
+        name: "Multi Two",
+        budget: "action",
+        sequence: [{ action: "sword", times: 2 }],
+        allHit: { uses: "follow" },
+      },
+      swing("b1"),
+      swing("b2"),
+      swing("b3"),
+      { id: "breath", name: "Breath", budget: "action", uses: { per: "day", count: 3 }, byUse: ["b1", "b2", "b3"] },
+    ];
+    for (const keyed of [true, false]) {
+      const rule = keyed ? rules : plainRules;
+      const fight = () => ogreFight(rule, { defense: 5, ogre: { actions: extra } });
+      // The follow-up lands after the sequence's two hits, as the third attack.
+      const all = play(rule, fight(), { actorId: "ogre", optionId: "multi2", targetIds: ["dummy"] }, 12, 12, 12);
+      const made = attacksIn(all.events);
+      assert.equal(made.length, 3, "two strikes and the follow-up");
+      assert.deepEqual(
+        made.map((event) => read(event).bonuses),
+        keyed ? [[], [place(2, -5)], [place(3, -10)]] : [[], [], []],
+      );
+      assert.equal(who(all.state, "ogre").flags.attacks, keyed ? 3 : 2);
+      // The use's part is the attack: after a sword, it is the second.
+      const sword = play(rule, fight(), { actorId: "ogre", optionId: "sword", targetIds: ["dummy"] }, 12);
+      const breath = play(rule, sword.state, { actorId: "ogre", optionId: "breath", targetIds: ["dummy"] }, 13);
+      assert.deepEqual(
+        attacksIn(breath.events).map((event) => read(event).bonuses),
+        keyed ? [[place(2, -5)]] : [[]],
+      );
+      assert.equal(who(breath.state, "ogre").flags.attacks, keyed ? 2 : 1);
+    }
   }
 
   console.log("combat action costs: parse checks, the 1.856 gate and the attack penalty passed");

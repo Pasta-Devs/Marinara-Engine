@@ -299,6 +299,8 @@ import {
   rulesetDefenseAgainst,
   rulesetToHitAgainst,
   rulesetMultipleAttack,
+  rulesetIsPlaceless,
+  rulesetPlaceless,
   rulesetMarkedBy,
   rulesetFreeStrike,
   rulesetUpInTheAir,
@@ -426,6 +428,15 @@ import { rulesetDrawAsUsed } from "./in-hand.js";
 /** Everything one step of the fight needs: the rules, the state it is changing, its dice and the
  *  events it has produced so far. */
 interface RulesetCombatContext {
+  /** The place in its maker's turn the attack being resolved takes (1.856), from 1. Absent for an attack
+   *  that takes none, which gives up nothing. Set where the attack is counted, carried with it when it
+   *  is held, and read by its roll. */
+  attackPlace?: number;
+  /** The place an attack counted for `actorId` takes, from the count to the resolving of that attack. */
+  pendingPlace?: { actorId: string; place: number };
+  /** The place of the attack a hold was picked up at, for the attacks of the same action that follow it
+   *  off its maker's turn (a readied sequence). */
+  carriedPlace?: number;
   definition: RulesetDefinition;
   combat: RulesetCombat;
   state: RulesetEncounterState;
@@ -4762,6 +4773,20 @@ function spendBudget(ctx: RulesetCombatContext, combatant: RulesetCombatant, bud
   }
 }
 
+/** Settles the place in the turn the attack about to be made takes (1.856), once, where it is counted: the
+ *  roll reads it from `ctx.attackPlace`, never from the live count. On the actor's own turn it is the
+ *  count the attack makes. An attack picked up after a hold off its maker's turn goes on from the
+ *  place it was held at. Any other attack takes none, and so gives up nothing. */
+function placeAttack(ctx: RulesetCombatContext, combatant: RulesetCombatant, own: boolean): void {
+  delete ctx.pendingPlace;
+  if (!ctx.combat.attackRoll?.multipleAttack || rulesetIsPlaceless()) return;
+  if (own) ctx.pendingPlace = { actorId: combatant.id, place: (combatant.flags.attacks ?? 0) + 1 };
+  else if (ctx.carriedPlace !== undefined) {
+    ctx.carriedPlace += 1;
+    ctx.pendingPlace = { actorId: combatant.id, place: ctx.carriedPlace };
+  }
+}
+
 /** An attack made on the attacker's own turn, which is the only place a cap on attacks a turn (as
  *  Slow's "during its turn") counts it. A reaction on somebody else's turn is not counted. */
 function countAttack(
@@ -4770,7 +4795,9 @@ function countAttack(
   /** What it was made with, an item's remembered (1.737). */
   action?: Pick<RulesetCombatAction, "id">,
 ): void {
-  if (!rulesetOnOwnTurn(ctx.state, combatant)) return;
+  const own = rulesetOnOwnTurn(ctx.state, combatant);
+  placeAttack(ctx, combatant, own);
+  if (!own) return;
   combatant.flags.attacks = (combatant.flags.attacks ?? 0) + 1;
   const item = action ? rulesetActionItemIndex(action) : undefined;
   if (item !== undefined && !combatant.flags.attackedWith?.includes(item))
@@ -9871,8 +9898,12 @@ function resolveContest(
   };
   // A contest that takes the place of a strike gives up what a later attack of the turn does (1.856), on
   // the actor's side only, before anything is added to a side that fell short.
+  // A grapple is settled where it is counted, so the place it was counted at is waiting for it here.
+  const counted = ctx.pendingPlace?.actorId === actor.id && contest.strike ? ctx.pendingPlace.place : undefined;
+  if (counted !== undefined) delete ctx.pendingPlace;
+  const place = ctx.attackPlace ?? counted;
   const later = contest.strike
-    ? rulesetMultipleAttack(ctx.combat, ctx.state, actor, action, (actor.flags.attacks ?? 0) - 1)
+    ? rulesetMultipleAttack(ctx.combat, action, place === undefined ? undefined : place - 1)
     : null;
   if (later && !attacker.pool && attacker.rolls.length > 0) {
     attacker.bonuses = [...(attacker.bonuses ?? []), { condition: "", multipleAttack: later.nth, value: later.value }];
@@ -11271,6 +11302,8 @@ function takeReaction(
           },
         }
       : action;
+  // An attack on its maker's own turn is made in its place there (1.856): a reaction counts as any other.
+  if (ctx.combat.attackRoll?.multipleAttack && rulesetIsAttack(thrown)) countAttack(ctx, taking, thrown);
   resolveAction(ctx, taking, thrown, workingTargets, choice.payWith);
   answered();
   noteOutcome(ctx);
@@ -11599,13 +11632,6 @@ function applySignature(
   return finish();
 }
 
-/** Back from a borrowed turn that began its attack count from none (1.856): what it made goes on top of
- *  the count the turn really had, as it did before the borrowed turn began from none. */
-function keepAttackCount(working: RulesetCombatant, real: RulesetCombatant): void {
-  if (working.flags.attacks === undefined && real.flags.attacks === undefined) return;
-  working.flags.attacks = (real.flags.attacks ?? 0) + (working.flags.attacks ?? 0);
-}
-
 /**
  * A legendary cast (1.284): the spell is chosen, aimed and resolved exactly as on its maker's own
  * turn (`rulesetBorrowedTurn`), slots and uses paid as they always are, and the points paid for the
@@ -11628,12 +11654,14 @@ function castWithPoints(
   const cost = action.signature!.cost;
   const outer = structuredClone(window);
   outer.waiting.shift();
-  const view = rulesetBorrowedTurn(state, actor.id, action.budget, { fresh: true });
+  const view = rulesetBorrowedTurn(state, actor.id, action.budget);
   const { window: _window, ...plain } = choice;
   let cast: RulesetCombatStep;
   borrowedOuter = outer;
   try {
-    cast = applyRulesetCombatChoice(definition, view, { ...plain, optionId: castOf.optionId }, roller);
+    cast = rulesetPlaceless(() =>
+      applyRulesetCombatChoice(definition, view, { ...plain, optionId: castOf.optionId }, roller),
+    );
   } finally {
     borrowedOuter = undefined;
   }
@@ -11649,7 +11677,6 @@ function castWithPoints(
   ctx.state.turn = rulesetTurnAfterCalls(state, ctx.state);
   const working = rulesetCombatant(ctx.state, actor.id)!;
   working.budgets = { ...actor.budgets };
-  keepAttackCount(working, actor);
   const left = Math.max(0, (actor.signature?.points ?? 0) - cost);
   if (working.signature) working.signature.points = left;
   spendAvailability(
@@ -11704,13 +11731,13 @@ function takeLairAction(
   if (!action || round === null) return refusal(state, choice.actorId, "unknown-option", choice.optionId);
   const outer = structuredClone(window);
   outer.waiting.shift();
-  const view = rulesetBorrowedTurn(state, actor.id, action.budget, { fresh: true });
+  const view = rulesetBorrowedTurn(state, actor.id, action.budget);
   const { window: _window, ...plain } = choice;
   let taken: RulesetCombatStep;
   borrowedOuter = outer;
   try {
-    taken = rulesetLentLairTurn(() =>
-      applyRulesetCombatChoice(definition, view, { ...plain, optionId: action.id }, roller),
+    taken = rulesetPlaceless(() =>
+      rulesetLentLairTurn(() => applyRulesetCombatChoice(definition, view, { ...plain, optionId: action.id }, roller)),
     );
   } finally {
     borrowedOuter = undefined;
@@ -11726,7 +11753,6 @@ function takeLairAction(
   ctx.state.turn = rulesetTurnAfterCalls(state, ctx.state);
   const working = rulesetCombatant(ctx.state, actor.id)!;
   working.budgets = { ...actor.budgets };
-  keepAttackCount(working, actor);
   if (working.lair) {
     working.lair.last = { round, id: action.id };
     delete working.lair.next;
@@ -15022,7 +15048,10 @@ function allHitLands(
   const used = rule.uses ? actor.actions.find((one) => one.id === rule.uses) : undefined;
   if (!used || target.defeated) return;
   if (used.engulf) engulfLands(ctx, actor, used, [target]);
-  else resolveAction(ctx, actor, used, [target]);
+  else {
+    if (ctx.combat.attackRoll?.multipleAttack && rulesetIsAttack(used)) countAttack(ctx, actor, used);
+    resolveAction(ctx, actor, used, [target]);
+  }
 }
 
 /**
@@ -16682,12 +16711,21 @@ function resolveActionBody(
   const before = ctx.acting;
   const from = ctx.events.length;
   ctx.acting = { actorId: actor.id, action };
+  // The place this attack takes (1.856): the one it was held at, or the one it was just counted at.
+  // Anything inside it that is not counted itself takes none.
+  const placeBefore = ctx.attackPlace;
+  const pending = ctx.pendingPlace?.actorId === actor.id && rulesetIsAttack(action) ? ctx.pendingPlace : undefined;
+  if (pending) delete ctx.pendingPlace;
+  ctx.attackPlace = held ? held.place : pending?.place;
+  if (held?.place !== undefined) ctx.carriedPlace = held.place;
   let result: RulesetHitHold | null;
   try {
     result = resolveActionBodyIn(ctx, actor, action, targets, payWith, held, styleId, spend);
   } finally {
     if (before) ctx.acting = before;
     else delete ctx.acting;
+    if (placeBefore === undefined) delete ctx.attackPlace;
+    else ctx.attackPlace = placeBefore;
   }
   if (!result) chargeThen(ctx, actor, action, from);
   // Named on the saves it forced and the healing it gave, so a log names the spell that did it even
@@ -16826,6 +16864,10 @@ function resolveActionBodyIn(
         : part.area && at && ctx.state.board?.grid
           ? rulesetAreaTargets(ctx.state, actor.id, part.id, at).flatMap((id) => rulesetCombatant(ctx.state, id) ?? [])
           : targets;
+    // The part it picks is the attack, when the action itself is not one (1.856).
+    if (ctx.combat.attackRoll?.multipleAttack && !rulesetIsAttack(action) && rulesetIsAttack(part)) {
+      countAttack(ctx, actor, part);
+    }
     try {
       resolveAction(ctx, actor, part, caught, payWith);
     } finally {
@@ -16877,12 +16919,19 @@ function resolveActionBodyIn(
   // Whirlwind Attack, Volley. Its own side only when it says "any".
   if (action.strikesWith && !action.reaction && !held) {
     const weapon = rulesetBestWeapon(actor, action.strikesWith);
+    // One use at every creature its area catches is one attack, in one place in the turn (1.856).
+    let placed: RulesetCombatContext["pendingPlace"];
+    if (weapon && ctx.combat.attackRoll?.multipleAttack && rulesetIsAttack(weapon) && !rulesetIsAttack(action)) {
+      countAttack(ctx, actor, weapon);
+      placed = ctx.pendingPlace;
+    }
     for (const target of targets) {
       if (!weapon || target.id === actor.id || target.defeated) continue;
       if (target.side === actor.side && action.targets.side !== "any") continue;
       if (!rulesetShotsAvailable(actor, weapon)) break;
       ctx.events.push({ type: "added", actorId: actor.id, targetId: target.id, label: action.label, to: weapon.label });
       spendAvailability(ctx, actor, weapon);
+      if (placed) ctx.pendingPlace = { ...placed };
       resolveAction(ctx, actor, weapon, [target]);
     }
     return null;
@@ -17414,6 +17463,7 @@ function resolveActionBodyIn(
           return {
             targetId: target.id,
             rest: targets.slice(targets.indexOf(target) + 1).map((one) => one.id),
+            ...(ctx.attackPlace === undefined ? {} : { place: ctx.attackPlace }),
             roll: {
               mode,
               total: thrown.successes,
@@ -17437,6 +17487,7 @@ function resolveActionBodyIn(
           return {
             targetId: target.id,
             rest: targets.slice(targets.indexOf(target) + 1).map((one) => one.id),
+            ...(ctx.attackPlace === undefined ? {} : { place: ctx.attackPlace }),
             roll: {
               mode,
               total: thrown.successes,
@@ -17522,6 +17573,7 @@ function resolveActionBodyIn(
           return {
             targetId: target.id,
             rest: targets.slice(targets.indexOf(target) + 1).map((one) => one.id),
+            ...(ctx.attackPlace === undefined ? {} : { place: ctx.attackPlace }),
             roll: { mode, total: thrown.successes, defense: needed, critical: false, natural: false },
             mine: used.mine.map((entry) => entry.condition),
             hurt: [],
@@ -17565,7 +17617,11 @@ function resolveActionBodyIn(
         );
         // A later attack of the turn gives up its step (1.856): in the bonuses, so every total, rescue and
         // record that adds them up counts it. The attack was counted before it was rolled.
-        const later = rulesetMultipleAttack(ctx.combat, ctx.state, actor, action, (actor.flags.attacks ?? 0) - 1);
+        const later = rulesetMultipleAttack(
+          ctx.combat,
+          action,
+          ctx.attackPlace === undefined ? undefined : ctx.attackPlace - 1,
+        );
         if (later) bonuses.push({ condition: "", multipleAttack: later.nth, value: later.value });
         // Short of it, what is held back until then (1.249), never for a natural miss.
         if (!(single && kept === 1 && naturals.min === "miss")) {
@@ -17684,6 +17740,7 @@ function resolveActionBodyIn(
           return {
             targetId: target.id,
             rest: targets.slice(targets.indexOf(target) + 1).map((one) => one.id),
+            ...(ctx.attackPlace === undefined ? {} : { place: ctx.attackPlace }),
             roll: {
               mode,
               total,

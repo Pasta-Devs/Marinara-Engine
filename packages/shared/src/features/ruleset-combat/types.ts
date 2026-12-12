@@ -3097,6 +3097,9 @@ export interface RulesetHeldAttack {
   targetId: string;
   /** The targets still to come after this one, of the same action or part, in order. */
   rest: string[];
+  /** The place in its maker's turn the attack takes (1.856), kept so a roll made after the hold, even
+   *  off that turn, is made at the same place. Absent for an attack that took none. */
+  place?: number;
   roll: {
     mode: RulesetCombatRollMode;
     total: number;
