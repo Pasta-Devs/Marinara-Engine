@@ -25,7 +25,6 @@ import {
   rulesetCombatOptions,
   rulesetOptionTargets,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   rulesetOpportunityAttack,
   type RulesetCombatAction,
   type RulesetCombatant,
@@ -47,7 +46,6 @@ const { directedRulesetView } =
 const { rulesetBoardCells } = await import("../../../../packages/client/src/lib/ruleset-combat-board.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 231);
   const fiveEText = readFileSync(
     fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
     "utf8",

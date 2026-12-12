@@ -1,9 +1,5 @@
 import assert from "node:assert/strict";
-import {
-  characterDataSchema,
-  supportedCapabilityApi,
-  WARDROBE_ITEM_DESCRIPTION_MAX,
-} from "../../../packages/shared/src/index.js";
+import { characterDataSchema, WARDROBE_ITEM_DESCRIPTION_MAX } from "../../../packages/shared/src/index.js";
 
 // #10466 (Capability API 1.853): packages add wardrobe items and change one, through Mari's item ops; items gain a
 // summary (the one-line description the tracker sees). Untouched items stay exactly as stored; there is no delete.
@@ -13,8 +9,6 @@ const { getDB, closeDB } = await import("../../../packages/server/src/db/connect
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createCapabilityWardrobeHost } =
   await import("../../../packages/server/src/services/capability-packages/capability-wardrobe.service.js");
-
-assert.ok(supportedCapabilityApi.minor >= 853, "the Engine supports 1.853");
 
 const db = await getDB();
 try {

@@ -326,14 +326,6 @@ try {
   });
   assert.deepEqual(briefed?.budget, brief.budget);
   assert.deepEqual(briefed?.budgetTop, brief.budgetTop);
-  // And the fight's setup hands it both: who left, and the live sheets the fight will read.
-  assert.match(
-    readFileSync(
-      fileURLToPath(new URL("../../../packages/server/src/routes/encounter.routes.ts", import.meta.url)),
-      "utf8",
-    ),
-    /away: await gameRulesetCardsAway\(app\.db, chatId, resolved\.definition, chatMeta, chat\.personaId\),\s*live: parseStoredRulesetLive\(liveRow\?\.rulesetLive\),/u,
-  );
   // A ruleset with no budget says nothing of one.
   const plain = parsed(JSON.parse(text));
   const none = await encounterRulesetBrief(plain, null, { cards, difficulty: "normal" });

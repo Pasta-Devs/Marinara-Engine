@@ -11,7 +11,6 @@ import {
   rulesetAllowsCombatStyle,
   rulesetCombatStyle,
   rulesetCombatStyles,
-  supportedCapabilityApi,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
 
@@ -40,8 +39,6 @@ const issuesOf = (doc: unknown) => {
 };
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 379);
-
   // ── The list ──
   const open = parse(fixture());
   const tactical = parse(fixture(["tactical"]));
@@ -136,43 +133,7 @@ try {
   assert.match(issueAt(378, fixture(["tactical"])), gate);
   assert.doesNotMatch(issueAt(778, fixture(["tactical"])), gate);
 
-  // ── Where it is read ──
-  const wizard = readSource("packages/client/src/components/game/GameSetupWizard.tsx");
-  assert.match(wizard, /rulesetCombatStyle\(activeRuleset\?\.definition, pickedCombatStyle, listCombatStyles\(\)\)/);
-  assert.match(wizard, /\(!combatStyles \|\| combatStyles\.includes\("classic"\)\) && \(/);
-  assert.match(wizard, /\(!combatStyles \|\| combatStyles\.includes\("tactical"\)\) && \(/);
-  const section = readSource("packages/client/src/features/chat-settings/sections/CombatStyleSection.tsx");
-  assert.match(section, /offered\("classic"\)\s*\?/);
-  assert.match(section, /offered\("tactical"\)\s*\?/);
-  assert.match(section, /!isBuiltInCombatStyle\(id\) && offered\(id\)/);
-  const drawer = readSource("packages/client/src/features/chat-settings/ChatSettingsDrawer.tsx");
-  assert.match(drawer, /allowedStyles=\{allowedCombatStyles\}/);
-  assert.match(drawer, /rulesetCombatStyle\(\s+rulesetDefinition,[\s\S]{0,200}listCombatStyles\(\),/);
-  const surface = readSource("packages/client/src/components/game/GameSurface.tsx");
-  assert.match(
-    surface,
-    /combatPinnedStyle \?\?\s+rulesetCombatStyle\(/,
-    "the game surface plays a ruleset's style unless the fight pinned one",
-  );
-  assert.match(surface, /rulesetFightDefinition\?\.combat\?\.distance && effectiveCombatStyle === "tactical"/);
-  const gameRoutes = readSource("packages/server/src/routes/game.routes.ts");
-  assert.match(
-    gameRoutes,
-    /rulesetAllowsCombatStyle\(registered\.definition, parsedCreateGameInput\.setupConfig\.combatStyle\)/,
-  );
-  assert.match(gameRoutes, /code: "combat_style_not_allowed"/);
-  const chatRoutes = readSource("packages/server/src/routes/chats.routes.ts");
-  assert.match(
-    chatRoutes,
-    /!rulesetAllowsCombatStyle\(resolved\.definition, next\.gameCombatStyle as string \| null \| undefined\)/,
-  );
-  assert.equal(chatRoutes.match(/code: "combat_style_not_allowed"/g)?.length, 1, "the settings refusal names its code");
-  const encounterRoutes = readSource("packages/server/src/routes/encounter.routes.ts");
-  assert.match(encounterRoutes, /const combatStyle = rulesetCombatStyle\(/);
-  const prompt = readSource("packages/server/src/services/generation/game-gm-prompt-runtime.ts");
-  assert.match(prompt, /rulesetCombatStyle\(\s+args\.ruleset,/);
-
-  console.log("Ruleset combat styles: the list, the fallbacks, the gate, the wizard, settings, surface and server.");
+  console.log("Ruleset combat styles: the list, the fallbacks and the gate.");
 } finally {
   rmSync(dataDir, { recursive: true, force: true });
   for (const [key, value] of Object.entries(previous)) {

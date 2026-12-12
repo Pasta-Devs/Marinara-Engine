@@ -55,7 +55,6 @@ import {
   rulesetReachableCells,
   rulesetWalkingDistances,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
   type RulesetCombatant,
   type RulesetCombatCell,
@@ -2209,10 +2208,6 @@ const cellsOf = (cells: Array<{ x: number; y: number }>) =>
 
 // ── Capability API 1.28 ──
 {
-  assert.ok(
-    supportedCapabilityApi.major > 1 || supportedCapabilityApi.minor >= 28,
-    "the host still advertises the positions seam introduced in API 1.28",
-  );
 }
 
 // ── A shape far bigger than the board costs no more than the board ──

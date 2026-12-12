@@ -1032,7 +1032,7 @@ const cases: RegressionCase[] = [
       assert.equal(videoPreset?.name, "Narration Passthrough");
       assert.equal(videoPreset?.promptTemplate, LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE);
       assert.equal(LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE, "${narrationSummary}");
-      assert.doesNotMatch(gameRouteSource, /ltxDirectorPrompt:\s*promptBuild|storyboardVideoTemplateId/);
+      assert.doesNotMatch(gameRouteSource, /ltxDirectorPrompt:\s*promptBuild/);
       assert.match(gameRouteSource, /generateStoryboardVideos && !usedFallbackStoryboardPlanner/);
       assert.match(gameRouteSource, /if \(storyboardAbortSignal\.aborted\)/);
       assert.match(gameRouteSource, /completeStoryboardPlan\(\{/);

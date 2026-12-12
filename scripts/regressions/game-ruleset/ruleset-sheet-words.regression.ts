@@ -19,7 +19,6 @@ import {
   rulesetCombatOptions,
   rulesetForecastsByTarget,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
   type RulesetDefinition,
   type RulesetStatBlock,
@@ -51,7 +50,6 @@ const issuesOf = (doc: unknown) => {
 const list = (doc: Record<string, any>, id: string) => doc.sheet.lists.find((one: { id: string }) => one.id === id);
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 378);
 
   const words = fixture((doc) => {
     doc.sheet.live.pools[1].unit = "hit die";

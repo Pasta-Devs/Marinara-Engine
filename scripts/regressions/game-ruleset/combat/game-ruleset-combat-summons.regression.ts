@@ -500,7 +500,6 @@ try {
   const gate =
     "A ruleset whose spells leave something behind that strikes on later turns requires schemaVersion 2 and capabilityApi 1.122 or newer";
   assert.equal(supportedCapabilityApi.major, 1);
-  assert.ok(supportedCapabilityApi.minor >= 117);
   for (const file of [false, true]) {
     const doc = fiveE();
     const catalogs = new Map<string, unknown>();

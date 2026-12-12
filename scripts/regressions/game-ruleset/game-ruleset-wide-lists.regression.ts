@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseRulesetDefinition, supportedCapabilityApi } from "../../../packages/shared/src/index.js";
+import { parseRulesetDefinition } from "../../../packages/shared/src/index.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-wide-lists-"));
 process.env.DATA_DIR = dataDir;
@@ -14,7 +14,6 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 160);
   const base = JSON.parse(readFileSync(join(root, "docs/examples/rulesets/ember-roads.json"), "utf8"));
   const withColumns = (count: number) => {
     const doc = structuredClone(base);

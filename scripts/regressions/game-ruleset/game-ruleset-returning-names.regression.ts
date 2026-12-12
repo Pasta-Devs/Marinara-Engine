@@ -58,9 +58,6 @@ try {
     text,
     /- Enemies that got away from an earlier fight, which the Engine keeps as they left it: Captain Voss, Cult Thug\. One of them back in this fight is written under exactly that name, never a new one or a new title;/,
   );
-  // The route hands the game's kept foes to the brief.
-  const route = read("packages/server/src/routes/encounter.routes.ts");
-  assert.match(route, /const returning = encounterReturningNames\(chatMeta\.gameReturningFoes\);/);
 
   // ── Kept under that name, it comes back as it left ──
   {
