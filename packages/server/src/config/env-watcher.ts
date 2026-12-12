@@ -30,7 +30,13 @@
 import { existsSync, statSync, watch, watchFile, unwatchFile, type FSWatcher } from "node:fs";
 import { basename, dirname } from "node:path";
 import { logger } from "../lib/logger.js";
-import { getEnvFilePath, getLogLevel, reloadRuntimeEnv, type EnvReloadResult } from "./runtime-config.js";
+import {
+  getEnvFilePath,
+  getEnvWatchSetting,
+  getLogLevel,
+  reloadRuntimeEnv,
+  type EnvReloadResult,
+} from "./runtime-config.js";
 import { personalServerExtensionRuntime } from "../services/extensions/personal-server-extension-runtime.js";
 import { notifyFeatureSettingsChange } from "../services/features/feature-settings.js";
 
@@ -197,7 +203,7 @@ export function startEnvWatcher(): EnvWatcherHandle {
     }
   };
 
-  const mode = resolveEnvWatchMode(process.env.MARINARA_ENV_WATCH);
+  const mode = resolveEnvWatchMode(getEnvWatchSetting());
   if (mode === "off") {
     logger.info("[env-watcher] Disabled via MARINARA_ENV_WATCH; .env changes require a restart or manual reload");
     return {

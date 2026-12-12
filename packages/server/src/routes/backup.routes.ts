@@ -84,7 +84,7 @@ import {
 } from "@marinara-engine/shared";
 import { getDataDir } from "../utils/data-dir.js";
 import { uniqueExportName } from "../utils/export-stream.js";
-import { getFileStorageDir } from "../config/runtime-config.js";
+import { getFileStorageDir, getProfileExportJsonLimitSetting } from "../config/runtime-config.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
 import { flushDB, type DB } from "../db/connection.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
@@ -2223,7 +2223,7 @@ async function sendNativeProfileZipExport(app: FastifyInstance, reply: FastifyRe
 }
 
 function getProfileJsonExportLimitBytes() {
-  const configured = Number(process.env.PROFILE_EXPORT_JSON_LIMIT_BYTES);
+  const configured = getProfileExportJsonLimitSetting();
   return Number.isFinite(configured) && configured > 0 ? configured : PROFILE_IMPORT_BODY_LIMIT_BYTES;
 }
 

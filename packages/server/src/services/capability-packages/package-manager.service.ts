@@ -92,7 +92,7 @@ import { openZipArchive, type ZipArchive, type ZipEntry, type ZipEntryBudget } f
 import { getBuildBranch } from "../../config/build-info.js";
 import { sidecarSpeechService } from "../sidecar/sidecar-speech.service.js";
 import { writeFileAtomic } from "../../utils/atomic-write.js";
-import { getMonorepoRoot } from "../../config/runtime-config.js";
+import { getAgentCatalogUrlSetting, getMonorepoRoot } from "../../config/runtime-config.js";
 import { createPackageDocumentationReader } from "./package-documentation.service.js";
 
 const ROOT = join(DATA_DIR, "capability-packages");
@@ -193,7 +193,7 @@ function isOfficialCatalogUrl(url: string): boolean {
 const ENGINE_RELEASE_VERSION_PATTERN = /^v?(\d+)\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u;
 export function resolveCapabilityCatalogUrl(
   engineVersion: string = APP_VERSION,
-  configuredUrl: string | undefined = process.env.MARINARA_AGENT_CATALOG_URL,
+  configuredUrl: string | undefined = getAgentCatalogUrlSetting(),
   branch: OfficialAgentBranch = resolveOfficialAgentBranch(),
 ): string {
   const override = configuredUrl?.trim();
@@ -235,7 +235,7 @@ export function isPreviewCatalogChannel(engineBranch: string | null = getBuildBr
  *  fallback to the legacy alias for a non-release version string. */
 export function resolvePreviewCatalogUrl(
   engineVersion: string = APP_VERSION,
-  configuredUrl: string | undefined = process.env.MARINARA_AGENT_CATALOG_URL,
+  configuredUrl: string | undefined = getAgentCatalogUrlSetting(),
   previewChannel: boolean = isPreviewCatalogChannel(),
 ): string | null {
   // An explicit override IS the whole catalog. Synthesising a preview sibling for

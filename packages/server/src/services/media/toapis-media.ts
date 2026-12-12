@@ -12,7 +12,7 @@ import {
   type VideoGenerationRequest,
   type VideoGenerationResult,
 } from "@marinara-engine/shared";
-import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
+import { getToApisPollIntervalMs, isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { safeFetch, resolveValidatedImage, validateOutboundUrl } from "../../utils/security.js";
 import { logger, logDebugOverride, privateErrorLogFields } from "../../lib/logger.js";
@@ -227,8 +227,7 @@ async function runTask(
       }
       if (["failed", "cancelled", "canceled", "expired"].includes(task.status || ""))
         throw new Error(`ToAPIs task ${task.status}; no replacement task submitted`);
-      const interval = Number(process.env.TOAPIS_POLL_INTERVAL_MS || 5000);
-      await delay(Number.isFinite(interval) && interval > 0 ? interval : 5000, undefined, { signal });
+      await delay(getToApisPollIntervalMs(), undefined, { signal });
       try {
         task = await api(base, key, `${kind}/generations/${encodeURIComponent(receipt.taskId)}`, undefined, signal);
         transientPollFailures = 0;

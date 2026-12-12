@@ -22,7 +22,7 @@ import {
   normalizeDocsLanguage,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
-import { getDataDir, getMonorepoRoot } from "../../config/runtime-config.js";
+import { getDataDir, getDocsI18nBaseUrlSetting, getMonorepoRoot } from "../../config/runtime-config.js";
 import { resolveInside, safeFetch } from "../../utils/security.js";
 
 const execFileAsync = promisify(execFile);
@@ -84,7 +84,7 @@ export function isDocsPackInstalled(code: string): boolean {
 }
 
 export function docsPackBaseUrl(): string {
-  const configured = process.env.DOCS_I18N_BASE_URL?.trim();
+  const configured = getDocsI18nBaseUrlSetting();
   const base = configured || DEFAULT_BASE_URL;
   return base.replace(/\/+$/, "");
 }

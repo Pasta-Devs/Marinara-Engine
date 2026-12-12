@@ -3,6 +3,7 @@ import { networkInterfaces } from "node:os";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { isCapabilityInternalRouteRequest } from "../services/capability-packages/capability-route-registration.service.js";
 import { notFound } from "../utils/not-found.js";
+import { getAndroidSecretSetting } from "../config/runtime-config.js";
 
 const ANDROID_AUTH_PREFIX = "/api/android-auth";
 const ANDROID_LOGIN_PATH = "/android-login";
@@ -30,12 +31,12 @@ let localAddresses = new Set<string>();
 let localAddressesExpiresAt = 0;
 
 function androidSecret(): string | null {
-  const value = process.env.MARINARA_ANDROID_SECRET?.trim().toLowerCase() ?? "";
+  const value = getAndroidSecretSetting()?.toLowerCase() ?? "";
   return HEX_256.test(value) ? value : null;
 }
 
 function isAndroidAuthConfigured(): boolean {
-  return !!process.env.MARINARA_ANDROID_SECRET?.trim();
+  return !!getAndroidSecretSetting();
 }
 
 function isLoopbackIp(value: string): boolean {

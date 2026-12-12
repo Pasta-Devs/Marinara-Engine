@@ -120,6 +120,12 @@ import {
   validateImageAssetBuffer,
   validateImageAssetFile,
 } from "../utils/media-file-security.js";
+import {
+  getFfmpegCommandSetting,
+  getImageGenTimeoutMs,
+  getSpriteAnimatedFfmpegTimeoutMs,
+  getSpriteGenerationTimeoutSetting,
+} from "../config/runtime-config.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -136,7 +142,7 @@ const SPRITE_EXPORT_NAME_RE = /[^a-z0-9._ -]+/gi;
 const ANIMATED_EXPRESSION_ASPECT_RATIO = "9:16" as const;
 const ANIMATED_EXPRESSION_GIF_WIDTH = 512;
 const ANIMATED_EXPRESSION_GIF_FPS = 12;
-const ANIMATED_EXPRESSION_FFMPEG_TIMEOUT_MS = Number(process.env.SPRITE_ANIMATED_FFMPEG_TIMEOUT_MS ?? 180_000);
+const ANIMATED_EXPRESSION_FFMPEG_TIMEOUT_MS = getSpriteAnimatedFfmpegTimeoutMs();
 
 interface SpriteCleanupBackupEntry {
   expression: string;
@@ -247,16 +253,14 @@ type SpritePromptPlan = {
   promptOverridesStorage: ReturnType<typeof createPromptOverridesStorage>;
 };
 
-const SPRITE_GENERATION_TIMEOUT_MS = Number(
-  process.env.SPRITE_GENERATION_TIMEOUT_MS ?? process.env.IMAGE_GEN_TIMEOUT_MS ?? 1_800_000,
-);
+const SPRITE_GENERATION_TIMEOUT_MS = Number(getSpriteGenerationTimeoutSetting() ?? getImageGenTimeoutMs());
 
 class SpriteGenerationTimeoutError extends GenerationTimeoutError {
   constructor(timeoutMs: number) {
     // The Image generation row only helps when no sprite-specific limit overrides it.
     super("Sprite generation", timeoutMs, {
       task: "sprite",
-      ...(process.env.SPRITE_GENERATION_TIMEOUT_MS ? {} : { setting: "images" as const }),
+      ...(getSpriteGenerationTimeoutSetting() ? {} : { setting: "images" as const }),
     });
     this.name = "SpriteGenerationTimeoutError";
   }
@@ -563,7 +567,7 @@ function findExecutableOnPath(name: string): string | null {
 }
 
 function resolveFfmpegCommand(): string {
-  const configured = process.env.FFMPEG_PATH?.trim() || process.env.FFMPEG_COMMAND?.trim();
+  const configured = getFfmpegCommandSetting();
   if (configured) return configured;
   const found = findExecutableOnPath("ffmpeg");
   if (found) return found;

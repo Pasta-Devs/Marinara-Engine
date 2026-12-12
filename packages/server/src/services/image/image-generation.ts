@@ -45,7 +45,12 @@ import {
   resolveNovelAiCharacterPromptLimit,
   supportsNovelAiCharacterPrompts,
 } from "./character-prompts.js";
-import { isImageLocalUrlsEnabled } from "../../config/runtime-config.js";
+import {
+  getComfyUiGenTimeoutSetting,
+  getImageGenMaxResponseBytesSetting,
+  getImageGenTimeoutMs,
+  isImageLocalUrlsEnabled,
+} from "../../config/runtime-config.js";
 import {
   mediaProviderLaneGapMs,
   mediaProviderLaneKey,
@@ -278,8 +283,8 @@ export class ImageAnimationUnsupportedError extends Error {
 export { imageConnectionMakesAnimatedGif };
 
 /** Default 30-minute timeout for image generation API calls (overridable via env). */
-const IMAGE_GEN_TIMEOUT = Number(process.env.IMAGE_GEN_TIMEOUT_MS ?? 1_800_000);
-const COMFYUI_GEN_TIMEOUT_SECONDS = Number(process.env.COMFYUI_GEN_TIMEOUT ?? 2400);
+const IMAGE_GEN_TIMEOUT = getImageGenTimeoutMs();
+const COMFYUI_GEN_TIMEOUT_SECONDS = Number(getComfyUiGenTimeoutSetting() ?? 2400);
 export function resolveComfyUiImageGenerationTimeoutMs(
   imageTimeoutMs = IMAGE_GEN_TIMEOUT,
   comfyUiTimeoutSeconds = COMFYUI_GEN_TIMEOUT_SECONDS,
@@ -799,7 +804,7 @@ export function stageImageToDisk(chatId: string, base64: string, ext: string): S
 // ── Provider Implementations ──
 
 const DEFAULT_MAX_IMAGE_RESPONSE_BYTES = 30 * 1024 * 1024;
-const configuredMaxImageResponseBytes = Number(process.env.IMAGE_GEN_MAX_RESPONSE_BYTES);
+const configuredMaxImageResponseBytes = getImageGenMaxResponseBytesSetting();
 // A blank, zero, or malformed value must not disable the cap.
 const MAX_IMAGE_RESPONSE_BYTES =
   Number.isFinite(configuredMaxImageResponseBytes) && configuredMaxImageResponseBytes > 0
