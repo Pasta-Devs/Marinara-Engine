@@ -69,7 +69,7 @@ Roleplay에서는 범위 뒤에 캐릭터 이름을 붙이면 그 캐릭터에�
 | `/roll` | 주사위를 굴리고 결과를 게시합니다. 별칭은 `/r`, `/dice`입니다. 형식은 `/roll [dice (optional)]`입니다. |
 | `/random` | 모델에게 뜻밖의 사건을 넣도록 요청합니다. 별칭은 `/rand`, `/event`입니다. |
 | `/scene` | 대화에서 갈라져 나오는 Roleplay 장면을 시작합니다. 별칭은 `/rp`입니다. 형식은 `/scene [description (optional)]`입니다. |
-| `/illustrate` | Roleplay 전용입니다. 갤러리 이미지를 생성합니다. Illustrator 에이전트가 필요합니다. 별칭은 `/ill`입니다. 형식은 `/illustrate [range=N-M] [template=name] [prompt]`입니다. |
+| `/illustrate` | Roleplay 전용입니다. 갤러리 이미지를 생성합니다. Illustrator 에이전트가 필요합니다. 별칭은 `/ill`입니다. 형식은 `/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`입니다. |
 | `/html` | Roleplay 전용입니다. 최근 답변 끝에 `a spellbook page` 같은 이야기 속 아티팩트를 하나 만듭니다. 형식은 `/html [what you want]`입니다. |
 | `/video` | Roleplay 전용입니다. 최근 답변이나 직접 설명한 내용으로 짧은 클립을 만들어 그 답변 아래에 둡니다. Illustrator의 **First frame**(첫 프레임) 설정을 따릅니다. Illustrator가 필요합니다. 형식은 `/video [description]`입니다. |
 | `/impersonate` | 페르소나로 답변을 작성합니다. 게시하거나, 채팅 설정의 **결과 위치**가 **메시지 초안**이면 입력창에 초안을 작성합니다. `/imp`도 가능합니다. 형식: `/impersonate [direction (optional)]`. |
@@ -127,6 +127,13 @@ Roleplay에서는 범위 뒤에 캐릭터 이름을 붙이면 그 캐릭터에�
 
 `template=`을 쓰면 직접 입력한 텍스트(최대 2,000자)가 프롬프트 작성 모델에게 무엇을 보여 줄지 알려 주고, 그림체는 여전히 모드에서 정해집니다. **Attach Card Appearance**(카드 외형 첨부)와 **Send Avatar References**(아바타 참조 전송)는 Gallery(갤러리)의 **Illustrate**(이미지 생성) 버튼에서와 같은 방식으로 동작합니다. `range=`와 `template=`은 순서에 상관없이 텍스트 앞에 넣으세요. 어떤 그림체와도 일치하지 않는 이름을 입력하면 사용할 수 있는 그림체 목록이 표시됩니다. 두 그림체의 이름이 같으면 메시지에 괄호로 표시되는 ID를 입력하세요.
 
+`characters=`에는 그림에 나올 인물의 이름을 쉼표로 구분해서 적습니다. 채팅에서 쓰는 이름이나 성 없이 이름만을 적고, 내 페르소나는 `me`로 지정하세요. 내 페르소나와 이름이 같은 캐릭터가 있으면 `me`를 사용할 수 없습니다. 그 캐릭터를 이름으로 지정하거나 선택에서 빼세요. 프롬프트 작성 모델에는 지정한 인물의 외형과 참조 그림만 전달되며, NovelAI에서는 캐릭터별 설명도 전달됩니다. `characters=`를 생략하면 장면에 따라 누가 나올지 정해집니다. `characters=`와 텍스트를 함께 지정하면, 텍스트를 그대로 쓰는 대신 최대 2,000자까지 프롬프트 작성 모델에 지시로 전달합니다. 이름은 최대 12개까지 적을 수 있습니다.
+
+```text
+/illustrate characters="Raven, Beast Boy"
+/illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
+```
+
 `/html a terminal readout`은 에이전트가 필요 없으며, **HTML Artifacts**(HTML 아티팩트)가 켜져 있든 꺼져 있든 동작합니다. **Roleplay Commands**(Roleplay 명령) 아래에서 **HTML Artifacts**를 켜 두면 내레이터도 `[html: prompt="..."]`로 같은 것을 요청할 수 있습니다. [요청형 아티팩트](../roleplay/getting-started.md#artifacts-on-demand)를 참고하세요.
 
 ### 내 답변 쓰기
@@ -140,7 +147,7 @@ Roleplay에서는 범위 뒤에 캐릭터 이름을 붙이면 그 캐릭터에�
 | 명령어 | 동작 |
 |---|---|
 | `/games` | 설치된 게임 선택기를 엽니다. `/game`과 `/play`도 같은 동작을 합니다. |
-| `/selfie` | Illustrator 에이전트로 셀카를 생성합니다. 이름을 붙이면 캐릭터를 고를 수 있습니다. 형식은 `/selfie [name (optional)]`입니다. |
+| `/selfie` | Illustrator 에이전트로 캐릭터의 셀카를 보내거나 `me`로 내 페르소나의 셀카를 보냅니다. 사진에 무엇이 나올지도 적을 수 있습니다. [직접 셀카 요청하기](../conversation/selfies.md#ask-for-a-selfie-by-hand)를 참고하세요. 단체 셀카를 찍으려면 `with="Name, Name"`을 추가하세요. 형식은 `/selfie [name or me] [with="Name, Name"] [what it should show]`입니다. |
 | `/video` | 채팅의 **Video messages**(동영상 메시지) 설정에 따라 캐릭터가 짧은 동영상 메시지를 보내게 합니다. [동영상 메시지](../conversation/selfies.md#video-messages)를 참고하세요. 형식은 `/video [name (optional)]`입니다. |
 | `/uno` | 채팅에 있는 캐릭터들과 UNO를 시작합니다. |
 | `/chess` | 캐릭터 한 명과 일대일 체스 게임을 시작합니다. |

@@ -39,18 +39,47 @@
 
 캐릭터가 답변에서 보내는 셀카에는, 이미지 서비스가 참조 그림을 받는 경우 그 답변에 활성화된 로어북 항목의 **Reference images**(참조 이미지)에 있는 그림도 함께 실립니다. 따로 켜는 설정은 없습니다. Stability AI, Arli AI, SD Web UI, Draw Things에는 보내지 않습니다. 이 서비스들은 항목의 그림에서 셀카를 시작해 버리기 때문입니다. Gallery의 **Selfie**(셀카) 버튼은 이 그림을 보내지 않습니다.
 
+<a id="ask-for-a-selfie-by-hand"></a>
+
 ## 직접 셀카 요청하기
 
-1. **Chat Settings**를 열고 **Gallery**(갤러리) 섹션을 펼치세요.
-2. **Selfie**를 클릭하세요. 캐릭터가 둘 이상이면 버튼 옆 목록에서 누가 찍을지 고르세요.
-3. **Expose media prompts before sending**(전송 전에 미디어 프롬프트 표시)이 켜져 있으면(**Settings** → **Generations** → **Overall Generations**) 프롬프트를 검토하거나 고친 다음 **Generate**를 클릭하세요. 취소하면 요청이 전송되지 않습니다.
-4. 버튼에 **Generating...**(생성 중...)이 표시되는 동안 기다리세요.
+입력란에 `/selfie`를 적거나 채팅의 **Gallery**(갤러리)에서 **Selfie**를 클릭하세요. 셀카 한 장마다 **Selfie model**을 사용하며 이미지 요청 1번이 듭니다.
 
-채팅에 "Selfie generated."(셀카 생성됨.)가 나타나고 그림이 표시됩니다. 직접 요청도 **Selfie model**을 쓰며 이미지 요청 1번이 듭니다.
+1. `/selfie`를 입력한 다음 사진에 나올 인물과 보여 줄 내용을 차례로 적으세요.
+   - `/selfie at the beach`: 해변에 있는 채팅의 첫 번째 캐릭터입니다.
+   - `/selfie Emma at the beach`: Emma 캐릭터입니다. 성 없이 이름만 적어도 한 캐릭터로 특정할 수 있으면 그렇게 적어도 됩니다. 아니면 전체 이름을 적으세요.
+   - `/selfie me in the rain`: 내 페르소나입니다. `myself`나 페르소나 이름도 사용할 수 있습니다.
+   - `/selfie Emma with="James, me" at the beach`: 단체 셀카입니다. Emma가 찍고, James와 내가 함께 나옵니다. `with=`를 이름 뒤에 붙여 최대 6명까지 지정할 수 있습니다. 전체 이름, 성이 없어도 한 캐릭터가 특정되는 이름, 또는 `me`를 적으세요.
+2. **Send**를 클릭하거나, 이 채팅 모드에서 **Send on Enter**가 켜져 있으면 <kbd>Enter</kbd>를 누르세요.
+3. **Expose media prompts before sending**(전송 전에 미디어 프롬프트 표시)이 켜져 있으면(**Settings → Generations → Overall Generations**) 프롬프트를 검토하거나 고친 다음 **Generate**를 클릭하세요. 취소하면 요청이 전송되지 않습니다.
+
+셀카는 찍힌 인물이 보낸 새 메시지로 도착하며 갤러리에 저장됩니다. 내 셀카는 내 메시지로 게시되며, 답변을 요청하지 않습니다. 캐릭터에게서 답을 받고 싶다면 메시지를 보내세요. 캐릭터가 보낸 셀카와 마찬가지로, 이후 응답에서는 사진에 무엇이 나오는지 짧은 메모로 알 수 있습니다.
+
+그림의 프롬프트를 작성하는 모델은 그림에 무엇이 나오는지 짧은 문장 하나를 덧붙입니다. 그림을 클릭하면 프롬프트 위에서 읽을 수 있습니다. 이후 응답에는 프롬프트 대신 그 문장이 전달됩니다. **Image captioning**이 켜져 있으면 캡션 모델의 설명이 전달됩니다. 모델이 문장을 생략하면, 이후 응답에는 프롬프트의 앞부분이 전달됩니다.
+
+그림 설명을 작성하는 모델은 Illustrator가 그림을 만들 때 읽는 것과 같은 수의 최근 채팅 메시지(**Agent Budget**)를 읽습니다. 이름 뒤에 입력한 내용이 맨 마지막에 전달되므로 그림에 반영할 수 있습니다. `/selfie me group selfie with everyone`처럼 단체 셀카를 요청하면 모든 캐릭터가 함께 나옵니다. 내가 찍는 셀카에는 나도 나옵니다.
+
+더하기 메뉴의 **Selfie** 줄을 선택하면 같은 기능의 양식이 열립니다. **Who's in it**(함께 찍힐 인물)에서 원하는 수의 캐릭터와 **Me**를 고르세요. 처음 고른 인물이 셀카를 보내고, 나머지는 사진에 함께 나옵니다. 양식에는 `/selfie "Emma" with="James, me"`처럼 실행할 명령어가 표시됩니다. 이름에 쉼표나 따옴표가 있는 캐릭터를 먼저 고르면 그 캐릭터가 셀카를 보낼 수 있습니다. `with="..."` 목록에는 그 이름을 쓸 수 없으므로 동행 인물로 추가할 수 없으며, 양식에도 이 제한이 표시됩니다. `with=`에 보내는 인물의 이름을 다시 적어도 새 인물은 추가되지 않습니다.
+
+단체 셀카는 촬영한 인물이 게시합니다. 그림을 만드는 모델에는 누가 더 나오는지가 전달되며, **Send Avatar References**와 **Attach Card Appearance** 설정에 따라 각 인물은 자신의 외형과 참조 그림을 바탕으로 그려집니다. 이 인물들의 **Negative tags**는 포함되지 않습니다. 이후 응답에는 `[Emma sent a selfie with James and Fel: …]` 같은 메모가 전달됩니다.
+
+단어 일부만 일치하는 이름은 인식되지 않습니다. `/selfie a cozy morning`에서는 전체 텍스트가 사진 설명이 됩니다. 이름을 확실히 인식하게 하려면 `/selfie "Emma Frost" waving`처럼 따옴표로 묶으세요.
+
+갤러리에서 촬영하는 방법입니다.
+
+1. **Chat Settings**를 열고 **Gallery** 섹션을 펼치세요.
+2. **Selfie**를 클릭하세요. 캐릭터가 둘 이상이면 버튼 옆 목록에서 누가 찍을지 고르세요.
+3. 버튼에 **Generating...**(생성 중...)이 표시되는 동안 기다리세요.
+
+채팅에 "Selfie generated."(셀카 생성됨.)가 나타나고 그림이 표시됩니다.
+
+작동하지 않는 경우: 사진을 만들었지만 게시할 수 없으면 갤러리에 남고 "The selfie was saved to the Gallery."가 표시됩니다. `/selfie me`를 쓰려면 채팅의 페르소나를 정해야 합니다.
 
 ## 캐릭터가 셀카를 보내는 방식
 
 캐릭터는 언제 셀카를 보낼지 스스로 정합니다. 내가 입력할 것은 없습니다. Marinara가 그림을 만들어 올리고, 이후 응답은 그 그림이 무엇을 보여 주었는지 짧은 메모로 알 수 있습니다.
+
+그룹 채팅에서 **Character Exchanges**를 켜면(**Chat Settings → Autonomous Messaging**), 캐릭터가 채팅의 다른 캐릭터와 함께 셀카를 찍을 수도 있습니다. 태그에 이름을 적으면 사진에 그 인물들이 모두 나옵니다. **Character Exchanges**가 꺼져 있거나 채팅에 없는 캐릭터 이름을 적은 경우에는 셀카를 보낸 캐릭터만 나옵니다. 캐릭터가 직접 "group selfie with everyone"을 요청해도 마찬가지입니다. 직접 같은 문구를 입력해 요청하면 이전과 같이 채팅의 모든 캐릭터가 나옵니다.
 
 작동하지 않는 경우: 메시지에 `[selfie...]`라는 글자가 그대로 보이면 채팅이 Conversation Mode인지, **Commands**와 **Selfies**가 켜져 있는지, **Generated Selfies**가 켜져 있고 **Selfie model**이 정해져 있는지 확인하세요. 생성이 시작된 뒤 실패한다면 이미지 계정의 오류를 확인하세요.
 
@@ -104,6 +133,12 @@ WebP 같은 다른 형식의 그림은 동영상 서비스용으로 변환됩니
 ```
 
 `[selfie: "standing beside the river"]`와 `[selfie: standing beside the river]`도 사용할 수 있으며, 대소문자는 구분하지 않습니다. Marinara는 태그를 지우고 그림을 올립니다.
+
+**Character Exchanges**를 켜면 태그에 함께 찍힐 캐릭터의 이름을 넣을 수 있습니다. `context`는 이름의 앞이나 뒤에 넣으세요.
+
+```text
+[selfie: with="Starfire, Raven" context="the three of us on the rooftop"]
+```
 
 ## 관련 가이드
 
