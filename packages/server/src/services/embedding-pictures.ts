@@ -44,7 +44,7 @@ const LAST_RETRY_MS = 30 * 60_000;
  * tried longest ago first, so one that keeps failing does not hold back the pictures after it.
  */
 export class PictureRetryDelays {
-  private readonly waits = new Map<string, { until: number; delay: number; at: number }>();
+  private readonly waits = new Map<string, { until: number; delay: number; at: number; file: boolean }>();
 
   /** "fresh": never failed; "waiting": failed and left for now; "due": failed, and its wait is over. */
   state(key: string, now = Date.now()): "fresh" | "waiting" | "due" {
@@ -53,11 +53,14 @@ export class PictureRetryDelays {
     return now < wait.until ? "waiting" : "due";
   }
 
-  /** `key` gave no vector: wait twice as long as the last time before trying it again. */
-  failed(key: string, now = Date.now()): void {
+  /**
+   * `key` gave no vector: wait twice as long as the last time before trying it again. `file` marks a picture whose
+   * file could not be prepared (too large, not a picture, no sharp): a read of another picture says nothing about it.
+   */
+  failed(key: string, now = Date.now(), file = false): void {
     const last = this.waits.get(key)?.delay;
     const delay = last === undefined ? FIRST_RETRY_MS : Math.min(last * 2, LAST_RETRY_MS);
-    this.waits.set(key, { until: now + delay, delay, at: now });
+    this.waits.set(key, { until: now + delay, delay, at: now, file });
   }
 
   /**
@@ -72,8 +75,8 @@ export class PictureRetryDelays {
     return tried.sort((a, b) => a.at - b.at).map(({ item }) => item);
   }
 
-  /** A picture was read, so the provider works: the pictures waiting are tried again. */
+  /** A picture was read, so the provider works: the pictures it turned down are tried again. */
   read(): void {
-    this.waits.clear();
+    for (const [key, wait] of this.waits) if (!wait.file) this.waits.delete(key);
   }
 }

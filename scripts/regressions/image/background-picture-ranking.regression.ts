@@ -259,6 +259,15 @@ try {
           Date.now = fairClock;
         }
         assert.equal(reefRead, true, "a due picture is retried even when another due picture keeps failing first");
+
+        // A read shows the provider works again, which says nothing about a file that could not be prepared.
+        const { PictureRetryDelays } = await import("../../../packages/server/src/services/embedding-pictures.js");
+        const delays = new PictureRetryDelays();
+        delays.failed("too-large", 0, true);
+        delays.failed("turned-down", 0);
+        delays.read();
+        assert.equal(delays.state("too-large", 1), "waiting", "a file that could not be prepared keeps its wait");
+        assert.equal(delays.state("turned-down", 1), "fresh", "a picture the provider turned down is tried again");
       },
     },
   ]);
