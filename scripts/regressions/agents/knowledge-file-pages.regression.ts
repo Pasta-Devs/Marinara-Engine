@@ -2,7 +2,8 @@
 // with vectors kept per file version and embedding space. With an embedding source that reads pictures, PDF pages
 // are embedded as their pictures with their text, and a page with little text goes to the agent as a picture; a
 // server that turns pictures down leaves the file to its text. A file not ready yet is reported so the caller can
-// send it whole, and deleting the file drops its pages.
+// send it whole, a failed embedding keeps no index and fails the search (so files go whole), and deleting the file
+// drops its pages.
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -177,6 +178,37 @@ try {
         });
         await pages.indexFilePages(pdf, embedder);
         assert.deepEqual(pages.filePageStatus(pdf, embedder), { state: "ready", pages: 2, pictures: false });
+      },
+    },
+    {
+      name: "a failed embedding keeps no index and fails the search, so files go whole until it recovers",
+      run: async () => {
+        let failing = true;
+        const flaky = {
+          ...textSource,
+          spaceId: "fixture:flaky",
+          async embed(texts: string[], signal?: AbortSignal, inputType?: string) {
+            return failing ? null : textSource.embed(texts, signal, inputType);
+          },
+        };
+        const embedder = await pages.resolveFilePageEmbedder(null as never, flaky);
+        assert.equal(await pages.indexFilePages(notes, embedder), null, "the build fails instead of saving gaps");
+        assert.deepEqual(pages.filePageStatus(notes, embedder), { state: "none" });
+        failing = false;
+        await pages.indexFilePages(notes, embedder);
+        assert.equal(pages.filePageStatus(notes, embedder).state, "ready", "the next try after recovery works");
+        failing = true;
+        await assert.rejects(
+          pages.searchFilePages({ files: [notes], query: "the bakery", embedder }),
+          /Could not embed the page search/u,
+          "a failed query embedding throws, so the caller sends every file whole",
+        );
+        const blank = await pages.searchFilePages({ files: [notes], query: "  ", embedder });
+        assert.deepEqual(
+          blank.notReady.map((file) => file.id),
+          ["notes"],
+          "nothing to search with sends the files whole",
+        );
       },
     },
     {

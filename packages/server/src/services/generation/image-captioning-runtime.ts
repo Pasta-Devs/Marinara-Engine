@@ -778,6 +778,10 @@ ${block}`
     override embed(texts: string[], model: string, signal?: AbortSignal) {
       return provider.embed(texts, model, signal);
     }
+
+    override embedContent(documents: unknown[][], model: string, signal?: AbortSignal) {
+      return provider.embedContent(documents, model, signal);
+    }
   }
   return new ImageCaptionFallbackProvider();
 }

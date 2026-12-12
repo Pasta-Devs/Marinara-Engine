@@ -18,6 +18,10 @@ export function fixedTextProvider(text: string, like: BaseLLMProvider): BaseLLMP
     override embed(texts: string[], model: string, signal?: AbortSignal) {
       return like.embed(texts, model, signal);
     }
+
+    override embedContent(documents: unknown[][], model: string, signal?: AbortSignal) {
+      return like.embedContent(documents, model, signal);
+    }
   }
   return new FixedTextProvider();
 }

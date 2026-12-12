@@ -27,9 +27,16 @@ const { AudioGenerationConfigurationError } =
   await import("../../../packages/server/src/services/audio/generative-audio.service.js");
 const client = await import("../../../packages/client/src/lib/asset-fuzzy-match.js");
 
-const sharp = createRequire(new URL("../../../packages/server/package.json", import.meta.url))(
-  "sharp",
-) as typeof import("sharp");
+// sharp is optional for the server: without it pictures are left to their text, and only the picture case is skipped.
+const sharp = await (async () => {
+  try {
+    return createRequire(new URL("../../../packages/server/package.json", import.meta.url))(
+      "sharp",
+    ) as typeof import("sharp");
+  } catch {
+    return null;
+  }
+})();
 
 const generatedHash = "0123456789abcdef0bed0123456789abcdef0123456789abcdef0123456789ab";
 const files = [
@@ -202,6 +209,10 @@ try {
     {
       name: "with a model that reads pictures, a background is embedded as its picture, read again when replaced",
       run: async () => {
+        if (!sharp) {
+          console.log("sharp is not installed here: the picture case is skipped");
+          return;
+        }
         await setAssetMeaningMatchEnabled(db, true);
         const backgroundPath = join(GAME_ASSETS_DIR, "backgrounds/custom/castle-hall.png");
         const png = (color: { r: number; g: number; b: number }) =>
@@ -225,6 +236,7 @@ try {
         assert.equal(pictureCalls.length, 1, "only the background goes as a picture");
         assert.match(pictureCalls[0]!.picture, /^data:image\/jpeg;base64,/u);
         assert.match(pictureCalls[0]!.text ?? "", /castle/u, "its name goes with its picture");
+        const firstPicture = pictureCalls[0]!.picture;
         assert.ok(!embedded.some((text) => text.includes("castle")), "the background is not also embedded as text");
         pictureCalls.length = 0;
         await warmAssetMeaningVectors(db, pictureSource);
@@ -233,6 +245,7 @@ try {
         utimesSync(backgroundPath, new Date(), new Date(Date.now() + 5000));
         await warmAssetMeaningVectors(db, pictureSource);
         assert.equal(pictureCalls.length, 1, "a replaced picture is read again");
+        assert.notEqual(pictureCalls[0]!.picture, firstPicture, "the new picture is the one sent");
         pictureCalls.length = 0;
         embedded.length = 0;
         refuse = true;

@@ -1,0 +1,97 @@
+// Background reuse by looking: library backgrounds are ranked by their pictures' vectors. Only a vector of the picture
+// as it is now counts, so a background replaced under the same name waits for its new vector instead of being ranked
+// by the old picture, and a background removed meanwhile drops out.
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { runNamedCases } from "../fixtures/named-cases.js";
+
+const directory = mkdtempSync(join(tmpdir(), "marinara-background-ranking-"));
+Object.assign(process.env, { DATA_DIR: directory, MARINARA_ENV_FILE: join(directory, ".env"), LOG_LEVEL: "silent" });
+const { rankLibraryBackgroundsByPicture, settleBackgroundPictureRanking } =
+  await import("../../../packages/server/src/services/generation/background-picture-ranking.js");
+
+// sharp is optional for the server; without it pictures are left alone and this file has nothing to check.
+const sharp = await (async () => {
+  try {
+    return createRequire(new URL("../../../packages/server/package.json", import.meta.url))(
+      "sharp",
+    ) as typeof import("sharp");
+  } catch {
+    return null;
+  }
+})();
+
+const backgrounds = join(directory, "backgrounds");
+mkdirSync(backgrounds, { recursive: true });
+const png = (r: number, g: number, b: number) =>
+  sharp!({ create: { width: 32, height: 24, channels: 3, background: { r, g, b } } })
+    .png()
+    .toBuffer();
+
+// A red picture is "fire", a blue one "sea": the source reads the colour back from the JPEG it is given.
+let pictureMeaning = new Map<string, number[]>();
+const source = {
+  spaceId: "fixture:background-pictures",
+  label: "Fixture",
+  async embed(texts: string[]) {
+    return texts.map((text) => (/fire|forge/u.test(text) ? [1, 0] : [0, 1]));
+  },
+  async embedPictures(documents: Array<{ picture: string }>) {
+    return documents.map((document) => pictureMeaning.get(document.picture) ?? [0.5, 0.5]);
+  },
+};
+
+try {
+  await runNamedCases([
+    {
+      name: "a replaced background is not ranked by its old picture, and a removed one drops out",
+      run: async () => {
+        if (!sharp) {
+          console.log("sharp is not installed here: nothing to check");
+          return;
+        }
+        const { embeddingPictureFromFile } =
+          await import("../../../packages/server/src/services/embedding-pictures.js");
+        writeFileSync(join(backgrounds, "forge.png"), await png(220, 40, 20));
+        writeFileSync(join(backgrounds, "harbor.png"), await png(20, 40, 220));
+        pictureMeaning = new Map([
+          [(await embeddingPictureFromFile(join(backgrounds, "forge.png")))!, [1, 0]],
+          [(await embeddingPictureFromFile(join(backgrounds, "harbor.png")))!, [0, 1]],
+        ]);
+        const library = [{ filename: "forge.png" }, { filename: "harbor.png" }];
+        const rank = () =>
+          rankLibraryBackgroundsByPicture(null as never, "a forge with fire", library, 2, undefined, source);
+        assert.deepEqual(await rank(), [], "nothing is embedded on the first look");
+        await settleBackgroundPictureRanking();
+        assert.deepEqual(await rank(), ["forge.png", "harbor.png"]);
+        await settleBackgroundPictureRanking();
+
+        // The forge picture is replaced by a sea picture whose embedding fails for now.
+        writeFileSync(join(backgrounds, "forge.png"), await png(20, 40, 220));
+        utimesSync(join(backgrounds, "forge.png"), new Date(), new Date(Date.now() + 5000));
+        const failing = { ...source, embedPictures: async () => null };
+        assert.deepEqual(
+          await rankLibraryBackgroundsByPicture(null as never, "a forge with fire", library, 2, undefined, failing),
+          ["harbor.png"],
+          "the old vector of the replaced picture is not used",
+        );
+        await settleBackgroundPictureRanking();
+
+        rmSync(join(backgrounds, "harbor.png"));
+        assert.deepEqual(
+          await rankLibraryBackgroundsByPicture(null as never, "a forge with fire", library, 2, undefined, failing),
+          [],
+          "a removed background is not ranked",
+        );
+        await settleBackgroundPictureRanking();
+      },
+    },
+  ]);
+} finally {
+  rmSync(directory, { recursive: true, force: true });
+}
+
+console.log("background-picture-ranking regression passed");

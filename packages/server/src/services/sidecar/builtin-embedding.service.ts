@@ -278,6 +278,9 @@ export class BuiltinEmbeddingService {
             if (next.status === "downloading") this.download = { ...next, modelId: model.id };
           });
         }
+        // Cancel during the runtime install (which decision models share, so it is left to finish) or while kept
+        // files were checked: the model is not put in use.
+        abort.signal.throwIfAborted();
         this.config.installed[model.id] = {
           file: model.file,
           bytes: statSync(modelPath(model)).size,
