@@ -441,7 +441,11 @@ try {
       previewOnly: true,
       characterIds: [mira.id],
     });
-    assert.doesNotMatch(alreadyThere.json().items[0].prompt, /MIRA_TAGS[\s\S]*MIRA_TAGS/u, "tags are not added twice");
+    assert.equal(
+      alreadyThere.json().items[0].prompt,
+      "WRITTEN_PROMPT 1girl, MIRA_TAGS",
+      "tags are not added twice, also when one sits inside a phrase",
+    );
     // Tag by tag: a tag the writer already used is not repeated, the missing one still is.
     writerOutput = JSON.stringify({ prompt: "WRITTEN_PROMPT, 1girl", negativePrompt: "", characterPrompts: [] });
     const partly = await generate(conversation.id, {

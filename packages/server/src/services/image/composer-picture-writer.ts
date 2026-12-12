@@ -195,13 +195,13 @@ export async function writeComposerPicturePrompt(args: {
     : [];
   // A person with image tags but no caption (over the limit, or left out) keeps their looks: the tags end the prompt.
   const captioned = new Set(characterPrompts.map((caption) => caption.name.toLowerCase()));
-  // Tag by tag, so a tag the writer already used is not repeated.
-  const promptTags = new Set(
-    prompt
-      .split(/[,\n]/)
-      .map((tag) => tag.trim().toLowerCase())
-      .filter(Boolean),
-  );
+  // Tag by tag, so a tag the writer already used, even inside a phrase, is not repeated: a whole-word match.
+  const promptLower = prompt.toLowerCase();
+  const promptTags = new Set<string>();
+  const inPrompt = (key: string) => {
+    const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, (char) => `\\${char}`);
+    return new RegExp(`(^|[^\\p{L}\\p{N}_])${escaped}($|[^\\p{L}\\p{N}_])`, "u").test(promptLower);
+  };
   const uncaptionedTags = captions
     ? args.people
         .filter((person) => person.hasImageTags && person.looks && !captioned.has(person.name.toLowerCase()))
@@ -209,7 +209,7 @@ export async function writeComposerPicturePrompt(args: {
         .map((tag) => tag.trim())
         .filter((tag) => {
           const key = tag.toLowerCase();
-          if (!key || promptTags.has(key)) return false;
+          if (!key || promptTags.has(key) || inPrompt(key)) return false;
           promptTags.add(key);
           return true;
         })
