@@ -9,6 +9,10 @@
  *   - A treatment of a dying friend that hangs on a check is weighed by its odds, and against the walk
  *     to a blow it gives up: at even odds the blow wins, at good odds the treatment does, unless a
  *     friend still standing could heal them, or the blow is on a boss and the odds are only fair.
+ *   - An action that costs more than one (1.856) is weighed per action: a two-action blast worth a little
+ *     more than a Strike loses to it, a far better one wins, and finishing a target is not shared out.
+ *     A gift of actions buys it only if it gives enough. The option shows its price on the menu and to
+ *     the Game Master, and a ruleset with no prices picks and reads as it did.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -28,9 +32,12 @@ import {
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-ai-companion-turns-"));
 process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { createCombatDirector } = await import("../../../../packages/server/src/services/game/combat-director.service.js");
-const { pickRulesetChoice, rankRulesetChoices } =
+const { createCombatDirector } =
+  await import("../../../../packages/server/src/services/game/combat-director.service.js");
+const { commandRulesetCombatDirector, pickRulesetChoice, rankRulesetChoices, rulesetMenu } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
+const { buildRulesetCombatBossPrompt } =
+  await import("../../../../packages/server/src/services/game/combat-boss.service.js");
 
 try {
   const doc = JSON.parse(
@@ -105,9 +112,15 @@ try {
     aiHints: { proficiency: "master" as const },
   });
   type Scene = Record<string, { side: "party" | "enemy"; block: RulesetStatBlock; at: { x: number; y: number } }>;
-  const fight = (blocks: Scene, controllers: Record<string, string>, bosses: string[] = []) => {
+  const fight = (
+    blocks: Scene,
+    controllers: Record<string, string>,
+    bosses: string[] = [],
+    rules: RulesetDefinition = definition,
+    gm = false,
+  ) => {
     const encounter: RulesetEncounterState = createRulesetEncounter({
-      definition,
+      definition: rules,
       seed: 1,
       roller: () => 10,
       combatants: Object.entries(blocks).map(([id, one]) => ({ id, name: id, side: one.side, block: one.block })),
@@ -128,7 +141,7 @@ try {
       enemies: Object.entries(blocks)
         .filter(([, one]) => one.side === "enemy")
         .map(([id]) => unit(id, "enemy")),
-      gm: false,
+      gm,
       difficulty: "normal",
       seed: 3,
     } as never);
@@ -254,8 +267,109 @@ try {
     assert.equal(pick(scene(3, { boss: true }))?.option.id, "sword", "strikes the boss at fair odds");
   }
 
+  // ── What an action costs is weighed per action, and an opponent shows it (API 1.856) ──
+  {
+    const costed = structuredClone(doc) as Record<string, any>;
+    costed.combat.economy.budgets[0].count = 3;
+    const made = parseRulesetDefinition(costed);
+    assert.ok(made.ok, made.ok ? "" : made.issues.join("; "));
+    const three: RulesetDefinition = made.definition;
+    const strike = {
+      id: "strike",
+      name: "Strike",
+      budget: "action",
+      toHit: 6,
+      reach: 5,
+      damage: { count: 1, sides: 2, flat: 8 },
+    };
+    // Same odds as the Strike, so only the damage and the price tell them apart.
+    const blast = (flat: number, price?: number) => ({
+      id: "blast",
+      name: "Blast",
+      budget: "action",
+      toHit: 6,
+      reach: 5,
+      damage: { count: 1, sides: 2, flat },
+      ...(price !== undefined ? { price } : {}),
+    });
+    const scene = (extra: unknown, opts: { hero?: number; gm?: boolean; rules?: RulesetDefinition } = {}) =>
+      fight(
+        {
+          boss: { side: "enemy", block: block([strike, extra]), at: { x: 5, y: 5 } },
+          hero: { side: "party", block: block([sword], { health: opts.hero ?? 60 }), at: { x: 6, y: 5 } },
+        },
+        { hero: "ai" },
+        opts.gm ? ["boss"] : [],
+        opts.rules ?? three,
+        opts.gm ?? false,
+      );
+    const picked = (made: ReturnType<typeof scene>) => pickRulesetChoice(three, made.state, made.encounter, "boss");
+
+    // 12 over two actions is 6 an action: the Strike's 10 comes first. 30 over two is 15: the blast does.
+    const weak = scene(blast(10, 2));
+    assert.equal(picked(weak)?.option.id, "strike", "a blast worth a little more than one Strike is not worth two");
+    assert.equal(picked(scene(blast(29, 2)))?.option.id, "blast", "a blast worth far more is");
+    // Without a price it is a plain blast, and the same blast of 12 wins as it always did.
+    assert.equal(picked(scene(blast(10)))?.option.id, "blast", "a price-less blast of 12 beats a Strike of 10");
+
+    // Finishing a target is not shared out: the whole of it stays, the harm is halved.
+    const worth = (price?: number) => {
+      const made = scene(blast(29, price), { hero: 20 });
+      const one = rankRulesetChoices(three, made.state, made.encounter, "boss", 10).find(
+        (ranked) => ranked.candidate.action.option.id === "blast",
+      )!;
+      return one.parts;
+    };
+    const whole = worth();
+    const split = worth(2);
+    assert.ok((whole.finish ?? 0) > 0, "the blast finishes it");
+    assert.equal(split.finish, whole.finish, "a priced blast keeps its whole finish");
+    assert.ok(Math.abs((split.damage ?? 0) * 2 - (whole.damage ?? 0)) < 1e-9, "and half its damage per action");
+
+    // The option shows its price to the screen and to the Game Master, only above one.
+    const shown = rulesetMenu(three, weak.encounter, "boss");
+    assert.equal(shown.find((option) => option.id === "blast")?.price, 2);
+    assert.ok(!("price" in shown.find((option) => option.id === "strike")!), "a one-action option carries none");
+    const asked = (extra: unknown, rules: RulesetDefinition = three) => {
+      const made = scene(extra, { gm: true, rules });
+      assert.ok(commandRulesetCombatDirector(rules, made.state, { type: "continue" }).ok);
+      assert.ok(made.state.window, "the boss's turn is a decision");
+      return JSON.parse(buildRulesetCombatBossPrompt(rules, made.state)[1]!.content).candidates as Array<
+        Record<string, unknown>
+      >;
+    };
+    const told = asked(blast(10, 2));
+    assert.equal(told.find((one) => one.label === "Blast")?.price, 2);
+    assert.ok(!("price" in told.find((one) => one.label === "Strike")!));
+    // A ruleset with no prices reads, and picks, as it did: a price of one is no price.
+    const plain = JSON.stringify(asked(blast(10), definition));
+    assert.ok(!plain.includes("price"), plain);
+    assert.equal(JSON.stringify(asked(blast(10, 1), definition)), plain);
+    const keyless = fight(
+      {
+        boss: { side: "enemy", block: block([strike, blast(10)]), at: { x: 5, y: 5 } },
+        hero: { side: "party", block: block([sword]), at: { x: 6, y: 5 } },
+      },
+      { hero: "ai" },
+    );
+    assert.equal(pickRulesetChoice(definition, keyless.state, keyless.encounter, "boss")?.option.id, "blast");
+
+    // A gift of actions buys a two-action blow only if it gives two.
+    const gift = (count: number) => {
+      const made = scene(blast(29, 2));
+      const boss = rulesetCombatant(made.encounter, "boss")!;
+      boss.actions = boss.actions.filter((action) => action.id !== "strike");
+      give(made.encounter, "boss", { ...surge, gives: [{ budget: "action", count }] });
+      // Its own action already spent, as after the turn's first blow.
+      boss.budgets.action = 0;
+      return pickRulesetChoice(three, made.state, made.encounter, "boss")?.option.id;
+    };
+    assert.notEqual(gift(1), "surge", "one action given cannot buy a blast that costs two");
+    assert.equal(gift(2), "surge", "two can");
+  }
+
   console.info(
-    "AI companion turns: no potion above half, no extra action off its leash, first aid weighed by its odds against a blow in reach.",
+    "AI companion turns: no potion above half, no extra action off its leash, first aid weighed by its odds against a blow in reach, an action that costs more weighed per action.",
   );
 } finally {
   rmSync(dataDir, { recursive: true, force: true });
