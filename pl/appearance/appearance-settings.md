@@ -115,7 +115,10 @@ Sekcja **Backgrounds** (tła) zawiera selektor **Chat Background** (tło czatu) 
 
 ## Przycisk Conversation
 
-- **Chat Layout** (układ czatu, w sekcji **Conversation Display**) zmienia wygląd wiadomości w trybie Conversation i pokazuje podgląd na żywo. **Linear** (domyślnie) wyświetla wiersze w stylu czatu. **Bubbles** wyświetla dymki w stylu komunikatora.
+- **Chat Layout** (układ czatu, w sekcji **Conversation Presentation**) zmienia wygląd wiadomości w trybie Conversation i pokazuje podgląd na żywo. **Linear** (domyślnie) wyświetla wiersze w stylu czatu. **Bubbles** wyświetla dymki w stylu komunikatora.
+- **Custom bubble width** (własna szerokość dymków, domyślnie wyłączone) określa maksymalną szerokość dymków w układzie **Bubbles** na szerokim ekranie. Po wyłączeniu dymek mieści około 65–75 znaków w wierszu, aby tekst wygodnie się czytało. Włącz opcję, aby wyświetlić suwak **Bubble width** (szerokość dymku) od 40% do 100% obszaru czatu, z początkowym ustawieniem 75%. Przy 100% dymki wypełniają wiersz obok awatara. Dotyczy to twoich dymków, dymków postaci i odpowiedzi, w których mówi kilka postaci. Wiersze **Linear** już zajmują całą szerokość.
+- **Custom message box width** (własna szerokość pola wiadomości, domyślnie wyłączone) zwęża pole wiadomości na dole czatu i ustawia je pośrodku. Włącz opcję, aby wyświetlić suwak **Message box width** (szerokość pola wiadomości) od 40% do 100% obszaru czatu, z początkowym ustawieniem 75%.
+- Na telefonach i w oknach węższych niż 768 pikseli oba ustawienia zachowują domyślne szerokości.
 - **Avatar Shape** (kształt awatara) to **Circular** (okrągły) albo **Square** (kwadratowy). Rozmiar awatara się nie zmienia.
 - **Always display swipe menu** (stałe wyświetlanie menu swipe'ów) pokazuje strzałki swipe'ów i licznik od pierwszej odpowiedzi. Wyłącz to ustawienie, żeby pojawiały się dopiero po ponownym wygenerowaniu.
 - **Conversation Theme** (motyw trybu Conversation) ustawia dwukolorowy gradient za każdym czatem w trybie Conversation. Zakładki **Dark** i **Light** mają każda własny gradient. To ustawienie domyślne dla całego urządzenia, a nie dla pojedynczego czatu.

@@ -7,7 +7,7 @@ Komenda slash to skrót wpisywany w polu wiadomości, zaczynający się od `/`, 
 1. Wpisz komendę w polu wiadomości na dole czatu.
 2. Kliknij **Send** (wyślij) albo naciśnij <kbd>Enter</kbd>, jeśli dla twojego trybu czatu włączona jest opcja **Send on Enter** (wysyłanie klawiszem Enter). Zobacz [Wysyłanie wiadomości i streaming](sending-and-streaming.md#send-on-enter).
 
-Zaraz po wpisaniu `/` nad polem pojawia się menu pasujących komend. Każdy wiersz pokazuje format komendy i krótki opis. Kliknij wiersz, aby wstawić komendę do pola, dopisz resztę tekstu i wyślij. Tekst zastępczy pola też przypomina o komendach: **Write your response, / for commands** w trybie Roleplay i "Message @Alice, / for commands" w trybie Conversation.
+Zaraz po wpisaniu `/` nad polem pojawia się menu pasujących komend. Każdy wiersz pokazuje format komendy i krótki opis. Kliknij wiersz, aby wstawić komendę do pola, dopisz resztę tekstu i wyślij. Wiersz pozostaje widoczny, gdy wpiszesz spację po nazwie komendy, więc nadal możesz odczytać jej format. Pierwsze naciśnięcie <kbd>Enter</kbd> tylko zamyka wtedy menu. Tekst zastępczy pola też przypomina o komendach: **Write your response, / for commands** w trybie Roleplay i "Message @Alice, / for commands" w trybie Conversation. Menu przycisku plusa obok pola pokazuje najczęstsze komendy, a większość z nich otwiera formularz, który wpisuje komendę za ciebie. Zobacz [Menu przycisku plusa](sending-and-streaming.md#the-plus-menu).
 
 W tabelach format każdej komendy podano w jej wierszu. Zastąp etykiety w nawiasach kwadratowych, takie jak `[name]` lub `[range]`, własnymi wartościami i nie wpisuj samych nawiasów. Argumenty oznaczone `(optional)` można pominąć. Znak `|` rozdziela alternatywy. Wiele komend ma krótsze aliasy, na przykład `/cont` zamiast `/continue`. Aby zobaczyć wszystkie komendy w aplikacji, wpisz:
 
@@ -17,7 +17,7 @@ W tabelach format każdej komendy podano w jej wierszu. Zastąp etykiety w nawia
 
 Część komend działa w przeglądarce i nic nie kosztuje. Inne proszą model o napisanie tekstu, co korzysta z twojego konta i może zużywać tokeny (jednostki, które usługi liczą i rozliczają).
 
-Komendy slash działają w polach wiadomości trybów Conversation i Roleplay. W trybie Game działa tylko samo `/illustrate` (lub `/ill`) bez zakresu i promptu, i to tylko wtedy, gdy ilustracje Game są skonfigurowane z kontem do generowania obrazów. Wszystko inne, co zaczyna się od ukośnika, zostaje wysłane jako zwykły tekst. W trybach Roleplay i Conversation komendy `/illustrate`, `/selfie` i `/video` wymagają agenta Illustrator i pojawiają się tylko wtedy, gdy jest zainstalowany.
+Komendy slash działają w polach wiadomości trybów Conversation i Roleplay. W trybie Game działa tylko samo `/illustrate` (lub `/ill`) bez zakresu i promptu, i to tylko wtedy, gdy ilustracje Game są skonfigurowane z kontem do generowania obrazów. Wszystko inne, co zaczyna się od ukośnika, zostaje wysłane jako zwykły tekst. W trybach Roleplay i Conversation komendy `/photo`, `/illustrate`, `/selfie` i `/video` wymagają agenta Illustrator i pojawiają się tylko wtedy, gdy jest zainstalowany.
 
 Kilka komend korzysta z numerów wiadomości. Marinara liczy od pierwszej wiadomości w czacie jako numeru 1. Z tych numerów korzystają `/goto`, `/hide` i `/unhide`. Opcja **Show message numbers** (pokazywanie numerów wiadomości) je wyświetla. Zobacz [Działania na wiadomości](messages.md#message-display-toggles).
 
@@ -35,6 +35,7 @@ Te komendy działają w trybach Conversation i Roleplay.
 | `/unhide` | Przywraca wiadomości ukryte globalnie. Format: `/unhide [range]`. |
 | `/sys` | Dodaje wiadomość systemową. Widać ją w czacie i steruje modelem, ale nie wypowiada jej żadna postać. Także `/system`. Format: `/sys [message]`. |
 | `/macros` | Wypisuje makra promptu, takie jak `{{user}}` i `{{char}}`. Także `/macro`. |
+| `/photo` | Otwiera **Generate a picture** (wygeneruj obraz), aby utworzyć obraz i dołączyć go do następnej wiadomości. Tekst po komendzie staje się opisem obrazu. Wymaga agenta Illustrator. Zobacz [Wygeneruj obraz](sending-and-streaming.md#generate-a-picture). Format: `/photo [what it shows (optional)]`. |
 | `/remind` | Ustawia minutnik, a potem wysyła w czacie przypomnienie. Także `/reminder`, `/timer`. Format: `/remind [time] [message]`. |
 
 Przykłady:

@@ -29,13 +29,73 @@ W trybie Roleplay opcja jest domyślnie wyłączona, bo wiadomości w tym trybie
 
 ## Załączanie obrazów i plików
 
-1. Dotknij ikony spinacza na pasku wpisywania.
-2. Wybierz plik. Pojawi się jako mały kafelek nad polem wpisywania.
+1. Dotknij przycisku plusa na pasku wpisywania. Na komputerze menu otwiera się nad przyciskiem, a na telefonie wysuwa się u dołu ekranu.
+2. Wybierz **Attach files or photos** (dołącz pliki lub zdjęcia) i wskaż plik. Pojawi się jako mały znacznik nad polem wpisywania.
 3. Wyślij wiadomość jak zwykle.
+
+Możesz też wkleić lub upuścić obraz albo plik w polu wiadomości bez otwierania menu.
 
 Marinara przyjmuje obrazy, pliki PDF i zwykłe pliki tekstowe (`.txt`, `.md`, `.markdown`, `.json`, `.jsonl`, `.csv`, `.log`, `.xml`, `.yaml`, `.yml`). Każdy plik może mieć najwyżej 20 MB. Większy plik albo nieobsługiwany typ pliku Marinara odrzuca z krótką informacją.
 
+Jeśli chcesz wysłać nowy obraz, zobacz [Wygeneruj obraz](#generate-a-picture).
+
 Model zobaczy obraz tylko wtedy, gdy obsługuje analizę obrazu. Dla modelu, który pracuje wyłącznie na tekście, włącz **Image captioning** (opisywanie obrazów) w **Chat Settings → Advanced Parameters** (ustawienia czatu, parametry zaawansowane). Domyślnie ta opcja jest wyłączona. Marinara opisuje wtedy słowami każdy obraz, korzystając z wybranego modelu, i wysyła ten opis zamiast obrazu.
+
+<a id="generate-a-picture"></a>
+
+## Wygeneruj obraz
+
+**Generate a picture** (wygeneruj obraz) w sekcji **Attach** (dołączanie) menu plusa tworzy obraz przez twoje połączenie do obrazów i dołącza go do następnej wiadomości. Możesz też wpisać `/photo`. Tekst po komendzie posłuży za opis.
+
+1. W **What it shows** (co przedstawia) opisz obraz. Model obrazów dostaje opis w podanej postaci, razem z profilem stylu i stylem artystycznym czatu.
+2. Opcjonalnie: w **Who's in it** (kto jest na obrazie) zaznacz postacie, które mają się pojawić, a dla swojej persony wybierz **Me** (ja). Ich wygląd zostanie dodany do opisu.
+3. Opcjonalnie: włącz **Write the prompt for me** (napisz za mnie prompt). Model Prompt Model czatu utworzy prompt obrazu z opisu i wyglądu wybranych osób zamiast przekazywać twoje słowa wprost. Czyta tylko te informacje, bez rozmowy. Ustawienie jest zapamiętywane dla wszystkich czatów. Jeśli czat nie ma modelu Prompt Model lub model zawiedzie, formularz pokaże powód i nic nie narysuje.
+4. Wybierz **Shape** (kształt): **Square** (kwadratowy), **Wide** (poziomy) lub **Tall** (pionowy). Używają odpowiednio rozmiarów **Portraits**, **Backgrounds** i **Illustrations** z ustawień **Image Generation**, zachowując wybrany kształt.
+5. Wybierz **Generate** (wygeneruj). Utworzenie obrazu może potrwać minutę. Jeśli w ustawieniach włączysz **Expose media prompts before sending** (pokaż prompty multimediów przed wysłaniem), najpierw zobaczysz prompt i możesz go edytować.
+6. Wybierz **Attach**. Obraz pojawi się jako znacznik nad polem wpisywania, tak jak załączony plik, i zostanie wysłany z następną wiadomością.
+
+Przed dołączeniem **Edit** otwiera obraz w pełnym podglądzie. Możesz wygenerować go ponownie z innym promptem lub, jeśli połączenie to obsługuje, zamalować obszar w celu edycji. **Attach** użyje obrazu, który zostawisz w podglądzie. **Change description** (zmień opis) wraca do pierwszego kroku.
+
+Po zamknięciu formularza wszystkie niedołączone obrazy są usuwane, także po zmianie czatu lub odświeżeniu strony. Dzięki temu próby nie zapełniają galerii czatu. Dołączony obraz pozostaje w galerii.
+
+Przy modelu obrazów NovelAI każda wybrana osoba z tagami obrazów otrzymuje własny opis w obrazie. Jeśli włączysz **Write the prompt for me**, Prompt Model napisze także te opisy. Widać je na podglądzie promptu, a zatwierdzenie wysyła je razem z promptem.
+
+O tym, czy awatary osób trafią do modelu obrazów jako obrazy referencyjne, decyduje ustawienie czatu: w Conversation ustawienie selfie, w Roleplay ustawienie Illustratora, a w Game ustawienie tego trybu. Jeśli zostały wysłane, pod obrazem pojawia się o tym informacja.
+
+Dołączony obraz zachowuje powiązanie z galerią. Kliknij go w wysłanej wiadomości, aby otworzyć podgląd, zobaczyć prompt i skorzystać z **Regenerate** (wygeneruj ponownie). Nowa wersja zastępuje obraz w wiadomości, a usunięcie go z galerii usuwa go z wiadomości.
+
+Conversation używa połączenia do obrazów danego czatu, tak jak selfie. Roleplay używa połączenia do obrazów agenta Illustrator. Gdy nie ma połączenia, Marinara używa domyślnego połączenia do obrazów.
+
+<a id="the-plus-menu"></a>
+
+## Menu przycisku plusa
+
+Oprócz **Attach files or photos** i **Generate a picture** menu plusa pokazuje w osobnych wierszach najczęstsze [komendy slash](slash-commands.md). Nie musisz pamiętać ich nazw.
+
+| Sekcja | Conversation | Roleplay |
+| --- | --- | --- |
+| **Attach** | **Attach files or photos**, **Generate a picture** | **Attach files or photos**, **Generate a picture** |
+| **Fun** (zabawa) | **Selfie**, **Video message**, **Games**, **Roll dice** | **Illustrate**, **Video clip**, **Roll dice**, **Random event** |
+| **Reference** (odwołania) | **Link with @** | brak |
+| **Chat** (czat) | **Status**, **Remind me**, **Help** | **Guide the reply**, **Help** |
+
+- **Games**, **Random event** i **Help** działają od razu, tak jak po wpisaniu `/games`, `/random` lub `/help`. Tekst wpisany w polu zostaje na miejscu.
+- Pozostałe wiersze komend mają strzałkę i otwierają formularz: w oknie na komputerze lub na arkuszu wysuwanym od dołu ekranu na telefonie. Formularz pyta o szczegóły i w **Same as typing** (odpowiednik wpisania) pokazuje komendę, którą uruchomi. Główny przycisk uruchamia ją tak, jak po ręcznym wpisaniu. Tekst wpisany w polu zostaje.
+  - **Selfie** i **Video message** (wiadomość wideo) pytają, kogo pokazać. **Selfie** pozwala też wybrać **Me**, czyli personę, i opisać, co ma przedstawiać obraz.
+  - **Guide the reply** (pokieruj odpowiedzią) pyta, kto odpowiada, lub pozwala wybrać **Anyone** (dowolna osoba). Pyta też, w którą stronę ma pójść fabuła.
+  - **Status** pyta o stan, a w czacie z wieloma postaciami również o postać.
+  - **Roll dice** (rzuć kośćmi) zaczyna od `1d20` i udostępnia przyciski od d4 do d100. Możesz wpisać dowolne kości, na przykład `2d6+3`.
+  - **Remind me** (przypomnij mi) pyta, po jakim czasie przypomnieć (w godzinach i minutach albo przyciskiem takim jak **15 min**) oraz czego ma dotyczyć przypomnienie.
+  - **Illustrate** (zilustruj) może przyjąć zakres wiadomości, na przykład od 4 do 9, i opis tego, co ma pokazać. Zostaw zakres pusty, aby użyć najnowszych wiadomości.
+  - Zanim formularz coś uruchomi, pokaże obok pola, czego brakuje, na przykład tekstu przypomnienia.
+  - Po zamknięciu formularza dane pozostają w tym czacie do chwili uruchomienia komendy.
+  - Gdy odpowiedź wciąż napływa, przycisk formularza czeka na jej zakończenie.
+  - Nie można wybrać dwóch postaci o tym samym imieniu, bo komenda nie potrafi ich odróżnić. Nie można też wybrać postaci, której imię komenda odczyta jako kogoś innego, na przykład Me w **Selfie**.
+- **Link with @** (połącz przez @) wpisuje `@` i otwiera listę postaci w czacie, tak samo jak ręczne wpisanie `@`.
+
+Wiersz pojawia się tylko wtedy, gdy czat może użyć danej komendy. **Generate a picture**, **Selfie**, **Video message**, **Illustrate** i **Video clip** wymagają agenta Illustrator.
+
+Poruszaj się po menu strzałkami i wybieraj przez <kbd>Enter</kbd>. <kbd>Escape</kbd> zamyka menu. Na telefonie pociągnij arkusz w dół lub dotknij obszaru poza nim, aby go zamknąć.
 
 ## Wyświetlanie obrazu z galerii w wiadomości
 
