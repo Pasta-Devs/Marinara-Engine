@@ -14,13 +14,13 @@ const MAX_FILE_BYTES = 40 * 1024 * 1024;
 /** A picture file as a JPEG data URL inside 768 px, or null when it is not a picture that can be read. */
 export async function embeddingPictureFromFile(path: string): Promise<string | null> {
   try {
+    const sharp = await getSharp();
+    // Without sharp a picture can't be shrunk, and a full-size one takes minutes on a processor: leave it to text.
+    if (!sharp) return null;
     if ((await stat(path)).size > MAX_FILE_BYTES) return null;
     const buffer = await readFile(path);
     const validated = isAllowedImageBuffer(buffer);
     if (!validated) return null;
-    const sharp = await getSharp();
-    // Without sharp a picture can't be shrunk, and a full-size one takes minutes on a processor: leave it to text.
-    if (!sharp) return null;
     const out = await sharp(buffer, { animated: false })
       .rotate()
       .resize({ width: SIDE, height: SIDE, fit: "inside", withoutEnlargement: true })
