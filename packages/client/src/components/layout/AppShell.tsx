@@ -85,6 +85,7 @@ import { TRACKER_PANEL_BUBBLE_ID, useFloatingWindowStore } from "../../stores/fl
 import { closeTrackerPanel } from "../../lib/tracker-panel-surface";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
 import { useCardEditorLibraryRouting } from "../../hooks/use-card-editor-library-routing";
+import { REDUCED_MOTION_QUERY } from "../../hooks/use-match-media";
 
 const ChatArea = preloadedLazy(() => import("../chat/ChatArea").then((module) => module.ChatArea));
 const CardEditorScreen = preloadedLazy(() =>
@@ -781,7 +782,7 @@ export function AppShell({
       root.style.setProperty("--mari-chat-ui-inset-right", `${chatUiInsetRight}px`);
     };
     // Matches the globals.css rule that turns the slide off (reduced motion): nothing to wait for.
-    const noSlide = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const noSlide = window.matchMedia(REDUCED_MOTION_QUERY).matches;
     if (!chatUiInsetPublishedRef.current || noSlide) return publish();
     // A root style write restyles the whole app. Publish once a sidebar has slid or a resize drag has
     // paused, not in the frame that starts the slide or on every drag move. Only floating chat UI reads it.

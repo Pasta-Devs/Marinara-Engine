@@ -86,6 +86,7 @@ import { useCombatNarration } from "../../lib/combat-narration";
 import { COMBAT_NARRATION_MAX_BEATS, type CombatNarrationBeat } from "@marinara-engine/shared";
 import type { TFunction } from "i18next";
 import { Spinner } from "../ui/Spinner";
+import { NARROW_PHONE_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 // `combatant.sprite` is populated either from a real avatar URL (player party,
 // from the character sheet's `avatarUrl`) or from the encounter LLM, which is
@@ -398,23 +399,6 @@ function sanitizeCombatantForRound(combatant: Combatant): Omit<Combatant, "sprit
     element: stringFromUnknown(combatant.element),
     elementAura: sanitizeElementAura(combatant.elementAura),
   };
-}
-
-// Mobile layout breakpoint. Uses Tailwind's `sm` boundary so the existing
-// desktop classes (`sm:`, `md:`, `lg:`, `xl:`) continue to apply unchanged on
-// the desktop branch and the mobile branch only renders below 640px.
-function useIsCombatMobile(): boolean {
-  const [isMobile, setIsMobile] = useState<boolean>(() =>
-    typeof window !== "undefined" ? window.matchMedia("(max-width: 639px)").matches : false,
-  );
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mq = window.matchMedia("(max-width: 639px)");
-    const handler = (event: MediaQueryListEvent) => setIsMobile(event.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
-  return isMobile;
 }
 
 type MobileDrawerKind = null | "mechanics" | "cues" | "log" | "party";
@@ -856,10 +840,11 @@ export function GameCombatUI({
   const combatVoicePendingRef = useRef<Map<string, AbortController>>(new Map());
   const combatVoiceSequenceRef = useRef(0);
   const lastAutoPlayedCombatVoiceGroupRef = useRef<string | null>(null);
-  // Mobile is treated as a separate render path below — `useIsCombatMobile()` toggles
+  // Mobile is treated as a separate render path below — `isMobile` toggles
   // between the existing desktop tree and a sticky-bottom-action-sheet layout. Drawers
   // (Mechanics / Cues / Log / Party) replace inline panels that don't fit on small screens.
-  const isMobile = useIsCombatMobile();
+  // Tailwind's `sm` boundary, so the desktop classes (`sm:`, `md:`, `lg:`, `xl:`) still apply on the desktop branch.
+  const isMobile = useMatchMedia(NARROW_PHONE_QUERY);
   // Classic Marinara fights stand east-west on wide screens; phones keep the stacked stage.
   const eastWest = !isMobile && [...enemies, ...party].some((combatant) => combatant.marinara);
   const crowdedStage = enemies.length > 4 || party.length > 4;

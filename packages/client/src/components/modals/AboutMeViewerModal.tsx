@@ -22,6 +22,7 @@ import { renderInlineWithCustomEmojis } from "../../lib/custom-emoji-render";
 import { EmojiPicker } from "../ui/EmojiPicker";
 import { CustomEmojiTab } from "../chat/CustomEmojiTab";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 interface AnchorRect {
   top: number;
@@ -47,22 +48,6 @@ interface AboutMeViewerModalProps {
 }
 
 const CARD_WIDTH = 320;
-
-/** Matches the app's composer breakpoint — below it, the popout becomes a full sheet. */
-function useIsMobileViewport() {
-  const [isMobile, setIsMobile] = useState(() =>
-    typeof window === "undefined" ? false : window.matchMedia("(max-width: 767px)").matches,
-  );
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const media = window.matchMedia("(max-width: 767px)");
-    const update = () => setIsMobile(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
-  return isMobile;
-}
 
 function statusDotClass(status?: string | null) {
   return status === "offline"
@@ -137,7 +122,7 @@ export function AboutMeViewerModal({
   const { data: chatPersona } = usePersona(kind === "persona" ? (chat?.personaId ?? null) : null, { inChat: true });
   const personas = withChatPersona(libraryPersonas, chatPersona);
   const updateMeta = useUpdateChatMetadata();
-  const isMobile = useIsMobileViewport();
+  const isMobile = useMatchMedia(PHONE_LAYOUT_QUERY);
 
   const profile: CharacterConvoProfile =
     kind === "character"

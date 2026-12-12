@@ -59,6 +59,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { ApiError } from "../../lib/api-client";
 import { Spinner } from "../ui/Spinner";
 import { Select } from "../ui/Select";
+import { FINE_POINTER_QUERY } from "../../hooks/use-match-media";
 
 /** The connection row fields the picker reads. */
 export type ModelPickerConnection = {
@@ -253,7 +254,7 @@ export function ConnectionModelPicker({
   }, [connection.id]);
 
   useEffect(() => {
-    if (!autoFocusSearch || !window.matchMedia?.("(pointer: fine)").matches) return;
+    if (!autoFocusSearch || !window.matchMedia?.(FINE_POINTER_QUERY).matches) return;
     const frame = window.requestAnimationFrame(() => searchRef.current?.focus());
     return () => window.cancelAnimationFrame(frame);
   }, [autoFocusSearch, connection.id]);

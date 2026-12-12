@@ -98,8 +98,8 @@ import {
   type ConversationSlashCompletion,
 } from "./composer/conversation-slash-completions";
 import { useComposerAttachments } from "./composer/use-composer-attachments";
-import { useIsMobileComposerViewport } from "./composer/use-mobile-composer-viewport";
 import type { ConversationSelfieRequest } from "../../lib/selfie-command-args";
+import { FINE_POINTER_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 type EmojiCompletion =
   ({ kind: "custom" } & ConversationCustomEmoji) | ({ kind: "standard"; source: "Standard" } & StandardEmojiShortcode);
@@ -160,7 +160,7 @@ export function ConversationInput({
   const [mobilePickerTab, setMobilePickerTab] = useState<MobilePickerTab>("emoji");
   const [charPickerOpen, setCharPickerOpen] = useState(false);
   const charPickerBtnRef = useRef<HTMLButtonElement>(null);
-  const isMobileComposerViewport = useIsMobileComposerViewport();
+  const isMobileComposerViewport = useMatchMedia(PHONE_LAYOUT_QUERY);
   // @mention autocomplete
   const [_mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [mentionCompletions, setMentionCompletions] = useState<string[]>([]);
@@ -578,7 +578,7 @@ export function ConversationInput({
         syncInputState(draft);
         resizeChatInputTextarea(textareaRef.current);
       }
-      if (activeChatId && window.matchMedia?.("(pointer: fine)").matches) {
+      if (activeChatId && window.matchMedia?.(FINE_POINTER_QUERY).matches) {
         requestAnimationFrame(() => {
           const active = document.activeElement;
           // Focusing the composer would collapse a text selection the user is holding (and with it
@@ -1701,7 +1701,7 @@ export function ConversationInput({
   );
 
   const ensureInputVisible = useCallback(() => {
-    if (typeof window === "undefined" || !window.matchMedia("(max-width: 767px)").matches) return;
+    if (typeof window === "undefined" || !window.matchMedia(PHONE_LAYOUT_QUERY).matches) return;
     if (isIosWebKitBrowser(navigator.userAgent, navigator.platform, navigator.maxTouchPoints)) return;
     const scroll = () => {
       const inputBar = inputBarRef.current;

@@ -11,7 +11,6 @@ import {
   useState,
   useMemo,
   useCallback,
-  useEffect,
   useRef,
   type ChangeEvent,
   type DragEvent,
@@ -90,6 +89,7 @@ import { usePanelListColumns } from "../layout/panel-layout";
 import { PanelListSkeleton } from "../ui/PanelStates";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
 import { ChatResourceActionButton } from "../chat/ChatResourceActionButton";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 const CATEGORIES: Array<{ id: LorebookCategory | "all" | "active"; label: string }> = [
   { id: "all", label: "All" },
@@ -111,23 +111,6 @@ const CATEGORY_COLORS: Record<string, string> = {
   uncategorized: "from-amber-400 to-orange-500",
   all: "from-amber-400 to-orange-500",
 };
-
-function usePanelMobileOverlay() {
-  const [isMobileOverlay, setIsMobileOverlay] = useState(() =>
-    typeof window !== "undefined" ? window.matchMedia("(max-width: 767px)").matches : false,
-  );
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const query = window.matchMedia("(max-width: 767px)");
-    const update = () => setIsMobileOverlay(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-
-  return isMobileOverlay;
-}
 
 export function LorebooksPanel() {
   // #10024: a wide floating window lays the rows out in columns.
@@ -209,7 +192,7 @@ export function LorebooksPanel() {
       });
   }, [localizeUi]);
   const [movingSelected, setMovingSelected] = useState(false);
-  const isMobileOverlay = usePanelMobileOverlay();
+  const isMobileOverlay = useMatchMedia(PHONE_LAYOUT_QUERY);
   const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
   const [editFolderName, setEditFolderName] = useState("");
   const [draggedLorebookId, setDraggedLorebookId] = useState<string | null>(null);

@@ -25,6 +25,7 @@ import {
   type ChatSettingsFindSection,
   type ChatSettingsMode,
 } from "./chat-settings-find-catalog";
+import { REDUCED_MOTION_QUERY } from "../../hooks/use-match-media";
 
 const useChatSettingsSectionRegistry = create<{
   sections: ChatSettingsFindSection[];
@@ -142,7 +143,7 @@ function openToggle(toggle: HTMLElement | null | undefined) {
  * in it (a select beside a plain label), else its window. Focus only moves while the user has not moved on.
  */
 function markFound(element: HTMLElement, focusTarget: HTMLElement | null, mayFocus: boolean) {
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduceMotion = window.matchMedia(REDUCED_MOTION_QUERY).matches;
   element.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
   if (mayFocus) {
     const target =

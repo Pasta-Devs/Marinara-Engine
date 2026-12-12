@@ -1187,7 +1187,7 @@ assert.match(
 );
 assert.match(
   chatRoleplaySurfaceSource,
-  /generationVisualsPaused \|\| \(isMobileToolbarViewport && \(keyboardOpen \|\| composerFocused \|\| hasMobileDraftInput\)\)/u,
+  /generationVisualsPaused \|\| \(phoneLayout && \(keyboardOpen \|\| composerFocused \|\| hasMobileDraftInput\)\)/u,
   "Roleplay should pause ambient rendering while the mobile keyboard, composer, or draft is active",
 );
 assert.match(
@@ -1197,7 +1197,7 @@ assert.match(
 );
 assert.match(
   chatRoleplaySurfaceSource,
-  /const weatherEffectsPaused =\s+isMobileToolbarViewport && \(keyboardOpen \|\| composerFocused \|\| hasMobileDraftInput\)/u,
+  /const weatherEffectsPaused =\s+phoneLayout && \(keyboardOpen \|\| composerFocused \|\| hasMobileDraftInput\)/u,
   "mobile text input should suspend Roleplay weather rendering instead of competing for device resources",
 );
 assert.match(

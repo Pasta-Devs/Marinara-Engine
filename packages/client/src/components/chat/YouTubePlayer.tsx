@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { MusicSourceButton, MusicSourceGlyph } from "@/components/music/MusicSourceButton";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "@/components/ui/Spinner";
+import { MD_UP_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 // The YouTube IFrame API attaches itself to window; it has no bundled types.
 type YTPlayer = {
@@ -155,7 +156,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
   const setCollapsed = useUIStore((s) => s.setSpotifyMobileWidgetCollapsed);
   const mobilePosition = useUIStore((s) => s.spotifyMobileWidgetPosition);
   const setMobilePosition = useUIStore((s) => s.setSpotifyMobileWidgetPosition);
-  const desktopViewport = useMediaQuery("(min-width: 768px)");
+  const desktopViewport = useMatchMedia(MD_UP_QUERY);
 
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayer | null>(null);
@@ -655,26 +656,9 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
 
 export function YouTubeMobileWidget() {
   const enabled = useUIStore((s) => s.musicPlayerEnabled && s.musicPlayerSource === "youtube");
-  const isMobileViewport = useMediaQuery("(max-width: 767px)");
+  const isMobileViewport = useMatchMedia(PHONE_LAYOUT_QUERY);
 
   if (!enabled || !isMobileViewport) return null;
 
   return <YouTubePlayer mobile />;
-}
-
-function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(() =>
-    typeof window === "undefined" ? false : window.matchMedia(query).matches,
-  );
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const media = window.matchMedia(query);
-    const update = () => setMatches(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, [query]);
-
-  return matches;
 }

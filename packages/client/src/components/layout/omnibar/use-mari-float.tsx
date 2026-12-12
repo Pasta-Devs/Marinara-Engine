@@ -1,6 +1,6 @@
 import { useMemo, useRef, type PointerEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { useMatchMedia } from "../../../hooks/use-match-media";
+import { LG_UP_QUERY, useMatchMedia } from "../../../hooks/use-match-media";
 import {
   MARI_DOCK_ID,
   MARI_FLOAT_MIN_HEIGHT_PX,
@@ -32,7 +32,7 @@ export function useMariFloat(
   companionAvailable: boolean,
   panelRef: RefObject<HTMLElement | null>,
 ) {
-  const desktop = useMatchMedia("(min-width: 1024px)");
+  const desktop = useMatchMedia(LG_UP_QUERY);
   const floating = useUIStore((s) => s.mariFloating);
   const rect = useUIStore((s) => s.mariFloatRect);
   const zone = useUIStore((s) => s.mariFloatZone);

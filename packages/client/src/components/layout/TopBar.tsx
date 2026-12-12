@@ -21,7 +21,6 @@ import {
   useId,
   useRef,
   useState,
-  useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
@@ -76,6 +75,13 @@ import {
   TOPBAR_COARSE_TARGET_CLASS,
   TopBarDockHost,
 } from "./TopBarDock";
+import {
+  LG_UP_QUERY,
+  MD_UP_QUERY,
+  NARROW_PHONE_QUERY,
+  PHONE_LAYOUT_QUERY,
+  useMatchMedia,
+} from "../../hooks/use-match-media";
 
 // English source text for `localize()` - the lookup matches on the literal string, not the key.
 const MARI_EDGE_GLOW_LABEL: Record<Exclude<MariEdgeGlow, null>, string> = {
@@ -132,8 +138,6 @@ const RIGHT_PANEL_BUTTONS: readonly RightPanelButtonConfig[] = [
 const SPOTIFY_TOPBAR_MIN_WIDTH = 320;
 const SPOTIFY_TOPBAR_MIN_WIDTH_WITH_VOLUME = 416;
 const SPOTIFY_TOPBAR_LAYOUT_BUFFER = 32;
-const PHONE_TOPBAR_QUERY = "(max-width: 639px)";
-const COMPACT_OVERFLOW_TOPBAR_QUERY = "(max-width: 767px)";
 const PHONE_OVERFLOW_HIDDEN_CLASS = "max-sm:hidden";
 const COMPACT_OVERFLOW_HIDDEN_CLASS = "max-md:hidden";
 // UX-16: a touch screen gets 44 px top-bar buttons, the minimum touch target.
@@ -224,7 +228,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
   const isHomeActive = homeTab === "home" && isHomeSurface;
 
   const isTopbarHovered = (key: string) => hoveredTopbarKey === key;
-  const phoneTopbar = usePhoneTopbar(compactAppHeader ? COMPACT_OVERFLOW_TOPBAR_QUERY : PHONE_TOPBAR_QUERY);
+  const phoneTopbar = useMatchMedia(compactAppHeader ? PHONE_LAYOUT_QUERY : NARROW_PHONE_QUERY);
   const overflowHiddenClass = compactAppHeader ? COMPACT_OVERFLOW_HIDDEN_CLASS : PHONE_OVERFLOW_HIDDEN_CLASS;
 
   const prepareMobileTopbarNavigation = useCallback(() => {
@@ -428,7 +432,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
 
     const measureSpotifyFit = () => {
       publishNeed();
-      const desktop = window.matchMedia("(min-width: 768px)").matches;
+      const desktop = window.matchMedia(MD_UP_QUERY).matches;
       setSpotifyDesktopViewport(desktop);
 
       if (!desktop) {
@@ -439,7 +443,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
       const headerWidth = header.getBoundingClientRect().width;
       const leftControlsWidth = leftControls.getBoundingClientRect().width;
       const rightNavWidth = rightNav.getBoundingClientRect().width;
-      const minPlayerWidth = window.matchMedia("(min-width: 1024px)").matches
+      const minPlayerWidth = window.matchMedia(LG_UP_QUERY).matches
         ? SPOTIFY_TOPBAR_MIN_WIDTH_WITH_VOLUME
         : SPOTIFY_TOPBAR_MIN_WIDTH;
 
@@ -779,26 +783,6 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
       <OmnibarPullDrop visuals={pull.visuals} edgeGlow={mariEdgeGlow} />
     </>
   );
-}
-
-function usePhoneTopbar(query: string) {
-  const subscribe = useCallback(
-    (onChange: () => void) => {
-      if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => {};
-      const mql = window.matchMedia(query);
-      mql.addEventListener("change", onChange);
-      return () => mql.removeEventListener("change", onChange);
-    },
-    [query],
-  );
-  const getSnapshot = useCallback(
-    () =>
-      typeof window !== "undefined" && typeof window.matchMedia === "function"
-        ? window.matchMedia(query).matches
-        : false,
-    [query],
-  );
-  return useSyncExternalStore(subscribe, getSnapshot, () => false);
 }
 
 type TopbarOverflowItem = {

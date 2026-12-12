@@ -60,7 +60,7 @@ import { CreatureArtFigure, findCreatureArtIn, useCreatureFacings, useCreaturePa
 import { ArtIcon } from "./ArtIcon";
 import { cn } from "../../lib/utils";
 import { rulesetHealthTone } from "./RulesetTurnOrder";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { COARSE_POINTER_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 /** The tints lasting areas are drawn in, one for each kind (`rulesetZoneTint`), none of them the blue
  *  of water. */
@@ -172,7 +172,7 @@ export function RulesetCombatBoard({
   // A touch screen's first tap arms like every later one: before any pointer is seen, a coarse
   // pointer is taken for a finger.
   const lastPointer = useRef<string>(
-    typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches ? "touch" : "mouse",
+    typeof window !== "undefined" && window.matchMedia?.(COARSE_POINTER_QUERY).matches ? "touch" : "mouse",
   );
 
   // The keyboard starts on whoever is up, so a player who never touches the pointer is already
@@ -383,7 +383,7 @@ export function RulesetCombatBoard({
     tiles.current.get(rulesetCellKey({ x: clampedX, y: clampedY }))?.focus();
   };
 
-  const touch = useMatchMedia("(pointer: coarse)");
+  const touch = useMatchMedia(COARSE_POINTER_QUERY);
   /** What clicking or pressing Enter on this square does, which is only ever finishing a step the
    *  player opened. A square outside the step is inert: it is information, not a command. */
   const takeCell = (cell: RulesetBoardCell) => {

@@ -21,6 +21,7 @@ import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { rulesetKindLine } from "./RulesetTurnOrder";
 import { useRulesetLineNarration } from "../../lib/ruleset-combat-narration";
+import { SM_UP_QUERY } from "../../hooks/use-match-media";
 
 export function RulesetCombatStatus({
   definition,
@@ -48,13 +49,13 @@ export function RulesetCombatStatus({
     ...rulesetCombatLogLines(view.events, names, t, -1, debugMode),
   ];
   const [orderOpen, setOrderOpen] = useState(
-    () => typeof window === "undefined" || window.matchMedia("(min-width: 640px)").matches,
+    () => typeof window === "undefined" || window.matchMedia(SM_UP_QUERY).matches,
   );
   // Open by default wherever there is room. A window that GROWS past the breakpoint opens it too,
   // because the summary that would open it by hand is visually hidden there.
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const wide = window.matchMedia("(min-width: 640px)");
+    const wide = window.matchMedia(SM_UP_QUERY);
     const follow = (event: MediaQueryListEvent) => {
       if (event.matches) setOrderOpen(true);
     };

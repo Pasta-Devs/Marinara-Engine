@@ -9,7 +9,6 @@ import {
   useMemo,
   useCallback,
   useDeferredValue,
-  useEffect,
   useLayoutEffect,
   useRef,
   type ReactNode,
@@ -93,6 +92,7 @@ import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../..
 import { ChatResourceActionButton } from "../chat/ChatResourceActionButton";
 import { CharacterBulkTagsModal } from "../characters/CharacterBulkTagsModal";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 type CharacterRow = CharacterCatalogSummaryEntry;
 type GroupRow = {
@@ -175,23 +175,6 @@ function getCharacterPreviewMetadata(char: ParsedCharacterRow): string | null {
   if (parts.length > 0) return parts.join(", ");
   if (tags.length > 0) return tags.slice(0, 3).join(", ");
   return null;
-}
-
-function usePanelMobileOverlay() {
-  const [isMobileOverlay, setIsMobileOverlay] = useState(() =>
-    typeof window !== "undefined" ? window.matchMedia("(max-width: 767px)").matches : false,
-  );
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const query = window.matchMedia("(max-width: 767px)");
-    const update = () => setIsMobileOverlay(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-
-  return isMobileOverlay;
 }
 
 export function CharactersPanel() {
@@ -337,7 +320,7 @@ export function CharactersPanel() {
   const pendingPanelScrollTopRef = useRef(0);
   const panelScrollFrameRef = useRef<number | null>(null);
   const suppressCharacterClickRef = useRef(false);
-  const isMobileOverlay = usePanelMobileOverlay();
+  const isMobileOverlay = useMatchMedia(PHONE_LAYOUT_QUERY);
   const handleFolderRenameGesture = useFolderRenameGesture();
   const includedTags = useMemo(() => new Set(includedTagValues), [includedTagValues]);
   const excludedTags = useMemo(() => new Set(excludedTagValues), [excludedTagValues]);

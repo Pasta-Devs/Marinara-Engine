@@ -80,6 +80,7 @@ import {
 } from "./shared";
 import { Spinner } from "../../ui/Spinner";
 import { Checkbox } from "../../ui/Checkbox";
+import { FINE_POINTER_QUERY } from "../../../hooks/use-match-media";
 
 export interface CreateConnectionModalProps {
   open: boolean;
@@ -253,7 +254,7 @@ export function CreateConnectionModalContent({
       firstStep.current = false;
       return;
     }
-    const fine = window.matchMedia?.("(pointer: fine)").matches;
+    const fine = window.matchMedia?.(FINE_POINTER_QUERY).matches;
     if (step === 2 && fine && keyRef.current) keyRef.current.focus();
     else if (step !== 3 || !fine) headingRef.current?.focus();
   }, [step, provider, job]);

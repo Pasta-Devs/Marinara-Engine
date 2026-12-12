@@ -238,6 +238,7 @@ import { useMariMessageActions } from "./mari/use-mari-message-actions";
 import { useMariWorkspaceRun } from "./mari/use-mari-workspace-run";
 import { useMariComposerFileReads, useMariComposerFiles } from "./mari/use-mari-composer-files";
 import { MariOmnibarHeaderChrome } from "./mari/MariOmnibarHeaderChrome";
+import { COARSE_POINTER_QUERY, NARROW_PHONE_QUERY } from "../../hooks/use-match-media";
 
 // #10090: her pane's mount asks for her status from two effects in one effect flush, and each answer re-rendered her
 // whole window mid-reveal. Identical reads started in the same task share one request (their updates then land in one
@@ -737,7 +738,7 @@ export function HomeProfessorMariChat({
   // UX-02: an action that removes its own button (a handoff, Accept, Undo, Keep) would drop focus to the
   // page, where Escape and Tab no longer reach her window. Not on touch: focusing the field raises the keyboard.
   const keepKeyboardInWindow = useCallback(() => {
-    if (!window.matchMedia("(pointer: coarse)").matches) focusComposer();
+    if (!window.matchMedia(COARSE_POINTER_QUERY).matches) focusComposer();
   }, [focusComposer]);
 
   useEffect(() => {
@@ -841,7 +842,7 @@ export function HomeProfessorMariChat({
   // A run ended while focus waited on the composer shell: hand it to the field (not on touch, see above).
   useEffect(() => {
     if (isBusy || !document.activeElement?.classList.contains("mari-workspace-composer")) return;
-    if (!window.matchMedia("(pointer: coarse)").matches) focusComposer();
+    if (!window.matchMedia(COARSE_POINTER_QUERY).matches) focusComposer();
   }, [focusComposer, isBusy]);
   useEffect(() => {
     messageMutationBusyRef.current = isBusy;
@@ -2006,7 +2007,7 @@ export function HomeProfessorMariChat({
 
   useEffect(() => {
     if (!mobileFocusMode) return;
-    const mediaQuery = window.matchMedia("(max-width: 639px)");
+    const mediaQuery = window.matchMedia(NARROW_PHONE_QUERY);
     const previousOverflow = document.body.style.overflow;
     const syncScrollLock = () => {
       if (!mediaQuery.matches) {
@@ -2171,7 +2172,7 @@ export function HomeProfessorMariChat({
     setWorkspaceDestination("chat");
     setConnectionMenuOpen(false);
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    if (window.matchMedia("(max-width: 639px)").matches) {
+    if (window.matchMedia(NARROW_PHONE_QUERY).matches) {
       setMobileFocusMode(true);
       return;
     }

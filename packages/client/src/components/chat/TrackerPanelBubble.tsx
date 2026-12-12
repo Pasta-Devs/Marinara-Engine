@@ -16,7 +16,7 @@ import {
   getPhoneBubbleSlot,
 } from "../../lib/floating-window-layout";
 import { BUBBLE_SNAP_GAP_PX } from "../../lib/window-bubble-snap";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { closeTrackerPanel } from "../../lib/tracker-panel-surface";
 import { useUIStore } from "../../stores/ui.store";
 import {
@@ -28,7 +28,7 @@ import {
 
 export function TrackerPanelBubble({ chatId, phoneSlot = 0 }: { chatId: string; phoneSlot?: number }) {
   const { t } = useTranslation();
-  const phoneLayout = useMatchMedia("(max-width: 767px)");
+  const phoneLayout = useMatchMedia(PHONE_LAYOUT_QUERY);
   const phoneBounds = usePhoneBubbleBounds(phoneLayout);
   const windowBounds = useWindowBubbleBounds(!phoneLayout);
   const bounds = phoneLayout ? phoneBounds : windowBounds;
