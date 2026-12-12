@@ -2866,11 +2866,21 @@ function rayRows(
 }
 
 /** A save as `rollSave` makes it, with the band its roll landed in where the fight reads the outcome
- *  bands (1.855), for a basic save's damage. No band where nothing was rolled or no band was read. */
-function rollSaveBanded(...args: Parameters<typeof rollSave>): { saved: boolean; band?: RulesetOutcomeBand } {
-  const ctx = args[0];
+ *  bands (1.855), for a basic save's damage. No band where nothing was rolled or no band was read.
+ *  Its parameters are spelled out: passed on as `...args`, the arguments made CodeQL's
+ *  js/polynomial-redos query take five times longer (#10666). */
+function rollSaveBanded(
+  ctx: RulesetCombatContext,
+  combatant: RulesetCombatant,
+  save: string,
+  difficulty: number,
+  sourceId?: string,
+  from?: RulesetCombatCell | null,
+  against?: RulesetSaveAgainst,
+  lean?: "advantage" | "disadvantage",
+): { saved: boolean; band?: RulesetOutcomeBand } {
   delete ctx.saveBand;
-  const saved = rollSave(...args);
+  const saved = rollSave(ctx, combatant, save, difficulty, sourceId, from, against, lean);
   const band = ctx.saveBand;
   delete ctx.saveBand;
   return { saved, ...(band ? { band } : {}) };

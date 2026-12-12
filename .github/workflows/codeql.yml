@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       scan:
-        description: "pull-request: the suite every pull request and push runs. weekly: the whole suite, with the queries pull requests skip."
+        description: "pull-request: the suite every pull request and push runs. weekly: the whole suite, with the query pull requests skip."
         type: choice
         options: [pull-request, weekly]
         default: pull-request
@@ -30,9 +30,8 @@ jobs:
     timeout-minutes: 120
     env:
       # weekly: the schedule, or a manual run that asks for it. It runs the whole suite, which is the only scan
-      # that includes js/prototype-polluting-assignment (it set the wait on pull requests, #10605) and
-      # js/polynomial-redos. Before #10572 the whole suite took 26 to 42 minutes on pushes; since then
-      # js/polynomial-redos alone takes 62 to 107 minutes and the weekly scan hits the limit (#10666).
+      # that includes js/prototype-polluting-assignment (it set the wait on pull requests, #10605). Measured
+      # on 2026-12-12 (#10666): PENDING_NUMBERS
       CODEQL_SCAN: ${{ (github.event_name == 'schedule' || inputs.scan == 'weekly') && 'weekly' || 'pull-request' }}
       # Build the incremental (overlay) base database on staging pushes, so PRs into staging
       # can analyse only their diff. The action otherwise builds it only on the default branch.
@@ -64,11 +63,8 @@ jobs:
           tools: https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.27.4/codeql-bundle-linux64.tar.zst
           # The Node regression harness is about 30% of the TypeScript lines and never ships.
           # The Playwright suites in e2e/ are test code that never ships either.
-          # The filter leaves js/prototype-polluting-assignment and js/polynomial-redos out of pull request and
-          # push scans; the weekly scan has no filter and runs the whole suite.
-          # ponytail: js/polynomial-redos is filtered only because #10572 made it take over an hour (#10666).
-          # Ceiling: pull requests miss its alerts until the weekly scan. Upgrade: drop it from the filter once
-          # the #10666 fix brings it back near its earlier 9 to 15 minutes.
+          # The filter leaves js/prototype-polluting-assignment out of pull request and push scans; the weekly
+          # scan has no filter and runs the whole suite.
           # ponytail: a query filter turns overlay analysis off (codeql-action v4.39.1). The pin above has
           # kept it off since 2026-11-25 anyway. When the pin moves, measure overlay with the whole suite
           # against this filter and keep the faster one.
@@ -76,7 +72,7 @@ jobs:
             paths-ignore:
               - scripts/regressions
               - e2e
-            ${{ env.CODEQL_SCAN != 'weekly' && 'query-filters: [{ exclude: { id: js/prototype-polluting-assignment } }, { exclude: { id: js/polynomial-redos } }]' || '' }}
+            ${{ env.CODEQL_SCAN != 'weekly' && 'query-filters: [{ exclude: { id: js/prototype-polluting-assignment } }]' || '' }}
 
       - name: Analyze
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
