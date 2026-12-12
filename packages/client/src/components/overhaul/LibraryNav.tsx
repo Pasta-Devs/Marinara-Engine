@@ -21,7 +21,6 @@ import { useChatPresets } from "../../hooks/use-chat-presets";
 
 import { isProfileMode } from "../presets/profile-detail-id";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
-import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import { isAssetTab, LIBRARY_SECTIONS, openLibrarySection } from "./library-navigation";
 import { useOvAgentRows } from "./LibraryTables";
@@ -81,7 +80,6 @@ export function useLibraryCountLabel() {
 
 export function LibraryNav() {
   const localize = useLocalizedUiText();
-  const { t } = useTranslation();
   const regexDetailId = useUIStore((s) => s.regexDetailId);
   const toolDetailId = useUIStore((s) => s.toolDetailId);
   const profileDetailId = useUIStore((s) => s.profileDetailId);
