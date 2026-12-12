@@ -23,7 +23,7 @@ import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
-import { embeddingPictureFromFile } from "../embedding-pictures.js";
+import { embeddingPictureFromFile, PictureRetryDelays } from "../embedding-pictures.js";
 import { localEmbed } from "../local-embedder.js";
 import {
   calibrateLorebookSimilarity,
@@ -253,8 +253,8 @@ function assetVectors(
   });
 }
 
-/** Pictures the model gave no vector for, skipped until another picture is read, so they do not hold back the rest. */
-const unreadPictures = new Set<string>();
+/** Pictures the model gave no vector for, tried again after a growing wait so they do not hold back the rest. */
+const unreadPictures = new PictureRetryDelays();
 
 /**
  * Embed the background pictures that have no kept vector, each in its own turn of the queue, so a match that comes
@@ -262,35 +262,40 @@ const unreadPictures = new Set<string>();
  */
 async function embedMissingPictures(entries: readonly AssetEntry[], embedder: Embedder): Promise<void> {
   if (!embedder.source?.embedPictures) return;
-  for (const entry of entries) {
-    if (entry.category !== "backgrounds") continue;
-    const goOn = await oneAtATime(async () => {
-      const picture = backgroundFile(entry);
-      if (!picture) return true;
-      const kept = loadVectors(embedder.space);
-      const text = assetMeaningText(entry, readGameAssetMeta());
-      const key = pictureKey(text, entry, picture);
-      if (kept.vectors[key]) return true;
-      const unread = `${embedder.space}:${key}`;
-      if (unreadPictures.has(unread)) return true;
-      const dataUrl = await embeddingPictureFromFile(picture.path);
-      if (!dataUrl) return true;
-      const [vector] = (await embedder.source!.embedPictures!([{ picture: dataUrl, text }])) ?? [];
-      // Stop for this turn; the next one goes past this picture.
-      if (!vector) {
-        unreadPictures.add(unread);
-        return false;
-      }
-      unreadPictures.clear();
-      kept.vectors[key] = vector.map((value) => Math.round(value * 1e6) / 1e6);
-      try {
-        writeGameAssetFile(VECTORS_PATH, JSON.stringify(kept));
-      } catch (error) {
-        logger.warn(error, "[game-assets] Kept asset vectors in memory only");
-      }
-      return true;
-    });
-    if (!goOn) return;
+  // Pictures that failed before go after the rest, once their wait is over.
+  for (const pass of ["fresh", "due"] as const) {
+    for (const entry of entries) {
+      if (entry.category !== "backgrounds") continue;
+      const goOn = await oneAtATime(async () => {
+        const picture = backgroundFile(entry);
+        if (!picture) return true;
+        const kept = loadVectors(embedder.space);
+        const text = assetMeaningText(entry, readGameAssetMeta());
+        const key = pictureKey(text, entry, picture);
+        if (kept.vectors[key]) return true;
+        const unread = `${embedder.space}:${key}`;
+        // The second pass also takes a picture whose wait a read in the first pass cleared.
+        const state = unreadPictures.state(unread);
+        if (pass === "fresh" ? state !== "fresh" : state === "waiting") return true;
+        const dataUrl = await embeddingPictureFromFile(picture.path);
+        if (!dataUrl) return true;
+        const [vector] = (await embedder.source!.embedPictures!([{ picture: dataUrl, text }])) ?? [];
+        // Stop for this turn; the next one tries this picture after the rest.
+        if (!vector) {
+          unreadPictures.failed(unread);
+          return false;
+        }
+        unreadPictures.read();
+        kept.vectors[key] = vector.map((value) => Math.round(value * 1e6) / 1e6);
+        try {
+          writeGameAssetFile(VECTORS_PATH, JSON.stringify(kept));
+        } catch (error) {
+          logger.warn(error, "[game-assets] Kept asset vectors in memory only");
+        }
+        return true;
+      });
+      if (!goOn) return;
+    }
   }
 }
 

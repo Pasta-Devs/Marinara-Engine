@@ -33,3 +33,35 @@ export async function embeddingPictureFromFile(path: string): Promise<string | n
     return null;
   }
 }
+
+const FIRST_RETRY_MS = 30_000;
+const LAST_RETRY_MS = 30 * 60_000;
+
+/**
+ * Pictures the model gave no vector for. Each waits before it is tried again, until another picture is read, which
+ * shows the provider works, or until its wait is over; the wait doubles with every failure, from 30 s up to 30 min,
+ * so a provider that was down reads it once it comes back. A pass tries such a picture after the others, so one that
+ * keeps failing does not hold back the pictures after it.
+ */
+export class PictureRetryDelays {
+  private readonly waits = new Map<string, { until: number; delay: number }>();
+
+  /** "fresh": never failed; "waiting": failed and left for now; "due": failed, and its wait is over. */
+  state(key: string, now = Date.now()): "fresh" | "waiting" | "due" {
+    const wait = this.waits.get(key);
+    if (!wait) return "fresh";
+    return now < wait.until ? "waiting" : "due";
+  }
+
+  /** `key` gave no vector: wait twice as long as the last time before trying it again. */
+  failed(key: string, now = Date.now()): void {
+    const last = this.waits.get(key)?.delay;
+    const delay = last === undefined ? FIRST_RETRY_MS : Math.min(last * 2, LAST_RETRY_MS);
+    this.waits.set(key, { until: now + delay, delay });
+  }
+
+  /** A picture was read, so the provider works: the pictures waiting are tried again. */
+  read(): void {
+    this.waits.clear();
+  }
+}

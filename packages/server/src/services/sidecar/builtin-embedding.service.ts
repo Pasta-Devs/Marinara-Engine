@@ -408,7 +408,10 @@ export class BuiltinEmbeddingService {
       try {
         await decisionServerRuntimeService.ensureInstalled(PINNED_RUNTIME);
       } catch (error) {
-        this.error = `The llama.cpp build this model needs could not be installed: ${errorMessage(error)}`;
+        // An Unload while it installed leaves no error behind.
+        if (generation === this.stopGeneration) {
+          this.error = `The llama.cpp build this model needs could not be installed: ${errorMessage(error)}`;
+        }
         return;
       }
       if (generation !== this.stopGeneration) return;

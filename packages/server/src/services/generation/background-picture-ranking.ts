@@ -14,7 +14,7 @@ import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { writeFileAtomic } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
-import { embeddingPictureFromFile } from "../embedding-pictures.js";
+import { embeddingPictureFromFile, PictureRetryDelays } from "../embedding-pictures.js";
 import { cosineSimilarity } from "../lorebook/embeddings.js";
 import { embedMemoryRecallTexts, type MemoryRecallEmbeddingSource } from "../memory-recall.js";
 import { resolveDefaultEmbeddingSource } from "../memory-recall-embedding.js";
@@ -26,8 +26,8 @@ type Kept = { space: string; vectors: Record<string, { stamp: string; vector: nu
 let kept: Kept | null = null;
 /** Vectors in memory not written yet (a failed write or embedding left them): written with the next warm. */
 let unsaved = false;
-/** Pictures the model gave no vector for, skipped until another picture is read, so they do not hold back the rest. */
-const unreadPictures = new Set<string>();
+/** Pictures the model gave no vector for, tried again after a growing wait so they do not hold back the rest. */
+const unreadPictures = new PictureRetryDelays();
 let warming: Promise<void> | null = null;
 
 function load(space: string): Kept {
@@ -66,22 +66,27 @@ function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: str
         unsaved = true;
       }
     }
-    for (const filename of filenames) {
-      const file = backgroundFile(filename);
-      if (!file || store.vectors[filename]?.stamp === file.stamp) continue;
-      const unread = `${space}:${filename}:${file.stamp}`;
-      if (unreadPictures.has(unread)) continue;
-      const picture = await embeddingPictureFromFile(file.path);
-      if (!picture) continue;
-      const [vector] = (await source.embedPictures?.([{ picture }])) ?? [];
-      // Turned down: stop, and try the rest with a later turn, past this one.
-      if (!vector) {
-        unreadPictures.add(unread);
-        break;
+    // Pictures that failed before go after the rest, once their wait is over.
+    pictures: for (const pass of ["fresh", "due"] as const) {
+      for (const filename of filenames) {
+        const file = backgroundFile(filename);
+        if (!file || store.vectors[filename]?.stamp === file.stamp) continue;
+        const unread = `${space}:${filename}:${file.stamp}`;
+        // The second pass also takes a picture whose wait a read in the first pass cleared.
+        const state = unreadPictures.state(unread);
+        if (pass === "fresh" ? state !== "fresh" : state === "waiting") continue;
+        const picture = await embeddingPictureFromFile(file.path);
+        if (!picture) continue;
+        const [vector] = (await source.embedPictures?.([{ picture }])) ?? [];
+        // Turned down: stop, and try the rest with a later turn, before this one.
+        if (!vector) {
+          unreadPictures.failed(unread);
+          break pictures;
+        }
+        unreadPictures.read();
+        store.vectors[filename] = { stamp: file.stamp, vector: vector.map((value) => Math.round(value * 1e6) / 1e6) };
+        unsaved = true;
       }
-      unreadPictures.clear();
-      store.vectors[filename] = { stamp: file.stamp, vector: vector.map((value) => Math.round(value * 1e6) / 1e6) };
-      unsaved = true;
     }
     if (unsaved) {
       await writeFileAtomic(VECTORS_FILE, JSON.stringify(store));

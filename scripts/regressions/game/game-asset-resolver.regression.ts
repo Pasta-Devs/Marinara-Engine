@@ -341,7 +341,16 @@ try {
               return text === unreadable ? null : documents.map(() => fire);
             },
           };
-          for (let warm = 0; warm < 3; warm += 1) await warmAssetMeaningVectors(db, picky);
+          // An hour between warms: the failed picture's wait is over each time, and it still goes after the rest.
+          const clock = Date.now;
+          try {
+            for (let warm = 0; warm < 3; warm += 1) {
+              Date.now = () => clock() + warm * 3_600_000;
+              await warmAssetMeaningVectors(db, picky);
+            }
+          } finally {
+            Date.now = clock;
+          }
           assert.ok(
             sent.some((text) => text !== unreadable),
             "the next background is embedded past the one that fails",
@@ -349,6 +358,33 @@ try {
         } finally {
           rmSync(secondPath, { force: true });
           buildAssetManifest();
+        }
+
+        // A picture whose embedding failed while the provider was down is read once the wait is over.
+        let down = true;
+        let tries = 0;
+        const flaky = {
+          ...embeddingSource,
+          spaceId: "fixture:pictures-flaky",
+          async embedPictures(documents: Array<{ picture: string; text?: string }>) {
+            tries += 1;
+            return down ? null : documents.map(() => fire);
+          },
+        };
+        await warmAssetMeaningVectors(db, flaky);
+        assert.equal(tries, 1);
+        down = false;
+        await warmAssetMeaningVectors(db, flaky);
+        assert.equal(tries, 1, "a picture that just failed waits before it is tried again");
+        const realNow = Date.now;
+        Date.now = () => realNow() + 60_000;
+        try {
+          await warmAssetMeaningVectors(db, flaky);
+          assert.equal(tries, 2, "the picture is tried again after the wait");
+          await warmAssetMeaningVectors(db, flaky);
+          assert.equal(tries, 2, "and kept once read");
+        } finally {
+          Date.now = realNow;
         }
         await setAssetMeaningMatchEnabled(db, false);
       },

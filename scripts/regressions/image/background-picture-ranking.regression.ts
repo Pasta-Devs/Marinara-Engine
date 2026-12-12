@@ -180,14 +180,53 @@ try {
             return document!.picture === unreadable ? null : source.embedPictures(documents);
           },
         };
-        for (let look = 0; look < 3; look += 1) {
-          await rankLibraryBackgroundsByPicture(null as never, "the sea", library, 2, undefined, picky);
-          await settleBackgroundPictureRanking();
+        // An hour between looks: the failed picture's wait is over each time, and it still goes after the rest.
+        const clock = Date.now;
+        try {
+          for (let look = 0; look < 3; look += 1) {
+            Date.now = () => clock() + look * 3_600_000;
+            await rankLibraryBackgroundsByPicture(null as never, "the sea", library, 2, undefined, picky);
+            await settleBackgroundPictureRanking();
+          }
+        } finally {
+          Date.now = clock;
         }
         assert.ok(
           sent.some((picture) => picture !== unreadable),
           "the next background is embedded past the one that fails",
         );
+
+        // A picture whose embedding failed while the provider was down is read once the wait is over.
+        let down = true;
+        let tries = 0;
+        const flaky = {
+          ...source,
+          spaceId: "fixture:background-pictures-flaky",
+          async embedPictures(documents: Array<{ picture: string }>) {
+            tries += 1;
+            return down ? null : documents.map(() => [1, 0]);
+          },
+        };
+        const lone = [{ filename: "forge.png" }];
+        const lookFlaky = async () => {
+          const ranked = await rankLibraryBackgroundsByPicture(null as never, "a forge", lone, 1, undefined, flaky);
+          await settleBackgroundPictureRanking();
+          return ranked;
+        };
+        await lookFlaky();
+        assert.equal(tries, 1);
+        down = false;
+        await lookFlaky();
+        assert.equal(tries, 1, "a picture that just failed waits before it is tried again");
+        const realNow = Date.now;
+        Date.now = () => realNow() + 60_000;
+        try {
+          await lookFlaky();
+          assert.equal(tries, 2, "the picture is tried again after the wait");
+          assert.deepEqual(await lookFlaky(), ["forge.png"]);
+        } finally {
+          Date.now = realNow;
+        }
       },
     },
   ]);
