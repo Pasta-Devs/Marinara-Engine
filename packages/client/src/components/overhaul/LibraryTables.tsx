@@ -50,7 +50,6 @@ import {
   type HeadAction,
   type HeadPrimary,
 } from "./HeadActions";
-import { openDeletedChatsPage } from "./library-navigation";
 import { toast } from "sonner";
 import { ImportRegexModal, type RegexImportFileResult } from "../modals/ImportRegexModal";
 import {

@@ -51,7 +51,6 @@ import {
   newHeadPrimary,
   selectHeadAction,
 } from "./HeadActions";
-import { openDeletedChatsPage } from "./library-navigation";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { avatarInitial } from "../../lib/avatar-initial";
 import { cn } from "../../lib/utils";
