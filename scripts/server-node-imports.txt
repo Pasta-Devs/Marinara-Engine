@@ -225,6 +225,7 @@ packages/server/src/utils/export-stream.ts
 packages/server/src/utils/image-metadata.ts
 packages/server/src/utils/media-file-security.ts
 packages/server/src/utils/opencode-session.ts
+packages/server/src/utils/png-chunks.ts
 packages/server/src/utils/runtime-memory.ts
 packages/server/src/utils/security.ts
 packages/server/src/utils/sha256.ts
