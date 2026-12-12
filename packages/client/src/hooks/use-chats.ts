@@ -1273,11 +1273,10 @@ export function useUpdateChatMetadata(options?: { serialize?: boolean }) {
           ),
           updatedAt: context.viewOnly ? current.updatedAt : context.previous.updatedAt,
         });
-      } else {
-        // The full chat had not loaded, so the optimistic copy came from the chat list, which leaves summaries and
-        // other heavy metadata out (#10579), and replaced the cancelled detail fetch. Load the full chat again.
-        qc.invalidateQueries({ queryKey: chatKeys.detail(variables.id) });
       }
+      // Before the full chat loads, the optimistic copy, and even the "previous" one restored above, can be the chat
+      // list's copy, which leaves summaries and other heavy metadata out (#10579). Load the full chat again.
+      qc.invalidateQueries({ queryKey: chatKeys.detail(variables.id) });
       if (context?.enablesBasicRecall) {
         if (
           context.optimisticAdvancedStatus &&
