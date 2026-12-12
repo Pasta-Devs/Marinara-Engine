@@ -262,7 +262,14 @@ try {
     const unpriced = (document: unknown) => !issuesOf(document).some((issue) => /mechanics\.actions/.test(issue));
     assert.ok(unpriced(entry({})));
     refused(entry({ actions: 2 }), /mechanics\.actions: An entry that only lets its holder/);
-    assert.ok(unpriced(entry({ actions: 2, gives: [{ budget: "bonus", count: 1 }] })));
+    refused(entry({ actions: 2, applies: [] }), /mechanics\.actions: An entry that only lets its holder/);
+    for (const does of [
+      { gives: [{ budget: "bonus", count: 1 }] },
+      { kind: "heal", healsAll: true },
+      { rescue: { roll: "saves", by: "success", budget: "reaction" } },
+    ]) {
+      assert.ok(unpriced(entry({ actions: 2, ...does })), JSON.stringify(does));
+    }
   }
   const nimble = (extra: Record<string, unknown>) =>
     withPenalty(
@@ -2607,6 +2614,15 @@ try {
       };
       const state = costFight({ spells: kinds, items: [ring] });
       assert.equal(called(state, "Ring: Orb of Fire")?.price, 2, "held as the fight starts");
+      const onQuick = costRules(
+        (document) => void (document.combat.abilities.find((one: any) => one.list === "spells").budget = "quick"),
+      );
+      const budgeted = who(costFight({ rule: onQuick, spells: kinds, items: [ring] }), "hero");
+      assert.equal(
+        budgeted.actions.find((one) => one.label === "Ring: Orb of Fire")?.budget,
+        "quick",
+        "its list's budget",
+      );
       for (const [label, price] of [
         ["Orb of Fire", 2],
         ["Orb of Cold", 3],
@@ -2944,6 +2960,32 @@ try {
           name: "Rod",
         };
         const rule = costRules((document) => void (document.combat.attackRoll.multipleAttack = { steps: [-5, -10] }));
+        let state = costFight({ rule, items: [rod] });
+        const penalties: unknown[] = [];
+        for (let n = 0; n < 3; n++) {
+          const step = play(rule, state, { actorId: "hero", optionId: "use:1", targetIds: ["dummy"] }, 1, 12, 2);
+          penalties.push(...attacksIn(step.events).map((event) => event.bonuses));
+          state = step.state;
+        }
+        assert.deepEqual(penalties, [undefined, [place(2, -5)], [place(3, -10)]], use.kind);
+        assert.equal(who(state, "hero").flags.attacks, 3);
+      }
+    }
+    // A row that swings its user's weapon round them takes that place too, and is not counted again.
+    {
+      const strike = { kind: "attack", budget: "action", range: 60, attackRoll: true, toHit: { bonus: 5 } };
+      const swing = { kind: "utility", strikesWith: "melee", area: { shape: "burst", size: 5, around: true } };
+      const rule = costRules((document) => void (document.combat.attackRoll.multipleAttack = { steps: [-5, -10] }));
+      for (const use of [
+        { ...strike, amount: { dice: "1d4" }, damageType: "fire", rollsTable: true },
+        { kind: "utility", targets: "any", budget: "action", range: 60, rollsTable: true },
+      ]) {
+        const rod = {
+          item: { category: "gear", use, useTable: [{ weight: 1, label: "Swing", use: swing }] },
+          quantity: 1,
+          worn: false,
+          name: "Rod",
+        };
         let state = costFight({ rule, items: [rod] });
         const penalties: unknown[] = [];
         for (let n = 0; n < 3; n++) {

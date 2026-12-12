@@ -16996,13 +16996,15 @@ function resolveActionBodyIn(
           : targets;
     // The part it picks is the attack (1.856): counted here when the action itself is not one, and at the
     // place the action was counted at when it is.
-    if (ctx.combat.attackRoll?.multipleAttack && rulesetIsAttack(part)) {
-      if (!rulesetIsAttack(action)) countAttack(ctx, actor, part);
-      else if (ctx.attackPlace !== undefined) ctx.pendingPlace = { actorId: actor.id, place: ctx.attackPlace };
+    if (ctx.combat.attackRoll?.multipleAttack && (rulesetIsAttack(part) || part.strikesWith)) {
+      if (rulesetIsAttack(action)) {
+        if (ctx.attackPlace !== undefined) ctx.pendingPlace = { actorId: actor.id, place: ctx.attackPlace };
+      } else if (rulesetIsAttack(part)) countAttack(ctx, actor, part);
     }
     try {
       resolveAction(ctx, actor, part, caught, payWith);
     } finally {
+      delete ctx.pendingPlace;
       if (aimed) ctx.aimedAt = aimed;
       else delete ctx.aimedAt;
       if (aimedAlso) ctx.aimedAlso = aimedAlso;
@@ -17051,9 +17053,16 @@ function resolveActionBodyIn(
   // Whirlwind Attack, Volley. Its own side only when it says "any".
   if (action.strikesWith && !action.reaction && !held) {
     const weapon = rulesetBestWeapon(actor, action.strikesWith);
-    // One use at every creature its area catches is one attack, in one place in the turn (1.856).
-    let placed: RulesetCombatContext["pendingPlace"];
-    if (weapon && ctx.combat.attackRoll?.multipleAttack && rulesetIsAttack(weapon) && !rulesetIsAttack(action)) {
+    // One use at every creature its area catches is one attack, in one place in the turn (1.856): the place
+    // already taken, for a table's row rolled by a use that is an attack itself.
+    let placed = ctx.pendingPlace?.actorId === actor.id ? ctx.pendingPlace : undefined;
+    if (
+      !placed &&
+      weapon &&
+      ctx.combat.attackRoll?.multipleAttack &&
+      rulesetIsAttack(weapon) &&
+      !rulesetIsAttack(action)
+    ) {
       countAttack(ctx, actor, weapon);
       placed = ctx.pendingPlace;
     }

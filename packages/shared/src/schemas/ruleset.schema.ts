@@ -8985,7 +8985,18 @@ const catalogMechanicsSchema: z.ZodType<
   if (
     mechanics.actions !== undefined &&
     (mechanics.standard || mechanics.hiding) &&
-    !(mechanics.amount || mechanics.temporary || mechanics.applies || mechanics.gives || mechanics.concentration)
+    !(
+      mechanics.amount ||
+      mechanics.healsAll ||
+      mechanics.temporary ||
+      mechanics.applies?.length ||
+      mechanics.gives ||
+      mechanics.concentration ||
+      // Taken at its moment rather than from the menu, and paid for then.
+      mechanics.reaction ||
+      mechanics.rescue ||
+      mechanics.lowersRoll
+    )
   ) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["actions"], message: PRICED_PERMISSION });
   }
@@ -10224,7 +10235,7 @@ const creatureActionFullSchema = z
     if (
       action.actions !== undefined &&
       action.standard &&
-      !(action.damage || action.heal || action.applies || action.sequence)
+      !(action.damage || action.heal || action.applies?.length || action.sequence || action.reaction)
     ) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["actions"], message: PRICED_PERMISSION });
     }
