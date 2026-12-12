@@ -50,7 +50,8 @@ Mit **Generate a picture** (Ein Bild generieren) im Abschnitt **Attach** (Anhän
 3. Optional: Schalte **Write the prompt for me** (Prompt für mich schreiben) ein. Das Prompt-Modell des Chats erstellt dann aus deiner Beschreibung und dem Aussehen der ausgewählten Personen den Bild-Prompt. Es liest nur diese Angaben und keinen Chatverlauf. Die App merkt sich die Einstellung für alle Chats. Fehlt im Chat ein Prompt-Modell oder schlägt es fehl, nennt das Formular den Grund und es wird kein Bild erstellt.
 4. Wähl unter **Shape** (Format) **Square** (Quadratisch), **Wide** (Breit) oder **Tall** (Hoch). Die Formate nutzen die Größen **Portraits**, **Backgrounds** und **Illustrations** aus den Einstellungen unter **Image Generation**, jeweils angepasst an das gewählte Format.
 5. Klick auf **Generate** (Generieren). Ein Bild kann eine Minute dauern. Wenn **Expose media prompts before sending** in Settings an ist, siehst du zuerst den Prompt und kannst ihn bearbeiten.
-6. Klick auf **Attach**. Das Bild erscheint wie eine angehängte Datei als Chip über dem Eingabefeld und wird mit deiner nächsten Nachricht gesendet.
+6. Wähle unter **How it's sent** (Wie es gesendet wird), wie das Modell das Bild einordnet. Bei **Sent in the chat** (Im Chat gesendet) liest es, dass du das Bild geschickt hast. Bei **Reference for the narrator** (Vorlage für den Erzähler) liest es, dass du das Bild als Vorlage außerhalb der Geschichte bereitstellst. In Conversation startet das Formular immer mit **Sent in the chat**, in Roleplay mit **Reference for the narrator**. Was das Bild zeigt, erfährt das Modell aus deiner Beschreibung.
+7. Klick auf **Attach**. Das Bild erscheint wie eine angehängte Datei als Chip über dem Eingabefeld und wird mit deiner nächsten Nachricht gesendet.
 
 Vor dem Anhängen öffnet **Edit** (Bearbeiten) das Bild in der vollständigen Bildansicht. Dort kannst du es mit einem geänderten Prompt neu generieren oder einen Bereich durch Übermalen bearbeiten, falls deine Verbindung das unterstützt. **Attach** verwendet das Bild, bei dem du in der Ansicht aufgehört hast. **Change description** (Beschreibung ändern) führt zum ersten Schritt zurück.
 
@@ -79,16 +80,16 @@ Neben **Attach files or photos** und **Generate a picture** bietet das Plus-Men�
 
 - **Games**, **Random event** und **Help** laufen sofort, als hättest du `/games`, `/random` oder `/help` eingegeben. Was du bereits getippt hast, bleibt im Eingabefeld.
 - Bei den anderen Befehlen zeigt ein Pfeil an, dass sich ein Formular öffnet. Am Computer erscheint ein Fenster, am Telefon eine Einblendung vom unteren Bildschirmrand. Das Formular fragt die Angaben ab und zeigt unter **Same as typing** (Entspricht der Eingabe) den Befehl an, den es ausführt. Die Hauptschaltfläche führt ihn so aus, als hättest du ihn eingegeben. Dein bisheriger Text bleibt im Feld.
-  - **Selfie** und **Video message** fragen, wer zu sehen sein soll. **Selfie** bietet auch **Me** für deine Persona an und fragt, was das Bild zeigen soll.
+  - **Video message** fragt, wer zu sehen sein soll. Bei **Selfie** kannst du beliebig viele Charaktere aus dem Chat und **Me** für deine Persona auswählen. Wer zuerst ausgewählt ist, sendet das Selfie. Die anderen sind darauf zu sehen. Das Formular fragt auch, was das Bild zeigen soll.
   - **Guide the reply** fragt, wer antwortet oder ob es **Anyone** (Beliebig) sein kann und wie die Geschichte weitergehen soll.
   - **Status** fragt nach dem Status und bei mehreren Charakteren im Chat auch nach dem Charakter.
   - **Roll dice** startet bei `1d20` und bietet Schaltflächen von d4 bis d100. Du kannst einen beliebigen Würfelausdruck wie `2d6+3` eingeben.
   - **Remind me** fragt, wie lange es bis zur Erinnerung dauern soll, in Stunden und Minuten oder über eine Schaltfläche wie **15 min**, und woran es dich erinnern soll.
-  - **Illustrate** kann einen Nachrichtenbereich als Vorlage nutzen, etwa 4 bis 9, und fragt, was zu sehen sein soll. Lass den Bereich leer, um die letzten Nachrichten zu verwenden.
+  - **Illustrate** kann einen Nachrichtenbereich als Vorlage nutzen, etwa 4 bis 9. Gib an, was auf dem Bild zu sehen sein soll. Wähle beliebig viele Charaktere aus dem Chat und **Me** oder lass offen, wer darin vorkommt, damit die Szene es bestimmt. Lass den Bereich leer, um die letzten Nachrichten zu verwenden.
   - Fehlt eine Angabe, etwa der Text einer Erinnerung, zeigt das Formular den Hinweis direkt am Feld an, bevor es etwas ausführt.
   - Wenn du ein Formular schließt, bleiben deine Eingaben für diesen Chat erhalten, bis du es ausführst.
   - Solange noch eine Antwort eintrifft, wartet die Schaltfläche des Formulars auf ihr Ende.
-  - Zwei Charaktere mit demselben Namen lassen sich nicht auswählen, da der Befehl sie nicht unterscheiden kann. Das gilt auch, wenn der Befehl den Namen eines Charakters als jemand anderen lesen würde, etwa Me bei **Selfie**.
+  - Haben zwei Charaktere denselben Namen, lässt sich keiner davon auswählen, weil der Befehl sie nicht unterscheiden kann. Das gilt auch, wenn der Befehl einen Namen als jemand anderen liest, etwa Me bei **Selfie**. **Illustrate** schreibt die Beteiligten als Liste. Deshalb lassen sich Namen mit Komma oder Anführungszeichen dort nicht auswählen. Auch **Me** lässt sich dort nicht auswählen, wenn ein Charakter so heißt wie deine Persona. Ein solcher Name mit Komma oder Anführungszeichen kann in **Selfie** als Absender dienen, aber nicht in der Liste der übrigen Beteiligten stehen. Das Formular weist darauf hin und fordert dich auf, den Namen zuerst auszuwählen. **Illustrate** lehnt außerdem Namen mit mehr als 100 Zeichen ab.
 - **Link with @** gibt wie beim Tippen von `@` ein `@` ein und öffnet die Liste der Charaktere im Chat.
 
 Ein Eintrag erscheint nur, wenn der Chat den Befehl nutzen kann. **Generate a picture**, **Selfie**, **Video message**, **Illustrate** und **Video clip** brauchen den Illustrator-Agenten.

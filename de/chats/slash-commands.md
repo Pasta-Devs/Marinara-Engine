@@ -69,7 +69,7 @@ Setz Namen mit Leerzeichen in Anführungszeichen. Die älteren Formen mit dem Na
 | `/roll` | Würfelt und postet das Ergebnis. Auch `/r`, `/dice`. Format: `/roll [dice (optional)]`. |
 | `/random` | Bittet das Modell, ein überraschendes Ereignis einzubauen. Auch `/rand`, `/event`. |
 | `/scene` | Startet eine Roleplay-Szene, die sich von der Conversation abzweigt. Auch `/rp`. Format: `/scene [description (optional)]`. |
-| `/illustrate` | Nur Roleplay. Generiert ein Galeriebild. Braucht den Illustrator-Agenten. Auch `/ill`. Format: `/illustrate [range=N-M] [template=name] [prompt]`. |
+| `/illustrate` | Nur Roleplay. Generiert ein Galeriebild. Braucht den Illustrator-Agenten. Auch `/ill`. Format: `/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`. |
 | `/html` | Nur Roleplay. Erstellt am Ende der neuesten Antwort ein Artefakt aus der Spielwelt, zum Beispiel `a spellbook page`. Format: `/html [what you want]`. |
 | `/video` | Nur Roleplay. Erstellt unter der neuesten Antwort einen kurzen Clip dieser Antwort oder deiner Beschreibung. Folgt Illustrators Einstellung **First frame** (Startbild). Braucht Illustrator. Format: `/video [description]`. |
 | `/impersonate` | Schreibt eine Antwort als deine Persona. Postet sie oder schreibt sie als Entwurf ins Nachrichtenfeld, wenn **Ergebnis senden an** in den Chat-Einstellungen auf **Nachrichtenentwurf** steht. Auch `/imp`. Format: `/impersonate [direction (optional)]`. |
@@ -116,7 +116,7 @@ Mit einem Namen und ohne Gesichtsausdruck listet der Befehl die Gesichtsausdrüc
 
 ### Illustrieren und Artefakte erstellen
 
-`/illustrate range=12` illustriert Nachricht 12. `/illustrate range=12-18` übergibt die Nachrichten 12 bis 18 an Illustrator. Verwende dieselben Nachrichtennummern wie bei `/goto`, aufsteigend und mit höchstens 200 Nachrichten. Verborgene Nachrichten bleiben außen vor. Das Bild wird an die letzte sichtbare Nachricht im Bereich angehängt. Frühere Nachrichten bleiben mit eingeschaltetem Advanced Memory verfügbar. Ohne `range=` arbeitet der Befehl mit der aktuellen Szene. Ohne `template=` wird ein Prompt, den du eintippst, unverändert verwendet.
+`/illustrate range=12` illustriert Nachricht 12. `/illustrate range=12-18` übergibt die Nachrichten 12 bis 18 an Illustrator. Verwende dieselben Nachrichtennummern wie bei `/goto`, aufsteigend und mit höchstens 200 Nachrichten. Verborgene Nachrichten bleiben außen vor. Das Bild wird an die letzte sichtbare Nachricht im Bereich angehängt. Frühere Nachrichten bleiben mit eingeschaltetem Advanced Memory verfügbar. Ohne `range=` arbeitet der Befehl mit der aktuellen Szene.
 
 `template=` zeichnet ein einzelnes Bild in einem anderen Stil aus Illustrators Auswahl **Prompt Mode**. Der Chat behält seinen eigenen **Prompt Mode**. Tipp den Namen des Stils so, wie ihn die Auswahl anzeigt, in beliebiger Groß- und Kleinschreibung. Leerzeichen, `-` und `_` gelten als gleich, und ein Name mit Leerzeichen kommt in Anführungszeichen. `template=default` steht für **Illustration**.
 
@@ -126,6 +126,13 @@ Mit einem Namen und ohne Gesichtsausdruck listet der Befehl die Gesichtsausdrüc
 ```
 
 Mit `template=` sagt der Text, den du eintippst (bis zu 2.000 Zeichen), dem Prompt-Autor, was das Bild zeigen soll, und der Stil kommt weiterhin aus dem Modus. **Attach Card Appearance** (Aussehen der Karte anhängen) und **Send Avatar References** (Avatar-Referenzen senden) funktionieren wie bei der Schaltfläche **Illustrate** (Illustrieren) in der Galerie. Setz `range=` und `template=` vor deinen Text, in beliebiger Reihenfolge. Passt ein Name zu keinem Stil, listet der Befehl die Stile auf, die du verwenden kannst. Haben zwei Stile denselben Namen, tipp die ID ein, die in der Meldung in Klammern steht.
+
+Mit `characters=` gibst du die Personen im Bild durch Kommas getrennt an. Verwende den Namen, unter dem der Chat sie kennt, oder nur den Vornamen. Für deine Persona verwende `me`. Heißt ein Charakter wie deine Persona, wird `me` abgelehnt. Nenne in diesem Fall den Charakter oder lass den Eintrag weg. Der Prompt-Autor erhält nur das Aussehen und die Referenzbilder dieser Personen und bei NovelAI ihre Figurenbeschreibungen. Ohne `characters=` bestimmt die Szene, wer zu sehen ist. Verwendest du Text zusammen mit `characters=`, erhält der Prompt-Autor bis zu 2.000 Zeichen davon als Vorgabe. Ohne `template=` oder `characters=` wird der Text unverändert verwendet. Du kannst bis zu 12 Namen angeben.
+
+```text
+/illustrate characters="Raven, Beast Boy"
+/illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
+```
 
 `/html a terminal readout` braucht keinen Agenten und funktioniert unabhängig davon, ob **HTML Artifacts** (HTML-Artefakte) an ist. Der Erzähler kann dasselbe mit `[html: prompt="..."]` anfordern, wenn **HTML Artifacts** unter **Roleplay Commands** an ist. Siehe [Artefakte auf Abruf](../roleplay/getting-started.md#artifacts-on-demand).
 
@@ -140,7 +147,7 @@ Diese Befehle funktionieren nur in einem Conversation-Chat.
 | Befehl | Was er macht |
 | --- | --- |
 | `/games` | Öffnet die Auswahl der installierten Spiele. `/game` und `/play` machen dasselbe. |
-| `/selfie` | Generiert ein Selfie mit dem Illustrator-Agenten. Ergänze einen Namen, um einen Charakter auszuwählen. Format: `/selfie [name (optional)]`. |
+| `/selfie` | Sendet ein Selfie mit dem Illustrator-Agenten. Gib an, welcher Charakter es sendet, oder verwende `me` für dein eigenes Selfie. Gib an, was darauf zu sehen sein soll. Siehe [Ein Selfie von Hand anfordern](../conversation/selfies.md#ask-for-a-selfie-by-hand). Füge für ein Gruppen-Selfie `with="Name, Name"` hinzu. Format: `/selfie [name or me] [with="Name, Name"] [what it should show]`. |
 | `/video` | Lässt einen Charakter eine kurze Videonachricht schicken, mit den Einstellungen unter **Video messages** (Videonachrichten) dieses Chats. Siehe [Videonachrichten](../conversation/selfies.md#video-messages). Format: `/video [name (optional)]`. |
 | `/uno` | Startet eine Partie UNO mit den Charakteren im Chat. |
 | `/chess` | Startet eine Schachpartie zu zweit mit einem Charakter. |
