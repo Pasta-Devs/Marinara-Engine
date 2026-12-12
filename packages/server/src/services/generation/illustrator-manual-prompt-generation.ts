@@ -232,6 +232,18 @@ export function resolveManualIllustratorCastNames(
   return resolved;
 }
 
+/**
+ * The names the user picked, read back from a manual run's data. The picture's `characters` list holds the cards'
+ * spellings ("Alice Smith"), which the image step would re-resolve ("Smith" is the persona); the picks as typed keep
+ * it to exactly those people. Null when no cast was picked.
+ */
+export function readManualIllustratorPickedCast(data: Record<string, unknown>): string[] | null {
+  const picked = data.pickedCharacters;
+  if (!Array.isArray(picked)) return null;
+  const names = picked.filter((name): name is string => typeof name === "string" && name.trim().length > 0);
+  return names.length > 0 ? names : null;
+}
+
 /** The request the writer depicts, with the cast spelled out the way `[illustrate: characters="…"]` does. */
 export function withManualIllustratorCastRequest(
   request: string | undefined,

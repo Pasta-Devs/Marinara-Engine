@@ -370,6 +370,7 @@ import {
 import {
   runManualIllustratorRequest,
   withManualIllustratorCast,
+  readManualIllustratorPickedCast,
   resolveManualIllustratorCastNames,
   withManualIllustratorCastRequest,
   writeManualIllustratorPromptPlan,
@@ -830,7 +831,10 @@ async function executeManualIllustratorPromptRequest(args: {
       data: {
         _styleProfileInstructionApplied: true,
         ...(args.characterNames?.length
-          ? { characters: resolveManualIllustratorCastNames(args.agentContext, args.characterNames) }
+          ? {
+              characters: resolveManualIllustratorCastNames(args.agentContext, args.characterNames),
+              pickedCharacters: args.characterNames,
+            }
           : {}),
       },
     });
@@ -4020,6 +4024,8 @@ async function applyRetryResultEffects(args: {
         const negativePrompt = ((illData.negativePrompt as string) ?? "").trim();
         const style = ((illData.style as string) ?? "").trim();
         const illCharacters = Array.isArray(illData.characters) ? (illData.characters as string[]) : [];
+        // A cast picked in /illustrate: the image step resolves those people as picked and infers no one from the text.
+        const pickedCast = readManualIllustratorPickedCast(illData);
 
         if (shouldGenerate && imagePrompt) {
           const rawImagePositivePrompt = imagePromptAgent?.resolved.settings?.imagePositivePrompt;
@@ -4112,7 +4118,11 @@ async function applyRetryResultEffects(args: {
                 withoutPicture: true,
               });
               assertRetryActive();
-              const cast = await clipTools.resolveClipCast(illCharacters, prompt, clipOnlyFrame !== "none");
+              const cast = await clipTools.resolveClipCast(
+                pickedCast ?? illCharacters,
+                prompt,
+                clipOnlyFrame !== "none",
+              );
               const video = await generateRoleplayClip(app.db, {
                 chatId,
                 chatMeta: chatMeta,
@@ -4271,7 +4281,7 @@ async function applyRetryResultEffects(args: {
               personaGallery: createPersonaGalleryStorage(app.db),
               // The same cast its clips use: the chat's characters, a character used as the user, and the persona.
               ...clipCast,
-              requestedNames: illCharacters.filter((name): name is string => typeof name === "string"),
+              requestedNames: pickedCast ?? illCharacters.filter((name): name is string => typeof name === "string"),
               promptText: [
                 [...agentContext.recentMessages].reverse().find((message) => message.role === "user")?.content ?? "",
                 imagePrompt,
@@ -4282,6 +4292,7 @@ async function applyRetryResultEffects(args: {
               fallbackToChatCharacters: false,
               includeReferenceImages: useAvatarRefs,
               includePersonaWhenMentionedInPrompt: false,
+              ...(pickedCast ? { inferCharactersFromPrompt: false } : {}),
               includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
               // A reference budget picks among all of them (#10227); without one the location keeps a slot.
               maxReferences: spatialLocationReferenceImage && referenceRoom === null ? 5 : 6,
@@ -4701,7 +4712,7 @@ async function applyRetryResultEffects(args: {
                         avatar:
                           videoFirstFrame === "none"
                             ? null
-                            : (await clipTools.resolveClipCast(illCharacters, imagePrompt, true)).avatar,
+                            : (await clipTools.resolveClipCast(pickedCast ?? illCharacters, imagePrompt, true)).avatar,
                         characterIds: referenceResolution.personaId
                           ? [...referenceResolution.characterIds, referenceResolution.personaId]
                           : referenceResolution.characterIds,

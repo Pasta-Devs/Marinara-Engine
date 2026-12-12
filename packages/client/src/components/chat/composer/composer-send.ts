@@ -23,7 +23,13 @@ export function toPersistedAttachments(attachments: readonly Attachment[]): Pers
           galleryId: attachment.galleryId,
           url: attachment.url,
           prompt: attachment.prompt,
-          ...(attachment.pictureUse ? { pictureUse: attachment.pictureUse, description: attachment.description } : {}),
+          ...(attachment.pictureUse
+            ? {
+                pictureUse: attachment.pictureUse,
+                description: attachment.description,
+                descriptionGalleryId: attachment.galleryId,
+              }
+            : {}),
         }
       : {}),
   }));

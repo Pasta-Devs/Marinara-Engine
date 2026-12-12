@@ -22,6 +22,7 @@ import {
 } from "../../../packages/server/src/services/generation/illustrator-background-generation.js";
 import {
   buildManualIllustratorCharacterPromptInstruction,
+  readManualIllustratorPickedCast,
   resolveManualIllustratorCastNames,
   runManualIllustratorRequest,
   withManualIllustratorCast,
@@ -600,6 +601,70 @@ console.log("illustrator character prompts regression (manual + executor) passed
     normalAppearance,
     "a persona without an override keeps its normal appearance for image prompts",
   );
+
+  // The picks as typed reach the image step: "Alice" is the card Alice Smith, and with the persona called Smith the
+  // canonical spelling would re-resolve to the persona too.
+  const castChars = [
+    { id: "alice", name: "Alice Smith", avatarPath: null, appearance: "ALICE_LOOK" },
+    { id: "cora", name: "Cora", avatarPath: null, appearance: "CORA_LOOK" },
+  ];
+  const smith = { id: "persona-smith", name: "Smith", appearance: "SMITH_LOOK" };
+  const resolveCast = (requestedNames: string[], extra: Record<string, unknown> = {}) =>
+    resolveIllustratorCharacterReferences({
+      charactersStore: { list: async () => [] },
+      chatCharacters: castChars,
+      persona: smith,
+      requestedNames,
+      promptText: "Cora waits outside",
+      ...extra,
+    });
+  const picked = await resolveCast(["Alice"], { inferCharactersFromPrompt: false });
+  assert.deepEqual(picked.characterIds, ["alice"]);
+  assert.equal(picked.personaId, null, "picking Alice adds no persona");
+  const canonicalNames = resolveManualIllustratorCastNames(
+    { characters: castChars as never, persona: smith as never },
+    ["Alice"],
+  );
+  assert.deepEqual(canonicalNames, ["Alice Smith"]);
+  assert.equal(
+    (await resolveCast(canonicalNames)).personaId,
+    smith.id,
+    "precondition: the canonical spelling alone would pull in the persona",
+  );
+  assert.equal(
+    readManualIllustratorPickedCast({ characters: canonicalNames, pickedCharacters: ["Alice"] })?.join(),
+    "Alice",
+    "the manual run's data carries the picks as typed",
+  );
+  assert.equal(readManualIllustratorPickedCast({ characters: canonicalNames }), null, "no cast picked, no marker");
+
+  // With a cast picked, a name in the scene text adds no one; without one, inference stays.
+  const noInference = await resolveCast(["Alice"], {
+    inferCharactersFromPrompt: false,
+    includePersonaWhenMentionedInPrompt: false,
+  });
+  assert.deepEqual(noInference.characterIds, ["alice"], "Cora in the text is not in the picture");
+  assert.deepEqual(
+    noInference.appearanceSources.map((source) => source.name),
+    ["Alice Smith"],
+  );
+  assert.deepEqual((await resolveCast(["Alice"])).characterIds, ["alice", "cora"], "inference stays otherwise");
+
+  // A character and the persona with one name keep their own appearance lines.
+  const twins = await resolveIllustratorCharacterReferences({
+    charactersStore: { list: async () => [] },
+    chatCharacters: [{ id: "aster", name: "Aster", avatarPath: null, appearance: "CARD_LOOK" }],
+    persona: { id: "persona-aster", name: "Aster", appearance: "PERSONA_LOOK" },
+    requestedNames: ["Aster"],
+    promptText: "",
+  });
+  assert.deepEqual(
+    twins.appearanceSources.map((source) => source.appearance),
+    ["CARD_LOOK", "PERSONA_LOOK"],
+    "the persona's look isn't lost to a character with the same name",
+  );
+  const same = await resolveCast(["Alice", "alice smith"], { inferCharactersFromPrompt: false });
+  assert.equal(same.appearanceSources.filter((source) => source.name === "Alice Smith").length, 1);
 }
 
 // The executor composes the instruction and the appearance reference; both are host-resolved.

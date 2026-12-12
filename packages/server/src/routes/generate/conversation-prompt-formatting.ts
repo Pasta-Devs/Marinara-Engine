@@ -363,7 +363,12 @@ export function formatSentPictureNotes(
         (attachment.pictureUse === "sent" || attachment.pictureUse === "reference"),
     )
     .map((attachment) => {
-      const description = (text(attachment.description) || (text(attachment.prompt).split(/\n\s*\n/)[0] ?? ""))
+      // A typed description tells the version it was typed for; another version shown since reads its own prompt.
+      const typed =
+        !text(attachment.descriptionGalleryId) || text(attachment.descriptionGalleryId) === text(attachment.galleryId)
+          ? text(attachment.description)
+          : "";
+      const description = (typed || (text(attachment.prompt).split(/\n\s*\n/)[0] ?? ""))
         .replace(/\s+/g, " ")
         .trim()
         .slice(0, SENT_SELFIE_DESCRIPTION_MAX_CHARS);

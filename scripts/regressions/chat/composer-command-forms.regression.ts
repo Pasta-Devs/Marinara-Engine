@@ -213,6 +213,9 @@ async function runTyped(line: string): Promise<FormRun> {
   const jr = await runForm("conversation", "selfie", { cast: ["jr"] }, { characters: commaCast });
   assert.equal(jr.line, '/selfie "Bob, Jr."');
   assert.deepEqual(jr.calls, [["selfie", { characterId: "jr" }]]);
+  // A name holding both closing quote types can't be delimited, so it is greyed rather than read as another card.
+  const bothQuotes = [{ id: "ace", name: 'Alex "Ace”' }, { id: "alex", name: "Alex" }, ...cast];
+  assert.equal(unreachableCharacters(selfieSpec, { ...selfieContext, characters: bothQuotes }).get("ace"), "unnamable");
   // As one of the others it would break the with="…" list, so the form says so instead of greying the name.
   for (const [pickedCast, who] of [
     [["emma", "bob"], 'Bob "Builder" Lee'],

@@ -246,6 +246,8 @@ function namedCharacterId(
   switch (command) {
     case "selfie": {
       // As the sender, a quoted name may hold a comma or a quote mark; as one of the others it can't (see selfieErrors).
+      // A name with both closing quote types can't be delimited, and bare it would read as someone else's.
+      if (name.includes('"') && name.includes("”")) return undefined;
       const target = parseSelfieCommandArgs(selfieName(name), characters, persona);
       return target.kind === "request" ? target.request.characterId : undefined;
     }
@@ -492,11 +494,9 @@ export function buildComposerCommandLine(
   }
 }
 
-/** `/selfie` closes a quoted name at the first `"` (or `”`), with no escapes. */
+/** `/selfie` closes a quoted name at the first `"` (or `”`), with no escapes; a name with both is unreachable. */
 function selfieName(name: string): string {
-  if (!name.includes('"')) return `"${name}"`;
-  if (!name.includes("”")) return `“${name}”`;
-  return name;
+  return name.includes('"') ? `“${name}”` : `"${name}"`;
 }
 
 /**

@@ -7,6 +7,8 @@ export interface GalleryLink {
   pictureUse?: PictureUse;
   /** What the user typed in Generate a picture; the text of the model's note. */
   description?: string;
+  /** The picture version `description` was typed for, so a later version swap can tell it apart. */
+  descriptionGalleryId?: string;
 }
 
 export type PictureUse = "sent" | "reference";

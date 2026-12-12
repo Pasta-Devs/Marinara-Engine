@@ -110,8 +110,8 @@ async function replaceReferences(tx: DB, chatId: string, ids: string[], selected
       }
       // A vision caption described the picture shown before; the next reply captions the new one again.
       for (const key of Object.keys(next)) if (key.startsWith("imageCaption")) delete next[key];
-      // A composer picture's typed description told what the old version showed; the note falls back to the new prompt.
-      if (typeof next.pictureUse === "string") delete next.description;
+      // A composer picture's typed description stays with the version it was typed for (`descriptionGalleryId`); the
+      // note reads it only while that version is shown, else the shown version's prompt.
       // A selfie's history note reads its caption from the attachment, so it follows the shown version.
       if (isSentSelfieAttachment(next)) next.selfieCaption = selected?.description ?? undefined;
       attachments.push(next);
@@ -264,8 +264,12 @@ export async function copyChatImageVersionsForBranch(
       }
       for (const attachment of attachments) {
         const image = copied.get(String(attachment.galleryId));
-        if (image)
+        if (image) {
+          // A typed description follows its picture into the branch's copy.
+          const describesShown = attachment.descriptionGalleryId === attachment.galleryId;
           Object.assign(attachment, { galleryId: image.id, url: chatImageVariantUrl(image), prompt: image.prompt });
+          if (describesShown) attachment.descriptionGalleryId = image.id;
+        }
       }
     }),
   );

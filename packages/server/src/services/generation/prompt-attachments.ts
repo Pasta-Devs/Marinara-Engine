@@ -10,6 +10,8 @@ export type PromptAttachment = {
   pictureUse?: string | null;
   /** What the user typed in Generate a picture. */
   description?: string | null;
+  /** The gallery picture `description` was typed for; another version shown later falls back to its prompt. */
+  descriptionGalleryId?: string | null;
   /** Character who sent a Conversation selfie; older selfies lack it. */
   characterName?: string | null;
   /** The other people in a group selfie, by display name; `characterName` is who took it. */
