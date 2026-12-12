@@ -69,7 +69,7 @@ Escribe entre comillas los nombres que contienen espacios. Las formas anteriores
 | `/roll` | Tira dados y publica el resultado. También `/r`, `/dice`. Formato: `/roll [dice (optional)]`. |
 | `/random` | Pide al modelo que añada un evento sorpresa. También `/rand`, `/event`. |
 | `/scene` | Inicia una escena de Roleplay que se ramifica a partir de la conversación. También `/rp`. Formato: `/scene [description (optional)]`. |
-| `/illustrate` | Solo en Roleplay. Genera una imagen de galería. Necesita el agente Illustrator. También `/ill`. Formato: `/illustrate [range=N-M] [template=name] [prompt]`. |
+| `/illustrate` | Solo en Roleplay. Genera una imagen de galería. Necesita el agente Illustrator. También `/ill`. Formato: `/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`. |
 | `/html` | Solo en Roleplay. Crea un artefacto dentro del mundo, como `a spellbook page`, al final de la respuesta más reciente. Formato: `/html [what you want]`. |
 | `/video` | Solo en Roleplay. Crea un clip corto de la respuesta más reciente, o de tu descripción, debajo de esa respuesta. Sigue el ajuste **First frame** (Primer fotograma) de Illustrator. Necesita Illustrator. Formato: `/video [description]`. |
 | `/impersonate` | Escribe una respuesta como tu persona. La publica o la escribe como borrador en el cuadro si **Destino del resultado** está en **Borrador de mensaje** en los ajustes del chat. También `/imp`. Formato: `/impersonate [direction (optional)]`. |
@@ -127,6 +127,13 @@ Con un nombre y sin expresión, enumera las expresiones de ese personaje. Necesi
 
 Con `template=`, el texto que escribes, de hasta 2.000 caracteres, le dice al modelo que escribe el prompt qué mostrar, y el estilo sigue viniendo del modo. **Attach Card Appearance** (Adjuntar la apariencia de la tarjeta) y **Send Avatar References** (Enviar referencias de avatar) funcionan igual que con el botón **Illustrate** (Ilustrar) de la Gallery. Pon `range=` y `template=` antes de tu texto, en cualquier orden. Si un nombre no coincide con ningún estilo, se enumeran los que puedes usar. Si dos estilos comparten nombre, escribe el ID que el mensaje muestra entre paréntesis.
 
+`characters=` indica quién aparece en la imagen, con los nombres separados por comas. Usa el nombre tal como se conoce en el chat o solo el nombre de pila, y `me` para tu persona. Si un personaje tiene el nombre de tu persona, el comando rechaza `me`. Escribe el nombre del personaje u omítelo. El modelo que redacta el prompt solo recibe el aspecto, las imágenes de referencia y, con NovelAI, las descripciones individuales de quienes elegiste. Sin `characters=`, la escena decide. Si añades texto junto con `characters=`, el modelo que redacta el prompt recibe ese texto como orientación, hasta 2.000 caracteres, en lugar de usarlo tal como lo escribiste. Puedes indicar hasta 12 nombres.
+
+```text
+/illustrate characters="Raven, Beast Boy"
+/illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
+```
+
 `/html a terminal readout` no necesita ningún agente y funciona tanto si **HTML Artifacts** (Artefactos HTML) está activado como si no. El narrador puede pedir lo mismo con `[html: prompt="..."]` cuando **HTML Artifacts** está activado en **Roleplay Commands** (Comandos de Roleplay). Consulta [Artefactos bajo demanda](../roleplay/getting-started.md#artifacts-on-demand).
 
 ### Escribir tu respuesta
@@ -140,7 +147,7 @@ Solo funcionan en un chat de Conversation.
 | Comando | Qué hace |
 | --- | --- |
 | `/games` | Abre el selector de juegos instalados. `/game` y `/play` hacen lo mismo. |
-| `/selfie` | Genera una selfie con el agente Illustrator. Añade un nombre para elegir un personaje. Formato: `/selfie [name (optional)]`. |
+| `/selfie` | Envía una selfie con el agente Illustrator, de un personaje o tuya con `me`, y admite una descripción de lo que debe mostrar. Consulta [Pedir una selfie a mano](../conversation/selfies.md#ask-for-a-selfie-by-hand). Añade `with="Name, Name"` para una selfie grupal. Formato: `/selfie [name or me] [with="Name, Name"] [what it should show]`. |
 | `/video` | Hace que un personaje envíe un mensaje de video corto, con los ajustes de **Video messages** (Mensajes de video) del chat. Consulta [Mensajes de video](../conversation/selfies.md#video-messages). Formato: `/video [name (optional)]`. |
 | `/uno` | Inicia una partida de UNO con los personajes del chat. |
 | `/chess` | Inicia una partida de ajedrez uno contra uno con un personaje. |

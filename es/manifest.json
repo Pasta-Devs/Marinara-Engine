@@ -1,6 +1,6 @@
 {
   "language": "es",
-  "sourceCommit": "9197edd77a096d58863703a18e4b60d1a6c1ea35",
+  "sourceCommit": "3e90d948fb8dde675ccc8145d942d2bdf1128103",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -204,8 +204,8 @@
     },
     {
       "path": "chats/sending-and-streaming.md",
-      "sha256": "5d4d0c330acece7a49191e5212d2a231c0d4940ab12a118bef481cf95faf3af7",
-      "bytes": 15025
+      "sha256": "f61b57528ba251ae2e52831b67dfa76d2ed987823730dcbd1bc3604411fff2eb",
+      "bytes": 16119
     },
     {
       "path": "chats/settings-profiles.md",
@@ -214,8 +214,8 @@
     },
     {
       "path": "chats/slash-commands.md",
-      "sha256": "b334d4961b236dd07f05a61d199cb0abe8bc9415bafc5632e2c24b569529a79d",
-      "bytes": 13543
+      "sha256": "20a4fa7f103b4aced3ba25f20e7ee3937ca39ee070c90191fdd176535760b222",
+      "bytes": 14616
     },
     {
       "path": "configuration/features.md",
@@ -289,8 +289,8 @@
     },
     {
       "path": "conversation/selfies.md",
-      "sha256": "5ff6488c54cb5b179e652a567ee68dc3b0281d43be23c8963c7ae33f82f502b7",
-      "bytes": 9882
+      "sha256": "96cc151f8a00ef8a16f81411f2800b767e49537685152def248f7de3b6dc65fe",
+      "bytes": 14155
     },
     {
       "path": "conversation/table-games.md",
