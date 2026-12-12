@@ -1479,7 +1479,8 @@ export function useRollingSummaryBackfill() {
 
   const startBackfill = useCallback(
     async (input: RollingSummaryBackfillInput) => {
-      const { chatId, summaryEntries, batchSize, maxMessagesPerBatch, promptTemplateId } = input;
+      const { chatId, batchSize, maxMessagesPerBatch, promptTemplateId } = input;
+      let summaryEntries = input.summaryEntries;
 
       const store = useRollingBackfillStore.getState();
       if (store.status === "running") return;
@@ -1490,6 +1491,13 @@ export function useRollingSummaryBackfill() {
       let allMessages: Array<{ id: string; role: string; extra?: unknown }>;
       try {
         allMessages = await api.get(`/chats/${chatId}/messages`);
+        // Until the full chat loads, the panel shows the chat list's copy, which leaves summaries out (#10579).
+        // Count from the full chat then, or every message would look unsummarized and be summarized again.
+        if (!qc.getQueryData<Chat>(chatKeys.detail(chatId))) {
+          const chat = await api.get<Chat>(`/chats/${chatId}`);
+          const stored = (normalizeChatMetadataValue(chat.metadata) as Record<string, unknown>).summaryEntries;
+          summaryEntries = Array.isArray(stored) ? (stored as ChatSummaryEntry[]) : [];
+        }
       } catch {
         useRollingBackfillStore.getState().stopBackfill();
         toast.error("Could not start backfill: failed to load messages.");
