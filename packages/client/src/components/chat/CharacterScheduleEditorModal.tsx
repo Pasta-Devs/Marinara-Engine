@@ -437,6 +437,15 @@ export function CharacterScheduleEditorModal({
   };
   const savingRef = useRef(false);
   const [saving, setSaving] = useState(false);
+  // False once this editor is closed or unmounted (switching chats unmounts it), so a save that
+  // finishes later does not close a newer editor in its place.
+  const activeRef = useRef(open);
+  useEffect(() => {
+    activeRef.current = open;
+    return () => {
+      activeRef.current = false;
+    };
+  }, [open]);
   const commitLinkWritesRef = useRef(commitLinkWrites);
   const linksDraftRef = useRef(linksDraft);
   useEffect(() => {
@@ -604,6 +613,7 @@ export function CharacterScheduleEditorModal({
     generationAbortRef.current = controller;
     setGenerationError("");
     setIsGeneratingSummary(true);
+    let committing = false;
     try {
       const result = await api.post<RoutineSummaryResponse>(
         "/conversation/schedule/summary",
@@ -627,6 +637,10 @@ export function CharacterScheduleEditorModal({
       draftRef.current = nextDraft;
       setDraft(nextDraft);
       // The saved blocks may come from drafts that used unsaved links; save those links with them.
+      // Saving locks the editor like Save schedule does, so it can't be closed halfway.
+      savingRef.current = true;
+      committing = true;
+      setSaving(true);
       let links: ConversationScheduleLink[] | undefined;
       try {
         links = await commitLinkWritesRef.current();
@@ -649,6 +663,10 @@ export function CharacterScheduleEditorModal({
           : localizeUi("ui.chat.characterscheduleeditormodal.failedToGenerateRoutineSummary");
       setGenerationError(message);
     } finally {
+      if (committing) {
+        savingRef.current = false;
+        setSaving(false);
+      }
       if (generationAbortRef.current === controller) {
         generationAbortRef.current = null;
         setIsGeneratingSummary(false);
@@ -846,9 +864,8 @@ export function CharacterScheduleEditorModal({
     setSaving(true);
     void commitLinkWrites()
       .then(async (links) => {
-        // The latest draft: edits made while the link writes ran are kept.
         await onSave(characterId, draftToSchedule(draftRef.current, schedule), links);
-        closeEditor();
+        if (activeRef.current) closeEditor();
       })
       .catch((error: unknown) =>
         toast.error(
@@ -929,7 +946,8 @@ export function CharacterScheduleEditorModal({
         </>
       }
     >
-      <div className="space-y-4">
+      {/* Inert while saving: an edit made after the save snapshot would be lost when the editor closes. */}
+      <div className="space-y-4" inert={saving}>
         <div className="rounded-lg bg-[var(--secondary)] p-3 ring-1 ring-[var(--border)]">
           <ConversationTimeZoneSelect compact />
         </div>
