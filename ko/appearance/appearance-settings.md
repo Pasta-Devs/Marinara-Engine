@@ -20,7 +20,7 @@
 | 버튼 | 섹션 |
 | --- | --- |
 | **App** | **App Style**(앱 스타일), **Text & Scale**(텍스트 및 배율), **Atmosphere**(분위기), **Backgrounds**(배경) |
-| **Conversation** | **Conversation Display**(대화 표시), **Conversation Theme**(대화 테마) |
+| **Conversation** | **Conversation Presentation**(대화 표시), **Conversation Theme**(대화 테마) |
 | **Roleplay** | **Tracker Panel**(트래커 패널), **Roleplay Presentation**(롤플레이 표시 방식) |
 | **Game** | **Game Presentation**(게임 연출) |
 

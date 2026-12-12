@@ -61,7 +61,7 @@ const db = await startup.phase("storage.open", () => getDB());
 
 단계는 로그 컨텍스트에 `stage`를 넣지 않습니다. 단계 중 시작한 서비스는 타이머를 유지하므로, 넣으면 프로세스 수명 내내 단계명이 남기 때문입니다.
 
-<a id="one-line-per-failure"></a>
+<a id="storage-timing"></a>
 
 ## 저장소 처리 시간
 
@@ -72,6 +72,8 @@ const db = await startup.phase("storage.open", () => getDB());
 - 둘 다 500 ms 미만이면 debug로 기록됩니다. 500 ms 이상이면 키마다 1분에 최대 한 번 기록하며(`takeRateLimitedSlot`), 로그 레벨에 따라 줄이 표시될 때만 횟수를 셉니다.
 
 긴 채팅에서 지연을 겪는 사용자는 `storage.load`의 warn 로그를 그대로 보내 줄 수 있습니다. 저장 로그가 필요하면 `LOG_LEVEL=info`를 설정해 달라고 요청하세요.
+
+<a id="one-line-per-failure"></a>
 
 ## 실패당 한 줄
 
