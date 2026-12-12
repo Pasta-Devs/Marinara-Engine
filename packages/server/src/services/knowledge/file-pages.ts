@@ -293,6 +293,8 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
           vector = vectors[0];
           picture = true;
         } else {
+          // A page without words has nothing to fall back on: keep no index, so a later turn tries again.
+          if (!entry.text) throw new Error(`Could not embed the picture of page ${entry.page}`);
           // The server turned pictures down: the rest of this file goes as text.
           picturesTaken = false;
         }
@@ -309,10 +311,16 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
       if (vector) stored.push({ page: entry.page, text: entry.text, picture, vector });
       progress.set(file.id, { done: stored.length, total: pages.length });
     }
+    // Deleted while it was being read: leave nothing behind.
+    if (!existsSync(file.filePath)) {
+      rmSync(dir, { recursive: true, force: true });
+      return null;
+    }
     const index: PageIndex = {
       version: INDEX_VERSION,
       space: embedder.space,
-      pictures: withPictures,
+      // Pictures that stopped partway count as not taken, so a later turn reads them again.
+      pictures: picturesTaken,
       size: file.size,
       uploadedAt: file.uploadedAt,
       pages: stored,
@@ -358,7 +366,8 @@ export function filePageStatus(file: FilePageSource, embedder: FilePageEmbedder)
   if (current && running.has(`${file.id}:${embedder.space}`)) return { state: "indexing", ...current };
   if (running.has(`${file.id}:${embedder.space}`)) return { state: "indexing", done: 0, total: 0 };
   const index = currentIndex(file, embedder);
-  return index
+  // A file with no searchable page (a scanned PDF and a model that reads only text) is sent whole.
+  return index && index.pages.length > 0
     ? { state: "ready", pages: index.pages.length, pictures: index.pages.some((page) => page.picture) }
     : { state: "none" };
 }
@@ -378,7 +387,8 @@ export async function searchFilePages(args: {
   const notReady: FilePageSource[] = [];
   for (const file of args.files) {
     const index = currentIndex(file, args.embedder);
-    if (index) ready.push({ file, index });
+    if (index && index.pages.length > 0) ready.push({ file, index });
+    else if (index) notReady.push(file);
     else {
       notReady.push(file);
       void indexFilePages(file, args.embedder);

@@ -67,6 +67,22 @@ try {
         assert.deepEqual(await rank(), [], "nothing is embedded on the first look");
         await settleBackgroundPictureRanking();
         assert.deepEqual(await rank(), ["forge.png", "harbor.png"]);
+        // Ranked by picture, not by library order.
+        assert.deepEqual(
+          await rankLibraryBackgroundsByPicture(null as never, "the sea", library, 2, undefined, source),
+          ["harbor.png", "forge.png"],
+        );
+        assert.deepEqual(
+          await rankLibraryBackgroundsByPicture(
+            null as never,
+            "a forge with fire",
+            [...library].reverse(),
+            2,
+            undefined,
+            source,
+          ),
+          ["forge.png", "harbor.png"],
+        );
         await settleBackgroundPictureRanking();
 
         // The forge picture is replaced by a sea picture whose embedding fails for now.

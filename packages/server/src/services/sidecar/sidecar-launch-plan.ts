@@ -62,7 +62,11 @@ export function buildLlamaArgs(options: {
     args.push("-sm", "none");
   }
 
-  if (options.projectorPath) args.push("--mmproj", options.projectorPath);
+  if (options.projectorPath) {
+    args.push("--mmproj", options.projectorPath);
+    // The picture reader goes to the GPU on its own unless told otherwise: a CPU plan keeps it off.
+    if (options.gpuLayers === 0) args.push("--no-mmproj-offload");
+  }
 
   args.push("-ngl", String(options.gpuLayers));
   return args;

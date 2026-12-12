@@ -523,15 +523,12 @@ async function resolveEmbeddingSource(
   };
 }
 
-/** A server's 4xx answer to a picture, other than "too slow" (408) or "too many" (429): it does not take pictures. */
+/**
+ * A server's answer that it does not take pictures. Others (a sign-in, a picture too large, a busy server) give text
+ * for this request only.
+ */
 function refusesPictures(error: unknown): boolean {
-  return (
-    error instanceof LLMHttpError &&
-    error.status >= 400 &&
-    error.status < 500 &&
-    error.status !== 408 &&
-    error.status !== 429
-  );
+  return error instanceof LLMHttpError && [400, 415, 422, 501].includes(error.status);
 }
 
 export async function isMemoryRecallVectorizerAvailable(
