@@ -80,7 +80,7 @@ Asystentka nie dostaje całego elementu tylko dlatego, że masz otwarty jego edy
 
 Zanim zaczniesz: dodaj konto do generowania tekstu. Zobacz [Łączenie z dostawcą AI](../connections/connecting-to-a-provider.md).
 
-1. Kliknij przycisk połączenia obok spinacza. Pokazuje on nazwę jej konta albo **Select connection** (wybór połączenia), gdy żadne nie jest wybrane.
+1. Kliknij przycisk połączenia obok przycisku plusa. Pokazuje on nazwę jej konta albo **Select connection** (wybór połączenia), gdy żadne nie jest wybrane.
 2. Wybierz konto do generowania tekstu z listy **Connections**. Jeśli masz pobrany **Built-in model** (model wbudowany), pojawia się on tu również.
 3. Kliknij model na liście, żeby go użyć. Model zapisuje się w koncie, więc twoje inne czaty na tym koncie też się na niego przełączają. **Built-in model** nie ma listy modeli.
 
@@ -109,9 +109,9 @@ Wstrzymana zmiana czeka, zamiast zostać zapisana. Pokazuje **Apply** (zastosowa
 
 Kiedy asystentka tworzy albo aktualizuje postać, personę, lorebook lub preset, wynik może pokazywać przycisk **Open**, który otwiera ten element. Zaktualizowany wynik może też pokazywać **Review** (przejrzyj), dopóki czeka przegląd.
 
-## Menu spinacza
+## Menu przycisku plusa
 
-Kliknij przycisk spinacza, opisany jako **Attach** (dołączanie). Menu ma trzy sekcje.
+Kliknij przycisk plusa z etykietą **Attach and more** (dołącz i więcej). Menu ma trzy sekcje.
 
 | Sekcja | Pozycje |
 | --- | --- |

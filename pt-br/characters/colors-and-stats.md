@@ -145,6 +145,7 @@ A aba **Stats** define o estado inicial do chat. Os agentes atualizam só os val
 | --- | --- |
 | **Pools** do personagem, como HP | O agente **Character Tracker**, conforme o combate, a cura e os acontecimentos da história. Ele não acompanha a persona do jogador. |
 | **Persona Status Bars** | O agente **Persona Stats**, depois de cada mensagem. |
+| **Pools** da persona, como HP | O agente **Persona Stats**, quando **RPG pools** (recursos de RPG) está ativado em **Persona fields** (campos da persona). Cada chat começa com os valores desta aba. |
 | **Roleplay Stats** (Status de Roleplay), como STR e DEX | Nenhum agente. Eles são enviados com o card para o combate e o Game Mode, e para as rolagens opcionais no Roleplay ou no Game Mode. |
 
 Se você não ativar o agente correspondente, os valores controlados pelos trackers ficam nos padrões que você definiu. A aba **Stats** sozinha não atualiza nada durante o jogo. Para ativar esses agentes, veja [Referência dos agentes para download](../agents/built-in-agents.md).

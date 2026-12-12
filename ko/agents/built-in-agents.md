@@ -211,11 +211,11 @@ Tracker 에이전트는 장면, 캐릭터, 내 스탯을 계속 기록합니다.
 
 ### Persona Stats
 
-포만도, 기력, 청결도처럼 내 캐릭터의 상태 바를 기록하며, 직접 추가한 상태 바도 함께 관리합니다. 생존물이나 생활 시뮬레이션 스타일 플레이에 어울립니다.
+포만도, 기력, 청결도처럼 내 캐릭터의 상태 바와 상태 문구를 기록합니다. 직접 추가한 상태 바도 기록에 포함됩니다. 페르소나의 RPG 자원, 옷차림, 사용자 지정 필드도 추적할 수 있습니다. 생존물이나 생활 시뮬레이션 스타일 플레이에 어울립니다.
 
 - **단계**: Post-Processing.
 - **사용 가능한 곳**: Roleplay.
-- **주요 설정**: **Add as Prompt Section**(기본 켜짐). [캐릭터 색상과 롤플레이 스탯](../characters/colors-and-stats.md)을 참고하세요.
+- **주요 설정**: **Add as Prompt Section**(기본 켜짐). **Wardrobe** 아래에 있는 **Change outfits and forms from the story**는 기본으로 꺼져 있습니다. 이 설정을 켜면 이야기에서 페르소나가 옷을 갈아입거나 변신할 때 페르소나의 옷장에서 일치하는 의상이나 모습으로 바꿉니다. Character Tracker가 캐릭터에 적용하는 방식과 같습니다([옷장으로 캐릭터 입히기](../characters/creating-and-editing-characters.md) 참고). **Persona fields**에는 **Status**, **Status bars**, **RPG pools**, **Outfit**, **Custom fields**를 켜고 끄는 스위치가 있습니다. 기본으로 **Status**와 **Status bars**는 켜져 있고 나머지는 꺼져 있습니다. **RPG pools**는 페르소나의 Roleplay Stats에 있는 HP, MP 등 자원을 채팅마다 추적합니다. 처음에는 페르소나에 적힌 값을 쓰며 능력치는 거기서 설정한 값을 유지합니다. **Outfit**은 페르소나가 입고 있는 것을 담은 짧은 문구이며 옷장과는 별개입니다. **Custom fields**를 쓰려면 **Custom field names**에 한 줄에 이름 하나씩 적으세요. 페르소나 필드가 없는 채팅은 이 이름으로 시작하고 에이전트가 값을 채웁니다. 끈 필드는 모든 채팅에서 에이전트 프롬프트, 트래커, 프롬프트로 보내는 트래커 상태에서 빠집니다. 기존 값은 저장된 채로 남고 필드를 다시 켜면 돌아옵니다. [캐릭터 색상과 롤플레이 스탯](../characters/colors-and-stats.md)을 참고하세요.
 
 ### Custom Tracker
 

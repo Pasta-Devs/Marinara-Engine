@@ -46,6 +46,8 @@ W oknie **Edit account** przycisk **Test account** (test konta) sprawdza klucz, 
 
 Każde konto pokazuje ikonę swojej usługi. Ikony są dostarczane razem z aplikacją Marinara Engine i nigdy nie są wczytywane z internetu. Konto z własnym adresem pokazuje ikonę znanego serwera lub pośrednika, gdy jego adres albo nazwa zawiera nazwę takiego serwera, na przykład Ollama, LM Studio, KoboldCpp, Bifrost albo LiteLLM. W przeciwnym razie pokazuje pierwszą literę swojej nazwy. Żeby wybrać własną ikonę, kliknij obrazek konta, a potem wybierz logo usługi, prześlij własny obraz albo użyj liter.
 
+<a id="starred-models"></a>
+
 ## Modele oznaczone gwiazdką
 
 Gwiazdka oznacza modele, które chcesz szybko znajdować. Modele oznaczone gwiazdką są wymienione w grupie **Starred** (oznaczone gwiazdką) blisko góry każdego selektora modeli: w oknach **Model for** (model dla) na stronie **Jobs**, w oknie **Model for this chat** (model dla tego czatu) oraz w polach modelu w **Chat Settings** (ustawienia czatu) i w edytorze agenta.
@@ -53,6 +55,8 @@ Gwiazdka oznacza modele, które chcesz szybko znajdować. Modele oznaczone gwiaz
 Aby oznaczyć model gwiazdką, kliknij jego gwiazdkę na liście **Add model** konta albo wybierz **Star** (oznaczenie gwiazdką) w menu **⋯** modelu. Przydzielenie modelowi zadania też go zapisuje.
 
 Aby usunąć gwiazdkę, kliknij ją ponownie. Marinara usuwa model i przez kilka sekund pokazuje **Undo** (cofnięcie). Model zostaje, bez gwiazdki, gdy używa go czat, ma rolę w **Jobs**, ma własne ustawienia albo jest ostatnim modelem swojego konta. Komunikat podaje powód.
+
+Aby zmienić kolejność, kliknij **Edit order** (zmień kolejność) obok **Starred** w selektorze modeli i przeciągnij model za uchwyt. Zmieniaj kolejność modeli z różnych kont według uznania. Przy obsłudze klawiaturą ustaw fokus na uchwycie i naciśnij **Alt + Up** lub **Alt + Down**. Na koniec kliknij **Done** (gotowe). Podczas zmiany kolejności kliknięcie modelu go nie wybiera. Kolejność zapisuje się z pozostałymi ustawieniami, więc jest taka sama na każdym urządzeniu. Według niej układa się również własna lista **Starred** konta. Model dodany do ulubionych później trafi na koniec.
 
 ## Działania na modelu
 

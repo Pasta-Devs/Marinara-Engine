@@ -1191,6 +1191,17 @@ for (const book of books) {
 }
 ```
 
+### Capability API 1.853: ワードローブのアイテムの追加と変更
+
+パッケージはキャラクターカードやペルソナカードに衣装や姿を追加し、アイテムを1つ変更できます。どちらも`character-write`が必要です。同じカードをエディターで保存する処理とは順番に実行され、呼び出し時にカードのバージョンは指定しません。古いEngineにはメソッドがないので、呼び出す前に確認してください。チャットがアイテムIDを保存するため、削除はできません。
+
+- `wardrobe.addItem(ownerId, { name, kind, summary?, description?, tags?, triggerTags?, default? })`は末尾にアイテムを追加し、`list`と同じ形式で新しいID付きのアイテムを返します。`kind`は`"outfit"`か`"form"`です。
+- `wardrobe.updateItem(ownerId, itemId, changes)`は指定したフィールドを変更し、アイテムを返します。`null`で`summary`、`description`、`tags`、`triggerTags`を消去できます。IDは変わりません。`itemId`には名前ではなくIDを指定します。
+- `list`にも`summary`が加わりました。Character TrackerとPersona Statsが衣装を選ぶときに読む1行の説明です。空なら`description`の冒頭を読みます。120文字で切り詰められます。
+- `default: true`(衣装のみ)は、既存のデフォルトに代えてそのアイテムをデフォルトの衣装にします。`false`でデフォルトから外します。`setTags`と同じく、`tags`に含まれない`triggerTags`の項目は破棄されます。
+- 画像やスプライトフォルダーには書き込めません。パッケージに公開されていないフィールドや、呼び出しの対象外のアイテムは保存されているままです。
+- 不明な所有者やアイテム、不明または不正なフィールド、名前や種類の未指定(`addItem`)、姿をデフォルトに指定した場合、またはワードローブが満杯の場合は、両方のメソッドが例外を投げます。何も保存されません。
+
 ### Capability API 1.845: 姿とデフォルトの衣装、姿のキーワード
 
 - 着用中の姿の文章がAppearanceを置き換える場合、カードのデフォルトの衣装を外します。その場合、`wardrobe.active(ownerId, { chatId })`は、チャットでその姿に重ねる衣装を選んでいなければ、`outfit: null`を返し、`outfitIsDefault`は含めません。文章のない姿はデフォルトを残します。もともとデフォルトを着る状態でその衣装を選んだ場合は、`outfitIsDefault: true`を返します。

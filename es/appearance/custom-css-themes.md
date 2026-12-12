@@ -332,6 +332,8 @@ Por ejemplo, con **Apply preset font** y **Apply preset colors** activados:
 
 Las variables sin definir siguen los ajustes y el preset de los widgets. El interruptor correspondiente debe estar activado para que estas variables se apliquen mediante el estilo integrado. Los mensajes de Conversation conservan su propia forma incluso con **Apply preset shape** activado. Los temas personalizados también pueden apuntar directamente a las clases; mantén los contornos de foco, los menús y el contenido de los mensajes fuera de cualquier recorte decorativo.
 
+De forma predeterminada, las burbujas de Conversation tienen un ancho máximo de `32rem`. Define `--mari-conversation-bubble-max-width` para cambiarlo con los interruptores **Apply preset** activados o desactivados, por ejemplo `:root { --mari-conversation-bubble-max-width: 100%; }`. En una computadora, el ajuste **Custom bubble width** (Ancho personalizado de burbuja) en **Settings → Appearance → Conversation Presentation** tiene prioridad mientras está activado.
+
 En los teléfonos, el menú de tres puntos se despliega en botones redondos. Su activador es `[data-chat-tools-menu-button]`, la columna abierta es `[data-chat-tools-menu]` y cada elemento de la lista tiene `data-chat-tools-menu-item` con el ID de su ventana. Los botones de herramientas usan `.mari-window-bubble.mari-chat-tools-button` y `data-chat-tools-menu-tool` con ese mismo ID. La columna no tiene marco de ventana; sus botones siguen los colores de los widgets y el tamaño de los botones, independientemente de los tres interruptores para el resto del chat, y conservan su forma redonda.
 
 ## Dar estilo a las fichas de personaje

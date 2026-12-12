@@ -332,6 +332,8 @@ Na przykład przy włączonych **Apply preset font** i **Apply preset colors**:
 
 Nieustawione zmienne korzystają z ustawień widgetów i presetu. Aby te zmienne działały przez wbudowane style, odpowiedni przełącznik musi być włączony. Wiadomości Conversation zachowują swój kształt nawet przy włączonym **Apply preset shape**. Własne motywy mogą też bezpośrednio odwoływać się do klas; ozdobne przycinanie nie powinno obejmować obrysów fokusu, menu ani treści wiadomości.
 
+Dymki w trybie Conversation mają domyślną maksymalną szerokość `32rem`. Aby ją zmienić, ustaw `--mari-conversation-bubble-max-width`, niezależnie od przełączników **Apply preset**, na przykład `:root { --mari-conversation-bubble-max-width: 100%; }`. Na komputerze włączona opcja **Custom bubble width** (własna szerokość dymków) w **Settings → Appearance → Conversation Presentation** ma pierwszeństwo.
+
 Na telefonach menu z trzema kropkami rozwija się w okrągłe przyciski. Jego przycisk otwierający to `[data-chat-tools-menu-button]`, rozwinięta kolumna to `[data-chat-tools-menu]`, a każda pozycja listy ma `data-chat-tools-menu-item` ustawione na identyfikator swojego okna. Przyciski narzędzi używają `.mari-window-bubble.mari-chat-tools-button` i `data-chat-tools-menu-tool` z tym samym identyfikatorem. Kolumna nie ma ramki okna; jej przyciski korzystają z kolorów widgetów i ustawionego rozmiaru przycisków, niezależnie od trzech przełączników dla reszty czatu, a przy tym zachowują okrągły kształt.
 
 ## Stylowanie arkuszy postaci

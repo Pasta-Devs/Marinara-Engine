@@ -1117,6 +1117,19 @@ W połączeniu z wyłączonym ustawieniem **Enable prompt caching** opcja niczeg
 
 Starsze wersje silnika ignorują tę opcję, więc pakiet może ją zawsze przekazywać. Zadeklaruj wersję 1.815, gdy pakiet na niej polega.
 
+<a id="capability-api-1853-add-and-change-wardrobe-items"></a>
+
+### Capability API 1.853: dodawanie i zmienianie elementów garderoby
+
+Pakiety mogą dodać strój lub formę do karty postaci lub persony oraz zmienić pojedynczy element. Obie operacje wymagają `character-write`, są kolejkowane razem z zapisami tej karty z edytora i nie przyjmują wersji karty jako parametru. Starsze wersje silnika nie udostępniają tych metod, więc sprawdź ich dostępność. Nie można usuwać elementów, bo czaty przechowują ich identyfikatory.
+
+- `wardrobe.addItem(ownerId, { name, kind, summary?, description?, tags?, triggerTags?, default? })` dodaje element na końcu listy i zwraca go w formacie `list` z nowym identyfikatorem. Wartość `kind` to `"outfit"` lub `"form"`.
+- `wardrobe.updateItem(ownerId, itemId, changes)` zmienia podane pola i zwraca element. Wartość `null` czyści `summary`, `description`, `tags` lub `triggerTags`. Identyfikator się nie zmienia, a `itemId` musi być identyfikatorem elementu.
+- W `list` pojawia się też `summary`: jednowierszowy opis, który Character Tracker i Persona Stats widzą podczas wybierania strojów. Gdy go brak, pole jest puste, a agenci czytają początek `description`. Opis jest skracany do 120 znaków.
+- `default: true` (tylko stroje) ustawia element jako strój domyślny w miejsce innego. `false` usuwa to ustawienie. Wpisy `triggerTags`, których nie ma w `tags`, są odrzucane, tak jak w `setTags`.
+- Metody nie zapisują obrazów ani folderów sprite'ów. Pola elementu niedostępne dla pakietów oraz elementy, których wywołanie nie obejmuje, pozostają bez zmian.
+- Obie metody zgłaszają błąd, gdy właściciel lub element nie istnieje, pole jest nieznane lub ma nieprawidłowy format, brakuje nazwy lub rodzaju (`addItem`), forma jest oznaczona jako domyślna lub garderoba jest pełna. Wtedy nic się nie zapisuje.
+
 <a id="capability-api-1851-help-icon"></a>
 
 ### Capability API 1.851: ikona pomocy

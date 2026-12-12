@@ -142,6 +142,7 @@ Professor Mariにシートへの記入や変更を頼むこともできます。
 | 値 | 変更するもの |
 | --- | --- |
 | HPなどのキャラクターの**Pools** | **Character Tracker**エージェントが、戦闘、回復、物語の出来事に合わせて変更します。プレイヤーのペルソナは追跡しません。 |
+| HPなどのペルソナの**Pools** | **Persona Stats**エージェントの**Persona fields**で**RPG pools**がオンの場合に、そのエージェントが変更します。各チャットはここでの値から始まります。 |
 | **Persona Status Bars** | **Persona Stats**エージェントが、メッセージのたびに変更します。 |
 | STRやDEXなどの**Roleplay Stats**(ロールプレイ用ステータス) | どのエージェントも変更しません。戦闘とGame Modeのため、またRoleplayやGame Modeでの任意のダイスロールのために、カードといっしょに送られます。 |
 

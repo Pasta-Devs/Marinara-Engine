@@ -17,7 +17,7 @@
 
 ## HUD 出现在哪里
 
-手机上，追踪器是可以移动的 **World State** 和 **Player & Tracker** 按钮。点一个按钮打开它的面板，点 **X** 关闭。World State 有了内容后，它的按钮会显示一条小横幅，上面有地点、日期、时间、天气和气温。按钮可以拖到任意位置，聊天会记住你放的位置。它们会使用 **Settings → Appearance → App**(设置 → 外观 → 应用) 中的 **Chat widget style**(聊天组件样式)。
+手机上，追踪器是可以移动的 **World State** 和 **Player & Tracker** 按钮。点一个按钮打开它的面板，点 **X** 关闭。World State 有了内容后，它的按钮会显示一条小横幅，上面有地点、日期、时间、天气和气温。浮动按钮可以拖到任意位置，聊天会记住你放的位置。它们会使用 **Settings → Appearance → App Style**(设置 → 外观 → 应用样式) 中的 **Chat widget style**(聊天组件样式)。 想把 World State 从聊天上方移开，可在 **Settings → Appearance → Tracker Panel**(设置 → 外观 → 追踪器面板) 的 **Tracker Panel** 卡片里开启 **World State in the top bar**(将世界状态放到顶栏)。按钮随后会固定在顶栏，无法拖动。
 
 电脑上，同样的追踪器会出现在下面两个位置之一：
 
@@ -31,7 +31,7 @@
 | 小组件 | 需要的智能体 | 显示内容 |
 | --- | --- | --- |
 | **World State** | World State | 地点、日期、时间、天气、气温，以及自定义的世界字段 |
-| **Persona Stats** | Persona Stats | 用户角色的状态条和一行状态文字 |
+| **Persona Stats** | Persona Stats | 用户角色的状态条和一行状态文字，开启相应选项后还会显示 RPG 资源、服装及自定义字段 |
 | **Present Characters** | Character Tracker | 场景里有谁，附带心情、外貌和自定义字段 |
 | **Inventory** | Persona Stats | 身上携带的物品及数量 |
 | **Inventory Tracker** | Inventory Tracker | 货币、已装备的装具和随身携带物品的独立清单 |
@@ -52,7 +52,7 @@
 2. 点击值，输入新值。
 
 - **World State**：**Location**、**Date**、**Time**、**Weather**、**Temperature** 和自定义的世界字段。
-- **Persona Stats**：一行 **Status**，以及若干带名字的状态条，每条有当前值和最大值。状态条可以增删。
+- **Persona Stats**：一行 **Status**，以及若干带名字的状态条，每条有当前值和最大值。状态条可以增删。在智能体的 **Persona fields**(用户角色字段) 中开启相应选项后，状态条下面还会显示一行 **Outfit**(服装)、自定义字段，以及 HP 和 MP 等 RPG 资源。编辑和锁定方式与状态条相同。资源来自用户角色，自定义字段名称来自智能体的设置。
 - **Present Characters**：增删角色。修改每个角色的 emoji、名字、**Mood**、**Look**、**Outfit**、**Thinks**(内心想法) 和自定义字段。每个角色都可以上传头像。**Auto** 按钮用来开关“Auto-generate avatars”。
 - **Inventory**：增删物品，修改名称和数量。
 - **Inventory Tracker**：在 **Currencies**、**Equipped** 和 **Inventory** 下增删条目。要把物品挪到另一组，先删掉它，再在那一组里添加。

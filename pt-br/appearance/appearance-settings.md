@@ -20,7 +20,7 @@ Os botões agrupam as configurações por modo de chat, e a aba mostra só o gru
 | Botão | Seções |
 | --- | --- |
 | **App** | **App Style**, **Text & Scale**, **Atmosphere**, **Backgrounds** |
-| **Conversation** | **Conversation Display**, **Conversation Theme** |
+| **Conversation** | **Conversation Presentation**, **Conversation Theme** |
 | **Roleplay** | **Tracker Panel**, **Roleplay Presentation** |
 | **Game** | **Game Presentation** |
 
@@ -66,6 +66,7 @@ Se o dispositivo pedir movimento reduzido, as duas animações são puladas.
 - **Show Dice Rolls as Text** (mostrar as rolagens de dados como texto, desativado por padrão) mostra cada rolagem de dados como uma linha curta de texto com os dados, os resultados deles e o total, em vez de dados animados. As rolagens continuam acontecendo, e o modelo e o jogo continuam recebendo os resultados. Vale em todos os modos de chat, inclusive para os dados dentro dos testes de perícia.
 - **Largura da barra lateral no computador** define a largura da barra lateral no computador, de 280 a 480 px. **Chats** e os painéis, como **Personagens** e **Configurações**, abrem todos nessa única barra lateral. **Redefinir a largura** restaura o valor de 320 px. Você também pode arrastar a borda interna da barra lateral. Celulares e tablets mantêm os painéis em tela cheia.
 - **Lado da barra lateral** posiciona a barra lateral à **Direita** (o padrão) ou à **Esquerda** da janela. Com **Esquerda**, a barra superior se inverte: **Chats** e os botões dos painéis vão para a esquerda, e **Início** vai para a direita. Em celulares e tablets, a barra superior também se inverte: em um celular na vertical, o botão **Mais** vai para a esquerda e o menu dele abre a partir desse lado. Os painéis continuam abrindo em tela cheia.
+- **Chat Settings in the top bar** (configurações do chat na barra superior, desativado por padrão) move o botão **Chat Settings** para a barra superior, ao lado de **More** (mais), em celulares e janelas com menos de 768 pixels de largura. Funciona em todos os modos de chat. Em janelas mais largas, o botão continua flutuando sobre o chat.
 
 ### Chat widget style
 
@@ -114,12 +115,17 @@ A seção **Backgrounds** reúne o seletor **Chat Background** (plano de fundo d
 
 ## Botão Conversation
 
-- **Chat Layout** (layout do chat), em **Conversation Display**, muda a aparência das mensagens do Conversation Mode, com uma prévia ao vivo. **Linear** (o padrão) mostra linhas em estilo de chat. **Bubbles** mostra balões em estilo de mensageiro.
+- **Chat Layout** (layout do chat), em **Conversation Presentation**, muda a aparência das mensagens do Conversation Mode, com uma prévia ao vivo. **Linear** (o padrão) mostra linhas em estilo de chat. **Bubbles** mostra balões em estilo de mensageiro.
+- **Custom bubble width** (largura personalizada de balões, desativada por padrão) limita até onde os balões podem crescer no layout **Bubbles** em telas largas. Com a opção desativada, o limite deixa cerca de 65 a 75 caracteres por linha para facilitar a leitura. Ative para mostrar o controle **Bubble width** (largura dos balões), de 40% a 100% da área do chat, começando em 75%. Em 100%, eles ocupam a linha ao lado do avatar. Vale para os seus balões, os dos personagens e respostas em que vários personagens falam. As linhas de **Linear** já usam toda a largura.
+- **Custom message box width** (largura personalizada da caixa de mensagens, desativada por padrão) estreita e centraliza a caixa de mensagens na parte de baixo do chat. Ative para mostrar o controle **Message box width** (largura da caixa de mensagens), de 40% a 100% da área do chat, começando em 75%.
+- Celulares e janelas com menos de 768 pixels de largura mantêm as larguras padrão das duas opções.
 - **Avatar Shape** (formato do avatar) é **Circular** ou **Square**. O tamanho do avatar não muda.
 - **Always display swipe menu** (sempre mostrar o menu de swipe) mostra as setas de swipe e o contador desde a primeira resposta. Desative para mostrá-los só depois de regenerar.
 - **Conversation Theme** define um gradiente de duas cores atrás de todos os chats do Conversation Mode. As abas **Dark** e **Light** guardam cada uma o próprio gradiente. Esse é um padrão para o dispositivo inteiro, e não uma configuração por chat.
 
 ## Botão Roleplay
+
+**World State in the top bar** (estado do mundo na barra superior, desativado por padrão no card **Tracker Panel**) move o botão **World State** para a barra superior em celulares e janelas com menos de 768 pixels de largura. O botão fica centralizado no espaço disponível. Toque nele para abrir World State e toque de novo para fechar. Janelas mais largas continuam como estavam.
 
 **Tracker Panel** define o estilo do painel lateral de trackers do Roleplay. Veja [HUD e trackers do Roleplay](../roleplay/hud-and-trackers.md).
 

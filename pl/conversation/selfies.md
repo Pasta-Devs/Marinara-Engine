@@ -39,18 +39,47 @@ Jeśli karta lub persona używa opcji **Tagi obrazów** (zakładka **Tagi obraz�
 
 Przy selfie, które postać wysyła w odpowiedzi, wysyłane są też obrazy z pola **Reference images** (obrazy referencyjne) wpisów lorebooka aktywnych dla tej odpowiedzi, jeśli usługa obrazów przyjmuje obrazy referencyjne. Nie włącza ich żadne ustawienie. Usługi Stability AI, Arli AI, SD Web UI i Draw Things nie dostają żadnych, bo zaczęłyby selfie od obrazu z wpisu. Przycisk **Selfie** w galerii nie wysyła żadnych.
 
+<a id="ask-for-a-selfie-by-hand"></a>
+
 ## Poproś o selfie ręcznie
 
-1. Otwórz **Chat Settings** i rozwiń sekcję **Gallery**.
-2. Kliknij **Selfie**. Gdy postaci jest więcej niż jedna, wybierz z listy obok przycisku, kto ma zrobić selfie.
-3. Jeśli **Expose media prompts before sending** jest włączone (**Settings → Generations → Overall Generations**), przejrzyj lub edytuj prompt i kliknij **Generate**. Anulowanie nie wysyła żadnego żądania.
-4. Poczekaj, aż przycisk pokaże **Generating...**.
+Wpisz `/selfie` w polu wiadomości albo kliknij **Selfie** w sekcji **Gallery** czatu. Każde selfie używa **Selfie model** i kosztuje jedno żądanie obrazu.
 
-Zobaczysz komunikat "Selfie generated." i obraz pojawi się w czacie. Ręczne żądanie używa **Selfie model** i kosztuje jedno żądanie obrazu.
+1. Wpisz `/selfie`, potem podaj, kto ma się pojawić i co ma przedstawiać obraz.
+   - `/selfie at the beach`: pierwsza postać w czacie na plaży.
+   - `/selfie Emma at the beach`: postać Emma. Wystarczy imię, jeśli nosi je tylko jedna postać. W przeciwnym razie wpisz pełne imię i nazwisko.
+   - `/selfie me in the rain`: twoja persona. Działają też `myself` i imię twojej persony.
+   - `/selfie Emma with="James, me" at the beach`: selfie grupowe. Emma robi zdjęcie, a James i ty się na nim pojawiacie. `with=` umieść po imieniu osoby robiącej zdjęcie. Możesz podać do 6 osób, używając pełnego imienia i nazwiska, jednoznacznego imienia lub `me`.
+2. Kliknij **Send** lub naciśnij <kbd>Enter</kbd>, jeśli **Send on Enter** jest włączone dla twojego trybu czatu. Jeśli menu komend jest jeszcze otwarte, naciśnij <kbd>Enter</kbd> ponownie, żeby wysłać polecenie.
+3. Jeśli **Expose media prompts before sending** jest włączone (**Settings → Generations → Overall Generations**), przejrzyj lub edytuj prompt i kliknij **Generate**. Anulowanie nie wysyła żądania.
+
+Selfie pojawia się w nowej wiadomości osoby, która je robi, i zapisuje się w Gallery. Twoje selfie jest wysyłane jako twoja wiadomość i nie wywołuje odpowiedzi. Wyślij wiadomość, jeśli postacie mają odpowiedzieć. Późniejsze odpowiedzi dostają krótką notatkę o obrazie, tak samo jak przy selfie postaci.
+
+Model piszący prompt obrazu dodaje jedno proste zdanie o tym, co widać. Kliknij obraz, aby przeczytać to zdanie nad promptem. Późniejsze odpowiedzi odczytują to zdanie zamiast promptu. Jeśli **Image captioning** jest włączone, odczytują opis modelu opisującego obrazy. Gdy zdania brakuje, odczytują początek promptu.
+
+Model opisujący obraz czyta tyle ostatnich wiadomości, ile Illustrator czyta dla obrazu (**Agent Budget**). Tekst po imieniu trafia na koniec i określa zawartość obrazu. Aby uwzględnić wszystkie postacie, poproś o grupowe selfie, na przykład `/selfie me group selfie with everyone`. Na swoim selfie znajdziesz się także ty.
+
+Pozycja **Selfie** w menu plusa otwiera formularz dla tej samej komendy. W **Who's in it** (kto jest na obrazie) wybierz do siedmiu osób łącznie, w tym **Me**, jeśli chcesz dodać swoją personę. Pierwsza wybrana osoba wysyła selfie. Pozostałe są na obrazie. Formularz pokazuje uruchamianą komendę, na przykład `/selfie "Emma" with="James, me"`. Postać z przecinkiem lub cudzysłowem w imieniu może wysłać selfie, jeśli wybierzesz ją jako pierwszą. Formularz zgłasza, że takiego imienia nie da się wpisać na listę `with="..."`. Ponowne wpisanie nadawcy w `with=` nikogo nie dodaje.
+
+Grupowe selfie publikuje osoba, która je robi. Model przygotowujący obraz dostaje informację o pozostałych osobach i rysuje każdą według jej własnego wyglądu i obrazu referencyjnego, zgodnie z **Send Avatar References** i **Attach Card Appearance**. Pomija ich **Negative tags**. Późniejsze odpowiedzi widzą notatkę taką jak `[Emma sent a selfie with James and Fel: …]`.
+
+Fragment słowa nie jest rozpoznawany jako imię. W `/selfie a cozy morning` cały tekst opisuje obraz. Ujmij imię w cudzysłów, aby zostało odczytane jako imię: `/selfie "Emma Frost" waving`.
+
+Aby użyć Gallery:
+
+1. Otwórz **Chat Settings** i rozwiń sekcję **Gallery**.
+2. Kliknij **Selfie**. Gdy postaci jest więcej niż jedna, wybierz obok przycisku, kto ma zrobić selfie.
+3. Poczekaj, aż przycisk przestanie pokazywać **Generating...**.
+
+Zobaczysz komunikat "Selfie generated.", a obraz pojawi się w czacie.
+
+Jeśli obraz powstał, ale nie można go opublikować, zostanie w Gallery i zobaczysz "The selfie was saved to the Gallery." Do użycia `/selfie me` wybierz personę dla czatu.
 
 ## Jak postacie wysyłają selfie
 
 Postać sama decyduje, kiedy wysłać selfie. Nie musisz nic wpisywać. Aplikacja generuje obraz i publikuje go, a późniejsze odpowiedzi widzą krótką notatkę o tym, co przedstawiał.
+
+Jeśli w czacie grupowym włączono **Character Exchanges** (wymiana wiadomości między postaciami) w **Chat Settings → Autonomous Messaging**, postać może też zrobić selfie z innymi postaciami z czatu. Tag wymienia je z imienia i wszystkie są widoczne na obrazie. Jeśli **Character Exchanges** jest wyłączone lub imię nie należy do żadnej postaci w czacie, efekt przedstawia tylko nadawcę. To samo dotyczy prośby postaci o "group selfie with everyone". Gdy prosisz o nie ręcznie, te słowa nadal obejmują cały czat.
 
 Jeśli to nie zadziałało: gdy w wiadomości widzisz dosłowny tekst `[selfie...]`, sprawdź, czy czat jest w trybie Conversation, czy **Commands** i **Selfies** są włączone, a **Generated Selfies** jest włączone i ustawiono **Selfie model**. Jeśli generowanie się zaczyna, ale kończy się błędem, przeczytaj błąd o koncie obrazów.
 
@@ -104,6 +133,12 @@ Postacie proszą o selfie za pomocą tagu w swojej odpowiedzi. Nigdy go nie wpis
 ```
 
 Działają też `[selfie: "standing beside the river"]` i `[selfie: standing beside the river]`, w dowolnej wielkości liter. Aplikacja usuwa tag i publikuje obraz.
+
+Jeśli **Character Exchanges** jest włączone, w tagu można wymienić pozostałe osoby na selfie. `context` może być przed listą lub za nią.
+
+```text
+[selfie: with="Starfire, Raven" context="the three of us on the rooftop"]
+```
 
 ## Powiązane przewodniki
 

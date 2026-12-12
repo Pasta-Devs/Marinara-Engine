@@ -20,7 +20,7 @@
 | 버튼 | 섹션 |
 | --- | --- |
 | **App** | **App Style**(앱 스타일), **Text & Scale**(텍스트 및 배율), **Atmosphere**(분위기), **Backgrounds**(배경) |
-| **Conversation** | **Conversation Display**(대화 표시), **Conversation Theme**(대화 테마) |
+| **Conversation** | **Conversation Presentation**(대화 표시), **Conversation Theme**(대화 테마) |
 | **Roleplay** | **Tracker Panel**(트래커 패널), **Roleplay Presentation**(롤플레이 표시 방식) |
 | **Game** | **Game Presentation**(게임 연출) |
 
@@ -68,6 +68,7 @@
 - **Show Dice Rolls as Text**(주사위 굴림을 텍스트로 표시, 기본값 꺼짐)는 움직이는 주사위 대신 각 주사위 굴림을 주사위, 각 결과, 합계가 담긴 짧은 텍스트 한 줄로 보여 줍니다. 주사위 굴림은 그대로 일어나며, 모델과 게임도 그 결과를 그대로 받습니다. 스킬 판정 안의 주사위를 포함해 모든 채팅 모드에 적용됩니다.
 - **Desktop sidebar width**(데스크톱 사이드바 너비)는 컴퓨터에서 사이드바의 너비를 280에서 480 px 사이로 정합니다. **Chats**(채팅)와 **Characters**(캐릭터), **Settings** 같은 패널이 모두 이 사이드바 하나에 열립니다. **Reset width**(너비 초기화)를 누르면 320 px로 돌아갑니다. 사이드바의 안쪽 가장자리를 드래그해도 됩니다. 휴대폰과 태블릿은 전체 화면 패널을 유지합니다.
 - **Sidebar side**(사이드바 위치)는 사이드바를 창의 **Right**(오른쪽)(기본값) 또는 **Left**(왼쪽)에 배치합니다. **Left**를 고르면 상단 바의 좌우가 바뀌어 **Chats**와 패널 버튼은 왼쪽으로, **Home**(홈)은 오른쪽으로 이동합니다. 휴대폰과 태블릿에서도 상단 바의 좌우가 바뀝니다. 세로 화면의 휴대폰에서는 **More**(더보기) 버튼이 왼쪽으로 이동하고, 메뉴도 그쪽에서 열립니다. 패널은 여전히 전체 화면으로 열립니다.
+- **Chat Settings in the top bar**(상단 바에 채팅 설정 표시, 기본값 꺼짐)를 켜면 휴대폰이나 너비 768픽셀 미만의 창에서 **Chat Settings** 버튼이 채팅 위에 뜨는 대신 상단 바의 **More** 버튼 옆에 놓입니다. 모든 채팅 모드에서 작동합니다. 넓은 창에서는 계속 떠 있는 버튼을 사용합니다.
 
 ### 채팅 위젯 스타일
 
@@ -116,12 +117,17 @@
 
 ## Conversation 버튼
 
-- **Conversation Display**에 있는 **Chat Layout**(채팅 레이아웃)은 Conversation 메시지의 표시 방식을 바꾸며, 실시간 미리보기를 보여 줍니다. **Linear**(기본값)는 채팅 형식의 행으로, **Bubbles**는 메신저 형식의 말풍선으로 표시합니다.
+- **Conversation Presentation**에 있는 **Chat Layout**(채팅 레이아웃)은 Conversation 메시지의 표시 방식을 바꾸며, 실시간 미리보기를 보여 줍니다. **Linear**(기본값)는 채팅 형식의 행으로, **Bubbles**는 메신저 형식의 말풍선으로 표시합니다.
+- **Custom bubble width**(말풍선 너비 사용자 지정, 기본값 꺼짐)는 넓은 화면에서 **Bubbles** 레이아웃의 말풍선이 얼마나 넓어질 수 있는지 정합니다. 꺼져 있으면 한 줄에 약 65~75자를 읽을 수 있는 너비에서 멈춥니다. 켜면 채팅 영역의 40%에서 100%까지 정할 수 있는 **Bubble width** 슬라이더가 나타납니다. 시작값은 75%이며, 100%에서는 말풍선이 아바타 옆의 행을 채웁니다. 내 말풍선과 캐릭터 말풍선, 여러 캐릭터가 말하는 답변에 적용됩니다. **Linear** 행은 이미 전체 너비를 쓰므로 달라지지 않습니다.
+- **Custom message box width**(메시지 입력란 너비 사용자 지정, 기본값 꺼짐)는 채팅 아래쪽의 메시지 입력란을 좁혀 가운데에 둡니다. 켜면 채팅 영역의 40%에서 100%까지 정할 수 있는 **Message box width** 슬라이더가 나타나며, 시작값은 75%입니다.
+- 휴대폰과 너비 768픽셀 미만인 창에서는 두 설정 모두 기본 너비를 유지합니다.
 - **Avatar Shape**(아바타 모양)는 **Circular**(원형) 또는 **Square**(사각형)입니다. 아바타 크기는 그대로입니다.
 - **Always display swipe menu**(항상 스와이프 메뉴 표시)는 첫 응답부터 스와이프 화살표와 카운터를 보여 줍니다. 재생성한 뒤에만 보이게 하려면 끄세요.
 - **Conversation Theme**는 모든 Conversation 채팅 뒤에 깔리는 두 색상 그라데이션을 정합니다. **Dark** 탭과 **Light** 탭은 각자 그라데이션을 따로 가집니다. 채팅별 설정이 아니라 이 기기 전체에 적용되는 기본값입니다.
 
 ## Roleplay 버튼
+
+**Tracker Panel** 카드에서 **World State in the top bar**(상단 바에 월드 상태 표시, 기본값 꺼짐)를 켜면 휴대폰이나 너비 768픽셀 미만의 창에서 **World State** 버튼이 채팅 위 대신 상단 바의 여유 공간 가운데에 놓입니다. 버튼을 탭하면 World State가 열리고 다시 탭하면 닫힙니다. 넓은 창에서는 달라지지 않습니다.
 
 **Tracker Panel**은 Roleplay 트래커 사이드 패널의 모양을 정합니다. [Roleplay HUD와 트래커](../roleplay/hud-and-trackers.md)를 참고하세요.
 

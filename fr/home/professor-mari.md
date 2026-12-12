@@ -80,7 +80,7 @@ Elle ne reçoit pas un élément entier simplement parce que tu as ouvert son é
 
 Avant de commencer : ajoute un compte de génération de texte. Voir [Se connecter à un fournisseur d'IA](../connections/connecting-to-a-provider.md).
 
-1. Clique sur le bouton de connexion à côté du trombone. Il affiche le nom de son compte, ou **Select connection** (choisir une connexion) quand aucun n'est choisi.
+1. Clique sur le bouton de connexion à côté du bouton plus. Il affiche le nom de son compte, ou **Select connection** (choisir une connexion) quand aucun n'est choisi.
 2. Choisis un compte de génération de texte dans la liste **Connections**. Si tu as téléchargé le **Built-in model** (modèle intégré), il s'affiche ici aussi.
 3. Clique sur un modèle de la liste pour l'utiliser. Le modèle est enregistré dans le compte : tes autres chats qui utilisent ce compte changent donc aussi de modèle. Le **Built-in model** n'a pas de liste de modèles.
 
@@ -109,9 +109,9 @@ Une modification retenue attend au lieu d'être enregistrée. Elle affiche **App
 
 Quand elle crée ou met à jour un personnage, un persona, un lorebook ou un preset, le résultat peut afficher **Open**, qui ouvre cet élément. Un résultat mis à jour peut aussi afficher **Review** (examiner) tant qu'une révision est en attente.
 
-## Le menu du trombone
+## Le menu plus
 
-Clique sur le bouton trombone, intitulé **Attach** (joindre). Il a trois sections.
+Clique sur le bouton plus, intitulé **Attach and more** (joindre et plus). Il a trois sections.
 
 | Section | Éléments |
 | --- | --- |

@@ -15,12 +15,13 @@ Peek Prompt는 Marinara Engine이 답변을 받으려고 모델에 보낸 텍스
 
 이 버튼은 마지막 AI 메시지에만 나타납니다. 그보다 앞선 메시지에는 표시되지 않습니다.
 
-입력란에서 열기(AI 답변이 아직 없어도 쓸 수 있습니다):
+AI 답변이 아직 없어도 더하기 메뉴나 입력란에서 열 수 있습니다.
 
-1. 메시지 입력란에 다음 텍스트를 그대로 입력하세요: `{{prompt}}`
-2. <kbd>Enter</kbd>를 누르거나 **Send**(전송)를 클릭하세요.
+- 더하기 버튼을 클릭한 다음 **Peek prompt**를 선택하세요. [더하기 메뉴](sending-and-streaming.md#the-plus-menu)를 참고하세요.
+- 메시지 입력란에 `/prompt`를 입력하고 보내세요.
+- 또는 다음 텍스트를 그대로 입력하고 보내세요. `{{prompt}}`
 
-Marinara는 메시지를 보내는 대신 입력란을 비우고 창을 엽니다. `{{prompt_preview}}`와 `{{preview_prompt}}`도 똑같이 동작합니다.
+더하기 메뉴의 **Peek prompt**는 입력란의 초안을 그대로 둡니다. `/prompt`나 `{{prompt}}`, `{{prompt_preview}}`, `{{preview_prompt}}` 중 하나만 입력해 보내면 Marinara는 메시지를 전송하지 않고 입력란을 비운 뒤 창을 엽니다.
 
 ## 창에 표시되는 내용
 

@@ -1,11 +1,11 @@
 {
   "language": "de",
-  "sourceCommit": "b9bbfe5c0c5bfe440d84b5ff074bcf632f1775c5",
+  "sourceCommit": "dc277156b6b64fac20db8ee140d1c1b6c6f39545",
   "files": [
     {
       "path": "CONFIGURATION.md",
-      "sha256": "45df4416a717a87c0bc4b1c1a92cf53b91fdd99cc842a94887d0b1c1c508cdba",
-      "bytes": 51428
+      "sha256": "49c88b500b064e82bbd3ccfe91545ffb59c508ab45b325d036cd983f1e0247db",
+      "bytes": 51583
     },
     {
       "path": "FAQ.md",
@@ -49,8 +49,8 @@
     },
     {
       "path": "agents/built-in-agents.md",
-      "sha256": "cf697f3d3e2da6856d58c9d1f9c7a801765302116b1b800c01893c16bafec2f2",
-      "bytes": 43178
+      "sha256": "c7ca8a7acc2b4346a2355a2749f9fb1a5347b903e6eddf595d106b9dc4087741",
+      "bytes": 44768
     },
     {
       "path": "agents/custom-agents.md",
@@ -84,8 +84,8 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "f018055bdbd5e7a4afcc6c1f1a92483d4379debfb839b9dc50338bec7e459ff0",
-      "bytes": 13357
+      "sha256": "5ad4aae42707419d905d07447afd554df3cfa0d8a515cab8d0b93366f1c542ac",
+      "bytes": 15229
     },
     {
       "path": "appearance/card-css-theming.md",
@@ -99,8 +99,8 @@
     },
     {
       "path": "appearance/custom-css-themes.md",
-      "sha256": "83485df9820afa22b753187c393299731482583b5f5cc8dfe0ba91cb180437ac",
-      "bytes": 30855
+      "sha256": "688839b621b8e6fc3245a8e59a010d1ae2d9e1142099c1c631529427137c073a",
+      "bytes": 31286
     },
     {
       "path": "appearance/fonts.md",
@@ -119,13 +119,13 @@
     },
     {
       "path": "characters/colors-and-stats.md",
-      "sha256": "1f8a6121d7559e1d15d26200fd104385f60385e9d16a188110535c44c5fc299a",
-      "bytes": 14967
+      "sha256": "3c15fc83fc5d18e313f371215060e19caa876f27ca112f0d2c1a95fe101a47ef",
+      "bytes": 15189
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "59ecdf316d92cf975a846771aa86574ee6ea727ad23171bc6f9554ec40054641",
-      "bytes": 42614
+      "sha256": "5cc43cdc4f4ab9fd3e570c48a21e5daf0c443882666b3d25306defe425a1038c",
+      "bytes": 45411
     },
     {
       "path": "characters/galleries.md",
@@ -164,8 +164,8 @@
     },
     {
       "path": "chats/chat-settings.md",
-      "sha256": "fb7f7c50d9997ba9570741a45f47cdd2bfafb36f1c38ee3c06bac7ec05c215de",
-      "bytes": 23130
+      "sha256": "960683268e199e21f3fd414f056297be60710acf8b62f21b789cb22169cc1d9a",
+      "bytes": 23432
     },
     {
       "path": "chats/connected-chats.md",
@@ -194,18 +194,18 @@
     },
     {
       "path": "chats/messages.md",
-      "sha256": "73434a41e1f8939f195ec7e3ffb4ef92cd15cee048b8c91234b0263e48c13b7b",
-      "bytes": 11010
+      "sha256": "4b1e5d7891069471cdab2715d660d7e584f03d1829d98cd4641dc3bfe1e9476f",
+      "bytes": 12535
     },
     {
       "path": "chats/peek-prompt.md",
-      "sha256": "0c06e71706c2a2f5426d9c628fc47de53dd131a79b65f36d4e5d0f7c3e0799af",
-      "bytes": 10962
+      "sha256": "029490fc06b4545f7c4178ba0d345e3d531a4cd041e662f6bb74e029ef7ba6e3",
+      "bytes": 11213
     },
     {
       "path": "chats/sending-and-streaming.md",
-      "sha256": "e69c999da340ba388538f18ad5520e20894a1b94617bf5f31f2d7a271c4fcd66",
-      "bytes": 8251
+      "sha256": "dc71e806ffe2a8637b601aaab0db742fc6147270294052262dad3c6a4492bebe",
+      "bytes": 19955
     },
     {
       "path": "chats/settings-profiles.md",
@@ -214,8 +214,8 @@
     },
     {
       "path": "chats/slash-commands.md",
-      "sha256": "c1bc90ea1e4b9c16de939da7de2c237e9356012b0f4258317ed4a80e6187ce05",
-      "bytes": 13098
+      "sha256": "ad6df6ed714566f73d4380e118842f9283833b59f005e3cd5cc3407b9ef75179",
+      "bytes": 15193
     },
     {
       "path": "configuration/features.md",
@@ -224,8 +224,8 @@
     },
     {
       "path": "connections/connecting-to-a-provider.md",
-      "sha256": "bd38b3c74a222889793d1512ff3c839cde3ab8e5e889b24b3beebd0afc70da77",
-      "bytes": 17408
+      "sha256": "7df49e00ca8743ddbae8f6edcde14be8a1948f5d8b9113e42c9a38913e6000cb",
+      "bytes": 18820
     },
     {
       "path": "connections/decision-models.md",
@@ -244,8 +244,8 @@
     },
     {
       "path": "connections/organizing-connections.md",
-      "sha256": "46b04baf17b8ba8ce261fa3a72503804d3f857f17cc82512d2a2df51c70794d3",
-      "bytes": 13703
+      "sha256": "23c7743cf30397d795c1563833931117de3a26e6e28df325e37dc17707be09b1",
+      "bytes": 14403
     },
     {
       "path": "connections/providers-reference.md",
@@ -259,8 +259,8 @@
     },
     {
       "path": "contrib/engine-foundations-overview.md",
-      "sha256": "1165023a64f0c8adf8dd21eca6a647424d028979c6011d2c80d4d49c9ed34a3f",
-      "bytes": 33995
+      "sha256": "d3ec3346b2f5c4255e92abffc2ef243fcc2ca6ae5d9958c33ec9aeac4485f430",
+      "bytes": 34557
     },
     {
       "path": "conversation/calls.md",
@@ -284,13 +284,13 @@
     },
     {
       "path": "conversation/schedules.md",
-      "sha256": "cdbbc3b62b90a1a12bef2b80ca961f7a962a249b0e9e831a3d97eece1a273921",
-      "bytes": 11635
+      "sha256": "efab1cbdc6e0c4dda45721acc01ccdc0f13a7d4b22bd4c4f0108d33e2ca279cb",
+      "bytes": 16797
     },
     {
       "path": "conversation/selfies.md",
-      "sha256": "41e31d300ff907e15815f7a619e1039ccb9d4bb0da4d5e504f02c64868ab2c0c",
-      "bytes": 9769
+      "sha256": "e9ee5d7befeeef3c8e16c062de6417b5102609eb22a58d555f42f6b88050eeb5",
+      "bytes": 14022
     },
     {
       "path": "conversation/table-games.md",
@@ -374,8 +374,8 @@
     },
     {
       "path": "development/logging.md",
-      "sha256": "363139407709c6550421619d42b53d2001c14b537520a2112b9722336040a94b",
-      "bytes": 12030
+      "sha256": "60ce2af8d5ea7eda78d0b50fb84e825286f4a192e73b566e727ab45eeab3d1e0",
+      "bytes": 13835
     },
     {
       "path": "development/ltx-director-storyboard.md",
@@ -394,8 +394,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "4bde153422d76396c7bdfd2272c7bff5526eb00c42eee8190d9b611e863e6577",
-      "bytes": 239898
+      "sha256": "f6f23bef448098ceb8f93c93597be912a038e943ce7532922842fc28e3b4921e",
+      "bytes": 241943
     },
     {
       "path": "development/overworld-games.md",
@@ -559,8 +559,8 @@
     },
     {
       "path": "home/professor-mari.md",
-      "sha256": "880553c5e130de0082dbf6fe6bc0f9ec1784163bcac9b4f62d6e91369e20f2fc",
-      "bytes": 33916
+      "sha256": "9bb00a23403e208c5b8ff0599c8a70e72d304f8069da4fe626d1d24ee0f23fbb",
+      "bytes": 33924
     },
     {
       "path": "home/tutorial.md",
@@ -739,8 +739,8 @@
     },
     {
       "path": "roleplay/hud-and-trackers.md",
-      "sha256": "0617bffa838bfbe62a525b7298171aa98b03e7620dd2e2b72522d6d9dd756167",
-      "bytes": 19773
+      "sha256": "848c57d70972243caeb274c7132e55bd1f8c5d2687b1f7e23043af9aa254f223",
+      "bytes": 20501
     },
     {
       "path": "roleplay/narrative-director.md",
@@ -759,8 +759,8 @@
     },
     {
       "path": "settings/settings-overview.md",
-      "sha256": "6f3549175ed7ed302f2b98054528d349e7a9c7d5d91743eb83655a8f154842cf",
-      "bytes": 26829
+      "sha256": "c16bfea84f8428c40891a262feb5f193459788dd8e7080a57ec294b8999a2bc0",
+      "bytes": 30259
     }
   ]
 }

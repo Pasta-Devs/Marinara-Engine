@@ -17,7 +17,7 @@ Si ça n'a pas marché : sans agent tracker activé, le HUD n'affiche aucun widg
 
 ## Où le HUD apparaît
 
-Sur téléphone, les trackers sont les boutons déplaçables **World State** et **Player & Tracker**. Appuie sur l'un d'eux pour ouvrir son panneau, et sur **X** pour le fermer. Dès que World State a des détails, son bouton affiche une petite bannière avec le lieu, le jour, l'heure, la météo et la température. Fais glisser les boutons où tu veux. Ton chat mémorise l'endroit où tu les as placés. Ils suivent ton **Chat widget style** (style des widgets du chat) dans **Settings → Appearance → App** (Paramètres → Apparence → Application).
+Sur téléphone, les trackers sont les boutons déplaçables **World State** et **Player & Tracker**. Appuie sur l'un d'eux pour ouvrir son panneau, et sur **X** pour le fermer. Dès que World State a des détails, son bouton affiche une petite bannière avec le lieu, le jour, l'heure, la météo et la température. Fais glisser un bouton flottant où tu veux. Ton chat mémorise l'endroit où tu l'as placé. Ils suivent ton **Chat widget style** (style des widgets du chat) dans **Settings → Appearance → App Style** (Paramètres → Apparence → Style de l'application). Pour retirer le bouton World State du chat, active **World State in the top bar** (World State dans la barre du haut) dans **Settings → Appearance → Tracker Panel**. Le bouton est alors dans la barre du haut et ne peut pas être déplacé.
 
 Sur ordinateur, les mêmes trackers apparaissent à l'un de ces deux endroits :
 
@@ -31,7 +31,7 @@ Tu n'utilises que l'un des deux à la fois. Voir [Le panneau Tracker Panel](#the
 | Widget | Agent requis | Contenu affiché |
 | --- | --- | --- |
 | **World State** | World State | Le lieu, la date, l'heure, la météo, la température et tes champs de monde personnalisés |
-| **Persona Stats** | Persona Stats | Les barres d'état de ton persona et une ligne de statut |
+| **Persona Stats** | Persona Stats | Les barres d'état de ton persona et une ligne de statut. Si tu les actives, les réserves de RPG, une tenue et des champs personnalisés |
 | **Present Characters** | Character Tracker | Qui est dans la scène, avec l'humeur, l'apparence et les champs personnalisés |
 | **Inventory** | Persona Stats | Les objets que tu transportes, avec leurs quantités |
 | **Inventory Tracker** | Inventory Tracker | Des listes séparées pour les monnaies, l'équipement porté et les objets transportés |
@@ -52,7 +52,7 @@ Tous les champs sont modifiables : tu peux donc corriger une valeur sur laquelle
 2. Clique sur la valeur et tape la nouvelle.
 
 - **World State** : **Location**, **Date**, **Time**, **Weather**, **Temperature** et les champs de monde personnalisés.
-- **Persona Stats** : une ligne **Status**, et des barres nommées avec une valeur actuelle et une valeur maximale. Ajoute ou supprime des barres.
+- **Persona Stats** : une ligne **Status**, et des barres nommées avec une valeur actuelle et une valeur maximale. Ajoute ou supprime des barres. Si les **Persona fields** (champs du persona) correspondants sont activés dans l'agent, une ligne **Outfit**, tes champs personnalisés et tes réserves de RPG, comme les HP et les MP, s'affichent aussi sous les barres. Modifie-les et verrouille-les comme les barres. Les réserves viennent du persona et les noms des champs personnalisés, des réglages de l'agent.
 - **Present Characters** : ajoute ou supprime des personnages. Modifie pour chacun l'emoji, le nom, **Mood** (humeur), **Look** (apparence), **Outfit** (tenue), **Thinks** (les pensées privées) et les champs personnalisés. Tu peux téléverser un avatar pour chacun. Le bouton **Auto** active ou désactive "Auto-generate avatars".
 - **Inventory** : ajoute ou supprime des objets. Modifie les noms et les quantités.
 - **Inventory Tracker** : ajoute ou supprime des entrées sous **Currencies**, **Equipped** et **Inventory**. Pour déplacer un objet vers un autre groupe, retire-le et ajoute-le dans cet autre groupe.

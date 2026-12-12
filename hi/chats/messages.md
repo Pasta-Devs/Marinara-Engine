@@ -12,7 +12,22 @@
 - **Regenerate** (दोबारा जेनरेट करें) मॉडल से AI के जवाब का नया रूप माँगता है। हर रूप को स्वाइप कहते हैं।
 - **Delete** (डिलीट करें) संदेश हटा देता है।
 
-बटन आइकन के रूप में दिखते हैं। उनके लेबल नीचे दिए गए हैं। कुछ बटन सिर्फ़ खास हालात में आते हैं।
+टूलबार में कुछ पिन किए गए बटन और **More actions** (और एक्शन) (⋯) दिखते हैं। More उस संदेश के हर एक्शन को उसके नाम के साथ दिखाता है, ताकि आइकन का मतलब अंदाज़े से न लगाना पड़े। कुछ एक्शन सिर्फ़ खास हालात में दिखते हैं।
+
+डिफ़ॉल्ट रूप से पिन:
+
+- **Roleplay**: Copy, Edit, Regenerate, Peek prompt, View model thoughts, Branch from here, Delete।
+- **Conversation**: Reply, Add reaction, Copy, Edit, Regenerate, Peek prompt, View model thoughts, Branch from here।
+
+### टूलबार पर रखने वाले एक्शन चुनें
+
+1. किसी भी संदेश पर **More actions** खोलें।
+2. किसी एक्शन को टूलबार पर रखने के लिए उसके बगल के पिन को टैप करें। उसे वापस More में भेजने के लिए भरे हुए पिन को टैप करें।
+3. पिन किए गए एक्शन के बगल का हैंडल खींचकर उसकी जगह बदलें, या हैंडल पर फ़ोकस करके <kbd>Alt</kbd>+<kbd>Up</kbd> या <kbd>Alt</kbd>+<kbd>Down</kbd> दबाएँ।
+
+Roleplay और Conversation अपनी-अपनी पसंद याद रखते हैं। वह उस मोड की हर चैट और हर डिवाइस पर लागू होती है। किसी संदेश पर लागू न होने वाला पिन किया गया एक्शन वहाँ नहीं दिखता, जैसे रीज़निंग या दोबारा लिखा टेक्स्ट न हो, या Text to Speech बंद हो।
+
+### हर एक्शन क्या करता है
 
 | बटन | क्या करता है |
 | --- | --- |
@@ -31,6 +46,8 @@
 | **View model thoughts** (मॉडल की सोच देखें) | मॉडल की छिपी हुई रीज़निंग खोलता है। सिर्फ़ तब, जब मॉडल ने रीज़निंग लौटाई हो। |
 | **Show original before rewrite** / **Show rewritten version** | जब किसी एजेंट (जवाबों के साथ चलने वाला मददगार) ने संदेश दोबारा लिखा हो, तब मूल और दोबारा लिखे गए टेक्स्ट के बीच स्विच करता है। |
 | **Mark as new start** | सिर्फ़ Roleplay में। Advanced Memory (Marinara की लंबे समय तक याद रखने वाली सुविधा) चालू हो, तो चैट के बारे में मॉडल की याद इसी संदेश से शुरू करता है। देखें [Advanced Memory](../agents/memory.md)। |
+| **Speak** / **Stop speaking** | Text to Speech चालू हो तो संदेश ज़ोर से पढ़ता है। |
+| **Voice controls** | सिर्फ़ Roleplay में। इस संदेश को पढ़कर सुनाने, रोकने, कैश किया ऑडियो हटाने और वॉल्यूम बदलने के कंट्रोल खोलता है। |
 | **Pause speaking** / **Resume speaking** / **Restart speaking** | Text to Speech (संदेशों को ज़ोर से पढ़कर सुनाने वाली आवाज़) चालू हो और बोल रहा हो, तब बोली जा रही आवाज़ को कंट्रोल करते हैं। |
 
 और जानकारी: [Peek Prompt](peek-prompt.md), [चैट ब्रांच](branches.md), [सीन](../roleplay/scenes.md) (सीन चैट किसी चैट से अलग की गई छोटी Roleplay चैट होती है), [संदेश अनुवाद](../integrations/message-translation.md), [Text to Speech (TTS) सेटअप](../media/tts-setup.md), [गाइडेड जेनरेशन और Impersonate](guided-and-impersonate.md), [निजी नोट](../roleplay/getting-started.md#your-private-notes)।

@@ -20,7 +20,7 @@ Przyciski dzielą ustawienia według trybu czatu, a zakładka pokazuje tylko wyb
 | Przycisk | Sekcje |
 | --- | --- |
 | **App** | **App Style**, **Text & Scale**, **Atmosphere**, **Backgrounds** |
-| **Conversation** | **Conversation Display**, **Conversation Theme** |
+| **Conversation** | **Conversation Presentation**, **Conversation Theme** |
 | **Roleplay** | **Tracker Panel**, **Roleplay Presentation** |
 | **Game** | **Game Presentation** |
 
@@ -66,6 +66,7 @@ Jeśli urządzenie prosi o ograniczenie ruchu, obie animacje są pomijane.
 - **Show Dice Rolls as Text** (rzuty kośćmi jako tekst, domyślnie wyłączone) pokazuje każdy rzut kośćmi jako krótki wiersz tekstu z kośćmi, ich wynikami i sumą zamiast animowanych kości. Rzuty nadal się odbywają, a model i gra nadal dostają ich wyniki. Działa to w każdym trybie czatu, także dla kości w testach umiejętności.
 - **Szerokość paska bocznego na komputerze** ustawia szerokość paska bocznego na komputerze w zakresie od 280 do 480 px. **Czaty** i panele, takie jak **Postacie** czy **Ustawienia**, otwierają się w tym samym pasku bocznym. Przycisk **Resetuj szerokość** przywraca 320 px. Możesz też przeciągnąć wewnętrzną krawędź paska. Telefony i tablety zachowują panele pełnoekranowe.
 - **Strona paska bocznego** umieszcza pasek po stronie **Prawa** (domyślnej) lub **Lewa** okna. Przy opcji **Lewa** górny pasek zostaje odbity: **Czaty** i przyciski paneli przesuwają się w lewo, a **Strona główna** w prawo. Na telefonach i tabletach górny pasek też zostaje odbity: na telefonie trzymanym pionowo przycisk **Więcej** przesuwa się w lewo, a jego menu otwiera się z tej strony. Panele nadal otwierają się tam na pełnym ekranie.
+- **Chat Settings in the top bar** (ustawienia czatu na górnym pasku, domyślnie wyłączone) przenosi przycisk **Chat Settings** znad czatu na górny pasek, obok **More** (więcej), na telefonie lub w oknie o szerokości poniżej 768 pikseli. Działa w każdym trybie czatu. W szerszych oknach przycisk nadal pływa nad czatem.
 
 ### Chat widget style
 
@@ -114,12 +115,17 @@ Sekcja **Backgrounds** (tła) zawiera selektor **Chat Background** (tło czatu) 
 
 ## Przycisk Conversation
 
-- **Chat Layout** (układ czatu, w sekcji **Conversation Display**) zmienia wygląd wiadomości w trybie Conversation i pokazuje podgląd na żywo. **Linear** (domyślnie) wyświetla wiersze w stylu czatu. **Bubbles** wyświetla dymki w stylu komunikatora.
+- **Chat Layout** (układ czatu, w sekcji **Conversation Presentation**) zmienia wygląd wiadomości w trybie Conversation i pokazuje podgląd na żywo. **Linear** (domyślnie) wyświetla wiersze w stylu czatu. **Bubbles** wyświetla dymki w stylu komunikatora.
+- **Custom bubble width** (własna szerokość dymków, domyślnie wyłączone) określa maksymalną szerokość dymków w układzie **Bubbles** na szerokim ekranie. Po wyłączeniu dymek mieści około 65–75 znaków w wierszu, aby tekst wygodnie się czytało. Włącz opcję, aby wyświetlić suwak **Bubble width** (szerokość dymku) od 40% do 100% obszaru czatu, z początkowym ustawieniem 75%. Przy 100% dymki wypełniają wiersz obok awatara. Dotyczy to twoich dymków, dymków postaci i odpowiedzi, w których mówi kilka postaci. Wiersze **Linear** już zajmują całą szerokość.
+- **Custom message box width** (własna szerokość pola wiadomości, domyślnie wyłączone) zwęża pole wiadomości na dole czatu i ustawia je pośrodku. Włącz opcję, aby wyświetlić suwak **Message box width** (szerokość pola wiadomości) od 40% do 100% obszaru czatu, z początkowym ustawieniem 75%.
+- Na telefonach i w oknach węższych niż 768 pikseli oba ustawienia zachowują domyślne szerokości.
 - **Avatar Shape** (kształt awatara) to **Circular** (okrągły) albo **Square** (kwadratowy). Rozmiar awatara się nie zmienia.
 - **Always display swipe menu** (stałe wyświetlanie menu swipe'ów) pokazuje strzałki swipe'ów i licznik od pierwszej odpowiedzi. Wyłącz to ustawienie, żeby pojawiały się dopiero po ponownym wygenerowaniu.
 - **Conversation Theme** (motyw trybu Conversation) ustawia dwukolorowy gradient za każdym czatem w trybie Conversation. Zakładki **Dark** i **Light** mają każda własny gradient. To ustawienie domyślne dla całego urządzenia, a nie dla pojedynczego czatu.
 
 ## Przycisk Roleplay
+
+**World State in the top bar** (stan świata na górnym pasku, domyślnie wyłączone, na karcie **Tracker Panel**) przenosi przycisk **World State** znad czatu na górny pasek na telefonie lub w oknie o szerokości poniżej 768 pikseli. Przycisk pojawia się pośrodku wolnego miejsca. Dotknij go, aby otworzyć World State, i dotknij ponownie, aby zamknąć. W szerszych oknach nic się nie zmienia.
 
 Sekcja **Tracker Panel** odpowiada za styl bocznego panelu trackerów w trybie Roleplay. Zobacz [Pasek HUD i trackery w trybie Roleplay](../roleplay/hud-and-trackers.md).
 

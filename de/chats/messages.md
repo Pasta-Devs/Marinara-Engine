@@ -12,7 +12,22 @@ Am häufigsten gebraucht:
 - **Regenerate** (neu generieren) bittet das Modell um eine neue Fassung einer KI-Antwort. Jede Fassung heißt Swipe.
 - **Delete** (löschen) entfernt die Nachricht.
 
-Die Schaltflächen sind Symbole. Ihre Beschriftungen stehen unten. Manche erscheinen nur in bestimmten Situationen.
+Die Werkzeugleiste zeigt einige angeheftete Schaltflächen und **More actions** (Weitere Aktionen, ⋯). Das Menü listet alle Aktionen für die Nachricht mit Namen auf, damit du ihre Symbole nicht erraten musst. Manche Aktionen erscheinen nur in bestimmten Situationen.
+
+Standardmäßig angeheftet:
+
+- **Roleplay**: Copy, Edit, Regenerate, Peek prompt, View model thoughts, Branch from here, Delete.
+- **Conversation**: Reply, Add reaction, Copy, Edit, Regenerate, Peek prompt, View model thoughts, Branch from here.
+
+### Was auf der Werkzeugleiste bleibt
+
+1. Öffne **More actions** bei einer beliebigen Nachricht.
+2. Tippe auf die Stecknadel neben einer Aktion, um sie anzuheften. Tippe auf eine ausgefüllte Stecknadel, um die Aktion zurück ins Menü zu verschieben.
+3. Zieh am Griff neben einer angehefteten Aktion, um sie zu verschieben. Mit der Tastatur setzt du den Fokus auf den Griff und drückst <kbd>Alt</kbd>+<kbd>Up</kbd> oder <kbd>Alt</kbd>+<kbd>Down</kbd>.
+
+Roleplay und Conversation merken sich jeweils ihre eigene Auswahl. Sie gilt für alle Chats des jeweiligen Modus auf allen Geräten. Passt eine angeheftete Aktion nicht zu einer Nachricht, etwa weil es keine Gedankenspur oder Überarbeitung gibt oder Text to Speech aus ist, erscheint sie bei dieser Nachricht nicht.
+
+### Was jede Aktion macht
 
 | Schaltfläche | Funktion |
 | --- | --- |
@@ -31,6 +46,8 @@ Die Schaltflächen sind Symbole. Ihre Beschriftungen stehen unten. Manche ersche
 | **View model thoughts** (Gedanken des Modells anzeigen) | Öffnet die verborgene Gedankenspur des Modells. Nur wenn das Modell eine zurückgegeben hat. |
 | **Show original before rewrite** / **Show rewritten version** (Original vor der Überarbeitung anzeigen / überarbeitete Fassung anzeigen) | Wechselt zwischen ursprünglichem und überarbeitetem Text, wenn ein Agent (ein Helfer, der neben den Antworten mitläuft) die Nachricht umgeschrieben hat. |
 | **Mark as new start** (als neuen Anfang markieren) | Nur in Roleplay. Lässt das Gedächtnis des Modells für diesen Chat bei dieser Nachricht beginnen, wenn Advanced Memory (die Langzeitgedächtnis-Funktion von Marinara) eingeschaltet ist. Siehe [Advanced Memory](../agents/memory.md). |
+| **Speak** / **Stop speaking** (Vorlesen / Vorlesen beenden) | Liest die Nachricht laut vor, wenn Text to Speech an ist. |
+| **Voice controls** (Sprachsteuerung) | Nur in Roleplay. Öffnet die Steuerung zum Vorlesen, Pausieren, Löschen zwischengespeicherter Audiodaten und Regeln der Lautstärke für diese Nachricht. |
 | **Pause speaking** / **Resume speaking** / **Restart speaking** (Sprachausgabe anhalten / fortsetzen / neu starten) | Steuert die gesprochene Audioausgabe, wenn Text to Speech (eine Stimme liest Nachrichten vor) eingeschaltet ist und gerade spricht. |
 
 Mehr dazu: [Peek Prompt](peek-prompt.md), [Chat-Verzweigungen](branches.md), [Szenen](../roleplay/scenes.md) (ein Szenen-Chat ist ein kurzes Roleplay, das von einem Chat abzweigt), [Nachrichtenübersetzung](../integrations/message-translation.md), [Text to Speech (TTS) einrichten](../media/tts-setup.md), [Geführte Generierung und Impersonate](guided-and-impersonate.md), [private Notizen](../roleplay/getting-started.md#your-private-notes).

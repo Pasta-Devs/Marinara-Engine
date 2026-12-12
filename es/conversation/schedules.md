@@ -55,7 +55,7 @@ La renovación semanal automática está desactivada a menos que actives **Renov
 
 Marinara intenta una renovación una vez por chat cada vez que carga la página de la app. Si falla, no lo intenta de nuevo hasta que recargues la página. Haz clic en **Generate** para intentarlo otra vez.
 
-**Schedule generation preferences**, en la misma área **Schedules** de **Chat Settings**, contiene una indicación de texto libre sobre cómo se escriben los horarios. Se aplica a todos los chats de Conversation la próxima vez que se generen horarios. Ejemplo:
+**Schedule generation preferences**, debajo de la zona horaria en **Chat Settings → Autonomous Messaging**, contiene una indicación de texto libre sobre cómo se escriben los horarios. Se aplica a todos los chats de Conversation la próxima vez que se generen horarios. Ejemplo:
 
 ```text
 Make everyone go to sleep before midnight. I work 9-5 on weekdays.
@@ -80,6 +80,55 @@ Abre **Advanced timing** dentro de **Tuning** para tres controles más.
 - **Daily safety limit**: el máximo de mensajes de contacto por día para este personaje. Déjalo en **Default**, o escribe un número entero de 1 o más. Si el chat también tiene un tope numérico, gana el número más bajo; si no, este número reemplaza el número de locuacidad.
 - **Delay while you're away**: minutos extra antes de que el personaje responda mientras su estado es **Away**. Déjalo en blanco para un tiempo aleatorio de 1 a 3 minutos. Puedes usar de 0 a 120.
 - **Delay while you're busy**: lo mismo mientras su estado es **Busy**. Déjalo en blanco para un tiempo aleatorio de 2 a 5 minutos. Puedes usar de 0 a 120.
+
+<a id="shared-time-link-characters-schedules"></a>
+
+### Tiempo compartido para vincular horarios de personajes
+
+Vincula personajes que hacen cosas juntos, como compañeros de piso, un equipo o una pareja. **Schedule AI** organiza la semana de este personaje en torno a la de los demás. El vínculo por sí solo no cambia el horario del otro personaje.
+
+1. Abre **Shared time** (Tiempo compartido) en el editor de horarios.
+2. Haz clic en **Link characters** (Vincular personajes) y elige uno o más. Cada uno ocupa una fila. Los personajes del chat abierto aparecen primero, bajo **In this chat** (En este chat).
+3. Elige un **Link type** (Tipo de vínculo) para cada fila. Consulta la tabla de abajo.
+4. Opcional: describe qué hacen juntos en **What they share** (Qué comparten), por ejemplo `roommates; breakfast together at 7`.
+5. Haz clic en **Save schedule** (Guardar horario). Los vínculos se guardan con el horario.
+
+| Tipo de vínculo | Resultado |
+| --- | --- |
+| **Together** (Juntos) | Cada personaje tiene en cuenta al otro al planificar su horario. |
+| **Follows** (Sigue) | El horario de este personaje se ajusta al del otro. |
+| **Leads** (Guía) | El horario del otro personaje se ajusta al de este. |
+
+Cada par de personajes tiene un solo vínculo. Ambos editores lo muestran desde su lado (**Follows** en un lado corresponde a **Leads** en el otro). Puedes cambiarlo o quitarlo en cualquiera de los dos. Si los vínculos **Follows** forman un círculo de tres o más personajes (A sigue a B, B sigue a C y C sigue a A), cada par conectado directamente ajusta sus horarios entre sí, igual que con **Together**.
+
+Cuando generas varios horarios a la vez con **Generate** en **Chat Settings** o en **Character Schedule Manager**, se planifican juntos los personajes vinculados:
+
+1. **Schedule AI** decide primero qué hará junto cada grupo, como entrenar en equipo o cenar, a la misma hora para todos los integrantes. Mientras tanto, **Character Schedule Manager** muestra **Planning shared time** (Planificando el tiempo compartido) en sus filas.
+2. Luego se redacta la semana de cada personaje en torno a esos planes. Van primero los personajes a quienes otros siguen. Quienes los siguen organizan su semana alrededor de los horarios nuevos.
+
+Los planes en los que participa un horario aparecen en su editor, en **Shared time**, después de **Planned with the group** (Planificado con el grupo). Son de solo lectura. Vuelve a generar los horarios del grupo para cambiarlos.
+
+La tarjeta **Weekly schedule** de **Character Editor** (sección **Conversation**) muestra los personajes vinculados debajo del resumen, después de **Shared time with** (Tiempo compartido con). También se nombran en las filas de **Edit schedules** en **Chat Settings** y en **Character Schedule Manager**.
+
+<a id="out-of-date-schedules"></a>
+
+#### Horarios desactualizados
+
+Un horario recuerda los horarios vinculados que se tuvieron en cuenta al planificarlo. Si alguno cambia después, se marca como **Out of date** (Desactualizado), con el nombre del personaje cuyo horario cambió:
+
+- Una insignia en su fila de **Character Schedule Manager**, donde también puedes usar **Select out of date** (Seleccionar desactualizados) para regenerarlos en grupo.
+- Una línea en la fila de ese personaje en **Shared time** del editor.
+- Una línea en la tarjeta **Weekly schedule** del **Character Editor**.
+
+Si añades un vínculo después de redactar el horario, o si un personaje vinculado no tiene horario, no se marca nada como desactualizado.
+
+<a id="redraft-linked-schedules"></a>
+
+#### Volver a redactar horarios vinculados
+
+Si guardas cambios en un horario del que dependen otros personajes, el editor ofrece **Redraft N linked schedules** (Volver a redactar N horarios vinculados) antes de cerrarse. Vuelve a redactar las semanas de esos personajes para adaptar sus horarios al que guardaste y las guarda directamente, igual que **Generate**. También muestra el progreso de cada personaje. Haz clic en **Done** para omitirlo. Si el horario de un personaje vinculado quedó desactualizado a causa de este, puedes volver a redactar ese horario por separado con **Redraft** en su fila de **Shared time**.
+
+> **Nota:** Cada vínculo **Together** o **Follows** añade el horario del otro personaje a la solicitud de Schedule AI, así que más vínculos usan más tokens. Un vínculo **Leads** no añade nada a la solicitud de este personaje, salvo si forma parte de un círculo, que cuenta como **Together**. Si un personaje vinculado aún no tiene horario, se describe con **What they share** y el resumen de su tarjeta (o el principio de su descripción). Generar varios horarios vinculados a la vez añade una solicitud de Schedule AI por grupo para redactar sus planes compartidos.
 
 ### Schedule AI: rehacer la semana
 

@@ -87,6 +87,21 @@ Panel możesz też wyciągnąć z jego przycisku na górnym pasku: naciśnij prz
 - Unoszenie i dokowanie zachowują twoje miejsce: wyszukiwanie, otwarte foldery i położenie przewijania zostają takie, jakie były.
 - W oknie węższym niż 1024 piksele albo gdy aplikacja używa układu na telefon, panele otwierają się na pasku bocznym. Znów się unoszą, gdy okno ma co najmniej 1024 piksele szerokości, a aplikacja nie jest w układzie na telefon.
 
+- Kliknij **Home** (strona główna, przycisk z logo), aby uporządkować ekran. Zamkną się wszystkie swobodnie pływające okna oraz edytory otwarte na pełnej stronie lub w swobodnie pływającym oknie. Okna i edytory zadokowane przy krawędzi lub wypełniające ekran pozostaną otwarte, tak jak pasek boczny. Biblioteka, która na czas edycji przeniosła się na pasek boczny, wróci do swojego okna. Edytor postaci, persony, lorebooka lub presetu zapisze zmiany podczas zamykania. Jeśli funkcja, skrypt regex lub agent ma niezapisane zmiany, najpierw pojawi się pytanie. **Cancel** (anuluj) pozostawi wszystko bez zmian.
+
+### Wyświetl edytor w pływającym oknie nad czatem (komputer)
+
+Edytory postaci, person, lorebooków, presetów, funkcji, wyrażeń regularnych i agentów, a także strony ustawień agentów z pakietów, otwierają się na pełnej stronie. Strona pakietu z własnym nagłówkiem nie ma przycisku **Float** (pływające okno). Otwiera się w oknie tylko wtedy, gdy poprzednio otwarty edytor pływał. Aby nadal czytać czat podczas edycji, kliknij przycisk **Float** w nagłówku edytora (przycisk obrazu w obrazie, nazwany od edytora, np. **Float Character** lub **Float Agent**) albo mocno pociągnij nagłówek w dół. Edytor odłączy się i otworzy w oknie nad czatem, który dalej działa pod spodem. Wpisany tekst zostaje na miejscu.
+
+- Przesuwaj, zmieniaj rozmiar i dokuj okno przy krawędziach ekranu tak jak pływający panel. Okno układa się warstwowo razem z oknami paneli. Kliknij dowolne z nich, aby je wysunąć na wierzch. Wąskie okno pokazuje wąski układ. W edytorach sekcji wybierz sekcję z listy u góry, a edytor agenta układa ustawienia w jednej kolumnie.
+- Nagłówek, tak jak w oknie panelu, podaje nazwę edytora (**Character**, **Persona** itd.) i zawiera przyciski **Back to a full page** (wróć do pełnej strony, przycisk obrazu w obrazie) oraz **Close the editor** (zamknij edytor). Gdy zamkniesz go tym przyciskiem lub naciskając <kbd>Esc</kbd> na ostatnim kroku, okno zmniejszy się i schowa w przycisku panelu na górnym pasku.
+- Wszystkie te edytory korzystają z jednego okna. Jeśli otworzysz lorebook z edytora postaci, pojawi się w tym samym oknie. Edytor zapamięta tryb pływający i położenie dla następnego otwartego edytora.
+- Gdy edytor pływa, wybierz inny czat, a edytor pozostanie otwarty nad nim. Zadokowany przy krawędzi lub wypełniający ekran edytor pozostaje otwarty także po kliknięciu **Home**.
+- Upuść okno na przycisku jego panelu na górnym pasku, aby je zamknąć: **Characters**, **Personas**, **Lorebooks**, **Presets** dla presetów, funkcji i skryptów regex lub **Agents** dla agentów. Następny edytor znowu otworzy się na pełnej stronie. Funkcji, skryptu regex ani agenta z niezapisanymi zmianami nie można tam upuścić. Najpierw zapisz zmiany lub użyj **Close the editor**.
+- Klawisz <kbd>Esc</kbd> w oknie cofa o krok, tak jak przycisk **Back** w edytorze.
+- Prof. Mari nie dokuje obok pływającego edytora. Zachowuje własne okno.
+- W układzie telefonu edytory nadal otwierają się jako arkusze.
+
 ## Zakładka General
 
 Każda sekcja zakładki **General** leży w **Settings → General**.

@@ -20,7 +20,7 @@
 | 按钮 | 板块 |
 | --- | --- |
 | **App** | **App Style**(应用样式)、**Text & Scale**(文字与缩放)、**Atmosphere**(氛围)、**Backgrounds**(背景) |
-| **Conversation** | **Conversation Display**(Conversation 显示)、**Conversation Theme**(Conversation 主题) |
+| **Conversation** | **Conversation Presentation**(Conversation 显示)、**Conversation Theme**(Conversation 主题) |
 | **Roleplay** | **Tracker Panel**(追踪器面板)、**Roleplay Presentation**(Roleplay 呈现) |
 | **Game** | **Game Presentation**(游戏呈现) |
 
@@ -68,6 +68,7 @@
 - **Show Dice Rolls as Text**(以文字显示掷骰，默认关闭) 把每次掷骰显示成一行简短的文字，列出骰子、各自的结果和总数，而不是播放骰子动画。掷骰仍然照常进行，模型和游戏也照样会拿到结果。它在所有聊天模式下都生效，包括技能检定里的掷骰。
 - **Desktop sidebar width**(桌面端侧边栏宽度) 设置电脑上侧边栏的宽度，范围为 280 到 480 px。**Chats**(聊天) 以及 **Characters**(角色)、**Settings**(设置) 等面板都在这一个侧边栏里打开。**Reset width**(重置宽度) 会把宽度恢复为 320 px。也可以拖动侧边栏的内侧边缘调整。手机和平板保持全屏面板。
 - **Sidebar side**(侧边栏位置) 把侧边栏固定在窗口的 **Right**(右侧，默认) 或 **Left**(左侧)。选择 **Left** 时，顶栏也会镜像排列：**Chats** 和面板按钮移到左侧，**Home**(主页) 移到右侧。手机和平板上的顶栏同样会镜像排列：在竖屏手机上，**More**(更多) 按钮移到左侧，它的菜单也从左侧打开。面板仍以全屏方式打开。
+- **Chat Settings in the top bar**(将聊天设置放到顶栏，默认关闭) 在手机或不足 768 像素宽的窗口上，把 **Chat Settings** 按钮从聊天上方移到顶栏，放在 **More** 旁边。所有聊天模式都适用。窗口较宽时，按钮仍然浮在聊天上方。
 
 ### 聊天组件样式
 
@@ -116,12 +117,17 @@
 
 ## Conversation 按钮
 
-- **Chat Layout**(聊天布局)（在 **Conversation Display** 里）改变 Conversation 消息的样子，并带实时预览。**Linear**(默认) 显示聊天记录式的逐行排列。**Bubbles** 显示即时通讯式的气泡。
+- **Chat Layout**(聊天布局)（在 **Conversation Presentation** 里）改变 Conversation 消息的样子，并带实时预览。**Linear**(默认) 显示聊天记录式的逐行排列。**Bubbles** 显示即时通讯式的气泡。
+- **Custom bubble width**(自定义气泡宽度，默认关闭) 设置宽屏上 **Bubbles** 布局中的气泡最大宽度。关闭时，气泡宽度以每行约 65 至 75 个字符为限，便于阅读。开启后显示 **Bubble width**(气泡宽度) 滑块，可在聊天区域宽度的 40% 到 100% 之间调整，初始值为 75%。设为 100% 时，气泡铺满头像旁边的整行。它适用于你的气泡、角色的气泡和多名角色发言的回复。**Linear** 的消息行本来就占满宽度，保持原样。
+- **Custom message box width**(自定义消息框宽度，默认关闭) 会让聊天底部的消息框变窄并居中。开启后显示 **Message box width**(消息框宽度) 滑块，可在聊天区域宽度的 40% 到 100% 之间调整，初始值为 75%。
+- 手机和宽度不足 768 像素的窗口在这两项设置中都沿用默认宽度。
 - **Avatar Shape**(头像形状) 可选 **Circular**(圆形) 或 **Square**(方形)。头像大小不变。
 - **Always display swipe menu**(始终显示备选回复菜单) 从第一条回复起就显示备选回复的切换箭头和计数。关闭它，就只在重新生成之后才显示。
 - **Conversation Theme** 为每个 Conversation 聊天设置背后的双色渐变。**Dark** 和 **Light** 两个选项卡各自保留自己的渐变。这是整台设备的默认设置，不是针对单个聊天的设置。
 
 ## Roleplay 按钮
+
+**World State in the top bar**(将世界状态放到顶栏) 位于 **Tracker Panel** 卡片中，默认关闭。开启后，在手机或不足 768 像素宽的窗口上，**World State** 按钮会移到顶栏，在可用空间内居中。点一下打开 World State，再点一下关闭。较宽窗口保持原样。
 
 **Tracker Panel** 负责 Roleplay 追踪器侧边面板的样式。见 [Roleplay 的 HUD 与追踪器](../roleplay/hud-and-trackers.md)。
 

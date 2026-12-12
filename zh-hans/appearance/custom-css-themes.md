@@ -334,6 +334,8 @@ Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。
 
 未设置的变量沿用组件设置和预设。要让这些变量通过内置样式生效，必须开启对应的开关。即使开启 **Apply preset shape**，Conversation 消息仍保留自己的形状。自定义主题也能直接选取这些类；做装饰性裁剪时，不要裁掉焦点轮廓、菜单或消息内容。
 
+Conversation 气泡的默认宽度上限是 `32rem`。可以设定 `--mari-conversation-bubble-max-width` 修改上限，不受 **Apply preset** 开关的影响，例如 `:root { --mari-conversation-bubble-max-width: 100%; }`。在电脑上，开启 **Settings → Appearance → Conversation Presentation**(设置 → 外观 → 对话呈现) 里的 **Custom bubble width**(自定义气泡宽度) 时，优先使用该设置。
+
 手机上，三点菜单会展开成圆形按钮。开关按钮为 `[data-chat-tools-menu-button]`，展开的按钮列为 `[data-chat-tools-menu]`，每个列表项的 `data-chat-tools-menu-item` 都设为对应窗口的 ID。工具按钮使用 `.mari-window-bubble.mari-chat-tools-button`，`data-chat-tools-menu-tool` 也设为同一个 ID。按钮列没有窗口边框；按钮保持圆形，并沿用组件颜色和按钮大小，不受聊天其他区域的三个开关影响。
 
 <a id="styling-character-sheets"></a>

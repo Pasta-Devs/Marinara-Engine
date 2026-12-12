@@ -54,7 +54,7 @@
 
 每次加载应用页面时，Marinara 会对每个聊天尝试一次更新。如果失败，在你重新加载页面之前不会再次尝试。点击 **Generate** 即可重试。
 
-**Schedule generation preferences**(日程生成偏好) 位于 **Chat Settings** 中同一个 **Schedules** 区域，它保存着关于如何编写日程的自由文本指导。下次生成日程时，它会应用于每个 Conversation 聊天。示例：
+**Schedule generation preferences**(日程生成偏好) 位于 **Chat Settings → Autonomous Messaging**(聊天设置 → 自主消息) 中的时区下方。可以在这里用自由文本说明该怎么写日程。下次生成日程时，它会应用于每个 Conversation 聊天。示例：
 
 ```text
 Make everyone go to sleep before midnight. I work 9-5 on weekdays.
@@ -79,6 +79,49 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 - **Daily safety limit**(每日安全上限)：这个角色每天最多的问候次数。保持 **Default** 即可，也可以输入 1 或更大的整数。如果聊天也设置了数字上限，以较小的数字为准；否则，这个数字会取代健谈度对应的数字。
 - **Delay while you're away**(离开时的延迟)：角色状态为 **Away** 时，回复前额外等待的分钟数。留空则随机等待 1 到 3 分钟。可以设为 0 到 120。
 - **Delay while you're busy**(忙碌时的延迟)：角色状态为 **Busy** 时的相同设置。留空则随机等待 2 到 5 分钟。可以设为 0 到 120。
+
+### 共处时间：关联角色的日程
+
+把每天会一起活动的角色关联起来，例如室友、小队成员或伴侣。**Schedule AI** 就会根据对方的日程安排这个角色的一周。关联本身不会改变对方的日程。
+
+1. 在日程编辑器里打开 **Shared time**(共处时间)。
+2. 点击 **Link characters**(关联角色)，选择一个或多个角色。每个角色各占一行。当前聊天中的角色排在最前面，列在 **In this chat**(在此聊天中) 下。
+3. 给每行选一个 **Link type**(关联类型)，见下表。
+4. 可选：在 **What they share**(共同活动) 中写下他们会一起做什么，例如 `roommates; breakfast together at 7`。
+5. 点击 **Save schedule**。关联会随日程一起保存。
+
+| 关联类型 | 结果 |
+| --- | --- |
+| **Together**(一起安排) | 两名角色安排日程时都考虑对方。 |
+| **Follows**(跟随) | 这个角色配合对方的日程。 |
+| **Leads**(主导) | 对方配合这个角色的日程。 |
+
+每对角色只有一条关联。双方的编辑器都会从自己的角度显示它（一方的 **Follows** 就是另一方的 **Leads**），也都能修改或删除。如果三个或更多角色的 **Follows** 关联连成一个环（A 跟随 B，B 跟随 C，C 跟随 A），每对直接关联的角色会像 **Together** 那样互相配合。
+
+在 **Chat Settings** 或 **Character Schedule Manager** 中用 **Generate** 一次生成多个角色的日程时，会把关联的角色当成一组来安排：
+
+1. **Schedule AI** 先定下每组角色一起做什么，例如团队训练或晚餐，并为全组定出同一个时间。这期间 **Character Schedule Manager** 会在对应的行显示 **Planning shared time**(正在安排共处时间)。
+2. 再围绕这些共同计划起草每个角色的一周。被其他角色跟随的角色先安排，跟随者根据新日程安排自己的时间。
+
+日程参与的共同计划列在编辑器的 **Shared time** 下、**Planned with the group**(与小组共同安排) 后面。这些计划只能查看。想改动，可以为小组重新生成日程。
+
+**Character Editor** 的 **Conversation** 区域中，**Weekly schedule** 卡片会在摘要下方的 **Shared time with**(共处时间对象) 后列出关联角色。**Chat Settings** 和 **Character Schedule Manager** 中的 **Edit schedules** 列表行也会显示这些角色。
+
+#### 已过期的日程
+
+日程会记住制定时参考了哪些关联日程。如果其中一份后来变了，这份日程就会标为 **Out of date**(已过期)，并显示哪名角色的日程变了：
+
+- **Character Schedule Manager** 会在日程所在的行显示徽章，还可以用 **Select out of date**(选择已过期日程) 一起重新生成；
+- 编辑器中 **Shared time** 下的对应角色行会显示一行提示；
+- **Character Editor** 中的 **Weekly schedule** 卡片也会显示一行提示。
+
+日程制定后才添加的关联，或尚无日程的关联角色，都不会使任何日程过期。
+
+#### 重新起草关联日程
+
+保存一份有改动且被其他角色参考的日程时，编辑器会在关闭前提供 **Redraft N linked schedules**(重新起草 N 份关联日程)。它会根据刚保存的日程重新起草这些角色的一周，像 **Generate** 一样直接保存，并显示各角色的进度。点击 **Done** 可跳过。关联角色的日程如果因此过期，也可以点 **Shared time** 下该角色行的 **Redraft**(重新起草)，单独重写。
+
+> **注意：**每条 **Together** 或 **Follows** 关联都会把对方的日程加入 Schedule AI 请求，所以关联越多，用到的 token 就越多。**Leads** 通常不会给当前角色的请求加内容，但连成环时，整个环按 **Together** 处理。关联角色还没有日程时，会使用 **What they share** 和该角色卡的摘要（没有摘要时用描述开头）。一次为多个关联角色生成日程时，每组会为共同计划多发一次 Schedule AI 请求。
 
 ### Schedule AI：重新起草一周
 

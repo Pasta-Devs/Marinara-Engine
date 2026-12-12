@@ -135,7 +135,7 @@ node scripts/run-regressions.mjs --filter logging-
 
 ## A4. 견고성
 
-모두 기본적으로 꺼진 환경 설정이며 `docs/CONFIGURATION.md`의 견고성 표와 `.env.example`에 설명합니다. 별도 파일이라 독립 검토, 분리, 되돌리기가 가능합니다. 새 인수와 필드는 선택적이며 이 커밋은 `isRateLimitError`/`base-provider.ts`을 바꾸지 않습니다.
+동작 변경마다 환경 설정이 있습니다. #10574부터 기본으로 켜진 `STORAGE_YIELDING_SERIALIZE`를 제외하면 기본값은 꺼짐입니다. 각 설정은 `docs/CONFIGURATION.md`의 견고성 표와 `.env.example`에 설명합니다. 별도 파일이라 독립 검토, 분리, 되돌리기가 가능합니다. 새 인수와 필드는 선택적이며 이 커밋은 `isRateLimitError`/`base-provider.ts`을 바꾸지 않습니다.
 
 <a id="a4a-storage-writes"></a>
 
@@ -146,13 +146,13 @@ node scripts/run-regressions.mjs --filter logging-
 **추가 사항.**
 
 - `STORAGE_SKIP_UNCHANGED_WRITES`은 내용이 이 프로세스의 마지막 영구 쓰기와 같고 디스크의 크기/mtime도 같으면 생략합니다. `.bak`에서 복구한 파일은 항상 다시 씁니다.
-- `STORAGE_YIELDING_SERIALIZE`은 큰 샤드를 12ms 조각으로 직렬화하며 이벤트 루프에 양보합니다. 긴 채팅 저장이 다른 요청을 막지 않으며 `serializeTableRows`과 바이트 단위로 같습니다.
+- `STORAGE_YIELDING_SERIALIZE`은 큰 샤드를 12ms 조각으로 직렬화하며 이벤트 루프에 양보합니다. 긴 채팅 저장이 다른 요청을 막지 않으며 `serializeTableRows`과 바이트 단위로 같습니다. **#10574부터 기본으로 켜져 있습니다.** 200만 자가 넘는 텍스트도 조각으로 나눠 씁니다(`textWriteSlices`, 서로게이트 쌍은 나누지 않습니다). 100 MB 샤드를 한 번의 `writeFile` 호출로 인코딩하면 약 240 ms 동안 처리가 중단됐습니다. `STORAGE_YIELDING_SERIALIZE=false`를 설정하면 각각 한 번의 호출로 직렬화와 쓰기를 처리합니다.
 
-**유지되는 점.** 둘 다 끄면 `serializeTableRows`, `beforeTableWrite`, `atomicWriteFile`이 기존대로입니다. 실제 쓰기는 항상 `atomicWriteFile`을 거칩니다.
+**유지되는 점.** `STORAGE_SKIP_UNCHANGED_WRITES`를 끄고 `STORAGE_YIELDING_SERIALIZE=false`로 두면 `serializeTableRows`, `beforeTableWrite`, `atomicWriteFile`이 기존대로입니다. 실제 쓰기는 항상 `atomicWriteFile`을 거칩니다.
 
 **확인 방법.** `node scripts/run-regressions.mjs --filter robustness-storage-write`
 
-**끄기 / 되돌리기.** 두 설정을 지정하지 마세요.
+**끄기 / 되돌리기.** `STORAGE_SKIP_UNCHANGED_WRITES`는 지정하지 않고 `STORAGE_YIELDING_SERIALIZE=false`로 설정하세요.
 
 <a id="a4b-windows-boot"></a>
 

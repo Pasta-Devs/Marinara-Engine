@@ -211,11 +211,11 @@ Erfasst für jeden Charakter die Kleidung nach Körperbereich, gehaltene Gegenst
 
 ### Persona Stats
 
-Führt Statusleisten für deinen eigenen Charakter mit, etwa Sättigung, Energie und Hygiene, dazu alle eigenen Leisten, die du hinzufügst. Nutze ihn für Survival- oder Lebenssimulations-Spiel.
+Führt Statusleisten für deinen eigenen Charakter mit, etwa Sättigung, Energie und Hygiene, dazu alle eigenen Leisten, die du hinzufügst, und eine Statuszeile. Der Agent kann auch die RPG-Ressourcen deiner Persona, ein Outfit und benutzerdefinierte Felder verfolgen. Nutze ihn für Survival-Spiele oder Lebenssimulationen.
 
 - **Phase**: Post-Processing.
 - **Einsatzbereich**: Roleplay.
-- **Wichtige Einstellungen**: **Add as Prompt Section** (standardmäßig an). Siehe [Charakterfarben und Roleplay-Werte](../characters/colors-and-stats.md).
+- **Wichtige Einstellungen**: **Add as Prompt Section** (standardmäßig an). Mit **Change outfits and forms from the story** unter **Wardrobe** (standardmäßig aus) kann der Agent bei einem Kleiderwechsel oder einer Verwandlung in der Geschichte das passende Outfit oder die passende Gestalt aus der Garderobe deiner Persona auswählen. Das entspricht dem Character Tracker für Charaktere (siehe [Einen Charakter mit der Wardrobe einkleiden](../characters/creating-and-editing-characters.md)). Unter **Persona fields** (Persona-Felder) findest du Schalter für **Status**, **Status bars** (Statusleisten), **RPG pools** (RPG-Ressourcen), **Outfit** und **Custom fields** (benutzerdefinierte Felder). **Status** und **Status bars** sind standardmäßig an, die übrigen aus. **RPG pools** verfolgt HP, MP und die übrigen Ressourcen aus den Roleplay-Werten deiner Persona in jedem Chat. Als Startwerte gelten die Werte der Persona. Ihre Attribute behalten die dort eingestellten Werte. **Outfit** ist eine kurze Zeile darüber, was deine Persona trägt, unabhängig von der Garderobe. Für **Custom fields** gibst du unter **Custom field names** (Namen benutzerdefinierter Felder) einen Namen pro Zeile ein. Ein Chat ohne Persona-Felder beginnt mit diesen Feldern, und der Agent füllt sie aus. Schaltest du ein Feld aus, fehlt es in allen Chats im Prompt des Agenten, in den Trackern und im Tracker-Status, der an Prompts gesendet wird. Bereits gespeicherte Werte bleiben erhalten und erscheinen wieder, wenn du das Feld einschaltest. Siehe [Charakterfarben und Roleplay-Werte](../characters/colors-and-stats.md).
 
 ### Custom Tracker
 

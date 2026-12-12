@@ -145,6 +145,7 @@ La pestaña **Stats** define el estado inicial del chat. Los agentes solo actual
 | --- | --- |
 | **Pools** del personaje, como HP | El agente **Character Tracker**, a partir del combate, la curación y los eventos de la historia. No sigue la persona del jugador. |
 | **Persona Status Bars** | El agente **Persona Stats**, después de cada mensaje. |
+| **Pools** de la persona, como HP | El agente **Persona Stats**, si **RPG pools** está activado en **Persona fields**. Cada chat empieza con los valores de aquí. |
 | **Roleplay Stats** (Estadísticas de Roleplay), como STR y DEX | Ningún agente. Se envían con la tarjeta para el combate y Game Mode, y para las tiradas opcionales en Roleplay o Game Mode. |
 
 Si no activas el agente correspondiente, los valores de los trackers se quedan en los predeterminados que definiste. La pestaña **Stats** por sí sola no actualiza nada durante el juego. Para activar estos agentes, consulta [Referencia de agentes descargables](../agents/built-in-agents.md).

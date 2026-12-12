@@ -39,18 +39,47 @@
 
 角色在回复里发送的自拍，也会带上这次回复中激活的世界书条目 **Reference images**(参考图) 里的图片，前提是图像服务接受参考图。这不需要开启任何设置。Stability AI、Arli AI、SD Web UI 和 Draw Things 收不到这些图片，因为它们会从条目的图片开始画这张自拍。Gallery 的 **Selfie**(自拍) 按钮不会发送这些图片。
 
+<a id="ask-for-a-selfie-by-hand"></a>
+
 ## 手动请求自拍
 
-1. 打开 **Chat Settings**，并展开 **Gallery**(图库) 部分。
-2. 点击 **Selfie**。如果有多个角色，请在按钮旁边的列表中选择由谁拍摄。
-3. 如果开启了 **Expose media prompts before sending**（**Settings → Generations → Overall Generations**），请检查或编辑提示词，然后点击 **Generate**(生成)。取消则不会发送请求。
-4. 等待，直到按钮显示 **Generating...**。
+在消息框中输入 `/selfie`，或点击聊天 **Gallery**(图库) 中的 **Selfie**。每张自拍都使用 **Selfie model**，并消耗一次图像请求。
 
-你会看到 “Selfie generated.”，图片随即出现在聊天中。手动请求使用 **Selfie model**，并消耗一次图像请求。
+1. 输入 `/selfie`，再指定谁要入镜，以及照片要展示什么：
+   - `/selfie at the beach`：聊天中的第一位角色在海滩自拍。
+   - `/selfie Emma at the beach`：角色 Emma 自拍。如果只有一个角色叫这个名，只写名就行。否则请写全名。
+   - `/selfie me in the rain`：你的用户角色在雨中自拍。也可以写 `myself` 或用户角色的名字。
+   - `/selfie Emma with="James, me" at the beach`：集体自拍。Emma 拍照，James 和你一起入镜。`with=` 放在拍照人的名字后面，最多可添加 6 人。可以写全名、仅一位角色使用的名，或 `me`。
+2. 点击 **Send**。如果当前聊天模式开启了 **Send on Enter**，也可以按 <kbd>Enter</kbd>。如果命令菜单还开着，再按一次<kbd>Enter</kbd>即可发送。
+3. 如果开启了 **Expose media prompts before sending**（**Settings → Generations → Overall Generations**），请检查或编辑提示词，然后点击 **Generate**(生成)。取消则不会发送请求。
+
+自拍会以拍照人物的一条新消息发出，同时存入图库。你自己的自拍会作为你的消息发出，不会请求回复。如果希望角色回答，请再发送一条消息。之后的回复会像处理角色发来的自拍一样，读到简短的照片内容备注。
+
+编写图像提示词的模型还会附上一句简单的话，说明照片展示了什么。点击图片，可以在提示词上方阅读这句话。之后的回复会读这句话。如果开启了 **Image captioning**，就会改读图片描述模型生成的文字。如果模型没有写这句话，之后的回复会读取提示词的开头。
+
+写照片描述的模型会读取最近的聊天消息，条数与 Illustrator 绘图时相同，由它的 **Agent Budget** 决定。名字后输入的文字最后交给模型，用来引导它绘图。输入 `/selfie me group selfie with everyone` 之类的请求，可以让所有角色入镜。你拍的自拍也会包括你自己。
+
+加号菜单中的 **Selfie** 会打开执行同一功能的表单。在 **Who's in it**(谁要入镜) 中，最多可选七人，也可用 **Me** 把用户角色算在内。第一个选中的人物发送自拍，其余人物一起入镜。表单会显示要执行的命令，例如 `/selfie "Emma" with="James, me"`。名字含逗号或引号的角色可以作为第一个选中的人物发送自拍，但不能作为其他人物入镜，因为 `with="..."` 列表无法表示这种名字。表单会提示这一点。在 `with=` 中再次写发送者的名字，不会加进任何人。
+
+集体自拍由拍照的人发布。画图的模型会知道还有谁入镜。它会按照 **Send Avatar References** 和 **Attach Card Appearance** 设置，根据其他入镜人物各自的外貌和参考图来绘制。他们的 **Negative tags** 不会传给模型。之后的回复会读到 `[Emma sent a selfie with James and Fel: …]` 之类的备注。
+
+命令不会用单词的一部分匹配名字。输入 `/selfie a cozy morning` 时，整段文字都用来描述照片。要确保名字被识别，可以用引号括起来，例如 `/selfie "Emma Frost" waving`。
+
+也可以从图库操作：
+
+1. 打开 **Chat Settings**，展开 **Gallery** 部分。
+2. 点击 **Selfie**。如果有多个角色，请在按钮旁边的列表中选择由谁拍摄。
+3. 按钮显示 **Generating...** 时请等待。
+
+你会看到 “Selfie generated.”，图片随即出现在聊天中。
+
+如果没有成功：图片已经生成但无法发布时，它会留在图库，你会看到 “The selfie was saved to the Gallery.”。使用 `/selfie me` 前，请先为聊天选择一个用户角色。
 
 ## 角色如何发送自拍
 
 角色会自行决定何时发送自拍。你无需输入任何内容。Marinara 生成图片并发布，之后的回复会看到一段简短的备注，说明图片展示了什么。
+
+在群聊中开启 **Character Exchanges**（**Chat Settings → Autonomous Messaging**）后，角色也可以与同一聊天中的其他角色一起自拍。在标记里写上这些人的名字，他们都会出现在照片里。如果关闭了 **Character Exchanges**，或者写的名字不属于当前聊天中的角色，照片只会展示发送自拍的角色。如果是角色自己请求 “group selfie with everyone”，也只有发送角色入镜。你自己输入同样的请求时，它仍表示让整个聊天中的人物一起入镜。
 
 如果没有成功：如果消息中直接显示 `[selfie...]` 文字，请检查聊天是否处于 Conversation 模式，**Commands** 和 **Selfies** 是否已开启，**Generated Selfies** 是否已开启，以及 **Selfie model** 是否已设置。如果生成已开始但失败，请阅读有关图像账号的错误信息。
 
@@ -103,6 +132,12 @@ WebP 等其他格式的图片，会先为视频服务转换格式。一条视频
 ```
 
 `[selfie: "standing beside the river"]` 和 `[selfie: standing beside the river]` 也可以使用，字母大小写不限。Marinara 会移除该标记，并发布图片。
+
+开启 **Character Exchanges** 后，标记还可以指定其他入镜人物，`context` 可以放在名单的前面或后面：
+
+```text
+[selfie: with="Starfire, Raven" context="the three of us on the rooftop"]
+```
 
 ## 相关指南
 

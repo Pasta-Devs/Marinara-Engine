@@ -61,6 +61,18 @@ const db = await startup.phase("storage.open", () => getDB());
 
 Phasen fügen dem Log-Kontext kein `stage` hinzu. Während einer Phase gestartete Dienste behalten Timer; diese würden die Phase sonst über die gesamte Prozesslaufzeit tragen.
 
+<a id="storage-timing"></a>
+
+## Dauer von Speichervorgängen
+
+`db/file-backed-store.ts` schreibt mit `logStorageStep` jeweils eine Zeile, wenn es die Dateien eines Chats in den Arbeitsspeicher lädt oder einen Shard speichert:
+
+- `event: "storage.load"` enthält die Chat-ID als `key`, `elapsedMs`, `rows` (einschließlich falsch abgelegter Zeilen aus Dateien anderer Chats) und `bytes` (die Größe der dem Speicher bekannten Shard-Dateien des Chats auf der Festplatte; Dateien mit nicht lesbarer Größe zählen als 0). Das Laden liest und parst die Daten synchron. Alle anderen Anfragen warten darauf. Ab 500 ms schreibt der Vorgang auf Stufe warn. Die Standardeinstellung `LOG_LEVEL=warn` zeigt diese Zeilen.
+- `event: "storage.save"` enthält `table/key`, `elapsedMs` und `chars` (die Länge des serialisierten JSON). Ist `STORAGE_SKIP_UNCHANGED_WRITES` an, wird ein unveränderter Shard nicht erneut geschrieben. Seine Zeile erscheint trotzdem. Mit der standardmäßig aktiven Einstellung `STORAGE_YIELDING_SERIALIZE` gibt das Speichern zwischen Abschnitten die Ereignisschleife frei. Bei langen Speichervorgängen vergeht daher vor allem Zeit, ohne andere Anfragen zu blockieren. Das Serialisieren einer einzelnen sehr großen Zeile und das Zusammenfügen des fertigen Texts blockieren andere Anfragen weiterhin, bei einem Chat mit 16.000 Nachrichten etwa 100 ms. Ab 500 ms schreibt der Vorgang auf Stufe info.
+- Unter 500 ms erscheinen beide Zeilen auf Stufe debug. Ab dieser Schwelle erscheint pro Schlüssel höchstens eine Zeile pro Minute (`takeRateLimitedSlot`). Gezählt werden nur Zeilen, die auf der eingestellten Stufe auch erscheinen.
+
+Wer bei langen Chats Verzögerungen meldet, kann die warn-Zeilen zu `storage.load` direkt schicken. Bitte für Speichervorgänge um `LOG_LEVEL=info`.
+
 <a id="one-line-per-failure"></a>
 
 ## Eine Zeile pro Fehler

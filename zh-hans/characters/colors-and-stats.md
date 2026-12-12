@@ -145,6 +145,7 @@ JSON 是一种纯文本数据格式。用它可以把一整套状态条复制到
 | --- | --- |
 | 角色的 **Pools**，例如 HP | **Character Tracker** 智能体，根据战斗、治疗和剧情事件修改。它不追踪玩家的用户角色。 |
 | **Persona Status Bars** | **Persona Stats** 智能体，在每条消息之后修改。 |
+| 用户角色的 **Pools**，例如 HP | **Persona Stats** 智能体，在其 **Persona fields**(用户角色字段) 下开启 **RPG pools**(RPG 资源) 时修改。每个聊天从这里的数值开始。 |
 | **Roleplay Stats**(角色扮演属性)，例如 STR 和 DEX | 没有智能体修改。它们会随卡片一起发送，用于战斗和 Game Mode，以及 Roleplay 或 Game Mode 中的可选掷骰。 |
 
 如果不开启对应的智能体，由追踪器管理的数值就一直停在你设定的默认值上。单靠 **Stats** 选项卡，游玩时不会更新任何东西。要开启这些智能体，见[可下载智能体参考](../agents/built-in-agents.md)。

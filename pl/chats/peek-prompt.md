@@ -15,12 +15,13 @@ Z wiadomości:
 
 Ten przycisk pojawia się tylko przy ostatniej wiadomości AI. Starsze wiadomości go nie mają.
 
-Z pola wpisywania – ten sposób działa też przed pierwszą odpowiedzią AI:
+Z menu plusa lub pola wpisywania możesz otworzyć podgląd także przed pierwszą odpowiedzią AI:
 
-1. Wpisz w polu wiadomości dokładnie ten tekst: `{{prompt}}`
-2. Naciśnij <kbd>Enter</kbd> albo kliknij **Send** (wysłanie).
+- Kliknij przycisk plusa, a potem **Peek prompt**. Zobacz [Menu przycisku plusa](sending-and-streaming.md#the-plus-menu).
+- Wpisz `/prompt` w polu wiadomości i wyślij komendę.
+- Możesz też wpisać dokładnie ten tekst i go wysłać: `{{prompt}}`
 
-Zamiast wysłać wiadomość, Marinara czyści pole i otwiera okno. `{{prompt_preview}}` i `{{preview_prompt}}` działają tak samo.
+**Peek prompt** w menu plusa zachowuje szkic w polu. Gdy wyślesz samo `/prompt`, `{{prompt}}`, `{{prompt_preview}}` lub `{{preview_prompt}}`, Marinara czyści pole i otwiera okno bez wysyłania wiadomości.
 
 ## Co pokazuje okno
 

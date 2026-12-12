@@ -135,7 +135,7 @@ node scripts/run-regressions.mjs --filter logging-
 
 ## A4. मजबूती
 
-सभी बदलाव डिफ़ॉल्ट बंद पर्यावरण सेटिंग हैं, `docs/CONFIGURATION.md` की मजबूती तालिका और `.env.example` में दर्ज हैं। अलग फ़ाइलों के कारण स्वतंत्र समीक्षा, विभाजन और वापसी संभव है। नए पैरामीटर/फ़ील्ड वैकल्पिक हैं; यह कमिट `isRateLimitError`/`base-provider.ts` नहीं बदलता।
+हर बदलाव की अपनी एनवायरनमेंट सेटिंग है। #10574 से `STORAGE_YIELDING_SERIALIZE` डिफ़ॉल्ट रूप से चालू है और बाकी बंद हैं। ये `docs/CONFIGURATION.md` की मजबूती तालिका और `.env.example` में दर्ज हैं। अलग फ़ाइलों के कारण स्वतंत्र समीक्षा, विभाजन और वापसी संभव है। नए पैरामीटर/फ़ील्ड वैकल्पिक हैं; यह कमिट `isRateLimitError`/`base-provider.ts` नहीं बदलता।
 
 <a id="a4a-storage-writes"></a>
 
@@ -146,13 +146,13 @@ node scripts/run-regressions.mjs --filter logging-
 **नई चीज़ें।**
 
 - `STORAGE_SKIP_UNCHANGED_WRITES` लेखन छोड़ता है यदि सामग्री प्रक्रिया के पिछले टिकाऊ लेखन जैसी हो और डिस्क size/mtime भी वही हों। `.bak` से बहाल फ़ाइल हमेशा दोबारा लिखी जाती है।
-- `STORAGE_YIELDING_SERIALIZE` बड़े shards को 12 ms हिस्सों में serialize करके event loop को मौका देता है। लंबी चैट सेव अन्य अनुरोध नहीं रोकती; आउटपुट `serializeTableRows` से बाइट-दर-बाइट समान है।
+- `STORAGE_YIELDING_SERIALIZE` बड़े shards को 12 ms हिस्सों में serialize करके event loop को मौका देता है। लंबी चैट सेव अन्य अनुरोध नहीं रोकती; आउटपुट `serializeTableRows` से बाइट-दर-बाइट समान है। **#10574 से डिफ़ॉल्ट रूप से चालू है।** अब 20 लाख से ज़्यादा अक्षर वाले टेक्स्ट को भी हिस्सों में लिखता है (`textWriteSlices`, जो किसी सरोगेट पेयर को बीच से नहीं तोड़ता)। 100 MB शार्ड को एक ही `writeFile` कॉल में एन्कोड करने से करीब 240 ms तक बाकी काम रुकते थे। `STORAGE_YIELDING_SERIALIZE=false` पर सीरियलाइज़ करना और लिखना पहले की तरह एक-एक कॉल में होता है।
 
-**अपरिवर्तित।** दोनों बंद: `serializeTableRows`, `beforeTableWrite`, `atomicWriteFile` पहले जैसे। वास्तविक लेखन हमेशा `atomicWriteFile` से है।
+**अपरिवर्तित।** `STORAGE_SKIP_UNCHANGED_WRITES` बंद हो और `STORAGE_YIELDING_SERIALIZE=false` हो तो `serializeTableRows`, `beforeTableWrite`, `atomicWriteFile` पहले जैसे। वास्तविक लेखन हमेशा `atomicWriteFile` से है।
 
 **जांच का तरीका।** `node scripts/run-regressions.mjs --filter robustness-storage-write`
 
-**बंद करना / वापस करना।** दोनों सेटिंग न तय करें।
+**बंद करना / वापस करना।** `STORAGE_SKIP_UNCHANGED_WRITES` को सेट न करें और `STORAGE_YIELDING_SERIALIZE=false` सेट करें।
 
 <a id="a4b-windows-boot"></a>
 

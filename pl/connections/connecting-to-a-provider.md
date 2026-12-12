@@ -100,11 +100,11 @@ W oknie **Model for**:
 1. Przejrzyj listę.
 2. Kliknij model. Lista pokazuje model wykonujący zadanie w grupie **Now** (teraz), potem twoje modele z grupy **Starred** (oznaczone gwiazdką), a potem zapisane modele według kont. Kliknij konto, żeby zobaczyć jego modele. Wpisz tekst w polu **Search all models or paste a model ID** (przeszukiwanie wszystkich modeli lub wklejenie identyfikatora modelu), żeby przeszukać naraz wszystkie konta. Nie trzeba wcześniej zapisywać modelu.
 
-**If it fails** (jeśli zawiedzie) u góry okna wybiera drugi model, który odpowiada, gdy pierwszy zawiedzie. **Add account** na dole otwiera okno dodawania konta.
+**If it fails** (jeśli zawiedzie) u góry okna wybiera drugi model, który odpowiada, gdy pierwszy zawiedzie. Na dole w menu **More actions** znajdziesz **Add account**, które otwiera okno dodawania konta.
 
 ### Gdy funkcja potrzebuje modelu
 
-Funkcja, która nie może działać bez określonego rodzaju modelu, pokazuje etykietę **Needs an image model** (potrzebny model obrazów) albo analogiczną dla wideo, dźwięku, decyzji lub czatu. Widać ją na karcie agenta w panelu **Agents** (agenci), w **Chat Settings** (ustawienia czatu), w edytorze agenta oraz w oknach obrazów i wideo. Kliknij **Set up** (konfiguracja) obok niej, a potem wybierz model albo kliknij **Add account**. Etykieta znika, gdy zadanie ma już model.
+Funkcja, która nie może działać bez określonego rodzaju modelu, pokazuje etykietę **Needs an image model** (potrzebny model obrazów) albo analogiczną dla wideo, dźwięku, decyzji lub czatu. Widać ją na karcie agenta w panelu **Agents** (agenci), w **Chat Settings** (ustawienia czatu), w edytorze agenta oraz w oknach obrazów i wideo. Kliknij **Set up** (konfiguracja) obok niej, a potem wybierz model albo otwórz **More actions** na dole i kliknij **Add account**. Etykieta znika, gdy zadanie ma już model.
 
 ## Testowanie konta
 
@@ -116,14 +116,16 @@ Funkcja, która nie może działać bez określonego rodzaju modelu, pokazuje et
 
 Nowy czat używa twojego modelu **Main**. Żeby dać jednemu czatowi inny model, kliknij przycisk modelu w polu wiadomości (ikona linku z nazwą bieżącego modelu) albo użyj pola **Model** (model) w **Chat Settings → Connection** (ustawienia czatu, połączenie). Oba otwierają okno **Model for this chat** (model dla tego czatu):
 
-- **Now** pokazuje model, którego używa czat. **This chat only** oznacza, że czat ma własny wybór. **follows Main** oznacza, że używa modelu Main.
-- **Starred** wymienia twoje modele oznaczone gwiazdką, a potem **Recent** (ostatnie) wymienia modele ostatnio wybrane na tym urządzeniu.
-- **Search models or paste an ID…** (wyszukiwanie modeli lub wklejenie identyfikatora) przeszukuje wszystkie konta.
+- **Now** pokazuje model używany w czacie. Obok pełnej nazwy modelu widzisz jego zadania, takie jak **Main**, a pod nazwą jego konto. Model pozostaje widoczny, gdy otworzysz konto lub listę **Starred**.
+- **Starred** wymienia modele oznaczone gwiazdką, a **Recent** (ostatnie) modele ostatnio wybrane na tym urządzeniu. Przycisk **Edit order** (zmień kolejność) ustawia kolejność listy **Starred**. Zobacz [Modele oznaczone gwiazdką](organizing-connections.md#starred-models).
+- **Search models or paste an ID…** (wyszukiwanie modeli lub wklejenie identyfikatora) przeszukuje wszystkie konta. Po otwarciu konta przeszukuje tylko to konto. Kliknij **Search all accounts** (przeszukaj wszystkie konta), aby przeszukać pozostałe.
 - Kliknij konto, żeby zobaczyć jego modele: najpierw **Starred**, potem **Saved** (zapisane), czyli twoje zapisane modele z własnymi ustawieniami, a na końcu pozostałe. Długa lista jest na początku zwinięta pod przyciskiem **Browse all N models** (przeglądanie wszystkich N modeli). Kliknij go, żeby pokazać wszystkie modele.
+- Lista kont stosuje ustawienie **Group by account** (grupowanie według kont) lub **Group by folder** (grupowanie według folderów). Przy grupowaniu według folderów każde konto znajduje się w swoim folderze.
+- Selektor otwiera się w miejscu ostatnio używanym na tym urządzeniu: na liście **Starred**, na koncie lub w folderze.
 - Na długiej liście przyciski takie jak **Claude**, **GPT** i **DeepSeek** pokazują naraz tylko jedną rodzinę modeli. **All** (wszystkie) znów pokazuje wszystkie modele. Pole wyszukiwania nie uwzględnia tych przycisków.
-- **Follow Main** (podążanie za modelem głównym) usuwa własny wybór czatu. **Shuffle** (losowanie) za każdym razem wybiera inny model.
+- W dolnym wierszu są **Follow Main**, **Shuffle** (losowanie) i **More actions**. **Follow Main** usuwa własny wybór czatu i wygląda na wciśnięty, gdy czat używa modelu Main. **Shuffle** losuje model z puli. W menu **More actions** są **Add account** i ustawienia widoku z menu **⋯** panelu Connections: **Show cost badges** (pokazanie plakietek kosztów), **Prices, plan badges and balances** (ceny, plakietki planów i salda), a gdy widzisz listę kont, także **Group by account** i **Group by folder**. Zmiany w tym menu dotyczą również panelu.
 
-Wybór zmienia tylko ten czat. Komunikat po wyborze proponuje **Make it my Main model** (ustaw jako mój model główny) i **Undo** (cofnięcie). W trybie Game Mode pole ma etykietę **Game Master model** (model mistrza gry).
+Wybór zmienia tylko ten czat. Komunikat po wyborze proponuje **Make it my Main model** (ustaw jako mój model główny) i **Undo** (cofnięcie). Aby wyłączyć ten komunikat, otwórz **Connections → Jobs**, kliknij przycisk ustawień przy **Main** i wyłącz **Show model switch notice** (pokazuj powiadomienie o zmianie modelu). W trybie Game Mode pole ma etykietę **Game Master model** (model mistrza gry).
 
 ## Częste błędy
 

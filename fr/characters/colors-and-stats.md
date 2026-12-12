@@ -145,6 +145,7 @@ L'onglet **Stats** définit l'état de départ du chat. Les agents ne mettent à
 | --- | --- |
 | Les **Pools** des personnages, comme les HP | L'agent **Character Tracker**, selon les combats, les soins et les événements de l'histoire. Il ne suit pas le persona du joueur. |
 | **Persona Status Bars** | L'agent **Persona Stats**, après chaque message. |
+| Les **Pools** du persona, comme les HP | L'agent **Persona Stats**, lorsque **RPG pools** (réserves de RPG) est activé dans ses **Persona fields** (champs du persona). Chaque chat commence avec les valeurs définies ici. |
 | Les **Roleplay Stats** (Caractéristiques de Roleplay), comme STR et DEX | Aucun agent. Elles sont envoyées avec la fiche pour le combat et le Game Mode, ainsi que pour les jets facultatifs en Roleplay ou en Game Mode. |
 
 Si tu n'actives pas l'agent correspondant, les valeurs gérées par les trackers restent aux valeurs par défaut que tu as définies. À lui seul, l'onglet **Stats** ne met rien à jour en cours de partie. Pour activer ces agents, voir [Référence des agents téléchargeables](../agents/built-in-agents.md).

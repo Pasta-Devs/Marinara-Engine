@@ -16,6 +16,8 @@ Você pode arrastar o botão de controles deslizantes para um lugar melhor. Ele 
 
 Na primeira vez que você abre um chat, um vídeo curto mostra como organizar os botões e as janelas. Clique em **Got it** (entendi). Ele continua dispensado nos seus outros chats e depois de recarregar a página. Para manter as dicas de layout ocultas em um chat, clique no **X** ao lado delas (**Hide these tips for this chat**).
 
+No celular, o botão flutua sobre o chat, e você pode arrastá-lo para onde quiser. Para colocá-lo na barra superior, ao lado do botão **More** (mais), ative **Chat Settings in the top bar** (configurações do chat na barra superior) em **Settings → Appearance → App Style**.
+
 ## Encontrar uma configuração
 
 O campo de busca no topo de Chat Settings encontra seções e as configurações dentro delas, mesmo em seções fechadas.

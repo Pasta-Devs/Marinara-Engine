@@ -145,6 +145,7 @@ Der Tab **Stats** legt den Startzustand des Chats fest. Agenten aktualisieren nu
 | --- | --- |
 | **Pools** eines Charakters wie HP | Der Agent **Character Tracker**, abhängig von Kämpfen, Heilung und Ereignissen der Geschichte. Die Persona des Spielers verfolgt er nicht. |
 | **Persona Status Bars** | Der Agent **Persona Stats**, nach jeder Nachricht. |
+| **Pools** der Persona wie HP | Der Agent **Persona Stats**, wenn **RPG pools** (RPG-Ressourcen) unter seinen **Persona fields** (Persona-Felder) eingeschaltet ist. Jeder Chat beginnt mit den hier eingestellten Werten. |
 | **Roleplay Stats** wie STR und DEX | Kein Agent. Sie werden mit der Karte für Kampf und Game Mode mitgeschickt sowie für optionale Würfe in Roleplay oder Game Mode. |
 
 Schaltest du den passenden Agenten nicht ein, bleiben die Tracker-Werte auf den Standardwerten, die du gesetzt hast. Der Tab **Stats** allein aktualisiert während des Spiels nichts. Wie du diese Agenten einschaltest, steht unter [Referenz der herunterladbaren Agenten](../agents/built-in-agents.md).

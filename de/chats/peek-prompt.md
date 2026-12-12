@@ -15,12 +15,13 @@ Das Fenster **Assembled Prompt** (zusammengesetzter Prompt) öffnest du auf zwei
 
 Die Aktion erscheint nur bei der letzten KI-Nachricht. Ältere Nachrichten zeigen sie nicht.
 
-Über das Eingabefeld – das klappt auch, bevor es überhaupt eine KI-Antwort gibt:
+Über das Plus-Menü oder das Eingabefeld kannst du die Vorschau auch vor der ersten KI-Antwort öffnen:
 
-1. Tipp genau diesen Text ins Nachrichtenfeld: `{{prompt}}`
-2. Drück <kbd>Enter</kbd> oder klick auf **Send** (Senden).
+- Klicke auf das Plus und dann auf **Peek prompt**. Siehe [Das Plus-Menü](sending-and-streaming.md#the-plus-menu).
+- Gib `/prompt` ins Nachrichtenfeld ein und schick den Befehl ab.
+- Oder gib genau diesen Text ein und schick ihn ab: `{{prompt}}`
 
-Marinara leert das Feld und öffnet das Fenster, statt eine Nachricht zu senden. `{{prompt_preview}}` und `{{preview_prompt}}` bewirken dasselbe.
+**Peek prompt** im Plus-Menü lässt deinen Entwurf im Feld stehen. Wenn du `/prompt` oder allein `{{prompt}}`, `{{prompt_preview}}` oder `{{preview_prompt}}` abschickst, leert Marinara das Feld und öffnet das Fenster, ohne eine Nachricht zu senden.
 
 ## Was das Fenster zeigt
 

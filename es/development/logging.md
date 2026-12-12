@@ -61,6 +61,18 @@ const db = await startup.phase("storage.open", () => getDB());
 
 Las fases no añaden `stage` al contexto de registro. Los servicios que inician temporizadores conservarían de otro modo esa etapa durante toda la vida del proceso.
 
+<a id="storage-timing"></a>
+
+## Tiempos de almacenamiento
+
+`db/file-backed-store.ts` registra una línea cada vez que carga los archivos de un chat en memoria y cada vez que guarda un fragmento (`logStorageStep`).
+
+- `event: "storage.load"` incluye el ID del chat como `key`, `elapsedMs`, `rows` (incluidas las filas de ese chat que se leyeron de archivos de otros chats donde estaban guardadas por error) y `bytes` (el tamaño en disco de los archivos de fragmentos del chat que el almacén conoce, con valor 0 para un archivo cuyo tamaño no se puede leer). La carga lee y analiza los archivos de forma síncrona. Las demás solicitudes esperan a que termine. A partir de 500 ms se registra a nivel warn, visible con el valor predeterminado `LOG_LEVEL=warn`.
+- `event: "storage.save"` incluye `table/key`, `elapsedMs` y `chars` (la longitud del JSON serializado). Si `STORAGE_SKIP_UNCHANGED_WRITES` está activada, un fragmento que no cambió no se vuelve a escribir, aunque su línea aparece igual. Con `STORAGE_YIELDING_SERIALIZE` activada, como viene de forma predeterminada, el guardado cede entre fragmentos. Por eso un guardado largo ocupa principalmente tiempo transcurrido, sin bloquear otras solicitudes durante todo ese tiempo. Serializar una sola fila muy grande y unir el texto final aún bloquea otras solicitudes, unos 100 ms en un chat de 16 000 mensajes. A partir de 500 ms se registra a nivel info.
+- Por debajo de 500 ms, ambos se registran a nivel debug. A partir de ese umbral, cada clave se registra como máximo una vez por minuto (`takeRateLimitedSlot`). Solo se cuenta una línea si el nivel de registro permite mostrarla.
+
+Si una persona informa de demoras en chats largos, puede enviar las líneas warn de `storage.load` tal como aparecen. Para los guardados, pídele que use `LOG_LEVEL=info`.
+
 <a id="one-line-per-failure"></a>
 
 ## Una línea por fallo

@@ -80,7 +80,7 @@ No recibe un elemento completo solo porque hayas abierto su editor.
 
 Antes de empezar: añade una cuenta para generación de texto. Consulta [Conectarse a un proveedor de IA](../connections/connecting-to-a-provider.md).
 
-1. Haz clic en el botón de conexión junto al clip. Muestra el nombre de su cuenta, o **Select connection** (Seleccionar conexión) cuando no hay ninguna elegida.
+1. Haz clic en el botón de conexión junto al botón con el signo más. Muestra el nombre de su cuenta, o **Select connection** (Seleccionar conexión) cuando no hay ninguna elegida.
 2. Elige una cuenta de generación de texto de la lista **Connections**. Si descargaste el **Built-in model** (Modelo integrado), también aparece aquí.
 3. Haz clic en un modelo de la lista para usarlo. El modelo se guarda en la cuenta, así que tus otros chats con esa cuenta también cambian. El **Built-in model** no tiene lista de modelos.
 
@@ -109,9 +109,11 @@ Un cambio retenido espera en lugar de guardarse. Muestra **Apply** (Aplicar) y *
 
 Cuando crea o actualiza un personaje, una persona, un lorebook o un preset, el resultado puede mostrar **Open**, que abre ese elemento. Un resultado actualizado también puede mostrar **Review** (Revisar) mientras hay una revisión pendiente.
 
-## El menú del clip
+<a id="the-plus-menu"></a>
 
-Haz clic en el botón del clip, etiquetado **Attach** (Adjuntar). Tiene tres secciones.
+## El menú más
+
+Haz clic en el botón con el signo más, etiquetado **Attach and more** (Adjuntar y más). Tiene tres secciones.
 
 | Sección | Elementos |
 | --- | --- |

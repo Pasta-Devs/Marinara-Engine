@@ -20,7 +20,7 @@ Die Schaltflächen gruppieren die Einstellungen nach Chat-Modus, und der Tab zei
 | Schaltfläche | Abschnitte |
 | --- | --- |
 | **App** | **App Style**, **Text & Scale**, **Atmosphere**, **Backgrounds** |
-| **Conversation** | **Conversation Display**, **Conversation Theme** |
+| **Conversation** | **Conversation Presentation**, **Conversation Theme** |
 | **Roleplay** | **Tracker Panel**, **Roleplay Presentation** |
 | **Game** | **Game Presentation** |
 
@@ -66,6 +66,7 @@ Fordert dein Gerät reduzierte Bewegung an, entfallen beide Animationen.
 - **Show Dice Rolls as Text** (Würfe als Text anzeigen, standardmäßig aus) zeigt jeden Wurf als kurze Textzeile mit den Würfeln, ihren Ergebnissen und der Summe statt als animierte Würfel. Gewürfelt wird trotzdem, und das Modell und das Game bekommen weiterhin die Ergebnisse. Die Option gilt in jedem Chat-Modus, auch für die Würfel in Fertigkeitsproben.
 - **Breite der Desktop-Seitenleiste** legt die Breite der Seitenleiste auf einem Computer fest, von 280 bis 480 px. **Chats** und die Panels, etwa **Charaktere** und **Einstellungen**, öffnen sich alle in dieser einen Seitenleiste. **Breite zurücksetzen** setzt sie auf 320 px zurück. Du kannst auch den inneren Rand der Seitenleiste ziehen. Auf Smartphones und Tablets bleiben die Panels im Vollbild.
 - **Position der Seitenleiste** dockt die Seitenleiste **Rechts** (Standard) oder **Links** im Fenster an. Bei **Links** wird die obere Leiste gespiegelt: **Chats** und die Panel-Schaltflächen wandern nach links, **Startseite** nach rechts. Auf Smartphones und Tablets wird die obere Leiste ebenfalls gespiegelt: Auf einem Smartphone im Hochformat wandert die Schaltfläche **Mehr** nach links, und ihr Menü öffnet sich von dort. Die Panels öffnen sich dort weiterhin im Vollbild.
+- **Chat Settings in the top bar** (Chat-Einstellungen in der oberen Leiste, standardmäßig aus) verschiebt die Schaltfläche **Chat Settings** am Telefon oder in einem schmalen Fenster (unter 768 Pixeln) in die obere Leiste neben **More**, statt sie über dem Chat schweben zu lassen. Das gilt in jedem Chat-Modus. In breiteren Fenstern schwebt die Schaltfläche weiterhin.
 
 ### Chat widget style
 
@@ -114,12 +115,17 @@ Der Abschnitt **Backgrounds** (Hintergründe) enthält die Auswahl **Chat Backgr
 
 ## Die Schaltfläche Conversation
 
-- **Chat Layout** (in **Conversation Display**) ändert mit einer Live-Vorschau, wie Conversation-Nachrichten aussehen. **Linear** (der Standard) zeigt Zeilen im Chat-Stil. **Bubbles** zeigt Sprechblasen wie im Messenger.
+- **Chat Layout** (in **Conversation Presentation**) ändert mit einer Live-Vorschau, wie Conversation-Nachrichten aussehen. **Linear** (der Standard) zeigt Zeilen im Chat-Stil. **Bubbles** zeigt Sprechblasen wie im Messenger.
+- **Custom bubble width** (Eigene Sprechblasenbreite, standardmäßig aus) legt fest, wie breit Sprechblasen im Layout **Bubbles** auf breiten Bildschirmen werden können. Ist die Option aus, bleiben Sprechblasen bei einer Lesebreite von ungefähr 65 bis 75 Zeichen pro Zeile. Schalte sie ein, um **Bubble width** (Sprechblasenbreite) von 40 % bis 100 % des Chatbereichs einzustellen. Der Regler beginnt bei 75 %. Bei 100 % füllen die Sprechblasen die Zeile neben dem Avatar aus. Das gilt für deine Blasen, für die der Charaktere und für Antworten, in denen mehrere Charaktere sprechen. Zeilen unter **Linear** nutzen bereits die volle Breite.
+- **Custom message box width** (Eigene Breite für das Nachrichtenfeld, standardmäßig aus) macht das Nachrichtenfeld unten im Chat schmaler und zentriert es. Schalte die Option ein, um **Message box width** (Breite des Nachrichtenfelds) von 40 % bis 100 % des Chatbereichs einzustellen. Der Regler beginnt bei 75 %.
+- Telefone und Fenster unter 768 Pixeln behalten für beide Optionen die Standardbreite.
 - **Avatar Shape** (Avatar-Form) ist **Circular** oder **Square**. Die Größe der Avatare bleibt gleich.
 - **Always display swipe menu** (Swipe-Menü immer anzeigen) zeigt die Pfeile für Swipes (alternative Antworten) und den Zähler schon ab der ersten Antwort. Schalte die Option aus, damit sie erst nach einer Neugenerierung erscheinen.
 - **Conversation Theme** legt einen zweifarbigen Verlauf hinter jeden Conversation-Chat. Die Tabs **Dark** und **Light** behalten jeweils ihren eigenen Verlauf. Das ist ein geräteweiter Standard, keine Einstellung pro Chat.
 
 ## Die Schaltfläche Roleplay
+
+**World State in the top bar** (World State in der oberen Leiste, standardmäßig aus, auf der Karte **Tracker Panel**) verschiebt die Schaltfläche **World State** am Telefon oder in einem schmalen Fenster (unter 768 Pixeln) in die obere Leiste, mittig, wo Platz ist. Sie schwebt dann nicht mehr über dem Chat. Tippe darauf, um World State zu öffnen, und erneut, um es zu schließen. In breiteren Fenstern ändert sich nichts.
 
 **Tracker Panel** gestaltet das seitliche Tracker-Panel im Roleplay. Siehe [Roleplay-HUD und Tracker](../roleplay/hud-and-trackers.md).
 

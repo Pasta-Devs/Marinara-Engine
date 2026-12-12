@@ -12,7 +12,22 @@
 - **Regenerate**(重新生成) 让模型为一条 AI 回复生成一个新版本。每个版本叫作一条备选回复（swipe）。
 - **Delete**(删除) 删除这条消息。
 
-这些按钮都是图标，它们的标签列在下面。有些按钮只在特定情况下出现。
+工具栏显示几个固定按钮和 **More actions**(更多操作，⋯)。菜单会列出这条消息的所有操作及其名称，不用猜图标是什么意思。有些操作只在特定情况下出现。
+
+默认固定的操作：
+
+- **Roleplay**：Copy、Edit、Regenerate、Peek prompt、View model thoughts、Branch from here、Delete。
+- **Conversation**：Reply、Add reaction、Copy、Edit、Regenerate、Peek prompt、View model thoughts、Branch from here。
+
+### 选择保留在工具栏上的操作
+
+1. 打开任意消息的 **More actions**。
+2. 点操作旁边的图钉，把它留在工具栏上；点已填满的图钉，把它移回菜单。
+3. 拖动固定操作旁的手柄以调整顺序，也可以把焦点移到手柄上，再按 <kbd>Alt</kbd>+<kbd>Up</kbd> 或 <kbd>Alt</kbd>+<kbd>Down</kbd>。
+
+Roleplay 和 Conversation 各自保存选择，适用于该模式下所有聊天及所有设备。固定的操作如果不适用于某条消息（没有推理、没有改写，或未开启语音合成），就不会在那条消息上显示。
+
+### 各项操作的作用
 
 | 按钮 | 作用 |
 | --- | --- |
@@ -31,6 +46,8 @@
 | **View model thoughts**(查看模型思考过程) | 打开模型隐藏的推理内容。仅限模型返回了推理内容时。 |
 | **Show original before rewrite**(显示改写前的原文) / **Show rewritten version**(显示改写后的版本) | 当某个智能体（随回复一起运行的辅助程序）改写过这条消息时，在原文和改写后的文字之间切换。 |
 | **Mark as new start**(标记为新起点) | 仅限 Roleplay。开启 Advanced Memory(Marinara 的长期记忆功能) 时，让模型对这个聊天的记忆从这条消息开始。见 [Advanced Memory](../agents/memory.md)。 |
+| **Speak**(朗读) / **Stop speaking**(停止朗读) | 开启 Text to Speech 时朗读消息。 |
+| **Voice controls**(语音控件) | 仅限 Roleplay。打开这条消息的朗读、暂停、清除缓存音频和音量控件。 |
 | **Pause speaking**(暂停朗读) / **Resume speaking**(继续朗读) / **Restart speaking**(重新朗读) | 在 Text to Speech(语音合成，用声音把消息朗读出来) 开启并正在朗读时，控制语音播放。 |
 
 更多内容：[Peek Prompt](peek-prompt.md)、[聊天分支](branches.md)、[场景](../roleplay/scenes.md)（场景聊天是从某个聊天分支出来的一段简短 Roleplay）、[消息翻译](../integrations/message-translation.md)、[Text to Speech (TTS) 设置](../media/tts-setup.md)、[引导生成与 Impersonate](guided-and-impersonate.md)、[私人笔记](../roleplay/getting-started.md#your-private-notes)。

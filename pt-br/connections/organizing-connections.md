@@ -46,6 +46,8 @@ Em **Edit account**, **Test account** (testar conta) verifica a chave, **Usage a
 
 Cada conta mostra o ícone do serviço dela. Os ícones vêm com Marinara e nunca são carregados da internet. Um endereço personalizado mostra o ícone de um servidor ou gateway conhecido quando o endereço ou o nome contém um deles, como Ollama, LM Studio, KoboldCpp, Bifrost ou LiteLLM. Caso contrário, mostra a primeira letra do nome. Para escolher uma imagem sua, clique na imagem de uma conta e escolha o logotipo de um serviço, envie uma imagem ou use letras.
 
+<a id="starred-models"></a>
+
 ## Modelos com estrela
 
 A estrela marca os modelos que você quer encontrar rápido. Os modelos com estrela aparecem em **Starred** (com estrela), perto do topo de todo seletor de modelos. Isso vale para as janelas **Model for** (modelo para) da página **Jobs**, para o **Model for this chat** e para os campos de modelo em **Chat Settings** (configurações do chat) e no editor de agente.
@@ -53,6 +55,8 @@ A estrela marca os modelos que você quer encontrar rápido. Os modelos com estr
 Para dar estrela a um modelo, clique na estrela dele na lista **Add model** da conta ou escolha **Star** (dar estrela) no menu **⋯** do modelo. Dar uma tarefa a um modelo também o salva.
 
 Para tirar a estrela de um modelo, clique na estrela de novo. Marinara remove o modelo e mostra **Undo** (desfazer) por alguns segundos. O modelo fica, sem a estrela, quando um chat o usa, quando ele tem um papel em **Jobs**, quando tem configurações próprias ou quando é o último modelo da conta. A mensagem informa o motivo.
+
+Para mudar a ordem, clique em **Edit order** (editar ordem) ao lado de **Starred** no seletor de modelos e arraste um modelo pela alça. Você pode misturar modelos de contas diferentes em qualquer ordem. Pelo teclado, coloque o foco em uma alça e pressione **Alt + Up** ou **Alt + Down**. Ao terminar, clique em **Done** (concluído). Enquanto você muda a ordem, clicar em um modelo não o seleciona. A ordem é salva junto com as outras configurações, então aparece igual em todos os dispositivos. A lista **Starred** de cada conta segue essa ordem. Um modelo que receber uma estrela depois entra no fim.
 
 ## Ações do modelo
 

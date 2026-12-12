@@ -211,11 +211,11 @@ Acompanha a roupa de cada personagem por parte do corpo, os itens que ele segura
 
 ### Persona Stats
 
-Acompanha as barras de status da persona (o personagem que você interpreta), como Satiety, Energy e Hygiene, além das barras personalizadas que você criar. Use em partidas estilo sobrevivência ou simulação de vida.
+Acompanha as barras de status da persona, como Satiety, Energy e Hygiene, as barras personalizadas que você adicionar e uma linha de status. Também pode acompanhar os recursos de RPG, a roupa e os campos personalizados da persona. Use em partidas estilo sobrevivência ou simulação de vida.
 
 - **Fase**: Post-Processing.
 - **Onde funciona**: Roleplay.
-- **Configurações principais**: **Add as Prompt Section** (ativado por padrão). Veja [Cores do personagem e Status de Roleplay](../characters/colors-and-stats.md).
+- **Configurações principais**: **Add as Prompt Section** (ativado por padrão). **Change outfits and forms from the story** (mudar roupas e formas conforme a história, desativado por padrão em **Wardrobe**) troca a roupa ou forma da persona pela opção correspondente no guarda-roupa quando ela muda de roupa ou se transforma na história. Funciona como o Character Tracker para personagens (veja [Vista um personagem com o guarda-roupa](../characters/creating-and-editing-characters.md)). **Persona fields** (campos da persona) tem opções para **Status**, **Status bars** (barras de status), **RPG pools** (recursos de RPG), **Outfit** (roupa) e **Custom fields** (campos personalizados). **Status** e **Status bars** vêm ativados, e os demais desativados. **RPG pools** acompanha HP, MP e os outros recursos do Status de Roleplay da persona em cada chat. Os recursos começam com os valores da persona, e os atributos ficam como foram definidos nela. **Outfit** é uma linha curta sobre o que a persona veste, separada do guarda-roupa. Para **Custom fields**, digite um nome por linha em **Custom field names** (nomes dos campos personalizados). Um chat sem campos da persona começa com esses nomes, e o agente preenche os campos. Um campo desativado fica de fora do prompt do agente, dos trackers e do estado dos trackers enviado aos prompts, em todos os chats. Os valores já salvos permanecem e voltam quando você reativa o campo. Veja [Cores do personagem e Status de Roleplay](../characters/colors-and-stats.md).
 
 ### Custom Tracker
 

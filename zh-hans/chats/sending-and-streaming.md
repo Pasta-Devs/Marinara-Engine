@@ -27,13 +27,89 @@ Roleplay(角色扮演) 默认关闭，因为角色扮演的消息往往很长，
 
 ## 添加图片和文件附件
 
-1. 点一下输入栏里的回形针。
-2. 选一个文件。它会以小标签的形式显示在输入框上方。
-3. 照常发送。
+1. 点输入栏里的加号按钮。电脑上的菜单会在按钮上方打开，手机上则会从屏幕底部滑出面板。
+2. 选择 **Attach files or photos**(附加文件或照片)，然后选一个文件。文件会以一个小标签显示在输入框上方。
+3. 照常发送即可。
+
+也可以直接把图片或文件粘贴或拖放到消息框里，无需打开菜单。
 
 Marinara 接受图片、PDF 文件和纯文本文件（`.txt`、`.md`、`.markdown`、`.json`、`.jsonl`、`.csv`、`.log`、`.xml`、`.yaml`、`.yml`）。每个文件不能超过 20 MB。文件过大或类型不受支持时，Marinara 会拒绝它并给出提示。
 
+想生成一张图片再发出去，见[生成图片](#generate-a-picture)。
+
 只有支持视觉能力的模型才能看到图片。如果模型只能处理文本，就在 **Chat Settings → Advanced Parameters**(聊天设置 → 高级参数) 里开启 **Image captioning**(图像描述)。它默认关闭。开启后，Marinara 会用你选的模型把每张图片描述成文字，再用这段描述代替图片发出去。
+
+<a id="generate-a-picture"></a>
+
+## 生成图片
+
+加号菜单 **Attach**(附加) 区域里的 **Generate a picture**(生成图片) 会用你的图像连接做一张图，并把它附到下一条消息中。输入 `/photo` 也能打开这个功能，命令后输入的文字用作描述。
+
+1. 在 **What it shows**(画面内容) 中描述图片。关闭 **Write the prompt for me** 时，描述会原样发给图像模型，同时带上聊天的风格方案和绘画风格。
+2. 可选：在 **Who's in it**(画面人物) 下勾选画面中的角色。想画自己的用户角色就勾选 **Me**(我)。这些人的外观会加入描述。
+3. 可选：开启 **Write the prompt for me**(帮我写提示词)。聊天的 Prompt Model 会根据描述和选中人物的外观编写图像提示词，不再原样发送你写的文字。它只读取描述和外观，不读取聊天。该开关的状态会在所有聊天中保留。如果聊天没有 Prompt Model 或模型失败，表单会说明原因，并且不会生成图片。
+4. 选择 **Shape**(形状)：**Square**(方形)、**Wide**(横向) 或 **Tall**(竖向)。各形状分别使用 **Image Generation** 设置里的 **Portraits**、**Backgrounds** 和 **Illustrations** 尺寸，并维持选定的形状。
+5. 选择 **Generate**(生成)。生成可能要花一分钟。在设置里开启 **Expose media prompts before sending**(发送前显示媒体提示词) 后，会先显示提示词，供你查看和编辑。
+6. 在 **How it's sent**(发送方式) 中选择模型会如何看待这张图。选择 **Sent in the chat**(在聊天中发送)，模型会知道你在聊天中发了这张图。选择 **Reference for the narrator**(给叙述者的参考图)，模型会把它当作你提供的参考图，不会视为故事的一部分。每次打开表单，Conversation 都默认选择 **Sent in the chat**，Roleplay 则默认选择 **Reference for the narrator**。模型通过你填写的描述了解这张图。
+7. 选择 **Attach**。图片会像文件附件一样以小标签显示在输入框上方，并随下一条消息发出。
+
+附加前，点 **Edit** 会在完整的图片查看器里打开图片，可以改提示词再生成一次。如果连接支持，也可以涂抹某个区域来编辑。**Attach** 使用关闭查看器时所显示的图片。点 **Change description**(修改描述) 可回到第一步。
+
+关闭表单时，所有未附加的图片都会删除。切换聊天或刷新页面也会关闭表单并清理图片，以免尝试过的图片堆满聊天图库。已附加的图片会留在图库里。
+
+使用 NovelAI 图像模型时，每个选中且有图片标签的人物都会有各自的角色描述，写入图像提示词。开启 **Write the prompt for me** 时，这些描述也由 Prompt Model 编写。确认提示词的界面会显示这些描述，确认后随提示词一起发送。
+
+人物头像是否作为参考图发给图像模型，取决于聊天自己的设置：Conversation 用自拍设置，Roleplay 用 Illustrator 设置，Game 则用 Game 自己的设置。发过参考图时，图片下方会有一行提示。
+
+附加的图片会保留与图库的关联。点击已发送消息中的图片可打开查看器，查看提示词或用 **Regenerate**(重新生成)。新版本会替换消息里的图片；在图库中删除图片，消息中的图片也会移除。
+
+Conversation 使用聊天的图像连接，和自拍一样。Roleplay 使用 Illustrator 智能体的图像连接。没有配置连接时，Marinara 会使用默认图像连接。
+
+<a id="the-plus-menu"></a>
+
+## 加号菜单
+
+除了 **Attach files or photos** 和 **Generate a picture**，加号菜单还逐行列出最常用的[斜杠命令](slash-commands.md)，不用记命令名称。
+
+| 区域 | Conversation | Roleplay |
+| --- | --- | --- |
+| **Attach** | **Attach files or photos**、**Generate a picture** | **Attach files or photos**、**Generate a picture** |
+| **Fun**(娱乐) | **Selfie**、**Video message**、**Games**、**Roll dice** | **Illustrate**、**Video clip**、**Roll dice**、**Random event**、**HTML panel** |
+| **Reference**(引用) | **Link with @** | 无 |
+| **Chat**(聊天) | **Status**、**Remind me**、**New scene**、**Messages**、**Peek prompt**、**Help** | **Guide the reply**、**Impersonate**、**Speak as**、**New scene**、**Messages**、**Peek prompt**、**Help** |
+
+- **Games**、**Random event**、**Peek prompt** 和 **Help** 会立即执行，分别相当于输入 `/games`、`/random`、`/prompt` 或 `/help`。输入框里的文字原样保留。**Peek prompt** 会打开[提示词预览](peek-prompt.md)。
+- 点击其他命令行会打开表单：电脑上是窗口，手机上则从屏幕底部滑出面板。表单会询问细节，并在 **Same as typing**(相当于输入) 下显示即将执行的命令。点主按钮执行命令，效果就像直接输入命令。输入框里原有的文字会保留。
+  - **Video message**(视频消息) 会询问由谁发送视频。**Selfie** 会询问谁要入镜。你可以从聊天角色和代表你的用户角色的 **Me** 中选最多 7 人。第一个选中的人物发送自拍，其余最多 6 人一同入镜。表单还会询问你希望照片展示什么。
+  - **Guide the reply**(引导回复) 会询问谁来回复，也可以选 **Anyone**(任何人)，还会询问剧情走向。
+  - **Status** 会询问状态，聊天里有多个角色时还会询问要设置哪个角色。
+  - **Roll dice**(掷骰) 初始值为 `1d20`，按钮范围从 d4 到 d100。可以输入任意骰子组合，例如 `2d6+3`。
+  - **Remind me**(提醒我) 会询问等待时间（可用小时和分钟填写，也可以按 **15 min** 之类的按钮），以及提醒内容。
+  - **Impersonate**(代写)（Roleplay）是个[子菜单](#submenus-and-more)。**Write it as a draft**(写成草稿) 会把回复放进消息框，方便你先修改。**Post it**(直接发送) 则会写完后立即发送。两者都可以补充代写方向，也可以留空。**Impersonate prompt**(代写提示词) 显示当前聊天用于代写的指令。你可以修改它，也可以用 **Reset to default** 恢复默认指令。见[引导生成和 Impersonate](guided-and-impersonate.md)。
+  - **Speak as**(以角色身份发消息)（Roleplay）会询问谁来发言以及要发什么消息。消息留空就由该角色自己写回复。
+  - **New scene**(新场景) 会询问接下来发生什么，留空则延续之前的对话。它和 `/scene` 一样，从聊天分出一个 Roleplay 场景。
+  - **HTML panel**(HTML 面板)（Roleplay）会询问面板要展示什么。可以从 **Map**(地图)、**Letter**(信件)、**Notice board**(公告栏) 和 **Character sheet**(角色表) 开始。面板绘制时不运行脚本，因此只是静态图片，无法在上面移动棋子。
+  - **Messages**(消息) 是个子菜单，包含 **Hide messages**(隐藏消息)、**Unhide messages**(取消隐藏消息) 和 **Go to message**(跳转到消息)。前两项可以输入单条消息的编号，也可以输入范围的首尾编号，从聊天的第一条消息开始数。在 Roleplay 中，**Hide messages** 可以只对某个角色隐藏这些消息。**Go to message** 会询问一个编号，并滚动到那条消息。
+  - **Illustrate**(绘制插图) 可以指定用于作画的消息范围（例如第 4 到 9 条）、入镜人物和要画的内容。你可以从聊天角色和 **Me** 中选择最多 12 人，也可以一个都不选，由场景决定。范围留空就使用最近的消息。
+  - 表单在执行前会在字段旁标出缺失的内容，例如没有写提醒文字。
+  - 关闭表单时，输入的内容会保留在当前聊天中，直到执行命令。
+  - 回复仍在生成时，表单的按钮会等回复结束。
+  - 如果两个角色同名，命令无法区分，因此这两个角色都不能选。命令会把角色名误认成其他人的情况也一样，例如 **Selfie** 中名为 Me 的角色。**Illustrate** 会把人物写成列表，因此无法选择名字含逗号或引号的角色。如果有角色和你的用户角色同名，也不能选 **Me**。在 **Selfie** 中，名字含逗号或引号的角色可以发送自拍，却不能加入其他入镜人物的列表。表单会说明这一点，并请你先选这个角色。**Illustrate** 也不接受超过 100 个字符的名字。
+- **Link with @**(用 @ 引用) 会输入 `@`，打开聊天中的角色列表，和直接输入 `@` 一样。
+
+<a id="submenus-and-more"></a>
+
+### 子菜单和 More
+
+**Impersonate** 或 **Messages** 等带箭头的行会在原位置打开选项。菜单保持打开，顶部的返回行会显示你当前的位置。按 <kbd>Right arrow</kbd> 打开子菜单，按 <kbd>Left arrow</kbd> 或 <kbd>Escape</kbd> 返回。在顶层按 <kbd>Escape</kbd> 会关闭菜单。
+
+点最后一行 **More**(更多)，可以看到所有命令行，每一行都有图钉。每一行初始都处于固定状态，因此显示在顶层。点行上的图钉（**Move … to More**）可将它移出顶层。它仍留在 **More** 中，可以用 **Keep … in the menu** 再次固定。要调整已固定命令的顺序，拖动该行的手柄，或将焦点移到手柄上，按 <kbd>Alt</kbd> + <kbd>Up</kbd> 或 <kbd>Down</kbd>。
+
+Roleplay 和 Conversation 分别保留自己的固定设置。它们会随设置保存，因此你使用的每台设备上都显示相同菜单。
+
+每行只会在聊天可以使用相应命令时显示。**Generate a picture**、**Selfie**、**Video message**、**Illustrate** 和 **Video clip** 需要 Illustrator 智能体。
+
+用方向键在菜单里移动，按 <kbd>Enter</kbd> 选择，按 <kbd>Escape</kbd> 关闭。手机上，向下拉面板或点击面板外部即可关闭。
 
 ## 在消息中显示图库图片
 

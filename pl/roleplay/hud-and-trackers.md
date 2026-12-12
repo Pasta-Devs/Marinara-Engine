@@ -17,7 +17,7 @@ Jeśli to nie zadziałało: gdy żaden agent śledzący nie jest włączony, pas
 
 ## Gdzie pojawia się pasek HUD
 
-Na telefonie trackery to ruchome przyciski **World State** i **Player & Tracker**. Dotknij jednego z nich, żeby otworzyć jego panel, a **X**, żeby go zamknąć. Gdy World State ma już szczegóły, jego przycisk pokazuje mały baner z lokalizacją, dniem, godziną, pogodą i temperaturą. Przeciągnij przyciski w dowolne miejsce. Czat zapamiętuje, gdzie je ustawisz. Ich wygląd zależy od ustawienia **Chat widget style** (styl widgetów czatu) w **Settings → Appearance → App** (ustawienia, wygląd, aplikacja).
+Na telefonie trackery to ruchome przyciski **World State** i **Player & Tracker**. Dotknij jednego z nich, żeby otworzyć jego panel, a **X**, żeby go zamknąć. Gdy World State ma już szczegóły, jego przycisk pokazuje mały baner z lokalizacją, dniem, godziną, pogodą i temperaturą. Przeciągnij pływający przycisk w dowolne miejsce. Czat zapamięta, gdzie go ustawisz. Ich wygląd zależy od ustawienia **Chat widget style** (styl widgetów czatu) w **Settings → Appearance → App Style** (ustawienia, wygląd, styl aplikacji). Aby przenieść World State znad czatu, włącz **World State in the top bar** (stan świata na górnym pasku) na karcie **Tracker Panel** w **Settings → Appearance → Tracker Panel**. Przycisk pojawi się na górnym pasku i nie będzie można go przeciągnąć.
 
 Na komputerze te same trackery pojawiają się w jednym z dwóch miejsc:
 
@@ -31,7 +31,7 @@ Naraz korzystasz tylko z jednego z nich. Zobacz [Panel **Tracker Panel**](#the-t
 | Widget | Wymagany agent | Co pokazuje |
 | --- | --- | --- |
 | **World State** | World State | Miejsce, datę, godzinę, pogodę, temperaturę i własne pola świata |
-| **Persona Stats** | Persona Stats | Paski statusu persony (postaci, w którą się wcielasz) i linię statusu |
+| **Persona Stats** | Persona Stats | Paski stanu persony i wiersz stanu, a po włączeniu także pule RPG, strój i pola niestandardowe |
 | **Present Characters** | Character Tracker | Kto jest w scenie, wraz z nastrojem, wyglądem i własnymi polami |
 | **Inventory** | Persona Stats | Przedmioty, które nosisz, wraz z liczbą sztuk |
 | **Inventory Tracker** | Inventory Tracker | Osobne listy walut, założonego wyposażenia i noszonych przedmiotów |
@@ -52,7 +52,7 @@ Każde pole można edytować, więc wartość źle ustawioną przez AI da się p
 2. Kliknij wartość i wpisz nową.
 
 - **World State**: pola **Location**, **Date**, **Time**, **Weather**, **Temperature** oraz własne pola świata.
-- **Persona Stats**: linia **Status** oraz nazwane paski z wartością bieżącą i maksymalną. Paski da się dodawać i usuwać.
+- **Persona Stats**: linia **Status** oraz nazwane paski z wartością bieżącą i maksymalną. Paski da się dodawać i usuwać. Po włączeniu odpowiednich opcji **Persona fields** (pola persony) w agencie pod paskami pojawią się wiersz **Outfit** (strój), pola niestandardowe oraz pule RPG, takie jak HP i MP. Edytuj i blokuj je tak samo jak paski. Pule pochodzą z karty persony, a nazwy pól niestandardowych z ustawień agenta.
 - **Present Characters**: dodawanie i usuwanie postaci. Każdej z nich da się zmienić emoji, imię, pola **Mood**, **Look**, **Outfit**, **Thinks** (prywatne myśli) i własne pola. Do każdej postaci można wgrać awatar. Przycisk **Auto** włącza i wyłącza "Auto-generate avatars".
 - **Inventory**: dodawanie i usuwanie przedmiotów oraz zmiana nazw i liczby sztuk.
 - **Inventory Tracker**: dodawanie i usuwanie wpisów w grupach **Currencies**, **Equipped** i **Inventory**. Aby przenieść przedmiot do innej grupy, usuń go i dodaj w tamtej grupie.

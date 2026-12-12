@@ -12,7 +12,22 @@
 - **Regenerate**(재생성)는 AI 답변의 새 버전을 모델에 요청합니다. 각 버전을 스와이프라고 부릅니다.
 - **Delete**(삭제)는 메시지를 지웁니다.
 
-버튼은 아이콘으로 표시됩니다. 각 버튼의 라벨은 아래와 같습니다. 일부 버튼은 특정 상황에서만 나타납니다.
+툴바에는 고정한 버튼 몇 개와 **More actions**(추가 작업)(⋯)가 표시됩니다. More에 그 메시지에 사용할 수 있는 모든 작업이 이름과 함께 표시되어 아이콘의 뜻을 추측할 필요가 없습니다. 일부 작업은 특정 상황에서만 표시됩니다.
+
+기본으로 고정되는 작업:
+
+- **Roleplay**: Copy, Edit, Regenerate, Peek prompt, View model thoughts, Branch from here, Delete.
+- **Conversation**: Reply, Add reaction, Copy, Edit, Regenerate, Peek prompt, View model thoughts, Branch from here.
+
+### 툴바에 둘 작업 고르기
+
+1. 아무 메시지에서 **More actions**를 여세요.
+2. 작업 옆의 핀을 탭하면 툴바에 고정되고, 채워진 핀을 탭하면 More로 돌아갑니다.
+3. 고정된 작업 옆의 손잡이를 드래그해 위치를 바꾸세요. 손잡이에 초점을 맞춰 <kbd>Alt</kbd>+<kbd>Up</kbd> 또는 <kbd>Alt</kbd>+<kbd>Down</kbd>을 눌러도 됩니다.
+
+Roleplay와 Conversation은 각각 선택 항목을 기억합니다. 해당 모드의 모든 채팅과 모든 기기에 적용됩니다. 추론이나 재작성이 없거나 Text to Speech가 꺼져 있으면, 해당 메시지에서 쓸 수 없는 고정 작업은 표시되지 않습니다.
+
+### 각 작업이 하는 일
 
 | 버튼 | 하는 일 |
 | --- | --- |
@@ -31,6 +46,8 @@
 | **View model thoughts**(모델의 생각 보기) | 모델이 감춰 둔 추론을 엽니다. 모델이 추론을 돌려준 경우에만 표시됩니다. |
 | **Show original before rewrite**(재작성 전 원문 보기) / **Show rewritten version**(재작성된 버전 보기) | 에이전트(답변과 함께 실행되는 보조 기능)가 메시지를 재작성했을 때 원문과 재작성된 텍스트를 오갑니다. |
 | **Mark as new start**(새 시작점으로 표시) | Roleplay에서만 표시됩니다. Advanced Memory(Marinara의 장기 기억 기능)가 켜져 있을 때 채팅에 대한 모델의 기억을 이 메시지부터 시작합니다. [Advanced Memory](../agents/memory.md)를 참고하세요. |
+| **Speak** / **Stop speaking** | Text to Speech가 켜져 있을 때 메시지를 읽어 줍니다. |
+| **Voice controls** | Roleplay 전용입니다. 이 메시지의 읽기, 일시 중지, 캐시된 음성 지우기, 볼륨 조절을 엽니다. |
 | **Pause speaking**(말하기 일시 중지) / **Resume speaking**(말하기 재개) / **Restart speaking**(말하기 다시 시작) | Text to Speech(음성 합성, 메시지를 소리 내어 읽어 주는 기능)가 켜져 있고 읽는 중일 때 음성을 제어합니다. |
 
 더 알아보기: [Peek Prompt](peek-prompt.md), [채팅 분기](branches.md), [장면](../roleplay/scenes.md)(장면 채팅은 채팅에서 갈라져 나온 짧은 Roleplay입니다), [메시지 번역](../integrations/message-translation.md), [Text to Speech(TTS) 설정](../media/tts-setup.md), [지침 기반 생성과 Impersonate](guided-and-impersonate.md), [비공개 메모](../roleplay/getting-started.md#your-private-notes).

@@ -55,7 +55,7 @@
 
 Marinara는 앱 페이지를 불러올 때마다 채팅마다 한 번씩 갱신을 시도합니다. 실패하면 페이지를 새로 고칠 때까지 다시 시도하지 않습니다. **Generate**를 클릭하면 다시 시도합니다.
 
-**Chat Settings**의 같은 **Schedules** 영역에 있는 **Schedule generation preferences**(스케줄 생성 설정)에는 스케줄을 쓰는 방식에 대한 자유 형식 지침을 적습니다. 다음에 스케줄을 생성할 때 모든 Conversation 채팅에 적용됩니다. 예시는 다음과 같습니다.
+**Schedule generation preferences**(스케줄 생성 설정)는 **Chat Settings → Autonomous Messaging**의 시간대 아래에 있습니다. 스케줄을 쓰는 방식에 대한 자유 형식 지침을 적을 수 있습니다. 다음에 스케줄을 생성할 때 모든 Conversation 채팅에 적용됩니다. 예시는 다음과 같습니다.
 
 ```text
 Make everyone go to sleep before midnight. I work 9-5 on weekdays.
@@ -80,6 +80,49 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 - **Daily safety limit**: 이 캐릭터의 하루 최대 체크인 횟수입니다. **Default**(기본값)로 두거나 1 이상의 정수를 입력하세요. 채팅에도 숫자 제한이 있으면 더 낮은 숫자가 적용되고, 없으면 이 숫자가 수다스러움 숫자를 대신합니다.
 - **Delay while you're away**(자리 비움 중 대기 시간): 캐릭터의 상태가 **Away**일 때 응답하기 전에 더 기다리는 시간(분)입니다. 비워 두면 1분에서 3분 사이 무작위입니다. 0에서 120까지 쓸 수 있습니다.
 - **Delay while you're busy**(바쁨 상태 중 대기 시간): 캐릭터의 상태가 **Busy**일 때 같은 방식으로 적용됩니다. 비워 두면 2분에서 5분 사이 무작위입니다. 0에서 120까지 쓸 수 있습니다.
+
+### 공유 시간: 캐릭터 스케줄 연결하기
+
+룸메이트, 동료 부대원, 연인처럼 함께 일과를 보내는 캐릭터를 연결하세요. **Schedule AI**는 상대의 스케줄을 고려해 이 캐릭터의 한 주를 계획합니다. 연결해도 상대의 스케줄은 바뀌지 않습니다.
+
+1. 스케줄 편집기에서 **Shared time**을 여세요.
+2. **Link characters**를 클릭하고 캐릭터를 하나 이상 고르세요. 캐릭터마다 행 하나가 생깁니다. 현재 열린 채팅의 캐릭터가 **In this chat**(이 채팅에 있음) 아래에 먼저 표시됩니다.
+3. 각 행의 **Link type**을 고르세요(아래 표 참고).
+4. 선택 사항: **What they share**에 함께 하는 일을 적으세요. 예를 들어 `roommates; breakfast together at 7`을 입력할 수 있습니다.
+5. **Save schedule**을 클릭하세요. 연결이 스케줄과 함께 저장됩니다.
+
+| 연결 유형 | 결과 |
+| --- | --- |
+| **Together** | 두 캐릭터가 서로의 일정에 맞춰 계획합니다. |
+| **Follows** | 이 캐릭터가 상대의 스케줄에 맞춥니다. |
+| **Leads** | 상대가 이 캐릭터의 스케줄에 맞춥니다. |
+
+캐릭터 두 명 사이에는 연결이 하나만 있습니다. 두 캐릭터의 편집기에 각각 자기 관점의 연결이 표시됩니다. 한쪽의 **Follows**는 반대쪽의 **Leads**입니다. 어느 쪽에서든 연결을 바꾸거나 지울 수 있습니다. 캐릭터 셋 이상이 **Follows**로 원을 이루면(A가 B, B가 C, C가 A를 따르는 경우), 직접 연결된 두 캐릭터씩 **Together**처럼 서로의 일정에 맞춰 계획합니다.
+
+**Chat Settings** 또는 **Character Schedule Manager**에서 **Generate**로 여러 캐릭터의 스케줄을 한꺼번에 생성하면, 연결된 캐릭터들은 그룹 단위로 계획을 세웁니다.
+
+1. **Schedule AI**가 먼저 팀 훈련이나 저녁 식사처럼 각 그룹이 함께 할 일을 정합니다. 그룹 내 모든 캐릭터에 같은 시간을 정하며, 그동안 **Character Schedule Manager**의 해당 행에는 **Planning shared time**이 표시됩니다.
+2. 그 계획에 맞춰 캐릭터마다 한 주의 초안을 작성합니다. 다른 캐릭터들이 따르는 캐릭터의 스케줄을 먼저 쓰고, 그 뒤에 따르는 캐릭터가 새 스케줄에 맞춰 계획합니다.
+
+스케줄에 포함된 공동 계획은 편집기의 **Shared time** 아래 **Planned with the group** 뒤에 나옵니다. 읽기 전용입니다. 바꾸려면 그룹 스케줄을 다시 생성하세요.
+
+**Character Editor**의 **Conversation** 섹션에 있는 **Weekly schedule** 카드는 요약 아래의 **Shared time with** 뒤에 연결된 캐릭터의 이름을 표시합니다. **Chat Settings**와 **Character Schedule Manager**의 **Edit schedules** 아래 행에도 이름이 표시됩니다.
+
+#### 갱신이 필요한 스케줄
+
+스케줄은 계획할 때 기준으로 삼은 연결 스케줄을 기억합니다. 나중에 그중 하나가 바뀌면 스케줄에 **Out of date** 표시와 스케줄이 바뀐 캐릭터의 이름이 아래 위치에 나타납니다.
+
+- **Character Schedule Manager**의 해당 행 배지. **Select out of date**로 한꺼번에 선택해 함께 다시 생성할 수 있습니다.
+- 편집기의 **Shared time** 아래 해당 캐릭터의 행.
+- **Character Editor**의 **Weekly schedule** 카드.
+
+스케줄의 초안을 만든 뒤에 추가된 연결이나, 아직 스케줄이 없는 캐릭터와의 연결은 다른 스케줄을 오래된 것으로 표시하지 않습니다.
+
+#### 연결된 스케줄 다시 쓰기
+
+다른 캐릭터의 계획에 쓰이는 스케줄을 바꿔 저장하면, 편집기가 닫히기 전에 **Redraft N linked schedules**가 표시됩니다. 저장한 스케줄을 기준으로 해당 캐릭터들의 한 주를 다시 쓰고 **Generate**처럼 진행 상황을 캐릭터별로 보여 주면서 바로 저장합니다. 건너뛰려면 **Done**을 클릭하세요. 이 스케줄 때문에 연결된 캐릭터의 스케줄이 오래된 경우, **Shared time**의 해당 행에서 **Redraft**를 눌러 그 캐릭터의 스케줄만 다시 작성할 수도 있습니다.
+
+> **참고:** **Together** 또는 **Follows** 연결마다 다른 캐릭터의 스케줄이 Schedule AI 요청에 추가되므로 연결이 많을수록 토큰을 많이 씁니다. **Leads** 연결은 이 캐릭터의 요청에 아무것도 추가하지 않습니다. 연결이 원을 이루면 **Together**로 처리합니다. 아직 스케줄이 없는 연결 캐릭터는 **What they share**와 캐릭터 카드의 요약(또는 설명의 시작 부분)으로 설명합니다. 연결된 캐릭터 여러 명의 스케줄을 한꺼번에 생성하면 공동 계획을 위해 그룹마다 Schedule AI 요청을 한 번 더 보냅니다.
 
 ### Schedule AI: 한 주 다시 쓰기
 

@@ -46,6 +46,8 @@ In **Edit account** prüft **Test account** (Konto testen) den Key, **Usage and 
 
 Jedes Konto zeigt das Symbol seines Dienstes. Die Symbole werden mit Marinara ausgeliefert und nie aus dem Internet geladen. Ein Konto mit eigener Adresse zeigt das Symbol eines bekannten Servers oder Gateways, wenn seine Adresse oder sein Name einen solchen enthält, etwa Ollama, LM Studio, KoboldCpp, Bifrost oder LiteLLM. Andernfalls zeigt es den ersten Buchstaben seines Namens. Um ein eigenes zu wählen, klick auf das Bild eines Kontos und wähl dann ein Dienst-Logo, lade ein Bild hoch oder nutze Buchstaben.
 
+<a id="starred-models"></a>
+
 ## Mit Stern markierte Modelle
 
 Ein Stern markiert die Modelle, die du schnell finden willst. Mit Stern markierte Modelle stehen unter **Starred** (mit Stern markiert) weit oben in jeder Modellauswahl: in den Fenstern **Model for** (Modell für) der Seite **Jobs**, in **Model for this chat** (Modell für diesen Chat) und in den Modellfeldern der **Chat Settings** (Chat-Einstellungen) und des Agenten-Editors.
@@ -53,6 +55,8 @@ Ein Stern markiert die Modelle, die du schnell finden willst. Mit Stern markiert
 Um ein Modell mit einem Stern zu markieren, klick in der Liste **Add model** (Modell hinzufügen) des Kontos auf seinen Stern oder wähl **Star** (mit Stern markieren) im Menü **⋯** des Modells. Auch wenn du einem Modell eine Aufgabe gibst, wird es gespeichert.
 
 Um den Stern zu entfernen, klick erneut darauf. Marinara entfernt das Modell und zeigt einige Sekunden lang **Undo** (rückgängig). Ohne Stern bleibt das Modell erhalten, wenn ein Chat es nutzt, es im Bereich **Jobs** eine Rolle hat, eigene Einstellungen besitzt oder das letzte Modell seines Kontos ist. Die Meldung nennt den Grund.
+
+Um die Reihenfolge zu ändern, klick in einer Modellauswahl neben **Starred** auf **Edit order** (Reihenfolge bearbeiten) und zieh ein Modell an seinem Griff. Du kannst Modelle aus verschiedenen Konten beliebig mischen. Mit der Tastatur setzt du den Fokus auf einen Griff und drückst **Alt + Up** oder **Alt + Down**. Klick zum Schluss auf **Done** (Fertig). Während du die Reihenfolge bearbeitest, wählt ein Klick das Modell nicht aus. Marinara speichert die Reihenfolge mit deinen übrigen Einstellungen, sodass sie auf allen Geräten gleich ist. Auch die **Starred**-Liste eines einzelnen Kontos übernimmt sie. Modelle, die du später markierst, kommen ans Ende.
 
 ## Modellaktionen
 

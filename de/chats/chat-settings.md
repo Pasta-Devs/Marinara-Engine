@@ -10,6 +10,8 @@
 
 Wenn du einen Chat anlegst, öffnet sich Chat Settings von selbst. Zum Schließen tippst du auf sein **X** oder noch einmal auf die Schieberegler-Schaltfläche.
 
+Am Telefon schwebt die Schaltfläche über dem Chat. Du kannst sie an eine beliebige Stelle ziehen. Damit sie stattdessen neben **More** in der oberen Leiste steht, schalte **Chat Settings in the top bar** (Chat-Einstellungen in der oberen Leiste) unter **Settings → Appearance → App Style** ein.
+
 Am Computer liegt die Schieberegler-Schaltfläche anfangs oben rechts im Chat. Ist rechts das Tracker Panel eingeblendet, liegt sie anfangs links neben diesem Panel. Das Tracker Panel ist ein Seitenpanel in Roleplay, das zeigt, was Agenten (Helfer, die neben den Antworten mitlaufen) verfolgen, etwa die Charaktere in der Szene.
 
 Du kannst die Schieberegler-Schaltfläche an eine passendere Stelle ziehen. Beim Ziehen richtet sie sich an benachbarten Chat-Schaltflächen aus. Am Computer hältst du <kbd>Alt</kbd> gedrückt, um sie frei zu platzieren. Jeder Chat merkt sich die Position. Ein kleiner Punkt auf der Schaltfläche zeigt an, dass Agenten arbeiten. In einem Roleplay-Chat mit Advanced Memory Recall zeigt ein ruhig leuchtender Punkt in der anderen Ecke, dass die Erinnerungen an einige Szenen Aufmerksamkeit brauchen. Siehe [Gedächtnisprobleme beheben](../agents/memory.md#fixing-memory-problems).

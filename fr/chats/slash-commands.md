@@ -7,7 +7,7 @@ Une commande slash est un raccourci que tu tapes dans la zone de message, en com
 1. Tape la commande dans la zone de message, en bas d'un chat.
 2. Clique sur **Send** (envoyer), ou appuie sur <kbd>Enter</kbd> si **Send on Enter** (envoyer avec Enter) est activé pour ton mode de chat. Voir [Envoyer des messages et le streaming](sending-and-streaming.md#send-on-enter).
 
-Dès que tu tapes `/`, un menu des commandes correspondantes apparaît au-dessus de la zone. Chaque ligne indique le format de la commande et une courte description. Clique sur une ligne pour la placer dans la zone, ajoute le texte voulu, puis envoie. Le texte indicatif de la zone mentionne aussi les commandes : **Write your response, / for commands** en Roleplay, et "Message @Alice, / for commands" en Conversation.
+Dès que tu tapes `/`, un menu des commandes correspondantes apparaît au-dessus de la zone. Chaque ligne indique le format de la commande et une courte description. Clique sur une ligne pour la placer dans la zone, ajoute le texte voulu, puis envoie. La ligne reste visible si tu tapes une espace après le nom d'une commande, ce qui te laisse lire son format. Le premier <kbd>Enter</kbd> ferme alors seulement le menu. Le texte indicatif de la zone mentionne aussi les commandes : **Write your response, / for commands** en Roleplay, et "Message @Alice, / for commands" en Conversation. Le menu plus à côté de la zone propose les commandes les plus utilisées. La plupart ouvrent un formulaire qui remplit la commande à ta place. Voir [Le menu plus](sending-and-streaming.md#the-plus-menu). Le menu propose `/hide`, `/unhide`, `/goto`, `/scene` et `/prompt` dans les deux modes. En Roleplay, il propose aussi `/as`, `/html` et les commandes `/impersonate`.
 
 Dans les tableaux, le format de chaque commande figure dans sa ligne. Remplace les libellés entre crochets, comme `[name]` ou `[range]`, par tes propres valeurs, et ne tape pas les crochets. Les éléments marqués `(optional)` peuvent être omis. Un `|` sépare les alternatives. Beaucoup de commandes ont des alias plus courts, comme `/cont` pour `/continue`. Pour voir toutes les commandes dans l'application, tape :
 
@@ -17,7 +17,7 @@ Dans les tableaux, le format de chaque commande figure dans sa ligne. Remplace l
 
 Certaines commandes s'exécutent dans ton navigateur et ne coûtent rien. D'autres demandent au modèle d'écrire du texte, ce qui utilise ton compte et peut consommer des tokens (les unités que les services comptent et facturent).
 
-Les commandes slash fonctionnent dans les zones de message Conversation et Roleplay. En Game, seule `/illustrate` (ou `/ill`) employée seule, sans plage ni prompt, fonctionne, et uniquement quand les illustrations de Game sont configurées avec un compte d'images. Tout autre texte qui commence par une barre oblique est envoyé comme du texte normal. En Roleplay et en Conversation, les commandes `/illustrate`, `/selfie` et `/video` ont besoin de l'agent Illustrator et n'apparaissent que s'il est installé.
+Les commandes slash fonctionnent dans les zones de message Conversation et Roleplay. En Game, seule `/illustrate` (ou `/ill`) employée seule, sans plage ni prompt, fonctionne, et uniquement quand les illustrations de Game sont configurées avec un compte d'images. Tout autre texte qui commence par une barre oblique est envoyé comme du texte normal. En Roleplay et en Conversation, les commandes `/photo`, `/illustrate`, `/selfie` et `/video` ont besoin de l'agent Illustrator et n'apparaissent que s'il est installé.
 
 Plusieurs commandes utilisent des numéros de message. Marinara compte à partir du premier message du chat, qui porte le numéro 1. `/goto`, `/hide` et `/unhide` utilisent ces numéros. **Show message numbers** (afficher les numéros des messages) les affiche. Voir [Actions sur les messages](messages.md#message-display-toggles).
 
@@ -34,7 +34,9 @@ Elles fonctionnent en Conversation et en Roleplay.
 | `/hide` | Masque des messages au modèle pour les tours suivants. Format : `/hide [range] [name (optional)]`. |
 | `/unhide` | Rétablit les messages masqués globalement. Format : `/unhide [range]`. |
 | `/sys` | Ajoute un message système. Il apparaît dans le chat et oriente le modèle, mais aucun personnage ne le prononce. Alias : `/system`. Format : `/sys [message]`. |
+| `/prompt` | Ouvre l'aperçu du prompt de ce chat sans envoyer de message. `{{prompt}}` fait la même chose. Voir [Peek Prompt](peek-prompt.md). |
 | `/macros` | Liste les macros de prompt comme `{{user}}` et `{{char}}`. Alias : `/macro`. |
+| `/photo` | Ouvre **Generate a picture** (générer une image) pour créer une image et la joindre à ton prochain message. Le texte après la commande sert de description. Nécessite l'agent Illustrator. Voir [Générer une image](sending-and-streaming.md#generate-a-picture). Format : `/photo [what it shows (optional)]`. |
 | `/remind` | Lance un minuteur, puis publie un rappel dans le chat. Alias : `/reminder`, `/timer`. Format : `/remind [time] [message]`. |
 
 Exemples :
@@ -68,7 +70,7 @@ Mets entre guillemets les noms qui contiennent des espaces. Les anciennes formes
 | `/roll` | Lance des dés et publie le résultat. Alias : `/r`, `/dice`. Format : `/roll [dice (optional)]`. |
 | `/random` | Demande au modèle d'ajouter un événement surprise. Alias : `/rand`, `/event`. |
 | `/scene` | Démarre une scène Roleplay qui crée une branche à partir de la conversation. Alias : `/rp`. Format : `/scene [description (optional)]`. |
-| `/illustrate` | Roleplay uniquement. Génère une image de galerie. Nécessite l'agent Illustrator. Alias : `/ill`. Format : `/illustrate [range=N-M] [template=name] [prompt]`. |
+| `/illustrate` | Roleplay uniquement. Génère une image de galerie. Nécessite l'agent Illustrator. Alias : `/ill`. Format : `/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`. |
 | `/html` | Roleplay uniquement. Crée un artefact propre à l'univers de l'histoire, comme `a spellbook page`, à la fin de la dernière réponse. Format : `/html [what you want]`. |
 | `/video` | Roleplay uniquement. Crée un court clip de la dernière réponse, ou de ta description, sous cette réponse. Suit le réglage **First frame** (première image) d'Illustrator. Nécessite Illustrator. Format : `/video [description]`. |
 | `/impersonate` | Écrit une réponse avec ton persona. La publie, ou écrit un brouillon dans la zone de message si **Destination du résultat** est réglé sur **Brouillon de message** dans les réglages du chat. Aussi `/imp`. Format : `/impersonate [direction (optional)]`. |
@@ -115,7 +117,7 @@ Avec un nom et sans expression, la commande liste les expressions de ce personna
 
 ### Illustrer et créer des artefacts
 
-`/illustrate range=12` illustre le message 12. `/illustrate range=12-18` envoie les messages 12 à 18 à Illustrator. Utilise les mêmes numéros de message que pour `/goto`, dans l'ordre croissant, avec au plus 200 messages. Les messages masqués restent exclus. L'image est jointe au dernier message visible de la plage. Les messages plus anciens restent disponibles avec Advanced Memory activé. Sans `range=`, la commande porte sur la scène actuelle. Sans `template=`, un prompt que tu tapes est utilisé tel quel.
+`/illustrate range=12` illustre le message 12. `/illustrate range=12-18` envoie les messages 12 à 18 à Illustrator. Utilise les mêmes numéros de message que pour `/goto`, dans l'ordre croissant, avec au plus 200 messages. Les messages masqués restent exclus. L'image est jointe au dernier message visible de la plage. Les messages plus anciens restent disponibles avec Advanced Memory activé. Sans `range=`, la commande porte sur la scène actuelle. Sans `template=` ni `characters=`, le texte est utilisé tel quel.
 
 `template=` dessine une seule image dans un autre des styles du sélecteur **Prompt Mode** (mode de prompt) d'Illustrator. Le chat conserve son propre **Prompt Mode**. Tape le nom du style tel que le sélecteur l'affiche, sans distinction de majuscules ni de minuscules. Les espaces, `-` et `_` sont considérés comme identiques, et un nom qui contient des espaces se met entre guillemets. `template=default` correspond à **Illustration**.
 
@@ -125,6 +127,13 @@ Avec un nom et sans expression, la commande liste les expressions de ce personna
 ```
 
 Avec `template=`, le texte que tu tapes, au plus 2 000 caractères, indique au modèle qui rédige le prompt ce qu'il doit montrer, et le style vient toujours du mode. **Attach Card Appearance** (joindre l'apparence de la fiche) et **Send Avatar References** (envoyer les avatars en référence) fonctionnent comme pour le bouton **Illustrate** (illustrer) de la Gallery. Place `range=` et `template=` avant ton texte, dans n'importe quel ordre. Un nom qui ne correspond à aucun style affiche la liste de ceux que tu peux utiliser. Si deux styles portent le même nom, tape l'identifiant que le message indique entre parenthèses.
+
+Avec `characters=`, indique les personnes qui figurent sur l'image, séparées par des virgules. Utilise le nom connu dans le chat, ou seulement le prénom, et `me` pour ton persona. Si un personnage porte le nom de ton persona, `me` est refusé. Nomme le personnage ou retire-le de la liste. Le modèle qui écrit le prompt ne reçoit que l'apparence et les images de référence des personnes choisies, ainsi que leurs descriptions de personnage avec NovelAI. Sans `characters=`, la scène décide qui apparaît. Si tu ajoutes du texte avec `characters=`, jusqu'à 2 000 caractères servent de consigne au modèle qui écrit le prompt. Tu peux indiquer jusqu'à 12 noms.
+
+```text
+/illustrate characters="Raven, Beast Boy"
+/illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
+```
 
 `/html a terminal readout` ne nécessite aucun agent et fonctionne que **HTML Artifacts** (artefacts HTML) soit activé ou non. Le narrateur peut faire la même demande avec `[html: prompt="..."]` quand **HTML Artifacts** est activé sous **Roleplay Commands** (commandes Roleplay). Voir [Artefacts à la demande](../roleplay/getting-started.md#artifacts-on-demand).
 
@@ -139,7 +148,7 @@ Ces commandes fonctionnent uniquement dans un chat Conversation.
 | Commande | Ce qu'elle fait |
 | --- | --- |
 | `/games` | Ouvre le sélecteur des jeux installés. `/game` et `/play` font la même chose. |
-| `/selfie` | Génère un selfie avec l'agent Illustrator. Ajoute un nom pour choisir un personnage. Format : `/selfie [name (optional)]`. |
+| `/selfie` | Envoie un selfie avec l'agent Illustrator. Indique le personnage qui le prend, ou utilise `me` pour le tien, puis précise ce qu'il doit montrer. Voir [Demander un selfie à la main](../conversation/selfies.md#ask-for-a-selfie-by-hand). Ajoute `with="Name, Name"` pour un selfie de groupe. Format : `/selfie [name or me] [with="Name, Name"] [what it should show]`. |
 | `/video` | Demande à un personnage d'envoyer un court message vidéo, avec les réglages **Video messages** (messages vidéo) du chat. Voir [Messages vidéo](../conversation/selfies.md#video-messages). Format : `/video [name (optional)]`. |
 | `/uno` | Démarre une partie d'UNO avec les personnages du chat. |
 | `/chess` | Démarre une partie d'échecs en tête-à-tête avec un personnage. |

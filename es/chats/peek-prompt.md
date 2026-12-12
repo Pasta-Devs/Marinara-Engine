@@ -15,12 +15,13 @@ Desde un mensaje:
 
 Solo aparece en el último mensaje de IA. Los mensajes más antiguos no lo muestran.
 
-Desde el cuadro de entrada, lo que también funciona antes de cualquier respuesta de la IA:
+Desde el menú más o el cuadro de entrada. Estas opciones funcionan incluso antes de la primera respuesta de la IA:
 
-1. Escribe este texto exacto en el cuadro de mensaje: `{{prompt}}`
-2. Pulsa <kbd>Enter</kbd> o haz clic en **Send** (Enviar).
+- Haz clic en el botón con el signo más y luego en **Peek prompt**. Consulta [El menú más](sending-and-streaming.md#the-plus-menu).
+- Escribe `/prompt` en el cuadro de mensaje y envíalo.
+- O escribe este texto exacto y envíalo: `{{prompt}}`
 
-Marinara vacía el cuadro y abre la ventana en lugar de enviar un mensaje. `{{prompt_preview}}` y `{{preview_prompt}}` hacen lo mismo.
+**Peek prompt** en el menú más conserva tu borrador en el cuadro. Si envías `/prompt` o uno de los textos `{{prompt}}`, `{{prompt_preview}}` o `{{preview_prompt}}` por sí solo, Marinara vacía el cuadro y abre la ventana sin enviar un mensaje.
 
 ## Qué muestra la ventana
 

@@ -87,6 +87,21 @@ Você também pode puxar um painel pelo botão dele na barra superior: pressione
 - Flutuar e encaixar mantêm o seu lugar: a busca, as pastas abertas e a posição da rolagem continuam como estavam.
 - Em uma janela com menos de 1.024 pixels de largura, ou quando o aplicativo usa o layout de celular, os painéis abrem na barra lateral. Eles voltam a flutuar quando a janela tem pelo menos 1.024 pixels de largura e o aplicativo sai do layout de celular.
 
+- Clique em **Home** (início, o logotipo) para liberar a tela. Todas as janelas flutuantes livres e os editores abertos em página inteira ou flutuando livremente se fecham. Janelas e editores encaixados em uma borda ou ocupando toda a tela continuam abertos, assim como a barra lateral. Uma biblioteca que tenha passado para a barra lateral durante a edição volta para a própria janela. Ao fechar, o editor de personagem, persona, lorebook ou predefinição salva as mudanças. Se uma função, um script regex ou um agente tiver mudanças não salvas, o app pergunta antes. **Cancel** (cancelar) deixa tudo como estava.
+
+### Deixe um editor flutuando sobre o chat (computador)
+
+Os editores de personagem, persona, lorebook, predefinição, função, regex e agente abrem em página inteira, assim como a página de configurações de um agente do pacote. Páginas de pacote que desenham o próprio cabeçalho não têm o botão **Float** (deixar flutuando). Elas só flutuam se o último editor aberto estava flutuando. Para continuar lendo o chat enquanto edita, clique em **Float** no cabeçalho do editor (o botão de imagem em imagem, com o nome do editor, como **Float Character** ou **Float Agent**) ou puxe o cabeçalho para baixo com firmeza. O editor se destaca em uma janela sobre o chat, que continua ativo por baixo. O que você digitou fica como estava.
+
+- Mova, redimensione e encaixe a janela nas bordas da tela como um painel flutuante. Ela se sobrepõe às janelas dos painéis. Clique em uma delas para trazê-la para a frente. Uma janela estreita usa o layout estreito. Nos editores de seção, escolha uma seção na lista no topo. No editor de agentes, as configurações aparecem em uma coluna.
+- O cabeçalho, assim como o de um painel, diz qual é o editor (**Character**, **Persona** e assim por diante) e tem os botões **Back to a full page** (voltar à página inteira, o botão de imagem em imagem) e **Close the editor** (fechar o editor). Ao fechar com **Close the editor** ou com <kbd>Esc</kbd> na última etapa, a janela encolhe e volta para o botão do painel na barra superior.
+- Esses editores compartilham uma janela. Se você abrir um lorebook a partir de um personagem, ele abre nessa mesma janela. O editor lembra que estava flutuando e onde estava para o próximo editor que você abrir.
+- Escolha outro chat enquanto o editor flutua e ele continua aberto por cima do chat. Encaixado em uma borda ou ocupando toda a tela, ele também continua aberto quando você clica em **Home**.
+- Solte a janela sobre o botão do painel na barra superior para fechá-la: **Characters**, **Personas**, **Lorebooks**, **Presets** para predefinições, funções e scripts regex, ou **Agents** para agentes. O próximo editor volta a abrir em página inteira. Não dá para soltar ali uma função, um script regex ou um agente com mudanças não salvas. Salve antes ou use **Close the editor**.
+- <kbd>Esc</kbd> dentro da janela volta uma etapa, como o botão **Back** do editor.
+- Prof. Mari mantém a própria janela. Ela não se encaixa ao lado de um editor flutuante.
+- No layout de celular, os editores continuam a abrir em um painel inferior.
+
 ## A aba General
 
 Cada seção da aba **General** fica em **Settings → General**.

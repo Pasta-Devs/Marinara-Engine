@@ -10,6 +10,8 @@
 
 Chat Settings se abre por sí solo al crear un chat. Para cerrarlo, toca su **X** o vuelve a tocar el botón de controles deslizantes.
 
+En un teléfono, el botón flota sobre el chat y puedes arrastrarlo a cualquier lugar. Para ponerlo en la barra superior junto a **More**, activa **Chat Settings in the top bar** (Ajustes del chat en la barra superior) en **Settings → Appearance → App Style**.
+
 En una computadora, el botón de controles deslizantes empieza arriba a la derecha del chat. Con el Tracker Panel visible a la derecha, empieza a la izquierda de ese panel. El Tracker Panel es un panel lateral de Roleplay que muestra lo que siguen los agentes (ayudantes que se ejecutan junto con las respuestas), como los personajes de la escena.
 
 Puedes arrastrar el botón de controles deslizantes a un lugar mejor. Se alinea con los botones cercanos del chat mientras lo arrastras. En una computadora, mantén pulsada la tecla <kbd>Alt</kbd> para colocarlo libremente. Cada chat recuerda la posición. Un punto pequeño en el botón indica que los agentes están trabajando. En un chat de Roleplay con Advanced Memory Recall, un punto fijo en la otra esquina indica que algunas memorias de escenas necesitan atención. Consulta [Reparar problemas de memoria](../agents/memory.md#fixing-memory-problems).

@@ -135,7 +135,7 @@ Beide Optionen sind standardmäßig aus; dann bleiben Prompt und gespeicherte Da
 
 ## A4. Robustheit
 
-Alle Verhaltensänderungen hier sind standardmäßig deaktivierte Umgebungsoptionen, dokumentiert in der Robustheitstabelle von `docs/CONFIGURATION.md` und in `.env.example`. Getrennte Dateien erlauben einzelne Prüfung, Aufteilung und Rücknahme. Neue Parameter und Felder sind optional; `isRateLimitError` und `base-provider.ts` bleiben in diesem Commit unverändert.
+Alle Verhaltensänderungen hier sind Umgebungsoptionen, die standardmäßig aus sind (außer `STORAGE_YIELDING_SERIALIZE`, seit #10574 an), dokumentiert in der Robustheitstabelle von `docs/CONFIGURATION.md` und in `.env.example`. Getrennte Dateien erlauben einzelne Prüfung, Aufteilung und Rücknahme. Neue Parameter und Felder sind optional; `isRateLimitError` und `base-provider.ts` bleiben in diesem Commit unverändert.
 
 <a id="a4a-storage-writes"></a>
 
@@ -146,13 +146,13 @@ Alle Verhaltensänderungen hier sind standardmäßig deaktivierte Umgebungsoptio
 **Ergänzungen.**
 
 - `STORAGE_SKIP_UNCHANGED_WRITES`: Kein erneutes Schreiben, wenn Inhalt, Dateigröße und mtime dem letzten dauerhaft gespeicherten Stand dieses Prozesses entsprechen. Aus `.bak` wiederhergestellte Dateien werden immer neu geschrieben.
-- `STORAGE_YIELDING_SERIALIZE`: Große Shards werden in 12-ms-Abschnitten serialisiert, die die Ereignisschleife freigeben. Lange Chats blockieren andere Anfragen beim Speichern nicht; Ausgabe bytegleich zu `serializeTableRows`.
+- `STORAGE_YIELDING_SERIALIZE`: Große Shards werden in 12-ms-Abschnitten serialisiert, die die Ereignisschleife freigeben. Lange Chats blockieren andere Anfragen beim Speichern nicht; Ausgabe bytegleich zu `serializeTableRows`. **Seit #10574 standardmäßig an.** Text mit mehr als 2 Millionen Zeichen wird auch abschnittsweise geschrieben (`textWriteSlices`, ohne Surrogatpaare zu trennen). Das Kodieren eines 100-MB-Shards in einem einzigen `writeFile`-Aufruf blockierte etwa 240 ms. `STORAGE_YIELDING_SERIALIZE=false` stellt die Serialisierung und das Schreiben mit je einem Aufruf wieder her.
 
-**Unverändert.** Beide aus: weiterhin `serializeTableRows`, `beforeTableWrite`, `atomicWriteFile`. Jeder echte Schreibvorgang nutzt `atomicWriteFile`.
+**Unverändert.** Ist `STORAGE_SKIP_UNCHANGED_WRITES` aus und `STORAGE_YIELDING_SERIALIZE=false` gesetzt, gelten weiterhin `serializeTableRows`, `beforeTableWrite`, `atomicWriteFile`. Jeder echte Schreibvorgang nutzt `atomicWriteFile`.
 
 **Selbst prüfen.** `node scripts/run-regressions.mjs --filter robustness-storage-write`
 
-**Abschalten / zurücknehmen.** Beide Einstellungen ungesetzt lassen.
+**Abschalten / zurücknehmen.** Lass `STORAGE_SKIP_UNCHANGED_WRITES` ungesetzt und setz `STORAGE_YIELDING_SERIALIZE=false`.
 
 <a id="a4b-windows-boot"></a>
 

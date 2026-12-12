@@ -15,12 +15,13 @@ Por uma mensagem:
 
 Ele só aparece na última mensagem da IA. As mensagens mais antigas não o mostram.
 
-Pela caixa de entrada, o que também funciona antes de qualquer resposta da IA:
+Pelo menu do botão de mais ou pela caixa de entrada, você pode abrir a prévia antes mesmo de qualquer resposta da IA:
 
-1. Digite exatamente este texto na caixa de mensagem: `{{prompt}}`
-2. Pressione <kbd>Enter</kbd> ou clique em **Send** (enviar).
+- Clique no botão de mais e depois em **Peek prompt**. Veja [O menu do botão de mais](sending-and-streaming.md#the-plus-menu).
+- Digite `/prompt` na caixa de mensagem e envie o comando.
+- Ou digite exatamente este texto e envie: `{{prompt}}`
 
-Marinara limpa a caixa e abre a janela em vez de enviar uma mensagem. `{{prompt_preview}}` e `{{preview_prompt}}` fazem a mesma coisa.
+**Peek prompt** no menu do botão de mais mantém o rascunho na caixa. Quando você envia apenas `/prompt`, `{{prompt}}`, `{{prompt_preview}}` ou `{{preview_prompt}}`, Marinara limpa a caixa e abre a janela sem enviar uma mensagem.
 
 ## O que a janela mostra
 

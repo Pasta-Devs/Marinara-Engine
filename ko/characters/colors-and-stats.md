@@ -144,6 +144,7 @@ Professor Mari에게 시트를 채우거나 바꿔 달라고 요청할 수도 �
 | 값 | 바꾸는 주체 |
 | --- | --- |
 | HP 같은 캐릭터 **Pools** | **Character Tracker** 에이전트가 전투, 치료, 이야기 속 사건에 따라 바꿉니다. 플레이어의 페르소나는 추적하지 않습니다. |
+| HP 같은 페르소나 **Pools** | **Persona Stats** 에이전트의 **Persona fields** 아래 **RPG pools**가 켜져 있으면 이 에이전트가 바꿉니다. 채팅마다 여기 적힌 값에서 시작합니다. |
 | **Persona Status Bars** | **Persona Stats**(페르소나 스탯) 에이전트가 매 메시지 후에 바꿉니다. |
 | STR, DEX 같은 **Roleplay Stats**(롤플레이 스탯) | 어떤 에이전트도 바꾸지 않습니다. 전투와 Game Mode에서, 그리고 Roleplay나 Game Mode의 선택적 굴림에서 카드와 함께 전송됩니다. |
 

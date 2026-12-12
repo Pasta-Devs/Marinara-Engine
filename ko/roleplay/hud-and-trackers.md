@@ -17,7 +17,7 @@ HUD(heads-up display)는 Roleplay(롤플레이) 채팅에서 이야기의 실시
 
 ## HUD가 나타나는 곳
 
-휴대폰에서는 이동 가능한 **World State**와 **Player & Tracker**(플레이어 및 트래커) 버튼이 트래커입니다. 버튼을 탭하면 패널이 열리고, **X**를 탭하면 닫힙니다. World State에 정보가 생기면 그 버튼에 위치, 날짜, 시간, 날씨, 온도를 담은 작은 배너가 표시됩니다. 버튼은 원하는 곳으로 끌어 옮기세요. 채팅이 버튼 위치를 기억합니다. 버튼은 **Settings → Appearance → App**(설정 → 모양 → 앱)의 **Chat widget style**(채팅 위젯 스타일)을 따릅니다.
+휴대폰에서는 이동 가능한 **World State**와 **Player & Tracker**(플레이어 및 트래커) 버튼이 트래커입니다. 버튼을 탭하면 패널이 열리고, **X**를 탭하면 닫힙니다. World State에 정보가 생기면 그 버튼에 위치, 날짜, 시간, 날씨, 온도를 담은 작은 배너가 표시됩니다. 떠 있는 버튼은 원하는 곳으로 끌어 옮기세요. 채팅이 버튼 위치를 기억합니다. 버튼은 **Settings → Appearance → App Style**(설정 → 모양 → 앱 스타일)의 **Chat widget style**(채팅 위젯 스타일)을 따릅니다. World State를 채팅 위에 두고 싶지 않다면 **Settings → Appearance → Tracker Panel**에서 **World State in the top bar**를 켜세요. 버튼은 상단 바로 이동하며 끌어서 옮길 수 없습니다.
 
 컴퓨터에서는 같은 트래커가 두 곳 중 한 곳에 나타납니다.
 
@@ -31,7 +31,7 @@ HUD(heads-up display)는 Roleplay(롤플레이) 채팅에서 이야기의 실시
 | 위젯 | 필요한 에이전트 | 표시 내용 |
 | --- | --- | --- |
 | **World State**(세계 상태) | World State | 장소, 날짜, 시간, 날씨, 온도, 그리고 직접 만든 세계 필드 |
-| **Persona Stats**(페르소나 스탯) | Persona Stats | 내 페르소나의 상태 막대와 상태 문구 |
+| **Persona Stats**(페르소나 스탯) | Persona Stats | 내 페르소나의 상태 막대와 상태 문구. 켜 두면 RPG 자원, 옷차림, 사용자 지정 필드도 표시 |
 | **Present Characters**(등장 캐릭터) | Character Tracker | 장면에 있는 캐릭터와 그 기분, 겉모습, 사용자 지정 필드 |
 | **Inventory**(인벤토리) | Persona Stats | 지니고 있는 물품과 수량 |
 | **Inventory Tracker**(인벤토리 트래커) | Inventory Tracker | 화폐, 착용 중인 장비, 지니고 다니는 물품을 나눈 목록 |
@@ -52,7 +52,7 @@ HUD(heads-up display)는 Roleplay(롤플레이) 채팅에서 이야기의 실시
 2. 값을 클릭하고 새 값을 입력하세요.
 
 - **World State**: **Location**(장소), **Date**(날짜), **Time**(시간), **Weather**(날씨), **Temperature**(온도), 그리고 사용자 지정 세계 필드.
-- **Persona Stats**: **Status**(상태) 문구, 그리고 현재 값과 최대 값을 가진 이름 붙은 막대. 막대를 추가하거나 삭제할 수 있습니다.
+- **Persona Stats**: **Status**(상태) 문구, 그리고 현재 값과 최대 값을 가진 이름 붙은 막대. 막대를 추가하거나 삭제할 수 있습니다. 에이전트의 **Persona fields**에서 해당 설정을 켜면 막대 아래에 **Outfit** 문구, 사용자 지정 필드, HP나 MP 같은 RPG 자원도 표시됩니다. 막대처럼 편집하거나 잠글 수 있습니다. 자원과 사용자 지정 필드 이름은 페르소나와 에이전트 설정에서 가져옵니다.
 - **Present Characters**: 캐릭터를 추가하거나 삭제하세요. 캐릭터마다 이모지, 이름, **Mood**(기분), **Look**(외형), **Outfit**(복장), **Thinks**(생각, 속마음), 사용자 지정 필드를 수정합니다. 캐릭터마다 아바타를 업로드할 수 있습니다. **Auto**(자동) 버튼은 "Auto-generate avatars"(아바타 자동 생성)를 켜거나 끕니다.
 - **Inventory**: 물품을 추가하거나 삭제하세요. 이름과 수량을 수정합니다.
 - **Inventory Tracker**: **Currencies**, **Equipped**, **Inventory** 아래에서 항목을 추가하거나 삭제하세요. 물품을 다른 그룹으로 옮기려면 삭제한 뒤 그 그룹에 추가하세요.

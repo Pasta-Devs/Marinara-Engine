@@ -135,7 +135,7 @@ node scripts/run-regressions.mjs --filter logging-
 
 ## A4. Надежность
 
-Все изменения управляются выключенными по умолчанию переменными, описанными в таблице надежности `docs/CONFIGURATION.md` и `.env.example`. Отдельные файлы позволяют независимо проверять, выделять и откатывать. Новые параметры/поля необязательны; `isRateLimitError` и `base-provider.ts` этот коммит не меняет.
+Все изменения управляются переменными окружения, выключенными по умолчанию, кроме `STORAGE_YIELDING_SERIALIZE`, которая включена с #10574. Они описаны в таблице надежности `docs/CONFIGURATION.md` и `.env.example`. Отдельные файлы позволяют независимо проверять, выделять и откатывать. Новые параметры/поля необязательны; `isRateLimitError` и `base-provider.ts` этот коммит не меняет.
 
 <a id="a4a-storage-writes"></a>
 
@@ -146,13 +146,13 @@ node scripts/run-regressions.mjs --filter logging-
 **Дополнения.**
 
 - `STORAGE_SKIP_UNCHANGED_WRITES` пропускает запись при совпадении содержимого с последней устойчивой записью процесса, если файл сохранил размер и mtime. Восстановленный из `.bak` файл всегда перезаписывается.
-- `STORAGE_YIELDING_SERIALIZE` сериализует большие фрагменты интервалами по 12 мс, уступая циклу событий. Длинный чат не блокирует другие запросы; результат побайтово совпадает с `serializeTableRows`.
+- `STORAGE_YIELDING_SERIALIZE` сериализует большие фрагменты интервалами по 12 мс, уступая циклу событий. Длинный чат не блокирует другие запросы; результат побайтово совпадает с `serializeTableRows`. **Включено по умолчанию с #10574.** Текст длиннее 2 миллионов символов тоже пишется порциями (`textWriteSlices`, без разделения суррогатных пар). Кодирование фрагмента в 100 МБ одним вызовом `writeFile` блокировало выполнение примерно на 240 мс. `STORAGE_YIELDING_SERIALIZE=false` возвращает сериализацию и запись по одному вызову на операцию.
 
-**Без изменений.** Обе выключены: `serializeTableRows`, `beforeTableWrite`, `atomicWriteFile` как прежде. Любая реальная запись через `atomicWriteFile`.
+**Без изменений.** Если `STORAGE_SKIP_UNCHANGED_WRITES` выключено и задано `STORAGE_YIELDING_SERIALIZE=false`: `serializeTableRows`, `beforeTableWrite`, `atomicWriteFile` как прежде. Любая реальная запись через `atomicWriteFile`.
 
 **Как проверить.** `node scripts/run-regressions.mjs --filter robustness-storage-write`
 
-**Как отключить / откатить.** Не задавайте обе настройки.
+**Как отключить / откатить.** Оставьте `STORAGE_SKIP_UNCHANGED_WRITES` незаданной и установите `STORAGE_YIELDING_SERIALIZE=false`.
 
 <a id="a4b-windows-boot"></a>
 

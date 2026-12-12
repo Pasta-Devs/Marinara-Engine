@@ -1202,6 +1202,18 @@ for (const book of books) {
 }
 ```
 
+<a id="capability-api-1853-add-and-change-wardrobe-items"></a>
+### Capability API 1.853: Garderobeneinträge hinzufügen und ändern
+
+Pakete können einer Charakter- oder Persona-Karte ein Outfit oder eine Gestalt hinzufügen und einen vorhandenen Eintrag ändern. Beides erfordert `character-write`. Die Vorgänge werden nacheinander mit den Speichervorgängen des Editors für dieselbe Karte ausgeführt. Keiner der beiden Aufrufe nimmt eine Kartenversion als Argument an. Ältere Engines stellen die Methoden nicht bereit. Prüf daher, ob sie vorhanden sind. Einträge lassen sich nicht löschen, da Chats ihre IDs speichern.
+
+- `wardrobe.addItem(ownerId, { name, kind, summary?, description?, tags?, triggerTags?, default? })` hängt den Eintrag an und gibt ihn in der Form zurück, die `list` anzeigt, einschließlich der neuen ID. `kind` ist `"outfit"` oder `"form"`.
+- `wardrobe.updateItem(ownerId, itemId, changes)` ändert die angegebenen Felder und gibt den Eintrag zurück. `null` leert `summary`, `description`, `tags` oder `triggerTags`. Die ID bleibt gleich. `itemId` muss eine ID sein, kein Name.
+- `summary` ist jetzt auch in `list` neu. Es ist die einzeilige Beschreibung, die Character Tracker und Persona Stats bei der Outfit-Wahl sehen. Ist sie leer, lesen sie stattdessen den Anfang von `description`. Die Kurzbeschreibung wird auf 120 Zeichen gekürzt.
+- `default: true` macht ein Outfit zum Standard-Outfit und ersetzt ein anderes. `false` hebt den Standard für dieses Outfit auf. Wie bei `setTags` entfallen Einträge in `triggerTags`, die nicht in `tags` stehen.
+- Pakete können Bilder und Sprite-Ordner nicht schreiben. Felder, die Pakete nicht sehen können, bleiben wie gespeichert. Dasselbe gilt für Einträge, die der Aufruf nicht ändert.
+- Beide Methoden lösen einen Fehler aus, wenn der Besitzer oder der Eintrag unbekannt ist, ein Feld unbekannt oder fehlerhaft ist, der Name oder die Art fehlt (`addItem`), eine Gestalt als Standard markiert ist oder die Garderobe voll ist. Dann wird nichts gespeichert.
+
 ### Capability API 1.845: Forms und das Standard-Outfit, Schlüsselwörter für Forms
 
 - Eine getragene Form, deren Prosa das Aussehen ersetzt, legt das Standard-Outfit der Karte ab. `wardrobe.active(ownerId, { chatId })` liefert dann `outfit: null` ohne `outfitIsDefault`, sofern der Chat kein Outfit ausgewählt hat, das über der Form getragen wird. Eine Form ohne Prosa lässt das Standard-Outfit an. Wird das Standard-Outfit dort ausgewählt, wo es ohnehin getragen würde, wird `outfitIsDefault: true` gemeldet.

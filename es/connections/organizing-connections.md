@@ -46,6 +46,8 @@ En **Edit account**, **Test account** (Probar cuenta) comprueba la clave, **Usag
 
 Cada cuenta muestra el icono de su servicio. Los iconos vienen con Marinara y nunca se cargan desde internet. Una dirección personalizada muestra el icono de un servidor o una pasarela conocidos cuando su dirección o su nombre contiene uno, por ejemplo Ollama, LM Studio, KoboldCpp, Bifrost o LiteLLM. Si no, muestra la primera letra de su nombre. Para elegir el tuyo, haz clic en la imagen de una cuenta y luego elige el logotipo de un servicio, sube una imagen o usa letras.
 
+<a id="starred-models"></a>
+
 ## Modelos con estrella
 
 Una estrella marca los modelos que quieres encontrar rápido. Los modelos con estrella aparecen en **Starred** (Con estrella), cerca de la parte superior de cada selector de modelos: las ventanas **Model for** (Modelo para) de la página **Jobs**, **Model for this chat** (Modelo para este chat) y los campos de modelo de **Chat Settings** (Ajustes del chat) y del editor de agentes.
@@ -53,6 +55,8 @@ Una estrella marca los modelos que quieres encontrar rápido. Los modelos con es
 Para marcar un modelo con estrella, haz clic en su estrella en la lista **Add model** de la cuenta, o elige **Star** (Marcar con estrella) en el menú **⋯** del modelo. Darle una tarea a un modelo también lo guarda.
 
 Para quitarle la estrella a un modelo, haz clic de nuevo en su estrella. Marinara quita el modelo y muestra **Undo** (Deshacer) durante unos segundos. El modelo se queda, sin su estrella, cuando un chat lo usa, tiene un papel en **Jobs**, tiene sus propios ajustes o es el último modelo de su cuenta. El mensaje indica el motivo.
+
+Para cambiar el orden, haz clic en **Edit order** (Editar orden) junto a **Starred** en un selector de modelos y arrastra un modelo por su asa. Puedes mezclar modelos de distintas cuentas en cualquier orden. Con el teclado, pon el foco en un asa y pulsa **Alt + Up** o **Alt + Down**. Haz clic en **Done** (Listo) al terminar. Mientras ordenas, hacer clic en un modelo no lo elige. El orden se guarda con tus otros ajustes, por lo que todos los dispositivos muestran el mismo. También se usa en la lista **Starred** de cada cuenta. Si marcas un modelo con una estrella más tarde, se añade al final.
 
 ## Acciones del modelo
 

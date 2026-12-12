@@ -20,7 +20,7 @@ Los botones agrupan las configuraciones por modo de chat, y la pestaña muestra 
 | Botón | Secciones |
 | --- | --- |
 | **App** | **App Style**, **Text & Scale**, **Atmosphere**, **Backgrounds** |
-| **Conversation** | **Conversation Display**, **Conversation Theme** |
+| **Conversation** | **Conversation Presentation**, **Conversation Theme** |
 | **Roleplay** | **Tracker Panel**, **Roleplay Presentation** |
 | **Game** | **Game Presentation** |
 
@@ -66,6 +66,8 @@ Si tu dispositivo pide reducir el movimiento, ambas animaciones se omiten.
 - **Show Dice Rolls as Text** (mostrar las tiradas de dados como texto, desactivado de forma predeterminada) muestra cada tirada de dados como una línea corta de texto con los dados, sus resultados y el total, en lugar de dados animados. Las tiradas se siguen haciendo, y el modelo y el juego siguen recibiendo sus resultados. Se aplica en todos los modos de chat, incluidos los dados de las pruebas de habilidad.
 - **Ancho de las barras laterales en el escritorio** fija el ancho de la barra lateral en una computadora, de 280 a 480 px. **Chats** y los paneles, como **Personajes** y **Configuración**, se abren todos en esta única barra lateral. **Restablecer el ancho** lo restablece a 320 px. También puedes arrastrar el borde interior de la barra lateral. Los teléfonos y las tabletas conservan sus paneles a pantalla completa.
 - **Lado de la barra lateral** coloca la barra lateral a la **Derecha** (la opción predeterminada) o a la **Izquierda** de la ventana. Con **Izquierda**, la barra superior se invierte: **Chats** y los botones de los paneles pasan a la izquierda, e **Inicio** pasa a la derecha. En los teléfonos y las tabletas, la barra superior también se invierte: en un teléfono en vertical, el botón **Más** pasa a la izquierda y su menú se abre desde ahí. Los paneles se siguen abriendo ahí a pantalla completa.
+
+- **Chat Settings in the top bar** (Ajustes del chat en la barra superior) está desactivado de forma predeterminada. En un teléfono o una ventana estrecha (menos de 768 píxeles de ancho), mueve el botón **Chat Settings** a la barra superior, junto a **More**, para que deje de flotar sobre el chat. Funciona en todos los modos de chat. Las ventanas más anchas conservan el botón flotante.
 
 ### Chat widget style
 
@@ -114,12 +116,17 @@ La sección **Backgrounds** (fondos) contiene el selector **Chat Background** (f
 
 ## Botón Conversation
 
-- **Chat Layout** (distribución del chat), en **Conversation Display** (visualización de Conversation), cambia el aspecto de los mensajes de Conversation, con una vista previa en vivo. **Linear** (el predeterminado) muestra filas al estilo de un chat. **Bubbles** muestra burbujas al estilo de una app de mensajería.
+- **Chat Layout** (distribución del chat), en **Conversation Presentation** (visualización de Conversation), cambia el aspecto de los mensajes de Conversation, con una vista previa en vivo. **Linear** (el predeterminado) muestra filas al estilo de un chat. **Bubbles** muestra burbujas al estilo de una app de mensajería.
+- **Custom bubble width** (Ancho personalizado de burbuja) define hasta dónde pueden ensancharse las burbujas del diseño **Bubbles** en pantallas anchas. Está desactivado de forma predeterminada. Así, cada burbuja llega a un ancho de lectura de unos 65 a 75 caracteres por línea. Actívalo para mostrar el control deslizante **Bubble width** (Ancho de burbuja), del 40 % al 100 % del área del chat y con un valor inicial del 75 %. Al 100 %, las burbujas llenan la fila junto al avatar. Se aplica a tus burbujas, a las de los personajes y a las respuestas donde hablan varios personajes. Las filas de **Linear** ya usan todo el ancho y conservan ese diseño.
+- **Custom message box width** (Ancho personalizado del cuadro de mensaje) estrecha y centra el cuadro de mensaje al pie del chat. Está desactivado de forma predeterminada. Actívalo para mostrar el control deslizante **Message box width** (Ancho del cuadro de mensaje), del 40 % al 100 % del área del chat y con un valor inicial del 75 %.
+- En teléfonos y ventanas de menos de 768 píxeles de ancho, ambos ajustes conservan los anchos predeterminados.
 - **Avatar Shape** (forma del avatar) es **Circular** o **Square**. El tamaño del avatar no cambia.
 - **Always display swipe menu** (mostrar siempre el menú de swipes) muestra las flechas de los swipes (respuestas alternativas) y el contador desde la primera respuesta. Desactívalo para mostrarlos solo después de regenerar.
 - **Conversation Theme** (tema de Conversation) fija un degradado de dos colores detrás de cada chat de Conversation. Las pestañas **Dark** y **Light** conservan cada una su propio degradado. Este es un predeterminado para todo el dispositivo, no una configuración por chat.
 
 ## Botón Roleplay
+
+**World State in the top bar** (Estado del mundo en la barra superior) está en la tarjeta **Tracker Panel** y viene desactivado. En un teléfono o una ventana estrecha (menos de 768 píxeles de ancho), coloca el botón **World State** en la barra superior, centrado donde haya espacio, para que deje de flotar sobre el chat. Tócalo para abrir World State y vuelve a tocarlo para cerrarlo. Las ventanas más anchas siguen igual.
 
 **Tracker Panel** (panel de trackers) da estilo al panel lateral del tracker de Roleplay. Consulta [HUD y trackers de Roleplay](../roleplay/hud-and-trackers.md).
 

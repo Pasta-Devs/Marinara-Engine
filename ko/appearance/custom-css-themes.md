@@ -334,6 +334,8 @@ Game controls, Session, Volume, Game Assets, 연결된 채팅과 패키지 컨�
 
 설정하지 않은 변수는 위젯 설정과 프리셋을 따릅니다. 내장 스타일을 통해 이 변수를 적용하려면 해당 스위치가 켜져 있어야 합니다. **Apply preset shape**가 켜져 있어도 Conversation 메시지는 원래 모양을 유지합니다. 사용자 지정 테마에서 클래스를 직접 지정할 수도 있습니다. 장식 때문에 영역을 잘라 내더라도 포커스 윤곽선, 메뉴와 메시지 내용은 잘리지 않게 하세요.
 
+Conversation 말풍선의 기본 최대 너비는 `32rem`입니다. **Apply preset** 스위치와 관계없이 `--mari-conversation-bubble-max-width`로 바꿀 수 있습니다. 예: `:root { --mari-conversation-bubble-max-width: 100%; }`. 컴퓨터에서는 **Settings → Appearance → Conversation Presentation**의 **Custom bubble width**가 켜져 있을 때 해당 설정이 우선합니다.
+
 휴대폰에서 점 세 개 메뉴를 열면 둥근 버튼들이 펼쳐집니다. 여닫는 버튼은 `[data-chat-tools-menu-button]`, 펼쳐진 버튼 열은 `[data-chat-tools-menu]`이며, 각 목록 항목의 `data-chat-tools-menu-item`에는 해당 창 ID가 설정됩니다. 도구 버튼은 `.mari-window-bubble.mari-chat-tools-button`을 사용하며 `data-chat-tools-menu-tool`에도 같은 ID가 설정됩니다. 버튼 열에는 창 프레임이 없습니다. 버튼은 둥근 모양을 유지하면서 위젯 색상과 버튼 크기를 따르며, 채팅의 나머지 영역에 적용하는 세 스위치와는 독립적으로 동작합니다.
 
 ## 캐릭터 시트 꾸미기

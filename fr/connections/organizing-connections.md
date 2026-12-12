@@ -46,6 +46,8 @@ Dans **Edit account**, **Test account** (tester le compte) vérifie la clé, **U
 
 Chaque compte affiche l'icône de son service. Les icônes sont livrées avec Marinara et ne sont jamais chargées depuis internet. Une adresse personnalisée affiche l'icône d'un serveur ou d'une passerelle connus quand son adresse ou son nom en contient un, par exemple Ollama, LM Studio, KoboldCpp, Bifrost ou LiteLLM. Sinon, elle affiche la première lettre de son nom. Pour choisir la tienne, clique sur l'image d'un compte, puis choisis le logo d'un service, téléverse une image ou utilise des lettres.
 
+<a id="starred-models"></a>
+
 ## Modèles favoris
 
 Une étoile marque les modèles que tu veux retrouver vite. Les modèles étoilés sont listés sous **Starred** (favoris), près du haut de chaque sélecteur de modèle : les fenêtres **Model for** (modèle pour) de la page **Jobs**, **Model for this chat** (modèle pour ce chat), et les champs de modèle dans **Chat Settings** (réglages du chat) et dans l'éditeur d'agent.
@@ -53,6 +55,8 @@ Une étoile marque les modèles que tu veux retrouver vite. Les modèles étoil�
 Pour étoiler un modèle, clique sur son étoile dans la liste **Add model** du compte, ou choisis **Star** (étoiler) dans le menu **⋯** du modèle. Confier une tâche à un modèle l'enregistre aussi.
 
 Pour retirer l'étoile d'un modèle, clique de nouveau dessus. Marinara retire le modèle et affiche **Undo** (annuler) pendant quelques secondes. Le modèle reste, sans son étoile, quand un chat l'utilise, qu'il a un rôle dans **Jobs**, qu'il a ses propres réglages ou qu'il est le dernier modèle de son compte. Le message en indique la raison.
+
+Pour changer l'ordre, clique sur **Edit order** (modifier l'ordre) à côté de **Starred** dans un sélecteur de modèle, puis fais glisser un modèle par sa poignée. Tu peux mêler les modèles de différents comptes dans l'ordre que tu veux. Au clavier, place le focus sur une poignée et appuie sur **Alt + Up** ou **Alt + Down**. Clique sur **Done** (terminé) pour finir. Pendant le classement, cliquer sur un modèle ne le sélectionne pas. L'ordre est enregistré avec tes autres réglages et s'affiche sur tous tes appareils. La liste **Starred** propre à un compte le suit aussi. Un modèle ajouté aux favoris plus tard arrive en fin de liste.
 
 ## Actions sur un modèle
 

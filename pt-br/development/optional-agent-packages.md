@@ -1117,6 +1117,19 @@ Em uma conexão com a configuração **Enable prompt caching** desligada, a opç
 
 Engines mais antigos ignoram a opção, então um pacote sempre pode passá-la. Declare 1.815 quando o pacote depender dela.
 
+<a id="capability-api-1853-add-and-change-wardrobe-items"></a>
+
+### Capability API 1.853: adicionar e alterar itens de guarda-roupa
+
+Pacotes podem adicionar uma roupa ou forma ao card de um personagem ou persona e alterar um item por vez. As duas operações exigem `character-write`, entram na mesma fila dos salvamentos do card no editor e não recebem a versão do card como argumento. Versões anteriores do motor não oferecem esses métodos, então verifique se estão disponíveis. Não é possível excluir itens, pois os chats guardam os IDs.
+
+- `wardrobe.addItem(ownerId, { name, kind, summary?, description?, tags?, triggerTags?, default? })` adiciona o item ao fim e retorna o item no formato de `list`, com o novo ID. `kind` é `"outfit"` ou `"form"`.
+- `wardrobe.updateItem(ownerId, itemId, changes)` altera os campos informados e retorna o item. `null` limpa `summary`, `description`, `tags` ou `triggerTags`. O ID não muda, e `itemId` precisa ser um ID do item.
+- `summary` agora também aparece em `list`: é a descrição de uma linha que Character Tracker e Persona Stats veem ao escolher roupas. Quando não há resumo, o campo fica vazio e eles leem o início de `description`. O resumo é limitado a 120 caracteres.
+- `default: true` (só para roupas) torna o item a roupa padrão no lugar de qualquer outra. `false` retira o padrão. As entradas de `triggerTags` que não estiverem em `tags` são descartadas, como em `setTags`.
+- Os métodos não gravam imagens nem pastas de sprites. Os campos do item que o pacote não pode ver ficam como estão, assim como os itens que a chamada não altera.
+- Os dois métodos lançam um erro se o proprietário ou o item não existir, se um campo for desconhecido ou inválido, se faltar o nome ou o tipo (`addItem`), se uma forma estiver marcada como padrão ou se o guarda-roupa estiver cheio. Nada é salvo nesses casos.
+
 <a id="capability-api-1851-help-icon"></a>
 
 ### Capability API 1.851: ícone de ajuda

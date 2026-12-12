@@ -334,6 +334,8 @@ Game controls、Session、Volume、Game Assets、接続したチャット、パ�
 
 未設定の変数は、ウィジェットの設定とプリセットに従います。組み込みのスタイルを通してこれらの変数を適用するには、対応するスイッチがオンである必要があります。**Apply preset shape**がオンでも、Conversationメッセージは元の形を保ちます。カスタムテーマでクラスを直接指定することもできます。装飾のために切り抜く場合も、フォーカスの輪郭、メニュー、メッセージの内容は切り抜かないようにしてください。
 
+Conversationの吹き出しはデフォルトで`32rem`までです。**Apply preset**のスイッチに関係なく、`--mari-conversation-bubble-max-width`で変更できます。例: `:root { --mari-conversation-bubble-max-width: 100%; }`。コンピューターでは**Settings → Appearance → Conversation Presentation**の**Custom bubble width**がオンの間、その設定が優先されます。
+
 スマートフォンでは、3点メニューを開くと丸いボタンが展開されます。開閉ボタンは`[data-chat-tools-menu-button]`、開いたボタン列は`[data-chat-tools-menu]`で、各リスト項目の`data-chat-tools-menu-item`には、そのウィンドウのIDが設定されます。ツールのボタンは`.mari-window-bubble.mari-chat-tools-button`を使い、`data-chat-tools-menu-tool`にも同じIDが設定されます。ボタン列にはウィンドウの枠がありません。ボタンは丸い形を保ち、チャットのほかの部分に適用する3つのスイッチとは独立して、ウィジェットの色とボタンのサイズに従います。
 
 ## キャラクターシートの外観

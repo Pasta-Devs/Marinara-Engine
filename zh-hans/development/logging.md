@@ -61,6 +61,18 @@ const db = await startup.phase("storage.open", () => getDB());
 
 阶段不向日志上下文添加 `stage`。阶段内启动的服务会保留计时器，否则这些计时器将在整个进程生命周期内携带该阶段。
 
+<a id="storage-timing"></a>
+
+## 存储耗时
+
+每次把聊天文件加载进内存，以及每次保存分片时，`db/file-backed-store.ts` 都会通过 `logStorageStep` 记一行：
+
+- `event: "storage.load"` 把聊天 ID 记为 `key`，并记录 `elapsedMs`、`rows`（包括从其他聊天文件读取的误放行）和 `bytes`（存储模块所知的该聊天分片文件在磁盘上的大小，读取不到大小的文件按 0 计）。读取和解析是同步进行的，因此其他所有请求都要等。达到 500 毫秒时以 warn 级别记录，默认 `LOG_LEVEL=warn` 时可见。
+- `event: "storage.save"` 记录 `table/key`、`elapsedMs` 和 `chars`（序列化后 JSON 的长度）。开启 `STORAGE_SKIP_UNCHANGED_WRITES` 时，内容没变的分片不会重写，但仍会记录一行。默认开启的 `STORAGE_YIELDING_SERIALIZE` 会在写入的时间片之间让出控制权，因此长时间保存主要记录的是实际经过的时间。序列化单条特别大的记录、拼接最后的文本仍会堵住其他请求。一个包含 16,000 条消息的聊天会阻塞约 100 毫秒。达到 500 毫秒时以 info 级别记录。
+- 不到 500 毫秒时，两种日志都是 debug 级别。达到这个门槛后，同一个键每分钟最多记一次（`takeRateLimitedSlot`）。只有当前日志级别会显示这行时才计入限额。
+
+用户报告长聊天卡顿时，可以原样发送 warn 级别的 `storage.load` 日志。如果要检查保存耗时，请用户开启 `LOG_LEVEL=info`。
+
 <a id="one-line-per-failure"></a>
 
 ## 每次失败只记一行

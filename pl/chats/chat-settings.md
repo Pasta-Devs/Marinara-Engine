@@ -16,6 +16,8 @@ Przycisk z suwakami da się przeciągnąć w wygodniejsze miejsce. Podczas przec
 
 Przy pierwszym otwarciu czatu krótki film pokazuje, jak rozmieszczać przyciski i okna. Kliknij **Got it** (rozumiem). Film pozostanie zamknięty w innych czatach i po odświeżeniu strony. Aby wskazówki dotyczące układu pozostały ukryte w jednym czacie, kliknij **X** obok nich, z podpowiedzią **Hide these tips for this chat** (ukrycie wskazówek dla tego czatu).
 
+Na telefonie przycisk pływa nad czatem i możesz go przeciągnąć w dowolne miejsce. Aby umieścić go na górnym pasku obok **More** (więcej), włącz **Chat Settings in the top bar** (ustawienia czatu na górnym pasku) w **Settings → Appearance → App Style**.
+
 ## Wyszukiwanie ustawień
 
 Pole wyszukiwania u góry panelu Chat Settings znajduje sekcje i ustawienia w nich, także w zwiniętych sekcjach.

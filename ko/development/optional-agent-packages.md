@@ -1194,6 +1194,17 @@ for (const book of books) {
 }
 ```
 
+### Capability API 1.853: 옷장 항목 추가 및 변경
+
+패키지는 캐릭터나 페르소나 카드에 의상 또는 모습을 추가하고 항목 하나를 변경할 수 있습니다. 둘 다 `character-write`가 필요합니다. 같은 카드에 대한 편집기 저장과 차례대로 처리하며, 호출할 때 카드 버전은 받지 않습니다. 이전 Engine에는 이 메서드가 없으므로 호출 전에 확인하세요. 채팅에서 항목 ID를 저장하므로 삭제는 지원하지 않습니다.
+
+- `wardrobe.addItem(ownerId, { name, kind, summary?, description?, tags?, triggerTags?, default? })`는 항목을 끝에 추가하고, 새 ID를 붙여 `list`와 같은 형식으로 반환합니다. `kind`는 `"outfit"` 또는 `"form"`입니다.
+- `wardrobe.updateItem(ownerId, itemId, changes)`는 지정한 필드를 바꾸고 항목을 반환합니다. `null`은 `summary`, `description`, `tags`, `triggerTags`를 지웁니다. ID는 바뀌지 않습니다. `itemId`에는 이름 대신 ID를 넣어야 합니다.
+- `list`에도 `summary`가 추가되었습니다. Character Tracker와 Persona Stats가 의상을 고를 때 보는 한 줄 설명입니다. 없으면 비어 있으며 대신 `description`의 앞부분을 읽습니다. 120자에서 잘립니다.
+- 의상에서만 `default: true`로 기존 기본 의상 대신 이 항목을 기본으로 지정할 수 있습니다. `false`는 기본 지정을 해제합니다. `setTags`와 마찬가지로 `tags`에 없는 `triggerTags` 항목은 제외됩니다.
+- 그림과 스프라이트 폴더에는 쓸 수 없습니다. 패키지에 공개되지 않은 항목 필드나 호출이 건드리지 않은 항목은 저장된 대로 유지됩니다.
+- 소유자나 항목을 찾을 수 없거나, 모르는 필드나 형식이 잘못된 필드가 있거나, 이름 또는 종류를 빠뜨렸거나(`addItem`), 모습을 기본값으로 지정했거나, 옷장이 가득 찬 경우 두 메서드 모두 예외를 던집니다. 아무것도 저장하지 않습니다.
+
 ### Capability API 1.845: 모습과 기본 의상, 모습 키워드
 
 - 착용한 모습의 서술문이 Appearance를 대체하면 카드의 기본 의상을 벗습니다. 이때 `wardrobe.active(ownerId, { chatId })`는 채팅에서 모습 위에 입을 의상을 고르지 않은 한 `outfit: null`을 반환하고 `outfitIsDefault`는 포함하지 않습니다. 서술문이 없는 모습은 기본 의상을 유지합니다. 기본 의상을 원래 입고 있을 상황에서 직접 그 의상을 고르면 `outfitIsDefault: true`로 보고합니다.

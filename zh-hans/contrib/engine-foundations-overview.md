@@ -135,7 +135,7 @@ node scripts/run-regressions.mjs --filter logging-
 
 ## A4. 稳健性
 
-以下变化均由默认关闭的环境设置控制，见 `docs/CONFIGURATION.md` 的稳健性表及 `.env.example`。涉及不同文件，可单独审核、拆分或撤销。新参数和字段可选；本提交不动 `isRateLimitError`/`base-provider.ts`。
+以下变化均由默认关闭的环境设置控制（但 `STORAGE_YIELDING_SERIALIZE` 从 #10574 起默认开启），见 `docs/CONFIGURATION.md` 的稳健性表及 `.env.example`。涉及不同文件，可单独审核、拆分或撤销。新参数和字段可选；本提交不动 `isRateLimitError`/`base-provider.ts`。
 
 <a id="a4a-storage-writes"></a>
 
@@ -146,13 +146,13 @@ node scripts/run-regressions.mjs --filter logging-
 **新增内容。**
 
 - `STORAGE_SKIP_UNCHANGED_WRITES`：内容与本进程最后一次持久写入相同，且磁盘大小、mtime 一致时跳过。由 `.bak` 恢复的文件总会重写。
-- `STORAGE_YIELDING_SERIALIZE`：大分片分成 12 毫秒片段序列化，向事件循环让出控制权。长聊天保存不阻塞其他请求，输出与 `serializeTableRows` 逐字节一致。
+- `STORAGE_YIELDING_SERIALIZE`：把大分片分成 12 毫秒的时间片序列化，间隔时向事件循环让出控制权，所以保存很长的聊天也不会阻塞其他请求。输出与 `serializeTableRows` 逐字节一致。**从 #10574 起默认开启**。超过 200 万字符的文本也会由 `textWriteSlices` 分段写入，且不会拆开代理对。以前用一次 `writeFile` 调用编码 100 MB 的分片，会阻塞约 240 毫秒。`STORAGE_YIELDING_SERIALIZE=false` 可恢复序列化和写入各一次调用的做法。
 
-**保持不变。** 两项关闭时仍用 `serializeTableRows`、`beforeTableWrite`、`atomicWriteFile`。所有实际写入仍经 `atomicWriteFile`。
+**保持不变。** 关闭 `STORAGE_SKIP_UNCHANGED_WRITES` 且设为 `STORAGE_YIELDING_SERIALIZE=false` 时仍用 `serializeTableRows`、`beforeTableWrite`、`atomicWriteFile`。所有实际写入仍经 `atomicWriteFile`。
 
 **验证方式。** `node scripts/run-regressions.mjs --filter robustness-storage-write`
 
-**关闭／撤销方式。** 两项均不设置。
+**关闭／撤销方式。** 不设置 `STORAGE_SKIP_UNCHANGED_WRITES`，并设定 `STORAGE_YIELDING_SERIALIZE=false`。
 
 <a id="a4b-windows-boot"></a>
 

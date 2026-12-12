@@ -123,7 +123,7 @@
 - 계정 목록은 **Group by account**(계정별로 그룹화) / **Group by folder**(폴더별로 그룹화) 설정을 따릅니다. 폴더별로 묶으면 각 계정이 해당 폴더 아래에 표시됩니다.
 - 선택 창은 이 기기에서 마지막으로 열어 둔 **Starred**, 계정 또는 폴더에서 열립니다.
 - 목록이 길면 **Claude**, **GPT**, **DeepSeek** 같은 버튼으로 한 번에 한 모델 계열만 볼 수 있습니다. **All**(전체)을 클릭하면 다시 모든 모델이 표시됩니다. 검색 상자에는 이 버튼이 적용되지 않습니다.
-- 맨 아래 행에는 **Follow Main**(메인 따르기), **Shuffle**(셔플), **More actions**가 있습니다. **Follow Main**은 채팅에 따로 고른 모델을 지우며, 채팅이 Main을 따르는 동안에는 눌린 모습으로 표시됩니다. **Shuffle**은 매번 다른 모델을 고릅니다. **More actions**에는 **Add account**와 Connections 패널의 **⋯** 메뉴에 있는 보기 설정이 있습니다. **Show cost badges**(비용 배지 표시), **Prices, plan badges and balances**(가격, 요금제 배지 및 잔액), 그리고 계정 목록이 보일 때는 **Group by account** / **Group by folder**가 표시됩니다. 여기서 바꾸면 패널도 함께 바뀝니다.
+- 맨 아래 행에는 **Follow Main**(메인 따르기), **Shuffle**(셔플), **More actions**가 있습니다. **Follow Main**은 채팅에 따로 고른 모델을 지우며, 채팅이 Main을 따르는 동안에는 눌린 모습으로 표시됩니다. **Shuffle**은 후보 모델 중 하나를 무작위로 고릅니다. **More actions**에는 **Add account**와 Connections 패널의 **⋯** 메뉴에 있는 보기 설정이 있습니다. **Show cost badges**(비용 배지 표시), **Prices, plan badges and balances**(가격, 요금제 배지 및 잔액), 그리고 계정 목록이 보일 때는 **Group by account** / **Group by folder**가 표시됩니다. 여기서 바꾸면 패널도 함께 바뀝니다.
 
 여기서 고른 모델은 그 채팅에만 적용됩니다. 고른 뒤에 나오는 메시지에는 **Make it my Main model**(내 메인 모델로 설정)과 **Undo**(되돌리기)가 있습니다. 이 메시지가 나오지 않게 하려면 **Connections → Jobs**(연결 → 작업)를 열고 **Main**의 설정 버튼을 클릭한 다음 **Show model switch notice**(모델 전환 안내 표시)를 끄세요. Game Mode에서는 이 필드의 라벨이 **Game Master model**(GM / 파티 모델)입니다.
 
