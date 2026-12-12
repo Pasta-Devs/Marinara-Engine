@@ -50,7 +50,7 @@
    - `/selfie Emma at the beach`：角色 Emma 自拍。如果只有一个角色叫这个名，只写名就行。否则请写全名。
    - `/selfie me in the rain`：你的用户角色在雨中自拍。也可以写 `myself` 或用户角色的名字。
    - `/selfie Emma with="James, me" at the beach`：集体自拍。Emma 拍照，James 和你一起入镜。`with=` 放在拍照人的名字后面，最多可添加 6 人。可以写全名、仅一位角色使用的名，或 `me`。
-2. 点击 **Send**。如果当前聊天模式开启了 **Send on Enter**，也可以按 <kbd>Enter</kbd>。
+2. 点击 **Send**。如果当前聊天模式开启了 **Send on Enter**，也可以按 <kbd>Enter</kbd>。如果命令菜单还开着，再按一次<kbd>Enter</kbd>即可发送。
 3. 如果开启了 **Expose media prompts before sending**（**Settings → Generations → Overall Generations**），请检查或编辑提示词，然后点击 **Generate**(生成)。取消则不会发送请求。
 
 自拍会以拍照人物的一条新消息发出，同时存入图库。你自己的自拍会作为你的消息发出，不会请求回复。如果希望角色回答，请再发送一条消息。之后的回复会像处理角色发来的自拍一样，读到简短的照片内容备注。
@@ -59,7 +59,7 @@
 
 写照片描述的模型会读取最近的聊天消息，条数与 Illustrator 绘图时相同，由它的 **Agent Budget** 决定。名字后输入的文字最后交给模型，用来引导它绘图。输入 `/selfie me group selfie with everyone` 之类的请求，可以让所有角色入镜。你拍的自拍也会包括你自己。
 
-加号菜单中的 **Selfie** 会打开执行同一功能的表单。在 **Who's in it**(谁要入镜) 中，可以选任意数量的角色和 **Me**。第一个选中的人物发送自拍，其余人物一起入镜。表单会显示要执行的命令，例如 `/selfie "Emma" with="James, me"`。名字含逗号或引号的角色可以作为第一个选中的人物发送自拍，但不能作为其他人物入镜，因为 `with="..."` 列表无法表示这种名字。表单会提示这一点。在 `with=` 中再次写发送者的名字，不会加进任何人。
+加号菜单中的 **Selfie** 会打开执行同一功能的表单。在 **Who's in it**(谁要入镜) 中，最多可选七人，也可用 **Me** 把用户角色算在内。第一个选中的人物发送自拍，其余人物一起入镜。表单会显示要执行的命令，例如 `/selfie "Emma" with="James, me"`。名字含逗号或引号的角色可以作为第一个选中的人物发送自拍，但不能作为其他人物入镜，因为 `with="..."` 列表无法表示这种名字。表单会提示这一点。在 `with=` 中再次写发送者的名字，不会加进任何人。
 
 集体自拍由拍照的人发布。画图的模型会知道还有谁入镜。它会按照 **Send Avatar References** 和 **Attach Card Appearance** 设置，根据其他入镜人物各自的外貌和参考图来绘制。他们的 **Negative tags** 不会传给模型。之后的回复会读到 `[Emma sent a selfie with James and Fel: …]` 之类的备注。
 

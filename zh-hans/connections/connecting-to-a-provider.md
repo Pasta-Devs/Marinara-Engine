@@ -123,7 +123,7 @@
 - 账号列表沿用 **Group by account**(按账号分组) 或 **Group by folder**(按文件夹分组) 的设置。按文件夹分组时，每个账号列在所属文件夹下。
 - 选择器会回到你上次在这台设备上离开时的位置：**Starred**、某个账号或某个文件夹。
 - 列表较长时，**Claude**、**GPT** 和 **DeepSeek** 这类按钮每次只显示一个模型系列。**All**(全部) 会重新显示所有模型。搜索框不受这些按钮影响。
-- 底部一行有 **Follow Main**、**Shuffle**(随机轮换) 和 **More actions**。**Follow Main** 会清除聊天自己的选择。聊天跟随 Main 时，该按钮显示为按下状态。**Shuffle** 每次都选一个不同的模型。**More actions** 提供 **Add account**，以及 Connections 面板 **⋯** 菜单里的视图选项：**Show cost badges**(显示费用徽章)、**Prices, plan badges and balances**(价格、套餐徽章和余额)，以及在账号列表可见时提供 **Group by account** 和 **Group by folder**。在这里更改也会影响面板。
+- 底部一行有 **Follow Main**、**Shuffle**(随机轮换) 和 **More actions**。**Follow Main** 会清除聊天自己的选择。聊天跟随 Main 时，该按钮显示为按下状态。**Shuffle** 从候选池中随机选一个模型。**More actions** 提供 **Add account**，以及 Connections 面板 **⋯** 菜单里的视图选项：**Show cost badges**(显示费用徽章)、**Prices, plan badges and balances**(价格、套餐徽章和余额)，以及在账号列表可见时提供 **Group by account** 和 **Group by folder**。在这里更改也会影响面板。
 
 选中的模型只改变这个聊天。选完之后的提示消息里有 **Make it my Main model**(设为我的主模型) 和 **Undo**(撤销)。想关闭这条提示，请打开 **Connections → Jobs**，点击 **Main** 的设置按钮，关掉 **Show model switch notice**(显示模型切换提示)。在 Game Mode 里，这个字段的标签是 **Game Master model**(游戏主持人模型)。
 

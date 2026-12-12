@@ -20,7 +20,7 @@
 | 按钮 | 板块 |
 | --- | --- |
 | **App** | **App Style**(应用样式)、**Text & Scale**(文字与缩放)、**Atmosphere**(氛围)、**Backgrounds**(背景) |
-| **Conversation** | **Conversation Display**(Conversation 显示)、**Conversation Theme**(Conversation 主题) |
+| **Conversation** | **Conversation Presentation**(Conversation 显示)、**Conversation Theme**(Conversation 主题) |
 | **Roleplay** | **Tracker Panel**(追踪器面板)、**Roleplay Presentation**(Roleplay 呈现) |
 | **Game** | **Game Presentation**(游戏呈现) |
 

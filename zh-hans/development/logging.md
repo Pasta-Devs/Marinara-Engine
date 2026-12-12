@@ -61,7 +61,7 @@ const db = await startup.phase("storage.open", () => getDB());
 
 阶段不向日志上下文添加 `stage`。阶段内启动的服务会保留计时器，否则这些计时器将在整个进程生命周期内携带该阶段。
 
-<a id="one-line-per-failure"></a>
+<a id="storage-timing"></a>
 
 ## 存储耗时
 
@@ -72,6 +72,8 @@ const db = await startup.phase("storage.open", () => getDB());
 - 不到 500 毫秒时，两种日志都是 debug 级别。达到这个门槛后，同一个键每分钟最多记一次（`takeRateLimitedSlot`）。只有当前日志级别会显示这行时才计入限额。
 
 用户报告长聊天卡顿时，可以原样发送 warn 级别的 `storage.load` 日志。如果要检查保存耗时，请用户开启 `LOG_LEVEL=info`。
+
+<a id="one-line-per-failure"></a>
 
 ## 每次失败只记一行
 
