@@ -11,7 +11,7 @@
 // as game assets use them. They are kept in knowledge-sources/.pages/<file id>/ with the rendered page pictures,
 // by embedding space and file version, so they are made again only when either changes.
 // ──────────────────────────────────────────────
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 import type { DB } from "../../db/connection.js";
@@ -135,6 +135,7 @@ function isPdf(filePath: string): boolean {
 
 /** Drop a file's pages and vectors (the file was deleted or replaced). */
 export function removeFilePages(fileId: string): void {
+  parsedIndexes.delete(fileId);
   try {
     rmSync(fileDir(fileId), { recursive: true, force: true });
   } catch (error) {
@@ -142,12 +143,21 @@ export function removeFilePages(fileId: string): void {
   }
 }
 
+/** Parsed indexes by file id, reused while the file on disk is unchanged (each search and status reads them). */
+const parsedIndexes = new Map<string, { stamp: string; index: PageIndex | null }>();
+
 function readIndex(fileId: string): PageIndex | null {
   try {
     const path = indexPath(fileId);
-    if (!existsSync(path)) return null;
+    const info = statSync(path, { throwIfNoEntry: false });
+    if (!info?.isFile()) return null;
+    const stamp = `${info.size}:${info.mtimeMs}`;
+    const cached = parsedIndexes.get(fileId);
+    if (cached?.stamp === stamp) return cached.index;
     const parsed = JSON.parse(readFileSync(path, "utf-8")) as PageIndex;
-    return parsed.version === INDEX_VERSION && Array.isArray(parsed.pages) ? parsed : null;
+    const index = parsed.version === INDEX_VERSION && Array.isArray(parsed.pages) ? parsed : null;
+    parsedIndexes.set(fileId, { stamp, index });
+    return index;
   } catch {
     return null;
   }
@@ -160,15 +170,16 @@ function currentIndex(file: FilePageSource, embedder: FilePageEmbedder): PageInd
   if (index.space !== embedder.space || index.size !== file.size || index.uploadedAt !== file.uploadedAt) return null;
   // A model that reads pictures arrived after the file was indexed: index its pages again with their pictures.
   if (!index.pictures && isPdf(file.filePath) && embedder.source?.embedPictures) return null;
-  // Pictures failed partway: keep using it, and try them again once in a while.
-  if (
-    (index.picturesPartial || index.missingPages?.length) &&
-    embedder.source?.embedPictures &&
-    Date.now() - (index.builtAt ?? 0) > PICTURE_RETRY_MS
-  ) {
-    return null;
-  }
   return index;
+}
+
+/** Pictures failed partway: the index stays in use, and its pictures are tried again once in a while. */
+function pictureRetryDue(index: PageIndex, embedder: FilePageEmbedder): boolean {
+  return (
+    !!(index.picturesPartial || index.missingPages?.length) &&
+    !!embedder.source?.embedPictures &&
+    Date.now() - (index.builtAt ?? 0) > PICTURE_RETRY_MS
+  );
 }
 
 /**
@@ -272,6 +283,9 @@ async function embed(
 
 const progress = new Map<string, { done: number; total: number }>();
 const running = new Map<string, Promise<PageIndex | null>>();
+/** When a build started by a search last failed, by file and embedding space: searches wait before trying again. */
+const failedBuilds = new Map<string, number>();
+const FAILED_BUILD_WAIT_MS = 5 * 60 * 1000;
 
 // One file at a time: a picture page keeps the embedding model busy for seconds on a processor.
 let queue: Promise<unknown> = Promise.resolve();
@@ -283,9 +297,14 @@ function oneAtATime<T>(run: () => Promise<T>): Promise<T> {
 
 async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Promise<PageIndex | null> {
   const kept = currentIndex(file, embedder);
-  if (kept) return kept;
+  if (kept && !pictureRetryDue(kept, embedder)) return kept;
   const dir = fileDir(file.id);
-  rmSync(dir, { recursive: true, force: true });
+  // Page pictures depend only on the file version: kept for the same version, so a search still using the old
+  // index keeps them and a failed rebuild leaves that index working.
+  const previous = readIndex(file.id);
+  if (!previous || previous.size !== file.size || previous.uploadedAt !== file.uploadedAt) {
+    rmSync(dir, { recursive: true, force: true });
+  }
   mkdirSync(dir, { recursive: true });
   const withPictures = isPdf(file.filePath) && !!embedder.source?.embedPictures;
   let pages: Array<{ page: number; text: string }>;
@@ -300,7 +319,7 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
         text,
       }));
     }
-    progress.set(file.id, { done: 0, total: pages.length });
+    progress.set(`${file.id}:${embedder.space}`, { done: 0, total: pages.length });
     const stored: StoredPage[] = [];
     let picturesTaken = withPictures;
     /** Some page that should have gone as a picture went as text only (the server failed, or it would not draw). */
@@ -339,7 +358,7 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
       }
       if (vector) stored.push({ page: entry.page, text: entry.text, picture, vector });
       else if (withPictures) missingPages.push(entry.page);
-      progress.set(file.id, { done: stored.length, total: pages.length });
+      progress.set(`${file.id}:${embedder.space}`, { done: stored.length, total: pages.length });
     }
     // Deleted while it was being read: leave nothing behind.
     if (!existsSync(file.filePath)) {
@@ -358,6 +377,11 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
       pages: stored,
     };
     await writeFileAtomic(indexPath(file.id), JSON.stringify(index));
+    // Deleted during that write: the delete removes the file before its pages, so this leaves nothing either.
+    if (!existsSync(file.filePath)) {
+      rmSync(dir, { recursive: true, force: true });
+      return null;
+    }
     logger.info(
       "[knowledge-pages] %s: %d of %d page(s) searchable%s",
       file.name,
@@ -367,7 +391,7 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
     );
     return index;
   } finally {
-    progress.delete(file.id);
+    progress.delete(`${file.id}:${embedder.space}`);
     if (pdf) {
       try {
         await pdf.destroy();
@@ -376,6 +400,16 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
       }
     }
   }
+}
+
+/** Start getting a file ready for a search, unless a build a search started failed a short while ago. */
+function prepareInBackground(file: FilePageSource, embedder: FilePageEmbedder): void {
+  const key = `${file.id}:${embedder.space}`;
+  if (Date.now() - (failedBuilds.get(key) ?? 0) < FAILED_BUILD_WAIT_MS) return;
+  void indexFilePages(file, embedder).then((index) => {
+    if (index) failedBuilds.delete(key);
+    else failedBuilds.set(key, Date.now());
+  });
 }
 
 /** Make a file searchable by page, or join the run already doing it. Never throws; null when it failed. */
@@ -394,7 +428,7 @@ export function indexFilePages(file: FilePageSource, embedder: FilePageEmbedder)
 }
 
 export function filePageStatus(file: FilePageSource, embedder: FilePageEmbedder): FilePageStatus {
-  const current = progress.get(file.id);
+  const current = progress.get(`${file.id}:${embedder.space}`);
   if (current && running.has(`${file.id}:${embedder.space}`)) return { state: "indexing", ...current };
   if (running.has(`${file.id}:${embedder.space}`)) return { state: "indexing", done: 0, total: 0 };
   const index = currentIndex(file, embedder);
@@ -420,13 +454,10 @@ export async function searchFilePages(args: {
   for (const file of args.files) {
     const index = currentIndex(file, args.embedder);
     if (index && searchable(index, args.embedder)) ready.push({ file, index });
-    else if (index) notReady.push(file);
-    else {
-      notReady.push(file);
-      void indexFilePages(file, args.embedder);
-    }
+    else notReady.push(file);
+    if (!index || pictureRetryDue(index, args.embedder)) prepareInBackground(file, args.embedder);
   }
-  const candidates = ready.flatMap(({ file, index }) => index.pages.map((page) => ({ file, page })));
+  const candidates = ready.flatMap(({ file, index }) => index.pages.map((page) => ({ file, index, page })));
   if (candidates.length === 0) return { pages: [], notReady };
   // Nothing to search with: every file goes whole, as with page search off.
   if (!args.query.trim()) return { pages: [], notReady: args.files };
@@ -438,31 +469,43 @@ export async function searchFilePages(args: {
     .map((candidate) => ({ ...candidate, score: cosineSimilarity(queryVector, candidate.page.vector) }))
     .sort((left, right) => right.score - left.score)
     .slice(0, topK)
-    .map(({ file, page }) => {
-      const picture = picturePath(file.id, page.page);
+    .map(({ file, index, page }) => {
+      // Only pictures this index drew: a text-only index uses none left from an earlier one.
+      const picture = index.pictures ? picturePath(file.id, page.page) : "";
       return {
         fileId: file.id,
         name: file.name,
         page: page.page,
         kind: isPdf(file.filePath) ? ("page" as const) : ("section" as const),
         text: page.text,
-        picturePath: existsSync(picture) ? picture : null,
+        picturePath: picture && existsSync(picture) ? picture : null,
       };
     });
   return { pages, notReady };
 }
 
-/** The found pages whose own text says too little, as pictures for the agent (at most `limit`). */
-export async function thinPagePictures(
-  pages: readonly FoundFilePage[],
-  limit = FILE_PAGE_PICTURES_TO_SEND,
-): Promise<Array<{ label: string; dataUrl: string }>> {
+/**
+ * What goes to the agent from the found pages, best first: at most `pageLimit` pages, those whose own text says too
+ * little with their pictures (at most `pictureLimit`). A page without text whose picture is not sent is left out, and
+ * the next found page takes its place.
+ */
+export async function choosePagesToSend(
+  found: readonly FoundFilePage[],
+  { pageLimit = FILE_PAGES_TO_SEND, pictureLimit = FILE_PAGE_PICTURES_TO_SEND } = {},
+): Promise<{ pages: FoundFilePage[]; pictures: Array<{ label: string; dataUrl: string }> }> {
+  const pages: FoundFilePage[] = [];
   const pictures: Array<{ label: string; dataUrl: string }> = [];
-  for (const page of pages) {
-    if (pictures.length >= limit) break;
-    if (!page.picturePath || page.text.length >= THIN_PAGE_CHARS) continue;
-    const dataUrl = await pictureDataUrl(page.picturePath);
-    if (dataUrl) pictures.push({ label: `${page.name}, page ${page.page}`, dataUrl });
+  for (const page of found) {
+    if (pages.length >= pageLimit) break;
+    let pictured = false;
+    if (pictures.length < pictureLimit && page.picturePath && page.text.length < THIN_PAGE_CHARS) {
+      const dataUrl = await pictureDataUrl(page.picturePath);
+      if (dataUrl) {
+        pictures.push({ label: `${page.name}, page ${page.page}`, dataUrl });
+        pictured = true;
+      }
+    }
+    if (pictured || page.text.trim()) pages.push(page);
   }
-  return pictures;
+  return { pages, pictures };
 }

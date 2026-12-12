@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { ChatMessage, ChatOptions } from "../../../packages/server/src/services/llm/base-provider.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
 const directory = mkdtempSync(join(tmpdir(), "marinara-knowledge-pages-"));
@@ -18,6 +19,20 @@ Object.assign(process.env, {
   LOG_LEVEL: "silent",
 });
 const pages = await import("../../../packages/server/src/services/knowledge/file-pages.js");
+// Imported after DATA_DIR is set, like the pages themselves.
+const { executeAgent } = await import("../../../packages/server/src/services/agents/agent-executor.js");
+const { BaseLLMProvider, LLMHttpError } = await import("../../../packages/server/src/services/llm/base-provider.js");
+const { makeRegressionAgentConfig, makeRegressionAgentContext } = await import("../fixtures/prompt-helpers.js");
+const { getSharp } = await import("../../../packages/server/src/utils/sharp.js");
+
+// sharp is optional for the server and draws the page pictures: without it, only the picture cases are skipped.
+const drawsPictures = !!(await getSharp());
+function picturesUnavailable(): boolean {
+  if (!drawsPictures) console.log("sharp is not installed here: picture case skipped");
+  return !drawsPictures;
+}
+const { KNOWLEDGE_PAGE_PICTURES_MEMORY_KEY } =
+  await import("../../../packages/server/src/services/image/writer-reference-pictures.js");
 
 /** A PDF whose pages each show one line of Helvetica text (an empty line leaves a page without text). */
 function pdfWithPages(lines: string[]): Buffer {
@@ -151,6 +166,7 @@ try {
     {
       name: "with a model that reads pictures, pages go as pictures and a page without text reaches the agent as one",
       run: async () => {
+        if (picturesUnavailable()) return;
         const embedder = await pages.resolveFilePageEmbedder(null as never, pictureSource);
         await pages.indexFilePages(pdf, embedder);
         assert.equal(pictureCalls.length, 3, "every page, the empty one too");
@@ -161,16 +177,101 @@ try {
         const found = await pages.searchFilePages({ files: [pdf], query: "the old map", embedder, topK: 1 });
         assert.equal(found.pages[0]?.page, 3, "found by what it shows");
         assert.ok(found.pages[0]?.picturePath && existsSync(found.pages[0].picturePath));
-        const pictures = await pages.thinPagePictures(found.pages);
+        const { pictures } = await pages.choosePagesToSend(found.pages);
         assert.equal(pictures.length, 1);
         assert.equal(pictures[0]!.label, "atlas.pdf, page 3");
         const harbor = await pages.searchFilePages({ files: [pdf], query: "harbor", embedder, topK: 1 });
-        assert.deepEqual(await pages.thinPagePictures(harbor.pages), [], "a page with its words goes as text");
+        assert.deepEqual(
+          await pages.choosePagesToSend(harbor.pages),
+          { pages: harbor.pages, pictures: [] },
+          "a page with its words goes as text",
+        );
+      },
+    },
+    {
+      name: "a page without text goes only with its picture, and the next found page takes the place of one without",
+      run: async () => {
+        if (picturesUnavailable()) return;
+        const scanPath = join(sourcesDir, "sketchbook.pdf");
+        writeFileSync(scanPath, pdfWithPages(["", "", "", "", "", "", "A dragon map", "The bakery map"]));
+        const sketchbook = {
+          id: "sketchbook",
+          name: "sketchbook.pdf",
+          filePath: scanPath,
+          size: 5,
+          uploadedAt: notes.uploadedAt,
+        };
+        const embedder = await pages.resolveFilePageEmbedder(null as never, pictureSource);
+        await pages.indexFilePages(sketchbook, embedder);
+        const found = await pages.searchFilePages({
+          files: [sketchbook],
+          query: "the map",
+          embedder,
+          topK: pages.FILE_PAGES_TO_SEND * 2,
+        });
+        assert.deepEqual(
+          found.pages.slice(0, 6).map((page) => page.text),
+          ["", "", "", "", "", ""],
+          "the six wordless pages are found first",
+        );
+        const chosen = await pages.choosePagesToSend(found.pages);
+        assert.equal(chosen.pictures.length, pages.FILE_PAGE_PICTURES_TO_SEND);
+        assert.deepEqual(
+          chosen.pages.map((page) => page.page),
+          [1, 2, 3, 4, 7, 8],
+          "the wordless pages beyond the picture limit make room for the pages with text",
+        );
+        const without = await pages.choosePagesToSend(found.pages, { pictureLimit: 0 });
+        assert.deepEqual(without.pictures, []);
+        assert.deepEqual(
+          without.pages.map((page) => page.page),
+          [7, 8],
+          "with no pictures sent, no page that is only a picture is sent",
+        );
+      },
+    },
+    {
+      name: "a Knowledge Retrieval model on record as refusing pictures is not sent page pictures again",
+      run: async () => {
+        const provider = new (class extends BaseLLMProvider {
+          requests: ChatMessage[][] = [];
+          constructor() {
+            super("", "");
+          }
+          async *chat(input: ChatMessage[], _options: ChatOptions) {
+            this.requests.push(input);
+            if (input.some((message) => message.images?.length)) {
+              throw new LLMHttpError("This model does not support image inputs", { status: 400 });
+            }
+            yield "No relevant information found.";
+          }
+        })();
+        const config = makeRegressionAgentConfig({
+          type: "knowledge-retrieval",
+          name: "Knowledge Retrieval",
+          connectionId: "conn-text-only",
+          settings: { resultType: "context_injection" },
+        });
+        const context = makeRegressionAgentContext({
+          memory: {
+            [KNOWLEDGE_PAGE_PICTURES_MEMORY_KEY]: {
+              instruction: "Pages.",
+              pictures: [{ label: "atlas.pdf, page 3", dataUrl: "data:image/jpeg;base64,AAAA" }],
+            },
+          },
+        });
+        await executeAgent(config as never, context, provider, "text-model");
+        assert.equal(provider.requests.length, 2, "the first try carries the pictures and is retried without them");
+        provider.requests.length = 0;
+        await executeAgent(config as never, context, provider, "text-model");
+        assert.equal(provider.requests.length, 1, "the refusal on record: one request");
+        assert.ok(!provider.requests[0]!.some((message) => message.images?.length), "and it carries no pictures");
       },
     },
     {
       name: "a server that turns pictures down leaves the file to its text",
       run: async () => {
+        if (picturesUnavailable()) return;
         refusePictures = true;
         const embedder = await pages.resolveFilePageEmbedder(null as never, {
           ...pictureSource,
@@ -203,8 +304,72 @@ try {
       },
     },
     {
+      name: "a partial index stays in use while its pictures are tried again, and a failed retry keeps it",
+      run: async () => {
+        if (picturesUnavailable()) return;
+        const ledgerPath = join(sourcesDir, "ledger.pdf");
+        writeFileSync(ledgerPath, pdfWithPages(["The harbor docks hold ships.", "A dragon sleeps under the hill."]));
+        const ledger = {
+          id: "ledger",
+          name: "ledger.pdf",
+          filePath: ledgerPath,
+          size: 6,
+          uploadedAt: notes.uploadedAt,
+        };
+        let mode: "refuse" | "fail" = "refuse";
+        let pictureTries = 0;
+        const embedder = await pages.resolveFilePageEmbedder(null as never, {
+          ...textSource,
+          spaceId: "fixture:partial",
+          async embedPictures() {
+            pictureTries += 1;
+            if (mode === "refuse") return null;
+            throw new Error("The server is down");
+          },
+        });
+        await pages.indexFilePages(ledger, embedder);
+        assert.deepEqual(pages.filePageStatus(ledger, embedder), { state: "ready", pages: 2, pictures: false });
+        const kept = join(sourcesDir, ".pages", "ledger", "index.json");
+        writeFileSync(kept, JSON.stringify({ ...JSON.parse(readFileSync(kept, "utf8")), builtAt: 0 }));
+        const settle = async () => {
+          for (let tries = 0; tries < 200 && pages.filePageStatus(ledger, embedder).state === "indexing"; tries++) {
+            await new Promise((resolve) => setTimeout(resolve, 25));
+          }
+        };
+
+        mode = "fail";
+        pictureTries = 0;
+        const found = await pages.searchFilePages({ files: [ledger], query: "harbor", embedder });
+        assert.equal(found.pages[0]?.fileId, "ledger", "the partial index is still searched while its retry runs");
+        assert.deepEqual(found.notReady, []);
+        await settle();
+        assert.ok(pictureTries > 0, "the pictures were tried again");
+        assert.equal(pages.filePageStatus(ledger, embedder).state, "ready", "the failed retry left the index working");
+
+        pictureTries = 0;
+        await pages.searchFilePages({ files: [ledger], query: "harbor", embedder });
+        await settle();
+        assert.equal(pictureTries, 0, "a search shortly after a failed build does not start another");
+
+        // The same file read by a text-only model: the page pictures left on disk are not sent.
+        const textOnly = await pages.resolveFilePageEmbedder(null as never, {
+          ...textSource,
+          spaceId: "fixture:ledger-text",
+        });
+        await pages.indexFilePages(ledger, textOnly);
+        assert.ok(existsSync(join(sourcesDir, ".pages", "ledger", "1.jpg")), "the pictures of this version are kept");
+        const textFound = await pages.searchFilePages({ files: [ledger], query: "harbor", embedder: textOnly });
+        assert.ok(textFound.pages.length > 0);
+        assert.ok(
+          textFound.pages.every((page) => page.picturePath === null),
+          "a text-only index uses no picture it did not draw",
+        );
+      },
+    },
+    {
       name: "a page without words whose picture cannot be embedded keeps no index",
       run: async () => {
+        if (picturesUnavailable()) return;
         const embedder = await pages.resolveFilePageEmbedder(null as never, {
           ...pictureSource,
           spaceId: "fixture:wordless-fails",

@@ -25,6 +25,10 @@ const VECTORS_FILE = join(BACKGROUNDS_DIR, ".picture-vectors.json");
 
 type Kept = { space: string; vectors: Record<string, { stamp: string; vector: number[] }> };
 let kept: Kept | null = null;
+/** Vectors in memory not written yet (a failed write or embedding left them): written with the next warm. */
+let unsaved = false;
+/** Pictures the model gave no vector for, skipped until another picture is read, so they do not hold back the rest. */
+const unreadPictures = new Set<string>();
 let warming: Promise<void> | null = null;
 
 function load(space: string): Kept {
@@ -57,25 +61,33 @@ function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: str
   if (warming) return;
   warming = (async () => {
     const store = load(space);
-    let changed = false;
     for (const filename of Object.keys(store.vectors)) {
       if (!filenames.includes(filename)) {
         delete store.vectors[filename];
-        changed = true;
+        unsaved = true;
       }
     }
     for (const filename of filenames) {
       const file = backgroundFile(filename);
       if (!file || store.vectors[filename]?.stamp === file.stamp) continue;
+      const unread = `${space}:${filename}:${file.stamp}`;
+      if (unreadPictures.has(unread)) continue;
       const picture = await embeddingPictureFromFile(file.path);
       if (!picture) continue;
       const [vector] = (await source.embedPictures?.([{ picture }])) ?? [];
-      // Turned down: stop, and try again with a later turn.
-      if (!vector) break;
+      // Turned down: stop, and try the rest with a later turn, past this one.
+      if (!vector) {
+        unreadPictures.add(unread);
+        break;
+      }
+      unreadPictures.clear();
       store.vectors[filename] = { stamp: file.stamp, vector: vector.map((value) => Math.round(value * 1e6) / 1e6) };
-      changed = true;
+      unsaved = true;
     }
-    if (changed) await writeFileAtomic(VECTORS_FILE, JSON.stringify(store));
+    if (unsaved) {
+      await writeFileAtomic(VECTORS_FILE, JSON.stringify(store));
+      unsaved = false;
+    }
   })()
     .catch((error: unknown) => logger.warn(error, "[background-pictures] Could not embed library backgrounds"))
     .finally(() => {
@@ -103,12 +115,14 @@ export async function rankLibraryBackgroundsByPicture(
   const filenames = plainLibraryBackgrounds(library).map((item) => item.filename);
   warm(source, space, filenames);
   const store = load(space);
-  // Only vectors of the picture as it is now, copied before the wait: a replaced picture waits for its new vector,
-  // and one removed meanwhile cannot break the ranking.
-  const embedded: Array<{ filename: string; vector: number[] }> = [];
+  // Only vectors of the picture as it is now, copied before the wait with their stamps: a replaced picture waits for
+  // its new vector, and one removed meanwhile cannot break the ranking.
+  const embedded: Array<{ filename: string; stamp: string; vector: number[] }> = [];
   for (const filename of filenames) {
     const kept = store.vectors[filename];
-    if (kept && kept.stamp === backgroundFile(filename)?.stamp) embedded.push({ filename, vector: kept.vector });
+    if (kept && kept.stamp === backgroundFile(filename)?.stamp) {
+      embedded.push({ filename, stamp: kept.stamp, vector: kept.vector });
+    }
   }
   if (embedded.length === 0) return [];
   const [query] = await embedMemoryRecallTexts([`A picture of ${place.trim()}`], {
@@ -117,7 +131,9 @@ export async function rankLibraryBackgroundsByPicture(
     signal,
   });
   if (!query) return [];
+  // Checked again after the wait: a picture replaced or deleted while the place was embedded is left out.
   return embedded
+    .filter(({ filename, stamp }) => backgroundFile(filename)?.stamp === stamp)
     .map(({ filename, vector }) => ({ filename, score: cosineSimilarity(query, vector) }))
     .sort((left, right) => right.score - left.score)
     .slice(0, limit)

@@ -256,6 +256,100 @@ try {
           embedded.some((text) => text.includes("castle")),
           "a server that turns pictures down gets the text",
         );
+
+        // A match does not wait for pictures (seconds each on a processor): it goes by text, and the picture
+        // follows in the background.
+        utimesSync(backgroundPath, new Date(), new Date(Date.now() + 15000));
+        let release = () => {};
+        const held = new Promise<void>((resolve) => (release = resolve));
+        let started = () => {};
+        const embeddingStarted = new Promise<"started">((resolve) => (started = () => resolve("started")));
+        pictureCalls.length = 0;
+        const slowSource = {
+          ...pictureSource,
+          spaceId: "fixture:pictures-slow",
+          async embedPictures(documents: Array<{ picture: string; text?: string }>) {
+            pictureCalls.push(...documents);
+            started();
+            await held;
+            return documents.map(() => [0, 0, 0, 0, 0, 0, 1, ...Array.from({ length: 31 }, () => 0)]);
+          },
+        };
+        const manifest = buildAssetManifest();
+        const ranked = await Promise.race([
+          rankAssetsByMeaning(db, "a castle hall", "backgrounds", { embeddingSource: slowSource, manifest }),
+          new Promise<"waited">((resolve) => setTimeout(() => resolve("waited"), 3000)),
+        ]);
+        assert.notEqual(ranked, "waited", "the match answers while the picture is still being embedded");
+        assert.equal(
+          await Promise.race([
+            embeddingStarted,
+            new Promise<"never">((resolve) => setTimeout(() => resolve("never"), 3000)),
+          ]),
+          "started",
+          "the picture is embedded in the background",
+        );
+        release();
+        await warmAssetMeaningVectors(db, slowSource);
+        assert.equal(pictureCalls.length, 1, "and kept, so the next warm does not send it again");
+
+        // A background replaced while the query is embedded is not ranked by its old picture.
+        const fire = [0, 1, ...Array.from({ length: 36 }, () => 0)];
+        const fireSource = {
+          ...embeddingSource,
+          spaceId: "fixture:pictures-fire",
+          async embedPictures(documents: Array<{ picture: string; text?: string }>) {
+            return documents.map(() => fire);
+          },
+        };
+        await warmAssetMeaningVectors(db, fireSource);
+        assert.ok(
+          (
+            await rankAssetsByMeaning(db, "roaring flames", "backgrounds", { embeddingSource: fireSource, manifest })
+          ).includes("backgrounds:custom:castle-hall"),
+        );
+        const replacement = await png({ r: 240, g: 200, b: 40 });
+        const replacing = {
+          ...fireSource,
+          async embed(texts: string[], signal?: AbortSignal, inputType?: string) {
+            writeFileSync(backgroundPath, replacement);
+            utimesSync(backgroundPath, new Date(), new Date(Date.now() + 25000));
+            return embeddingSource.embed(texts, signal, inputType);
+          },
+        };
+        assert.ok(
+          !(
+            await rankAssetsByMeaning(db, "roaring flames", "backgrounds", { embeddingSource: replacing, manifest })
+          ).includes("backgrounds:custom:castle-hall"),
+          "a background replaced during the query embedding is not ranked by its old picture",
+        );
+
+        // A picture the model cannot read does not hold back the ones after it.
+        const secondPath = join(GAME_ASSETS_DIR, "backgrounds/custom/stone-bridge.png");
+        writeFileSync(secondPath, await png({ r: 90, g: 90, b: 90 }));
+        buildAssetManifest();
+        try {
+          const sent: string[] = [];
+          let unreadable = "";
+          const picky = {
+            ...embeddingSource,
+            spaceId: "fixture:pictures-picky",
+            async embedPictures(documents: Array<{ picture: string; text?: string }>) {
+              const text = documents[0]!.text ?? "";
+              sent.push(text);
+              unreadable ||= text;
+              return text === unreadable ? null : documents.map(() => fire);
+            },
+          };
+          for (let warm = 0; warm < 3; warm += 1) await warmAssetMeaningVectors(db, picky);
+          assert.ok(
+            sent.some((text) => text !== unreadable),
+            "the next background is embedded past the one that fails",
+          );
+        } finally {
+          rmSync(secondPath, { force: true });
+          buildAssetManifest();
+        }
         await setAssetMeaningMatchEnabled(db, false);
       },
     },

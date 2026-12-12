@@ -85,12 +85,10 @@ Object.assign(sidecarRuntimeService, {
   getDiagnostics: () => ({ preferVulkan: false }),
 });
 // The pinned newer build (the decision models' llama.cpp), installed as a finished install leaves it: a stand-in too.
-const { decisionServerAsset } =
+const { decisionServerAsset, decisionServerRuntimeService, installDir } =
   await import("../../../packages/server/src/services/sidecar/decision-server-runtimes.js");
 const pinnedAsset = decisionServerAsset("llama_systemone");
-const pinnedServer = pinnedAsset
-  ? join(dir, "sidecar-runtime", "decision-servers", `llama-b12503-${pinnedAsset.variant}`, pinnedAsset.executable)
-  : null;
+const pinnedServer = pinnedAsset ? join(installDir("llama_systemone", pinnedAsset), pinnedAsset.executable) : null;
 if (pinnedAsset && pinnedServer) {
   mkdirSync(join(pinnedServer, ".."), { recursive: true });
   writeFileSync(pinnedServer, readFileSync(fakeServer));
@@ -306,6 +304,97 @@ try {
   ]);
   assert.deepEqual(await pictureSource.embedPictures([{ picture }]), [[2, 2, 0, 0]], "a picture alone");
   await builtinEmbeddingService.stop();
+
+  // Unload while the pinned build is being installed for a start: the model does not load once it is installed.
+  if (pinnedServer) {
+    const pinnedDir = join(pinnedServer, "..");
+    const kept = readFileSync(pinnedServer);
+    const keptMarker = readFileSync(join(pinnedDir, ".marinara-runtime.json"));
+    rmSync(pinnedDir, { recursive: true });
+    const install = decisionServerRuntimeService.ensureInstalled;
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let installing = () => {};
+    const installStarted = new Promise<void>((resolve) => (installing = resolve));
+    decisionServerRuntimeService.ensureInstalled = (async () => {
+      installing();
+      await held;
+      mkdirSync(pinnedDir, { recursive: true });
+      writeFileSync(pinnedServer, kept);
+      chmodSync(pinnedServer, 0o755);
+      writeFileSync(join(pinnedDir, ".marinara-runtime.json"), keptMarker);
+    }) as typeof install;
+    try {
+      const spawnsBefore = requests().filter((entry) => entry.args).length;
+      const embedding = pictureSource.embed(["Unloaded meanwhile."], undefined, "document");
+      await installStarted;
+      await builtinEmbeddingService.stop();
+      release();
+      assert.equal(await embedding, null, "the start that was waiting is cancelled");
+      assert.equal(builtinEmbeddingService.getStatus().running, false, "and the model is not loaded");
+      assert.equal(requests().filter((entry) => entry.args).length, spawnsBefore, "no llama-server was started");
+    } finally {
+      decisionServerRuntimeService.ensureInstalled = install;
+    }
+  }
+
+  // Unload while a port is being found for the process: no process is launched.
+  {
+    const service = builtinEmbeddingService.constructor as unknown as { allocatePort: () => Promise<number> };
+    const allocate = service.allocatePort;
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let allocating = () => {};
+    const allocationStarted = new Promise<void>((resolve) => (allocating = resolve));
+    service.allocatePort = async () => {
+      allocating();
+      await held;
+      return allocate.call(service);
+    };
+    try {
+      const spawnsBefore = requests().filter((entry) => entry.args).length;
+      const embedding = pictureSource.embed(["Unloaded meanwhile."], undefined, "document");
+      await allocationStarted;
+      await builtinEmbeddingService.stop();
+      release();
+      assert.equal(await embedding, null, "the start that was finding a port is cancelled");
+      assert.equal(requests().filter((entry) => entry.args).length, spawnsBefore, "no llama-server was started");
+    } finally {
+      service.allocatePort = allocate;
+    }
+  }
+  // Unload while llama-server's "ready" answer is on its way: the model stays unloaded and nothing starts again.
+  {
+    const realFetch = globalThis.fetch;
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let answered = () => {};
+    const healthAnswered = new Promise<void>((resolve) => (answered = resolve));
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const response = await realFetch(input, init);
+      if (String(input).endsWith("/health")) {
+        answered();
+        await held;
+      }
+      return response;
+    }) as typeof fetch;
+    try {
+      const spawnsBefore = requests().filter((entry) => entry.args).length;
+      const embedding = pictureSource.embed(["Unloaded meanwhile."], undefined, "document");
+      await healthAnswered;
+      await builtinEmbeddingService.stop();
+      release();
+      assert.equal(await embedding, null, "the start whose ready answer was late is cancelled");
+      assert.equal(builtinEmbeddingService.getStatus().running, false, "and the model is not loaded");
+      assert.equal(
+        requests().filter((entry) => entry.args).length,
+        spawnsBefore + 1,
+        "no second llama-server was started",
+      );
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  }
   // Its own removal: the other downloaded model takes over.
   await app.inject({
     method: "POST",
@@ -378,6 +467,16 @@ try {
     );
     const sentText = JSON.parse(pictureBodies.at(-1)!).input[0].content.at(-1).text as string;
     assert.ok(sentText.length <= 2_400, "a long page's text is cut to fit a small context beside the picture");
+    pictureAnswers = [{ status: 422, body: { error: { message: "input could not be processed" } } }];
+    assert.equal(await ownServer.embedPictures([{ picture }]), null, "a 422 for one picture sends it as text");
+    assert.deepEqual(
+      await ownServer.embedPictures([{ picture }]),
+      [[1, 0]],
+      "a 422 without a reason does not stop pictures",
+    );
+    pictureAnswers = [{ status: 400, body: { error: { message: "multimodal input exceeds the context size" } } }];
+    assert.equal(await ownServer.embedPictures([{ picture }]), null, "a picture too long for the context goes as text");
+    assert.deepEqual(await ownServer.embedPictures([{ picture }]), [[1, 0]], "and pictures still go after it");
     pictureAnswers = [{ status: 400, body: { error: { message: "image input is not supported" } } }];
     assert.equal(await ownServer.embedPictures([{ picture }]), null);
     assert.equal(await ownServer.embedPictures([{ picture }]), null, "a server without pictures is not asked again");
