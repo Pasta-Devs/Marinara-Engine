@@ -21,7 +21,7 @@ Die Aktion erscheint nur bei der letzten KI-Nachricht. Ältere Nachrichten zeige
 - Gib `/prompt` ins Nachrichtenfeld ein und schick den Befehl ab.
 - Oder gib genau diesen Text ein und schick ihn ab: `{{prompt}}`
 
-Marinara leert das Feld und öffnet das Fenster, ohne eine Nachricht zu senden. `{{prompt_preview}}` und `{{preview_prompt}}` bewirken dasselbe wie `{{prompt}}`.
+**Peek prompt** im Plus-Menü lässt deinen Entwurf im Feld stehen. Wenn du `/prompt` oder allein `{{prompt}}`, `{{prompt_preview}}` oder `{{preview_prompt}}` abschickst, leert Marinara das Feld und öffnet das Fenster, ohne eine Nachricht zu senden.
 
 ## Was das Fenster zeigt
 
