@@ -10,6 +10,7 @@
 // drop the routing lines), and `user` skills are the user's own.
 // ──────────────────────────────────────────────
 import type { MariWorkspaceSkillDetail } from "@marinara-engine/shared";
+import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
 
 export interface RenderMariSkillsOptions {
   maxIndexEntries?: number;
@@ -26,10 +27,6 @@ const DEFAULT_MAX_INLINE_TOTAL_CHARS = 6_000;
 
 export function flattenLine(value: string): string {
   return value.replace(/\s+/g, " ").trim();
-}
-
-export function escapeXmlAttribute(value: string): string {
-  return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
 export function renderMariSkillsPrompt(

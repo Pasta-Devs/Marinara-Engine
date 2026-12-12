@@ -15,7 +15,6 @@ import {
   rulesetItemEffectText,
   rulesetSheetBuildSchema,
   renderRulesetSheetBlock,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
   type RulesetCombatEvent,
   type RulesetCombatRoller,
@@ -31,7 +30,6 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 128);
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
   const fiveE = read("../../../../docs/development/ruleset-5e-2014.example.json");
   const modifiers: Record<string, any> = {

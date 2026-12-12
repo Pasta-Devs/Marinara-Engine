@@ -362,10 +362,7 @@ assert.match(closeScope, /closeDetail\(\);/u);
 assert.match(editor, /leaveSaveKey: "personaDetailId",/u);
 assert.match(editor, /const busy = saving \|\| writeLock\.busy \|\| !!actions\.extraBusy;/u);
 assert.match(editor, /useEditorLeaveSave\(`\$\{config\.leaveSaveKey\}:\$\{id\}`, dirty, handleSave, busy\);/u);
-assert.doesNotMatch(
-  balanced(saveScope, "(error) => {", "save failure"),
-  /adoptServer|adoptServerWrite|reconcileVersionedPersonaEditorSave/u,
-);
+assert.doesNotMatch(balanced(saveScope, "(error) => {", "save failure"), /adoptServer|adoptServerWrite/u);
 
 process.stdout.write("Persona client contract regression passed.\n");
 

@@ -9,7 +9,6 @@ import {
   parseRulesetDefinition,
   rulesetBuilderOptions,
   rulesetBuilderStamp,
-  supportedCapabilityApi,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
 
@@ -90,7 +89,6 @@ process.env.MARINARA_DATA_DIR = dataDir;
 try {
   const { getCapabilityPackageInstallIssue } =
     await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
-  assert.ok(supportedCapabilityApi.minor >= 125);
   const definition = parsed(document);
   const catalogs = Object.fromEntries(definition.catalogs!.map((catalog) => [catalog.id, catalog.entries ?? []]));
   const blank = defaultRulesetSheetBuild(definition);

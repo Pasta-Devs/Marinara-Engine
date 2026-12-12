@@ -27,11 +27,10 @@ import {
   type RulesetSheetBuild,
   type RulesetSheetEnvelope,
 } from "@marinara-engine/shared";
+import { isRecord } from "../../utils/large-json.js";
 
 type Row = Record<string, unknown>;
 type Scalar = string | number | boolean;
-
-const isRecord = (value: unknown): value is Row => typeof value === "object" && value !== null && !Array.isArray(value);
 
 const scalar = z.union([z.number().finite(), z.string().max(4000), z.boolean()]);
 /** `null` clears a value back to the ruleset's default (untrained, no bonus, the field's default). */

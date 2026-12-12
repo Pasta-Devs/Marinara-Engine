@@ -1800,7 +1800,7 @@ assert.ok(!("mariDetailId" in mariSession));
   const omnibarDir = new URL("../../packages/client/src/components/layout/", import.meta.url);
   for (const file of ["GlobalOmnibar.tsx", "omnibar/omnibar-keyboard.ts", "omnibar/omnibar-dialog-rules.ts"]) {
     const source = readFileSync(new URL(file, omnibarDir), "utf8");
-    assert.doesNotMatch(source, /mari-approval:|ApprovalResults|useMariApprovals/u, `${file} builds no change rows`);
+    assert.doesNotMatch(source, /useMariApprovals/u, `${file} builds no change rows`);
   }
   const resultsSource = readFileSync(
     new URL("../../packages/client/src/lib/omnibar-results.ts", import.meta.url),

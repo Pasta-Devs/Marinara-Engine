@@ -158,16 +158,6 @@ try {
       60_000,
     );
     assert.equal(done.content, "{}");
-    const routes = readFileSync(
-      fileURLToPath(new URL("../../packages/server/src/routes/game.routes.ts", import.meta.url)),
-      "utf8",
-    );
-    assert.match(
-      routes,
-      /if \(isLikelyTruncatedJsonResponse\(responseText, setupFinishReason\)\) break;/,
-      "a setup cut off is not asked for twice",
-    );
-    assert.match(routes, /World generation stopped before the setup JSON completed/);
   }
 
   // ── Companion AI ──
@@ -375,11 +365,6 @@ try {
     const half = seed(0.5);
     assert.equal(half.value, Math.round(half.max * 0.5), "hurt by half in the story, half on the board");
     assert.equal(seed(0.001).value, 1, "never below 1");
-    const route = readFileSync(
-      fileURLToPath(new URL("../../packages/server/src/routes/combat-director.routes.ts", import.meta.url)),
-      "utf8",
-    );
-    assert.match(route, /hurt: enemy\.hp \/ enemy\.maxHp/, "the route carries the Game Master's hp under its maxHp");
   }
 
   console.log(

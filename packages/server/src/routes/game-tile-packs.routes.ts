@@ -43,12 +43,12 @@ const IMPORT_BODY_LIMIT = TILE_PACK_IMAGE_FILE_MAX_BYTES * 6 + 16_384;
  *  it short could file two packs as one). */
 /** Where a saved pack is filed: under `local/` by its own name, whatever namespace it came with
  *  (`board/forest` edited in the maker is filed as `local/forest`), as a pack's id has one at most. */
-const localId = (id: string) => {
+export const localId = (id: string) => {
   const filed = `${LOCAL}${id.slice(id.indexOf("/") + 1)}`;
   return filed.length <= 80 ? filed : null;
 };
 /** The pack a removal names: an id without a namespace is a library one, as it was filed. */
-const removalId = (id: string) => (id.includes("/") ? id : `${LOCAL}${id}`);
+export const removalId = (id: string) => (id.includes("/") ? id : `${LOCAL}${id}`);
 const familySchema = z.string().trim().min(1).max(40);
 
 /** A stored row read back as a pack, under the id it is filed by. */

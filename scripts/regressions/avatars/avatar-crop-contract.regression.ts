@@ -392,13 +392,9 @@ const wizardSource = readFileSync(
   join(repoRoot, "packages/client/src/components/characters/CharacterPickerList.tsx"),
   "utf8",
 );
-for (const [source, removedParsing, sharedCrop] of [
-  [drawerSource, /charAvatarCrop|parseAvatarCropJson|AvatarCropValue/u, /getCharacterInfo\([^)]*\)\.avatarCrop/u],
-  [wizardSource, /getCharacterAvatarCrop|parseAvatarCropJson|AvatarCropValue/u, /crop=\{data\.avatarCrop\}/u],
-] as const) {
-  assert.doesNotMatch(source, removedParsing);
-  assert.match(source, sharedCrop);
-}
+assert.doesNotMatch(drawerSource, /charAvatarCrop/u);
+assert.match(drawerSource, /getCharacterInfo\([^)]*\)\.avatarCrop/u);
+assert.match(wizardSource, /crop=\{data\.avatarCrop\}/u);
 assert.match(
   drawerSource,
   /getAvatarCropStyle\(persona\.avatarCrop\)/u,

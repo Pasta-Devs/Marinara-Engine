@@ -278,3 +278,96 @@ test("the docked World State pill fits a phone bar with every field filled", asy
     await chat.remove();
   }
 });
+
+// #10645: on a phone the chat stays mounted under panels and editors. While one covers it, the docked buttons leave
+// the bar with the chat's other buttons, or they would open their windows behind the panel.
+test("a panel over the chat takes the docked buttons out of the phone top bar", async ({ page, request }, testInfo) => {
+  test.setTimeout(150_000);
+  const mobile = testInfo.project.name.includes("mobile");
+  const chat = await createRoleplayChat(request);
+  const book = await request.post("/api/lorebooks", { data: { name: "Top bar dock cover" } });
+  expect(book.ok()).toBeTruthy();
+  const { id: bookId } = (await book.json()) as { id: string };
+  try {
+    await openChat(page, chat.id, true);
+    const topBar = page.locator('header[data-component="TopBar"]');
+    const docked = topBar.locator("[data-topbar-dock]").filter({ visible: true });
+    const settingsButton = page.locator("[data-chat-settings-button]").filter({ visible: true });
+    const settingsHeading = page.getByRole("heading", { name: "Settings", exact: true });
+    // Settings has loaded, so the screenshots show it and not its loading state.
+    const settingsSearch = page.getByRole("searchbox", { name: "Search all settings", exact: true });
+    const ui = (call: string, arg?: unknown) =>
+      page.evaluate(
+        async ({ call, arg }) => {
+          const module = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
+          const state = module.useUIStore.getState() as unknown as Record<string, (value?: unknown) => void>;
+          state[call]!(arg);
+        },
+        { call, arg },
+      );
+
+    if (!mobile) {
+      // A wide window shows Settings beside the chat, so its floating Chat Settings button stays.
+      await ui("openRightPanel", "settings");
+      await expect(settingsSearch).toBeVisible();
+      await expect(settingsButton).toHaveCount(1);
+      await expect(docked).toHaveCount(0);
+      await page.screenshot({ path: testInfo.outputPath("desktop-settings-open.png") });
+      return;
+    }
+
+    await expect(topBar.locator('[data-topbar-dock="world-state"]')).toBeVisible();
+    await expect(topBar.locator('[data-topbar-dock="chat-settings"]')).toBeVisible();
+
+    // Settings from the menu, as on Ylli's phone: both docked buttons leave, the menu keeps the bar's end, and the
+    // chat's own Chat Settings button stays hidden under the panel.
+    const more = topBar.locator("[data-topbar-more]");
+    await more.click();
+    await page
+      .getByRole("menu", { name: "More destinations" })
+      .getByRole("menuitem", { name: "Settings", exact: true })
+      .click();
+    await expect(settingsSearch).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("phone-settings-open.png") });
+    await expect(docked).toHaveCount(0);
+    await expect(settingsButton).toHaveCount(0);
+    const rightmost = await topBar
+      .locator(".mari-topbar-action, [data-topbar-more]")
+      .filter({ visible: true })
+      .evaluateAll((elements) => Math.max(...elements.map((element) => element.getBoundingClientRect().right)));
+    expect(Math.round((await more.boundingBox())!.x + (await more.boundingBox())!.width)).toBe(Math.round(rightmost));
+
+    // Closed, both come back and still open their windows.
+    await ui("closeRightPanel");
+    await expect(settingsHeading).toBeHidden();
+    const dockedSettings = topBar.locator('[data-topbar-dock="chat-settings"]');
+    const dockedWorld = topBar.locator('[data-topbar-dock="world-state"]');
+    await expect(dockedSettings).toBeVisible();
+    await expect(dockedWorld).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("phone-settings-closed.png") });
+    await dockedSettings.click();
+    await expect(chatSettingsWindow(page)).toBeVisible();
+    await dockedSettings.click();
+    await expect(chatSettingsWindow(page)).toBeHidden();
+    await dockedWorld.click();
+    const worldSheet = page.locator('[data-mobile-tracker-window="control:tracker-world"]').filter({ visible: true });
+    await expect(worldSheet).toHaveCount(1);
+    await dockedWorld.click();
+    await expect(worldSheet).toHaveCount(0);
+
+    // The chat list and a full editor cover the chat too.
+    await ui("setSidebarOpen", true);
+    await expect(docked).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath("phone-chat-list-open.png") });
+    await ui("setSidebarOpen", false);
+    await expect(docked).toHaveCount(2);
+    await ui("openLorebookDetail", bookId);
+    await expect(docked).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath("phone-editor-open.png") });
+    await ui("closeAllDetails");
+    await expect(docked).toHaveCount(2);
+  } finally {
+    await chat.remove();
+    await request.delete(`/api/lorebooks/${bookId}`);
+  }
+});

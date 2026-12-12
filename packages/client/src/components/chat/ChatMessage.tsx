@@ -546,7 +546,8 @@ function HideFromAIAction({
         gap={7}
         role="menu"
         aria-label={localizeUi("ui.chat.hidefromaiaction.chooseWhichCharactersCannotSeeThisMessage")}
-        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max overflow-x-hidden rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)]"
+        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)]"
+        scrollClassName="overflow-x-hidden"
       >
         <div className="flex max-w-[min(22rem,calc(100vw-1rem))] flex-wrap items-center gap-1.5 p-2">
           <button
@@ -661,7 +662,8 @@ function ConversationStartAction({
         gap={7}
         role="menu"
         aria-label={localizeUi("ui.chat.conversationstartaction.chooseWhoStartsHere")}
-        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max overflow-x-hidden rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)]"
+        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)]"
+        scrollClassName="overflow-x-hidden"
       >
         <div className="flex max-w-[min(22rem,calc(100vw-1rem))] flex-wrap items-center gap-1.5 p-2">
           <button

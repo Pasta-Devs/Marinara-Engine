@@ -9,6 +9,8 @@ import {
 import { rejectGenerationOutput, type GenerationOutput } from "./generate/sse.js";
 import { resolveStoredChatOptions, resolveStoredMaxTokens } from "../services/generation/generation-parameters.js";
 import { withAlwaysOnThinkingHeadroom } from "../services/generation/agent-generation-parameters.js";
+import { clampGenerationMaxOutputTokens } from "../services/generation/output-token-limits.js";
+import { isPartyNpcId } from "../services/generation/game-party-utils.js";
 import {
   resolveGameContentBoundaries,
   resolveGameStoryStyle,
@@ -380,7 +382,6 @@ import {
 } from "../services/game/journal.service.js";
 import { dedupeSessionSummaryLists } from "../services/game/session-summary-normalization.js";
 import {
-  findKnownModel,
   generationParametersSchema,
   VIDEO_GENERATION_SETTINGS_KEY,
   GAME_STORYBOARD_ANIMATION_DURATION_SECONDS_DEFAULT,
@@ -504,6 +505,7 @@ import { resolveTacticalStartPreferences } from "../services/game/tactical-battl
 import {
   mergeCustomParameters,
   parseGameStateRow,
+  parseJsonField,
   resolveBaseUrl,
   resolveVisibleGameStateAnchor,
 } from "./generate/generate-route-utils.js";
@@ -673,6 +675,7 @@ import {
   readPreferredPersonaReferenceImage,
 } from "./generate/illustrator-references.js";
 import { notFound } from "../utils/not-found.js";
+import { parseJsonRecord, trimmedStringOrNull } from "../utils/large-json.js";
 
 // ──────────────────────────────────────────────
 // Helpers
@@ -804,7 +807,7 @@ function createIllustrationAppearanceResolver(args: {
     args.setupConfig,
     parseChatCharacterIds(args.chat.characterIds),
   );
-  const personaId = args.chat.personaId || readTrimmedString(args.setupConfig?.personaId);
+  const personaId = args.chat.personaId || trimmedStringOrNull(args.setupConfig?.personaId);
   let personaPromise: Promise<PersonaFields | null> | undefined;
   return async (appearance, characterId) => {
     if (!appearance.includes("{{")) return appearance;
@@ -1053,7 +1056,7 @@ export async function addChatPersonaIllustrationAssets(args: {
   setupConfig: Record<string, unknown> | null | undefined;
   resolveAppearance?: IllustrationAppearanceResolver;
 }): Promise<string | null> {
-  const personaId = args.chat?.personaId || readTrimmedString(args.setupConfig?.personaId);
+  const personaId = args.chat?.personaId || trimmedStringOrNull(args.setupConfig?.personaId);
   if (!personaId) return null;
   try {
     const persona = await args.characters
@@ -1082,14 +1085,14 @@ function storyboardTrackedNpcsFromState(latestState: unknown): Array<Record<stri
   const presentCharacters = parseStoredJson<Array<Record<string, unknown>>>(latest.presentCharacters) ?? [];
   const trackedNpcs: Array<Record<string, unknown>> = [];
   for (const character of presentCharacters) {
-    const name = readTrimmedString(character.name);
+    const name = trimmedStringOrNull(character.name);
     if (!name) continue;
     trackedNpcs.push({
       name,
-      description: readTrimmedString(character.appearance) ?? readTrimmedString(character.description) ?? "",
-      avatarUrl: readTrimmedString(character.avatarPath) ?? readTrimmedString(character.avatarUrl),
-      gender: readTrimmedString(character.gender),
-      pronouns: readTrimmedString(character.pronouns),
+      description: trimmedStringOrNull(character.appearance) ?? trimmedStringOrNull(character.description) ?? "",
+      avatarUrl: trimmedStringOrNull(character.avatarPath) ?? trimmedStringOrNull(character.avatarUrl),
+      gender: trimmedStringOrNull(character.gender),
+      pronouns: trimmedStringOrNull(character.pronouns),
     });
   }
   return trackedNpcs;
@@ -1127,7 +1130,7 @@ async function buildStoryboardCharacterContext(args: {
     }
   }
 
-  const personaId = args.chat.personaId || readTrimmedString(args.setupConfig?.personaId);
+  const personaId = args.chat.personaId || trimmedStringOrNull(args.setupConfig?.personaId);
   if (personaId) {
     try {
       const persona = await args.characters
@@ -1839,7 +1842,7 @@ export async function resolveDynamicGameImagePromptConnection(args: {
   setupConfig: Record<string, unknown> | null;
   chatConnectionId: string | null;
 }) {
-  const explicitConnectionId = readTrimmedString(args.meta.illustratorPromptConnectionId);
+  const explicitConnectionId = trimmedStringOrNull(args.meta.illustratorPromptConnectionId);
   if (explicitConnectionId) {
     const resolved = await resolveConnection(args.connections, explicitConnectionId, null);
     return { ...resolved, requestedConnectionId: explicitConnectionId };
@@ -1849,9 +1852,9 @@ export async function resolveDynamicGameImagePromptConnection(args: {
   const candidateIds = Array.from(
     new Set(
       [
-        readTrimmedString(args.meta.gameSceneConnectionId),
-        readTrimmedString(args.setupConfig?.sceneConnectionId),
-        readTrimmedString(args.chatConnectionId),
+        trimmedStringOrNull(args.meta.gameSceneConnectionId),
+        trimmedStringOrNull(args.setupConfig?.sceneConnectionId),
+        trimmedStringOrNull(args.chatConnectionId),
       ].filter((id): id is string => Boolean(id)),
     ),
   );
@@ -1932,7 +1935,7 @@ async function readNpcStoryProfiles(args: {
     const messages = buildNpcStoryProfileMessages({
       names: args.names,
       transcript,
-      setting: readTrimmedString(args.setupConfig?.setting),
+      setting: trimmedStringOrNull(args.setupConfig?.setting),
     });
     args.debugLog?.("[debug/game/npc-story-profile] prompt messages:\n%s", debugJson(messages));
     const result = await runGameChatComplete(
@@ -2244,7 +2247,7 @@ async function galleryImageBelongsToGameScope(
   if (imageChatId === chat.id) return true;
   if (chat.mode !== "game") return false;
   const meta = parseMeta(chat.metadata);
-  const gameId = readTrimmedString(meta.gameId) || chat.groupId || "";
+  const gameId = trimmedStringOrNull(meta.gameId) || chat.groupId || "";
   if (!gameId) return false;
   const sessions = await chats.listByGroup(gameId).catch(() => []);
   return sessions.some((session) => session.mode === "game" && session.id === imageChatId);
@@ -2268,19 +2271,19 @@ function collectOmniCharacterNames(meta: Record<string, unknown>, latestState: u
   const state = latestState && typeof latestState === "object" ? (latestState as Record<string, unknown>) : {};
   const presentCharacters = parseStoredJson<Array<Record<string, unknown>>>(state.presentCharacters) ?? [];
   for (const character of presentCharacters) {
-    const name = optionalTrimmedString(character.name);
+    const name = trimmedStringOrNull(character.name);
     if (name) names.add(name);
   }
   const gameCards = Array.isArray(meta.gameCharacterCards)
     ? (meta.gameCharacterCards as Record<string, unknown>[])
     : [];
   for (const card of gameCards) {
-    const name = optionalTrimmedString(card.name);
+    const name = trimmedStringOrNull(card.name);
     if (name) names.add(name);
   }
   const gameNpcs = Array.isArray(meta.gameNpcs) ? (meta.gameNpcs as GameNpc[]) : [];
   for (const npc of gameNpcs.slice(0, 8)) {
-    const name = optionalTrimmedString(npc.name);
+    const name = trimmedStringOrNull(npc.name);
     if (name) names.add(name);
   }
   return Array.from(names).slice(0, 8);
@@ -2294,11 +2297,11 @@ function buildOmniSettingLine(
 ): string {
   const state = latestState && typeof latestState === "object" ? (latestState as Record<string, unknown>) : {};
   const parts = [
-    optionalTrimmedString(setupConfig?.setting),
-    optionalTrimmedString(state.location),
-    optionalTrimmedString(state.weather),
-    optionalTrimmedString(state.time),
-    optionalTrimmedString(meta.gameSceneBackground),
+    trimmedStringOrNull(setupConfig?.setting),
+    trimmedStringOrNull(state.location),
+    trimmedStringOrNull(state.weather),
+    trimmedStringOrNull(state.time),
+    trimmedStringOrNull(meta.gameSceneBackground),
   ].filter((part): part is string => Boolean(part));
   const compactParts = Array.from(
     new Set(parts.map((part) => compactVideoPromptText(part, maxPartLength)).filter(Boolean)),
@@ -2374,11 +2377,11 @@ async function resolveGameVideoConnectionId(
   meta: Record<string, unknown>,
   connections: ReturnType<typeof createConnectionsStorage>,
 ): Promise<string | null> {
-  const chatConnectionId = readTrimmedString(meta.gameVideoConnectionId);
+  const chatConnectionId = trimmedStringOrNull(meta.gameVideoConnectionId);
   if (chatConnectionId) return chatConnectionId;
 
   const setupConfig = meta.gameSetupConfig as Record<string, unknown> | null;
-  const setupConnectionId = readTrimmedString(setupConfig?.videoConnectionId);
+  const setupConnectionId = trimmedStringOrNull(setupConfig?.videoConnectionId);
   if (setupConnectionId) return setupConnectionId;
 
   const defaultConnection = await connections.getDefaultForVideoGeneration();
@@ -2434,33 +2437,16 @@ function parseMeta(raw: unknown): Record<string, unknown> {
   return (raw as Record<string, unknown>) ?? {};
 }
 
-function readTrimmedString(value: unknown): string | null {
-  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
-}
-
-function parseSettingsRecord(value: unknown): Record<string, unknown> {
-  if (!value) return {};
-  if (typeof value === "string") {
-    try {
-      const parsed = JSON.parse(value);
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 async function resolveGameImageConnectionId(
   meta: Record<string, unknown>,
   agents: ReturnType<typeof createAgentsStorage>,
 ): Promise<string | null> {
-  const chatConnectionId = readTrimmedString(meta.gameImageConnectionId);
+  const chatConnectionId = trimmedStringOrNull(meta.gameImageConnectionId);
   if (chatConnectionId) return chatConnectionId;
 
   try {
     const illustrator = await agents.getByType("illustrator");
-    return readTrimmedString(parseSettingsRecord(illustrator?.settings).imageConnectionId);
+    return trimmedStringOrNull(parseJsonRecord(illustrator?.settings).imageConnectionId);
   } catch (err) {
     logger.warn(err, "[game.routes] Failed to resolve Illustrator image connection fallback");
     return null;
@@ -2480,7 +2466,7 @@ async function resolveGameIllustratorPromptTemplate(
       !Array.isArray(meta.agentPromptTemplateIds)
         ? (meta.agentPromptTemplateIds as Record<string, unknown>)
         : {};
-    const selectedPromptTemplateId = readTrimmedString(selections.illustrator);
+    const selectedPromptTemplateId = trimmedStringOrNull(selections.illustrator);
     const fallbackPromptTemplate = getDefaultAgentPrompt("illustrator").trim();
     const promptTemplate = resolveAgentPromptTemplate({
       promptTemplate: illustrator.promptTemplate,
@@ -2577,10 +2563,6 @@ function buildPartyNpcId(name: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
   return `npc:${legacySlug || encodedSlug || "unknown"}`;
-}
-
-function isPartyNpcId(id: string): boolean {
-  return id.startsWith("npc:");
 }
 
 function getStoredPartyCharacterIds(
@@ -3461,16 +3443,6 @@ function applySessionConclusionPayload(
   };
 }
 
-function parseJsonField<T>(raw: unknown, fallback: T): T {
-  if (raw == null) return fallback;
-  if (typeof raw !== "string") return raw as T;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
-}
-
 async function updateLatestGameStateWithTrackerLocks(
   gameStateStore: ReturnType<typeof createGameStateStorage>,
   chatId: string,
@@ -3651,30 +3623,6 @@ function resolveGameModelAccessPolicy(args: {
       resolveStoredModelContextLimit(policy, args.parameters),
     ),
   };
-}
-
-function resolveKnownMaxOutputTokens(provider: APIProvider | string | null | undefined, model: string): number | null {
-  const knownModel = provider ? findKnownModel(provider as APIProvider, model.trim()) : undefined;
-  return knownModel?.maxOutput && knownModel.maxOutput > 0 ? Math.floor(knownModel.maxOutput) : null;
-}
-
-function clampGameMaxOutputTokens(args: {
-  provider: APIProvider | string | null | undefined;
-  model: string;
-  maxTokens: number;
-  maxTokensOverride?: number | null;
-}): number {
-  let capped = Math.max(1, Math.floor(args.maxTokens));
-  const knownMaxOutput = resolveKnownMaxOutputTokens(args.provider, args.model);
-  if (knownMaxOutput !== null) capped = Math.min(capped, knownMaxOutput);
-  if (
-    typeof args.maxTokensOverride === "number" &&
-    Number.isFinite(args.maxTokensOverride) &&
-    args.maxTokensOverride > 0
-  ) {
-    capped = Math.min(capped, Math.floor(args.maxTokensOverride));
-  }
-  return capped;
 }
 
 function isLengthFinishReason(finishReason: unknown): boolean {
@@ -4977,19 +4925,15 @@ function buildNpcAvatarUrl(chatId: string, name: string): string | null {
   return slug ? `/api/avatars/npc/${chatId}/${slug}.png` : null;
 }
 
-function optionalTrimmedString(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
 /** A Character Tracker row's field: top-level, or a custom field of that name (where the packaged tracker keeps it). */
 function trackerRowField(row: Record<string, unknown> | null | undefined, key: string): string | null {
   if (!row) return null;
-  const direct = optionalTrimmedString(row[key]);
+  const direct = trimmedStringOrNull(row[key]);
   if (direct) return direct.slice(0, 80);
   const custom = row.customFields;
   if (!custom || typeof custom !== "object" || Array.isArray(custom)) return null;
   for (const [name, value] of Object.entries(custom as Record<string, unknown>)) {
-    if (name.trim().toLowerCase() === key) return optionalTrimmedString(value)?.slice(0, 80) ?? null;
+    if (name.trim().toLowerCase() === key) return trimmedStringOrNull(value)?.slice(0, 80) ?? null;
   }
   return null;
 }
@@ -5012,7 +4956,7 @@ export function sanitizeNpcPortraitAppearanceText(value: string): string {
 }
 
 function addPortraitAppearancePart(parts: string[], seenValues: Set<string>, value: unknown, label?: string): void {
-  const raw = optionalTrimmedString(value);
+  const raw = trimmedStringOrNull(value);
   const trimmed = raw ? sanitizeNpcPortraitAppearanceText(raw) : null;
   if (!trimmed) return;
 
@@ -5047,7 +4991,7 @@ function findRecordByName(records: Array<Record<string, unknown>>, name: string)
   if (!normalizedName) return null;
   return (
     records.find(
-      (record) => optionalTrimmedString(record.name) && normalizeJournalMatch(String(record.name)) === normalizedName,
+      (record) => trimmedStringOrNull(record.name) && normalizeJournalMatch(String(record.name)) === normalizedName,
     ) ?? null
   );
 }
@@ -5265,7 +5209,7 @@ export function buildGeneratedNpcAvatarEntries(args: {
     const knownDescription =
       candidate?.description?.trim() ||
       metadataNpc?.description ||
-      optionalTrimmedString(presentCharacter?.appearance) ||
+      trimmedStringOrNull(presentCharacter?.appearance) ||
       "";
     return {
       ...generatedAvatar,
@@ -5273,18 +5217,18 @@ export function buildGeneratedNpcAvatarEntries(args: {
       // The story profile is the model's reading of the story, like setup's NPCs.
       ...(!knownDescription && storyProfile?.description ? { descriptionSource: "model" as const } : {}),
       gender:
-        optionalTrimmedString(candidate?.gender) ??
-        optionalTrimmedString(metadataNpc?.gender) ??
+        trimmedStringOrNull(candidate?.gender) ??
+        trimmedStringOrNull(metadataNpc?.gender) ??
         trackerRowField(presentCharacter, "gender") ??
         storyProfile?.gender ??
         null,
       pronouns:
-        optionalTrimmedString(candidate?.pronouns) ??
-        optionalTrimmedString(metadataNpc?.pronouns) ??
+        trimmedStringOrNull(candidate?.pronouns) ??
+        trimmedStringOrNull(metadataNpc?.pronouns) ??
         trackerRowField(presentCharacter, "pronouns") ??
         storyProfile?.pronouns ??
         null,
-      location: presentCharacter || !metadataNpc ? optionalTrimmedString(args.sceneLocation) : null,
+      location: presentCharacter || !metadataNpc ? trimmedStringOrNull(args.sceneLocation) : null,
     };
   });
 }
@@ -6240,19 +6184,19 @@ function buildStoryboardGameContextBlock(args: {
 }): string {
   const latest = asStoryboardRecord(args.latestState);
   const lines = [
-    `Mode: ${readTrimmedString(args.meta.gameActiveState) ?? "game"}`,
-    readTrimmedString(latest.location) ? `Location: ${readTrimmedString(latest.location)}` : "",
-    readTrimmedString(latest.weather) ? `Weather: ${readTrimmedString(latest.weather)}` : "",
-    readTrimmedString(latest.time) ? `Time: ${readTrimmedString(latest.time)}` : "",
-    readTrimmedString(args.setupConfig?.genre) ? `Genre: ${readTrimmedString(args.setupConfig?.genre)}` : "",
-    readTrimmedString(args.setupConfig?.setting) ? `Setting: ${readTrimmedString(args.setupConfig?.setting)}` : "",
-    readTrimmedString(args.meta.gameWorldOverview)
+    `Mode: ${trimmedStringOrNull(args.meta.gameActiveState) ?? "game"}`,
+    trimmedStringOrNull(latest.location) ? `Location: ${trimmedStringOrNull(latest.location)}` : "",
+    trimmedStringOrNull(latest.weather) ? `Weather: ${trimmedStringOrNull(latest.weather)}` : "",
+    trimmedStringOrNull(latest.time) ? `Time: ${trimmedStringOrNull(latest.time)}` : "",
+    trimmedStringOrNull(args.setupConfig?.genre) ? `Genre: ${trimmedStringOrNull(args.setupConfig?.genre)}` : "",
+    trimmedStringOrNull(args.setupConfig?.setting) ? `Setting: ${trimmedStringOrNull(args.setupConfig?.setting)}` : "",
+    trimmedStringOrNull(args.meta.gameWorldOverview)
       ? `World: ${compactStoryboardText(args.meta.gameWorldOverview, 1200)}`
       : "",
     resolveGameSetupArtStylePrompt(args.setupConfig)
       ? `Art style: ${compactStoryboardText(resolveGameSetupArtStylePrompt(args.setupConfig), 1000)}`
       : "",
-    readTrimmedString(args.meta.gameImagePromptInstructions)
+    trimmedStringOrNull(args.meta.gameImagePromptInstructions)
       ? `User image instructions: ${compactStoryboardText(args.meta.gameImagePromptInstructions, 1200)}`
       : "",
     args.allowedCharacterNames?.length
@@ -6297,7 +6241,7 @@ async function loadStoryboardIllustratorSystemPrompt(args: {
       : [],
   );
   const options = templates.filter((template) => kindIds.has(template.id));
-  const selectedId = readTrimmedString(
+  const selectedId = trimmedStringOrNull(
     args.generateVideos
       ? args.meta.gameStoryboardAnimationPromptTemplateId
       : args.meta.gameStoryboardIllustrationPromptTemplateId,
@@ -7830,7 +7774,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       debugLog("[game/setup] === END PROMPT ===");
     }
 
-    const setupMaxTokens = clampGameMaxOutputTokens({
+    const setupMaxTokens = clampGenerationMaxOutputTokens({
       provider: conn.provider,
       model: conn.model,
       maxTokens: GAME_SETUP_DEFAULT_OUTPUT_TOKENS,
@@ -8183,7 +8127,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     return findSessionSummaryForNumber(summaries, sessionNumber) ?? summaries.at(-1) ?? null;
   };
 
-  const isGameSessionBranch = (meta: Record<string, unknown>): boolean => readTrimmedString(meta.branchName) !== null;
+  const isGameSessionBranch = (meta: Record<string, unknown>): boolean => trimmedStringOrNull(meta.branchName) !== null;
 
   const gameSessionNumberFromMeta = (meta: Record<string, unknown>): number =>
     typeof meta.gameSessionNumber === "number" && Number.isFinite(meta.gameSessionNumber) ? meta.gameSessionNumber : 0;
@@ -10102,7 +10046,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     if (block) return reply.code(409).send({ error: block });
     // Only the session the next one starts from: an older session upgraded would be left behind when the
     // game carries on from its latest, which stays Legacy.
-    const gameId = chat.groupId ?? readTrimmedString(meta.gameId);
+    const gameId = chat.groupId ?? trimmedStringOrNull(meta.gameId);
     if (gameId) {
       const next = selectSessionForNextStart(await chats.listByGroup(gameId), chat.id);
       if (next && next.id !== chat.id) {
@@ -10849,7 +10793,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     ];
     const overrides: Partial<ChatOptions> = {
       temperature: 0.7,
-      maxTokens: clampGameMaxOutputTokens({
+      maxTokens: clampGenerationMaxOutputTokens({
         provider: conn.provider,
         model: conn.model,
         maxTokens: args.maxTokens ?? 8192,
@@ -12407,7 +12351,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     if (!found) return notFound(reply, "Chat not found");
     // One at a time for a game, and never while a session starts from its latest (which would copy it
     // without the world): everything below is read again inside the lock.
-    const lockKey = found.groupId ?? readTrimmedString(parseMeta(found.metadata).gameId) ?? found.id;
+    const lockKey = found.groupId ?? trimmedStringOrNull(parseMeta(found.metadata).gameId) ?? found.id;
     return withWorldLock(`game:${lockKey}`, async () => {
       const chat = await chats.getById(req.params.chatId);
       if (!chat) return notFound(reply, "Chat not found");
@@ -12432,7 +12376,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       // Only the game's latest session takes a world, and only while no session has one: the next session
       // starts from the latest, so a world given to another would be lost, and a second one could follow.
       // A game's sessions share the chat group its first session made.
-      const groupId = chat.groupId ?? readTrimmedString(meta.gameId);
+      const groupId = chat.groupId ?? trimmedStringOrNull(meta.gameId);
       const sessions = groupId ? await chats.listByGroup(groupId) : [];
       if (sessions.some((session) => session.id === chat.id)) {
         if (sessions.some((session) => parseMeta(session.metadata).gameWorld != null)) {
@@ -13368,7 +13312,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           gameGenerationParameters,
           conn.provider,
         );
-        options.maxTokens = clampGameMaxOutputTokens({
+        options.maxTokens = clampGenerationMaxOutputTokens({
           provider: conn.provider,
           model: conn.model ?? "",
           maxTokens: options.maxTokens!,
@@ -14567,9 +14511,9 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           : meta.roleplayStoryboardAutoGenerateMode === "animation");
       const enableGen =
         (ownerMode === "game" && !!meta.enableSpriteGeneration) ||
-        readTrimmedString(meta.storyboardAgentImageConnectionId) !== null;
+        trimmedStringOrNull(meta.storyboardAgentImageConnectionId) !== null;
       const imgConnId =
-        readTrimmedString(meta.storyboardAgentImageConnectionId) ??
+        trimmedStringOrNull(meta.storyboardAgentImageConnectionId) ??
         (ownerMode === "game" ? await resolveGameImageConnectionId(meta, agents) : null);
       if (!enableGen || !imgConnId) {
         return reply.status(400).send({
@@ -14614,10 +14558,10 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         : storyboardReferenceImageLimit;
 
       const sceneConnId =
-        readTrimmedString(meta.storyboardAgentPromptConnectionId) ||
+        trimmedStringOrNull(meta.storyboardAgentPromptConnectionId) ||
         (ownerMode === "game"
-          ? readTrimmedString(meta.gameSceneConnectionId) ||
-            readTrimmedString((meta.gameSetupConfig as Record<string, unknown> | null)?.sceneConnectionId)
+          ? trimmedStringOrNull(meta.gameSceneConnectionId) ||
+            trimmedStringOrNull((meta.gameSetupConfig as Record<string, unknown> | null)?.sceneConnectionId)
           : null);
       const { conn, baseUrl, defaultGenerationParameters } = await resolveConnection(connections, sceneConnId, chat);
       const includeChatParameters = inheritsChatGenerationParameters({
@@ -14861,7 +14805,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         ownerMode === "game"
           ? meta.gameStoryboardUsePromptTemplate !== false
           : meta.roleplayStoryboardUsePromptTemplate !== false;
-      const storyboardImagePromptTemplateId = readTrimmedString(
+      const storyboardImagePromptTemplateId = trimmedStringOrNull(
         ownerMode === "game" ? meta.gameStoryboardImagePromptTemplateId : meta.roleplayStoryboardImagePromptTemplateId,
       );
       const storyboardImagePromptTemplates =
@@ -15052,7 +14996,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       let videoFallback: Awaited<ReturnType<typeof resolveVideoConnectionFallback>> = undefined;
       if (generateStoryboardVideos && !usedFallbackStoryboardPlanner) {
         const videoConnectionId =
-          readTrimmedString(meta.storyboardAgentVideoConnectionId) ??
+          trimmedStringOrNull(meta.storyboardAgentVideoConnectionId) ??
           (ownerMode === "game" ? await resolveGameVideoConnectionId(meta, connections) : null);
         const videoConn = videoConnectionId ? await connections.getWithKey(videoConnectionId) : null;
         if (videoConn?.provider === "video_generation") {
@@ -15435,7 +15379,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
             storyboardRow.chatId,
           );
           if (!updatedStoryboard) throw new Error("Storyboard metadata could not be reloaded");
-          const storyboardAgentConfigId = readTrimmedString(meta.storyboardAgentConfigId);
+          const storyboardAgentConfigId = trimmedStringOrNull(meta.storyboardAgentConfigId);
           if (ownerMode === "roleplay" && generatedImages > 0 && storyboardAgentConfigId) {
             await agents
               .saveRun({
@@ -15600,7 +15544,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       sourceTitle = sceneTitleFromGalleryImage(galleryImage);
       sourceDescription = `the selected gallery illustration (${galleryImage.id})`;
     } else {
-      illustrationTag = illustrationTag || readTrimmedString(meta.gameLastIllustrationTag) || "";
+      illustrationTag = illustrationTag || trimmedStringOrNull(meta.gameLastIllustrationTag) || "";
       if (!illustrationTag) {
         return reply.status(400).send({ error: "Generate a scene illustration before generating a scene video." });
       }
@@ -16159,14 +16103,14 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
             npcName: npc.name,
             appearance,
             gender:
-              optionalTrimmedString(npc.gender) ??
-              optionalTrimmedString(metadataNpc?.gender) ??
-              optionalTrimmedString(presentCharacter?.gender) ??
+              trimmedStringOrNull(npc.gender) ??
+              trimmedStringOrNull(metadataNpc?.gender) ??
+              trimmedStringOrNull(presentCharacter?.gender) ??
               storyProfile?.gender,
             pronouns:
-              optionalTrimmedString(npc.pronouns) ??
-              optionalTrimmedString(metadataNpc?.pronouns) ??
-              optionalTrimmedString(presentCharacter?.pronouns) ??
+              trimmedStringOrNull(npc.pronouns) ??
+              trimmedStringOrNull(metadataNpc?.pronouns) ??
+              trimmedStringOrNull(presentCharacter?.pronouns) ??
               storyProfile?.pronouns,
             artStyle,
             imgSource,
@@ -16714,14 +16658,14 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
                 npcName: npc.name,
                 appearance,
                 gender:
-                  optionalTrimmedString(npc.gender) ??
-                  optionalTrimmedString(metadataNpc?.gender) ??
-                  optionalTrimmedString(presentCharacter?.gender) ??
+                  trimmedStringOrNull(npc.gender) ??
+                  trimmedStringOrNull(metadataNpc?.gender) ??
+                  trimmedStringOrNull(presentCharacter?.gender) ??
                   storyProfile?.gender,
                 pronouns:
-                  optionalTrimmedString(npc.pronouns) ??
-                  optionalTrimmedString(metadataNpc?.pronouns) ??
-                  optionalTrimmedString(presentCharacter?.pronouns) ??
+                  trimmedStringOrNull(npc.pronouns) ??
+                  trimmedStringOrNull(metadataNpc?.pronouns) ??
+                  trimmedStringOrNull(presentCharacter?.pronouns) ??
                   storyProfile?.pronouns,
                 artStyle,
                 imgSource,

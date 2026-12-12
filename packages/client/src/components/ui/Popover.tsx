@@ -40,6 +40,13 @@ export interface PopoverProps {
   /** At least as wide as the anchor. */
   matchAnchorWidth?: boolean;
   className?: string;
+  /**
+   * Classes for a box inside the panel that scrolls in its place. With it, the panel stays still and draws only the
+   * frame, so a layer laid over the panel's edge (the chat style's outline, a `::before`) stays on that edge. On the
+   * scrolling panel itself the layer scrolled away with the rows and left a line across them. Put padding here, not
+   * on the panel, so the rows still scroll up to the border.
+   */
+  scrollClassName?: string;
   style?: CSSProperties;
   role?: "menu" | "dialog" | "listbox";
   "aria-label"?: string;
@@ -66,6 +73,7 @@ export function Popover({
   gap = 6,
   matchAnchorWidth = false,
   className,
+  scrollClassName,
   style,
   role,
   "aria-label": ariaLabel,
@@ -73,9 +81,11 @@ export function Popover({
   zIndex = POPOVER_Z_INDEX,
 }: PopoverProps) {
   // The outer layer is placed and clamped to the room beside the anchor; the panel inside keeps the caller's
-  // classes, so a caller's own max-h-* still applies and the panel scrolls within whichever limit is smaller.
+  // classes, so a caller's own max-h-* still applies and the panel (or its scroll box) scrolls within whichever limit is
+  // smaller.
   const ref = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const [placement, setPlacement] = useState<Placement | null>(null);
   // The anchor's document, read after commit: the anchor may attach in the same render that opens the popover.
   const [body, setBody] = useState<HTMLElement | null>(null);
@@ -104,8 +114,11 @@ export function Popover({
     const width = Math.max(panel.offsetWidth, minWidth ?? 0);
     // Its natural height, capped by the caller's own max-height (the panel carries no inline one).
     const ownMax = Number.parseFloat(view.getComputedStyle(panel).maxHeight);
+    // With a scroll box inside, the panel fits within its limit, so the box's hidden overflow is added back.
+    const scroller = scrollRef.current;
+    const hidden = scroller ? scroller.scrollHeight - scroller.clientHeight : 0;
     const height = Math.min(
-      panel.scrollHeight + (panel.offsetHeight - panel.clientHeight),
+      panel.scrollHeight + hidden + (panel.offsetHeight - panel.clientHeight),
       Number.isFinite(ownMax) ? ownMax : Infinity,
     );
 
@@ -200,12 +213,19 @@ export function Popover({
         role={role}
         aria-label={ariaLabel}
         className={cn(
-          "min-h-0 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--card)] shadow-xl animate-fade-in-up",
+          "min-h-0 max-w-[calc(100vw-1rem)] rounded-lg border border-[var(--border)] bg-[var(--card)] shadow-xl animate-fade-in-up",
+          scrollClassName === undefined ? "overflow-y-auto" : "flex flex-col overflow-hidden",
           className,
         )}
         style={{ ...style, minWidth: placement?.minWidth ?? style?.minWidth }}
       >
-        {children}
+        {scrollClassName === undefined ? (
+          children
+        ) : (
+          <div ref={scrollRef} className={cn("min-h-0 overflow-y-auto", scrollClassName)}>
+            {children}
+          </div>
+        )}
       </div>
     </div>,
     body,

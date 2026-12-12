@@ -15,10 +15,9 @@ import {
   type ChatMetadataSecretKey,
 } from "@marinara-engine/shared";
 import { decryptApiKey, encryptApiKey } from "./crypto.js";
+import { isRecord } from "./large-json.js";
 
 type Row = Record<string, unknown>;
-
-const isRecord = (value: unknown): value is Row => !!value && typeof value === "object" && !Array.isArray(value);
 
 export function isEncryptedStoredSecret(value: unknown): value is string {
   return typeof value === "string" && value.startsWith(STORED_SECRET_PREFIX);

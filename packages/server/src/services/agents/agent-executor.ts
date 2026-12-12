@@ -74,6 +74,7 @@ import { LOCAL_SIDECAR_MODEL } from "../llm/local-sidecar.js";
 import { normalizeGemma4Delimiters } from "../llm/textual-tool-call-parser.js";
 import { wrapContent } from "../prompt/format-engine.js";
 import { sanitizePromptLeaf } from "../prompt/prompt-escaping.js";
+import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
 import { settleAgentJobsWithConcurrencyLimit } from "./agent-concurrency.js";
 import { completeAgentCall } from "./agent-progress.js";
 import { replyUnfinished } from "../generation/empty-response-reason.js";
@@ -2834,10 +2835,6 @@ export function extractErrorMessage(err: unknown, fallback = "Agent execution fa
     return `${err.message}: ${cause.message}`;
   }
   return err.message || fallback;
-}
-
-function escapeXmlAttribute(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 export function buildCommittedTrackerStateContext(

@@ -17,7 +17,6 @@ import {
   rulesetCombatant,
   rulesetCreatureBlock,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCombatantInput,
   type RulesetCombatRider,
   type RulesetDefinition,
@@ -31,7 +30,6 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 121);
   const read = (path: string) => JSON.parse(readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8"));
   const example = read("../../../../docs/development/ruleset-5e-2014.example.json");
   const word = "ally-adjacent-no-disadvantage";

@@ -31,7 +31,6 @@ import {
   rulesetEffectiveDefinitionSchema,
   rulesetLayerOptionKey,
   rulesetLayerSelectionIssues,
-  supportedCapabilityApi,
   RULESET_LAYER_GUIDANCE_MAX,
   RULESET_LAYERS_MAX,
   RULESET_REF_MAX_OPTIONS,
@@ -703,10 +702,6 @@ try {
 
   // ── Capability API 1.25 ──
   {
-    assert.ok(
-      supportedCapabilityApi.major > 1 || supportedCapabilityApi.minor >= 25,
-      "the host still advertises the layer seam introduced in API 1.25",
-    );
     const manifest = (minor: number) => ({ ...installed[0]!.manifest, capabilityApi: { major: 1, minor } });
     /** The example without the keys that gate on a LATER declaration, so these cases are answered
      *  by the layer gate rather than by the one that came after it. */

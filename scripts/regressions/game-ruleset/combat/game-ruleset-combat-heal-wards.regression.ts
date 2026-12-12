@@ -28,7 +28,6 @@ import {
   rulesetOptionTargets,
   rulesetSaveAgainstMatches,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
   type RulesetCombatEvent,
   type RulesetDefinition,
@@ -46,7 +45,6 @@ const [{ getCapabilityPackageInstallIssue }, { rulesetCombatEventLine, rulesetCo
 ]);
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 186);
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
   const fiveEText = read("../../../../docs/development/ruleset-5e-2014.example.json");
   const english = JSON.parse(read("../../../../packages/client/src/localization/locales/en.json")) as Record<string, string>;

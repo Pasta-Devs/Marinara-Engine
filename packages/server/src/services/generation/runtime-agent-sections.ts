@@ -8,6 +8,7 @@ import {
 import { COMMITTED_TRACKER_AGENT_TYPES } from "./committed-tracker-context.js";
 import type { AgentInjection } from "../agents/agent-pipeline.js";
 import { resolveAgentResultType } from "../agents/agent-executor.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 export type RuntimeAgentSectionType = string;
 
@@ -78,19 +79,6 @@ export function toRuntimeAgentSectionType(
   return eligibleAgentTypes.has(agentType) ? agentType : null;
 }
 
-function parseRuntimeAgentSettings(settings: unknown): Record<string, unknown> {
-  if (!settings) return {};
-  if (typeof settings === "string") {
-    try {
-      const parsed = JSON.parse(settings) as unknown;
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return typeof settings === "object" && !Array.isArray(settings) ? (settings as Record<string, unknown>) : {};
-}
-
 export function buildRuntimeAgentSectionEligibleTypes(input: {
   enableAgents: boolean;
   activeAgentIds: string[];
@@ -121,7 +109,7 @@ export function buildRuntimeAgentSectionEligibleTypes(input: {
   for (const agent of input.configuredAgents ?? []) {
     if (!activeAgentIds.has(agent.type)) continue;
     if (input.chatMode && !isAgentAvailableInChatMode(input.chatMode, agent.type)) continue;
-    const settings = parseRuntimeAgentSettings(agent.settings);
+    const settings = parseJsonRecord(agent.settings);
     const resultType = resolveAgentResultType({ type: agent.type, settings });
     const isRuntimeInjection =
       agent.phase === "pre_generation" && (resultType === "context_injection" || resultType === "director_event");

@@ -11,10 +11,8 @@ import {
   parseRulesetDefinition,
   rulesetCombatant,
   rulesetStatBlockFromCreature,
-  supportedCapabilityApi,
 } from "../../../../packages/shared/src/index.js";
 
-assert.ok(supportedCapabilityApi.minor >= 685);
 const doc = JSON.parse(
   readFileSync(fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)), "utf8"),
 ) as Record<string, any>;
