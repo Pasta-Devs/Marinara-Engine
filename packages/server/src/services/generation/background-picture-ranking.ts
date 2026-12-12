@@ -26,6 +26,8 @@ type Kept = { space: string; vectors: Record<string, { stamp: string; vector: nu
 let kept: Kept | null = null;
 /** Vectors in memory not written yet (a failed write or embedding left them): written with the next warm. */
 let unsaved = false;
+/** Pictures the model gave no vector for, skipped until another picture is read, so they do not hold back the rest. */
+const unreadPictures = new Set<string>();
 let warming: Promise<void> | null = null;
 
 function load(space: string): Kept {
@@ -67,11 +69,17 @@ function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: str
     for (const filename of filenames) {
       const file = backgroundFile(filename);
       if (!file || store.vectors[filename]?.stamp === file.stamp) continue;
+      const unread = `${space}:${filename}:${file.stamp}`;
+      if (unreadPictures.has(unread)) continue;
       const picture = await embeddingPictureFromFile(file.path);
       if (!picture) continue;
       const [vector] = (await source.embedPictures?.([{ picture }])) ?? [];
-      // Turned down: stop, and try again with a later turn.
-      if (!vector) break;
+      // Turned down: stop, and try the rest with a later turn, past this one.
+      if (!vector) {
+        unreadPictures.add(unread);
+        break;
+      }
+      unreadPictures.clear();
       store.vectors[filename] = { stamp: file.stamp, vector: vector.map((value) => Math.round(value * 1e6) / 1e6) };
       unsaved = true;
     }

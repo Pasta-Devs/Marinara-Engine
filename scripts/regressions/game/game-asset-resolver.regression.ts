@@ -323,6 +323,33 @@ try {
           ).includes("backgrounds:custom:castle-hall"),
           "a background replaced during the query embedding is not ranked by its old picture",
         );
+
+        // A picture the model cannot read does not hold back the ones after it.
+        const secondPath = join(GAME_ASSETS_DIR, "backgrounds/custom/stone-bridge.png");
+        writeFileSync(secondPath, await png({ r: 90, g: 90, b: 90 }));
+        buildAssetManifest();
+        try {
+          const sent: string[] = [];
+          let unreadable = "";
+          const picky = {
+            ...embeddingSource,
+            spaceId: "fixture:pictures-picky",
+            async embedPictures(documents: Array<{ picture: string; text?: string }>) {
+              const text = documents[0]!.text ?? "";
+              sent.push(text);
+              unreadable ||= text;
+              return text === unreadable ? null : documents.map(() => fire);
+            },
+          };
+          for (let warm = 0; warm < 3; warm += 1) await warmAssetMeaningVectors(db, picky);
+          assert.ok(
+            sent.some((text) => text !== unreadable),
+            "the next background is embedded past the one that fails",
+          );
+        } finally {
+          rmSync(secondPath, { force: true });
+          buildAssetManifest();
+        }
         await setAssetMeaningMatchEnabled(db, false);
       },
     },

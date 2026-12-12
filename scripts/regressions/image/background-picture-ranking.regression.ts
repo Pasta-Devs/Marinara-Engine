@@ -165,6 +165,29 @@ try {
           "a background replaced during the query embedding is not ranked by its old picture",
         );
         await settleBackgroundPictureRanking();
+
+        // A picture the model cannot read does not hold back the ones after it.
+        writeFileSync(join(backgrounds, "harbor.png"), await png(20, 40, 220));
+        const sent: string[] = [];
+        let unreadable = "";
+        const picky = {
+          ...source,
+          spaceId: "fixture:background-pictures-picky",
+          async embedPictures(documents: Array<{ picture: string }>) {
+            const [document] = documents;
+            sent.push(document!.picture);
+            unreadable ||= document!.picture;
+            return document!.picture === unreadable ? null : source.embedPictures(documents);
+          },
+        };
+        for (let look = 0; look < 3; look += 1) {
+          await rankLibraryBackgroundsByPicture(null as never, "the sea", library, 2, undefined, picky);
+          await settleBackgroundPictureRanking();
+        }
+        assert.ok(
+          sent.some((picture) => picture !== unreadable),
+          "the next background is embedded past the one that fails",
+        );
       },
     },
   ]);

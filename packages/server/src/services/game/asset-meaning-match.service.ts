@@ -253,6 +253,9 @@ function assetVectors(
   });
 }
 
+/** Pictures the model gave no vector for, skipped until another picture is read, so they do not hold back the rest. */
+const unreadPictures = new Set<string>();
+
 /**
  * Embed the background pictures that have no kept vector, each in its own turn of the queue, so a match that comes
  * meanwhile waits for one picture at most. A server that turns pictures down leaves the rest to their text.
@@ -268,10 +271,17 @@ async function embedMissingPictures(entries: readonly AssetEntry[], embedder: Em
       const text = assetMeaningText(entry, readGameAssetMeta());
       const key = pictureKey(text, entry, picture);
       if (kept.vectors[key]) return true;
+      const unread = `${embedder.space}:${key}`;
+      if (unreadPictures.has(unread)) return true;
       const dataUrl = await embeddingPictureFromFile(picture.path);
       if (!dataUrl) return true;
       const [vector] = (await embedder.source!.embedPictures!([{ picture: dataUrl, text }])) ?? [];
-      if (!vector) return false;
+      // Stop for this turn; the next one goes past this picture.
+      if (!vector) {
+        unreadPictures.add(unread);
+        return false;
+      }
+      unreadPictures.clear();
       kept.vectors[key] = vector.map((value) => Math.round(value * 1e6) / 1e6);
       try {
         writeGameAssetFile(VECTORS_PATH, JSON.stringify(kept));
