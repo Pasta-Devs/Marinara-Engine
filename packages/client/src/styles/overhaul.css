@@ -16542,9 +16542,11 @@ input.ov-edhead__title:not(#ov-x) {
    Chats buttons and the status line wrapped onto second lines. Below 360 px the header folds Import, New folder,
    Refresh and Deleted chats into ⋯, and the status line drops its "Active" word (the dot and the button's name stay)
    so the field keeps its placeholder. */
-:root[data-overhaul]:not([data-overhaul="mobile"])[data-marinara-touch-device="true"]
+/* Owner, Dec 12: the same folding in a sidebar dragged thin with a mouse, where the buttons, the search row and the
+   status line wrapped onto second lines too. */
+:root[data-overhaul]:not([data-overhaul="mobile"])
   [data-component="ChatSidebar"]
-  :is(.mari-sidebar-header, .mari-status-footer) {
+  :is(.mari-sidebar-header, .mari-status-footer, .ov-chats-tools) {
   container-type: inline-size;
 }
 .ov-chats-fold-more {
@@ -16571,23 +16573,27 @@ input.ov-edhead__title:not(#ov-x) {
   font-weight: 600;
 }
 @container (max-width: 360px) {
-  :root[data-marinara-touch-device="true"] [data-component="ChatSidebar"] .ov-chats-fold {
+  :root[data-overhaul]:not([data-overhaul="mobile"]) [data-component="ChatSidebar"] .ov-chats-fold {
     display: none;
   }
-  :root[data-marinara-touch-device="true"] [data-component="ChatSidebar"] .ov-chats-fold-more {
+  :root[data-overhaul]:not([data-overhaul="mobile"]) [data-component="ChatSidebar"] .ov-chats-fold-more {
     display: inline-flex;
   }
-  :root[data-marinara-touch-device="true"] .mari-status-footer > .flex {
+  :root[data-overhaul]:not([data-overhaul="mobile"]) .mari-status-footer > .flex {
     flex-wrap: nowrap;
   }
-  :root[data-marinara-touch-device="true"] .mari-status-footer > .flex > button {
+  :root[data-overhaul]:not([data-overhaul="mobile"]) .mari-status-footer > .flex > button {
     margin-left: 0;
+  }
+  /* The search box gives way down to a short field before the Tags and sort buttons move under it. */
+  :root[data-overhaul]:not([data-overhaul="mobile"]) .ov-chats-tools > .flex > .relative:first-child {
+    flex-basis: 4.5rem;
   }
 }
 /* QC panel 7 (p9-21, p1-17): the status chip keeps its "Active" word (a bare dot read as nothing), and the field's
    placeholder is short enough to show whole beside it ("Your status"). Narrow touch sidebars drop the message
    count from chat rows instead of cutting the names; the count stays in each row's description and hover text. */
-:root[data-overhaul]:not([data-overhaul="mobile"])[data-marinara-touch-device="true"] [data-component="ChatSidebar"] {
+:root[data-overhaul]:not([data-overhaul="mobile"]) [data-component="ChatSidebar"] {
   container: ov-chatside / inline-size;
 }
 @container ov-chatside (max-width: 360px) {
