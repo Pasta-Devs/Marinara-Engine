@@ -68,8 +68,11 @@ async function scrollPart(panel: Locator) {
   await panel.page().waitForTimeout(100);
 }
 
-/** Rows inside the panel (its edges left out) where most pixels are the outline color: a stray outline. */
-async function strayOutlineRows(panel: Locator) {
+/**
+ * Where the outline color runs across the panel: `stray` lists rows inside it (its edges left out), and `bottomEdge`
+ * says whether the bottom edge has one. Fixed, the outline sits on the edge and nowhere inside.
+ */
+async function outlineRows(panel: Locator) {
   const png = (await panel.screenshot({ animations: "disabled" })).toString("base64");
   return panel.page().evaluate(async (data) => {
     const blob = await (await fetch(`data:image/png;base64,${data}`)).blob();
@@ -81,17 +84,30 @@ async function strayOutlineRows(panel: Locator) {
     context.drawImage(bitmap, 0, 0);
     const { data: pixels, width, height } = context.getImageData(0, 0, bitmap.width, bitmap.height);
     const edge = Math.ceil(height * 0.04) + 4;
-    const rows: number[] = [];
-    for (let y = edge; y < height - edge; y++) {
+    const lit = (y: number) => {
       let hits = 0;
       for (let x = 0; x < width; x++) {
         const at = (y * width + x) * 4;
         if (pixels[at]! > 180 && pixels[at + 1]! < 90 && pixels[at + 2]! > 180) hits++;
       }
-      if (hits > width * 0.5) rows.push(y);
-    }
-    return rows;
+      return hits > width * 0.5;
+    };
+    const stray: number[] = [];
+    for (let y = edge; y < height - edge; y++) if (lit(y)) stray.push(y);
+    let bottomEdge = false;
+    for (let y = height - edge; y < height; y++) bottomEdge ||= lit(y);
+    return { stray, bottomEdge };
   }, png);
+}
+
+/** The outline layer is still drawn, as tall as the panel's visible box. */
+async function expectOutlineLayer(panel: Locator) {
+  const layer = await panel.evaluate((element) => {
+    const before = getComputedStyle(element, "::before");
+    return { content: before.content, height: Number.parseFloat(before.height), box: element.clientHeight };
+  });
+  expect(layer.content).not.toBe("none");
+  expect(Math.abs(layer.height - layer.box)).toBeLessThanOrEqual(1);
 }
 
 test.describe("a scrolling chat popover keeps its outline on its edge", () => {
@@ -142,7 +158,8 @@ test.describe("a scrolling chat popover keeps its outline on its edge", () => {
     await expect(panel).toBeVisible();
     await scrollPart(panel);
     await page.screenshot({ path: info.outputPath("more-scrolled.png") });
-    expect(await strayOutlineRows(panel)).toEqual([]);
+    expect(await outlineRows(panel)).toEqual({ stray: [], bottomEdge: true });
+    await expectOutlineLayer(panel);
   });
 
   test("composer + menu", async ({ page }, info) => {
@@ -154,6 +171,7 @@ test.describe("a scrolling chat popover keeps its outline on its edge", () => {
     const panel = page.locator('[data-component="Popover"]').filter({ has: menu }).locator(":scope > *");
     await scrollPart(panel);
     await page.screenshot({ path: info.outputPath("composer-menu-scrolled.png") });
-    expect(await strayOutlineRows(panel)).toEqual([]);
+    expect(await outlineRows(panel)).toEqual({ stray: [], bottomEdge: true });
+    await expectOutlineLayer(panel);
   });
 });
