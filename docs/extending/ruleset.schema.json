@@ -67283,6 +67283,15 @@
                       "type": "boolean",
                       "const": true
                     },
+                    "actions": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10
+                    },
+                    "lighter": {
+                      "type": "boolean",
+                      "const": true
+                    },
                     "gives": {
                       "minItems": 1,
                       "maxItems": 4,
@@ -83188,6 +83197,15 @@
                           "const": true
                         },
                         "free": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "actions": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10
+                        },
+                        "lighter": {
                           "type": "boolean",
                           "const": true
                         },
@@ -104777,6 +104795,15 @@
                             "const": true
                           },
                           "free": {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          "actions": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10
+                          },
+                          "lighter": {
                             "type": "boolean",
                             "const": true
                           },
@@ -130148,6 +130175,10 @@
                               "liveTrack"
                             ]
                           }
+                        },
+                        "lighter": {
+                          "type": "boolean",
+                          "const": true
                         },
                         "ammo": {
                           "type": "object",
@@ -160394,6 +160425,15 @@
                           "type": "boolean",
                           "const": true
                         },
+                        "actions": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10
+                        },
+                        "lighter": {
+                          "type": "boolean",
+                          "const": true
+                        },
                         "gives": {
                           "minItems": 1,
                           "maxItems": 4,
@@ -187306,6 +187346,15 @@
                                 "pattern": "^[a-z][a-z0-9_]*$"
                               },
                               "free": {
+                                "type": "boolean",
+                                "const": true
+                              },
+                              "actions": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 10
+                              },
+                              "lighter": {
                                 "type": "boolean",
                                 "const": true
                               },
@@ -214228,6 +214277,15 @@
                                 "type": "boolean",
                                 "const": true
                               },
+                              "actions": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 10
+                              },
+                              "lighter": {
+                                "type": "boolean",
+                                "const": true
+                              },
                               "gives": {
                                 "minItems": 1,
                                 "maxItems": 4,
@@ -223949,6 +224007,51 @@
               "type": "string",
               "const": "resolution"
             },
+            "multipleAttack": {
+              "type": "object",
+              "properties": {
+                "steps": {
+                  "minItems": 1,
+                  "maxItems": 6,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -100,
+                    "maximum": 0
+                  }
+                },
+                "lighter": {
+                  "type": "object",
+                  "properties": {
+                    "column": {
+                      "type": "string",
+                      "maxLength": 40,
+                      "pattern": "^[a-z][a-z0-9_]*$"
+                    },
+                    "steps": {
+                      "minItems": 1,
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": -100,
+                        "maximum": 0
+                      }
+                    },
+                    "$comment": {}
+                  },
+                  "required": [
+                    "steps"
+                  ],
+                  "additionalProperties": false
+                },
+                "$comment": {}
+              },
+              "required": [
+                "steps"
+              ],
+              "additionalProperties": false
+            },
             "$comment": {}
           },
           "required": [
@@ -228141,6 +228244,21 @@
                   ]
                 }
               },
+              "actions": {
+                "type": "object",
+                "properties": {
+                  "column": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "pattern": "^[a-z][a-z0-9_]*$"
+                  },
+                  "$comment": {}
+                },
+                "required": [
+                  "column"
+                ],
+                "additionalProperties": false
+              },
               "byColumn": {
                 "type": "object",
                 "properties": {
@@ -228566,6 +228684,39 @@
               "ready",
               "search"
             ]
+          }
+        },
+        "standardCosts": {
+          "type": "object",
+          "propertyNames": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "dash",
+                  "disengage",
+                  "disarm",
+                  "dodge",
+                  "help",
+                  "hide",
+                  "ready",
+                  "search"
+                ]
+              },
+              {
+                "enum": [
+                  "$comment"
+                ]
+              }
+            ]
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "properties": {
+            "$comment": {}
           }
         },
         "standardEffects": {
@@ -259051,6 +259202,11 @@
                 "type": "string",
                 "maxLength": 40,
                 "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "actions": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
               },
               "strike": {
                 "type": "boolean",

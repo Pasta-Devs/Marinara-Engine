@@ -1705,7 +1705,14 @@ const capabilityPackageManifestBaseSchema = z
 //        all or twice by band, and `combat.attackRoll.critical: "double-total"` doubles the whole blow, flat
 //        included. Not a soft seam: an Engine that cannot read them refuses the whole ruleset file, so a
 //        package that ships any declares 1.855. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 855 } as const);
+// 1.856: a ruleset's attack-vs-defense fight may take a penalty on each attack after the first of a turn
+//        (#10561): `combat.attackRoll.multipleAttack` holds the steps, with `lighter` steps for an attack
+//        marked `lighter` on a catalog entry, an item's attack or use, or a bestiary action. An action may
+//        cost more than one of its budget (#10563): `actions` on a catalog entry's mechanics, an item's
+//        use, a bestiary action or a contest, `actions: { column }` on an ability list, and
+//        `combat.standardCosts` for the standard actions. Not a soft seam: an Engine that cannot read them
+//        refuses the whole ruleset file, so a package that ships any declares 1.856. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 856 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
