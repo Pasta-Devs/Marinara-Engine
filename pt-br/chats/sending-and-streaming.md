@@ -50,13 +50,14 @@ Um modelo só consegue ver uma imagem se tiver suporte a visão. Para um modelo 
 3. Opcional: ative **Write the prompt for me** (escrever o prompt para mim). O Prompt Model do chat transforma a descrição e a aparência das pessoas escolhidas no prompt de imagem, no lugar de enviar o texto como foi escrito. Ele só lê esses dados, sem acesso ao chat. O app lembra a opção em todos os chats. Se o chat não tiver Prompt Model ou o modelo falhar, o formulário mostra o motivo e não gera imagem.
 4. Escolha um **Shape** (formato): **Square** (quadrado), **Wide** (horizontal) ou **Tall** (vertical). Eles usam, respectivamente, os tamanhos **Portraits**, **Backgrounds** e **Illustrations** das configurações de **Image Generation**, mantendo o formato escolhido.
 5. Escolha **Generate** (gerar). A imagem pode levar um minuto. Se **Expose media prompts before sending** (mostrar prompts de mídia antes de enviar) estiver ativado em Settings, o prompt aparece antes de ser enviado e você pode editá-lo.
-6. Escolha **Attach**. A imagem aparece como um marcador acima da caixa de entrada, como um arquivo anexado, e vai junto com a próxima mensagem.
+6. Em **How it's sent** (como a imagem é enviada), escolha como o modelo vai interpretar a imagem. Em **Sent in the chat** (enviada no chat), o modelo lê que você a enviou. Em **Reference for the narrator** (referência para o narrador), ele lê que é uma referência sua, fora da história. Sempre que o formulário abre, Conversation começa em **Sent in the chat** e Roleplay em **Reference for the narrator**. O modelo usa o seu texto para saber o que a imagem mostra.
+7. Escolha **Attach**. A imagem aparece como um marcador acima da caixa de entrada, como um arquivo anexado, e vai junto com a próxima mensagem.
 
 Antes de anexar, **Edit** abre a imagem no visualizador completo. Você pode regenerá-la com outro prompt ou, se a conexão oferecer suporte, editá-la pintando sobre uma área. **Attach** usa a imagem que ficou no visualizador ao sair dele. **Change description** (mudar descrição) volta à primeira etapa.
 
 Toda imagem que você não anexar é excluída ao fechar o formulário, inclusive ao trocar de chat ou recarregar a página. Assim, as tentativas não enchem a galeria do chat. A imagem anexada fica na galeria.
 
-Com um modelo de imagem da NovelAI, cada pessoa escolhida que tiver tags de imagem recebe uma descrição própria na imagem. Com **Write the prompt for me** ativado, o Prompt Model escreve essas descrições também. A revisão as mostra e as envia junto com o prompt que você confirmar.
+Com um modelo de imagem da NovelAI, o prompt inclui uma descrição separada para cada pessoa escolhida que tiver tags de imagem. Com **Write the prompt for me** ativado, o Prompt Model escreve essas descrições também. A revisão as mostra e as envia junto com o prompt que você confirmar.
 
 O uso dos avatares como imagens de referência depende da configuração do próprio chat: a de selfies no Conversation, a do Illustrator no Roleplay e a do próprio Game nesse modo. Se os avatares tiverem sido enviados, aparece uma linha abaixo da imagem.
 
@@ -79,16 +80,16 @@ Além de **Attach files or photos** e **Generate a picture**, o menu do botão d
 
 - **Games**, **Random event** e **Help** rodam na hora, como se você tivesse digitado `/games`, `/random` ou `/help`. O que você já digitou continua na caixa.
 - As outras opções com comandos mostram uma seta e abrem um formulário: uma janela no computador ou um painel que sobe da parte de baixo da tela no celular. O formulário pede os detalhes e mostra, em **Same as typing** (equivale a digitar), o comando que vai rodar. O botão principal roda o comando como se você o tivesse digitado. O que você já digitou continua na caixa.
-  - **Selfie** e **Video message** (mensagem em vídeo) perguntam quem aparece. **Selfie** também oferece **Me**, a sua persona, e pergunta o que a imagem deve mostrar.
+  - **Video message** (mensagem em vídeo) pergunta quem aparece. Em **Selfie**, escolha quantos personagens do chat quiser e **Me** para a sua persona. A primeira pessoa escolhida envia a selfie, e as outras aparecem nela. O formulário também pergunta o que a imagem deve mostrar.
   - **Guide the reply** (guiar a resposta) pergunta quem deve responder ou oferece **Anyone** (qualquer um). Também pergunta que rumo a história deve tomar.
   - **Status** pede o status e, em chats com mais de um personagem, pede o personagem.
   - **Roll dice** (rolar dados) começa com `1d20` e tem botões de d4 a d100. Você pode digitar qualquer combinação de dados, como `2d6+3`.
   - **Remind me** (me lembre) pergunta quanto tempo esperar, em horas e minutos ou com um botão como **15 min**, e o que deve lembrar.
-  - **Illustrate** (ilustrar) aceita um intervalo de mensagens para ilustrar, como 4 a 9, e uma descrição do que deve aparecer. Deixe o intervalo vazio para usar as mensagens mais recentes.
+  - Em **Illustrate** (ilustrar), indique o que a imagem deve mostrar. Você também pode informar um intervalo de mensagens, como de 4 a 9, e selecionar quantos personagens do chat quiser e **Me**. Para a cena decidir quem aparece, deixe a seleção vazia. Deixe o intervalo vazio para usar as mensagens mais recentes.
   - Antes de rodar algo, o formulário indica no próprio campo o que falta, como o texto de um lembrete.
   - Fechar um formulário guarda o que você preencheu para aquele chat, até rodar o comando.
   - Enquanto chega uma resposta, o botão do formulário espera a resposta terminar.
-  - Não dá para escolher dois personagens com o mesmo nome, porque o comando não consegue distingui-los. Também não dá para escolher um personagem cujo nome o comando interpreta como outra pessoa, como alguém chamado Me em **Selfie**.
+  - Se dois personagens têm o mesmo nome, nenhum deles pode ser escolhido porque o comando não consegue distingui-los. O mesmo vale para um nome que o comando interpreta como outra pessoa, como Me em **Selfie**. Como **Illustrate** escreve os participantes em uma lista, ele também recusa nomes com vírgula ou aspas e a opção **Me** quando um personagem tem o nome da sua persona. Em **Selfie**, um personagem com vírgula ou aspas no nome pode enviar a selfie, mas não pode entrar na lista das outras pessoas. O formulário avisa e pede para selecionar esse personagem primeiro. **Illustrate** também recusa nomes com mais de 100 caracteres.
 - **Link with @** (vincular com @) digita `@` e abre a lista de personagens do chat, assim como digitar `@` diretamente.
 
 Uma opção só aparece se o chat puder usar o comando. **Generate a picture**, **Selfie**, **Video message**, **Illustrate** e **Video clip** precisam do agente Illustrator.

@@ -69,7 +69,7 @@ Coloque entre aspas os nomes que têm espaços. As formas antigas com o nome pri
 | `/roll` | Rola dados e publica o resultado. Também `/r`, `/dice`. Formato: `/roll [dice (optional)]`. |
 | `/random` | Pede que o modelo acrescente um evento surpresa. Também `/rand`, `/event`. |
 | `/scene` | Começa uma cena de Roleplay que se ramifica a partir da conversa. Também `/rp`. Formato: `/scene [description (optional)]`. |
-| `/illustrate` | Só em Roleplay. Gera uma imagem de galeria. Precisa do agente Illustrator. Também `/ill`. Formato: `/illustrate [range=N-M] [template=name] [prompt]`. |
+| `/illustrate` | Só em Roleplay. Gera uma imagem de galeria. Precisa do agente Illustrator. Também `/ill`. Formato: `/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`. |
 | `/html` | Só em Roleplay. Cria um artefato do mundo da história, como `a spellbook page`, no fim da resposta mais recente. Formato: `/html [what you want]`. |
 | `/video` | Só em Roleplay. Cria um clipe curto da resposta mais recente, ou da sua descrição, abaixo dessa resposta. Segue a configuração **First frame** (primeiro quadro) do Illustrator. Precisa do Illustrator. Formato: `/video [description]`. |
 | `/impersonate` | Escreve uma resposta como sua persona. Publica ou escreve um rascunho na caixa se **Destino do resultado** estiver em **Rascunho de mensagem** nas configurações do chat. Também `/imp`. Formato: `/impersonate [direction (optional)]`. |
@@ -116,7 +116,7 @@ Com um nome e sem expressão, ele lista as expressões daquele personagem. O com
 
 ### Ilustre e crie artefatos
 
-`/illustrate range=12` ilustra a mensagem 12. `/illustrate range=12-18` envia as mensagens de 12 a 18 ao Illustrator. Use os mesmos números de mensagem de `/goto`, em ordem crescente, com no máximo 200 mensagens. As mensagens escondidas ficam de fora. A imagem é anexada à última mensagem visível do intervalo. As mensagens anteriores continuam disponíveis com o Advanced Memory ativado. Sem `range=`, o comando age sobre a cena atual. Sem `template=`, um prompt que você digita é usado do jeito que foi escrito.
+`/illustrate range=12` ilustra a mensagem 12. `/illustrate range=12-18` envia as mensagens de 12 a 18 ao Illustrator. Use os mesmos números de mensagem de `/goto`, em ordem crescente, com no máximo 200 mensagens. As mensagens escondidas ficam de fora. A imagem é anexada à última mensagem visível do intervalo. As mensagens anteriores continuam disponíveis com o Advanced Memory ativado. Sem `range=`, o comando age sobre a cena atual.
 
 `template=` desenha uma imagem em outro estilo do seletor **Prompt Mode** (modo de prompt) do Illustrator. O chat mantém o próprio **Prompt Mode**. Digite o nome do estilo como aparece no seletor, com qualquer combinação de maiúsculas e minúsculas. Espaços, `-` e `_` contam como iguais, e um nome com espaços vai entre aspas. `template=default` é **Illustration**.
 
@@ -126,6 +126,13 @@ Com um nome e sem expressão, ele lista as expressões daquele personagem. O com
 ```
 
 Com `template=`, o texto que você digita diz ao modelo que escreve o prompt o que mostrar, com até 2.000 caracteres, e o estilo continua vindo do modo. **Attach Card Appearance** (anexar aparência do card) e **Send Avatar References** (enviar avatares como referência) funcionam como no botão **Illustrate** da Gallery. Coloque `range=` e `template=` antes do texto, em qualquer ordem. Um nome que não corresponde a nenhum estilo lista os estilos que você pode usar. Se dois estilos tiverem o mesmo nome, digite o ID que a mensagem mostra entre parênteses.
+
+Em `characters=`, indique quem aparece na imagem, separando os nomes por vírgulas. Use o nome que o chat conhece ou só o primeiro nome. Para a sua persona, use `me`. Se um personagem tiver o mesmo nome que ela, o comando recusa `me`. Digite o nome do personagem ou deixe essa entrada de fora. O modelo que escreve o prompt só recebe a aparência e as imagens de referência dessas pessoas e, com NovelAI, as descrições de cada personagem. Sem `characters=`, a cena decide quem aparece. Se você digitar texto com `characters=`, até 2.000 caracteres são usados para orientar quem escreve o prompt. Sem `template=` e `characters=`, o texto é usado como foi escrito. Você pode indicar até 12 nomes.
+
+```text
+/illustrate characters="Raven, Beast Boy"
+/illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
+```
 
 `/html a terminal readout` não precisa de agente e funciona com **HTML Artifacts** (artefatos HTML) ativado ou não. O narrador pode pedir o mesmo com `[html: prompt="..."]` quando **HTML Artifacts** está ativado em **Roleplay Commands** (comandos de Roleplay). Veja [Artefatos sob demanda](../roleplay/getting-started.md#artifacts-on-demand).
 
@@ -140,7 +147,7 @@ Estes só funcionam em um chat de Conversation.
 | Comando | O que faz |
 |---|---|
 | `/games` | Abre o seletor de jogos instalados. `/game` e `/play` fazem o mesmo. |
-| `/selfie` | Gera uma selfie com o agente Illustrator. Acrescente um nome para escolher um personagem. Formato: `/selfie [name (optional)]`. |
+| `/selfie` | Envia uma selfie com o agente Illustrator. Informe qual personagem vai tirá-la ou use `me` para a sua própria selfie. Depois, diga o que deve aparecer. Veja [Peça uma selfie à mão](../conversation/selfies.md#ask-for-a-selfie-by-hand). Acrescente `with="Name, Name"` para uma selfie em grupo. Formato: `/selfie [name or me] [with="Name, Name"] [what it should show]`. |
 | `/video` | Faz um personagem enviar uma mensagem de vídeo curta, usando as configurações de **Video messages** (mensagens de vídeo) do chat. Veja [Mensagens de vídeo](../conversation/selfies.md#video-messages). Formato: `/video [name (optional)]`. |
 | `/uno` | Começa uma partida de UNO com os personagens do chat. |
 | `/chess` | Começa uma partida de xadrez de um contra um com um personagem. |
