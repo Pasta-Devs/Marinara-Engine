@@ -1803,6 +1803,28 @@ try {
     content: "Versions",
     extra: { attachments: [{ type: "image", galleryId: versionSource.id, url: "original", caption: "keep caption" }] },
   } as never);
+  // A picture the user sent from the composer: a plain image MIME type, its bytes kept in `data`, plus the gallery link.
+  const { generateRequestSchema } = await import("../../packages/shared/src/schemas/chat.schema.js");
+  const sentPicture = {
+    type: "image/png",
+    data: "data:image/png;base64,c3RhbGU=",
+    filename: "picture.png",
+    name: "picture.png",
+    galleryId: versionSource.id,
+    url: "original",
+    prompt: "original version",
+  };
+  const parsedRequest = generateRequestSchema.parse({ chatId: chat.id, attachments: [sentPicture] });
+  assert.deepEqual(parsedRequest.attachments, [sentPicture], "/generate keeps the gallery link of a sent picture");
+  const sentPictureMessage = await chats.createMessage({
+    chatId: chat.id,
+    role: "user",
+    content: "Look",
+    extra: { attachments: parsedRequest.attachments },
+  } as never);
+  const sentPictureAttachments = async () =>
+    JSON.parse((await chats.getMessage(sentPictureMessage!.id))!.extra).attachments;
+  assert.equal((await sentPictureAttachments())[0].galleryId, versionSource.id, "the saved message keeps the link");
   const v2Response = await regenerateVersion("second version");
   assert.equal(v2Response.statusCode, 200, v2Response.body);
   const v2 = v2Response.json().image;
@@ -1817,6 +1839,12 @@ try {
   const attachmentIds = async () => JSON.parse((await chats.getMessage(versionMessage!.id))!.extra).attachments;
   assert.equal((await attachmentIds())[0].galleryId, v3.id, "editing an older version selects its result in chat");
   assert.equal((await attachmentIds())[0].caption, "keep caption");
+  const dataUrlOf = (row: { filePath: string }) =>
+    `data:image/png;base64,${readFileSync(join(fixtureDir, "gallery", row.filePath)).toString("base64")}`;
+  const sentAfterV3 = (await sentPictureAttachments())[0];
+  assert.equal(sentAfterV3.galleryId, v3.id, "a sent picture follows the version shown");
+  assert.equal(sentAfterV3.data, dataUrlOf(v3), "a sent picture's bytes follow the version shown");
+  assert.notEqual(sentAfterV3.data, sentPicture.data);
   // Empty generation references still inherit actual gallery membership, using the same files.
   const sourceIds = new Set([versionSource.id, v2.id, v3.id]);
   const entityStackRows = (rows: Awaited<ReturnType<typeof characterImages.listByCharacterId>>) =>
@@ -1960,6 +1988,7 @@ try {
   const choose = await app.inject({ method: "POST", url: `/api/gallery/${chat.id}/images/${versionSource.id}/select` });
   assert.equal(choose.statusCode, 200, choose.body);
   assert.equal((await attachmentIds())[0].galleryId, versionSource.id);
+  assert.equal((await sentPictureAttachments())[0].data, dataUrlOf(versionSource), "selecting refreshes sent bytes");
   assert.equal(parseChatImageGenerationRecord(choose.json().image.generation)?.negativePrompt, "original negative");
   assert.equal(
     parseChatImageGenerationRecord((await gallery.getById(v2.id, chat.id))!.generation)?.prompt,
@@ -2080,6 +2109,7 @@ try {
   });
   assert.equal(removeStack.statusCode, 200, removeStack.body);
   assert.deepEqual(await attachmentIds(), []);
+  assert.deepEqual(await sentPictureAttachments(), [], "deleting the stack removes a sent picture too");
   const importedProfile = await app.inject({
     method: "POST",
     url: "/api/backup/import-profile",

@@ -23,6 +23,7 @@ import { Modal } from "../../ui/Modal";
 import { Spinner } from "../../ui/Spinner";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../../ui/neutral-surface-styles";
 import { ChatImageLightbox } from "../ChatImageLightbox";
+import type { GalleryLink } from "./composer-attachments";
 import type { FormCharacter } from "./composer-command-forms";
 import type { ComposerMenuMode } from "./composer-menu-commands";
 
@@ -54,8 +55,11 @@ interface ComposerPictureFormProps {
   chatId: string | null;
   characters?: readonly FormCharacter[];
   persona?: { name: string } | null;
-  /** Hands the picture to the composer as a file for the next message; resolves to whether it was attached. */
-  onAttach: (file: File) => Promise<boolean>;
+  /**
+   * Hands the picture to the composer as a file for the next message, with its place in the chat's gallery so the
+   * sent picture can be regenerated; resolves to whether it was attached.
+   */
+  onAttach: (file: File, gallery: GalleryLink) => Promise<boolean>;
   onClose: () => void;
   restoreFocusRef?: RefObject<HTMLElement | null>;
 }
@@ -240,7 +244,11 @@ function ComposerPictureDialog({
         setAttaching(false);
         return;
       }
-      const attached = await onAttach(new File([blob], `picture.${extension}`, { type: blob.type || "image/png" }));
+      const attached = await onAttach(new File([blob], `picture.${extension}`, { type: blob.type || "image/png" }), {
+        galleryId: image.id,
+        url: image.url,
+        prompt: image.prompt,
+      });
       // The composer already said why it refused the file; the picture stays here, still eligible for cleanup.
       if (!attached) {
         setAttaching(false);

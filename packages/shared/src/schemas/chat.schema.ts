@@ -132,6 +132,10 @@ export const generateRequestSchema = z.object({
         data: z.string(),
         filename: z.string().optional(),
         name: z.string().optional(),
+        /** A picture from the chat's gallery (the composer's Generate a picture): lets the message regenerate it. */
+        galleryId: z.string().max(100).optional(),
+        url: z.string().max(2_000).optional(),
+        prompt: z.string().max(50_000).optional(),
       }),
     )
     .optional()

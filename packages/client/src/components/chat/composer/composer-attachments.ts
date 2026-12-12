@@ -1,4 +1,11 @@
-export interface Attachment {
+/** Where a picture from the chat's gallery lives, so the sent message can regenerate it and show its prompt. */
+export interface GalleryLink {
+  galleryId: string;
+  url: string;
+  prompt: string;
+}
+
+export interface Attachment extends Partial<GalleryLink> {
   type: string; // MIME type
   data: string; // base64 data URL
   name: string;

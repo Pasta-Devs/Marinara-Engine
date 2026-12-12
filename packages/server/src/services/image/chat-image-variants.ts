@@ -1,4 +1,5 @@
-import { basename } from "node:path";
+import { readFile } from "node:fs/promises";
+import { basename, extname } from "node:path";
 import { groupChatImageVariants } from "@marinara-engine/shared";
 import { and, eq, inArray } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
@@ -9,6 +10,15 @@ import { createGameStoryboardsStorage } from "../storage/game-storyboards.storag
 import { prepareChatGalleryImageDeletion } from "./chat-gallery-cascade-deletion.js";
 import { newId } from "../../utils/id-generator.js";
 import { isSentSelfieAttachment } from "../generation/prompt-attachments.js";
+import { resolveGalleryImagePath } from "./gallery-image-path.js";
+
+const PICTURE_MIME_TYPES: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  gif: "image/gif",
+};
 
 const queues = new Map<string, Promise<unknown>>();
 
@@ -38,7 +48,19 @@ async function replaceReferences(tx: DB, chatId: string, ids: string[], selected
         prompt: selected.prompt,
       }
     : null;
-  const swap = (raw: unknown) => {
+  // A picture the user sent from the composer keeps its bytes in `data` (the model sees them), so a newly shown
+  // version replaces them too. Read once, and only if such an attachment turns up.
+  let selectedPicture: Promise<{ type: string; data: string } | null> | null = null;
+  const readSelectedPicture = () => {
+    selectedPicture ??= (async () => {
+      const filePath = selected ? resolveGalleryImagePath(selected) : null;
+      const type = filePath ? PICTURE_MIME_TYPES[extname(filePath).slice(1).toLowerCase()] : undefined;
+      if (!filePath || !type) return null;
+      return { type, data: `data:${type};base64,${(await readFile(filePath)).toString("base64")}` };
+    })().catch(() => null);
+    return selectedPicture;
+  };
+  const swap = async (raw: unknown) => {
     let parsed: unknown;
     try {
       parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
@@ -49,22 +71,30 @@ async function replaceReferences(tx: DB, chatId: string, ids: string[], selected
     const extra = parsed as Record<string, unknown>;
     if (!Array.isArray(extra.attachments)) return null;
     let changed = false;
-    const attachments = extra.attachments.flatMap((attachment: unknown) => {
+    const attachments: unknown[] = [];
+    for (const attachment of extra.attachments as unknown[]) {
       if (
         !attachment ||
         typeof attachment !== "object" ||
         !oldIds.has(String((attachment as Record<string, unknown>).galleryId))
-      )
-        return [attachment];
+      ) {
+        attachments.push(attachment);
+        continue;
+      }
       changed = true;
-      if (!patch) return [];
+      if (!patch) continue;
       const next: Record<string, unknown> = { ...attachment, ...patch };
+      if (typeof next.data === "string") {
+        const picture = await readSelectedPicture();
+        if (picture) Object.assign(next, picture);
+        else delete next.data;
+      }
       // A vision caption described the picture shown before; the next reply captions the new one again.
       for (const key of Object.keys(next)) if (key.startsWith("imageCaption")) delete next[key];
       // A selfie's history note reads its caption from the attachment, so it follows the shown version.
       if (isSentSelfieAttachment(next)) next.selfieCaption = selected?.description ?? undefined;
-      return [next];
-    });
+      attachments.push(next);
+    }
     return changed ? JSON.stringify({ ...extra, attachments }) : null;
   };
   const replacedMessageIds: string[] = [];
@@ -72,13 +102,13 @@ async function replaceReferences(tx: DB, chatId: string, ids: string[], selected
   const swipes = await createChatsStorage(tx).getSwipesByMessageId(chatMessages.map((message) => message.id));
   for (const message of chatMessages) {
     let changed = false;
-    const extra = swap(message.extra);
+    const extra = await swap(message.extra);
     if (extra) {
       await tx.update(messages).set({ extra }).where(eq(messages.id, message.id));
       changed = true;
     }
     for (const swipe of swipes.get(message.id) ?? []) {
-      const swipeExtra = swap(swipe.extra);
+      const swipeExtra = await swap(swipe.extra);
       if (!swipeExtra) continue;
       await tx.update(messageSwipes).set({ extra: swipeExtra }).where(eq(messageSwipes.id, swipe.id));
       changed = true;
