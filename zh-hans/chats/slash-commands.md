@@ -7,7 +7,7 @@
 1. 在聊天底部的消息框里输入命令。
 2. 点击 **Send**(发送)；如果当前聊天模式开启了 **Send on Enter**(按 Enter 发送)，也可以按 <kbd>Enter</kbd>。见[发送与流式输出](sending-and-streaming.md#send-on-enter)。
 
-一输入 `/`，输入框上方就会弹出匹配命令的菜单。每一行显示命令格式和一句简短说明。点击某一行，命令就会填进输入框，补上额外的文字后发送即可。输入命令名后第一个空格时，该行仍会显示，可以继续查看命令格式。此时第一次按 <kbd>Enter</kbd> 只会关闭菜单。输入框的提示文字也会提到命令：Roleplay(角色扮演) 中是 **Write your response, / for commands**，Conversation(对话模式) 中是“Message @Alice, / for commands”。输入框旁的加号菜单逐行列出常用命令，大多数命令会打开表单，帮你填好命令。见[加号菜单](sending-and-streaming.md#the-plus-menu)。
+一输入 `/`，输入框上方就会弹出匹配命令的菜单。每一行显示命令格式和一句简短说明。点击某一行，命令就会填进输入框，补上额外的文字后发送即可。输入命令名后第一个空格时，该行仍会显示，可以继续查看命令格式。此时第一次按 <kbd>Enter</kbd> 只会关闭菜单。输入框的提示文字也会提到命令：Roleplay(角色扮演) 中是 **Write your response, / for commands**，Conversation(对话模式) 中是“Message @Alice, / for commands”。输入框旁的加号菜单逐行列出常用命令，大多数命令会打开表单，帮你填好命令。见[加号菜单](sending-and-streaming.md#the-plus-menu)。 两种模式都有 `/hide`、`/unhide`、`/goto`、`/scene` 和 `/prompt` 对应的菜单项。Roleplay 还有 `/as`、`/html` 和 `/impersonate` 相关的命令。
 
 表格里每一行都写着该命令的格式。把 `[name]` 或 `[range]` 这样的方括号标签换成自己的值，不要输入方括号。标有 `(optional)` 的输入可以省略。`|` 用来分隔可选项。不少命令还有更短的别名，比如 `/cont` 就是 `/continue`。想在应用里查看全部命令，输入：
 
@@ -34,6 +34,7 @@
 | `/hide` | 在之后的回合里对模型隐藏消息。格式：`/hide [range] [name (optional)]`。 |
 | `/unhide` | 恢复全局隐藏的消息。格式：`/unhide [range]`。 |
 | `/sys` | 添加一条系统消息。它会显示在聊天里并影响模型，但不属于任何角色的发言。也可以用 `/system`。格式：`/sys [message]`。 |
+| `/prompt` | 打开当前聊天的提示词预览，不发送消息。输入 `{{prompt}}` 效果相同。见[Peek Prompt](peek-prompt.md)。 |
 | `/macros` | 列出 `{{user}}`、`{{char}}` 这类提示词宏。也可以用 `/macro`。 |
 | `/photo` | 打开 **Generate a picture**(生成图片)，制作一张图片并附到下一条消息中。命令后的文字用作描述。需要 Illustrator 智能体。见[生成图片](sending-and-streaming.md#generate-a-picture)。格式：`/photo [what it shows (optional)]`。 |
 | `/remind` | 设一个定时器，到点在聊天里发出提醒。也可以用 `/reminder`、`/timer`。格式：`/remind [time] [message]`。 |
@@ -116,7 +117,7 @@
 
 ### 生成插图和物件
 
-`/illustrate range=12` 为第 12 条消息生成插图，`/illustrate range=12-18` 把第 12 到 18 条消息交给 Illustrator。消息编号与 `/goto` 相同，按升序指定，最多 200 条。隐藏的消息会被排除。图片会附加到范围内最后一条可见消息上。开启 Advanced Memory 后，较早的消息仍可选。不带 `range=` 时，命令作用于当前场景。不带 `template=` 时，你输入的提示词会原样使用。
+`/illustrate range=12` 为第 12 条消息生成插图，`/illustrate range=12-18` 把第 12 到 18 条消息交给 Illustrator。消息编号与 `/goto` 相同，按升序指定，最多 200 条。隐藏的消息会被排除。图片会附加到范围内最后一条可见消息上。开启 Advanced Memory 后，较早的消息仍可选。不带 `range=` 时，命令作用于当前场景。既不带 `template=` 也不带 `characters=` 时，你输入的提示词会原样使用。
 
 `template=` 会用 Illustrator 的 **Prompt Mode**(提示词模式) 选择器里的另一种画风画一张图。聊天会保留自己的 **Prompt Mode**。按选择器里显示的样子输入画风名称，大小写不限。空格、`-` 和 `_` 视为相同，含空格的名称要加引号。`template=default` 就是 **Illustration**(插图)。
 

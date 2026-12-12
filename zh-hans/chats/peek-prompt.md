@@ -15,12 +15,13 @@ Peek Prompt(查看提示词) 会原样显示 Marinara Engine 为一条回复发�
 
 它只出现在最后一条 AI 消息上，更早的消息上没有。
 
-从输入框打开，这种方式在还没有任何 AI 回复时也能用：
+也可以从加号菜单或输入框打开，即使还没有任何 AI 回复。
 
-1. 在消息框里原样输入这段文字：`{{prompt}}`
-2. 按 <kbd>Enter</kbd> 或点击 **Send**(发送)。
+- 点加号按钮，再点 **Peek prompt**。见[加号菜单](sending-and-streaming.md#the-plus-menu)。
+- 在消息框输入 `/prompt` 并发送。
+- 也可以原样输入这段文字并发送：`{{prompt}}`
 
-Marinara 不会发出消息，而是清空输入框并打开这个窗口。`{{prompt_preview}}` 和 `{{preview_prompt}}` 效果相同。
+Marinara 不会发出消息，而是清空输入框并打开窗口。`{{prompt_preview}}` 和 `{{preview_prompt}}` 与 `{{prompt}}` 的效果相同。
 
 ## 窗口里显示什么
 
