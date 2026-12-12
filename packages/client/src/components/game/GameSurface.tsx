@@ -14259,16 +14259,16 @@ function GameSurfaceComponent({
 
                   {/* Image generation failed — retry banner */}
                   {!replayActive && assetGenerationFailed && pendingAssetGeneration && (
-                    <div className="pointer-events-auto absolute bottom-32 left-1/2 z-30 -translate-x-1/2">
+                    <div className="pointer-events-auto absolute bottom-32 left-1/2 z-30 w-max max-w-[calc(100%-2rem)] -translate-x-1/2">
                       <div
                         data-game-section="scene-retry"
                         className={cn(
                           GAME_SECTION_CLASS,
-                          "flex items-center gap-3 rounded-xl bg-black/80 px-4 py-2.5 shadow-lg backdrop-blur-sm",
+                          "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-black/80 px-4 py-2.5 shadow-lg backdrop-blur-sm",
                         )}
                       >
                         <AlertTriangle size={14} className="shrink-0 text-amber-400" />
-                        <span className="max-w-xs text-xs text-white/70">
+                        <span className="min-w-[12rem] max-w-xs flex-1 text-xs text-white/70">
                           {assetGenerationFailure?.message ??
                             localizeUi("ui.game.gamesurfacecomponent.imageGenerationFailed")}
                         </span>
