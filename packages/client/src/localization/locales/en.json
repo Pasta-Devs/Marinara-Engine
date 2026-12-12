@@ -1015,6 +1015,7 @@
   "chat.input.picture.generate": "Generate",
   "chat.input.picture.generating": "Generating… this can take a minute.",
   "chat.input.picture.previewTimedOut": "The prompt preview timed out. Generating with the default prompt.",
+  "chat.input.picture.resultHint": "Change description throws this picture away. Edit and Attach keep it.",
   "chat.input.picture.shape": "Shape",
   "chat.input.picture.shapes.square": "Square",
   "chat.input.picture.shapes.tall": "Tall",

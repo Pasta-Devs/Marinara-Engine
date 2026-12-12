@@ -352,6 +352,7 @@ function ComposerPictureDialog({
         alt={t("chat.input.picture.alt", { description: description.trim() })}
         className="mx-auto max-h-[min(24rem,45dvh)] w-auto max-w-full rounded-lg object-contain"
       />
+      <p className={HINT}>{t("chat.input.picture.resultHint")}</p>
     </div>
   );
 

@@ -1105,18 +1105,20 @@ export async function galleryRoutes(app: FastifyInstance) {
       chatMode: context.chat.mode,
       chatId: context.chat.id,
     });
+    // Image tags (the card's "Use for image prompts") go on the end of the prompt as written; prose looks become
+    // "X's Appearance:" notes.
     const people = cast.map((character) => ({
       name: character.name,
-      appearance:
-        character.imageAppearanceOverride || [character.appearance, character.outfit].filter(Boolean).join(" "),
+      imageTags: character.imageAppearanceOverride?.trim() ?? "",
+      appearance: [character.appearance, character.outfit].filter(Boolean).join(" "),
     }));
     if (input.includePersona) {
       const identity = await resolveChatUserIdentity(characters, context.chat);
       if (!identity) throw new GalleryImageRequestError(400, "This chat has no persona to put in the picture.");
       people.push({
         name: identity.name,
-        appearance:
-          identity.imageAppearanceOverride || [identity.appearance, identity.outfit].filter(Boolean).join(" "),
+        imageTags: identity.imageAppearanceOverride?.trim() ?? "",
+        appearance: [identity.appearance, identity.outfit].filter(Boolean).join(" "),
       });
     }
     const sizeKey = GALLERY_PICTURE_SHAPE_SIZE_KEY[input.shape];
@@ -1126,7 +1128,7 @@ export async function galleryRoutes(app: FastifyInstance) {
       prompt: input.prompt.trim(),
       characters: people.map((person) => person.name),
       characterDescriptions: people
-        .filter((person) => person.appearance.trim())
+        .filter((person) => !person.imageTags && person.appearance.trim())
         .map((person) => `${person.name}'s Appearance: ${person.appearance.trim()}`),
       ensureCharacterAppearance: true,
       useGamePromptTemplate: false,
@@ -1153,8 +1155,10 @@ export async function galleryRoutes(app: FastifyInstance) {
       size: shapeSize,
       preserveFullScenePrompt: true,
     });
+    const imageTags = people.map((person) => person.imageTags).filter(Boolean);
+    const generatedPrompt = imageTags.length ? `${compiled.prompt}\n${imageTags.join(", ")}` : compiled.prompt;
     const reviewed = resolveReviewedImagePromptSubmission({
-      generatedPrompt: compiled.prompt,
+      generatedPrompt,
       generatedNegativePrompt: compiled.negativePrompt,
       promptOverride: input.promptOverride,
       negativePromptOverride: input.negativePromptOverride,

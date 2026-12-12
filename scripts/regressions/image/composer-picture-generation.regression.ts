@@ -112,6 +112,7 @@ try {
   assert.match(requests[0]!.prompt, /A cat asleep on a sofa/u, "the description is sent as written");
   assert.match(requests[0]!.prompt, /MIRA_LOOK/u, "a picked character's looks are added");
   assert.match(requests[0]!.prompt, /PAT_LOOK/u, "the persona's looks are added when asked for");
+  assert.match(requests[0]!.prompt, /Mira's Appearance: MIRA_LOOK/u, "prose looks come as an appearance note");
   const saved = await createGalleryStorage(db).getById(picture.json().id, conversation.id);
   assert.ok(saved, "the picture is saved to the chat gallery");
   assert.ok(typeof saved.generation === "string", "with a generation record, so Try again can regenerate it");
@@ -224,6 +225,16 @@ try {
   const outsider = await generate(conversation.id, { kind: "picture", prompt: "Hi", characterIds: [stranger.id] });
   assert.equal(outsider.statusCode, 400, outsider.body);
   assert.equal(requests.length, before);
+
+  // Image tags ("Use for image prompts") go on the end of the prompt as written, with no appearance note.
+  await characters.update(mira.id, {
+    extensions: { appearance: "MIRA_LOOK", imageAppearanceEnabled: true, imageAppearance: "1girl, MIRA_TAGS" },
+  });
+  const tagged = await generate(conversation.id, { kind: "picture", prompt: "A cafe", characterIds: [mira.id] });
+  assert.equal(tagged.statusCode, 200, tagged.body);
+  const taggedPrompt = requests.at(-1)!.prompt;
+  assert.match(taggedPrompt, /\n1girl, MIRA_TAGS(\n|$)/u, "the tags end the prompt as written");
+  assert.doesNotMatch(taggedPrompt, /Appearance:|MIRA_LOOK/u, "no appearance note or prose for a tagged character");
 } finally {
   await app.close();
   await closeDB();
