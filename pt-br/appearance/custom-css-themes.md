@@ -153,10 +153,10 @@ Algumas variáveis pintam mais do que o nome delas na tabela sugere, e em Settin
 | Páginas de editor (editores de personagem, persona, preset, lorebook, conexão e agente) | `--sidebar` no Dark com o estilo visual **Default (Marinara)**; nos outros casos, `--background` |
 | Cards, as caixas dentro dos editores e os painéis e botões dos controles do chat | `--card` |
 | Menus suspensos | `--popover` |
-| Chat Settings e as outras janelas do chat | `--mari-window-bg`. Sem valor, ela recorre à cor própria do estilo de widgets do chat (os estilos **Prof. Mari** e **Dottore** definem uma) e depois a `--card`. Com esses estilos, só `--card` não repinta as janelas; defina `--mari-window-bg` (veja [Estilizar janelas e gavetas do chat](#styling-chat-windows-and-drawers)) |
+| Chat Settings e as outras janelas do chat | `--mari-window-bg`. Sem valor, ela recorre à cor própria do estilo dos widgets do chat (os estilos **Prof. Mari** e **Dottore** definem uma) e depois a `--card`. Com esses estilos, só `--card` não repinta as janelas; defina `--mari-window-bg` (veja [Estilizar janelas e gavetas do chat](#styling-chat-windows-and-drawers)) |
 | A página atrás de tudo | `--background` |
 
-**Dentro de Settings**, `--background` e `--secondary` são definidas como `--sidebar`, então mudar `--background` não faz nada ali. Os cards de seção de Settings são desenhados a 55% dessa cor, então um `--sidebar` translúcido aparece duas vezes: com opacidade 0.65, os cards ficam em cerca de 0.36.
+**Dentro de Settings**, `--background` e `--secondary` são definidas como `--sidebar`, então mudar `--background` não faz nada ali. Os cards de seção de Settings são desenhados a 55% dessa cor, então um `--sidebar` translúcido transparece duas vezes: com opacidade 0.65, os cards ficam em cerca de 0.36.
 
 **Para um tema translúcido (efeito de vidro)**, mantenha `--background` opaco e deixe translúcidas as superfícies por cima dele. Um painel que flutua sobre outro conteúdo precisa de mais opacidade para continuar legível do que um que fica ao lado. Quando os painéis estiverem difíceis de ler, aumente primeiro a opacidade de `--sidebar`, depois a de `--card` e depois a das cores `--mari-window-*`:
 
@@ -274,7 +274,7 @@ No computador, Settings, Chats, Characters, Personas, Lorebooks, Presets, Connec
 | A camada que contém um painel flutuante | `.mari-snap-float` |
 | A janela do painel | `.mari-snap-float__panel` |
 | A barra de título dela | `.mari-snap-float__header` |
-| Onde a janela fica | `data-snap-float` em `.mari-snap-float`: `"free"` quando posicionada em qualquer lugar, `"left"` ou `"right"` quando acoplada a uma borda da tela, `"max"` quando preenche a tela |
+| Onde a janela fica | `data-snap-float` em `.mari-snap-float`: `"free"` quando posicionada em qualquer lugar, `"left"` ou `"right"` quando encaixada em uma borda da tela, `"max"` quando preenche a tela |
 
 O fundo da janela é `--sidebar`, então um tema que define `--sidebar` já a repinta. Use as classes para bordas, arredondamento, sombras ou um desfoque atrás da janela. As regras do seu tema substituem os padrões sem `!important`:
 
