@@ -124,8 +124,8 @@
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "59ecdf316d92cf975a846771aa86574ee6ea727ad23171bc6f9554ec40054641",
-      "bytes": 42614
+      "sha256": "5cc43cdc4f4ab9fd3e570c48a21e5daf0c443882666b3d25306defe425a1038c",
+      "bytes": 45411
     },
     {
       "path": "characters/galleries.md",
@@ -394,8 +394,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "4bde153422d76396c7bdfd2272c7bff5526eb00c42eee8190d9b611e863e6577",
-      "bytes": 239898
+      "sha256": "7470e9708eb49153883ae9e9b0857f9044c2c2f44807a5ca0b4f898638c0fd39",
+      "bytes": 241908
     },
     {
       "path": "development/overworld-games.md",
