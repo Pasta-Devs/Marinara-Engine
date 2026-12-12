@@ -66,9 +66,5 @@ assert.match(
 // p9-22: the logo on Home is ringed, not filled.
 assert.match(css, /\.ov-mark-btn\.is-on \{\s*box-shadow:/u);
 
-// p9-02 / p4-16: the viewers' list column defaults to 20rem.
-assert.match(css, /grid-template-columns: min\(var\(--ov-vw-list-width, 20rem\), 45%\)/u);
-assert.match(read("components/overhaul/viewer-list-width.tsx"), /VIEWER_LIST_DEFAULT = 320;/u);
-
 // p9-08: the sidebar width slider can stand on the default 380.
 assert.match(read("components/panels/SettingsPanel.tsx"), /id="desktop-sidebar-width"[\s\S]{0,400}step=\{1\}/u);

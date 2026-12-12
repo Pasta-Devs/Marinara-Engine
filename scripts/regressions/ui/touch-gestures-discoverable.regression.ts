@@ -16,7 +16,7 @@ assert.match(en["onboarding.device.gestures.body"]!, /Swipe the title/u);
 for (const key of ["onboarding.overhaul.search.phoneBody", "onboarding.overhaul.search.phoneBodyKeyboard"]) {
   assert.match(en[key]!, /\*\*Tap the title\*\*/u, `${key}: tap the title to search`);
 }
-assert.match(en["onboarding.overhaul.search.tabletWideBody"]!, /Tap \*\*\+\*\*/u, "a sideways tablet taps");
+assert.match(en["onboarding.overhaul.search.tabletWideBody"]!, /\*\*Tap \+\*\*/u, "a sideways tablet taps");
 assert.doesNotMatch(en["onboarding.overhaul.search.tabletWideBody"]!, /\bClick\b/u);
 // The AIO name spelled out in its tooltip and page title; the label stays "AIO".
 assert.equal(en["ui.overhaul.text.aioAllInOnePromptViewer"], "AIO: All-in-one prompt viewer");
