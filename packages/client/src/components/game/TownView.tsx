@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Game: the town (worldgen W8b)
 // The settlement the party is in, laid out from the world: its streets and square, its buildings (the
 // places in it, its hall, its workplaces, its homes) and its people where the hour has them. The party
 // walks to a building or the square, the minutes pass on the clock, and the next turn tells the Game
 // Master. The clock runs here as it does on the overworld.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { ArrowDownToLine, ArrowLeft, DoorOpen, Footprints, MapPin, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -126,7 +124,7 @@ export function TownView({
   const settlement = town ? game.world.places.find((place) => place.id === town.settlementId) : undefined;
   const peopleById = useMemo(() => new Map((town?.people ?? []).map((person) => [person.id, person])), [town]);
 
-  // ── What the town is drawn from, once: its ground, streets, square, buildings and stalls ──
+  // What the town is drawn from, once: its ground, streets, square, buildings and stalls
   // Drawn in town units (16 a cell) at `resolution` canvas pixels a unit, so an image pack's detail
   // survives; ground first, then everything standing on it (trees, wells, buildings, stalls) from the
   // back row to the front, so a sprite taller than its cell is drawn over what stands behind it.
@@ -272,7 +270,7 @@ export function TownView({
   }, [drawTile, resolution, town]);
   const townSize = town ? { width: town.width * T, height: town.height * T } : { width: 0, height: 0 };
 
-  // ── Where people are at the hour: one at each place of work's door, the rest of the square's around it ──
+  // Where people are at the hour: one at each place of work's door, the rest of the square's around it
   const crowd = useMemo(() => {
     if (!town) return [] as Array<{ person: WorldPerson; at: Point }>;
     const out: Array<{ person: WorldPerson; at: Point }> = [];
@@ -293,7 +291,7 @@ export function TownView({
     return out;
   }, [hour, town]);
 
-  // ── The party, and the view ──
+  // The party, and the view
   const partyRef = useRef<Point | null>(null);
   /** Which way the party faces: the way it last walked. */
   const facingRef = useRef<CharacterFacing>("down");
@@ -393,7 +391,7 @@ export function TownView({
     if (!walkingRef.current) draw({ x: resting.x, y: resting.y });
   }, [draw, resting.x, resting.y]);
 
-  // ── Walking across town ──
+  // Walking across town
   const frameRef = useRef<number | null>(null);
   const arrivalRef = useRef<(() => void) | null>(null);
   useEffect(
@@ -467,7 +465,7 @@ export function TownView({
     return <div className="absolute inset-0 z-0 bg-black" role="region" aria-label={t("game.town.region")} />;
   }
 
-  // ── Words for a spot ──
+  // Words for a spot
   const nameOf = (id: string) => peopleById.get(id)?.name ?? "";
   const spotTitle = (at: string): string => {
     if (at === "square") return t("game.town.square");

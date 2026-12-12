@@ -1,5 +1,5 @@
 import { sceneWeatherCategory, type SceneShelter, type SceneWeatherCategory } from "@marinara-engine/shared";
-// ── Particle types ──
+// Particle types
 export interface WeatherParticle {
   x: number;
   y: number;
@@ -47,7 +47,7 @@ export interface WeatherRenderConfig {
   category: SceneWeatherCategory | "";
 }
 
-// ── Map weather string → effect config ──
+// Map weather string → effect config
 function parseWeather(weather?: string | null): {
   type: WeatherParticle["type"];
   count: number;
@@ -115,7 +115,7 @@ function parseWeather(weather?: string | null): {
   return { type: "dust", count: 8, overlay: "", lightning: false };
 }
 
-// ── Map time of day → tint + fireflies ──
+// Map time of day → tint + fireflies
 type CelestialBody = "sun" | "moon" | "none";
 
 function parseTime(
@@ -310,7 +310,7 @@ export function paintedWeatherRenderConfig(config: WeatherRenderConfig, shelter:
   return { ...config, ...sky, count: Math.round(config.count / 3) };
 }
 
-// ── Create particle ──
+// Create particle
 export function createWeatherParticle(
   type: WeatherParticle["type"],
   w: number,
@@ -434,7 +434,7 @@ export function createWeatherParticle(
   return base;
 }
 
-// ── Draw helpers ──
+// Draw helpers
 export function drawWeatherParticle(ctx: WeatherCanvasContext, p: WeatherParticle) {
   const fadeIn = Math.min(p.life / 60, 1);
   const fadeOut = Math.max(1 - p.life / p.maxLife, 0);
@@ -593,7 +593,7 @@ export function drawWeatherParticle(ctx: WeatherCanvasContext, p: WeatherParticl
   ctx.globalAlpha = 1;
 }
 
-// ── Celestial drawing helpers ──
+// Celestial drawing helpers
 
 /** Get sun/moon X position based on hour. Maps 6:00→left edge, 12:00→center, 18:00→right edge. */
 export function weatherCelestialX(hour: number, w: number): number {

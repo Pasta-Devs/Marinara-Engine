@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Seed: Marinara's Universal Prompt Preset
 // Creates or refreshes Marinara's bundled universal roleplay preset.
 // Reads the exported preset JSON and imports it via the standard importer.
-// ──────────────────────────────────────────────
 import { logger } from "../lib/logger.js";
 import type { DB } from "./connection.js";
 import { createPromptsStorage } from "../services/storage/prompts.storage.js";
@@ -508,9 +506,7 @@ export async function restoreStockPresetDefaults(db: DB, presetId: string, bundl
   });
 }
 
-// ─────────────────────────────────────────────
-//  Main seed function
-// ─────────────────────────────────────────────
+// Main seed function
 /** `bundled` is the shipped default-preset.json; a regression passes an older version to seed it first. */
 export async function seedDefaultPreset(db: DB, bundled = readBundledDefaultPreset()) {
   const storage = createPromptsStorage(db);

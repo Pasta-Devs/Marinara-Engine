@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Modal: Import Connections (JSON / ZIP)
-// ──────────────────────────────────────────────
 import { useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation as useUiTranslation } from "react-i18next";

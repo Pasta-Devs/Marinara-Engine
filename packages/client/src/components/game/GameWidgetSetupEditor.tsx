@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: HUD Widget Setup Editor
-// ──────────────────────────────────────────────
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Copy, Download, Plus, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";

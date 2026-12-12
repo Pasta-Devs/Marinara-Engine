@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Diagnostic: "a device tried to connect" banners
-// ──────────────────────────────────────────────
 // Reads /api/access/refusals, which answers only on this computer and in browsers
 // signed in with the login. Every other device gets 403 once and stops asking; other errors retry. One banner per refused device: the
 // server keeps the same id while that device keeps trying, so a dismissal holds.

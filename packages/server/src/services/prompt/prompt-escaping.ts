@@ -1,6 +1,5 @@
 import type { WrapFormat } from "@marinara-engine/shared";
 
-// ──────────────────────────────────────────────────────────────────────────────
 // Prompt leaf handling — VERBATIM CONTENT.
 //
 // HARD RULE: do NOT (re-)introduce `<` / `>` / `&` escaping for prompt LEAF
@@ -42,7 +41,6 @@ import type { WrapFormat } from "@marinara-engine/shared";
 //   • There is also a `knowledge-router.ts` local function coincidentally also
 //     named `escapeXmlText` that legitimately DOES escape (agent entry catalog).
 //     Do not confuse it with the identity `passThroughLeaf` below.
-// ──────────────────────────────────────────────────────────────────────────────
 
 // The example-dialogue separator. Some import paths hand us this marker already
 // HTML-entity-escaped; we canonicalize ONLY this exact control marker back to

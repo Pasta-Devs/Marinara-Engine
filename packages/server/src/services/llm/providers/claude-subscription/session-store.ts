@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Claude Agent SDK SessionStore adapter for the resume path
-// ──────────────────────────────────────────────
 //
 // The Agent SDK's `resume` option, paired with a `sessionStore`, lets a caller
 // inject prior conversation turns without touching the filesystem: the SDK

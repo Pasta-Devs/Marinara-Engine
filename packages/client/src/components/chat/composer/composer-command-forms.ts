@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Chat: the forms the composer menu's rows open (shared by ChatInput and ConversationInput)
 //
 // A form is a fancy way to fill out a slash command: it asks for the details, builds the same line you would type,
 // and the composer runs that line as if typed. Each command reads names its own way (see buildComposerCommandLine),
 // so each line is built for its command; scripts/regressions/chat/composer-command-forms.regression.ts runs every
 // built line through the real command.
-// ──────────────────────────────────────────────
 import type { ComposerMenuMode } from "./composer-menu-commands";
 import { quoteSlashArgument, type ConversationStatusChoice } from "./conversation-slash-completions";
 import {

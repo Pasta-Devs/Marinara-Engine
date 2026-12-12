@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar import: VRM 0.x / 1.0 models and `.vrma` animations (lane: 3D)
-// ──────────────────────────────────────────────
 // A `.vrm` is a binary glTF (GLB). Validate the GLB header and chunk lengths against the real byte
 // length, parse only the JSON chunk, read the VRM or VRMC_vrm extension for the spec version and the
 // expression names, and bind them to the AVATAR_EXPRESSION_SLOTS. A `.vrma` attaches to an imported VRM.

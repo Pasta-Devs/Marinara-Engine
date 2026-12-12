@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // A world's people (worldgen W2): who lives in each place, drawn by the seed rather than written by the
 // model, so a game's people are as varied as their cultures' names and never the same few names models
 // reach for. Each has a stable id and a small sheet (role, culture, where they come from, three traits,
 // how they look), so two people who share a name are told apart, and what the Game Master writes back
 // about one lands on the right one. A place's people are drawn only when asked for (when the party is
 // there), from the place's own stream, so they are the same people on every read.
-// ──────────────────────────────────────────────
 import type { WorldKit } from "../../schemas/world-kit.schema.js";
 import type { GameNpc } from "../../types/game.js";
 import { worldStream, type WorldPlace } from "./compile.js";

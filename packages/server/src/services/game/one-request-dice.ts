@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: one-request dice — the chance pass and its wrapper
 //
 // A Game turn that rolls dice costs two provider requests today: the GM writes a
@@ -32,7 +31,6 @@
 // through the same arithmetic a skill check uses. Each arm's grammar and bounded-span
 // walk live in a shared module beside the tag it reads; what lives here is the
 // chat-shaped half — the sheet, the roll, the ledger, the dice history and the log.
-// ──────────────────────────────────────────────
 
 import {
   dropGameBranchBlocks,

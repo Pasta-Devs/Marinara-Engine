@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // LLM Provider — Claude (Subscription via Claude Agent SDK)
-// ──────────────────────────────────────────────
 //
 // Routes chat requests through the locally-installed Claude Agent SDK so the
 // signed-in Pro / Max subscription is used for billing instead of an

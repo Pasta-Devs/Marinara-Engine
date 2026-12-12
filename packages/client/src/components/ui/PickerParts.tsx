@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Picker parts: the pieces every picker list is made of: the search box, the rows, the folder
 // headers, "Add all" and the keyboard. CharacterPickerList (personas, characters) and
 // PickerFolderList (presets, lorebooks) only bring their data; a change here reaches all of them.
-// ──────────────────────────────────────────────
 import { useEffect, useReducer, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Check, ChevronDown, ChevronRight, Folder, FolderOpen, Search, X } from "lucide-react";
 import type { FolderTreeItem } from "@marinara-engine/shared";

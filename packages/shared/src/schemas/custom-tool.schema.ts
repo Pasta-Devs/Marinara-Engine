@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Custom Tool Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { partialInput } from "../utils/zod-input.js";
 

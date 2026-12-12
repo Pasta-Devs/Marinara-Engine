@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Top bar dock: phone slots in the top bar for chat buttons
 //
 // The top bar keeps two empty slots on phones: one in the middle (World State)
 // and one beside the menu button (Chat Settings). A chat button whose
 // Appearance setting is on renders itself into its slot with a portal, instead
 // of floating over the chat. Desktop and tablet never show the slots.
-// ──────────────────────────────────────────────
 import { forwardRef, useLayoutEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
 

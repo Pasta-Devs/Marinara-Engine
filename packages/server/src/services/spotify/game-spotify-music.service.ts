@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Spotify Game Music — deterministic shortlist + playback
-// ──────────────────────────────────────────────
 import { createHash } from "node:crypto";
 import { sha256Hex } from "../../utils/sha256.js";
 import { sleep } from "../../utils/sleep.js";

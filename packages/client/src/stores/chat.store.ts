@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Zustand Store: Chat Slice
-// ──────────────────────────────────────────────
 import { create } from "zustand";
 import type { AvatarCrop } from "@marinara-engine/shared";
 import { subscribeWithSelector } from "zustand/middleware";

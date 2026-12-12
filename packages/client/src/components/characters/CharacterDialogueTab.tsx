@@ -1,11 +1,9 @@
 // A character's Dialogue section inside Personality & story: greetings, alternates and example dialogue.
 import { CardProseTextarea as TextareaTab } from "../cards/CardProse";
 import { VariableChip } from "../cards/VariableChip";
-// ──────────────────────────────────────────────
 // Character Editor — Full-page detail view
 // Replaces the chat area when editing a character.
 // Sections: Metadata, Card, Convo, Lorebook, Sprites, Gallery, Colors, Voice, Stats, Advanced
-// ──────────────────────────────────────────────
 import { useState, useRef, useMemo, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useBakeCharacterGalleryImages } from "../../hooks/use-characters";

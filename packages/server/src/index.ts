@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Server Entry Point
-// ──────────────────────────────────────────────
 import "./lib/compromised-certificate-authorities.js";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // "Clean up" for stickers and emoji already in a gallery: the same passes a
 // freshly cut sheet gets (outline specks, green bits, trim), and stickers are
 // set on one shared baseline. Each picture is swapped in place, so its name,
 // label and spot in the gallery stay.
-// ──────────────────────────────────────────────
 import { toast } from "sonner";
 import type { TFunction } from "i18next";
 import { api } from "./api-client";

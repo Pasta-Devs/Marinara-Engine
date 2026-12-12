@@ -1,9 +1,6 @@
-// ──────────────────────────────────────────────
 // Prompt Macro Context Helpers
-// ──────────────────────────────────────────────
 // Shared helpers for routes that assemble prompts outside the preset
 // assembler. Keeps card macros and depth prompts consistent everywhere.
-// ──────────────────────────────────────────────
 
 import {
   attachConditionalLineBreaks,

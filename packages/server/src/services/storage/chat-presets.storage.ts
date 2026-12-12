@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Storage: chat settings profiles (legacy table/type names retain "ChatPreset")
-// ──────────────────────────────────────────────
 // CRUD for the saved chat-settings bundles applied to new chats.
 // One profile per mode is marked active and used as the starting state.
 import { sealChatMetadataSecrets } from "../../utils/stored-secrets.js";

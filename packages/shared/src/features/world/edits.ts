@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // A world's edit layer (worldgen W9c): the hand edits kept with a world, applied after its seeded
 // compile so every reader of the world (the Game Master's prompt, the World tab, the overworld, towns,
 // the atlas) sees the edited world. A world stays its seed, kit and brief plus this small layer: the
@@ -10,7 +9,6 @@
 // place has is refused with the reason), and again when its world is read: one that does not fit (written
 // around the editor's route) is not applied at all, so a stored layer never makes a world unreadable or
 // breaks what the check keeps (one name per place).
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import type { WorldKit } from "../../schemas/world-kit.schema.js";
 import { promptSafeText } from "../../schemas/ruleset.schema.js";

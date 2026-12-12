@@ -3995,7 +3995,7 @@ async function applyRetryResultEffects(args: {
       signal,
     });
 
-    // ── ILLUSTRATOR: generate image from agent prompt ──
+    // ILLUSTRATOR: generate image from agent prompt
     if (
       shouldRetryIllustratorTarget(illustratorRetryTargets, "illustration") &&
       result.success &&

@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Server console: the server's log lines, laid out like pino-pretty
 //
 // The server keeps its recent lines in memory (GET /api/admin/logs). This turns each one into the text the
 // console shows, copies and downloads, so the three always agree. Log content is never translated.
-// ──────────────────────────────────────────────
 
 /** One line as the server sends it: Pino's level number, its time and message, and the remaining fields. */
 export interface ServerLogEntry {

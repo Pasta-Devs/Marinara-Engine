@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Trigger Response: the group-chat button beside Send and its menu of characters, shared by the Roleplay and
 // Conversation message bars. The parent keeps the open state and the button ref, and renders the menu outside its
 // input bar so presses in the menu never reach the bar's own pointer handler.
-// ──────────────────────────────────────────────
 import { useMemo, type RefObject } from "react";
 import { Users } from "lucide-react";
 import { useTranslation } from "react-i18next";

@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Lorebook Editor — Full-page detail view
 // Replaces the chat area when editing a lorebook.
 // Tabs: Overview, Entries
@@ -7,7 +6,6 @@
 // LorebookEntryRow). The previous "click an entry → navigate to a sub-view"
 // flow has been replaced so users can edit row-level params without leaving
 // the list. Inspired by SillyTavern's World Info layout.
-// ──────────────────────────────────────────────
 import {
   clampLorebookEntryDropSlotToPromptSpot,
   clampLorebookEntryMoveToPromptSpot,
@@ -143,11 +141,9 @@ import { Select } from "../ui/Select";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { Spinner } from "../ui/Spinner";
 
-// ──────────────────────────────────────────────
 // Folder collapse state lives in localStorage — purely a UI preference, not
 // worth a server round-trip on every toggle. Keyed per-lorebook so collapse
 // state is independent across books.
-// ──────────────────────────────────────────────
 // Collapsed entry row height (px), the list's guess until a row is measured.
 const ENTRY_ROW_ESTIMATE = 56;
 const FOLDER_COLLAPSE_KEY_PREFIX = "lorebook-folder-collapsed:";
@@ -219,7 +215,7 @@ function getKeywordPreviewMatches(entries: LorebookEntry[], text: string) {
   return result;
 }
 
-// ── Types ──
+// Types
 const TABS = [
   {
     id: "overview",
@@ -622,7 +618,7 @@ export function LorebookEditor() {
     selectedEntryIdsRef.current = selectedEntryIds;
   }, [selectedEntryIds]);
 
-  // ── Folder UI state ──
+  // Folder UI state
   // Collapse state: persisted in localStorage, keyed per-lorebook. Loaded
   // synchronously on mount so the initial render reflects the user's prior
   // preference instead of a flash-of-everything-expanded.
@@ -664,7 +660,7 @@ export function LorebookEditor() {
   const [folderNestTargetId, setFolderNestTargetId] = useState<string | null>(null);
   const [folderRootDropActive, setFolderRootDropActive] = useState(false);
 
-  // ── Form state for lorebook overview ──
+  // Form state for lorebook overview
   const [formName, setFormName] = useState("");
   const [formDescription, setFormDescription] = useState("");
   const [formCategory, setFormCategory] = useState<LorebookCategory>("uncategorized");
@@ -948,7 +944,7 @@ export function LorebookEditor() {
   const previewActive = keywordPreviewDebounced.trim().length > 0 || scanTestMatches !== null;
   const previewMatchCount = effectivePreviewMatches.size;
 
-  // ── Handlers ──
+  // Handlers
   const markLorebookDirty = useCallback(() => {
     formRevisionRef.current += 1;
     setLorebookDirty(true);
@@ -1461,7 +1457,7 @@ export function LorebookEditor() {
     ],
   );
 
-  // ── Folder reorder DnD ──
+  // Folder reorder DnD
   const handleFolderDragStart = useCallback(
     (idx: number, folderId: string, e: ReactDragEvent<HTMLDivElement>) => {
       if (!canReorderFolders) {
@@ -2139,7 +2135,7 @@ export function LorebookEditor() {
     leaveWithoutSaving(closeDetail);
   }, [closeDetail, deleteLorebook, lorebook?.name, lorebookId, localizeUi]);
 
-  // ── Loading ──
+  // Loading
   if (isLoading || !lorebook) {
     return (
       <div className="flex flex-1 items-center justify-center">
@@ -2353,7 +2349,7 @@ export function LorebookEditor() {
     );
   };
 
-  // ── Main editor ──
+  // Main editor
   return (
     <MariFieldReviewProvider value={mariReview.value}>
       <LorebookEntryDraftContext.Provider value={entryDraftRef}>

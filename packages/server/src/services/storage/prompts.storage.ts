@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: Prompt Presets, Groups, Sections & Choices
-// ──────────────────────────────────────────────
 import { and, eq, desc, asc } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { promptPresets, promptGroups, promptSections, choiceBlocks } from "../../db/schema/index.js";
@@ -56,9 +53,7 @@ function parseDefaultChoices(raw: unknown): Record<string, string | string[]> {
 
 export function createPromptsStorage(db: DB) {
   return {
-    // ═══════════════════════════════════════════
-    //  Presets
-    // ═══════════════════════════════════════════
+    // Presets
 
     async list() {
       return db.select().from(promptPresets).orderBy(desc(promptPresets.updatedAt));
@@ -277,9 +272,7 @@ export function createPromptsStorage(db: DB) {
       return this.getById(newPreset.id);
     },
 
-    // ═══════════════════════════════════════════
-    //  Groups
-    // ═══════════════════════════════════════════
+    // Groups
 
     async listGroups(presetId: string) {
       return db.select().from(promptGroups).where(eq(promptGroups.presetId, presetId)).orderBy(promptGroups.order);
@@ -359,9 +352,7 @@ export function createPromptsStorage(db: DB) {
       }
     },
 
-    // ═══════════════════════════════════════════
-    //  Sections
-    // ═══════════════════════════════════════════
+    // Sections
 
     async listSections(presetId: string) {
       return db
@@ -445,9 +436,7 @@ export function createPromptsStorage(db: DB) {
       }
     },
 
-    // ═══════════════════════════════════════════
-    //  Choice Blocks (Preset Variables)
-    // ═══════════════════════════════════════════
+    // Choice Blocks (Preset Variables)
 
     async listChoiceBlocksForPreset(presetId: string) {
       return db

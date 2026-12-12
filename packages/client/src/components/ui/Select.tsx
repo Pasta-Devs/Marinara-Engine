@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Select: the app's dropdown, in place of a native <select> (#9400). The field opens the shared
 // picker window (a popover on desktop, a sheet on a phone, a popover inside a Modal) with the
 // options as pick rows, and a search box only for longer lists. On the closed field the arrow keys
 // step through the options and a letter jumps to the next one starting with it, like a native select.
-// ──────────────────────────────────────────────
 import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import { useEngineTranslation } from "../../localization/use-engine-translation";
 import { cn } from "../../lib/utils";

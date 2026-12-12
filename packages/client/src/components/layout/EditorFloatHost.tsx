@@ -22,7 +22,6 @@ import { FloatZonePreview } from "../ui/FloatZonePreview";
 import { useFloatWindowDismiss } from "../ui/use-float-window-dismiss";
 import { SnapFloatResizeHandles, useSnapFloat, type SnapFloatPlace } from "../ui/use-snap-float";
 
-// ──────────────────────────────────────────────
 // The section editors' floating window (#10447)
 //
 // Character, Persona, Lorebook, Preset, Tool and Regex script (the editors on EditorShell) show as a full page or
@@ -30,7 +29,6 @@ import { SnapFloatResizeHandles, useSnapFloat, type SnapFloatPlace } from "../ui
 // in the React tree either way: this host keeps the same elements and only changes their classes, so floating or
 // docking it back never remounts the editor or drops its unsaved edits. The shared snap float (use-snap-float) does
 // the moving, like the panels' windows (PanelFloatHost) and the connection editor's (ConnectionEditorFloat).
-// ──────────────────────────────────────────────
 
 export const EDITOR_FLOAT_DOCK_ID = EDITOR_FLOAT_ID;
 

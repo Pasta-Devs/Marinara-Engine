@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Model catalogs: per-model metadata parse and the background refresh
-// ──────────────────────────────────────────────
 // A chat Connection keeps one catalog per row provider (`connection_accounts.model_catalogs`, or a standalone
 // Model's own `saved_models`). The parse reads only fields the existing list fetch already receives. The refresh
 // keeps the catalogs warm so the picker answers from cache; it never runs in regressions (only `index.ts` starts it)
@@ -19,7 +17,7 @@ import {
 import { catalogOf, connectionSavesModelList } from "../storage/connections.storage.js";
 import { isModelCatalogRefreshDisabled } from "../../config/runtime-config.js";
 
-// ── Metadata parse ──────────────────────────────
+// Metadata parse
 
 export interface CatalogModelMetadata {
   pricing?: ModelCatalogPricing;
@@ -119,7 +117,7 @@ export function readCatalogModelMetadata(provider: string, model: Record<string,
   };
 }
 
-// ── Background refresh ──────────────────────────
+// Background refresh
 
 export const CATALOG_REFRESH_START_DELAY_MS = 60_000;
 export const CATALOG_REFRESH_INTERVAL_MS = 24 * 60 * 60_000;

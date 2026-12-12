@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Experience map packs (worldgen W9e): an Experience's own setting kit, ready-made worlds built with it
 // and tile pack, read from the installed package through the same verification as every package asset,
 // and checked as share files are. A game started with the Experience is locked to them.
-// ──────────────────────────────────────────────
 import {
   CREATURE_PACK_MAX_BYTES,
   WORLD_SHARE_FILE_MAX_BYTES,

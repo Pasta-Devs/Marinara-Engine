@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Whisper's page: the speech model Calls and Videos turn speech into text with on this device (Calls package only).
 // Same anatomy as the other models on this device: hero with state, labelled actions, one facts card, the download,
 // Remove files.
-// ──────────────────────────────────────────────
 import { useEffect, useState } from "react";
 import { HardDriveDownload, Settings2, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";

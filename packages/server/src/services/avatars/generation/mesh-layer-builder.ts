@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar generation: the mesh-avatar layer builder in JavaScript
-// ──────────────────────────────────────────────
 // A port of mesh-avatar-studio's tools/build-layers.py (MIT, shinshin86) to plain
 // typed-array pixel work, with sharp only decoding and encoding PNGs: no Python, OpenCV or GPU. It cuts
 // each eye into its ball, lash, lower-lid and crease layers and fills the hole they leave in the base
@@ -62,7 +60,7 @@ async function pause(signal: AbortSignal | undefined): Promise<void> {
   signal?.throwIfAborted();
 }
 
-// ── Pixel helpers ──
+// Pixel helpers
 
 async function decodeRgba(png: Buffer): Promise<Pixels> {
   const sharp = await getSharp();
@@ -457,7 +455,7 @@ export class MeshLayerError extends Error {
   }
 }
 
-// ── Eyes ──
+// Eyes
 
 function interpolate(x: number, xs: readonly number[], ys: readonly number[]): number {
   if (x <= xs[0]!) return ys[0]!;
@@ -671,7 +669,7 @@ export async function buildMeshAvatarLayers(
   return { files, rects, build };
 }
 
-// ── The archive ──
+// The archive
 
 /** A `.mavatar`: a ZIP with stored (uncompressed) entries, the manifest first. */
 export function packMeshAvatar(files: MeshAvatarFiles): Buffer {

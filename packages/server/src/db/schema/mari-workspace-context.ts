@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Schema: Mari Workspace Context (#5073)
 //
 // User-attached reference context for a Professor Mari workspace conversation —
@@ -14,7 +13,6 @@
 // the same channel. `content` is the already-serialized JSON the injector
 // wraps verbatim; `tokenEstimate` is cached so the Context Viewer can show a
 // per-item cost without re-tokenizing.
-// ──────────────────────────────────────────────
 import { fileTable, text, integer } from "../file-schema.js";
 
 export const mariWorkspaceContext = fileTable("mari_workspace_context", {

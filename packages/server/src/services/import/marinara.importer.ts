@@ -6,9 +6,6 @@ import {
   saveDecodedLorebookImages,
   discardImportedLorebookImages,
 } from "../lorebook/lorebook-images.js";
-// ──────────────────────────────────────────────
-// Import: Marinara Engine native format (.marinara.json)
-// ──────────────────────────────────────────────
 import {
   parseChatImageGenerationRecord,
   normalizeGalleryDescription,
@@ -503,7 +500,7 @@ function unwrapFolderManifestEnvelope(value: unknown): ExportEnvelope | null {
   return null;
 }
 
-// ── Character ────────────────────────────────
+// Character
 
 /** Validate and default a native character payload before it reaches storage. */
 export function normalizeNativeCharacterData(data: unknown): CharacterData | null {
@@ -664,7 +661,7 @@ async function importCharacter(data: unknown, db: DB) {
   };
 }
 
-// ── Persona ──────────────────────────────────
+// Persona
 
 function firstString(...values: unknown[]): string | undefined {
   for (const value of values) {
@@ -856,7 +853,7 @@ async function importPersona(data: unknown, db: DB) {
   return { success: true, type: "marinara_persona" as const, id: result?.id, name: parsed.name };
 }
 
-// ── Lorebook ─────────────────────────────────
+// Lorebook
 
 async function importLorebook(data: unknown, db: DB) {
   return importLorebookPayload(data, db);
@@ -1047,7 +1044,7 @@ async function importLorebookPayload(data: unknown, db: DB) {
   }
 }
 
-// ── Preset ───────────────────────────────────
+// Preset
 
 async function importPreset(data: unknown, db: DB) {
   const storage = createPromptsStorage(db);

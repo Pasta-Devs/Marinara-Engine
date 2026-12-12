@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Chat: the `/` command list above the composer (shared by ChatInput and ConversationInput)
-// ──────────────────────────────────────────────
 import type { ReactNode } from "react";
 import { cn } from "../../../lib/utils";
 

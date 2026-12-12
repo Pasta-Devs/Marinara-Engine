@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar renderer: plain GLB and FBX models (lane: 3D)
-// ──────────────────────────────────────────────
 // three's GLTFLoader or FBXLoader loads the stored model; the bones the importer matched by name
 // (GlbFbxAvatarData.bones) become three-vrm's humanoid and the bound blend shapes become its expressions, so the
 // shared VRM renderer poses, blinks and lip-syncs the model exactly as it does a VRM. Before the humanoid is

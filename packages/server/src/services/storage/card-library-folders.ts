@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Folders a card owns per library (#10015, D4a)
 //
 // A card's avatar models live in `avatar-models/<library>/<id>` and its uploaded gallery videos in
@@ -7,7 +6,6 @@
 //
 // A move renames the folders before it writes the new library. A stop in between leaves a folder under
 // the wrong library, so every start puts each folder back under the library its card is filed in.
-// ──────────────────────────────────────────────
 import { mkdir, readdir, rename, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { avatarOwnerRefSchema, type CardLibrary } from "@marinara-engine/shared";

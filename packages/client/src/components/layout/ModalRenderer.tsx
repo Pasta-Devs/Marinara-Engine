@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// ModalRenderer: Maps store modal types → components
-// ──────────────────────────────────────────────
 import { lazy, Suspense } from "react";
 import { useUIStore } from "../../stores/ui.store";
 import type { ServiceId } from "../modals/CreateConnectionModal";

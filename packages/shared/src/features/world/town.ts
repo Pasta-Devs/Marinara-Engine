@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // The town (worldgen W8b): a settlement laid out as streets, a square and buildings, from the seed. The
 // places in it come first (the world's own places inside the settlement and those the story added), then
 // its landmark, then the workplaces of the people whose trade fits what the place is known for, then
@@ -12,7 +11,6 @@
 // The places the story adds come last of all, each on the next free lot, so a world's snapshot (W11)
 // keeps each town as laid out with its edits and the story's places are added on top of it, the same
 // as when the town is laid out whole.
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { worldStream, type WorldPlace } from "./compile.js";
 import { compileGameWorld } from "./game-world.js";
@@ -271,7 +269,7 @@ function layOutTown(
     if (x >= 0 && y >= 0 && x < width && y < height) cells[y * width + x] = c;
   };
 
-  // ── Streets and the square ──
+  // Streets and the square
   const cx = Math.floor(width / 2) + Math.floor(random() * 3) - 1;
   const cy = Math.floor(height / 2) + Math.floor(random() * 3) - 1;
   const across = [cy, ...(tier >= 2 ? [cy - 9, cy + 9] : [])].filter((y) => y > 2 && y < height - 3);
@@ -282,7 +280,7 @@ function layOutTown(
   const square = { x: cx - Math.floor(sw / 2), y: cy - Math.floor(sh / 2), w: sw, h: sh };
   for (let y = square.y; y < square.y + sh; y++) for (let x = square.x; x < square.x + sw; x++) set(x, y, "q");
 
-  // ── Lots facing the streets, nearest the crossroads first ──
+  // Lots facing the streets, nearest the crossroads first
   const taken = new Set<number>();
   const free = (x: number, y: number, w: number, h: number) => {
     if (x < 1 || y < 1 || x + w > width - 1 || y + h > height - 1) return false;
@@ -317,7 +315,7 @@ function layOutTown(
     return undefined;
   };
 
-  // ── Who is in town ──
+  // Who is in town
   // A site a few steps out of town (a cave, a ruin) is out on the overworld, never a building here.
   const within = world.places.filter((place) => place.parentId === settlementId && !worldIsSite(game, place.id));
   const inside = within.filter((place) => !place.byHand);
@@ -508,7 +506,7 @@ function layOutByHand(
     Object.assign(building, { x: lot.x, y: lot.y, w: lot.w, h: lot.h, door: { ...lot.door } });
     if (there) Object.assign(there, from);
   }
-  // ── Buildings placed anywhere free (Phase 2) ──
+  // Buildings placed anywhere free (Phase 2)
   const middle = { x: square.x + Math.floor(square.w / 2), y: square.y + Math.floor(square.h / 2) };
   const isStall = (x: number, y: number) => stalls.some((stall) => stall.x === x && stall.y === y);
   const seenPlace = new Set<string>();
@@ -552,7 +550,7 @@ function layOutByHand(
     }
     Object.assign(building, at);
   }
-  // ── The painted ground ──
+  // The painted ground
   const ground = entry.ground;
   if (ground) {
     if (ground.length !== cells.length) {
@@ -592,7 +590,7 @@ function layOutByHand(
         issues.push(`the bridge at ${where(x, y)} crosses no water.`);
     }
   }
-  // ── Decorations, drawn only ──
+  // Decorations, drawn only
   const decoCells = new Set<number>();
   for (const each of entry.deco ?? []) {
     const cell = each.y * width + each.x;
@@ -615,7 +613,7 @@ function layOutByHand(
       deco.push({ tile: each.tile, x: each.x, y: each.y });
     }
   }
-  // ── Every door reachable from the square (Phase 2 layouts) ──
+  // Every door reachable from the square (Phase 2 layouts)
   const free = entry.place?.length || entry.deco?.length || /[fp~bh]/.test(entry.ground ?? "");
   if (free) {
     const reached = worldTownReach({ width, height, ground: cells.join(""), buildings, stalls, square });
@@ -711,7 +709,7 @@ export function worldTownWhere(town: WorldTown, personId: string, hour: number):
   return town.homeOf[personId] ?? "square";
 }
 
-// ── A visit in town, told on the next turn ──
+// A visit in town, told on the next turn
 
 /** Town cells walked in a game minute. */
 export const WORLD_TOWN_CELLS_PER_MINUTE = 4;

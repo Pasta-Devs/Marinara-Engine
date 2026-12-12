@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // NanoGPT Subscription Usage
-// ──────────────────────────────────────────────
 //
 // NanoGPT exposes subscription quotas on two different hosts with two different
 // credentials, and neither URL is derivable from a stored connection base URL:

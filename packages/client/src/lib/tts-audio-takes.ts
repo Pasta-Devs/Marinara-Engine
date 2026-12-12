@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Per-line TTS audio takes store (#10313)
 // Keeps multiple regenerated audio takes cached per voice line without
 // discarding previous attempts, and selects which take Speak plays by default.
-// ──────────────────────────────────────────────
 import { deleteCachedTTSAudioKeys, moveCachedTTSAudioFamily } from "./tts-audio-cache";
 import type { CachedTTSVoiceRequest } from "./tts-dialogue";
 

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Seed: Professor Mari (built-in assistant character)
-// ──────────────────────────────────────────────
 import type { DB } from "./connection.js";
 import { DEFAULT_MARI_RUNTIME, MARI_RUNTIME_SETTINGS_KEY } from "@marinara-engine/shared";
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";

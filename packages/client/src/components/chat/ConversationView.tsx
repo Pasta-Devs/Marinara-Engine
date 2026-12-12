@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Chat: Conversation View — Discord-style composite
-// ──────────────────────────────────────────────
 import {
   Fragment,
   Suspense,
@@ -636,7 +633,7 @@ export function ConversationView({
     if (shouldKeepMobileComposerOpen) setMobileHistoryComposerCollapsed(false);
   }, [shouldKeepMobileComposerOpen]);
 
-  // ── Scroll tracking ──
+  // Scroll tracking
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -832,7 +829,7 @@ export function ConversationView({
     transcriptWindow.hiddenAfterCount,
   ]);
 
-  // ── Build message list with day separators ──
+  // Build message list with day separators
   // Assistant multi-line reveal is presentation-only: a real message can carry
   // display parts, but actions/edit/delete/regenerate still target one message.
   // Strip leaked timestamps like [16:08] or [18.03.2026] from assistant content.
@@ -1043,7 +1040,7 @@ export function ConversationView({
     streamingDraftKey && streamingBubbleDraft.key === streamingDraftKey ? streamingBubbleDraft.text : "";
   const liveStreamContentParts = streamingBubblePreview ? [streamingBubblePreview] : undefined;
 
-  // ── Staggered reveal for assistant display parts ──
+  // Staggered reveal for assistant display parts
   // Reveal chunks inside one real message so Classic gets cadence without fake rows.
   const [visiblePartCounts, setVisiblePartCounts] = useState<Record<string, number>>({});
   const [visibleSegmentCounts, setVisibleSegmentCounts] = useState<Record<string, number>>({});
@@ -1311,7 +1308,7 @@ export function ConversationView({
           />
         </div>
       ) : null}
-      {/* ── Messages scroll area ── */}
+      {/* Messages scroll area */}
       {/* The scroll padding clears the see-through header, so messages scrolled or revealed to the top land below it. */}
       {/* ponytail: 4rem fits the one-row header (about 3.5rem on phones); measure it like Roleplay if it ever wraps. */}
       <div
@@ -1579,7 +1576,7 @@ export function ConversationView({
       </div>
       <PinnedImageOverlay activeChatId={chatId} />
 
-      {/* ── Autonomous message toast notification ── */}
+      {/* Autonomous message toast notification */}
       {hasAutonomousMessaging && (
         <Suspense fallback={null}>
           <ConversationAutonomousEffects
@@ -1592,7 +1589,7 @@ export function ConversationView({
         </Suspense>
       )}
 
-      {/* ── End Scene bar (above input) ── */}
+      {/* End Scene bar (above input) */}
       {sceneInfo?.variant === "scene" && sceneInfo.sceneChatId && onConcludeScene && (
         <EndSceneBar
           sceneChatId={sceneInfo.sceneChatId}
@@ -1646,7 +1643,7 @@ export function ConversationView({
         />
       )}
 
-      {/* ── Input area ── */}
+      {/* Input area */}
       <ConversationInput
         key={chatId}
         mobileHistoryCollapsed={mobileHistoryComposerCollapsed}

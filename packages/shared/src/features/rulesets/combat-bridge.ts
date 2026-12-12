@@ -122,7 +122,7 @@ function inCells(distance: number, perCell: number): number {
   return Math.max(1, Math.round(distance / perCell));
 }
 
-// ── Seeding ──
+// Seeding
 
 /** The live pool a `battle` block names, or undefined when this sheet does not have it right now:
  *  a pool whose maximum is zero, or that a `hideWhen` hides, is not a resource the character has.
@@ -289,7 +289,7 @@ export function seedCombatantFromSheet(
   return seed;
 }
 
-// ── Catalog entries as combat skills ──
+// Catalog entries as combat skills
 
 /** The average of `2d6`, `1d8+3` or a flat amount, or null when the block carries no number at all.
  *  The dice string was validated as `<count>d<sides>` with one optional adjustment. */
@@ -452,7 +452,7 @@ export function combatSkillsFromSheet(
   return skills;
 }
 
-// ── Writing the battle back to the sheet ──
+// Writing the battle back to the sheet
 
 /** A pool moved by `delta`, as the sheet's own command. `spend` is refused when the pool is short,
  *  which is why hit points come back as `damage`: a killing blow is still a killing blow. */

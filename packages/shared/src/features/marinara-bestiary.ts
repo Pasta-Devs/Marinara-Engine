@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: Classic Marinara's bestiary (the foes a game on Marinara's own rules fights)
 //
 // So the Game Master picks designed enemies instead of inventing them (Alyssa 2026-10-31): a western
@@ -18,7 +17,6 @@
 //     bestiary-lab.ts) rather than guessed. A party's budget for a difficulty is its size times the
 //     difficulty's share; a GM-built fight is checked against it the same way (strict: Alyssa
 //     2026-10-30, dying to a bad roll is fine, dying to a badly built fight is not).
-// ──────────────────────────────────────────────
 
 import {
   MARINARA_LEVEL_CAP,
@@ -42,7 +40,7 @@ import {
 } from "./marinara-combat.js";
 import { MARINARA_BESTIARY_THREAT } from "./marinara-bestiary-threat.js";
 
-// ── Settings ──
+// Settings
 
 /** The settings the bestiary knows: the Engine's starter kits (packages/shared/src/features/world/
  *  starter-kits.ts). A game whose kit or genre names none of them gets the setting-free families only. */
@@ -93,7 +91,7 @@ export function marinaraBestiarySetting(
   return GENRE_SETTINGS.find(([pattern]) => pattern.test(genre))?.[1] ?? null;
 }
 
-// ── Tiers ──
+// Tiers
 
 /**
  * What a tier is worth in a budget compared with a standard foe of the same family and level
@@ -134,7 +132,7 @@ export function marinaraFoeLevelScale(level: number): Partial<MarinaraStats> {
   };
 }
 
-// ── Abilities ──
+// Abilities
 
 export interface MarinaraEnemyAbility {
   id: string;
@@ -797,7 +795,7 @@ export function marinaraAbilityAllowed(abilityId: string, tier: MarinaraEnemyTie
   return level >= (def.minLevel ?? 1);
 }
 
-// ── Families ──
+// Families
 
 export type MarinaraEnemyKind =
   | "beast"
@@ -933,7 +931,7 @@ const GHOST: MarinaraAffinities = {
 };
 
 export const MARINARA_BESTIARY: readonly MarinaraEnemyFamily[] = [
-  // ── Vermin and beasts ──
+  // Vermin and beasts
   {
     id: "gnawer",
     kind: "vermin",
@@ -1130,7 +1128,7 @@ export const MARINARA_BESTIARY: readonly MarinaraEnemyFamily[] = [
       post_apocalyptic: n("Tunnel Lurker", "Pale Stalker@11", "Deep Hunter@21"),
     },
   },
-  // ── Plants and oozes ──
+  // Plants and oozes
   {
     id: "gel",
     kind: "ooze",
@@ -1187,7 +1185,7 @@ export const MARINARA_BESTIARY: readonly MarinaraEnemyFamily[] = [
       post_apocalyptic: n("Rot Cap", "Spore Shambler@11", "Bloom Mother@21"),
     },
   },
-  // ── The dead and the bodiless ──
+  // The dead and the bodiless
   {
     id: "bones",
     kind: "undead",
@@ -1552,7 +1550,7 @@ export const MARINARA_BESTIARY: readonly MarinaraEnemyFamily[] = [
       high_fantasy: n("Pale Thrall", "Blood Courtier@11", "Count of the Long Night@21"),
     },
   },
-  // ── People ──
+  // People
   {
     id: "cutpurse",
     kind: "humanoid",
@@ -1761,7 +1759,7 @@ export const MARINARA_BESTIARY: readonly MarinaraEnemyFamily[] = [
       cyberpunk: n("Pit Boxer", "Wired Fighter@11", "Reflex Champion@21"),
     },
   },
-  // ── Constructs and machines ──
+  // Constructs and machines
   {
     id: "warder",
     kind: "construct",
@@ -1830,7 +1828,7 @@ export const MARINARA_BESTIARY: readonly MarinaraEnemyFamily[] = [
       post_apocalyptic: n("Scrap Turret", "Bunker Gun@11", "Fortress Battery@21"),
     },
   },
-  // ── Treasure: the rare encounter worth a windfall (Alyssa, 11-01) ──
+  // Treasure: the rare encounter worth a windfall (Alyssa, 11-01)
   // Tiny, slippery and quick to bolt: almost every blow glances off or misses, and it flees after a
   // few turns with all of it. Beaten, it pays many times a normal foe. Never in ordinary fights:
   // marinaraRollRareEncounter() puts one or a few in a random encounter now and then.
@@ -1966,7 +1964,7 @@ export function marinaraEnemyAbilities(family: MarinaraEnemyFamily, tier: Marina
     .map((each) => each.id);
 }
 
-// ── Building a foe ──
+// Building a foe
 
 /**
  * The combat AI's hints for a bestiary foe: its family's mind, and one of its family's temperaments
@@ -2059,7 +2057,7 @@ export function marinaraEnemySpec(input: {
   };
 }
 
-// ── Threat and encounter budgets ──
+// Threat and encounter budgets
 
 /**
  * Difficulty as a share of the party's size in threat (a party of four's Normal budget is 4): the

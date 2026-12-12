@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Character Sprite Upload, List & Serving
-// ──────────────────────────────────────────────
 import { decryptCustomHeaders } from "../utils/stored-secrets.js";
 import type { FastifyInstance } from "fastify";
 import {

@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Sheet command tag — `[sheet: op="spend" ...]`
 //
 // The Game Master writes what happened to a character
@@ -9,7 +8,6 @@
 // outcome can spend a slot it does not have simply by
 // saying it did. The Engine applies the command and
 // rewrites the tag with the outcome it actually got.
-// ──────────────────────────────────────────────
 
 import { RULESET_SHEET_OP_NAMES, type RulesetSheetOp } from "../features/rulesets/live-state.js";
 import { readGmTagAttributes } from "./skill-check-tag.js";

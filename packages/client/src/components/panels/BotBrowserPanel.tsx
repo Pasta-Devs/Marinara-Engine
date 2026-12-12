@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Panel: Browser (sidebar — shows imported characters)
-// ──────────────────────────────────────────────
 import { PanelVirtualList } from "./PanelVirtualList";
 import { useState, useMemo, useCallback } from "react";
 import { toast } from "sonner";

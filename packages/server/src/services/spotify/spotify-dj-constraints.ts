@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Music DJ Spotify prompt constraints
-// ──────────────────────────────────────────────
 import { normalizeSpotifySourceType } from "@marinara-engine/shared";
 
 function cleanString(value: unknown): string | null {

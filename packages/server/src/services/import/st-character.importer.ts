@@ -1,8 +1,5 @@
 import { syncCharacterBookFromLorebook } from "../lorebook/character-book-sync.js";
 import { discardRestoredWardrobeImages, restoreWardrobeImages } from "../lorebook/wardrobe-images.js";
-// ──────────────────────────────────────────────
-// Importer: SillyTavern Character (JSON / V2 Card / CharX)
-// ──────────────────────────────────────────────
 import type { DB } from "../../db/connection.js";
 import { characters as charactersTable } from "../../db/schema/index.js";
 import { eq } from "../../db/file-query.js";

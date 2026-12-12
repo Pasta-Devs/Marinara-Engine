@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // The avatars' emotion model's page: a small multilingual model that reads the mood of each sentence while a reply
 // streams, so 2D and 3D Avatars change face as their character talks. Same anatomy as the other models on this
 // device: hero with state, one facts card, the download, Remove files.
-// ──────────────────────────────────────────────
 import { HardDriveDownload, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";

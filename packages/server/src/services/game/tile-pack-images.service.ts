@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Image tile packs (Pixelforge image tiles, tile pack v2): every sheet checked for real before a pack is
 // kept. The shared reader has already checked each sheet's PNG structure (signature, header, every
 // chunk's CRC) and size without decoding it; where sharp is available the server also reads the header
 // with a pixel limit and re-encodes the sheet, keeping its transparency, so what is stored is a clean
 // PNG the Engine wrote. Without sharp (some Android installs) the structural check is the check.
-// ──────────────────────────────────────────────
 import { TILE_PACK_IMAGE_MAX_BYTES, TILE_PACK_IMAGE_SHEET_PX, type ImageTilePack } from "@marinara-engine/shared";
 import { getSharp } from "../image/sharp-runtime.js";
 

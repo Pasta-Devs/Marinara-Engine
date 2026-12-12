@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Export/Import Envelope Types
-// ──────────────────────────────────────────────
-
 import type { ChatMode } from "./chat.js";
 
 /** Supported export entity types. */

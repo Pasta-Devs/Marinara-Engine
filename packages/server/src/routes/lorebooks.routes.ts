@@ -6,9 +6,6 @@ import {
   LOREBOOK_IMAGE_MAX_BYTES,
   LOREBOOK_EXPORT_IMAGE_MAX_BYTES,
 } from "../services/lorebook/lorebook-images.js";
-// ──────────────────────────────────────────────
-// Routes: Lorebooks
-// ──────────────────────────────────────────────
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import { DECISION_SETTINGS_KEYS } from "../services/decision/decision-default.js";
 import {
@@ -442,7 +439,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
   // Markdown / CSV import and export (/import-text, /:id/import-text, /:id/export-text).
   await app.register(lorebookTextRoutes);
 
-  // ── Lorebooks CRUD ──
+  // Lorebooks CRUD
 
   app.get("/", async (req) => {
     const query = req.query as Record<string, string>;
@@ -616,7 +613,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     return reply.status(204).send();
   });
 
-  // ── Export ──
+  // Export
 
   app.get<{ Params: { id: string }; Querystring: { format?: ExportFormat } }>("/:id/export", async (req, reply) => {
     const lb = (await storage.getById(req.params.id)) as Record<string, unknown> | null;
@@ -721,7 +718,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
       .send(zip.toBuffer());
   });
 
-  // ── Entries CRUD ──
+  // Entries CRUD
 
   app.get<{ Params: { id: string }; Querystring: { sourceMessageId?: string | string[] } }>(
     "/:id/entries",
@@ -859,7 +856,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     }
   });
 
-  // ── Bulk operations ──
+  // Bulk operations
 
   app.post<{ Params: { id: string } }>("/:id/entries/bulk", async (req, reply) => {
     try {
@@ -1029,7 +1026,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     return storage.reorderEntries(req.params.id, entryIds, folderId);
   });
 
-  // ── Folders ──
+  // Folders
 
   app.get<{ Params: { id: string } }>("/:id/folders", async (req) => {
     return storage.listFolders(req.params.id);
@@ -1100,7 +1097,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     return storage.reorderFolders(req.params.id, folderIds);
   });
 
-  // ── Search ──
+  // Search
 
   app.get("/search/entries", async (req) => {
     const { q: query = "", limit } = req.query as Record<string, unknown>;
@@ -1130,13 +1127,13 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     }));
   });
 
-  // ── Active entries (for prompt injection) ──
+  // Active entries (for prompt injection)
 
   app.get("/active/entries", async () => {
     return storage.listActiveEntries();
   });
 
-  // ── Fill in {{include::...}} in a message the user is sending (#7607) ──
+  // Fill in {{include::...}} in a message the user is sending (#7607)
   // Only the includes: the client then fills in every other macro, the included entry's too, so a
   // {{random}} in the entry is rolled once and stored. Comments go first, as in resolveMacros.
 
@@ -1148,7 +1145,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     return { text: includes ? expandLorebookIncludes(stripMacroComments(text), includes) : text };
   });
 
-  // ── Scan chat for activated entries ──
+  // Scan chat for activated entries
 
   app.get<{ Params: { chatId: string } }>("/scan/:chatId", async (req) => {
     const { chatId } = req.params;
@@ -1485,7 +1482,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     };
   });
 
-  // ── Test tool: which entries of this lorebook would fire on some text, and why ──
+  // Test tool: which entries of this lorebook would fire on some text, and why
 
   app.post<{ Params: { id: string }; Body: { text?: unknown; chatId?: unknown } }>(
     "/:id/test",
@@ -1537,7 +1534,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     },
   );
 
-  // ── Activation statistics (counted during real generations) ──
+  // Activation statistics (counted during real generations)
 
   app.get<{ Params: { id: string } }>("/:id/activation-stats", async (req, reply) => {
     const lorebook = await storage.getById(req.params.id);
@@ -1549,7 +1546,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     );
   });
 
-  // ── Vector status: entries whose vectors came from a model other than the Embeddings default ──
+  // Vector status: entries whose vectors came from a model other than the Embeddings default
   // Chats that use the default skip those entries when matching by meaning, so the editor offers a re-vectorize.
   app.get<{ Params: { id: string } }>("/:id/vector-status", async (req, reply) => {
     const lorebook = await storage.getById(req.params.id);
@@ -1574,7 +1571,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     };
   });
 
-  // ── Vectorize: generate embeddings for all entries in a lorebook ──
+  // Vectorize: generate embeddings for all entries in a lorebook
 
   app.post<{ Params: { id: string } }>("/:id/vectorize", async (req, reply) => {
     // `model` is still accepted from older clients but ignored: the server resolves it below.

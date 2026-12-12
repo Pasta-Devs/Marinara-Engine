@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // ConnectionGroup — a Connection card: a heading that folds the card (name, model count, host, one status
 // word), its ⋯ menu ("Edit connection" first) and its model well. What is left on the account shows on the
 // Connection's page; the card only warns when it is gone or nearly gone.
-// ──────────────────────────────────────────────
 import { useEffect, useState, type ComponentProps, type HTMLAttributes, type ReactNode } from "react";
 import { ConnectionModelList } from "./ConnectionModelList";
 import { ServiceRow } from "./ServiceRow";

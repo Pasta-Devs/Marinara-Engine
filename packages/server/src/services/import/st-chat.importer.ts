@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Importer: SillyTavern Chat (JSONL)
-// ──────────────────────────────────────────────
 import { sha256Hex } from "../../utils/sha256.js";
 import { z } from "zod";
 import type { DB } from "../../db/connection.js";

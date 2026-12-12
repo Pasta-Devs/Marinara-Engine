@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Storage: tile packs (worldgen W9a)
 //
 // The write side of `game_tile_packs`. A version is never rewritten: saving the SAME bytes again is a
 // no-op, and different bytes under a version already stored are a conflict the maker resolves by
 // raising the version. The latest version of a pack is the one the overworld draws with.
-// ──────────────────────────────────────────────
 import { sha256Hex } from "../../utils/sha256.js";
 import type { TilePack } from "@marinara-engine/shared";
 import { and, eq } from "../../db/file-query.js";

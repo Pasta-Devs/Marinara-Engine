@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// ConnectionAccountEditor — picture, name, address, key, models and shared limits for one Connection
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, ChevronRight, Trash2, Wifi } from "lucide-react";
 import { useTranslation } from "react-i18next";

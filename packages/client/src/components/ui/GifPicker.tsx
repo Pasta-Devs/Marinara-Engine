@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// UI: GIF Picker — GIPHY-powered search popover
-// ──────────────────────────────────────────────
 import { useState, useRef, useEffect, useCallback, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { Search, ImageOff, ExternalLink } from "lucide-react";

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Import (SillyTavern data)
-// ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { execFile } from "node:child_process";
 import { inflateSync } from "node:zlib";
@@ -1299,9 +1296,7 @@ export async function importRoutes(app: FastifyInstance) {
     });
   });
 
-  // ═══════════════════════════════════════════════
   // Bulk Import: Scan + Run from a local ST folder
-  // ═══════════════════════════════════════════════
 
   /** Scan a SillyTavern installation folder, return counts of importable data. */
   app.post("/st-bulk/scan", async (req, reply) => {

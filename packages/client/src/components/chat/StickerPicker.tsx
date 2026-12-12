@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Sticker selector (Conversation mode). Pick a sticker to send; an Edit toggle
 // reveals upload / rename / delete so users don't delete one while reaching to
 // use it. Shows the global pool plus the active persona's and chat bots' gallery
 // stickers (read-only here). Renders as a popover beside the sticker button, or
 // inline (embedded) inside the mobile composer sheet.
-// ──────────────────────────────────────────────
 import { useState, useRef, useCallback, useLayoutEffect, type ChangeEvent } from "react";
 import { createPortal } from "react-dom";
 import { ImagePlus, Settings, Trash2 } from "lucide-react";

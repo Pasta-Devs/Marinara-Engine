@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // LLM Provider - OpenAI (ChatGPT login via Codex auth)
-// ──────────────────────────────────────────────
 import {
   BaseLLMProvider,
   type ChatCompletionResult,

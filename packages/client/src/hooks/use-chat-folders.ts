@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// React Query: Chat Folder hooks
-// ──────────────────────────────────────────────
 import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 import type {

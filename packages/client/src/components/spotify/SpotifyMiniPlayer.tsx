@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Spotify: Global Mini Player
-// ──────────────────────────────────────────────
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   GripVertical,

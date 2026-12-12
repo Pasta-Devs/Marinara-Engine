@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Checkpoints — a game's saved rewind points, newest first, with Load and Delete.
 // Opened from Game controls (next to Edit game data). The State Editor takes one
 // before each save, so an edit can always be undone.
-// ──────────────────────────────────────────────
 import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation as useUiTranslation } from "react-i18next";

@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Routes: creature packs (design-game-creature-art.md)
 //
 // Art for the creatures Game Mode fights, made in Pixelforge or imported from a file, filed under
@@ -6,7 +5,6 @@
 // and fights read the chosen one from `GET /api/game-tile-packs/creatures` (none: today's tokens).
 // Saving, importing and removing are administrative acts behind `requirePrivilegedAccess`; the choice is
 // a preference.
-// ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import { CREATURE_PACK_MAX_BYTES, parseCreaturePack, type CreaturePack } from "@marinara-engine/shared";
@@ -75,14 +73,14 @@ export async function gameCreaturePacksRoutes(app: FastifyInstance) {
   const refuse = (reply: FastifyReply, issues: string[]) =>
     reply.status(400).send({ error: `The creature pack is not usable: ${issues.slice(0, 5).join("; ")}` });
 
-  // ── GET /api/game-tile-packs/creatures ── the pack fights are drawn with, or none.
+  // GET /api/game-tile-packs/creatures — the pack fights are drawn with, or none.
   app.get("/", { config: { rateLimit: GAME_RULESETS_RATE_LIMIT } }, async () => {
     const chosen = await readSelection();
     const row = chosen ? await store.latestOf(chosen) : null;
     return { pack: row ? packOf(row) : null };
   });
 
-  // ── GET /api/game-tile-packs/creatures/library ── the stored packs and the one chosen.
+  // GET /api/game-tile-packs/creatures/library — the stored packs and the one chosen.
   app.get("/library", { config: { rateLimit: GAME_RULESETS_RATE_LIMIT } }, async () => ({
     packs: (await store.latest()).map((row) => ({
       id: row.packId,
@@ -93,7 +91,7 @@ export async function gameCreaturePacksRoutes(app: FastifyInstance) {
     selection: await readSelection(),
   }));
 
-  // ── GET /api/game-tile-packs/creatures/pack?id= ── a stored pack's latest version.
+  // GET /api/game-tile-packs/creatures/pack?id= — a stored pack's latest version.
   app.get("/pack", { config: { rateLimit: GAME_RULESETS_RATE_LIMIT } }, async (req, reply) => {
     const { id } = z.object({ id: packIdSchema }).parse(req.query);
     const row = await store.latestOf(id);
@@ -102,14 +100,14 @@ export async function gameCreaturePacksRoutes(app: FastifyInstance) {
     return { pack };
   });
 
-  // ── POST /api/game-tile-packs/creatures ── a pack saved from the maker.
+  // POST /api/game-tile-packs/creatures — a pack saved from the maker.
   app.post("/", { bodyLimit: SAVE_BODY_LIMIT, config: { rateLimit: GAME_RULESETS_RATE_LIMIT } }, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Creature pack save" })) return;
     const read = parseCreaturePack(z.object({ pack: z.unknown().optional() }).parse(req.body).pack);
     return read.ok ? save(reply, read.pack, read.notes) : refuse(reply, read.issues);
   });
 
-  // ── POST /api/game-tile-packs/creatures/import ── a share file.
+  // POST /api/game-tile-packs/creatures/import — a share file.
   app.post(
     "/import",
     { bodyLimit: IMPORT_BODY_LIMIT, config: { rateLimit: GAME_RULESETS_RATE_LIMIT } },
@@ -120,7 +118,7 @@ export async function gameCreaturePacksRoutes(app: FastifyInstance) {
     },
   );
 
-  // ── DELETE /api/game-tile-packs/creatures?id= ── every version; if it was chosen, fights go back to tokens.
+  // DELETE /api/game-tile-packs/creatures?id= — every version; if it was chosen, fights go back to tokens.
   app.delete("/", { config: { rateLimit: GAME_RULESETS_RATE_LIMIT } }, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Creature pack removal" })) return;
     const { id } = z.object({ id: packIdSchema }).parse(req.query);
@@ -131,7 +129,7 @@ export async function gameCreaturePacksRoutes(app: FastifyInstance) {
     return { removed };
   });
 
-  // ── PUT /api/game-tile-packs/creatures/selection ── the pack fights are drawn with; none for tokens.
+  // PUT /api/game-tile-packs/creatures/selection — the pack fights are drawn with; none for tokens.
   app.put("/selection", { config: { rateLimit: GAME_RULESETS_RATE_LIMIT } }, async (req, reply) => {
     const { packId } = z.object({ packId: packIdSchema.nullable() }).parse(req.body);
     if (packId && !(await store.latestOf(packId))) return notFound(reply, "No such creature pack.");

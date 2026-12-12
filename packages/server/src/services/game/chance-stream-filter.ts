@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: the one-request dice stream filter
 //
 // A placeholder and a branch block both stream to the player before the chance pass
@@ -32,7 +31,6 @@
 // The filter is inert in a chat with a text-rewrite agent, because `writeContentChunked`
 // skips the token stream entirely in that case and the finished text reaches the player
 // through the rewrite frame instead.
-// ──────────────────────────────────────────────
 
 import {
   BRANCH_BLOCK_OPENER,

@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: State Machine Service
-// ──────────────────────────────────────────────
-
 import type { GameActiveState } from "@marinara-engine/shared";
 
 const GAME_STATES: readonly GameActiveState[] = ["exploration", "dialogue", "combat", "travel_rest"];

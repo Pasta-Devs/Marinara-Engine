@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar stage: which avatar agents can show in a chat (lane: base)
-// ──────────────────────────────────────────────
 // Read by the chat surfaces before they load the lazy stage, so it stays tiny: an agent shows when the chat
 // turned it on and its package is installed and active.
 import { useMemo } from "react";

@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // ContextMenu — small portal-rendered right-click menu
 //
 // Anchored at a point rather than an element (see `Popover` for that). Rows, keys and dismissal are shared with
 // `Popover`: `MenuItems`, `moveMenuFocus` and `useDismiss`.
-// ──────────────────────────────────────────────
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../../lib/utils";

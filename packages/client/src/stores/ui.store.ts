@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Zustand Store: UI Slice
-// ──────────────────────────────────────────────
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { generateClientId } from "../lib/utils";
@@ -1152,7 +1149,7 @@ export interface UIState {
   /** Surfaces Back returns to, oldest first. In memory only: never persisted or synced. */
   mainSurfaceHistory: MainSurfaceSnapshot[];
 
-  // ── Settings (persisted) ──
+  // Settings (persisted)
   fontSize: FontSize;
   language: AppLanguage;
   /** Font size for chat messages (px) */
@@ -1336,7 +1333,7 @@ export interface UIState {
   /** A package thread the Home browser should open once: where a scene came from. Not persisted. */
   sceneOriginFocus: ScenePackageOrigin | null;
 
-  // ── Text Appearance ──
+  // Text Appearance
   /** Color for chat message text (empty = theme default) */
   chatFontColor: string;
   /** Default dialogue highlight color for cards without one (empty = theme default) */
@@ -1384,16 +1381,16 @@ export interface UIState {
   /** Text outline/stroke color */
   textStrokeColor: string;
 
-  // ── Visual Theme ──
+  // Visual Theme
   visualTheme: VisualTheme;
 
-  // ── Conversation Gradient (per color-scheme) ──
+  // Conversation Gradient (per color-scheme)
   convoGradient: {
     dark: { from: string; to: string };
     light: { from: string; to: string };
   };
 
-  // ── Sound ──
+  // Sound
   convoNotificationSound: boolean;
   rpNotificationSound: boolean;
   gameNotificationSound: boolean;
@@ -1406,11 +1403,11 @@ export interface UIState {
   generationMobileNotifications: boolean;
   notificationsWhenFocused: boolean;
 
-  // ── Custom Conversation Prompt ──
+  // Custom Conversation Prompt
   /** User's custom default system prompt for new conversations (null = built-in default). */
   customConversationPrompt: string | null;
 
-  // ── Schedule Generation Preferences ──
+  // Schedule Generation Preferences
   /** Free-form user guidance injected into the conversation-mode schedule generation prompt (empty = unset). */
   scheduleGenerationPreferences: string;
   /** IANA timezone used by every Conversation schedule. Defaults to the browser-detected timezone. */
@@ -1424,16 +1421,16 @@ export interface UIState {
    */
   rememberedGameSetupText: GameSetupRememberedText;
 
-  // ── Input ──
+  // Input
   enterToSendRP: boolean;
   enterToSendConvo: boolean;
   enterToSendGame: boolean;
   enterToSendProfessorMari: boolean;
 
-  // ── Roleplay Effects ──
+  // Roleplay Effects
   weatherEffects: boolean;
 
-  // ── Legacy Custom Themes ──
+  // Legacy Custom Themes
   /** Legacy active custom theme id (null = built-in default). Migration only. */
   activeCustomTheme: string | null;
   /** Legacy browser-local custom themes. Migration only. */
@@ -1441,14 +1438,14 @@ export interface UIState {
   /** True once legacy browser-local themes have been migrated to the server. */
   hasMigratedCustomThemesToServer: boolean;
 
-  // ── Onboarding ──
+  // Onboarding
   hasCompletedOnboarding: boolean;
   /** Chat modes whose first-chat help overlay has already been dismissed. */
   chatHelpSeenModes: ChatModeShortcut[];
   /** Removes the chat Help button and suppresses automatic help overlays. */
   chatHelpButtonHidden: boolean;
 
-  // ── Dismissals ──
+  // Dismissals
   linkApiBannerDismissed: boolean;
   /** The one-time Connections upgrade note (accounts, per-chat picks, stars) was dismissed. */
   connectionsUpgradeNoteDismissed: boolean;
@@ -1477,13 +1474,13 @@ export interface UIState {
   /** The once-only chat window introduction was dismissed across chats and devices. */
   chatWindowIntroDismissed: boolean;
 
-  // ── EchoChamber ──
+  // EchoChamber
   echoChamberOpen: boolean;
   echoChamberSide: EchoChamberSide;
   echoChamberSideByChatId: Record<string, EchoChamberSide>;
   echoChamberSizeByChatId: Record<string, EchoChamberSize>;
 
-  // ── User Status ──
+  // User Status
   /** The user's manually chosen status. Persisted. */
   userStatusManual: UserStatus;
   /** Effective status: matches manual, but auto-flips to "idle" on inactivity */
@@ -1493,7 +1490,7 @@ export interface UIState {
   /** Recent user activity strings shown under the chat sidebar status editor. */
   recentUserActivities: string[];
 
-  // ── Impersonate Settings ──
+  // Impersonate Settings
   /** Custom prompt template for /impersonate (empty = use server default). Persisted. */
   impersonatePromptTemplate: string;
   /** Saved template loaded into the working impersonate prompt, or null for the built-in default. Persisted. */

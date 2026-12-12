@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: ruleset registry
 //
 // Reads every installed package's `ruleset.json` plus every community ruleset the user imported,
@@ -11,7 +10,6 @@
 // import can never shadow a package's ruleset and two authors' `v20` are two entries. The import
 // policy is not consulted here: turning imports off hides community rulesets from NEW games (see
 // the `/create` handler), and must never break a game that already pinned one.
-// ──────────────────────────────────────────────
 import {
   activeRulesetLayers,
   applyExperienceRulesetOverlay,

@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Public types for the prompt-overrides registry.
 // Kept in a small file so per-domain registry
 // modules can import without circular deps.
-// ──────────────────────────────────────────────
 
 export interface PromptVariable {
   name: string;

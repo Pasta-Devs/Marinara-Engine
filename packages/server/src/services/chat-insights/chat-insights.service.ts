@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Chat insights: cross-chat search, per-chat stats and activity overview
-// ──────────────────────────────────────────────
 // Every scan walks one chat at a time through a chatId-scoped query so the
 // file store only has to keep the chat unit it is reading resident; nothing
 // here asks for the whole messages table at once.
@@ -126,7 +124,7 @@ function createCharacterNameCache(db: DB) {
   };
 }
 
-// ── Global search ──
+// Global search
 
 export interface GlobalChatSearchParams {
   query: string;
@@ -276,7 +274,7 @@ export async function searchAllChats(db: DB, params: GlobalChatSearchParams): Pr
   return response;
 }
 
-// ── Per-chat stats ──
+// Per-chat stats
 
 export interface ChatStatsParams {
   timezoneOffsetMinutes?: number;
@@ -335,7 +333,7 @@ export async function computeStoredChatStats(db: DB, chat: ChatRow, params: Chat
   });
 }
 
-// ── Activity overview ──
+// Activity overview
 
 export const ACTIVITY_CACHE_TTL_MS = 60_000;
 export const ACTIVITY_TOP_CHAT_LIMIT = 8;

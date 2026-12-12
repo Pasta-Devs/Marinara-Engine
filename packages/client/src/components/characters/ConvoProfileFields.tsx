@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Conversation-mode profile fields — display name, "about me",
 // and behavior directive. Shared by the character and persona editors.
 // These fields only affect Conversation mode; they are never read in RP/VN/Game.
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CalendarClock, RotateCcw, Smile, Wand2 } from "lucide-react";
 import { toast } from "sonner";

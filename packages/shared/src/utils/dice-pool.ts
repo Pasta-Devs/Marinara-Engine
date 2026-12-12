@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: the sighted dice pool — the primitive
 //
 // The blind forms (the branch block and the placeholder) need no pool at all: the
@@ -17,7 +16,6 @@
 // it cannot get a value out of order, it cannot reuse one, and it cannot see past the
 // window, because none of those is a rule the prompt asks it to follow — they are
 // facts about a queue the engine holds.
-// ──────────────────────────────────────────────
 
 import type { GameDicePool, GameDicePoolSize, GameDicePoolSlotName, GameDicePoolView } from "../types/game.js";
 

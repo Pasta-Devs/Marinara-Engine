@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // State Editor — the roleplay game-state source.
 // Sections are the Agent Suite tracker slices, so the shapes, validation and
 // patch building stay in one place for both editors.
-// ──────────────────────────────────────────────
 import type { GameState } from "@marinara-engine/shared";
 import {
   AGENT_SUITE_TRACKER_SLICES,

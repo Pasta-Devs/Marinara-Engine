@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // requestAnimationFrame coalescer
-// ──────────────────────────────────────────────
 //
 // Coalesces rapid `call(value)` invocations so the wrapped `apply` runs at most
 // once per animation frame, always with the most recently supplied value. Used

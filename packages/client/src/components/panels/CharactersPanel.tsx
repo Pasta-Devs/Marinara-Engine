@@ -1,9 +1,6 @@
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
 import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { useLibraryOrder } from "../../hooks/use-library-order";
-// ──────────────────────────────────────────────
-// Panel: Characters (overhauled — search, folders, avatars)
-// ──────────────────────────────────────────────
 import {
   useState,
   useMemo,

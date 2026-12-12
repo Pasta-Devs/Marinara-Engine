@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar renderer: PNGTuber layered sprites (lane: 2D)
-// ──────────────────────────────────────────────
 // Swaps the layer set for the frame's label (or the emotion's bound label), shows the mouth-open and
 // eyes-closed variants for talking and blinking, and hops while talking. Plain canvas 2D; no WebGL.
 // The stage and the setup preview hand it the owner's PNGTuber setup (built from the expression sprites

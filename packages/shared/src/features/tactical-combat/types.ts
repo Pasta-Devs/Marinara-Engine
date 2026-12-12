@@ -1,9 +1,7 @@
 import type { CombatWeather, CombatAttackTraits, GameDifficulty } from "../combat-conditions.js";
 import type { CombatController, CombatOrders, CombatTactics } from "../combat-ai.js";
 import type { WorldElementSet } from "../world/elements.js";
-// ──────────────────────────────────────────────
 // Tactical Combat — shared types
-// ──────────────────────────────────────────────
 // A Fire Emblem / Final Fantasy Tactics style grid battle that runs entirely
 // off the existing `Combatant` model (stats + skills). The engine (engine.ts)
 // is a set of pure functions; the client renders and animates, the LLM only
@@ -14,7 +12,7 @@ import type { CombatSkill, CombatStatusEffect } from "../../types/game.js";
 // Re-export the style union so consumers can `import { GameCombatStyle } from ".../tactical-combat"`.
 export type { GameCombatStyle } from "../../types/game.js";
 
-// ── Terrain ──
+// Terrain
 
 export type { TacticalTerrain } from "./environments.js";
 import type { TacticalTerrain, TacticalEnvironment } from "./environments.js";
@@ -170,7 +168,7 @@ export const TERRAIN_DATA: Record<TacticalTerrain, TerrainInfo> = {
   wall: { moveCost: 99, defenseBonus: 0, avoidBonus: 0, impassable: true, blocksSight: true, label: "Wall" },
 };
 
-// ── Environment & formation ──
+// Environment & formation
 // Round 2: the scene leading into combat themes the battlefield. `environment`
 // steers terrain-blob weights (grid-gen) + client palette; `formation` steers
 // spawn placement (grid-gen placeSpawns). Both are optional on state so old
@@ -180,7 +178,7 @@ export type { TacticalEnvironment } from "./environments.js";
 
 export type TacticalFormation = "line" | "ambush" | "surrounded" | "skirmish" | "defense";
 
-// ── Classes ──
+// Classes
 // Round 3: each unit resolves to a tactical class (fighter/knight/rogue/archer/
 // mage/healer) that fixes its basic-attack reach, a movement bonus, and a crit
 // bonus. Derivation + the profile table live in `classes.ts`; this union is the
@@ -189,7 +187,7 @@ export type TacticalFormation = "line" | "ambush" | "surrounded" | "skirmish" | 
 
 export type TacticalClass = "fighter" | "knight" | "rogue" | "archer" | "mage" | "healer";
 
-// ── Grid ──
+// Grid
 
 export interface TacticalGrid {
   width: number;
@@ -224,7 +222,7 @@ export interface TacticalCoord {
   y: number;
 }
 
-// ── Units ──
+// Units
 
 export type TacticalSide = "party" | "enemy";
 
@@ -244,7 +242,7 @@ export interface TacticalUnit extends CombatAttackTraits {
   controller?: CombatController;
   /** Its player's standing orders, while the Engine plays it. */
   orders?: CombatOrders;
-  // ── carried from Combatant ──
+  // carried from Combatant
   id: string;
   name: string;
   side: TacticalSide;
@@ -265,7 +263,7 @@ export interface TacticalUnit extends CombatAttackTraits {
   isPlayer?: boolean;
   isBoss?: boolean;
 
-  // ── tactical fields ──
+  // tactical fields
   x: number;
   y: number;
   /**
@@ -289,7 +287,7 @@ export interface TacticalUnit extends CombatAttackTraits {
   skillCooldowns: Record<string, number>;
 }
 
-// ── Actions ──
+// Actions
 
 export type TacticalAction =
   | { type: "control"; unitId: string; controller: CombatController }
@@ -304,7 +302,7 @@ export type TacticalAction =
   | { type: "endTurn" }
   | { type: "flee" };
 
-// ── Events (animatable + narratable) ──
+// Events (animatable + narratable)
 
 export type TacticalEventKind =
   | "move"
@@ -344,7 +342,7 @@ export interface TacticalEvent {
   phase?: TacticalPhase;
 }
 
-// ── State ──
+// State
 
 export type TacticalPhase = "player" | "enemy";
 /** Who acts when in a tactical fight (combat C6c): the party's phase then the enemies', or one unit at a
@@ -380,7 +378,7 @@ export interface TacticalCombatState {
   initiative?: { order: string[] };
 }
 
-// ── Forecast (shown FE-style before confirming an attack) ──
+// Forecast (shown FE-style before confirming an attack)
 
 export interface TacticalForecast {
   /** Expected non-crit damage on a hit (roll = 1.0). */
@@ -399,7 +397,7 @@ export interface TacticalForecast {
   };
 }
 
-// ── Results ──
+// Results
 
 export type ApplyActionResult =
   { ok: true; state: TacticalCombatState; events: TacticalEvent[] } | { ok: false; error: string };

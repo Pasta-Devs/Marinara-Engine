@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // The built-in voice model's worker thread (Kokoro-82M)
-// ──────────────────────────────────────────────
 // Speaking a sentence takes the processor for a second or more; on the server's main thread that would stall every
 // streaming reply. This worker loads the already-downloaded files only (no network: builtin-tts.service.ts checks
 // and pins the download) and answers { id, text, voice, speed } with { id, samples } (24 kHz mono) or { id, error }.

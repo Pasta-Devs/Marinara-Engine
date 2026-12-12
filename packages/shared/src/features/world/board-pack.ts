@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Board packs (fight-board art slots, Capability API 1.333): the art a fight's board is drawn with, made
 // in Pixelforge or imported from a file and kept in the library (`game_board_packs`), as creature packs
 // are. A pack is PNG sheets on a grid of cells `tileSize` pixels across (48 for the RPG Maker look), and
@@ -21,7 +20,6 @@
 // A board names its pack with `pack`; with none, the library's pack for its environment, then the built-in
 // `board/<environment>`, then today's drawing. Props also read a shared props pack. A tile a pack lacks
 // is drawn as today.
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { TACTICAL_ENVIRONMENTS, TACTICAL_TERRAINS, type TacticalTerrain } from "../tactical-combat/environments.js";
 import { sheetPngSize } from "./creature-pack.js";

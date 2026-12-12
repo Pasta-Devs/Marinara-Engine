@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // GallerySheetBoxEditor — recut one sticker / emoji by placing a box on the
 // whole (background-free) sheet: drag the box, pull its corners, or draw a
 // new box around the sticker. Everything inside the box becomes the picture.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Check, Crop, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";

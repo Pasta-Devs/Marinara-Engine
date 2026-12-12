@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Settings profile editor in the center surface, opened from the Presets
 // panel's Profiles tab. It hosts ChatProfileBuilder as a page; Chat Settings
 // keeps the builder as a dialog so editing there doesn't leave the chat.
-// ──────────────────────────────────────────────
 import { useEffect } from "react";
 import { ChatProfileBuilder } from "../chat/ChatProfileBuilder";
 import { useChatPresets } from "../../hooks/use-chat-presets";

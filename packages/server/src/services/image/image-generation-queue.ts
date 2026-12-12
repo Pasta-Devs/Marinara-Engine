@@ -7,7 +7,7 @@ export type MediaGenerationPriority = "foreground" | "background";
 
 const mediaGenerationQueueTails = new Map<string, Promise<void>>();
 
-// ── Global concurrency ceiling (#5097) ───────────────────────────────────────
+// Global concurrency ceiling (#5097)
 // Applies IN ADDITION to the per-connection FIFO below, and — unlike the FIFO —
 // to every caller. The invariants that keep it hang-proof (a leaked or
 // deadlocked permit stalls ALL generation silently, the worst available
@@ -294,7 +294,7 @@ export async function runMediaGenerationRequest<T>(args: {
 /** Backward-compatible image-specific entry point for existing callers. */
 export const runImageGenerationRequest = runMediaGenerationRequest;
 
-// ── Provider lanes ───────────────────────────────────────────────────────────
+// Provider lanes
 // "Queue media generation requests" means one request at a time per provider
 // account, whichever feature sends it. The per-connection FIFO above only
 // covers callers that opt in, so agents, trackers and capability packages

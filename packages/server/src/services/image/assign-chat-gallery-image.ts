@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Assign a chat picture to a character's or persona's gallery.
 //
 // The gallery row points at the chat picture's own file: no second copy. It is
 // not linked to the chat picture (no sourceChatImageId), so deleting the chat
 // picture or the chat keeps it; the file stays while any gallery uses it.
 // The chat picture's label (emoji, sticker, background + places) comes along.
-// ──────────────────────────────────────────────
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { parseChatImageGenerationRecord, type GalleryTagKind } from "@marinara-engine/shared";

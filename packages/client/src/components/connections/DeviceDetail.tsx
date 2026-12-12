@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // DeviceDetail — the "On this device" engines in the Connections panel (decisions 32 + 33): Local Model, Text to
 // Speech and Speech to Text. A row in the list once set up, and a detail page with the same anatomy as a
 // Connection's: hero with state, labelled actions, one facts card, then the engine's own controls.
-// ──────────────────────────────────────────────
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { BrainCircuit, HardDriveDownload, Link, Power, PowerOff, RefreshCw, Settings2, Trash2 } from "lucide-react";
 import type { TFunction } from "i18next";

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Service: Buttplug.io Device Manager
-// ──────────────────────────────────────────────
 import { logger } from "../../lib/logger.js";
 // Singleton service that connects to an Intiface Central server
 // and manages haptic device discovery, tracking, and command execution.

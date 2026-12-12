@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Lorebook Folder Row
 // Header for a collapsible folder of lorebook entries. Mirrors the visual
 // language of LorebookEntryRow (compact, drag handle on the left, inline
@@ -10,7 +9,6 @@
 //  • Enable  — a server-persisted folder.enabled flag. When OFF, every entry
 //    inside the folder is gated out at activation time regardless of the
 //    entry's own enabled flag. Entries' own flags are preserved untouched.
-// ──────────────────────────────────────────────
 import {
   useCallback,
   useEffect,

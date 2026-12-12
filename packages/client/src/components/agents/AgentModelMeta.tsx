@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // AgentModelMeta — an Agents list row's model line (#10017): the model the agent's runs use and whether it is the
 // agent's own pick or inherited, the "If it fails" model it is set up with, and its token and message budgets.
 // The server works these out the way agent runs do (GET /agents/model-summary); this only words them.
-// ──────────────────────────────────────────────
 import { useTranslation } from "react-i18next";
 import {
   LOCAL_SIDECAR_CONNECTION_ID,

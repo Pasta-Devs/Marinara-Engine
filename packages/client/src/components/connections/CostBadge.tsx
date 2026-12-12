@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // CostBadge — the one cost word on a model row: "Included", "2x", "Free", or "Paid" where a plan catalog
 // mixes paid models in. A pay-per-use model with a known price shows "$in · $out" per 1M tokens; without one it
 // shows nothing. RetiringHint is the quiet amber "Retiring <date>".
-// ──────────────────────────────────────────────
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { ConnectionModelCost, ModelCatalogPricing } from "@marinara-engine/shared";

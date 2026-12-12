@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Storage: community rulesets
 //
 // The write side of `game_rulesets`. Everything a stored version has to satisfy is checked HERE,
@@ -17,7 +16,6 @@
 // Its translation is kept the same way, `{ <language>: <sha256> }`, but is display only and so no part of
 // the version: the import keeps the one in the Engine's language (1.811), and importing the same version
 // again in another language replaces it.
-// ──────────────────────────────────────────────
 
 import { sha256Hex } from "../../utils/sha256.js";
 import {

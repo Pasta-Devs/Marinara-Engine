@@ -110,7 +110,7 @@ export function DungeonMapView({
   const [walking, setWalking] = useState(false);
   const scale = Math.max(2, Math.min(4, Math.floor(Math.min(size.width / 360, size.height / 260))));
 
-  // ── The map, drawn once: ground, the liquid's edges, then the props from the back row to the front ──
+  // The map, drawn once: ground, the liquid's edges, then the props from the back row to the front
   const shownAt = scale * (typeof window === "undefined" ? 1 : window.devicePixelRatio || 1);
   const resolution = cells ? overworldBaseResolution(drawTile, cells.width * T * cells.height * T, shownAt) : 1;
   const base = useMemo(() => {
@@ -173,7 +173,7 @@ export function DungeonMapView({
   }, [cells, drawTile, resolution]);
   const mapSize = cells ? { width: cells.width * T, height: cells.height * T } : { width: 0, height: 0 };
 
-  // ── The party, and the view ──
+  // The party, and the view
   const partyRef = useRef<Point | null>(null);
   const facingRef = useRef<CharacterFacing>("down");
   if (!walkingRef.current) partyRef.current = kept ? centreOf(kept.at) : null;
@@ -249,7 +249,7 @@ export function DungeonMapView({
     if (!walkingRef.current) draw(resting);
   }, [draw, resting.x, resting.y]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Walking ──
+  // Walking
   const frameRef = useRef<number | null>(null);
   const endWalkRef = useRef<(() => void) | null>(null);
   const mountedRef = useRef(true);

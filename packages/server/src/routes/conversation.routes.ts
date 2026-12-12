@@ -1,7 +1,5 @@
 import { resolveSceneBusyCharacterIds } from "../services/generation/scene-context-runtime.js";
-// ──────────────────────────────────────────────
 // Routes: Conversation Mode Services
-// ──────────────────────────────────────────────
 // Endpoints for schedule generation, status checking,
 // autonomous message polling, and busy-delay responses.
 
@@ -1014,9 +1012,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     return reply.send({ sharedPlans, plannedIds });
   });
 
-  // ─────────────────────────────────────────────
   // POST /schedule/generate — Generate or refresh weekly schedules
-  // ─────────────────────────────────────────────
   app.post<{
     Body: {
       chatId?: string;
@@ -1312,9 +1308,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     return reply.send({ results, schedules: newSchedules });
   });
 
-  // ─────────────────────────────────────────────
   // GET /status/:chatId — Get current status for all characters in a chat
-  // ─────────────────────────────────────────────
   app.get<{
     Params: { chatId: string };
   }>("/status/:chatId", async (req, reply) => {
@@ -1394,9 +1388,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     });
   });
 
-  // ─────────────────────────────────────────────
   // POST /activity/user — Record user activity (called on message send)
-  // ─────────────────────────────────────────────
   app.post<{
     Body: { chatId: string; preserveGenerationInProgress?: boolean };
   }>("/activity/user", async (req, reply) => {
@@ -1406,9 +1398,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     return reply.send({ ok: true });
   });
 
-  // ─────────────────────────────────────────────
   // POST /activity/assistant — Record assistant activity
-  // ─────────────────────────────────────────────
   app.post<{
     Body: { chatId: string; characterId?: string };
   }>("/activity/assistant", async (req, reply) => {
@@ -1416,9 +1406,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     return reply.send({ ok: true });
   });
 
-  // ─────────────────────────────────────────────
   // POST /activity/presence — Record connected client autonomous-poller presence
-  // ─────────────────────────────────────────────
   app.post<{
     Body: { chatId: string; userStatus?: AutonomousUserStatus };
   }>("/activity/presence", async (req, reply) => {
@@ -1426,9 +1414,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     return reply.send({ ok: true });
   });
 
-  // ─────────────────────────────────────────────
   // POST /autonomous/check — Check if autonomous message should trigger
-  // ─────────────────────────────────────────────
   app.post<{
     Body: { chatId: string; userStatus?: AutonomousUserStatus; maxFollowups?: number; source?: "client" | "server" };
   }>("/autonomous/check", async (req, reply) => {
@@ -1603,7 +1589,7 @@ export async function conversationRoutes(app: FastifyInstance) {
       });
     }
 
-    // ── Offline catch-up: if any character is now online and last messages are from user ──
+    // Offline catch-up: if any character is now online and last messages are from user
     // This catches the case where user sent messages while character was offline.
     // Now that they're online, trigger a catch-up generation.
     if (hasRoutineSchedules) {
@@ -1662,9 +1648,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     return reply.send(result);
   });
 
-  // ─────────────────────────────────────────────
   // POST /autonomous/clear-in-progress — Clear a claimed autonomous generation marker
-  // ─────────────────────────────────────────────
   app.post<{
     Body: { chatId: string; startedAt?: number };
   }>("/autonomous/clear-in-progress", async (req, reply) => {
@@ -1674,9 +1658,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     return reply.send({ ok: true });
   });
 
-  // ─────────────────────────────────────────────
   // POST /busy-delay — Calculate response delay based on character status
-  // ─────────────────────────────────────────────
   app.post<{
     Body: { chatId: string; characterId: string };
   }>("/busy-delay", async (req, reply) => {
@@ -1707,9 +1689,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     return reply.send({ delayMs, status, activity });
   });
 
-  // ─────────────────────────────────────────────
   // POST /autonomous/exchange — Check if another character wants to reply in a group chat
-  // ─────────────────────────────────────────────
   app.post<{
     Body: { chatId: string; lastSpeakerCharId: string };
   }>("/autonomous/exchange", async (req, reply) => {

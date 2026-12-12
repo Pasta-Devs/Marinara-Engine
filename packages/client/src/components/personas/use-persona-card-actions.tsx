@@ -87,7 +87,7 @@ import { LorebookAssignmentSection } from "../lorebooks/LorebookAssignmentSectio
 import { formatEstimatedTokens } from "../../lib/character-token-count";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
-// ── Tabs ──
+// Tabs
 // One section at a time, grouped like the Character editor. Old ids such as `sprites` and `gallery` are
 // subsections now and still resolve, so a saved link or a Prof. Mari jump keeps working.
 const TABS = [
@@ -1116,9 +1116,7 @@ export function usePersonaCardActions({
   };
 }
 
-// ──────────────────────────────────────────────
 // Sub-components
-// ──────────────────────────────────────────────
 
 function PersonaLorebookTab({ personaId, personaName }: { personaId: string; personaName: string }) {
   return <LorebookAssignmentSection ownerType="persona" ownerId={personaId} ownerName={personaName} />;

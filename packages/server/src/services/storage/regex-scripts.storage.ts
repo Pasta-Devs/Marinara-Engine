@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: Regex Scripts
-// ──────────────────────────────────────────────
 import { eq, asc, inArray } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { regexScripts } from "../../db/schema/index.js";

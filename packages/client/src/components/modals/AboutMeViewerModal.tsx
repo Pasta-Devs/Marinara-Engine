@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // About Me profile popout (Conversation mode) — opened by clicking an avatar.
 // A Discord-style card anchored next to the avatar (no dimmed backdrop): blown-up
 // avatar + status, then the effective about-me (per-chat override, else the
 // card/persona default), with set / edit / clear of the chat-specific override.
-// ──────────────────────────────────────────────
 import { withChatPersona } from "../../lib/chat-cards";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";

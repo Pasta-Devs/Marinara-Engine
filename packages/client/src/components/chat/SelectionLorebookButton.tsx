@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Selected chat text → new lorebook entry (#6899)
 // A small button follows a selection inside a chat message on desktop and
 // mobile, asks which lorebook, then opens it with the new entry expanded.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";

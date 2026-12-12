@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // The built-in voice models' page: Kokoro-82M and Supertonic 3, text to speech the Engine downloads and runs
 // itself for the Voice job. Same anatomy as the other models on this device: hero with state, labelled actions,
 // one facts card, then its own controls (voices with a preview, voice mixes, Remove files).
-// ──────────────────────────────────────────────
 import { useEffect, useMemo, useRef, useState } from "react";
 import { HardDriveDownload, Play, Plus, Power, PowerOff, Settings2, Square, Trash2, X } from "lucide-react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";

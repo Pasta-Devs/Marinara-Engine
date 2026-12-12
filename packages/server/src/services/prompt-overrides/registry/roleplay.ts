@@ -38,7 +38,7 @@ export const ROLEPLAY_GALLERY_VIDEO_DIRECTOR: PromptOverrideKeyDef<RoleplayGalle
   },
 };
 
-// ── Roleplay clip director (no picture) ──
+// Roleplay clip director (no picture)
 //
 // For a Roleplay clip with no picture of its own (/video or the Gallery's Video button with First frame on
 // Prompt only, or starting from an avatar): the writer describes the scene itself, since no image shows it.

@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Game: a newer version of the game's ruleset
 //
 // An imported ruleset keeps every version it was imported at, and a game plays the one it was
 // created on, so an old save keeps its old rules after the ruleset is updated. The Journal says so
 // when a newer version is stored, and moves the game onto it when the player asks.
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { BookOpen } from "lucide-react";

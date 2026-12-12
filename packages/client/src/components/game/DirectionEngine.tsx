@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Game: Cinematic Direction Engine
 //
 // Renders visual overlays driven by [direction: ...] commands.
 // Each direction maps to a CSS-driven effect applied as a layer
 // over the game viewport.
-// ──────────────────────────────────────────────
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, type CSSProperties } from "react";
 import type { DirectionCommand } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -208,7 +206,7 @@ export function DirectionEngine({
   );
 }
 
-// ── Individual Effect Overlay ──
+// Individual Effect Overlay
 
 function EffectOverlay({ effect }: { effect: ActiveEffect }) {
   const { command } = effect;
@@ -419,7 +417,7 @@ function EffectOverlay({ effect }: { effect: ActiveEffect }) {
   }
 }
 
-// ── Helpers ──
+// Helpers
 
 const COLOR_GRADE_PRESETS: Record<string, string> = {
   warm: "sepia(0.3) saturate(1.2)",

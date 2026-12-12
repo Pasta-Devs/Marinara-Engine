@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Game: the Classic picks on the party's library cards (owner's pick 2026-11-05)
 //
 // A character card's Game Mode section holds the starting tree and the stats they are strong and weak
 // in (extensions.classic); a persona keeps the same in personaStats.classic. A new Classic progression
 // reads them by name, so a game card written before the picks still gets them.
-// ──────────────────────────────────────────────
 import {
   normalizeCharacterLookupName,
   readMarinaraCardClassic,

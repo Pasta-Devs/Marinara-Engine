@@ -256,7 +256,7 @@ export function planCatalogAddition(
   return { lists: next, targets, dropped, full };
 }
 
-// ── Refresh from ruleset ──
+// Refresh from ruleset
 
 /** The column a row of this list is shown under: what the Game Master's sheet block prints it as,
  *  then the name a row pool is keyed by, then the list's first text column. The shared live-state
@@ -444,7 +444,7 @@ export function applyCatalogRefresh(
   return next;
 }
 
-// ── The mechanics line ──
+// The mechanics line
 
 const KIND_KEYS: Readonly<Record<RulesetCatalogMechanics["kind"], string>> = Object.freeze({
   attack: "game.ruleset.catalog.kind.attack",

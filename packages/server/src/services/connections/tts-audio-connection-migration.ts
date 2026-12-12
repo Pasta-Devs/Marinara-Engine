@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Migration: legacy TTS settings blob → first-class audio connection (#5146)
-// ──────────────────────────────────────────────
 // Runs on every boot (app.ts chain) and is idempotent: it does nothing once
 // any audio connection exists or once the completion marker is set. The marker
 // lives in its OWN app-settings key — never inside the TTS blob, which

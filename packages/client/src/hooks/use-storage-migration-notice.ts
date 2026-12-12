@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Hook: One-time post-migration storage notice (#4756)
-// ──────────────────────────────────────────────
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   STORAGE_MIGRATION_NOTICE_SETTINGS_KEY,

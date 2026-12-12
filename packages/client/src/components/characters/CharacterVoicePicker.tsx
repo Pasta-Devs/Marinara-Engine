@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Character Voice — this character's row in Connections → Text to Speech.
 // It edits the shared TTS settings, not the card, so both places stay in sync
 // and a pick saves right away instead of waiting for the editor's Save.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Play, RefreshCw, Settings2, Square, Volume2 } from "lucide-react";

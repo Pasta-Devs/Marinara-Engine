@@ -7,9 +7,6 @@ import {
   roleplaySoundCuePlaces,
   roleplayTTSSoundCues,
 } from "../../lib/roleplay-tts-sounds";
-// ──────────────────────────────────────────────
-// Chat: Main chat area — mode-aware rendering
-// ──────────────────────────────────────────────
 import {
   Suspense,
   lazy,
@@ -2507,7 +2504,7 @@ const LocalChatArea = memo(function LocalChatArea({
     [chat?.id, patchLocalSpriteVisualSettings, spriteCharacterVisualSettings, spritePlacements, spritePosition],
   );
 
-  // ── Avatars: arranged, sized and framed from Chat Settings → Agents → Avatars ──
+  // Avatars: arranged, sized and framed from Chat Settings → Agents → Avatars
   const handleAvatarScaleChange = useCallback(
     (ownerId: string, scale: number) =>
       patchLocalSpriteVisualSettings((previous) => {
@@ -4102,7 +4099,7 @@ const LocalChatArea = memo(function LocalChatArea({
     fetchNextPage();
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
-  // ── /goto command: paginate older pages until target message is loaded, then scroll to it
+  // /goto command: paginate older pages until target message is loaded, then scroll to it
   useEffect(() => {
     if (!gotoRequest || gotoRequest.chatId !== activeChatId) return;
     // A run that still sees an already handled (cleared) request must not repeat it. React's development
@@ -4204,16 +4201,12 @@ const LocalChatArea = memo(function LocalChatArea({
     chatDetailFetched,
   ]);
 
-  // ═══════════════════════════════════════════════
   // Restoring persisted active chat
-  // ═══════════════════════════════════════════════
   if (activeChatId && !chat) {
     return <ChatOpeningState error={chatError} onRetry={refetchChatDetail} onBack={() => setActiveChatId(null)} />;
   }
 
-  // ═══════════════════════════════════════════════
   // Empty state (no active chat)
-  // ═══════════════════════════════════════════════
   if (!activeChatId) {
     return (
       <>
@@ -4247,9 +4240,7 @@ const LocalChatArea = memo(function LocalChatArea({
     return true;
   };
 
-  // ═══════════════════════════════════════════════
   // Unified layout — mode-aware rendering
-  // ═══════════════════════════════════════════════
   const msgPayload = (messages ?? []).map((m) => ({ role: m.role, characterId: m.characterId, content: m.content }));
   const chatList =
     (allChats as Array<{ id: string; name: string; metadata?: string | Record<string, unknown> }> | undefined) ?? [];
@@ -4346,9 +4337,7 @@ const LocalChatArea = memo(function LocalChatArea({
       />
     ) : null;
 
-  // ═══════════════════════════════════════════════
   // Game mode — RPG surface with GM narration, map, party chat
-  // ═══════════════════════════════════════════════
   if (chatMode === "game") {
     if (!chat) return surfaceFallback;
 
@@ -4428,9 +4417,7 @@ const LocalChatArea = memo(function LocalChatArea({
     );
   }
 
-  // ═══════════════════════════════════════════════
   // Conversation mode — Discord-style layout
-  // ═══════════════════════════════════════════════
   if (chatMode === "conversation") {
     return (
       <>
@@ -4543,9 +4530,7 @@ const LocalChatArea = memo(function LocalChatArea({
     );
   }
 
-  // ═══════════════════════════════════════════════
   // Roleplay mode — existing layout
-  // ═══════════════════════════════════════════════
   return (
     <>
       {cardCssInjector}

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // AppError: a failure the client can explain
-// ──────────────────────────────────────────────
 // The error handler (middleware/error-handler.ts) answers these with their status, their plain English
 // message and `{ code, params }`, which the client turns into a localized sentence (#10587). Throw one only
 // when the message is safe to show: no paths, keys or raw provider bodies.

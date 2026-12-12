@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// File Browser — Search input (responsive)
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { useTranslation } from "react-i18next";

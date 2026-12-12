@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Modal: SillyTavern Bulk Import
-// ──────────────────────────────────────────────
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";

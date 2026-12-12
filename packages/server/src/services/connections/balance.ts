@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Connection balance: what is left on the account, for services with a balance endpoint
-// ──────────────────────────────────────────────
 //   LinkAPI     sk- key        GET https://api.linkapi.ai/api/usage/token/   (the key's own allowance)
 //               access token   GET https://api.linkapi.ai/api/user/self      (the account; needs `profile:read`)
 //   OpenRouter  API key        GET https://openrouter.ai/api/v1/key
@@ -43,7 +41,7 @@ export class BalanceError extends Error {
   }
 }
 
-// ── Parsers (pure) ──────────────────────────────
+// Parsers (pure)
 
 const checkedAt = () => new Date().toISOString();
 
@@ -182,7 +180,7 @@ export function parseBifrostQuota(json: unknown): ConnectionBalance | null {
   };
 }
 
-// ── Reads ───────────────────────────────────────
+// Reads
 
 export interface BalanceCredentials {
   provider: string;

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // React Query: Connection (account) hooks, the quick-switch pick and the global feature Models
-// ──────────────────────────────────────────────
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";

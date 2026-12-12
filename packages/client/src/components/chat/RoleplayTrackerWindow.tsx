@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Tracker window: a Roleplay chat's trackers in a movable window
 //
 // Shown on a computer while the Tracker Panel is off (its dice in Chat Settings). Each tracker is
@@ -8,7 +7,6 @@
 // can pop out into its own window, which stays while the Trackers window is closed. Minimized,
 // World State's window keeps its date, time and weather in view as a banner.
 // Beholder's launcher gets a control window of its own (a bubble), Tracker Panel or not.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, type ReactNode } from "react";
 import {
   BarChart3,

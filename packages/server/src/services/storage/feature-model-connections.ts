@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: global per-feature Model choices
-// ──────────────────────────────────────────────
 import {
   FEATURE_MODEL_CONNECTIONS_SETTINGS_KEY,
   featureModelConnectionsSchema,

@@ -2396,7 +2396,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       }
     }
 
-    // ── Impersonate: same instruction block as POST /api/generate (no DB writes) ──
+    // Impersonate: same instruction block as POST /api/generate (no DB writes)
     if (impersonate) {
       const impersonateInstruction = buildImpersonateInstruction({
         customPrompt: body.impersonatePromptTemplate ?? chatMeta.impersonatePrompt,
@@ -2501,7 +2501,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       );
     }
 
-    // ── Parameter normalization (mirror /api/generate) ──
+    // Parameter normalization (mirror /api/generate)
     const modelLower = (conn.model ?? "").toLowerCase();
     const providerLower = (conn.provider ?? "").toLowerCase();
     if (keepsCodexDefaultEffort(providerLower, connectionParams, chatParams)) reasoningEffort = null;
@@ -2528,7 +2528,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
             : "none"
           : (resolvedEffort ?? undefined);
 
-    // ── Claude 4.5+ sampling parameter restrictions ──
+    // Claude 4.5+ sampling parameter restrictions
     const modelLc = (conn.model ?? "").toLowerCase();
 
     // Claude adaptive-only models: ALL sampling params removed except max_tokens (provider returns 400 otherwise).
@@ -2596,7 +2596,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       () => resolveVisionCaptioningRuntime(imageCaptioningArgs),
     );
 
-    // ── Mirror /api/generate: normalize + fit prompt to context ──
+    // Mirror /api/generate: normalize + fit prompt to context
 
     // Collapse 3+ consecutive blank lines to save tokens
     for (const m of finalMessages) {

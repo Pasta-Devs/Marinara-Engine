@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Back button for full-page surfaces: pops the surface history stack and names where it lands.
-// ──────────────────────────────────────────────
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";

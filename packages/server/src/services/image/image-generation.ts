@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Service: Image Generation
-// ──────────────────────────────────────────────
 // Calls image generation APIs (OpenAI DALL-E, Pollinations, Stability, etc.)
 // based on a user's configured image_generation connection.
 
@@ -802,7 +800,7 @@ export function stageImageToDisk(chatId: string, base64: string, ext: string): S
   };
 }
 
-// ── Provider Implementations ──
+// Provider Implementations
 
 const DEFAULT_MAX_IMAGE_RESPONSE_BYTES = 30 * 1024 * 1024;
 const configuredMaxImageResponseBytes = getImageGenMaxResponseBytesSetting();
@@ -4837,7 +4835,7 @@ async function generateViaChatCompletions(
   return downloadImageUrl(imageUrl, request.privateImageResultOrigin, request.signal);
 }
 
-// ── ComfyUI ──
+// ComfyUI
 
 /** Default minimal txt2img workflow for ComfyUI. */
 const DEFAULT_COMFYUI_WORKFLOW: Record<string, unknown> = {
@@ -5226,7 +5224,7 @@ async function generateComfyUI(baseUrl: string, request: ImageGenRequest, apiKey
   throw new GenerationTimeoutError("ComfyUI generation", pollTimeoutMs, { task: "image", setting: "comfyui" });
 }
 
-// ── SwarmUI ──
+// SwarmUI
 
 function swarmUiHeaders(apiKey: string): Record<string, string> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -5527,7 +5525,7 @@ async function generateSwarmUI(baseUrl: string, apiKey: string, request: ImageGe
   return imageResultFromDownload(response, imageUrl.toString());
 }
 
-// ── AUTOMATIC1111 / SD Web UI / Forge ──
+// AUTOMATIC1111 / SD Web UI / Forge
 
 async function generateAutomatic1111(
   baseUrl: string,

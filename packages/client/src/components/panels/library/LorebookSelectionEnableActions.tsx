@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Selection bar extras for the Lorebooks panel:
 // "Enable" and "Disable" for the selected lorebooks,
 // with an Undo on the notice (like the folder switch).
-// ──────────────────────────────────────────────
 import { useCallback } from "react";
 import { Power, PowerOff } from "lucide-react";
 import { toast } from "sonner";

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Chat: composer textarea height (shared by ChatInput and ConversationInput)
-// ──────────────────────────────────────────────
 
 import { PHONE_LAYOUT_QUERY } from "../../../hooks/use-match-media";
 

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Format Engine — XML / Markdown auto-wrapping
-// ──────────────────────────────────────────────
 import type { WrapFormat } from "@marinara-engine/shared";
 import { nameToXmlTag } from "@marinara-engine/shared";
 

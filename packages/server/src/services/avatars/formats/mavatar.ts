@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar import: mesh-avatar `.mavatar` archives (lane: 2D)
-// ──────────────────────────────────────────────
 // A `.mavatar` (npm "mesh-avatar" 0.1.1, MIT) is a ZIP of `avatar.json`, `rig.json` and the built layers
 // (docs/format.md in https://github.com/shinshin86/mesh-avatar-studio). The archive is read with the
 // Engine's strict ZIP reader (AVATAR_IMPORT_MAX_BYTES per entry and for all kept files together, no lower
@@ -62,8 +60,8 @@ function refuse(message: string, detail?: string): never {
   throw new AvatarImportError("invalid-file", message);
 }
 
-// ── rig.json: the runtime's version 1 rig rules (mesh-avatar validateRig), so a refused rig never reaches
-// the player ──
+// rig.json: the runtime's version 1 rig rules (mesh-avatar validateRig), so a refused rig never reaches
+// the player
 
 const finite = z.number().finite();
 const positive = finite.positive();
@@ -219,7 +217,7 @@ const rigSchema = z
   });
 type MeshAvatarRig = z.infer<typeof rigSchema>;
 
-// ── Archive ──
+// Archive
 
 export interface ValidatedMeshAvatar {
   /** Files the player reads, by archive path, in the order they are repacked. */

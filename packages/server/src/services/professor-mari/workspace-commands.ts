@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Professor Mari workspace tool commands
-// ──────────────────────────────────────────────
 import { constants, existsSync } from "node:fs";
 import { copyFile, link, mkdir, readdir, readFile, rmdir, stat, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";

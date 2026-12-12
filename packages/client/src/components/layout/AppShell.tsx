@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Layout: Main App Shell (the chat, and one sidebar for Chats and the panels)
-// ──────────────────────────────────────────────
 import { useQueryClient } from "@tanstack/react-query";
 import { preloadedLazy } from "../../lib/preloaded-lazy";
 import { DelayedFallback } from "../ui/DelayedFallback";
@@ -798,7 +795,7 @@ export function AppShell({
     [],
   );
 
-  // ── Center-area compact detection ──
+  // Center-area compact detection
   // Side panels can shrink the center pane below the chat chrome's usable desktop
   // width even when the viewport itself is desktop-sized. Switch that pane to the
   // compact chat layout before toolbar controls begin colliding.

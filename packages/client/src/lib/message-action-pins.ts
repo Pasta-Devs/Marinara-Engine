@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Message actions: which ones sit on the bar, and in what order
 //
 // A message shows its pinned actions in the saved order, then a More button with every other action that applies to
 // it, in the order below. Each chat mode keeps its own pins (synced, so every device agrees). The ids are what the
 // setting stores, so renaming one drops it from everyone's pins.
-// ──────────────────────────────────────────────
 
 export type MessageActionMode = "roleplay" | "conversation";
 

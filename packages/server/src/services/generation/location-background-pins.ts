@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Location backgrounds: the server side of pinned place backgrounds.
 //
 // A pinned place owns its background: while the story is there, the
 // Background agent can't swap the picture for another one, and the
 // Illustrator doesn't paint a new background for it (weather and time of day
 // versions of the pinned picture still happen).
-// ──────────────────────────────────────────────
 
 import {
   BACKGROUND_CHOICE_NOTE_KEY,

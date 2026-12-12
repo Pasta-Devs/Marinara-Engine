@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Reusable help tooltip — hover or click/tap ? icon to see explanation
-// ──────────────────────────────────────────────
 import { useState, useRef, useLayoutEffect, useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { HelpCircle, Info } from "lucide-react";

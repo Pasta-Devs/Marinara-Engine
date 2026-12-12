@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Illustrator background reuse by looking: when no library background is named
 // for a place, a decision model that reads pictures looks at a few that share
 // words with it and reuses one that shows the place. Optional, per chat.
-// ──────────────────────────────────────────────
 import { join } from "node:path";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";

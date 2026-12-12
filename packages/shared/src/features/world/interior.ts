@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Inside a building (worldgen W13): the rooms behind a town building's door, furnished for what the
 // building is: a home sleeps the people who live there, a workplace seats the people who work there,
 // a temple has its altar and benches, a tavern its counter and tables. Its size follows what it holds,
@@ -11,7 +10,6 @@
 // Game Master is told in words, not world state. `WORLD_INTERIOR_VERSION` and the world-interiors lane's
 // pinned rooms keep them from changing under a world unnoticed: a change to the layout bumps the
 // version on purpose. Rooms laid out by hand (W13b) are kept in the world's hand edits.
-// ──────────────────────────────────────────────
 import { worldStream } from "./compile.js";
 import type { WorldFurniture, WorldInteriorUse } from "./furniture.js";
 import type { GameWorld } from "./game-world.js";
@@ -488,7 +486,7 @@ export function layOutInterior(game: GameWorld, town: WorldTown, building: World
     .filter((id) => workOf(id) || (!homeOf(id) && building.kind !== "home"))
     .slice(0, MOST_PEOPLE);
 
-  // ── What it holds, in the order it is placed: the main room's, then the second room's ──
+  // What it holds, in the order it is placed: the main room's, then the second room's
   const main: Item[] = [];
   const second: Item[] = [];
   let secondUse: WorldInteriorRoom | null = null;
@@ -588,7 +586,7 @@ export function layOutInterior(game: GameWorld, town: WorldTown, building: World
   }
   if (random() < 0.4) main.push({ kind: random() < 0.5 ? "plant" : "rug", where: random() < 0.5 ? "side" : "floor" });
 
-  // ── How big: as wide as its wall and floor things need, as deep as its floor things ──
+  // How big: as wide as its wall and floor things need, as deep as its floor things
   const count = (items: Item[], where: Item["where"]) => items.filter((item) => item.where === where).length;
   // Floor things stand two apart (a chair or a seat between), in rows two apart.
   const mainFloor = count(main, "floor");
@@ -602,7 +600,7 @@ export function layOutInterior(game: GameWorld, town: WorldTown, building: World
   const height = mainH + 2;
   const width = mainW + 2 + (secondUse ? secondW + 1 : 0);
 
-  // ── The walls, the rooms, the way out ──
+  // The walls, the rooms, the way out
   const cells = Array.from({ length: width * height }, () => "#");
   const secondLeft = secondUse ? random() < 0.5 : false;
   const mainX = secondLeft ? secondW + 2 : 1;
@@ -618,7 +616,7 @@ export function layOutInterior(game: GameWorld, town: WorldTown, building: World
   const between = secondUse ? { x: secondLeft ? mainX - 1 : mainX + mainW, y: mainH - Math.floor(random() * 2) } : null;
   if (between) cells[between.y * width + between.x] = "d";
 
-  // ── The furniture ──
+  // The furniture
   const furniture: WorldInterior["furniture"] = [];
   const seats: WorldInterior["seats"] = {};
   const taken = new Set<number>();

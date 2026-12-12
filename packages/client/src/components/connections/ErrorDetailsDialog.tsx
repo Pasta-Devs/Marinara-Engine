@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // ErrorDetailsDialog — the whole reason a Connections try failed. A row only has room for a short pill
 // ("Error 404"); a tap or click on it opens this window with the full message, selectable, and a Copy button.
-// ──────────────────────────────────────────────
 import { useRef, useState, type RefObject } from "react";
 import { Check, Copy } from "lucide-react";
 import { useTranslation } from "react-i18next";

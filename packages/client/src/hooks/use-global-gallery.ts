@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// React Query: Global Gallery images + flat folders
-// ──────────────────────────────────────────────
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 import type { CustomKind, CustomTagPatch } from "../lib/custom-emoji";
@@ -33,7 +30,7 @@ export const globalGalleryKeys = {
   folders: ["global-gallery", "folders"] as const,
 };
 
-// ── Images ──
+// Images
 
 export function useGlobalGalleryImages() {
   return useQuery({
@@ -119,7 +116,7 @@ export function useTagGlobalGalleryImage() {
   });
 }
 
-// ── Folders (flat) ──
+// Folders (flat)
 
 export function useGalleryFolders() {
   return useQuery({

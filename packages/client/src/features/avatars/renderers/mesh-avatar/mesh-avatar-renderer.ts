@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar renderer: mesh-avatar `.mavatar` (lane: 2D)
-// ──────────────────────────────────────────────
 // Thin adapter over npm "mesh-avatar" 0.1.1 (MIT, pure JS WebGL2, pinned exactly): created with
 // `manual: true` and driven with advance() from update(), so the stage's loop sets the frame rate.
 // Emotions map to setEmotion() (or a live expression), visemes to holdMouth(), loudness to setVoiceLevel().
@@ -93,7 +91,7 @@ function releaseSharedContext(shared: SharedContext, onLost: () => void) {
   shared.context.getExtension("WEBGL_lose_context")?.loseContext();
 }
 
-// ── Opened files ──
+// Opened files
 // mesh-avatar keeps every picture and JSON file it loads in module-level maps keyed by URL and never clears
 // them, and opening an archive makes new blob: URLs each time. So each owner's file is opened once and every
 // mount reuses its URLs, which keeps those maps from growing with each chat switch or setup edit.

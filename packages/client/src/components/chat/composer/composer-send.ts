@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Chat: sending from the composer (shared by ChatInput and ConversationInput)
-// ──────────────────────────────────────────────
 import type { Attachment, GalleryLink } from "./composer-attachments";
 
 /** An attachment as a saved message carries it in `extra.attachments`. */

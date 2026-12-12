@@ -1,8 +1,5 @@
 import type { CombatAttackTraits } from "../features/combat-conditions.js";
 import type { CombatAiHints, CombatController, CombatOrders, CombatTactics } from "../features/combat-ai.js";
-// ──────────────────────────────────────────────
-// Game Mode Types
-// ──────────────────────────────────────────────
 import type { GenerationParameters } from "./prompt.js";
 import type {
   CombatItemEffect,
@@ -88,7 +85,7 @@ export function resolveGameSpatialMapDraftOptions(
 /** Spotify source constraints for Game Mode DJ selection. */
 export type GameSpotifySourceType = SpotifySourceType;
 
-// ── Maps ──
+// Maps
 
 /** A cell in the overworld grid map. */
 export interface GridCell {
@@ -146,7 +143,7 @@ export interface GameMap {
   partyPosition: { x: number; y: number } | string;
 }
 
-// ── Party Arcs ──
+// Party Arcs
 
 /** A personal side-quest / character arc for a party member. */
 export interface PartyArc {
@@ -162,7 +159,7 @@ export interface PartyArc {
   resolution?: string;
 }
 
-// ── Character Cards (tabletop-style) ──
+// Character Cards (tabletop-style)
 
 /** A character card generated at game setup with game-specific info + stats. */
 export interface GameCharacterCard {
@@ -187,7 +184,7 @@ export interface GameCharacterCard {
   marinara?: import("../features/marinara-party.js").MarinaraCardProgression;
 }
 
-// ── NPCs ──
+// NPCs
 
 /** A tracked NPC in the game world. */
 export interface GameNpc {
@@ -215,7 +212,7 @@ export interface GameNpc {
   role?: string;
 }
 
-// ── Sessions ──
+// Sessions
 
 /** Summary of a completed game session, carried forward to future sessions. */
 export interface SessionSummary {
@@ -243,7 +240,7 @@ export interface SessionSummary {
   timestamp: string;
 }
 
-// ── Setup ──
+// Setup
 
 /** User preferences for creating a new game. */
 export interface GameSetupConfig {
@@ -475,7 +472,7 @@ export interface GameInitialSetupSnapshot {
   createdAt: string;
 }
 
-// ── Dice ──
+// Dice
 
 /** Result of a dice roll. */
 export interface DiceRollResult {
@@ -678,7 +675,7 @@ export interface SkillCheckResult {
   symbolFaces?: string[][];
 }
 
-// ── The sighted dice pool (opt-in, last) ──
+// The sighted dice pool (opt-in, last)
 
 /** The seven sizes the engine pre-throws. Anything else is an overflow, not a pool miss. */
 export type GameDicePoolSize = "d4" | "d6" | "d8" | "d10" | "d12" | "d20" | "d100";
@@ -751,7 +748,7 @@ export interface GameDicePoolSlotName {
   slots: number[];
 }
 
-// ── Combat ──
+// Combat
 
 /** A combatant (player or enemy) in the battle system. */
 /** The ruleset terms (`creature`, `tier`, `proposed`) ride along for a fight the game's ruleset
@@ -966,7 +963,7 @@ export interface CombatSummary {
   ruleset?: import("../features/ruleset-combat/types.js").RulesetEncounterSummary;
 }
 
-// ── Cinematic Direction ──
+// Cinematic Direction
 
 /** Visual effect types the GM can trigger via [direction: ...] commands. */
 export type DirectionEffect =
@@ -1002,7 +999,7 @@ export interface DirectionCommand {
   params?: Record<string, string>;
 }
 
-// ── HUD Widgets ──
+// HUD Widgets
 
 /** Available widget types the model can use for custom HUD elements. */
 export type HudWidgetType =
@@ -1070,7 +1067,7 @@ export interface WidgetUpdate {
   };
 }
 
-// ── Game Blueprint ──
+// Game Blueprint
 
 /** Visual theme preferences designed by the GM during setup. */
 export interface BlueprintVisualTheme {
@@ -1110,7 +1107,7 @@ export interface GameBlueprint {
   campaignPlan?: GameCampaignPlan;
 }
 
-// ── Party Dialogue ──
+// Party Dialogue
 
 /** The type of dialogue a party member can produce. */
 export type PartyDialogueType = "main" | "side" | "extra" | "action" | "thought" | "whisper";
@@ -1129,7 +1126,7 @@ export interface PartyDialogueLine {
   expression?: string;
 }
 
-// ── Checkpoints ──
+// Checkpoints
 
 export type CheckpointTrigger =
   | "manual"

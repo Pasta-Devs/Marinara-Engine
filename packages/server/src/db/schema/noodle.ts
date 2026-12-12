@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: Noodle Fake Social Media
-// ──────────────────────────────────────────────
 import { fileTable, text } from "../file-schema.js";
 
 export const noodleAccounts = fileTable(

@@ -1,9 +1,6 @@
 import { repairEntityImageVariants } from "../services/image/entity-image-variants.js";
 import { LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../services/lorebook/lorebook-images.js";
 import { embedCardReferenceImages, embedExportedWardrobeImages } from "../services/lorebook/wardrobe-images.js";
-// ──────────────────────────────────────────────
-// Routes: Characters, Personas & Groups
-// ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
@@ -1810,7 +1807,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     return entry;
   }
 
-  // ── Characters ──
+  // Characters
 
   /**
    * The card library a list route reads (#10015, D4a): `?library=persona` lists persona cards through the same
@@ -1898,7 +1895,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     return storage.listSummariesByIds(ids);
   });
 
-  // ── Library maintenance: duplicate finder and bulk tag edits ──
+  // Library maintenance: duplicate finder and bulk tag edits
 
   /** Read-only similarity suggestions; cards are never modified or deleted here. */
   app.get("/duplicates", async () => {
@@ -2707,7 +2704,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     return deleteCard(id, reply);
   });
 
-  // ── Character Gallery ──
+  // Character Gallery
 
   // Every character's pictures labeled "background", in one request, for the background library.
   app.get("/gallery/backgrounds", async () => {
@@ -3425,7 +3422,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     },
   );
 
-  // ── Duplicate ──
+  // Duplicate
   /** Duplicate a card in its own library (#10015, one door): a persona card copies the way `/personas/:id/duplicate` does. */
   app.post<{ Params: { id: string } }>("/:id/duplicate", async (req, reply) => {
     const card = await storage.getById(req.params.id);
@@ -3439,7 +3436,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     return result;
   });
 
-  // ── Export ──
+  // Export
 
   type ExportBudget = { remainingBytes: number };
   type CardExportRow = NonNullable<Awaited<ReturnType<typeof storage.getById>>>;
@@ -3822,7 +3819,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     },
   );
 
-  // ── Export as PNG ──
+  // Export as PNG
 
   app.get<{ Params: { id: string } }>("/:id/export-png", async (req, reply) => {
     const char = await storage.getById(req.params.id);
@@ -3840,7 +3837,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       .send(built.buffer);
   });
 
-  // ── Avatar Upload ──
+  // Avatar Upload
 
   app.post<{ Params: { id: string } }>("/:id/avatar", async (req, reply) => {
     const id = PATH_SAFE_ID_RE.exec(req.params.id)?.[0];
@@ -3914,7 +3911,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     return updated ?? notFound(reply, "Character not found");
   });
 
-  // ── Personas ──
+  // Personas
 
   app.get<{ Querystring: { limit?: string; offset?: string; search?: string; sort?: string } }>(
     "/personas/list",
@@ -4135,14 +4132,14 @@ export async function charactersRoutes(app: FastifyInstance) {
     return deleteCard(id, reply, "persona");
   });
 
-  // ── Persona Duplicate ──
+  // Persona Duplicate
   app.post<{ Params: { id: string } }>("/personas/:id/duplicate", async (req, reply) => {
     const result = await storage.duplicatePersona(req.params.id);
     if (!result) return notFound(reply, "Persona not found");
     return personaApi(result);
   });
 
-  // ── Persona Export ──
+  // Persona Export
 
   app.get<{ Params: { id: string }; Querystring: { format?: ExportFormat } }>(
     "/personas/:id/export",
@@ -4184,7 +4181,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       .send(streamExportZip(files));
   });
 
-  // ── Character Groups ──
+  // Character Groups
 
   app.get<{ Querystring: { library?: string } }>("/groups/list", async (req, reply) => {
     const library = readLibraryQuery(req.query.library, reply);
@@ -4213,7 +4210,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     return reply.status(204).send();
   });
 
-  // ── Persona Groups ──
+  // Persona Groups
 
   app.get("/persona-groups/list", async () => {
     return storage.listPersonaGroups();
@@ -4246,7 +4243,7 @@ export async function charactersRoutes(app: FastifyInstance) {
   });
 }
 
-// ── PNG helpers ──
+// PNG helpers
 
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 

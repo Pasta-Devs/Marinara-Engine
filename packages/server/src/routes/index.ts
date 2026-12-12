@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Route Registration
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { chatsRoutes } from "./chats.routes.js";
 import { chatInsightsRoutes } from "./chat-insights.routes.js";

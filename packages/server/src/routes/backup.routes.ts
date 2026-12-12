@@ -1,8 +1,5 @@
 import { embedLorebookImages, LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../services/lorebook/lorebook-images.js";
 import { embedCardReferenceImages, embedExportedWardrobeImages } from "../services/lorebook/wardrobe-images.js";
-// ──────────────────────────────────────────────
-// Routes: Backup
-// ──────────────────────────────────────────────
 import { personaWriteFromEncoded } from "../services/personas/persona-card-storage.js";
 import { flatPersonaRow } from "../services/storage/characters.storage.js";
 import {
@@ -4492,7 +4489,7 @@ export async function backupRoutes(app: FastifyInstance) {
     return { success: true };
   });
 
-  // ── Profile Export ──
+  // Profile Export
   // Native keeps the original profile JSON shape; ZIP is offered when JSON gets too large.
   app.get<{ Querystring: { format?: ExportFormat } }>("/export-profile", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Profile export" })) return;
@@ -4524,7 +4521,7 @@ export async function backupRoutes(app: FastifyInstance) {
     }
   });
 
-  // ── Profile Import ──
+  // Profile Import
   // Accepts a profile JSON envelope or profile ZIP archive and creates all entities.
   app.delete<{ Params: { token: string } }>(
     "/import-profile-preview/:token",

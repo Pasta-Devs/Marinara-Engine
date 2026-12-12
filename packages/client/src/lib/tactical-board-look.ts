@@ -7,7 +7,7 @@
 // string helpers, and it knows nothing about either fight's rules.
 import type { TacticalTerrain } from "@marinara-engine/shared";
 
-// ── Environment terrain palettes ──
+// Environment terrain palettes
 //
 // Keyed by plain string so the file compiles regardless of whether the shared
 // `TacticalEnvironment` union has landed yet. Every entry is a full terrain map;
@@ -154,7 +154,7 @@ export const TERRAIN_PALETTES: Record<string, Record<TacticalTerrain, string>> =
   },
 };
 
-// ── Terrain icons ──
+// Terrain icons
 // The painted tile textures carry the base terrain look, so only
 // environment-specific flavour overrides render as icons.
 export const TERRAIN_ICON_OVERRIDES: Record<string, Partial<Record<TacticalTerrain, string>>> = {
@@ -216,7 +216,7 @@ export const TACTICAL_BOARD_KEYFRAMES = `
         @keyframes tc-ready-glow { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 9px 2px color-mix(in srgb, var(--primary) 55%, transparent); } }
       `;
 
-// ── The token's own look ──
+// The token's own look
 
 export type SpriteKind = { kind: "url"; value: string } | { kind: "emoji"; value: string } | { kind: "none" };
 

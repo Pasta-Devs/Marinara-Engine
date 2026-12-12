@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Error Handler Middleware
-// ──────────────────────────────────────────────
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
 import { ZodError } from "zod";
 import { ZodError as LegacyZodError } from "zod-v3";

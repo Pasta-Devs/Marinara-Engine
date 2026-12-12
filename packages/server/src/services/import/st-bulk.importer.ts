@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Importer: SillyTavern Bulk Import (folder scan)
-// ──────────────────────────────────────────────
 import { readdir, readFile, lstat, stat, copyFile, mkdir, open, unlink } from "node:fs/promises";
 import { join, extname, basename, relative, resolve, sep } from "node:path";
 import { existsSync, readdirSync } from "node:fs";
@@ -42,7 +39,7 @@ const IMPORT_TRIM_EVERY_CHATS = 25;
 const IMPORT_RESIDENT_CHATS = 16;
 const BG_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 
-// ─── Helpers ───
+// Helpers
 
 const CHARA_KEYWORDS = new Set(["ccv3", "chara"]);
 
@@ -207,7 +204,7 @@ function isConfidentBuiltinPreset(filePath: string) {
   ]).has(name);
 }
 
-// ─── Scan ───
+// Scan
 
 interface STBulkScanItemBase {
   id: string;
@@ -620,7 +617,7 @@ function readSettingsRegexScripts(settings: unknown): unknown[] {
   return Array.isArray(extensionSettings?.regex) ? extensionSettings.regex : [];
 }
 
-// ─── Bulk Import ───
+// Bulk Import
 
 export type STBulkImportSelection = boolean | string[];
 

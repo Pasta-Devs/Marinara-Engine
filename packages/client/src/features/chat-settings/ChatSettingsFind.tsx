@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Chat Settings search and Quick Access (#9955)
 //
 // Sections register their id, title and help while they are on screen, so search and Quick Access only offer what
 // this chat shows. A jump opens the section (and the agent card) with its own toggle, scrolls to the setting and
 // marks it for a moment. Searching and pinning never change a chat value.
-// ──────────────────────────────────────────────
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ArrowRight, Pin, X } from "lucide-react";

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Tactical Combat — deterministic seeded RNG
-// ──────────────────────────────────────────────
 // Same seeded-PRNG pattern as the turn-games (poker/uno/eightball each keep
 // their own copy — this is the tactical-combat copy, kept local so the combat
 // randomness stream stays trivially auditable in isolation). ALL randomness in

@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: Session Lifecycle Service
-// ──────────────────────────────────────────────
-
 import type { SessionSummary } from "@marinara-engine/shared";
 
 function normalizeRecapBeat(text: string | null | undefined): string {

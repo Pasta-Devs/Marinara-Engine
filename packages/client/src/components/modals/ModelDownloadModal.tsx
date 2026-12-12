@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Model Download Modal
 //
 // Handles curated Gemma downloads plus BYO
 // HuggingFace model selection for the local
 // sidecar runtime.
-// ──────────────────────────────────────────────
 
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { toast } from "sonner";

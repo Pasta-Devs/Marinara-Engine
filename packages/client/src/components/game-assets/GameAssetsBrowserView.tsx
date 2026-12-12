@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// View: File Browser (full-page overlay)
-// ──────────────────────────────────────────────
 import { useState, useMemo, useCallback, useRef, useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Check, Folder, Upload, Pencil, Info, FileText, Move, Copy, Minus, RotateCcw, Trash2, X } from "lucide-react";

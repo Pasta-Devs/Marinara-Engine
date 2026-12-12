@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // A world's ledger (worldgen W4): what the story does to the world. The Game Master writes a deed or a
 // fact as a `[world: ...]` tag in its reply, answered in place against the world and the kinds of change
 // it allows. The ledger is those answered tags in the visible replies, oldest first, so a swipe, a
@@ -7,7 +6,6 @@
 // then the history, then the ledger folded over them; the seed never overwrites what the story did.
 // In play (worldgen W5) the fold also steps the world as the Game Master says time passes, a week at a
 // time, with the party where the replies last put it, so its own business goes on around the story.
-// ──────────────────────────────────────────────
 import { WORLD_CHANGE_KINDS, type WorldChangeKind } from "../../schemas/world-kit.schema.js";
 import { lastGamePlace } from "../../utils/game-place-tag.js";
 import { readGmTagAttributes } from "../../utils/skill-check-tag.js";

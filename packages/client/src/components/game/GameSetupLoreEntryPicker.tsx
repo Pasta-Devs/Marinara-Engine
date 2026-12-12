@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Game setup: pick individual lorebook entries (#9645)
 // A searchable list of lorebooks. A book's entries are read only when that book is opened, so a big
 // library costs one request per book the player looks into, not one per book they own.
-// ──────────────────────────────────────────────
 import { useMemo, useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { BookOpen, ChevronDown, Search, X } from "lucide-react";

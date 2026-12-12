@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Fastify App Factory
-// ──────────────────────────────────────────────
 import Fastify, { type FastifyBaseLogger } from "fastify";
 import { holdInjectUntilRegistered } from "./lib/fastify-inject-gate.js";
 import cors from "@fastify/cors";
@@ -148,7 +145,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   // treat a rebound browser request as same-origin local traffic.
   app.addHook("onRequest", hostValidationHook);
 
-  // ── Plugins ──
+  // Plugins
   // CORS uses a per-request delegator so the trusted set is re-read each
   // request (CORS_ORIGINS hot-reloads in ~2s without a restart) AND so
   // same-origin requests (Origin matches the request's Host header) are
@@ -163,7 +160,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     },
   });
 
-  // ── Storage ──
+  // Storage
   const db = await startup.phase("storage.open", () => getDB());
   app.decorate("db", db);
   let stopMessageTrashMaintenance: (() => Promise<void>) | undefined;
@@ -237,7 +234,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   }
   resetTurnGameRegistry();
 
-  // ── Seed defaults ──
+  // Seed defaults
   await startup.phase("seed.preset", () => seedDefaultPreset(db));
   await startup.phase("seed.mari", () => seedProfessorMari(db));
   if (isAutoCreateDefaultConnectionDisabled()) {
@@ -304,7 +301,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     logger.warn(error, "[seed] Default game assets were not fully installed; the seed runs again next boot");
   }
 
-  // ── Ensure default asset directories exist, then build manifest ──
+  // Ensure default asset directories exist, then build manifest
   // Guarded like the post-activation rescan below: the manifest is rebuilt on the next rescan or upload, while a failed
   // boot costs the user everything.
   try {
@@ -319,7 +316,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     );
   }
 
-  // ── Recover orphaned gallery images (files on disk without DB records) ──
+  // Recover orphaned gallery images (files on disk without DB records)
   await startup.phase("gallery.recover", async () => {
     await sweepAbandonedGeneratedImages();
     await recoverGalleryImages(db);
@@ -351,23 +348,23 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     runWithGenerationFallbackNotifier(createReplyFallbackNotifier(reply), done);
   });
 
-  // ── IP Allowlist ──
+  // IP Allowlist
   app.addHook("onRequest", ipAllowlistHook);
 
-  // ── Lightweight API abuse throttling ──
+  // Lightweight API abuse throttling
   app.addHook("onRequest", rateLimitHook);
 
-  // ── HTTP Basic Auth ──
+  // HTTP Basic Auth
   app.addHook("onRequest", basicAuthHook);
 
-  // ── CSRF / Origin protection for unsafe requests ──
+  // CSRF / Origin protection for unsafe requests
   app.addHook("onRequest", csrfProtectionHook);
 
   // APK-managed Termux installs use a per-install secret so unrelated Android
   // apps cannot inherit the server's ordinary loopback trust.
   app.addHook("onRequest", androidLocalAuthHook);
 
-  // ── Prevent caching of API JSON responses ──
+  // Prevent caching of API JSON responses
   // Without explicit Cache-Control, browsers apply heuristic caching which
   // can return stale data when React Query refetches after mutations.
   // This caused messages to vanish after generation because the refetch
@@ -379,17 +376,17 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     return payload;
   });
 
-  // ── Compress API JSON (never SSE or file streams) ──
+  // Compress API JSON (never SSE or file streams)
   app.addHook("onSend", compressJsonHook);
 
-  // ── Error Handler ──
+  // Error Handler
   app.setErrorHandler(errorHandler);
 
   // API file routes use reply.sendFile even when the client build is absent.
   // Decorate once without exposing a static route; production assets register below.
   await app.register(fastifyStatic, { serve: false });
 
-  // ── Routes ──
+  // Routes
   await startup.phase("routes.register", async () => {
     await registerRoutes(app);
     await androidLocalLoginRoute(app);
@@ -413,7 +410,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   await startup.phase("capabilities.agents", () => initializeCapabilityAgentRegistry());
   await startup.phase("migrate.agent-prompts", () => migrateLegacyDefaultAgentPrompts(db));
 
-  // ── Server-side autonomous conversation scheduler ──
+  // Server-side autonomous conversation scheduler
   startServerAutonomousScheduler(
     app,
     createMultiplayerAutonomyAdapter(
@@ -430,7 +427,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   });
   stopMessageTrashMaintenance = messageTrashMaintenance.stop;
 
-  // ── Sidecar bootstrap (background, skipped in lite mode) ──
+  // Sidecar bootstrap (background, skipped in lite mode)
   if (!isLite) {
     void sidecarProcessService
       .syncForCurrentConfig({ suppressKnownFailure: true, allowRuntimeInstall: false })
@@ -439,7 +436,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
       });
   }
 
-  // ── Serve client build in production ──
+  // Serve client build in production
   const __dirname = dirname(fileURLToPath(import.meta.url));
   const clientDist = resolve(__dirname, "..", "..", "client", "dist");
   const clientIndex = resolve(clientDist, "index.html");
@@ -455,7 +452,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     );
   }
 
-  // ── Health Check ──
+  // Health Check
   app.get("/api/health", { config: { rateLimit: HEALTH_RATE_LIMIT } }, async (request, reply) => {
     // The restart sheet counts any answer after this as the new server.
     if (isRestartPending()) return reply.status(503).send({ status: "restarting" });

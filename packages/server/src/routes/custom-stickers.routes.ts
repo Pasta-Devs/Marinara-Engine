@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Routes: Custom Stickers (global pool, managed in the sticker selector)
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { existsSync, mkdirSync, unlinkSync, createWriteStream } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
@@ -86,13 +84,13 @@ function isUniqueNameError(error: unknown): boolean {
 export async function customStickersRoutes(app: FastifyInstance) {
   const storage = createCustomStickersStorage(app.db);
 
-  // ── List ──
+  // List
   app.get("/", async () => {
     const rows = (await storage.list()) as CustomStickerRow[];
     return rows.map(withUrl);
   });
 
-  // ── Upload (multipart: file + name [+ width, height]) ──
+  // Upload (multipart: file + name [+ width, height])
   app.post("/upload", async (req, reply) => {
     const data = await req.file();
     if (!data) return reply.status(400).send({ error: "No file uploaded" });
@@ -173,7 +171,7 @@ export async function customStickersRoutes(app: FastifyInstance) {
     }
   });
 
-  // ── Serve the image ──
+  // Serve the image
   app.get<{ Params: { filename: string } }>("/file/:filename", async (req, reply) => {
     const { filename } = req.params;
     if (filename.includes("..") || filename.includes("/") || filename.includes("\\")) {
@@ -186,7 +184,7 @@ export async function customStickersRoutes(app: FastifyInstance) {
     return sendValidatedMediaFile(reply, image, { method: req.method, rangeHeader: req.headers.range });
   });
 
-  // ── Rename ──
+  // Rename
   app.patch<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const existing = (await storage.getById(req.params.id)) as CustomStickerRow | null;
     if (!existing) return notFound(reply, "Custom sticker not found");
@@ -209,7 +207,7 @@ export async function customStickersRoutes(app: FastifyInstance) {
     }
   });
 
-  // ── Delete (+ remove the file) ──
+  // Delete (+ remove the file)
   app.delete<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const existing = (await storage.getById(req.params.id)) as CustomStickerRow | null;
     if (!existing) return notFound(reply, "Custom sticker not found");
@@ -223,7 +221,7 @@ export async function customStickersRoutes(app: FastifyInstance) {
     return { success: true };
   });
 
-  // ── Export a set (all, or a selected subset) as a portable JSON bundle ──
+  // Export a set (all, or a selected subset) as a portable JSON bundle
   app.post<{ Body: { ids?: string[] } }>("/export", async (req) => {
     const ids = Array.isArray(req.body?.ids) ? req.body.ids : null;
     const rows = (await storage.list()) as CustomStickerRow[];
@@ -258,7 +256,7 @@ export async function customStickersRoutes(app: FastifyInstance) {
     return { kind: "marinara.custom-stickers", version: 1, exportedAt: new Date().toISOString(), stickers };
   });
 
-  // ── Import a set (JSON bundle of base64 images); duplicates are skipped ──
+  // Import a set (JSON bundle of base64 images); duplicates are skipped
   app.post<{
     Body: {
       stickers?: Array<{ name?: unknown; dataUrl?: unknown; width?: unknown; height?: unknown; description?: unknown }>;

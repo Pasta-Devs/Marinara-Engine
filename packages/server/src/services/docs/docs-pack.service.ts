@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Documentation language packs: download, verify, install, remove.
 //
 // Translated doc trees live on the repo's `docs-i18n` branch as
@@ -7,7 +6,6 @@
 // persisted — survives every update path), verifying a sha256 + byte size for
 // every file against the manifest. English is built into the repo and is never
 // downloaded or deleted. Only one downloaded language is kept on disk.
-// ──────────────────────────────────────────────
 import { execFile } from "node:child_process";
 import { sha256Hex } from "../../utils/sha256.js";
 import { existsSync } from "node:fs";
@@ -388,9 +386,7 @@ async function performInstall(language: string, progress: DocsPackInstallProgres
   }
 }
 
-// ──────────────────────────────────────────────
 // Boot-time reconcile: after an Engine update, refresh the selected pack
-// ──────────────────────────────────────────────
 
 /** Marker recording which Engine build last checked the pack for upstream changes. */
 const BOOT_CHECK_SETTINGS_KEY = "docs-language-pack-boot-check";

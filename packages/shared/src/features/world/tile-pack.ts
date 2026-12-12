@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Tile packs (worldgen W9a): the overworld's and the towns' art as data, a palette and every tile as
 // sixteen rows of sixteen characters, one per pixel: a palette index from `0-9a-zA-Z`, or "." for clear.
 // The Engine's own packs are drawn in code (scripts/art/build-overworld-tiles.mjs); a pack made in
@@ -9,7 +8,6 @@
 // rect of whole cells: one cell, or a sprite of several (a house over its lot, a tree two cells high).
 // The sheets travel inside the pack as data URLs, so the library, share files and map packs carry an
 // image pack as they carry a drawn one.
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { WORLD_FURNITURE } from "./furniture.js";
 import { WORLD_EDGE_BLOCK_ROWS, WORLD_EDGE_TERRAINS, WORLD_MAP_EDGE_TERRAINS } from "./edges.js";

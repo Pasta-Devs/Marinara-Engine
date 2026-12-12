@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // The World tab (worldgen W7): the world as the party knows it, for the player. Only what the party
 // could know: the news that has reached it, the trouble brewing that it has heard of, its own deeds and
 // standing, and the past any local would tell; never the Game Master's own notes (trouble the party has
 // not heard of, pending ids, holds). The world's own words are given as the Game Master reads them;
 // the bands are for the screen to name in its own language.
-// ──────────────────────────────────────────────
 import { worldDayPlural, worldPlaceByName, type GameWorld } from "./game-world.js";
 import { worldHistory, worldHistoryLine, worldNotablePast } from "./history.js";
 import {

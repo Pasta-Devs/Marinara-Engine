@@ -73,7 +73,7 @@ export function createPullRecognizer(startX: number, startY: number, startTime: 
 
 export type PullRecognizer = ReturnType<typeof createPullRecognizer>;
 
-// ── Target ─────────────────────────────────────────────────────────────────
+// Target
 
 export type PullTarget = "search" | "mari";
 
@@ -93,7 +93,7 @@ export function pullTarget(current: PullTarget | null, x: number, width: number)
   return x < middle ? "search" : "mari";
 }
 
-// ── The sheet ──────────────────────────────────────────────────────────────
+// The sheet
 // Path coordinates: x in viewport px, y in px below the bar's bottom edge,
 // shifted by `origin` into the box of the element they clip.
 
@@ -157,7 +157,7 @@ export function pullOnScreenX(x: number, half: number, width: number) {
   return clamp(x, min, Math.max(min, width - min));
 }
 
-// ── Gaze (45b) ─────────────────────────────────────────────────────────────
+// Gaze (45b)
 
 /** The frames of a pack's `pull-heads` sheet, left to right, 96 px each. */
 export const PULL_GAZE_FRAMES = ["neutral", "down", "down-left", "down-right", "peering", "delighted"] as const;
@@ -287,7 +287,7 @@ export function pullRemnantPath(x: number, halfWidth: number, depth: number, ori
   );
 }
 
-// ── The morph into the present Mari (M17) ──────────────────────────────────
+// The morph into the present Mari (M17)
 // Box coordinates: the morph element has the target sprite's size and is moved
 // with `translate(x, y) scale(scale)` from its top-left corner; the clip is in
 // its own (unscaled) pixels.
@@ -328,7 +328,7 @@ export function pullMorphFrame(
   };
 }
 
-// ── Hand-off to the dialog ─────────────────────────────────────────────────
+// Hand-off to the dialog
 // The omnibar dialog is lazy and mounts after the release. It calls this with its
 // panel once it is on screen, so the circle can pop it open and dock in it.
 
@@ -361,7 +361,7 @@ export function takePullHandoff() {
   return reveal;
 }
 
-// ── The close in reverse (zap home, #10240) ────────────────────────────────
+// The close in reverse (zap home, #10240)
 // Closed by hand on a computer, her window folds into the pull's circle, which the top bar draws back in the way the
 // pull brought it out. The pull hook in the top bar does the drawing; the dialog only folds its picture into the circle.
 

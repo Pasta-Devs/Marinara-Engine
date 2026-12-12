@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Game-asset file-type constants (shared client + server)
-// ──────────────────────────────────────────────
-
 /** Image file extensions supported by the game-asset pipeline. */
 export const IMAGE_EXTS: ReadonlySet<string> = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg"]);
 

@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Routes: Gallery picture descriptions (every gallery)
 //   PATCH /:scope/:imageId          write or clear one description
 //   POST  /:scope/describe          have the Image reading model describe the selected pictures
 // Scopes: chat, character, persona (need ownerId), global, emoji, sticker.
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import {
   GALLERY_DESCRIBE_BATCH_MAX,

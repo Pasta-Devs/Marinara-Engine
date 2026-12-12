@@ -104,7 +104,7 @@ import { AdvancedTab } from "./CharacterAdvancedTab";
 import { VoiceTab } from "./CharacterVoiceTab";
 import { LorebookTab } from "./CharacterLorebookTab";
 
-// ── Tabs ──
+// Tabs
 const TABS = [
   { id: "metadata", label: "Basics", icon: IdCard, group: "Who they are", keywordsKey: "editor.keywords.cardBasics" },
   {

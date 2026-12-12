@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Conversation: Autonomous Messaging Service
-// ──────────────────────────────────────────────
 // Tracks user inactivity per chat and determines when characters
 // should send autonomous messages. Also handles character-to-character
 // exchanges in group chats.
@@ -8,7 +6,7 @@
 import type { ConversationStatusOverride } from "@marinara-engine/shared";
 import { getEffectiveCurrentStatus, type WeekSchedule } from "./schedule.service.js";
 
-// ── Types ──
+// Types
 
 export interface AutonomousCheckResult {
   /** Whether an autonomous message should be triggered */
@@ -72,7 +70,7 @@ export type DailyBudgetMeta = {
   counts: Record<string, number>;
 };
 
-// ── In-memory activity tracker ──
+// In-memory activity tracker
 // Keyed by chatId. This is intentionally in-memory since it's just timing state.
 const activityStates = new Map<string, ChatActivityState>();
 
@@ -409,7 +407,7 @@ export function checkAutonomousMessaging(
   // Nothing to act on — the user has neither messaged nor reacted
   if (state.lastUserMessageAt === 0 && !hasLoneReaction) return noTrigger;
 
-  // ── Check each character for inactivity threshold ──
+  // Check each character for inactivity threshold
   const eligibleCharacters: Array<{ id: string; priority: number; reactionDriven: boolean }> = [];
   // Shared cadence: characters whose own first wait has passed may take a turn once one is due.
   const readyForSharedTurn: typeof eligibleCharacters = [];

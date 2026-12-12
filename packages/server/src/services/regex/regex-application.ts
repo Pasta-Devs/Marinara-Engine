@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Regex Scripts — Prompt Application
-// ──────────────────────────────────────────────
 import {
   applyRegexScriptReplacement,
   isPatternSafe,

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Sets globalThis.__MARINARA_HOST__ before any agent package client loads
-// ──────────────────────────────────────────────
 // Package clients use the Engine's own stores, services and libraries from this namespace instead of bundling copies
 // that keep their own state (docs/development/optional-agent-packages.md, "Host client namespace"). The shape is
 // marinara-host-contract.ts. The package loader (use-capability-packages.ts) loads this module with import() before

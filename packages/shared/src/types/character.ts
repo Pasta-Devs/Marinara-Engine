@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Character Card V2 Types (compatible with ST / Chub)
-// ──────────────────────────────────────────────
 import type { CardFieldAlternative } from "../schemas/card-field-alternative.schema.js";
 import type { WardrobeItem } from "../schemas/wardrobe.schema.js";
 import type { ChoiceDisplayMode, ChoiceOption, ChoiceOptionSort } from "./prompt.js";

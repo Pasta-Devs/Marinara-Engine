@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Taskbar Shortcut Migration (Windows-only)
-// ──────────────────────────────────────────────
 // Re-points the user's Start Menu and Desktop "Marinara Engine" shortcuts at
 // the bundled MarinaraLauncher.exe and stamps an AppUserModelID on the .lnk,
 // so that pinning the shortcut to the taskbar groups the running console

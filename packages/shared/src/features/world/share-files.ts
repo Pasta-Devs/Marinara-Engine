@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Kit and world share files (worldgen W9d): a setting kit, or a whole world (its kit, seed, brief and
 // hand edits, and its story script since W10), as a file to pass on, read back into a new game's setup. Read strictly: a file in
 // another format, a kit or brief that does not read, or a world from another generator is refused with
@@ -7,7 +6,6 @@
 //
 // A world file of version 2 (W11) also carries the world's snapshot: a world made by another generator
 // is read from it, as it was made, so a file stays readable after the generator changes.
-// ──────────────────────────────────────────────
 import { parseWorldKit, type WorldKit } from "../../schemas/world-kit.schema.js";
 import { checkWorldBrief, type WorldBrief } from "../../schemas/world-brief.schema.js";
 import { worldGeneratorReads } from "./compile.js";

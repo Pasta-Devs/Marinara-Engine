@@ -859,7 +859,7 @@ function savesOutright(
   return succeeds.immune.some((type) => matches(immune, type.trim().toLowerCase()));
 }
 
-// ── Health ──
+// Health
 
 function healthOf(ctx: RulesetCombatContext, combatant: RulesetCombatant) {
   return rulesetCombatHealth(ctx.definition, ctx.combat, combatant);
@@ -2223,7 +2223,7 @@ function restorePool(
   });
 }
 
-// ── Going down, and coming back ──
+// Going down, and coming back
 
 /** The conditions this one was holding up by still being on their feet. A charm ends when whoever
  *  cast it goes down, if the ruleset said so, wherever it landed. */
@@ -2824,7 +2824,7 @@ function deathSave(ctx: RulesetCombatContext, actor: RulesetCombatant): void {
   say("success");
 }
 
-// ── Saves ──
+// Saves
 
 /** A save, and a creature's legendary resistance (Capability API 1.317) turning a failure into a
  *  success while it has uses left: 5e's "If the dragon fails a saving throw, it can choose to succeed
@@ -3827,7 +3827,7 @@ function spendOneUse(ctx: RulesetCombatContext, combatant: RulesetCombatant, use
   }
 }
 
-// ── Conditions ──
+// Conditions
 
 function applyConditionId(
   ctx: RulesetCombatContext,
@@ -7091,7 +7091,7 @@ function finishSummon(
   ctx.events.push({ type: "summon", actorId: actor.id, label: action.label, outcome: "appeared" });
 }
 
-// ── Concentration ──
+// Concentration
 
 function endConcentration(
   ctx: RulesetCombatContext,
@@ -7161,7 +7161,7 @@ function concentrationFromDamage(ctx: RulesetCombatContext, target: RulesetComba
   endConcentration(ctx, target, "damage");
 }
 
-// ── One choice ──
+// One choice
 
 function refusal(
   state: RulesetEncounterState,
@@ -13013,7 +13013,7 @@ function legendaryMove(
   });
 }
 
-// ── The board ──
+// The board
 
 /** Whether this option lands as a shape on the ground rather than on combatants named by id. */
 function positionedArea(state: RulesetEncounterState, actor: RulesetCombatant, option: RulesetCombatOption): boolean {
@@ -18842,7 +18842,7 @@ type RulesetHitHold = RulesetHeldAttack & {
   hit?: boolean;
 };
 
-// ── Between turns ──
+// Between turns
 
 /** The riders whose period has come round again. One that says "round" survives until the round
  *  turns over; one that says "turn" is fresh at the start of every turn there is. */

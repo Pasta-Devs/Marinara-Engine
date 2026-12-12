@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Connection Switcher Body — the one model chooser shared by the chat's
 // composer chip, the phone menu, Chat Settings, Professor Mari's composer and
 // every job's Model picker. Now strip and search on top, then two panes:
@@ -7,7 +6,6 @@
 // only; the star saves a model, and removing it can remove the saved Model
 // (decision 30). Starred also lists this device's recent picks; an account's
 // long list folds behind Browse and narrows by model family.
-// ──────────────────────────────────────────────
 import {
   Fragment,
   useCallback,

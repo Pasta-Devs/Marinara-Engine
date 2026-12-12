@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Character Picker List — the searchable list inside CharacterSelect. `kind="persona"`
 // lists personas (plus the opt-in "Play as a character" section); `kind="character"`
 // lists characters. With `multiple`, rows toggle and the picked ones show as pills on top.
 // The shell (popover, sheet, inline tab) belongs to the caller.
-// ──────────────────────────────────────────────
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Ban, Link2, Plus, UserPlus, Users, X } from "lucide-react";
 import { useEngineTranslation as useUiTranslation } from "../../localization/use-engine-translation";
@@ -218,7 +216,7 @@ export function CharacterPickerList({
   // A search opens every folder, so a match is never hidden behind a tap.
   const isOpen = (id: string) => query !== "" || expanded.has(id);
 
-  // ── Personas ──
+  // Personas
   const personas = useMemo(
     () =>
       ((personasQuery.data ?? []) as Persona[])
@@ -246,7 +244,7 @@ export function CharacterPickerList({
     return { personaContents: contents, ungroupedPersonas: visiblePersonas.filter((p) => !grouped.has(p.id)) };
   }, [personaTree, visiblePersonas]);
 
-  // ── Characters ──
+  // Characters
   const allCharacters = useMemo(
     () =>
       ((charactersQuery.data ?? []) as CharacterIdentityChoice[]).filter(

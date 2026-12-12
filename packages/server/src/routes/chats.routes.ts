@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Chats
-// ──────────────────────────────────────────────
 import { readPeekPromptParts, type PeekPromptPart } from "../services/prompt/peek-injected-parts.js";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
@@ -2743,7 +2740,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     };
   });
 
-  // ── Chat Connections (OOC ↔ Roleplay) ──
+  // Chat Connections (OOC ↔ Roleplay)
 
   // Connect two chats bidirectionally
   app.post<{ Params: { id: string } }>("/:id/connect", async (req, reply) => {
@@ -2880,7 +2877,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     return reply.status(204).send();
   });
 
-  // ── Messages ──
+  // Messages
 
   // List messages for a chat (supports pagination via ?limit=N&before=CURSOR)
   app.get<{ Params: { id: string }; Querystring: { limit?: string; before?: string } }>(
@@ -3666,7 +3663,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     const hiddenTrackerFields = parseTrackerHiddenFields(row.hiddenTrackerFields);
     const worldCustomFields = normalizeWorldCustomFields(parseSnapshotJson(row.worldCustomFields, []));
 
-    // ── Enrich present characters with avatar paths ──
+    // Enrich present characters with avatar paths
     // Match NPC names against the chat's known character cards, then fall back to stored NPC avatars on disk.
     const charsNeedingAvatar = presentCharacters.filter(
       (c) => !c.avatarPath && c.name && !isManualTrackerCharacterId(c.characterId),
@@ -4061,7 +4058,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       };
     };
 
-    // ── Primary: return the cached prompt from the last generation ──
+    // Primary: return the cached prompt from the last generation
     // This is an exact copy of what was actually sent to the model,
     // including all runtime injections (lorebooks, game state, scene context, etc.).
     const latestVisibleMessage = (() => {
@@ -4129,7 +4126,7 @@ export async function chatsRoutes(app: FastifyInstance) {
 
     const ownerSpatialProjection = await resolveOwnerSpatialProjection(req.params.id, {}, chatMeta);
 
-    // ── Fallback: live assembly preview (no generation has happened yet) ──
+    // Fallback: live assembly preview (no generation has happened yet)
     // This is a best-effort approximation; it won't include runtime-only
     // injections like cached game state, scene context, semantic memory, etc.
     const presetId =
@@ -4729,13 +4726,13 @@ export async function chatsRoutes(app: FastifyInstance) {
             idleDuration: promptIdleDuration,
           });
 
-          // ── Strip <speaker> tags from chat history to save tokens (game already returned above, so this is Roleplay) ──
+          // Strip <speaker> tags from chat history to save tokens (game already returned above, so this is Roleplay)
           const isGroupChat = assistantCharacterIds.length > 1;
           if (isGroupChat && chatMode !== "conversation") {
             stripSpeakerTagsExceptLastAssistant(assembled.messages);
           }
 
-          // ── Inject group chat speaker tag instructions ──
+          // Inject group chat speaker tag instructions
           const groupChatMode = normalizeGroupChatMode(chatMeta.groupChatMode);
           const groupSpeakerColors =
             chatMeta.groupSpeakerColors === true || (chatMode === "conversation" && isGroupChat);
@@ -4759,7 +4756,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             injectIntoOutputFormatOrLastUser(assembled.messages, instructionBlock, { indent: true });
           }
 
-          // ── Fallback: inject character & persona info if the preset didn't include them ──
+          // Fallback: inject character & persona info if the preset didn't include them
           const wrapFormat = ((preset as any).wrapFormat as "xml" | "markdown" | "none") || "xml";
           const allContent = assembled.messages.map((m) => m.content).join("\n");
 
@@ -4985,7 +4982,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             }
           }
 
-          // ── Tracker context fallback: mirror the read-only snapshot injection from /api/generate ──
+          // Tracker context fallback: mirror the read-only snapshot injection from /api/generate
           const activeAgentIds = Array.isArray(chatMeta.activeAgentIds) ? (chatMeta.activeAgentIds as string[]) : [];
           const chatEnableAgents = shouldEnableAgentsForGeneration({
             chatEnableAgents: chatMeta.enableAgents === true,
@@ -5038,7 +5035,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       }
     }
 
-    // ── Last resort: return raw chat messages ──
+    // Last resort: return raw chat messages
     const mappedMessages = chatMessages.map((m: any) => ({
       id: typeof m.id === "string" ? m.id : null,
       role: m.role === "narrator" ? "system" : m.role,
@@ -5060,7 +5057,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     };
   });
 
-  // ── Swipes ──
+  // Swipes
 
   // List swipes for a message
   app.get<{ Params: { chatId: string; messageId: string } }>("/:chatId/messages/:messageId/swipes", async (req) => {
@@ -5240,7 +5237,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     },
   );
 
-  // ── Export ──
+  // Export
 
   type ExportFormat = "jsonl" | "text" | "markdown" | "html";
   type ChatRow = NonNullable<Awaited<ReturnType<typeof storage.getById>>>;
@@ -5927,7 +5924,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       .send(serialized.content);
   });
 
-  // ── Branch (duplicate) ──
+  // Branch (duplicate)
 
   // Create a branch (copy) of an existing chat
   app.post<{ Params: { id: string } }>("/:id/branch", async (req, reply) => {
@@ -6466,7 +6463,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     return branchedChat ? normalizeChatForResponse(branchedChat) : branchedChat;
   });
 
-  // ── Generate Summary ──
+  // Generate Summary
   // Calls the LLM to produce a rolling summary from the chat history,
   // saves it into chatMetadata.summary, and returns it.
   // Model resolution: default-for-agents → chat connection.

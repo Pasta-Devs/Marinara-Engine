@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Preset variables editor: the variable list, each variable's card (name,
 // question, options, presentation) and the expanded option-value editor.
 // Moved verbatim out of PresetEditor.tsx so other editors can reuse it.
-// ──────────────────────────────────────────────
 import type { ChoiceDisplayMode, ChoiceOptionSort } from "@marinara-engine/shared";
 import { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Modal } from "../ui/Modal";
@@ -33,7 +31,7 @@ import { handleTextareaTab } from "../../lib/textarea-editing";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { COARSE_POINTER_QUERY } from "../../hooks/use-match-media";
 
-// ── Input caret helpers ──
+// Input caret helpers
 type TextSelection = { start: number; end: number };
 
 function shouldSelectTextOnFocus() {
@@ -141,7 +139,7 @@ function readChoiceOptionSort(value: unknown): ChoiceOptionSort {
   return value === "alphabetical" ? "alphabetical" : "manual";
 }
 
-// ── Preset Variables Editor (preset-level, supports multiple) ──
+// Preset Variables Editor (preset-level, supports multiple)
 
 /**
  * "preset": preset variables (random pick, single-option on/off switch, at
@@ -419,7 +417,7 @@ export function PresetVariablesEditor({
   );
 }
 
-// ── Single Variable Card ──
+// Single Variable Card
 
 function VariableCard({
   variable,
@@ -1083,7 +1081,7 @@ function VariableCard({
   );
 }
 
-// ── Variable Name Input (local state, commits on blur/Enter) ──
+// Variable Name Input (local state, commits on blur/Enter)
 function VariableNameInput({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
   const { t: localizeUi } = useUiTranslation();
   const [local, setLocal] = useState(value);
@@ -1124,7 +1122,7 @@ function VariableNameInput({ value, onCommit }: { value: string; onCommit: (v: s
   );
 }
 
-// ── Option field input (local state, debounced commit + commit on blur) ──
+// Option field input (local state, debounced commit + commit on blur)
 function OptionFieldInput({
   value,
   onCommit,
@@ -1191,7 +1189,7 @@ function OptionFieldInput({
   );
 }
 
-// ── Variable Question Input (local state, commits on blur/Enter) ──
+// Variable Question Input (local state, commits on blur/Enter)
 function VariableQuestionInput({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
   const { t: localizeUi } = useUiTranslation();
   const [local, setLocal] = useState(value);
@@ -1233,7 +1231,7 @@ function VariableQuestionInput({ value, onCommit }: { value: string; onCommit: (
   );
 }
 
-// ── Expanded prompt editor modal ──
+// Expanded prompt editor modal
 function ExpandedEditorModal({
   title,
   value,

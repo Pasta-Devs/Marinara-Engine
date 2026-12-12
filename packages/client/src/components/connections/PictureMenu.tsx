@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // PictureMenu — the picture tile's menu of a Connection or Model:
 // Upload image · Choose provider logo · Use letters · Reset to default
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { ImageUp, LayoutGrid, RotateCcw, Type } from "lucide-react";
 import { useTranslation } from "react-i18next";

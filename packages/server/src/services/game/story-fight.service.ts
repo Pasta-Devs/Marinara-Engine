@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // A story's set-piece fight (Capability API 1.343): the fight the latest reply's story started, who is
 // fought in it as the game's ruleset names them, and the board it is fought on.
-// ──────────────────────────────────────────────
 import {
   gameStoryFromMetadata,
   readStoryLedger,

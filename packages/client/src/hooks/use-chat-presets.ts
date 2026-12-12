@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // React Query: chat settings profiles (legacy hook/route names retain "ChatPreset")
-// ──────────────────────────────────────────────
 import { useIsMutating, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { advanceStarredProfileDraft } from "../lib/chat-setup-draft";
 import { useChatStore } from "../stores/chat.store";

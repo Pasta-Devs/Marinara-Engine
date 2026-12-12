@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Pieces every built-in model's page shares: the Engine-wide "When unused" setting, and a
 // note that says why a model is not loaded right now or may not fit in memory.
-// ──────────────────────────────────────────────
 import { AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";

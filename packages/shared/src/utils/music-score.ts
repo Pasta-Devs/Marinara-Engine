@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game Audio Score — Rule-Based Selectors
 //
 // Music uses two structured formats:
@@ -13,7 +12,6 @@
 //
 // Scene analysis provides compact direction fields (genre, intensity,
 // location kind); the server/client pick actual asset tags deterministically.
-// ──────────────────────────────────────────────
 
 import type { GameActiveState } from "../types/game.js";
 import { worldAssetUsable } from "../features/world/art-family.js";

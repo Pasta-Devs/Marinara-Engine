@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// API Provider Definitions
-// ──────────────────────────────────────────────
 import type { APIProvider } from "../types/connection.js";
 
 export interface ProviderDefinition {

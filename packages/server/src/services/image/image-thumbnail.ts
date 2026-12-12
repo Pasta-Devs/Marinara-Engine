@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Shared on-disk image thumbnailer (backgrounds, gallery + game asset images)
-// ──────────────────────────────────────────────
 import { existsSync, lstatSync, mkdirSync, renameSync, statSync, unlinkSync } from "node:fs";
 import { open, writeFile, type FileHandle } from "node:fs/promises";
 import { createHash } from "node:crypto";

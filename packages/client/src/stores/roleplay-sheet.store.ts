@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Zustand Store: the Roleplay ruleset sheet on screen
-// ──────────────────────────────────────────────
 // A Roleplay chat that plays by a ruleset shows one member's sheet at a time, in Game Mode's own
 // character sheet. Chat Settings and the tracker panel open it; the chat's overlays draw it.
 import { create } from "zustand";

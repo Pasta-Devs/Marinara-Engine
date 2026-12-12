@@ -7,9 +7,7 @@ import {
   type CombatAttackTraits,
 } from "../combat-conditions.js";
 import { WORLD_DEFAULT_ELEMENTS, worldElementId, type WorldElementSet } from "../world/elements.js";
-// ──────────────────────────────────────────────
 // Tactical Combat — pure combat math
-// ──────────────────────────────────────────────
 // Stateless helpers: distance, terrain lookups, stat-derived movement / range,
 // the element multiplier table (mirrors the classic element wheel, simplified
 // to strong 1.5x / weak 0.5x per the plan), and the hit / crit / damage
@@ -223,12 +221,12 @@ export function deriveMovement(speed: number): number {
   return clamp(3 + Math.floor(speed / 10), 3, 6);
 }
 
-// ── Difficulty ──
+// Difficulty
 
 /** Classic combat difficulty multipliers (combat.service.ts). Applied to ENEMY damage in tactical. */
 export const DIFFICULTY_DAMAGE_MULT = ENEMY_DAMAGE_MULTIPLIERS;
 
-// ── Elements ──
+// Elements
 // Which element beats which comes from the game's element set (worldgen W6c): the classic wheel is
 // Fire/Ice/Lightning as a rock-paper-scissors trio with Holy and Shadow strong against each other.
 // Strong = 1.5x, weak (the reverse) = 0.5x, otherwise 1.0x.
@@ -245,7 +243,7 @@ export function elementMultiplier(
   return 1;
 }
 
-// ── Status-effect derived stats ──
+// Status-effect derived stats
 
 export function activeEffects(unit: TacticalUnit): CombatStatusEffect[] {
   return (unit.statusEffects ?? []).filter((e) => e.turnsLeft > 0);
@@ -269,7 +267,7 @@ export function effectiveSpeed(unit: TacticalUnit): number {
   return Math.max(0, unit.speed + statModifier(unit, "speed"));
 }
 
-// ── Hit / crit / damage ──
+// Hit / crit / damage
 
 export function terrainAvoid(grid: TacticalGrid, unit: TacticalUnit): number {
   return terrainInfoAt(grid, unit.x, unit.y).avoidBonus;

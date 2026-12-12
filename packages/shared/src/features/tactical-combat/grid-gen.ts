@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Tactical Combat — seeded procedural grid + spawn placement
-// ──────────────────────────────────────────────
 // Deterministic given the rng stream: terrain clusters (forest/mountain/ruin/
 // water/wall blobs) over a plains base, spawn columns kept clear, and a
 // guaranteed-connected corridor carved between the party (left) and enemy
@@ -235,7 +233,7 @@ export function salvageTacticalBattlefieldBrief(value: unknown): TacticalBattlef
   return checked.ok && checked.brief && Object.keys(checked.brief).length > 0 ? checked.brief : undefined;
 }
 
-// ── Environment theming ──
+// Environment theming
 // Blob weights over the five non-plains terrains, plus a density factor that
 // scales the number of blobs (sparse deserts/plains vs. dense caves/swamps).
 // Same 6 TacticalTerrain values everywhere — theming is purely weights here and
@@ -690,7 +688,7 @@ export function generateTacticalBattlefield(
   };
 }
 
-// ── Hand-made boards (worldgen W9g) ──
+// Hand-made boards (worldgen W9g)
 
 /**
  * Why a board painted by hand cannot be fought on, or nothing: it is one of the standard sizes, its
@@ -799,7 +797,7 @@ export function madeTacticalBattlefield(made: TacticalMadeBattlefield): Generate
   };
 }
 
-// ── Spawn placement (formation-aware) ──
+// Spawn placement (formation-aware)
 
 /**
  * Claim the free tile nearest `target` (BFS outward, fixed neighbor order so it's

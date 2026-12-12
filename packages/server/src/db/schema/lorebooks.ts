@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: Lorebooks, Folders & Entries
-// ──────────────────────────────────────────────
 import { fileTable, text, integer, vectorText, real } from "../file-schema.js";
 
 export const lorebooks = fileTable("lorebooks", {
@@ -199,7 +196,7 @@ export const lorebookEntries = fileTable("lorebook_entries", {
   /** Stable provider/model/profile identity for the stored embedding */
   embeddingSpaceId: text("embedding_space_id"),
 
-  // ── Message provenance (agent-authored entries; see shared SourceMessageRef) ──
+  // Message provenance (agent-authored entries; see shared SourceMessageRef)
   /** Agent that produced the current content ("lorebook-keeper", …); NULL = human-authored and cascade-immune. */
   sourceAgentId: text("source_agent_id"),
   /** JSON array of { id, swipeIndex } — messages the current content was derived from (last write wins). */

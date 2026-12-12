@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Profile backups: the persona tables keep their format-11 shape
 //
 // Since storage format 12 the persona library lives in the character tables (#10015). A profile is
@@ -7,7 +6,6 @@
 // `persona_images` and `persona_groups`, as format 11 wrote them, and the character tables carry the
 // character library only. Importing maps those tables back (`mapLegacyPersonaRow`), which is also
 // how every profile made before format 12 lands.
-// ──────────────────────────────────────────────
 import { personaVersionFromStored } from "../storage/characters.storage.js";
 
 type Row = Record<string, unknown>;

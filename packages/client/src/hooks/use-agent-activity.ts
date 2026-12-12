@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Agent activity: the actions every Agent activity surface shares
 //
 // The Roleplay HUD menu, the Tracker window and the Tracker Panel all clear and
 // re-run trackers the same way. Everything here works from the chat id alone,
 // so a surface outside the chat (the Tracker Panel) needs nothing else.
-// ──────────────────────────────────────────────
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { hashKey, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { normalizeManualTrackerAgentTypes, type GameState, type Message } from "@marinara-engine/shared";

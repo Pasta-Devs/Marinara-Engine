@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Shared collapsible drawer (the Chat Settings section look)
 //
 // Custom themes style the stable `mari-drawer…` classes, `data-drawer` /
@@ -6,7 +5,6 @@
 // Inside a drawer host (drawer-host.ts) a drawer with an id can pop out into its
 // own window, with its button or by dragging its header out of the host. On a phone
 // it pops out into a bubble the user places anywhere, which opens it as a sheet.
-// ──────────────────────────────────────────────
 import {
   useEffect,
   useId,

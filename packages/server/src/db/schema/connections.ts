@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: API Connections
-// ──────────────────────────────────────────────
 import { fileTable, text, integer, real } from "../file-schema.js";
 
 export const apiConnections = fileTable("api_connections", {

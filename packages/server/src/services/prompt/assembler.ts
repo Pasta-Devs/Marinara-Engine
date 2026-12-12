@@ -1,11 +1,9 @@
 import { parseChoiceOptions, resolveChoiceVariableValue } from "@marinara-engine/shared";
 export { resolveChoiceVariableValue, type ChoiceOptionValue } from "@marinara-engine/shared";
-// ──────────────────────────────────────────────
 // Prompt Assembler — Orchestrator
 // Builds the final ChatML message array from a
 // preset, character info, chat history, lorebooks,
 // persona, and per-chat choice selections.
-// ──────────────────────────────────────────────
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import type {
@@ -88,9 +86,7 @@ interface RuntimeAgentData {
   endToken?: string;
 }
 
-// ═══════════════════════════════════════════════
-//  Public Interface
-// ═══════════════════════════════════════════════
+// Public Interface
 
 /** Everything the assembler needs to produce a prompt. */
 export interface AssemblerInput {
@@ -354,9 +350,7 @@ export function parsePresetParameters(
   return withoutPresetTokenLimits(out);
 }
 
-// ═══════════════════════════════════════════════
-//  Main Assembler
-// ═══════════════════════════════════════════════
+// Main Assembler
 
 /** The bundled preset supplies prompt text only; connection/chat settings own generation controls. */
 export function getPresetGenerationParameters(
@@ -812,7 +806,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
 
   const historySplit = planHistorySplit(sectionOrder, sectionMap, groupMap);
 
-  // ── Phase 1: Resolve sections in preset order ──
+  // Phase 1: Resolve sections in preset order
   // Separate ordered sections from depth-injected ones
   const orderedSections: ResolvedSection[] = [];
   const depthSections: ResolvedSection[] = [];
@@ -951,7 +945,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     ];
   }
 
-  // ── Phase 2: Group wrapping ──
+  // Phase 2: Group wrapping
   // Build ordered messages, wrapping grouped sections
   const messages: ChatMLMessage[] = [];
   const processedSections = new Set<string>();
@@ -1044,16 +1038,16 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     messages.splice(firstSystem + 1, 0, { role: "system", content: otherPublicFacesSlot.token, contextKind: "prompt" });
   }
 
-  // ── Phase 3: Adjacent same-role merging ──
+  // Phase 3: Adjacent same-role merging
   let finalMessages =
     input.deferMessagePostProcessing || !formatting.strictRoleFormatting ? messages : mergeAdjacentMessages(messages);
 
-  // ── Phase 4: Squash leading system messages if enabled ──
+  // Phase 4: Squash leading system messages if enabled
   if (formatting.squashSystemMessages && !input.deferMessagePostProcessing) {
     finalMessages = squashLeadingSystemMessages(finalMessages);
   }
 
-  // ── Phase 5: Inject depth-based sections ──
+  // Phase 5: Inject depth-based sections
   // Includes both preset sections with depth injection AND lorebook depth entries
   const allDepthEntries: Array<{ content: string; role: string; depth: number }>[] = [];
 
@@ -1108,14 +1102,14 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     lorebookDepthEntriesCount = combinedDepthEntries.length;
   }
 
-  // ── Phase 6: Strict role formatting ──
+  // Phase 6: Strict role formatting
   // Keeps explicit section roles while folding system blocks to the front and
   // merging adjacent same-role messages.
   if (formatting.strictRoleFormatting && !input.deferMessagePostProcessing) {
     finalMessages = enforceStrictRoles(finalMessages);
   }
 
-  // ── Phase 7: Fallback chat summary injection ──
+  // Phase 7: Fallback chat summary injection
   // A chat_summary marker owns placement when present. Without one, enabled
   // summaries belong at the end of the system prompt block, before history.
   if (input.advancedMemory) {
@@ -1148,7 +1142,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     });
   }
 
-  // ── Phase 8: Single user message mode ──
+  // Phase 8: Single user message mode
   // Collapses entire prompt into one user message.
   if (formatting.singleUserMessage && !input.deferMessagePostProcessing) {
     const combined = finalMessages
@@ -1160,7 +1154,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     finalMessages = [{ role: "user", content: combined }];
   }
 
-  // ── Final: Drop messages with no text, keeping a turn that is only images or files (#9765) ──
+  // Final: Drop messages with no text, keeping a turn that is only images or files (#9765)
   if (!input.deferMemoryRecall) finalMessages = memoryRecallSlot.strip(finalMessages);
   finalMessages = finalMessages.filter((m) => m.content?.trim() || m.images?.length || m.files?.length);
 
@@ -1197,9 +1191,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
   };
 }
 
-// ═══════════════════════════════════════════════
-//  Internal Types
-// ═══════════════════════════════════════════════
+// Internal Types
 
 interface ResolvedSection {
   id: string;
@@ -1321,9 +1313,7 @@ interface ResolveSectionCtx {
   historySplit: HistorySplit;
 }
 
-// ═══════════════════════════════════════════════
-//  Section Resolution
-// ═══════════════════════════════════════════════
+// Section Resolution
 
 async function resolveSection(
   section: AssemblerInput["sections"][number],
@@ -1470,9 +1460,7 @@ async function resolveSection(
   };
 }
 
-// ═══════════════════════════════════════════════
-//  Group Building
-// ═══════════════════════════════════════════════
+// Group Building
 
 /**
  * Build messages for a group of sections.
@@ -1527,9 +1515,7 @@ function buildGroupMessages(
   return result;
 }
 
-// ═══════════════════════════════════════════════
-//  Helpers
-// ═══════════════════════════════════════════════
+// Helpers
 
 /**
  * Enforce strict role formatting:

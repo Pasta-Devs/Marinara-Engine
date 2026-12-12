@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Location backgrounds: pin a chat background to a story place.
 //
 // A pin says "while the story is in this place, show this picture". It names
@@ -6,7 +5,6 @@
 // such as "John's room"), or follows one World Maps place by id. The most
 // specific name wins, so "John's bedroom" and "{{user}}'s bedroom" never mix
 // up, and a plain "bedroom" pin only fills in for bedrooms nobody pinned.
-// ──────────────────────────────────────────────
 
 /** Chat metadata key holding the chat's pins. */
 export const LOCATION_BACKGROUND_PINS_KEY = "locationBackgroundPins";

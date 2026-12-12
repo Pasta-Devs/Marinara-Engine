@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Lorebook folder tree — nesting helpers shared by
 // the server (parent validation) and the client
 // (tree rendering, parent picker, disable gating).
-// ──────────────────────────────────────────────
 import type { LorebookFolder } from "../types/lorebook.js";
 
 type FolderTreeNode = Pick<LorebookFolder, "id" | "lorebookId" | "parentFolderId">;

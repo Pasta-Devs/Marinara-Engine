@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: Game Checkpoints
-// ──────────────────────────────────────────────
 import { fileTable, text, integer } from "../file-schema.js";
 
 export const gameCheckpoints = fileTable("game_checkpoints", {

@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Character Onboarding Modal
 // Shown during chat setup when a chosen character's card ships interactive
 // onboarding: the player answers the card's questions and the answers become
 // chat variables (and optionally a new persona). One section is rendered per
 // card, since each answer lands in that card's own field.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, PencilLine, CheckCircle2, Circle } from "lucide-react";
 import { toast } from "sonner";

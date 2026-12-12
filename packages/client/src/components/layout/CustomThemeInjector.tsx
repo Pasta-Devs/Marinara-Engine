@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// CustomThemeInjector: Injects the active custom theme.
-// ──────────────────────────────────────────────
 import { useEffect } from "react";
 import { useThemes } from "../../hooks/use-themes";
 import { sanitizeAppCss } from "../../lib/theme-css";

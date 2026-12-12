@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Slash Commands — SillyTavern-style / commands
-// ──────────────────────────────────────────────
 import { api } from "./api-client";
 import { useChatStore } from "../stores/chat.store";
 import { useUIStore } from "../stores/ui.store";
@@ -289,7 +286,7 @@ async function translateSlash(key: string, options?: Record<string, unknown>): P
   return translate(key, options);
 }
 
-// ── Dice roller ────────────────
+// Dice roller
 
 function parseDice(notation: string): ParsedDiceNotation | null {
   const parsed = parseDicePool(notation);
@@ -324,7 +321,7 @@ async function rollExtensionDice(notation: string, ctx: SlashCommandContext): Pr
   return { handled: true };
 }
 
-// ── Reminder parser ────────────────
+// Reminder parser
 
 function parseReminder(input: string): { ms: number; timeStr: string; message: string } | null {
   const match = input.match(/^((?:\d+[hms])+)\s+(.+)$/is);
@@ -706,7 +703,7 @@ function isConversationStatusValue(value: string): value is ConversationStatusVa
   return CONVERSATION_STATUS_VALUES.includes(value as ConversationStatusValue);
 }
 
-// ── Message index parser (for /hide and /unhide) ────────────────
+// Message index parser (for /hide and /unhide)
 
 /**
  * Parse a message index expression into a sorted, deduplicated array of
@@ -818,7 +815,7 @@ function readHiddenFromAICharacterIds(extra: unknown): string[] {
   return Array.from(new Set(value.filter((id): id is string => typeof id === "string" && !!id.trim())));
 }
 
-// ── Command definitions ────────────────
+// Command definitions
 
 /** Reminders still waiting, by chat and "set" note: identical reminders in one chat share a note until the last fires. */
 const pendingReminderNotes = new Map<string, number>();

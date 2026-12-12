@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // A game's world (worldgen W1): what a game stores (the seed, the generator version, the grounding and
 // the brief, beside the setting kit) and what the Game Master is told of it. The world is made from those
 // inputs once and kept as its snapshot (W11, snapshot.ts), which every read after that uses; a world with
 // no snapshot (one made before W11, on a development build) is compiled from them on every read.
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { gameWorldKitFromMetadata, type WorldKit } from "../../schemas/world-kit.schema.js";
 import { checkWorldBrief, worldBriefSchema, type WorldBrief } from "../../schemas/world-brief.schema.js";
@@ -201,7 +199,7 @@ export function worldKitSize(kit: WorldKit, word: string): { id: string } | unde
   return kit.sizes.find((size) => size.id === key || size.label.toLowerCase() === key);
 }
 
-// ── What the Game Master is told ──
+// What the Game Master is told
 
 const labelOf = (entries: ReadonlyArray<{ id: string; label: string }>, id: string | undefined) =>
   entries.find((entry) => entry.id === id)?.label ?? id ?? "";

@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Resolve the custom emojis available in the active Conversation, with sources:
 // the GLOBAL pool + the active persona's gallery emojis + each chat character's
 // gallery emojis (gallery images tagged customKind="emoji"). Gallery-sourced
 // emojis override a global of the same name (owner-wins). Used by the message
 // renderer, the composer autocomplete, and the picker's Custom tab.
-// ──────────────────────────────────────────────
 import { useCardsByIds } from "./use-chat-cards";
 import { useRef } from "react";
 import { useQueries } from "@tanstack/react-query";

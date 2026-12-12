@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // ConnectionRow — one saved Model in the Connections panel: the shared two-line ModelRow plus its ⋯ menu.
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import {
   BadgeCheck,

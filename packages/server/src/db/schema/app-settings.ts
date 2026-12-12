@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: Synced App Settings (key/value)
-// ──────────────────────────────────────────────
 import { fileTable, text } from "../file-schema.js";
 
 export const appSettings = fileTable("app_settings", {

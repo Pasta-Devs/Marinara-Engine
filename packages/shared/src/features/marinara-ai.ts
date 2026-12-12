@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Game: the Engine's combat AI for Classic Marinara fights
 //
 // What a fighter could do this turn, valued with Classic Marinara's own math (expected damage, heals,
 // what a debuff or a guard is worth), as candidates for the Engine's combat AI (combat-ai.ts), which
 // weighs them by the unit's temperament, mind and role. The same AI plays foes and the companions the
 // player hands over, so a fight's balance is judged with what plays it.
-// ──────────────────────────────────────────────
 
 import {
   rankCombatCandidates,

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: Prompt Overrides
-// ──────────────────────────────────────────────
 import { eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { promptOverrides } from "../../db/schema/index.js";

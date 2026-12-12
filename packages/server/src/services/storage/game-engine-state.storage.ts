@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Storage: Turn-Game Engine State Snapshots
-// ──────────────────────────────────────────────
 // Game-agnostic persistence for the turn-game framework (UNO and beyond).
 // Mirrors game-state.storage.ts (per-message snapshots + committed flag +
 // regen-exclusion) but stores an opaque engine JSON blob instead of RPG fields.

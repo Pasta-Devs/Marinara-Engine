@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Lorebook bulk editor: pure edit logic
 // Shared by the bulk-edit route (which applies it) and the editor UI (range
 // selection, payload building). Kept free of storage so it is easy to test.
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { partialInput } from "./zod-input.js";
 

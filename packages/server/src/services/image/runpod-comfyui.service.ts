@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Service: RunPod Serverless ComfyUI
-// ──────────────────────────────────────────────
 // Communicates with RunPod serverless endpoints running ComfyUI workflows.
 // Uses the RunPod async job API:
 //   POST /v2/{endpoint_id}/run  →  receive { id }
@@ -92,7 +90,7 @@ export async function generateRunPodComfyUI(
     );
   }
 
-  // ── Substitute placeholders (%prompt%, %seed%, etc.) ──
+  // Substitute placeholders (%prompt%, %seed%, etc.)
   // The workflow JSON string contains placeholders like %prompt% and %seed%.
   // Replace them before parsing, matching the local ComfyUI handler behaviour.
   const defaults = resolveRunPodComfyUiDefaults(request);
@@ -183,7 +181,7 @@ export async function generateRunPodComfyUI(
     throw new Error("RunPod did not return a job ID");
   }
 
-  // ── Step 2: Poll for completion ──
+  // Step 2: Poll for completion
   for (let attempt = 0; attempt < RUNPOD_MAX_POLLS; attempt++) {
     await runPodSleep(runPodPollIntervalMs(), request.signal);
 
@@ -311,7 +309,7 @@ function extractRunPodImage(status: RunPodStatusResponse, endpointId: string): I
   );
 }
 
-// ── Helpers ──
+// Helpers
 
 function sanitizeRunPodError(text: string): string {
   if (!text.includes("<")) return text.slice(0, 300);

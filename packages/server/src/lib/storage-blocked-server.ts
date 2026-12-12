@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Storage blocked: explain instead of exiting
 //
 // When this build cannot open the data directory (newer storage format, or no
@@ -6,7 +5,6 @@
 // showed nothing, the Android app kept spinning, and a container restarted in a
 // loop. Instead the server answers every request with the reason, on the port
 // the user already opens, and never touches storage.
-// ──────────────────────────────────────────────
 import { createServer as createHttpServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
 import { getHost, getPort } from "../config/runtime-config.js";

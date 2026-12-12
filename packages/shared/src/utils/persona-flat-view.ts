@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // The flat persona view of a card (#10015, D4b)
 //
 // The persona API has always answered a flat `Persona`. Since format 12 a persona is a card, and this
 // file is the one place that turns a card into that flat view: the server's `/personas` routes and the
 // client (which reads persona cards through the card routes) both use it, so they cannot drift apart.
-// ──────────────────────────────────────────────
 import type { CharacterData } from "../types/character.js";
 import type { Persona } from "../types/persona.js";
 import type { PersonaCreateInput, PersonaUpdateInput } from "../schemas/persona.schema.js";

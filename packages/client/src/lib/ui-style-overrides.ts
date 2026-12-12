@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // UI style overrides: user restyling of curated interface regions and of
 // Engine blocks by their `mari-*` class (every block with that class, app-wide).
 //
 // Pure module (no React, no DOM imports) so regressions can import it. The
 // normalizers are the trust boundary for the synced `uiStyleOverrides` blob: the
 // CSS generator below only ever sees values they produced.
-// ──────────────────────────────────────────────
 
 /** Inner layers of the main and chat areas that repaint the region's background over its root. */
 const CHAT_SURFACES = [".mari-chat-area", ".rpg-overlay"] as const;

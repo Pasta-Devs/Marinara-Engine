@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // An Experience's ruleset overlays (Capability API 1.355): what its map pack adds to a ruleset while the
 // Experience is on, for one ruleset each. Bestiary creatures its fights and story name, combat conditions
 // and the sheet conditions they hold, sheet tracks (1.367), creature tags, and entries for any of the ruleset's catalogs (its
 // items). A `.overlay.json` file of its map pack, read strictly for its shape here and checked against the
 // game's ruleset when it is merged in: an overlay that does not fit is left out whole.
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import {
   parseRulesetCatalogFile,

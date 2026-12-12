@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Resolve a chat's Model: its per-chat catalog pick, and the fallback when its Model cannot answer
-// ──────────────────────────────────────────────
 import {
   readChatDeletedModel,
   readChatFollowsMain,

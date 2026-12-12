@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Server console host: mounts the console window once, app-wide, only while it is open
 //
 // The window and its log feed load on first open, and leaving it closed polls nothing.
-// ──────────────────────────────────────────────
 import { lazy, Suspense } from "react";
 import { SERVER_CONSOLE_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
 

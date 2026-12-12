@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Shared storage health summary contract (/api/health -> AppBanner)
-// ──────────────────────────────────────────────
 
 export type StorageHealthStatus = "ok" | "degraded" | "error";
 

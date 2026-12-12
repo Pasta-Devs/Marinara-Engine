@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// React Query: Preset, Group, Section & Choice hooks
-// ──────────────────────────────────────────────
 import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "../lib/api-client";
@@ -17,7 +14,7 @@ import type {
   RestoredStockPreset,
 } from "@marinara-engine/shared";
 
-// ── Query Keys ──
+// Query Keys
 
 export const presetKeys = {
   all: ["presets"] as const,
@@ -53,9 +50,7 @@ export function duplicatePresetOnce(id: string): Promise<PromptPreset> {
   return request;
 }
 
-// ═══════════════════════════════════════════════
-//  Presets
-// ═══════════════════════════════════════════════
+// Presets
 
 export function usePresets() {
   return useQuery({
@@ -184,9 +179,7 @@ export function useSetDefaultPreset() {
   });
 }
 
-// ═══════════════════════════════════════════════
-//  Groups
-// ═══════════════════════════════════════════════
+// Groups
 
 export function useCreateGroup() {
   const qc = useQueryClient();
@@ -226,9 +219,7 @@ export function useDeleteGroup() {
   });
 }
 
-// ═══════════════════════════════════════════════
-//  Sections
-// ═══════════════════════════════════════════════
+// Sections
 
 export function useCreateSection() {
   const qc = useQueryClient();
@@ -288,9 +279,7 @@ export function useReorderSections() {
   });
 }
 
-// ═══════════════════════════════════════════════
-//  Preset Variables (Choice Blocks)
-// ═══════════════════════════════════════════════
+// Preset Variables (Choice Blocks)
 
 export function useCreateVariable() {
   const qc = useQueryClient();

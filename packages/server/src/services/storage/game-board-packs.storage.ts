@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Storage: board packs (fight-board art slots, Capability API 1.333)
 //
 // The write side of `game_board_packs`, as tile packs': a version is never rewritten (the same bytes
 // again are a no-op, different bytes under a stored version a conflict the maker resolves by raising the
 // version), and the latest version of a pack is the one boards draw with.
-// ──────────────────────────────────────────────
 import { sha256Hex } from "../../utils/sha256.js";
 import type { BoardPack } from "@marinara-engine/shared";
 import { and, eq } from "../../db/file-query.js";

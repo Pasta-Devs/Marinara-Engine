@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // A ruleset's translation on screen (Capability API 1.811)
 //
 // A catalog ruleset may list a language pack per language, fetched in the Engine's language, and a
@@ -6,7 +5,6 @@
 // its display strings, each keyed by its English word for word. The rules read the English and the Game
 // Master is told the English; only what a player reads in a fight is swapped, here, as it is drawn.
 // Anything with no translation stays English.
-// ──────────────────────────────────────────────
 import { createContext, useContext } from "react";
 import type { DirectedRulesetView } from "@marinara-engine/shared";
 

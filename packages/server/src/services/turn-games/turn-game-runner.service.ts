@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Turn-Game Runner (game-agnostic)
-// ──────────────────────────────────────────────
 // Bridges the pure turn-game engines (packages/shared) to the server: resolves
 // seats from a conversation chat's participants, persists engine state, and
 // applies validated moves. Bot-seat generation (the LLM narration loop) is

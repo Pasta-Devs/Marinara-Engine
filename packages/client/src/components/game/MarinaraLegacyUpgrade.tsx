@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Journal: a Legacy game's way to Classic classes (owner 2026-11-06). Legacy sheets stay for as long as
 // the players want them; this moves the party over when they choose to: one class each, the sister tree
 // from their temperament, starting at the top of that class. One-way.
-// ──────────────────────────────────────────────
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";

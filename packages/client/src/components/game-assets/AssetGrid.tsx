@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// File Browser — Asset grid / list view (with multi-select checkboxes)
-// ──────────────────────────────────────────────
 import { useEffect, useState } from "react";
 import { Check, FileImage, Folder, FolderOpen, Minus, MoreHorizontal } from "lucide-react";
 import type { TreeNode } from "../../hooks/use-game-assets";

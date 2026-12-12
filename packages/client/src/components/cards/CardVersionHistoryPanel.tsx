@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Card version history: the saved versions under a card's metadata, with compare, rename, restore, delete and
 // reset. One panel for both libraries; each editor passes its own snapshot shape, compare fields and formatter.
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";

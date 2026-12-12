@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// React Query: the managed decision sidecar
-// ──────────────────────────────────────────────
 import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DecisionInstallProgress, DecisionSidecarSettings, SidecarLoadAssessment } from "@marinara-engine/shared";

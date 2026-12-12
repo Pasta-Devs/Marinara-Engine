@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Storage: Characters, Personas & Groups
 //
 // Both card libraries live in `characters` (`library: "character" | "persona"`), with their saved
 // versions in `character_card_versions` and their groups in `character_groups` (#10015). The persona
 // methods below are the persona library's view of those tables: library-scoped, and shaped as the
 // persona API always answered (flat version snapshots, `personaIds` groups, `isActive: "false"`).
-// ──────────────────────────────────────────────
 import { and, asc, desc, eq, inArray, jsonStringArrayContainsAll, like, ne, or } from "../../db/file-query.js";
 import {
   completePersonaRow,
@@ -922,7 +920,7 @@ export function createCharactersStorage(db: DB) {
         .map(({ id, name }) => ({ id, name }))
         .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
     },
-    // ── Characters ──
+    // Characters
 
     /** Every card in one library (default "character"). Look a card up by id with `getById`, which never filters. */
     async list(options: { library?: CardLibrary } = {}) {
@@ -1590,7 +1588,7 @@ export function createCharactersStorage(db: DB) {
       });
     },
 
-    // ── Personas ──
+    // Personas
     // Persona methods take and return card rows (`{ id, data: CharacterData, comment, avatarPath, ... }`),
     // like characters. The flat `Persona` is a projection made at the REST boundary (`flatPersonaRow`).
 
@@ -1933,7 +1931,7 @@ export function createCharactersStorage(db: DB) {
       return this.getPersona(personaId);
     },
 
-    // ── Library moves ──
+    // Library moves
 
     /**
      * File a card in the other library (#10015; `POST /api/characters/:id/move` since D4a). The card keeps its
@@ -1948,7 +1946,7 @@ export function createCharactersStorage(db: DB) {
       return withCardLock(id, () => moveCardToLibraryLocked(id, library));
     },
 
-    // ── Character Groups ──
+    // Character Groups
 
     async listGroups(options: { library?: CardLibrary } = {}) {
       return db
@@ -2022,7 +2020,7 @@ export function createCharactersStorage(db: DB) {
       if (existing) await removeGroupIn(libraryOf(existing.library), id);
     },
 
-    // ── Persona Groups ──
+    // Persona Groups
 
     async listPersonaGroups() {
       const rows = await db

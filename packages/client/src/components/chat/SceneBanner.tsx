@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// SceneBanner — inline message-style indicators for active scenes
-// ──────────────────────────────────────────────
 import { Film, ArrowRight, ArrowLeft, Trash2, ArrowRightLeft } from "lucide-react";
 import { useState } from "react";
 import { useChatStore } from "../../stores/chat.store";

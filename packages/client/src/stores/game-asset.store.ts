@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Store: Game Assets
 //
 // Owns transient playback selections only. Server-backed
 // manifests and mutations live in use-game-assets.ts.
-// ──────────────────────────────────────────────
 import { create } from "zustand";
 
 interface GameAssetStore {

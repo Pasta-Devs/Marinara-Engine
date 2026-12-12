@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Storage: creature packs (design-game-creature-art.md)
 //
 // The write side of `game_creature_packs`, as tile packs': a version is never rewritten (the same bytes
 // again are a no-op, different bytes under a stored version a conflict the maker resolves by raising the
 // version), and the latest version of a pack is the one fights draw with.
-// ──────────────────────────────────────────────
 import { sha256Hex } from "../../utils/sha256.js";
 import type { CreaturePack } from "@marinara-engine/shared";
 import { and, eq } from "../../db/file-query.js";

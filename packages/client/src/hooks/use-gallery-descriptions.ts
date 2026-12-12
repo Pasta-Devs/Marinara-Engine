@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hook: save a gallery picture's description, then refresh the gallery.
-// ──────────────────────────────────────────────
 import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { saveGalleryDescription, type GalleryDescriptionTarget } from "../lib/gallery-descriptions";

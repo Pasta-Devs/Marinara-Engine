@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Place tag — `[place: name="Millbrook" size="town"]` (#6917)
 //
 // The Game Master says which place a scene is in and how big it is, on the ladder of places the
@@ -7,7 +6,6 @@
 // the player sees, and then in the reply. A place with no size has no market (the road, the wilds).
 // A market day (#6934) lasts until the place changes, or until the Game Master says the same place
 // again with `day="new"`.
-// ──────────────────────────────────────────────
 
 import { readGmTagAttributes } from "./skill-check-tag.js";
 

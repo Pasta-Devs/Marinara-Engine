@@ -1,11 +1,8 @@
-// ──────────────────────────────────────────────
 // Best-effort work: failures that are logged, not thrown
-// ──────────────────────────────────────────────
 // Replaces bare `.catch(() => {})` and `catch { /* ignore */ }`. The failure
 // still reaches the log (at most once a minute per event, chat and stage) and
 // the caller keeps going. Use it for work whose failure must not change the
 // outcome of the request, such as cleanup after the real work finished.
-// ──────────────────────────────────────────────
 import { logRateLimited } from "./log-rate-limit.js";
 import { logger } from "./logger.js";
 

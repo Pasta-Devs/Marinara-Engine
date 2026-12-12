@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Library pickers: the preset field and the lorebook window, shared by the New Chat wizards,
 // the Chat Settings drawer and the profile builder. They are the generic picker fields
 // (PickerField.tsx) over the Presets / Lorebooks panels' folders, with each item's picture
 // like character rows show avatars.
-// ──────────────────────────────────────────────
 import { useMemo, type RefObject } from "react";
 import { BookOpen, FileText, Layers } from "lucide-react";
 import { useEngineTranslation } from "../../localization/use-engine-translation";

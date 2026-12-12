@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // ConnectionBalance — what is left on a Connection's account: the short word on the card header ("556.44 left"),
 // and the "Usage and balance" section on the Connection page. The section has one row per source: the Connection
 // itself, then each "via X" upstream it routes to (a linked Connection of X, or a usage-only key for X).
-// ──────────────────────────────────────────────
 import { useEffect, useState, type ReactNode } from "react";
 import { RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";

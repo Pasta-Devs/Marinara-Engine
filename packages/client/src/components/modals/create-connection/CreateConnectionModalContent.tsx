@@ -876,7 +876,7 @@ export function CreateConnectionModalContent({
   };
 
   // ── Step 1: the service list ──
-  // ── Step 2: access for the chosen service ──
+  // Step 2: access for the chosen service
   // Already connected: the user picks one of those connections or makes a new one before any field shows.
   const failure =
     tested && !tested.success && provider ? failureReason(provider, tested.message ?? "", tested.errorCode) : null;
@@ -885,7 +885,7 @@ export function CreateConnectionModalContent({
   const canContinueAnyway = !!failure && (!requiresAccessKey || !!apiKey.trim()) && (!isLocal || !!baseUrl.trim());
   const resetTest = () => setTested(null);
 
-  // ── Step 3: star models ──
+  // Step 3: star models
   const accountRows = (accountId: string) => allRows.filter((row) => row.accountId === accountId);
   const chat = modelsFor?.chat;
   const targetRows = target ? accountRows(target.accountId) : [];

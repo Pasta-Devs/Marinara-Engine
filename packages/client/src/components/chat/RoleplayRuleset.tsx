@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Roleplay played by a ruleset: the picker in Chat Settings and the members' sheets
 //
 // A Roleplay chat can pin one of the installed Game Mode rulesets. The server copies each member's
@@ -7,7 +6,6 @@
 // it: choosing the ruleset, the members and their sheets. Game Mode's character sheet that shows one
 // (a sheet nobody has built yet opens in the ruleset's sheet builder) is in RoleplayRulesetSheet.tsx,
 // so Chat Settings and the tracker panel, which import this file, do not load Game Mode's screen.
-// ──────────────────────────────────────────────
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Dices, Hammer, PencilRuler, Plus, ScrollText, Trash2, UserPlus } from "lucide-react";

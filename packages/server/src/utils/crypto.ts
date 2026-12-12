@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Utility: API Key Encryption
-// ──────────────────────────────────────────────
 import { logger } from "../lib/logger.js";
 import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "node:crypto";
 import { execFile } from "node:child_process";

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Floating avatar notification bubbles
-// ──────────────────────────────────────────────
 // When a character messages in another conversation, their avatar appears
 // as a floating circle on the right edge of the main content area.
 // Click → navigate to that conversation. X → dismiss.
@@ -108,7 +106,7 @@ export function ChatNotificationBubbles() {
 
   return (
     <div className="pointer-events-none absolute right-3 top-1/2 z-30 flex -translate-y-1/2 flex-col items-end gap-3">
-      {/* ── Desktop: always show all bubbles ── */}
+      {/* Desktop: always show all bubbles */}
       <div className="hidden md:flex md:flex-col md:gap-3">
         <AnimatePresence mode="popLayout">
           {notifications.map((notif) => (
@@ -125,7 +123,7 @@ export function ChatNotificationBubbles() {
         </AnimatePresence>
       </div>
 
-      {/* ── Mobile: collapsed or expanded ── */}
+      {/* Mobile: collapsed or expanded */}
       <div className="flex flex-col items-end gap-2 md:hidden">
         <AnimatePresence mode="popLayout">
           {notifications.length === 1 || mobileExpanded ? (
@@ -205,7 +203,7 @@ export function ChatNotificationBubbles() {
   );
 }
 
-// ── Single notification bubble ──
+// Single notification bubble
 
 function NotificationBubble({
   notif,

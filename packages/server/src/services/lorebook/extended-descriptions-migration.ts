@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Legacy Extended Descriptions → character/persona lorebooks
-// ──────────────────────────────────────────────
 //
 // Older cards could carry toggleable description blocks at
 // `altDescriptions` (and the alias `descriptionExtensions`). Character cards

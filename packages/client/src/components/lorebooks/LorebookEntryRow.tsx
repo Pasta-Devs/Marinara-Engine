@@ -1,12 +1,10 @@
 import { LorebookEntryImages } from "./LorebookEntryImages";
 import { estimateTextTokens } from "@marinara-engine/shared";
 import { appendLorebookActivationKeys } from "../../lib/lorebook-keys";
-// ──────────────────────────────────────────────
 // Lorebook Entry Row
 // Compact one-line row with inline controls + expandable drawer.
 // Replaces the previous "click to navigate to entry sub-view" pattern.
 // Inspired by SillyTavern's World Info card layout.
-// ──────────────────────────────────────────────
 import {
   createContext,
   useCallback,
@@ -285,7 +283,7 @@ export function LorebookEntryRow({
   const deleteEntry = useDeleteLorebookEntry();
   const duplicateEntry = useDuplicateLorebookEntry();
 
-  // ── Inline-control optimistic state ──
+  // Inline-control optimistic state
   // We keep a local mirror of the entry's fields so the inputs feel snappy
   // while the mutation flushes. React Query invalidation will reconcile.
   const [localEnabled, setLocalEnabled] = useState(entry.enabled && (chatEnabled?.enabled ?? true));
@@ -599,7 +597,7 @@ export function LorebookEntryRow({
         />
       )}
 
-      {/* ── Compact row ── */}
+      {/* Compact row */}
       <div
         className="group flex min-w-0 cursor-pointer items-center gap-0.5 px-1.5 py-1.5 sm:gap-2 sm:px-2"
         onClick={handleHeaderClick}
@@ -1023,7 +1021,7 @@ export function LorebookEntryRow({
           </span>
         )}
 
-        {/* ── Inline editable controls cluster ── */}
+        {/* Inline editable controls cluster */}
         {/* Hidden on very narrow viewports to keep the row from overflowing.
             Users on mobile can expand the drawer to access them. */}
         <div
@@ -1138,7 +1136,7 @@ export function LorebookEntryRow({
         </button>
       </div>
 
-      {/* ── Expanded drawer ── */}
+      {/* Expanded drawer */}
       {isExpanded && (
         <ExpandedDrawer
           entry={entry}
@@ -1155,9 +1153,7 @@ export function LorebookEntryRow({
   );
 }
 
-// ─────────────────────────────────────────────────────
 // Sub-components
-// ─────────────────────────────────────────────────────
 
 function CompactSelect({
   value,
@@ -1499,11 +1495,9 @@ function FilterPills({
   );
 }
 
-// ─────────────────────────────────────────────────────
 // Expanded drawer — keys, content, advanced toggles, timing, group/tag.
 // Autosaves heavier fields after edits, with immediate flushes when focus
 // leaves the drawer or fullscreen editor closes.
-// ─────────────────────────────────────────────────────
 
 function ExpandedDrawer({
   entry,

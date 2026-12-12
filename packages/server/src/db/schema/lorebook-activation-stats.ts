@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Schema: Lorebook Entry Activation Stats
 // One row per entry that has fired in a real generation. Written in batches
 // by services/lorebook/activation-stats.ts; never read by generation itself.
-// ──────────────────────────────────────────────
 import { fileTable, text, integer } from "../file-schema.js";
 
 export const lorebookEntryActivationStats = fileTable("lorebook_entry_activation_stats", {

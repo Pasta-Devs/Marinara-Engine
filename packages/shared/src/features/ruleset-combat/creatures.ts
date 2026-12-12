@@ -1088,7 +1088,7 @@ function riderOf(rider: NonNullable<RulesetCreature["riders"]>[number], ids: Rea
   ];
 }
 
-// ── The clamp ──
+// The clamp
 
 /** What a proposed block became, and every change in words a log can print. */
 export interface RulesetClampedStatBlock {

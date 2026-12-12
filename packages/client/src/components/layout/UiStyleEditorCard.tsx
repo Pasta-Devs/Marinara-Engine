@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // UiStyleEditorCard: the floating editor for one picked interface region or block.
 // Edits preview live and only persist on Save (like TrackerCardColorSettings).
 // Desktop: a draggable card placed beside the region. Phone: a sheet docked at the
 // bottom, or at the top when the edited part sits in the lower half.
-// ──────────────────────────────────────────────
 import {
   useEffect,
   useLayoutEffect,

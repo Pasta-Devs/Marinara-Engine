@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Conversation message reactions — pure helpers.
 // Reactions live on a message's extra.reactions, grouped one entry per emoji with
 // a list of reactors (Discord-style). The human is the USER_REACTOR sentinel;
@@ -6,7 +5,6 @@
 // may additionally target one speaker segment (entry identity is then
 // emoji + segment); entries without a segment target the whole message.
 // Conversation mode only.
-// ──────────────────────────────────────────────
 import { normalizeTextForMatch, type MessageReaction } from "@marinara-engine/shared";
 
 /** Reactor id for the human (characters react with their character id instead). */

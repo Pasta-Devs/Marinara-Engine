@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Diagnostic: disk save failure and quarantined-table banner (#10340)
-// ──────────────────────────────────────────────
 // Reads the signed-in /api/health storage section (reusing the shared ["health"]
 // query) so failed disk writes (for example ENOSPC on a full disk) and
 // startup-quarantined tables warn the user immediately instead of failing only

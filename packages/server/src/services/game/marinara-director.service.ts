@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: Classic Marinara fights, as the combat director runs them
 //
 // A fight of a game on Marinara's own classes (no ruleset) keeps every combatant's Classic Marinara
@@ -7,7 +6,6 @@
 // Turns come off the timeline one at a time (faster fighters act more often), each resolved by the
 // shared math, and every unit the player doesn't command is played by the Engine's combat AI
 // (marinara-ai.ts) with its own temperament.
-// ──────────────────────────────────────────────
 
 import { logRateLimited } from "../../lib/log-rate-limit.js";
 import {

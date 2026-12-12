@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Professor Mari: saved-memory prompt injection (#4851)
 //
 // Pure renderer for the `<professor_mari_memory>` block. Kept separate from the
 // workspace agent so the token-critical invariants (never inline a non-persistent
 // body; cap the index; bound the whole persistent region) are unit-testable in isolation.
-// ──────────────────────────────────────────────
 import { MAX_INSTRUCTION_CONTENT_LENGTH, type MariInstructionRow } from "../storage/mari-instructions.storage.js";
 
 export interface RenderMariMemoryOptions {

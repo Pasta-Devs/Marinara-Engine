@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Refuse certificates from compromised certificate authorities
-// ──────────────────────────────────────────────
 // ponytail: stopgap for the eMudhra intermediate CA compromise (#7900,
 // https://emudhra.we-have-a-problem.com/). Node.js blocks these keys itself from the release
 // that ships nodejs/node#66871; delete this file and its import in index.ts once ours has it.

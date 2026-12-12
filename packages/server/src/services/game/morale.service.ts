@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Service: Party Morale System
 //
 // Tracks and adjusts party-wide morale based on
 // game events. Morale affects NPC interactions and
 // narrative flavoring (no dice effect is currently wired).
-// ──────────────────────────────────────────────
 
 export type MoraleTier = "inspired" | "high" | "steady" | "low" | "broken";
 
