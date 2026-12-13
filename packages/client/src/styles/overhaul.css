@@ -3810,6 +3810,19 @@
   color: #fff;
 }
 /* Find bar: a strip across the top of the guide while a search is on. */
+/* A #heading link's heading flashes once when the guide lands on it (QC panel 8, V-62). */
+.ov-docs .ov-docs__content .ov-docs__flash {
+  animation: ov-docs-flash 1.6s ease-out;
+}
+@keyframes ov-docs-flash {
+  0%,
+  35% {
+    background: color-mix(in srgb, var(--ov-accent) 18%, transparent);
+  }
+  100% {
+    background: transparent;
+  }
+}
 .ov-docs__find {
   position: sticky;
   top: -1.5rem;

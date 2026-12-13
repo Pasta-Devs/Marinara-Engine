@@ -16,6 +16,17 @@ const RESTORE_FOR_MS = 2500;
 const FORGET_AFTER_MS = 400;
 
 const memory = new Map<string, Map<string, number>>();
+/** Stops the restore that is running, if any. */
+let stopRunningRestore: (() => void) | null = null;
+
+/**
+ * A page that scrolls itself to a place it was asked for (a guide card, a #heading link, a new guide) claims its
+ * scroll: the tab's remembered place stops being put back, so it no longer pulls the page away from that place
+ * for the next 2.5 s (QC panel 8, V-02).
+ */
+export function claimTabScroll() {
+  stopRunningRestore?.();
+}
 
 function elementPath(element: Element): string | null {
   const parts: string[] = [];
@@ -79,6 +90,7 @@ export function useTabScrollMemory(tabKey: string | null) {
     const stop = () => {
       if (stopped) return;
       stopped = true;
+      if (stopRunningRestore === stop) stopRunningRestore = null;
       // Places that never came back belong to something no longer on this page (an editor pane
       // that has since closed); forget them.
       if (performance.now() - started >= FORGET_AFTER_MS) {
@@ -112,6 +124,7 @@ export function useTabScrollMemory(tabKey: string | null) {
     window.addEventListener("keydown", stop, true);
     window.addEventListener("pointerdown", stop, true);
     frame = requestAnimationFrame(tick);
+    stopRunningRestore = stop;
     return stop;
   }, [tabKey]);
 }

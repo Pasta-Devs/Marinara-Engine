@@ -9,7 +9,6 @@
 // Like the find-in-guide marks, this augments the committed DOM, which is safe because both viewers key
 // the content container on the document revision, so React remounts it instead of reconciling.
 // ──────────────────────────────────────────────
-import { scrollBehavior } from "../../lib/reduced-motion";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -29,7 +28,12 @@ import { markGuideQuestDone } from "../../lib/guide-quests-progress";
 import { useRunFeatureStep } from "../../hooks/use-feature-show";
 import { useHasMainModel } from "../../hooks/use-guide-quests";
 import { executeStateNavigation } from "../../lib/state-navigation";
+import { keepPlaceWhileSettling, scrollParentOf } from "../../lib/settle-scroll";
+import { claimTabScroll } from "../overhaul/use-tab-scroll-memory";
 import { addConnectionFromQuest, startGuideQuest, useGuideCardStore } from "../../stores/guide-card.store";
+
+/** Space kept above the passage, and under the card, when they are scrolled into view. */
+const PLACE_MARGIN = 16;
 
 const norm = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -107,14 +111,29 @@ function placeCard(
   const whole = element.closest<HTMLElement>("li, tr, blockquote, pre, table");
   if (whole && topBlock?.contains(whole)) {
     whole.classList.add("mari-guide-passage");
-    // A list item or table row: the card goes after the whole list or table.
-    topBlock.after(slot);
+    // The card goes right under the highlighted item, not after the whole list or table: under a long table
+    // it sat a screen or more below the row it explains (QC panel 8, V-11). A table row gets a row of its own.
+    let holder: HTMLElement = slot;
+    if (whole.tagName === "TR") {
+      const row = document.createElement("tr");
+      row.className = "mari-guide-card-row";
+      const cell = document.createElement("td");
+      cell.colSpan = Math.max(1, (whole as HTMLTableRowElement).cells.length);
+      cell.appendChild(slot);
+      row.appendChild(cell);
+      whole.after(row);
+      holder = row;
+    } else if (whole.tagName === "LI") {
+      whole.appendChild(slot);
+    } else {
+      whole.after(slot);
+    }
     return {
       slot,
       target: whole,
       undo: () => {
         whole.classList.remove("mari-guide-passage");
-        slot.remove();
+        holder.remove();
       },
     };
   }
@@ -206,6 +225,7 @@ function CardBody({ quest, onClose }: { quest: GuideQuest; onClose: () => void }
       className="mari-guide-card"
       role="region"
       aria-label={eyebrow}
+      tabIndex={-1}
       data-mari-part="guide-card"
       data-guide-quest={quest.id}
     >
@@ -322,14 +342,43 @@ export function GuideCardMount({
     const { slot, target, undo } = placeCard(container, quest);
     setHost(slot);
     useGuideCardStore.setState({ cardShowing: true });
-    // After the card renders: the passage near the top (under its heading), the card right under it.
-    // A passage at the top of a guide (no heading): show the guide's title too.
-    const scrollTo = quest.heading ? target : (container.querySelector<HTMLElement>("h1") ?? target);
-    const frame = window.requestAnimationFrame(() => {
-      scrollTo.scrollIntoView({ block: "start", behavior: scrollBehavior() });
-    });
+    // The tab's remembered scroll must not pull the guide back to where it was read last (QC panel 8, V-02).
+    claimTabScroll();
+    // The passage near the top (under its heading) and the card right under it. A passage at the top of a guide
+    // (no heading) shows the guide's title too, when the card still fits. Kept there while the guide settles
+    // (screenshots, Copy buttons, the card itself), on every open, until the person scrolls.
+    const title = quest.heading ? null : container.querySelector<HTMLElement>("h1");
+    const place = () => {
+      const scroller = scrollParentOf(container);
+      if (!scroller) return;
+      const base = scroller.getBoundingClientRect().top - scroller.scrollTop;
+      const topOf = (el: HTMLElement) => el.getBoundingClientRect().top - base;
+      const room = scroller.clientHeight;
+      const cardTop = topOf(slot);
+      const cardBottom = cardTop + slot.offsetHeight + PLACE_MARGIN;
+      let top = topOf(title ?? target) - PLACE_MARGIN;
+      if (cardBottom - top > room) top = topOf(target) - PLACE_MARGIN;
+      // Got it stays on screen even when the passage is long (stop 7 on a phone).
+      if (cardBottom - top > room) top = Math.min(cardTop - PLACE_MARGIN, cardBottom - room);
+      const wanted = Math.max(0, Math.round(top));
+      if (Math.abs(scroller.scrollTop - wanted) >= 1) scroller.scrollTo({ top: wanted, behavior: "auto" });
+    };
+    // Keyboard users land on the card, not 30 Tabs above it at the guide's title.
+    let focused = false;
+    const placeAndFocus = () => {
+      place();
+      const card = slot.querySelector<HTMLElement>(".mari-guide-card");
+      if (!focused && card) {
+        focused = true;
+        card.focus({ preventScroll: true });
+      }
+    };
+    const stopKeeping = keepPlaceWhileSettling(container, placeAndFocus);
+    // The card renders a moment after its slot: place again once it has its height.
+    const frame = window.requestAnimationFrame(placeAndFocus);
     return () => {
       window.cancelAnimationFrame(frame);
+      stopKeeping();
       undo();
       useGuideCardStore.setState({ cardShowing: false });
     };

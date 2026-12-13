@@ -40,6 +40,10 @@ import { findDocHeading, splitDocTarget } from "../../lib/docs-anchors";
 import { splitDocAtShots, type DocShot } from "./docs-shots";
 import { useFeatureShow } from "../../hooks/use-feature-show";
 import { GuideCardMount } from "../docs/GuideCard";
+import { GUIDE_QUEST_BY_ID } from "../../lib/guide-quests";
+import { keepPlaceWhileSettling, scrollTargetToTop } from "../../lib/settle-scroll";
+import { useGuideCardStore } from "../../stores/guide-card.store";
+import { claimTabScroll } from "./use-tab-scroll-memory";
 
 const ELLIPSIS = "\u2026";
 
@@ -101,6 +105,9 @@ function parsePackageDocPath(path: string | null): { id: string; guide: string }
   const match = path ? /^pkg:([^/]+)\/(.+)$/.exec(path) : null;
   return match ? { id: match[1]!, guide: match[2]! } : null;
 }
+
+/** The guide each Docs tab showed last, so a different guide opens at its own top. */
+const lastDocsPath = new Map<string, string | null>();
 
 /** Folders written for developers and contributors rather than people using the app. */
 const DEVELOPER_DOC_DIRS = new Set(["development", "contrib", "evidence", "pr-evidence"]);
@@ -264,12 +271,45 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
     return () => scrollEl.removeEventListener("scroll", onScroll);
   }, [scrollEl, outline]);
 
-  // Land on the linked heading once the guide has rendered, then drop the fragment so it doesn't pull back.
+  // A different guide opens at its top (or at its #heading or guide card below), not where the last one was read:
+  // the tab's remembered scroll belongs to the guide that was open before (QC panel 8, p2-14). The search term
+  // goes too, unless the guide was opened from its results, so the find bar doesn't follow you to the next
+  // guide (p4-18).
+  const keepQueryFor = useRef<string | null>(null);
   useEffect(() => {
-    if (!fragment || !contentEl || !rendered || !doc || doc.path !== path) return;
-    findDocHeading(contentEl, doc.content, fragment)?.scrollIntoView({ block: "start" });
+    if (!scrollEl) return;
+    const last = lastDocsPath.get(tabId);
+    lastDocsPath.set(tabId, path);
+    if (last === undefined || last === path) return;
+    claimTabScroll();
+    const quest = useGuideCardStore.getState().questId;
+    const cardHere = !!quest && GUIDE_QUEST_BY_ID.get(quest)?.guide === path;
+    if (!fragment && !cardHere) scrollEl.scrollTop = 0;
+    if (keepQueryFor.current !== path) {
+      setQuery("");
+      setDebounced("");
+    }
+    keepQueryFor.current = null;
+  }, [path, scrollEl, tabId, fragment]);
+
+  // Land on the linked heading once the guide has rendered, and keep it there while the guide settles (late
+  // screenshots and Copy buttons pushed it thousands of pixels down, V-62); then drop the fragment so it
+  // doesn't pull back. The heading flashes so the eye finds it.
+  const keepHeading = useRef<(() => void) | null>(null);
+  useEffect(() => () => keepHeading.current?.(), []);
+  useEffect(() => {
+    if (!fragment || !contentEl || !scrollEl || !rendered || !doc || doc.path !== path) return;
+    const heading = findDocHeading(contentEl, doc.content, fragment);
     setDocsPath(tabId, path);
-  }, [fragment, contentEl, rendered, doc, path, tabId, setDocsPath]);
+    if (!heading) return;
+    claimTabScroll();
+    keepHeading.current?.();
+    const margin = parseFloat(getComputedStyle(heading).scrollMarginTop) || 0;
+    keepHeading.current = keepPlaceWhileSettling(contentEl, () => scrollTargetToTop(scrollEl, heading, margin));
+    heading.classList.remove("ov-docs__flash");
+    void heading.offsetWidth;
+    heading.classList.add("ov-docs__flash");
+  }, [fragment, contentEl, scrollEl, rendered, doc, path, tabId, setDocsPath]);
 
   const find = useDocsFind(contentEl, rendered, searching && path ? term.slice(0, 200) : "");
   const findFirst = find.first;
@@ -300,8 +340,17 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
 
   const select = (target: string, fromSearch = false) => {
     jumpToFirstHit.current = fromSearch;
+    keepQueryFor.current = fromSearch ? target : null;
     setDocsPath(tabId, target);
     scrollEl?.scrollTo({ top: 0 });
+  };
+
+  // Only the reader scrolls: scrollIntoView also moved the page around it.
+  const scrollToOutlineItem = (id: string) => {
+    const heading = document.getElementById(id);
+    if (!heading || !scrollEl) return;
+    const margin = parseFloat(getComputedStyle(heading).scrollMarginTop) || 0;
+    scrollTargetToTop(scrollEl, heading, margin, scrollBehavior());
   };
 
   const toggleGroup = (dir: string) =>
@@ -390,7 +439,10 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
       {results.map((result) => {
         // A first line that only repeats the guide's title says nothing new: show the next one (p3-20).
         const sameAsTitle = (text: string) =>
-          text.replace(/^#+\s*/, "").trim().toLowerCase() === result.title.trim().toLowerCase();
+          text
+            .replace(/^#+\s*/, "")
+            .trim()
+            .toLowerCase() === result.title.trim().toLowerCase();
         const shown = result.snippets.map((item) => plainSnippet(item.text)).find((text) => text && !sameAsTitle(text));
         const snippet = shown ?? "";
         return (
@@ -514,11 +566,7 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
                       <button
                         type="button"
                         className={cn(item.level === 3 && "is-sub", activeHeading === item.id && "is-on")}
-                        onClick={() =>
-                          document
-                            .getElementById(item.id)
-                            ?.scrollIntoView({ block: "start", behavior: scrollBehavior() })
-                        }
+                        onClick={() => scrollToOutlineItem(item.id)}
                       >
                         {item.text}
                       </button>
@@ -580,11 +628,7 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
                         <button
                           type="button"
                           className={cn(item.level === 3 && "is-sub", activeHeading === item.id && "is-on")}
-                          onClick={() =>
-                            document
-                              .getElementById(item.id)
-                              ?.scrollIntoView({ block: "start", behavior: scrollBehavior() })
-                          }
+                          onClick={() => scrollToOutlineItem(item.id)}
                         >
                           {item.text}
                         </button>

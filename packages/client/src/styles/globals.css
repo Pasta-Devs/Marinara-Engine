@@ -10233,6 +10233,24 @@ html[data-mari-ios-webkit][data-mari-software-keyboard-open] .mari-window.ov-cs-
     margin: 0.85rem 0 0.25rem;
     white-space: normal;
   }
+  /* A card under a table row (V-11): a full-width row of its own, kept at the visible left edge of a wide table. */
+  .mari-guide-card-row > td {
+    padding: 0 0 0.5rem !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+  .mari-guide-card-row .mari-guide-card-host {
+    position: sticky;
+    left: 0;
+    max-width: calc(100vw - 3rem);
+  }
+  [dir="rtl"] .mari-guide-card-row .mari-guide-card-host {
+    left: auto;
+    right: 0;
+  }
+  .mari-guide-card:focus:not(:focus-visible) {
+    outline: none;
+  }
   .mari-guide-card {
     display: grid;
     gap: 0.55rem;
