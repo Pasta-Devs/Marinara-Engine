@@ -6,6 +6,7 @@ import type {
   ConversationCallVideoClipDurations,
   VideoGenerationUserSettings,
 } from "../types/video-generation-settings.js";
+import { isJsonRecord } from "../utils/json-record.js";
 
 export const VIDEO_GENERATION_SETTINGS_KEY = "video-generation";
 export const VIDEO_SCENE_DURATION_MIN = 1;
@@ -34,10 +35,6 @@ export const DEFAULT_VIDEO_GENERATION_USER_SETTINGS: VideoGenerationUserSettings
   maxCharacterVideosPerReply: 3,
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 export function clampVideoDuration(value: unknown, fallback: number, min: number, max: number): number {
   const numeric = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
   if (!Number.isFinite(numeric)) return fallback;
@@ -45,7 +42,7 @@ export function clampVideoDuration(value: unknown, fallback: number, min: number
 }
 
 function readCallClipDurations(raw: unknown): ConversationCallVideoClipDurations {
-  const source = isRecord(raw) ? raw : {};
+  const source = isJsonRecord(raw) ? raw : {};
   return CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS.reduce((durations, kind) => {
     durations[kind] = clampVideoDuration(
       source[kind],
@@ -66,7 +63,7 @@ export function normalizeVideoGenerationUserSettings(raw: unknown): VideoGenerat
       parsed = null;
     }
   }
-  const source = isRecord(parsed) ? parsed : {};
+  const source = isJsonRecord(parsed) ? parsed : {};
   return {
     sceneVideoDurationSeconds: clampVideoDuration(
       source.sceneVideoDurationSeconds,

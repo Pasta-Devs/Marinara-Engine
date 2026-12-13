@@ -13,6 +13,7 @@ import { isSpriteImageFile } from "../lib/sprite-folder-import";
 import { chatKeys } from "./use-chats";
 import { applyGroupEdits, type CachedGroup, type GroupEdit } from "../lib/character-group-cache";
 import {
+  isJsonRecord,
   personaViewOfCard,
   spriteCatalogSchema,
   normalizeSpriteExpressionLabel,
@@ -51,10 +52,6 @@ import { galleryImageUploadForm, type GalleryImageUploadInput } from "../lib/gal
 import { commitFolderParent, withPendingParents, type PendingFolderMove } from "../lib/folder-tree";
 import { readBlobAsDataUrl } from "../lib/read-file";
 export type { GalleryImageUploadMetadata } from "../lib/gallery-image-upload";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 type TrackerCardPaintConfig = Omit<TrackerCardColorConfig, "statIcons">;
 
@@ -390,7 +387,7 @@ export function useUpdateCharacter() {
  * `onSuccess`, so a caller that awaits the save finds them settled.
  */
 export async function reconcileUpdatedCard(qc: QueryClient, updatedCharacter: unknown, requestedId: string) {
-  const updatedRow = isRecord(updatedCharacter) ? updatedCharacter : null;
+  const updatedRow = isJsonRecord(updatedCharacter) ? updatedCharacter : null;
   const updatedId = typeof updatedRow?.id === "string" ? updatedRow.id : requestedId;
   const persona = updatedRow?.library === "persona";
   if (updatedRow) {
@@ -399,13 +396,13 @@ export async function reconcileUpdatedCard(qc: QueryClient, updatedCharacter: un
         if (!Array.isArray(old)) return old;
 
         return old.map((character) => {
-          if (!isRecord(character) || character.id !== updatedId) return character;
+          if (!isJsonRecord(character) || character.id !== updatedId) return character;
           return { ...character, ...updatedRow };
         });
       });
     }
     qc.setQueryData(characterKeys.detail(updatedId), (old: unknown) => {
-      if (!isRecord(old)) return updatedRow;
+      if (!isJsonRecord(old)) return updatedRow;
       return { ...old, ...updatedRow };
     });
   }

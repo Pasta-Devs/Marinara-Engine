@@ -1,26 +1,5 @@
-packages/client/src/components/agents/RegexScriptEditor.tsx isRecord: same result as isJsonRecord, not replaced yet
-packages/client/src/components/cards/card-editor-fields.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/client/src/components/chat/AgentAddSetupFields.tsx isRecord: same result as isJsonRecord, not replaced yet
-packages/client/src/components/panels/AgentsPanel.tsx isJsonRecord: same result as isJsonRecord, not replaced yet
-packages/client/src/components/panels/settings/TrackerCardColorSettings.tsx isRecord: same result as isJsonRecord, not replaced yet
-packages/client/src/components/ui/state-editor/StateFieldsView.tsx isPlainRecord: same result as isJsonRecord, not replaced yet
-packages/client/src/features/chat-settings/lib/is-record.ts isRecord: exported to three chat-settings files; same result as isJsonRecord, not replaced yet
-packages/client/src/features/tracker-panel/lib/tracker-metadata.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/client/src/hooks/use-characters.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/client/src/hooks/use-game-state-patcher.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/client/src/lib/agent-transfer.ts isJsonRecord: same result as isJsonRecord, not replaced yet
 packages/client/src/lib/api-client.ts isRecord: Marinara-Agents keeps a copy of this file
-packages/client/src/lib/character-schedule-transfer.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/client/src/lib/connection-transfer.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/client/src/lib/game-setup-share.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/client/src/lib/personal-extension-contributions.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/client/src/lib/personal-extension-dice-formats.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/client/src/lib/state-editor/game-data-inventory.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/client/src/lib/state-editor/state-editor-json.ts isPlainRecord: same result as isJsonRecord, not replaced yet
-packages/client/src/lib/ui-style-overrides.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/server/src/db/file-backed-store.ts isRowRecord: same result as isRecord, not replaced yet
 packages/server/src/routes/agents.routes.ts parseAgentSettings: differs: lets an array through, where parseJsonRecord returns {}
-packages/server/src/routes/backup.routes.ts isProfileRecord: same result as isRecord, not replaced yet
 packages/server/src/routes/chats.routes.ts parseChatMetadata: capability-gm-verbs.regression.ts lists the chat-metadata keys it finds in parseChatMetadata(…) calls
 packages/server/src/routes/gallery.routes.ts parseChatMetadata: capability-gm-verbs.regression.ts lists the chat-metadata keys it finds in parseChatMetadata(…) calls
 packages/server/src/routes/generate/generate-route-utils.ts isPlainRecord: Marinara-Agents keeps a copy of this file
@@ -30,7 +9,6 @@ packages/server/src/services/avatars/generation/generation-context.ts parseRecor
 packages/server/src/services/conversation/server-autonomous-scheduler.service.ts parseMetadata: differs: returns parsed JSON and objects unchecked, arrays and numbers included
 packages/server/src/services/entity-embedding-store.ts parseJsonObject: differs: reads only JSON text, so an object passed in becomes {}
 packages/server/src/services/game/game-loot.service.ts readMetadata: differs: lets an array through, where parseJsonRecord returns {}
-packages/server/src/services/generation/character-prompt-context.ts parseRecord: same result as parseJsonRecord, but it returns any and its two callers read fields from it untyped
 packages/server/src/services/generation/game-gm-prompt-runtime.ts parseExtra: differs: returns parsed JSON and objects unchecked, arrays and numbers included
 packages/server/src/services/generation/illustrator-prompt-runtime.ts readConnectionId: Marinara-Agents keeps a copy of this file
 packages/server/src/services/generation/prompt-attachments.ts parseExtra: Marinara-Agents keeps a copy of this file
@@ -49,24 +27,8 @@ packages/server/src/services/media/atlas-cloud.ts readString: Marinara-Agents ke
 packages/server/src/services/multiplayer/game-projection.ts record: differs: also reads JSON text that was encoded twice, by calling itself on the parsed value
 packages/server/src/services/multiplayer/room-projection.ts record: differs: also reads JSON text that was encoded twice, by calling itself on the parsed value
 packages/server/src/services/professor-mari/decision-authoring.ts object: differs: also reads JSON text that was encoded twice, by calling itself on the parsed value
-packages/server/src/services/prompt/chat-summary-fingerprint.ts normalizeChatSummaryFingerprint: same result as trimmedStringOrNull, not replaced yet
 packages/server/src/services/spotify/spotify.service.ts parseSettings: Marinara-Agents keeps a copy of this file
 packages/server/src/services/storage/chats.storage.ts isPlainRecord: Marinara-Agents keeps a copy of this file
 packages/server/src/services/storage/chats.storage.ts parseExtraRecord: Marinara-Agents keeps a copy of this file
 packages/server/src/services/storage/chats.storage.ts parseMetadata: Marinara-Agents keeps a copy of this file
 packages/server/src/services/video/video-generation.ts readString: Marinara-Agents keeps a copy of this file
-packages/shared/src/constants/image-generation-defaults.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/shared/src/constants/image-style-profiles.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/shared/src/constants/video-generation-defaults.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/shared/src/constants/video-generation-settings.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/shared/src/features/tactical-combat/battlefield-summary.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/shared/src/types/agent.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/shared/src/types/app-errors.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/shared/src/utils/card-fields.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/shared/src/utils/inventory-tracker-rows.ts isPlainRecord: same result as isJsonRecord, not replaced yet
-packages/shared/src/utils/lorebook-timing-changes.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/shared/src/utils/mari-change-receipt.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/shared/src/utils/persona-normalization.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/shared/src/utils/quest-state.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/shared/src/utils/tracker-field-locks.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/shared/src/utils/tracker-updates.ts isRecord: same result as isJsonRecord, not replaced yet

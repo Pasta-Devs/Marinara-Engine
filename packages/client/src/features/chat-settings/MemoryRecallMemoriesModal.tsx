@@ -1,11 +1,11 @@
 import {
+  isJsonRecord,
   type ExportEnvelope,
   type ChatMemoryRecallExportPayload,
   type ChatMemoryChunk,
   estimateTextTokens,
   looksMostlyNonEnglish,
 } from "@marinara-engine/shared";
-import { isRecord } from "./lib/is-record";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
   useChatMemories,
@@ -27,9 +27,9 @@ import { cn } from "../../lib/utils";
 import { formatMemoryDate } from "./lib/memory-format";
 
 function isMemoryRecallExportEnvelope(value: unknown): value is ExportEnvelope<ChatMemoryRecallExportPayload> {
-  if (!isRecord(value) || value.type !== "marinara_memory_recall" || value.version !== 1) return false;
+  if (!isJsonRecord(value) || value.type !== "marinara_memory_recall" || value.version !== 1) return false;
   const data = value.data;
-  return isRecord(data) && Array.isArray(data.chunks);
+  return isJsonRecord(data) && Array.isArray(data.chunks);
 }
 
 function estimateMemoryTokens(memories: ChatMemoryChunk[]): number {

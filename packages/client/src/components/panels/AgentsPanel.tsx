@@ -56,6 +56,7 @@ import {
   useUninstallCapabilityPackage,
 } from "../../hooks/use-capability-packages";
 import {
+  isJsonRecord,
   BUILT_IN_AGENTS,
   DEFAULT_AGENT_TOOLS,
   communityRulesetId,
@@ -200,10 +201,6 @@ type PendingRulesetImport = {
 };
 const AGENT_GRADIENT_SURFACE =
   "mari-panel-gradient-surface mari-panel-gradient--agents text-[var(--mari-panel-gradient-text)]";
-
-function isJsonRecord(value: unknown): value is JsonRecord {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 function parseAgentSettings(value: unknown): JsonRecord {
   if (isJsonRecord(value)) return value;

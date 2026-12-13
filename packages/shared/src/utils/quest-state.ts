@@ -1,4 +1,5 @@
 import type { PlayerStats, QuestProgress } from "../types/game-state.js";
+import { isJsonRecord } from "./json-record.js";
 
 type QuestObjective = QuestProgress["objectives"][number];
 
@@ -33,10 +34,6 @@ const DEFAULT_PLAYER_STATS: PlayerStats = {
 const NESTED_OBJECTIVE_KEYS = ["objectives", "tasks", "steps", "items", "subtasks", "children", "goals"] as const;
 const NESTED_QUEST_KEYS = ["quests", "activeQuests", "groups", "items", "children"] as const;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function firstString(...values: unknown[]): string | undefined {
   for (const value of values) {
     if (typeof value !== "string") continue;
@@ -68,7 +65,7 @@ function normalizeObjective(value: unknown): QuestObjective | null {
     const text = value.trim();
     return text ? { text, completed: false } : null;
   }
-  if (!isRecord(value)) return null;
+  if (!isJsonRecord(value)) return null;
 
   const text = firstString(value.text, value.description, value.objective, value.name, value.title);
   if (!text) return null;
@@ -91,7 +88,7 @@ function collectObjectives(value: unknown, depth = 0): QuestObjective[] {
     return value.flatMap((entry) => collectObjectives(entry, depth + 1));
   }
 
-  if (isRecord(value)) {
+  if (isJsonRecord(value)) {
     const nested = collectNestedObjectives(value, depth);
     if (nested.length > 0) return nested;
   }
@@ -99,7 +96,7 @@ function collectObjectives(value: unknown, depth = 0): QuestObjective[] {
   const direct = normalizeObjective(value);
   if (direct) return [direct];
 
-  if (!isRecord(value)) return [];
+  if (!isJsonRecord(value)) return [];
   return Object.values(value).flatMap((entry) => collectObjectives(entry, depth + 1));
 }
 
@@ -125,7 +122,7 @@ function hasQuestProgressFields(value: Record<string, unknown>): boolean {
 }
 
 function normalizeQuestProgress(value: unknown, fallbackName?: string): QuestProgress | null {
-  if (!isRecord(value)) return null;
+  if (!isJsonRecord(value)) return null;
 
   const explicitName = firstString(value.name, value.questName, value.title, value.questEntryId);
   const name = explicitName ?? (hasQuestProgressFields(value) ? firstString(fallbackName) : undefined);
@@ -161,7 +158,7 @@ export function normalizeQuestCollectionForQuestMerge(value: unknown, depth = 0)
     return value.flatMap((entry) => normalizeQuestCollectionForQuestMerge(entry, depth + 1));
   }
 
-  if (!isRecord(value)) return [];
+  if (!isJsonRecord(value)) return [];
 
   const nested = collectNestedQuests(value, depth);
   if (nested.length > 0) return nested;
@@ -176,7 +173,7 @@ export function normalizeQuestCollectionForQuestMerge(value: unknown, depth = 0)
 }
 
 function normalizeQuestUpdate(value: unknown): NormalizedQuestUpdate | null {
-  if (!isRecord(value)) return null;
+  if (!isJsonRecord(value)) return null;
 
   const action = normalizeQuestAction(value.action);
   const questName = firstString(value.questName, value.name, value.title, value.questEntryId);
@@ -209,7 +206,7 @@ export function normalizeQuestUpdates(value: unknown): NormalizedQuestUpdate[] {
 }
 
 export function normalizePlayerStatsForQuestMerge(value: unknown): PlayerStats & Record<string, unknown> {
-  const existing = isRecord(value) ? value : {};
+  const existing = isJsonRecord(value) ? value : {};
   return {
     ...DEFAULT_PLAYER_STATS,
     ...existing,
@@ -237,7 +234,7 @@ export function applyQuestUpdatesToPlayerStats(
   options: { autoRemoveFullyCompleted?: boolean } = {},
 ): QuestMergeResult {
   const updates = normalizeQuestUpdates(updatesValue);
-  const rawActiveQuests = isRecord(value) ? value.activeQuests : undefined;
+  const rawActiveQuests = isJsonRecord(value) ? value.activeQuests : undefined;
   const rawActiveQuestsJson = JSON.stringify(rawActiveQuests ?? []);
   const playerStats = normalizePlayerStatsForQuestMerge(value);
   const originalQuests = playerStats.activeQuests.map(cloneQuest);

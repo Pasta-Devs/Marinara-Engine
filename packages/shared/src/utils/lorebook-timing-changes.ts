@@ -4,6 +4,7 @@
 // switch or delete can put the shown swipe's timing in place.
 
 import type { LorebookEntryTimingState } from "../types/lorebook.js";
+import { isJsonRecord } from "./json-record.js";
 
 /** Per-chat state of one entry: its ephemeral count and whether the chat turned it off. */
 export type LorebookEntryStateOverride = { ephemeral?: number | null; enabled?: boolean };
@@ -22,23 +23,22 @@ export type LorebookTimingChanges = {
   overrides?: Record<string, Change<LorebookEntryStateOverride>>;
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
-
 /** Both maps from chat metadata, reading the older key names the stored metadata may still carry. */
 export function readLorebookRuntimeState(meta: Record<string, unknown>): LorebookRuntimeState {
   const timing = meta.entryTimingStates ?? meta.lorebookEntryTimingStates;
   const overrides = meta.entryStateOverrides ?? meta.lorebookEntryStateOverrides;
   return {
-    entryTimingStates: isRecord(timing) ? { ...(timing as LorebookRuntimeState["entryTimingStates"]) } : {},
-    entryStateOverrides: isRecord(overrides) ? { ...(overrides as LorebookRuntimeState["entryStateOverrides"]) } : {},
+    entryTimingStates: isJsonRecord(timing) ? { ...(timing as LorebookRuntimeState["entryTimingStates"]) } : {},
+    entryStateOverrides: isJsonRecord(overrides)
+      ? { ...(overrides as LorebookRuntimeState["entryStateOverrides"]) }
+      : {},
   };
 }
 
 // Entry states are flat records of numbers, booleans and nulls, read back from JSON. A missing field and an explicit
 // null differ: a missing `ephemeral` falls back to the entry's own count, a null one does not.
 function sameState(a: unknown, b: unknown): boolean {
-  if (!isRecord(a) || !isRecord(b)) return (a ?? null) === (b ?? null);
+  if (!isJsonRecord(a) || !isJsonRecord(b)) return (a ?? null) === (b ?? null);
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
   return [...keys].every((key) => Object.hasOwn(a, key) === Object.hasOwn(b, key) && a[key] === b[key]);
 }
@@ -71,18 +71,18 @@ export function diffLorebookRuntimeState(
 
 // Records are read back from message data, so anything malformed is skipped.
 function readChanges(value: unknown, key: "timing" | "overrides"): Array<[string, Change<Record<string, unknown>>]> {
-  const map = isRecord(value) ? value[key] : undefined;
-  if (!isRecord(map)) return [];
+  const map = isJsonRecord(value) ? value[key] : undefined;
+  if (!isJsonRecord(map)) return [];
   return Object.entries(map).filter(
     (entry): entry is [string, Change<Record<string, unknown>>] =>
       Array.isArray(entry[1]) &&
       entry[1].length === 2 &&
-      entry[1].every((state: unknown) => state === null || isRecord(state)),
+      entry[1].every((state: unknown) => state === null || isJsonRecord(state)),
   );
 }
 
 /** Whether a reply carries a timing record at all; `{}` is a record of a scan that changed nothing. */
-export const isLorebookTimingChanges = (value: unknown): value is LorebookTimingChanges => isRecord(value);
+export const isLorebookTimingChanges = (value: unknown): value is LorebookTimingChanges => isJsonRecord(value);
 
 /** Add later changes of the same reply (a Continue): each entry keeps its first "before" and its last "after". */
 export function mergeLorebookTimingChanges(earlier: unknown, later: LorebookTimingChanges): LorebookTimingChanges {

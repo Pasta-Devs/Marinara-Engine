@@ -50,7 +50,7 @@ import {
   type AnyFileTable,
   type FileColumnValue,
 } from "./file-schema.js";
-import { parseJsonRecord } from "../utils/large-json.js";
+import { isRecord, parseJsonRecord } from "../utils/large-json.js";
 import {
   atomicWriteFile,
   corruptionTimestamp,
@@ -1097,10 +1097,6 @@ function buildTableMetadata() {
 }
 
 buildTableMetadata();
-
-function isRowRecord(value: unknown): value is Row {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
 
 /**
  * Copy a shard's primary and .bak byte-for-byte to `.pre-v11` before the format-11 rewrite.
@@ -2336,7 +2332,7 @@ class FileTableStore {
           const rows = JSON.parse(readFileSync(candidate, "utf8"));
           if (!Array.isArray(rows)) break;
           for (const row of rows) {
-            if (isRowRecord(row) && typeof row.id === "string" && typeof row.chatId === "string") {
+            if (isRecord(row) && typeof row.id === "string" && typeof row.chatId === "string") {
               index.set(row.id, row.chatId);
             }
           }
@@ -2389,7 +2385,7 @@ class FileTableStore {
       );
     }
     const parsedRows = Array.isArray(rows) ? rows : [];
-    const source = parsedRows.filter(isRowRecord);
+    const source = parsedRows.filter(isRecord);
     const malformedRowCount = parsedRows.length - source.length;
     if (malformedRowCount > 0) {
       const sourcePath = recoveredFromBackup && existsSync(monolithBak) ? monolithBak : monolithPath;
@@ -3254,7 +3250,7 @@ class FileTableStore {
         [],
         Array.isArray,
       );
-      const usable = (Array.isArray(value) ? value : []).filter(isRowRecord);
+      const usable = (Array.isArray(value) ? value : []).filter(isRecord);
       const skipped = (Array.isArray(value) ? value.length : 0) - usable.length;
       const normalized = usable.map((row) => normalizeRow(meta, row));
       // Neither primary nor backup could be read. The rows are gone either way,
@@ -3942,7 +3938,7 @@ class FileTableStore {
       Array.isArray,
     );
     const parsedRows = Array.isArray(value) ? value : [];
-    const source = parsedRows.filter(isRowRecord);
+    const source = parsedRows.filter(isRecord);
     const malformedRowCount = parsedRows.length - source.length;
     if (malformedRowCount > 0 && source.length === 0) {
       const files = quarantineUnrecoverableFilesSync([path, `${path}.bak`], `table ${table} shard ${encoded}`);
@@ -4777,7 +4773,7 @@ class FileTableStore {
         unreadablePaths,
       } = parseJsonFile<Row[]>(path, [], Array.isArray);
       const parsedRows = Array.isArray(rows) ? rows : [];
-      const source = parsedRows.filter(isRowRecord);
+      const source = parsedRows.filter(isRecord);
       const malformedRowCount = parsedRows.length - source.length;
       if (malformedRowCount > 0) {
         const sourcePath = recoveredFromBackup && existsSync(`${path}.bak`) ? `${path}.bak` : path;
@@ -4873,7 +4869,7 @@ class FileTableStore {
             const path = join(dir, fileName);
             const { value, recoveredFromFallback, unreadablePaths } = parseJsonFile<Row[]>(path, [], Array.isArray);
             const parsedRows = Array.isArray(value) ? value : [];
-            const usableRows = parsedRows.filter(isRowRecord);
+            const usableRows = parsedRows.filter(isRecord);
             if (parsedRows.length > 0 && usableRows.length === 0) {
               const files = quarantineUnrecoverableFilesSync([path, `${path}.bak`], `table ${table} shard ${encoded}`);
               if (files.length > 0) this.quarantinedTables.push({ table, files });
@@ -4943,7 +4939,7 @@ class FileTableStore {
           unreadablePaths,
         } = parseJsonFile<Row[]>(path, [], Array.isArray);
         const parsedRows = Array.isArray(rows) ? rows : [];
-        const source = parsedRows.filter(isRowRecord);
+        const source = parsedRows.filter(isRecord);
         const malformedRowCount = parsedRows.length - source.length;
         if (malformedRowCount > 0 && source.length === 0) {
           // EVERY row is malformed — the shard holds nothing usable.

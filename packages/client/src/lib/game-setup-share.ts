@@ -1,4 +1,4 @@
-import { partialInput } from "@marinara-engine/shared";
+import { isJsonRecord, partialInput } from "@marinara-engine/shared";
 import { filterAudioGenerationConnections, matchesAudioGenerationConnectionId } from "./connection-filters";
 import {
   worldGeneratorReads,
@@ -127,10 +127,6 @@ const BATTLEFIELD_SIZE_SUMMARY_KEYS: Record<TacticalBattlefieldSize, string> = {
   colossal: "ui.game.gamesetupsummary.sizeColossal",
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 const importedGenerationParametersSchema = partialInput(generationParametersSchema).strict();
 
 function parseGenerationParameters(value: unknown): Partial<GenerationParameters> | undefined {
@@ -152,7 +148,7 @@ function requireString(record: Record<string, unknown>, key: string, label: stri
 }
 
 function optionalStringRecord(value: unknown): Record<string, string> | undefined {
-  if (!isRecord(value)) return undefined;
+  if (!isJsonRecord(value)) return undefined;
   const entries = Object.entries(value).filter(
     (entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].trim().length > 0,
   );
@@ -160,7 +156,7 @@ function optionalStringRecord(value: unknown): Record<string, string> | undefine
 }
 
 function parseShareLabels(value: unknown): GameInitialSetupLabels | undefined {
-  if (!isRecord(value)) return undefined;
+  if (!isJsonRecord(value)) return undefined;
   const labels: GameInitialSetupLabels = {
     experienceName: typeof value.experienceName === "string" ? value.experienceName.slice(0, 120) : undefined,
     rulesetName: typeof value.rulesetName === "string" ? value.rulesetName.slice(0, 120) : undefined,
@@ -174,7 +170,7 @@ function parseShareLabels(value: unknown): GameInitialSetupLabels | undefined {
 }
 
 function parseConnectionSnapshot(value: unknown): GameInitialSetupConnectionSnapshot | null {
-  if (!isRecord(value) || typeof value.name !== "string" || !value.name.trim()) return null;
+  if (!isJsonRecord(value) || typeof value.name !== "string" || !value.name.trim()) return null;
   return {
     name: value.name.trim(),
     provider: typeof value.provider === "string" ? value.provider : null,
@@ -184,7 +180,7 @@ function parseConnectionSnapshot(value: unknown): GameInitialSetupConnectionSnap
 }
 
 function parseShareConnections(value: unknown): GameInitialSetupSnapshot["connections"] {
-  if (!isRecord(value)) return undefined;
+  if (!isJsonRecord(value)) return undefined;
   return {
     gm: parseConnectionSnapshot(value.gm),
     scene: parseConnectionSnapshot(value.scene),
@@ -195,7 +191,7 @@ function parseShareConnections(value: unknown): GameInitialSetupSnapshot["connec
 }
 
 function parseShareConfig(value: unknown): GameSetupConfig {
-  if (!isRecord(value)) throw new Error("This file does not contain Game Mode setup settings.");
+  if (!isJsonRecord(value)) throw new Error("This file does not contain Game Mode setup settings.");
 
   const gmMode = value.gmMode;
   if (gmMode !== "standalone" && gmMode !== "character") {
@@ -268,7 +264,7 @@ function parseShareConfig(value: unknown): GameSetupConfig {
     throw new Error("This file has an invalid combat style.");
   }
   if (value.tacticalBattlefield !== undefined) {
-    if (!isRecord(value.tacticalBattlefield)) {
+    if (!isJsonRecord(value.tacticalBattlefield)) {
       throw new Error(translate("ui.game.gamesetupshare.invalidTacticalBattlefieldSettings"));
     }
     const battlefield = value.tacticalBattlefield;
@@ -497,13 +493,13 @@ export function parseGameSetupShareFileJson(text: string): GameSetupShareFile {
   } catch {
     throw new Error("Choose a reusable Game Mode setup JSON file, not the readable text summary.");
   }
-  if (!isRecord(value) || value.format !== GAME_SETUP_SHARE_FORMAT) {
+  if (!isJsonRecord(value) || value.format !== GAME_SETUP_SHARE_FORMAT) {
     throw new Error("This is not a Marinara Game Mode setup file.");
   }
   if (value.version !== GAME_SETUP_SHARE_VERSION) {
     throw new Error(`This Game Mode setup file uses unsupported version ${String(value.version ?? "unknown")}.`);
   }
-  if (!isRecord(value.setup)) throw new Error("This file does not contain a saved setup snapshot.");
+  if (!isJsonRecord(value.setup)) throw new Error("This file does not contain a saved setup snapshot.");
 
   const setup = value.setup;
   if (setup.preferences != null && typeof setup.preferences !== "string") {
