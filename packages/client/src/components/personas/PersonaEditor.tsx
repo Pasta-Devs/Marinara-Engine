@@ -4625,7 +4625,11 @@ const PERSONA_VERSION_COMPARE_FIELDS: Array<{ key: keyof PersonaCardSnapshot; la
   { key: "tags", label: "Tags" },
   { key: "nameAliases", label: "Other names", labelKey: "ui.cards.otherNames.label" },
   { key: "savedStatusOptions", label: "Saved Status Options" },
-  { key: "convoDisplayName", label: "Convo display name" },
+  {
+    key: "convoDisplayName",
+    label: "Conversation display name",
+    labelKey: "ui.characters.convoprofilefields.conversationDisplayName",
+  },
   { key: "aboutMe", label: "About me" },
 ];
 

@@ -953,7 +953,21 @@ export function AvatarGenerationModal({
                     <NeedsModelChip kind="image" className="flex" />
                   ) : (
                     <ConnectionSelect
-                      job={localizeUi("connections.picker.job.avatarImages")}
+                      job={localizeUi(
+                        isCharacterSheet
+                          ? "connections.picker.job.characterSheets"
+                          : mode === "emoji-sheet"
+                            ? "connections.picker.job.emoji"
+                            : isStickerSheet
+                              ? "connections.picker.job.stickerSheets"
+                              : isBackground
+                                ? "connections.picker.job.backgrounds"
+                                : isCover
+                                  ? "connections.picker.job.covers"
+                                  : isOutfit
+                                    ? "connections.picker.job.outfits"
+                                    : "connections.picker.job.avatarImages",
+                      )}
                       kind="image"
                       value={effectiveConnectionId}
                       onChange={(id) => {

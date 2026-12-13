@@ -2492,7 +2492,9 @@ export function SpriteGenerationModal({
                   ? localizeUi("ui.ui.spritegenerationmodal.generateSprites")
                   : singleImageMode
                     ? localizeUi("ui.characters.spritestab.generateSprite")
-                    : localizeUi("ui.ui.spritegenerationmodal.generateSheet")}
+                    : localizeUi("ui.ui.spritegenerationmodal.generateSpriteCount", {
+                        count: cappedSelectedExpressions.length,
+                      })}
         </button>
         <button onClick={handleClose} className={SHEET_BUTTON_QUIET}>
           {localizeUi("chat.delete.dialog.cancel")}

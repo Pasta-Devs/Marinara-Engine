@@ -384,8 +384,8 @@ const SHOTS = [
   {
     name: "backup",
     guide: "data/backup-and-restore.md",
-    heading: "Download Backup",
-    alt: "The Data tab in Settings, with Download Backup.",
+    heading: "Download backup",
+    alt: "The Data tab in Settings, with Download backup.",
     steps: settingsTab("Data"),
     clip: CENTER,
   },

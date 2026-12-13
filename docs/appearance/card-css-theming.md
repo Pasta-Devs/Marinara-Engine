@@ -209,7 +209,7 @@ The popout card is the scope element. Target it with `[data-card-css].mari-about
 | `[data-card-css] .mari-about-me-avatar` | The enlarged avatar wrapper. Use `... > div` for the circle. |
 | `[data-card-css] .mari-about-me-status` | The presence status dot (characters only). |
 | `[data-card-css] .mari-about-me-name` | The display name heading. |
-| `[data-card-css] .mari-about-me-handle` | The secondary @name line, shown when a Convo display name differs. |
+| `[data-card-css] .mari-about-me-handle` | The secondary @name line, shown when a Conversation display name differs. |
 | `[data-card-css] .mari-about-me-presence` | The status or activity line (characters only). |
 | `[data-card-css] .mari-about-me-box` | The About Me container box. |
 | `[data-card-css] .mari-about-me-label` | The "ABOUT ME" caption. |

@@ -280,11 +280,11 @@ export function ThingsToTrySeeAll({ onOpen }: { onOpen: () => void }) {
           Until the core trail is finished it counts only that ("9/127" was still a scary number, p1-14). */}
       {things.ready && things.doneCount > 0
         ? things.coreFinished
-          ? t("thingsToTry.seeAllCount", "See all ({{done}}/{{total}})", {
+          ? t("thingsToTry.seeAllCount", "See all ({{done}} of {{total}})", {
               done: things.doneCount,
               total: things.total,
             })
-          : t("thingsToTry.seeAllCore", "See all ({{done}}/{{total}} to start)", {
+          : t("thingsToTry.seeAllCore", "See all ({{done}} of {{total}} to start)", {
               done: things.coreDoneCount,
               total: things.coreTotal,
             })
@@ -512,9 +512,7 @@ function ThingsToTryTrails({ onClose, links }: { onClose: () => void; links: Rea
             // of the total, and a Core task no longer needed counts as settled.
             const counted = tasks.filter((task) => !task.optional);
             const doneHere =
-              entry.id === "core"
-                ? things.coreDoneCount
-                : counted.filter((task) => things.done.has(task.id)).length;
+              entry.id === "core" ? things.coreDoneCount : counted.filter((task) => things.done.has(task.id)).length;
             const totalHere = entry.id === "core" ? things.coreTotal : counted.length;
             const Icon = THINGS_TO_TRY_TRAIL_ICONS[entry.id];
             const expanded = openTrails.has(entry.id);

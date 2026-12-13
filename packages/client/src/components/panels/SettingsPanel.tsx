@@ -564,30 +564,47 @@ function toPreviewRem(value: number) {
   return `${Number(value.toFixed(3))}rem`;
 }
 
+// Labels and descriptions are en.json keys under ui.panels.advancedsettings.expungeScope.
 const EXPUNGE_SCOPE_OPTIONS: Array<{ id: ExpungeScope; label: string; description: string }> = [
   {
     id: "chats",
-    label: "Chats & Messages",
-    description: "Chats, folders, messages, scene/OOC data, and chat runtime state.",
+    label: "ui.panels.advancedsettings.expungeScope.chats",
+    description: "ui.panels.advancedsettings.expungeScope.chatsHelp",
   },
   {
     id: "characters",
-    label: "Characters",
-    description: "Characters and character groups. Professor Mari is always preserved.",
+    label: "ui.panels.advancedsettings.expungeScope.characters",
+    description: "ui.panels.advancedsettings.expungeScope.charactersHelp",
   },
-  { id: "personas", label: "Personas", description: "Personas and persona groups." },
-  { id: "lorebooks", label: "Lorebooks", description: "Lorebooks and lorebook entries." },
-  { id: "presets", label: "Presets", description: "Prompt presets, groups, sections, and variables." },
-  { id: "connections", label: "Connections", description: "API connections and model endpoints." },
+  {
+    id: "personas",
+    label: "ui.panels.advancedsettings.expungeScope.personas",
+    description: "ui.panels.advancedsettings.expungeScope.personasHelp",
+  },
+  {
+    id: "lorebooks",
+    label: "ui.panels.advancedsettings.expungeScope.lorebooks",
+    description: "ui.panels.advancedsettings.expungeScope.lorebooksHelp",
+  },
+  {
+    id: "presets",
+    label: "ui.panels.advancedsettings.expungeScope.presets",
+    description: "ui.panels.advancedsettings.expungeScope.presetsHelp",
+  },
+  {
+    id: "connections",
+    label: "ui.panels.advancedsettings.expungeScope.connections",
+    description: "ui.panels.advancedsettings.expungeScope.connectionsHelp",
+  },
   {
     id: "automation",
-    label: "Automation & Addons",
-    description: "Agents, tools, regex scripts, synced themes, and automation state.",
+    label: "ui.panels.advancedsettings.expungeScope.automation",
+    description: "ui.panels.advancedsettings.expungeScope.automationHelp",
   },
   {
     id: "media",
-    label: "Media & Assets",
-    description: "Backgrounds, avatars, sprites, gallery items, fonts, and knowledge-source files.",
+    label: "ui.panels.advancedsettings.expungeScope.media",
+    description: "ui.panels.advancedsettings.expungeScope.mediaHelp",
   },
 ];
 
@@ -4540,7 +4557,8 @@ function AppearanceSettings({
                   ]}
                   className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs ring-1 ring-[var(--border)]"
                 />
-                {(!customFonts || customFonts.length === 0) && (
+                {/* A phone that isn't the server can't put files in that folder, so it only gets Google Fonts. */}
+                {(!customFonts || customFonts.length === 0) && (isHostDeviceBrowser() || !isPhoneWindowLayout()) && (
                   <p className="text-[0.625rem] text-[var(--muted-foreground)]">
                     {localizeUi("ui.panels.appearancesettings.dropFontFilesTtfOtfWoffWoff2IntoThe")}{" "}
                     <span className="font-medium">{localizeUi("ui.panels.appearancesettings.dataFonts")}</span>{" "}
@@ -9188,7 +9206,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
   const expungeStepLabel = (step: ExpungeScope | "finishing") =>
     step === "finishing"
       ? localizeUi("ui.panels.advancedsettings.expungeStepFinishing")
-      : (EXPUNGE_SCOPE_OPTIONS.find((scope) => scope.id === step)?.label ?? step);
+      : localizeUi(EXPUNGE_SCOPE_OPTIONS.find((scope) => scope.id === step)?.label ?? step);
 
   const toggleScope = (scope: ExpungeScope) => {
     setSelectedScopes((current) =>
@@ -9987,9 +10005,11 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
                   />
                   <span className="min-w-0">
                     <span className="block text-xs font-medium text-[var(--marinara-chat-chrome-panel-text)]">
-                      {scope.label}
+                      {localizeUi(scope.label)}
                     </span>
-                    <span className="block text-[0.625rem] text-[var(--muted-foreground)]">{scope.description}</span>
+                    <span className="block text-[0.625rem] text-[var(--muted-foreground)]">
+                      {localizeUi(scope.description)}
+                    </span>
                   </span>
                 </label>
               );
