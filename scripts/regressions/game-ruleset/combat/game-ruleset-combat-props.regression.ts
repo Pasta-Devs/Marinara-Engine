@@ -12,10 +12,9 @@
  *   - A story's `broke` trigger trips on what the recap says was broken.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   WORLD_GENERATOR_VERSION,
   WORLD_STARTER_KITS,
@@ -54,6 +53,7 @@ import {
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
 import { rulesetBoardCells, rulesetCellSentences } from "../../../../packages/client/src/lib/ruleset-combat-board.js";
 import { rulesetCombatRecapLines } from "../../../../packages/client/src/lib/ruleset-combat-bridge.js";
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-props-"));
 process.env.DATA_DIR = dataDir;
@@ -63,10 +63,6 @@ const { createRulesetFight, directedRulesetView } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const parsedRuleset = parseRulesetDefinition(JSON.parse(fiveEText));
   assert.ok(parsedRuleset.ok, parsedRuleset.ok ? "" : parsedRuleset.issues.join("; "));
   const definition = parsedRuleset.definition;

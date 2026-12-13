@@ -15,8 +15,6 @@
  *     rename chains followed to where they end. The install gate is 1.77 (combat-cover pins the others).
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 
 import {
   applyRulesetSheetOp,
@@ -29,9 +27,8 @@ import {
   rulesetSheetStamp,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 
-const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
-const fiveEText = read("../../../docs/development/ruleset-5e-2014.example.json");
 const parsedOrThrow = (document: unknown): RulesetDefinition => {
   const parsed = parseRulesetDefinition(document);
   assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
