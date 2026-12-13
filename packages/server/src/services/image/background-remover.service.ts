@@ -5,6 +5,13 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { promisify } from "node:util";
 import { logger } from "../../lib/logger.js";
+import {
+  getBackgroundRemovalEngineSetting,
+  getBackgroundRemoverCommandSetting,
+  getBackgroundRemoverPythonSetting,
+  getBackgroundRemoverTimeoutSetting,
+  isBackgroundRemoverDisabled,
+} from "../../config/runtime-config.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
 
@@ -35,14 +42,8 @@ export interface BackgroundRemoverStatus {
   reason: string | null;
 }
 
-function parseBooleanEnv(value: string | undefined): boolean {
-  return /^(1|true|yes|on)$/i.test(value?.trim() ?? "");
-}
-
 function preferredEngine(): SpriteBackgroundRemovalEngine {
-  const raw = (process.env.SPRITE_BACKGROUND_REMOVAL_ENGINE ?? process.env.BACKGROUND_REMOVAL_ENGINE ?? "auto")
-    .trim()
-    .toLowerCase();
+  const raw = (getBackgroundRemovalEngineSetting() ?? "auto").trim().toLowerCase();
   if (raw === "backgroundremover" || raw === "background-remover" || raw === "ai") return "backgroundremover";
   if (raw === "builtin" || raw === "built-in" || raw === "sharp" || raw === "matte") return "builtin";
   return "auto";
@@ -85,12 +86,12 @@ export function findExecutableOnPath(name: string): string | null {
 }
 
 function resolveBackgroundRemoverCommand(): BackgroundRemoverCommand | null {
-  const envCommand = process.env.BACKGROUNDREMOVER_COMMAND?.trim();
+  const envCommand = getBackgroundRemoverCommandSetting();
   if (envCommand) {
     return { command: envCommand, argsPrefix: [], label: envCommand, source: "env" };
   }
 
-  const envPython = process.env.BACKGROUNDREMOVER_PYTHON?.trim();
+  const envPython = getBackgroundRemoverPythonSetting();
   if (envPython) {
     return {
       command: envPython,
@@ -124,7 +125,7 @@ function resolveBackgroundRemoverCommand(): BackgroundRemoverCommand | null {
 }
 
 function backgroundRemoverTimeoutMs(): number {
-  const parsed = Number.parseInt(process.env.BACKGROUNDREMOVER_TIMEOUT_MS ?? "", 10);
+  const parsed = Number.parseInt(getBackgroundRemoverTimeoutSetting() ?? "", 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_TIMEOUT_MS;
 }
 
@@ -170,7 +171,7 @@ function clearManagedModelCache(): void {
 
 export function getBackgroundRemoverStatus(): BackgroundRemoverStatus {
   const engine = preferredEngine();
-  const disabled = parseBooleanEnv(process.env.BACKGROUNDREMOVER_DISABLED);
+  const disabled = isBackgroundRemoverDisabled();
   const command = disabled || engine === "builtin" ? null : resolveBackgroundRemoverCommand();
   return {
     engine,
@@ -193,7 +194,7 @@ export async function tryRemoveBackgroundWithBackgroundRemover(
   options: { required?: boolean } = {},
 ): Promise<Buffer | null> {
   const engine = preferredEngine();
-  const disabled = parseBooleanEnv(process.env.BACKGROUNDREMOVER_DISABLED);
+  const disabled = isBackgroundRemoverDisabled();
   if (engine === "builtin" || disabled) {
     if (options.required) {
       throw new Error(
