@@ -7086,7 +7086,7 @@
   "guideQuests.dm2.note": "[notes: content=\"…\"] reaches only the narrator. A note on one message stays private, or goes to one chosen character. For steering without the cast hearing.",
   "guideQuests.dm2.title": "Private notes",
   "guideQuests.dm3.more": "Hide one message from one character.",
-  "guideQuests.dm3.note": "In a Roleplay group, Hide from AI lets you pick which characters can't see a message (a crossed-eye marker). /hide does ranges.",
+  "guideQuests.dm3.note": "In a Roleplay group, the item reads Choose who to hide this from: pick which characters can't see a message (a crossed-eye marker). /hide does ranges.",
   "guideQuests.dm3.title": "Hide a message from some characters",
   "guideQuests.dm4.more": "Turn on Interruptions and write a long speech.",
   "guideQuests.dm4.note": "[interrupt: part=\"…\"] lets a character cut off your last message mid-sentence. Restore original message undoes it.",

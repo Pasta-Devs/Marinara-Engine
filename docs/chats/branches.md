@@ -6,8 +6,9 @@ All branches of one chat are grouped. In the chat list the chat keeps one row an
 
 ## Branch from here
 
-1. Tap the message (on a computer, point at it) to show the message action bar.
-2. Click **Branch from here**, the small branching icon.
+1. On a computer, point at the message to show its buttons. On a phone or tablet, long-press the message.
+2. Click **Branch from here**, the small branching icon. If it is not on the message, it is in **⋯** (**More actions**).
+3. In the **Create a new branch?** dialog, click **Create branch**.
 
 Marinara copies the chat up to and including that message into a new branch. Until you rename it, it shows as the chat's name with a branch number, such as **Wren · branch 3**. The number stays with that branch: deleting another branch doesn't renumber the ones left, and a new branch never reuses a deleted branch's number.
 
@@ -30,21 +31,20 @@ Open **Chat settings** and expand **Chat branches**, under **Chat name**. Its he
 
 The section lists every branch of the chat, with the one you are viewing first. Each row shows the display name and last updated time. Click a row to switch to that branch.
 
-Buttons above the list:
+Buttons above the list. Each has an icon and a short name. In a narrow Chat settings panel only the icons show; point at one to see its name.
 
 | Button | What it does |
 | --- | --- |
-| **Branch graph** | Opens the graph window. See below. |
-| **JSONL**, **Text**, **Markdown**, **Story** | Export the branch you are viewing. See [Exporting and Importing Chats](export-import.md). |
-| **Export a range** | Exports part of the chat. Not in Game. See [Exporting and Importing Chats](export-import.md#export-part-of-a-chat). |
+| **Branch graph** (branching-lines icon) | Opens the graph window. See below. |
 | **Import** | Adds a `.jsonl` file as a new branch. See below. |
-| **Stats** | Opens chat statistics for the branch you are viewing. |
+| **Export** | Opens a menu: **JSONL**, **Plain text**, **Markdown** and **Story** export the branch you are viewing. See [Exporting and Importing Chats](export-import.md). **Export a range…** exports part of the chat (not in Game). See [Exporting and Importing Chats](export-import.md#export-part-of-a-chat). |
+| **Stats** (bar-chart icon) | Opens chat statistics for the branch you are viewing. |
 
 ### See the branch graph
 
 The graph shows where each branch split off, which the list cannot.
 
-1. Open **Chat branches** and click **Branch graph**. Click it again to close the graph.
+1. Open **Chat branches** and click **Branch graph** (the branching-lines icon, "Open the branch graph"). Click it again to close the graph.
 
 The graph opens in its own window that you can move and resize. On a phone it opens as a sheet. Each chat in the group gets one row, in the same order as the chat list. Messages run left to right, one dot per message.
 
@@ -68,11 +68,11 @@ An empty or unchanged name is ignored.
 ### Delete a branch
 
 1. In **Chat branches**, click the trash button on the branch row.
-2. In the **Delete Branch** dialog ("Delete this branch? Messages will be lost."), click **Delete**.
+2. In the **Delete Branch** dialog ("Delete this branch? It goes to Recently deleted, where you can restore it for 30 days."), click **Delete**.
 
 This removes that branch and its messages only. The other branches stay.
 
-With two or more branches, **Delete All Branches** appears at the bottom of the section. It asks "Delete all N branches? This cannot be undone." Confirm with **Delete All**. You can also start from the chat list, where deleting a chat with branches offers **Delete This Branch Only** and **Delete All N branches**. See [Managing Your Chat List](managing-chats.md#delete-a-chat).
+With two or more branches, **Delete All Branches** appears at the bottom of the section. It asks "Delete all N branches? They go to Recently deleted, where you can restore them for 30 days." Confirm with **Delete all**. You can also start from the chat list, where deleting a chat with branches offers **Delete This Branch Only** and **Delete All N branches**. See [Managing Your Chat List](managing-chats.md#delete-a-chat).
 
 ### Import a file as a new branch
 

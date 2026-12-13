@@ -12,11 +12,11 @@ Translation is set per chat. Each chat keeps its own service, languages and keys
 
 All the settings below are in that section.
 
-## Choose a provider
+## Choose a service
 
-The **Provider** list has four options.
+The **Service** list has four options.
 
-| Provider | What it needs | Notes |
+| Service | What it needs | Notes |
 | --- | --- | --- |
 | **Google Translate** | Nothing | The default. Free, no key. Up to 5000 characters per request. |
 | **DeepL API** | A DeepL API key | Higher quality. Free and paid keys both work. |
@@ -36,7 +36,7 @@ For example, if you write in Spanish and the AI works best in English, set **Mod
 
 For Google Translate, DeepL API and DeepLX, enter a short code such as `en`, `ja`, `es`, `de`, `fr`, `zh` or `ko`. For AI (via connection), enter a language name such as `English`, `Japanese` or `Spanish`.
 
-If it did not work: a wrong code or name gives an error or an unchanged text. Check the format for your provider.
+If it did not work: a wrong code or name gives an error or an unchanged text. Check the format for your service.
 
 ### DeepL API
 
@@ -73,7 +73,7 @@ Output ONLY the translated text, nothing else -- no explanations, no extra comme
 
 ## Turn on automatic translation
 
-Four toggles sit below the provider settings. All start off.
+Four toggles sit below the service settings. All start off.
 
 - **Auto-translate responses**: translates every AI response right after it is generated. In Game mode, Marinara removes game-master-only tags from the narration first.
 - **Translate my messages**: translates your message into **Model language** just before it goes to the AI, replacing your typed text. If translation fails, Marinara sends your original text and shows an error.
@@ -90,16 +90,16 @@ The DeepL API key and the DeepLX URL stay on this Marinara install. Chat exports
 
 ## Translate one message
 
-Every message, from you or the AI, has a **Translate** button (a languages icon) in its action bar. It works without any toggle above.
+Every message, from you or the AI, has a **Translate** action (a languages icon). It works without any toggle above.
 
-1. Move your pointer over the message, or tap it on a phone, to show its action bar.
-2. Click **Translate**.
+1. On a computer, point at the message and click **⋯** (**More actions**). On a phone or tablet, long-press the message.
+2. Choose **Translate**. If you put **Translate** on the message in **Settings → Chatting → Message buttons**, click it there instead.
 3. The translation appears below the message, or in its place with **Show only translation** on.
-4. Click the button again to hide it. Its label then reads **Hide translation**.
+4. Choose it again to hide the translation. Its label then reads **Hide translation**.
 
-The translation is saved with the message and survives a page refresh and switching chats. It uses the same provider and **My language** as the section above.
+The translation is saved with the message and survives a page refresh and switching chats. It uses the same service and **My language** as the section above.
 
-## Provider limits
+## Service limits
 
 - **Google Translate** rejects text over 5000 characters with "Text too long for Google Translate (max 5000 characters). Use DeepL or AI provider for longer texts."
 - **DeepL API**, **DeepLX (self-hosted)** and **AI (via connection)** accept longer text, up to a server limit of 50000 characters per request.
