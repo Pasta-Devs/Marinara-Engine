@@ -201,6 +201,16 @@ export function refreshCardsEmbedding(qc: QueryClient, lorebookId: string) {
   void qc.invalidateQueries({ queryKey: lorebookKeys.embeddedStatus() });
 }
 
+/**
+ * An entry added or removed changes the book's entry count, which the Lorebooks list and the book's own header read:
+ * the phone list kept "3" after a fourth entry was saved (QC panel 8 V-57).
+ */
+export function refreshEntryCounts(qc: QueryClient, lorebookId: string) {
+  void qc.invalidateQueries({ queryKey: lorebookKeys.list() });
+  void qc.invalidateQueries({ queryKey: lorebookKeys.categories() });
+  void qc.invalidateQueries({ queryKey: lorebookKeys.detail(lorebookId) });
+}
+
 /** Whether a card's embedded book matches its Lorebooks copy (the editor's "in step" line, panel 4 #49). */
 export function useEmbeddedLorebookStatus(characterId: string | null | undefined, enabled = true) {
   return useQuery({
@@ -412,6 +422,7 @@ export function useCreateLorebookEntry() {
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
       refreshCardsEmbedding(qc, variables.lorebookId);
+      refreshEntryCounts(qc, variables.lorebookId);
     },
   });
 }
@@ -478,6 +489,7 @@ export function useBulkDeleteLorebookEntries() {
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
       refreshCardsEmbedding(qc, variables.lorebookId);
+      refreshEntryCounts(qc, variables.lorebookId);
     },
   });
 }
@@ -491,6 +503,7 @@ export function useDeleteLorebookEntry() {
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
       refreshCardsEmbedding(qc, variables.lorebookId);
+      refreshEntryCounts(qc, variables.lorebookId);
     },
   });
 }
@@ -512,6 +525,7 @@ export function useDuplicateLorebookEntry() {
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
       refreshCardsEmbedding(qc, variables.lorebookId);
+      refreshEntryCounts(qc, variables.lorebookId);
     },
   });
 }

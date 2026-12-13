@@ -510,6 +510,8 @@ export function LorebookEditor() {
   // Rows are windowed, so a new entry may not be mounted: ask the lists to scroll to it first.
   const [scrollToEntryId, setScrollToEntryId] = useState<string | null>(null);
   const snapToEntryRef = useRef(true);
+  // A phone opens a new entry as its own page: at its top, with the cursor in Name (QC panel 8 V-57).
+  const openNewEntryAtTopRef = useRef(false);
   const revealIndexIn = (list: { id: string }[]) => {
     const i = scrollToEntryId ? list.findIndex((entry) => entry.id === scrollToEntryId) : -1;
     return i >= 0 ? i : undefined;
@@ -524,6 +526,7 @@ export function LorebookEditor() {
     if (!id) return;
     newlyCreatedEntryRef.current = null;
     snapToEntryRef.current = true;
+    openNewEntryAtTopRef.current = true;
     setScrollToEntryId(id);
   }, [entries]);
   useEffect(() => {
@@ -541,7 +544,17 @@ export function LorebookEditor() {
         frame = requestAnimationFrame(snap);
         return;
       }
-      if (snapToEntryRef.current && row) scrollToElement(row, false);
+      const isNew = openNewEntryAtTopRef.current;
+      openNewEntryAtTopRef.current = false;
+      // The phone's entry page is the row's editor portaled over the list: snapping to the row left that page
+      // scrolled to where the row sat, past Name and Content.
+      const phoneDetail = contentRef.current?.querySelector<HTMLElement>('[data-ovm-lv="detail"] .ov-lv__detail');
+      if (isNew && phoneDetail) {
+        for (let at: HTMLElement | null = phoneDetail; at; at = at.parentElement) if (at.scrollTop) at.scrollTop = 0;
+        const name = phoneDetail.querySelector<HTMLInputElement>(".ov-lentry__row--name input");
+        name?.focus({ preventScroll: true });
+        name?.select();
+      } else if (snapToEntryRef.current && row) scrollToElement(row, false);
       setScrollToEntryId(null);
     };
     frame = requestAnimationFrame(snap);
