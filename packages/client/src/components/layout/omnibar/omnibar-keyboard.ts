@@ -185,7 +185,8 @@ export function createOmnibarKeyHandlers({
     } else if (pane === "results" && event.key === "Enter" && activeResult) {
       event.preventDefault();
       // Professor Mari's row, picked by the list while sources are still loading, is not sent: the text may be a kept
-      // or half-typed search, not a question, and a real hit may still arrive above it. This Enter selects it.
+      // or half-typed search, not a question, and a real hit may still arrive above it. This Enter only selects the
+      // row, so it stays put as hits arrive, and the next Enter sends it on purpose.
       if (activeResult.id === "ask-professor-mari" && autoSelectionRef.current && sourcesLoading()) {
         moveSelection(activeIndex);
         return;
