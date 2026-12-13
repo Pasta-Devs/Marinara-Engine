@@ -33,6 +33,7 @@ import { downloadFileWithProgress, fetchJson } from "../sidecar/sidecar-download
 import { sidecarRuntimeService } from "../sidecar/sidecar-runtime.service.js";
 import { estimateSlotBytes, getMeasuredProcessBytes } from "../sidecar/sidecar-footprint.js";
 import { localModelManager } from "../sidecar/local-model-manager.js";
+import { stopSlotProcess } from "../sidecar/slot-process.js";
 import type { SidecarDownloadProgress } from "@marinara-engine/shared";
 import { sleep } from "../../utils/sleep.js";
 
@@ -591,27 +592,7 @@ export class UtilitySidecarService {
     localModelManager.noteStopped("utility");
     if (!child || child.exitCode !== null || child.signalCode !== null) return;
 
-    this.stopping = (async () => {
-      const exited = new Promise<void>((done) => {
-        child.once("exit", () => done());
-        child.once("error", () => done());
-      });
-      // The timer is cleared when the process wins the race; an orphaned one keeps
-      // the Node process alive for no reason.
-      const waitFor = (ms: number) => {
-        let timer: ReturnType<typeof setTimeout>;
-        const timeout = new Promise<"timeout">((done) => {
-          timer = setTimeout(() => done("timeout"), ms);
-        });
-        return Promise.race([exited.then(() => "exited" as const), timeout]).finally(() => clearTimeout(timer));
-      };
-
-      child.kill();
-      if ((await waitFor(5_000)) === "timeout") {
-        child.kill("SIGKILL");
-        await waitFor(5_000);
-      }
-    })().finally(() => {
+    this.stopping = stopSlotProcess(child, 5_000).finally(() => {
       this.stopping = null;
     });
 

@@ -2,7 +2,6 @@ import { currentRoomGeneration, roomToolAllowed } from "../multiplayer/generatio
 import { sleep } from "../../utils/sleep.js";
 import type { ChatMessage, LLMToolCall } from "../llm/base-provider.js";
 import { createHash } from "node:crypto";
-import { sha256Hex } from "../../utils/sha256.js";
 import { Worker } from "node:worker_threads";
 import {
   getCustomToolTimeoutMs,
@@ -24,6 +23,14 @@ import {
 import { logger } from "../../lib/logger.js";
 import { normalizeSpotifySearchQuery } from "../spotify/spotify.service.js";
 import { buildSpotifyCandidateTokens, normalizeSpotifyText } from "../spotify/spotify-query-tokens.js";
+import {
+  createSpotifySelectionVariant,
+  mapSpotifyTrackItems,
+  sampleSpotifyTracksEvenly,
+  scoreSpotifyCandidate,
+  type SpotifyTrackCandidate,
+  type SpotifyTrackInner,
+} from "../spotify/spotify-track-candidates.js";
 import {
   appendChatSummaryEntryToMetadata,
   BUILT_IN_TOOLS,
@@ -218,15 +225,6 @@ const SPOTIFY_RECENT_TRACK_PROMPT_LIMIT = 12;
 const SPOTIFY_PLAYBACK_SETTLE_MS = 650;
 const SPOTIFY_PLAYBACK_VERIFY_DELAYS_MS = [0, SPOTIFY_PLAYBACK_SETTLE_MS, 900, 1500, 2500, 4000] as const;
 const SPOTIFY_REPEAT_RETRY_DELAYS_MS = [0, 450, 900] as const;
-
-type SpotifyTrackCandidate = {
-  uri: string;
-  name: string;
-  artist: string;
-  album: string;
-  position: number;
-  score?: number;
-};
 
 type SpotifyTrackIndexCacheEntry = {
   tracks: SpotifyTrackCandidate[];
@@ -1698,64 +1696,6 @@ function pruneSpotifyTrackCache() {
   }
 }
 
-function hashFraction(value: string): number {
-  const hex = sha256Hex(value).slice(0, 8);
-  return Number.parseInt(hex, 16) / 0xffffffff;
-}
-
-function createSpotifySelectionVariant(): string {
-  return `${Date.now().toString(36)}:${Math.random().toString(36).slice(2, 10)}`;
-}
-
-function scoreSpotifyCandidate(track: SpotifyTrackCandidate, phrase: string, tokens: string[]): number {
-  const name = normalizeSpotifyText(track.name);
-  const artist = normalizeSpotifyText(track.artist);
-  const album = normalizeSpotifyText(track.album);
-  const haystack = `${name} ${artist} ${album}`;
-  let score = 0;
-
-  if (phrase && haystack.includes(phrase)) score += 35;
-  for (const token of tokens) {
-    if (name.includes(token)) score += 8;
-    if (album.includes(token)) score += 4;
-    if (artist.includes(token)) score += 2;
-  }
-
-  // Stable tiny jitter keeps equally scored tracks varied without random churn.
-  return score + hashFraction(`${track.uri}:${phrase}`) * 0.01;
-}
-
-function sampleSpotifyTracksEvenly(
-  tracks: SpotifyTrackCandidate[],
-  count: number,
-  seed: string,
-): SpotifyTrackCandidate[] {
-  if (tracks.length <= count) return tracks;
-  const start = Math.floor(hashFraction(seed) * Math.max(1, Math.floor(tracks.length / count)));
-  const step = tracks.length / count;
-  const sampled: SpotifyTrackCandidate[] = [];
-  const seen = new Set<string>();
-
-  for (let i = 0; sampled.length < count && i < count * 3; i++) {
-    const index = Math.min(tracks.length - 1, Math.floor(start + i * step) % tracks.length);
-    const track = tracks[index];
-    if (track && !seen.has(track.uri)) {
-      sampled.push(track);
-      seen.add(track.uri);
-    }
-  }
-
-  for (const track of tracks) {
-    if (sampled.length >= count) break;
-    if (!seen.has(track.uri)) {
-      sampled.push(track);
-      seen.add(track.uri);
-    }
-  }
-
-  return sampled;
-}
-
 function sampleSpotifyTracksWithRecentAvoidance(args: {
   tracks: SpotifyTrackCandidate[];
   count: number;
@@ -1857,39 +1797,6 @@ function selectSpotifyTrackCandidates(args: {
     tokens,
     recentAvoidedCount,
   };
-}
-
-type SpotifyTrackInner = {
-  uri?: string;
-  name?: string;
-  artists?: Array<{ name?: string }>;
-  album?: { name?: string };
-};
-
-function mapSpotifyTrackItems(
-  items: Array<{
-    track?: SpotifyTrackInner | null;
-    item?: SpotifyTrackInner | null;
-  }>,
-  offset: number,
-): SpotifyTrackCandidate[] {
-  return items
-    .map((item, index) => {
-      const track = item.track ?? item.item;
-      if (!track?.uri?.startsWith("spotify:track:")) return null;
-      return {
-        uri: track.uri,
-        name: track.name || "Unknown track",
-        artist:
-          (track.artists ?? [])
-            .map((a) => a.name)
-            .filter(Boolean)
-            .join(", ") || "Unknown artist",
-        album: track.album?.name || "Unknown album",
-        position: offset + index + 1,
-      };
-    })
-    .filter((track): track is SpotifyTrackCandidate => Boolean(track));
 }
 
 async function fetchSpotifyTrackIndex(
