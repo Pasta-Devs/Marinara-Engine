@@ -16,6 +16,7 @@ let db:
   | undefined;
 const app = Fastify();
 const requests: Record<string, unknown>[] = [];
+let origin: string | undefined;
 const longTranslation = `${"Zażółć gęślą jaźń. ".repeat(3000)}KONIEC PEŁNEGO TŁUMACZENIA`;
 const provider = createServer(async (request, response) => {
   if (request.method === "GET" && request.url === "/v1/models" && request.headers.authorization === "Bearer old-key") {
@@ -69,6 +70,8 @@ try {
   app.decorate("db", db);
   // A request the caller has already closed when the route starts, as a Cancel during the hooks before it.
   app.addHook("preHandler", (request, reply, done) => {
+    // An ordinary request whose hooks take a while: its body is read by then, and it must still be sent.
+    if (request.headers["x-slow-hooks"]) return void setTimeout(done, 50);
     if (!request.headers["x-closed-before-route"]) return done();
     // Its close event has already gone by when the route starts.
     reply.raw.once("close", () => done());
@@ -141,6 +144,19 @@ try {
       .catch(() => undefined);
     await new Promise((resolve) => setTimeout(resolve, 100));
     assert.equal(requests.length, sentBefore, "a test cancelled before the route starts never calls the model");
+    // Over real HTTP, so the request stream is destroyed once its body is read, as in the app.
+    origin ??= await app.listen({ port: 0, host: "127.0.0.1" });
+    const slow = await fetch(`${origin}/api/connections/${id}/test-message`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-slow-hooks": "1" },
+      body: JSON.stringify({ debugMode: false }),
+    });
+    const slowBody = await slow.text();
+    assert.equal(
+      JSON.parse(slowBody).success,
+      true,
+      `a test whose body was read before the route still runs: ${slowBody}`,
+    );
     const tested = await app.inject({ method: "POST", url: `/api/connections/${id}/test-message` });
     assert.equal(tested.json().success, true, tested.body);
     const sent = requests.at(-1)!;

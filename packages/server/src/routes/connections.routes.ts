@@ -587,8 +587,9 @@ export async function connectionsRoutes(app: FastifyInstance) {
     reply.raw.once("close", () => {
       if (!reply.raw.writableEnded) cancelled.abort();
     });
-    // A request already closed before the listener was added never sends close again.
-    if (reply.raw.destroyed || req.raw.destroyed) cancelled.abort();
+    // A response already closed before the listener was added never sends close again. Only the response side tells:
+    // the request stream is destroyed as soon as its body has been read.
+    if (reply.raw.destroyed && !reply.raw.writableEnded) cancelled.abort();
     const conn = await storage.getWithKey(req.params.id);
     if (!conn) return unusableConnection(req.params.id, reply);
 
