@@ -154,3 +154,11 @@ export function overhaulSettingsTabLabelFor(sectionId: string | null | undefined
   const id = overhaulSettingsTabFor(sectionId);
   return id ? (OVERHAUL_SETTINGS_TABS.find((tab) => tab.id === id)?.label ?? null) : null;
 }
+
+/**
+ * A jump to a setting lands on its section's title when the setting still shows whole below it, or sits in the top
+ * third of the view: `below` is how far the setting starts under the title, `room` the height left under the tab strip.
+ */
+export function jumpLandsOnSection(below: number, height: number, room: number): boolean {
+  return below + height <= room - 24 || below < room / 3;
+}

@@ -1253,7 +1253,8 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     label: "Display size",
     description: "Adjust the base font size across the app.",
     descriptionKey: "settings.search.displaySize.description",
-    aliases: ["font size", "scale", "readability"],
+    // The app-wide size is what most people mean by "text size" (QC panel 8, p1-11).
+    aliases: ["font size", "text size", "scale", "readability"],
     keywords: ["zoom", "scale ui"],
     kind: "Select",
   },

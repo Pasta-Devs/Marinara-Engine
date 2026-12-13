@@ -10,6 +10,7 @@ import {
   searchSettings,
 } from "../../../packages/client/src/lib/settings-registry.js";
 import { getOmnibarSettingsDestinations } from "../../../packages/client/src/lib/omnibar-settings.js";
+import { jumpLandsOnSection } from "../../../packages/client/src/components/overhaul/settings-tabs.js";
 
 const localize = (text: string) => text;
 const t = (_key: string, fallback: string) => fallback;
@@ -52,5 +53,16 @@ assert.ok(!featuresSection?.aliases.includes("provider retry"), "the lorebook sw
 const advanced = SETTINGS_TABS.find((tab) => tab.id === "advanced");
 assert.ok(advanced && !/backup/iu.test(advanced.description), "the Advanced tab does not promise backups");
 assert.ok(advanced && !advanced.aliases.includes("backup"));
+
+// V-49: "text size" finds the app-wide Display size first, and a jump keeps the section's title in view while the
+// setting still fits under it.
+const textSize = searchSettings("text size", localize, t).flatMap((result) =>
+  result.type === "control" ? [result.control.id] : [],
+);
+assert.ok(textSize.includes("display-size"), "text size finds Display size");
+assert.ok(textSize.indexOf("display-size") < textSize.indexOf("chat-font-size"), "before Chat font size");
+assert.equal(jumpLandsOnSection(420, 40, 700), true, "Chat font size, 420px down a 700px view: the title shows");
+assert.equal(jumpLandsOnSection(900, 40, 700), false, "a setting far down its section lands on itself");
+assert.equal(jumpLandsOnSection(100, 900, 700), true, "near the top of a tall section: the title");
 
 console.log("settings-search-qc8: ok");

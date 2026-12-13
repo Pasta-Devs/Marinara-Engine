@@ -27,6 +27,7 @@ import { openLibrarySection } from "./library-navigation";
 import {
   OVERHAUL_SETTINGS_TABS,
   OVERHAUL_SETTINGS_TABS_NO_KEYBOARD,
+  jumpLandsOnSection,
   overhaulSettingsSearchTabs,
   overhaulSettingsTabFor,
 } from "./settings-tabs";
@@ -118,10 +119,14 @@ function scrollToSection(id: SettingsSectionId, attempt = 0, controlId?: string 
     // A setting near the top of its section lands with the section's title in view too, instead of the title sitting
     // under the tab strip (QC panel 6, p1-05); one further down lands on itself.
     const section = target.closest<HTMLElement>('[id^="settings-section-"]');
+    // A setting that still shows whole with its section's title above it lands with that title in view too, so the
+    // settings above it in the section are not hidden under the tab strip (QC panel 8, p1-11: Chat font size landed
+    // with Display size and the title out of sight).
     const anchor = () => {
       if (!section || section === target) return target;
-      const below = target.getBoundingClientRect().top - section.getBoundingClientRect().top;
-      return below < (scroller.clientHeight - pinned) / 3 ? section : target;
+      const box = target.getBoundingClientRect();
+      const below = box.top - section.getBoundingClientRect().top;
+      return jumpLandsOnSection(below, box.height, scroller.clientHeight - pinned) ? section : target;
     };
     // Held to what the list can scroll: WebKit drops a smooth scroll asked to go past the end (TB-7 on an iPad).
     const targetTop = () =>
