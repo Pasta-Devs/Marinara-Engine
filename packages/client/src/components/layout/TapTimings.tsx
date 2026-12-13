@@ -118,12 +118,14 @@ function labelFor(target: EventTarget | null) {
 
 /**
  * The settings sync's save (hooks/use-settings-sync.ts): sent a second after a synced preference changed, in the
- * background. Nothing waits on it, but counted it held a tap's row open and added a load a second later: opening
+ * background, and the background-work long poll. Nothing waits on it, but counted it held a tap's row open and added a load a second later: opening
  * Message actions read "1× 1187" (QC panel 5).
  */
 function isBackgroundSync(url: string) {
   try {
-    return new URL(url, location.href).pathname.endsWith("/api/app-settings/ui");
+    const path = new URL(url, location.href).pathname;
+    // Also the top bar's background-work long poll (BackgroundWorkButton): always open, answered up to 25 s later.
+    return path.endsWith("/api/app-settings/ui") || path.endsWith("/api/background-work");
   } catch {
     return false;
   }

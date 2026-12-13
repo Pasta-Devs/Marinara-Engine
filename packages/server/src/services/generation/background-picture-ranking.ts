@@ -18,10 +18,41 @@ import { cosineSimilarity } from "../lorebook/embeddings.js";
 import { embedMemoryRecallTexts, type MemoryRecallEmbeddingSource } from "../memory-recall.js";
 import { resolveDefaultEmbeddingSource } from "../memory-recall-embedding.js";
 import { readBackgroundLibrary } from "./illustrator-background-reuse.js";
+import { beginBackgroundWork } from "../background-work.js";
 import type { BackgroundAgentCandidate } from "./background-agent-candidates.js";
 
 const BACKGROUNDS_DIR = dataPath(DATA_DIR, "backgrounds");
 const VECTORS_FILE = join(BACKGROUNDS_DIR, ".picture-vectors.json");
+const READING_FILE = join(BACKGROUNDS_DIR, ".picture-reading.json");
+
+/** "auto": every picture is read once something needs them; "ask": only the pictures the user asks for. */
+export type PictureReadingMode = "auto" | "ask";
+let readingMode: PictureReadingMode | null = null;
+/** Paused from the Backgrounds page or the top bar; asking to read pictures goes on again. Not kept over a restart. */
+let paused = false;
+/** Pictures the user asked to read; they go first, and are the only ones read in "ask" mode. */
+const requested = new Set<string>();
+
+export function pictureReadingMode(): PictureReadingMode {
+  if (readingMode) return readingMode;
+  try {
+    const parsed = JSON.parse(readFileSync(READING_FILE, "utf-8")) as { mode?: unknown };
+    readingMode = parsed.mode === "ask" ? "ask" : "auto";
+  } catch {
+    readingMode = "auto";
+  }
+  return readingMode;
+}
+
+export async function setPictureReadingMode(mode: PictureReadingMode): Promise<void> {
+  await writeFileAtomic(READING_FILE, JSON.stringify({ mode }));
+  readingMode = mode;
+}
+
+/** Stop after the picture being read; nothing more is read until the user asks again. */
+export function pauseBackgroundPictureReading(): void {
+  paused = true;
+}
 
 type Kept = { space: string; vectors: Record<string, { stamp: string; vector: number[] }> };
 let kept: Kept | null = null;
@@ -58,7 +89,9 @@ function backgroundFile(filename: string): { path: string; stamp: string } | nul
 
 /** Embed the library backgrounds not embedded yet, one at a time; drops vectors of pictures that are gone. */
 function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: string[]): void {
-  if (warming) return;
+  if (warming || paused) return;
+  let job: ReturnType<typeof beginBackgroundWork> | null = null;
+  let wantedAtStart = new Set<string>();
   warming = (async () => {
     const store = load(space);
     for (const filename of Object.keys(store.vectors)) {
@@ -67,19 +100,47 @@ function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: str
         unsaved = true;
       }
     }
+    for (const filename of requested) if (!filenames.includes(filename)) requested.delete(filename);
+    // Asked-for pictures first; in "ask" mode they are the only ones read.
+    const wanted = [
+      ...filenames.filter((filename) => requested.has(filename)),
+      ...(pictureReadingMode() === "auto" ? filenames.filter((filename) => !requested.has(filename)) : []),
+    ];
+    const missing = () =>
+      wanted.filter((filename) => {
+        const file = backgroundFile(filename);
+        return file && store.vectors[filename]?.stamp !== file.stamp;
+      }).length;
+    wantedAtStart = new Set(wanted);
+    const total = missing();
+    let done = 0;
+    if (total > 0) {
+      job = beginBackgroundWork({
+        kind: "background-pictures",
+        key: "background-pictures",
+        using: source.label,
+        done,
+        total,
+        onPause: pauseBackgroundPictureReading,
+      });
+    }
     // Pictures that failed before go after the rest, once their wait is over.
     pictures: for (const pass of ["fresh", "due"] as const) {
       // Due pictures go oldest attempt first, so one that fails again cannot keep the others from their retry.
       const order =
         pass === "fresh"
-          ? filenames
-          : unreadPictures.oldestFirst(filenames, (filename) => {
+          ? wanted
+          : unreadPictures.oldestFirst(wanted, (filename) => {
               const file = backgroundFile(filename);
               return file ? `${space}:${filename}:${file.stamp}` : null;
             });
       for (const filename of order) {
+        if (paused) break pictures;
         const file = backgroundFile(filename);
-        if (!file || store.vectors[filename]?.stamp === file.stamp) continue;
+        if (!file || store.vectors[filename]?.stamp === file.stamp) {
+          requested.delete(filename);
+          continue;
+        }
         const unread = `${space}:${filename}:${file.stamp}`;
         // The second pass also takes a picture whose wait a read in the first pass cleared.
         const state = unreadPictures.state(unread);
@@ -104,6 +165,8 @@ function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: str
         unreadPictures.read();
         store.vectors[filename] = { stamp: file.stamp, vector: vector.map((value) => Math.round(value * 1e6) / 1e6) };
         unsaved = true;
+        requested.delete(filename);
+        job?.update({ done: ++done });
       }
     }
     if (unsaved) {
@@ -113,8 +176,36 @@ function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: str
   })()
     .catch((error: unknown) => logger.warn(error, "[background-pictures] Could not embed library backgrounds"))
     .finally(() => {
+      job?.end();
       warming = null;
+      // Pictures asked for while this run was going: one more run for them.
+      if ([...requested].some((filename) => !wantedAtStart.has(filename))) {
+        warm(
+          source,
+          space,
+          readBackgroundLibrary().map((item) => item.filename),
+        );
+      }
     });
+}
+
+/**
+ * Read these library pictures now (all of them when `filenames` is null), first in line and also in "ask" mode.
+ * Goes on after a pause. False when the Embeddings default does not read pictures.
+ */
+export async function readBackgroundPictures(
+  db: DB,
+  filenames: readonly string[] | null,
+  sourceOverride?: MemoryRecallEmbeddingSource | null,
+): Promise<boolean> {
+  const source =
+    sourceOverride === undefined ? await resolveDefaultEmbeddingSource(db).catch(() => null) : sourceOverride;
+  if (!source?.embedPictures) return false;
+  const library = readBackgroundLibrary().map((item) => item.filename);
+  for (const filename of filenames ?? library) if (library.includes(filename)) requested.add(filename);
+  paused = false;
+  warm(source, source.spaceId ?? `label:${source.label}`, library);
+  return true;
 }
 
 /**
@@ -253,14 +344,33 @@ export async function similarLibraryBackgrounds(
 export async function libraryPictureSearchStatus(
   db: DB,
   sourceOverride?: MemoryRecallEmbeddingSource | null,
-): Promise<{ readsPictures: boolean; read: number; total: number }> {
+): Promise<{
+  readsPictures: boolean;
+  read: number;
+  total: number;
+  unread: string[];
+  mode: PictureReadingMode;
+  paused: boolean;
+  reading: boolean;
+}> {
   const filenames = readBackgroundLibrary().map((item) => item.filename);
   const source =
     sourceOverride === undefined ? await resolveDefaultEmbeddingSource(db).catch(() => null) : sourceOverride;
-  if (!source?.embedPictures) return { readsPictures: false, read: 0, total: filenames.length };
+  const settings = { mode: pictureReadingMode(), paused };
+  if (!source?.embedPictures) {
+    return { readsPictures: false, read: 0, total: filenames.length, unread: [], reading: false, ...settings };
+  }
   const space = source.spaceId ?? `label:${source.label}`;
   warm(source, space, filenames);
-  return { readsPictures: true, read: currentVectors(space, filenames).length, total: filenames.length };
+  const read = new Set(currentVectors(space, filenames).map((entry) => entry.filename));
+  return {
+    readsPictures: true,
+    read: read.size,
+    total: filenames.length,
+    unread: filenames.filter((filename) => !read.has(filename)),
+    reading: warming !== null,
+    ...settings,
+  };
 }
 
 /**

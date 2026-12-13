@@ -48,6 +48,7 @@ import { useNavigationKeys } from "./use-navigation-keys";
 import { useTabScrollMemory } from "./use-tab-scroll-memory";
 import { MobileSidePage } from "./SidePane";
 import { useHorizontalSwipe, type SwipeDirection } from "./use-horizontal-swipe";
+import { BackgroundWorkButton } from "./BackgroundWorkButton";
 import { pressMobileLibraryButton } from "./library-navigation";
 
 /** Leave the Chats list or a mobile side panel before showing something else in the main area. */
@@ -468,6 +469,8 @@ export function OverhaulMobileTopBar() {
         ) : null}
         {/* Party, Inventory, Journal, Map and Sessions, as on a computer; the pane opens over the scene. */}
         {chatOnScreen && gamePaneToggleShown ? <GamePaneToggle touch /> : null}
+        {/* Only while the Engine works in the background (reading pictures, downloads...). */}
+        <BackgroundWorkButton touch />
         {/* Safari's tabs button: the open-tab count, one tap to All Tabs. */}
         <button
           type="button"

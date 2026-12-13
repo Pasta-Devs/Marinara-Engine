@@ -6,6 +6,7 @@ import { logger } from "../lib/logger.js";
 import { writeFileAtomic } from "../utils/atomic-write.js";
 import { embeddingPictureFromFile, PictureRetryDelays } from "./embedding-pictures.js";
 import type { MemoryRecallEmbeddingSource } from "./memory-recall.js";
+import { beginBackgroundWork, type BackgroundWorkKind } from "./background-work.js";
 
 type Kept = { space: string; vectors: Record<string, { stamp: string; vector: number[] }> };
 
@@ -22,6 +23,8 @@ export class EmbeddingPictureStore {
   constructor(
     private readonly file: string,
     private readonly tag: string,
+    /** Listed under this kind in the top bar's background work while pictures are read. */
+    private readonly workKind: BackgroundWorkKind,
   ) {}
 
   /** The vector of `path` embedded with `text`, if one was made from the file as it is now. */
@@ -35,8 +38,17 @@ export class EmbeddingPictureStore {
     if (this.warming || !source.embedPictures) return;
     // No more than are kept: more would push out vectors this same pass still needs, and read them again each time.
     const items = all.slice(0, MAX_KEPT);
+    let job: ReturnType<typeof beginBackgroundWork> | null = null;
     this.warming = (async () => {
       const store = this.load(space);
+      const total = items.filter(({ path, text }) => {
+        const stamp = stampOf(path);
+        return stamp && store.vectors[keyOf(path, text)]?.stamp !== stamp;
+      }).length;
+      let done = 0;
+      if (total > 0) {
+        job = beginBackgroundWork({ kind: this.workKind, key: this.workKind, using: source.label, done, total });
+      }
       const retryKeyOf = ({ path, text }: { path: string; text: string }) => {
         const stamp = stampOf(path);
         return stamp ? `${space}:${keyOf(path, text)}:${stamp}` : null;
@@ -73,6 +85,7 @@ export class EmbeddingPictureStore {
           delete store.vectors[key];
           store.vectors[key] = { stamp, vector: vector.map((value) => Math.round(value * 1e6) / 1e6) };
           this.unsaved = true;
+          job?.update({ done: ++done });
           const keys = Object.keys(store.vectors);
           for (const old of keys.slice(0, Math.max(0, keys.length - MAX_KEPT))) delete store.vectors[old];
         }
@@ -84,6 +97,7 @@ export class EmbeddingPictureStore {
     })()
       .catch((error: unknown) => logger.warn(error, "[%s] Could not embed pictures", this.tag))
       .finally(() => {
+        job?.end();
         this.warming = null;
       });
   }

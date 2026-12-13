@@ -26,6 +26,7 @@ import {
   ChevronRight,
   Copy,
   Download,
+  Image as ImageIcon,
   FolderInput,
   Layers,
   Pencil,
@@ -70,6 +71,8 @@ import {
   useBackgroundPictureMatches,
   useBackgroundPictureSearchStatus,
   useSimilarBackgrounds,
+  usePictureReadingActions,
+  type PictureReadingMode,
 } from "./use-background-picture-search";
 import { LibraryHeadActions, folderHeadAction } from "./HeadActions";
 import {
@@ -254,12 +257,32 @@ export function BackgroundsPage() {
     if (favoritesOnly && !background.favorite) return [];
     return [{ background, samePicture: !!match.samePicture }];
   });
+  const pictureReading = usePictureReadingActions();
+  const unreadPictures = new Set(pictureStatus?.unread ?? []);
+  const readPicturesAction = (filenames: string[], key: string, label: string): KitAction[] =>
+    readsPictures && filenames.some((filename) => unreadPictures.has(filename))
+      ? [
+          {
+            key,
+            label,
+            icon: <ImageIcon size={14} />,
+            onSelect: () => void pictureReading.read(filenames.filter((filename) => unreadPictures.has(filename))),
+          },
+        ]
+      : [];
   const kitFolder = (folder: BackgroundLibraryFolder): KitFolder => ({
     id: folder.id,
     name: folder.name,
     itemIds: backgrounds.filter((background) => background.folderId === folder.id).map((background) => background.id),
   });
   const folderMenu = (folder: BackgroundLibraryFolder): KitAction[] => [
+    ...readPicturesAction(
+      backgrounds
+        .filter((background) => background.folderId === folder.id && background.source === "user")
+        .map((background) => background.filename),
+      "read-pictures",
+      t("library.backgrounds.readFolderPictures"),
+    ),
     {
       key: "rename",
       label: "Rename",
@@ -318,6 +341,9 @@ export function BackgroundsPage() {
               onSelect: () => setPicked({ kind: "library", id: background.id }),
             },
           ]
+        : []),
+      ...(background.source === "user"
+        ? readPicturesAction([background.filename], "read-picture", t("library.backgrounds.readPictureNow"))
         : []),
       ...(readsPictures && background.source === "user"
         ? [
@@ -626,6 +652,47 @@ export function BackgroundsPage() {
         }
       />
 
+      {readsPictures && pictureStatus && source !== "characters" ? (
+        <div className="ov-bgread" data-component="BackgroundsPage.PictureReading">
+          <span className="ov-bgread__text">
+            <strong>{t("library.backgrounds.findByPicture")}</strong>{" "}
+            {t("library.backgrounds.picturesReadShort", { read: pictureStatus.read, total: pictureStatus.total })}
+            {pictureStatus.reading ? (
+              <>
+                {" · "}
+                {t("library.backgrounds.readingNow")}
+              </>
+            ) : pictureStatus.paused ? (
+              <>
+                {" · "}
+                {t("library.backgrounds.readingPaused")}
+              </>
+            ) : null}
+          </span>
+          <span className="ov-bgread__controls">
+            <ToolbarSelect<PictureReadingMode>
+              value={pictureStatus.mode}
+              onChange={(mode) => void pictureReading.setMode(mode)}
+              label={t("library.backgrounds.readNewPictures")}
+              title={t("library.backgrounds.readNewPicturesHelp")}
+              options={[
+                { value: "auto", label: t("library.backgrounds.readAutomatically") },
+                { value: "ask", label: t("library.backgrounds.readWhenAsked") },
+              ]}
+            />
+            {pictureStatus.reading ? (
+              <button type="button" className="ov-btn" onClick={() => void pictureReading.pause()}>
+                {t("ui.backgroundWork.pause")}
+              </button>
+            ) : pictureStatus.unread.length > 0 ? (
+              <button type="button" className="ov-btn" onClick={() => void pictureReading.read(null)}>
+                {t("library.backgrounds.readAllPictures")}
+              </button>
+            ) : null}
+          </span>
+        </div>
+      ) : null}
+
       {pickedItem ? (
         <BackgroundDetail
           key={pickedItem.id}
@@ -667,7 +734,18 @@ export function BackgroundsPage() {
           {renderCard(similarTo)}
           {similarItems.map((item) => renderCard(item.background, item.samePicture))}
           {similar.data === null ? (
-            <p className="ov-gallery__note ov-kit-folder-cell">{t("library.backgrounds.notReadYet")}</p>
+            <p className="ov-gallery__note ov-kit-folder-cell">
+              {t("library.backgrounds.notReadYet")}{" "}
+              {unreadPictures.has(similarTo.filename) && !pictureStatus?.reading ? (
+                <button
+                  type="button"
+                  className="ov-conn__link"
+                  onClick={() => void pictureReading.read([similarTo.filename])}
+                >
+                  {t("library.backgrounds.readPictureNow")}
+                </button>
+              ) : null}
+            </p>
           ) : null}
           {similar.isError ? (
             <p className="ov-gallery__note ov-kit-folder-cell" role="alert">

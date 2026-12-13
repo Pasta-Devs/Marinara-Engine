@@ -6,25 +6,42 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../../lib/api-client";
+import { useBackgroundWork } from "./use-background-work";
 
-export type PictureSearchStatus = { readsPictures: boolean; read: number; total: number };
+export type PictureReadingMode = "auto" | "ask";
+export type PictureSearchStatus = {
+  readsPictures: boolean;
+  read: number;
+  total: number;
+  /** Library filenames with no picture vector yet. */
+  unread: string[];
+  /** "auto": new pictures are read once something needs them; "ask": only when the user asks. */
+  mode: PictureReadingMode;
+  paused: boolean;
+  reading: boolean;
+};
 export type PictureMatch = { filename: string; score: number; samePicture?: boolean };
 
 const SEARCH_KEY = ["backgrounds", "picture-search"] as const;
 const STATUS_KEY = [...SEARCH_KEY, "status"] as const;
 
-/** Whether pictures can be searched, and how many are read; polls while pictures are still being read. */
+/** Whether pictures can be searched, and how many are read; asks again as the reading goes on. */
 export function useBackgroundPictureSearchStatus() {
   const queryClient = useQueryClient();
   const status = useQuery({
     queryKey: STATUS_KEY,
     queryFn: () => api.get<PictureSearchStatus>("/backgrounds/picture-search/status"),
     staleTime: 30_000,
-    refetchInterval: (query) => {
-      const status = query.state.data;
-      return status?.readsPictures && status.read < status.total ? 20_000 : false;
-    },
   });
+  // The top bar's background work says when another picture is read, or the reading stops.
+  const job = useBackgroundWork().find((item) => item.kind === "background-pictures");
+  const progress = job ? `${job.done ?? 0}` : "idle";
+  const lastProgress = useRef(progress);
+  useEffect(() => {
+    if (progress === lastProgress.current) return;
+    lastProgress.current = progress;
+    void queryClient.invalidateQueries({ queryKey: STATUS_KEY });
+  }, [progress, queryClient]);
   // Each newly read picture can change what a search or "Find similar" finds: ask again for the ones on screen.
   const read = status.data?.read;
   const lastRead = useRef(read);
@@ -74,4 +91,15 @@ export function useSimilarBackgrounds(filename: string | null) {
     enabled: !!filename,
     staleTime: 30_000,
   });
+}
+
+/** Read pictures now (null: every one not read yet), pause the reading, or choose whether new ones are read. */
+export function usePictureReadingActions() {
+  const queryClient = useQueryClient();
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: STATUS_KEY });
+  return {
+    read: (filenames: string[] | null) => api.post("/backgrounds/picture-search/read", { filenames }).finally(refresh),
+    pause: () => api.post("/backgrounds/picture-search/pause", {}).finally(refresh),
+    setMode: (mode: PictureReadingMode) => api.put("/backgrounds/picture-search/mode", { mode }).finally(refresh),
+  };
 }

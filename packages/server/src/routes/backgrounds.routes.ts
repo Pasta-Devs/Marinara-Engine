@@ -26,7 +26,10 @@ import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-f
 import { createAgentsStorage } from "../services/storage/agents.storage.js";
 import {
   libraryPictureSearchStatus,
+  pauseBackgroundPictureReading,
+  readBackgroundPictures,
   SAME_PICTURE_SIMILARITY,
+  setPictureReadingMode,
   searchLibraryBackgroundsByPicture,
   similarLibraryBackgrounds,
 } from "../services/generation/background-picture-ranking.js";
@@ -421,6 +424,31 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     return {
       matches: matches.map((match) => ({ ...match, samePicture: match.score >= SAME_PICTURE_SIMILARITY })),
     };
+  });
+
+  // Read pictures now (all, a folder's or one), pause, and whether new pictures are read without asking.
+  app.post("/picture-search/read", async (req, reply) => {
+    const parsed = z
+      .object({ filenames: z.array(z.string().min(1).max(500)).max(5000).nullable().optional() })
+      .safeParse(req.body ?? {});
+    if (!parsed.success) return reply.status(400).send({ error: "Invalid picture list" });
+    const filenames = parsed.data.filenames?.map((filename) => basename(filename)) ?? null;
+    if (!(await readBackgroundPictures(app.db, filenames))) {
+      return reply.status(409).send({ error: "The Embeddings model does not read pictures" });
+    }
+    return { ok: true };
+  });
+
+  app.post("/picture-search/pause", async () => {
+    pauseBackgroundPictureReading();
+    return { ok: true };
+  });
+
+  app.put("/picture-search/mode", async (req, reply) => {
+    const parsed = z.object({ mode: z.enum(["auto", "ask"]) }).safeParse(req.body);
+    if (!parsed.success) return reply.status(400).send({ error: "mode must be auto or ask" });
+    await setPictureReadingMode(parsed.data.mode);
+    return { mode: parsed.data.mode };
   });
 
   app.get("/folders", async () => readOrganization().folders);

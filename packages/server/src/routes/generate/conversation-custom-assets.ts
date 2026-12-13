@@ -134,6 +134,7 @@ async function embedWithSource(
 const assetPictures = new EmbeddingPictureStore(
   dataPath(DATA_DIR, "customStickers", ".picture-vectors.json"),
   "custom-assets",
+  "sticker-pictures",
 );
 
 /** Wait for emoji and sticker pictures being read (regressions). */

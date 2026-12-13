@@ -122,7 +122,7 @@ try {
     const { EmbeddingPictureStore } = await import("../../../packages/server/src/services/embedding-picture-store.js");
     const storeFile = join(directory, "store.json");
     mkdirSync(storeFile); // a folder where the file goes: the first write fails
-    const store = new EmbeddingPictureStore(storeFile, "test");
+    const store = new EmbeddingPictureStore(storeFile, "test", "sticker-pictures");
     const refused = (await embeddingPictureFromFile(cloud))!;
     const picky: MemoryRecallEmbeddingSource = {
       ...looking,

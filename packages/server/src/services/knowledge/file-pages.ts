@@ -9,6 +9,7 @@
 // Vectors come from the app-wide Embeddings default (Connections > Embeddings), else the built-in small embedder,
 // as game assets use them. They are kept in knowledge-sources/.pages/<file id>/ with the rendered page pictures,
 // by embedding space and file version, so they are made again only when either changes.
+import { beginBackgroundWork } from "../background-work.js";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
@@ -417,7 +418,14 @@ export function indexFilePages(file: FilePageSource, embedder: FilePageEmbedder)
   const key = `${file.id}:${embedder.space}`;
   const existing = running.get(key);
   if (existing) return existing;
-  const run = oneAtATime(() => buildIndex(file, embedder))
+  const run = oneAtATime(async () => {
+    const job = beginBackgroundWork({ kind: "file-pages", label: file.name, using: embedder.source?.label });
+    try {
+      return await buildIndex(file, embedder);
+    } finally {
+      job.end();
+    }
+  })
     .catch((error: unknown) => {
       logger.warn(error, "[knowledge-pages] Could not make %s searchable by page", file.name);
       return null;

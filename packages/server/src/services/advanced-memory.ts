@@ -1,3 +1,4 @@
+import { beginBackgroundWork } from "./background-work.js";
 import { partialInput } from "@marinara-engine/shared";
 import { sha256Hex } from "../utils/sha256.js";
 import {
@@ -241,6 +242,25 @@ const activeOperations = new Map<
 const coordinatorQueues = new Map<string, Promise<unknown>>();
 /** Automatic message visibility has its own queue so a generation never waits on long summaries (#7192). */
 const visibilityQueues = new Map<string, Promise<unknown>>();
+/** Upkeep nobody waits on (after a reply) is listed in the top bar's background work while it runs. */
+const memoryUpkeepJobs = new Map<string, ReturnType<typeof beginBackgroundWork>>();
+function reportMemoryUpkeep(chatId: string, job: AdvancedMemoryJob) {
+  const running = job.status === "running" && job.blocking === false;
+  const listed = memoryUpkeepJobs.get(chatId);
+  if (!running) {
+    listed?.end();
+    memoryUpkeepJobs.delete(chatId);
+    return;
+  }
+  const progress = { done: job.completed, total: job.total || undefined };
+  if (listed) listed.update(progress);
+  else
+    memoryUpkeepJobs.set(
+      chatId,
+      beginBackgroundWork({ kind: "memory-upkeep", key: `memory-upkeep:${chatId}`, chatId, ...progress }),
+    );
+}
+
 const IDLE_JOB: AdvancedMemoryJob = { status: "idle", stage: "idle", completed: 0, total: 0, error: null };
 const MEMORY_BUDGET_TOLERANCE = 2000;
 const SCENE_TIMELINE = { id: "scene-timeline", revision: "manual-v1" };
@@ -1755,7 +1775,10 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
       },
       { withSummaryEntries: true, touchUpdatedAt: false },
     );
-    if (emitted) options.onProgress?.(emitted);
+    if (emitted) {
+      options.onProgress?.(emitted);
+      reportMemoryUpkeep(ctx.chatId, emitted);
+    }
   }
 
   async function connection(ctx: Context, initial = false) {

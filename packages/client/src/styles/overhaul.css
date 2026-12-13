@@ -22707,3 +22707,167 @@ button.ov-conn-card__name:hover b {
   padding: 0 !important;
   border-radius: 0.75rem !important;
 }
+
+/* ─── Top bar: "Working · 2" while the Engine does background work (BackgroundWorkButton) ─── */
+.ov-bgwork-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  height: 1.75rem;
+  padding: 0 0.625rem 0 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--ov-accent) 45%, var(--ov-line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ov-accent) 10%, var(--marinara-topbar-surface, var(--background)));
+  color: var(--ov-accent-text);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ov-bgwork-chip.is-on {
+  background: color-mix(in srgb, var(--ov-accent) 18%, var(--marinara-topbar-surface, var(--background)));
+}
+.ov-bgwork-chip__ring {
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid color-mix(in srgb, var(--ov-accent) 25%, transparent);
+  border-top-color: var(--ov-accent);
+  border-radius: 50%;
+  /* Still on purpose: a ring that spins for minutes repaints the top bar all that time (battery on a phone) and
+     keeps Show tap timings' "smooth" from ever settling. */
+  transform: rotate(45deg);
+}
+.ov-bgwork-chip.is-touch {
+  position: relative;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.ov-bgwork-chip.is-touch .ov-bgwork-chip__ring {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.ov-bgwork-chip__badge {
+  position: absolute;
+  top: 0.125rem;
+  right: 0.125rem;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: var(--ov-accent);
+  color: var(--primary-foreground, #fff);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1rem;
+  text-align: center;
+}
+.ov-bgwork__popover {
+  width: min(24rem, calc(100vw - 1rem));
+  padding: 0.5rem;
+}
+.ov-bgwork__title {
+  margin: 0;
+  padding: 0.375rem 0.5rem 0.5rem;
+  color: var(--ov-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ov-bgwork__list {
+  display: grid;
+  gap: 0.375rem;
+}
+.ov-bgwork__sheet-body {
+  padding: 0 0.5rem 0.5rem;
+}
+.ov-bgwork__job {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  text-align: left;
+}
+[dir="rtl"] .ov-bgwork__job {
+  text-align: right;
+}
+.ov-bgwork__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.ov-bgwork__line strong {
+  min-width: 0;
+  font-weight: 600;
+}
+.ov-bgwork__count,
+.ov-bgwork__details {
+  color: var(--ov-muted);
+  font-size: 0.75rem;
+}
+.ov-bgwork__count {
+  flex: none;
+}
+.ov-bgwork__details {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ov-bgwork__actions {
+  display: flex;
+  flex: none;
+  gap: 0.375rem;
+}
+.ov-bgwork__bar {
+  position: relative;
+  height: 0.25rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+.ov-bgwork__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ov-accent);
+}
+/* No count to show: a still, faint full bar (see the ring above for why nothing moves). */
+.ov-bgwork__bar.is-busy > span {
+  width: 100%;
+  opacity: 0.35;
+}
+
+/* Backgrounds: the "Find by picture" strip under the toolbar */
+.ov-bgread {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ov-line);
+  border-radius: 0.625rem;
+  font-size: 0.8125rem;
+}
+.ov-bgread__text {
+  flex: 1 1 14rem;
+  min-width: 0;
+  color: var(--ov-muted);
+}
+.ov-bgread__text strong {
+  color: var(--ov-text);
+  font-weight: 600;
+}
+.ov-bgread__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}

@@ -14,12 +14,16 @@ const {
   addPictureDescribedBackgrounds,
   describeLibraryBackgroundsByPicture,
   libraryPictureSearchStatus,
+  pauseBackgroundPictureReading,
+  readBackgroundPictures,
   SAME_PICTURE_SIMILARITY,
+  setPictureReadingMode,
   searchLibraryBackgroundsByPicture,
   similarLibraryBackgrounds,
   rankLibraryBackgroundsByPicture,
   settleBackgroundPictureRanking,
 } = await import("../../../packages/server/src/services/generation/background-picture-ranking.js");
+const { listBackgroundWork } = await import("../../../packages/server/src/services/background-work.js");
 const { buildBackgroundAgentCandidates } =
   await import("../../../packages/server/src/services/generation/background-agent-candidates.js");
 
@@ -427,6 +431,77 @@ try {
         const allFound = await searchLibraryBackgroundsByPicture(null as never, "the ocean", allOcean);
         assert.equal(allFound.length, (await libraryPictureSearchStatus(null as never, allOcean)).read);
         assert.ok(allFound.length > 1);
+      },
+    },
+    {
+      name: "pictures are read only when asked in 'ask' mode, Pause stops the reading, and the top bar lists it",
+      run: async () => {
+        if (!sharp) {
+          console.log("sharp is not installed here: nothing to check");
+          return;
+        }
+        writeFileSync(join(backgrounds, "ask-one.png"), await png(10, 200, 10));
+        writeFileSync(join(backgrounds, "ask-two.png"), await png(200, 10, 200));
+        let listed: ReturnType<typeof listBackgroundWork>["items"] = [];
+        let pauseOnRead = false;
+        let reads = 0;
+        const asking = {
+          spaceId: "fixture:ask-mode",
+          label: "Fixture model",
+          async embed(texts: string[]) {
+            return texts.map(() => [1, 0]);
+          },
+          async embedPictures(documents: Array<{ picture: string }>) {
+            reads += documents.length;
+            listed = listBackgroundWork().items;
+            if (pauseOnRead) pauseBackgroundPictureReading();
+            return documents.map(() => [0, 1]);
+          },
+        };
+        await setPictureReadingMode("ask");
+        await libraryPictureSearchStatus(null as never, asking);
+        await settleBackgroundPictureRanking();
+        assert.equal(reads, 0, "nothing is read without asking");
+        const before = await libraryPictureSearchStatus(null as never, asking);
+        assert.equal(before.mode, "ask");
+        assert.ok(before.unread.includes("ask-one.png"));
+
+        assert.equal(await readBackgroundPictures(null as never, ["ask-one.png"], asking), true);
+        await settleBackgroundPictureRanking();
+        assert.equal(reads, 1, "only the picture asked for is read");
+        const job = listed.find((item) => item.kind === "background-pictures");
+        assert.equal(job?.total, 1, "the top bar lists the reading while it runs");
+        assert.equal(job?.using, "Fixture model");
+        assert.equal(job?.canPause, true);
+        assert.equal(
+          listBackgroundWork().items.some((item) => item.kind === "background-pictures"),
+          false,
+          "and drops it once done",
+        );
+        const afterOne = await libraryPictureSearchStatus(null as never, asking);
+        assert.equal(afterOne.unread.includes("ask-one.png"), false);
+
+        // Automatic reading, paused during its first picture: it stops there and stays stopped.
+        await setPictureReadingMode("auto");
+        pauseOnRead = true;
+        reads = 0;
+        await libraryPictureSearchStatus(null as never, asking);
+        await settleBackgroundPictureRanking();
+        assert.equal(reads, 1, "Pause stops after the picture being read");
+        const paused = await libraryPictureSearchStatus(null as never, asking);
+        await settleBackgroundPictureRanking();
+        assert.equal(paused.paused, true);
+        assert.equal(reads, 1, "nothing more is read while paused");
+
+        // "Read all now" goes on.
+        pauseOnRead = false;
+        await readBackgroundPictures(null as never, null, asking);
+        await settleBackgroundPictureRanking();
+        const all = await libraryPictureSearchStatus(null as never, asking);
+        await settleBackgroundPictureRanking();
+        assert.deepEqual(all.unread, []);
+        assert.equal(all.paused, false);
+        assert.equal(await readBackgroundPictures(null as never, null, null), false, "no picture-reading model");
       },
     },
   ]);

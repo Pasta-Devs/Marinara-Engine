@@ -71,6 +71,7 @@ import {
   stripChatDateSuffix,
 } from "../../lib/chat-display";
 import { resolveLiveConversationStatus } from "../../lib/conversation-presence-status";
+import { BackgroundWorkButton } from "./BackgroundWorkButton";
 import { useDocsIndex } from "../../hooks/use-docs";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn } from "../../lib/utils";
@@ -1305,6 +1306,7 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
         </button>
         <div className="ov-topbar__right">
           <MariTopbarStatus state={mariEdgeGlow} />
+          <BackgroundWorkButton />
           <button
             type="button"
             className={cn("ov-text-btn", current?.kind === "docs" && "is-on")}
