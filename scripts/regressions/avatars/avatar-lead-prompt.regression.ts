@@ -94,11 +94,15 @@ for (const promptMode of ["natural", "danbooru"] as const) {
 }
 
 // #10752: a saved lead (preserveSourcePrompt) keeps its wording and stays positive: a name that starts with "No" is
-// not read as an exclusion, and an instruction such as "Draw a portrait of" is not trimmed.
+// not read as an exclusion, an instruction such as "Draw a portrait of" is not trimmed, and "tags:" is not a label.
 for (const profile of DEFAULT_IMAGE_STYLE_PROFILES.filter((entry) =>
   ["auto", "anime", "danbooru", "realistic", "off"].includes(entry.id),
 )) {
-  for (const lead of ["No Face on a plain white background", "Draw a portrait of Mira"]) {
+  for (const lead of [
+    "No Face on a plain white background",
+    "Draw a portrait of Mira",
+    "Draw Mira wearing dog tags: engraved silver metal",
+  ]) {
     const compiled = compileImagePrompt({
       kind: "avatar",
       prompt: lead,

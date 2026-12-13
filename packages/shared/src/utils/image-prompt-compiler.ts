@@ -282,7 +282,7 @@ function compileImagePromptPass(
     const shouldDistill = part.sourcePrompt && !preserveGeneratedPrompt;
     // A lead the user saved stays positive and keeps its wording ("No Face on …", "Draw a portrait of …").
     const keepAsWritten = part.sourcePrompt && input.preserveSourcePrompt === true;
-    for (const fragment of splitPromptFragments(part.value, fragmentMode, shouldDistill)) {
+    for (const fragment of splitPromptFragments(part.value, fragmentMode, shouldDistill, keepAsWritten)) {
       const negative = keepAsWritten ? null : extractNegativeFragment(fragment);
       if (negative) {
         negativeFragments.push(...splitNegativePromptItems(negative));
@@ -649,16 +649,21 @@ function splitPromptFragments(
   value: string | null | undefined,
   promptMode: ImageStyleProfile["promptMode"],
   sourcePrompt = false,
+  // A lead the user saved keeps words such as "tags:" or "avoid:"; only generated prompts carry those as labels.
+  keepLabels = false,
 ): string[] {
   const text = (value ?? "").trim();
   if (!text) return [];
 
-  const normalized = text
+  const sentences = text
     .replace(/\r\n?/g, "\n")
-    .replace(/[.!?]\s+(?=(?:avoid|no|without|exclude|do not include|don't include)\b)/gi, "\n")
-    .replace(/\b(?:avoid|negative prompt|undesired content)\s*:/gi, "\navoid ")
-    .replace(/\b(?:SD|Stable Diffusion)\/Illustrious\s+tags?\s*:/gi, "\n")
-    .replace(/\b(?:positive prompt|tags?)\s*:/gi, "\n");
+    .replace(/[.!?]\s+(?=(?:avoid|no|without|exclude|do not include|don't include)\b)/gi, "\n");
+  const normalized = keepLabels
+    ? sentences
+    : sentences
+        .replace(/\b(?:avoid|negative prompt|undesired content)\s*:/gi, "\navoid ")
+        .replace(/\b(?:SD|Stable Diffusion)\/Illustrious\s+tags?\s*:/gi, "\n")
+        .replace(/\b(?:positive prompt|tags?)\s*:/gi, "\n");
 
   if (promptMode === "natural") {
     const fragments: string[] = [];
