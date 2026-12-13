@@ -14,6 +14,8 @@ Czym innym jest **preset promptu**. Decyduje on o strukturze promptu systemowego
 
 Czat zmienia się od razu. Jeśli profil włącza albo wyłącza **Hide summarised messages** (ukrywanie podsumowanych wiadomości), podsumowane wiadomości czatu w tej samej chwili zostają ukryte przed modelem albo znów stają się dla niego widoczne.
 
+Aby zastosować profil do wielu czatów naraz albo przywrócić im ustawienia za pomocą **Default**, zaznacz je na liście czatów. Zobacz [Zastosowanie profilu do wielu czatów](managing-chats.md#applying-a-profile-to-several-chats).
+
 Jeśli to nie zadziałało: gdy wartości czatu nie odpowiadają żadnemu zapisanemu profilowi, lista pokazuje **Custom settings profile** (własny profil ustawień). Jeśli zastosowany profil został usunięty, lista pokazuje **Missing profile - choose a profile** (brak profilu, wybierz profil). Wybierz inny profil.
 
 ## Tworzenie lub edycja profilu

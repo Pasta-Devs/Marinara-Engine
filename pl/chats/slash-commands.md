@@ -65,7 +65,7 @@ Komenda `/remind` przyjmuje czas z jednostką `h` (godziny), `m` (minuty) lub `s
 | Komenda | Co robi |
 | --- | --- |
 | `/guided` | Kieruje następną odpowiedzią. Także `/narrator`, `/narrate`, `/nar`. Format: `/guided [direction]`. |
-| `/as` | Wysyła wiadomość w imieniu postaci albo prosi tę postać o odpowiedź. Także `/respond`. Format: `/as [name] [message (optional)]`. |
+| `/as` | Wysyła wiadomość w imieniu postaci albo prosi tę postać o odpowiedź. Pliki załączone w polu wiadomości trafiają razem z wiadomością postaci. Także `/respond`. Format: `/as [name] [message (optional)]`. |
 | `/emote` | Wypisuje wyrazy twarzy sprite'ów albo przełącza wyraz twarzy. Także `/emotion`, `/sprite`. Format: `/emote [expression]`. |
 | `/roll` | Rzuca kośćmi i wysyła wynik. Także `/r`, `/dice`. Format: `/roll [dice (optional)]`. |
 | `/random` | Prosi model o dodanie niespodziewanego wydarzenia. Także `/rand`, `/event`. |
@@ -91,7 +91,7 @@ Zamiast `respond as` działają też `reply as` i `respond for`. Zobacz [Sterowa
 
 ### Wysyłanie wiadomości w imieniu postaci
 
-Pomiń wiadomość, a model napisze kolejną odpowiedź tej postaci.
+Pomiń wiadomość, a model napisze kolejną odpowiedź tej postaci. Pliki załączone w polu wiadomości są publikowane razem z wiadomością postaci, tak jakby ta postać je wysłała. Przy samych plikach, bez wiadomości, pliki zostają opublikowane same. Jeśli wybierzesz wiadomość, na którą chcesz odpowiedzieć, wiadomość postaci odpowiada na nią.
 
 ```text
 /as Dottore "The experiment begins."
