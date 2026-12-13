@@ -15,7 +15,9 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf
 const modal = read("../../packages/client/src/components/modals/create-connection/CreateConnectionModalContent.tsx");
 const picker = read("../../packages/client/src/components/connections/ConnectionSelect.tsx");
 const access = read("../../packages/client/src/components/modals/create-connection/AccessStep.tsx");
-const backup = read("../../packages/server/src/routes/backup.routes.ts");
+const backup =
+  read("../../packages/server/src/routes/backup.routes.ts") +
+  read("../../packages/server/src/services/backup/profile-rows.ts");
 const connections = read("../../packages/server/src/routes/connections.routes.ts");
 const presence = read("../../packages/server/src/routes/generate/conversation-presence-runtime.ts");
 const generation = read("../../packages/server/src/routes/generate.routes.ts");

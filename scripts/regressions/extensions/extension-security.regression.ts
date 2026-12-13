@@ -60,7 +60,7 @@ const runtimeSource = readSource(
 );
 const sandboxSource = readSource("../../../packages/server/src/services/extensions/personal-extension-sandbox.ts");
 const schemaSource = readSource("../../../packages/shared/src/schemas/personal-extension.schema.ts");
-const backupSource = readSource("../../../packages/server/src/routes/backup.routes.ts");
+const backupSource = readSource("../../../packages/server/src/services/backup/profile-rows.ts");
 const professorMariSource = readSource(
   "../../../packages/server/src/services/professor-mari/workspace-agent.service.ts",
 );
