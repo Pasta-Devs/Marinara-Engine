@@ -56,6 +56,7 @@ import {
 import { ProviderIcon } from "./ProviderIcon";
 import { DownloadFailedNote } from "./DownloadFailedNote";
 import { useLanguageName } from "./use-language-name";
+import { confirmReplaceModel, ModelPreviewNote, RemovePreviewedButton, ReplaceModelButton } from "./LocalModelShared";
 
 /** A short line in each language a preview can read; the person can type their own. */
 const SAMPLE_LINES: Record<string, string> = {
@@ -471,9 +472,10 @@ export function BuiltinTtsDetail() {
     active ??
     data.models.find((model) => model.id === recommended) ??
     data.models[0]!;
-  // While a picked model downloads, the page shows it: it becomes the model in use when done.
-  const pickedDownload = downloading && downloading.modelId === picked ? choice : null;
-  const shown = pickedDownload ?? active ?? choice;
+  // Another model picked while one is installed is only a preview (Dec 13): the page shows its facts, Replace makes
+  // it the one Voice speaks with. While it downloads the page keeps showing it; it is the model in use when done.
+  const preview = active && choice.id !== active.id ? choice : null;
+  const shown = preview ?? active ?? choice;
   const busy =
     download.isPending ||
     useModel.isPending ||
@@ -519,14 +521,26 @@ export function BuiltinTtsDetail() {
     download.mutate({ modelId: model.id, use: true }, { onError: report });
   };
 
-  const pickModel = async (model: BuiltinTtsModelInfo) => {
-    if (!active) return setPicked(model.id);
-    if (model.id === active.id) return;
-    if (!installed(model.id)) return startDownload(model);
-    useModel.mutate(model.id, {
-      onSuccess: () => toast.success(t("connections.builtinTts.switched", { model: model.label })),
-      onError: report,
+  const replace = async () => {
+    if (!active || !preview) return;
+    const downloaded = installed(preview.id);
+    const confirmed = await confirmReplaceModel(t, {
+      from: active.label,
+      to: preview.label,
+      downloadBytes: downloaded ? null : preview.downloadBytes,
+      keepsOld: true,
+      notes: [preview.id === "supertonic-3" && !downloaded && t("connections.builtinTts.supertonicTerms")],
     });
+    if (!confirmed) return;
+    if (downloaded)
+      useModel.mutate(preview.id, {
+        onSuccess: () => {
+          setPicked(null);
+          toast.success(t("connections.builtinTts.switched", { model: preview.label }));
+        },
+        onError: report,
+      });
+    else download.mutate({ modelId: preview.id, use: true }, { onError: report });
   };
 
   const removeFiles = async () => {
@@ -627,10 +641,7 @@ export function BuiltinTtsDetail() {
           <Select
             value={shown.id}
             disabled={busy || !!downloading}
-            onChange={(id) => {
-              const model = data.models.find((entry) => entry.id === id);
-              if (model) void pickModel(model);
-            }}
+            onChange={(id) => setPicked(id === active?.id ? null : (id as BuiltinTtsModelId))}
             label={t("connections.device.fact.model")}
             className={DEVICE_FIELD}
             options={data.models.map((model) => ({
@@ -644,6 +655,7 @@ export function BuiltinTtsDetail() {
             }))}
           />
           <span className="mt-1 block text-[0.6875rem] text-[var(--muted-foreground)]">{describe(shown)}</span>
+          {preview && active && <ModelPreviewNote installed={active.label} />}
         </FactRow>
         <FactRow label={t("connections.builtinTts.languages")}>
           {languagesOf(shown)
@@ -656,10 +668,13 @@ export function BuiltinTtsDetail() {
             {t("connections.builtinTts.unloadsWhenIdle")}
           </span>
         </FactRow>
-        <FactRow label={t("connections.device.fact.usedBy")}>
-          {inUse ? t(jobLabelKey(JOB.voice)) : t("connections.device.usedBy.none")}
-        </FactRow>
-        {active?.id === "supertonic-3" && (
+        {/* What uses the installed model and its own settings; a previewed one has neither yet. */}
+        {!preview && (
+          <FactRow label={t("connections.device.fact.usedBy")}>
+            {inUse ? t(jobLabelKey(JOB.voice)) : t("connections.device.usedBy.none")}
+          </FactRow>
+        )}
+        {!preview && active?.id === "supertonic-3" && (
           <FactRow label={t("connections.builtinTts.readsIn")}>
             <Select
               value={data.settings.language}
@@ -684,7 +699,7 @@ export function BuiltinTtsDetail() {
             )}
           </FactRow>
         )}
-        {active?.id === "supertonic-3" && data.settings.language === "auto" && (
+        {!preview && active?.id === "supertonic-3" && data.settings.language === "auto" && (
           <FactRow label={t("connections.builtinTts.latinText")}>
             <Select
               value={data.settings.latinLanguage}
@@ -734,6 +749,13 @@ export function BuiltinTtsDetail() {
             </button>
           </div>
         </div>
+      ) : preview && active && !failedDownload ? (
+        <ReplaceModelButton
+          model={preview.label}
+          downloadBytes={installed(preview.id) ? null : preview.downloadBytes}
+          disabled={busy}
+          onClick={() => void replace()}
+        />
       ) : !active && !failedDownload ? (
         // After a failed download its Retry (below) is the one Download button.
         <button
@@ -758,7 +780,7 @@ export function BuiltinTtsDetail() {
         />
       )}
 
-      {active && (
+      {active && !preview && (
         <section className={DETAIL_CARD_CLASS} data-builtin-tts-voices>
           <div className="text-xs font-semibold text-[var(--foreground)]">{t("connections.builtinTts.voices")}</div>
           <div className="mt-2 flex flex-col gap-2">
@@ -805,7 +827,7 @@ export function BuiltinTtsDetail() {
         </section>
       )}
 
-      {active && activeVoices.length > 1 && (
+      {active && !preview && activeVoices.length > 1 && (
         <BlendCard data={data} voices={activeVoices} sample={sampleText} player={player} />
       )}
 
@@ -815,7 +837,15 @@ export function BuiltinTtsDetail() {
         </p>
       )}
 
-      {active && !downloading && (
+      {active && preview && installed(preview.id) && !downloading && (
+        <RemovePreviewedButton
+          model={preview.label}
+          installed={active.label}
+          disabled={busy}
+          onRemove={() => remove.mutate(preview.id, { onSuccess: () => setPicked(null), onError: report })}
+        />
+      )}
+      {active && !downloading && !preview && (
         <button
           type="button"
           disabled={busy}

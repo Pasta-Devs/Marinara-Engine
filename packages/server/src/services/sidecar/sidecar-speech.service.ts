@@ -310,6 +310,9 @@ class SidecarSpeechService {
       modelDisplayName: activeModel && this.isModelDownloaded(activeModel.id) ? activeModel.label : null,
       modelSize: this.getModelSize(activeModelId),
       models: SIDECAR_SPEECH_MODELS,
+      downloadedModelIds: SIDECAR_SPEECH_MODELS.filter((model) => this.isModelDownloaded(model.id)).map(
+        (model) => model.id,
+      ),
       downloadProgress: this.downloadProgress,
       error: this.lastError,
       platform: process.platform,

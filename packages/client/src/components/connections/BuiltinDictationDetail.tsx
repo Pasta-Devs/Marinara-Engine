@@ -24,6 +24,7 @@ import {
   type DeviceEngine,
 } from "./DeviceDetail";
 import { ProviderIcon } from "./ProviderIcon";
+import { confirmReplaceModel, ModelPreviewNote, RemovePreviewedButton, ReplaceModelButton } from "./LocalModelShared";
 
 export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
   const { t } = useTranslation();
@@ -34,6 +35,7 @@ export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
     speechModelDisplayName,
     speechModelSize,
     speechModels: listedModels,
+    speechDownloadedModelIds,
     speechConfig,
     speechRuntime,
     speechDownloadProgress,
@@ -51,16 +53,33 @@ export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
   }, [fetchSpeechStatus]);
 
   const downloading = speechDownloadProgress?.status === "downloading" || speechStatus === "downloading_model";
-  const installed = speechModels.find((model) => model.id === speechConfig.modelId) ?? null;
-  const shown =
-    (speechModelDownloaded ? installed : null) ??
-    speechModels.find((model) => model.id === choice) ??
-    speechModels[0] ??
-    null;
+  const installed = speechModelDownloaded
+    ? (speechModels.find((model) => model.id === speechConfig.modelId) ??
+      speechModels.find((model) => model.label === speechModelDisplayName) ??
+      null)
+    : null;
+  const shown = speechModels.find((model) => model.id === choice) ?? installed ?? speechModels[0] ?? null;
+  // Another model picked while one is installed is only a preview (Dec 13); Replace makes it the one in use.
+  const preview = installed && shown && shown.id !== installed.id ? shown : null;
+  const previewBytes = preview && !speechDownloadedModelIds.includes(preview.id) ? preview.sizeBytes : null;
 
   const download = async () => {
     if (!shown || downloading) return;
     if (await startSpeechDownload(shown.id)) toast.success(t("connections.device.whisper.downloadedRestart"));
+  };
+  const replace = async () => {
+    if (!installed || !preview || downloading) return;
+    const confirmed = await confirmReplaceModel(t, {
+      from: installed.label,
+      to: preview.label,
+      downloadBytes: previewBytes,
+      keepsOld: true,
+    });
+    if (!confirmed) return;
+    if (await startSpeechDownload(preview.id)) {
+      setChoice(null);
+      toast.success(t("connections.device.whisper.downloadedRestart"));
+    }
   };
   const remove = async () => {
     const confirmed = await showConfirmDialog({
@@ -126,21 +145,25 @@ export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
 
       <section className={DETAIL_CARD_CLASS}>
         <FactRow label={t("connections.device.fact.model")}>
-          {speechModelDownloaded ? (
-            (speechModelDisplayName ?? shown?.label ?? "Whisper")
+          {speechModelDownloaded && !installed ? (
+            (speechModelDisplayName ?? "Whisper")
           ) : (
             <Select
               value={shown?.id ?? null}
               disabled={downloading || !speechAvailable}
-              onChange={(id) => setChoice(id as SidecarSpeechModelId)}
+              onChange={(id) => setChoice(id === installed?.id ? null : (id as SidecarSpeechModelId))}
               label={t("connections.device.fact.model")}
               className={DEVICE_FIELD}
               options={speechModels.map((model) => ({
                 value: model.id as string,
-                label: t("connections.builtinEmbedding.optionToDownload", {
-                  model: model.label,
-                  size: formatBytes(model.sizeBytes),
-                }),
+                // Like the other model pages: a downloaded model by name, the others with their size.
+                label:
+                  model.id === installed?.id || speechDownloadedModelIds.includes(model.id)
+                    ? model.label
+                    : t("connections.builtinEmbedding.optionToDownload", {
+                        model: model.label,
+                        size: formatBytes(model.sizeBytes),
+                      }),
               }))}
             />
           )}
@@ -149,20 +172,23 @@ export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
               {[shown.description].filter(Boolean).join(" ")}
             </span>
           )}
+          {preview && installed && <ModelPreviewNote installed={installed.label} />}
         </FactRow>
         {shown && (
           <FactRow label={t("connections.device.fact.memory")}>
             {t("connections.builtinEmbedding.memoryUpTo", { max: formatBytes(shown.ramBytes) })}
-            {speechModelDownloaded && speechModelSize ? (
+            {speechModelDownloaded && speechModelSize && !preview ? (
               <span className="block text-[0.6875rem] text-[var(--muted-foreground)]">
                 {t("connections.builtinDictation.onDisk", { size: formatBytes(speechModelSize) })}
               </span>
             ) : null}
           </FactRow>
         )}
-        <FactRow label={t("connections.device.fact.usedBy")}>
-          {speechModelDownloaded ? t("connections.builtinDictation.usedBy") : t("connections.device.usedBy.none")}
-        </FactRow>
+        {!preview && (
+          <FactRow label={t("connections.device.fact.usedBy")}>
+            {speechModelDownloaded ? t("connections.builtinDictation.usedBy") : t("connections.device.usedBy.none")}
+          </FactRow>
+        )}
       </section>
 
       {downloading ? (
@@ -177,6 +203,8 @@ export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
             {speechDownloadProgress?.label ?? t("connections.device.whisper.downloading")}
           </span>
         </div>
+      ) : preview && installed && speechAvailable ? (
+        <ReplaceModelButton model={preview.label} downloadBytes={previewBytes} onClick={() => void replace()} />
       ) : !speechModelDownloaded && speechAvailable && shown ? (
         <button
           type="button"
@@ -188,7 +216,26 @@ export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
         </button>
       ) : null}
 
-      {speechModelDownloaded && !downloading && (
+      {installed && preview && speechDownloadedModelIds.includes(preview.id) && !downloading && (
+        <RemovePreviewedButton
+          model={preview.label}
+          installed={installed.label}
+          disabled={removing}
+          onRemove={async () => {
+            setRemoving(true);
+            try {
+              await deleteSpeechModel(preview.id);
+              setChoice(null);
+              toast.success(t("connections.device.whisper.deleted"));
+            } catch (error) {
+              toastError(error, t("connections.device.whisper.deleteFailed"));
+            } finally {
+              setRemoving(false);
+            }
+          }}
+        />
+      )}
+      {speechModelDownloaded && !downloading && !preview && (
         <button
           type="button"
           disabled={removing}
