@@ -1,8 +1,9 @@
-import { useState, useRef, useEffect, useCallback, useLayoutEffect } from "react";
-import { createPortal } from "react-dom";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Search, ImageOff, ExternalLink } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { rememberRecentMedia, useRecentMedia } from "../../hooks/use-recent-media";
+import { api } from "../../lib/api-client";
+import { Popover } from "./Popover";
 import { Spinner } from "./Spinner";
 
 interface GifResult {
@@ -36,88 +37,22 @@ export function GifPicker({ open, onClose, onSelect, anchorRef, containerRef, em
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<GifErrorCode | null>(null);
   const [nextPos, setNextPos] = useState("");
-  const panelRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fetchingRef = useRef(false);
   const recentGifs = useRecentMedia("gif");
 
-  // Position state for portal
-  const [pos, setPos] = useState<{ bottom: number; right?: number; left?: number; maxHeight?: number }>({ bottom: 0 });
-
-  const updatePosition = useCallback(() => {
-    if (!anchorRef?.current) return;
-    const btnRect = anchorRef.current.getBoundingClientRect();
-    const barRect = containerRef?.current?.getBoundingClientRect();
-    const pad = 8;
-    const pickerWidth = 384; // w-96 = 24rem
-    const pickerHeight = 416; // h-[26rem]
-    const viewport = window.visualViewport;
-    const vw = viewport?.width ?? window.innerWidth;
-    const vh = viewport?.height ?? window.innerHeight;
-
-    // Vertical: pin bottom edge above the input bar's top edge
-    const refTop = barRect ? barRect.top : btnRect.top;
-    const bottom = vh - refTop + pad;
-    const maxHeight = Math.min(pickerHeight, Math.max(0, refTop - 2 * pad));
-    // Horizontal: on small screens center it, on larger screens align right edge to button
-    if (vw < 480) {
-      const left = Math.max(8, (vw - Math.min(pickerWidth, vw - 16)) / 2);
-      setPos({ bottom, left, maxHeight });
-    } else {
-      const right = Math.max(8, vw - btnRect.right);
-      setPos({ bottom, right, maxHeight });
-    }
-  }, [anchorRef, containerRef]);
-
-  useLayoutEffect(() => {
-    if (!open || embedded) return;
-    updatePosition();
-    let frame = 0;
-    const scheduleUpdate = () => {
-      if (frame) cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        updatePosition();
-      });
-    };
-    window.addEventListener("resize", scheduleUpdate);
-    window.visualViewport?.addEventListener("resize", scheduleUpdate);
-    window.visualViewport?.addEventListener("scroll", scheduleUpdate);
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
-      window.removeEventListener("resize", scheduleUpdate);
-      window.visualViewport?.removeEventListener("resize", scheduleUpdate);
-      window.visualViewport?.removeEventListener("scroll", scheduleUpdate);
-    };
-  }, [embedded, open, updatePosition]);
-
-  // Close on outside click
+  // Embedded, Escape still closes the host: the conversation media panel shuts on it from this tab. The popup's
+  // Escape is the Popover's.
   useEffect(() => {
-    if (!open) return;
-    const handler = (e: MouseEvent) => {
-      if (
-        panelRef.current &&
-        !panelRef.current.contains(e.target as Node) &&
-        anchorRef?.current &&
-        !anchorRef.current.contains(e.target as Node)
-      ) {
-        onClose();
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [open, onClose, anchorRef]);
-
-  // Close on Escape
-  useEffect(() => {
-    if (!open) return;
+    if (!open || !embedded) return;
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
-  }, [open, onClose]);
+  }, [open, embedded, onClose]);
 
   const fetchGifs = useCallback(async (q: string, pos?: string) => {
     if (fetchingRef.current) return;
@@ -129,7 +64,7 @@ export function GifPicker({ open, onClose, onSelect, anchorRef, containerRef, em
       const params = new URLSearchParams({ limit: "20" });
       if (q.trim()) params.set("q", q.trim());
       if (pos) params.set("pos", pos);
-      const res = await fetch(`/api/gifs/search?${params}`);
+      const res = await api.raw(`/gifs/search?${params}`);
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
         const requestError = new Error(body.error ?? "Failed to fetch GIFs") as GifFetchError;
@@ -223,12 +158,12 @@ export function GifPicker({ open, onClose, onSelect, anchorRef, containerRef, em
         <div className="flex items-center gap-2 rounded-md bg-foreground/5 px-2.5 py-1.5 ring-1 ring-foreground/10 transition-shadow focus-within:ring-foreground/20">
           <Search size="0.875rem" className="shrink-0 text-foreground/45" />
           <input
+            ref={searchRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={localizeUi("ui.ui.gifpicker.searchForGifs")}
             className="flex-1 bg-transparent text-xs outline-none placeholder:text-foreground/35"
-            autoFocus={!embedded}
           />
         </div>
       </div>
@@ -351,19 +286,24 @@ export function GifPicker({ open, onClose, onSelect, anchorRef, containerRef, em
     return <div className="flex h-full min-h-0 flex-col overflow-hidden">{content}</div>;
   }
 
-  return createPortal(
-    <div
-      ref={panelRef}
-      className="fixed z-[9999] flex h-[26rem] w-96 max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-xl border border-foreground/10 bg-[var(--card)] shadow-xl"
-      style={{
-        bottom: pos.bottom,
-        ...(pos.right != null ? { right: pos.right } : {}),
-        ...(pos.left != null ? { left: pos.left } : {}),
-        ...(pos.maxHeight != null ? { maxHeight: pos.maxHeight } : {}),
-      }}
+  if (!anchorRef) return null;
+  return (
+    <Popover
+      open
+      onClose={onClose}
+      anchorRef={anchorRef}
+      // Above the input bar when there is one, else above its button; lined up with the button's right edge.
+      verticalAnchorRef={containerRef}
+      side="top"
+      align="end"
+      gap={8}
+      // Below a modal (z 10000), as before.
+      zIndex={9999}
+      initialFocusRef={searchRef}
+      // Without the shared fade-in, as before.
+      className="flex h-[26rem] max-h-[416px] w-96 flex-col overflow-hidden rounded-xl border-foreground/10 animate-none!"
     >
       {content}
-    </div>,
-    document.body,
+    </Popover>
   );
 }
