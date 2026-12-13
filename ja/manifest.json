@@ -719,8 +719,8 @@
     },
     {
       "path": "prompts/prompt-overrides.md",
-      "sha256": "7151026b8b03197ae4e61a7645f1da1a15fe965cf907399f969b612a80d4bc5b",
-      "bytes": 7679
+      "sha256": "307d34f30eebcbdb0fe1ebd5bce285386f8ce59d30b686c63acacc7be9ed2f34",
+      "bytes": 7685
     },
     {
       "path": "roleplay/backgrounds.md",

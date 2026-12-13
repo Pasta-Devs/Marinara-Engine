@@ -51,13 +51,13 @@ Prompt Overridesでは、チャットモデルに送られるプロンプトは�
 | ボタン | テンプレート |
 | --- | --- |
 | アバター → **Generate with AI** | **Character Avatar Portrait** |
-| **Wardrobe**(ワードローブ)→ アイテムの**Images**(画像)→ **Generate with AI** | **Wardrobe Outfit Picture** |
-| **Character Sheet**(キャラクターシート)→ **Generate with AI**、または**Gallery**(ギャラリー)→ **Generate with AI** → **Character sheet**(キャラクターシート) | **Character Reference Sheet** |
+| **Wardrobe**(ワードローブ) → アイテムの**Images**(画像) → **Generate with AI** | **Wardrobe Outfit Picture** |
+| **Character Sheet**(キャラクターシート) → **Generate with AI**、または**Gallery**(ギャラリー) → **Generate with AI** → **Character sheet**(キャラクターシート) | **Character Reference Sheet** |
 | **Gallery** → **Generate with AI** → **Background**(背景) | **Character Gallery Background** |
 | **Gallery** → **Generate with AI** → **Sticker sheet**(スタンプシート) | **Character Sticker Sheet** |
 | **Gallery** → **Generate with AI** → **Emoji sheet**(絵文字シート) | **Character Emoji Sheet** |
 | ロアブックエディター → カバー → **Generate with AI** | **Lorebook Cover** |
-| **Sprites**(スプライト)→ **Full-body**(全身)→ **Generate Sprites**(スプライトを生成) | **Full-Body Sprite Framing**。全身スプライトのテンプレートのあとに追加されます |
+| **Sprites**(スプライト) → **Full-body**(全身) → **Generate Sprites**(スプライトを生成) | **Full-Body Sprite Framing**。全身スプライトのテンプレートのあとに追加されます |
 
 **Character Avatar Portrait**と**Wardrobe Outfit Picture**は、スタイルプロファイルのタグが追加される画像プロンプトです。`${appearance}`は、**Generate with AI**の画面に入力した外見です。ワードローブのアイテムの場合は、そのアイテムを身に着けたキャラクターになります。`${appearance}`が送られるのは、テンプレートに`${appearance}`がある場合だけです。組み込みの文章は、画像スタイルプロファイルの**Prompt grammar**によって変わります。**Natural language**か**Hybrid**の場合と、**オフ**プロファイルの場合は、文章になります。**Tags**か**Danbooru tags**の場合は、タグになります。プロファイルにすでにアバター用のタグがある場合、そこでの組み込みのアバター用の文章は`${appearance}`だけです。保存したテンプレートは、文法にかかわらず、書いたとおりに送られます。`upper body`のように、スタイルプロファイルがすでに追加しているタグは、二重には送られません。[画像スタイルプロファイル](../media/style-profiles.md)を参照してください。
 
