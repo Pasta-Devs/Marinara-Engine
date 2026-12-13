@@ -2,14 +2,14 @@
 
 A chat setup is a named bundle of reusable chat settings: connection, prompt preset, agents, tools, translation, memory recall, advanced parameters and more. Apply it to another chat instead of setting those options again.
 
-Chat setups live at the top of **Chat settings**. They work in Conversation and Roleplay. Game chats do not show the chat setup controls.
+Chat setups live at the top of **Chat settings**: click **Edit** at the top of Chat settings to show the **Chat setup** row. They work in Conversation and Roleplay. Game chats do not show the chat setup controls.
 
 A **prompt preset** is different. It controls the system prompt structure and generation values, and you edit it on the **Library → Presets** page. See [Preset Editor and Prompt Manager](../prompts/presets.md). A chat setup is the wider bundle, and it can include a prompt preset as one item.
 
 ## Apply a chat setup
 
 1. Open the chat you want to change, then open **Chat settings**. See [Chat settings](chat-settings.md).
-2. Open the **Chat setup** dropdown (labeled **Apply a chat setup to this chat**).
+2. Click **Edit** at the top of Chat settings, then open the **Chat setup** dropdown (labeled **Apply a chat setup to this chat**). Click **Done** when you are finished. In the classic layout the dropdown is always at the top.
 3. Choose a chat setup by name.
 
 The chat updates at once. If the chat setup turns **Hide summarised messages** on or off, the chat's summarised messages are hidden from the model, or shown again, at the same moment.
