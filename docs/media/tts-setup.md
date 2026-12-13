@@ -7,7 +7,7 @@ Text to speech (TTS) reads chat messages and game narration out loud. This guide
 1. Open **Library → Connections** and click **New connection**.
 2. Click the **Voice** tab, pick a service, and paste your key into **API key**. Click **Connect**.
 3. Under **Found in … — use it for:**, tick **Voice**, then click **Done**. Picking a Voice model is the on switch.
-4. Click **Jobs ›** under **Main model**, click **Voice**, then click **Voice settings** at the bottom of the window and click **Preview** to hear a sample. In a chat, click **Speak** under a message.
+4. Click **Jobs ›** under **Main model**. Click the sliders icon at the end of the **Voice** row to open **Voice settings**, then click **Preview** to hear a sample. In a chat, click **Speak** under a message. On a phone or tablet, hold the message and tap **Speak**.
 
 ## Turn on text to speech
 
@@ -17,6 +17,8 @@ Picking a model for the **Voice** job turns text to speech on. It does not make 
 2. Pick a voice model from one of your connections, or a voice engine on this device such as **Local PocketTTS**. The **Voice** job shows your pick.
 3. No voice connection yet? Click **New connection** at the bottom of the window, or **New connection** on the Connections page and open the **Voice** tab.
 4. To turn text to speech off, click **Voice** again and choose **Turn voice off**. While it is off, nothing is read aloud.
+
+To open **Voice settings**, click the sliders icon at the end of the **Voice** row on the **Jobs** page. For a voice engine on this device, such as **Local PocketTTS**, you can also open **Library → Connections**, click it under **On this device**, then click **Open its settings**.
 
 A voice service is the service that makes the audio. Marinara supports these:
 
@@ -34,7 +36,7 @@ Requests go through Marinara's own server. Your API key is stored encrypted on t
 If you already added an **Audio** connection (see [Supported AI Providers](../connections/providers-reference.md#audio)), you do not need to enter its details again. Its voice models appear in the **Voice** picker.
 
 1. Click **Voice** on the **Jobs** page and pick the model.
-2. Click **Voice settings** at the bottom of the window. Choose your voices and the other settings.
+2. Click the sliders icon at the end of the **Voice** row to open **Voice settings**. Choose your voices and the other settings.
 
 Marinara then uses that connection's address, key, model and **Request timeout (seconds)**, so the voice settings do not show those fields. The key stays in the connection and is never copied into the voice settings or sent to your browser. Changes to the connection, such as a new key, apply at once.
 
@@ -67,7 +69,7 @@ PocketTTS is not built into Marinara. Install [the official PocketTTS server](ht
 
 Use **Own speech server** for a speech server you run that accepts OpenAI's speech format, such as Kokoro or AllTalk. Marinara does not install or start it.
 
-1. Click **Connections** in the top bar, then click **Add**.
+1. Open **Library → Connections** and click **New connection**.
 2. Click **Voice** in the type chips, then click **Own speech server**. It has the tag **Self-hosted**.
 3. Type the address in **Server address**. It can be the server's `/v1` address, such as `http://localhost:8880/v1`, or its full speech URL ending in `/audio/speech`.
 4. If the server needs a key, paste it into **API key (optional)**. Click **Connect**.
@@ -79,7 +81,7 @@ If it did not work: an error that says "TTS provider unreachable" means Marinara
 
 ### Request timeout
 
-Marinara waits up to 60 seconds for each spoken line. A voice server on your own computer, especially a laptop, can need longer for a long line. Raise **Request timeout (seconds)** under **More** in **Voice settings** (open **Voice** on the **Jobs** page, then **Voice settings**). The range is 10 to 3,600 seconds.
+Marinara waits up to 60 seconds for each spoken line. A voice server on your own computer, especially a laptop, can need longer for a long line. Raise **Request timeout (seconds)** under **More** in **Voice settings** (on the **Jobs** page, click the sliders icon at the end of the **Voice** row). The range is 10 to 3,600 seconds.
 
 An Audio connection has its own **Request timeout (seconds)**, below **Default voice** in its model's **Edit model** window and in **Voice settings**. Chats that speak through an Audio connection, including one picked for the **Voice** job, use that limit. The limit in **Voice settings** covers speech from those settings, including **Preview**. If a line takes too long, the error says how many seconds Marinara waited and which setting to raise.
 
@@ -179,7 +181,7 @@ Turn on **Roleplay speaker extractor** to see **Enable emotion indicators**. It 
 
 ## Speak one message
 
-Once a model is on the **Voice** job, a **Speak** button (a microphone icon) appears in the toolbar under each character or narrator message.
+Once a model is on the **Voice** job, a **Speak** button (a speaker icon) appears in the toolbar under each character or narrator message. On a phone or tablet, hold the message and tap **Speak** in the actions that open.
 
 - Click **Speak** to read it. The button shows a loading state while it fetches audio.
 - With **Roleplay speaker extractor** on, **Speak** on a Roleplay reply first asks the extractor who says each line, unless Auto-play already did. That is one extra request, and the loading state covers the wait.
