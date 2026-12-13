@@ -36,7 +36,7 @@ On a phone or tablet, the logo at the top left takes you Home, and **Library** (
 
 ## The Home screen at a glance
 
-Home shows when no chat is open. At the top are a greeting, the version number and **Conversation**, **Roleplay** and **Game**, which each start a new chat in that mode. With no model set up yet, **Connect a model to start chatting** opens the Connections page. **Professor** opens Professor Mari in her own tab, an installed app (such as Story Writer) adds a button here too, and **Widgets** chooses which cards show below.
+Home shows when no chat is open. At the top are a greeting, the version number and **Conversation**, **Roleplay** and **Game**, which each start a new chat in that mode. With no model set up yet, **New connection** opens the **New connection** window. **Professor** opens Professor Mari in her own tab, an installed app (such as Story Writer) adds a button here too, and **Widgets** chooses which cards show below.
 
 **Continue panel (very wide screens).** On a screen of about 2560 pixels and up (measured on the page itself, so each side of a split view counts on its own), the widgets take the left in three columns and a **Continue** panel sits on the right: the latest turns of your last Conversation or Roleplay chat, a reply box that sends into that chat (click **Send** or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>), **Open chat**, **Open beside** (opens the chat on the other side of a [split view](tabs-and-drafts.md#split-view-two-pages-at-once)) and **Also waiting for you**, your other recent chats. **Hide panel** puts it away; **Show panel**, next to **Widgets**, brings it back. Below that width Home is unchanged.
 
@@ -70,7 +70,7 @@ Each widget has one name: the title of its card on Home, which is also its switc
 | --- | --- | --- |
 | **Professor Mari** | **Ask Professor Mari** opens her chat. | Yes |
 | **Recent chats** | Your latest chats. Click one to reopen it. Empty: **Your chats will show here**. | Yes |
-| **Things to try** | The next three small things to try, one feature each. When you've tried them all, or turn tips off, it shows **Documentation**, **Replay tutorial** and **Read FAQ** instead. See [Things to try](#things-to-try). | Yes |
+| **Things to try** | The next three small things to try, one feature each. When you've tried them all, or turn tips off, it shows **Documentation**, **Replay the welcome tour** and **Read FAQ** instead. See [Things to try](#things-to-try). | Yes |
 | **What's new** | **See what's new** and **Read release notes**. | Yes |
 | **Community** | Links to **Discord**, **Support** and **Credits**. | Yes |
 | **Character library** | A fresh selection of your characters each day. | No |
@@ -83,7 +83,7 @@ Each widget has one name: the title of its card on Home, which is also its switc
 
 The **Things to try** widget suggests the next three features to try. Each task builds on the one before it: a gallery picture becomes a sticker, and the sticker gets sent in a chat.
 
-It starts with the **Core** trail, the first things a new user needs: connect an AI provider, find a character (browse online or import a card file), make a persona, start a Conversation and a Roleplay chat, swipe to another reply, edit a message, and find things with search. If you're coming from SillyTavern, **Coming from SillyTavern? Import your data** shows from the start; it is optional, so skip it if it isn't for you. Once you have made a character of your own, **Find a character** is no longer suggested, and once you are chatting, neither is the SillyTavern import; both stay in **See all**. Starting a Game opens the **Game mode** trail, and adding Home widgets and saving a Chat settings layout are in **Your workspace**.
+It starts with the **Core** trail, the first things a new user needs: add an AI model with **New connection**, find a character (browse online or import a card file), make a persona, start a Conversation and a Roleplay chat, swipe to another reply, edit a message, and find things with search. If you're coming from SillyTavern, **Coming from SillyTavern? Import your data** shows from the start; it is optional, so skip it if it isn't for you. Once you have made a character of your own, **Find a character** is no longer suggested, and once you are chatting, neither is the SillyTavern import; both stay in **See all**. Starting a Game opens the **Game mode** trail, and adding Home widgets and saving a Chat settings layout are in **Your workspace**.
 
 - Click a task to open the spot in the app. A search task opens search, and a Start task starts that chat's setup. If a task has no spot, its guide opens; on a phone or tablet, swiping and editing open the touch gestures.
 - Click the check to mark it done, or the cross to skip it. A skipped task never shows again.
