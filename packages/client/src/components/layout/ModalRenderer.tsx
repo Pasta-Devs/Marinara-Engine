@@ -15,6 +15,7 @@ import {
 } from "@marinara-engine/shared";
 import type { GameCheckpoint } from "@marinara-engine/shared";
 import type { ImportTagChoice } from "../modals/ImportTagChecks";
+import type { ChatImportReportProps } from "../modals/ChatImportReportModal";
 
 const CreateCharacterModal = lazy(() =>
   import("../modals/CreateCharacterModal").then((module) => ({ default: module.CreateCharacterModal })),
@@ -36,6 +37,9 @@ const ImportPresetModal = lazy(() =>
 );
 const STBulkImportModal = lazy(() =>
   import("../modals/STBulkImportModal").then((module) => ({ default: module.STBulkImportModal })),
+);
+const ChatImportReportModal = lazy(() =>
+  import("../modals/ChatImportReportModal").then((module) => ({ default: module.ChatImportReportModal })),
 );
 const ImportPersonaModal = lazy(() =>
   import("../modals/ImportPersonaModal").then((module) => ({ default: module.ImportPersonaModal })),
@@ -221,6 +225,11 @@ function modalContent(modal: OpenModal, closeModal: () => void): React.ReactNode
       break;
     case "import-persona":
       content = <ImportPersonaModal open onClose={closeModal} />;
+      break;
+    case "chat-import-report":
+      content = (
+        <ChatImportReportModal open onClose={closeModal} {...(modal?.props as unknown as ChatImportReportProps)} />
+      );
       break;
     case "create-connection":
       content = (

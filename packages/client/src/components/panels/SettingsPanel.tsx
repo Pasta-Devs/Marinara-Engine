@@ -314,8 +314,8 @@ import {
   type SupportDiagnostics,
 } from "../../lib/support-diagnostics";
 import { showConfirmDialog } from "../../lib/app-dialogs";
-import { describeChatImportNotes, type STChatImportNote } from "../../lib/st-import-report";
-import { useImportedChatPersonaAction } from "../../hooks/use-imported-chat-persona";
+import type { STChatImportNote } from "../../lib/st-import-report";
+import { showChatImportReport } from "../../lib/show-chat-import-report";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
 import { saveExportFile } from "../../lib/file-download";
 import {
@@ -8360,7 +8360,6 @@ function ImportSettings() {
   const importTags = useImportTagChoice();
   const qc = useQueryClient();
   const setActiveChatId = useChatStore((s) => s.setActiveChatId);
-  const importedPersonaAction = useImportedChatPersonaAction();
 
   return (
     <div className="flex flex-col gap-3">
@@ -8401,19 +8400,9 @@ function ImportSettings() {
               endpoint="/import/st-chat"
               importTags={importTags.choice}
               onImported={(data: { chatId?: string; messagesImported?: number; importNotes?: STChatImportNote[] }) => {
-                // The same toast as the chat list's import: what came along (Author's Note, persona, hidden
+                // The same report as the chat list's import: what came along (Author's Note, persona, hidden
                 // messages) and what didn't.
-                const notes = describeChatImportNotes(data.importNotes, localizeUi);
-                toast.success(
-                  localizeUi("ui.layout.chatsidebar.importedValue1Messages", { value1: data.messagesImported ?? 0 }),
-                  notes.length > 0
-                    ? {
-                        description: notes.join(" "),
-                        duration: 8000,
-                        action: importedPersonaAction(data.importNotes, data.chatId),
-                      }
-                    : undefined,
-                );
+                showChatImportReport(data);
                 qc.invalidateQueries({ queryKey: chatKeys.list() });
                 if (data.chatId) setActiveChatId(data.chatId);
               }}
