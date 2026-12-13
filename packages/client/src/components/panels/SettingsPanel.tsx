@@ -8646,6 +8646,23 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
   const expungeStatus = useExpungeStatus();
   const [selectedScopes, setSelectedScopes] = useState<ExpungeScope[]>([]);
   const [confirmAction, setConfirmAction] = useState<"selected" | "all" | null>(null);
+  // The inline delete confirm: it opens with focus on Cancel, and Esc or Cancel puts focus back on the button that
+  // opened it (QC panel 8, p7-16: Esc did nothing and Cancel sent focus to the page title).
+  const confirmOpenerRef = useRef<HTMLElement | null>(null);
+  const confirmCancelRef = useRef<HTMLButtonElement | null>(null);
+  const openDeleteConfirm = (action: "selected" | "all", opener: HTMLElement) => {
+    confirmOpenerRef.current = opener;
+    setConfirmAction(action);
+  };
+  const cancelDeleteConfirm = () => {
+    const opener = confirmOpenerRef.current;
+    confirmOpenerRef.current = null;
+    setConfirmAction(null);
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    if (confirmAction && confirmOpenerRef.current) confirmCancelRef.current?.focus({ preventScroll: true });
+  }, [confirmAction]);
   const [backupBeforeExpunge, setBackupBeforeExpunge] = useState(true);
   const [backingUpBeforeExpunge, setBackingUpBeforeExpunge] = useState(false);
   const [exportingProfile, setExportingProfile] = useState(false);
@@ -10028,7 +10045,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
             </button>
             <button
               type="button"
-              onClick={() => setConfirmAction("selected")}
+              onClick={(event) => openDeleteConfirm("selected", event.currentTarget)}
               disabled={selectedScopes.length === 0 || isClearing}
               className={cn(SETTINGS_BUTTON_CLASS, "mari-chrome-control--danger ovm-risky w-full")}
             >
@@ -10037,7 +10054,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
             </button>
             <button
               type="button"
-              onClick={() => setConfirmAction("all")}
+              onClick={(event) => openDeleteConfirm("all", event.currentTarget)}
               disabled={isClearing}
               // Phones: no one-tap wipe of everything; Select all, then Delete selected, asks first.
               className={cn(SETTINGS_BUTTON_CLASS, "mari-chrome-control--danger ovm-hide-phone w-full")}
@@ -10047,7 +10064,15 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
             </button>
           </div>
           {confirmAction && !isClearing && (
-            <div className="flex flex-col gap-2 rounded-lg bg-[var(--background)]/55 p-2.5 ring-1 ring-[var(--border)]">
+            <div
+              className="flex flex-col gap-2 rounded-lg bg-[var(--background)]/55 p-2.5 ring-1 ring-[var(--border)]"
+              onKeyDown={(event) => {
+                if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                event.stopPropagation();
+                cancelDeleteConfirm();
+              }}
+            >
               <div className="flex items-start gap-2 text-[0.6875rem] font-medium text-[var(--marinara-chat-chrome-panel-text)]">
                 <AlertTriangle
                   size="0.875rem"
@@ -10061,8 +10086,9 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
               </div>
               <div className="flex flex-col gap-2">
                 <button
+                  ref={confirmCancelRef}
                   type="button"
-                  onClick={() => setConfirmAction(null)}
+                  onClick={cancelDeleteConfirm}
                   disabled={isClearing}
                   className={cn(SETTINGS_BUTTON_CLASS, "w-full")}
                 >
@@ -10152,9 +10178,9 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
               </div>
               <button
                 type="button"
-                onClick={() => {
+                onClick={(event) => {
                   setSelectedScopes(interruptedExpunge.scopes);
-                  setConfirmAction("selected");
+                  openDeleteConfirm("selected", event.currentTarget);
                 }}
                 className={cn(SETTINGS_BUTTON_CLASS, "mari-chrome-control--danger w-full")}
               >
