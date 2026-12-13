@@ -50,19 +50,22 @@ export const HELPERS = [
     helper: "parseJsonRecord",
     use: { server: `parseJsonRecord from ${LARGE_JSON}` },
     originals: ["packages/server/src/utils/large-json.ts"],
-    // Stored JSON text parsed into an object, with `{}` when that fails, and no other work.
+    // Stored JSON text parsed into an object, with `{}` when that fails, and no other work: the parsed value comes back
+    // whole, so a function that returns one of its properties is not a copy.
     matches: ({ name, params, returns, body }) =>
       oneParameter(params) &&
       !/null|undefined/u.test(returns) &&
       body.includes("JSON.parse($0)") &&
       /(?:return|:)\{\}/u.test(body) &&
-      callsOnly(body, name, /^(?:JSON\.parse|Array\.isArray|is\w*(?:Record|Object)|\$0\.trim)$/u),
+      callsOnly(body, name, /^(?:JSON\.parse|Array\.isArray|is\w*(?:Record|Object)|\$0\.trim)$/u) &&
+      !readsMember(body.replace(/\b(?:JSON\.parse|Array\.isArray)\b|\$0\.trim\b/gu, "")),
   },
   {
     helper: "trimmedStringOrNull",
     use: { server: `trimmedStringOrNull or trimmedStringOrEmpty from ${LARGE_JSON}` },
     originals: ["packages/server/src/utils/large-json.ts"],
-    // A string's trimmed text, with null or "" for anything else, and no other work.
+    // A string's trimmed text, with null or "" for anything else, and no other work: the body reads nothing but the
+    // parameter and its own locals, so a length limit or another check makes it something else.
     matches: ({ name, params, returns, body }) =>
       oneParameter(params) &&
       /typeof \$0[!=]=="string"/u.test(body) &&
@@ -70,7 +73,8 @@ export const HELPERS = [
       /null|""/u.test(body) &&
       !/undefined|`|\b[1-9]|(?:\?|return )\$0(?![\w$.])/u.test(returns + body) &&
       [...body.matchAll(/"[^"]*"/gu)].every(([literal]) => literal === '"string"' || literal === '""') &&
-      callsOnly(body, name, /^[\w$]+\.trim$/u),
+      callsOnly(body, name, /^[\w$]+\.trim$/u) &&
+      readsOnlyOwnNames(body, name),
   },
   {
     helper: "sleep",
@@ -87,8 +91,13 @@ export const HELPERS = [
     helper: "crc32",
     use: { client: "crc32 from lib/crc32.ts", server: "crc32Buffer from utils/crc32.ts" },
     originals: ["packages/client/src/lib/crc32.ts", "packages/server/src/utils/crc32.ts"],
-    // The CRC-32 polynomial ZIP and PNG use, in a table or a loop.
-    matches: ({ text }) => /\b(?:0xedb88320|3988292384)\b/iu.test(text),
+    // The CRC-32 ZIP and PNG use, in a table or a loop: the polynomial with the shifts and masks that compute it, so a
+    // function that only names the constant is not a copy.
+    matches: ({ text }) =>
+      /\b(?:0xedb88320|3988292384)\b/iu.test(text) &&
+      />>>(?:1|8)\b/u.test(text) &&
+      text.includes("^") &&
+      /&(?:1|0xff|255)\b/iu.test(text),
   },
 ];
 
@@ -119,6 +128,24 @@ function balanced(text) {
     else if (character === ")" && --depth < 0) return false;
   }
   return depth === 0;
+}
+
+const STRING_LITERAL = /(["'`])(?:\\.|(?!\1)[^\\])*\1/gu;
+const OWN_WORDS = new Set(["typeof", "return", "const", "let", "var", "if", "else", "null", "string", "unknown", "as"]);
+
+/** Whether `body`, outside its string literals, reads a property (`a.b`, `a?.b`) or an index (`a[b]`). */
+function readsMember(body) {
+  const code = body.replace(STRING_LITERAL, '""');
+  return /(?<![.\d])\.(?![.\d])|[\w$)\]]\[(?!\])/u.test(code);
+}
+
+/** Whether every name `body` reads, outside string literals and after a dot, is the parameter, a local or a keyword. */
+function readsOnlyOwnNames(body, name) {
+  const code = body.replace(STRING_LITERAL, '""');
+  const locals = new Set([...code.matchAll(/\b(?:const|let|var) ([\w$]+)/gu)].map(([, local]) => local));
+  return [...code.matchAll(/(?<![\w$.])[A-Za-z_$][\w$]*/gu)].every(
+    ([word]) => word === "$0" || word === name || locals.has(word) || OWN_WORDS.has(word),
+  );
 }
 
 /** Whether every call in `body` is to the function itself or to a callee `allowed` matches. */

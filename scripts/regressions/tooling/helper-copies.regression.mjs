@@ -21,7 +21,7 @@ function tree(files) {
     mkdirSync(join(root, "packages", folder, "src"), { recursive: true });
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
-    writeFileSync(join(root, path), text);
+    writeFileSync(join(root, path), text, "utf8");
   }
   return root;
 }
@@ -73,9 +73,14 @@ const cases = [
         ),
         ["cleanText"],
       );
-      assert.deepEqual(copied("function crc(bytes: Uint8Array): number {\n  return 0xedb88320 ^ bytes[0]!;\n}\n"), [
-        "crc",
-      ]);
+      assert.deepEqual(
+        copied(
+          "function crc(bytes: Uint8Array): number {\n  let crc = 0xffffffff;\n  for (const byte of bytes) {\n" +
+            "    crc ^= byte;\n    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);\n" +
+            "  }\n  return (crc ^ 0xffffffff) >>> 0;\n}\n",
+        ),
+        ["crc"],
+      );
     },
   },
 
@@ -92,6 +97,14 @@ const cases = [
         "function cut(value: unknown): string {\n" +
           '  return typeof value === "string" ? value.trim().slice(0, 200) : "";\n}\n',
         'export function Card() {\n  const isOpen = (value: unknown) => typeof value === "object";\n  return null;\n}\n',
+        // Returns a property of the parsed value, not the value.
+        "function readSettings(value: string): Record<string, unknown> {\n" +
+          "  try {\n    return JSON.parse(value).settings ?? {};\n  } catch {\n    return {};\n  }\n}\n",
+        // A length limit on top of the trim.
+        "function shortText(value: unknown): string | null {\n" +
+          '  return typeof value === "string" && value.trim().length <= MAX_LENGTH ? value.trim() : null;\n}\n',
+        // Names the polynomial without computing a checksum.
+        "function crcPolynomial(): number {\n  return 0xedb88320;\n}\n",
       ]) {
         assert.deepEqual(copied(text), [], text);
       }
