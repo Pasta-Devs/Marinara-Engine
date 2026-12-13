@@ -106,6 +106,12 @@ type MariComposerProps = {
   floatingTextareaRef: RefObject<HTMLTextAreaElement | null>;
   handleAttachmentUpload: (files: FileList | readonly File[] | null) => Promise<void>;
   handleConnectionChange: (id: string) => void;
+  /**
+   * Where her model comes from: picked for her, or the Professor Mari job's default (the Agents job's model, else
+   * Main). The picker's first row goes back to the default.
+   */
+  connectionSource: "picked" | "agents" | "main";
+  followJobDefault: () => void;
   handleOpenContextViewer: () => Promise<void>;
   handleOpenHistoryPicker: () => Promise<void>;
   handleSubmit: (
@@ -203,6 +209,8 @@ export function MariComposer({
   floatingTextareaRef,
   handleAttachmentUpload,
   handleConnectionChange,
+  connectionSource,
+  followJobDefault,
   handleOpenContextViewer,
   handleOpenHistoryPicker,
   handleSubmit,
@@ -442,10 +450,31 @@ export function MariComposer({
     if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
     onConnectionMenuKeyDown(event);
   };
+  // The model button says which model answers and why: picked for her, or the job's default (QC panel 8 V-67).
+  const modelLabel = effectiveConnection?.name
+    ? localizeUi(
+        connectionSource === "picked"
+          ? "ui.chat.homeprofessormarichat.modelPicked"
+          : connectionSource === "agents"
+            ? "ui.chat.homeprofessormarichat.modelFromAgents"
+            : "ui.chat.homeprofessormarichat.modelFromMain",
+        { model: effectiveConnection.name },
+      )
+    : localizeUi("ui.chat.homeprofessormarichat.selectConnection");
   const connectionBody = (
     <ConnectionSwitcherBody
-      current={effectiveConnectionId ? { connectionId: effectiveConnectionId } : null}
+      current={effectiveConnectionId && connectionSource === "picked" ? { connectionId: effectiveConnectionId } : null}
       onApply={applyMariPick}
+      followDefault={{
+        active: connectionSource !== "picked",
+        own: true,
+        label: t("connections.defaults.featureDefault.mariConnectionId"),
+        onSelect: async () => {
+          if (connectionSource !== "picked") return;
+          followJobDefault();
+          setFeatureModels.mutate({ mariConnectionId: null });
+        },
+      }}
       onDone={() => {
         setConnectionMenuOpen(false);
         connectionButtonRef.current?.focus();
@@ -677,20 +706,8 @@ export function MariComposer({
                 !effectiveConnection && "mari-workspace-composer__connection--missing",
               )}
               aria-expanded={connectionMenuOpen}
-              aria-label={
-                effectiveConnection?.name
-                  ? localizeUi("ui.chat.homeprofessormarichat.connectionValue1", {
-                      value1: effectiveConnection.name,
-                    })
-                  : localizeUi("ui.chat.homeprofessormarichat.selectConnection")
-              }
-              title={
-                effectiveConnection?.name
-                  ? localizeUi("ui.chat.homeprofessormarichat.connectionValue1", {
-                      value1: effectiveConnection.name,
-                    })
-                  : localizeUi("ui.chat.homeprofessormarichat.selectConnection")
-              }
+              aria-label={modelLabel}
+              title={modelLabel}
             >
               <Link aria-hidden="true" />
             </button>

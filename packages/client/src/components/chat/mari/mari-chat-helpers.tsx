@@ -158,6 +158,8 @@ export type ProfessorMariConnectionOption = {
   model?: string | null;
   provider?: string;
   isDefault?: boolean;
+  /** `/connections` sends the flags as "true"/"false". */
+  defaultForAgents?: boolean | string | null;
 };
 
 export type ProfessorMariChatSummary = Chat & {

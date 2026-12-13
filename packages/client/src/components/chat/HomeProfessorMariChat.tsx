@@ -385,6 +385,7 @@ export function HomeProfessorMariChat({
   const sidecarModelDownloaded = useSidecarStore((state) => state.modelDownloaded);
   const sidecarModelDisplayName = useSidecarStore((state) => state.modelDisplayName);
   const sidecarNativeToolCalls = useSidecarStore((state) => state.config.enableNativeToolCalls);
+  const sidecarAsAgentsDefault = useSidecarStore((state) => state.config.useAsAgentsDefault);
   const fetchSidecarStatus = useSidecarStore((state) => state.fetchStatus);
   const trackAchievement = useTrackAchievement();
   // A reopen draws the thread she showed last in its first frame (when the arrival routing would land there
@@ -876,12 +877,25 @@ export function HomeProfessorMariChat({
     () => connectionOptions.find((connection) => connection.id === selectedConnectionId) ?? null,
     [connectionOptions, selectedConnectionId],
   );
+  // With no model picked for her (in her chat or under Jobs), she runs on the Professor Mari job's default, as the
+  // server picks it: the Agents job's model, else Main. She kept the model stored on her chat instead (QC panel 8
+  // V-67).
   const effectiveConnection =
     selectedConnection ??
+    (sidecarAsAgentsDefault
+      ? connectionOptions.find((connection) => connection.id === LOCAL_SIDECAR_CONNECTION_ID)
+      : undefined) ??
+    connectionOptions.find((connection) => String(connection.defaultForAgents) === "true") ??
     // `/connections` sends isDefault as "true"/"false"; a bare truthy check took "false" too.
     connectionOptions.find((connection) => String(connection.isDefault) === "true") ??
     connectionOptions[0] ??
     null;
+  const connectionSource: "picked" | "agents" | "main" = selectedConnection
+    ? "picked"
+    : (effectiveConnection?.id === LOCAL_SIDECAR_CONNECTION_ID && sidecarAsAgentsDefault) ||
+        String(effectiveConnection?.defaultForAgents) === "true"
+      ? "agents"
+      : "main";
   const effectiveConnectionId = effectiveConnection?.id ?? null;
   const noConnection = !connectionsLoading && !effectiveConnection;
   const oneShotContext = handoffContext && !isPersistentProfessorMariContext(handoffContext) ? handoffContext : null;
@@ -1548,19 +1562,19 @@ export function HomeProfessorMariChat({
       return { id, items };
     };
     let prefetched = cachedThread ? prefetchMessages(cachedThread.chatId) : null;
+    // Her own pick is the Professor Mari job's model (her chat's picker and Jobs both set it). The model stored on
+    // her chat is only where the last one was written down: restoring it kept an old model after Main moved on.
     const storedConnectionId = selectedConnectionId ?? featureModels?.mariConnectionId ?? null;
     const storedConnectionExists =
       !!storedConnectionId && connectionOptions.some((connection) => connection.id === storedConnectionId);
+    if (storedConnectionExists && !selectedConnectionId) {
+      setSelectedConnectionId(storedConnectionId);
+      latestConnectionSelectionRef.current = storedConnectionId;
+    }
     ensureProfessorMariChat(storedConnectionExists ? storedConnectionId : null)
       .then(async (chat) => {
         // Her messages load beside the routing; it usually keeps the thread she is already in.
         if (prefetched?.id !== chat.id) prefetched = prefetchMessages(chat.id);
-        const restoredConnectionId =
-          typeof chat.connectionId === "string" && chat.connectionId ? chat.connectionId : null;
-        if (restoredConnectionId) {
-          setSelectedConnectionId(restoredConnectionId);
-          latestConnectionSelectionRef.current = restoredConnectionId;
-        }
         const targetId = await routeArrivalThread(chat.id);
         return loadMessages(targetId, {
           restoreFocus: () => !initialAskContextRef.current,
@@ -2306,6 +2320,22 @@ export function HomeProfessorMariChat({
       }
     })();
   }, [ensureProfessorMariChat, localizeUi]);
+
+  // A change under Jobs reaches her open chat too: a pick there, or back to the job's default.
+  const jobConnectionId = featureModels?.mariConnectionId ?? null;
+  const jobConnectionSeenRef = useRef(jobConnectionId);
+  useEffect(() => {
+    if (jobConnectionSeenRef.current === jobConnectionId) return;
+    jobConnectionSeenRef.current = jobConnectionId;
+    if (!hasLoadedRef.current) return;
+    setSelectedConnectionId(jobConnectionId);
+    latestConnectionSelectionRef.current = jobConnectionId;
+  }, [jobConnectionId]);
+
+  const followJobDefault = () => {
+    setSelectedConnectionId(null);
+    latestConnectionSelectionRef.current = null;
+  };
 
   const handleConnectionChange = (id: string) => {
     setSelectedConnectionId(id);
@@ -4406,6 +4436,8 @@ export function HomeProfessorMariChat({
                           floatingTextareaRef={floatingTextareaRef}
                           handleAttachmentUpload={handleAttachmentUpload}
                           handleConnectionChange={handleConnectionChange}
+                          connectionSource={connectionSource}
+                          followJobDefault={followJobDefault}
                           handleOpenContextViewer={handleOpenContextViewer}
                           handleOpenHistoryPicker={handleOpenHistoryPicker}
                           handleSubmit={handleSubmit}
