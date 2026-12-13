@@ -105,9 +105,11 @@ interface PeekPiece {
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 function injectedPartName(part: PeekPromptPart, localizeUi: Translate): string {
-  return part.label === "authorsNote"
-    ? localizeUi("ui.chat.peekpromptmodal.injected.authorsNote")
-    : localizeUi("ui.chat.peekpromptmodal.injected.worldInfo", { depth: part.depth });
+  if (part.label === "authorsNote") return localizeUi("ui.chat.peekpromptmodal.injected.authorsNote");
+  // A card's depth prompt is named as such, not as World Info at the same depth.
+  if (part.label === "characterDepth")
+    return localizeUi("ui.chat.peekpromptmodal.injected.characterDepth", { depth: part.depth });
+  return localizeUi("ui.chat.peekpromptmodal.injected.worldInfo", { depth: part.depth });
 }
 
 /**
