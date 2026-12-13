@@ -964,7 +964,10 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
             >
               {(
                 [
-                  ["ui.modals.importcharactermodal.importLorebook", "ui.modals.importcharactermodal.lorebooksAllHint"],
+                  [
+                    "ui.modals.importcharactermodal.importLorebookRecommended",
+                    "ui.modals.importcharactermodal.lorebooksAllHint",
+                  ],
                   [
                     "ui.modals.importcharactermodal.importLorebookHidden",
                     "ui.modals.importcharactermodal.lorebooksHiddenHint",
@@ -1020,7 +1023,7 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
                 }
                 className={SHEET_BUTTON_PRIMARY}
               >
-                {localizeUi("ui.modals.importcharactermodal.importLorebook")}
+                {localizeUi("ui.modals.importcharactermodal.importLorebookRecommended")}
               </button>
             </div>
           </div>
@@ -1093,18 +1096,24 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
             </div>
             <ImportOptionPicker
               label={localizeUi("ui.modals.importcharactermodal.ovCardTags")}
+              help={localizeUi("ui.modals.importcharactermodal.helpCardTags")}
+              helpLabel={localizeUi("ui.modals.importcharactermodal.aboutCardTags")}
               options={TAG_IMPORT_OPTIONS}
               value={tagImportMode}
               onChange={setTagImportMode}
             />
             <ImportOptionPicker
               label={localizeUi("ui.modals.importcharactermodal.ovRegexScripts")}
+              help={localizeUi("ui.modals.importcharactermodal.helpRegexScripts")}
+              helpLabel={localizeUi("ui.modals.importcharactermodal.aboutRegexScripts")}
               options={REGEX_SCOPE_OPTIONS}
               value={regexScriptScope}
               onChange={setRegexScriptScope}
             />
             <ImportOptionPicker
               label={localizeUi("ui.modals.importcharactermodal.ovLorebooks")}
+              help={localizeUi("ui.modals.importcharactermodal.helpLorebooks")}
+              helpLabel={localizeUi("ui.modals.importcharactermodal.aboutLorebooks")}
               options={EMBEDDED_LOREBOOK_OPTIONS}
               value={embeddedLorebookMode}
               onChange={setEmbeddedLorebookMode}

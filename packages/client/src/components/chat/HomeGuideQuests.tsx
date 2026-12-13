@@ -166,7 +166,7 @@ function QuestRow({
   );
 }
 
-/** See all, AI basics tab: the twelve quests in order, with Start (or Continue). */
+/** See all, AI basics tab: the quests in order, with Start (or Continue). */
 export function AiBasicsList({ onClose }: { onClose: () => void }) {
   const { t } = useGuideQuestText();
   const quests = useGuideQuests();
@@ -181,7 +181,7 @@ export function AiBasicsList({ onClose }: { onClose: () => void }) {
       <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">
         {t(
           "guideQuests.basicsIntro",
-          "New to AI? Twelve short stops through the guides: what a model is, the kinds Marinara uses, tokens and context, and setting one up (optional). Each opens the guide at the passage that matters, with a plain-words note. It ends with Professor Mari.",
+          "New to AI? Thirteen short stops through the guides: what a model is, the kinds Marinara uses, tokens and context, characters and lorebooks, and setting one up (optional). Each opens the guide at the passage that matters, with a plain-words note. It ends with Professor Mari.",
         )}
       </p>
       <div className="flex items-center gap-2">

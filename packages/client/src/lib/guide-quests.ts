@@ -104,6 +104,15 @@ const BASICS: Row[] = [
     "The context window is the actor's desk. Only what fits on the desk gets read before each line, and when it's full, the oldest pages slide off the back.",
   ],
   [
+    "AB13",
+    "Characters, personas and lorebooks",
+    "characters/personas.md",
+    "",
+    "A persona is the character card that stands for you",
+    "A character card is everything the model is told about one character: description, personality, first message. A persona is the same kind of card for you, so the model knows who it's talking to. A lorebook holds facts about the world, and Marinara adds only the ones the chat brings up, so a big world doesn't fill the context window.",
+    "The character card is the actor's script, your persona is your own name tag, and the lorebook is the set designer's notes, handed over only when the scene needs them.",
+  ],
+  [
     "AB4",
     "Why your character forgets",
     "agents/memory.md",
