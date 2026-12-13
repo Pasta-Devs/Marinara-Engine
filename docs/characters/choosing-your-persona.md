@@ -23,7 +23,7 @@ Switching in the middle of a chat does not rewrite earlier messages. Each messag
 
 1. Open **Chat settings**, from the button at the top right of the chat unless you moved it.
 2. Find the **Persona** section. Its help text starts with "Your persona defines who you are in this chat."
-3. Click **Choose Persona**. The button reads **Change Persona** once a persona is set. Before that, the section says "No persona selected."
+3. Click **Choose persona**. The button reads **Change persona** once a persona is set. Before that, the section says "No persona selected."
 4. Search in the picker (placeholder **Search personas**) and click a persona.
 
 To clear the persona, click the X next to it, or pick **None** in the picker.

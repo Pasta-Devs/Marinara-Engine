@@ -150,7 +150,7 @@ A decision model has these fields. Click the model in the panel to open **Edit m
 | **API key source** | **Enter a separate key (optional for local servers)** or **Use key from …** another connection. Linked keys follow later key changes. A custom System One or OpenAI-compatible model can borrow a custom chat connection's key only when both addresses have the same scheme, host, and port. |
 | **Recent-message token budget** | How many estimated tokens of chat to send. 1 to 30,000. Default 30,000 for TypeSafe, OpenRouter, NanoGPT, and Google Gemini, and 3,500 for custom servers. A decision model from a NanoGPT, OpenRouter, or Google Gemini account with a smaller input limit gets three quarters of it instead. Marinara drops older messages first, then trims the oldest part of the newest message. A rejected or over-budget request gives no answer. |
 | **Time limit (seconds)** | How long to wait for each statement during chats. 0.5 to 30. Default 1.5, or 4 for NanoGPT and for an OpenAI-compatible chat model. See [Time limits](#time-limits). |
-| **Custom Request Headers** | Extra headers sent with every decision request, as a JSON object, for example `{"x-billing-mode": "paygo"}`. Not for keys: authentication headers are rejected. |
+| **Custom request headers** | Extra headers sent with every decision request, as a JSON object, for example `{"x-billing-mode": "paygo"}`. Not for keys: authentication headers are rejected. |
 
 TypeSafe sends to `https://api.typesafe.ai`. You can replace its **Base URL** with another server that runs TypeSafe's API, without `/v1/systemone`. It still needs your TypeSafe key, which goes to that server. **Custom System One endpoint** accepts a System One server you run, such as Open-Jev or [Strands decider](#run-strands-decider-yourself). Enter its address without `/v1/systemone`. A chat model server such as Ollama does not speak System One. Use **OpenAI-compatible chat model** for it.
 
@@ -164,7 +164,7 @@ NanoGPT lists its own decision models, such as Jev Latest, and answers them at i
 
 Decision models are left out of every chat model list, since they cannot chat.
 
-By default, NanoGPT decides whether a request uses your subscription or your balance. To always use the balance, open **Edit model** on the decision model and enter `{"x-billing-mode": "paygo"}` in **Custom Request Headers**.
+By default, NanoGPT decides whether a request uses your subscription or your balance. To always use the balance, open **Edit model** on the decision model and enter `{"x-billing-mode": "paygo"}` in **Custom request headers**.
 
 ### Through OpenRouter or Google Gemini
 

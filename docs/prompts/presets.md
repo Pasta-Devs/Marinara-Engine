@@ -19,7 +19,7 @@ From **Chat settings**:
 1. Open the chat, then **Chat settings**.
 2. Find **Prompt preset** and pick a preset from the dropdown.
 
-If the preset has variables, the **Configure Preset Variables** window opens. See [Preset Variables](preset-variables.md). Switching presets clears earlier variable choices.
+If the preset has variables, the **Configure preset variables** window opens. See [Preset Variables](preset-variables.md). Switching presets clears earlier variable choices.
 
 ## Create a preset
 
@@ -88,7 +88,7 @@ The editor's left column lists the preset's pages under **Preset**, and below th
 
 - **Name** is the title in the **Presets** panel.
 - **Description** is a short summary.
-- **Wrap Format** controls how sections are formatted (see [Wrap formats](#wrap-formats)).
+- **Wrap format** controls how sections are formatted (see [Wrap formats](#wrap-formats)).
 - **Author** is an optional creator name, useful when you share a preset.
 - **Tags** sort presets for the **Tags** filter on the Presets page. Type a tag and press Enter, or click a tag's **×** to remove it.
 
@@ -156,13 +156,13 @@ Five rarer markers:
 - **Current Scene Summary** and **Recalled Scenes** place the summaries that Advanced Memory Recall makes. Without a **Recalled Scenes** marker, they appear before the chat history. See [Memory](../agents/memory.md).
 - **Others' Public summaries** places the other characters' Public summaries in a group Roleplay chat in Individual mode with **Others' Public summaries** on. Put it next to **Character Info** or **Persona** to keep the cast together. Without this marker, or with it hidden, they go right after the first system message. See [Group Chats](../chats/group-chats.md).
 - **Current Wardrobe** places the note on what this chat has everyone wear. Without this marker, it goes right after the chat history. Hide the marker to leave the note out. See [Creating and Editing Characters](../characters/creating-and-editing-characters.md).
-- **ID Macro Cards** places character cards that you pull into a prompt by typing a character's card ID in double braces. Without this marker, they go at the default place. See [Prompt Macros](macros.md).
+- **ID macro cards** places character cards that you pull into a prompt by typing a character's card ID in double braces. Without this marker, they go at the default place. See [Prompt Macros](macros.md).
 
 Without an enabled **Dialogue Examples** marker, non-empty example dialogue is added to **Character Info** after the scenario, in the preset's wrap format. Add the marker to choose the placement. Marinara never includes it twice.
 
 If your chat has active lorebooks but the preset has no lorebook marker, a warning says: "Add a lorebook marker when this preset should receive active lorebook entries." Add one so the entries reach the model. See [Lorebooks Overview](../lorebooks/overview.md).
 
-If you have custom agents with "inject as section" turned on, the add menu shows **Agent Sections**. Each inserts that agent's latest output, and you can add your own instructions around it.
+If you have custom agents with "inject as section" turned on, the add menu shows **Agent sections**. Each inserts that agent's latest output, and you can add your own instructions around it.
 
 ### Edit a section
 
@@ -197,7 +197,7 @@ Each section has a **Position** in its editor.
 
 ## Wrap formats
 
-**Wrap Format** on the **Overview** page sets how each section is wrapped.
+**Wrap format** on the **Overview** page sets how each section is wrapped.
 
 | Format | Result |
 | --- | --- |

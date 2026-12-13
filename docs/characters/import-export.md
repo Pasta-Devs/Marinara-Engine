@@ -108,7 +108,7 @@ Open the character, find **Version history** under **Details** and restore the v
 ## Export a character
 
 1. Open the character in the editor.
-2. Click **⋯** at the top, then **Export character**. The **Export Character** window opens.
+2. Click **⋯** at the top, then **Export character**. The **Export character** window opens.
 3. Pick a format. Marinara downloads the file.
 
 | Format | What you get | Best for |
@@ -121,11 +121,11 @@ When the character has sprites, the window shows an **Include sprites** checkbox
 
 **Compatible PNG Card** uses the avatar as you cropped it in the editor, so the framing is the same in other apps. Without a crop, the whole picture is used.
 
-Every format is made from the saved card. If the editor has unsaved changes, such as a crop you just set, the **Export Character** window says so and offers **Save changes**; save before you pick a format to include them.
+Every format is made from the saved card. If the editor has unsaved changes, such as a crop you just set, the **Export character** window says so and offers **Save changes**; save before you pick a format to include them.
 
 Both **Compatible** formats leave out what only matters to your own library: how and from where the card was imported, and the version-history switch. Marinara's short **Summary** moves into the card's Marinara extension, and comes back when you import the file into Marinara.
 
-If the character has a linked lorebook from **Lorebooks** that isn't embedded in the card, the file won't include it. The **Export Character** window says so before you pick a format:
+If the character has a linked lorebook from **Lorebooks** that isn't embedded in the card, the file won't include it. The **Export character** window says so before you pick a format:
 
 - A **character** lorebook can travel inside the card: use **Embed into card** in the character's **Lorebook** section first.
 - A **world** lorebook (or any lorebook that isn't a character lorebook) is only ever linked, never embedded, so no format carries it. The window offers an **Export** button for each one, which downloads it as its own Compatible JSON file to send along with the card.

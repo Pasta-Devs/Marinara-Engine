@@ -42,7 +42,7 @@ CharacterTavern rebuilt its site and no longer offers the connection Marinara us
 
 1. Click **Open CharacterTavern** in the notice. The site opens in a new tab.
 2. Download the card file from character-tavern.com.
-3. Click **Import Character** in the notice and choose the file. See [Importing and Exporting Character Cards](import-export.md).
+3. Click **Import character** in the notice and choose the file. See [Importing and Exporting Character Cards](import-export.md).
 
 Characters you already imported from it stay in your library.
 
@@ -90,7 +90,7 @@ On **Wyvern**, the **Lorebook** and **Alt Greetings** checkboxes and the token b
 
 Click a result to open its detail view. **Back to results** returns to the list.
 
-The detail view shows the avatar, name, creator, a short tagline, up to twenty tag chips and a **View on** link to the original page. Below that are the full details when the source provides them, under headings such as **Creator's Notes**, **Personality**, **Scenario**, **First Message** and **Alternate Greetings**. An amber **Has embedded lorebook** badge shows when the card carries a lorebook. If a source returns no details, the view says you can still import with basic info.
+The detail view shows the avatar, name, creator, a short tagline, up to twenty tag chips and a **View on** link to the original page. Below that are the full details when the source provides them, under headings such as **Creator's Notes**, **Personality**, **Scenario**, **First Message** and **Alternate greetings**. An amber **Has embedded lorebook** badge shows when the card carries a lorebook. If a source returns no details, the view says you can still import with basic info.
 
 ## Import a character
 
@@ -101,7 +101,7 @@ Before you start: to chat with the character you will need a working text connec
 3. Click **Import**. An **Import Card** window opens and asks **Where should this card live?**
 4. Optionally tick **Split description into fields**. See [Import options](import-export.md#import-options).
 5. Click **Import as Character** to add it to **Characters**, or **Import as Persona** to add it to **Personas**.
-6. If the card has an embedded lorebook, an **Embedded lorebook found** panel shows how many entries it has. Click **Import Lorebook** to also create a standalone lorebook, or **No Import** to keep it only inside the card. **Back** returns to step 5.
+6. If the card has an embedded lorebook, an **Embedded lorebook found** panel shows how many entries it has. Click **Import lorebook** to also create a standalone lorebook, or **No Import** to keep it only inside the card. **Back** returns to step 5.
 7. Wait while the button reads **Importing...**. A message says `Imported "Name" successfully!`
 8. Open **Characters** (or **Personas**) to find it.
 

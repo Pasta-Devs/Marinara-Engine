@@ -18,15 +18,15 @@ Most of the time, link. Embed only when you plan to share the card with its lore
 The character editor and the persona editor both have a **Lorebook** tab.
 
 1. Open a character or persona for editing.
-2. Click the **Lorebook** tab. The **Lorebooks** section has two buttons, **New** and **Assign Lorebook**.
+2. Click the **Lorebook** tab. The **Lorebooks** section has two buttons, **New** and **Assign lorebook**.
 
-**New** creates a lorebook already linked to this character or persona, with its category set to **Character**. **Assign Lorebook** links a lorebook you already have.
+**New** creates a lorebook already linked to this character or persona, with its category set to **Character**. **Assign lorebook** links a lorebook you already have.
 
 ## Assign an existing lorebook
 
 Before you start: the picker lists only lorebooks whose **Category** is **Character**, for personas too. If a lorebook is missing, open it, set **Category** to **Character** in **Book settings** (the **Overview** tab in the classic layout), save, and try again.
 
-1. In the **Lorebook** tab, click **Assign Lorebook**.
+1. In the **Lorebook** tab, click **Assign lorebook**.
 2. Type part of the name in the search box.
 3. Click the lorebook. A check mark appears.
 4. Leave **Scope** on **All chats with** the name, or change it (see below).
@@ -65,12 +65,12 @@ Edits you save in the linked lorebook reach the card's copy on their own. **Upda
 
 When a card has an embedded lorebook, these controls appear under the assigned list, with a read-only list of its entries.
 
-- **Import Embedded Lorebook** turns the card's entries into a normal lorebook in your library, linked back to the character. Once a linked copy exists, the button reads **Overwrite library copy from card**: it replaces the library lorebook's entries with the card's.
+- **Import embedded lorebook** turns the card's entries into a normal lorebook in your library, linked back to the character. Once a linked copy exists, the button reads **Overwrite library copy from card**: it replaces the library lorebook's entries with the card's.
 - **Edit lorebook** opens that linked lorebook. Your edits sync back into the card's copy.
 - A line under the buttons says which way each one copies.
 - **Remove from card** deletes the embedded copy. A separately linked lorebook is left alone.
 
-Many cards imported from other tools arrive with an embedded lorebook. Click **Import Embedded Lorebook** to get an editable version.
+Many cards imported from other tools arrive with an embedded lorebook. Click **Import embedded lorebook** to get an editable version.
 
 ## The Chat settings Lorebooks section
 

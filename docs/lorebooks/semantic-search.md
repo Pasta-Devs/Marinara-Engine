@@ -51,22 +51,22 @@ After you turn on **Vectors**, the panel appears in **Book settings** (the **Ove
 
 | Setting | What it does | Default | Range |
 | --- | --- | --- | --- |
-| **Query Messages** | How many recent user messages to search with. 0 uses all available messages. | 10 | 0 to 100 |
-| **Score Threshold** | The similarity an entry needs to activate. Higher is stricter. | 0.3 | 0 to 1 |
-| **Vector Limit** | The most entries this lorebook can add by meaning in one reply. | 10 | 1 to 100 |
+| **Query messages** | How many recent user messages to search with. 0 uses all available messages. | 10 | 0 to 100 |
+| **Score threshold** | The similarity an entry needs to activate. Higher is stricter. | 0.3 | 0 to 1 |
+| **Vector limit** | The most entries this lorebook can add by meaning in one reply. | 10 | 1 to 100 |
 
-**Include character context** also searches recent character replies, separately from your messages, and keeps the stronger match. It embeds extra text and is off by default. **Query Messages** then applies to character replies too.
+**Include character context** also searches recent character replies, separately from your messages, and keeps the stronger match. It embeds extra text and is off by default. **Query messages** then applies to character replies too.
 
-A low **Score Threshold** such as 0.2 lets more entries in but risks off-topic matches. A high one such as 0.5 matches only close meanings. Start at the default.
+A low **Score threshold** such as 0.2 lets more entries in but risks off-topic matches. A high one such as 0.5 matches only close meanings. Start at the default.
 
-**Vector Limit** counts only meaning matches. Your normal token budgets still apply.
+**Vector limit** counts only meaning matches. Your normal token budgets still apply.
 
 ## Re-vectorize, delete, and skip
 
 - **Re-vectorize N entries** appears when every entry has a vector. It rebuilds all of them after you confirm.
 - **Re-vectorize all** appears when some entries have vectors and some do not. It rebuilds everything in one pass.
 - **Delete vectors** removes the stored vectors only. Entry text and keywords stay, and keywords keep working.
-- **No Vector** on an entry skips it. Its help text says bulk vectorization skips the entry and removes any stored embedding. The entry still activates by keyword.
+- **No vector** on an entry skips it. Its help text says bulk vectorization skips the entry and removes any stored embedding. The entry still activates by keyword.
 
 ### After you change the embedding model
 

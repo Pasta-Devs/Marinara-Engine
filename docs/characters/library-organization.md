@@ -74,7 +74,7 @@ From the top of the panel you can:
 
 - Click **Download** to open the [Card Browser](bot-browser.md) and find characters on public sites.
 - Click **Open Library** to open a larger full-page grid of the same characters.
-- Click **New** (the plus icon) to open the **Create Character** window.
+- Click **New** (the plus icon) to open the **Create character** window.
 - Click **Import** (the download icon) to import a character file. See [Importing and Exporting Character Cards](import-export.md).
 - Click **Select** (the check icon) to turn on selection mode for bulk actions.
 

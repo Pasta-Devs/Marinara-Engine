@@ -145,7 +145,7 @@ If a character's status is busy or away, a waiting indicator shows instead of th
 
 Some models return a hidden reasoning trace, called "thinking". When a reply has one, a brain icon (**View model thoughts**) appears on the message. Click it to read the reasoning.
 
-For this to work, the model must return its reasoning. Some models wrap it in plain text tags. For those, set **Thinking Tags** in the generation settings so Marinara can split reasoning from the reply. See [Generation Parameters](../prompts/generation-parameters.md).
+For this to work, the model must return its reasoning. Some models wrap it in plain text tags. For those, set **Thinking tags** in the generation settings so Marinara can split reasoning from the reply. See [Generation Parameters](../prompts/generation-parameters.md).
 
 ## Stop a reply
 

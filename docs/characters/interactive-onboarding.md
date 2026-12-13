@@ -24,11 +24,11 @@ Ask [Professor Mari](../home/professor-mari.md), for example: "Write a fun Playe
 
 ### Add persona questions
 
-Under **Persona Questions**, click **Add Question**. Each question works like a preset variable, a named blank that an answer fills in. See [Presets](../prompts/presets.md). A card can have up to 100 questions.
+Under **Persona questions**, click **Add question**. Each question works like a preset variable, a named blank that an answer fills in. See [Presets](../prompts/presets.md). A card can have up to 100 questions.
 
 | Field | What it does |
 | --- | --- |
-| **Variable Name** | The name you use in the fields, such as `faction`. Use letters, numbers and underscores, starting with a letter or underscore. Names are case-sensitive: `Gender` and `gender` differ. |
+| **Variable name** | The name you use in the fields, such as `faction`. Use letters, numbers and underscores, starting with a letter or underscore. Names are case-sensitive: `Gender` and `gender` differ. |
 | **Question (shown to user)** | What the player reads. It can use earlier answers, such as `What does {{player}} look like?`. `{{char}}` is the card's name and `{{user}}` the player's name. |
 | **Options** | Turn the question into a choice. The first option is selected by default. With no options, the player types a free-text answer. |
 | **Value** | What goes into the persona. Upper and lower case are kept as you type them, and macros in it are filled in. Leave it blank to use the option's label. Use a lowercase value such as `ranger` if the answer goes mid-sentence. |
@@ -62,7 +62,7 @@ The **Rendered preview** at the bottom shows the persona built from example answ
 
 ### Character questions
 
-The same tab has a second list, **Character Questions**. They work like persona questions, but the answers are saved on the chat, not in a persona. Put the name in one of the card's own fields (**Description**, **Personality**, **Backstory**, **Appearance** or **Scenario**), because those are the fields the model reads. In Conversation chats the model also reads the card's **About Me** and **Convo Behavior** on the **Convo** tab, so a name there works too, and the Convo tab offers the same **Available variables**.
+The same tab has a second list, **Character questions**. They work like persona questions, but the answers are saved on the chat, not in a persona. Put the name in one of the card's own fields (**Description**, **Personality**, **Backstory**, **Appearance** or **Scenario**), because those are the fields the model reads. In Conversation chats the model also reads the card's **About me** and **Convo behavior** on the **Convo** tab, so a name there works too, and the Convo tab offers the same **Available variables**.
 
 ```text
 {{char}} treats {{relationshipToUser}} with open warmth.

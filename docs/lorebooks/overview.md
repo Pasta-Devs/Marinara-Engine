@@ -53,7 +53,7 @@ Open a lorebook and click **Book settings** at the top to set how the whole lore
 | **Scan depth** | How many recent messages Marinara checks for keywords. 0 scans the whole chat. | 2 |
 | **Token budget** | The most tokens this lorebook can add to one reply. 0 means no limit. | 2048 |
 | **Entry limit** | The most entries this lorebook can add to one reply. Range 1 to 1000. | 100 |
-| **Max Depth** | Extra passes for recursion. Shown only when **Recursive** is on. Range 1 to 10. | 3 |
+| **Max depth** | Extra passes for recursion. Shown only when **Recursive** is on. Range 1 to 10. | 3 |
 
 Tokens are small pieces of text that models count; about three-quarters of a word in English. For what each limit does, and what recursion means, see [Lorebook Token Budgets and Recursion](token-budgets.md).
 
@@ -101,11 +101,11 @@ On a very wide window (about 2560 pixels and up) a side panel beside the list sh
 
 ## In the classic layout: the Lorebooks panel
 
-The classic panel shows the same folders and order as a list. At the top of the panel, **Download** opens the Card Browser on downloadable lorebooks, and **Open Library** opens the Lorebook Library, a full-page view of your lorebooks with their pictures, descriptions and entry counts. Click a lorebook there to see it larger; **Edit Lorebook** opens the editor, and **Active** turns the lorebook on or off for every chat.
+The classic panel shows the same folders and order as a list. At the top of the panel, **Download** opens the Card Browser on downloadable lorebooks, and **Open Library** opens the Lorebook Library, a full-page view of your lorebooks with their pictures, descriptions and entry counts. Click a lorebook there to see it larger; **Edit lorebook** opens the editor, and **Active** turns the lorebook on or off for every chat.
 
 Below them, three icon buttons show their names when you hover over them.
 
-- **New** opens the **Create Lorebook** window.
+- **New** opens the **Create lorebook** window.
 - **Import** opens the **Import lorebook** strip at the top of the page, with the import options and a **Browse…** button. See [Importing and Exporting Lorebooks](import-export.md).
 - **Select** turns on multi-select, so you can export or delete several lorebooks at once.
 

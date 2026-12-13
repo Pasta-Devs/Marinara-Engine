@@ -27,13 +27,13 @@ The top of the page shows the entry count and the estimated token total of all e
 
 To copy an entry, click **Duplicate entry** at the bottom of the entry editor. To remove it, click **Delete** there and confirm.
 
-In the classic layout, entries are rows in the **Entries** tab. Click **Add Entry**, type a name in the row, then click the row to open its fields. Those edits save by themselves: the row shows **Autosaving…**, then **Saving…**, then **Saved automatically**. If a save fails, your text stays and Marinara retries on your next edit.
+In the classic layout, entries are rows in the **Entries** tab. Click **Add entry**, type a name in the row, then click the row to open its fields. Those edits save by themselves: the row shows **Autosaving…**, then **Saving…**, then **Saved automatically**. If a save fails, your text stays and Marinara retries on your next edit.
 
 ### Content and keys
 
 | Field | What it is |
 | --- | --- |
-| **Primary Keys** | Words that trigger the entry. Type a key and press <kbd>Enter</kbd> to add it. Any one match activates a **Normal** entry. |
+| **Primary keys** | Words that trigger the entry. Type a key and press <kbd>Enter</kbd> to add it. Any one match activates a **Normal** entry. |
 | **Content** | The text sent to the AI. Write a plain fact. It can use [macros](../prompts/macros.md), and a token estimate shows below the box. |
 | **Secondary Keys** | Extra keys, used only by **Selective** entries. |
 | **Description** | A short summary that only the **Knowledge Router** agent reads. It is never sent to the main model. See [Knowledge Sources](../agents/knowledge-sources.md). |
@@ -50,7 +50,7 @@ By default a key matches when it appears anywhere in the recent chat, ignoring u
 - **Whole words**: the key must be a full word. `Ash` matches "Ash" but not "cash".
 - **Case sensitive**: capitalization must match. `IT` matches "IT" but not "it".
 
-In the classic layout, **Whole Words** and **Case Sensitive** are in the expanded entry, and regex is an icon on the row (tooltip **Enable regex key matching**) that turns orange when it is on.
+In the classic layout, **Whole words** and **Case sensitive** are in the expanded entry, and regex is an icon on the row (tooltip **Enable regex key matching**) that turns orange when it is on.
 
 Use **Regex keys** only if you know regular expressions. Each pattern runs with a short time limit, and a pattern that runs too long does not match, so keep patterns simple. For example, `\bVlad(?:'s)?\b` matches "Vlad" and "Vlad's".
 
@@ -105,7 +105,7 @@ An **Outlet** entry appears only where you place a macro.
 2. Type an exact, case-sensitive name such as `character_rules`.
 3. Put `{{outlet::character_rules}}` in a prompt section of your [preset](../prompts/presets.md).
 
-Entries that share a name are joined in **Order**, separated by new lines. Outlet macros work in prompt sections in Conversation, Roleplay and Game chats. Only entries that activated for this reply appear. They still follow keys, probability, filters, timing, **Entry Limit** and **Token Budget**. With no active entries the macro adds nothing. An Outlet entry cannot call another Outlet macro. See [macros](../prompts/macros.md) for the macro.
+Entries that share a name are joined in **Order**, separated by new lines. Outlet macros work in prompt sections in Conversation, Roleplay and Game chats. Only entries that activated for this reply appear. They still follow keys, probability, filters, timing, **Entry limit** and **Token Budget**. With no active entries the macro adds nothing. An Outlet entry cannot call another Outlet macro. See [macros](../prompts/macros.md) for the macro.
 
 ## Probability and timing
 
@@ -189,7 +189,7 @@ Ask when the AI should see the fact, then use this table.
 | --- | --- |
 | Always true | **Constant**. Keep these few. |
 | Matters only when named | **Normal** with specific keys, such as `Castle Dracul`, `the castle`, `the fortress`. |
-| Its key is a common word, such as `king` or `home` | **Whole Words**, or **Selective** with secondary keys. |
+| Its key is a common word, such as `king` or `home` | **Whole words**, or **Selective** with secondary keys. |
 | Important but rarely named | **Normal** with [semantic search](semantic-search.md), or broader keys. |
 | Several versions that must not appear together | The same **Group**. |
 | A rule the model forgets in the middle of a scene | **@ Depth** near 1 to 4. |
@@ -201,7 +201,7 @@ Habits that keep a lorebook small:
 - Build big settings as a tree. Add a hub entry for a group, such as one for The Empire that lists its members, next to an entry for each member.
 - Keep **Prevent recursion** on for hubs. Otherwise naming the group pulls every member's full entry into the prompt at once.
 
-For example, take the rule for how a villain can be killed, which the AI tends to forget. Make it **Selective** with **AND Any**, **Whole Words** on and **Order** 10. Use the primary keys `weakness`, `kill`, `destroy`, `stake` and the secondary keys `Vlad`, `the count`. The secondary keys keep it silent when the party kills a wolf. **Whole Words** stops `stake` from matching "mistake". The low order keeps it from being trimmed in a crowded scene.
+For example, take the rule for how a villain can be killed, which the AI tends to forget. Make it **Selective** with **AND Any**, **Whole words** on and **Order** 10. Use the primary keys `weakness`, `kill`, `destroy`, `stake` and the secondary keys `Vlad`, `the count`. The secondary keys keep it silent when the party kills a wolf. **Whole words** stops `stake` from matching "mistake". The low order keeps it from being trimmed in a crowded scene.
 
 Where a lorebook lives decides which chats see it. See [Lorebooks Overview](overview.md) and [Linking Lorebooks to Characters and Personas](linking-to-characters.md) for global, linked and embedded lorebooks.
 
@@ -250,7 +250,7 @@ Folders show as groups only when the list is sorted by **Prompt order** (the def
 | --- | --- |
 | An entry never fires. | Give it keys or make it **Constant**. Check that the lorebook is enabled and active in the chat. |
 | A key worked, then stopped. | Marinara scans only the last few messages (**Scan Depth**, default 2). Raise **Scan Depth**, add **Sticky**, or make the entry **Constant**. |
-| An entry fires in the wrong scenes. | Use **Whole Words**, **Selective** secondary keys, or a character filter. |
+| An entry fires in the wrong scenes. | Use **Whole words**, **Selective** secondary keys, or a character filter. |
 | Important lore gets dropped. | Give it a lower **Order** or raise the **Token Budget**. **Active context** in **Chat settings** shows what was skipped and why. See [Lorebook Token Budgets and Recursion](token-budgets.md). |
 | The AI ignores an entry. | Check **Active context** to confirm it activated. A fact far from the latest message has less pull than one placed near the latest message with **@ Depth**. |
 

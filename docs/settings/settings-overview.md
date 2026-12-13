@@ -85,7 +85,7 @@ If you turned off **New layout** in **Settings → Appearance → Theme**, Setti
 
 The interface languages are Arabic, Simplified Chinese, English, French, German, Hindi, Japanese, Korean, Polish, Brazilian Portuguese, Russian and Spanish. To improve a translation or add a language, see [UI Localization](../development/localization.md).
 
-For **Documentation language**, English is built in. Choose another language and click **Download & Replace**. Marinara downloads that language pack once and removes the previous one, so it keeps one downloaded language. Guides not yet translated open in English with a small `EN` badge. Docs search works in the active language. Your choice survives updates, and the pack refreshes after an update when its translations changed. If the downloaded guides go missing or break, a **Fix documentation** button appears. It downloads the pack again, or resets the guides to English if the download source cannot be reached.
+For **Documentation language**, English is built in. Choose another language and click **Download & replace**. Marinara downloads that language pack once and removes the previous one, so it keeps one downloaded language. Guides not yet translated open in English with a small `EN` badge. Docs search works in the active language. Your choice survives updates, and the pack refreshes after an update when its translations changed. If the downloaded guides go missing or break, a **Fix documentation** button appears. It downloads the pack again, or resets the guides to English if the download source cannot be reached.
 
 ### Confirmations, help and extras
 
@@ -111,7 +111,7 @@ Marinara plays a built-in tone for notifications. To use your own sound:
 
 The sound plays on every device connected to this server. You can preview, replace or remove it. If the file cannot be read, Marinara plays the built-in tone. The file is part of backups and profile exports.
 
-**Background Notifications** cover Conversation messages that characters send on their own. **Generation Completion Notifications** cover replies you start yourself in Conversation, Roleplay and Game Mode. Both work while Marinara is open but not in focus. They never show message contents. **Notification position** chooses where error messages and other notices appear, on computers, tablets and phones alike. **Bottom** (the default) shows them in the bottom-right corner on a computer or a tablet held sideways, and along the bottom edge on a phone or an upright tablet, always above the message box and a dialog's buttons. **Top** shows them at the top centre, just below the top bar and any page header, toolbar or chat buttons under it, so they don't cover those controls. When you move to another page, notices about the page you left go away.
+**Background notifications** cover Conversation messages that characters send on their own. **Generation completion notifications** cover replies you start yourself in Conversation, Roleplay and Game Mode. Both work while Marinara is open but not in focus. They never show message contents. **Notification position** chooses where error messages and other notices appear, on computers, tablets and phones alike. **Bottom** (the default) shows them in the bottom-right corner on a computer or a tablet held sideways, and along the bottom edge on a phone or an upright tablet, always above the message box and a dialog's buttons. **Top** shows them at the top centre, just below the top bar and any page header, toolbar or chat buttons under it, so they don't cover those controls. When you move to another page, notices about the page you left go away.
 
 #### Get notifications on your phone while Marinara is closed
 
@@ -237,7 +237,7 @@ Marinara saves most settings on the server, so they follow you between browsers 
 
 The newest change wins. If you open Marinara on a second device soon after a change, its older copy can replace your change. Wait a moment before you switch devices.
 
-Besides **Settings**, these follow you too: how each list is sorted (the chat list and the Library pages), **Message buttons**, the order and Quick pins of **Chat settings** sections, the Library's **List** view and **Folders** switch, your **Home** widgets, the Agents page's view, recent colours in the colour picker, the AIO viewer's options, and which tours, tips and **What's New** you have already seen.
+Besides **Settings**, these follow you too: how each list is sorted (the chat list and the Library pages), **Message buttons**, the order and Quick pins of **Chat settings** sections, the Library's **List** view and **Folders** switch, your **Home** widgets, the Agents page's view, recent colours in the colour picker, the AIO viewer's options, and which tours, tips and **What's new** you have already seen.
 
 ### Settings that stay on one device
 

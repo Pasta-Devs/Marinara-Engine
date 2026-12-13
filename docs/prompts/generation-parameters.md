@@ -102,7 +102,7 @@ A value still shows in the box when its Send switch is off. It is not sent until
 
 **Assistant Reasoning Prefill** is optional hidden text added at the start of the AI's reasoning, before the visible reply. Use it only with models that support a separate reasoning prefill, such as Kimi K3. It can be used with **Assistant Prefill**.
 
-**Thinking Tags** tell Marinara how a model marks its hidden reasoning in plain text, so it can hide that reasoning behind **View model thoughts**. Write one wrapper per line, with a slot in the middle for the hidden text. Common wrappers such as think, thinking, thought, pipe, channel and bracket pairs are already recognized. You need this only for an unusual wrapper.
+**Thinking tags** tell Marinara how a model marks its hidden reasoning in plain text, so it can hide that reasoning behind **View model thoughts**. Write one wrapper per line, with a slot in the middle for the hidden text. Common wrappers such as think, thinking, thought, pipe, channel and bracket pairs are already recognized. You need this only for an unusual wrapper.
 
 ## Custom Parameters
 
@@ -124,7 +124,7 @@ A custom endpoint, and a server on your computer or network, also shows **Sample
 
 ## Service Tier
 
-**Service Tier** appears only when the chat's connection uses OpenRouter or NanoGPT. It picks how the service routes your request. **Default** sends no tier. **Flex** can be cheaper and slower. **Priority** can be faster and cost more.
+**Service tier** appears only when the chat's connection uses OpenRouter or NanoGPT. It picks how the service routes your request. **Default** sends no tier. **Flex** can be cheaper and slower. **Priority** can be faster and cost more.
 
 ## Context message limit
 

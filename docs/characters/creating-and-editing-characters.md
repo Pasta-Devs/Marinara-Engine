@@ -98,8 +98,8 @@ A persona's **Images** has the same parts except **Selfie instructions**.
 - **Creator**. Who made the card, for credit when you share it.
 - **Version**. The card's version number, such as `1.0`, which goes out with exported cards (Chub shows it). A new card starts at `1.0`. You can type a number yourself at any time. With the **Version history** switch on, the number goes up one step (1.0 → 1.1) only when you use **Save version** at the top of the editor. **Save** keeps the number. Nothing else changes it: not creating the card or setting its first picture, not edits saved from a chat's card editor, not agents, Professor Mari, imports or exports. Version history keeps earlier versions only while this switch is on. With the switch off, the number stays as it is and **Save version** is hidden.
 - **Talkativeness**. A slider from 0 to 100 percent. It sets how often this character speaks in group chats. The default is 50 percent.
-- **Tags**. Type tags in the add-tag field and press <kbd>Enter</kbd> or click **Add**. Separate several tags with commas. The field suggests tags your library already uses, most used first. Remove one tag with its X, or all of them with **Remove All**.
-- **Creator Notes**. Private notes that are never sent to the AI.
+- **Tags**. Type tags in the add-tag field and press <kbd>Enter</kbd> or click **Add**. Separate several tags with commas. The field suggests tags your library already uses, most used first. Remove one tag with its X, or all of them with **Remove all**.
+- **Creator notes**. Private notes that are never sent to the AI.
 
 **Split description into fields** is a button under **Version**. It moves labelled text (personality, appearance, backstory, scenario, rules, example dialogue) out of **Description** into their own fields. You see a short summary first, and applying it saves the card, with the unsplit card kept in version history. The button is off while **Description** is empty.
 
@@ -214,7 +214,7 @@ If Text to Speech is off, or every character shares one voice, a short note repl
 - **Post-History Instructions**. Text placed after the chat history, right before the AI writes, such as "Stay in character".
 - **Depth Prompt**. Text injected into the chat history. **Depth** is how many messages back: 0 is right after the latest message. The default is 4. **Role** is **System**, **User** or **Assistant**. The default is System. With **Post-processing messages** on **Merge same-role messages** (the default), a System depth prompt is sent inside the message it lands after, yours or the AI's; see [Peek prompt](../chats/peek-prompt.md).
 
-The **Regex Scripts** section holds find-and-replace scripts for this one character. See [Regex Scripts](../extending/regex-scripts.md).
+The **Regex scripts** section holds find-and-replace scripts for this one character. See [Regex Scripts](../extending/regex-scripts.md).
 
 ## Use an alternate field in selected chats
 

@@ -12,16 +12,16 @@ A variable with several options is a single choice by default. The user picks on
 
 | Kind | How you get it | Behavior |
 | --- | --- | --- |
-| **Boolean Toggle** | Give the variable exactly one option. | An on/off switch. On inserts the option value. Off inserts nothing. |
+| **Boolean toggle** | Give the variable exactly one option. | An on/off switch. On inserts the option value. Off inserts nothing. |
 | **Multi-Select** | Turn on **Multi-Select**. | The user picks several options. The values are joined with a separator, `, ` by default. Romance, Fantasy and Action become "Romance, Fantasy, Action". |
-| **Random Pick** | Turn on **Random Pick**. | On a single-select variable, Marinara preselects a random option for each new chat, and the choice stays fixed until you change it. With **Multi-Select** on, the user chooses a pool and each reply draws one option from it. |
+| **Random pick** | Turn on **Random pick**. | On a single-select variable, Marinara preselects a random option for each new chat, and the choice stays fixed until you change it. With **Multi-Select** on, the user chooses a pool and each reply draws one option from it. |
 
 ## Adding a preset variable
 
 1. Open **Library → Presets** and click a preset to open the **Preset Editor**.
 2. Click **Variables** in the editor's left column. In the classic layout, go to the **Sections** tab and scroll to the **Preset Variables** panel at the bottom.
 3. Click **Add variable**. A new variable card appears. Click it to expand it.
-4. Set the **Variable Name**. The field keeps only letters, numbers and underscores. This is the name you type in braces.
+4. Set the **Variable name**. The field keeps only letters, numbers and underscores. This is the name you type in braces.
 5. Fill in **Question (shown to user)**. The user reads this when picking.
 6. Edit the **Options** list. Each option has a **Label**, which the user sees, and a **Value**, the text inserted into the prompt. A blank value inserts nothing.
 7. Under **Presentation**, pick **Auto**, a button style (**Radios** or **Checkboxes**), or a compact style (**Dropdown** or **Listbox**). Turn on **Alphabetical option display** to sort options by label.
@@ -33,19 +33,19 @@ A variable always keeps at least one option. Marinara keeps the last one if you 
 
 ## Answer the variables
 
-When you assign a preset that has variables to a chat, the **Configure Preset Variables** window opens. It says: "This preset has configurable variables. Select option(s) for each to customize your experience."
+When you assign a preset that has variables to a chat, the **Configure preset variables** window opens. It says: "This preset has configurable variables. Select option(s) for each to customize your experience."
 
 Each variable shows its question, its token such as `{{tone}}`, and a badge (**Boolean toggle**, **Multi-select** or **Random pick**) where it applies.
 
 1. Pick a value for each variable.
-2. Click **Confirm Choices**.
+2. Click **Confirm choices**.
 
 The other buttons:
 
 - **Save as default** stores your picks on the preset, so they are filled in next time.
 - **Skip** closes the window without saving.
 
-**Confirm Choices** stays off until every single-choice variable has a value. **Boolean toggle** and **Multi-select** variables do not block it, even with nothing picked. Switching to a different preset clears your choices for the old one.
+**Confirm choices** stays off until every single-choice variable has a value. **Boolean toggle** and **Multi-select** variables do not block it, even with nothing picked. Switching to a different preset clears your choices for the old one.
 
 ## Change your answers later
 
@@ -57,7 +57,7 @@ Marinara resolves built-in macros such as `{{user}}` and `{{char}}` first. Then 
 
 ## Decision blocks in options
 
-An option's value can hold a decision block, `{{#if decision:"..."}}`, like any other prompt text. Only the options the chat selected are asked about, and they count toward **Decision statements per turn**. For a **Random Pick** variable, every option in the pool is asked about, because any could be drawn. See [Asking the Decision model](conditional-prompts.md#asking-the-decision-model).
+An option's value can hold a decision block, `{{#if decision:"..."}}`, like any other prompt text. Only the options the chat selected are asked about, and they count toward **Decision statements per turn**. For a **Random pick** variable, every option in the pool is asked about, because any could be drawn. See [Asking the Decision model](conditional-prompts.md#asking-the-decision-model).
 
 A variable's value lands wherever its `{{name}}` sits. If a decision changes that value near the top of a preset, you can lose much of the service's prompt-cache reuse. Put frequently changing content later. See [Decision blocks and prompt caching](presets.md#decision-blocks-and-prompt-caching).
 
