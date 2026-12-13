@@ -351,7 +351,13 @@ function keepSavedPrompt(
   strength: ImageStyleProfile["rules"]["dedupeStrength"],
   diagnostics: string[],
 ): string[] {
-  const asWritten = (text: string) => text.replace(/\s+/g, " ").replace(/[.]+$/g, "").trim();
+  const asWritten = (text: string) => {
+    // A loop, not /[.]+$/: that regex retries from every dot of a long run that doesn't end the text (CodeQL).
+    const collapsed = text.replace(/\s+/g, " ").trim();
+    let end = collapsed.length;
+    while (end > 0 && collapsed[end - 1] === ".") end--;
+    return collapsed.slice(0, end).trim();
+  };
   const seen = new Set(earlier.map((fragment) => fragmentKey(fragment, strength)).filter(Boolean));
   const fragments = splitPromptFragments(value, promptMode, false, true).map(asWritten).filter(Boolean);
   const kept = fragments.filter((fragment) => {
