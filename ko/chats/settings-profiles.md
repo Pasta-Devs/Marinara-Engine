@@ -14,6 +14,8 @@
 
 채팅이 곧바로 바뀝니다. 프로필이 **Hide summarised messages**(요약된 메시지 숨기기)를 켜거나 끄면, 채팅의 요약된 메시지도 그 순간 모델에게서 숨겨지거나 다시 보입니다.
 
+여러 채팅에 한꺼번에 프로필을 적용하거나 **Default**로 되돌리려면 채팅 목록에서 그 채팅들을 선택하세요. [채팅 여러 개에 프로필 적용하기](managing-chats.md#applying-a-profile-to-several-chats)를 참고하세요.
+
 작동하지 않는 경우: 채팅의 값이 저장된 어느 프로필과도 맞지 않으면 드롭다운에 **Custom settings profile**(사용자 지정 설정 프로필)이 표시됩니다. 적용한 프로필이 삭제되었다면 **Missing profile - choose a profile**(프로필 없음 - 프로필을 선택하세요)이 표시됩니다. 다른 프로필을 고르세요.
 
 ## 프로필 만들기와 편집하기
