@@ -1276,6 +1276,8 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
         <Suspense fallback={<nav className="ov-tabs" aria-label={localize("Open tabs")} />}>
           <DesktopTabStrip chats={chats} current={current} currentKey={currentKey} rowSlot={tabRowSlot} />
         </Suspense>
+        {/* Only while the Engine works in the background; left of + (owner, Dec 13). */}
+        <BackgroundWorkButton />
         {/* +, then AIO, then Docs (owner, Dec 12: no Settings gear here). */}
         <button
           type="button"
@@ -1306,7 +1308,6 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
         </button>
         <div className="ov-topbar__right">
           <MariTopbarStatus state={mariEdgeGlow} />
-          <BackgroundWorkButton />
           <button
             type="button"
             className={cn("ov-text-btn", current?.kind === "docs" && "is-on")}
