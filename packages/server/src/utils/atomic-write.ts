@@ -5,6 +5,46 @@ import { basename, dirname, join } from "node:path";
 
 type AtomicWriteOptions = { mode?: number };
 
+// Windows refuses a rename for a moment while a scanner, indexer or viewer holds either name
+// open without delete sharing. Retry briefly, then let the error reach the caller.
+const RENAME_RETRY_CODES = new Set(["EPERM", "EBUSY", "EACCES"]);
+const RENAME_RETRY_DELAYS_MS = [20, 40, 80, 160];
+
+function shouldRetryRename(error: unknown, attempt: number): boolean {
+  const code = (error as NodeJS.ErrnoException | null)?.code;
+  return attempt < RENAME_RETRY_DELAYS_MS.length && code !== undefined && RENAME_RETRY_CODES.has(code);
+}
+
+export async function renameWithRetry(
+  from: string,
+  to: string,
+  renameOnce: (from: string, to: string) => Promise<void> = rename,
+): Promise<void> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await renameOnce(from, to);
+    } catch (error) {
+      if (!shouldRetryRename(error, attempt)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, RENAME_RETRY_DELAYS_MS[attempt]));
+    }
+  }
+}
+
+export function renameWithRetrySync(
+  from: string,
+  to: string,
+  renameOnce: (from: string, to: string) => void = renameSync,
+): void {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return renameOnce(from, to);
+    } catch (error) {
+      if (!shouldRetryRename(error, attempt)) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, RENAME_RETRY_DELAYS_MS[attempt]);
+    }
+  }
+}
+
 // A hidden, unique name beside the target ("wx" refuses a clash): same filesystem
 // for the rename, and listings that skip dotfiles or `.tmp` never show a half-written file.
 function tempPathFor(path: string): string {
@@ -24,7 +64,7 @@ export async function writeFileAtomic(
   const temp = tempPathFor(path);
   try {
     await writeFile(temp, data, { flag: "wx", mode: options.mode });
-    await rename(temp, path);
+    await renameWithRetry(temp, path);
   } catch (error) {
     await rm(temp, { force: true }).catch(() => undefined);
     throw error;
@@ -35,7 +75,7 @@ export function writeFileAtomicSync(path: string, data: string | Uint8Array, opt
   const temp = tempPathFor(path);
   try {
     writeFileSync(temp, data, { flag: "wx", mode: options.mode });
-    renameSync(temp, path);
+    renameWithRetrySync(temp, path);
   } catch (error) {
     try {
       rmSync(temp, { force: true });

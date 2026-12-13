@@ -5,13 +5,10 @@ import {
   validateTacticalBattlefieldBrief,
 } from "./grid-gen.js";
 import { TACTICAL_BATTLEFIELD_SIZES, TERRAIN_DATA, type TacticalBattlefieldSize } from "./types.js";
+import { isJsonRecord } from "../../utils/json-record.js";
 
 const BATTLEFIELD_SIZES = new Set<string>(TACTICAL_BATTLEFIELD_SIZES);
 const MAX_SUMMARY_LENGTH = 1000;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 function isKnownTerrain(value: unknown): value is keyof typeof TERRAIN_DATA {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(TERRAIN_DATA, value);
@@ -23,7 +20,7 @@ function isKnownTerrain(value: unknown): value is keyof typeof TERRAIN_DATA {
  * boundary.
  */
 export function summarizeTacticalBattlefield(value: unknown): string | undefined {
-  if (!isRecord(value) || !isRecord(value.battlefield) || !isRecord(value.grid)) return undefined;
+  if (!isJsonRecord(value) || !isJsonRecord(value.battlefield) || !isJsonRecord(value.grid)) return undefined;
   const provenance = value.battlefield;
   // A hand-made board's name, as the Game Master may be told it: one plain line, with nothing a macro or a
   // prompt tag is made of (a round-tripped snapshot is the client's JSON).

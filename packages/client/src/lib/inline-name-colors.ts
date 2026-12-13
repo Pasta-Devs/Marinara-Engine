@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 /**
  * Whether the chat persona's names are colored: the chat's own persona switch when it is set,
  * otherwise whatever the character switch resolved to, so a chat with coloring off is unchanged.
@@ -97,4 +99,22 @@ export function buildSpeakerColorMap(
 /** The dialogue color for a speaker tag's name, looked up the way buildSpeakerColorMap keys it. */
 export function speakerTagColor(map: ReadonlyMap<string, string> | undefined, name: string): string | undefined {
   return map?.get(name.trim().toLowerCase());
+}
+
+/** Inline style for a name color that may be a plain color or a CSS gradient (painted through the text). */
+export function nameColorStyle(color?: string): CSSProperties | undefined {
+  if (!color) return undefined;
+  if (color.includes("gradient(")) {
+    return {
+      backgroundImage: color,
+      backgroundRepeat: "no-repeat",
+      backgroundSize: "100% 100%",
+      WebkitBackgroundClip: "text",
+      WebkitTextFillColor: "transparent",
+      backgroundClip: "text",
+      color: "transparent",
+      display: "inline-block",
+    };
+  }
+  return { color };
 }

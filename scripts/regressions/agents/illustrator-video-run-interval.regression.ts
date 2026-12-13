@@ -2,15 +2,11 @@
 // generateVideo) wait the chat's Video Run Interval after the last automatic clip, are neither offered nor
 // made in between, and 0 turns them off. The image Run Interval is separate and unchanged.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const fixtureDir = mkdtempSync(join(tmpdir(), "marinara-video-run-interval-"));
-process.env.DATA_DIR = fixtureDir;
-process.env.FILE_STORAGE_DIR = join(fixtureDir, "storage");
+const store = makeTempStore("video-run-interval");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.IMAGE_LOCAL_URLS_ENABLED = "true";
@@ -18,12 +14,11 @@ process.env.LOG_LEVEL = "silent";
 
 // Everything after the environment runs inside one try, so a failed import or setup still cleans up.
 let appHandle: { close: () => Promise<unknown> } | undefined;
-let providerHandle: import("node:http").Server | undefined;
-let closeDatabase: (() => Promise<void>) | undefined;
+let providerHandle: Awaited<ReturnType<typeof startFakeProvider>> | undefined;
 try {
   const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
   const Fastify = requireServer("fastify") as typeof import("fastify").default;
-  const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+  const { getDB } = await import("../../../packages/server/src/db/connection.js");
   const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
   const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
   const { agentsRoutes } = await import("../../../packages/server/src/routes/agents.routes.js");
@@ -31,11 +26,13 @@ try {
   const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
   const { createConnectionsStorage } =
     await import("../../../packages/server/src/services/storage/connections.storage.js");
-  const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+  const { createCharactersStorage } =
+    await import("../../../packages/server/src/services/storage/characters.storage.js");
   const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
   const { applyIllustratorChatRunInterval, automaticVideoAllowed, claimAutomaticVideoRun, resolveVideoRunInterval } =
     await import("../../../packages/server/src/services/generation/agent-cadence.js");
-  const { characterDataSchema, replaceBuiltInAgentDefinitions } = await import("../../../packages/shared/dist/index.js");
+  const { characterDataSchema, replaceBuiltInAgentDefinitions } =
+    await import("../../../packages/shared/dist/index.js");
 
   // ── The rules ──
   // Clips only: every Illustrator run is a clip, so the Video Run Interval paces it instead of the Image Run Interval.
@@ -171,10 +168,7 @@ try {
   let mainReply = "";
   const agentRequests: string[] = [];
   const replyRequests: string[] = [];
-  const provider = (providerHandle = createServer(async (request, response) => {
-    const chunks: Buffer[] = [];
-    for await (const chunk of request) chunks.push(Buffer.from(chunk));
-    const body = Buffer.concat(chunks).toString();
+  const provider = (providerHandle = await startFakeProvider(async (request, response, body) => {
     const url = request.url ?? "";
     const json = (value: unknown) => {
       response.setHeader("content-type", "application/json");
@@ -215,8 +209,6 @@ try {
     });
   }));
 
-  // Registered first: closeDB also cleans up after a failed getDB().
-  closeDatabase = closeDB;
   const db = await getDB();
   const app = Fastify();
   appHandle = app;
@@ -239,10 +231,7 @@ try {
       return count + attachments.filter((attachment) => attachment.type === "video").length;
     }, 0);
 
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
-  const baseUrl = `http://127.0.0.1:${address.port}`;
+  const baseUrl = provider.origin;
   const connections = createConnectionsStorage(db);
   const text = await connections.create({
     name: "Text",
@@ -427,8 +416,6 @@ try {
   console.log("illustrator-video-run-interval regression passed");
 } finally {
   await appHandle?.close();
-  const fakeProvider = providerHandle;
-  if (fakeProvider?.listening) await new Promise<void>((resolve) => fakeProvider.close(() => resolve()));
-  await closeDatabase?.();
-  rmSync(fixtureDir, { recursive: true, force: true });
+  await providerHandle?.close();
+  await store.remove();
 }

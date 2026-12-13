@@ -82,6 +82,7 @@ import { requestProfessorMariOpen } from "../../lib/professor-mari-open";
 import { useMoveCard } from "../../hooks/use-move-card";
 import { LazyEditorSection } from "../ui/LazyEditorSection";
 import { leaveWithoutSaving } from "../../lib/editor-leave";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { type CharacterData, type PersonaCardSnapshot } from "@marinara-engine/shared";
 import { useQuoteFormatter } from "../../hooks/use-quote-formatter";
 import { LorebookAssignmentSection } from "../lorebooks/LorebookAssignmentSection";
@@ -527,31 +528,31 @@ export function usePersonaCardActions({
     const sessionToken = editorSessionRef.current;
     const fallbackAvatarPreview = avatarPreview;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      void replaceAvatar({
-        avatar: reader.result as string,
-        filename: `persona-${uploadPersonaId}-${Date.now()}.${file.name.split(".").pop()}`,
-        operationToken: mutationToken,
-        uploadPersonaId,
-        session: sessionToken,
-        previousAvatarPreview: fallbackAvatarPreview,
-      })
-        .catch((error: unknown) => {
-          if (!isCurrentEditorSession(sessionToken)) return;
-          toast.error(
-            formatFirstApiValidationIssue(error, localizeUi("ui.personas.personaeditor.failedToSavePersona")),
-          );
+    void readBlobAsDataUrl(file).then(
+      (avatar) => {
+        void replaceAvatar({
+          avatar,
+          filename: `persona-${uploadPersonaId}-${Date.now()}.${file.name.split(".").pop()}`,
+          operationToken: mutationToken,
+          uploadPersonaId,
+          session: sessionToken,
+          previousAvatarPreview: fallbackAvatarPreview,
         })
-        .finally(() => finishWrite(mutationToken));
-    };
-    reader.onerror = () => {
-      if (isCurrentEditorSession(sessionToken)) {
-        toast.error(localizeUi("ui.personas.personaeditor.failedToSavePersona"));
-      }
-      finishWrite(mutationToken);
-    };
-    reader.readAsDataURL(file);
+          .catch((error: unknown) => {
+            if (!isCurrentEditorSession(sessionToken)) return;
+            toast.error(
+              formatFirstApiValidationIssue(error, localizeUi("ui.personas.personaeditor.failedToSavePersona")),
+            );
+          })
+          .finally(() => finishWrite(mutationToken));
+      },
+      () => {
+        if (isCurrentEditorSession(sessionToken)) {
+          toast.error(localizeUi("ui.personas.personaeditor.failedToSavePersona"));
+        }
+        finishWrite(mutationToken);
+      },
+    );
   };
 
   const handleGeneratedAvatar = useCallback(
@@ -699,19 +700,7 @@ export function usePersonaCardActions({
       throw new Error("Failed to read persona avatar");
     }
 
-    const blob = await response.blob();
-    return await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        if (typeof reader.result === "string") {
-          resolve(reader.result);
-          return;
-        }
-        reject(new Error("Failed to convert avatar"));
-      };
-      reader.onerror = () => reject(reader.error ?? new Error("Failed to convert avatar"));
-      reader.readAsDataURL(blob);
-    });
+    return await readBlobAsDataUrl(await response.blob());
   }, []);
 
   const handleAddAsCharacter = useCallback(async () => {

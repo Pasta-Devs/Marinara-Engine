@@ -6,8 +6,9 @@ import { Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { AvatarCrop } from "@marinara-engine/shared";
 import { useChatStore } from "../../stores/chat.store";
-import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { cn } from "../../lib/utils";
 import { Popover } from "../ui/Popover";
+import { Avatar } from "../ui/Avatar";
 
 const EMPTY_RESPONSE_QUEUE: string[] = [];
 
@@ -41,7 +42,7 @@ export function TriggerResponseButton({
       onClick={onToggle}
       aria-expanded={open}
       className={cn(
-        "flex h-9 w-9 items-center justify-center rounded-full transition-colors sm:h-8 sm:w-8",
+        "flex h-8 w-8 items-center justify-center rounded-full transition-colors",
         guided
           ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20 hover:bg-foreground/15"
           : open
@@ -117,20 +118,14 @@ export function TriggerResponseMenu({
               onClick={() => onTrigger(char.id)}
               className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left transition-all hover:bg-foreground/10"
             >
-              {char.avatarUrl ? (
-                <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full">
-                  <img
-                    src={char.avatarUrl}
-                    alt={char.name}
-                    className="h-full w-full object-cover"
-                    style={getAvatarCropStyle(char.avatarCrop)}
-                  />
-                </span>
-              ) : (
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-[0.6875rem] font-semibold text-foreground/45">
-                  {(char.name || "?")[0].toUpperCase()}
-                </div>
-              )}
+              <Avatar
+                src={char.avatarUrl}
+                alt={char.name}
+                crop={char.avatarCrop}
+                fallbackFrameClassName="bg-foreground/10"
+                fallbackClassName="text-[0.6875rem] font-semibold text-foreground/45"
+                fallback={(char.name || "?")[0].toUpperCase()}
+              />
               <span className="min-w-0 flex-1 truncate text-xs">{char.name}</span>
               {queuedOrder && (
                 <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-foreground/15 bg-foreground/10 px-1 text-[0.625rem] font-semibold text-foreground/70">

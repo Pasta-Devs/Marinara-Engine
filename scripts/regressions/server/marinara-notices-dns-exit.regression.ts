@@ -16,7 +16,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
 import { adminRoutes } from "../../../packages/server/src/routes/admin.routes.js";
-import { setRestartHandler } from "../../../packages/server/src/lib/server-restart.js";
+import { setRestartHandler } from "../../../packages/server/src/platform/server-restart.js";
 import { hostsFileAddresses, noticesRoutes } from "../../../packages/server/src/routes/notices.routes.js";
 import { APP_VERSION } from "../../../packages/shared/src/constants/defaults.js";
 

@@ -12,7 +12,6 @@ import {
   rmSync,
   statSync,
   unlinkSync,
-  writeFileSync,
 } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import type {
@@ -23,7 +22,9 @@ import type {
   SidecarRuntimePreference,
   SidecarRuntimeSource,
 } from "@marinara-engine/shared";
+import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
 import { extractArchive } from "../../platform/archive.js";
 import {
@@ -38,10 +39,11 @@ import {
   type GpuVendor,
   type RuntimeCapabilities,
 } from "./sidecar-runtime-selection.js";
+import { isSidecarSystemLlamaPreferred } from "../../config/runtime-config.js";
 
 const execFileAsync = promisify(execFile);
 
-const RUNTIME_DIR = join(getDataDir(), "sidecar-runtime");
+const RUNTIME_DIR = dataPath(getDataDir(), "sidecarRuntime");
 const CURRENT_RUNTIME_PATH = join(RUNTIME_DIR, "current.json");
 const SERVER_LOG_PATH = join(RUNTIME_DIR, "server.log");
 /** A llama.cpp runtime folder, named `<release tag>-<variant>` such as `b10188-linux-x64-vulkan`. */
@@ -185,23 +187,34 @@ function stageWindowsCudaDlls(runtimeDir: string, executablePath: string): strin
   return findMissingWindowsCudaDlls(executableDir);
 }
 
-function parseBooleanEnv(value: string | undefined): boolean {
-  if (!value) return false;
-  return /^(1|true|yes|on)$/i.test(value.trim());
-}
-
 class SidecarRuntimeService {
   private installPromise: Promise<SidecarRuntimeInstall> | null = null;
   private installAbort: AbortController | null = null;
   private diagnosticsCache: { value: SidecarRuntimeDiagnostics; expiresAt: number } | null = null;
   private diagnosticsRefreshPromise: Promise<void> | null = null;
+  private runtimeDirCreated = false;
+  private started = false;
 
-  constructor() {
-    mkdirSync(RUNTIME_DIR, { recursive: true });
+  /**
+   * Creates the runtime folder and starts the GPU probe the local-model page shows, once per
+   * process. The full build calls this at start-up; importing the module does neither, and the
+   * methods that need the folder create it themselves.
+   */
+  start(): void {
+    if (this.started) return;
+    this.started = true;
+    this.ensureRuntimeDir();
     this.refreshDiagnosticsInBackground();
   }
 
+  private ensureRuntimeDir(): void {
+    if (this.runtimeDirCreated) return;
+    mkdirSync(RUNTIME_DIR, { recursive: true });
+    this.runtimeDirCreated = true;
+  }
+
   getLogPath(): string {
+    this.ensureRuntimeDir();
     return SERVER_LOG_PATH;
   }
 
@@ -404,13 +417,14 @@ class SidecarRuntimeService {
       installedAt: install.installedAt,
       source: install.source,
     };
-    writeFileSync(CURRENT_RUNTIME_PATH, JSON.stringify(record, null, 2), "utf-8");
+    writeFileAtomicSync(CURRENT_RUNTIME_PATH, JSON.stringify(record, null, 2));
   }
 
   private cleanupBundledArtifacts(
     keepDirectoryName?: string | null,
     options: { preserveRuntimeDirectories?: boolean } = {},
   ): void {
+    this.ensureRuntimeDir();
     for (const entry of readdirSync(RUNTIME_DIR, { withFileTypes: true })) {
       const fullPath = join(RUNTIME_DIR, entry.name);
       if (entry.name === "current.json") {
@@ -452,6 +466,7 @@ class SidecarRuntimeService {
     preference: SidecarRuntimePreference = "auto",
     options: { preserveCurrentInstall?: boolean } = {},
   ): Promise<SidecarRuntimeInstall> {
+    this.ensureRuntimeDir();
     const abortController = new AbortController();
     this.installAbort = abortController;
 
@@ -793,10 +808,7 @@ class SidecarRuntimeService {
       return false;
     }
 
-    return (
-      parseBooleanEnv(process.env.MARINARA_SIDECAR_USE_SYSTEM_LLAMA) ||
-      parseBooleanEnv(process.env.MARINARA_SIDECAR_USE_SYSTEM_LLAMA_SERVER)
-    );
+    return isSidecarSystemLlamaPreferred();
   }
 
   private createSystemInstall(systemPath: string, capabilities: RuntimeCapabilities | null): SidecarRuntimeInstall {

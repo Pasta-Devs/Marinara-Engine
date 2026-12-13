@@ -34,6 +34,7 @@ import {
   type SkillCheckResult,
 } from "../../../packages/shared/src/index.js";
 import type { SkillCheckModifierContext } from "../../../packages/server/src/services/game/skill-check-resolution.service.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-sections-"));
 const previousDataDir = process.env.DATA_DIR;
@@ -64,7 +65,6 @@ try {
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
   const gravewatchText = read("../../../docs/examples/rulesets/gravewatch.json");
   const emberText = read("../../../docs/examples/rulesets/ember-roads.json");
-  const fiveEText = read("../../../docs/development/ruleset-5e-2014.example.json");
 
   const parsedOrThrow = (document: unknown, what: string): RulesetDefinition => {
     const parsed = parseRulesetDefinition(document);

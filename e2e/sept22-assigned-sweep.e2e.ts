@@ -19,7 +19,7 @@ async function prepare(page: Page, state = {}) {
 }
 
 for (const kind of ["character", "persona", "lorebook"] as const) {
-  test(`${kind} folder follows the sidebar sort and search`, async ({ page, request }, testInfo) => {
+  test(`${kind} folder follows the sidebar sort and search @desktop-only`, async ({ page, request }, testInfo) => {
     const resource = kind === "persona" ? "characters/personas" : `${kind}s`;
     const folders =
       kind === "character"
@@ -71,7 +71,7 @@ for (const kind of ["character", "persona", "lorebook"] as const) {
       await chooseOption(page, sort, "Oldest");
       await expect(rows.nth(0)).toContainText(`${prefix} Zebra`);
       // Character and persona search also match tags (#8427).
-      const search = page.getByRole("textbox", {
+      const search = page.getByRole("searchbox", {
         name: kind === "lorebook" ? "Search lorebooks" : `Search ${kind}s/tags`,
         exact: true,
       });

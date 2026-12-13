@@ -14,6 +14,13 @@ import {
 } from "../../../packages/server/src/db/seed-regex.js";
 import { applyRegexScriptsToPromptText } from "../../../packages/server/src/services/regex/regex-application.js";
 import { scopeIndividualGroupMessagesForTarget } from "../../../packages/server/src/services/generation/prompt-message-scope.js";
+import {
+  createRegexScriptExport,
+  getRegexImportEntries,
+  normalizeRegexImportEntry,
+  regexImportSkipReason,
+} from "../../../packages/client/src/lib/regex-script-transfer.js";
+import { translate } from "../../../packages/client/src/localization/i18n.js";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
 import "../fixtures/regression-agent-definitions.js";
 
@@ -275,6 +282,67 @@ const cases: RegressionCase[] = [
       // A digit after {{match}} stays a digit, not part of a capture number.
       assert.equal(applyRegexReplacement("ab", /a(b)/g, "{{match}}1"), "ab1");
       assert.equal(applyRegexReplacement("ab", /(b)/g, "$$0"), "a$0");
+    },
+  },
+  {
+    name: "a regex export imports back as the same script, and a file with nothing that runs here is turned down",
+    run() {
+      const row = {
+        id: "regex-1",
+        name: "Strip OOC",
+        enabled: "false",
+        findRegex: String.raw`\(OOC:[^)]*\)`,
+        replaceString: "",
+        trimStrings: '[" "]',
+        trimScope: "match",
+        placement: '["ai_output","user_input"]',
+        flags: "g",
+        promptOnly: "true",
+        applyMode: "prompt",
+        targetCharacterIds: '["char-1"]',
+        targetPromptPresetIds: '["preset-1"]',
+        order: 2,
+        minDepth: 1,
+        maxDepth: null,
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      };
+      const reimport = (file: unknown) =>
+        getRegexImportEntries(JSON.parse(JSON.stringify(file))).map((entry) => normalizeRegexImportEntry(entry, 10));
+      const imported = {
+        name: "Strip OOC",
+        enabled: false,
+        findRegex: row.findRegex,
+        replaceString: "",
+        trimStrings: [" "],
+        trimScope: "match",
+        placement: ["ai_output", "user_input"],
+        flags: "g",
+        promptOnly: true,
+        applyMode: "prompt",
+        targetCharacterIds: ["char-1"],
+        targetPromptPresetIds: ["preset-1"],
+        order: 12,
+        minDepth: 1,
+        maxDepth: null,
+      };
+      assert.deepEqual(reimport(createRegexScriptExport([row])), [imported]);
+      // A character's export leaves its character out: the import scopes the scripts to the character it lands on.
+      const characterExport = createRegexScriptExport([row], { withCharacterIds: false });
+      assert.equal("targetCharacterIds" in characterExport.regexScripts[0]!, false);
+      assert.deepEqual(reimport(characterExport), [{ ...imported, targetCharacterIds: [] }]);
+
+      // A SillyTavern file whose scripts run only on World Info, or have no pattern, imports nothing.
+      const sillyTavernFile = [
+        { scriptName: "Lore only", findRegex: "/x/g", replaceString: "", placement: [5] },
+        { scriptName: "No pattern", findRegex: "", replaceString: "", placement: [2] },
+      ];
+      assert.deepEqual(reimport(sillyTavernFile), [null, null]);
+      assert.deepEqual(sillyTavernFile.map(regexImportSkipReason), [
+        translate("ui.regex.importSkippedPlacement"),
+        null,
+      ]);
+      assert.deepEqual(getRegexImportEntries({ kind: "marinara.regex-scripts", regexScripts: [] }), []);
     },
   },
 ];

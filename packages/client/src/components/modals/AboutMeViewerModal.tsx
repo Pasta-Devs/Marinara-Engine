@@ -12,13 +12,16 @@ import type { Chat } from "@marinara-engine/shared";
 import { useChat, useUpdateChatMetadata } from "../../hooks/use-chats";
 import { useCharacter, usePersona, usePersonas } from "../../hooks/use-characters";
 import { useConversationCustomEmojis } from "../../hooks/use-conversation-custom-emojis";
+import { useDismiss } from "../../hooks/use-dismiss";
 import { useChatStore } from "../../stores/chat.store";
 import { BOTTOM_SHEET_CLASS } from "../ui/neutral-surface-styles";
 import type { AvatarCrop } from "@marinara-engine/shared";
-import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { cn } from "../../lib/utils";
 import { parseChatMetadata } from "../../lib/chat-display";
+import { statusDotClass, statusLabel } from "../../lib/conversation-presence-status";
 import { renderInlineWithCustomEmojis } from "../../lib/custom-emoji-render";
 import { EmojiPicker } from "../ui/EmojiPicker";
+import { Avatar } from "../ui/Avatar";
 import { CustomEmojiTab } from "../chat/CustomEmojiTab";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
@@ -47,20 +50,6 @@ interface AboutMeViewerModalProps {
 }
 
 const CARD_WIDTH = 320;
-
-function statusDotClass(status?: string | null) {
-  return status === "offline"
-    ? "bg-gray-400"
-    : status === "dnd"
-      ? "bg-red-500"
-      : status === "idle"
-        ? "bg-yellow-500"
-        : "bg-green-500";
-}
-
-function statusLabel(status?: string | null) {
-  return status === "offline" ? "Offline" : status === "dnd" ? "Busy" : status === "idle" ? "Away" : "Online";
-}
 
 /** Style for a name that may be a solid color or a CSS gradient string. */
 function nameStyle(nameColor?: string | null) {
@@ -196,17 +185,12 @@ export function AboutMeViewerModal({
     });
   };
 
-  // Close the emoji panel when clicking outside it (it's embedded in the card).
-  useEffect(() => {
-    if (!emojiOpen) return;
-    const onDown = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (emojiPanelRef.current?.contains(t) || emojiBtnRef.current?.contains(t)) return;
-      setEmojiOpen(false);
-    };
-    document.addEventListener("mousedown", onDown, true);
-    return () => document.removeEventListener("mousedown", onDown, true);
-  }, [emojiOpen]);
+  // Escape or a press outside closes the emoji panel (it's embedded in the card); its button toggles it.
+  useDismiss(emojiPanelRef, emojiOpen, () => setEmojiOpen(false), {
+    openerRef: emojiBtnRef,
+    openerInside: true,
+    back: false,
+  });
 
   // Escape: back out of the emoji panel, then edit mode, then close.
   useEffect(() => {
@@ -365,20 +349,14 @@ export function AboutMeViewerModal({
           {/* Blown-up avatar overlapping the banner */}
           <div className="-mt-9 mb-2 flex shrink-0 items-end justify-between">
             <div className="mari-about-me-avatar relative">
-              <div className="relative h-[4.5rem] w-[4.5rem] overflow-hidden rounded-full border-4 border-[var(--card)] bg-[var(--accent)]">
-                {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
-                    alt={displayName}
-                    className="h-full w-full object-cover"
-                    style={getAvatarCropStyle(avatarCrop)}
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-xl font-bold text-[var(--muted-foreground)]">
-                    {kind === "persona" ? <User size="1.5rem" /> : displayName[0]?.toUpperCase()}
-                  </div>
-                )}
-              </div>
+              <Avatar
+                src={avatarUrl}
+                alt={displayName}
+                crop={avatarCrop}
+                className="h-[4.5rem] w-[4.5rem] border-4 border-[var(--card)] bg-[var(--accent)]"
+                fallbackClassName="text-xl font-bold text-[var(--muted-foreground)]"
+                fallback={kind === "persona" ? <User size="1.5rem" /> : displayName[0]?.toUpperCase()}
+              />
               {kind === "character" && (
                 <span
                   title={statusLabel(status)}

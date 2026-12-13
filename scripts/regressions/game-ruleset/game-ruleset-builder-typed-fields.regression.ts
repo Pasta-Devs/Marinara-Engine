@@ -1,7 +1,8 @@
 /** A field a builder pick sets, typed over in the builder (playtest): a class level raised from 1 to 5
  *  in the levels step stays 5 through every later click, and is taken back with the class. */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 import {
   applyRulesetBuilder,
   defaultRulesetSheetBuild,
@@ -10,9 +11,7 @@ import {
   type RulesetCatalogEntriesById,
 } from "../../../packages/shared/src/index.js";
 
-const doc = JSON.parse(
-  readFileSync(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8"),
-);
+const doc = JSON.parse(fiveEText);
 doc.sheet.fields.push({ id: "level_fighter", label: "Fighter levels", type: "number", min: 0, max: 20, default: 0 });
 doc.catalogs.push({
   id: "classes",

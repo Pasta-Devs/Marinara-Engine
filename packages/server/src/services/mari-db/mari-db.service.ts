@@ -46,7 +46,7 @@ import {
   FILE_BACKED_TABLES,
   getRegisteredFileTable,
   RETIRED_FILE_BACKED_TABLES,
-} from "../../db/file-backed-store.js";
+} from "../../db/file-table-rows.js";
 import { LEGACY_PERSONA_TABLE_NAMES, type LegacyPersonaTableName } from "../../db/legacy-persona-tables.js";
 import { mapLegacyPersonaRow } from "../../db/persona-library-migration.js";
 import { getFileTableConfig, isFileTable, type AnyFileColumn, type AnyFileTable } from "../../db/file-schema.js";
@@ -558,7 +558,7 @@ async function readPackageVersion(cwd: string): Promise<string | null> {
   }
 }
 
-// The parent→child delete graph is imported from db/file-backed-store.ts (the
+// The parent→child delete graph is imported from db/file-table-rows.ts (the
 // single source of truth) so cascade deletes and the dangling-reference
 // validator never drift from the real relations again.
 

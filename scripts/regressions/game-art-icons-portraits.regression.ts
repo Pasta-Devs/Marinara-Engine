@@ -11,10 +11,9 @@
  *   - The library serves the `icons` and `portraits` packs; refused shapes; the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   artIconFor,
   artPortraitFor,
@@ -26,6 +25,7 @@ import {
   type BoardPack,
 } from "../../packages/shared/src/index.js";
 import { artPackSlice } from "../../packages/client/src/lib/art-pack.js";
+import { fiveEText } from "./fixtures/ruleset-harness.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-art-icons-"));
 process.env.DATA_DIR = dataDir;
@@ -119,10 +119,6 @@ try {
   );
 
   // ── A ruleset's own icons first ──
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const withIcons = (edit: (doc: Record<string, any>) => void = () => {}) => {
     const doc = JSON.parse(fiveEText);
     const condition = doc.sheet.live.conditions[0];

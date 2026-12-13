@@ -79,7 +79,7 @@ import { resolveImageConnectionFallback } from "../services/generation/media-con
 import { resolveIllustratorPromptRuntime } from "../services/generation/illustrator-prompt-runtime.js";
 import { normalizeAgentMaxTokens } from "../services/generation/generation-parameters.js";
 import { resolveAgentsDefaultConnectionId } from "../services/generation/agent-resolution.js";
-import { sidecarModelService } from "../services/sidecar/sidecar-model.service.js";
+import { localModels } from "../services/sidecar/local-models.js";
 import type { ChatMessage } from "../services/llm/base-provider.js";
 import { resolveIllustratorImageConnectionId } from "../services/generation/illustrator-background-generation.js";
 import {
@@ -163,6 +163,7 @@ import {
 import { isDebugAgentsEnabled } from "../config/runtime-config.js";
 import { newId } from "../utils/id-generator.js";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { assertInsideDir, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
 import {
   sendValidatedMediaFile,
@@ -180,9 +181,9 @@ import { isNativeNovelAiHost, readPersonaFields } from "@marinara-engine/shared"
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
   row ? readPersonaFields(row) : null;
 
-const GALLERY_DIR = join(DATA_DIR, "gallery");
-const SPRITES_DIR = join(DATA_DIR, "sprites");
-const GAME_SCENE_VIDEOS_ROOT = join(DATA_DIR, "game-scene-videos");
+const GALLERY_DIR = dataPath(DATA_DIR, "gallery");
+const SPRITES_DIR = dataPath(DATA_DIR, "sprites");
+const GAME_SCENE_VIDEOS_ROOT = dataPath(DATA_DIR, "gameSceneVideos");
 const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 const GALLERY_UPLOAD_MAX_BYTES = 20 * 1024 * 1024;
 const SCENE_VIDEO_FILENAME_RE = /^[A-Za-z0-9_-]+\.mp4$/;
@@ -796,8 +797,8 @@ export async function reviseImagePromptDraft(
       trimmedStringOrNull(metadata.illustratorPromptConnectionId) ??
       trimmedStringOrNull(illustrator?.connectionId) ??
       resolveAgentsDefaultConnectionId({
-        useLocalSidecarAsAgentsDefault: sidecarModelService.getConfig().useAsAgentsDefault,
-        localSidecarAvailable: sidecarModelService.getConfiguredModelRef() !== null,
+        useLocalSidecarAsAgentsDefault: localModels.chat.getConfig().useAsAgentsDefault,
+        localSidecarAvailable: localModels.chat.getConfiguredModelRef() !== null,
         rowDefaultConnectionId: (await connections.getDefaultForAgents())?.id ?? null,
       }) ??
       chat.connectionId;

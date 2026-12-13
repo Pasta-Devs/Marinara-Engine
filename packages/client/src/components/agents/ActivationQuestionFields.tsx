@@ -6,6 +6,9 @@ import {
   MAX_DECISION_PICTURES,
 } from "@marinara-engine/shared";
 import { openAddConnection } from "../../lib/add-connection";
+import { DraftNumberInput } from "../ui/DraftNumberInput";
+import { Select } from "../ui/Select";
+import { Slider } from "../ui/Slider";
 import { VisionDecisionHint } from "../ui/VisionDecisionHint";
 
 export function ActivationQuestionFields({
@@ -93,15 +96,14 @@ export function ActivationQuestionFields({
             >
               {t("agents.activation.threshold", { value: threshold.toFixed(2) })}
             </label>
-            <input
+            <Slider
               id="agent-activation-threshold"
-              className="w-full accent-[var(--primary)]"
-              type="range"
+              className="w-full"
               min={0.05}
               max={0.95}
               step={0.05}
               value={threshold}
-              onChange={(event) => onChange({ threshold: Number(event.target.value) })}
+              onChange={(next) => onChange({ threshold: next })}
             />
             <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
               {t("agents.activation.thresholdHelp")}
@@ -126,21 +128,15 @@ export function ActivationQuestionFields({
             >
               {t("agents.activation.maxSkip")}
             </label>
-            <input
+            <DraftNumberInput
               id="agent-activation-max-skip"
-              type="number"
               min={1}
               max={100}
-              value={maxSkip}
+              value={maxSkip === "" ? null : maxSkip}
+              allowEmpty
+              commitOnValidChange
+              onCommit={(next) => onChange({ maxSkip: next ?? "" })}
               placeholder={t("agents.activation.noCeiling")}
-              onChange={(event) =>
-                onChange({
-                  maxSkip:
-                    event.target.value === ""
-                      ? ""
-                      : Math.min(100, Math.max(1, Math.trunc(Number(event.target.value)) || 1)),
-                })
-              }
               className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
             />
             <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">{t("agents.activation.maxSkipHelp")}</p>
@@ -160,32 +156,33 @@ export function ActivationQuestionFields({
               className={!readsPictures ? "opacity-50" : undefined}
             >
               <div className="grid grid-cols-2 gap-2">
-                <select
-                  aria-label={t("agents.activation.picturesLabel")}
-                  value={pictures}
-                  onChange={(event) => onChange({ pictures: Number(event.target.value) })}
-                  className="min-h-11 w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
-                >
-                  {/* Without a model that sees, a count can only be lowered. */}
-                  {Array.from({ length: (readsPictures ? MAX_DECISION_PICTURES : pictures) + 1 }, (_, count) => (
-                    <option key={count} value={count}>
-                      {count === 0 ? t("agents.activation.noPictures") : t("agents.activation.pictures", { count })}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label={t("agents.activation.clipsLabel")}
-                  value={clips}
-                  onChange={(event) => onChange({ clips: Number(event.target.value) })}
-                  className="min-h-11 w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
-                >
-                  {/* Without a model that sees, a count can only be lowered. */}
-                  {Array.from({ length: (readsPictures ? MAX_DECISION_CLIPS : clips) + 1 }, (_, count) => (
-                    <option key={count} value={count}>
-                      {count === 0 ? t("agents.activation.noClips") : t("agents.activation.clips", { count })}
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  label={t("agents.activation.picturesLabel")}
+                  // mari-editor-field keeps the editor border and corners these fields had as native selects.
+                  value={String(pictures)}
+                  onChange={(next) => onChange({ pictures: Number(next) })}
+                  // Without a model that sees, a count can only be lowered.
+                  options={Array.from(
+                    { length: (readsPictures ? MAX_DECISION_PICTURES : pictures) + 1 },
+                    (_, count) => ({
+                      value: String(count),
+                      label:
+                        count === 0 ? t("agents.activation.noPictures") : t("agents.activation.pictures", { count }),
+                    }),
+                  )}
+                  className="mari-editor-field min-h-11 w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                />
+                <Select
+                  label={t("agents.activation.clipsLabel")}
+                  value={String(clips)}
+                  onChange={(next) => onChange({ clips: Number(next) })}
+                  // Without a model that sees, a count can only be lowered.
+                  options={Array.from({ length: (readsPictures ? MAX_DECISION_CLIPS : clips) + 1 }, (_, count) => ({
+                    value: String(count),
+                    label: count === 0 ? t("agents.activation.noClips") : t("agents.activation.clips", { count }),
+                  }))}
+                  className="mari-editor-field min-h-11 w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                />
               </div>
               {(pictures > 0 || clips > 0) && (
                 // So a picture question does not run every turn: without a picture or clip
@@ -194,23 +191,22 @@ export function ActivationQuestionFields({
                   <span className="mb-1 block text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
                     {t("agents.activation.mediaWithinLabel")}
                   </span>
-                  <select
-                    value={mediaWithin}
-                    onChange={(event) =>
-                      onChange({ mediaWithin: event.target.value === "" ? "" : Number(event.target.value) })
-                    }
-                    className="min-h-11 w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
-                  >
-                    <option value="">{t("agents.activation.mediaAlways")}</option>
-                    {[...new Set([1, 2, 3, 5, 10, 20, ...(mediaWithin === "" ? [] : [mediaWithin])])]
-                      .filter((count) => count <= MAX_DECISION_MEDIA_WITHIN)
-                      .sort((a, b) => a - b)
-                      .map((count) => (
-                        <option key={count} value={count}>
-                          {t("agents.activation.mediaWithin", { count })}
-                        </option>
-                      ))}
-                  </select>
+                  <Select
+                    label={t("agents.activation.mediaWithinLabel")}
+                    value={String(mediaWithin)}
+                    onChange={(next) => onChange({ mediaWithin: next === "" ? "" : Number(next) })}
+                    options={[
+                      { value: "", label: t("agents.activation.mediaAlways") },
+                      ...[...new Set([1, 2, 3, 5, 10, 20, ...(mediaWithin === "" ? [] : [mediaWithin])])]
+                        .filter((count) => count <= MAX_DECISION_MEDIA_WITHIN)
+                        .sort((a, b) => a - b)
+                        .map((count) => ({
+                          value: String(count),
+                          label: t("agents.activation.mediaWithin", { count }),
+                        })),
+                    ]}
+                    className="mari-editor-field min-h-11 w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                  />
                 </label>
               )}
             </fieldset>

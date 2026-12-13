@@ -25,12 +25,10 @@ function clampCommand(cmd: HapticDeviceCommand): HapticDeviceCommand {
 }
 
 export async function hapticRoutes(app: FastifyInstance) {
-  // GET /status
   app.get("/status", async () => {
     return hapticService.status();
   });
 
-  // POST /connect
   app.post<{ Body: { url?: string } }>("/connect", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Haptic connection", loopbackOnly: !isHapticsRemoteAllowed() }))
       return;
@@ -43,7 +41,6 @@ export async function hapticRoutes(app: FastifyInstance) {
     }
   });
 
-  // POST /disconnect
   app.post("/disconnect", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Haptic disconnect", loopbackOnly: !isHapticsRemoteAllowed() }))
       return;
@@ -51,7 +48,6 @@ export async function hapticRoutes(app: FastifyInstance) {
     return hapticService.status();
   });
 
-  // POST /scan/start
   app.post("/scan/start", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Haptic scanning", loopbackOnly: !isHapticsRemoteAllowed() }))
       return;
@@ -64,7 +60,6 @@ export async function hapticRoutes(app: FastifyInstance) {
     }
   });
 
-  // POST /scan/stop
   app.post("/scan/stop", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Haptic scanning", loopbackOnly: !isHapticsRemoteAllowed() }))
       return;
@@ -72,12 +67,10 @@ export async function hapticRoutes(app: FastifyInstance) {
     return { scanning: false };
   });
 
-  // GET /devices
   app.get("/devices", async () => {
     return { devices: hapticService.devices };
   });
 
-  // POST /command
   app.post<{ Body: HapticDeviceCommand }>("/command", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Haptic command", loopbackOnly: !isHapticsRemoteAllowed() }))
       return;
@@ -95,7 +88,6 @@ export async function hapticRoutes(app: FastifyInstance) {
     }
   });
 
-  // POST /stop-all
   app.post("/stop-all", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Haptic stop-all", loopbackOnly: !isHapticsRemoteAllowed() }))
       return;

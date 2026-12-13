@@ -1,18 +1,10 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  unlinkSync,
-  readFileSync,
-  writeFileSync,
-  renameSync,
-  statSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readdirSync, unlinkSync, renameSync, statSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { join, extname, basename, parse as parsePath } from "node:path";
 import { z } from "zod";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { logDebugOverride } from "../lib/logger.js";
 import { isDebugAgentsEnabled } from "../config/runtime-config.js";
 import { buildAssetManifest, GAME_ASSETS_DIR, getAssetManifest } from "../services/game/asset-manifest.service.js";
@@ -24,6 +16,11 @@ import {
   writeBackgroundLibraryOrganization,
   type BackgroundLibraryOrganization,
 } from "../services/background-library-organization.js";
+import {
+  readBackgroundMeta,
+  readBackgroundMetaForUpdate,
+  writeBackgroundMeta,
+} from "../services/background-library-meta.js";
 import { assertInsideDir, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
 import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
 import { createAgentsStorage } from "../services/storage/agents.storage.js";
@@ -65,8 +62,7 @@ import {
 import { parseJsonRecord, trimmedStringOrNull } from "../utils/large-json.js";
 import { notFound } from "../utils/not-found.js";
 
-const BG_DIR = join(DATA_DIR, "backgrounds");
-const META_PATH = join(BG_DIR, "meta.json");
+const BG_DIR = dataPath(DATA_DIR, "backgrounds");
 
 // Ensure directory exists
 function ensureDir() {
@@ -95,18 +91,15 @@ export function normalizeBackgroundMeta(value: unknown): MetaMap {
 
 function readMeta(): MetaMap {
   ensureDir();
-  if (!existsSync(META_PATH)) return normalizeBackgroundMeta(undefined);
-  try {
-    return normalizeBackgroundMeta(JSON.parse(readFileSync(META_PATH, "utf-8")));
-  } catch {
-    return normalizeBackgroundMeta(undefined);
-  }
+  return normalizeBackgroundMeta(readBackgroundMeta(BG_DIR));
 }
 
-function writeMeta(meta: MetaMap) {
+function readMetaForUpdate(): MetaMap {
   ensureDir();
-  writeFileSync(META_PATH, JSON.stringify(meta, null, 2), "utf-8");
+  return normalizeBackgroundMeta(readBackgroundMetaForUpdate(BG_DIR));
 }
+
+const writeMeta = (meta: MetaMap) => writeBackgroundMeta(BG_DIR, meta);
 
 const readOrganization = () => readBackgroundLibraryOrganization(BG_DIR);
 const writeOrganization = (organization: BackgroundLibraryOrganization) =>
@@ -413,10 +406,13 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     if (!isAllowedImageBuffer(buffer, ext)) {
       return reply.status(400).send({ error: "Unsupported or invalid image file" });
     }
+    // Fail before saving the picture if meta.json exists but cannot be read; read again after the write, so no other
+    // change can land between this read and the metadata write.
+    readMetaForUpdate();
     await writeFile(filePath, buffer);
 
     // Store metadata
-    const meta = readMeta();
+    const meta = readMetaForUpdate();
     meta[safeName] = { tags: [] };
     writeMeta(meta);
 
@@ -776,7 +772,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       ),
     ];
 
-    const meta = readMeta();
+    const meta = readMetaForUpdate();
     if (!meta[filename]) meta[filename] = { tags: [] };
     meta[filename].tags = tags;
     writeMeta(meta);
@@ -816,10 +812,11 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     const newFilename = uniqueFilename(desired);
     const newPath = resolveInside(BG_DIR, newFilename);
 
+    // Read before renaming, so a meta.json that cannot be read stops the rename instead of failing after it.
+    const meta = readMetaForUpdate();
     renameSync(filePath, newPath);
 
     // Move metadata entry
-    const meta = readMeta();
     if (meta[filename]) {
       meta[newFilename] = meta[filename];
       delete meta[filename];
@@ -907,10 +904,11 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       return notFound(reply, "Not found");
     }
 
+    // Read before deleting, so a meta.json that cannot be read stops the delete instead of failing after it.
+    const meta = readMetaForUpdate();
     unlinkSync(filePath);
 
     // Remove from metadata
-    const meta = readMeta();
     delete meta[filename];
     writeMeta(meta);
 

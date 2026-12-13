@@ -1,8 +1,8 @@
 import { parseChatImageGenerationRecord } from "@marinara-engine/shared";
 import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import type { CreateCharacterImageInput } from "../storage/character-gallery.storage.js";
 import type { CreatePersonaImageInput } from "../storage/persona-gallery.storage.js";
 import {
@@ -56,7 +56,7 @@ export async function persistGeneratedImageToEntityGalleries(
 ): Promise<{ characterCount: number; personaCount: number }> {
   input.signal?.throwIfAborted();
   if (input.enabled === false) return { characterCount: 0, personaCount: 0 };
-  const galleryRoot = input.galleryRoot ?? join(DATA_DIR, "gallery");
+  const galleryRoot = input.galleryRoot ?? dataPath(DATA_DIR, "gallery");
   return withGalleryFileLifecycleLock(
     input.sourceFilePath,
     async () => {

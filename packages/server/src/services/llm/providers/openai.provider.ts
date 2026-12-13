@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { sha256Hex } from "../../../utils/sha256.js";
 import { historyCacheBreakpointDepth } from "../history-cache-breakpoint.js";
 import {
@@ -3118,7 +3117,7 @@ export class OpenAIProvider extends BaseLLMProvider {
   }
 
   private encryptedReasoningKey(item: Record<string, unknown>, model: string): string {
-    return createHash("sha256").update(model).update("\0").update(JSON.stringify(item)).digest("hex");
+    return sha256Hex(`${model}\0${JSON.stringify(item)}`);
   }
 
   /** Remove rejected payloads from this retry and later requests on the same provider/model. */

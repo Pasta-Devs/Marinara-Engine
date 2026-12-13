@@ -15,10 +15,11 @@
  *     the Game Master, and a ruleset with no prices picks and reads as it did.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 import {
   createRulesetEncounter,
   parseRulesetDefinition,
@@ -40,12 +41,7 @@ const { buildRulesetCombatBossPrompt } =
   await import("../../../../packages/server/src/services/game/combat-boss.service.js");
 
 try {
-  const doc = JSON.parse(
-    readFileSync(
-      fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-      "utf8",
-    ),
-  ) as Record<string, any>;
+  const doc = JSON.parse(fiveEText) as Record<string, any>;
   // First aid as the SRD writes it: a check against a fixed DC that steadies one dying.
   doc.combat.checks.push({ id: "medicine", label: "Medicine", value: { skillMod: "medicine" } });
   doc.combat.contests.push({

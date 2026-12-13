@@ -52,7 +52,8 @@ import {
 import { DraftNumberInput } from "../../ui/DraftNumberInput";
 import { HelpTooltip } from "../../ui/HelpTooltip";
 import { Select } from "../../ui/Select";
-import { SettingsCheckbox } from "./SettingControls";
+import { Slider } from "../../ui/Slider";
+import { SETTINGS_CHROME_FIELD_CLASS, SettingsCheckbox } from "./SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ApiError } from "../../../lib/api-client";
 import { useUIStore } from "../../../stores/ui.store";
@@ -85,8 +86,6 @@ function FieldRow({ label, help, children }: { label: string; help?: string; chi
     </div>
   );
 }
-
-const INPUT_CLS = "mari-chrome-field w-full px-3 py-2.5 text-sm placeholder:text-[var(--muted-foreground)]";
 
 function warnVoiceDraftDiscarded() {
   toast.warning(i18n.t("tts.voiceChangedBeforeSave"));
@@ -479,7 +478,7 @@ function TtsSearchableSelect({
         disabled={disabled}
         searchable={options.length > 8}
         className={cn(
-          INPUT_CLS,
+          SETTINGS_CHROME_FIELD_CLASS,
           "min-w-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
           compact && "py-2 pr-3 text-xs",
         )}
@@ -548,7 +547,7 @@ export function CustomizableVoiceInput({
         list={listId}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={cn(INPUT_CLS, compact && "py-2 text-xs")}
+        className={cn(SETTINGS_CHROME_FIELD_CLASS, compact && "py-2 text-xs")}
         placeholder={placeholder}
         aria-label={ariaLabel}
         autoComplete="off"
@@ -628,14 +627,14 @@ function PocketTTSVoiceControl({
               : localizeUi("ui.panels.pocketttsvoicecontrol.chooseServerVoice")
           }
           disabled={fetching || options.length === 0}
-          className={cn(INPUT_CLS, "cursor-pointer")}
+          className={cn(SETTINGS_CHROME_FIELD_CLASS, "cursor-pointer")}
         />
       </div>
       <input
         aria-label={inputLabel}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={INPUT_CLS}
+        className={SETTINGS_CHROME_FIELD_CLASS}
         placeholder={localizeUi("ui.panels.pocketttsvoicecontrol.voiceIdUrlOrPath")}
       />
     </div>
@@ -1550,7 +1549,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                     name: localizeUi(`connections.device.ttsSource.${deviceSource}`),
                   }),
                 }))}
-                className={cn(INPUT_CLS, "h-auto cursor-pointer")}
+                className={cn(SETTINGS_CHROME_FIELD_CLASS, "h-auto cursor-pointer")}
               />
             </FieldRow>
           )}
@@ -1655,24 +1654,23 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
               mark({ audioFormat: next });
             }}
             label={localizeUi("ui.panels.ttsconfigcard.audioFormat")}
-            className={cn(INPUT_CLS, "cursor-pointer")}
+            className={cn(SETTINGS_CHROME_FIELD_CLASS, "cursor-pointer")}
           />
         </FieldRow>
       )}
       {/* Speed */}
       <FieldRow label={speedLabel} help={speedHelp}>
-        <input
-          type="range"
+        <Slider
           min={speedMin}
           max={speedMax}
           step={0.05}
           value={speedSliderValue}
           disabled={speedUnavailable}
-          onChange={(e) => {
-            setSpeed(parseFloat(e.target.value));
-            mark({ speed: parseFloat(e.target.value) });
+          onChange={(next) => {
+            setSpeed(next);
+            mark({ speed: next });
           }}
-          className="w-full accent-[var(--primary)]"
+          className="w-full"
         />
         <div className="flex justify-between text-[0.6rem] text-[var(--muted-foreground)]">
           <span>{speedMin.toFixed(2)}×</span>
@@ -1702,7 +1700,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
               mark({ elevenLabsLanguageCode: code });
             }}
             label={localizeUi("settings.application.language.label")}
-            className={cn(INPUT_CLS, "cursor-pointer")}
+            className={cn(SETTINGS_CHROME_FIELD_CLASS, "cursor-pointer")}
           />
         </FieldRow>
       )}
@@ -1714,18 +1712,16 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
           })}
           help={localizeUi("ui.panels.ttsconfigcard.elevenlabsVoiceStabilityLowerValuesAreMoreExpressiveAnd")}
         >
-          <input
-            type="range"
+          <Slider
             min={0}
             max={1}
             step={0.05}
             value={elevenLabsStability}
-            onChange={(e) => {
-              const next = parseFloat(e.target.value);
+            onChange={(next) => {
               setElevenLabsStability(next);
               mark({ elevenLabsStability: next });
             }}
-            className="w-full accent-[var(--primary)]"
+            className="w-full"
           />
           <div className="flex justify-between text-[0.6rem] text-[var(--muted-foreground)]">
             <span>{localizeUi("ui.panels.ttsconfigcard.creative")}</span>
@@ -1775,7 +1771,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                       })
                     : localizeUi("ui.panels.ttsconfigcard.defaultAgentConnectionNotConfigured")
                 }
-                className={cn(INPUT_CLS, "h-auto cursor-pointer")}
+                className={cn(SETTINGS_CHROME_FIELD_CLASS, "h-auto cursor-pointer")}
               />
             </FieldRow>
             {languageConnectionOptions.length === 0 && (
@@ -1836,19 +1832,17 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
             })}
             help={localizeUi("ui.panels.ttsconfigcard.addsSilenceBetweenSeparateDialogueLinesInTheSame")}
           >
-            <input
-              type="range"
+            <Slider
               aria-label={localizeUi("ui.panels.ttsconfigcard.pauseBetweenDialoguesInSeconds")}
               min={TTS_DIALOGUE_PAUSE_MIN_SECONDS}
               max={TTS_DIALOGUE_PAUSE_MAX_SECONDS}
               step={1}
               value={dialoguePauseSeconds}
-              onChange={(event) => {
-                const next = Number(event.target.value);
+              onChange={(next) => {
                 setDialoguePauseSeconds(next);
                 mark({ dialoguePauseMs: next * 1000 });
               }}
-              className="w-full accent-[var(--primary)]"
+              className="w-full"
             />
             <div className="flex justify-between text-[0.6rem] text-[var(--muted-foreground)]">
               <span>
@@ -1899,7 +1893,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
               setRequestTimeoutMs(seconds * 1000);
               mark({ requestTimeoutMs: seconds * 1000 });
             }}
-            className={INPUT_CLS}
+            className={SETTINGS_CHROME_FIELD_CLASS}
           />
         </FieldRow>
       )}

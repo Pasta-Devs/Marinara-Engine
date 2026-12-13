@@ -103,6 +103,7 @@ import {
   rulesetCombatRecapLines,
   seedRulesetBattleParty,
 } from "../../../packages/client/src/lib/ruleset-combat-bridge.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const clientRequire = createRequire(join(repositoryRoot, "packages", "client", "package.json"));
@@ -172,7 +173,6 @@ function parsed(text: string, edit: (doc: Record<string, any>) => void = () => {
   assert.ok(result.ok, `the example must stay usable: ${result.ok ? "" : result.issues.join("; ")}`);
   return result.definition;
 }
-const fiveEText = readSource("docs/development/ruleset-5e-2014.example.json");
 const emberText = readSource("docs/examples/rulesets/ember-roads.json");
 const fiveE = parsed(fiveEText);
 const ember = parsed(emberText);

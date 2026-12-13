@@ -25,7 +25,7 @@ import { useFeatureModels } from "../../hooks/use-connection-accounts";
 import { useDefaultEmbeddingConnection } from "../../hooks/use-connections";
 import { useDecisionOptions } from "../../hooks/use-decision-model";
 import { useDeviceSetup, type DeviceItem } from "../../hooks/use-device-setup";
-import { useTTSConfig } from "../../hooks/use-tts";
+import { useLocalVoiceReachable, useTTSConfig } from "../../hooks/use-tts";
 import { GEMMA_RESTART_MESSAGE, useSidecarStore } from "../../stores/sidecar.store";
 import { useUIStore } from "../../stores/ui.store";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -201,6 +201,11 @@ export function useDeviceEngines(): DeviceEngine[] {
   const builtinTts = useBuiltinTtsState();
   const emotions = useBuiltinEmotionState();
   const whisperAvailable = setup.stt.available;
+  const voiceReach = useLocalVoiceReachable(
+    tts?.source,
+    tts?.baseUrl,
+    setup.tts.setUp && !!tts?.local && tts.source !== BUILTIN_TTS_SOURCE,
+  );
   useEffect(() => {
     if (whisperAvailable) void useSidecarStore.getState().fetchSpeechStatus();
   }, [whisperAvailable]);
@@ -283,11 +288,13 @@ export function useDeviceEngines(): DeviceEngine[] {
   const localVoice = setup.tts.setUp && !!tts?.local;
   // The built-in voice model has a row of its own above.
   if (localVoice && tts.source !== BUILTIN_TTS_SOURCE) {
+    // A server that does not answer says so, instead of "In use" while Preview fails.
+    const unreachable = voiceReach.data?.reachable === false;
     engines.push({
       item: "tts",
       name: t(`connections.device.ttsSource.${tts.source}`),
-      tone: "ok",
-      state: t("connections.device.state.inUse"),
+      tone: unreachable ? "warn" : "ok",
+      state: unreachable ? t("connections.device.state.unreachable") : t("connections.device.state.inUse"),
       // It shows its address, not a cloud name.
       detail: [t(jobLabelKey(JOB.voice)), hostOf(tts.baseUrl)].filter(Boolean).join(" · "),
     });

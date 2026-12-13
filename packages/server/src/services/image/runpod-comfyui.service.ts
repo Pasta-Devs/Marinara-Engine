@@ -21,6 +21,9 @@ import {
   mergePromptPrefix,
   type ComfyUiDefaults,
   type ImageGenerationDefaultsProfile,
+  utf8ByteLength,
+  bytesToBase64,
+  base64ToBytes,
 } from "@marinara-engine/shared";
 import { GenerationTimeoutError } from "../../lib/app-error.js";
 import { logger } from "../../lib/logger.js";
@@ -159,7 +162,7 @@ export async function generateRunPodComfyUI(
 
   // ── Step 1: Submit the job ──
   const body = JSON.stringify({ input: { workflow, ...(images.length > 0 ? { images } : {}) } });
-  if (Buffer.byteLength(body, "utf8") > 10 * 1024 * 1024) {
+  if (utf8ByteLength(body) > 10 * 1024 * 1024) {
     throw new Error(
       "RunPod's 10 MiB request limit was exceeded. Use smaller reference images or fewer reference slots.",
     );
@@ -403,7 +406,7 @@ function runPodSleep(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 function detectKnownImageMimeType(base64: string): string | null {
-  const bytes = Buffer.from(base64.slice(0, 64), "base64");
+  const bytes = base64ToBytes(base64.slice(0, 64));
   if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
   if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) return "image/gif";
@@ -420,7 +423,7 @@ function detectKnownImageMimeType(base64: string): string | null {
   ) {
     return "image/webp";
   }
-  const brand = bytes.subarray(8, 12).toString("ascii").toLowerCase();
+  const brand = String.fromCharCode(...bytes.subarray(8, 12)).toLowerCase();
   if (
     bytes[4] === 0x66 &&
     bytes[5] === 0x74 &&
@@ -439,10 +442,10 @@ function decodeRawRunPodImageBase64(raw: string): ImageGenResult | null {
   if (!unpadded || /[^A-Za-z0-9+/]/.test(unpadded) || unpadded.length % 4 === 1) return null;
 
   const padded = `${unpadded}${"=".repeat(unpadded.length % 4 === 0 ? 0 : 4 - (unpadded.length % 4))}`;
-  const buffer = Buffer.from(padded, "base64");
+  const buffer = base64ToBytes(padded);
   if (buffer.byteLength === 0) return null;
 
-  const base64 = buffer.toString("base64");
+  const base64 = bytesToBase64(buffer);
   const mimeType = detectKnownImageMimeType(base64);
   if (!mimeType) return null;
   return {

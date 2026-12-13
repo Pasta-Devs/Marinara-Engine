@@ -107,7 +107,7 @@ test("the panel always shows Search, Sort, and More actions in LibraryToolbar", 
     const panel = panelOf(page);
     await expect(panel.locator("[data-connection-id]").first()).toBeVisible();
     // Seven Models: Search, Sort, and More actions are already in the unified LibraryToolbar.
-    const search = panel.getByRole("textbox", { name: /^Search \d+ models?$/u });
+    const search = panel.getByRole("searchbox", { name: /^Search \d+ models?$/u });
     await expect(search).toBeVisible();
     await expect(panel.getByRole("combobox", { name: "Sort accounts" })).toBeVisible();
     await panel.getByRole("button", { name: "More actions", exact: true }).click();

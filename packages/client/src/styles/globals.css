@@ -645,16 +645,18 @@
   background: var(--marinara-chat-chrome-input-bg);
 }
 
-.marinara-chat-input-shell button:not(:disabled) {
+/* Only the composer's own buttons: the emoji / sticker / GIF panel opens inside the shell, and this colour turned its
+   selected segments (on-primary text on the accent) into accent text on an accent fill. */
+.marinara-chat-input-shell button:not(:disabled):not([data-conversation-media-picker] *) {
   color: color-mix(in srgb, var(--marinara-chat-chrome-accent) 58%, transparent);
 }
 
-.marinara-chat-input-shell button:disabled {
+.marinara-chat-input-shell button:disabled:not([data-conversation-media-picker] *) {
   color: color-mix(in srgb, var(--marinara-chat-chrome-accent) 22%, transparent);
 }
 
-.marinara-chat-input-shell button:not(:disabled):hover,
-.marinara-chat-input-shell button:not(:disabled):focus-visible {
+.marinara-chat-input-shell button:not(:disabled):not([data-conversation-media-picker] *):hover,
+.marinara-chat-input-shell button:not(:disabled):not([data-conversation-media-picker] *):focus-visible {
   background-color: var(--marinara-chat-chrome-highlight-bg-hover);
   color: var(--marinara-chat-chrome-button-text-hover);
 }
@@ -8284,9 +8286,15 @@ strong {
     padding-right: 0.375rem !important;
   }
 
-  .mari-chat-input-textarea {
-    max-height: min(8rem, calc(var(--mari-visual-viewport-height, 100dvh) * 0.24)) !important;
+  /* The three composers grow with their text to half the height visible above the keyboard, then scroll.
+     resizeChatInputTextarea reads this cap back. */
+  textarea[data-chat-composer] {
+    max-height: max(56px, calc(var(--mari-visual-viewport-height, 100dvh) * 0.5)) !important;
     overflow-y: auto;
+  }
+  /* A box sized before the keyboard opened (a restored draft) is cut down to this smaller cap; it must still scroll. */
+  html[data-mari-software-keyboard-open] textarea[data-chat-composer] {
+    overflow-y: auto !important;
   }
 }
 
@@ -8337,6 +8345,12 @@ strong {
     /* UX-16: 2.6rem is 44 px at the 17 px root, the minimum touch target. */
     height: 2.6rem !important;
     padding: 0 !important;
+  }
+
+  /* The three composers' 2rem buttons sit close together. */
+  .chat-input-container .marinara-chat-input-shell,
+  [data-chat-input-container] .marinara-chat-input-shell {
+    gap: 0.125rem !important;
   }
 }
 

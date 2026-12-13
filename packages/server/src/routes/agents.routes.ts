@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { extname, join } from "node:path";
+import { extname } from "node:path";
 import {
   addsMusicDjFolderPath,
   agentSuiteRewriteSchema,
@@ -36,11 +36,13 @@ import { summarizeAgentModels } from "../services/generation/agent-model-summary
 import { createLLMProvider } from "../services/llm/provider-registry.js";
 import { normalizeBeholderState } from "../services/agents/beholder-state.js";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { extensionFromImageMime, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
+import { parseImageUpload } from "../utils/image-sniffing.js";
 import { notFound } from "../utils/not-found.js";
 import { z } from "zod";
 
-const AGENT_IMAGES_DIR = join(DATA_DIR, "agents", "images");
+const AGENT_IMAGES_DIR = dataPath(DATA_DIR, "agentImages");
 const IMPORT_UNSAFE_AGENT_SETTING_KEYS = new Set([
   "spotifyAccessToken",
   "spotifyRefreshToken",
@@ -179,19 +181,6 @@ function buildImportedAgentInput(input: ReturnType<typeof importAgentConfigSchem
 function normalizeRunInterval(value: unknown, fallback: number, max = 100): number {
   const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
   return Number.isFinite(parsed) && parsed >= 1 ? Math.min(max, Math.floor(parsed)) : fallback;
-}
-
-function parseImageUpload(image: string): { buffer: Buffer; hintedExt: string } {
-  let base64 = image;
-  let hintedExt = "png";
-  if (base64.startsWith("data:")) {
-    const match = base64.match(/^data:image\/([\w.+-]+);base64,/i);
-    if (match?.[1]) {
-      hintedExt = match[1].replace("+xml", "");
-      base64 = base64.slice(base64.indexOf(",") + 1);
-    }
-  }
-  return { buffer: Buffer.from(base64, "base64"), hintedExt };
 }
 
 /**

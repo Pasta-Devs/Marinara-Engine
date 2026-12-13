@@ -1,3 +1,5 @@
+import { readBlobAsDataUrl } from "./read-file";
+
 const IMAGE_COMPRESSION_EDGE = 1536;
 const IMAGE_COMPRESSION_SOURCE_BYTES = 1.5 * 1024 * 1024;
 const IMAGE_COMPRESSION_TARGET_BYTES = 4 * 1024 * 1024;
@@ -149,15 +151,6 @@ function assertSafeImageDimensions({ width, height }: ImageDimensions): void {
   ) {
     throw new Error("Decoded image dimensions exceed the safe attachment limit");
   }
-}
-
-export function readBlobAsDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error ?? new Error("Failed to read image"));
-    reader.readAsDataURL(blob);
-  });
 }
 
 function replaceExtension(name: string, extension: string): string {

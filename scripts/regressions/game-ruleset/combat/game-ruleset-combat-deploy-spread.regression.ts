@@ -11,10 +11,10 @@
  *     never; a zombie stays bunched beside the cultist who keeps clear of them.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
 import {
   createRulesetEncounter,
   defaultRulesetSheetBuild,
@@ -25,6 +25,7 @@ import {
 import { placeSpawns } from "../../../../packages/shared/src/features/tactical-combat/grid-gen.js";
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
 
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-deploy-spread-"));
 process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
@@ -32,10 +33,6 @@ const { createRulesetFight, rulesetDeploySpread } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const slam = { id: "slam", name: "Slam", budget: "action", toHit: 5, reach: 5, damage: { dice: "1d6" } };
   const blast = {
     id: "blast",

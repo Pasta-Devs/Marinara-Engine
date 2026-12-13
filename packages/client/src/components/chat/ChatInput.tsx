@@ -1102,10 +1102,17 @@ export const ChatInput = memo(function ChatInput({
       if (options?.keepDraft) {
         // An impersonate draft lands in the box over what is typed there, and Undo gives that text back.
         slashSubmittedTextRef.current = textareaRef.current?.value ?? "";
+        // Speak as takes the files in the box with it, as typed /as does; a failure puts them back.
+        const takenFiles = match.command.takesComposerFiles ? attachments : null;
+        if (takenFiles?.length) replaceAttachments([]);
         try {
-          const result = await match.command.execute(match.args, ctx);
+          const result = await match.command.execute(
+            match.args,
+            takenFiles ? withComposerReplyAndAttachments(ctx, { replyTo: replyDraft, attachments: takenFiles }) : ctx,
+          );
           if (result.feedback) setFeedback(result.feedback);
         } catch (error) {
+          if (takenFiles?.length) restoreAttachmentsAfterFailedSend(activeChatId, takenFiles);
           toastError(error, fallbackError);
         }
         return;
@@ -1157,7 +1164,19 @@ export const ChatInput = memo(function ChatInput({
         toast.error(msg);
       }
     },
-    [activeChatId, availableCapabilityIds, buildContext, completions, mode, setInputDraft, syncInputState],
+    [
+      activeChatId,
+      attachments,
+      availableCapabilityIds,
+      buildContext,
+      completions,
+      mode,
+      replaceAttachments,
+      replyDraft,
+      restoreAttachmentsAfterFailedSend,
+      setInputDraft,
+      syncInputState,
+    ],
   );
 
   // A menu row that needs details opens its form, which runs the line it builds as a typed command would, with what
@@ -2076,7 +2095,7 @@ export const ChatInput = memo(function ChatInput({
             onClick={() => void handleTranslateDraft()}
             disabled={!activeChatId || !hasInput || isInputBusy || isTranslatingDraft}
             className={cn(
-              "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-all duration-200 sm:h-8 sm:w-8",
+              "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all duration-200",
               hasInput && !isInputBusy && !isTranslatingDraft
                 ? "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70 active:scale-90"
                 : "text-foreground/25",
@@ -2134,7 +2153,7 @@ export const ChatInput = memo(function ChatInput({
                 : t("chat.input.send")
           }
           className={cn(
-            "mari-chat-send-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-all duration-200 sm:h-8 sm:w-8",
+            "mari-chat-send-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all duration-200",
             isInputBusy || showStopButton
               ? "text-foreground/75 hover:bg-foreground/10 hover:text-foreground/90"
               : (hasInput || attachments.length || canSubmitSpatialMove || canRetry || canContinue) &&
@@ -2166,6 +2185,12 @@ export const ChatInput = memo(function ChatInput({
           typeof chatMetadata.impersonatePrompt === "string" ? chatMetadata.impersonatePrompt : undefined
         }
         busy={isInputBusy}
+        readingFiles={
+          isReadingAttachments &&
+          commandForm !== null &&
+          matchSlashCommand(`/${commandForm.command}`, { mode: mode, availableCapabilityIds })?.command
+            .takesComposerFiles === true
+        }
         onRun={runCommandFormLine}
         onClose={closeCommandForm}
         restoreFocusRef={textareaRef}

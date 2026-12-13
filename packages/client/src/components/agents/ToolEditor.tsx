@@ -14,7 +14,7 @@ import { cn } from "../../lib/utils";
 import { formatFirstApiValidationIssue } from "../../lib/api-client";
 import { buildCustomToolPatch, exportableWebhookUrl } from "../../lib/custom-tool-transfer";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
-import { HelpTooltip } from "../ui/HelpTooltip";
+import { FieldGroup } from "../ui/FieldGroup";
 import { Select } from "../ui/Select";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { createFolderEntry } from "@marinara-engine/shared";
@@ -56,7 +56,6 @@ export function ToolEditor() {
 
   const isNew = toolDetailId === "__new__";
 
-  // Local state
   const [localName, setLocalName] = useState("");
   const [localDesc, setLocalDesc] = useState("");
   const [localExecType, setLocalExecType] = useState<"static" | "webhook" | "script">("static");
@@ -450,6 +449,7 @@ export function ToolEditor() {
 
           {/* Description */}
           <FieldGroup
+            clip={false}
             label={localizeUi("chat.settings.inlineEditor.fields.description")}
             icon={<Info size="0.875rem" className="text-[var(--primary)]" />}
             help={localizeUi("ui.agents.tooleditor.tellTheAiWhatThisToolDoesBeDescriptive")}
@@ -467,6 +467,7 @@ export function ToolEditor() {
 
           {/* Parameters */}
           <FieldGroup
+            clip={false}
             label={localizeUi("ui.agents.tooleditor.parameters")}
             icon={<Code2 size="0.875rem" className="text-[var(--primary)]" />}
             help={localizeUi("ui.agents.tooleditor.theInputArgumentsTheAiCanPassWhenCalling")}
@@ -561,6 +562,7 @@ export function ToolEditor() {
 
           {/* Execution Type */}
           <FieldGroup
+            clip={false}
             label={localizeUi("ui.agents.tooleditor.executionType")}
             icon={<Wrench size="0.875rem" className="text-[var(--primary)]" />}
           >
@@ -614,6 +616,7 @@ export function ToolEditor() {
           </FieldGroup>
 
           <FieldGroup
+            clip={false}
             label={localizeUi("ui.agents.tooleditor.hiddenMarinaraContext")}
             icon={<KeyRound size="0.875rem" className="text-[var(--primary)]" />}
             help={localizeUi("ui.agents.tooleditor.addsASeparateServerProvidedContextObjectToWebhook")}
@@ -649,6 +652,7 @@ export function ToolEditor() {
           {/* Execution Config */}
           {localExecType === "static" && (
             <FieldGroup
+              clip={false}
               label={localizeUi("ui.agents.tooleditor.staticResult")}
               icon={<FileText size="0.875rem" className="text-[var(--primary)]" />}
             >
@@ -670,6 +674,7 @@ export function ToolEditor() {
 
           {localExecType === "webhook" && (
             <FieldGroup
+              clip={false}
               label={localizeUi("ui.agents.tooleditor.webhookUrl")}
               icon={<Globe size="0.875rem" className="text-[var(--primary)]" />}
             >
@@ -692,6 +697,7 @@ export function ToolEditor() {
 
           {localExecType === "script" && (
             <FieldGroup
+              clip={false}
               label={localizeUi("ui.agents.tooleditor.scriptBody")}
               icon={<Code2 size="0.875rem" className="text-[var(--primary)]" />}
             >
@@ -732,27 +738,4 @@ interface ParamDef {
   description: string;
   required: boolean;
   raw?: Record<string, unknown>;
-}
-
-function FieldGroup({
-  label,
-  icon,
-  help,
-  children,
-}: {
-  label: string;
-  icon?: React.ReactNode;
-  help?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="mari-editor-panel space-y-2 p-3">
-      <div className="flex items-center gap-1.5">
-        {icon}
-        <h3 className="text-xs font-semibold text-[var(--foreground)]">{label}</h3>
-        {help && <HelpTooltip text={help} />}
-      </div>
-      {children}
-    </div>
-  );
 }

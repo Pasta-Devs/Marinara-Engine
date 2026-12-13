@@ -344,7 +344,6 @@ export function addNoteEntry(
 export function buildStructuredRecap(journal: Journal, sessionNumber: number): string {
   const sections: string[] = [`Session ${sessionNumber} Recap:`];
 
-  // Locations
   if (journal.locations.length > 0) {
     sections.push(`\nLocations visited: ${journal.locations.join(", ")}`);
   }

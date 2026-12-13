@@ -28,7 +28,7 @@ import {
   ConversationSpotifyCommandError,
   playConversationSpotifyCommand,
 } from "../spotify/conversation-spotify-command.service.js";
-import { sidecarSpeechService } from "../sidecar/sidecar-speech.service.js";
+import { localModels } from "../sidecar/local-models.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import { createGalleryStorage } from "../storage/gallery.storage.js";
 import { createCharacterGalleryStorage } from "../storage/character-gallery.storage.js";
@@ -181,7 +181,7 @@ export function createCapabilityIntegrationHost(
         db ? transcribeWithSavedSpeechToTextServer(db, audio, options) : null,
       ),
       transcribeLocal: guarded("network", (wav: Uint8Array) =>
-        sidecarSpeechService.transcribeWav(Buffer.from(wav.buffer, wav.byteOffset, wav.byteLength)),
+        localModels.speech.transcribeWav(Buffer.from(wav.buffer, wav.byteOffset, wav.byteLength)),
       ),
     }),
     // Books slots only; every provider it wraps was created under `network`.

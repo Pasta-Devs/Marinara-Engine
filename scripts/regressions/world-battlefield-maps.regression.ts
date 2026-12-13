@@ -10,7 +10,7 @@
  *   - The Game Master is told it fights on a board made for the place, by its name as one plain line.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -38,6 +38,7 @@ import {
 } from "../../packages/shared/src/index.js";
 import type { DirectedCombatView } from "../../packages/shared/src/features/combat-director.js";
 
+import { fiveEText } from "./fixtures/ruleset-harness.js";
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-world-battlefield-maps-"));
 process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
@@ -205,9 +206,7 @@ try {
   await app.register(gameWorldsRoutes, { prefix: "/api/game-worlds" });
   try {
     const chats = createChatsStorage(db);
-    const fiveE = JSON.parse(
-      readFileSync(new URL("../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8"),
-    ) as Record<string, unknown>;
+    const fiveE = JSON.parse(fiveEText) as Record<string, unknown>;
     await createGameRulesetsStorage(db).put({
       rulesetId: "local/5e-board",
       version: 1,

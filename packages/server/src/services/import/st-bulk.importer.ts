@@ -25,11 +25,12 @@ import { createRegexScriptsStorage } from "../storage/regex-scripts.storage.js";
 import { characters as charactersTable, chats as chatsTable } from "../../db/schema/index.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { logger } from "../../lib/logger.js";
 import { getFileTimestampOverrides, parseTrustedTimestamp } from "./import-timestamps.js";
-import { normalizeTextForMatch } from "@marinara-engine/shared";
+import { bytesToBase64, normalizeTextForMatch } from "@marinara-engine/shared";
 
-const BG_DIR = join(DATA_DIR, "backgrounds");
+const BG_DIR = dataPath(DATA_DIR, "backgrounds");
 /**
  * A bulk import writes thousands of chats and reads none of them back, yet each one it writes stays
  * in memory. A big SillyTavern library (3000 chats) ran a 2 GB Node heap out of memory, so every
@@ -876,7 +877,7 @@ export async function runSTBulkImport(
             skipped.characters++;
           } else if (card) {
             // Attach avatar as data URL
-            const b64 = buf.toString("base64");
+            const b64 = bytesToBase64(buf);
             const dataUrl = `data:image/png;base64,${b64}`;
             (card as Record<string, unknown>)._avatarDataUrl = dataUrl;
             noteCharacterImport(
@@ -959,7 +960,7 @@ export async function runSTBulkImport(
   const importedPersonaAvatars = new Map<string, string>();
   if (selectedPersonas.length > 0) {
     const storage = createCharactersStorage(db);
-    const AVATAR_DIR = join(DATA_DIR, "avatars");
+    const AVATAR_DIR = dataPath(DATA_DIR, "avatars");
     if (!existsSync(AVATAR_DIR)) {
       await mkdir(AVATAR_DIR, { recursive: true });
     }

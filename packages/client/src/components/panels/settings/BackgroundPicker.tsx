@@ -25,11 +25,12 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../../lib/error-text";
 import { BACKGROUND_CHOICE_NOTE_KEY, BACKGROUND_THUMBNAIL_WIDTH } from "@marinara-engine/shared";
 import { api } from "../../../lib/api-client";
 import { chatBackgroundMetadataToUrl } from "../../../lib/backgrounds";
 import { saveExportUrl } from "../../../lib/file-download";
-import { cn, getAvatarCropStyle } from "../../../lib/utils";
+import { cn } from "../../../lib/utils";
 import { librarySortOptions } from "../../../lib/library-sort-options";
 import { avatarPreviewSrc } from "../../../lib/avatar-preview";
 import { TagFilterActiveChips, TagFilterPicker } from "../../ui/TagFilterPicker";
@@ -68,6 +69,7 @@ import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../..
 import { ChatResourceActionButton } from "../../chat/ChatResourceActionButton";
 import { ContextMenu, type ContextMenuItem } from "../../ui/ContextMenu";
 import { Select } from "../../ui/Select";
+import { Avatar } from "../../ui/Avatar";
 import { SETTINGS_BUTTON_CLASS, SETTINGS_ICON_BUTTON_CLASS } from "./SettingControls";
 
 type BackgroundLibraryItem = {
@@ -677,13 +679,12 @@ export function BackgroundPicker({
         }
         if (failed > 0) {
           const rejected = uploads.find((result) => result.status === "rejected");
-          toast.error(
-            rejected?.status === "rejected" && rejected.reason instanceof Error
-              ? rejected.reason.message
-              : localizeUi("ui.panels.backgroundpicker.value1BackgroundImportValue2Failed", {
-                  value1: failed,
-                  value2: failed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-                }),
+          toastError(
+            rejected?.status === "rejected" ? rejected.reason : null,
+            localizeUi("ui.panels.backgroundpicker.value1BackgroundImportValue2Failed", {
+              value1: failed,
+              value2: failed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
+            }),
           );
         }
       } catch {
@@ -1801,19 +1802,14 @@ export function BackgroundPicker({
                     </div>
                   )}
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--secondary)] text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
-                      {group.owner.avatarPath ? (
-                        <img
-                          src={avatarPreviewSrc(group.owner.avatarPath)}
-                          alt=""
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                          style={getAvatarCropStyle(group.owner.avatarCrop)}
-                        />
-                      ) : (
-                        <User size="0.75rem" />
-                      )}
-                    </span>
+                    <Avatar
+                      src={group.owner.avatarPath ? avatarPreviewSrc(group.owner.avatarPath) : null}
+                      crop={group.owner.avatarCrop}
+                      size="sm"
+                      loading="lazy"
+                      className="bg-[var(--secondary)] text-[var(--muted-foreground)] ring-1 ring-[var(--border)]"
+                      fallback={<User size="0.75rem" />}
+                    />
                     <h3
                       id={`owner-backgrounds-${group.owner.type}-${group.owner.id}`}
                       className="truncate text-xs font-semibold text-[var(--foreground)] max-sm:!text-[13px]"

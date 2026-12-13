@@ -35,8 +35,12 @@ type EditorHeaderProps = ComponentProps<typeof EditorHeader>;
 
 interface EditorShellProps<T extends string> extends Pick<
   EditorHeaderProps,
-  "onBack" | "busy" | "icon" | "iconClassName" | "tile" | "title" | "meta" | "actions" | "className"
+  "onBack" | "busy" | "icon" | "iconClassName" | "tile" | "meta" | "actions" | "className"
 > {
+  /** The name. Required unless `header` is given. */
+  title?: EditorHeaderProps["title"];
+  /** Replaces the `EditorHeader`, such as the Agent editor's banner header; then the header props above go unused. */
+  header?: ReactNode;
   sections: readonly EditorTabItem<T>[];
   activeSection: T;
   /** Usually the `scrollToSection` of the editor's `useEditorSections`. */
@@ -122,10 +126,10 @@ export function EditorSection({
 
 /**
  * One frame for the editors that have sections, so a layout change is made once. On it today: Character and Persona
- * (`CardEditor`), Lorebook, Preset, Tool and Regex script. The Agent, Chat profile and Connection editors are not on
- * it yet and keep their own page or dialog. The editor keeps its own header slots, its `useEditorSections` call and
- * its sections (`data-editor-section`) as children. An editor with one section (Tool, Regex script) gets the header,
- * banner and content without a side panel.
+ * (`CardEditor`), Lorebook, Preset, Tool, Regex script, Chat profile and Agent (which passes its own `header`). The
+ * Connection editor is not on it yet and keeps its own dialog. The editor keeps its own header
+ * slots, its `useEditorSections` call and its sections (`data-editor-section`) as children. An editor with one
+ * section (Tool, Regex script) gets the header, banner and content without a side panel.
  */
 export function EditorShell<T extends string>({
   onBack,
@@ -137,6 +141,7 @@ export function EditorShell<T extends string>({
   meta,
   actions,
   className,
+  header,
   sections,
   activeSection,
   onSectionChange,
@@ -421,18 +426,20 @@ export function EditorShell<T extends string>({
 
   return (
     <>
-      <EditorHeader
-        shell
-        onBack={onBack}
-        busy={busy}
-        icon={icon}
-        iconClassName={iconClassName}
-        tile={tile}
-        title={title}
-        meta={meta}
-        actions={actions}
-        className={className}
-      />
+      {header ?? (
+        <EditorHeader
+          shell
+          onBack={onBack}
+          busy={busy}
+          icon={icon}
+          iconClassName={iconClassName}
+          tile={tile}
+          title={title ?? null}
+          meta={meta}
+          actions={actions}
+          className={className}
+        />
+      )}
       {banner}
       <div
         ref={bodyRef}

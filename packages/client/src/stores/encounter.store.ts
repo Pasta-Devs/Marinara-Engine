@@ -30,16 +30,13 @@ interface EncounterState {
   // Pending log entries for sequential animation
   pendingLogs: Array<{ message: string; type: string }>;
 
-  // Settings
   settings: EncounterSettings;
 
-  // Config modal
   showConfigModal: boolean;
 
   // Selected spellbook
   spellbookId: string | null;
 
-  // Combat result
   combatResult: "victory" | "defeat" | "fled" | "interrupted" | null;
   summaryStatus: "idle" | "generating" | "done" | "error";
 

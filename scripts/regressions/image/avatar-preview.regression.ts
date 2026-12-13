@@ -4,20 +4,18 @@
  * helper adds ?w=320 only to uploaded avatar files.
  */
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-avatar-preview-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("avatar-preview");
 process.env.LOG_LEVEL = "silent";
 const requireFromServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const sharp: any = requireFromServer("sharp");
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { avatarsRoutes } = await import("../../../packages/server/src/routes/avatars.routes.js");
 const { avatarPreviewSrc } = await import("../../../packages/client/src/lib/avatar-preview.js");
 
@@ -31,7 +29,7 @@ try {
   assert.equal(avatarPreviewSrc(null), null);
 
   // ── Server ──
-  const avatarDir = join(dataDir, "avatars");
+  const avatarDir = join(store.dir, "avatars");
   mkdirSync(avatarDir, { recursive: true });
   const original = await sharp({
     create: { width: 1600, height: 2400, channels: 3, background: { r: 200, g: 40, b: 90 } },
@@ -58,8 +56,7 @@ try {
   assert.equal(odd.rawPayload.length, original.length, "an unknown width: the original");
   await app.close();
 } finally {
-  await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }
 
 console.log("avatar preview regression passed");

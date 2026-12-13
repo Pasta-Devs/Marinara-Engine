@@ -4,6 +4,7 @@ import { mkdir } from "node:fs/promises";
 import { extname, join } from "node:path";
 import { spriteCatalogSchema, type SpriteCatalog, type CharacterSpriteCatalog } from "@marinara-engine/shared";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { logRateLimited } from "../../lib/log-rate-limit.js";
 import { writeFileAtomic } from "../../utils/atomic-write.js";
 
@@ -12,7 +13,7 @@ const queues = new Map<string, Promise<unknown>>();
 
 export function spriteDirectory(ownerId: string): string {
   if (!ownerId || ownerId.includes("..") || /[/\\\u0000]/u.test(ownerId)) throw Error("Invalid sprite owner");
-  const directory = join(DATA_DIR, "sprites", ownerId);
+  const directory = dataPath(DATA_DIR, "sprites", ownerId);
   if (existsSync(directory) && lstatSync(directory).isSymbolicLink()) throw Error("Linked sprite directory refused");
   return directory;
 }

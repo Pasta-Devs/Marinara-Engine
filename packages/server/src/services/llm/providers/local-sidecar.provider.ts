@@ -1,8 +1,7 @@
 import type { ChatCompletionResult, ChatMessage, ChatOptions, LLMUsage } from "../base-provider.js";
 import { BaseLLMProvider, llmFetch, parseEmbeddingResponse, sanitizeApiError } from "../base-provider.js";
 import { OpenAIProvider } from "./openai.provider.js";
-import { sidecarModelService } from "../../sidecar/sidecar-model.service.js";
-import { sidecarProcessService } from "../../sidecar/sidecar-process.service.js";
+import { localModels } from "../../sidecar/local-models.js";
 import { resolveSidecarRequestModel } from "../../sidecar/sidecar-request-model.js";
 import { acquireMainModelTurn, runOnMainModel } from "../../sidecar/main-model-turns.js";
 import { getEmbeddingRequestTimeoutMs } from "../../../config/runtime-config.js";
@@ -20,27 +19,24 @@ export class LocalSidecarProvider extends BaseLLMProvider {
   }
 
   private async createDelegate(): Promise<OpenAIProvider> {
-    const baseUrl = await sidecarProcessService.ensureReady({ forceStart: true });
-    const contextSize = sidecarModelService.getConfig().contextSize;
+    const baseUrl = await localModels.chatServer.ensureReady({ forceStart: true });
+    const contextSize = localModels.chat.getConfig().contextSize;
     return new OpenAIProvider(`${baseUrl}/v1`, "local-sidecar", contextSize, null, null, "local-sidecar");
   }
 
   private getRequestModel(): string {
-    return resolveSidecarRequestModel(
-      sidecarModelService.getResolvedBackend(),
-      sidecarModelService.getConfiguredModelRef(),
-    );
+    return resolveSidecarRequestModel(localModels.chat.getResolvedBackend(), localModels.chat.getConfiguredModelRef());
   }
 
   private assertToolCallsAvailable(options: ChatOptions): void {
     if (!options.tools?.length) return;
-    const config = sidecarModelService.getConfig();
-    if (sidecarModelService.getResolvedBackend() === "mlx") {
+    const config = localModels.chat.getConfig();
+    if (localModels.chat.getResolvedBackend() === "mlx") {
       throw new Error(
         "Local sidecar tool calls are not supported on the MLX backend. Use llama.cpp with Native Tool Calls enabled or choose a remote tool-capable connection.",
       );
     }
-    if (sidecarModelService.getResolvedBackend() === "llama_cpp" && !config.enableNativeToolCalls) {
+    if (localModels.chat.getResolvedBackend() === "llama_cpp" && !config.enableNativeToolCalls) {
       if (!warnedNativeToolCallsDisabled) {
         warnedNativeToolCallsDisabled = true;
         logger.warn(
@@ -52,13 +48,13 @@ export class LocalSidecarProvider extends BaseLLMProvider {
   }
 
   private isTextualToolCallFallback(): boolean {
-    const config = sidecarModelService.getConfig();
-    return sidecarModelService.getResolvedBackend() === "llama_cpp" && !config.enableNativeToolCalls;
+    const config = localModels.chat.getConfig();
+    return localModels.chat.getResolvedBackend() === "llama_cpp" && !config.enableNativeToolCalls;
   }
 
   private applyRuntimeSettings(options: ChatOptions): ChatOptions {
     if (options.suppressModelParameters) return options;
-    const config = sidecarModelService.getConfig();
+    const config = localModels.chat.getConfig();
     const structuredOutput = !!options.responseFormat || !!options.tools?.length;
     const requestedMaxTokens =
       typeof options.maxTokens === "number" && Number.isFinite(options.maxTokens)
@@ -76,7 +72,7 @@ export class LocalSidecarProvider extends BaseLLMProvider {
   }
 
   private applyBackendRequestConstraints(options: ChatOptions): ChatOptions {
-    if (sidecarModelService.getResolvedBackend() !== "mlx") {
+    if (localModels.chat.getResolvedBackend() !== "mlx") {
       return options;
     }
 
@@ -119,17 +115,17 @@ export class LocalSidecarProvider extends BaseLLMProvider {
   }
 
   async embed(texts: string[], _model: string, signal?: AbortSignal): Promise<number[][]> {
-    if (sidecarModelService.getResolvedBackend() === "mlx") {
+    if (localModels.chat.getResolvedBackend() === "mlx") {
       throw new Error("Local sidecar embeddings are not supported on the MLX backend.");
     }
-    if (!sidecarModelService.isEnabled()) {
+    if (!localModels.chat.isEnabled()) {
       throw new Error(
         "Local sidecar embeddings require the local model to be enabled for trackers or game scene analysis.",
       );
     }
 
     return runOnMainModel(undefined, signal, async () => {
-      const baseUrl = await sidecarProcessService.ensureReady();
+      const baseUrl = await localModels.chatServer.ensureReady();
       const requestModel = this.getRequestModel();
 
       try {

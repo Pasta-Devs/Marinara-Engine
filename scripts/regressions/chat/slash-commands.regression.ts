@@ -1,11 +1,12 @@
 // Slash commands: which quick posts run as commands, the arguments of a targeted hide, and the completions offered,
-// including commands that need a capability package.
+// including commands that need a capability package, and /as posting the composer's files as the character.
 import assert from "node:assert/strict";
 import {
   getSlashCompletions,
   matchSlashCommand,
   parseTargetedHideArguments,
   shouldExecuteQuickPostAsCommand,
+  withComposerReplyAndAttachments,
   type SlashCommandContext,
 } from "../../../packages/client/src/lib/slash-commands.js";
 
@@ -116,3 +117,63 @@ const help = await matchSlashCommand("/help", { mode: "roleplay" })!.command.exe
 } as SlashCommandContext);
 assert.match(help.feedback ?? "", /\/prompt - Open the prompt preview/);
 assert.doesNotMatch(macros.feedback ?? "", /^\{\{prompt\}\} - /m);
+
+// /as takes the files attached in the composer with the character's message (#10674); without files it still asks the
+// character to reply, and other messages a command posts still leave them out.
+{
+  const picture = { type: "image/png", data: "data:image/png;base64,AAAA", name: "sunset.png" };
+  const runAs = async (line: string, attachments: (typeof picture)[]) => {
+    const posted: Array<{
+      role: string;
+      content: string;
+      characterId?: string | null;
+      extra?: Record<string, unknown>;
+    }> = [];
+    const generated: Array<{ userMessage?: string }> = [];
+    const match = matchSlashCommand(line, { mode: "conversation" });
+    assert.ok(match, `${line} must match`);
+    const ctx = {
+      chatId: "chat",
+      mode: "conversation",
+      characterNames: ["Mari"],
+      characters: [{ id: "mari", name: "Mari" }],
+      createMessage: async (data: (typeof posted)[number]) => {
+        posted.push(data);
+      },
+      generate: async (params: { userMessage?: string }) => {
+        generated.push(params);
+      },
+    } as unknown as SlashCommandContext;
+    const result = await match.command.execute(match.args, withComposerReplyAndAttachments(ctx, { attachments }));
+    return { result, posted, generated };
+  };
+
+  const withText = await runAs("/as Mari look at this", [picture]);
+  assert.deepEqual(withText.result, { handled: true });
+  assert.equal(withText.posted.length, 1);
+  assert.equal(withText.posted[0].role, "assistant");
+  assert.equal(withText.posted[0].characterId, "mari");
+  assert.equal(withText.posted[0].content, "look at this");
+  assert.deepEqual(
+    (withText.posted[0].extra?.attachments as Array<{ name: string; data: string }>).map((a) => [a.name, a.data]),
+    [["sunset.png", picture.data]],
+  );
+  assert.equal("fromComposer" in withText.posted[0], false, "the marker stays out of the stored message");
+  assert.equal(withText.generated.length, 0);
+
+  const filesOnly = await runAs("/as Mari", [picture]);
+  assert.equal(filesOnly.posted.length, 1, "files with no text post as the character");
+  assert.equal(filesOnly.posted[0].content, "");
+  assert.equal((filesOnly.posted[0].extra?.attachments as unknown[]).length, 1);
+  assert.equal(filesOnly.generated.length, 0, "files with no text do not ask for a reply");
+
+  const bare = await runAs("/as Mari", []);
+  assert.equal(bare.posted.length, 0);
+  assert.deepEqual(
+    bare.generated.map((g) => g.userMessage),
+    ["[Respond as Mari]"],
+  );
+
+  const textOnly = await runAs("/as Mari hi", []);
+  assert.equal(textOnly.posted[0].extra?.attachments, undefined, "no files, none stored");
+}

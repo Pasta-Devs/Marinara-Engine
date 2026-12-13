@@ -17,10 +17,10 @@
  *     nothing that changes the ground changes them.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
 import {
   defaultRulesetSheetBuild,
   parseRulesetDefinition,
@@ -44,6 +44,7 @@ import {
 } from "../../packages/shared/src/features/tactical-combat/grid-gen.js";
 import { deterministicRng } from "../../packages/shared/src/features/tactical-combat/rng.js";
 
+import { fiveEText } from "./fixtures/ruleset-harness.js";
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-battlefield-sizes-"));
 process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
@@ -171,10 +172,6 @@ try {
   assert.equal((ground as any).board.grid.tiles[offCell.y][offCell.x], "wall", "the ground off the map never changes");
 
   // ── A ruleset fight that needs room ──
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const slam = { id: "slam", name: "Slam", budget: "action", toHit: 5, reach: 5, damage: { dice: "1d6" } };
   const fireball = {
     id: "fireball",

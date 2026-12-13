@@ -101,6 +101,7 @@ import {
   useGenerateGameTurnStoryboard,
 } from "../../hooks/use-game-storyboards";
 import { Spinner } from "../ui/Spinner";
+import { getBackgroundBlurStyle } from "../../lib/backgrounds";
 
 type ChatData = ComponentProps<typeof ChatCommonOverlays>["chat"];
 
@@ -198,14 +199,6 @@ function WeatherEffectsConnected({ paused, backgroundBlurPx }: { paused: boolean
       />
     </Suspense>
   );
-}
-
-function getBackgroundBlurStyle(blurPx: number): Pick<CSSProperties, "filter" | "transform"> {
-  if (blurPx <= 0) return {};
-  return {
-    filter: `blur(${blurPx}px)`,
-    transform: `scale(${Math.min(1.08, 1 + blurPx * 0.0025)})`,
-  };
 }
 
 function CrossfadeBackground({

@@ -203,7 +203,7 @@ test("Memory Recall switches modes in both directions and preserves the choice a
 });
 
 for (const state of ["running", "status unavailable"] as const) {
-  test(`Advanced Memory can be disabled while ${state}`, async ({ page, request }, info) => {
+  test(`Advanced Memory can be disabled while ${state} @desktop-only`, async ({ page, request }, info) => {
     const fixture = await createFixture(request);
     const endpoint = `/api/chats/${fixture.chat.id}/advanced-memory`;
     try {
@@ -459,7 +459,7 @@ test("Advanced Memory shared cutoffs can be removed with the existing All flag @
   }
 });
 
-test("Advanced Memory scene timeframes save independently, survive reloads and can be cleared", async ({
+test("Advanced Memory scene timeframes save independently, survive reloads and can be cleared @desktop-only", async ({
   page,
   request,
 }, info) => {

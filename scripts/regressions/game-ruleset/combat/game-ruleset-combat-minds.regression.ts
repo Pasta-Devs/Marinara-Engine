@@ -10,10 +10,10 @@
  *   - Refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -30,6 +30,7 @@ import {
 } from "../../../../packages/shared/src/index.js";
 import { rulesetAreaCells } from "../../../../packages/shared/src/features/ruleset-combat/grid.js";
 
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-combat-minds-"));
 process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
@@ -41,10 +42,6 @@ const { commandRulesetCombatDirector, pickRulesetChoice } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const types = [
     { id: "beast", label: "Beast", mind: "instinct" },
     { id: "construct", label: "Construct", mind: "mindless" },

@@ -35,6 +35,7 @@ import {
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-heal-wards-"));
 process.env.DATA_DIR = dataDir;
@@ -46,8 +47,10 @@ const [{ getCapabilityPackageInstallIssue }, { rulesetCombatEventLine, rulesetCo
 
 try {
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
-  const fiveEText = read("../../../../docs/development/ruleset-5e-2014.example.json");
-  const english = JSON.parse(read("../../../../packages/client/src/localization/locales/en.json")) as Record<string, string>;
+  const english = JSON.parse(read("../../../../packages/client/src/localization/locales/en.json")) as Record<
+    string,
+    string
+  >;
   const scaled = {
     to: "saves",
     mode: "advantage",

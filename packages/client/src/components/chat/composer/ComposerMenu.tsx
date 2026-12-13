@@ -449,7 +449,7 @@ export function ComposerMenu({
         aria-haspopup="menu"
         aria-expanded={open !== null}
         className={cn(
-          "flex h-9 w-9 items-center justify-center rounded-xl transition-all active:scale-90 sm:h-8 sm:w-8",
+          "flex h-8 w-8 items-center justify-center rounded-xl transition-all active:scale-90",
           className,
           hasAttachments || open
             ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20"

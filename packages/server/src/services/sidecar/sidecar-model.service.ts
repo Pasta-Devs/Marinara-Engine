@@ -10,8 +10,6 @@ import { sleep } from "../../utils/sleep.js";
 import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, unlinkSync } from "node:fs";
 import {
   SIDECAR_DEFAULT_CONFIG,
-  SIDECAR_EMBEDDING_POOLING_TYPES,
-  SIDECAR_RUNTIME_PREFERENCES,
   SIDECAR_MLX_MODELS,
   SIDECAR_MODELS,
   type DecisionThinkingMode,
@@ -25,6 +23,7 @@ import {
   type SidecarStatusResponse,
 } from "@marinara-engine/shared";
 import { getDataDir } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { downloadFileWithProgress, fetchJson, isAbortError } from "./sidecar-download.js";
 import { mlxRuntimeService } from "./mlx-runtime.service.js";
 import { sidecarRuntimeService } from "./sidecar-runtime.service.js";
@@ -33,56 +32,29 @@ import {
   isSupportedLlamaCppModelFilename,
   validateLocalGgufPath,
 } from "./sidecar-model-files.js";
+import {
+  buildHuggingFaceDownloadUrl,
+  isEmbeddingPooling,
+  isRuntimePreference,
+  isValidRepoPath,
+  normalizeBooleanSetting,
+  normalizeFloatSetting,
+  normalizeIntegerSetting,
+  normalizeRepoPath,
+  repoLeaf,
+  slugifyRepo,
+  type HuggingFaceModelApiResponse,
+  type HuggingFaceTreeEntry,
+} from "./sidecar-model-catalog.js";
 import { logger } from "../../lib/logger.js";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 
-export const MODELS_DIR = join(getDataDir(), "models");
+export const MODELS_DIR = dataPath(getDataDir(), "models");
 export const CUSTOM_MODELS_DIR = join(MODELS_DIR, "custom");
 export const CONFIG_PATH = join(MODELS_DIR, "sidecar-config.json");
 export const LEGACY_RUNTIME_STAMP_PATH = join(MODELS_DIR, "sidecar-runtime-stamp.txt");
 
 type ProgressCallback = (progress: SidecarDownloadProgress) => void;
-
-interface HuggingFaceTreeEntry {
-  type?: string;
-  path?: string;
-  size?: number;
-  lfs?: { size?: number };
-}
-
-interface HuggingFaceModelApiResponse {
-  id?: string;
-  library_name?: string | null;
-  tags?: string[];
-  gguf?: unknown;
-  safetensors?: { total?: number } | null;
-  config?: {
-    quantization_config?: {
-      bits?: number;
-    };
-  } | null;
-}
-
-function normalizeRepoPath(repo: string): string {
-  return repo.trim().replace(/^\/+|\/+$/g, "");
-}
-
-function isValidRepoPath(repo: string): boolean {
-  return /^[^/\s]+\/[^/\s]+$/.test(repo);
-}
-
-function buildHuggingFaceDownloadUrl(repo: string, modelPath: string): string {
-  const encodedPath = modelPath
-    .split("/")
-    .filter(Boolean)
-    .map((segment) => encodeURIComponent(segment))
-    .join("/");
-  return `https://huggingface.co/${repo}/resolve/main/${encodedPath}`;
-}
-
-function slugifyRepo(repo: string): string {
-  return repo.replace(/[^A-Za-z0-9._-]+/g, "__");
-}
 
 function extractQuantizationLabel(filename: string): string | null {
   const stem = basename(filename, ".gguf");
@@ -103,44 +75,40 @@ function isMacAppleSilicon(): boolean {
   return process.platform === "darwin" && process.arch === "arm64";
 }
 
-function repoLeaf(repo: string): string {
-  return repo.split("/").filter(Boolean).pop() ?? repo;
-}
-
-function isRuntimePreference(value: unknown): value is SidecarConfig["runtimePreference"] {
-  return typeof value === "string" && (SIDECAR_RUNTIME_PREFERENCES as readonly string[]).includes(value);
-}
-
-function isEmbeddingPooling(value: unknown): value is SidecarConfig["embeddingPooling"] {
-  return typeof value === "string" && (SIDECAR_EMBEDDING_POOLING_TYPES as readonly string[]).includes(value);
-}
-
-function normalizeIntegerSetting(value: unknown, fallback: number, min: number, max?: number): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
-  const rounded = Math.max(min, Math.round(value));
-  return max === undefined ? rounded : Math.min(max, rounded);
-}
-
-function normalizeFloatSetting(value: unknown, fallback: number, min: number, max: number): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
-  return Math.min(max, Math.max(min, value));
-}
-
-function normalizeBooleanSetting(value: unknown, fallback: boolean): boolean {
-  return typeof value === "boolean" ? value : fallback;
-}
-
 class SidecarModelService {
-  private config: SidecarConfig;
-  private status: SidecarStatus = "not_downloaded";
+  private loadedConfig: SidecarConfig | null = null;
+  private currentStatus: SidecarStatus = "not_downloaded";
   private downloadAbort: AbortController | null = null;
   private progressListeners = new Set<ProgressCallback>();
 
-  constructor() {
-    mkdirSync(MODELS_DIR, { recursive: true });
-    mkdirSync(CUSTOM_MODELS_DIR, { recursive: true });
-    this.config = this.loadConfig();
-    this.status = this.detectStatus();
+  /** Creates the model folders and reads the config on first use, so importing this module does no disk work. */
+  private ensureLoaded(): SidecarConfig {
+    if (!this.loadedConfig) {
+      mkdirSync(MODELS_DIR, { recursive: true });
+      mkdirSync(CUSTOM_MODELS_DIR, { recursive: true });
+      this.loadedConfig = this.loadConfig();
+      this.currentStatus = this.detectStatus();
+    }
+    return this.loadedConfig;
+  }
+
+  private get config(): SidecarConfig {
+    return this.ensureLoaded();
+  }
+
+  private set config(next: SidecarConfig) {
+    this.ensureLoaded();
+    this.loadedConfig = next;
+  }
+
+  private get status(): SidecarStatus {
+    this.ensureLoaded();
+    return this.currentStatus;
+  }
+
+  private set status(next: SidecarStatus) {
+    this.ensureLoaded();
+    this.currentStatus = next;
   }
 
   private loadConfig(): SidecarConfig {
@@ -1005,6 +973,11 @@ class SidecarModelService {
 
   setStatus(status: SidecarStatus): void {
     this.status = status;
+  }
+
+  /** Whether the config has been read, which also created the model folders. */
+  isConfigLoaded(): boolean {
+    return this.loadedConfig !== null;
   }
 
   emitExternalProgress(progress: SidecarDownloadProgress): void {

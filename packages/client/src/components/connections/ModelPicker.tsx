@@ -525,6 +525,10 @@ export function ModelPicker({
   if (!fallback) return <ModelPickerSlot {...props} />;
   const nameOf = (id: string | null, empty: string) => {
     if (!id) return empty;
+    // A choice that is no Model (Voice's on-device sources) names itself: the Voice tab read "Turn voice off"
+    // with a voice picked.
+    const extra = props.extraOptions.find((option) => option.value === id);
+    if (extra) return extra.label;
     if (id === LOCAL_SIDECAR_CONNECTION_ID) return t("connections.select.localModel");
     const row = (rows as Array<{ id: string; name?: string | null; model?: string | null }> | undefined)?.find(
       (item) => item.id === id,

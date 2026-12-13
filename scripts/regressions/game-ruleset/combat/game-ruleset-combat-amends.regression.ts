@@ -8,10 +8,11 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -33,10 +34,6 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const blast = {
     id: "eldritch-blast",
     label: "Eldritch Blast",
@@ -204,7 +201,8 @@ try {
 
   // ── Catalogs kept in their own files: the entry is checked once every file is read ──
   {
-    const { readRulesetPackageFile } = await import("../../../../packages/server/src/services/game/ruleset-package-file.js");
+    const { readRulesetPackageFile } =
+      await import("../../../../packages/server/src/services/game/ruleset-package-file.js");
     const { createGameRulesetsStorage } =
       await import("../../../../packages/server/src/services/storage/game-rulesets.storage.js");
     const { getDB, closeDB } = await import("../../../../packages/server/src/db/connection.js");

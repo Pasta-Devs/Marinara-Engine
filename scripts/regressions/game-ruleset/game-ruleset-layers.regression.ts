@@ -37,6 +37,7 @@ import {
   type GameSetupConfig,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 /** The example less the sheet keys 1.37 added (a track always shown, a summary list's columns),
@@ -70,7 +71,6 @@ const emberText = (() => {
   return JSON.stringify(doc);
 })();
 const gravewatchText = read("../../../docs/examples/rulesets/gravewatch.json");
-const fiveEText = read("../../../docs/development/ruleset-5e-2014.example.json");
 
 const parsedOrThrow = (document: unknown, what: string): RulesetDefinition => {
   const parsed = parseRulesetDefinition(document);
@@ -493,6 +493,7 @@ const on = (...ids: string[]) => Object.fromEntries(ids.map((id) => [rulesetLaye
 }
 
 // ── The server: resolution, the route, the prompt and the install gate ──
+// regression-batch: alone. Server modules read DATA_DIR as they load; a shared process loaded them for another file.
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-layers-"));
 const previousDataDir = process.env.DATA_DIR;
 const previousFileStorageDir = process.env.FILE_STORAGE_DIR;

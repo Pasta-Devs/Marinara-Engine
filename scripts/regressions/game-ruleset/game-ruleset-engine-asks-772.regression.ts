@@ -29,6 +29,7 @@ import {
   type RulesetCatalogEntriesById,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-asks-772-"));
 process.env.DATA_DIR = dataDir;
@@ -37,10 +38,6 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const fiveE = (): Record<string, any> => JSON.parse(fiveEText) as Record<string, any>;
   const parsed = (document: unknown): RulesetDefinition => {
     const result = parseRulesetDefinition(document);
@@ -215,7 +212,10 @@ try {
   {
     const gravewatch = (): Record<string, any> =>
       JSON.parse(
-        readFileSync(fileURLToPath(new URL("../../../docs/examples/rulesets/gravewatch.json", import.meta.url)), "utf8"),
+        readFileSync(
+          fileURLToPath(new URL("../../../docs/examples/rulesets/gravewatch.json", import.meta.url)),
+          "utf8",
+        ),
       );
     const kit = (doc: Record<string, any>) => doc.catalogs.find((catalog: { id: string }) => catalog.id === "kit");
     const doc = gravewatch();

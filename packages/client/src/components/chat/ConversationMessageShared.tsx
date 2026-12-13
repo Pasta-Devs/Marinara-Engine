@@ -9,6 +9,7 @@ import {
   type QuoteFormat,
 } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
+import { nameColorStyle } from "../../lib/inline-name-colors";
 import type { ReactionSegmentTarget } from "../../lib/reactions";
 import { applyInlineMarkdown, renderMarkdownBlocks } from "../../lib/markdown";
 import { RemoteImageGate } from "../../lib/remote-image-placeholder";
@@ -118,7 +119,6 @@ export interface MessageRenderContext {
   groupedSegments: GroupedSegment[] | null;
   visibleSegments: number;
   streamingBubbleDraftContent: string | null;
-  // streaming
   isStreaming?: boolean;
   // edit state (owned by shell)
   editing: boolean;
@@ -127,7 +127,6 @@ export interface MessageRenderContext {
   onEditValueChange: (v: string) => void;
   onSaveEdit: () => void;
   onCancelEdit: () => void;
-  // hidden-from-AI
   isHiddenFromAI: boolean;
   isHiddenCollapsed: boolean;
   hiddenFromAIHeader: ReactNode;
@@ -155,10 +154,8 @@ export interface MessageRenderContext {
   translatedText?: string | null;
   isTranslating: boolean;
   showTranslationOnly: boolean;
-  // swipes
   hasSwipes: boolean;
   swipeCount: number;
-  // multi-select
   multiSelectMode?: boolean;
   isSelected?: boolean;
   onToggleSelect?: () => void;
@@ -192,7 +189,6 @@ export interface MessageRenderContext {
   onToggleReactionEntry: (reaction: MessageReaction) => void;
   /** Remove character membership from an existing reaction entry. */
   onRemoveCharacterReaction: (reaction: MessageReaction) => void;
-  // style
   messageTextStyle: CSSProperties;
   // bubble-specific (ignored by Line/Grouped)
   isBubbleStyle: boolean;
@@ -202,23 +198,6 @@ export interface MessageRenderContext {
 }
 
 // Pure helpers
-
-export function nameColorStyle(color?: string): CSSProperties | undefined {
-  if (!color) return undefined;
-  if (color.includes("gradient(")) {
-    return {
-      backgroundImage: color,
-      backgroundRepeat: "no-repeat",
-      backgroundSize: "100% 100%",
-      WebkitBackgroundClip: "text",
-      WebkitTextFillColor: "transparent",
-      backgroundClip: "text",
-      color: "transparent",
-      display: "inline-block",
-    };
-  }
-  return { color };
-}
 
 export function formatTimestamp(dateStr: string): string {
   try {

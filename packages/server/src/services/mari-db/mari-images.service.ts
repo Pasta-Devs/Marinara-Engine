@@ -4,6 +4,7 @@ import { mkdir, readFile, readdir, unlink } from "node:fs/promises";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import {
   buildChatImageGenerationRecord,
+  bytesToBase64,
   inferImageSource,
   imageEditValidationError,
   isNativeNovelAiUrl,
@@ -18,7 +19,9 @@ import type { DB } from "../../db/connection.js";
 import { flushDB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
+import { readBackgroundMeta, updateBackgroundMeta } from "../background-library-meta.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import {
   listSpriteCatalog,
   readSpriteCatalog,
@@ -176,13 +179,13 @@ const PREVIEW_CHAT_ID = "mari-images";
 // #9342: `look` sends at most this many pictures per call, each scaled to fit this long side.
 const LOOK_MAX_IMAGES = 4;
 const LOOK_LONG_SIDE = { high: 1024, low: 512 } as const;
-const GALLERY_DIR = join(DATA_DIR, "gallery");
+const GALLERY_DIR = dataPath(DATA_DIR, "gallery");
 const PREVIEW_DIR = join(GALLERY_DIR, PREVIEW_CHAT_ID);
 const PREVIEW_MANIFEST_PATH = join(PREVIEW_DIR, "manifest.json");
-const AVATAR_DIR = join(DATA_DIR, "avatars");
-const LOREBOOK_IMAGE_DIR = join(DATA_DIR, "lorebooks", "images");
-const SPRITES_DIR = join(DATA_DIR, "sprites");
-const BACKGROUND_DIR = join(DATA_DIR, "backgrounds");
+const AVATAR_DIR = dataPath(DATA_DIR, "avatars");
+const LOREBOOK_IMAGE_DIR = dataPath(DATA_DIR, "lorebookImages");
+const SPRITES_DIR = dataPath(DATA_DIR, "sprites");
+const BACKGROUND_DIR = dataPath(DATA_DIR, "backgrounds");
 const BACKGROUND_META_PATH = join(BACKGROUND_DIR, "meta.json");
 const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 
@@ -1009,19 +1012,10 @@ async function savePreviewAsset(args: {
   return asset;
 }
 
-async function readBackgroundMeta(): Promise<Record<string, { tags: string[] }>> {
-  // Checked outside the try: a linked meta.json is refused, by the same rule as its write, not read as empty.
-  const path = unlinkedAppFile(BACKGROUND_DIR, BACKGROUND_META_PATH);
-  if (!existsSync(path)) return {};
-  try {
-    return JSON.parse(await readFile(path, "utf8")) as Record<string, { tags: string[] }>;
-  } catch {
-    return {};
-  }
-}
-
-async function writeBackgroundMeta(meta: Record<string, { tags: string[] }>) {
-  await writeAppFile(BACKGROUND_DIR, BACKGROUND_META_PATH, JSON.stringify(meta, null, 2));
+// The checked real folder meta.json is read from and written in. A linked meta.json is refused, by the same rule as every
+// app file write, not read as empty.
+function backgroundMetaFolder(): string {
+  return dirname(unlinkedAppFile(BACKGROUND_DIR, BACKGROUND_META_PATH));
 }
 
 function decodeDataImage(value: string): ResolvedImage | null {
@@ -1044,7 +1038,7 @@ async function imageFromFile(path: string, label: string, appFolder?: string): P
   return {
     label,
     buffer,
-    base64: buffer.toString("base64"),
+    base64: bytesToBase64(buffer),
     mimeType: imageInfo.mimeType,
     ext: imageInfo.ext,
   };
@@ -1632,7 +1626,7 @@ export class MariImagesService {
         ...(input.editMode
           ? {
               editMode: input.editMode,
-              sourceImage: previewBuffer!.toString("base64"),
+              sourceImage: bytesToBase64(previewBuffer!),
               ...(input.editMode === "infill"
                 ? { maskImage: input.maskImage, addOriginalImage: true }
                 : { noise: input.noise }),
@@ -2028,8 +2022,8 @@ export class MariImagesService {
   }
 
   private async assignBackground(source: ResolvedImage, target: Extract<ImageTarget, { type: "background" }>) {
-    // Read first, so a refused meta.json leaves no untagged image behind.
-    const meta = await readBackgroundMeta();
+    // Checked first, so a refused meta.json leaves no untagged image behind.
+    backgroundMetaFolder();
     const desired = target.filename
       ? sanitizeFilenamePart(target.filename, `background.${source.ext}`)
       : `${sanitizeFilenamePart(target.name ?? "generated-background", "generated-background")}.${source.ext}`;
@@ -2038,8 +2032,10 @@ export class MariImagesService {
       desired.endsWith(`.${source.ext}`) ? desired : `${desired}.${source.ext}`,
     );
     await writeAppFile(BACKGROUND_DIR, join(BACKGROUND_DIR, filename), source.buffer);
-    meta[filename] = { tags: target.tags };
-    await writeBackgroundMeta(meta);
+    // Read after the image is saved, in one step with the write, so a tag change made meanwhile is kept.
+    updateBackgroundMeta(backgroundMetaFolder(), (meta) => {
+      meta[filename] = { tags: target.tags };
+    });
     buildAssetManifest();
     return { filename, url: `/api/backgrounds/file/${encodeURIComponent(filename)}`, tags: target.tags };
   }
@@ -2223,10 +2219,12 @@ export class MariImagesService {
     const filename = basename(identifier);
     const path = appFileEntry(BACKGROUND_DIR, join(BACKGROUND_DIR, filename));
     if (!existsSync(path)) throw new Error(`Background not found: ${filename}`);
-    const meta = await readBackgroundMeta();
+    // Checked first, so a refused meta.json leaves the background in place.
+    backgroundMetaFolder();
     await unlink(path);
-    delete meta[filename];
-    await writeBackgroundMeta(meta);
+    updateBackgroundMeta(backgroundMetaFolder(), (meta) => {
+      delete meta[filename];
+    });
     buildAssetManifest();
     return { deleted: filename };
   }
@@ -2268,7 +2266,7 @@ export class MariImagesService {
       case "backgrounds": {
         const dir = realPathInAppFolder(BACKGROUND_DIR, BACKGROUND_DIR);
         await mkdir(dir, { recursive: true });
-        const meta = await readBackgroundMeta();
+        const meta = readBackgroundMeta(backgroundMetaFolder());
         const files = (await readdir(dir)).filter((entry) => IMAGE_EXTS.has(extname(entry).toLowerCase()));
         return {
           ok: true,
@@ -2378,7 +2376,7 @@ export class MariImagesService {
     const looked = [];
     for (const { ref, image } of sources) {
       const { data, ...preview } = await prepareMariLookPreview(sharp, image.buffer, longSide);
-      images.push(`data:image/jpeg;base64,${data.toString("base64")}`);
+      images.push(`data:image/jpeg;base64,${bytesToBase64(data)}`);
       looked.push({
         image: images.length,
         ref: ref.startsWith("data:") || ref.length > 200 ? image.label : ref,

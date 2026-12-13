@@ -184,6 +184,7 @@ import {
   SPRITE_DISPLAY_SCALE_MAX,
   SPRITE_DISPLAY_SCALE_MIN,
   normalizeSpriteDisplayModes,
+  normalizeSpriteDisplayValue,
 } from "./sprite-display-modes";
 import type {
   CharacterMap,
@@ -323,12 +324,6 @@ function trimNewestLoadedMessagePage(
   pages[newestPageIndex] = newestPage.slice(-pageSize);
   return { ...data, pages };
 }
-
-const normalizeSpriteDisplayValue = (value: unknown, fallback: number, min: number, max: number): number => {
-  const numeric = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(numeric)) return fallback;
-  return Math.max(min, Math.min(max, numeric));
-};
 
 function startsNewAssistantBubble(message: { extra?: unknown } | null | undefined): boolean {
   return parseMessageExtraRecord(message?.extra).startsNewAssistantBubble === true;
@@ -3222,7 +3217,6 @@ const LocalChatArea = memo(function LocalChatArea({
     [handleOpenSettingsPanel],
   );
 
-  // Peek prompt state
   const [peekPromptData, setPeekPromptData] = useState<PeekPromptData | null>(null);
 
   const handlePeekPromptLatest = useCallback(

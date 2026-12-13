@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { normalizeAvatarCrop, type CardLibrary, type CharacterData } from "@marinara-engine/shared";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { NameAliasesSection } from "../ui/NameAliasesSection";
+import { Slider } from "../ui/Slider";
 import { CardIdentityFields } from "./CardIdentityFields";
 import { CardPictureBand } from "./CardPictureBand";
 import { appendNewTags, CardTagsField } from "./CardTagsField";
@@ -137,15 +138,14 @@ export function CardMetadataSection({
             </span>
             <span className="flex min-h-10 items-center gap-2 text-xs text-[var(--muted-foreground)]">
               {t("editor.talkativeness.quiet")}
-              <input
+              <Slider
                 id={talkativenessId}
-                type="range"
                 min={0}
                 max={1}
                 step={0.05}
                 value={talkativeness}
-                onChange={(e) => updateExtension("talkativeness", parseFloat(e.target.value))}
-                className="min-w-0 flex-1 accent-[var(--primary)]"
+                onChange={(next) => updateExtension("talkativeness", next)}
+                className="min-w-0 flex-1"
               />
               {t("editor.talkativeness.chatty")}
               <span className="min-w-9 text-right tabular-nums text-[var(--foreground)]">

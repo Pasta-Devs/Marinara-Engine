@@ -20,7 +20,7 @@ import { eq } from "../db/file-query.js";
 import { lorebookEntries } from "../db/schema/index.js";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { extname, join } from "node:path";
+import { extname } from "node:path";
 import { logger } from "../lib/logger.js";
 import { validationDetails } from "../middleware/error-handler.js";
 import {
@@ -46,6 +46,7 @@ import {
   type Lorebook,
   type LorebookEntry,
   type LorebookFolder,
+  base64ToBytes,
 } from "@marinara-engine/shared";
 import type { ExportEnvelope } from "@marinara-engine/shared";
 import { setLorebooksEnabledSchema, type SetLorebooksEnabledResult } from "@marinara-engine/shared";
@@ -91,11 +92,13 @@ import {
   resolveMemoryRecallEmbeddingSource,
   resolvePseudoEmbeddingSource,
 } from "../services/memory-recall-embedding.js";
-import { sidecarModelService } from "../services/sidecar/sidecar-model.service.js";
+import { localModels } from "../services/sidecar/local-models.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { uniqueExportName } from "../utils/export-stream.js";
 import { extensionFromImageMime, isAllowedImageBuffer, resolveInside, toSafeExportName } from "../utils/security.js";
+import { parseImageUpload } from "../utils/image-sniffing.js";
 import { parseLibraryPageQuery } from "../utils/list-pagination.js";
 import { createSeededRandom } from "../services/lorebook/seeded-random.js";
 import { lorebookTextRoutes } from "./lorebook-text.routes.js";
@@ -103,7 +106,7 @@ import AdmZip from "adm-zip";
 import { notFound } from "../utils/not-found.js";
 import { parseJsonRecord } from "../utils/large-json.js";
 
-const LOREBOOK_IMAGES_DIR = join(DATA_DIR, "lorebooks", "images");
+const LOREBOOK_IMAGES_DIR = dataPath(DATA_DIR, "lorebookImages");
 /** Pasted test text is capped; the scanner only looks at recent context anyway. */
 const LOREBOOK_TEST_MAX_TEXT = 200_000;
 /** Request cap for the test route: room for the capped text in any encoding, far below the upload limit. */
@@ -119,19 +122,6 @@ function parseCsvQuery(value: unknown) {
 
 type ExportFormat = "native" | "compatible";
 type EntryTransferOperation = "copy" | "move";
-
-function parseImageUpload(image: string): { buffer: Buffer; hintedExt: string } {
-  let base64 = image;
-  let hintedExt = "png";
-  if (base64.startsWith("data:")) {
-    const match = base64.match(/^data:image\/([\w.+-]+);base64,/i);
-    if (match?.[1]) {
-      hintedExt = match[1].replace("+xml", "");
-      base64 = base64.slice(base64.indexOf(",") + 1);
-    }
-  }
-  return { buffer: Buffer.from(base64, "base64"), hintedExt };
-}
 
 function getSafeLorebookImagePath(filename: string): string | null {
   if (!filename || filename.includes("..") || filename.includes("/") || filename.includes("\\")) return null;
@@ -479,7 +469,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
       .header("Content-Type", data.slice(5, data.indexOf(";")))
       .header("Cache-Control", "private, max-age=31536000, immutable")
       .header("X-Content-Type-Options", "nosniff")
-      .send(Buffer.from(data.slice(separator + 1), "base64"));
+      .send(base64ToBytes(data.slice(separator + 1)));
   });
 
   // A reference picture that belongs to no lorebook entry: wardrobe items store the returned path in their card
@@ -1613,10 +1603,10 @@ export async function lorebooksRoutes(app: FastifyInstance) {
       : vectorizableEntries;
     if (!entries.length) return { vectorized: 0, total: allEntries.length, skipped: allEntries.length };
 
-    const sidecarProfileModel = sidecarModelService.getConfiguredModelRef() ?? LOCAL_SIDECAR_MODEL;
+    const sidecarProfileModel = localModels.chat.getConfiguredModelRef() ?? LOCAL_SIDECAR_MODEL;
     const embeddingSpaceId =
       remoteSource?.spaceId ??
-      createMemoryRecallEmbeddingSpaceId("sidecar", sidecarProfileModel, sidecarModelService.getResolvedBackend());
+      createMemoryRecallEmbeddingSpaceId("sidecar", sidecarProfileModel, localModels.chat.getResolvedBackend());
     const embedDocuments = async (batchTexts: string[]): Promise<number[][]> => {
       if (!remoteSource) {
         return getLocalSidecarProvider().embed(

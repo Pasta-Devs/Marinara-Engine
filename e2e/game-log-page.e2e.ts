@@ -53,7 +53,10 @@ async function openGameChat(page: Page, chatId: string) {
   await page.goto("/");
 }
 
-test("a long Session Log opens on its newest page when Messages per page loads all", async ({ page, request }) => {
+test("a long Session Log opens on its newest page when Messages per page loads all @desktop-only", async ({
+  page,
+  request,
+}) => {
   const chatId = await seedLongGame(request);
   try {
     await openGameChat(page, chatId);

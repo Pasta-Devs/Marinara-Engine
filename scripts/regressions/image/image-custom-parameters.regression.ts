@@ -154,7 +154,11 @@ try {
     imageDefaults: defaults("horde"),
     allowLocalUrls: true,
   });
-  assert.equal(requests[0]!.body.lora_scale_1, 0.7);
+  const hordeBody = requests[0]!.body;
+  const hordeParams = hordeBody.params as Record<string, unknown>;
+  assert.equal(hordeParams.lora_scale_1, 0.7, "Horde sampling settings belong inside params");
+  assert.equal(hordeBody.lora_scale_1, undefined, "Horde does not read sampling settings at the request root");
+  assert.equal(hordeBody.prompt, "custom prompt", "prompt stays a job-level field");
   assert.deepEqual(
     requests.slice(1).map(({ method, body }) => ({ method, body })),
     [
@@ -163,6 +167,65 @@ try {
     ],
     "Polling requests do not inherit generation fields",
   );
+  // Regression: a Pony checkpoint needs clip_skip 2, and Horde reads it only inside params.
+  requests.length = 0;
+  await generateImage("horde", baseUrl, "fixture-key", "horde", {
+    prompt: "default prompt",
+    width: 1024,
+    height: 1024,
+    imageDefaults: defaults("horde", {
+      clip_skip: 2,
+      cfg_scale: 9,
+      steps: 50,
+      karras: true,
+      nsfw: true,
+      slow_workers: true,
+    }),
+    allowLocalUrls: true,
+  });
+  const clipBody = requests[0]!.body;
+  const clipParams = clipBody.params as Record<string, unknown>;
+  assert.equal(clipParams.clip_skip, 2, "clip_skip must reach the worker inside params");
+  assert.equal(clipParams.cfg_scale, 9, "a custom cfg_scale overrides the built-in default");
+  assert.equal(clipParams.steps, 50);
+  assert.equal(clipParams.karras, true);
+  assert.equal(clipParams.width, 1024, "custom parameters merge instead of replacing the job params");
+  assert.equal(clipParams.height, 1024);
+  assert.equal(clipParams.n, 1);
+  assert.equal(clipBody.nsfw, true, "nsfw is a job-level field and stays at the root");
+  assert.equal(clipBody.slow_workers, true);
+  assert.equal(clipBody.clip_skip, undefined, "clip_skip must not sit at the request root");
+
+  // Horde reads extra_source_images beside prompt, and extra_texts only inside params.
+  requests.length = 0;
+  await generateImage("horde", baseUrl, "fixture-key", "horde", {
+    prompt: "default prompt",
+    imageDefaults: defaults("horde", {
+      extra_source_images: [{ image: png, strength: 0.6 }],
+      extra_texts: [{ text: "caption", reference: "ref" }],
+    }),
+    allowLocalUrls: true,
+  });
+  const jobBody = requests[0]!.body;
+  assert.deepEqual(
+    jobBody.extra_source_images,
+    [{ image: png, strength: 0.6 }],
+    "extra_source_images stays a job field",
+  );
+  assert.equal(jobBody.extra_texts, undefined, "extra_texts is a sampling field");
+  assert.deepEqual((jobBody.params as Record<string, unknown>).extra_texts, [{ text: "caption", reference: "ref" }]);
+
+  // A nested params object merges into the job params rather than replacing them.
+  requests.length = 0;
+  await generateImage("horde", baseUrl, "fixture-key", "horde", {
+    prompt: "default prompt",
+    imageDefaults: defaults("horde", { params: { n: 2, clip_skip: 2 } }),
+    allowLocalUrls: true,
+  });
+  const nestedParams = requests[0]!.body.params as Record<string, unknown>;
+  assert.equal(nestedParams.n, 2);
+  assert.equal(nestedParams.clip_skip, 2);
+  assert.equal(nestedParams.width, 512, "a nested params object keeps the job dimensions");
   requests.length = 0;
   await generateImage("openai", `http://127.0.0.1:${address.port}/fail/v1`, "fixture-key", "openai", {
     prompt: "default prompt",
@@ -190,5 +253,5 @@ try {
   await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
 }
 console.info(
-  "Image custom parameters reach JSON/multipart generation, preserve transport, and stay out of polls/fallback defaults.",
+  "Image custom parameters reach JSON/multipart generation, Horde nests sampling settings into params, preserve transport, and stay out of polls/fallback defaults.",
 );

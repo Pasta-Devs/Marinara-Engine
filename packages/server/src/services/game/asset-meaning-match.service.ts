@@ -21,6 +21,7 @@ import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { embeddingPictureFromFile, PictureRetryDelays } from "../embedding-pictures.js";
 import { localEmbed } from "../local-embedder.js";
 import {
@@ -50,7 +51,7 @@ import {
 } from "./asset-manifest.service.js";
 
 const VECTORS_PATH = join(GAME_ASSETS_DIR, ".meaning-vectors.json");
-const USER_BACKGROUNDS_DIR = join(DATA_DIR, "backgrounds");
+const USER_BACKGROUNDS_DIR = dataPath(DATA_DIR, "backgrounds");
 const USER_BACKGROUND_PREFIX = "__user_bg__/";
 const MEANING_CATEGORIES: readonly AssetTagCategory[] = ["sfx", "ambient", "music", "backgrounds"];
 const CATEGORY_WORDS: Record<AssetTagCategory, string> = {

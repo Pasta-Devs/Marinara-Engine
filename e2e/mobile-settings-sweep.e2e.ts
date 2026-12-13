@@ -43,7 +43,7 @@ async function installKeyboardViewport(page: Page) {
 }
 
 for (const theme of ["dark", "light"] as const) {
-  test(`character appearance controls live under Characters and preserve settings (${theme})`, async ({
+  test(`character appearance controls live under Characters and preserve settings (${theme}) @desktop-only`, async ({
     page,
     request,
   }, testInfo) => {

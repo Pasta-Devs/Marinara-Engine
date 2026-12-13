@@ -13,14 +13,13 @@
  *     too: Draw Things answers a data URL with 422 "not valid Base64" (#9598).
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import {
   imageEditValidationError,
   resolveImageEditCapabilities,
 } from "../../../packages/shared/src/utils/image-edit.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // Canvas editing is narrower than reference-picture support, and the UI and server share this decision.
 {
@@ -59,9 +58,7 @@ import {
   assert.match(imageEditValidationError(target("openai"), { seedOverride: 123 })!, /seed/);
 }
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-image-edit-reference-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("image-edit-reference");
 process.env.IMAGE_LOCAL_URLS_ENABLED = "true";
 
 const { logger } = await import("../../../packages/server/src/lib/logger.js");
@@ -616,5 +613,5 @@ try {
 } finally {
   (logger as { warn: unknown }).warn = warn;
   await new Promise<void>((resolve) => server.close(() => resolve()));
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

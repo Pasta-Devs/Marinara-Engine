@@ -8,7 +8,7 @@
  *     setting; no game hears war drums it does not have.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,6 +25,7 @@ import {
 } from "../../packages/shared/src/index.js";
 import type { DirectedCombatView } from "../../packages/shared/src/features/combat-director.js";
 
+import { fiveEText } from "./fixtures/ruleset-harness.js";
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-world-battlefields-"));
 process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
@@ -51,9 +52,7 @@ const kits = WORLD_STARTER_KITS.map((input) => {
 });
 const kitById = (id: string) => kits.find((kit) => kit.id === id)!;
 const cyber = worldBattlefields(kitById("cyberpunk"));
-const fiveE = JSON.parse(
-  readFileSync(new URL("../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8"),
-) as Record<string, unknown>;
+const fiveE = JSON.parse(fiveEText) as Record<string, unknown>;
 const fighterBuild = rulesetSheetBuildSchema.parse({
   abilities: { str: 18, dex: 14, con: 16, int: 10, wis: 10, cha: 10 },
   fields: { level: 3, ac: 14, speed: 30, hp_max: 30 },

@@ -50,7 +50,8 @@ export type RestoredStockPreset = PromptPreset & { choiceRemaps: PresetChoiceRem
 export interface PeekPromptPart {
   start: number;
   end: number;
-  label: "authorsNote" | "worldInfo";
+  /** "characterDepth": a character card's depth prompt (Character's Note), which can sit beside World Info @depth. */
+  label: "authorsNote" | "worldInfo" | "characterDepth";
   depth: number;
 }
 
@@ -200,7 +201,6 @@ export interface PromptSection {
   /** Configuration for marker sections (null for regular sections) */
   markerConfig: MarkerConfig | null;
 
-  // Injection
   injectionPosition: InjectionPosition;
   /** Depth from the bottom of chat (0 = after last message) */
   injectionDepth: number;

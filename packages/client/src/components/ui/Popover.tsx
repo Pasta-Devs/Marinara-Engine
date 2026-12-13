@@ -28,9 +28,18 @@ export interface PopoverProps {
   onClose: () => void;
   /** The element the popover sits next to. Also its opener, unless `dismiss.openerRef` names another. */
   anchorRef: RefObject<HTMLElement | null>;
+  /**
+   * Sits above or below this element instead, still lined up with the anchor's edge: a composer picker opens above
+   * the whole input bar, not just above its button.
+   */
+  verticalAnchorRef?: RefObject<HTMLElement | null>;
+  /** Focused once the popover shows, like `autoFocus`, which can't work here: the popover is hidden until placed. */
+  initialFocusRef?: RefObject<HTMLElement | null>;
   children: ReactNode;
   /** Preferred side; it flips when the other side has more room. Default "bottom". */
   side?: "top" | "bottom";
+  /** Picks the side as if the panel were this tall, so a panel that a search shortens stays on its side. */
+  sideHeight?: number;
   /** Edge of the anchor the popover lines up with. Default "start". */
   align?: "start" | "center" | "end";
   /** Space between anchor and popover, in px. Default 6. */
@@ -48,6 +57,8 @@ export interface PopoverProps {
   style?: CSSProperties;
   role?: "menu" | "dialog" | "listbox";
   "aria-label"?: string;
+  /** Data attributes for the panel, such as a test hook. */
+  panelAttributes?: Record<`data-${string}`, string | boolean | undefined>;
   /** Overrides for `useDismiss`, such as `{ outsideClick: false }`. */
   dismiss?: DismissOptions;
   /** Stacking level; default `POPOVER_Z_INDEX`. Lower it for a menu whose own items open popups that must cover it. */
@@ -65,8 +76,11 @@ export function Popover({
   open,
   onClose,
   anchorRef,
+  verticalAnchorRef,
+  initialFocusRef,
   children,
   side = "bottom",
+  sideHeight,
   align = "start",
   gap = 6,
   matchAnchorWidth = false,
@@ -75,6 +89,7 @@ export function Popover({
   style,
   role,
   "aria-label": ariaLabel,
+  panelAttributes,
   dismiss,
   zIndex = POPOVER_Z_INDEX,
 }: PopoverProps) {
@@ -99,6 +114,7 @@ export function Popover({
     const view = anchor?.ownerDocument.defaultView;
     if (!anchor || !panel || !view) return;
     const a = anchor.getBoundingClientRect();
+    const edge = verticalAnchorRef?.current?.getBoundingClientRect();
     // The visible part of the window: on a phone, pinch zoom and the keyboard shrink it.
     const visual = view.visualViewport;
     const viewTop = visual?.offsetTop ?? 0;
@@ -125,9 +141,10 @@ export function Popover({
       left,
       maxHeight: room,
     } = placePopover({
-      anchor: a,
+      anchor: edge ? { top: edge.top, bottom: edge.bottom, left: a.left, right: a.right, width: a.width } : a,
       width,
       height,
+      sideHeight,
       view: { top: viewTop, left: viewLeft, bottom: viewBottom, right: viewRight },
       pageWidth: view.innerWidth,
       side,
@@ -144,7 +161,7 @@ export function Popover({
         ? current
         : { top, left, maxHeight: room, minWidth },
     );
-  }, [anchorRef, side, align, gap, matchAnchorWidth]);
+  }, [anchorRef, verticalAnchorRef, side, sideHeight, align, gap, matchAnchorWidth]);
 
   // Measured before paint, then kept in place while the page scrolls, the window resizes or the content changes.
   useLayoutEffect(() => {
@@ -167,6 +184,7 @@ export function Popover({
     const observer = typeof view.ResizeObserver === "function" ? new view.ResizeObserver(schedule) : null;
     if (panelRef.current) observer?.observe(panelRef.current);
     if (anchorRef.current) observer?.observe(anchorRef.current);
+    if (verticalAnchorRef?.current) observer?.observe(verticalAnchorRef.current);
     return () => {
       view.cancelAnimationFrame(frame);
       view.removeEventListener("resize", schedule);
@@ -175,7 +193,31 @@ export function Popover({
       view.visualViewport?.removeEventListener("scroll", schedule);
       observer?.disconnect();
     };
-  }, [mounted, place, anchorRef]);
+  }, [mounted, place, anchorRef, verticalAnchorRef]);
+
+  // Once per opening. Still inside the gesture that opened it, so a phone keyboard opens for a focused text box as it
+  // would for autoFocus. A target that mounts later (a search box shown once a list loads) is focused when it shows,
+  // as autoFocus did, unless focus moved since the popover was placed. Checked after every render: the caller's render
+  // that mounts the target renders the popover too.
+  const placed = placement !== null;
+  const initialFocus = useRef({ done: false, late: false, activeWhenPlaced: null as Element | null });
+  useLayoutEffect(() => {
+    const state = initialFocus.current;
+    if (!placed) {
+      Object.assign(state, { done: false, late: false, activeWhenPlaced: null });
+      return;
+    }
+    if (!initialFocusRef || state.done) return;
+    const doc = anchorRef.current?.ownerDocument ?? document;
+    const active = doc.activeElement;
+    const target = initialFocusRef.current;
+    if (!target) {
+      if (!state.late) Object.assign(state, { late: true, activeWhenPlaced: active });
+      return;
+    }
+    state.done = true;
+    if (!state.late || active === state.activeWhenPlaced || !active || active === doc.body) target.focus();
+  });
 
   // Closing with focus inside (Escape, or a row that closes it) hands focus back to the anchor. A press elsewhere
   // already moved focus where the user wanted it, so it is left there.
@@ -210,6 +252,7 @@ export function Popover({
         ref={panelRef}
         role={role}
         aria-label={ariaLabel}
+        {...panelAttributes}
         className={cn(
           "min-h-0 max-w-[calc(100vw-1rem)] rounded-lg border border-[var(--border)] bg-[var(--card)] shadow-xl animate-fade-in-up",
           scrollClassName === undefined ? "overflow-y-auto" : "flex flex-col overflow-hidden",

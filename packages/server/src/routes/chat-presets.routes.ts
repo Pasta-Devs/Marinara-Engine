@@ -166,7 +166,12 @@ export async function chatPresetsRoutes(app: FastifyInstance) {
     if (preset.mode !== chat.mode) {
       return reply.status(409).send({ error: "Settings profile mode does not match chat mode" });
     }
-    const body = (req.body ?? {}) as { connectionId?: unknown; keepPersona?: unknown };
+    const body = (req.body ?? {}) as {
+      connectionId?: unknown;
+      keepPersona?: unknown;
+      keepModel?: unknown;
+      keepPromptPreset?: unknown;
+    };
     const connectionId =
       typeof body.connectionId === "string" ? body.connectionId : body.connectionId === null ? null : undefined;
     const keepPersona = body.keepPersona === true;
@@ -179,7 +184,13 @@ export async function chatPresetsRoutes(app: FastifyInstance) {
       profileCard && (chat.mode !== "game" || profileCard.library === "persona")
         ? await prepareChatIdentityChange(app, chat, chatPlayerFields(profileCard))
         : null;
-    const updated = await storage.applyToChat(req.params.id, req.params.chatId, { connectionId, keepPersona });
+    // The chats list's bulk apply keeps each chat's own Model and prompt preset unless asked to switch them (#10603).
+    const updated = await storage.applyToChat(req.params.id, req.params.chatId, {
+      connectionId,
+      keepPersona,
+      keepModel: body.keepModel === true,
+      keepPromptPreset: body.keepPromptPreset === true,
+    });
     if (!updated) return notFound(reply, "Settings profile or chat not found");
     await announceIdentityChange?.();
     return maskChatRowSecrets(updated);

@@ -53,7 +53,6 @@ import {
   type OmnibarFrecencyEntry,
 } from "../../lib/omnibar-frecency";
 import { isOmnibarCommandPick } from "../../lib/omnibar-empty-state";
-import { completeInline } from "../../lib/inline-completion";
 import { readOmnibarLanguageConnections } from "../../lib/omnibar-entity-rows";
 import {
   COMMAND_CENTER_CATEGORY_FILTERS,
@@ -162,7 +161,7 @@ import {
   OmnibarFooter,
 } from "./omnibar/OmnibarChrome";
 import { buildOmnibarPreviewActions } from "./omnibar/omnibar-preview-actions";
-import { createOmnibarKeyHandlers } from "./omnibar/omnibar-keyboard";
+import { createOmnibarKeyHandlers, omnibarGhostSuffix } from "./omnibar/omnibar-keyboard";
 import { zapMariHome } from "../../lib/zap-home";
 import { MariCompanionResizeHandle, MariSheetHandle, useMariCompanion } from "./omnibar/use-mari-companion";
 import { MariFloatResizeHandles, useMariFloat } from "./omnibar/use-mari-float";
@@ -1106,16 +1105,6 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       Math.max(0, grown - (input.getBoundingClientRect().bottom - dialog.getBoundingClientRect().top) - 44),
     );
   }, [mariSurface, reduceMotion]);
-  // Ghost text: continue the query with the best-ranked result title. Uses the
-  // ranked list already on screen, so the guess never disagrees with row 1.
-  // It completes the name only. Completing the whole sentence ("add Eliza to
-  // this chat") duplicated the add and removal suggestion rows, which say the
-  // same thing as a row you can press Enter on.
-  const inlineSuffix = useMemo(() => {
-    if (mariSurface) return "";
-    const candidates = results.flatMap((result) => (result.id === "ask-professor-mari" ? [] : [result.title]));
-    return completeInline(query, candidates);
-  }, [mariSurface, query, results]);
   const resultIdsKey = results.map((result) => result.id).join("\u0000");
   const reconciledResultIdsKeyRef = useRef<string | null>(null);
   const reconciledQueryRef = useRef(deferredQuery);
@@ -1127,6 +1116,13 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   const autoSelectionRef = useRef(true);
   const activeIndex = results.findIndex((result) => result.id === activeResultId);
   const activeResult = activeIndex >= 0 ? results[activeIndex] : undefined;
+  // Ghost text: the rest of the name of the row Enter opens, so Tab and Enter never disagree. It completes the
+  // name only. Completing the whole sentence ("add Eliza to this chat") duplicated the add and removal suggestion
+  // rows, which say the same thing as a row you can press Enter on.
+  const inlineSuffix = useMemo(
+    () => (mariSurface ? "" : omnibarGhostSuffix(query, activeResult)),
+    [activeResult, mariSurface, query],
+  );
   const sourceQueries: Array<{ isLoading: boolean; isError: boolean }> = [
     chats,
     characters,
@@ -2090,6 +2086,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     listRef,
     inputRef,
     autoSelectionRef,
+    sourcesLoading: () => loading,
     pane,
     query,
     inlineSuffix,

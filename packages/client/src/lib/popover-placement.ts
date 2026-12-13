@@ -12,6 +12,11 @@ export interface PopoverPlacementInput {
   /** The panel's measured width and natural height (already capped by the caller's own max-height). */
   width: number;
   height: number;
+  /**
+   * The height that picks the side, when it isn't `height`: a panel whose list a search shortens keeps the side its
+   * whole list needs, and only its size changes.
+   */
+  sideHeight?: number;
   /** The visible part of the window: on a phone, pinch zoom and the keyboard shrink it. */
   view: { top: number; left: number; bottom: number; right: number };
   /** The whole page's width (the layout viewport), used when the panel is wider than the visible part. */
@@ -32,6 +37,7 @@ export function placePopover({
   anchor: a,
   width,
   height,
+  sideHeight = height,
   view,
   pageWidth,
   side,
@@ -41,7 +47,7 @@ export function placePopover({
   const pad = POPOVER_WINDOW_PADDING;
   const below = view.bottom - a.bottom - gap - pad;
   const above = a.top - view.top - gap - pad;
-  const useTop = side === "top" ? height <= above || above > below : height > below && above > below;
+  const useTop = side === "top" ? sideHeight <= above || above > below : sideHeight > below && above > below;
   const top = Math.max(
     view.top + pad,
     Math.min(useTop ? a.top - gap - Math.min(height, Math.max(0, above)) : a.bottom + gap, view.bottom - pad),

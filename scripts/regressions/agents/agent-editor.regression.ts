@@ -4,6 +4,7 @@
 // source until a test can drive these.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import {
   DEFAULT_TRACKER_PORTRAIT_REWRITE_PROMPT,
   isCustomTrackerPortraitRewritePrompt,
@@ -248,5 +249,54 @@ assert.doesNotMatch(featureAgentDetailHostSource, /featureagentdetailhost\.featu
   assert.deepEqual(
     rebaseAgentSettings(pick(["scene"]), pick(["scene"]), pick(["scene"]), { ...pick(["scene"]), author: "x" }),
     { ...pick(["scene"]), author: "x" },
+  );
+}
+
+// The agent header shows a downloaded agent's store banner at the top of the page and fades it out, with its styling,
+// when the page scrolls (compact), so the compact header reads as the plain editor header, on one row as before.
+// The banner stays mounted, so the header shrinks smoothly and scrolling back up does not reload the image.
+{
+  const requireClient = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
+  const React = requireClient("react");
+  const { renderToStaticMarkup } = requireClient("react-dom/server");
+  const { I18nextProvider, initReactI18next } =
+    await import("../../../packages/client/node_modules/react-i18next/dist/es/index.js");
+  const i18n = requireClient("i18next").createInstance();
+  await i18n.use(initReactI18next).init({ lng: "en", keySeparator: false, resources: { en: { translation: {} } } });
+  Object.assign(globalThis, { React });
+  const { AgentDetailHeader } = await import("../../../packages/client/src/components/agents/AgentDetailHeader.js");
+  const storeEntry = {
+    store: { bannerSmallUrl: "/banner-small.webp", bannerUrl: "/banner.webp", iconUrl: "/icon.webp" },
+  } as unknown as Parameters<typeof AgentDetailHeader>[0]["storeEntry"];
+  const render = (compact: boolean) =>
+    renderToStaticMarkup(
+      React.createElement(
+        I18nextProvider,
+        { i18n },
+        React.createElement(AgentDetailHeader, {
+          storeEntry,
+          compact,
+          onBack: () => {},
+          title: "Agent name",
+          actions: React.createElement("button", null, "Save"),
+        }),
+      ),
+    );
+
+  const full = render(false);
+  assert.match(full, /<img[^>]*banner-small\.webp/u, "The full header shows the store banner");
+  assert.doesNotMatch(full, /opacity-0/u, "The full header's banner is visible");
+  const compact = render(true);
+  assert.match(compact, /<img[^>]*banner-small\.webp/u, "The compact header keeps the banner mounted, so it does not reload");
+  assert.match(compact, /class="@container[^"]*opacity-0/u, "The compact header fades the store banner out");
+  assert.match(compact, /class="[^"]*bg-gradient-to-t[^"]*opacity-0/u, "The compact header fades the banner gradient out");
+  assert.doesNotMatch(compact, /bg-transparent!|text-shadow/u, "The compact header drops the banner styling");
+  assert.match(compact, /class="mari-editor-header[^"]*max-h-\[4\.5rem\]/u, "The compact header shrinks through its max-height transition");
+  assert.match(compact, /Agent name/u, "The compact header keeps the agent's name");
+  assert.match(compact, /class="mari-editor-header[^"]*flex-nowrap!/u, "The compact header stays on one row");
+  assert.match(
+    compact,
+    /class="mari-editor-actions[^"]*ml-auto[^"]*@max-3xl:w-auto!/u,
+    "The compact header keeps its actions beside the name, not on a row of their own",
   );
 }

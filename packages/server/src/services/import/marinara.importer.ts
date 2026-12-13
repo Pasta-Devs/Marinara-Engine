@@ -56,7 +56,9 @@ import { normalizeTimestampOverrides, type TimestampOverrides } from "./import-t
 import { resolveLorebookEntryRole } from "./lorebook-role.js";
 import { access, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { writeFileAtomic } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { extensionFromImageMime, isAllowedImageBuffer, resolveInside } from "../../utils/security.js";
 import { logger } from "../../lib/logger.js";
 import { removeUnattachedAvatarFile } from "../image/avatar-file-lifecycle.js";
@@ -144,7 +146,7 @@ async function saveAvatarFromDataUrl(dataUrl: unknown, prefix: string, id: strin
     logger.warn("Skipped invalid %s avatar data for %s", prefix, id);
     return null;
   }
-  const avatarsDir = join(DATA_DIR, "avatars");
+  const avatarsDir = dataPath(DATA_DIR, "avatars");
   await mkdir(avatarsDir, { recursive: true });
   const filename = `${prefix}-${id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${decoded.ext}`;
   const filepath = resolveInside(avatarsDir, filename);
@@ -242,7 +244,7 @@ export async function restoreSprites(sprites: unknown, id: string, catalog?: unk
     });
   }
   if (prepared.length === 0) return;
-  const dir = join(DATA_DIR, "sprites", id);
+  const dir = dataPath(DATA_DIR, "sprites", id);
   await mkdir(dir, { recursive: true });
   // Track names we've already written this batch so two exported sprites
   // whose stems sanitize to the same string (e.g. "happy!" and "happy?" both
@@ -267,7 +269,8 @@ export async function restoreSprites(sprites: unknown, id: string, catalog?: unk
     usedNames.add(safeName);
     try {
       const filepath = resolveInside(dir, safeName);
-      await writeFile(filepath, decoded.buffer);
+      // An update re-imports into the card's own sprite folder, so this may replace a sprite it already shows.
+      await writeFileAtomic(filepath, decoded.buffer);
       restored.set(rawName.replace(/\.[^.]+$/, ""), safeName.replace(/\.[^.]+$/, ""));
     } catch (err) {
       logger.warn(err, "Failed to restore sprite %d for %s", index, id);
@@ -317,7 +320,7 @@ async function restoreOwnerGallery(
 ): Promise<string | null> {
   if (!Array.isArray(gallery) || gallery.length === 0) return null;
   let characterSheetImageId: string | null = null;
-  const dir = join(DATA_DIR, "gallery", ownerFolder, ownerId);
+  const dir = dataPath(DATA_DIR, "gallery", ownerFolder, ownerId);
   await mkdir(dir, { recursive: true });
   for (const item of gallery) {
     if (!item || typeof item !== "object") continue;

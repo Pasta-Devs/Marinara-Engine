@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import {
+  characterDepthPeekBlocks,
   labelInjectedParts,
   peekBlocksForResponder,
   worldInfoPeekBlocks,
@@ -28,6 +29,8 @@ import {
   AUDIO_MIME_MAP,
   getRoleplaySoundSource,
   resolvePersonaStatsFieldSettings,
+  utf8ByteLength,
+  bytesToBase64,
 } from "@marinara-engine/shared";
 import {
   GAME_STARTING_GEAR_TAKEN_KEY,
@@ -191,8 +194,6 @@ import {
   hasDeferredRelocationConditionals,
   collectDeferredRelocationConditionOperands,
   DEFERRED_RELOCATION_CONDITIONAL_TOKEN_RE,
-  parseDeferredConditionalPayload,
-  selectConditionalPayloadBranch,
   appendChatSummaryEntryToMetadata,
   isAgentAvailableInChatMode,
   isAgentConfigDeleted,
@@ -596,6 +597,7 @@ import {
 import { executeToolCalls } from "../services/tools/tool-executor.js";
 import { createAgentPipeline, type ResolvedAgent, type AgentInjection } from "../services/agents/agent-pipeline.js";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import {
   buildAgentReferenceContextBlock,
   effectiveAgentPromptTemplate,
@@ -640,6 +642,7 @@ import {
   matchLibraryBackgroundForPlace,
   readBackgroundLibrary,
 } from "../services/generation/illustrator-background-reuse.js";
+import { readBackgroundMeta } from "../services/background-library-meta.js";
 import {
   loadGalleryBackgroundPins,
   locationBackgroundPinsApply,
@@ -1094,6 +1097,16 @@ import {
   type GenerationPromptMessage,
 } from "../services/generation/prompt-message-scope.js";
 import {
+  EMPTY_CONVERSATION_CONTEXT_MACRO_SLOTS,
+  decodeDeferredRelocationConditionals,
+  isRelocationConditionOperand,
+  relocationKeyForOperand,
+  replaceConversationContextMacro,
+  resolveConversationContextMacroSlots,
+  type ConversationContextMacroSlots,
+  type ConversationRelocationMacroKey,
+} from "../services/generation/conversation-context-macros.js";
+import {
   collectPastReasoningMetadata,
   limitPastReasoningMetadata,
   readChatCompletionsReasoningMetadata,
@@ -1208,164 +1221,6 @@ const PROFESSOR_MARI_INTERNAL_CHAT_MARKER = "professor-mari";
 const INDIVIDUAL_CONVERSATION_LOREBOOK_TOKEN = "__MARINARA_INDIVIDUAL_CONVERSATION_LOREBOOK__";
 /** How long a new request for a chat waits for that chat's stopped generation to unwind before refusing. */
 const STOPPED_GENERATION_RELEASE_WAIT_MS = 10_000;
-type ConversationContextMacroKey =
-  "context" | "commands" | "reactRules" | "replyRules" | "memories" | "lorebook" | "aboutMe";
-type ConversationRelocationMacroKey = Exclude<ConversationContextMacroKey, "aboutMe">;
-type ConversationContextMacroSlots = Record<ConversationContextMacroKey, boolean>;
-
-const CONVERSATION_RELOCATION_MACRO_KEYS: readonly ConversationRelocationMacroKey[] = [
-  "context",
-  "commands",
-  "reactRules",
-  "replyRules",
-  "memories",
-  "lorebook",
-];
-
-const EMPTY_CONVERSATION_CONTEXT_MACRO_SLOTS: ConversationContextMacroSlots = {
-  context: false,
-  commands: false,
-  reactRules: false,
-  replyRules: false,
-  memories: false,
-  lorebook: false,
-  aboutMe: false,
-};
-
-const CONVERSATION_CONTEXT_MACRO_ALIASES: Record<ConversationContextMacroKey, string[]> = {
-  context: ["context", "status"],
-  commands: ["commands", "commandList"],
-  reactRules: ["reactRules", "emojiReact"],
-  // Relocates the custom-emoji/sticker "reply" advertisement (the parity gap
-  // next to {{reactRules}}); rendered in conversation-custom-assets.ts (#3438).
-  // Single macro covering both emoji and sticker reply rules — deliberately no
-  // emoji-only/sticker-only aliases, since every alias renders the same block.
-  replyRules: ["replyRules"],
-  memories: ["memories", "memoryRecall"],
-  lorebook: ["lorebook", "lore"],
-  // Detection-only slot: when the preset hand-places participant bios via the
-  // {{char_about}} / {{persona_about}} field macros, suppress the automatic
-  // about-me block so it isn't duplicated (#3436). No placement alias — these
-  // field macros are rendered by the shared macro engine's flat pass.
-  aboutMe: ["char_about", "persona_about"],
-};
-
-function conversationContextMacroPattern(key: ConversationContextMacroKey): RegExp {
-  const aliases = CONVERSATION_CONTEXT_MACRO_ALIASES[key].map((alias) => alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  return new RegExp(`\\{\\{\\s*(?:${aliases.join("|")})\\s*\\}\\}`, "gi");
-}
-
-// Maps a {{#if}} operand (bare `memories` or braced `{{memories}}`) back to its
-// relocation key, or null. A quoted literal (`"memories"`) or a dotted/prefixed
-// operand (`user.status`) is NOT a reference; About-me fields are excluded (they
-// are engine-resolved convo fields, not route-filled). Drives BOTH the defer
-// predicate and the token-based slot detection so the two can never disagree —
-// which a loose {{#if}}-body regex could not guarantee (#3449).
-function relocationKeyForOperand(operand: string): ConversationRelocationMacroKey | null {
-  const normalized = operand
-    .trim()
-    .replace(/^\{\{\s*|\s*\}\}$/g, "")
-    .replace(/^@/, "")
-    .trim()
-    .toLowerCase();
-  if (!normalized) return null;
-  for (const key of CONVERSATION_RELOCATION_MACRO_KEYS) {
-    if (CONVERSATION_CONTEXT_MACRO_ALIASES[key].some((alias) => alias.toLowerCase() === normalized)) return key;
-  }
-  return null;
-}
-
-function isRelocationConditionOperand(operand: string): boolean {
-  return relocationKeyForOperand(operand) !== null;
-}
-
-// Bare-placeholder detection only. Conditional references are OR'd in afterward
-// from the ACTUAL deferred tokens (collectDeferredRelocationConditionOperands +
-// relocationKeyForOperand), so slot detection stays in lock-step with the defer
-// decision — the previous loose regex over `{{#if …}}` bodies over-matched a
-// relocation word inside a quoted literal / dotted operand and dropped the
-// underlying retrieval (#3449).
-function resolveConversationContextMacroSlots(template: string): ConversationContextMacroSlots {
-  const slots: ConversationContextMacroSlots = { ...EMPTY_CONVERSATION_CONTEXT_MACRO_SLOTS };
-  for (const key of Object.keys(CONVERSATION_CONTEXT_MACRO_ALIASES) as ConversationContextMacroKey[]) {
-    slots[key] = conversationContextMacroPattern(key).test(template);
-  }
-  return slots;
-}
-
-/**
- * Evaluate deferred relocation {{#if}} tokens (encoded during the conversation
- * prompt pass, #3448) now that every relocation value is known, substituting
- * the inner relocation macros ({{memories}} etc.) from the same value map. The
- * values are seeded as variables under every alias spelling so bare and braced
- * operands both resolve. Mutates `messages` in place.
- */
-function decodeDeferredRelocationConditionals(
-  messages: GenerationPromptMessage[],
-  relocationValues: Record<ConversationRelocationMacroKey, string>,
-  baseContext: MacroContext,
-  options: { preserveKeys?: ReadonlySet<ConversationRelocationMacroKey> } = {},
-): void {
-  if (!messages.some((message) => hasDeferredRelocationConditionals(message.content))) return;
-
-  const relocationVariables: Record<string, string> = {};
-  for (const key of CONVERSATION_RELOCATION_MACRO_KEYS) {
-    const value = (relocationValues[key] ?? "").trim();
-    for (const alias of CONVERSATION_CONTEXT_MACRO_ALIASES[key]) {
-      relocationVariables[alias] = value;
-      relocationVariables[alias.toLowerCase()] = value;
-    }
-  }
-  const evalContext: MacroContext = {
-    ...baseContext,
-    variables: { ...baseContext.variables, ...relocationVariables },
-    localVariables: { ...baseContext.localVariables },
-  };
-
-  for (let index = 0; index < messages.length; index += 1) {
-    const message = messages[index]!;
-    if (!hasDeferredRelocationConditionals(message.content)) continue;
-    messages[index] = {
-      ...message,
-      content: message.content.replace(DEFERRED_RELOCATION_CONDITIONAL_TOKEN_RE, (match, encoded: string) => {
-        const payload = parseDeferredConditionalPayload(encoded);
-        if (!payload) {
-          logger.error("[generate/conversation] Malformed deferred relocation conditional token; dropping block");
-          return "";
-        }
-        const preserved = collectDeferredRelocationConditionOperands(match).some((operand) => {
-          const key = relocationKeyForOperand(operand);
-          return key ? options.preserveKeys?.has(key) === true : false;
-        });
-        if (preserved) return match;
-        const selected = selectConditionalPayloadBranch(payload, evalContext, { trimResult: false });
-        return resolveMacros(selected, evalContext, { trimResult: false });
-      }),
-    };
-  }
-}
-
-function replaceConversationContextMacro(
-  messages: GenerationPromptMessage[],
-  key: ConversationContextMacroKey,
-  content: string | null | undefined,
-): boolean {
-  const pattern = conversationContextMacroPattern(key);
-  let replaced = false;
-  const replacement = content?.trim() ?? "";
-  for (let index = 0; index < messages.length; index += 1) {
-    const message = messages[index]!;
-    pattern.lastIndex = 0;
-    if (!pattern.test(message.content)) continue;
-    pattern.lastIndex = 0;
-    messages[index] = {
-      ...message,
-      content: message.content.replace(pattern, replacement).trim(),
-    };
-    replaced = true;
-  }
-  return replaced;
-}
 
 /** Trusted callers construct the request; this runner does not authorize remote participants. */
 export type GenerationRunner = (
@@ -2842,7 +2697,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         if (!filePath) return null;
         const mimeType = SENT_SELFIE_MIME_TYPES[extname(filePath).slice(1).toLowerCase()];
         if (!mimeType) return null;
-        return `data:${mimeType};base64,${(await readFile(filePath)).toString("base64")}`;
+        return `data:${mimeType};base64,${bytesToBase64(await readFile(filePath))}`;
       };
       // ponytail: only the newest selfie messages are captioned, so a long chat (or a changed caption
       // model) never queues a caption call per old selfie before the reply; older selfies keep a saved
@@ -7473,23 +7328,15 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           agentContext.memory._currentBackground = currentBackground;
           let library: Array<{ filename: string; tags: string[] }> = [];
           try {
-            const { readdirSync, readFileSync, existsSync } = await import("node:fs");
-            const { join, extname } = await import("node:path");
-            const bgDir = join(DATA_DIR, "backgrounds");
+            const { readdirSync, existsSync } = await import("node:fs");
+            const { extname } = await import("node:path");
+            const bgDir = dataPath(DATA_DIR, "backgrounds");
             if (existsSync(bgDir)) {
               const exts = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
               const files = readdirSync(bgDir).filter((f: string) => exts.has(extname(f).toLowerCase()));
 
               // Load metadata (tags)
-              let meta: Record<string, { tags: string[] }> = {};
-              const metaPath = join(bgDir, "meta.json");
-              if (existsSync(metaPath)) {
-                try {
-                  meta = JSON.parse(readFileSync(metaPath, "utf-8"));
-                } catch {
-                  /* */
-                }
-              }
+              const meta = readBackgroundMeta(bgDir);
 
               library = files.map((f: string) => ({ filename: f, tags: meta[f]?.tags ?? [] }));
               if (currentBackground && isChatBackgroundWeatherVersion(currentBackground)) {
@@ -9834,7 +9681,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // Peek prompt's injected blocks get the same macro passes as this responder's messages, so a note with
           // {{char}} still matches the text that was sent.
           const responderPeekPromptBlocks = peekBlocksForResponder(
-            [...peekInjectedBlocks, ...responderPeekBlocks],
+            [
+              ...peekInjectedBlocks,
+              ...responderPeekBlocks,
+              ...characterDepthPeekBlocks(
+                promptCardTexts.depthPrompts,
+                isGroupChat && usesIndividualGroupGeneration ? targetCharId : null,
+              ),
+            ],
             (text) => {
               const peekContext = cloneMacroContextForPreview(peekMacroContext);
               const deferred = deferredTargetCharacterProfile
@@ -10243,7 +10097,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 : requestCount === 1
                   ? tokensLastRequestInput
                   : addedToLostPrompt
-                    ? tokensLastRequestInput - Buffer.byteLength(JSON.stringify(addedToLostPrompt))
+                    ? tokensLastRequestInput - utf8ByteLength(JSON.stringify(addedToLostPrompt))
                     : null;
             if (outgoingInput !== null)
               maxMainRequestInputTokens = Math.max(maxMainRequestInputTokens ?? 0, outgoingInput);

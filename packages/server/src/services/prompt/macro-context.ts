@@ -1332,6 +1332,7 @@ export async function collectCharacterDepthPromptEntries(
     if (content.trim()) {
       entries.push({ content, role: depthPrompt.role, depth: depthPrompt.depth });
       recordCardText(cardTexts?.injections, id, content);
+      cardTexts?.depthPrompts.push({ characterId: id, content, depth: depthPrompt.depth });
     }
   }
 

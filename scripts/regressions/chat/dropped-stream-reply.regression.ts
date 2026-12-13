@@ -1,24 +1,20 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // #10312: a provider that drops the connection partway through a streamed reply ("terminated: other side closed")
 // keeps the text that already arrived, as the reply on a send and as a new swipe on a regenerate. A drop before any
 // reply text (nothing, only the model's inline thinking, or only the chat's prefill) and a drop in a game turn still
 // end with the provider's error and save no reply. A provider that sends nothing back within the Text generation
 // timeout ends with a message that names that setting, not undici's "fetch failed: Headers Timeout Error".
-const dir = mkdtempSync(join(tmpdir(), "marinara-dropped-stream-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("dropped-stream");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
@@ -29,17 +25,14 @@ const { characterDataSchema } = await import("../../../packages/shared/dist/inde
 // Streams `tokens`, then cuts the socket without finishing the response. While `silent`, it never answers.
 let tokens: string[] = [];
 let silent = false;
-const provider = createServer((req, res) => {
-  req.resume();
-  req.on("end", () => {
-    if (silent) return;
-    res.writeHead(200, { "content-type": "text/event-stream" });
-    res.flushHeaders();
-    for (const content of tokens) {
-      res.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\n`);
-    }
-    setTimeout(() => res.socket?.destroy(), 50);
-  });
+const provider = await startFakeProvider((_req, res) => {
+  if (silent) return;
+  res.writeHead(200, { "content-type": "text/event-stream" });
+  res.flushHeaders();
+  for (const content of tokens) {
+    res.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\n`);
+  }
+  setTimeout(() => res.socket?.destroy(), 50);
 });
 const db = await getDB();
 const chats = createChatsStorage(db);
@@ -53,13 +46,10 @@ const events = (body: string) =>
     .map((line) => JSON.parse(line.slice(6)) as { type: string; data?: unknown })
     .filter((event) => event.type !== "token");
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Dropping fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture",
     apiKey: "fixture",
   });
@@ -158,9 +148,7 @@ try {
   );
   console.log("A reply the provider cuts off keeps the text that arrived.");
 } finally {
-  provider.closeAllConnections();
-  provider.close();
+  await provider.close();
   await app.close();
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await store.remove();
 }

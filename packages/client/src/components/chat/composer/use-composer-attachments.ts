@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
-import { prepareImageAttachment, readBlobAsDataUrl } from "../../../lib/chat-attachment-images";
+import { prepareImageAttachment } from "../../../lib/chat-attachment-images";
+import { readBlobAsDataUrl } from "../../../lib/read-file";
 import { isFileDrag } from "../../../lib/chat-resource-drag";
 import { useChatStore } from "../../../stores/chat.store";
 import {

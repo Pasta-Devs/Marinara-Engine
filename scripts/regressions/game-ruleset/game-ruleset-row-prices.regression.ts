@@ -2,9 +2,10 @@
  *  at 5 XP a tier), and a cheaper price when a derived value named by the row's cell reads above 0
  *  (a Charm of a Caste or Favored Ability). */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 import {
   applyRulesetBuilder,
   defaultRulesetSheetBuild,
@@ -24,7 +25,7 @@ process.env.MARINARA_DATA_DIR = dataDir;
 const { getCapabilityPackageInstallIssue } =
   await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
-const baseText = readFileSync(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8");
+const baseText = fiveEText;
 const fixture = (edit: (doc: Record<string, any>) => void = () => {}) => {
   const doc = JSON.parse(baseText) as Record<string, any>;
   doc.sheet.fields.push({ id: "favored_melee", label: "Melee is Favored", type: "number", min: 0, max: 1, default: 0 });

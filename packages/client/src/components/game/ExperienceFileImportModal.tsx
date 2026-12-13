@@ -1,27 +1,19 @@
 // What the user sees before an Experience file (Capability API 1.373) is imported: read from the start of
 // the file alone, in the browser, so nothing of it has reached Marinara yet. It shows how big the import
 // is and what it is made of, says it carries no code, and waits for Import or Don't Import.
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ShieldCheck } from "lucide-react";
 import type { ExperienceFileSummary, ExperienceFileType } from "@marinara-engine/shared";
 import { formatExperienceBytes } from "../../lib/experience-file-review";
 import { Modal } from "../ui/Modal";
+import { ReviewRow } from "../agents/RulesetImportReviewModal";
 
 const TYPES: Array<{ type: ExperienceFileType; label: string; bar: string }> = [
   { type: "image", label: "game.experienceFile.typeImages", bar: "bg-[var(--primary)]" },
   { type: "audio", label: "game.experienceFile.typeMusic", bar: "bg-amber-500" },
   { type: "data", label: "game.experienceFile.typeData", bar: "bg-[var(--muted-foreground)]" },
 ];
-
-function ReviewRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
-      <span className="shrink-0 text-xs font-medium text-[var(--foreground)] sm:w-36">{label}</span>
-      <span className="min-w-0 text-xs text-[var(--muted-foreground)]">{children}</span>
-    </div>
-  );
-}
 
 /** A share as a whole percent, never showing 0% for something that is there. */
 function percent(part: number, whole: number): number {

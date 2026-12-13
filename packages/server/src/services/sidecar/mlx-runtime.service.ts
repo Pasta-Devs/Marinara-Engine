@@ -1,24 +1,17 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { sha256Hex } from "../../utils/sha256.js";
-import {
-  chmodSync,
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SidecarDownloadProgress, SidecarRuntimeInfo } from "@marinara-engine/shared";
 import { extractArchive } from "../../platform/archive.js";
+import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
 import { MLX_RUNTIME_MANIFEST, serializeMlxRuntimeManifestStamp } from "./runtime-integrity-manifest.js";
 
-const MLX_RUNTIME_DIR = join(getDataDir(), "sidecar-runtime", "mlx");
+const MLX_RUNTIME_DIR = dataPath(getDataDir(), "sidecarRuntime", "mlx");
 const MLX_UV_DIR = join(MLX_RUNTIME_DIR, "uv");
 const MLX_UV_CACHE_DIR = join(MLX_RUNTIME_DIR, "uv-cache");
 const MLX_PYTHON_INSTALL_DIR = join(MLX_RUNTIME_DIR, "python");
@@ -120,7 +113,7 @@ function isInstalledPackageCurrent(): boolean {
 
 function writeInstalledPackageSpec(): void {
   mkdirSync(MLX_RUNTIME_DIR, { recursive: true });
-  writeFileSync(MLX_LM_PACKAGE_STAMP_PATH, `${serializeMlxRuntimeManifestStamp()}\n`, "utf-8");
+  writeFileAtomicSync(MLX_LM_PACKAGE_STAMP_PATH, `${serializeMlxRuntimeManifestStamp()}\n`);
 }
 
 function verifyRequirementsLock(): void {
@@ -423,7 +416,7 @@ class MlxRuntimeService {
       mkdirSync(MLX_UV_DIR, { recursive: true });
       copyFileSync(extractedUv, UV_BIN);
       chmodSync(UV_BIN, 0o755);
-      writeFileSync(MLX_UV_STAMP_PATH, `${uvManifestStamp()}\n`, "utf-8");
+      writeFileAtomicSync(MLX_UV_STAMP_PATH, `${uvManifestStamp()}\n`);
     } catch (error) {
       if (isAbortError(error) || this.cancelRequested) {
         throw new Error("Install aborted");

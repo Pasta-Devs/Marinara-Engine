@@ -1,19 +1,18 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 import { mock } from "node:test";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const directory = mkdtempSync(join(tmpdir(), "marinara-image-format-"));
-process.env.DATA_DIR = directory;
-process.env.FILE_STORAGE_DIR = join(directory, "storage");
+const store = makeTempStore("image-format");
+const directory = store.dir;
 process.env.LOG_LEVEL = "silent";
 process.env.IMAGE_LOCAL_URLS_ENABLED = "true"; // Game background generators reach the local provider fixture.
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { createAppSettingsStorage } =
   await import("../../../packages/server/src/services/storage/app-settings.storage.js");
 const { appSettingsRoutes } = await import("../../../packages/server/src/routes/app-settings.routes.js");
@@ -57,10 +56,8 @@ let providerImage = png.toString("base64");
 let generations = 0;
 let lastRequestSize: unknown;
 const geminiRequests: Array<{ path?: string; body: Record<string, unknown> }> = [];
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw);
   lastRequestSize = body.size;
   generations++;
   response.setHeader("content-type", "application/json");
@@ -89,15 +86,12 @@ const provider = createServer(async (request, response) => {
     response.end(JSON.stringify({ data: [{ b64_json: providerImage }] }));
   }
 });
-await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-const address = provider.address();
-assert.ok(address && typeof address !== "string");
 const app = Fastify();
 const db = await getDB();
 app.decorate("db", db);
 const settings = createAppSettingsStorage(db);
 const generate = (preserveProviderOutput = false) =>
-  generateImage("openai", `http://127.0.0.1:${address.port}/v1`, "fixture-key", "openai", {
+  generateImage("openai", `${provider.origin}/v1`, "fixture-key", "openai", {
     model: "gpt-image-1",
     prompt: "a forest",
     width: 64,
@@ -117,7 +111,7 @@ try {
   assert.equal(lastRequestSize, "1024x1024", "reported dimensions do not modify the provider request");
 
   const geminiInput = { model: "gemini-3.1-flash-lite-image", prompt: "a teapot", width: 1280, height: 720 };
-  const geminiBase = `http://127.0.0.1:${address.port}`;
+  const geminiBase = provider.origin;
   const nativeEndpoint = `${geminiBase}/v1beta/models/${geminiInput.model}:generateContent`;
   const native = await generateImage("gemini_image", nativeEndpoint, "fixture-key", "gemini_image", geminiInput);
   assert.equal(geminiRequests[0]?.path, "/v1beta/models/gemini-3.1-flash-lite-image:generateContent");
@@ -193,7 +187,7 @@ try {
   const imageConnection = await createConnectionsStorage(db).create({
     name: "Image dimensions fixture",
     provider: "image_generation",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "image-dimensions-fixture",
     imageService: "openai",
     apiKey: "fixture-key",
@@ -410,7 +404,7 @@ try {
     chatId: "webp-backgrounds",
     imgSource: "openai",
     imgModel: "gpt-image-1",
-    imgBaseUrl: `http://127.0.0.1:${address.port}/v1`,
+    imgBaseUrl: `${provider.origin}/v1`,
     imgApiKey: "fixture-key",
     size: { width: 32, height: 32 },
   };
@@ -579,8 +573,7 @@ try {
 } finally {
   applyGeneratedImageFormatUiSettingsValue(null);
   await app.close();
-  await closeDB();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
-  rmSync(directory, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }
 console.info("Generated image format regression passed");

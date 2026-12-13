@@ -1,5 +1,4 @@
 import { mkdir, readFile, realpath, stat } from "node:fs/promises";
-import { join } from "node:path";
 import { normalizeLocaleResource, normalizeUILanguage } from "@marinara-engine/shared";
 import { getDataDir } from "../../config/runtime-config.js";
 import { logger } from "../../lib/logger.js";
@@ -12,6 +11,7 @@ import {
   type DocsPackManifestFile,
 } from "./docs-pack.service.js";
 import { writeFileAtomic } from "../../utils/atomic-write.js";
+import { dataPath } from "../../platform/data-layout.js";
 
 const MAX_PACK_BYTES = 5 * 1024 * 1024;
 const installs = new Map<string, Promise<void>>();
@@ -20,14 +20,14 @@ export function uiPackPath(language: string): string {
   if (!normalizeUILanguage(language) || language === "en" || normalizeUILanguage(language) !== language) {
     throw new Error("Unsupported UI language");
   }
-  return join(getDataDir(), "ui-packs", `${language}.json`);
+  return dataPath(getDataDir(), "uiPacks", `${language}.json`);
 }
 
 /** Missing and corrupt local packs are normal English-fallback states, never downloads. */
 export async function readUIPack(language: string): Promise<unknown | null> {
   const path = uiPackPath(language);
   try {
-    const root = await realpath(join(getDataDir(), "ui-packs"));
+    const root = await realpath(dataPath(getDataDir(), "uiPacks"));
     assertInsideDir(root, await realpath(path));
     const info = await stat(path);
     if (!info.isFile() || info.size > MAX_PACK_BYTES) return null;
@@ -71,7 +71,7 @@ export function installUIPack(language: string): Promise<void> {
     const file = uiPackManifestFile(manifest, language);
     const content = await fetchPackFile(`${base}/${file.path}`, file);
     normalizeLocaleResource(language, JSON.parse(content.toString("utf8")));
-    await mkdir(join(getDataDir(), "ui-packs"), { recursive: true });
+    await mkdir(dataPath(getDataDir(), "uiPacks"), { recursive: true });
     await writeFileAtomic(destination, content);
     logger.info("Installed UI language pack %s", language);
   })().finally(() => installs.delete(language));

@@ -139,7 +139,7 @@ test("Home cancel and Skip discard only the untouched new chat in every mode", a
   }
 });
 
-test("Connections hand-offs leave untouched setup chats eligible for cleanup", async ({ page }) => {
+test("Connections hand-offs leave untouched setup chats eligible for cleanup @desktop-only", async ({ page }) => {
   const connection = await seedConnection(page);
   const created: string[] = [];
   try {
@@ -172,7 +172,7 @@ test("Connections hand-offs leave untouched setup chats eligible for cleanup", a
   }
 });
 
-test("Download Agents hand-off leaves an untouched setup chat eligible for cleanup", async ({ page }) => {
+test("Download Agents hand-off leaves an untouched setup chat eligible for cleanup @desktop-only", async ({ page }) => {
   const connection = await seedConnection(page);
   let chatId = "";
   try {

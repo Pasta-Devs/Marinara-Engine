@@ -34,6 +34,7 @@ import { SETTINGS_BUTTON_CLASS, SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS } from "./
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Select } from "../../ui/Select";
 import { Spinner } from "../../ui/Spinner";
+import { isJsonRecord } from "@marinara-engine/shared";
 
 type TrackerCardColorSaveState = "idle" | "saving" | "saved" | "error";
 
@@ -60,14 +61,10 @@ interface SavedTrackerCardColorConfig {
   serializedConfig: string;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function parseCharacterData(raw: unknown): Record<string, unknown> | null {
   try {
     const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-    return isRecord(parsed) ? parsed : null;
+    return isJsonRecord(parsed) ? parsed : null;
   } catch {
     return null;
   }
@@ -78,7 +75,7 @@ function getStringValue(value: unknown) {
 }
 
 function getCharacterExtensions(data: Record<string, unknown>) {
-  return isRecord(data.extensions) ? data.extensions : {};
+  return isJsonRecord(data.extensions) ? data.extensions : {};
 }
 
 function getCharacterChatColors(data: Record<string, unknown>): TrackerCardPaintColors {
@@ -317,7 +314,7 @@ export function TrackerCardColorSettings() {
         id: target.id,
         trackerCardPaint: config,
       });
-      const updatedCharacterData = isRecord(updatedCharacter) ? parseCharacterData(updatedCharacter.data) : null;
+      const updatedCharacterData = isJsonRecord(updatedCharacter) ? parseCharacterData(updatedCharacter.data) : null;
       if (!updatedCharacterData) return config;
       const extensions = getCharacterExtensions(updatedCharacterData);
       return parseTrackerCardColorConfig(extensions.trackerCardColors);

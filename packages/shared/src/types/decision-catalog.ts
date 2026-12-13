@@ -61,7 +61,9 @@ export type DecisionInputKind = "text" | "image" | "video";
 
 /** One OS and processor a runtime has a build for. */
 export interface DecisionPlatform {
-  os: NodeJS.Platform;
+  /** A `process.platform` value: Node's list, written out because shared code compiles without Node's types. */
+  os:
+    "aix" | "android" | "darwin" | "freebsd" | "haiku" | "linux" | "openbsd" | "sunos" | "win32" | "cygwin" | "netbsd";
   arch: string;
   /** `nvidia` means the runtime cannot start without an NVIDIA card. */
   gpuVendor: "nvidia" | "any";

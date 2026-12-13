@@ -14,12 +14,13 @@ import { createRequire } from "node:module";
 import { availableParallelism } from "node:os";
 import { dirname, join } from "node:path";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { logger } from "../lib/logger.js";
-import { isLiteBuild } from "../config/runtime-config.js";
+import { getHostCapabilities } from "../platform/host.js";
 
 const MODEL_ID = "Xenova/all-MiniLM-L6-v2";
-const CACHE_DIR = join(DATA_DIR, "models");
-const isLite = isLiteBuild();
+const CACHE_DIR = dataPath(DATA_DIR, "models");
+const hasLocalModels = getHostCapabilities().localModels;
 const require = createRequire(import.meta.url);
 
 // Singleton state
@@ -59,7 +60,7 @@ function hasNativeOnnxRuntimeBinding(): boolean {
  */
 async function getPipeline(): Promise<any> {
   if (pipeline) return pipeline;
-  if (isLite) return null;
+  if (!hasLocalModels) return null;
   if (loadFailed) return null;
   if (!hasNativeOnnxRuntimeBinding()) {
     loadFailed = true;
@@ -147,7 +148,7 @@ export async function localEmbed(texts: string[], signal?: AbortSignal): Promise
  * Check if the local embedder is available (model loaded or loadable).
  */
 export function isLocalEmbedderAvailable(): boolean {
-  if (isLite) return false;
+  if (!hasLocalModels) return false;
   if (loadFailed) return false;
   return hasNativeOnnxRuntimeBinding();
 }

@@ -27,19 +27,19 @@ Marinara clears the box and opens the window instead of sending a message. `{{pr
 
 A badge next to the title says which version of the prompt you are reading.
 
-| Badge | Meaning |
-| --- | --- |
-| **Exact Text Model Request** | The literal request that was sent to the model. |
-| **Live Preview** | A preview built right now. |
-| **Raw Messages** | The raw list of messages. |
-| **Prompt Preview** | A general preview. |
-| **Decision test preview** | A prompt built with the answers from a decision test. It was not sent to the chat model. |
+| Badge                        | Meaning                                                                                  |
+| ---------------------------- | ---------------------------------------------------------------------------------------- |
+| **Exact Text Model Request** | The literal request that was sent to the model.                                          |
+| **Live Preview**             | A preview built right now.                                                               |
+| **Raw Messages**             | The raw list of messages.                                                                |
+| **Prompt Preview**           | A general preview.                                                                       |
+| **Decision test preview**    | A prompt built with the answers from a decision test. It was not sent to the chat model. |
 
 Below it, an info panel can show the service and model, an estimated token count, and the real prompt token count after a reply finishes. A token is a small chunk of text that models count instead of words. It also shows tags for the values used, such as **Temperature**, **Max Output Tokens**, **Thinking**, **Reasoning**, **Verbosity**, **Service Tier** and **Assistant Prefill**, and sampling values like **Top P**, **Top K** and **Min P**. Tags such as **Service Tier** and **Assistant Prefill**, and the sampling values, are advanced model settings. You can ignore them at first. If the first model failed and your fallback wrote the reply, the panel names the failed model and a short reason, such as "key rejected" or "rate limited".
 
 The rest is the prompt in collapsible sections, each with its own rough token estimate. Chat messages are grouped under **Chat History**. For an exact saved request, the service may have merged several chat turns into one block, so expand each block to see all the text. Click a section header to open or close it.
 
-Some text is added at a depth in the chat: the **Author's Note** and World Info entries set to **@Depth**. With **Post-processing messages** set to **Apply** (the default), the model gets this text inside the nearby user message, so it shows in a **You** message. Peek marks it there with its own heading, such as **Author's Note · sent inside your message** or **World Info @depth 4 · sent inside your message**. With **Don't apply**, it is sent as its own **System** message instead.
+Some text is added at a depth in the chat: the **Author's Note**, World Info entries set to **@Depth** and a character's **Depth Prompt**. With **Post-processing messages** set to **Apply** (the default), the model gets this text inside the nearby user message, so it shows in a **You** message. Peek marks it there with its own heading, such as **Author's Note · sent inside your message**, **World Info @depth 4 · sent inside your message** or **Character depth prompt @depth 4 · sent inside this message**. With **Don't apply**, it is sent as its own **System** message instead. A character's depth prompt goes in with the role set on the card, so one set to the assistant role joins or becomes an assistant message instead.
 
 An **Exact Text Model Request** is the request as sent for that reply. It was saved before anything that ran after the reply, such as an automatic summary or hiding messages, so it can hold messages the next reply will not get. Click **Show current context** to build the prompt from the chat as it is now, without sending it. Click **Show sent request** to go back.
 

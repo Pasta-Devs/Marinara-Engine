@@ -14,12 +14,11 @@ import {
 import { normalizeAgentContextSize, normalizeAgentMaxTokens } from "../agents/agent-executor.js";
 import { isFallbackConnectionUsable } from "../llm/connection-fallback-provider.js";
 import { LOCAL_SIDECAR_MODEL } from "../llm/local-sidecar.js";
-import { sidecarModelService } from "../sidecar/sidecar-model.service.js";
+import { localModels } from "../sidecar/local-models.js";
 import {
   UTILITY_SIDECAR_CONNECTION_PREFIX,
   UTILITY_SIDECAR_MODEL,
 } from "../utility-sidecar/utility-sidecar.provider.js";
-import { utilitySidecarService } from "../utility-sidecar/utility-sidecar.service.js";
 import {
   agentConnectionUnavailableReason,
   isCharacterActivityAgent,
@@ -78,12 +77,12 @@ export async function summarizeAgentModels(args: {
   chatConnectionId?: string | null;
 }): Promise<AgentModelSummary[]> {
   const { connections, chatMetadata } = args;
-  const localSidecarAvailable = sidecarModelService.getConfiguredModelRef() !== null;
+  const localSidecarAvailable = localModels.chat.getConfiguredModelRef() !== null;
   const defaultAgentConn = await connections.getDefaultForAgents();
   const fallbackAgentConn = await connections.getFallbackForAgents();
   const fallbackMainConn = await connections.getFallbackForMain();
   const defaultAgentConnectionId = resolveAgentsDefaultConnectionId({
-    useLocalSidecarAsAgentsDefault: sidecarModelService.getConfig().useAsAgentsDefault,
+    useLocalSidecarAsAgentsDefault: localModels.chat.getConfig().useAsAgentsDefault,
     localSidecarAvailable,
     rowDefaultConnectionId: defaultAgentConn?.id ?? null,
   });
@@ -126,7 +125,7 @@ export async function summarizeAgentModels(args: {
         : 0,
     };
     // The utility slot outranks every other pick, as in agent runs.
-    if (utilitySidecarService.servesAgent(agent.type)) {
+    if (localModels.utility.servesAgent(agent.type)) {
       return {
         source: "utility",
         primary: {

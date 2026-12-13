@@ -2,6 +2,8 @@
 // Multi-provider: ChubAI, JannyAI, Pygmalion, Wyvern, DataCat, PlotLight (CharacterTavern is listed as unavailable)
 // With a login modal for Pygmalion NSFW, PNG download for all providers
 import { saveBlobToDevice } from "../../lib/file-download";
+import { crc32 } from "../../lib/crc32";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { useState, useCallback, useEffect, useId, useLayoutEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -374,13 +376,7 @@ async function readImageDataUrl(url: string): Promise<string | undefined> {
   try {
     const response = await fetch(url);
     if (!response.ok) return undefined;
-    const blob = await response.blob();
-    return await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = () => reject(reader.error ?? new Error("Failed to read avatar"));
-      reader.readAsDataURL(blob);
-    });
+    return await readBlobAsDataUrl(await response.blob());
   } catch {
     return undefined;
   }
@@ -4434,27 +4430,6 @@ async function buildCharacterCardPng(avatarUrl: string, charData: Record<string,
 
   return new Blob([finalPng], { type: "image/png" });
 }
-
-/** CRC32 implementation for PNG chunk checksums */
-function crc32(data: Uint8Array): number {
-  let crc = 0xffffffff;
-  // Build table on first call
-  if (!crc32.table) {
-    crc32.table = new Uint32Array(256);
-    for (let n = 0; n < 256; n++) {
-      let c = n;
-      for (let k = 0; k < 8; k++) {
-        c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-      }
-      crc32.table[n] = c;
-    }
-  }
-  for (let i = 0; i < data.length; i++) {
-    crc = crc32.table[(crc ^ data[i]) & 0xff] ^ (crc >>> 8);
-  }
-  return (crc ^ 0xffffffff) >>> 0;
-}
-crc32.table = null as Uint32Array | null;
 
 // Definition Section
 

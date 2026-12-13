@@ -270,7 +270,6 @@ function postProcessSegment(seg: SceneSegmentEffect, ctx: PostProcessContext): S
   // are dropped outright — deterministic scoring owns every music decision.
   out.music = undefined;
 
-  // Widget Updates
   const outWithWidgets = out as SceneSegmentEffect & { widgetUpdates?: Array<{ widgetId?: string }> };
   if (outWithWidgets.widgetUpdates?.length) {
     const before = outWithWidgets.widgetUpdates.length;
@@ -355,7 +354,6 @@ export function postProcessSceneResult(raw: SceneAnalysis, ctx: PostProcessConte
     ? sanitizeSpotifyTrack(rawRecord.spotifyTrack, ctx.availableSpotifyTracks)
     : null;
 
-  // Background
   if (result.background && !ctx.availableBackgrounds.includes(result.background)) {
     // If the model already output a backgrounds:generated:* tag, leave it as-is
     if (result.background.startsWith("backgrounds:generated:") && ctx.canGenerateBackgrounds) {

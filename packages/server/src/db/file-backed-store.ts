@@ -2,61 +2,29 @@
 //
 // Marinara stores user data as JSON table snapshots under DATA_DIR/storage.
 // This in-memory table store persists dirty tables back to those files.
-import { sleep } from "../utils/sleep.js";
-import {
-  chmodSync,
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  openSync,
-  closeSync,
-  readdirSync,
-  readFileSync,
-  readlinkSync,
-  realpathSync,
-  readSync,
-  renameSync,
-  rmSync,
-  statfsSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
-import { chmod, copyFile, open, rename, unlink, writeFile } from "node:fs/promises";
-import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { chmod, copyFile, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { sha256Hex } from "../utils/sha256.js";
-import { createConnection, createServer, type Server, type Socket } from "node:net";
-import { dirname, join, resolve, sep } from "node:path";
-import { hostname, networkInterfaces, uptime } from "node:os";
+import { join } from "node:path";
 import { AsyncLocalStorage } from "node:async_hooks";
-import {
-  matchesAllCardSearchTags,
-  STORAGE_MIGRATION_NOTICE_SETTINGS_KEY,
-  type StorageMigrationNotice,
-} from "@marinara-engine/shared";
+import { STORAGE_MIGRATION_NOTICE_SETTINGS_KEY, type StorageMigrationNotice } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
 import {
   getFileStorageDir,
   getMaxResidentChatUnits,
   residentChatEvictionDisabledByConfig,
-  getWindowsBootIdCachePath,
+  isEagerStorageEnabled,
   isStorageSkipUnchangedWritesEnabled,
   isStorageYieldingSerializeEnabled,
-  isWindowsBootIdCacheEnabled,
 } from "../config/runtime-config.js";
 import { logRateLimited, takeRateLimitedSlot } from "../lib/log-rate-limit.js";
-import { cachedBootId } from "./writer-boot-id-cache.js";
-import * as schema from "./schema/index.js";
-import { inArray, isFileCondition, isFileOrdering, type FileCondition, type FileOrdering } from "./file-query.js";
+import { inArray, isFileCondition, type FileCondition } from "./file-query.js";
 import { migrateLegacyNoodleAccountRow } from "./noodle-platform-migration.js";
 import { migrateLegacyNoodlePostAccessRow } from "./noodle-access-migration.js";
 import { migrateRetiredChatModeRow, RETIRED_CHAT_MODE_TABLES } from "./retired-chat-mode-migration.js";
 import { migrateLegacyPersonaRow, personaRowNeedsCardMigration } from "./persona-card-migration.js";
-import {
-  LEGACY_PERSONA_TABLE_NAMES,
-  legacyPersonaTables,
-  type LegacyPersonaTableName,
-} from "./legacy-persona-tables.js";
+import { LEGACY_PERSONA_TABLE_NAMES, type LegacyPersonaTableName } from "./legacy-persona-tables.js";
 import {
   findPersonaLibraryCollision,
   isSameMovedRow,
@@ -64,55 +32,112 @@ import {
   PERSONA_LIBRARY_MERGE_MARKER,
 } from "./persona-library-migration.js";
 import { assertFreeSpaceForMigration } from "./migration-free-space.js";
+import { isFileTable, type FileColumnValue } from "./file-schema.js";
+import { isRecord } from "../utils/large-json.js";
 import {
-  getFileTableConfig,
-  FileUniqueConstraintError,
-  isFileColumn,
-  isFileTable,
-  type AnyFileColumn,
-  type AnyFileTable,
-  type FileColumnValue,
-} from "./file-schema.js";
-import { parseJsonRecord } from "../utils/large-json.js";
+  atomicWriteFile,
+  corruptionTimestamp,
+  hardenPrivateStorageTree,
+  parseJsonFile,
+  preserveMalformedRowSource,
+  preserveMalformedRowSourceSync,
+  PRIVATE_DIRECTORY_MODE,
+  PRIVATE_FILE_MODE,
+  quarantineUnrecoverableFiles,
+  quarantineUnrecoverableFilesSync,
+  textWriteSlices,
+  unlinkIgnoringMissing,
+  type QuarantinedStorageTable,
+} from "../platform/durable-file.js";
+import {
+  acquireWriterLease,
+  releaseWriterLease,
+  StorageWriterLeaseError,
+  type ActiveStorageWriterLease,
+  type WriterLeaseTestHooks,
+} from "../platform/writer-lease.js";
+import {
+  addToUniqueRowIndex,
+  assertUniqueChangedRows,
+  assertUniqueRow,
+  buildFileTableMetadata,
+  cacheUniqueRowIndex,
+  CASCADES,
+  cloneRow,
+  compareRowOrder,
+  compareValues,
+  DURABLE_ON_COMMIT_TABLES,
+  evaluateCondition,
+  FILE_BACKED_TABLES,
+  fileBackedTableNameRejection,
+  findMatchingRowIndex,
+  findUniqueViolation,
+  getColumnMeta,
+  getFileTableShardStrategy,
+  getMeta,
+  getRegisteredFileTable,
+  isColumn,
+  joinCandidates,
+  mergeInCanonicalOrder,
+  normalizeConflictTargets,
+  normalizeRow,
+  orderSpec,
+  prepareInsertRow,
+  projectRow,
+  registerFileTableMetadata,
+  resolveValue,
+  RETIRED_FILE_BACKED_TABLES,
+  serializeTableRows,
+  SET_NULL_RELATIONS,
+  SHARDED_TABLE_SET,
+  SHARDED_TABLES,
+  tableNameOf,
+  takeUniqueRowIndex,
+  unpackVectorColumns,
+  upperBoundInRowOrder,
+  VECTOR_TEXT_COLUMNS,
+  WINDOWS_RESERVED_BASENAMES,
+  type ColumnMeta,
+  type Condition,
+  type FileBackedTable,
+  type FileTableShardStrategy,
+  type JoinSpec,
+  type Ordering,
+  type Projection,
+  type Row,
+  type RowContext,
+  type Table,
+  type TableMeta,
+} from "./file-table-rows.js";
 
-type Row = any;
-type Table = AnyFileTable;
-type Column = AnyFileColumn;
-type Projection = Record<string, unknown>;
-type Condition = FileCondition | undefined;
-type Ordering = FileOrdering | Column;
+// The table lists, cascades and row logic live in file-table-rows.ts (#10605); these names stay importable from here.
+export {
+  CASCADE_DANGLING_EXEMPT_PREFIXES,
+  CASCADES,
+  FILE_BACKED_TABLES,
+  getFileTableShardStrategy,
+  getRegisteredFileTable,
+  IMPORTED_GAME_ENGINE_ANCHOR_PREFIX,
+  RETIRED_FILE_BACKED_TABLES,
+  SHARDED_TABLES,
+  type FileTableShardStrategy,
+} from "./file-table-rows.js";
+
+// The durable-file and writer-lease code lives in platform/ (#10605); these names stay importable from here.
+export type { QuarantinedStorageTable } from "../platform/durable-file.js";
+export {
+  linuxProcessStartTimeMs,
+  STORAGE_WRITER_LEASE_FILENAME,
+  STORAGE_WRITER_LIVENESS_FILENAME,
+  STORAGE_WRITER_OWNER_FILENAME,
+  StorageWriterLeaseError,
+  writerLeaseBootIdsMatch,
+  writerLeaseStorageIsMachineLocal,
+  writerLeaseWindowsStorageIsMachineLocal,
+} from "../platform/writer-lease.js";
+
 type ProjectedRow<TProjection extends Projection> = {
   [TKey in keyof TProjection]: FileColumnValue<TProjection[TKey]>;
-};
-
-type ColumnMeta = {
-  key: string;
-  dbName: string;
-  column: Column;
-  primary: boolean;
-  hasDefault: boolean;
-  defaultValue: unknown;
-};
-
-type TableMeta = {
-  name: string;
-  table: Table;
-  columns: ColumnMeta[];
-  byKey: Map<string, ColumnMeta>;
-  byDbName: Map<string, ColumnMeta>;
-  primaryKey: string | null;
-  uniqueConstraints: Array<{ keys: string[]; when?: (row: Row) => boolean }>;
-};
-
-type RowContext = {
-  rows: Record<string, Row>;
-  baseTable: string;
-  joined: boolean;
-};
-
-type JoinSpec = {
-  table: TableMeta;
-  condition: Condition;
 };
 
 type TableSnapshotManifest = {
@@ -123,21 +148,6 @@ type TableSnapshotManifest = {
   /** Shard-file count per sharded table — human diagnostics only, never read back. */
   shards?: Record<string, number>;
 };
-
-type StorageWriterLeaseRecord = {
-  version: 1 | 2 | 3 | 4;
-  pid: number;
-  hostId: string | null;
-  scopeId?: string;
-  bootId?: string;
-  pidNamespace?: string;
-  hostname: string;
-  token: string;
-  acquiredAt: string;
-};
-
-type WriterLeaseLiveness = { server: Server; sockets: Set<Socket>; scopeId: string };
-type ActiveStorageWriterLease = { path: string; token: string; liveness: WriterLeaseLiveness | null };
 
 type FileTransactionContext = {
   snapshots: Map<string, Row[]>;
@@ -160,57 +170,6 @@ type FileTransactionContext = {
   flushed: boolean;
 };
 
-const PRIVATE_DIRECTORY_MODE = 0o700;
-const PRIVATE_FILE_MODE = 0o600;
-
-function hardenPrivateStorageTree(rootDir: string) {
-  if (process.platform === "win32") return;
-  const pending = [rootDir];
-  const failures: Error[] = [];
-  const applyPrivateMode = (path: string, mode: number) => {
-    try {
-      if ((statSync(path).mode & 0o077) !== 0) chmodSync(path, mode);
-      if ((statSync(path).mode & 0o077) !== 0) throw new Error("group or other permission bits remain set");
-    } catch (error) {
-      try {
-        if ((statSync(path).mode & 0o077) === 0) return;
-      } catch {
-        // Retain the original permission failure below.
-      }
-      failures.push(new Error(`Could not apply private permissions to ${path}`, { cause: error }));
-    }
-  };
-  while (pending.length > 0) {
-    const current = pending.pop()!;
-    applyPrivateMode(current, PRIVATE_DIRECTORY_MODE);
-    let entries: import("node:fs").Dirent[];
-    try {
-      entries = readdirSync(current, { withFileTypes: true });
-    } catch (error) {
-      failures.push(new Error(`Could not inspect storage directory ${current}`, { cause: error }));
-      continue;
-    }
-    for (const entry of entries) {
-      const path = join(current, entry.name);
-      if (entry.isDirectory()) pending.push(path);
-      else if (entry.isFile() || (entry.isSocket() && path === writerLeaseLivenessPath(writerLeasePath(rootDir)))) {
-        applyPrivateMode(path, PRIVATE_FILE_MODE);
-      } else failures.push(new Error(`Storage contains an unsupported filesystem entry: ${path}`));
-    }
-  }
-  if (failures.length > 0) {
-    throw new AggregateError(failures, "[file-storage] Private storage permissions could not be established");
-  }
-}
-
-export type QuarantinedStorageTable = {
-  table: string;
-  files: Array<{
-    from: string;
-    to: string;
-  }>;
-};
-
 /** Counts-only view of the live store, for the admin runtime diagnostics endpoint. */
 export type FileStoreStats = {
   tables: Record<string, { rows: number; lazy: boolean; fullyResident: boolean }>;
@@ -218,6 +177,23 @@ export type FileStoreStats = {
   dirtyTables: string[];
   lastFlushError: string | null;
   quarantinedTables: number;
+};
+
+/** One shard file of a table as it is on disk, from peekShardFiles. */
+export type PeekedShardFile = {
+  /** The file's name without its extension, shared by its .bak: encodeShardKey of the chat id. */
+  name: string;
+  /** The chat the file belongs to, or null when its name cannot say (a hashed long id, or a name the store does not write). */
+  chatId: string | null;
+  /** Only the .bak is on disk, left by an interrupted flush; read() parses the .bak. */
+  backupOnly: boolean;
+  /**
+   * Parses the file and returns its JSON root as stored, with no row checks or migrations. Rejects when unreadable.
+   * Reads synchronously, so awaiting it lets no timer or flush run between the listing and the read.
+   */
+  read: () => Promise<unknown>;
+  /** The same as read(), but the file is read off the event loop, for scans over large shards that need no such guarantee. */
+  readInBackground: () => Promise<unknown>;
 };
 
 export type FileNativeStoreController = {
@@ -246,6 +222,20 @@ export type FileNativeStoreController = {
     tables: readonly string[],
     visit: (rowsByTable: ReadonlyMap<string, Record<string, unknown>[]>) => Promise<void>,
   ) => Promise<ReadonlySet<string>>;
+  /**
+   * A table's shard files read straight off disk, to look at chats without loading them: no chat
+   * becomes resident, and nothing is written, recovered, quarantined or migrated. With `chatId`,
+   * that chat's file (none when it has no file); without, every shard file of the table, sorted by
+   * name. A file whose primary is gone but whose .bak remains is listed as `backupOnly`. A primary
+   * that cannot be parsed is not swapped for its .bak: read() rejects, and recovery is left to the
+   * loader. Files of chats in `skip` are left out. Disk holds the current rows only for chats that
+   * are not resident, in a lazy table that is not fully resident. Async for backends whose file
+   * API is; listing here is synchronous, so awaiting it never lets timers or flushes run.
+   */
+  peekShardFiles: (
+    table: string,
+    options?: { chatId?: string; skip?: ReadonlySet<string> },
+  ) => Promise<PeekedShardFile[]>;
   /**
    * Lazy tables that an unscopable query permanently converted to fully resident
    * (#5611) — diagnostics and regression introspection. Empty is the healthy state.
@@ -328,7 +318,7 @@ export type FileNativeDB = {
   _fileStore: FileNativeStoreController;
 };
 
-export type FileNativeStoreTestHooks = {
+export type FileNativeStoreTestHooks = WriterLeaseTestHooks & {
   beforeTableWrite?: (table: string, serializedRows: string) => Promise<void> | void;
   /**
    * Called instead of a disk write when a flush finds the serialized content
@@ -336,23 +326,6 @@ export type FileNativeStoreTestHooks = {
    * `beforeTableWrite` still runs first, so failure-injection hooks keep firing.
    */
   onTableWriteSkipped?: (table: string) => void;
-  writerLeaseScopeId?: string;
-  writerLeaseBootId?: string;
-  /** Overrides this process's machine ID hash; null simulates a failed probe (#7801). */
-  writerLeaseHostId?: string | null;
-  /**
-   * Overrides the filesystem check behind writerLeaseStorageIsMachineLocal (#5744). When set, that
-   * proof also replaces the Windows proof on win32.
-   */
-  writerLeaseStorageIsMachineLocal?: boolean;
-  /** Overrides the platform whose storage proof applies; "win32" selects the Windows proof (#7801). */
-  writerLeasePlatform?: NodeJS.Platform;
-  /** Overrides fs.realpathSync.native in the Windows storage proof (#7801). */
-  writerLeaseRealpath?: (path: string) => string;
-  /** Overrides the Windows drive type probe; null simulates a failed or timed-out probe (#7801). */
-  writerLeaseDriveType?: (driveRoot: string) => string | null;
-  /** Overrides the PID namespace recorded in and compared against the lease (#5744). */
-  writerLeasePidNamespace?: string;
   /**
    * Regression seam (#5631): runs after a plain (non-transaction) write has
    * cleared the write gate, before its mutation applies. Lets a regression
@@ -428,203 +401,8 @@ type InsertValuesBuilder = Executable<number> & {
 // metadata (#10629). Rows move at startup (summary-entries-migration.ts); a format-12 build would show the compiled
 // summary as one made-up entry, and an entry edited there would come back twice.
 export const STORAGE_VERSION = 13;
-export const STORAGE_WRITER_LEASE_FILENAME = ".writer-lease";
-export const STORAGE_WRITER_OWNER_FILENAME = "owner.json";
-export const STORAGE_WRITER_LIVENESS_FILENAME = "live.sock";
 const SAVE_DEBOUNCE_MS = 750;
 const SAFETY_SAVE_MS = 10_000;
-
-// The persona tables are retired in format 12 (RETIRED_FILE_BACKED_TABLES): still loaded so their rows
-// can be merged into the character tables. No comment goes inside the list: the launcher regression
-// parses it by commas.
-const BUILT_IN_FILE_BACKED_TABLES = [
-  // Saves write tables in this order. Summary entries go before chats: a chat row that no longer holds its
-  // summaryEntries (#10629) must never reach disk before the rows that now hold them.
-  "chat_summary_entries",
-  "chats",
-  "messages",
-  "message_swipes",
-  "conversation_call_sessions",
-  "conversation_call_messages",
-  "conversation_call_sounds",
-  "characters",
-  "character_card_versions",
-  "personas",
-  "persona_card_versions",
-  "character_groups",
-  "persona_groups",
-  "noodle_accounts",
-  "noodle_posts",
-  "noodle_account_subscriptions",
-  "noodle_post_unlocks",
-  "noodle_interactions",
-  "noodler_creator_reply_claims",
-  "noodler_prepared_posts",
-  "noodler_automatic_attempts",
-  "noodler_reserve_state",
-  "noodler_fan_activity_state",
-  "noodle_activity_digests",
-  "noodle_refresh_runs",
-  "slurp_accounts",
-  "slurp_posts",
-  "slurp_account_subscriptions",
-  "slurp_post_unlocks",
-  "slurp_interactions",
-  "slurp_creator_reply_claims",
-  "slurp_prepared_posts",
-  "slurp_automatic_attempts",
-  "slurp_reserve_state",
-  "slurp_fan_activity_state",
-  "slurp_activity_digests",
-  "slurp_refresh_runs",
-  "lorebooks",
-  "lorebook_character_links",
-  "lorebook_persona_links",
-  "lorebook_folders",
-  "lorebook_entries",
-  "lorebook_entry_activation_stats",
-  "prompt_presets",
-  "prompt_groups",
-  "prompt_sections",
-  "choice_blocks",
-  "api_connections",
-  "connection_accounts",
-  "assets",
-  "agent_configs",
-  "agent_runs",
-  "agent_memory",
-  "custom_tools",
-  "game_state_snapshots",
-  "spatial_context_snapshots",
-  "capability_documents",
-  "game_engine_state",
-  "game_checkpoints",
-  "game_scene_videos",
-  "game_turn_storyboards",
-  "game_turn_storyboard_keyframes",
-  "game_dice_pools",
-  "game_world_snapshots",
-  "game_rulesets",
-  "game_ruleset_catalogs",
-  "game_tile_packs",
-  "game_creature_packs",
-  "game_board_packs",
-  "game_worlds",
-  "regex_scripts",
-  "chat_images",
-  "character_images",
-  "persona_images",
-  "gallery_folders",
-  "global_images",
-  "custom_emojis",
-  "custom_stickers",
-  "ooc_influences",
-  "conversation_notes",
-  "message_trash",
-  "memory_chunks",
-  "advanced_memory_records",
-  "chat_folders",
-  "api_connection_folders",
-  "custom_themes",
-  "app_settings",
-  "achievement_unlocks",
-  "chat_presets",
-  "prompt_overrides",
-  "installed_extensions",
-  "library_folders",
-  "mari_instructions",
-  "mari_workspace_context",
-] as const;
-
-/**
- * The Engine's own tables keep their literal-union type so CASCADES and other
- * table-name constants stay compile-checked. The runtime list is a widened copy
- * because capability packages register their own tables into a live store
- * (registerTables): every consumer that walks "all file-backed tables" — the
- * flush loop, the manifest, the Mari db tooling — must see them, and an
- * `as const` tuple could never grow.
- */
-type FileBackedTable = (typeof BUILT_IN_FILE_BACKED_TABLES)[number];
-/**
- * The registry itself. Module-private because the ONLY sanctioned way to grow
- * it is registerTables, which validates the name and updates every companion
- * registry in the same breath; an outside push would land a name in the flush
- * loop with no metadata and no shard classification.
- */
-const fileBackedTables: string[] = [...BUILT_IN_FILE_BACKED_TABLES];
-export const FILE_BACKED_TABLES: readonly string[] = fileBackedTables;
-
-/**
- * Tables an older storage format wrote and this one only reads, once, to merge them elsewhere
- * (format 12: the persona family into the character tables). They stay registered so the normal
- * per-file recovery loads them, and are empty in memory after initialize(). Nothing at runtime
- * reads or writes them; tooling that lists tables (Mari's db CLI, exports) skips them.
- */
-export const RETIRED_FILE_BACKED_TABLES: ReadonlySet<string> = new Set<string>(LEGACY_PERSONA_TABLE_NAMES);
-
-// #5302: every file-backed table uses the existing crash-safe shard pipeline.
-// Order remains significant for messages/swipes because swipe ownership is
-// resolved through the parent-message index.
-export const SHARDED_TABLES: readonly string[] = FILE_BACKED_TABLES;
-
-/**
- * Child tables group by their stable owner. Every unlisted table uses its
- * declared primary key, which is the explicit one-record-per-key strategy.
- */
-const SHARD_KEY_COLUMNS: Record<string, string> = {
-  messages: "chatId",
-  conversation_call_sessions: "chatId",
-  conversation_call_messages: "chatId",
-  character_card_versions: "characterId",
-  persona_card_versions: "personaId",
-  noodle_posts: "authorAccountId",
-  noodle_account_subscriptions: "creatorAccountId",
-  noodle_post_unlocks: "postId",
-  noodle_interactions: "postId",
-  noodler_creator_reply_claims: "postId",
-  noodler_prepared_posts: "creatorAccountId",
-  slurp_posts: "authorAccountId",
-  slurp_account_subscriptions: "creatorAccountId",
-  slurp_post_unlocks: "postId",
-  slurp_interactions: "postId",
-  slurp_creator_reply_claims: "postId",
-  slurp_prepared_posts: "creatorAccountId",
-  lorebook_character_links: "lorebookId",
-  lorebook_persona_links: "lorebookId",
-  lorebook_folders: "lorebookId",
-  lorebook_entries: "lorebookId",
-  lorebook_entry_activation_stats: "lorebookId",
-  prompt_groups: "presetId",
-  prompt_sections: "presetId",
-  choice_blocks: "presetId",
-  agent_runs: "chatId",
-  agent_memory: "chatId",
-  game_state_snapshots: "chatId",
-  spatial_context_snapshots: "chatId",
-  game_engine_state: "chatId",
-  game_checkpoints: "chatId",
-  game_scene_videos: "chatId",
-  game_turn_storyboards: "chatId",
-  game_turn_storyboard_keyframes: "storyboardId",
-  game_dice_pools: "chatId",
-  game_world_snapshots: "chatId",
-  chat_images: "chatId",
-  character_images: "characterId",
-  persona_images: "personaId",
-  ooc_influences: "targetChatId",
-  conversation_notes: "targetChatId",
-  message_trash: "chatId",
-  memory_chunks: "chatId",
-  advanced_memory_records: "chatId",
-  chat_summary_entries: "chatId",
-  mari_workspace_context: "chatId",
-};
-// Deliberately mutable, unlike the arrays it mirrors: SHARDED_TABLES aliases
-// FILE_BACKED_TABLES, so a registered table becomes "sharded" by array identity
-// the instant it is pushed. If this set were the module-load snapshot it once
-// was, the load, flush and delete paths would each classify that same table
-// differently. Registration writes both, together, or neither.
-const SHARDED_TABLE_SET = new Set<string>(SHARDED_TABLES);
 
 /**
  * Chat-unit lazy tier (#5592). These tables no longer load at boot:
@@ -644,32 +422,31 @@ const SHARDED_TABLE_SET = new Set<string>(SHARDED_TABLES);
  * MARINARA_EAGER_STORAGE=1 empties the tier and restores the eager boot as a
  * field escape hatch.
  */
-const LAZY_UNIT_TABLES: ReadonlySet<string> =
-  process.env.MARINARA_EAGER_STORAGE === "1" || process.env.MARINARA_EAGER_STORAGE === "true"
-    ? new Set()
-    : new Set([
-        "messages",
-        "message_swipes",
-        "memory_chunks",
-        "advanced_memory_records",
-        "agent_runs",
-        "agent_memory",
-        "chat_images",
-        "game_state_snapshots",
-        "spatial_context_snapshots",
-        "game_engine_state",
-        "game_checkpoints",
-        "game_scene_videos",
-        "game_turn_storyboards",
-        "game_dice_pools",
-        "game_world_snapshots",
-        "mari_workspace_context",
-        "ooc_influences",
-        "conversation_notes",
-        "message_trash",
-        "conversation_call_sessions",
-        "conversation_call_messages",
-      ]);
+const LAZY_UNIT_TABLES: ReadonlySet<string> = isEagerStorageEnabled()
+  ? new Set()
+  : new Set([
+      "messages",
+      "message_swipes",
+      "memory_chunks",
+      "advanced_memory_records",
+      "agent_runs",
+      "agent_memory",
+      "chat_images",
+      "game_state_snapshots",
+      "spatial_context_snapshots",
+      "game_engine_state",
+      "game_checkpoints",
+      "game_scene_videos",
+      "game_turn_storyboards",
+      "game_dice_pools",
+      "game_world_snapshots",
+      "mari_workspace_context",
+      "ooc_influences",
+      "conversation_notes",
+      "message_trash",
+      "conversation_call_sessions",
+      "conversation_call_messages",
+    ]);
 
 /**
  * Per-unit load order (#5592): Set iteration preserves the declaration
@@ -751,31 +528,6 @@ const UNASSIGNED_SHARD_KEY = "orphaned-rows";
 /** Sentinel file marking an in-progress monolith->shard migration (#4708). */
 const SHARD_MIGRATION_SENTINEL = ".migrating";
 
-const WINDOWS_RESERVED_BASENAMES = new Set([
-  "CON",
-  "PRN",
-  "AUX",
-  "NUL",
-  "COM1",
-  "COM2",
-  "COM3",
-  "COM4",
-  "COM5",
-  "COM6",
-  "COM7",
-  "COM8",
-  "COM9",
-  "LPT1",
-  "LPT2",
-  "LPT3",
-  "LPT4",
-  "LPT5",
-  "LPT6",
-  "LPT7",
-  "LPT8",
-  "LPT9",
-]);
-
 /**
  * Encodes an ownership key into a safe filename component. This is a
  * SECURITY boundary, not cosmetics: profile import accepts arbitrary ids, so
@@ -801,16 +553,15 @@ export function encodeShardKey(rawKey: string): string {
 }
 
 /**
- * Best-effort inverse of encodeShardKey for callers that scan the shard
- * directory itself (#5613). The store never needs this — rows carry their own
- * keys — so it exists only to let an on-disk scan hand an unreadable shard to
- * the real loader by key. Returns null for anything the percent form cannot
- * round-trip: the `%h` hash fallback, and any name outside the encoder's
- * output grammar. Note the deliberate ambiguity of the UNASSIGNED shard: both
- * the empty key and a literal "orphaned-rows" id encode to the same filename,
- * and this returns the literal.
+ * Best-effort inverse of encodeShardKey, to name the chat of a shard file found
+ * on disk (#5613); loading never needs it, since rows carry their own keys.
+ * Returns null for anything the percent form cannot round-trip: the `%h` hash
+ * fallback, and any name outside the encoder's output grammar. Note the
+ * deliberate ambiguity of the UNASSIGNED shard: both the empty key and a
+ * literal "orphaned-rows" id encode to the same filename, and this returns the
+ * literal.
  */
-export function decodeShardKey(encoded: string): string | null {
+function decodeShardKey(encoded: string): string | null {
   if (!encoded || encoded.startsWith("%h")) return null;
   const bytes: number[] = [];
   for (let i = 0; i < encoded.length;) {
@@ -829,10 +580,6 @@ export function decodeShardKey(encoded: string): string | null {
   return Buffer.from(bytes).toString("utf8");
 }
 
-const FILE_BACKED_TABLE_SET = new Set<string>(FILE_BACKED_TABLES);
-const isWindows = process.platform === "win32";
-const warnedFlushFailures = new Set<string>();
-
 function migrateFileBackedRow(table: string, row: Row): Row {
   if (table === "noodle_accounts") return migrateLegacyNoodleAccountRow(row);
   if (table === "noodle_posts") return migrateLegacyNoodlePostAccessRow(row);
@@ -849,541 +596,6 @@ function fileBackedRowNeedsMigration(table: string, row: Row): boolean {
   }
   if (table === "personas") return personaRowNeedsCardMigration(row);
   return false;
-}
-
-// Parent→child delete graph. Exported as the single source of truth: the Mari
-// DB CLI (services/mari-db) consumes it for cascade deletes and its
-// dangling-reference validator, so every new relation added here reaches both.
-/**
- * Tables whose rows are claims against a provider budget: a commit that survives in memory
- * but not on disk would hand back capacity that was already spent, so these flush durably
- * at commit instead of on the batched timer.
- */
-const DURABLE_ON_COMMIT_TABLES = new Set<string>([
-  "noodler_automatic_attempts",
-  "noodler_creator_reply_claims",
-  "noodler_reserve_state",
-  "noodler_prepared_posts",
-  "noodler_fan_activity_state",
-  "slurp_automatic_attempts",
-  "slurp_creator_reply_claims",
-  "slurp_reserve_state",
-  "slurp_prepared_posts",
-  "slurp_fan_activity_state",
-]);
-
-/**
- * Anchor prefix an experience-state import stamps on a row whose exported anchor is not a
- * message of the DESTINATION chat (#5405) — a campaign replayed into a different chat, or one
- * whose anchor message was deleted before the re-import.
- *
- * Two properties make it load-bearing rather than cosmetic:
- *   - The `messages -> game_engine_state` cascade below matches on `messageId` ALONE, never
- *     scoped by chatId. Storing the caller-supplied id verbatim would let the SOURCE chat's
- *     message deletions silently destroy the imported campaign in the destination chat.
- *     A prefixed id can never equal a real `messages.id`, so no cascade can ever match it.
- *   - The row is still perfectly usable: the experience-state GET falls back to the latest
- *     committed/latest row when the visible anchor has no save of its own, which is exactly
- *     how an imported campaign becomes playable.
- * These anchors are therefore DANGLING BY DESIGN, which is why the
- * `game_engine_state.messageId` cascade is listed in CASCADE_DANGLING_EXEMPT_PREFIXES below —
- * otherwise `mari db validate` would report every imported row as an integrity error.
- */
-export const IMPORTED_GAME_ENGINE_ANCHOR_PREFIX = "imported:";
-
-/**
- * Child references that are DANGLING BY DESIGN and must not be reported as integrity errors.
- * Keyed by `<child table>.<child key>` of the CASCADES entry they exempt; a ref starting with
- * the mapped prefix is skipped by the dangling-reference walks in `MariDbService.validate` and
- * `validateTouchedRows`. Keep this list tiny — the default must stay "a dangling ref is a bug".
- */
-export const CASCADE_DANGLING_EXEMPT_PREFIXES: Readonly<Record<string, string>> = {
-  "game_engine_state.messageId": IMPORTED_GAME_ENGINE_ANCHOR_PREFIX,
-};
-
-export const CASCADES: Array<{ parent: FileBackedTable; child: FileBackedTable; parentKey: string; childKey: string }> =
-  [
-    {
-      parent: "noodle_accounts",
-      child: "noodle_account_subscriptions",
-      parentKey: "id",
-      childKey: "viewerAccountId",
-    },
-    {
-      parent: "noodle_accounts",
-      child: "noodle_account_subscriptions",
-      parentKey: "id",
-      childKey: "creatorAccountId",
-    },
-    { parent: "noodle_accounts", child: "noodle_post_unlocks", parentKey: "id", childKey: "viewerAccountId" },
-    { parent: "noodle_accounts", child: "noodle_accounts", parentKey: "id", childKey: "noodleAccountId" },
-    { parent: "noodle_accounts", child: "noodle_posts", parentKey: "id", childKey: "authorAccountId" },
-    { parent: "noodle_posts", child: "noodle_post_unlocks", parentKey: "id", childKey: "postId" },
-    { parent: "noodle_posts", child: "noodle_interactions", parentKey: "id", childKey: "postId" },
-    { parent: "noodle_posts", child: "noodler_creator_reply_claims", parentKey: "id", childKey: "postId" },
-    {
-      parent: "noodle_accounts",
-      child: "noodler_creator_reply_claims",
-      parentKey: "id",
-      childKey: "creatorAccountId",
-    },
-    { parent: "noodle_accounts", child: "noodler_prepared_posts", parentKey: "id", childKey: "creatorAccountId" },
-    {
-      parent: "slurp_accounts",
-      child: "slurp_account_subscriptions",
-      parentKey: "id",
-      childKey: "viewerAccountId",
-    },
-    {
-      parent: "slurp_accounts",
-      child: "slurp_account_subscriptions",
-      parentKey: "id",
-      childKey: "creatorAccountId",
-    },
-    { parent: "slurp_accounts", child: "slurp_post_unlocks", parentKey: "id", childKey: "viewerAccountId" },
-    { parent: "slurp_accounts", child: "slurp_accounts", parentKey: "id", childKey: "slurpSourceAccountId" },
-    { parent: "slurp_accounts", child: "slurp_posts", parentKey: "id", childKey: "authorAccountId" },
-    { parent: "slurp_posts", child: "slurp_post_unlocks", parentKey: "id", childKey: "postId" },
-    { parent: "slurp_posts", child: "slurp_interactions", parentKey: "id", childKey: "postId" },
-    { parent: "slurp_posts", child: "slurp_creator_reply_claims", parentKey: "id", childKey: "postId" },
-    {
-      parent: "slurp_interactions",
-      child: "slurp_interactions",
-      parentKey: "id",
-      childKey: "parentInteractionId",
-    },
-    {
-      parent: "slurp_interactions",
-      child: "slurp_creator_reply_claims",
-      parentKey: "id",
-      childKey: "parentInteractionId",
-    },
-    {
-      parent: "slurp_interactions",
-      child: "slurp_creator_reply_claims",
-      parentKey: "id",
-      childKey: "replyInteractionId",
-    },
-    {
-      parent: "slurp_accounts",
-      child: "slurp_creator_reply_claims",
-      parentKey: "id",
-      childKey: "creatorAccountId",
-    },
-    { parent: "slurp_accounts", child: "slurp_prepared_posts", parentKey: "id", childKey: "creatorAccountId" },
-    { parent: "chats", child: "messages", parentKey: "id", childKey: "chatId" },
-    { parent: "chats", child: "conversation_call_sessions", parentKey: "id", childKey: "chatId" },
-    { parent: "chats", child: "conversation_call_messages", parentKey: "id", childKey: "chatId" },
-    { parent: "chats", child: "agent_runs", parentKey: "id", childKey: "chatId" },
-    { parent: "chats", child: "agent_memory", parentKey: "id", childKey: "chatId" },
-    { parent: "chats", child: "chat_images", parentKey: "id", childKey: "chatId" },
-    { parent: "chats", child: "memory_chunks", parentKey: "id", childKey: "chatId" },
-    { parent: "chats", child: "advanced_memory_records", parentKey: "id", childKey: "chatId" },
-    { parent: "chats", child: "chat_summary_entries", parentKey: "id", childKey: "chatId" },
-    // #5073: a Mari workspace chat's attached context is scoped to it and must
-    // not outlive it (a leaked shard + stale injection into a reused chat id).
-    { parent: "chats", child: "mari_workspace_context", parentKey: "id", childKey: "chatId" },
-    // The influences/notes schemas declare onDelete: cascade on BOTH chat
-    // FKs, but the graph never carried them — the rows outlived their chats
-    // (invisible inside the old monolith; a permanent leaked shard file once
-    // the tables sharded, and stale injections if a chat id is ever reused).
-    { parent: "chats", child: "ooc_influences", parentKey: "id", childKey: "sourceChatId" },
-    { parent: "chats", child: "ooc_influences", parentKey: "id", childKey: "targetChatId" },
-    { parent: "chats", child: "conversation_notes", parentKey: "id", childKey: "sourceChatId" },
-    { parent: "chats", child: "conversation_notes", parentKey: "id", childKey: "targetChatId" },
-    { parent: "chats", child: "message_trash", parentKey: "id", childKey: "chatId" },
-    { parent: "chats", child: "game_state_snapshots", parentKey: "id", childKey: "chatId" },
-    { parent: "chats", child: "spatial_context_snapshots", parentKey: "id", childKey: "chatId" },
-    { parent: "chats", child: "game_engine_state", parentKey: "id", childKey: "chatId" },
-    { parent: "chats", child: "game_checkpoints", parentKey: "id", childKey: "chatId" },
-    { parent: "chats", child: "game_scene_videos", parentKey: "id", childKey: "chatId" },
-    { parent: "chats", child: "game_turn_storyboards", parentKey: "id", childKey: "chatId" },
-    { parent: "chats", child: "game_dice_pools", parentKey: "id", childKey: "chatId" },
-    { parent: "chats", child: "game_world_snapshots", parentKey: "id", childKey: "chatId" },
-    {
-      parent: "game_turn_storyboards",
-      child: "game_turn_storyboard_keyframes",
-      parentKey: "id",
-      childKey: "storyboardId",
-    },
-    { parent: "messages", child: "message_swipes", parentKey: "id", childKey: "messageId" },
-    // Game rows must not outlive their message: mirrors the application-level
-    // cleanup in chats.storage.ts deleteGameStateForMessages(), which deletes
-    // checkpoints (by snapshotId and messageId), snapshots, and engine state
-    // whenever messages are removed.
-    { parent: "messages", child: "game_state_snapshots", parentKey: "id", childKey: "messageId" },
-    { parent: "messages", child: "spatial_context_snapshots", parentKey: "id", childKey: "messageId" },
-    { parent: "messages", child: "game_checkpoints", parentKey: "id", childKey: "messageId" },
-    // A pool row is the record of what ONE turn was dealt. A rewind that removes the
-    // message removes the turn, so the row must go with it: left behind, it would be the
-    // "latest" row the next turn refills from, and the chat would resume from a queue
-    // belonging to a turn that no longer exists.
-    { parent: "messages", child: "game_dice_pools", parentKey: "id", childKey: "messageId" },
-    // Matched on messageId ALONE — never scoped by chatId. See
-    // IMPORTED_GAME_ENGINE_ANCHOR_PREFIX above for why the experience-state import must not
-    // store a foreign chat's message ids verbatim, and for its validate() exemption.
-    { parent: "messages", child: "game_engine_state", parentKey: "id", childKey: "messageId" },
-    { parent: "game_state_snapshots", child: "game_checkpoints", parentKey: "id", childKey: "snapshotId" },
-    { parent: "conversation_call_sessions", child: "conversation_call_messages", parentKey: "id", childKey: "callId" },
-    { parent: "characters", child: "character_card_versions", parentKey: "id", childKey: "characterId" },
-    { parent: "characters", child: "character_images", parentKey: "id", childKey: "characterId" },
-    { parent: "lorebooks", child: "lorebook_character_links", parentKey: "id", childKey: "lorebookId" },
-    { parent: "lorebooks", child: "lorebook_persona_links", parentKey: "id", childKey: "lorebookId" },
-    { parent: "lorebooks", child: "lorebook_folders", parentKey: "id", childKey: "lorebookId" },
-    { parent: "lorebooks", child: "lorebook_entries", parentKey: "id", childKey: "lorebookId" },
-    { parent: "lorebook_entries", child: "lorebook_entry_activation_stats", parentKey: "id", childKey: "entryId" },
-    { parent: "prompt_presets", child: "prompt_groups", parentKey: "id", childKey: "presetId" },
-    { parent: "prompt_presets", child: "prompt_sections", parentKey: "id", childKey: "presetId" },
-    { parent: "prompt_presets", child: "choice_blocks", parentKey: "id", childKey: "presetId" },
-    { parent: "agent_configs", child: "agent_runs", parentKey: "id", childKey: "agentConfigId" },
-    { parent: "agent_configs", child: "agent_memory", parentKey: "id", childKey: "agentConfigId" },
-  ];
-
-const SET_NULL_RELATIONS: Array<{
-  parent: FileBackedTable;
-  child: FileBackedTable;
-  parentKey: string;
-  childKey: string;
-}> = [
-  { parent: "chat_images", child: "game_turn_storyboard_keyframes", parentKey: "id", childKey: "chatImageId" },
-  {
-    parent: "game_scene_videos",
-    child: "game_turn_storyboard_keyframes",
-    parentKey: "id",
-    childKey: "sceneVideoId",
-  },
-  {
-    parent: "spatial_context_snapshots",
-    child: "game_checkpoints",
-    parentKey: "id",
-    childKey: "spatialSnapshotId",
-  },
-];
-
-const tableMetasByObject = new WeakMap<object, TableMeta>();
-const columnMetasByObject = new WeakMap<object, ColumnMeta>();
-const tableMetasByName = new Map<string, TableMeta>();
-
-/** Live lookup, so consumers that snapshot the schema at load still see package tables registered later. */
-export function getRegisteredFileTable(name: string): Table | undefined {
-  return tableMetasByName.get(name)?.table;
-}
-
-function tableNameOf(table: Table): string {
-  return getFileTableConfig(table).name;
-}
-
-/**
- * Table names become filesystem paths (`tables/<name>.json`, `tables/<name>/`)
- * with no further escaping anywhere in this file, so this is the ONLY thing
- * standing between a package-declared name and an arbitrary write outside the
- * data directory. Allow exactly what the Engine's own names already look like:
- * lowercase snake_case, no dots, no separators, no traversal, and short enough
- * that `<name>.json` plus a shard filename stays inside path limits. Windows
- * reserved basenames are excluded because Windows blocks them with any
- * extension. Returns null when the name is acceptable.
- */
-function fileBackedTableNameRejection(name: string): string | null {
-  if (typeof name !== "string" || name.length === 0) return "table name is empty";
-  if (name.length > 64) return "table name is longer than 64 characters";
-  if (!/^[a-z][a-z0-9_]*$/.test(name)) return "table name must match /^[a-z][a-z0-9_]*$/";
-  if (WINDOWS_RESERVED_BASENAMES.has(name.toUpperCase())) return "table name is reserved by Windows";
-  return null;
-}
-
-/** Shared shape work for schema-declared and package-registered tables alike;
- *  the unique-constraint validation is the part neither may skip. */
-function buildFileTableMetadata(table: AnyFileTable, name: string): TableMeta {
-  const tableConfig = getFileTableConfig(table);
-  const columns: ColumnMeta[] = tableConfig.columns.map((column) => ({
-    key: column.key,
-    dbName: column.name,
-    column,
-    primary: column.primary,
-    hasDefault: column.hasDefault,
-    defaultValue: column.defaultValue,
-  }));
-  const meta: TableMeta = {
-    name,
-    table,
-    columns,
-    byKey: new Map(columns.map((column) => [column.key, column])),
-    byDbName: new Map(columns.map((column) => [column.dbName, column])),
-    primaryKey: columns.find((column) => column.primary)?.key ?? null,
-    uniqueConstraints: tableConfig.uniqueConstraints.map((constraint) => ({
-      keys: [...constraint.keys],
-      when: constraint.when,
-    })),
-  };
-  for (const constraint of meta.uniqueConstraints) {
-    if (constraint.keys.length === 0 || constraint.keys.some((key) => !meta.byKey.has(key))) {
-      throw new Error(`[file-storage] Invalid unique key metadata for ${name}: ${constraint.keys.join(", ")}`);
-    }
-  }
-  return meta;
-}
-
-function buildTableMetadata() {
-  for (const candidate of [...Object.values(schema), ...Object.values(legacyPersonaTables)]) {
-    if (!isFileTable(candidate)) continue;
-    const table = candidate;
-    const name = tableNameOf(table);
-    if (!FILE_BACKED_TABLE_SET.has(name)) continue;
-    const meta = buildFileTableMetadata(table, name);
-    tableMetasByObject.set(table, meta);
-    tableMetasByName.set(name, meta);
-    for (const column of meta.columns) {
-      columnMetasByObject.set(column.column, column);
-    }
-  }
-
-  const missing = FILE_BACKED_TABLES.filter((table) => !tableMetasByName.has(table));
-  if (missing.length > 0) {
-    throw new Error(`[file-storage] Missing schema metadata for: ${missing.join(", ")}`);
-  }
-}
-
-buildTableMetadata();
-
-function warnFlushFailure(kind: "file" | "directory", path: string, err: unknown) {
-  const key = `${kind}:${path}`;
-  if (warnedFlushFailures.has(key)) {
-    logger.debug(err, "[file-storage] Failed to fsync %s %s", kind, path);
-    return;
-  }
-  warnedFlushFailures.add(key);
-  logger.warn(
-    err,
-    "[file-storage] Failed to fsync %s %s; crash recovery may rely on the operating system write cache.",
-    kind,
-    path,
-  );
-}
-
-async function flushFile(path: string) {
-  let handle: import("node:fs/promises").FileHandle | null = null;
-  try {
-    // Windows FlushFileBuffers requires a writable file handle. Opening the
-    // just-written snapshot with r+ keeps fsync effective there without
-    // truncating or rewriting the file.
-    handle = await open(path, "r+");
-    await handle.sync();
-  } catch (err) {
-    // Best effort only. Some mobile filesystems reject fsync for app data.
-    warnFlushFailure("file", path, err);
-  } finally {
-    if (handle !== null) {
-      try {
-        await handle.close();
-      } catch {
-        /* ignore */
-      }
-    }
-  }
-}
-
-async function flushDirectory(path: string) {
-  if (isWindows) {
-    // Node cannot open/flush directory handles on Windows. File handles are
-    // still flushed above; the directory metadata flush remains POSIX-only.
-    return;
-  }
-
-  let handle: import("node:fs/promises").FileHandle | null = null;
-  try {
-    handle = await open(path, "r");
-    await handle.sync();
-  } catch (err) {
-    // Directory fsync is best effort across filesystems/platforms.
-    warnFlushFailure("directory", path, err);
-  } finally {
-    if (handle !== null) {
-      try {
-        await handle.close();
-      } catch {
-        /* ignore */
-      }
-    }
-  }
-}
-
-function looksNulFilled(path: string): boolean {
-  // Cheap heuristic: a hard-crash-corrupted file shows up as NUL bytes from
-  // byte 0, or as 0 length if the truncate landed but no writes flushed.
-  // JSON tables/manifests always start with a printable character ([ or {),
-  // so either case means the file is unusable as a backup source.
-  let fd: number | null = null;
-  try {
-    fd = openSync(path, "r");
-    const buf = Buffer.alloc(1);
-    const bytesRead = readSync(fd, buf, 0, 1, 0);
-    if (bytesRead === 0) return true;
-    return buf[0] === 0;
-  } catch {
-    return false;
-  } finally {
-    if (fd !== null) {
-      try {
-        closeSync(fd);
-      } catch {
-        /* ignore */
-      }
-    }
-  }
-}
-
-/**
- * UTF-16 code units per write when sliced saves are on. Encoding a whole large shard in one writeFile call blocked
- * the event loop for about 240 ms on a 100 MB chat (#10574); a slice this size encodes in a few milliseconds.
- */
-const WRITE_SLICE_CHARS = 2 * 1024 * 1024;
-
-/**
- * Cuts text into slices of at most `sliceChars` code units (one more when a cut would split a surrogate pair, so
- * an emoji never turns into two replacement characters). Joined, the slices are exactly `content`.
- * ponytail: the first cut still flattens the serializer's concatenated string in one step (about 100 ms for a
- * 100 MB shard). Serializing straight into slice-sized chunks would remove that; worth it only for bigger chats.
- */
-function* textWriteSlices(content: string, sliceChars = WRITE_SLICE_CHARS): Generator<string> {
-  let start = 0;
-  while (start < content.length) {
-    let end = Math.min(content.length, start + sliceChars);
-    const last = content.charCodeAt(end - 1);
-    if (end < content.length && last >= 0xd800 && last <= 0xdbff) end += 1;
-    yield content.slice(start, end);
-    start = end;
-  }
-}
-
-async function atomicWriteFile(path: string, content: string, options: { refreshBackup?: boolean } = {}) {
-  mkdirSync(dirname(path), { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
-  const tmpPath = `${path}.tmp-${process.pid}-${Date.now()}`;
-  const refreshBackup = options.refreshBackup ?? true;
-  try {
-    // Refresh the .bak via tmp + fsync + rename so a hard crash mid-write
-    // can't leave both main and backup zero-filled (NTFS allocates blocks
-    // and updates metadata before the cache manager flushes data).
-    //
-    // Skip the refresh when either:
-    //   1. Caller opted out (refreshBackup=false): this write is repairing a
-    //      file just recovered from .bak, so the still-corrupt primary is not
-    //      valid backup input.
-    //   2. The existing main is NUL-corrupted: copying garbage over a valid
-    //      .bak would destroy the recovery source.
-    if (refreshBackup && existsSync(path) && !looksNulFilled(path)) {
-      const bakPath = `${path}.bak`;
-      const bakTmpPath = `${bakPath}.tmp-${process.pid}-${Date.now()}`;
-      try {
-        await copyFile(path, bakTmpPath);
-        if (process.platform !== "win32") await chmod(bakTmpPath, PRIVATE_FILE_MODE);
-        await flushFile(bakTmpPath);
-        await rename(bakTmpPath, bakPath);
-        await flushDirectory(dirname(bakPath));
-      } catch (err) {
-        try {
-          if (existsSync(bakTmpPath)) await unlink(bakTmpPath);
-        } catch {
-          /* ignore */
-        }
-        logger.error(
-          err,
-          "[file-storage] Failed to refresh backup durably; backup may be stale and unusable for crash recovery (path=%s)",
-          bakPath,
-        );
-      }
-    }
-    // Sliced: writeFile encodes and writes one slice at a time and awaits each write, so other requests run between.
-    const data =
-      isStorageYieldingSerializeEnabled() && content.length > WRITE_SLICE_CHARS ? textWriteSlices(content) : content;
-    await writeFile(tmpPath, data, { mode: PRIVATE_FILE_MODE });
-    await flushFile(tmpPath);
-    await rename(tmpPath, path);
-    await flushDirectory(dirname(path));
-  } catch (err) {
-    try {
-      if (existsSync(tmpPath)) await unlink(tmpPath);
-    } catch {
-      /* ignore */
-    }
-    throw err;
-  }
-}
-
-type ParseResult<T> = {
-  value: T;
-  recoveredFromBackup: boolean;
-  recoveredFromFallback: boolean;
-  unreadablePaths: string[];
-};
-
-type QuarantinedFile = QuarantinedStorageTable["files"][number];
-
-function describeStaleness(mainPath: string, backupPath: string): string {
-  try {
-    const mainMs = statSync(mainPath).mtimeMs;
-    const bakMs = statSync(backupPath).mtimeMs;
-    const deltaMs = Math.max(0, mainMs - bakMs);
-    if (deltaMs < 1000) return "less than a second";
-    const seconds = Math.floor(deltaMs / 1000);
-    if (seconds < 60) return `${seconds}s`;
-    const minutes = Math.floor(seconds / 60);
-    if (minutes < 60) return `${minutes}m`;
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h ${minutes % 60}m`;
-    const days = Math.floor(hours / 24);
-    return `${days}d ${hours % 24}h`;
-  } catch {
-    return "unknown";
-  }
-}
-
-function corruptionTimestamp() {
-  return new Date().toISOString().replace(/[:.]/g, "-");
-}
-
-function quarantinePath(path: string, timestamp: string) {
-  let candidate = `${path}.corrupt-${timestamp}`;
-  let suffix = 1;
-  while (existsSync(candidate)) {
-    suffix += 1;
-    candidate = `${path}.corrupt-${timestamp}-${suffix}`;
-  }
-  return candidate;
-}
-
-async function quarantineUnrecoverableFiles(paths: string[], context: string): Promise<QuarantinedFile[]> {
-  const timestamp = corruptionTimestamp();
-  const quarantined: QuarantinedFile[] = [];
-  const uniquePaths = [...new Set(paths)];
-  for (const from of uniquePaths) {
-    if (!existsSync(from)) continue;
-    const to = quarantinePath(from, timestamp);
-    try {
-      await rename(from, to);
-      quarantined.push({ from, to });
-    } catch (err) {
-      logger.error(
-        err,
-        "[file-storage] Failed to quarantine unrecoverable %s file %s; leaving it in place.",
-        context,
-        from,
-      );
-    }
-  }
-  return quarantined;
-}
-
-function isRowRecord(value: unknown): value is Row {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-/** unlink that tolerates ONLY a missing file; every other failure propagates. */
-async function unlinkIgnoringMissing(path: string) {
-  try {
-    await unlink(path);
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") throw err;
-  }
 }
 
 /**
@@ -1407,172 +619,6 @@ function existingFileBytes(...paths: string[]): number {
   return bytes;
 }
 
-async function preserveMalformedRowSource(path: string, table: string): Promise<QuarantinedFile[]> {
-  if (!existsSync(path)) return [];
-  const to = quarantinePath(path, corruptionTimestamp());
-  try {
-    await copyFile(path, to);
-    if (process.platform !== "win32") await chmod(to, PRIVATE_FILE_MODE);
-    return [{ from: path, to }];
-  } catch (err) {
-    logger.error(
-      err,
-      "[file-storage] Failed to preserve table %s source %s before removing malformed rows.",
-      table,
-      path,
-    );
-    return [];
-  }
-}
-
-/**
- * Synchronous twins of the two quarantine helpers above, for the lazy
- * unit-load path (#5592): shard loading happens inside synchronous
- * query evaluation (count/select/update/delete are sync up to their builder
- * boundary), so the recovery pipeline it reuses cannot await.
- */
-function quarantineUnrecoverableFilesSync(paths: string[], context: string): QuarantinedFile[] {
-  const timestamp = corruptionTimestamp();
-  const quarantined: QuarantinedFile[] = [];
-  for (const from of [...new Set(paths)]) {
-    if (!existsSync(from)) continue;
-    const to = quarantinePath(from, timestamp);
-    try {
-      renameSync(from, to);
-      quarantined.push({ from, to });
-    } catch (err) {
-      logger.error(
-        err,
-        "[file-storage] Failed to quarantine unrecoverable %s file %s; leaving it in place.",
-        context,
-        from,
-      );
-    }
-  }
-  return quarantined;
-}
-
-function preserveMalformedRowSourceSync(path: string, table: string): QuarantinedFile[] {
-  if (!existsSync(path)) return [];
-  const to = quarantinePath(path, corruptionTimestamp());
-  try {
-    copyFileSync(path, to);
-    if (process.platform !== "win32") chmodSync(to, PRIVATE_FILE_MODE);
-    return [{ from: path, to }];
-  } catch (err) {
-    logger.error(
-      err,
-      "[file-storage] Failed to preserve table %s source %s before removing malformed rows.",
-      table,
-      path,
-    );
-    return [];
-  }
-}
-
-/**
- * Reads and parses one JSON file with .bak fallback. `validateRoot` extends
- * "unreadable" from "does not parse" to "parses to the wrong shape" (#5601):
- * a shard file whose root is valid JSON but not an array used to load as
- * ZERO rows with no error, no quarantine, and a valid .bak sitting unused —
- * the rows silently vanished. A failed validation now throws inside the same
- * read step, so the existing recovery ladder (backup fallback, then
- * fallback-with-unreadablePaths for the quarantine machinery downstream)
- * applies to shape corruption identically.
- */
-function parseJsonFile<T>(path: string, fallback: T, validateRoot?: (value: unknown) => boolean): ParseResult<T> {
-  const read = (filePath: string): T => {
-    const value = JSON.parse(readFileSync(filePath, "utf8")) as T;
-    if (validateRoot && !validateRoot(value)) {
-      throw new Error(`Valid JSON with an unexpected root shape in ${filePath}`);
-    }
-    return value;
-  };
-  if (!existsSync(path)) {
-    const backupPath = `${path}.bak`;
-    if (existsSync(backupPath)) {
-      try {
-        const value = read(backupPath);
-        logger.warn(
-          "[file-storage] %s is missing; recovering from %s. A fresh primary snapshot will be written on next save.",
-          path,
-          backupPath,
-        );
-        return {
-          value,
-          recoveredFromBackup: true,
-          recoveredFromFallback: false,
-          unreadablePaths: [],
-        };
-      } catch (backupErr) {
-        logger.error(
-          backupErr,
-          "[file-storage] %s is missing and backup %s could not be used; continuing with fallback data.",
-          path,
-          backupPath,
-        );
-        return {
-          value: fallback,
-          recoveredFromBackup: false,
-          recoveredFromFallback: true,
-          unreadablePaths: [backupPath],
-        };
-      }
-    }
-    return { value: fallback, recoveredFromBackup: false, recoveredFromFallback: false, unreadablePaths: [] };
-  }
-  try {
-    return {
-      value: read(path),
-      recoveredFromBackup: false,
-      recoveredFromFallback: false,
-      unreadablePaths: [],
-    };
-  } catch (err) {
-    const backupPath = `${path}.bak`;
-    if (existsSync(backupPath)) {
-      const staleness = describeStaleness(path, backupPath);
-      try {
-        const value = read(backupPath);
-        logger.error(
-          err,
-          "[file-storage] %s is corrupt; recovering from %s (backup is %s older). Edits made since the backup are unrecoverable.",
-          path,
-          backupPath,
-          staleness,
-        );
-        return {
-          value,
-          recoveredFromBackup: true,
-          recoveredFromFallback: false,
-          unreadablePaths: [],
-        };
-      } catch (backupErr) {
-        logger.error(
-          err,
-          "[file-storage] %s is corrupt and backup %s could not be used (backup is %s older); continuing with fallback data. Data in the primary and backup files is unrecoverable.",
-          path,
-          backupPath,
-          staleness,
-        );
-        logger.error(backupErr, "[file-storage] Backup %s parse failure while recovering %s.", backupPath, path);
-        return {
-          value: fallback,
-          recoveredFromBackup: false,
-          recoveredFromFallback: true,
-          unreadablePaths: [path, backupPath],
-        };
-      }
-    }
-    logger.error(
-      err,
-      "[file-storage] %s is corrupt and no usable backup exists; continuing with fallback data. Data in this file is unrecoverable.",
-      path,
-    );
-    return { value: fallback, recoveredFromBackup: false, recoveredFromFallback: true, unreadablePaths: [path] };
-  }
-}
-
 function tableFilePath(rootDir: string, table: string) {
   return join(rootDir, "tables", `${table}.json`);
 }
@@ -1594,13 +640,6 @@ export class StorageFormatTooNewError extends Error {
   }
 }
 
-export class StorageWriterLeaseError extends Error {
-  constructor(message: string, options?: ErrorOptions) {
-    super(message, options);
-    this.name = "StorageWriterLeaseError";
-  }
-}
-
 function shardDirPath(rootDir: string, table: string) {
   return join(rootDir, "tables", table);
 }
@@ -1609,11 +648,8 @@ function shardFilePath(rootDir: string, table: string, encodedKey: string) {
   return join(shardDirPath(rootDir, table), `${encodedKey}.json`);
 }
 
-/** Shard data files only — never .bak/.tmp/.corrupt/.pre-shard/sentinel/artifact names.
- *  Exported so on-disk scans outside the store (#5613) classify entries exactly
- *  like the store's own discovery — a name this rejects is invisible to the
- *  store and must be invisible to those scans too. */
-export function isShardDataFileName(name: string) {
+/** Shard data files only — never .bak/.tmp/.corrupt/.pre-shard/sentinel/artifact names. */
+function isShardDataFileName(name: string) {
   return /^[^.][^\\/]*\.json$/.test(name);
 }
 
@@ -1637,668 +673,12 @@ function manifestPath(rootDir: string) {
   return join(rootDir, "manifest.json");
 }
 
-function writerLeasePath(rootDir: string) {
-  return join(rootDir, STORAGE_WRITER_LEASE_FILENAME);
-}
-
-function writerLeaseOwnerPath(path: string) {
-  return join(path, STORAGE_WRITER_OWNER_FILENAME);
-}
-
-function writerLeaseLivenessPath(path: string) {
-  return join(path, STORAGE_WRITER_LIVENESS_FILENAME);
-}
-
-const CURRENT_HOSTNAME = hostname();
-const CURRENT_LEGACY_HOST_ID = (() => {
-  const machineId = ["/etc/machine-id", "/var/lib/dbus/machine-id"].flatMap((path) => {
-    try {
-      return [readFileSync(path, "utf8").trim()];
-    } catch {
-      return [];
-    }
-  })[0];
-  const macs = Object.values(networkInterfaces())
-    .flatMap((entries) => entries ?? [])
-    .map((entry) => entry.mac.toLowerCase())
-    .filter((mac) => mac !== "00:00:00:00:00:00")
-    .sort();
-  if (!machineId && macs.length === 0) return null;
-  return sha256Hex([CURRENT_HOSTNAME, machineId ?? "", ...macs].join("\n"));
-})();
-
-function readStableMachineId() {
-  if (process.platform === "darwin") {
-    try {
-      const output = execFileSync("/usr/sbin/ioreg", ["-rd1", "-c", "IOPlatformExpertDevice"], {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-        timeout: 1_000,
-        maxBuffer: 64 * 1024,
-      });
-      return output.match(/"IOPlatformUUID"\s*=\s*"([^"]+)"/)?.[1] ?? null;
-    } catch {
-      return null;
-    }
-  }
-
-  if (process.platform === "win32") {
-    const executable = process.env.SystemRoot ? join(process.env.SystemRoot, "System32", "reg.exe") : "reg.exe";
-    // The first reg.exe launch in a process can take about 2 s on some
-    // machines, while later ones take milliseconds. Without a machine ID this
-    // process cannot prove that a crashed writer's lease is its own (#7801),
-    // so a timed-out probe gets one retry.
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const output = execFileSync(
-          executable,
-          ["query", "HKLM\\SOFTWARE\\Microsoft\\Cryptography", "/v", "MachineGuid"],
-          {
-            encoding: "utf8",
-            stdio: ["ignore", "pipe", "ignore"],
-            timeout: 2_000,
-            maxBuffer: 64 * 1024,
-            windowsHide: true,
-          },
-        );
-        return output.match(/MachineGuid\s+REG_SZ\s+([^\r\n]+)/i)?.[1]?.trim() ?? null;
-      } catch (err) {
-        if ((err as NodeJS.ErrnoException).code !== "ETIMEDOUT") return null;
-      }
-    }
-    return null;
-  }
-
-  return (
-    ["/etc/machine-id", "/var/lib/dbus/machine-id"].flatMap((path) => {
-      try {
-        return [readFileSync(path, "utf8").trim()];
-      } catch {
-        return [];
-      }
-    })[0] ?? null
-  );
-}
-
-function readBootId() {
-  if (process.platform === "linux" || process.platform === "android") {
-    try {
-      return readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim() || null;
-    } catch {
-      return null;
-    }
-  }
-  if (process.platform === "win32") {
-    // The PowerShell probe below blocks startup for about 1.5 to 2 s on every
-    // launch. Opt-in (STORAGE_CACHE_WINDOWS_BOOT_ID): reuse its exact output
-    // for the rest of this OS boot, cached inside DATA_DIR.
-    if (isWindowsBootIdCacheEnabled()) {
-      return cachedBootId(getWindowsBootIdCachePath(), Date.now() - uptime() * 1000, probeWindowsBootId);
-    }
-    return probeWindowsBootId();
-  }
-  return null;
-}
-
-/** Exact LastBootUpTime string; its format must never change (writer leases compare it). */
-function probeWindowsBootId(): string | null {
-  try {
-    const executable = process.env.SystemRoot
-      ? join(process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
-      : "powershell.exe";
-    const output = execFileSync(
-      executable,
-      [
-        "-NoProfile",
-        "-NonInteractive",
-        "-Command",
-        "(Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime().ToString('o')",
-      ],
-      {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-        timeout: 2_000,
-        maxBuffer: 8 * 1024,
-        // Without this, a server started without a console (tray app,
-        // shortcut, service) flashes a PowerShell window on every boot.
-        windowsHide: true,
-      },
-    );
-    return output.trim() || null;
-  } catch {
-    return null;
-  }
-}
-
-// Windows prints LastBootUpTime from the current clock minus uptime, so one
-// boot can print values seconds apart once the clock is corrected (#7801).
-// Counting close values as one boot only skips the boot proof: the PID checks
-// still decide, so a wider window never reclaims a lease whose writer is alive.
-const WINDOWS_BOOT_ID_TOLERANCE_MS = 5 * 60_000;
-const WINDOWS_BOOT_ID_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/u;
-
-/** Whether a lease's recorded boot id names the same OS boot as `current`. */
-export function writerLeaseBootIdsMatch(
-  recorded: string | undefined,
-  current: string,
-  platform: NodeJS.Platform = process.platform,
-) {
-  if (recorded === current) return true;
-  if (platform !== "win32" || !recorded) return false;
-  if (!WINDOWS_BOOT_ID_PATTERN.test(recorded) || !WINDOWS_BOOT_ID_PATTERN.test(current)) return false;
-  const recordedMs = Date.parse(recorded);
-  const currentMs = Date.parse(current);
-  return (
-    Number.isFinite(recordedMs) &&
-    Number.isFinite(currentMs) &&
-    Math.abs(recordedMs - currentMs) <= WINDOWS_BOOT_ID_TOLERANCE_MS
-  );
-}
-
-const CURRENT_HOST_ID = (() => {
-  const machineId = readStableMachineId();
-  if (!machineId) return null;
-  return sha256Hex(`marinara-writer-lease-v2\n${process.platform}\n${machineId.toLowerCase()}`);
-})();
-const CURRENT_BOOT_ID = readBootId();
-// PID liveness and start-time checks only mean something inside one PID
-// namespace: sibling containers on the same host cannot see each other's
-// processes. The lease records the writer's namespace so a later reader can
-// tell whether those checks apply to it (#5744). The kernel can hand a freed
-// namespace inode number to a new namespace, but only after the old one and
-// every process in it are gone, so a matching value never describes a writer
-// that is still alive somewhere else.
-const CURRENT_PID_NAMESPACE = (() => {
-  if (process.platform !== "linux" && process.platform !== "android") return null;
-  try {
-    return readlinkSync("/proc/self/ns/pid") || null;
-  } catch {
-    return null;
-  }
-})();
-const CURRENT_CLOCK_TICKS_PER_SECOND = (() => {
-  if (process.platform !== "linux" && process.platform !== "android") return null;
-  try {
-    const ticks = Number(execFileSync("getconf", ["CLK_TCK"], { encoding: "utf8", timeout: 1_000 }).trim());
-    return Number.isSafeInteger(ticks) && ticks > 0 ? ticks : null;
-  } catch {
-    return null;
-  }
-})();
-
-function writerLeaseBelongsToCurrentHost(record: StorageWriterLeaseRecord, hostId: string | null) {
-  if (record.version === 2 || record.version === 4) {
-    return Boolean(hostId && record.hostId === hostId);
-  }
-  if (CURRENT_LEGACY_HOST_ID && record.hostId === CURRENT_LEGACY_HOST_ID) return true;
-
-  // Version 1 used every visible MAC address in its fingerprint. On macOS,
-  // VPN and virtual interfaces can change that list between launches. The
-  // hostname fallback is intentionally limited to legacy macOS leases; v2
-  // leases always require the stable platform UUID above.
-  return process.platform === "darwin" && record.hostname === CURRENT_HOSTNAME;
-}
-
-async function startWriterLeaseLiveness(
-  path: string,
-  token: string,
-  scopeId: string | null,
-): Promise<WriterLeaseLiveness | null> {
-  if (process.platform === "win32" || !scopeId) return null;
-
-  const socketPath = writerLeaseLivenessPath(path);
-  // Unix socket paths allow 107 bytes on Linux/Android, 103 on macOS.
-  // The default Termux install needs 101; reject oversized paths before
-  // Node can silently truncate them.
-  const maxPathBytes = process.platform === "linux" || process.platform === "android" ? 107 : 103;
-  if (Buffer.byteLength(socketPath) > maxPathBytes) return null;
-
-  // Container PID namespaces can reuse the same internal PID after a recreation.
-  // A socket on the shared data mount remains reachable while its writer lives,
-  // and the kernel drops the listener even when that container is force-killed.
-  const sockets = new Set<Socket>();
-  const server = createServer((socket) => {
-    sockets.add(socket);
-    socket.once("close", () => sockets.delete(socket));
-    socket.end(token);
-  });
-  try {
-    await new Promise<void>((resolveListen, rejectListen) => {
-      const onError = (error: Error) => rejectListen(error);
-      server.once("error", onError);
-      server.listen(socketPath, () => {
-        server.off("error", onError);
-        resolveListen();
-      });
-    });
-  } catch (error) {
-    rmSync(socketPath, { force: true });
-    logger.debug(
-      { err: error, path: socketPath },
-      "[file-storage] Writer lease socket is unavailable; a stale writer lease may require manual recovery.",
-    );
-    return null;
-  }
-
-  server.on("error", (error) => {
-    logger.error(error, "[file-storage] Writer lease socket failed");
-  });
-  server.unref();
-  return { server, sockets, scopeId };
-}
-
-async function stopWriterLeaseLiveness(liveness: WriterLeaseLiveness | null) {
-  if (!liveness) return;
-  for (const socket of liveness.sockets) socket.destroy();
-  await new Promise<void>((resolveClose, rejectClose) => {
-    liveness.server.close((error) => {
-      if (error && (error as NodeJS.ErrnoException).code !== "ERR_SERVER_NOT_RUNNING") rejectClose(error);
-      else resolveClose();
-    });
-  });
-}
-
-async function probeWriterLeaseLiveness(path: string, token: string): Promise<"active" | "stale" | "uncertain"> {
-  if (process.platform === "win32") return "uncertain";
-
-  return new Promise((resolveProbe) => {
-    let response = "";
-    let settled = false;
-    let timeout: ReturnType<typeof setTimeout> | null = null;
-    const socket = createConnection(writerLeaseLivenessPath(path));
-    const finish = (result: "active" | "stale" | "uncertain") => {
-      if (settled) return;
-      settled = true;
-      if (timeout) clearTimeout(timeout);
-      socket.destroy();
-      resolveProbe(result);
-    };
-    timeout = setTimeout(() => finish("uncertain"), 1_000);
-    timeout.unref();
-
-    socket.setEncoding("utf8");
-    socket.on("data", (chunk) => {
-      response += chunk;
-      if (response.length > 128) finish("uncertain");
-    });
-    socket.on("end", () => finish(response === token ? "active" : "uncertain"));
-    socket.on("error", (error) => {
-      const code = (error as NodeJS.ErrnoException).code;
-      finish(code === "ECONNREFUSED" ? "stale" : "uncertain");
-    });
-  });
-}
-
-class WriterLeasePendingError extends Error {}
-
-const WRITER_LEASE_RETRY_DELAY_MS = 10;
-
-function invalidWriterLeaseError(path: string, cause: unknown) {
-  return new StorageWriterLeaseError(
-    `The storage writer lease at ${path} is incomplete or invalid. Stop every Marinara Engine process using this data directory, remove only that lease directory, then retry.`,
-    { cause },
-  );
-}
-
-function parseWriterLease(path: string): { raw: string; record: StorageWriterLeaseRecord } {
-  let raw: string;
-  try {
-    raw = readFileSync(writerLeaseOwnerPath(path), "utf8");
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") {
-      throw new WriterLeasePendingError(`The storage writer lease at ${path} has no owner record yet.`);
-    }
-    throw new StorageWriterLeaseError(`Could not read the storage writer lease at ${path}.`, { cause: err });
-  }
-  try {
-    const record = JSON.parse(raw) as StorageWriterLeaseRecord;
-    if (
-      (record.version !== 1 && record.version !== 2 && record.version !== 3 && record.version !== 4) ||
-      !Number.isSafeInteger(record.pid) ||
-      record.pid <= 0 ||
-      (record.hostId !== null && typeof record.hostId !== "string") ||
-      (record.version === 3 && (typeof record.scopeId !== "string" || record.scopeId.length === 0)) ||
-      (record.version === 4 && (typeof record.bootId !== "string" || record.bootId.length === 0)) ||
-      (record.pidNamespace !== undefined && typeof record.pidNamespace !== "string") ||
-      typeof record.hostname !== "string" ||
-      typeof record.token !== "string" ||
-      typeof record.acquiredAt !== "string"
-    ) {
-      throw new Error("invalid lease fields");
-    }
-    return { raw, record };
-  } catch (err) {
-    throw invalidWriterLeaseError(path, err);
-  }
-}
-
-function pidDefinitelyExited(pid: number) {
-  try {
-    process.kill(pid, 0);
-    return false;
-  } catch (err) {
-    return (err as NodeJS.ErrnoException).code === "ESRCH";
-  }
-}
-
-export function linuxProcessStartTimeMs(startTicks: number, bootTimeSeconds: number, ticksPerSecond: number) {
-  if (
-    !Number.isFinite(startTicks) ||
-    !Number.isFinite(bootTimeSeconds) ||
-    !Number.isSafeInteger(ticksPerSecond) ||
-    ticksPerSecond <= 0
-  ) {
-    return null;
-  }
-  return bootTimeSeconds * 1_000 + (startTicks / ticksPerSecond) * 1_000;
-}
-
-/** Program names a Marinara writer runs as on Windows: node.exe, or whatever runs this server. */
-const WINDOWS_WRITER_PROGRAMS = new Set(
-  ["node.exe", process.execPath.split(/[\\/]/u).pop() ?? ""].map((name) => name.toLowerCase()).filter(Boolean),
-);
-
-/**
- * Windows answer for "is the process now holding this PID still the writer?". Windows hands freed
- * PIDs out again quickly, often to a service. Get-Process cannot read a service's StartTime
- * without admin rights and throws, so a crashed writer whose PID went to a service kept its lease
- * until a reboot: every launch said "Another Marinara Engine process (PID ...) may be using" with
- * nothing of ours running. Win32_Process gives any process's name and creation time to a normal
- * user. "other-program": the PID now runs something that cannot be a Marinara server. "newer":
- * it started after the lease. "gone": it exited between the two checks.
- */
-function probeWindowsPidOwner(record: StorageWriterLeaseRecord, leaseTime: number) {
-  const executable = process.env.SystemRoot
-    ? join(process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
-    : "powershell.exe";
-  const run = (command: string) =>
-    execFileSync(executable, ["-NoProfile", "-NonInteractive", "-Command", command], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-      // Only reached when a lease exists and its PID is alive, so a slow cold PowerShell start
-      // (common right after a crash, while antivirus is busy) is worth waiting for.
-      timeout: 10_000,
-      maxBuffer: 8 * 1024,
-      windowsHide: true,
-    }).trim();
-  try {
-    const output = run(
-      `$p = Get-CimInstance Win32_Process -Filter "ProcessId=${record.pid}" -ErrorAction Stop; ` +
-        `if ($p) { $p.Name + '|' + $p.CreationDate.ToUniversalTime().ToString('o') }`,
-    );
-    if (!output) return "gone" as const;
-    const separator = output.lastIndexOf("|");
-    const name = output.slice(0, separator).trim().toLowerCase();
-    const processTime = Date.parse(output.slice(separator + 1));
-    if (separator > 0 && name && !WINDOWS_WRITER_PROGRAMS.has(name)) return "other-program" as const;
-    if (Number.isFinite(leaseTime) && Number.isFinite(processTime) && processTime > leaseTime + 1_000)
-      return "newer" as const;
-    return null;
-  } catch {
-    // CIM unavailable: fall back to the older probe, which still works for our own processes.
-  }
-  try {
-    const processTime = Date.parse(
-      run(`(Get-Process -Id ${record.pid} -ErrorAction Stop).StartTime.ToUniversalTime().ToString('o')`),
-    );
-    return Number.isFinite(leaseTime) && Number.isFinite(processTime) && processTime > leaseTime + 1_000
-      ? ("newer" as const)
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Returns why the lease's PID no longer belongs to its writer, or null when that can't be shown.
- * An unreadable acquiredAt only rules out the start-time comparison: the Windows program-name
- * check doesn't depend on it.
- */
-function pidWasReused(
-  record: StorageWriterLeaseRecord,
-  options: { programOnly?: boolean } = {},
-): "newer" | "other-program" | "gone" | null {
-  const leaseTime = Date.parse(record.acquiredAt);
-
-  if (process.platform === "win32") {
-    const owner = probeWindowsPidOwner(record, leaseTime);
-    // The program check holds even under the weaker Windows storage proof: a PID now running some
-    // other program is not a Marinara writer, whatever else is uncertain.
-    if (options.programOnly) return owner === "other-program" || owner === "gone" ? owner : null;
-    return owner;
-  }
-  // The program check is Windows-only; elsewhere programOnly callers keep the lease.
-  if (options.programOnly || !Number.isFinite(leaseTime)) return null;
-
-  if (process.platform === "linux" || process.platform === "android") {
-    try {
-      const stat = readFileSync(`/proc/${record.pid}/stat`, "utf8");
-      const startTicks = Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19]);
-      const bootTime = Number(readFileSync("/proc/stat", "utf8").match(/^btime (\d+)$/m)?.[1]);
-      if (!CURRENT_CLOCK_TICKS_PER_SECOND) return null;
-      const processTime = linuxProcessStartTimeMs(startTicks, bootTime, CURRENT_CLOCK_TICKS_PER_SECOND);
-      return processTime !== null && processTime > leaseTime + 1_000 ? "newer" : null;
-    } catch {
-      return null;
-    }
-  }
-
-  return null;
-}
-
-function isTermuxPrivateHomeStorage(rootDir: string) {
-  if (process.platform !== "android" || !process.env.HOME) return false;
-  try {
-    const home = realpathSync(resolve(process.env.HOME));
-    const storage = realpathSync(resolve(rootDir));
-    return storage === home || storage.startsWith(`${home}${sep}`);
-  } catch {
-    return false;
-  }
-}
-
-// Filesystem magic numbers (linux/magic.h) of single-host filesystems: ones
-// that are only ever mounted by the one kernel holding their block device or
-// memory. A lease directory on one of these cannot be reached by a second
-// machine at the same time, so a writer that left a lease there necessarily
-// ran on this host. Network and cluster filesystems, FUSE mounts, and anything
-// unrecognised are deliberately absent: an unknown type keeps the
-// manual-recovery behavior. The one shape this cannot see is a non-cluster
-// filesystem on a multi-attached block device (shared SAN LUN, multi-attach
-// cloud volume) mounted read-write by two hosts at once; that setup corrupts
-// the filesystem itself and is outside what any of these proofs cover.
-const MACHINE_LOCAL_FILESYSTEM_MAGICS = new Set<number>([
-  0xef53, // ext2 / ext3 / ext4
-  0x58465342, // xfs
-  0x9123683e, // btrfs
-  0xf2f52010, // f2fs
-  0x2fc12fc1, // zfs
-  0xca451a4e, // bcachefs
-  0x794c7630, // overlayfs
-  0x01021994, // tmpfs
-  0x858458f6, // ramfs
-  0xe0f5e1e2, // erofs
-  0x73717368, // squashfs
-  0x5346544e, // ntfs / ntfs3
-  0x2011bab0, // exfat
-  0x4d44, // msdos / vfat
-  0x3153464a, // jfs
-]);
-
-/**
- * Whether the storage directory sits on a filesystem that no other machine can
- * mount concurrently. A writer lease whose record carries `hostId: null` was
- * written by a process that could not read a stable machine ID — every Docker
- * and Podman container, and Linux hosts without /etc/machine-id — so the host
- * comparison can never match it. When the storage is machine-local, that
- * writer provably ran here and the same staleness proofs as a same-host lease
- * apply (#5744). The same holds when this process is the one without an ID
- * (#7801). Only Linux and Android expose the statfs magic reliably; Windows
- * uses writerLeaseWindowsStorageIsMachineLocal instead, and other platforms
- * keep the strict path.
- */
-export function writerLeaseStorageIsMachineLocal(rootDir: string) {
-  if (process.platform !== "linux" && process.platform !== "android") return false;
-  try {
-    // `>>> 0` recovers the unsigned magic from a possibly sign-extended statfs
-    // `type`; magics at or above 0x80000000 (btrfs, f2fs, erofs, ...) need it.
-    return MACHINE_LOCAL_FILESYSTEM_MAGICS.has(Number(statfsSync(rootDir).type) >>> 0);
-  } catch {
-    return false;
-  }
-}
-
-// Windows exposes no filesystem magic, so its proof asks for the drive type
-// (#7801). DriveType prints an enum name (Fixed, Network, Removable, CDRom,
-// Ram, NoRootDirectory, Unknown), which is never localized. The answer is
-// cached per drive for the life of the process, failures included.
-const windowsDriveTypes = new Map<string, string | null>();
-
-function probeWindowsDriveType(driveRoot: string): string | null {
-  try {
-    const executable = process.env.SystemRoot
-      ? join(process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
-      : "powershell.exe";
-    const output = execFileSync(
-      executable,
-      ["-NoProfile", "-NonInteractive", "-Command", `[System.IO.DriveInfo]::new('${driveRoot}').DriveType`],
-      {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-        timeout: 5_000,
-        maxBuffer: 8 * 1024,
-        windowsHide: true,
-      },
-    );
-    return output.trim() || null;
-  } catch (err) {
-    logger.warn(err, "[file-storage] Could not read the drive type of %s; treating it as shared storage.", driveRoot);
-    return null;
-  }
-}
-
-function cachedWindowsDriveType(driveRoot: string) {
-  if (!windowsDriveTypes.has(driveRoot)) windowsDriveTypes.set(driveRoot, probeWindowsDriveType(driveRoot));
-  return windowsDriveTypes.get(driveRoot) ?? null;
-}
-
-/**
- * Whether a Windows storage directory sits on a fixed disk of this machine
- * (#7801). The path is resolved first, so a mapped network drive or a link to
- * a share shows up as the UNC path it really is. Only a resolved `X:\` path
- * on a Fixed drive counts: UNC and volume GUID paths, network, removable,
- * optical, RAM and unknown drives, and any failed or timed-out probe do not.
- * The caller asks only when a lease blocks startup, never at module load.
- */
-export function writerLeaseWindowsStorageIsMachineLocal(
-  rootDir: string,
-  realpath: (path: string) => string = realpathSync.native,
-  driveType: (driveRoot: string) => string | null = cachedWindowsDriveType,
-) {
-  try {
-    let storage = realpath(rootDir);
-    // `\\?\C:\...` is a drive path; `\\?\UNC\server\share\...` is a share.
-    if (storage.startsWith("\\\\?\\")) storage = storage.slice(4);
-    const drive = /^([a-z]):\\/iu.exec(storage)?.[1];
-    if (!drive) return false;
-    return driveType(`${drive.toUpperCase()}:\\`) === "Fixed";
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Whether a lease was written by a native Windows process on a machine with
- * our name. Only probeWindowsBootId writes a LastBootUpTime boot id, while a
- * Linux writer reaching the same disk (WSL, Docker Desktop, a VM share)
- * records a UUID boot id and a PID namespace. The Windows storage proof
- * covers only these records: the boot and PID checks it unlocks say nothing
- * about a writer in another kernel or on another PC using a share (#7801).
- */
-function writerLeaseWrittenByWindowsHere(record: StorageWriterLeaseRecord) {
-  return (
-    record.version === 4 &&
-    WINDOWS_BOOT_ID_PATTERN.test(record.bootId ?? "") &&
-    record.pidNamespace === undefined &&
-    record.scopeId === undefined &&
-    record.hostname === CURRENT_HOSTNAME
-  );
-}
-
 function fileStoreManifestExists(rootDir: string) {
   return existsSync(manifestPath(rootDir));
 }
 
 function tableSnapshotsExist(rootDir: string) {
   return existsSync(join(rootDir, "tables"));
-}
-
-function defaultForColumn(column: ColumnMeta) {
-  if (column.hasDefault) return typeof column.defaultValue === "function" ? column.defaultValue() : column.defaultValue;
-  return null;
-}
-
-/**
- * Columns whose JSON-array-of-floats string values are held in memory as
- * Float64Array (#5592). Embeddings are the single largest block in a
- * heavy profile's heap: an ~8 KB one-byte string per chunk becomes ~6 KB of
- * off-V8-heap ArrayBuffer, and recall consumes the parsed vector directly
- * instead of JSON.parsing every chunk per query. On disk nothing changes —
- * rows are serialized back to the exact original text (packVectorValue packs
- * only when the round trip is byte-identical), so this needs no
- * STORAGE_VERSION bump and no migration.
- */
-const VECTOR_TEXT_COLUMNS: Record<string, ReadonlySet<string>> = {
-  memory_chunks: new Set(["embedding"]),
-  advanced_memory_records: new Set(["embedding"]),
-  lorebook_entries: new Set(["embedding"]),
-};
-
-function packVectorValue(value: unknown): unknown {
-  if (typeof value !== "string" || value.length < 2 || value.charCodeAt(0) !== 91 /* "[" */) return value;
-  try {
-    const parsed: unknown = JSON.parse(value);
-    if (!Array.isArray(parsed) || parsed.length === 0) return value;
-    // Pack only when re-serialization is byte-identical, so a flush can never
-    // rewrite a stored value — non-canonical text (e.g. "1.0") stays a string.
-    // The parsed array is checked, not the packed vector: a number copies into
-    // a Float64Array exactly, so both serialize to the same text, and this
-    // skips copying every vector back out into an array just to stringify it.
-    if (JSON.stringify(parsed) !== value) return value;
-    const vector = new Float64Array(parsed.length);
-    for (let index = 0; index < parsed.length; index += 1) {
-      const entry: unknown = parsed[index];
-      if (typeof entry !== "number") return value;
-      vector[index] = entry;
-    }
-    return vector;
-  } catch {
-    return value;
-  }
-}
-
-function unpackVectorValue(value: unknown): unknown {
-  if (value instanceof Float64Array) return JSON.stringify(Array.from(value));
-  return value;
-}
-
-/**
- * Serialize rows for a shard/table file, restoring packed vector columns to
- * their original strings. A packed Float64Array would otherwise stringify as
- * an index-keyed object and corrupt the shard. Tables without vector columns
- * pass through with zero copying.
- */
-function serializeTableRows(table: string, rows: Row[]): string {
-  const vectorColumns = VECTOR_TEXT_COLUMNS[table];
-  if (!vectorColumns) return JSON.stringify(rows);
-  return JSON.stringify(
-    rows.map((row) => {
-      for (const key of vectorColumns) {
-        if (row[key] instanceof Float64Array) return unpackVectorColumns(table, { ...row });
-      }
-      return row;
-    }),
-  );
 }
 
 /**
@@ -2380,541 +760,6 @@ function fileStillMatches(path: string, written: WrittenFileFingerprint): boolea
     // Missing or unreadable: not a match, so the flush writes it again.
     return false;
   }
-}
-
-function normalizeRow(meta: TableMeta, row: Row) {
-  const vectorColumns = VECTOR_TEXT_COLUMNS[meta.name];
-  const normalized: Row = {};
-  for (const column of meta.columns) {
-    if (Object.prototype.hasOwnProperty.call(row, column.key)) {
-      normalized[column.key] = row[column.key] ?? null;
-    } else if (Object.prototype.hasOwnProperty.call(row, column.dbName)) {
-      normalized[column.key] = row[column.dbName] ?? null;
-    } else {
-      normalized[column.key] = defaultForColumn(column);
-    }
-    if (vectorColumns?.has(column.key)) {
-      normalized[column.key] = packVectorValue(normalized[column.key]);
-    }
-  }
-  return normalized;
-}
-
-function prepareInsertRow(meta: TableMeta, row: Row) {
-  const normalized = normalizeRow(meta, row);
-  for (const key of Object.keys(row)) {
-    if (!meta.byKey.has(key) && !meta.byDbName.has(key)) {
-      normalized[key] = row[key];
-    }
-  }
-  return normalized;
-}
-
-function normalizeConflictTargets(target: unknown) {
-  const targets = Array.isArray(target) ? target : target ? [target] : [];
-  return targets.map((entry) => getColumnMeta(entry)?.key).filter((entry): entry is string => Boolean(entry));
-}
-
-function findMatchingRowIndex(rows: Row[], row: Row, columns: string[]) {
-  return rows.findIndex((existing) => columns.every((column) => existing[column] === row[column]));
-}
-
-function declaredUniqueConstraints(meta: TableMeta) {
-  return [...(meta.primaryKey ? [{ keys: [meta.primaryKey] }] : []), ...meta.uniqueConstraints] as Array<{
-    keys: string[];
-    when?: (row: Row) => boolean;
-  }>;
-}
-
-function findUniqueViolation(meta: TableMeta, rows: Row[], row: Row, excludedIndex = -1) {
-  for (const constraint of declaredUniqueConstraints(meta)) {
-    if (constraint.when && !constraint.when(row)) continue;
-    const duplicateIndex = rows.findIndex(
-      (existing, index) =>
-        index !== excludedIndex &&
-        (!constraint.when || constraint.when(existing)) &&
-        constraint.keys.every((key) => existing[key] === row[key]),
-    );
-    if (duplicateIndex !== -1) return constraint;
-  }
-  return null;
-}
-
-function assertUniqueRow(meta: TableMeta, rows: Row[], row: Row, excludedIndex = -1) {
-  const violation = findUniqueViolation(meta, rows, row, excludedIndex);
-  if (violation) throw new FileUniqueConstraintError(meta.name, violation.keys);
-}
-
-/**
- * Hash index over a table's unique keys, so a batch insert checks each new row in O(1) instead of
- * scanning every resident row. The linear scan made bulk imports quadratic: a SillyTavern import of
- * a few thousand chats spent nearly all of its time comparing each new message against every
- * message already in memory, and looked hung.
- *
- * An index belongs to one table array. Every mutation installs a new array, so a cached index is
- * looked up by array identity and is moved to the next array only by the insert that built it.
- * The length and end-row checks below catch the rare in-place refill of an array (load merges into
- * a transaction snapshot), and a miss simply rebuilds.
- */
-type UniqueRowIndex = {
-  constraints: Array<{ keys: string[]; when?: (row: Row) => boolean; seen: Set<string> }>;
-  length: number;
-  first: Row | undefined;
-  last: Row | undefined;
-};
-
-const uniqueRowIndexes = new WeakMap<Row[], UniqueRowIndex>();
-
-/** Primitive values only, matching the === comparison of the linear scan. Null for anything else. */
-function uniqueRowKey(row: Row, keys: string[]): string | null {
-  let key = "";
-  for (const column of keys) {
-    const value = row[column];
-    if (value !== null && (typeof value === "object" || typeof value === "function")) return null;
-    if (typeof value === "number" && Number.isNaN(value)) return null;
-    key += `${typeof value}:${String(value)}\u0001`;
-  }
-  return key;
-}
-
-function buildUniqueRowIndex(meta: TableMeta, rows: Row[]): UniqueRowIndex | null {
-  const constraints: UniqueRowIndex["constraints"] = [];
-  for (const constraint of declaredUniqueConstraints(meta)) {
-    const seen = new Set<string>();
-    for (const row of rows) {
-      if (constraint.when && !constraint.when(row)) continue;
-      const key = uniqueRowKey(row, constraint.keys);
-      if (key === null) return null;
-      seen.add(key);
-    }
-    constraints.push({ keys: constraint.keys, when: constraint.when, seen });
-  }
-  return { constraints, length: rows.length, first: rows[0], last: rows[rows.length - 1] };
-}
-
-/** Takes the cached index for `rows` (removing it from the cache), or builds one. */
-function takeUniqueRowIndex(meta: TableMeta, rows: Row[]): UniqueRowIndex | null {
-  const cached = uniqueRowIndexes.get(rows);
-  uniqueRowIndexes.delete(rows);
-  if (cached && cached.length === rows.length && cached.first === rows[0] && cached.last === rows[rows.length - 1]) {
-    return cached;
-  }
-  return buildUniqueRowIndex(meta, rows);
-}
-
-/** Adds a row's keys, or throws without adding anything when one is already taken. False: not indexable. */
-function addToUniqueRowIndex(meta: TableMeta, index: UniqueRowIndex, row: Row): boolean {
-  const keys: Array<string | null> = [];
-  for (const constraint of index.constraints) {
-    if (constraint.when && !constraint.when(row)) {
-      keys.push(null);
-      continue;
-    }
-    const key = uniqueRowKey(row, constraint.keys);
-    if (key === null) return false;
-    if (constraint.seen.has(key)) throw new FileUniqueConstraintError(meta.name, constraint.keys);
-    keys.push(key);
-  }
-  index.constraints.forEach((constraint, position) => {
-    const key = keys[position];
-    if (key != null) constraint.seen.add(key);
-  });
-  return true;
-}
-
-function cacheUniqueRowIndex(rows: Row[], index: UniqueRowIndex) {
-  index.length = rows.length;
-  index.first = rows[0];
-  index.last = rows[rows.length - 1];
-  uniqueRowIndexes.set(rows, index);
-}
-
-/**
- * Update-path check for many changed rows at once: one counting pass instead of a scan per row.
- * A changed row violates a constraint when its key occurs more than once in the new array (itself
- * plus another), which is exactly what the per-row scan with excludedIndex finds.
- */
-function assertUniqueChangedRows(meta: TableMeta, rows: Row[], changedIndexes: number[]) {
-  if (changedIndexes.length < 16) {
-    for (const index of changedIndexes) assertUniqueRow(meta, rows, rows[index]!, index);
-    return;
-  }
-  for (const constraint of declaredUniqueConstraints(meta)) {
-    const counts = new Map<string, number>();
-    let indexable = true;
-    for (const row of rows) {
-      if (constraint.when && !constraint.when(row)) continue;
-      const key = uniqueRowKey(row, constraint.keys);
-      if (key === null) {
-        indexable = false;
-        break;
-      }
-      counts.set(key, (counts.get(key) ?? 0) + 1);
-    }
-    if (!indexable) {
-      for (const index of changedIndexes) assertUniqueRow(meta, rows, rows[index]!, index);
-      return;
-    }
-    for (const index of changedIndexes) {
-      const row = rows[index]!;
-      if (constraint.when && !constraint.when(row)) continue;
-      const key = uniqueRowKey(row, constraint.keys);
-      if (key !== null && (counts.get(key) ?? 0) > 1) throw new FileUniqueConstraintError(meta.name, constraint.keys);
-    }
-  }
-}
-
-function cloneRow(row: Row) {
-  return { ...row };
-}
-
-/**
- * In-session resident order for lazy-table rows: createdAt only, with ties
- * comparing EQUAL — a stable sort (and the tie-aware insert placement) then
- * preserves insertion order among same-timestamp rows, which consumers rely
- * on (experience-state import writes several rows in one millisecond and
- * resolves ties to the first-inserted row). Unit reloads read one shard
- * file, whose array order IS the flushed resident order, so an evict/reload
- * round trip keeps orderBy-less query results identical, ties included.
- * Boot's eager loader keeps its own (createdAt, primaryKey) comparator: it
- * concatenates MANY shards, where the id tiebreak buys cross-shard
- * determinism — restart tie order is unchanged from released behavior.
- */
-function compareRowOrder(a: Row, b: Row) {
-  return String(a.createdAt ?? "").localeCompare(String(b.createdAt ?? ""));
-}
-
-/**
- * Where `row` goes in rows kept in compareRowOrder: after every row that sorts at or before it.
- * Newest-last is the usual case and costs one comparison. Otherwise a binary search: the old scan
- * walked back from the end, which made importing old chats (SillyTavern history with past dates)
- * compare each new message against nearly every message already loaded.
- */
-function upperBoundInRowOrder(rows: Row[], row: Row, low = 0): number {
-  let high = rows.length;
-  if (high === low || compareRowOrder(rows[high - 1]!, row) <= 0) return high;
-  while (low < high) {
-    const middle = (low + high) >>> 1;
-    if (compareRowOrder(rows[middle]!, row) <= 0) low = middle + 1;
-    else high = middle;
-  }
-  return low;
-}
-
-/**
- * The same order as inserting `added` one at a time with upperBoundInRowOrder (ties keep existing
- * rows first, then `added` in its own order), in one pass: one binary search per new row and one
- * copy of the array, instead of a splice that moves the whole tail for every row.
- */
-function mergeInCanonicalOrder(rows: Row[], added: Row[]): Row[] {
-  const sorted = added
-    .map((row, index) => ({ row, index }))
-    .sort((a, b) => compareRowOrder(a.row, b.row) || a.index - b.index)
-    .map((entry) => entry.row);
-  const last = rows[rows.length - 1];
-  if (last === undefined || compareRowOrder(last, sorted[0]!) <= 0) {
-    for (const row of sorted) rows.push(row);
-    return rows;
-  }
-  const segments: Row[][] = [];
-  let start = 0;
-  for (const row of sorted) {
-    const position = upperBoundInRowOrder(rows, row, start);
-    if (position > start) segments.push(rows.slice(start, position));
-    segments.push([row]);
-    start = position;
-  }
-  if (start < rows.length) segments.push(rows.slice(start));
-  // concat takes the segments as call arguments; keep each call well under the argument limit.
-  let merged: Row[] = [];
-  for (let index = 0; index < segments.length; index += 10_000) {
-    merged = merged.concat(...segments.slice(index, index + 10_000));
-  }
-  return merged;
-}
-
-function getMeta(table: Table | string) {
-  const tableName = typeof table === "string" ? table : tableNameOf(table);
-  // Downloaded capability bundles carry their own file-table instances.
-  // Keep object identity as the fast path, then resolve only registered Engine
-  // table names so package-owned storage code can use the same file-native DB.
-  const meta =
-    typeof table === "string"
-      ? tableMetasByName.get(table)
-      : (tableMetasByObject.get(table) ?? tableMetasByName.get(tableName));
-  if (!meta) {
-    throw new Error(`[file-storage] Unsupported table: ${tableName}`);
-  }
-  return meta;
-}
-
-export type FileTableShardStrategy =
-  | { kind: "parent"; column: string }
-  | { kind: "primary-key"; column: string }
-  | { kind: "message-parent"; column: "messageId" };
-
-const fileTableShardStrategies = new Map<FileBackedTable, FileTableShardStrategy>();
-
-export function getFileTableShardStrategy(table: FileBackedTable): FileTableShardStrategy {
-  const cached = fileTableShardStrategies.get(table);
-  if (cached) return cached;
-
-  let strategy: FileTableShardStrategy;
-  if (table === "message_swipes") {
-    strategy = { kind: "message-parent", column: "messageId" };
-  } else {
-    const configuredColumn = SHARD_KEY_COLUMNS[table];
-    const meta = getMeta(table);
-    if (configuredColumn) {
-      if (!meta.byKey.has(configuredColumn)) {
-        throw new Error(`[file-storage] ${table} has no shard-key column named ${configuredColumn}`);
-      }
-      strategy = { kind: "parent", column: configuredColumn };
-    } else {
-      const primaryKey = meta.primaryKey;
-      if (!primaryKey) throw new Error(`[file-storage] ${table} has no stable shard key`);
-      strategy = { kind: "primary-key", column: primaryKey };
-    }
-  }
-  fileTableShardStrategies.set(table, strategy);
-  return strategy;
-}
-
-function getColumnMeta(column: unknown): ColumnMeta | null {
-  if (!isFileColumn(column)) return null;
-  const direct = columnMetasByObject.get(column);
-  if (direct) return direct;
-  if (!column.table) return null;
-  let tableMeta = tableMetasByObject.get(column.table);
-  if (!tableMeta) {
-    tableMeta = tableMetasByName.get(tableNameOf(column.table));
-  }
-  return tableMeta?.byDbName.get(column.name) ?? null;
-}
-
-function isColumn(value: unknown): value is Column {
-  return Boolean(getColumnMeta(value));
-}
-
-function valueForColumn(ctx: RowContext, column: Column) {
-  const meta = getColumnMeta(column);
-  if (!meta) return undefined;
-  if (!column.table) return undefined;
-  const tableName = tableNameOf(column.table);
-  return ctx.rows[tableName]?.[meta.key];
-}
-
-function resolveValue(value: unknown, ctx: RowContext): unknown {
-  if (isColumn(value)) return valueForColumn(ctx, value);
-  if (Array.isArray(value)) return value.map((entry) => resolveValue(entry, ctx));
-  return value;
-}
-
-function compareValues(left: unknown, right: unknown) {
-  if (typeof left === "number" && typeof right === "number") return left - right;
-  return String(left ?? "").localeCompare(String(right ?? ""));
-}
-
-function matchesLike(value: unknown, pattern: unknown) {
-  // SQL-LIKE semantics: % and _ match across newlines too ([\s\S], not dot) — `.`
-  // without the s flag silently failed on multi-line values, which broke substring
-  // searches over comment fields and, worse, let a crafted multi-line value escape
-  // a notLike() namespace boundary (a non-match inverts to true).
-  const escaped = String(pattern ?? "")
-    // Escape every regex metacharacter, including * and ? — in SQL LIKE only % and _ are wildcards,
-    // so * and ? are literals; leaving them unescaped made "*" throw and "a*b"/"a?b" match non-literally.
-    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-    .replace(/%/g, "[\\s\\S]*")
-    .replace(/_/g, "[\\s\\S]");
-  return new RegExp(`^${escaped}$`, "i").test(String(value ?? ""));
-}
-
-/**
- * Membership sets resolved once per condition object (#5592). The
- * per-row form re-materialized the values array and ran Array.includes for
- * EVERY scanned row — O(rows x values) plus one array allocation per row, the
- * quadratic factor behind the #3402 post-generation stall. Entries that are
- * neither columns nor arrays are exactly the ones resolveValue returns
- * unchanged, so their resolved set is row-independent and cacheable. Condition
- * objects are created fresh by file-query.ts and never mutated, which makes
- * the WeakMap key stable even for module-scope conditions.
- */
-const membershipSetCache = new WeakMap<object, Set<unknown>>();
-
-function membershipSet(condition: { values: unknown[] }): Set<unknown> | null {
-  const cached = membershipSetCache.get(condition);
-  if (cached) return cached;
-  for (const entry of condition.values) {
-    if (isColumn(entry) || Array.isArray(entry)) return null;
-  }
-  const set = new Set(condition.values);
-  membershipSetCache.set(condition, set);
-  return set;
-}
-
-/**
- * The equality between a column of the table being joined and a column of a
- * table already in the context, if the join condition carries one.
- */
-function equiJoinKey(
-  condition: Condition,
-  joinTable: string,
-  boundTables: ReadonlySet<string>,
-): { probe: Column; buildKey: string } | null {
-  // Rejoining a table replaces its row in the context; it is not a bound probe.
-  if (boundTables.has(joinTable)) return null;
-  if (!condition || !isFileCondition(condition)) return null;
-  if (condition.kind === "file-logical") {
-    if (condition.operator !== "and") return null;
-    for (const entry of condition.conditions) {
-      const key = equiJoinKey(entry, joinTable, boundTables);
-      if (key) return key;
-    }
-    return null;
-  }
-  if (condition.kind !== "file-comparison" || condition.operator !== "eq") return null;
-  const sides = [condition.left, condition.right];
-  for (const [side, other] of [sides, [sides[1], sides[0]]]) {
-    if (!isColumn(side) || !isColumn(other) || !side.table || !other.table) continue;
-    if (tableNameOf(side.table) !== joinTable || !boundTables.has(tableNameOf(other.table))) continue;
-    const meta = getColumnMeta(side);
-    if (meta) return { probe: other, buildKey: meta.key };
-  }
-  return null;
-}
-
-/**
- * Rows of the joined table worth testing against each context. With an
- * equality key the rows are bucketed by that column once, so a join costs
- * one lookup per context instead of one pass over the whole table; the full
- * join condition is still evaluated on every candidate. Without a key every
- * row is a candidate.
- */
-function joinCandidates(
-  join: JoinSpec,
-  joinRows: readonly Row[],
-  boundTables: ReadonlySet<string>,
-): (ctx: RowContext) => readonly Row[] {
-  const key = equiJoinKey(join.condition, join.table.name, boundTables);
-  if (!key) return () => joinRows;
-  const buckets = new Map<unknown, Row[]>();
-  for (const row of joinRows) {
-    const value = row[key.buildKey];
-    if (typeof value === "number" && Number.isNaN(value)) continue;
-    const bucket = buckets.get(value);
-    if (bucket) bucket.push(row);
-    else buckets.set(value, [row]);
-  }
-  const none: Row[] = [];
-  return (ctx) => buckets.get(valueForColumn(ctx, key.probe)) ?? none;
-}
-
-function evaluateCondition(condition: Condition, ctx: RowContext): boolean {
-  if (!condition) return true;
-  if (!isFileCondition(condition)) return false;
-
-  if (condition.kind === "file-logical") {
-    return condition.operator === "and"
-      ? condition.conditions.every((entry) => evaluateCondition(entry, ctx))
-      : condition.conditions.some((entry) => evaluateCondition(entry, ctx));
-  }
-  if (condition.kind === "file-null-check") {
-    const value = resolveValue(condition.value, ctx);
-    return condition.operator === "is-null" ? value == null : value != null;
-  }
-  if (condition.kind === "file-membership") {
-    const value = resolveValue(condition.value, ctx);
-    // Set.has and Array.includes both compare with SameValueZero, so the fast
-    // path is behavior-identical; the per-row path remains for the (currently
-    // unused) case of column- or array-valued membership entries.
-    const set = membershipSet(condition);
-    if (set) return condition.operator === "in" ? set.has(value) : !set.has(value);
-    const values = condition.values.map((entry) => resolveValue(entry, ctx));
-    return condition.operator === "in" ? values.includes(value) : !values.includes(value);
-  }
-  if (condition.kind === "file-pattern") {
-    const matched = matchesLike(resolveValue(condition.value, ctx), resolveValue(condition.pattern, ctx));
-    return condition.negate ? !matched : matched;
-  }
-  if (condition.kind === "file-string-nonblank") {
-    const value = resolveValue(condition.value, ctx);
-    return typeof value === "string" && value.trim().length > 0;
-  }
-  if (condition.kind === "file-json-flags-not-true") {
-    const record = parseJsonRecord(resolveValue(condition.value, ctx));
-    return condition.flags.every((flag) => record[flag] !== true);
-  }
-  if (condition.kind === "file-json-string-array-contains-all") {
-    let value = resolveValue(condition.value, ctx);
-    if (typeof value === "string") {
-      try {
-        value = JSON.parse(value);
-      } catch {
-        return false;
-      }
-    }
-    if (condition.property !== undefined) {
-      value =
-        value && typeof value === "object" && !Array.isArray(value)
-          ? (value as Record<string, unknown>)[condition.property]
-          : undefined;
-    }
-    return matchesAllCardSearchTags(value, condition.terms);
-  }
-
-  const left = resolveValue(condition.left, ctx);
-  const right = resolveValue(condition.right, ctx);
-  if (condition.operator === "eq") return left === right;
-  if (condition.operator === "ne") {
-    if (right == null) return left != null;
-    return left !== right;
-  }
-  const comparison = compareValues(left, right);
-  if (condition.operator === "lt") return comparison < 0;
-  if (condition.operator === "lte") return comparison <= 0;
-  if (condition.operator === "gt") return comparison > 0;
-  return comparison >= 0;
-}
-
-function orderSpec(ordering: Ordering, ctx: RowContext): { value: unknown; direction: "asc" | "desc" } {
-  if (isColumn(ordering)) {
-    return { value: resolveValue(ordering, ctx), direction: "asc" };
-  }
-  if (isFileOrdering(ordering)) {
-    return { value: resolveValue(ordering.value, ctx), direction: ordering.direction };
-  }
-  return { value: undefined, direction: "asc" };
-}
-
-/** Restore packed vector columns to their original string form on a row copy. */
-function unpackVectorColumns(table: string, row: Row): Row {
-  const vectorColumns = VECTOR_TEXT_COLUMNS[table];
-  if (!vectorColumns) return row;
-  for (const key of vectorColumns) {
-    if (row[key] instanceof Float64Array) row[key] = unpackVectorValue(row[key]);
-  }
-  return row;
-}
-
-function projectRow(ctx: RowContext, projection?: Projection) {
-  if (!projection) {
-    // Unprojected selects are the compatibility surface (backup export,
-    // mari-db raw reads, generic row consumers): they receive the original
-    // string form. Projected selects keep the packed Float64Array — the fast
-    // path memory recall reads (#5592).
-    if (ctx.joined) {
-      return Object.fromEntries(
-        Object.entries(ctx.rows).map(([table, row]) => [table, unpackVectorColumns(table, cloneRow(row))]),
-      );
-    }
-    return unpackVectorColumns(ctx.baseTable, cloneRow(ctx.rows[ctx.baseTable] ?? {}));
-  }
-
-  const output: Row = {};
-  for (const [key, value] of Object.entries(projection)) {
-    output[key] = resolveValue(value, ctx);
-  }
-  return output;
 }
 
 function executable<T>(operation: () => T | Promise<T>): Executable<T> {
@@ -3102,235 +947,11 @@ class FileTableStore {
   }
 
   private async acquireWriterLease() {
-    const path = writerLeasePath(this.rootDir);
-    const writerBootId = this.testHooks?.writerLeaseBootId ?? CURRENT_BOOT_ID;
-    // Container PID reuse and Android's restricted process visibility can
-    // make PID ownership uncertain. Reuse the kernel-owned socket proof,
-    // scoped to this boot; Termux enables it only for its app-private HOME.
-    const useLiveness =
-      (process.platform === "linux" && process.env.MARINARA_DOCKER === "true") ||
-      isTermuxPrivateHomeStorage(this.rootDir);
-    const writerScopeId =
-      this.testHooks?.writerLeaseScopeId ??
-      (useLiveness && writerBootId ? sha256Hex(`marinara-writer-lease-boot\n${writerBootId}`) : null);
-    const writerPidNamespace = this.testHooks?.writerLeasePidNamespace ?? CURRENT_PID_NAMESPACE;
-    const writerHostId =
-      this.testHooks?.writerLeaseHostId !== undefined ? this.testHooks.writerLeaseHostId : CURRENT_HOST_ID;
-    const writerPlatform = this.testHooks?.writerLeasePlatform ?? process.platform;
-    for (let attempt = 0; attempt < 10; attempt++) {
-      const token = crypto.randomUUID();
-      let created = false;
-      try {
-        mkdirSync(path, { mode: PRIVATE_DIRECTORY_MODE });
-        created = true;
-      } catch (err) {
-        if ((err as NodeJS.ErrnoException).code !== "EEXIST") {
-          throw new StorageWriterLeaseError(`Could not acquire the storage writer lease at ${path}.`, {
-            cause: err,
-          });
-        }
-      }
-
-      if (created) {
-        const liveness = await startWriterLeaseLiveness(path, token, writerScopeId);
-        try {
-          const record: StorageWriterLeaseRecord = {
-            version: writerBootId ? 4 : liveness ? 3 : 2,
-            pid: process.pid,
-            hostId: writerHostId,
-            ...(liveness ? { scopeId: liveness.scopeId } : {}),
-            ...(writerBootId ? { bootId: writerBootId } : {}),
-            ...(writerPidNamespace ? { pidNamespace: writerPidNamespace } : {}),
-            hostname: CURRENT_HOSTNAME,
-            token,
-            acquiredAt: new Date().toISOString(),
-          };
-          writeFileSync(writerLeaseOwnerPath(path), JSON.stringify(record, null, 2), {
-            encoding: "utf8",
-            flag: "wx",
-            mode: PRIVATE_FILE_MODE,
-          });
-          this.writerLease = { path, token, liveness };
-          return;
-        } catch (err) {
-          try {
-            await stopWriterLeaseLiveness(liveness).catch(() => undefined);
-          } finally {
-            rmSync(path, { recursive: true, force: true });
-          }
-          throw new StorageWriterLeaseError(`Could not acquire the storage writer lease at ${path}.`, {
-            cause: err,
-          });
-        }
-      }
-
-      let existing: ReturnType<typeof parseWriterLease>;
-      try {
-        existing = parseWriterLease(path);
-      } catch (err) {
-        if (err instanceof WriterLeasePendingError) {
-          if (attempt < 9) {
-            await sleep(WRITER_LEASE_RETRY_DELAY_MS);
-            continue;
-          }
-          throw invalidWriterLeaseError(path, err);
-        }
-        throw err;
-      }
-
-      let staleReason: "boot" | "liveness" | "pid" | "pid-reused" | null = null;
-      let pidOwner: ReturnType<typeof pidWasReused> = null;
-      // Same-host proof, in order of strength: the recorded machine ID matches
-      // ours; the storage is Termux's app-private HOME; or one side could not
-      // identify its machine (the writer left hostId null, #5744, or this
-      // process could not read its own ID, #7801) and the lease sits on
-      // storage only this machine can mount. A lease that names a machine
-      // other than our known one never qualifies for the storage-based proof.
-      // On Windows that storage is a Fixed drive, and the lease must come from
-      // a native Windows writer with our machine name (#7801).
-      let hostProof: "host-id" | "termux-home" | "local-storage" | "windows-local-storage" | null = null;
-      if (writerLeaseBelongsToCurrentHost(existing.record, writerHostId)) hostProof = "host-id";
-      else if (isTermuxPrivateHomeStorage(this.rootDir)) hostProof = "termux-home";
-      else if (existing.record.hostId === null || writerHostId === null) {
-        const storageIsMachineLocal = this.testHooks?.writerLeaseStorageIsMachineLocal;
-        if (writerPlatform === "win32" && storageIsMachineLocal === undefined) {
-          if (
-            writerLeaseWrittenByWindowsHere(existing.record) &&
-            writerLeaseWindowsStorageIsMachineLocal(
-              this.rootDir,
-              this.testHooks?.writerLeaseRealpath,
-              this.testHooks?.writerLeaseDriveType,
-            )
-          ) {
-            hostProof = "windows-local-storage";
-          }
-        } else if (storageIsMachineLocal ?? writerLeaseStorageIsMachineLocal(this.rootDir)) {
-          hostProof = "local-storage";
-        }
-      }
-      const sameHost = hostProof !== null;
-      // A machine-ID or Termux proof comes from a native process, so it shares
-      // our PID namespace. The storage-based proof also covers sibling
-      // containers on this host, whose PIDs are invisible to each other, so
-      // the PID checks below additionally require the lease to record our own
-      // namespace; older or foreign-namespace records rely on the boot and
-      // liveness proofs alone (#5744). Windows has no PID namespaces, and its
-      // storage proof accepts only native Windows writers, so there the PID
-      // checks apply directly (#7801).
-      const pidProofUsable =
-        hostProof !== "local-storage" ||
-        (writerPidNamespace !== null && existing.record.pidNamespace === writerPidNamespace);
-      if (
-        existing.record.version === 4 &&
-        sameHost &&
-        writerBootId &&
-        !writerLeaseBootIdsMatch(existing.record.bootId, writerBootId, writerPlatform)
-      ) {
-        staleReason = "boot";
-      } else if (existing.record.version === 3 || (existing.record.version === 4 && existing.record.scopeId)) {
-        // A socket refusal is proof only within the same host kernel. Shared
-        // network storage may expose the socket path to a different machine.
-        if (
-          writerScopeId &&
-          existing.record.scopeId === writerScopeId &&
-          (await probeWriterLeaseLiveness(path, existing.record.token)) === "stale"
-        ) {
-          staleReason = "liveness";
-        }
-      } else if (sameHost && pidProofUsable) {
-        if (pidDefinitelyExited(existing.record.pid)) staleReason = "pid";
-        // On the Windows storage proof a live PID keeps the lease even if it
-        // may have been reused (#7801), unless it now runs a different program.
-        else {
-          pidOwner = pidWasReused(existing.record, { programOnly: hostProof === "windows-local-storage" });
-          if (pidOwner) staleReason = "pid-reused";
-        }
-      }
-      if (!staleReason) {
-        throw new StorageWriterLeaseError(
-          `Another Marinara Engine process (PID ${existing.record.pid}, host ${existing.record.hostname}) may be using ${this.rootDir}. ` +
-            `Close it before retrying. If it no longer exists, verify every process is stopped and remove only ${path}.`,
-        );
-      }
-
-      const stalePath = `${path}.stale-${token}`;
-      try {
-        renameSync(path, stalePath);
-      } catch (err) {
-        if ((err as NodeJS.ErrnoException).code === "ENOENT") continue;
-        throw new StorageWriterLeaseError(`Could not safely reclaim the exited writer's lease at ${path}.`, {
-          cause: err,
-        });
-      }
-      let moved: ReturnType<typeof parseWriterLease>;
-      try {
-        moved = parseWriterLease(stalePath);
-      } catch (err) {
-        if (!existsSync(path)) renameSync(stalePath, path);
-        throw err;
-      }
-      if (moved.raw !== existing.raw || moved.record.token !== existing.record.token) {
-        if (!existsSync(path)) renameSync(stalePath, path);
-        throw new StorageWriterLeaseError(`The storage writer lease at ${path} changed during stale recovery.`);
-      }
-      rmSync(stalePath, { recursive: true });
-      logger.warn(
-        { previousPid: existing.record.pid, path, staleReason, pidOwner, hostProof },
-        staleReason === "boot"
-          ? "[file-storage] Reclaimed the writer lease after detecting that the previous owner belonged to an earlier boot."
-          : staleReason === "liveness"
-            ? "[file-storage] Reclaimed the writer lease after confirming the previous owner was no longer listening."
-            : pidOwner === "newer"
-              ? "[file-storage] Reclaimed the writer lease after confirming its recorded PID belongs to a newer process."
-              : pidOwner === "other-program"
-                ? "[file-storage] Reclaimed the writer lease after confirming its recorded PID now runs a different program."
-                : "[file-storage] Reclaimed the writer lease after confirming its same-host PID exited.",
-      );
-    }
-    throw new StorageWriterLeaseError(`The storage writer lease at ${path} changed repeatedly; retry startup.`);
+    this.writerLease = await acquireWriterLease(this.rootDir, this.testHooks);
   }
 
   private async releaseWriterLease() {
-    const active = this.writerLease;
-    if (!active) return;
-    await stopWriterLeaseLiveness(active.liveness);
-    if (!existsSync(active.path)) {
-      logger.warn({ path: active.path }, "[file-storage] The writer lease was already removed.");
-      this.writerLease = null;
-      return;
-    }
-    let current: ReturnType<typeof parseWriterLease>;
-    try {
-      current = parseWriterLease(active.path);
-    } catch (err) {
-      if (err instanceof WriterLeasePendingError) throw invalidWriterLeaseError(active.path, err);
-      throw err;
-    }
-    if (current.record.token !== active.token) {
-      throw new StorageWriterLeaseError(`The storage writer lease at ${active.path} belongs to another process.`);
-    }
-    const releasedPath = `${active.path}.released-${active.token}`;
-    try {
-      renameSync(active.path, releasedPath);
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === "ENOENT") {
-        this.writerLease = null;
-        return;
-      }
-      throw err;
-    }
-    let moved: ReturnType<typeof parseWriterLease>;
-    try {
-      moved = parseWriterLease(releasedPath);
-    } catch (err) {
-      if (!existsSync(active.path)) renameSync(releasedPath, active.path);
-      throw err;
-    }
-    if (moved.record.token !== active.token) {
-      if (!existsSync(active.path)) renameSync(releasedPath, active.path);
-      throw new StorageWriterLeaseError(`The storage writer lease at ${active.path} changed during release.`);
-    }
-    rmSync(releasedPath, { recursive: true });
+    await releaseWriterLease(this.writerLease);
     this.writerLease = null;
   }
 
@@ -3608,7 +1229,7 @@ class FileTableStore {
           const rows = JSON.parse(readFileSync(candidate, "utf8"));
           if (!Array.isArray(rows)) break;
           for (const row of rows) {
-            if (isRowRecord(row) && typeof row.id === "string" && typeof row.chatId === "string") {
+            if (isRecord(row) && typeof row.id === "string" && typeof row.chatId === "string") {
               index.set(row.id, row.chatId);
             }
           }
@@ -3661,7 +1282,7 @@ class FileTableStore {
       );
     }
     const parsedRows = Array.isArray(rows) ? rows : [];
-    const source = parsedRows.filter(isRowRecord);
+    const source = parsedRows.filter(isRecord);
     const malformedRowCount = parsedRows.length - source.length;
     if (malformedRowCount > 0) {
       const sourcePath = recoveredFromBackup && existsSync(monolithBak) ? monolithBak : monolithPath;
@@ -4445,13 +2066,13 @@ class FileTableStore {
         logger.error({ table: name }, "[file-storage] Rejected package table registration: %s", rejection);
         continue;
       }
-      if (tableMetasByName.has(name)) {
+      const existing = getRegisteredFileTable(name);
+      if (existing) {
         // Idempotent by design (re-registration on package reload) and a hard
         // shadowing guard: the first definition of a name — always the Engine's
         // own, since those are built at module load — keeps the name. Silently
         // redefining it would repoint live queries at foreign column metadata.
-        const existing = tableMetasByName.get(name)!;
-        if (existing.table !== candidate) {
+        if (existing !== candidate) {
           logger.warn(
             { table: name },
             "[file-storage] A table named %s is already registered; keeping the existing definition.",
@@ -4480,12 +2101,7 @@ class FileTableStore {
         continue;
       }
 
-      tableMetasByObject.set(candidate, meta);
-      tableMetasByName.set(name, meta);
-      for (const column of meta.columns) columnMetasByObject.set(column.column, column);
-      fileBackedTables.push(name);
-      FILE_BACKED_TABLE_SET.add(name);
-      SHARDED_TABLE_SET.add(name);
+      registerFileTableMetadata(candidate, name, meta);
       // Never lazy: the lazy tier is keyed on chat units, which a package table
       // has no part in. Fully resident is also what saveShardedTable's
       // shard-deletion gate requires before it will unlink an emptied shard.
@@ -4526,7 +2142,7 @@ class FileTableStore {
         [],
         Array.isArray,
       );
-      const usable = (Array.isArray(value) ? value : []).filter(isRowRecord);
+      const usable = (Array.isArray(value) ? value : []).filter(isRecord);
       const skipped = (Array.isArray(value) ? value.length : 0) - usable.length;
       const normalized = usable.map((row) => normalizeRow(meta, row));
       // Neither primary nor backup could be read. The rows are gone either way,
@@ -4696,6 +2312,43 @@ class FileTableStore {
     } finally {
       this.activeLazyScans -= 1;
     }
+  }
+
+  async peekShardFiles(
+    table: string,
+    options: { chatId?: string; skip?: ReadonlySet<string> } = {},
+  ): Promise<PeekedShardFile[]> {
+    const dir = shardDirPath(this.rootDir, table);
+    let entries: string[];
+    if (options.chatId !== undefined) {
+      const primary = `${encodeShardKey(options.chatId)}.json`;
+      entries = [primary, `${primary}.bak`].filter((entry) => existsSync(join(dir, entry)));
+    } else {
+      try {
+        entries = readdirSync(dir);
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
+        throw err;
+      }
+    }
+    const listed = new Set(entries);
+    const skipped = new Set([...(options.skip ?? [])].map((key) => `${encodeShardKey(key)}.json`));
+    return discoverShardPrimaries(entries)
+      .filter((primary) => !skipped.has(primary))
+      .map((primary) => {
+        const name = primary.slice(0, -".json".length);
+        const decoded = options.chatId ?? decodeShardKey(name);
+        const backupOnly = !listed.has(primary);
+        const path = join(dir, backupOnly ? `${primary}.bak` : primary);
+        return {
+          name,
+          // A name that does not round-trip would point the loader at a different file.
+          chatId: decoded !== null && encodeShardKey(decoded) === name ? decoded : null,
+          backupOnly,
+          read: async () => JSON.parse(readFileSync(path, "utf8")) as unknown,
+          readInBackground: async () => JSON.parse(await readFile(path, "utf8")) as unknown,
+        };
+      });
   }
 
   /** Corruption-healing state (misfiled rows, pinned units) that per-chat reading cannot account for. */
@@ -5177,7 +2830,7 @@ class FileTableStore {
       Array.isArray,
     );
     const parsedRows = Array.isArray(value) ? value : [];
-    const source = parsedRows.filter(isRowRecord);
+    const source = parsedRows.filter(isRecord);
     const malformedRowCount = parsedRows.length - source.length;
     if (malformedRowCount > 0 && source.length === 0) {
       const files = quarantineUnrecoverableFilesSync([path, `${path}.bak`], `table ${table} shard ${encoded}`);
@@ -6012,7 +3665,7 @@ class FileTableStore {
         unreadablePaths,
       } = parseJsonFile<Row[]>(path, [], Array.isArray);
       const parsedRows = Array.isArray(rows) ? rows : [];
-      const source = parsedRows.filter(isRowRecord);
+      const source = parsedRows.filter(isRecord);
       const malformedRowCount = parsedRows.length - source.length;
       if (malformedRowCount > 0) {
         const sourcePath = recoveredFromBackup && existsSync(`${path}.bak`) ? `${path}.bak` : path;
@@ -6108,7 +3761,7 @@ class FileTableStore {
             const path = join(dir, fileName);
             const { value, recoveredFromFallback, unreadablePaths } = parseJsonFile<Row[]>(path, [], Array.isArray);
             const parsedRows = Array.isArray(value) ? value : [];
-            const usableRows = parsedRows.filter(isRowRecord);
+            const usableRows = parsedRows.filter(isRecord);
             if (parsedRows.length > 0 && usableRows.length === 0) {
               const files = quarantineUnrecoverableFilesSync([path, `${path}.bak`], `table ${table} shard ${encoded}`);
               if (files.length > 0) this.quarantinedTables.push({ table, files });
@@ -6178,7 +3831,7 @@ class FileTableStore {
           unreadablePaths,
         } = parseJsonFile<Row[]>(path, [], Array.isArray);
         const parsedRows = Array.isArray(rows) ? rows : [];
-        const source = parsedRows.filter(isRowRecord);
+        const source = parsedRows.filter(isRecord);
         const malformedRowCount = parsedRows.length - source.length;
         if (malformedRowCount > 0 && source.length === 0) {
           // EVERY row is malformed — the shard holds nothing usable.
@@ -6791,6 +4444,7 @@ export async function createFileNativeDB(testHooks?: FileNativeStoreTestHooks): 
     getResidentChatUnits: () => store.getResidentChatUnits(),
     trimResidentChatUnits: (keep) => store.trimResidentChatUnits(keep),
     scanLazyTablesByChat: (tables, visit) => store.scanLazyTablesByChat(tables, visit),
+    peekShardFiles: (table, options) => store.peekShardFiles(table, options),
     getFullyResidentLazyTables: () => store.getFullyResidentLazyTables(),
     inTransaction: () => store.inTransaction(),
     getResidentLazyRows: (table) => store.getResidentLazyRows(table),

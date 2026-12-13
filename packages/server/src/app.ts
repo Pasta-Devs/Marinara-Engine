@@ -18,14 +18,14 @@ import { seedProfessorMari } from "./db/seed-mari.js";
 import { seedDefaultConnection } from "./db/seed-connection.js";
 import { linkConnectionAccounts } from "./services/storage/connection-accounts.storage.js";
 import { starSavedModels } from "./services/connections/model-stars.js";
-import { seedDefaultBackgrounds } from "./db/seed-backgrounds.js";
-import { seedDefaultGameAssets } from "./db/seed-game-assets.js";
+import { seedDefaultBackgrounds } from "./platform/seed-backgrounds.js";
+import { seedDefaultGameAssets } from "./platform/seed-game-assets.js";
 import { seedDefaultRegexScripts } from "./db/seed-regex.js";
 import { buildAssetManifest, ensureAssetDirs } from "./services/game/asset-manifest.service.js";
 import { recoverGalleryImages } from "./services/storage/gallery-recovery.js";
-import { sweepAbandonedGeneratedImages } from "./services/image/generated-image-files.js";
+import { sweepAbandonedGeneratedImages } from "./platform/generated-image-staging.js";
 import { createLibraryFoldersStorage } from "./services/storage/library-folders.storage.js";
-import { reconcileCardLibraryFolders } from "./services/storage/card-library-folders.js";
+import { reconcileCardLibraryFolders } from "./platform/card-folder-moves.js";
 import { moveSummaryEntriesOutOfChatRows } from "./db/summary-entries-migration.js";
 import { migrateCharacterExtendedDescriptionsToLorebooks } from "./services/lorebook/extended-descriptions-migration.js";
 import { migrateTtsSettingsToAudioConnection } from "./services/connections/tts-audio-connection-migration.js";
@@ -44,14 +44,10 @@ import {
   isAutoCreateDefaultConnectionDisabled,
   getFileStorageDir,
   getWakeLockStatus,
-  isLiteBuild,
 } from "./config/runtime-config.js";
 import { corsDelegate } from "./config/cors-config.js";
-import { decisionProcessService } from "./services/sidecar/decision-process.service.js";
-import { sidecarProcessService } from "./services/sidecar/sidecar-process.service.js";
-import { utilitySidecarService } from "./services/utility-sidecar/utility-sidecar.service.js";
-import { builtinEmbeddingService } from "./services/sidecar/builtin-embedding.service.js";
-import { builtinTtsService } from "./services/sidecar/builtin-tts.service.js";
+import { getHostCapabilities } from "./platform/host.js";
+import { localModels } from "./services/sidecar/local-models.js";
 import { startServerAutonomousScheduler } from "./services/conversation/server-autonomous-scheduler.service.js";
 import { createMultiplayerAutonomyAdapter, type MultiplayerAutonomyService } from "./services/multiplayer/autonomy.js";
 import { preparePersonalExtensionTrust } from "./services/setup/personal-extension-trust.js";
@@ -63,7 +59,7 @@ import { capabilityPackageManager } from "./services/capability-packages/package
 import { warmOfficialAgentCatalogKnowledge } from "./services/professor-mari/official-agent-knowledge.js";
 import { capabilityModuleRuntime } from "./services/capability-packages/capability-module-runtime.service.js";
 import { migrateLegacyCapabilities } from "./services/capability-packages/legacy-capability-migration.js";
-import { createClientNotFoundHandler, createClientStaticOptions } from "./config/client-static-config.js";
+import { createClientNotFoundHandler, createClientStaticOptions } from "./platform/client-static-config.js";
 import { hostValidationHook } from "./middleware/host-validation.js";
 import {
   androidLocalAuthHook,
@@ -72,12 +68,12 @@ import {
 } from "./middleware/android-local-auth.js";
 import { arch, platform, release } from "node:os";
 import { execFileSync } from "node:child_process";
-import { getRuntimeMemorySnapshot } from "./utils/runtime-memory.js";
+import { getRuntimeMemorySnapshot } from "./platform/runtime-memory.js";
 import { getLastFreeze } from "./lib/freeze-detector.js";
 import { buildSidecarHealthSection } from "./services/sidecar/sidecar-slot-report.js";
-import { getPreviousSessionStatus, getUncleanExitHistory } from "./lib/session-postmortem.js";
+import { getPreviousSessionStatus, getUncleanExitHistory } from "./platform/session-postmortem.js";
 import { followLogLevel, logger, prettyLogs, protectTerminalLogger } from "./lib/logger.js";
-import { isRestartPending, restartExitCode } from "./lib/server-restart.js";
+import { isRestartPending, restartExitCode } from "./platform/server-restart.js";
 import { flushLorebookActivationStats } from "./services/lorebook/activation-stats.js";
 import { logRateLimited } from "./lib/log-rate-limit.js";
 import { genRequestId, registerRequestLogging, RequestLogController } from "./lib/request-logging.js";
@@ -86,7 +82,7 @@ import { openCodeSessionHook } from "./utils/opencode-session.js";
 import { isApiRequest } from "./utils/api-request.js";
 import { startMessageTrashMaintenance, sweepExpiredMessageTrash } from "./services/storage/message-trash.storage.js";
 
-const isLite = isLiteBuild();
+const hasLocalModels = getHostCapabilities().localModels;
 const MAX_UPLOAD_BYTES = 256 * 1024 * 1024;
 
 function resolveServerOs(): string {
@@ -117,6 +113,9 @@ const SERVER_OS = resolveServerOs();
 
 export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   const hadUserStateBeforeStartup = existsSync(join(getFileStorageDir(), "manifest.json"));
+  // Local models' runtime folder and the GPU probe their page shows, started as early as importing
+  // the service used to start them. Skipped on a host without local models (the Lite build).
+  if (hasLocalModels) localModels.start();
   const logController = new RequestLogController({ disableRequestLogging: isRequestLoggingDisabled() });
   const app = Fastify({
     // Restart has its own bounded fallback; normal shutdown must not interrupt active generations.
@@ -161,7 +160,6 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     },
   });
 
-  // Storage
   const db = await startup.phase("storage.open", () => getDB());
   app.decorate("db", db);
   let stopMessageTrashMaintenance: (() => Promise<void>) | undefined;
@@ -174,13 +172,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
       const { failed, timedOut, records } = await runShutdownStepsWithin([
         { name: "capabilityModuleRuntime", run: () => capabilityModuleRuntime.stop() },
         { name: "personalExtensions", run: () => personalServerExtensionRuntime.stop() },
-        { name: "sidecar", run: () => sidecarProcessService.stop() },
-        // Separate processes with their own stops: shutting down the main sidecar does
-        // not end them, and a Python model loader left behind keeps its GPU memory.
-        { name: "decisionSidecar", run: () => decisionProcessService.stop() },
-        { name: "utilitySidecar", run: () => utilitySidecarService.stop() },
-        { name: "builtinEmbedding", run: () => builtinEmbeddingService.stop() },
-        { name: "builtinTts", run: () => builtinTtsService.unload() },
+        ...localModels.shutdownSteps(),
         { name: "lorebookActivationStats", run: () => flushLorebookActivationStats() },
       ]);
       for (const { name, reason, elapsedMs } of failed) {
@@ -355,7 +347,6 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     runWithGenerationFallbackNotifier(createReplyFallbackNotifier(reply), done);
   });
 
-  // IP Allowlist
   app.addHook("onRequest", ipAllowlistHook);
 
   // Lightweight API abuse throttling
@@ -386,14 +377,12 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   // Compress API JSON (never SSE or file streams)
   app.addHook("onSend", compressJsonHook);
 
-  // Error Handler
   app.setErrorHandler(errorHandler);
 
   // API file routes use reply.sendFile even when the client build is absent.
   // Decorate once without exposing a static route; production assets register below.
   await app.register(fastifyStatic, { serve: false });
 
-  // Routes
   await startup.phase("routes.register", async () => {
     await registerRoutes(app);
     await androidLocalLoginRoute(app);
@@ -434,13 +423,11 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   });
   stopMessageTrashMaintenance = messageTrashMaintenance.stop;
 
-  // Sidecar bootstrap (background, skipped in lite mode)
-  if (!isLite) {
-    void sidecarProcessService
-      .syncForCurrentConfig({ suppressKnownFailure: true, allowRuntimeInstall: false })
-      .catch((error) => {
-        app.log.warn({ err: error }, "sidecar bootstrap failed");
-      });
+  // Sidecar bootstrap (background, skipped on a host without local models)
+  if (hasLocalModels) {
+    void localModels.startChatModel().catch((error) => {
+      app.log.warn({ err: error }, "sidecar bootstrap failed");
+    });
   }
 
   // Serve client build in production

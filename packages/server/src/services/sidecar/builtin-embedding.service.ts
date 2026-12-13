@@ -13,7 +13,7 @@
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { delimiter, dirname, join, resolve, sep } from "node:path";
 import {
   BUILTIN_EMBEDDING_MODELS,
@@ -28,19 +28,22 @@ import {
 import { runWithRootLogContext } from "../../lib/log-context.js";
 import { logger } from "../../lib/logger.js";
 import { allocateLoopbackPort } from "../../platform/process.js";
+import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { estimateSlotBytes, getMeasuredProcessBytes } from "./sidecar-footprint.js";
 import { localModelManager } from "./local-model-manager.js";
 import { buildLlamaArgs, buildLlamaStartupPlans } from "./sidecar-launch-plan.js";
+import { stopSlotProcess } from "./slot-process.js";
 import { decisionServerInstall, decisionServerRuntimeService } from "./decision-server-runtimes.js";
 import { downloadFileWithProgress, isAbortError } from "./sidecar-download.js";
 import { sidecarRuntimeService } from "./sidecar-runtime.service.js";
-import { isLiteBuild } from "../../config/runtime-config.js";
+import { getHostCapabilities } from "../../platform/host.js";
 import { sleep } from "../../utils/sleep.js";
 
-const EMBEDDING_DIR = join(getDataDir(), "models", "builtin-embedding");
+const EMBEDDING_DIR = dataPath(getDataDir(), "models", "builtin-embedding");
 const CONFIG_PATH = join(EMBEDDING_DIR, "builtin-embedding-config.json");
-const isLite = isLiteBuild();
+const hasLocalModels = getHostCapabilities().localModels;
 const READY_TIMEOUT_MS = 120_000;
 const REQUEST_TIMEOUT_MS = 120_000;
 /** Room left for the special tokens llama.cpp adds around a text. */
@@ -126,7 +129,7 @@ function errorMessage(error: unknown): string {
 }
 
 export class BuiltinEmbeddingService {
-  private config: BuiltinEmbeddingConfig = { ...DEFAULT_CONFIG };
+  private loadedConfig: BuiltinEmbeddingConfig | null = null;
   private child: ChildProcess | null = null;
   private runningModelId: BuiltinEmbeddingModelId | null = null;
   private port: number | null = null;
@@ -143,11 +146,16 @@ export class BuiltinEmbeddingService {
   /** Last lines llama-server printed, for a start that fails. */
   private recentOutput: string[] = [];
 
-  constructor() {
-    this.config = this.readConfig();
+  // configuration
+  /** Read on first use, so importing this module does no disk work. */
+  private get config(): BuiltinEmbeddingConfig {
+    return (this.loadedConfig ??= this.readConfig());
   }
 
-  // configuration
+  private set config(next: BuiltinEmbeddingConfig) {
+    this.loadedConfig = next;
+  }
+
   private readConfig(): BuiltinEmbeddingConfig {
     try {
       if (!existsSync(CONFIG_PATH)) return { ...DEFAULT_CONFIG, installed: {} };
@@ -171,11 +179,11 @@ export class BuiltinEmbeddingService {
 
   private writeConfig(): void {
     mkdirSync(EMBEDDING_DIR, { recursive: true });
-    writeFileSync(CONFIG_PATH, `${JSON.stringify(this.config, null, 2)}\n`, "utf8");
+    writeFileAtomicSync(CONFIG_PATH, `${JSON.stringify(this.config, null, 2)}\n`);
   }
 
   isSupported(): boolean {
-    return !isLite;
+    return hasLocalModels;
   }
 
   /** The model embeddings use, when its file is on disk. */
@@ -575,24 +583,7 @@ export class BuiltinEmbeddingService {
     this.runningModelId = null;
     // A process that never spawned has no pid and will never report an exit.
     if (!child || child.pid === undefined || child.exitCode !== null || child.signalCode !== null) return;
-    this.stopping = (async () => {
-      const exited = new Promise<void>((done) => {
-        child.once("exit", () => done());
-        child.once("error", () => done());
-      });
-      const waitFor = (ms: number) => {
-        let timer: ReturnType<typeof setTimeout>;
-        const timeout = new Promise<"timeout">((done) => {
-          timer = setTimeout(() => done("timeout"), ms);
-        });
-        return Promise.race([exited.then(() => "exited" as const), timeout]).finally(() => clearTimeout(timer));
-      };
-      child.kill();
-      if ((await waitFor(5_000)) === "timeout") {
-        child.kill("SIGKILL");
-        await waitFor(5_000);
-      }
-    })().finally(() => {
+    this.stopping = stopSlotProcess(child, 5_000).finally(() => {
       this.stopping = null;
     });
     return this.stopping;

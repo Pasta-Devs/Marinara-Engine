@@ -35,7 +35,7 @@ import {
   type RoleplaySoundSource,
 } from "@marinara-engine/shared";
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
-import { builtinTtsService } from "../services/sidecar/builtin-tts.service.js";
+import { localModels } from "../services/sidecar/local-models.js";
 import { TTS_EMOTION_CUE_GUIDANCE } from "../services/tts-emotion-guidance.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { encryptApiKey, decryptApiKey } from "../utils/crypto.js";
@@ -44,6 +44,15 @@ import { safeFetch } from "../utils/security.js";
 import { isLocalInferenceBaseUrl } from "../middleware/ip-allowlist.js";
 import { detectTTSAudioMimeType, resolveTTSAudioResponseContentType } from "../services/audio/audio-content-type.js";
 export { detectTTSAudioMimeType, resolveTTSAudioResponseContentType } from "../services/audio/audio-content-type.js";
+import {
+  elevenLabsHeaders,
+  nanoGptHeaders,
+  openAiHeaders,
+  optionalBearerHeaders,
+} from "../services/audio/tts-catalog-headers.js";
+export { ttsCatalogHeaders } from "../services/audio/tts-catalog-headers.js";
+import { openAiVoiceUrl } from "../utils/openai-voice-url.js";
+export { openAiVoiceUrl };
 import { logger, logDebugOverride } from "../lib/logger.js";
 import { logRateLimited } from "../lib/log-rate-limit.js";
 import { isRefusedFetch } from "../services/decision/system-one.client.js";
@@ -56,6 +65,7 @@ import { withAlwaysOnThinkingHeadroom } from "../services/generation/agent-gener
 import { AudioGenerationConfigurationError, generateAudioAsset } from "../services/audio/generative-audio.service.js";
 import { findLibraryAsset } from "../services/game/asset-meaning-match.service.js";
 import { pcm16ToWav } from "../utils/wav.js";
+import { isNanoGptBaseUrl } from "../utils/nano-gpt-host.js";
 
 // OpenAI built-in voices used as fallback when the provider has no /audio/voices endpoint
 const OPENAI_FALLBACK_VOICES = ["alloy", "ash", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer"];
@@ -515,7 +525,7 @@ export async function resolveAudioConfig(
   // speak now, such as the built-in model with nothing downloaded or a source with no key left, is unavailable.
   const ownSource = ttsSourceOfConnectionId(requestedConnectionId);
   if (ownSource) {
-    if (!ttsSourceSpeaksOnItsOwn(cfg, ownSource, builtinTtsService.isDownloaded())) {
+    if (!ttsSourceSpeaksOnItsOwn(cfg, ownSource, localModels.voices.isDownloaded())) {
       return { ...cfg, apiKey: "", connectionUnavailable: true };
     }
     const profile = ttsSourceProfileOf(cfg, ownSource);
@@ -659,7 +669,7 @@ function responseFromVoiceOptions(
 
 /** The built-in voice model in use: its voices and saved blends, with language and gender for the pickers. */
 function builtinVoices(): TTSVoicesResponse {
-  const status = builtinTtsService.getStatus();
+  const status = localModels.voices.getStatus();
   const model = status.activeModelId ?? "kokoro-82m";
   const language: Record<string, string> = {
     any: "Every language",
@@ -771,15 +781,6 @@ function elevenLabsApiRoot(baseUrl: string) {
   return baseUrl.replace(/\/v\d+$/, "");
 }
 
-function isNanoGptBaseUrl(baseUrl: string) {
-  try {
-    const hostname = new URL(baseUrl).hostname.toLowerCase();
-    return hostname === "nano-gpt.com" || hostname.endsWith(".nano-gpt.com");
-  } catch {
-    return baseUrl.toLowerCase().includes("nano-gpt.com");
-  }
-}
-
 function nanoGptApiRoot(baseUrl: string) {
   return baseUrl.replace(/\/v\d+$/, "");
 }
@@ -787,21 +788,6 @@ function nanoGptApiRoot(baseUrl: string) {
 function nanoGptV1BaseUrl(baseUrl: string) {
   const root = nanoGptApiRoot(baseUrl);
   return root.endsWith("/v1") ? root : `${root}/v1`;
-}
-
-/**
- * A request URL on an OpenAI-compatible voice server (#10193). Its address may be the API root (`…/v1`) or the whole
- * `/audio/speech` endpoint: that ending comes off, `path` goes on, and the query string stays. So `/audio/speech`
- * gives a whole endpoint back as typed, and the voice and model lists ask the same server.
- */
-export function openAiVoiceUrl(address: string, path: string): string {
-  const queryAt = address.search(/[?#]/u);
-  const root = queryAt < 0 ? address : address.slice(0, queryAt);
-  const query = queryAt < 0 ? "" : address.slice(queryAt);
-  // A loop, not /\/+$/: that regex backtracks quadratically on a long run of slashes (CodeQL js/polynomial-redos).
-  let end = root.length;
-  while (end > 0 && root.charCodeAt(end - 1) === 47) end--;
-  return `${root.slice(0, end).replace(/\/audio\/speech$/iu, "")}${path}${query}`;
 }
 
 function pocketTtsV1BaseUrl(baseUrl: string) {
@@ -965,36 +951,6 @@ function mergeVoiceOptions(voiceOptions: VoiceOption[]): VoiceOption[] {
     });
   }
   return [...byId.values()];
-}
-
-function elevenLabsHeaders(apiKey: string) {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (apiKey) headers["xi-api-key"] = apiKey;
-  return headers;
-}
-
-function openAiHeaders(apiKey: string) {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
-  return headers;
-}
-
-function nanoGptHeaders(apiKey: string) {
-  const headers = openAiHeaders(apiKey);
-  if (apiKey) headers["x-api-key"] = apiKey;
-  return headers;
-}
-
-function optionalBearerHeaders(apiKey: string) {
-  const headers: Record<string, string> = {};
-  if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
-  return headers;
-}
-
-/** Auth headers for a source's model list: the same key headers /tts/speak sends. */
-export function ttsCatalogHeaders(source: string, apiKey: string): Record<string, string> {
-  if (source === "elevenlabs") return elevenLabsHeaders(apiKey);
-  return source === "nanogpt" ? nanoGptHeaders(apiKey) : openAiHeaders(apiKey);
 }
 
 function openAiModelSupportsSpeechInstructions(model: string) {
@@ -1445,6 +1401,36 @@ export async function ttsRoutes(app: FastifyInstance) {
   });
 
   /**
+   * GET /api/tts/reachable
+   * Whether the voice server the user hosts answers at all (any HTTP status counts), so Connections can say
+   * "Unreachable" on its row instead of "In use". Built-in and cloud voices answer null.
+   */
+  app.get("/reachable", async () => {
+    const cfg = await resolveAudioConfig(storage, connections, LEGACY_TTS_CONFIG_SENTINEL);
+    if (cfg.connectionUnavailable || cfg.source === "builtin" || !ttsRunsLocally(cfg)) return { reachable: null };
+    try {
+      await safeFetch(configuredBaseUrl(cfg), {
+        headers: optionalBearerHeaders(cfg.apiKey),
+        signal: AbortSignal.timeout(3_000),
+        policy: {
+          allowLocal: allowLocalTtsUrl(cfg),
+          allowedProtocols: ["https:", "http:"],
+          flagName: "TTS_LOCAL_URLS_ENABLED",
+        },
+        maxResponseBytes: 64 * 1024,
+        // Only the answer matters: a large home page is cut short, not counted as a failure.
+        truncateResponseBody: true,
+      });
+      return { reachable: true };
+    } catch (error) {
+      // A policy refusal is no answer about the server: Preview names that one.
+      if (isRefusedFetch(error)) return { reachable: null };
+      logger.debug(error, "[tts] The voice server did not answer the reachability check");
+      return { reachable: false };
+    }
+  });
+
+  /**
    * GET /api/tts/models
    * Fetches text-to-speech-capable models from ElevenLabs.
    */
@@ -1654,9 +1640,9 @@ export async function ttsRoutes(app: FastifyInstance) {
     // The built-in voice model runs inside Marinara: no address, key or request to a server.
     if (cfg.source === "builtin") {
       try {
-        const audio = await builtinTtsService.speak(
+        const audio = await localModels.voices.speak(
           text,
-          requestVoice || BUILTIN_TTS_DEFAULT_VOICE[builtinTtsService.getActiveModel() ?? "kokoro-82m"],
+          requestVoice || BUILTIN_TTS_DEFAULT_VOICE[localModels.voices.getActiveModel() ?? "kokoro-82m"],
           cfg.speed,
         );
         reply.header("Content-Type", "audio/wav");

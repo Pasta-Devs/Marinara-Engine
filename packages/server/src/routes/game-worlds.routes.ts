@@ -28,6 +28,7 @@ import {
   WORLD_GROUNDINGS,
   type GameWorld,
   type StoryScript,
+  utf8ByteLength,
 } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
@@ -86,7 +87,7 @@ function fileOf(name: string, game: GameWorld | Omit<GameWorld, "world">, story:
  *  longer read, and the world would be lost. */
 function kept(name: string, game: GameWorld | Omit<GameWorld, "world">, story: StoryScript | null) {
   const file = fileOf(name, game, story);
-  return Buffer.byteLength(file) > WORLD_SHARE_FILE_MAX_BYTES
+  return utf8ByteLength(file) > WORLD_SHARE_FILE_MAX_BYTES
     ? { refused: "This world would be larger than a world file can be, so it was not saved." }
     : { name, file };
 }

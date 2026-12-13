@@ -40,7 +40,7 @@ export function galleryBackgroundPlaceList(value: unknown): string[] {
   );
 }
 
-// Sticker and emoji sheets (gallery "Create with AI")
+// Sticker and emoji sheets (gallery "Generate with AI")
 
 /** Most stickers or emoji one generated sheet holds; more cells get too small to read. */
 export const GALLERY_STICKER_SHEET_MAX_COUNT = 16;

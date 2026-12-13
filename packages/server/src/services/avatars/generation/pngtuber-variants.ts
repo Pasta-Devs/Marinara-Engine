@@ -36,10 +36,11 @@ import {
   type AvatarPngtuberVariantsRequest,
   type PngtuberAvatarData,
   type PngtuberLayerSet,
+  bytesToBase64,
 } from "@marinara-engine/shared";
 import type { DB } from "../../../db/connection.js";
 import { listSpriteCatalog } from "../../sprites/sprite-catalog.js";
-import { drawTalkingHeadSet, talkingHeadSetPrompt } from "../../../routes/sprites.routes.js";
+import { drawTalkingHeadSet, talkingHeadSetPrompt } from "../../sprites/sprite-generation.js";
 import { isAllowedImageBuffer } from "../../../utils/security.js";
 import { resolveReviewedImagePromptSubmission } from "../../image/image-prompt-review.js";
 import { getSharp } from "../../image/sharp-runtime.js";
@@ -413,7 +414,7 @@ async function pngtuberSetPrompt(
   };
 }
 
-const pngDataUrl = (png: Buffer) => `data:image/png;base64,${png.toString("base64")}`;
+const pngDataUrl = (png: Buffer) => `data:image/png;base64,${bytesToBase64(png)}`;
 
 /** A new face with its eyes-closed and mouth-open pictures, drawn in one sheet. Each variant cell is lined up
  *  with the face cell and gives only its eyes or mouth, so the three match. Both variants come back, whichever

@@ -4,6 +4,7 @@
 // Sections: Metadata, Card, Convo, Lorebook, Sprites, Gallery, Colors, Voice, Stats, Advanced
 import { MariFieldReview } from "./MariFieldReview";
 import { CharacterRegexSection } from "./CharacterRegexSection";
+import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { Select } from "../ui/Select";
@@ -94,14 +95,13 @@ export function AdvancedTab({
                   <span className="text-[var(--muted-foreground)]">
                     {localizeUi("ui.characters.advancedtab.depth")}
                   </span>
-                  <input
-                    type="number"
+                  <DraftNumberInput
                     min={0}
                     max={100}
                     value={depthPrompt.depth}
-                    onChange={(e) =>
-                      updateExtension("depth_prompt", { ...depthPrompt, depth: parseInt(e.target.value) || 0 })
-                    }
+                    allowEmpty
+                    commitOnValidChange
+                    onCommit={(next) => updateExtension("depth_prompt", { ...depthPrompt, depth: next ?? 0 })}
                     className="w-16 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-center text-xs outline-none"
                   />
                 </label>

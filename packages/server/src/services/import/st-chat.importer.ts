@@ -504,7 +504,6 @@ async function importSTChatInto(
     return { error: "Invalid JSONL: too few lines" };
   }
 
-  // Parse header
   const header = JSON.parse(lines[0]!) as STChatHeader;
   const characterName = header.character_name ?? "Unknown";
   const userName = header.user_name ?? "User";

@@ -3,21 +3,17 @@
  * server reports. Sizes from the server or the model list may still be corrected.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-user-context-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("user-context");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { connectionsRoutes } = await import("../../../packages/server/src/routes/connections.routes.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
@@ -32,7 +28,7 @@ assert.equal(mayRefreshConnectionMaxContext(8192, "server"), true);
 assert.equal(mayRefreshConnectionMaxContext(8192, "catalog"), true);
 
 let reported = 32768;
-const server = createServer((req, res) => {
+const server = await startFakeProvider((req, res) => {
   // A llama.cpp server reports the context it was started with.
   if (req.method === "GET" && req.url === "/props") {
     res.writeHead(200, { "content-type": "application/json" });
@@ -48,10 +44,7 @@ app.decorate("db", db);
 app.setErrorHandler((await import("../../../packages/server/src/middleware/error-handler.js")).errorHandler);
 await app.register(connectionsRoutes, { prefix: "/api/connections" });
 try {
-  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
-  const address = server.address();
-  assert.ok(address && typeof address === "object");
-  const baseUrl = `http://127.0.0.1:${address.port}/v1`;
+  const baseUrl = `${server.origin}/v1`;
   const refresh = async () =>
     (await app.inject({ method: "POST", url: "/api/connections/refresh-local-context" })).json().updated as string[];
   const read = async (id: string) => (await connections.getById(id))!;
@@ -107,11 +100,9 @@ try {
   const copy = await connections.duplicate(fresh.id);
   if (copy) assert.equal((await read(copy.id)).maxContextSource, (await read(fresh.id)).maxContextSource);
 } finally {
-  server.closeAllConnections();
-  await new Promise<void>((done) => server.close(() => done()));
+  await server.close();
   await app.close();
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await store.remove();
 }
 
 console.log("user context size kept: ok");

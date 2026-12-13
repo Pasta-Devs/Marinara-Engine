@@ -712,7 +712,7 @@ import { useChatStore } from "../stores/chat.store";
 import { useAgentStore } from "../stores/agent.store";
 import { agentResultMatchesVisibleSwipe, shouldQueueAgentWriteApproval } from "../lib/agent-result-ownership";
 import { isDiceRollResult } from "../lib/dice-roll-result";
-import { useGameModeStore } from "../stores/game-mode.store";
+import { getMapId, useGameModeStore } from "../stores/game-mode.store";
 import { useGameStateStore } from "../stores/game-state.store";
 import { useUIStore } from "../stores/ui.store";
 import {
@@ -1198,26 +1198,11 @@ async function refreshVisibleGameStateAfterGeneration(chatId: string) {
   return refreshPromise;
 }
 
-function slugifyGameMapId(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
-}
-
-function getGameMapId(map: GameMap | null | undefined, fallbackIndex = 0): string | null {
-  if (!map) return null;
-  const explicit = map.id?.trim();
-  if (explicit) return explicit;
-  return slugifyGameMapId(map.name || "") || `map-${fallbackIndex + 1}`;
-}
-
 function withGameMapCollection(metadata: Record<string, unknown>, map: GameMap): Record<string, unknown> {
-  const mapId = getGameMapId(map);
+  const mapId = getMapId(map);
   const existingMaps = Array.isArray(metadata.gameMaps) ? (metadata.gameMaps as GameMap[]) : [];
   const nextMaps = [...existingMaps];
-  const existingIndex = nextMaps.findIndex((entry, index) => getGameMapId(entry, index) === mapId);
+  const existingIndex = nextMaps.findIndex((entry, index) => getMapId(entry, index) === mapId);
 
   if (existingIndex >= 0) {
     nextMaps[existingIndex] = map;

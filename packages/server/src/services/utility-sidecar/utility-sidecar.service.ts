@@ -11,7 +11,7 @@
  * own subdirectory, and never stops or restarts the main process.
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import {
   UTILITY_SIDECAR_DEFAULT_CONFIG,
@@ -26,17 +26,20 @@ import {
 import { runWithRootLogContext } from "../../lib/log-context.js";
 import { logger } from "../../lib/logger.js";
 import { allocateLoopbackPort } from "../../platform/process.js";
+import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { buildLlamaArgs, buildLlamaStartupPlans } from "../sidecar/sidecar-launch-plan.js";
 import { downloadFileWithProgress, fetchJson } from "../sidecar/sidecar-download.js";
 import { sidecarRuntimeService } from "../sidecar/sidecar-runtime.service.js";
 import { estimateSlotBytes, getMeasuredProcessBytes } from "../sidecar/sidecar-footprint.js";
 import { localModelManager } from "../sidecar/local-model-manager.js";
+import { stopSlotProcess } from "../sidecar/slot-process.js";
 import type { SidecarDownloadProgress } from "@marinara-engine/shared";
 import { sleep } from "../../utils/sleep.js";
 
 /** Own directory. Never data/models itself, which the main slot owns. */
-const UTILITY_DIR = join(getDataDir(), "models", "utility");
+const UTILITY_DIR = dataPath(getDataDir(), "models", "utility");
 const CONFIG_PATH = join(UTILITY_DIR, "utility-sidecar-config.json");
 
 const HF_API = "https://huggingface.co/api/models";
@@ -131,7 +134,7 @@ function modelFilePath(modelId: string, file: string): string {
 }
 
 export class UtilitySidecarService {
-  private config: UtilitySidecarConfig = { ...UTILITY_SIDECAR_DEFAULT_CONFIG };
+  private loadedConfig: UtilitySidecarConfig | null = null;
   private child: ChildProcess | null = null;
   /** Which model the running child actually loaded, so a stale one is never reused. */
   private runningModelId: string | null = null;
@@ -144,11 +147,16 @@ export class UtilitySidecarService {
   /** In-progress shutdown, so a start cannot race a process that is still exiting. */
   private stopping: Promise<void> | null = null;
 
-  constructor() {
-    this.config = this.readConfig();
+  // configuration
+  /** Read on first use, so importing this module does no disk work. */
+  private get config(): UtilitySidecarConfig {
+    return (this.loadedConfig ??= this.readConfig());
   }
 
-  // configuration
+  private set config(next: UtilitySidecarConfig) {
+    this.loadedConfig = next;
+  }
+
   private readConfig(): UtilitySidecarConfig {
     try {
       if (!existsSync(CONFIG_PATH)) return { ...UTILITY_SIDECAR_DEFAULT_CONFIG };
@@ -166,7 +174,7 @@ export class UtilitySidecarService {
 
   private writeConfig(): void {
     mkdirSync(UTILITY_DIR, { recursive: true });
-    writeFileSync(CONFIG_PATH, `${JSON.stringify(this.config, null, 2)}\n`, "utf8");
+    writeFileAtomicSync(CONFIG_PATH, `${JSON.stringify(this.config, null, 2)}\n`);
   }
 
   getConfig(): UtilitySidecarConfig {
@@ -585,27 +593,7 @@ export class UtilitySidecarService {
     localModelManager.noteStopped("utility");
     if (!child || child.exitCode !== null || child.signalCode !== null) return;
 
-    this.stopping = (async () => {
-      const exited = new Promise<void>((done) => {
-        child.once("exit", () => done());
-        child.once("error", () => done());
-      });
-      // The timer is cleared when the process wins the race; an orphaned one keeps
-      // the Node process alive for no reason.
-      const waitFor = (ms: number) => {
-        let timer: ReturnType<typeof setTimeout>;
-        const timeout = new Promise<"timeout">((done) => {
-          timer = setTimeout(() => done("timeout"), ms);
-        });
-        return Promise.race([exited.then(() => "exited" as const), timeout]).finally(() => clearTimeout(timer));
-      };
-
-      child.kill();
-      if ((await waitFor(5_000)) === "timeout") {
-        child.kill("SIGKILL");
-        await waitFor(5_000);
-      }
-    })().finally(() => {
+    this.stopping = stopSlotProcess(child, 5_000).finally(() => {
       this.stopping = null;
     });
 

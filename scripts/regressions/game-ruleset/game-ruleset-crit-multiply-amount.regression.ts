@@ -28,6 +28,7 @@ import {
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
 import { catalogMechanicsLabels, formatCatalogMechanics } from "../../../packages/client/src/lib/ruleset-catalog.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-crit-multiply-amount-"));
 process.env.DATA_DIR = dataDir;
@@ -37,7 +38,6 @@ const { getCapabilityPackageInstallIssue } =
 
 try {
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
-  const fiveEText = read("../../../docs/development/ruleset-5e-2014.example.json");
   const variant = (edit: (doc: Record<string, any>) => void = () => {}) => {
     const doc = JSON.parse(fiveEText) as Record<string, any>;
     edit(doc);

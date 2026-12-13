@@ -69,6 +69,81 @@ test("Numeric inputs keep selection when a saved value arrives before editing", 
   await expect(fixture.locator("output")).toHaveText("2048");
 });
 
+test("Untouched number fields commit nothing, and a cleared one reports on change", async ({ page }) => {
+  await isolateSyncedUISettings(page);
+  await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+  await page.goto("/");
+  await page.waitForFunction(() => "React" in globalThis && "ReactDOM" in globalThis);
+  await page.evaluate(async () => {
+    const { DraftNumberInput } = (await import("/src/components/ui/DraftNumberInput.tsx" as string)) as {
+      DraftNumberInput: unknown;
+    };
+    const runtime = globalThis as typeof globalThis & {
+      React: {
+        Fragment: unknown;
+        createElement: (component: unknown, props: Record<string, unknown> | null, ...children: unknown[]) => unknown;
+        useState: <T>(initial: T) => [T, (value: T) => void];
+      };
+      ReactDOM: { createRoot: (mount: HTMLElement) => { render: (element: unknown) => void } };
+    };
+    const mount = document.createElement("div");
+    mount.dataset.numericPassThroughFixture = "true";
+    mount.style.cssText = "position:fixed;top:100px;left:20px;z-index:10000;background:white;color:black";
+    document.body.append(mount);
+    function Fixture() {
+      const [value, setValue] = runtime.React.useState<number | null>(5);
+      const [commits, setCommits] = runtime.React.useState<string[]>([]);
+      return runtime.React.createElement(
+        runtime.React.Fragment,
+        null,
+        runtime.React.createElement(DraftNumberInput, {
+          value,
+          min: 0,
+          allowEmpty: true,
+          commitOnValidChange: true,
+          // Like the lorebook fields: the parent stores a fallback rather than nothing.
+          onCommit: (next: number | null, typed: boolean) => {
+            setValue(next ?? 0);
+            setCommits((previous) => previous.concat(`${next}:${typed}`));
+          },
+          ariaLabel: "Pass-through fixture",
+        }),
+        runtime.React.createElement(
+          "button",
+          {
+            // Keep the field focused so the new value arrives mid-edit, as a refetch or batch edit would.
+            onPointerDown: (event: { preventDefault: () => void }) => event.preventDefault(),
+            onClick: () => setValue(42),
+          },
+          "Deliver outside value",
+        ),
+        runtime.React.createElement("output", null, commits.join(",")),
+      );
+    }
+    runtime.ReactDOM.createRoot(mount).render(runtime.React.createElement(Fixture, null));
+  });
+  const fixture = page.locator("[data-numeric-pass-through-fixture]");
+  const input = fixture.getByLabel("Pass-through fixture");
+  const output = fixture.locator("output");
+  await expect(input).toHaveValue("5");
+
+  // A focus that only passed through writes nothing, and the blur shows the value that arrived while it was focused.
+  await input.focus();
+  await fixture.getByRole("button", { name: "Deliver outside value", exact: true }).click();
+  await expect(input).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(output).toBeEmpty();
+  await expect(input).toHaveValue("42");
+
+  // Clearing reaches the parent before any blur, so a save shortcut that never blurs stores the empty value.
+  await input.fill("");
+  await expect(output).toHaveText("null:true");
+  await expect(input).toBeFocused();
+  // Then the field shows the fallback the parent actually stores instead of staying blank.
+  await page.keyboard.press("Tab");
+  await expect(input).toHaveValue("0");
+});
+
 test("Roleplay wizard reuses automatic memory settings without downloaded agents", async ({ page, request }, info) => {
   const connectionResponse = await request.post("/api/connections", {
     data: { name: "Wizard memory proof", provider: "custom", model: "synthetic-model" },

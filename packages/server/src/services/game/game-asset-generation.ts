@@ -28,6 +28,7 @@ import { sha256Hex } from "../../utils/sha256.js";
 import { logger } from "../../lib/logger.js";
 import { basename, extname, join } from "node:path";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { generateImage, type ImageGenRequest, type ImageGenResult } from "../image/image-generation.js";
 import { formatGeneratedImageForStorage } from "../image/generated-image-format.js";
 import { buildAssetManifest, GAME_ASSETS_DIR } from "./asset-manifest.service.js";
@@ -36,6 +37,7 @@ import {
   readBackgroundLibraryOrganization,
   writeBackgroundLibraryOrganization,
 } from "../background-library-organization.js";
+import { readBackgroundMeta, updateBackgroundMeta } from "../background-library-meta.js";
 import type { PromptOverridesStorage } from "../storage/prompt-overrides.storage.js";
 import {
   loadPrompt,
@@ -61,6 +63,7 @@ import {
   type ImageGenerationQuality,
   type ImageStyleProfileSettings,
   type SceneIllustrationCharacterPrompt,
+  utf8ByteLength,
 } from "@marinara-engine/shared";
 import type { ImageGenerationSize } from "../image/image-generation-settings.js";
 import { compileImagePrompt } from "../image/image-prompt-compiler.js";
@@ -68,9 +71,8 @@ import { loadGameStoryboardImagePrompt } from "../image/game-storyboard-image-pr
 import { SPATIAL_LOCATION_REFERENCE_PROMPT_LINE } from "../image/spatial-location-reference.js";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 
-const NPC_AVATAR_DIR = join(DATA_DIR, "avatars", "npc");
-const CHAT_BACKGROUND_DIR = join(DATA_DIR, "backgrounds");
-const CHAT_BACKGROUND_META_PATH = join(CHAT_BACKGROUND_DIR, "meta.json");
+const NPC_AVATAR_DIR = dataPath(DATA_DIR, "npcAvatars");
+const CHAT_BACKGROUND_DIR = dataPath(DATA_DIR, "backgrounds");
 /** Scene prompt and painted weather of each generated chat background, for its weather versions. */
 const CHAT_BACKGROUND_SCENES_PATH = join(CHAT_BACKGROUND_DIR, "scenes.json");
 export const DEFAULT_GAME_BACKGROUND_SIZE: ImageGenerationSize = { width: 1280, height: 720 };
@@ -132,8 +134,6 @@ type GameBackgroundImage = {
   buffer: Buffer;
   ext: string;
 };
-
-type ChatBackgroundMeta = Record<string, { tags: string[] }>;
 
 function normalizeSceneIllustrationImageSource(value: string | null | undefined): string {
   const normalized = (value ?? "").trim().toLowerCase();
@@ -358,21 +358,6 @@ export function isUsableGeneratedImagePath(filePath: string): boolean {
   }
 }
 
-function readChatBackgroundMeta(): ChatBackgroundMeta {
-  if (!existsSync(CHAT_BACKGROUND_META_PATH)) return {};
-  try {
-    const parsed = JSON.parse(readFileSync(CHAT_BACKGROUND_META_PATH, "utf-8"));
-    return parsed && typeof parsed === "object" ? (parsed as ChatBackgroundMeta) : {};
-  } catch {
-    return {};
-  }
-}
-
-function writeChatBackgroundMeta(meta: ChatBackgroundMeta): void {
-  if (!existsSync(CHAT_BACKGROUND_DIR)) mkdirSync(CHAT_BACKGROUND_DIR, { recursive: true });
-  writeFileAtomicSync(CHAT_BACKGROUND_META_PATH, JSON.stringify(meta, null, 2));
-}
-
 export function chatBackgroundTags(req: ChatBackgroundGenRequest, slug: string): string[] {
   const tags = new Set<string>(["generated", req.sourceMode ?? "roleplay", slug.replace(/-/g, " ")]);
   for (const value of [req.locationSlug, req.reason, ...(req.tags ?? [])]) {
@@ -392,11 +377,11 @@ export function readAvatarBase64(avatarPath: string | null | undefined): string 
   let diskPath: string | null = null;
   if (cleanAvatarPath.startsWith("/api/avatars/file/")) {
     const filename = parts.at(-1);
-    if (filename) diskPath = join(DATA_DIR, "avatars", filename);
+    if (filename) diskPath = dataPath(DATA_DIR, "avatars", filename);
   } else if (cleanAvatarPath.startsWith("/api/avatars/npc/")) {
     const chatId = parts.at(-2);
     const filename = parts.at(-1);
-    if (chatId && filename) diskPath = join(DATA_DIR, "avatars", "npc", chatId, filename);
+    if (chatId && filename) diskPath = dataPath(DATA_DIR, "npcAvatars", chatId, filename);
   } else if (cleanAvatarPath.startsWith("avatars/")) {
     diskPath = join(DATA_DIR, ...parts);
   }
@@ -425,7 +410,7 @@ function safeName(name: string): string {
 
 function truncateSlugByBytes(slug: string, maxBytes: number): string {
   let truncated = slug;
-  while (Buffer.byteLength(truncated, "utf8") > maxBytes) {
+  while (utf8ByteLength(truncated) > maxBytes) {
     truncated = truncated.slice(0, -1);
   }
   return truncated.replace(/-+$/g, "");
@@ -436,11 +421,11 @@ export function safeGeneratedAssetSlug(name: string, opts: { maxBytes?: number; 
   const slug = safeName(name) || "asset";
   const suffix = opts.suffix ? safeName(opts.suffix) : "";
   const candidate = suffix ? `${slug}-${suffix}` : slug;
-  if (Buffer.byteLength(candidate, "utf8") <= maxBytes) return candidate;
+  if (utf8ByteLength(candidate) <= maxBytes) return candidate;
 
   const hash = sha256Hex(slug).slice(0, 8);
   const tail = [hash, suffix].filter(Boolean).join("-");
-  const prefixBudget = Math.max(1, maxBytes - Buffer.byteLength(tail, "utf8") - 1);
+  const prefixBudget = Math.max(1, maxBytes - utf8ByteLength(tail) - 1);
   const prefix = truncateSlugByBytes(slug, prefixBudget) || "asset";
   return `${prefix}-${tail}`;
 }
@@ -1458,12 +1443,12 @@ export async function generateChatBackground(req: ChatBackgroundGenRequest): Pro
     writeFileAtomicSync(join(CHAT_BACKGROUND_DIR, filename), image.buffer);
 
     const replaced = removeOtherGeneratedBackgroundFormats(CHAT_BACKGROUND_DIR, slug, image.ext);
-    const meta = readChatBackgroundMeta();
-    for (const removed of replaced) delete meta[removed];
-    meta[filename] = {
-      tags: chatBackgroundTags(req, baseSlug),
-    };
-    writeChatBackgroundMeta(meta);
+    updateBackgroundMeta(CHAT_BACKGROUND_DIR, (meta) => {
+      for (const removed of replaced) delete meta[removed];
+      meta[filename] = {
+        tags: chatBackgroundTags(req, baseSlug),
+      };
+    });
     // A prompt override (or a prompt sent as written) replaces the tracker context, so the picture
     // shows what that prompt says, not what the tracker said.
     const promptSetsConditions = !!req.promptOverride?.trim() || !!req.providerReadyPrompt;
@@ -1580,8 +1565,8 @@ function galleryBackground(value: string | null | undefined): GalleryBackground 
   if (!GAME_BACKGROUND_EXT_SET.has(ext)) return null;
   const folder = match[1] ? "personas" : "characters";
   // A card moved between libraries (#10015) keeps the pictures saved before the move in the other library's folder.
-  const named = join(DATA_DIR, "gallery", folder, match[2]!, file);
-  const moved = join(DATA_DIR, "gallery", folder === "personas" ? "characters" : "personas", match[2]!, file);
+  const named = dataPath(DATA_DIR, "gallery", folder, match[2]!, file);
+  const moved = dataPath(DATA_DIR, "gallery", folder === "personas" ? "characters" : "personas", match[2]!, file);
   const path = existsSync(named) || !existsSync(moved) ? named : moved;
   if (!isUsableGeneratedImagePath(path)) return null;
   // Named after the decoded file, so two spellings of one address (room.png, %72oom.png) share versions.
@@ -1668,7 +1653,7 @@ function chatBackgroundPaintedTime(baseFilename: string, scenes: ChatBackgroundS
   if (recorded) return recorded;
   const gallery = galleryBackground(baseFilename);
   const name = gallery ? basename(gallery.path) : baseFilename;
-  const words = [basename(name, extname(name)), ...(readChatBackgroundMeta()[baseFilename]?.tags ?? [])];
+  const words = [basename(name, extname(name)), ...(readBackgroundMeta(CHAT_BACKGROUND_DIR)[baseFilename]?.tags ?? [])];
   return backgroundTimeOfDayFromWords(words) || "day";
 }
 
@@ -1901,19 +1886,19 @@ async function makeChatBackgroundWeatherVersion(req: ChatBackgroundVersionReques
     const filename = `${stem}.${image.ext}`;
     writeFileAtomicSync(join(CHAT_BACKGROUND_DIR, filename), image.buffer);
     const replaced = removeOtherGeneratedBackgroundFormats(CHAT_BACKGROUND_DIR, stem, image.ext);
-    const meta = readChatBackgroundMeta();
-    for (const removed of replaced) delete meta[removed];
-    const baseTags = meta[baseFilename]?.tags ?? [];
-    meta[filename] = {
-      tags: Array.from(
-        new Set([
-          ...baseTags,
-          ...(req.version ? ["weather version", req.version] : []),
-          ...(time ? ["time version", time] : []),
-        ]),
-      ).slice(0, 24),
-    };
-    writeChatBackgroundMeta(meta);
+    updateBackgroundMeta(CHAT_BACKGROUND_DIR, (meta) => {
+      for (const removed of replaced) delete meta[removed];
+      const baseTags = meta[baseFilename]?.tags ?? [];
+      meta[filename] = {
+        tags: Array.from(
+          new Set([
+            ...baseTags,
+            ...(req.version ? ["weather version", req.version] : []),
+            ...(time ? ["time version", time] : []),
+          ]),
+        ).slice(0, 24),
+      };
+    });
     rememberChatBackgroundScene(filename, scene, req.version, replaced, time);
     buildAssetManifest();
     logger.info('[background-weather] Made "%s" (%s version of "%s")', filename, versionLabel, baseFilename);

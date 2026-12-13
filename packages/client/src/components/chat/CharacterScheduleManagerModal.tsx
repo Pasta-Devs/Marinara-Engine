@@ -25,12 +25,13 @@ import {
 } from "../../lib/character-schedule-links";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { folderTree } from "../../lib/folder-tree";
+import { statusDotClass } from "../../lib/conversation-presence-status";
 import { Modal } from "../ui/Modal";
+import { Avatar } from "../ui/Avatar";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { CharacterScheduleEditorModal } from "./CharacterScheduleEditorModal";
-import { getAvatarCropStyle } from "../../lib/utils";
 import { Spinner } from "../ui/Spinner";
 import { ScheduleRunStatus } from "./ScheduleRunStatus";
 import { Checkbox } from "../ui/Checkbox";
@@ -95,16 +96,6 @@ function scheduleState(schedule: WeekSchedule | undefined, timeZone?: string, no
     .join("-");
   const scheduleMondayKey = typeof schedule.weekStart === "string" ? schedule.weekStart.slice(0, 10) : "";
   return /^\d{4}-\d{2}-\d{2}$/.test(scheduleMondayKey) && currentMondayKey > scheduleMondayKey ? "due" : "current";
-}
-
-function statusDotClass(status: ConversationPresenceStatus) {
-  return status === "offline"
-    ? "bg-gray-400"
-    : status === "dnd"
-      ? "bg-red-500"
-      : status === "idle"
-        ? "bg-yellow-500"
-        : "bg-green-500";
 }
 
 interface Props {
@@ -525,20 +516,14 @@ function CharacterScheduleGroup({
                 <span className="block h-4 w-4 rounded border border-[var(--muted-foreground)]/50" />
               )}
             </button>
-            {character.avatarPath ? (
-              <span className="relative block h-8 w-8 shrink-0 overflow-hidden rounded-full">
-                <img
-                  src={character.avatarPath}
-                  alt=""
-                  className="h-full w-full object-cover"
-                  style={getAvatarCropStyle(character.avatarCrop)}
-                />
-              </span>
-            ) : (
-              <div className="mari-avatar-placeholder mari-avatar-placeholder--character flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
-                {character.name.trim().charAt(0).toUpperCase() || "?"}
-              </div>
-            )}
+            <Avatar
+              src={character.avatarPath}
+              crop={character.avatarCrop}
+              size="lg"
+              fallbackFrameClassName="mari-avatar-placeholder mari-avatar-placeholder--character"
+              fallbackClassName="text-xs font-semibold"
+              fallback={character.name.trim().charAt(0).toUpperCase() || "?"}
+            />
             <button
               type="button"
               disabled={locked}

@@ -7,5 +7,7 @@ coverage
 **/*.generated.ts
 **/*.generated.tsx
 pnpm-lock.yaml
+# Generated compact by scripts/generate-ruleset-schema.mjs for editors to read; `--check` guards its content.
+docs/extending/ruleset.schema.json
 # Claude Code writes its mod API types here each time a Claude (Subscription) chat loads the plugin.
 packages/server/src/assets/claude-code-plugin/.claude-plugin/types

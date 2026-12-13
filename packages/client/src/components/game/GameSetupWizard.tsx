@@ -1,3 +1,4 @@
+import { chosenGameSetting, filledInGameSetting } from "../../lib/game-setting";
 import { withChatPersona } from "../../lib/chat-cards";
 import { GameStoryBoundariesFields } from "./GameStoryBoundariesFields";
 import {
@@ -1333,7 +1334,7 @@ export function GameSetupWizard({
     ? {
         connectionId: gmConnectionId,
         genre: genres.join(", ") || "Fantasy",
-        setting: setting || `A ${(genres[0] ?? "fantasy").toLowerCase()} world`,
+        setting: setting || filledInGameSetting(genres),
         tone: tones.join(", ") || "Heroic",
         language: normalizedLanguage || undefined,
         // The world is written with the reasoning effort chosen here, as the game is (Medium was chosen and the world was still asked for at the connection's maximum).
@@ -1488,7 +1489,8 @@ export function GameSetupWizard({
     genresChosenRef.current = true;
     setGenres(importedGenres.length > 0 ? importedGenres : ["Fantasy"]);
     setCustomGenre("");
-    setSetting(config.setting);
+    // A shared game whose Setting box was left empty carries only the stand-in: the box stays empty.
+    setSetting(chosenGameSetting(config) ?? "");
     setTones(importedTones.length > 0 ? importedTones : ["Heroic"]);
     setCustomTone("");
     setDifficulty(
@@ -1646,7 +1648,7 @@ export function GameSetupWizard({
     return {
       ...buildExperienceSetup(activeExperience, experienceSeed, isNewGame),
       genre: genres.join(", ") || "Fantasy",
-      setting: setting || `A ${(genres[0] ?? "fantasy").toLowerCase()} world`,
+      setting: setting || filledInGameSetting(genres),
       tone: tones.join(", ") || "Heroic",
       difficulty: normalizeGameDifficulty(difficulty),
       ...(isNewGame ? { gameStyle: overworldChosen ? ("overworld" as const) : ("classic" as const) } : {}),

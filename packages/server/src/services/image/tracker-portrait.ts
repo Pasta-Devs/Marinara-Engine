@@ -1,6 +1,5 @@
 // Character Tracker portraits: the automatic one for a new NPC and the manual redo from a portrait.
-import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, statSync } from "node:fs";
 import {
   DEFAULT_TRACKER_PORTRAIT_REWRITE_PROMPT,
   findImageStyleProfile,
@@ -8,11 +7,14 @@ import {
   readImageNegativeTags,
   resolveTrackerPortraitRewriteSettings,
   type ImageGenRequest,
+  base64ToBytes,
 } from "@marinara-engine/shared";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import type { DB } from "../../db/connection.js";
 import { logDebugOverride, logger } from "../../lib/logger.js";
+import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { resolveInside } from "../../utils/security.js";
 import { npcAvatarSlug } from "../game/npc-avatar-utils.js";
 import { resolveImageConnectionFallback } from "../generation/media-connection-fallback.js";
@@ -150,7 +152,7 @@ export async function generateTrackerPortrait(args: {
 }): Promise<string> {
   const safeName = npcAvatarSlug(args.character.name);
   if (!safeName) throw new Error("Invalid character name");
-  const npcRoot = join(DATA_DIR, "avatars", "npc");
+  const npcRoot = dataPath(DATA_DIR, "npcAvatars");
   const npcDir = resolveInside(npcRoot, args.chatId);
   const lockKey = `${npcDir}:${safeName}`;
   const filename = args.uniqueFilename ? `scene-${safeName}-${crypto.randomUUID().slice(0, 8)}.png` : `${safeName}.png`;
@@ -253,7 +255,7 @@ export async function generateTrackerPortrait(args: {
       );
     }
     if (!existsSync(npcDir)) mkdirSync(npcDir, { recursive: true });
-    writeFileSync(portraitFile, Buffer.from(image.base64, "base64"));
+    writeFileAtomicSync(portraitFile, base64ToBytes(image.base64));
     return `/api/avatars/npc/${args.chatId}/${filename}`;
   } finally {
     portraitsInProgress.delete(lockKey);

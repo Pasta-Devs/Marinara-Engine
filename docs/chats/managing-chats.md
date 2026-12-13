@@ -120,7 +120,19 @@ The list shows 100 chats at a time. Click **Load more** to see the next batch.
 2. Click each chat you want. Rows show a checkbox instead of opening.
 3. Use the bar at the bottom, which shows how many chats are selected.
 
-**Export** downloads the selected chats as one `.zip` file of `.jsonl` files. **Delete** asks you to confirm in a **Delete Chats** dialog, then removes them. Click the checkmark button again to leave selection mode. Switching tabs also clears the selection.
+**Export** downloads the selected chats as one `.zip` file of `.jsonl` files. **Delete** asks you to confirm in a **Delete Chats** dialog, then removes them. **Move** puts them in a folder you pick. Click the checkmark button again to leave selection mode. Switching tabs also clears the selection.
+
+### Applying a profile to several chats
+
+On the Conversation and Roleplay tabs, **Profile** applies a [settings profile](settings-profiles.md) to every selected chat. Pick **Default** to put them back on the default settings, which turns autonomous messages off. Cross-chat awareness is on by default, so Default leaves it on. To turn both off in many chats at once, save a profile with both off and apply that one.
+
+1. Select the chats, then click **Profile**.
+2. Pick a profile from the list.
+3. Confirm in the dialog.
+
+The chats take the profile's settings and follow the profile from then on. Their messages, characters, Model, prompt preset and persona stay as they are. To switch the Model, prompt preset and persona to the profile's as well, tick **Also switch their Model, prompt preset and persona to the profile's** before you confirm. The profile's lorebooks are added to each chat.
+
+If a chat can't be changed, it stays selected and a message says how many chats were changed, so you can try again.
 
 ## Recent chats on the Home screen
 

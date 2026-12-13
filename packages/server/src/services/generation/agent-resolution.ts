@@ -21,9 +21,7 @@ import {
 import type { BaseLLMProvider } from "../llm/base-provider.js";
 import { createLLMProvider } from "../llm/provider-registry.js";
 import { getLocalSidecarProvider, LOCAL_SIDECAR_MODEL } from "../llm/local-sidecar.js";
-import { sidecarModelService } from "../sidecar/sidecar-model.service.js";
-import { sidecarProcessService } from "../sidecar/sidecar-process.service.js";
-import { utilitySidecarService } from "../utility-sidecar/utility-sidecar.service.js";
+import { localModels } from "../sidecar/local-models.js";
 import { buildUtilitySidecarEntry } from "../utility-sidecar/utility-sidecar.provider.js";
 import { UTILITY_SIDECAR_CONNECTION_ID } from "@marinara-engine/shared";
 import type { ResolvedAgent } from "../agents/agent-pipeline.js";
@@ -468,18 +466,18 @@ export async function resolveAgentPipelineAgents({
   const agentProviderCache = new Map<string | null, AgentProviderCacheEntry>();
   // An agent may explicitly select the local sidecar even when the global
   // "use for trackers" switch is off. The provider starts it on demand.
-  const localSidecarAvailableForTrackers = sidecarModelService.getConfiguredModelRef() !== null;
+  const localSidecarAvailableForTrackers = localModels.chat.getConfiguredModelRef() !== null;
 
   if (localSidecarAvailableForTrackers) {
     agentProviderCache.set(LOCAL_SIDECAR_CONNECTION_ID, {
       provider: getLocalSidecarProvider(),
       model: LOCAL_SIDECAR_MODEL,
       customParameters: {},
-      temperature: sidecarModelService.getConfig().temperature,
+      temperature: localModels.chat.getConfig().temperature,
       enabledParameters: { temperature: true },
       suppressModelParameters: false,
       maxOutputTokens: null,
-      maxParallelJobs: sidecarProcessService.getEffectiveParallelJobs(),
+      maxParallelJobs: localModels.chatServer.getEffectiveParallelJobs(),
       enableCaching: false,
       anthropicExtendedCacheTtl: false,
       cachingAtDepth: 5,
@@ -515,7 +513,7 @@ export async function resolveAgentPipelineAgents({
   const defaultAgentConn = await connections.getDefaultForAgents();
   const fallbackAgentConn = await connections.getFallbackForAgents();
   const defaultAgentConnectionId = resolveAgentsDefaultConnectionId({
-    useLocalSidecarAsAgentsDefault: sidecarModelService.getConfig().useAsAgentsDefault,
+    useLocalSidecarAsAgentsDefault: localModels.chat.getConfig().useAsAgentsDefault,
     localSidecarAvailable: localSidecarAvailableForTrackers,
     rowDefaultConnectionId: defaultAgentConn?.id ?? null,
   });
@@ -545,7 +543,7 @@ export async function resolveAgentPipelineAgents({
 
     // The utility slot outranks this skip: if it serves this agent it can answer even
     // though the main sidecar — the connection the agent asked for — is unavailable.
-    if (effectiveConnectionId === "skip-local-sidecar" && !utilitySidecarService.servesAgent(cfg.type as string)) {
+    if (effectiveConnectionId === "skip-local-sidecar" && !localModels.utility.servesAgent(cfg.type as string)) {
       skippedLocalSidecarAgents.push(cfg.name ?? cfg.type);
       logger.warn(
         "[generate] Skipping agent %s for chat %s because Local Model was requested but the sidecar is unavailable",
@@ -607,7 +605,7 @@ export async function resolveAgentPipelineAgents({
     if (
       defaultAgentConn &&
       effectiveConnectionId === defaultAgentConn.id &&
-      !utilitySidecarService.servesAgent(cfg.type as string)
+      !localModels.utility.servesAgent(cfg.type as string)
     ) {
       defaultAgentConnectionAgents.push(cfg.name ?? cfg.type);
     }
@@ -659,7 +657,7 @@ export async function resolveAgentPipelineAgents({
       localSidecarAvailable: localSidecarAvailableForTrackers,
     });
 
-    if (builtInConnectionId === "skip-local-sidecar" && !utilitySidecarService.servesAgent(builtIn.id)) {
+    if (builtInConnectionId === "skip-local-sidecar" && !localModels.utility.servesAgent(builtIn.id)) {
       skippedLocalSidecarAgents.push(builtIn.name);
       logger.warn(
         "[generate] Skipping built-in agent %s for chat %s because Local Model was requested but the sidecar is unavailable",
@@ -711,11 +709,7 @@ export async function resolveAgentPipelineAgents({
       );
       continue;
     }
-    if (
-      defaultAgentConn &&
-      builtInConnectionId === defaultAgentConn.id &&
-      !utilitySidecarService.servesAgent(builtIn.id)
-    )
+    if (defaultAgentConn && builtInConnectionId === defaultAgentConn.id && !localModels.utility.servesAgent(builtIn.id))
       defaultAgentConnectionAgents.push(builtIn.name);
     const builtInSettings = resolveEffectiveAgentSettings({
       agentType: builtIn.id,

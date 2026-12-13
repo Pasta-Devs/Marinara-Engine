@@ -1,12 +1,10 @@
 import { roomAgentAllowed } from "../multiplayer/generation-policy.js";
 import { resolvePersonaStatBars } from "./persona-stat-bars.js";
-import { existsSync, readdirSync, statSync, type Dirent } from "node:fs";
 import {
   buildCharacterAppearanceReferenceBlock,
   buildCharacterNegativeTagsReferenceBlock,
   buildIllustratorAppearanceSources,
 } from "../image/character-prompts.js";
-import { basename, extname, join, relative, resolve } from "node:path";
 import {
   measureContextBudget,
   type BaseLLMProvider,
@@ -73,6 +71,7 @@ import {
   isDebugAgentsEnabled,
 } from "../../config/runtime-config.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";
+import { collectExternalLocalMusicTracks, normalizeExternalMusicFolder } from "../../platform/local-music-folder.js";
 import { messageTextWithImagesForLog } from "../../lib/log-redaction.js";
 import { failureLevel } from "../../lib/log-context.js";
 import { repairJsonText } from "../../lib/json-repair.js";
@@ -220,8 +219,6 @@ export interface AgentToolContext {
 
 type MusicProvider = "spotify" | "youtube" | "custom";
 type CustomMusicSource = "game-assets" | "folder";
-const LOCAL_MUSIC_PATH_PREFIX = "local-music:";
-const LOCAL_MUSIC_AUDIO_EXTENSIONS = new Set([".mp3", ".ogg", ".wav", ".flac", ".m4a", ".aac", ".webm"]);
 
 function getMusicProvider(settings: Record<string, unknown> | null | undefined): MusicProvider {
   const raw = settings?.musicProvider ?? settings?.musicPlayerSource;
@@ -1825,7 +1822,6 @@ function buildBatchSystemPrompt(
     `</role>`,
   ].join("\n");
 
-  // Agents
   parts.push(`<agents>`);
   parts.push(`Fulfill each of the requested tasks here and return the outputs in the formats they're specified:`);
   for (const config of configs) {
@@ -2569,65 +2565,6 @@ function formatLocalMusicTrackName(name: string): string {
   return name.replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
-function encodeLocalMusicPath(path: string): string {
-  return Buffer.from(path, "utf8").toString("base64url");
-}
-
-function normalizeExternalMusicFolder(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  return resolve(trimmed);
-}
-
-interface LocalMusicTrack {
-  path: string;
-  name: string;
-  tags: string;
-}
-
-function collectExternalLocalMusicTracks(root: string, maxTracks = 120): LocalMusicTrack[] {
-  const tracks: LocalMusicTrack[] = [];
-  if (!existsSync(root)) return tracks;
-  try {
-    if (!statSync(root).isDirectory()) return tracks;
-  } catch (error) {
-    logger.debug(error, "[music-dj] Could not inspect custom music folder");
-    return tracks;
-  }
-
-  const walk = (dir: string) => {
-    if (tracks.length >= maxTracks) return;
-    let entries: Dirent[];
-    try {
-      entries = readdirSync(dir, { withFileTypes: true });
-    } catch (error) {
-      logger.debug(error, "[music-dj] Could not read custom music folder");
-      return;
-    }
-
-    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-      if (tracks.length >= maxTracks || entry.name.startsWith(".")) continue;
-      const entryPath = join(dir, entry.name);
-      if (entry.isSymbolicLink()) continue;
-      if (entry.isDirectory()) {
-        walk(entryPath);
-        continue;
-      }
-      if (!entry.isFile() || !LOCAL_MUSIC_AUDIO_EXTENSIONS.has(extname(entry.name).toLowerCase())) continue;
-      const relativePath = relative(root, entryPath);
-      tracks.push({
-        path: `${LOCAL_MUSIC_PATH_PREFIX}${encodeLocalMusicPath(entryPath)}`,
-        name: formatLocalMusicTrackName(basename(entry.name, extname(entry.name))),
-        tags: relativePath.split(/[\\/]/).slice(0, -1).filter(Boolean).join(", "),
-      });
-    }
-  };
-
-  walk(root);
-  return tracks;
-}
-
 function buildGameAssetsLocalMusicBlock(settings: Record<string, unknown>): string {
   const folder = normalizeCustomMusicFolder(settings.customMusicFolder ?? settings.localMusicFolder);
   const folderPrefix = folder === "music" ? "music/" : `${folder}/`;
@@ -2668,7 +2605,7 @@ function buildExternalLocalMusicBlock(settings: Record<string, unknown>): string
   } else {
     for (const track of tracks) {
       parts.push(
-        `- path="${escapeXml(track.path)}" name="${escapeXml(track.name)}"${
+        `- path="${escapeXml(track.path)}" name="${escapeXml(formatLocalMusicTrackName(track.name))}"${
           track.tags ? ` tags="${escapeXml(track.tags)}"` : ""
         }`,
       );

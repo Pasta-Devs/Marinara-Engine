@@ -428,7 +428,7 @@ test.beforeEach(async ({ page }) => {
   await prepareFreshClient(page);
 });
 
-test("Playwright color parsing preserves supported force values only", () => {
+test("Playwright color parsing preserves supported force values only @desktop-only", () => {
   for (const value of ["", "1", "2", "3", "true", "TRUE"]) {
     expect(forceColorValueEnablesColor(value), `${JSON.stringify(value)} should force color`).toBe(true);
   }
@@ -528,7 +528,7 @@ test("the Home What's New widget reopens the window without resetting the seen v
   await expect(announcement).toBeVisible();
 });
 
-test("available app updates wait for confirmation before refreshing", async ({ page }) => {
+test("available app updates wait for confirmation before refreshing @desktop-only", async ({ page }) => {
   let mainFrameNavigations = 0;
   page.on("framenavigated", (frame) => {
     if (frame === page.mainFrame() && frame.url().startsWith("http")) mainFrameNavigations += 1;
@@ -1053,7 +1053,7 @@ test("merged narrator applies card colors only to matching speakers", async ({ p
   }
 });
 
-test("roleplay hides contentless user anchors without hiding visible payloads", async ({ page }) => {
+test("roleplay hides contentless user anchors without hiding visible payloads @desktop-only", async ({ page }) => {
   const chatResponse = await page.request.post("/api/chats", {
     data: { name: "Spatial-only Message Visibility Smoke", mode: "roleplay", characterIds: [] },
   });
@@ -2918,15 +2918,16 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
 
     const actionBar = sidebar.locator(".mari-selection-action-bar");
     await expect(actionBar).toContainText("2 selected");
-    // Move | Export | Delete since #10383 added bulk Move to the selection bars.
+    // Move | Profile above Export | Delete on the Roleplay and Conversation tabs (#10603; Move came with #10383).
     const moveAction = actionBar.getByRole("button", { name: "Move", exact: true });
+    await expect(actionBar.getByRole("button", { name: "Profile", exact: true })).toBeVisible();
     const exportAction = actionBar.getByRole("button", { name: "Export" });
     const deleteAction = actionBar.getByRole("button", { name: "Delete" });
     await expect(moveAction).toBeVisible();
     await expect(exportAction).toBeEnabled();
     await expect(deleteAction).toBeEnabled();
 
-    // Select all and Done (#10442) sit in the bar's header; the row under them holds Move | Export | Delete.
+    // Select all and Done (#10442) sit in the bar's header; the last row holds Export | Delete.
     const styles = await deleteAction
       .locator("xpath=..")
       .locator("button")
@@ -2934,6 +2935,7 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
         buttons.map((button) => {
           const style = getComputedStyle(button);
           return {
+            label: button.textContent?.trim(),
             backgroundColor: style.backgroundColor,
             borderColor: style.borderColor,
             color: style.color,
@@ -2941,10 +2943,11 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
           };
         }),
       );
-    expect(styles).toHaveLength(3);
+    // The last row is exactly Export | Delete; Move went to the row above it, next to Profile.
+    expect(styles.map((style) => style.label)).toEqual(["Export", "Delete"]);
     await expect(deleteAction).toHaveClass(/mari-chrome-control--primary/u);
     await expect(deleteAction).toHaveCSS("color", activeAccentColor);
-    expect(styles[2]?.className).not.toMatch(/danger|destructive|pink|red|rose/iu);
+    expect(styles[1]?.className).not.toMatch(/danger|destructive|pink|red|rose/iu);
 
     await deleteAction.click();
     const dialog = page.getByRole("dialog", { name: "Delete Chats" });
@@ -3774,7 +3777,7 @@ test("Character row actions can add a resource to the active chat without draggi
     await clickTopbarPanel(page, "characters");
 
     // This action proof needs one character, not the shard's accumulated catalog.
-    await page.getByRole("textbox", { name: "Search characters/tags", exact: true }).fill(characterName);
+    await page.getByRole("searchbox", { name: "Search characters/tags", exact: true }).fill(characterName);
     const folderRow = page.locator(`[data-character-folder-id="${group.id}"]`);
     const folderHeader = folderRow.locator(':scope > [role="button"]');
     await folderHeader.click();
@@ -4850,7 +4853,7 @@ test("Character-sheet generation offers the saved neutral full-body sprite as an
     await openImagesSubsection(editor, "Character Sheet");
     const create = editor
       .locator('[data-editor-subsection="character-sheet"]')
-      .getByRole("button", { name: "Create with AI" });
+      .getByRole("button", { name: "Generate with AI" });
     await editor.getByRole("button", { name: "Manage", exact: true }).click();
     await create.click();
     const dialog = page.getByRole("dialog", { name: "Create Character Sheet" });
@@ -5015,7 +5018,7 @@ test("Persona sheets accept neutral full-body references and save the result", a
     await openImagesSubsection(editor, "Character Sheet");
     const create = editor
       .locator('[data-editor-subsection="character-sheet"]')
-      .getByRole("button", { name: "Create with AI", exact: true });
+      .getByRole("button", { name: "Generate with AI", exact: true });
     // Personas share the character's compact sheet section, which opens with Manage.
     await editor.getByRole("button", { name: "Manage", exact: true }).click();
     await create.click();
@@ -5283,7 +5286,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
     await expect(editor.getByRole("heading", { name: "Choose from Character Gallery", exact: true })).toHaveCount(0);
     await editor
       .locator('[data-editor-subsection="character-sheet"]')
-      .getByRole("button", { name: "Create with AI", exact: true })
+      .getByRole("button", { name: "Generate with AI", exact: true })
       .click();
     const sheetDialog = page.getByRole("dialog", { name: "Create Character Sheet" });
     await expect(sheetDialog).toBeVisible();
@@ -5310,10 +5313,10 @@ test("Character and persona sheets persist an explicit reference choice and fall
     await editor.getByRole("button", { name: "Cancel selection", exact: true }).click();
     await editor
       .locator('[data-editor-subsection="gallery"]')
-      .getByRole("button", { name: "Create with AI", exact: true })
+      .getByRole("button", { name: "Generate with AI", exact: true })
       .click();
-    // The gallery's Create with AI has its own title and a Type picker that starts on Character sheet (#9379).
-    const galleryCreateDialog = page.getByRole("dialog", { name: "Create with AI", exact: true });
+    // The gallery's Generate with AI has its own title and a Type picker that starts on Character sheet (#9379).
+    const galleryCreateDialog = page.getByRole("dialog", { name: "Generate with AI", exact: true });
     await expect(galleryCreateDialog).toBeVisible();
     await expect(galleryCreateDialog.getByText("Character Sheet Prompt", { exact: true })).toBeVisible();
     await galleryCreateDialog.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -5338,7 +5341,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
     await expect(personaEditor.getByRole("switch", { name: "Use character sheet" })).toBeChecked();
     await personaEditor
       .locator('[data-editor-subsection="character-sheet"]')
-      .getByRole("button", { name: "Create with AI", exact: true })
+      .getByRole("button", { name: "Generate with AI", exact: true })
       .click();
     await expect(sheetDialog).toBeVisible();
     await sheetDialog.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -5353,7 +5356,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
     await personaEditor.getByRole("button", { name: "Cancel selection", exact: true }).click();
     await personaEditor
       .locator('[data-editor-subsection="gallery"]')
-      .getByRole("button", { name: "Create with AI", exact: true })
+      .getByRole("button", { name: "Generate with AI", exact: true })
       .click();
     await expect(galleryCreateDialog).toBeVisible();
     await galleryCreateDialog.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -8296,7 +8299,7 @@ test("Roleplay side panels synchronize their slide with the desktop shell resize
   }
 });
 
-test("new Roleplay chats seed character Tracker custom-field defaults without reclaiming chat values", async ({
+test("new Roleplay chats seed character Tracker custom-field defaults without reclaiming chat values @desktop-only", async ({
   request,
 }) => {
   const suffix = Date.now().toString(36);
@@ -13667,7 +13670,7 @@ test("settings search divider stays aligned with editor headers across text scal
   }
 });
 
-test("custom Agent prompts preview the selected result format", async ({ page }) => {
+test("custom Agent prompts preview the selected result format @desktop-only", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async () => {
     const module = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
@@ -13703,7 +13706,7 @@ test("custom Agent prompts preview the selected result format", async ({ page })
   await expect(promptEditor).toHaveAttribute("placeholder", /"order": 200/u);
 });
 
-test("custom Agent character cards are created only after approval", async ({ page }) => {
+test("custom Agent character cards are created only after approval @desktop-only", async ({ page }) => {
   const name = `Approved Agent Character ${Date.now().toString(36)}`;
   let createdId: string | null = null;
 
@@ -14116,7 +14119,9 @@ test("Mobile Roleplay quick picker matches the character selector surface", asyn
   }
 });
 
-test("Agents menu groups outputs under their own reports and preserves output controls", async ({ page }, testInfo) => {
+test("Agents menu groups outputs under their own reports and preserves output controls @desktop-only", async ({
+  page,
+}, testInfo) => {
   const response = await page.request.post("/api/chats", {
     data: { name: "Grouped agent activity fixture", mode: "roleplay", characterIds: [] },
   });
@@ -14565,7 +14570,9 @@ test("UI language selection downloads packs on demand and persists across reload
   expect(errors).toEqual(["Failed to load resource: the server responded with a status of 502 (Bad Gateway)"]);
 });
 
-test("incomplete synced settings preserve disabled Game text effects and repair the server blob", async ({ page }) => {
+test("incomplete synced settings preserve disabled Game text effects and repair the server blob @desktop-only", async ({
+  page,
+}) => {
   let rewrittenValue: string | null = null;
   await page.addInitScript(() => {
     localStorage.setItem(
@@ -15503,7 +15510,7 @@ test("Agent updates share one dismissible prompt and remain available after Not 
   expect(errors).toEqual([]);
 });
 
-test("agent catalog reports API failures without diagnosing an internet outage", async ({ page }) => {
+test("agent catalog reports API failures without diagnosing an internet outage @desktop-only", async ({ page }) => {
   await page.route("**/api/capability-packages/catalog", async (route) => {
     await route.fulfill({
       status: 400,
@@ -16960,7 +16967,7 @@ test("Roleplay Chat Settings exposes click-to-copy chat ID and square parameter 
   }
 });
 
-test("Conversation Chat Settings exposes and persists Long-Term Memory activation", async ({
+test("Conversation Chat Settings exposes and persists Long-Term Memory activation @desktop-only", async ({
   page,
   request,
 }, testInfo) => {
@@ -18953,7 +18960,7 @@ function respondWithProfessorMariAction(response: import("node:http").ServerResp
   );
 }
 
-test("Professor Mari creates a character when its own authorization quote omits the intent verb", async ({
+test("Professor Mari creates a character when its own authorization quote omits the intent verb @desktop-only", async ({
   request,
 }) => {
   // This scripted provider exercises the Classic JSON-frame protocol. The runtime is shared server state, so the
@@ -19090,7 +19097,7 @@ test("Professor Mari creates a character when its own authorization quote omits 
 // plus a long pasted card whose example dialogue quotes "Don't tell me it's nothing." and whose bio
 // prose says "Juli should never feel like a quest objective" must not be mistaken for an
 // English-only intent gate miss or a denial phrase buried in the pasted card.
-test("Professor Mari creates a character from a German instruction and a card with quoted denial-like dialogue", async ({
+test("Professor Mari creates a character from a German instruction and a card with quoted denial-like dialogue @desktop-only", async ({
   request,
 }) => {
   // This scripted provider exercises the Classic JSON-frame protocol. The runtime is shared server state, so the
@@ -19545,7 +19552,9 @@ test("Lorebook entry type descriptions inherit editor chrome text", async ({ pag
   }
 });
 
-test("selected Lorebook entries mirror safe edits and choose a move destination on demand", async ({ page }) => {
+test("selected Lorebook entries mirror safe edits and choose a move destination on demand @desktop-only", async ({
+  page,
+}) => {
   const name = `Lorebook batch edit ${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   const targetName = `${name} destination`;
   const createResponse = await page.request.post("/api/lorebooks", {
@@ -21976,7 +21985,10 @@ test("with no connection, new-chat opens Add connection directly for every mode"
   expect(errors).toEqual([]);
 });
 
-test("renamed Roleplay branches keep their chat name in the Chats sidebar and search", async ({ page, request }) => {
+test("renamed Roleplay branches keep their chat name in the Chats sidebar and search @desktop-only", async ({
+  page,
+  request,
+}) => {
   const rawName = `Branch parent fallback ${Date.now()}`;
   const displayName = `NPC_First Kiss ${Date.now()}`;
   const chatResponse = await request.post("/api/chats", {
@@ -24504,7 +24516,7 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
-test("Updates shows the installed channel before checks and after a failed check", async ({ page }) => {
+test("Updates shows the installed channel before checks and after a failed check @desktop-only", async ({ page }) => {
   await page.route("**/api/updates/channel", (route) => route.fulfill({ json: { channel: "staging" } }));
   await page.route("**/api/updates/check*", (route) =>
     route.fulfill({ status: 502, json: { error: "Offline fixture" } }),
@@ -24522,7 +24534,10 @@ test("Updates shows the installed channel before checks and after a failed check
   await expect(channel).toHaveAttribute("data-value", "stable");
 });
 
-test("clearing Roleplay trackers requires confirmation and Cancel preserves state", async ({ page, request }) => {
+test("clearing Roleplay trackers requires confirmation and Cancel preserves state @desktop-only", async ({
+  page,
+  request,
+}) => {
   const created = await request.post("/api/chats", {
     data: { name: "Tracker clear confirmation", mode: "roleplay", characterIds: [] },
   });
@@ -25661,7 +25676,7 @@ test("persona editor preserves unsaved fields across responsive layout changes",
   }
 });
 
-test("background prompt review preserves edits through rerenders and resumes the background target", async ({
+test("background prompt review preserves edits through rerenders and resumes the background target @desktop-only", async ({
   page,
   request,
 }) => {

@@ -12,10 +12,11 @@
  *     a member of that list cannot be named.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-party-rest-dead-"));
 process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
@@ -33,9 +34,7 @@ const { characterDataSchema } = await import("../../../packages/shared/src/index
 
 const db = await getDB();
 try {
-  const doc = JSON.parse(
-    readFileSync(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8"),
-  ) as Record<string, unknown>;
+  const doc = JSON.parse(fiveEText) as Record<string, unknown>;
   await createGameRulesetsStorage(db).put({
     rulesetId: "local/party-rest-dead",
     version: 1,

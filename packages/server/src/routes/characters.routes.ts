@@ -47,6 +47,7 @@ import {
   mergeNegativePrompt,
   chatPlayerCardId,
   withoutScheduleRunState,
+  base64ByteLength,
 } from "@marinara-engine/shared";
 import type {
   CardLibrary,
@@ -86,12 +87,15 @@ import { createLorebooksStorage } from "../services/storage/lorebooks.storage.js
 import { createNoodleStorage } from "../services/storage/noodle.storage.js";
 import { createPromptOverridesStorage } from "../services/storage/prompt-overrides.storage.js";
 import {
+  CHARACTERS_AVATAR_PORTRAIT,
   CHARACTERS_EMOJI_SHEET,
   CHARACTERS_GALLERY_BACKGROUND,
   CHARACTERS_LOREBOOK_COVER,
+  CHARACTERS_OUTFIT_PICTURE,
   CHARACTERS_REFERENCE_SHEET,
   CHARACTERS_STICKER_SHEET,
   loadPrompt,
+  loadPromptWithSource,
 } from "../services/prompt-overrides/index.js";
 import {
   generateImage,
@@ -107,10 +111,6 @@ import { compileImagePrompt } from "../services/image/image-prompt-compiler.js";
 import { readGalleryTagPayload } from "../services/image/gallery-tag-payload.js";
 import { resolveImagePromptReviewSize } from "../services/image/image-prompt-review.js";
 import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
-import {
-  buildAvatarPortraitLeadPrompt,
-  buildOutfitFullBodyLeadPrompt,
-} from "../services/image/avatar-generation-prompt.js";
 import {
   NOVELAI_V5_MAX_CHARACTER_PROMPTS,
   resolveNovelAiCharacterPromptLimit,
@@ -138,6 +138,7 @@ import { removeSavedVideoFromDisk } from "../services/video/video-generation.js"
 import { copyFile, writeFile, mkdir, readFile, readdir, stat, unlink } from "node:fs/promises";
 import { basename, join, resolve, sep } from "node:path";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { DATA_FOLDERS, dataPath } from "../platform/data-layout.js";
 import {
   createJsonSlot,
   DataUrl,
@@ -217,9 +218,9 @@ import {
   withCardLock,
 } from "../services/storage/card-library-folders.js";
 
-const CHARACTER_GALLERY_ROOT = join(DATA_DIR, "gallery", "characters");
-const PERSONA_GALLERY_ROOT = join(DATA_DIR, "gallery", "personas");
-const AVATAR_ROOT = join(DATA_DIR, "avatars");
+const CHARACTER_GALLERY_ROOT = dataPath(DATA_DIR, "gallery", "characters");
+const PERSONA_GALLERY_ROOT = dataPath(DATA_DIR, "gallery", "personas");
+const AVATAR_ROOT = dataPath(DATA_DIR, "avatars");
 const ALLOWED_GALLERY_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 const ALLOWED_GALLERY_VIDEO_EXTS = new Set([".mp4", ".webm", ".mov"]);
 const PATH_SAFE_ID_RE = /^[A-Za-z0-9_-]+$/;
@@ -847,17 +848,18 @@ async function buildAvatarGenerationPrompt(
   profile: Pick<ImageStyleProfile, "promptMode" | "subjectTags">,
   seeThrough = false,
   transparencyTags = false,
-): Promise<string> {
+): Promise<{ prompt: string; preserveSourcePrompt: boolean; userPositive?: string }> {
   const name = body.name?.trim() || (body.purpose === "cover" ? "Lorebook" : "Character");
   const appearance = body.appearance?.trim() || name;
+  const builtIn = (prompt: string) => ({ prompt, preserveSourcePrompt: false });
   if (body.purpose === "cover") {
-    return loadPrompt(promptOverridesStorage, CHARACTERS_LOREBOOK_COVER, { name, appearance });
+    return builtIn(await loadPrompt(promptOverridesStorage, CHARACTERS_LOREBOOK_COVER, { name, appearance }));
   }
   if (body.purpose === "character-sheet") {
-    return loadPrompt(promptOverridesStorage, CHARACTERS_REFERENCE_SHEET, { name, appearance });
+    return builtIn(await loadPrompt(promptOverridesStorage, CHARACTERS_REFERENCE_SHEET, { name, appearance }));
   }
   if (body.purpose === "background") {
-    return loadPrompt(promptOverridesStorage, CHARACTERS_GALLERY_BACKGROUND, { name, appearance });
+    return builtIn(await loadPrompt(promptOverridesStorage, CHARACTERS_GALLERY_BACKGROUND, { name, appearance }));
   }
   if (body.purpose === "sticker-sheet" || body.purpose === "emoji-sheet") {
     const parsed = parseGallerySheetNames(body.stickers);
@@ -868,14 +870,24 @@ async function buildAvatarGenerationPrompt(
       body.purpose === "emoji-sheet" ? CHARACTERS_EMOJI_SHEET : CHARACTERS_STICKER_SHEET,
       { name, appearance, count: stickers.length, cols, rows, expressions: stickers.join(", ") },
     );
-    return seeThrough ? withGallerySheetTransparency(sheetPrompt, transparencyTags) : sheetPrompt;
+    return builtIn(seeThrough ? withGallerySheetTransparency(sheetPrompt, transparencyTags) : sheetPrompt);
   }
-  if (body.purpose === "outfit") return buildOutfitFullBodyLeadPrompt({ name, promptMode: profile.promptMode });
-  return buildAvatarPortraitLeadPrompt({
+  // A template the user saved is sent as written, with the appearance only where it puts ${appearance}. The built-in
+  // text keeps the appearance apart, as before #10752: the compiler protects it while it distills the opening line.
+  const def = body.purpose === "outfit" ? CHARACTERS_OUTFIT_PICTURE : CHARACTERS_AVATAR_PORTRAIT;
+  const ctx = {
     name,
-    profileSubjectTags: profile.subjectTags.avatar ?? "",
+    appearance: body.appearance?.trim() ?? "",
     promptMode: profile.promptMode,
-  });
+    profileSubjectTags: profile.subjectTags.avatar ?? "",
+  };
+  const saved = await loadPromptWithSource(promptOverridesStorage, def, ctx);
+  if (saved.custom) return { prompt: saved.text, preserveSourcePrompt: true };
+  return {
+    prompt: def.defaultBuilder({ ...ctx, appearance: "" }),
+    preserveSourcePrompt: false,
+    userPositive: body.appearance,
+  };
 }
 
 async function resolveAvatarGenerationConnection(app: FastifyInstance, body: AvatarGenerationBody) {
@@ -936,13 +948,13 @@ async function readAvatarDataUrl(avatarPath: string | null | undefined): Promise
   if (!avatarPath || typeof avatarPath !== "string") return null;
   const filename = avatarPath.split("?")[0]!.split("/").pop();
   if (!filename) return null;
-  return readImageAsDataUrl(join(DATA_DIR, "avatars"), filename);
+  return readImageAsDataUrl(dataPath(DATA_DIR, "avatars"), filename);
 }
 
 /** The byte check card-import pictures pass. A file that is not the image its name claims is
  *  deleted, so a gallery upload never keeps one. */
 async function isValidUploadedGalleryImage(filePath: string, filename: string): Promise<boolean> {
-  const galleryRoot = resolve(DATA_DIR, "gallery");
+  const galleryRoot = resolve(DATA_DIR, DATA_FOLDERS.gallery);
   const storedPath = resolve(filePath);
   if (!storedPath.startsWith(galleryRoot + sep)) return false;
   const image = await validateImageAssetFile(storedPath, filename);
@@ -1155,7 +1167,7 @@ async function copyGalleryImageToAvatar(
   galleryFilePath: string,
   sourceImageId: string,
 ): Promise<string> {
-  const galleryRoot = join(DATA_DIR, "gallery");
+  const galleryRoot = dataPath(DATA_DIR, "gallery");
   const sourcePath = resolveInside(galleryRoot, galleryFilePath);
   const imageBuffer = await readFile(sourcePath);
   const imageInfo = isAllowedImageBuffer(imageBuffer, extname(sourcePath));
@@ -1210,7 +1222,7 @@ async function readSpritesForId(
     if (dataUrl) {
       if (enforcePortableLimits) {
         if (sprites.length >= MAX_EMBEDDED_SPRITE_COUNT) return null;
-        const byteLength = Buffer.byteLength(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64");
+        const byteLength = base64ByteLength(dataUrl.slice(dataUrl.indexOf(",") + 1));
         if (!embeddedSpriteSizesAreWithinLimits([...byteLengths, byteLength])) return null;
         byteLengths.push(byteLength);
         totalBytes += byteLength;
@@ -2286,14 +2298,13 @@ export async function charactersRoutes(app: FastifyInstance) {
     );
     const compiled = compileImagePrompt({
       kind: purposeInfo.kind,
-      prompt: await buildAvatarGenerationPrompt(
+      ...(await buildAvatarGenerationPrompt(
         promptOverridesStorage,
         body,
         avatarStyleProfile,
         gallerySheetWantsTransparency(body.purpose, resolved.conn),
         gallerySheetUsesTransparencyTags(resolved.conn),
-      ),
-      userPositive: purposeInfo.kind === "avatar" ? body.appearance : undefined,
+      )),
       negativePrompt: avatarGenerationNegativeTags(body, purposeInfo.kind),
       styleProfiles: imageSettings.styleProfiles,
       styleProfileId: body.styleProfileId,
@@ -2387,14 +2398,13 @@ export async function charactersRoutes(app: FastifyInstance) {
         }
       : compileImagePrompt({
           kind: purposeInfo.kind,
-          prompt: await buildAvatarGenerationPrompt(
+          ...(await buildAvatarGenerationPrompt(
             promptOverridesStorage,
             body,
             avatarStyleProfile,
             seeThrough,
             seeThrough && gallerySheetUsesTransparencyTags(conn),
-          ),
-          userPositive: purposeInfo.kind === "avatar" ? body.appearance : undefined,
+          )),
           negativePrompt: avatarGenerationNegativeTags(body, purposeInfo.kind),
           styleProfiles: imageSettings.styleProfiles,
           styleProfileId: body.styleProfileId,
@@ -3443,7 +3453,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     let pngBuffer: Buffer;
     if (char.avatarPath) {
       const filename = char.avatarPath.split("?")[0]!.split("/").pop()!;
-      const avatarFile = join(DATA_DIR, "avatars", filename);
+      const avatarFile = dataPath(DATA_DIR, "avatars", filename);
       if (existsSync(avatarFile)) {
         try {
           const avatarBuffer = await readFile(avatarFile);
@@ -3848,7 +3858,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     if (!imageInfo) return reply.status(400).send({ error: "Unsupported or invalid avatar image" });
     ext = extensionFromImageMime(imageInfo.mimeType);
 
-    const avatarsDir = join(DATA_DIR, "avatars");
+    const avatarsDir = dataPath(DATA_DIR, "avatars");
     const filename = `character-${id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
     const filepath = resolveInside(avatarsDir, filename);
     const avatarPath = `/api/avatars/file/${filename}`;
@@ -4067,7 +4077,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       return notFound(reply, "Persona not found");
     }
     const filename = `persona-${req.params.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${imageInfo.ext}`;
-    const avatarsDir = join(DATA_DIR, "avatars");
+    const avatarsDir = dataPath(DATA_DIR, "avatars");
     const avatarPath = `/api/avatars/file/${filename}`;
     try {
       await mkdir(avatarsDir, { recursive: true });
@@ -4115,7 +4125,6 @@ export async function charactersRoutes(app: FastifyInstance) {
     return deleteCard(id, reply, "persona");
   });
 
-  // Persona Duplicate
   app.post<{ Params: { id: string } }>("/personas/:id/duplicate", async (req, reply) => {
     const result = await storage.duplicatePersona(req.params.id);
     if (!result) return notFound(reply, "Persona not found");

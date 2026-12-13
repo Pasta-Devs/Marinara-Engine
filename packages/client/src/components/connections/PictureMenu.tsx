@@ -5,6 +5,7 @@ import { ImageUp, LayoutGrid, RotateCcw, Type } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { parseConnectionIcon } from "@marinara-engine/shared";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { cn } from "../../lib/utils";
 import { ContextMenu } from "../ui/ContextMenu";
 import { Modal } from "../ui/Modal";
@@ -88,20 +89,15 @@ export function PictureMenu({ target, name, icon, imagePath, at, onClose }: Pict
       toast.error(t("connections.picture.notAnImage"));
       return setMode("closed");
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const image = typeof reader.result === "string" ? reader.result : "";
-      if (!image) {
+    void readBlobAsDataUrl(file).then(
+      (image) => {
+        void save(() => (target.kind === "model" ? uploadModel : uploadAccount).mutateAsync({ id: target.id, image }));
+      },
+      () => {
         toast.error(t("connections.picture.readFailed"));
-        return setMode("closed");
-      }
-      void save(() => (target.kind === "model" ? uploadModel : uploadAccount).mutateAsync({ id: target.id, image }));
-    };
-    reader.onerror = () => {
-      toast.error(t("connections.picture.readFailed"));
-      setMode("closed");
-    };
-    reader.readAsDataURL(file);
+        setMode("closed");
+      },
+    );
   };
 
   return (

@@ -16,7 +16,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const serverRequire = createRequire(join(repositoryRoot, "packages/server/package.json"));
 const tsxCli = serverRequire.resolve("tsx/cli");
-const helperUrl = pathToFileURL(join(repositoryRoot, "packages/server/src/lib/shutdown-deadline.ts")).href;
+const helperUrl = pathToFileURL(join(repositoryRoot, "packages/server/src/platform/shutdown-deadline.ts")).href;
 
 function runChild(body: string, timeoutMs: number) {
   const dir = mkdtempSync(join(tmpdir(), "shutdown-deadline-"));
@@ -143,7 +143,7 @@ const adminRoutes = readSource("packages/server/src/routes/admin.routes.ts");
 // The route hands its exit code to index.ts's shutdown, which arms the deadline checked above.
 assert.match(adminRoutes, /scheduleRestart\(exitCode\)/u);
 assert.doesNotMatch(adminRoutes, /\bspawn\(/u);
-const helper = readSource("packages/server/src/lib/shutdown-deadline.ts");
+const helper = readSource("packages/server/src/platform/shutdown-deadline.ts");
 assert.match(helper, /SHUTDOWN_CONNECTION_DEADLINE_MS = 4_000;/u);
 assert.match(helper, /SHUTDOWN_FORCE_EXIT_DEADLINE_MS = 8_000;/u);
 assert.match(helper, /connectionTimer\.unref\(\);/u);
@@ -156,7 +156,7 @@ assert.equal((helper.match(/\.unref\(\)/gu) ?? []).length, 1, "only the connecti
 // "clean": the honest kind is written before the exit, and the exit hook
 // persists it.
 assert.match(helper, /noteSessionExitKind\("forced"\);\s*process\.exit\(options\.exitCode \?\? 0\);/u);
-const postmortem = readSource("packages/server/src/lib/session-postmortem.ts");
+const postmortem = readSource("packages/server/src/platform/session-postmortem.ts");
 assert.match(postmortem, /"clean" \| "crash" \| "restart" \| "forced"/u);
 const clientDiagnostics = readSource("packages/client/src/lib/support-diagnostics.ts");
 assert.match(

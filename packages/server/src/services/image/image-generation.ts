@@ -38,6 +38,8 @@ import {
   type NovelAiDefaults,
   type SceneIllustrationCharacterPrompt,
   NOVELAI_TRANSPARENCY_TAGS,
+  base64ByteLength,
+  utf8ByteLength,
 } from "@marinara-engine/shared";
 import {
   isNativeNovelAiHost,
@@ -102,12 +104,8 @@ import {
 } from "../media/atlas-cloud.js";
 import { generateToAPIsImage, isToAPIsMediaUrl, ToAPIsSubmittedTaskError } from "../media/toapis-media.js";
 import { formatGeneratedImageForStorage } from "./generated-image-format.js";
-import {
-  GALLERY_DIR,
-  galleryImageDestination,
-  withGeneratedImageFiles,
-  type SavedImageGenResult,
-} from "./generated-image-files.js";
+import { GALLERY_DIR, galleryImageDestination, type SavedImageGenResult } from "./generated-image-files.js";
+import { withGeneratedImageFiles } from "../../platform/generated-image-staging.js";
 import { findGeminiImageData, MAX_GEMINI_IMAGE_RESPONSE_BYTES, streamGeminiImage } from "./gemini-image-stream.js";
 import { requestedImageTier } from "./image-sizing.js";
 import {
@@ -1575,6 +1573,69 @@ function withImageCustomParameters(
   return merged;
 }
 
+/**
+ * AI Horde reads sampling settings (clip_skip, sampler_name, karras, hires_fix, …) only inside
+ * `params`. Spreading custom parameters onto the request root silently drops them: the worker then
+ * runs the model at default settings, which paints noise for checkpoints that require clip_skip 2.
+ * Only the job-level fields Horde genuinely reads stay at the top; everything else is nested.
+ */
+// GenerationInputStable in Horde's own schema: these are the job fields it reads at the root. Everything else a user
+// writes in Custom Parameters is a sampling setting, and Horde reads those only inside `params` (extra_texts is one
+// of them). allow_unsafe_ipaddr left the schema but stays here so an older Horde still receives it where it looks.
+const HORDE_BODY_KEYS = new Set([
+  "prompt",
+  "params",
+  "nsfw",
+  "censor_nsfw",
+  "trusted_workers",
+  "slow_workers",
+  "extra_slow_workers",
+  "workers",
+  "worker_blacklist",
+  "models",
+  "source_processing",
+  "source_image",
+  "source_mask",
+  "extra_source_images",
+  "r2",
+  "shared",
+  "disable_batching",
+  "allow_unsafe_ipaddr",
+  "allow_downgrade",
+  "validated_backends",
+  "proxied_account",
+  "style",
+  "template_fields",
+  "webhook",
+  "dry_run",
+  "replacement_filter",
+]);
+
+function withHordeCustomParameters(request: ImageGenRequest, body: Record<string, unknown>): Record<string, unknown> {
+  const custom = request.imageDefaults?.customParameters;
+  if (!custom || !Object.keys(custom).length) return body;
+
+  // Request-body fields only: never spread these into fetch options or headers.
+  const merged: Record<string, unknown> = { ...body };
+  const params: Record<string, unknown> = isRecord(body.params) ? { ...body.params } : {};
+  const customParams = isRecord(custom.params) ? custom.params : null;
+
+  for (const [key, value] of Object.entries(custom)) {
+    if (key === "params") continue;
+    if (HORDE_BODY_KEYS.has(key)) merged[key] = value;
+    else params[key] = value;
+  }
+  if (customParams) Object.assign(params, customParams);
+  merged.params = params;
+
+  logDebugOverride(
+    request.debugMode === true,
+    "[debug/image] final custom request payload:\n%s",
+    imagePayloadForLog(merged),
+  );
+  return merged;
+}
+
 function hasCustomImageSize(request: ImageGenRequest): boolean {
   const custom = request.imageDefaults?.customParameters;
   if (!custom) return false;
@@ -1856,7 +1917,7 @@ function serializeNanoGPTImageRequest(
       ...customParameters,
     };
     const candidateSerialized = JSON.stringify(candidate);
-    if (Buffer.byteLength(candidateSerialized, "utf8") > NANOGPT_MAX_REQUEST_BYTES) continue;
+    if (utf8ByteLength(candidateSerialized) > NANOGPT_MAX_REQUEST_BYTES) continue;
     selected.push(dataUrl);
     serialized = candidateSerialized;
   }
@@ -1873,7 +1934,7 @@ function serializeNanoGPTImageRequest(
       selected.length,
     );
   }
-  if (Buffer.byteLength(serialized, "utf8") > NANOGPT_MAX_REQUEST_BYTES) {
+  if (utf8ByteLength(serialized) > NANOGPT_MAX_REQUEST_BYTES) {
     throw new Error("NanoGPT image request exceeds its 4 MB limit. Shorten the prompt or reduce image inputs.");
   }
   return serialized;
@@ -2584,7 +2645,7 @@ async function generateHorde(baseUrl: string, apiKey: string, request: ImageGenR
     {
       method: "POST",
       headers: hordeHeaders(apiKey),
-      body: JSON.stringify(withImageCustomParameters(request, body)),
+      body: JSON.stringify(withHordeCustomParameters(request, body)),
       signal: imageRequestSignal(request),
     },
     { allowLocal: request.allowLocalUrls },
@@ -4460,7 +4521,7 @@ export function buildOpenRouterImagesRequest(request: ImageGenRequest): Record<s
     body.input_references = references.slice(0, maxReferences).flatMap((reference) => {
       const trimmed = reference.trim();
       const base64 = trimmed.startsWith("data:") ? trimmed.slice(trimmed.indexOf(",") + 1) : trimmed;
-      const decodedBytes = Buffer.byteLength(base64.replace(/\s+/g, ""), "base64");
+      const decodedBytes = base64ByteLength(base64.replace(/\s+/g, ""));
       if (referenceBytes + decodedBytes > maxReferenceBytes) return [];
       referenceBytes += decodedBytes;
       return [{ type: "image_url", image_url: { url: imageDataUrlFromReference(reference) } }];
@@ -5449,7 +5510,7 @@ async function generateSwarmUiImageReference(
         finish(new Error("SwarmUI generation returned a non-text WebSocket message"));
         return;
       }
-      if (Buffer.byteLength(event.data) > MAX_IMAGE_RESPONSE_BYTES) {
+      if (utf8ByteLength(event.data) > MAX_IMAGE_RESPONSE_BYTES) {
         finish(new Error("SwarmUI generation returned an oversized WebSocket message"));
         return;
       }

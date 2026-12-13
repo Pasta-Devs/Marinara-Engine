@@ -23,11 +23,12 @@ import { chatKeys, conversationStatusKeys, useUpdateChatMetadata } from "../../h
 import { characterKeys, useUpdateCharacter } from "../../hooks/use-characters";
 import { useGenerate } from "../../hooks/use-generate";
 import { api } from "../../lib/api-client";
-import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { cn } from "../../lib/utils";
 import { cancelDelayedReply, useChatStore, type DelayedCharacterInfo } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
 import { isDesktopShellNavigationTarget } from "../../lib/chat-floating-ui-events";
 import { Popover } from "../ui/Popover";
+import { Avatar } from "../ui/Avatar";
 import type { CharacterMap } from "./chat-area.types";
 import {
   CHAT_TOOLBAR_IDENTITY_PILL_SIZE_CLASS,
@@ -43,6 +44,7 @@ import {
 } from "../ui/neutral-surface-styles";
 import { ConversationPresenceScheduleSection } from "./ConversationPresenceScheduleSection";
 import { formatRelativeContact } from "../../lib/relative-time";
+import { statusDotClass, statusLabel } from "../../lib/conversation-presence-status";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 
@@ -80,20 +82,6 @@ const STATUS_OPTIONS: Array<{ status: ConversationPresenceStatus; label: string 
   { status: "dnd", label: "Busy" },
   { status: "offline", label: "Offline" },
 ];
-
-function statusDotClass(status?: string) {
-  return status === "offline"
-    ? "bg-gray-400"
-    : status === "dnd"
-      ? "bg-red-500"
-      : status === "idle"
-        ? "bg-yellow-500"
-        : "bg-green-500";
-}
-
-function statusLabel(status?: string) {
-  return status === "offline" ? "Offline" : status === "dnd" ? "Busy" : status === "idle" ? "Away" : "Online";
-}
 
 function asStatus(value: unknown): ConversationPresenceStatus {
   return value === "idle" || value === "dnd" || value === "offline" ? value : "online";
@@ -374,10 +362,6 @@ export function ConversationPresenceCard({
     className:
       "min-w-[8.5rem] max-w-[min(20rem,calc(100vw-8rem))] justify-start gap-2 px-2.5 text-[var(--foreground)]/80 hover:text-[var(--foreground)]/90 max-md:min-w-[7.5rem] max-md:max-w-[calc(100vw-5.75rem)]",
   });
-  const avatarShellClass =
-    "relative block h-5 w-5 overflow-hidden rounded-full ring-1 ring-[var(--border)]/80 max-md:h-6 max-md:w-6";
-  const avatarFallbackClass =
-    "flex h-5 w-5 items-center justify-center rounded-full bg-[var(--foreground)]/10 text-[0.5rem] font-bold text-[var(--foreground)]/70 ring-1 ring-[var(--border)]/80 max-md:h-6 max-md:w-6 max-md:text-[0.5625rem]";
   const title = characters.map((c) => `${c.name}: ${c.activity || statusLabel(c.status)}`).join(", ");
 
   const saveOverride = async (
@@ -541,18 +525,16 @@ export function ConversationPresenceCard({
         {characters.length === 1 ? (
           <>
             <div className="relative flex-shrink-0">
-              {characters[0].avatarUrl ? (
-                <span className={avatarShellClass}>
-                  <img
-                    src={avatarPreviewSrc(characters[0].avatarUrl)}
-                    alt={characters[0].name}
-                    className="h-full w-full object-cover"
-                    style={getAvatarCropStyle(characters[0].avatarCrop)}
-                  />
-                </span>
-              ) : (
-                <div className={avatarFallbackClass}>{characters[0].name[0]}</div>
-              )}
+              <Avatar
+                src={characters[0].avatarUrl ? avatarPreviewSrc(characters[0].avatarUrl) : null}
+                alt={characters[0].name}
+                crop={characters[0].avatarCrop}
+                size="xs"
+                className="ring-1 ring-[var(--border)]/80 max-md:h-6 max-md:w-6"
+                fallbackFrameClassName="bg-[var(--foreground)]/10"
+                fallbackClassName="text-[0.5rem] font-bold text-[var(--foreground)]/70 max-md:text-[0.5625rem]"
+                fallback={characters[0].name[0]}
+              />
               <span
                 className={cn(
                   "absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full ring-[1.5px] ring-[var(--card)]",
@@ -577,18 +559,16 @@ export function ConversationPresenceCard({
             >
               {characters.slice(0, 3).map((character, index) => (
                 <div key={character.id} className="absolute top-0" style={{ left: index * 12 }}>
-                  {character.avatarUrl ? (
-                    <span className={avatarShellClass}>
-                      <img
-                        src={avatarPreviewSrc(character.avatarUrl)}
-                        alt={character.name}
-                        className="h-full w-full object-cover"
-                        style={getAvatarCropStyle(character.avatarCrop)}
-                      />
-                    </span>
-                  ) : (
-                    <div className={avatarFallbackClass}>{character.name[0]}</div>
-                  )}
+                  <Avatar
+                    src={character.avatarUrl ? avatarPreviewSrc(character.avatarUrl) : null}
+                    alt={character.name}
+                    crop={character.avatarCrop}
+                    size="xs"
+                    className="ring-1 ring-[var(--border)]/80 max-md:h-6 max-md:w-6"
+                    fallbackFrameClassName="bg-[var(--foreground)]/10"
+                    fallbackClassName="text-[0.5rem] font-bold text-[var(--foreground)]/70 max-md:text-[0.5625rem]"
+                    fallback={character.name[0]}
+                  />
                   <span
                     className={cn(
                       "absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 rounded-full ring-[1px] ring-[var(--card)]",
@@ -701,20 +681,17 @@ export function ConversationPresenceCard({
                   >
                     <div className="min-w-0">
                       <div className="flex min-w-0 items-start gap-3">
-                        {character.avatarUrl ? (
-                          <span className="relative block h-9 w-9 shrink-0 overflow-hidden rounded-xl ring-1 ring-[var(--border)]/80">
-                            <img
-                              src={avatarPreviewSrc(character.avatarUrl)}
-                              alt={character.name}
-                              className="h-full w-full object-cover"
-                              style={getAvatarCropStyle(character.avatarCrop)}
-                            />
-                          </span>
-                        ) : (
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--secondary)] text-xs font-bold text-[var(--foreground)]/70 ring-1 ring-[var(--border)]/80">
-                            {character.name[0]}
-                          </div>
-                        )}
+                        <Avatar
+                          src={character.avatarUrl ? avatarPreviewSrc(character.avatarUrl) : null}
+                          alt={character.name}
+                          crop={character.avatarCrop}
+                          size="xl"
+                          shape="rounded"
+                          className="rounded-xl ring-1 ring-[var(--border)]/80"
+                          fallbackFrameClassName="bg-[var(--secondary)]"
+                          fallbackClassName="text-xs font-bold text-[var(--foreground)]/70"
+                          fallback={character.name[0]}
+                        />
 
                         <div className="min-w-0 flex-1">
                           <div className="flex min-w-0 items-center gap-2">

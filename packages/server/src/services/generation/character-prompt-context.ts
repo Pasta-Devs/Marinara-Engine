@@ -15,6 +15,7 @@ import {
   readImageNegativeTags,
   resolveMacros,
   templateReferencesAnyMacro,
+  type CharacterData,
   type CharacterMacroProfile,
   type MacroContext,
   type RPGStatsConfig,
@@ -23,6 +24,7 @@ import { wrapContent } from "../prompt/format-engine.js";
 import { sanitizeExampleDialoguePromptLeaf, sanitizePromptLeaf } from "../prompt/prompt-escaping.js";
 import { cardPromptText, recordCardText, type PromptCardTexts } from "../prompt/card-text.js";
 import { otherPublicFacesSlot } from "../prompt/prompt-slot.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 export type CharacterPromptInfo = {
   id: string;
@@ -143,18 +145,6 @@ const PERSONA_FALLBACK_FIELDS: Array<{
   { key: "mesExample", label: "example_dialogue", macroAliases: ["persona"] },
 ];
 
-function parseRecord(value: unknown): any {
-  if (!value) return {};
-  if (typeof value === "object" && !Array.isArray(value)) return value;
-  if (typeof value !== "string") return {};
-  try {
-    const parsed = JSON.parse(value) as unknown;
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
 export async function loadCharacterPromptInfo({
   chars,
   characterIds,
@@ -171,7 +161,7 @@ export async function loadCharacterPromptInfo({
     const charRow = await chars.getById(cid, chatId);
     if (!charRow) continue;
 
-    const charData = parseRecord(charRow.data);
+    const charData = parseJsonRecord(charRow.data) as Partial<CharacterData>;
     let scenario: string = charData.scenario ?? "";
     if (chatMode !== "conversation" && charData.extensions?.isBuiltInAssistant) {
       scenario = scenario.replace(/<assistant_capabilities>[\s\S]*?<\/assistant_capabilities>/gi, "").trim();
@@ -488,9 +478,9 @@ export function injectIdentityFallbackMessages(args: {
   );
 
   if (args.persona?.personaStats) {
-    const pStats = parseRecord(args.persona.personaStats);
-    if (pStats?.rpgStats?.enabled) {
-      const rpgText = formatRpgStatsForPrompt(pStats.rpgStats as RPGStatsConfig, { pools: !args.personaPoolsLive });
+    const pStats = parseJsonRecord(args.persona.personaStats) as { rpgStats?: RPGStatsConfig };
+    if (pStats.rpgStats?.enabled) {
+      const rpgText = formatRpgStatsForPrompt(pStats.rpgStats, { pools: !args.personaPoolsLive });
       fieldParts.push(wrapContent(sanitizePromptLeaf(rpgText, args.wrapFormat), "rpg_attributes", args.wrapFormat, 2));
     }
   }

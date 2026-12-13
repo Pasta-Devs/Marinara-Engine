@@ -44,11 +44,12 @@ import type { DecisionRuntimeKind, SidecarDownloadProgress } from "@marinara-eng
 import { logger } from "../../lib/logger.js";
 import { extractArchive } from "../../platform/archive.js";
 import { getDataDir } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { assertInsideDir } from "../../utils/security.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
 import { sidecarRuntimeService } from "./sidecar-runtime.service.js";
 
-const SERVERS_DIR = join(getDataDir(), "sidecar-runtime", "decision-servers");
+const SERVERS_DIR = dataPath(getDataDir(), "sidecarRuntime", "decision-servers");
 const STAMP_NAME = ".marinara-runtime.json";
 
 export interface DecisionServerAsset {

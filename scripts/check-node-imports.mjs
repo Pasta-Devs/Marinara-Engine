@@ -2,12 +2,14 @@
 // Keeps Node's built-in modules where they are known (#10605): the native app is planned to run without Node on phones.
 // packages/client/src and packages/shared/src may import none. Under packages/server/src only the files named in
 // scripts/server-node-imports.txt may, with the node: prefix, and a file that stops importing them leaves the list,
-// so the list names every server file that needs Node and is meant to shrink.
-// ponytail: covers import and export statements, import() and require(). Node globals (process, Buffer) and
+// so the list names every server file that needs Node and is meant to shrink. Only config/runtime-config.ts may import
+// platform/env.ts, which loads .env when it is imported (#10684).
+// ponytail: covers import and export statements, import() and require(). The client and shared compile without Node's
+// types, so a Node global (process, Buffer) there fails their type check; in server files Node globals and
 // createRequire are not covered. Upgrade path: ESLint's no-restricted-imports once the server has an ESLint config.
 import { readdirSync, readFileSync } from "node:fs";
 import { isBuiltin } from "node:module";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 
@@ -15,13 +17,16 @@ const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LIST_FILE = "scripts/server-node-imports.txt";
 const SERVER = "packages/server/src/";
 const NO_NODE = ["packages/client/src/", "packages/shared/src/"];
+const ENV_MODULE = `${SERVER}platform/env`;
+const ENV_IMPORTER = `${SERVER}config/runtime-config.ts`;
+const isNodeBuiltin = (specifier) => specifier.startsWith("node:") || isBuiltin(specifier);
 
 /**
- * The Node built-ins the source file `text` imports, spelled as written, so "fs" and "node:fs" stay apart. `path`
- * tells TypeScript how to parse it (.tsx and .jsx read JSX). Imports are read from the syntax tree, type-only ones
- * included: a comment, string, regular expression or JSX text that mentions an import is not one, and none hides one.
+ * The modules the source file `text` imports or re-exports, spelled as written. `path` tells TypeScript how to parse it
+ * (.tsx and .jsx read JSX). Imports are read from the syntax tree, type-only ones included: a comment, string, regular
+ * expression or JSX text that mentions an import is not one, and none hides one.
  */
-export function nodeImports(text, path = "source.ts") {
+function moduleSpecifiers(text, path) {
   const specifiers = [];
   const add = (node) => {
     if (node && ts.isStringLiteralLike(node)) specifiers.push(node.text);
@@ -40,7 +45,12 @@ export function nodeImports(text, path = "source.ts") {
     ts.forEachChild(node, visit);
   };
   visit(ts.createSourceFile(path, text, ts.ScriptTarget.Latest));
-  return [...new Set(specifiers)].filter((specifier) => specifier.startsWith("node:") || isBuiltin(specifier));
+  return [...new Set(specifiers)];
+}
+
+/** The Node built-ins the source file `text` imports, spelled as written, so "fs" and "node:fs" stay apart. */
+export function nodeImports(text, path = "source.ts") {
+  return moduleSpecifiers(text, path).filter(isNodeBuiltin);
 }
 
 /**
@@ -52,7 +62,20 @@ export function checkNodeImports(files, listed) {
   const known = new Set(listed);
   const importing = new Set();
   for (const { path, text } of files) {
-    const imports = nodeImports(text, path);
+    const specifiers = moduleSpecifiers(text, path);
+    const importsEnv = specifiers.some(
+      (specifier) =>
+        specifier.startsWith(".") &&
+        posix.join(posix.dirname(path), specifier).replace(/\.[cm]?[jt]sx?$/u, "") === ENV_MODULE,
+    );
+    if (importsEnv && path !== ENV_IMPORTER) {
+      problems.push(
+        `${path}: imports platform/env.ts. Import the name from config/runtime-config.ts, which re-exports it. ` +
+          `platform/env.ts loads .env when it is imported; imported first from anywhere else, it lets the logger and ` +
+          `runtime-config.ts read their settings before .env is loaded.`,
+      );
+    }
+    const imports = specifiers.filter(isNodeBuiltin);
     if (imports.length === 0) continue;
     if (!path.startsWith(SERVER)) {
       problems.push(

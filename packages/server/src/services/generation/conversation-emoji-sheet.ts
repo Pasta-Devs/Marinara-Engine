@@ -2,6 +2,7 @@ import { stat } from "node:fs/promises";
 
 import { logger } from "../../lib/logger.js";
 import { getSharp } from "../../utils/sharp.js";
+import { bytesToBase64 } from "@marinara-engine/shared";
 
 /**
  * One picture of several custom emojis or stickers, each in a numbered cell, so a model that reads images sees
@@ -186,7 +187,7 @@ export async function renderEmojiSheet(kind: EmojiSheetKind, items: EmojiSheetIt
     .png({ compressionLevel: 9 })
     .toBuffer();
   const sheet: EmojiSheet = {
-    dataUrl: `data:image/png;base64,${png.toString("base64")}`,
+    dataUrl: `data:image/png;base64,${bytesToBase64(png)}`,
     numbers,
     width: geometry.width,
     height: geometry.height,

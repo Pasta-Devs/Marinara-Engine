@@ -25,6 +25,8 @@ import {
   type CommunityRulesetSource,
   type RulesetDefinition,
   type RulesetRef,
+  utf8ByteLength,
+  bytesToBase64,
 } from "@marinara-engine/shared";
 import { sha256Bytes } from "../../utils/sha256.js";
 import { getDB, type DB } from "../../db/connection.js";
@@ -126,7 +128,7 @@ const freezesShared =
   (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.MARINARA_MEMO_FREEZE === "1";
 
 function parsedRuleset(text: string) {
-  const key = sha256Bytes(text).toString("base64");
+  const key = bytesToBase64(sha256Bytes(text));
   const kept = parsedByBytes.get(key);
   if (kept) {
     parsedByBytes.delete(key);
@@ -185,7 +187,7 @@ export function buildRulesetRegistry(
   });
   for (const source of ordered) {
     const owner = source.packageId ?? "(no package)";
-    const bytes = typeof source.data === "string" ? Buffer.byteLength(source.data) : source.data.byteLength;
+    const bytes = typeof source.data === "string" ? utf8ByteLength(source.data) : source.data.byteLength;
     if (bytes > RULESET_MAX_BYTES) {
       log(`Ruleset from ${owner} is ${bytes} bytes, over the ${RULESET_MAX_BYTES}-byte ceiling; dropped`);
       continue;

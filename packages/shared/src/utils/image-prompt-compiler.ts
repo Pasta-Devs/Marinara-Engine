@@ -29,6 +29,11 @@ export interface CompileImagePromptInput {
   /** Apply the selected grammar to generated prose that is normally preserved for review/readability. */
   applyPromptModeToSourcePrompt?: boolean;
   /**
+   * Keep `prompt` as the user wrote it: split and de-duplicated like the rest, but never distilled down to the visual
+   * phrases the compiler recognises. For a lead the user saved as a Prompt Override (#10752).
+   */
+  preserveSourcePrompt?: boolean;
+  /**
    * Suppress appending the profile's raw styleText to the prompt. Used when the
    * style is already conveyed another way (e.g. fed to the prompt-building LLM
    * as guidance), so it is not duplicated verbatim into the final image prompt.
@@ -275,6 +280,18 @@ function compileImagePromptPass(
 
   for (const part of positiveParts) {
     const shouldDistill = part.sourcePrompt && !preserveGeneratedPrompt;
+    if (part.sourcePrompt && input.preserveSourcePrompt === true) {
+      (part.hardPrefix ? hardPrefixFragments : positiveFragments).push(
+        ...keepSavedPrompt(
+          part.value,
+          fragmentMode,
+          [...hardPrefixFragments, ...positiveFragments],
+          profile.rules.dedupeStrength,
+          positiveDiagnostics,
+        ),
+      );
+      continue;
+    }
     for (const fragment of splitPromptFragments(part.value, fragmentMode, shouldDistill)) {
       const negative = extractNegativeFragment(fragment);
       if (negative) {
@@ -324,13 +341,44 @@ function compileImagePromptPass(
   };
 }
 
+// A template the user saved goes out whole, with its wording and separators ("No Face on …", "one; two"): it stays
+// positive and is not distilled. Only a phrase the prompt already has, such as a style profile tag, is taken out, and
+// then the rest is joined like any prompt.
+function keepSavedPrompt(
+  value: string,
+  promptMode: ImageStyleProfile["promptMode"],
+  earlier: string[],
+  strength: ImageStyleProfile["rules"]["dedupeStrength"],
+  diagnostics: string[],
+): string[] {
+  const asWritten = (text: string) => {
+    // A loop, not /[.]+$/: that regex retries from every dot of a long run that doesn't end the text (CodeQL).
+    const collapsed = text.replace(/\s+/g, " ").trim();
+    let end = collapsed.length;
+    while (end > 0 && collapsed[end - 1] === ".") end--;
+    return collapsed.slice(0, end).trim();
+  };
+  const seen = new Set(earlier.map((fragment) => fragmentKey(fragment, strength)).filter(Boolean));
+  const fragments = splitPromptFragments(value, promptMode, false, true).map(asWritten).filter(Boolean);
+  const kept = fragments.filter((fragment) => {
+    const key = fragmentKey(fragment, strength);
+    if (!key || !seen.has(key)) return true;
+    diagnostics.push(fragment);
+    return false;
+  });
+  if (kept.length < fragments.length) return kept;
+  const whole = asWritten(value ?? "");
+  return whole ? [whole] : [];
+}
+
 function resolveImagePromptCompilationMode(input: CompileImagePromptInput, profile: ImageStyleProfile) {
   const promptMode = profile.promptMode;
   const taggedPromptMode = promptMode === "tagged" || promptMode === "danbooru";
   const applyPromptModeToSourcePrompt = input.applyPromptModeToSourcePrompt === true;
   const preserveGeneratedPrompt =
-    !applyPromptModeToSourcePrompt &&
-    ["portrait", "sprite", "illustration", "background", "selfie"].includes(input.kind);
+    input.preserveSourcePrompt === true ||
+    (!applyPromptModeToSourcePrompt &&
+      ["portrait", "sprite", "illustration", "background", "selfie"].includes(input.kind));
   const compactTags =
     !applyPromptModeToSourcePrompt && !preserveGeneratedPrompt && taggedPromptMode && input.kind !== "avatar";
   const compactVisualPrompt =
@@ -639,23 +687,28 @@ function splitPromptFragments(
   value: string | null | undefined,
   promptMode: ImageStyleProfile["promptMode"],
   sourcePrompt = false,
+  // A lead the user saved keeps words such as "tags:" or "avoid:"; only generated prompts carry those as labels.
+  keepLabels = false,
 ): string[] {
   const text = (value ?? "").trim();
   if (!text) return [];
 
-  const normalized = text
+  const sentences = text
     .replace(/\r\n?/g, "\n")
-    .replace(/[.!?]\s+(?=(?:avoid|no|without|exclude|do not include|don't include)\b)/gi, "\n")
-    .replace(/\b(?:avoid|negative prompt|undesired content)\s*:/gi, "\navoid ")
-    .replace(/\b(?:SD|Stable Diffusion)\/Illustrious\s+tags?\s*:/gi, "\n")
-    .replace(/\b(?:positive prompt|tags?)\s*:/gi, "\n");
+    .replace(/[.!?]\s+(?=(?:avoid|no|without|exclude|do not include|don't include)\b)/gi, "\n");
+  const normalized = keepLabels
+    ? sentences
+    : sentences
+        .replace(/\b(?:avoid|negative prompt|undesired content)\s*:/gi, "\navoid ")
+        .replace(/\b(?:SD|Stable Diffusion)\/Illustrious\s+tags?\s*:/gi, "\n")
+        .replace(/\b(?:positive prompt|tags?)\s*:/gi, "\n");
 
   if (promptMode === "natural") {
     const fragments: string[] = [];
     for (const part of splitNaturalPromptClauses(normalized)) {
       const clean = part.value.trim();
       if (!clean) continue;
-      if (hasAvoidInstructionPrefix(clean)) {
+      if (!keepLabels && hasAvoidInstructionPrefix(clean)) {
         // Generated prompts use sentence-level avoid lists; inline clauses must retain the
         // one-item negation behavior that keeps following positive descriptors intact.
         const listItems =

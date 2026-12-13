@@ -1,9 +1,10 @@
 import { sha256Hex } from "../../utils/sha256.js";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename } from "node:path";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { createCharacterGalleryStorage } from "../storage/character-gallery.storage.js";
 import { createGalleryStorage } from "../storage/gallery.storage.js";
 import { createPersonaGalleryStorage } from "../storage/persona-gallery.storage.js";
@@ -148,7 +149,7 @@ export async function prepareChatGalleryImageDeletion(input: {
   /** Test-only filesystem override. */
   galleryRoot?: string;
 }) {
-  const galleryRoot = input.galleryRoot ?? join(DATA_DIR, "gallery");
+  const galleryRoot = input.galleryRoot ?? dataPath(DATA_DIR, "gallery");
   const characterGallery = createCharacterGalleryStorage(input.db);
   const personaGallery = createPersonaGalleryStorage(input.db);
   // A branch reuses these bytes. Legacy copies have no source ID, so a metadata/hash

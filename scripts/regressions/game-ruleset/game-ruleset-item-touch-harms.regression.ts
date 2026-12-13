@@ -9,10 +9,11 @@
  *   - Refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 import {
   parseRulesetDefinition,
   readRulesetLive,
@@ -42,10 +43,6 @@ app.decorate("db", db);
 await app.register(gameInventoryRoutes, { prefix: "/game/inventory" });
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const lines = [
     { needs: [{ value: { derived: "goodness" }, atMost: -1 }], dice: "8d6", type: "radiant" },
     { needs: [{ value: { derived: "goodness" }, atMost: 0 }], dice: "6d6", type: "radiant" },

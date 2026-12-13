@@ -52,7 +52,10 @@ async function hideExisting(page: Page, request: APIRequestContext) {
   return { rows: rows as Row[], hiddenRows, hiddenAccounts };
 }
 
-test("a first run adds a connection from the empty new-chat gate and starts the chat", async ({ page, request }) => {
+test("a first run adds a connection from the empty new-chat gate and starts the chat @desktop-only", async ({
+  page,
+  request,
+}) => {
   const provider = await startProvider();
   const { rows, hiddenRows, hiddenAccounts } = await hideExisting(page, request);
   const previousMain = rows.find((row) => isTrue(row.isDefault));

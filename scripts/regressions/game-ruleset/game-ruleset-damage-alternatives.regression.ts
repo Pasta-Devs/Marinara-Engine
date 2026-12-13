@@ -30,6 +30,7 @@ import {
   type RulesetDefinition,
   type RulesetEncounterState,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 
 // Server modules read DATA_DIR once at load, so they are imported only after it points at scratch.
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-damage-alternatives-"));
@@ -41,7 +42,6 @@ const { getCapabilityPackageInstallIssue } =
 
 try {
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
-  const fiveEText = read("../../../docs/development/ruleset-5e-2014.example.json");
   const gravewatchText = read("../../../docs/examples/rulesets/gravewatch.json");
   const variantOf =
     (text: string) =>

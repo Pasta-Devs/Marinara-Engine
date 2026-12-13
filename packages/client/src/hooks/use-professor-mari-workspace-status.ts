@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { MariWorkspaceStatus } from "@marinara-engine/shared";
-import { api, ApiError } from "../lib/api-client";
+import { api, ApiError, requestTimeoutSignal } from "../lib/api-client";
 
 export const professorMariWorkspaceStatusKeys = {
   all: ["professor-mari", "workspace", "status"] as const,
@@ -18,7 +18,11 @@ export function useProfessorMariWorkspaceStatus(options?: { intervalMs?: number 
   const intervalMs = options?.intervalMs ?? PROFESSOR_MARI_STATUS_DIALOG_INTERVAL_MS;
   return useQuery({
     queryKey: professorMariWorkspaceStatusKeys.all,
-    queryFn: () => api.get<MariWorkspaceStatus>("/professor-mari/workspace/status"),
+    queryFn: ({ signal }) =>
+      api.get<MariWorkspaceStatus>("/professor-mari/workspace/status", {
+        // A stalled request would otherwise keep every later poll waiting on it.
+        signal: requestTimeoutSignal(10_000, signal),
+      }),
     staleTime: 2_000,
     // Stop for a disabled workspace or a client that cannot access the route.
     // Transient network/server failures must keep the heartbeat alive or a

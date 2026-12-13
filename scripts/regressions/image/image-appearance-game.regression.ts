@@ -2,16 +2,14 @@
 // image appearance into the actual provider prompt, not merely load its record.
 // #7419: Character Tracker portraits carry the tracked outfit to the provider too.
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const fixtureDir = mkdtempSync(join(tmpdir(), "marinara-game-image-appearance-"));
-process.env.DATA_DIR = fixtureDir;
-process.env.FILE_STORAGE_DIR = join(fixtureDir, "storage");
-process.env.MARINARA_ENV_FILE = join(fixtureDir, ".env");
+const store = makeTempStore("game-image-appearance");
+process.env.MARINARA_ENV_FILE = join(store.dir, ".env");
 writeFileSync(process.env.MARINARA_ENV_FILE, "");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
@@ -20,7 +18,7 @@ process.env.LOG_LEVEL = "silent";
 
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { gameRoutes } = await import("../../../packages/server/src/routes/game.routes.js");
 const { avatarsRoutes } = await import("../../../packages/server/src/routes/avatars.routes.js");
 const { buildTrackerPortraitPrompt, generateTrackerPortrait, trackerPortraitRewriteOption } =
@@ -756,7 +754,7 @@ try {
     assert.match(imagePrompts.at(-1)!, /brown beard/);
     assert.equal(imagePrompts.at(-1)!.includes("simple red tunic"), includeOutfit, `includeOutfit=${includeOutfit}`);
   }
-  const portraitFile = join(fixtureDir, "avatars", "npc", trackerChat.id, "brannoc.png");
+  const portraitFile = join(store.dir, "avatars", "npc", trackerChat.id, "brannoc.png");
   writeFileSync(portraitFile, "old portrait");
   failImages = true;
   const failed = await app.inject({ method: "POST", url: portraitUrl, payload: { ...npc, includeOutfit: true } });
@@ -815,7 +813,7 @@ try {
 
   // Card-backed tracker scene portraits: override tags verbatim + tracker Look + optional Outfit,
   // unique per-scene filenames, concurrent 409 lock, and the off-by-default reference image toggle.
-  const avatarsDir = join(fixtureDir, "avatars");
+  const avatarsDir = join(store.dir, "avatars");
   mkdirSync(avatarsDir, { recursive: true });
   writeFileSync(join(avatarsDir, "kitty-ref.png"), Buffer.from(png, "base64"));
   const kittyOverride = "kitty_pryde, 1girl, brown hair, ponytail, x-men";
@@ -872,8 +870,8 @@ try {
   const secondSceneUrl = kittyOverrideOnly.json().avatarPath as string;
   assert.match(secondSceneUrl, new RegExp(`^/api/avatars/npc/${trackerChat.id}/scene-kitty-pryde-[a-f0-9]{8}\\.png$`));
   assert.notEqual(secondSceneUrl, firstSceneUrl, "each card scene portrait writes a unique file");
-  const firstDiskFile = join(fixtureDir, "avatars", "npc", trackerChat.id, firstSceneUrl.split("/").pop()!);
-  const secondDiskFile = join(fixtureDir, "avatars", "npc", trackerChat.id, secondSceneUrl.split("/").pop()!);
+  const firstDiskFile = join(store.dir, "avatars", "npc", trackerChat.id, firstSceneUrl.split("/").pop()!);
+  const secondDiskFile = join(store.dir, "avatars", "npc", trackerChat.id, secondSceneUrl.split("/").pop()!);
   assert.ok(existsSync(firstDiskFile) && existsSync(secondDiskFile), "earlier scene portrait stays on disk");
   const secondScenePrompt = imagePrompts.at(-1)!;
   assert.ok(secondScenePrompt.includes(kittyOverride));
@@ -1521,6 +1519,5 @@ try {
   await app.close();
   provider.closeAllConnections(); // a failed assertion can leave a held image request open
   await new Promise<void>((resolve, reject) => provider.close((error) => (error ? reject(error) : resolve())));
-  await closeDB();
-  rmSync(fixtureDir, { recursive: true, force: true });
+  await store.remove();
 }

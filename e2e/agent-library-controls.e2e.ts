@@ -103,7 +103,7 @@ async function openAgents(
   return { panel, copies };
 }
 
-test("Agent mode filters match runtime availability and combine with search", async ({ page }, info) => {
+test("Agent mode filters match runtime availability and combine with search @desktop-only", async ({ page }, info) => {
   const { panel } = await openAgents(page);
   const cards = panel.locator("[data-agent-card]");
   const names = async () =>
@@ -204,7 +204,7 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
-test("inside a chat the agents not in it keep their store groups (#9053)", async ({ page }, info) => {
+test("inside a chat the agents not in it keep their store groups (#9053) @desktop-only", async ({ page }, info) => {
   const created = await page.request.post("/api/chats", {
     data: { name: "Agent groups fixture", mode: "roleplay", characterIds: [] },
   });

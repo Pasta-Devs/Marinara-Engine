@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
 import { showConfirmDialog } from "../../lib/app-dialogs";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { useCreateCharacter, useUploadAvatar } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
 import { useAsideOpener } from "../../hooks/use-panel-aside";
@@ -55,9 +56,8 @@ export function CreateCharacterModal({ open, onClose, defaultName = "", stepAsid
   const handleAvatarPick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => setAvatarDataUrl(reader.result as string);
-    reader.readAsDataURL(file);
+    // A file that can't be read leaves the avatar as it was.
+    void readBlobAsDataUrl(file).then(setAvatarDataUrl, () => undefined);
   };
 
   const handleCreate = async () => {

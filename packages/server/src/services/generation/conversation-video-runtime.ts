@@ -6,6 +6,7 @@ import {
   parseAgentSettingsRecord,
   type GeneratedSceneVideo,
   type VideoReferenceImage,
+  bytesToBase64,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
@@ -400,7 +401,7 @@ async function planFirstFrame(
     if (!image || !path) throw new ChatVideoError(404, "Gallery image not found");
     return {
       kind: "gallery",
-      image: await toVideoReferenceImage(readFileSync(path).toString("base64")),
+      image: await toVideoReferenceImage(bytesToBase64(readFileSync(path))),
       tag: `gallery:${image.id}`,
       path: `gallery/${image.filePath.replace(/\\/g, "/")}`,
       picturePrompt: excerptIllustrationPromptForVideo(image.prompt, PICTURE_PROMPT_MAX_CHARS),
@@ -575,7 +576,7 @@ async function takeSelfieFrame(
     if (!image || !path) throw new ChatVideoError(502, "The selfie for this video could not be saved.");
     return {
       kind: "selfie",
-      image: await toVideoReferenceImage(readFileSync(path).toString("base64")),
+      image: await toVideoReferenceImage(bytesToBase64(readFileSync(path))),
       tag: `gallery:${image.id}`,
       path: `gallery/${image.filePath.replace(/\\/g, "/")}`,
     };

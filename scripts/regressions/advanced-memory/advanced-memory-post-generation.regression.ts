@@ -1,20 +1,16 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-scene-post-generation-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("scene-post-generation");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
@@ -78,10 +74,8 @@ const sceneDecision = (transcript: Array<{ messageNumber: number; content: strin
 let finishStream: (() => void) | undefined;
 let streamFinished = false;
 let streamGate: Promise<void> | undefined;
-const provider = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider(async (req, res, raw) => {
+  const body = JSON.parse(raw);
   if (req.url?.endsWith("/systemone")) {
     decisionRequests.push(body);
     calls.push({ kind: "decision", messages: [] });
@@ -318,15 +312,12 @@ const halfOf = (text: string) => Math.floor(estimateChatSummaryTokens(text) / 2)
 const shortReply = (prompt: string) =>
   (JSON.parse(prompt).at(-1).content as string).replace(/(\S+)(?: \1)+/gu, "SHORT $1");
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Scene fixture",
     provider: "custom",
     model: "fixture",
     apiKey: "fixture",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     maxContext: 16_384,
     maxTokensOverride: 1024,
     embeddingModel: "fixture-embedding",
@@ -816,7 +807,7 @@ try {
     name: "Dedicated memory decisions",
     provider: "decision",
     decisionSource: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}`,
+    baseUrl: provider.origin,
     model: "jev-fixture",
     apiKey: "",
   });
@@ -1163,7 +1154,7 @@ try {
     provider: "custom",
     model: "fixture",
     apiKey: "fixture",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     maxContext: 16_384,
     embeddingModel: "fixture-embedding",
   });
@@ -3207,10 +3198,8 @@ try {
   finishStream?.();
   for (const chatId of chatIds) await memory.cancel(chatId);
   replaceBuiltInAgentDefinitions([]);
-  provider.closeAllConnections();
-  await new Promise<void>((done) => provider.close(() => done()));
+  await provider.close();
   await app.close();
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await store.remove();
 }
 process.stdout.write("Main Roleplay streaming, agent isolation and post-generation scene-end archiving passed.\n");

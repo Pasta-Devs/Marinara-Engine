@@ -1,16 +1,15 @@
-import { mkdir, unlink } from "node:fs/promises";
-import { join } from "node:path";
 import {
   getVideoGenMaxResponseBytes,
   getVideoGenTimeoutMs,
   getVideoReferencePublicBaseUrl,
   isDebugAgentsEnabled,
+  readPositiveIntervalEnv,
 } from "../../config/runtime-config.js";
-import { DATA_DIR } from "../../utils/data-dir.js";
+import { gameSceneVideoSavePath } from "../../platform/game-scene-video-files.js";
 import { newId } from "../../utils/id-generator.js";
 import { GenerationTimeoutError } from "../../lib/app-error.js";
 import { debugJson, logger, logDebugOverride } from "../../lib/logger.js";
-import { assertInsideDir, resolveInside, safeFetch } from "../../utils/security.js";
+import { safeFetch } from "../../utils/security.js";
 import { notifyGenerationFallback } from "../generation/fallback-notification.js";
 import {
   mediaProviderLaneKey,
@@ -49,8 +48,8 @@ export type {
   VideoGenerationRequest,
   VideoGenerationResult,
 } from "@marinara-engine/shared";
+export { removeSavedVideoFromDisk } from "../../platform/game-scene-video-files.js";
 
-const GAME_SCENE_VIDEOS_DIR = join(DATA_DIR, "game-scene-videos");
 const VIDEO_GEN_TIMEOUT = getVideoGenTimeoutMs();
 const MAX_VIDEO_RESPONSE_BYTES = getVideoGenMaxResponseBytes();
 const MAX_VIDEO_JSON_RESPONSE_BYTES = Math.ceil((MAX_VIDEO_RESPONSE_BYTES * 4) / 3) + 1024 * 1024;
@@ -65,13 +64,6 @@ const DEFAULT_XAI_VIDEO_RESOLUTION = "720p";
 const DEFAULT_SEEDANCE_VIDEO_RESOLUTION = "720p";
 const LITTERBOX_UPLOAD_URL = "https://litterbox.catbox.moe/resources/internals/api.php";
 const LITTERBOX_EXPIRY_VALUES = new Set<VideoReferencePublicUploadExpiry>(["1h", "12h", "24h", "72h"]);
-
-function readPositiveIntervalEnv(name: string, fallbackMs: number) {
-  const raw = process.env[name]?.trim();
-  if (!raw) return fallbackMs;
-  const parsed = Number(raw);
-  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallbackMs;
-}
 
 const GOOGLE_VEO_POLL_INTERVAL_MS = readPositiveIntervalEnv("GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS", 10_000);
 const XAI_POLL_INTERVAL_MS = readPositiveIntervalEnv("XAI_VIDEO_POLL_INTERVAL_MS", 5_000);
@@ -259,21 +251,12 @@ export function resolveVideoRequestDuration(
 }
 
 export async function saveVideoToDisk(chatId: string, base64: string): Promise<string> {
-  const dir = resolveInside(GAME_SCENE_VIDEOS_DIR, chatId);
-  await mkdir(dir, { recursive: true });
   const filename = `${newId()}.mp4`;
-  const filePath = assertInsideDir(GAME_SCENE_VIDEOS_DIR, join(dir, filename));
+  const filePath = await gameSceneVideoSavePath(chatId, filename);
   const buffer = Buffer.from(base64, "base64");
   if (!isMp4Buffer(buffer)) throw new Error("Provider returned data that is not a valid MP4 file");
   await writeFileAtomic(filePath, buffer);
   return `${chatId}/${filename}`;
-}
-
-export async function removeSavedVideoFromDisk(filePath: string): Promise<void> {
-  const fullPath = resolveInside(GAME_SCENE_VIDEOS_DIR, filePath);
-  await unlink(fullPath).catch((error: NodeJS.ErrnoException) => {
-    if (error.code !== "ENOENT") throw error;
-  });
 }
 
 export function normalizeVideoService(value: string): string {

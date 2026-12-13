@@ -311,7 +311,11 @@ class SidecarProcessService {
     this.clearStartupFailure();
     this.unexpectedCrashCount = 0;
     this.unexpectedCrashWindowStartedAt = 0;
-    sidecarModelService.setStatus(sidecarModelService.getConfiguredModelRef() ? "downloaded" : "not_downloaded");
+    // A config not read yet has no status to reset: reading it detects this same status. Reading it here would create
+    // the model folders on a host that never uses them, as in the Lite build's shutdown.
+    if (sidecarModelService.isConfigLoaded()) {
+      sidecarModelService.setStatus(sidecarModelService.getConfiguredModelRef() ? "downloaded" : "not_downloaded");
+    }
   }
 
   killCurrentChildForProcessExit(): void {

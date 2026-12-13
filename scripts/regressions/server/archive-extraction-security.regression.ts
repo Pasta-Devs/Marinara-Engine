@@ -12,13 +12,14 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { createServer, get } from "node:http";
+import { get } from "node:http";
 import { createRequire } from "node:module";
 import * as os from "node:os";
 import { dirname, join } from "node:path";
 import { runInNewContext } from "node:vm";
 import AdmZip from "adm-zip";
 import type { SidecarDownloadProgress } from "@marinara-engine/shared";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 const workDir = mkdtempSync(join(os.tmpdir(), "marinara-extraction-security-"));
 process.env.DATA_DIR = join(workDir, "data");
@@ -30,7 +31,7 @@ const packageZip = new AdmZip();
 packageZip.addFile("native/runtime.dll", payload);
 const packageArchive = packageZip.toBuffer();
 let baseUrl = "";
-const server = createServer((request, response) => {
+const server = await startFakeProvider((request, response) => {
   if (request.url === "/index.json") {
     response.setHeader("content-type", "application/json");
     response.end(JSON.stringify({ resources: [{ "@type": "PackageBaseAddress/3.0.0", "@id": `${baseUrl}/flat/` }] }));
@@ -43,10 +44,7 @@ const server = createServer((request, response) => {
     response.end(body);
   }
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert.ok(address && typeof address !== "string");
-baseUrl = `http://127.0.0.1:${address.port}`;
+baseUrl = server.origin;
 
 try {
   const outside = join(workDir, "outside");
@@ -228,6 +226,6 @@ try {
 
   console.info("Archive extraction security regressions passed.");
 } finally {
-  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  await server.close();
   rmSync(workDir, { recursive: true, force: true });
 }

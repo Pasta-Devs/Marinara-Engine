@@ -15,7 +15,6 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf
 const modal = read("../../packages/client/src/components/modals/create-connection/CreateConnectionModalContent.tsx");
 const picker = read("../../packages/client/src/components/connections/ConnectionSelect.tsx");
 const access = read("../../packages/client/src/components/modals/create-connection/AccessStep.tsx");
-const backup = read("../../packages/server/src/routes/backup.routes.ts");
 const connections = read("../../packages/server/src/routes/connections.routes.ts");
 const presence = read("../../packages/server/src/routes/generate/conversation-presence-runtime.ts");
 const generation = read("../../packages/server/src/routes/generate.routes.ts");
@@ -27,7 +26,6 @@ assert.match(
   /const discardFreshAccount = async \(\) => \{[\s\S]*?deleteRow\.mutateAsync\(current\.connectionId\)/,
 );
 assert.match(access, /failure === "key"[\s\S]*?add-connection-key/);
-assert.doesNotMatch(backup, /Profile connection records must include a non-empty model ID/);
 assert.match(connections, /Object\.hasOwn\(body, "model"\)[\s\S]*?non-empty model ID/);
 assert.match(services, /custom: \["chat", "image", "local"\]/);
 assert.match(models, /props\.service === "custom"[\s\S]*?kind === "image"/);

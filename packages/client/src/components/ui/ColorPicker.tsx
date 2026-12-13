@@ -44,6 +44,8 @@ interface ColorPickerProps {
   clearLabel?: string;
   /** Value restored by the clear/reset action. Defaults to empty string. */
   clearValue?: string;
+  /** No clear/reset button of its own: the setting's own Reset puts back this and its other parts (Text outline). */
+  hideClear?: boolean;
   /** Optional compact control shown beside the label. */
   headerAction?: ReactNode;
   /** Prevent editing while still showing the current preview. */
@@ -485,6 +487,7 @@ export function ColorPicker({
   emptyPreviewValue = "",
   clearLabel = "Clear",
   clearValue = "",
+  hideClear = false,
   headerAction,
   disabled = false,
   panelOnly = false,
@@ -647,7 +650,7 @@ export function ColorPicker({
   // Palette picks keep the current opacity; fields without the opacity strip always pick opaque colours.
   const solidAlpha = opacity && solidSliderColor ? hexAlpha(solidSliderColor) : 1;
   const activeGradientStop = parseGradientColorStop(gradientStops[activeStop] ?? "");
-  const showClear = clearValue ? value !== clearValue : !!value;
+  const showClear = !hideClear && (clearValue ? value !== clearValue : !!value);
   const displayStyle = previewValue
     ? isCssGradient(previewValue)
       ? { background: previewValue }

@@ -1,26 +1,9 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { AvatarCrop, PartyDialogueLine } from "@marinara-engine/shared";
 import { CHARACTER_COLOR_CLASS } from "../../lib/chat-widget-colors";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { nameColorStyle } from "../../lib/inline-name-colors";
 import { formatNarration } from "./game-narration-format";
-
-/** Build inline style for a color that may be a plain color or a CSS gradient. */
-export function nameColorStyle(color?: string): CSSProperties | undefined {
-  if (!color) return undefined;
-  if (color.includes("gradient(")) {
-    return {
-      backgroundImage: color,
-      backgroundRepeat: "no-repeat",
-      backgroundSize: "100% 100%",
-      WebkitBackgroundClip: "text",
-      WebkitTextFillColor: "transparent",
-      backgroundClip: "text",
-      color: "transparent",
-      display: "inline-block",
-    };
-  }
-  return { color };
-}
 
 export type SpeakerAvatarInfo = {
   url: string;

@@ -96,6 +96,7 @@ import {
   MAX_EXPERIENCE_STATE_CHARS,
   readPersonaFields,
   type PersonaFields,
+  bytesToBase64,
 } from "@marinara-engine/shared";
 import {
   gameCardTemperament,
@@ -648,6 +649,7 @@ import { loadGameVideoPrompt } from "../services/video/game-video-prompt.js";
 import { resolveSceneVideoPrompt, SceneVideoPromptReviewError } from "../services/video/scene-video-prompt-review.js";
 import { now } from "../utils/id-generator.js";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { resolveInside } from "../utils/security.js";
 import { sendValidatedMediaFile, validateVideoAssetFile } from "../utils/media-file-security.js";
 import {
@@ -2131,7 +2133,7 @@ async function addGeneratedIllustrationToGallery(opts: {
   try {
     const ext = extname(assetPath).toLowerCase().replace(/^\./, "") || "png";
     const assetBuffer = readFileSync(assetPath);
-    const filePath = saveImageToDisk(opts.chatId, assetBuffer.toString("base64"), ext);
+    const filePath = saveImageToDisk(opts.chatId, bytesToBase64(assetBuffer), ext);
     const fileSeed = opts.generation?.seed ?? readNovelAiPngSeed(assetBuffer) ?? undefined;
     const generation =
       opts.generation && opts.generation.seed === undefined && fileSeed !== undefined
@@ -2162,7 +2164,7 @@ async function addGeneratedIllustrationToGallery(opts: {
 // Validation Schemas
 
 const GENERATED_ILLUSTRATION_TAG_PREFIX = "backgrounds:illustrations:";
-const GAME_SCENE_VIDEOS_ROOT = join(DATA_DIR, "game-scene-videos");
+const GAME_SCENE_VIDEOS_ROOT = dataPath(DATA_DIR, "gameSceneVideos");
 const GAME_SCENE_VIDEO_FILENAME_RE = /^[A-Za-z0-9_-]+\.mp4$/;
 
 type GameSceneVideoRow = NonNullable<Awaited<ReturnType<ReturnType<typeof createGameSceneVideosStorage>["getById"]>>>;
@@ -2203,7 +2205,7 @@ function resolveGeneratedIllustrationAssetPath(tag: unknown): string | null {
 }
 
 async function readOmniReferenceImage(path: string, url?: string | null): Promise<VideoReferenceImage> {
-  return toVideoReferenceImage(readFileSync(path).toString("base64"), url);
+  return toVideoReferenceImage(bytesToBase64(readFileSync(path)), url);
 }
 
 function titleCaseSlug(value: string): string {
@@ -11173,7 +11175,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     }
   });
 
-  // GET /game/:gameId/sessions
   app.get<{ Params: { gameId: string } }>("/:gameId/sessions", async (req) => {
     const chats = createChatsStorage(app.db);
     const sessions = await chats.listByGroup(req.params.gameId);
