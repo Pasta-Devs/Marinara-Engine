@@ -372,8 +372,8 @@ export function useEntriesAcrossLorebooks(lorebookIds: string[]): {
 }
 
 /**
- * An entry added or removed changes the book's entry count, which the Lorebooks list and the book's own header read:
- * the list kept the old count after an entry was added or deleted.
+ * Refetches what shows a book's entry count (the Lorebooks list and its pages, the category lists and the book's own
+ * header), for every change that adds or removes entries.
  */
 export function refreshEntryCounts(qc: QueryClient, lorebookId: string) {
   void qc.invalidateQueries({ queryKey: lorebookKeys.list() });
