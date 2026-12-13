@@ -2459,6 +2459,9 @@ function RoleplaySetupWizard({
   // Search state for the agent picker
   const [agentSearch, setAgentSearch] = useState("");
   const [agentAddPreview, setAgentAddPreview] = useState<AgentAddPreview | null>(null);
+  // An agent's settings opened here and left for another agent wait for it: picking another agent dropped the open
+  // one's edits without a word (QC panel 8 V-52). Opening it again shows them; adding or removing it clears them.
+  const agentAddDraftsRef = useRef(new Map<string, AgentAddPreview>());
 
   // Card questions, asked when leaving the Persona & Characters step (on the setup page: on Start).
   const finishWizardRef = useRef<(() => Promise<void>) | null>(null);
@@ -2945,6 +2948,13 @@ function RoleplaySetupWizard({
 
   const openAgentAddPreview = useCallback(
     (agent: AvailableAgent) => {
+      if (agentAddPreview && agentAddPreview.agent.id !== agent.id)
+        agentAddDraftsRef.current.set(agentAddPreview.agent.id, agentAddPreview);
+      const draft = agentAddDraftsRef.current.get(agent.id);
+      if (draft) {
+        setAgentAddPreview(draft);
+        return;
+      }
       const config = agentConfigsByType.get(agent.id) ?? null;
       const mergedSettings = mergeBuiltInAgentSettings(agent.id, config?.settings);
       const intervalMeta = getAgentRunIntervalMeta(agent.id, agent.builtIn);
@@ -2982,6 +2992,7 @@ function RoleplaySetupWizard({
       });
     },
     [
+      agentAddPreview,
       agentConfigsByType,
       charInfoMap,
       chatCharIds,
@@ -2999,6 +3010,7 @@ function RoleplaySetupWizard({
         id: chat.id,
         activeAgentIds: latestActiveAgentIds.filter((id) => id !== agentId),
       });
+      agentAddDraftsRef.current.delete(agentId);
       if (agentAddPreview?.agent.id === agentId) setAgentAddPreview(null);
     },
     [agentAddPreview?.agent.id, chat.id, readLatestActiveAgentIds, updateMeta],
@@ -3066,6 +3078,7 @@ function RoleplaySetupWizard({
       toast.success(
         localizeUi("ui.chat.chatsettingsdrawer.addedValue1YouCanAccessItsSettingsInAgents", { value1: agent.name }),
       );
+      agentAddDraftsRef.current.delete(agent.id);
       setAgentAddPreview(null);
     } catch (error) {
       toastError(error, localizeUi("ui.chat.roleplaysetupwizard.couldNotAddThisAgentToTheChat"));
@@ -3518,7 +3531,11 @@ function RoleplaySetupWizard({
             <div className="flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setAgentAddPreview(null)}
+                onClick={() => {
+                  // Cancel drops this agent's edits; leaving it for another agent keeps them.
+                  agentAddDraftsRef.current.delete(agentAddPreview.agent.id);
+                  setAgentAddPreview(null);
+                }}
                 disabled={addingAgentToChat}
                 className={WIZARD_GHOST_BUTTON_CLASS}
               >
