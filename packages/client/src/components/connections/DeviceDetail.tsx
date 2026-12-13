@@ -512,7 +512,9 @@ function LocalModelDetail() {
       ? (variants.find((model) => model.quantization === previewQuant) ?? null)
       : null;
   const active = preview ?? installedVariant;
-  const variantName = (variant: { label: string }) => variant.label.split(" — ")[0];
+  // "Gemma 4 E2B Q4": the file's name with its size class, so Replace names two different things.
+  const variantName = (variant: { label: string; quantization: SidecarQuantization }) =>
+    `${variant.label.split(" — ")[0]} ${QUANT_LABEL[variant.quantization]}`;
   const replaceVariant = async () => {
     if (!preview) return;
     const from = modelDisplayName ?? (installedVariant ? variantName(installedVariant) : "");
@@ -655,14 +657,17 @@ function LocalModelDetail() {
               : localizeUi("connections.device.sizeBackend", { size: formatBytes(modelSize!), backend: backendLabel })}
           </FactRow>
         )}
-        <FactRow label={localizeUi("connections.device.fact.usedBy")}>
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span>{usedBy.length ? usedBy.join(", ") : localizeUi("connections.device.usedBy.none")}</span>
-            <span className="w-full text-[0.6875rem] text-[var(--muted-foreground)]">
-              {localizeUi("connections.device.notForRoleplay")}
+        {/* What uses the installed file; a previewed one is used by nothing yet. */}
+        {!preview && (
+          <FactRow label={localizeUi("connections.device.fact.usedBy")}>
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span>{usedBy.length ? usedBy.join(", ") : localizeUi("connections.device.usedBy.none")}</span>
+              <span className="w-full text-[0.6875rem] text-[var(--muted-foreground)]">
+                {localizeUi("connections.device.notForRoleplay")}
+              </span>
             </span>
-          </span>
-        </FactRow>
+          </FactRow>
+        )}
         {isDownloaded && <UnloadWhenUnusedRow />}
       </section>
       {preview && !isDownloading && (
@@ -672,7 +677,7 @@ function LocalModelDetail() {
           onClick={() => void replaceVariant()}
         />
       )}
-      {isDownloaded ? (
+      {preview ? null : isDownloaded ? (
         <div className="flex flex-col gap-1.5">
           <button
             type="button"
@@ -772,7 +777,7 @@ function LocalModelDetail() {
         </section>
       ) : null}
       {/* Same as the decision model's page: the downloaded files can be removed from here. */}
-      {isDownloaded && !isDownloading && (
+      {isDownloaded && !isDownloading && !preview && (
         <button
           type="button"
           disabled={removing}

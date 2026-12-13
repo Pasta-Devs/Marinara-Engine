@@ -754,7 +754,7 @@ export function DecisionModelModal() {
       )}
 
       {/* Switching it off keeps its files, and deleting them must not require switching it back on. */}
-      {hasInstall && (
+      {hasInstall && !switching && (
         <button
           type="button"
           disabled={busy}
