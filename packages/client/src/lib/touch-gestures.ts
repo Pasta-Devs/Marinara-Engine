@@ -1,5 +1,5 @@
 // ──────────────────────────────────────────────
-// Touch gestures catalog (Settings › Shortcuts › Touch gestures, docs/home/shortcuts-and-gestures.md)
+// Touch gestures catalog (Settings › Touch gestures on phones, end of Settings › General on tablets, docs/home/shortcuts-and-gestures.md)
 // ──────────────────────────────────────────────
 // Every entry mirrors a gesture that exists in the code; the comment above it
 // names where. Keep this list in sync when adding or removing a gesture.

@@ -41,7 +41,7 @@ Click **Next** to go to the next card. On a phone or tablet the cards and highli
 | 7 | **Tabs and search** | The tabs in the top bar (a page you only look at shows in italics until you keep it) and the **+** button for Search (<kbd>Ctrl</kbd>+<kbd>K</kbd>). On a phone, or a tablet held upright, it says to tap the title in the middle of the top bar to search. On a tablet held sideways, it says to tap **+**. |
 | 8 | **The Docs, and you're set!** | The **Docs** button, the language list for the guides, and **Teach me the AI basics**. |
 
-On a phone or tablet the tour adds a **Handy gestures** card before the last one (nine steps in all). It ends by saying where to turn the swipes off: **Settings → Shortcuts → Touch gestures** (on a phone or tablet without a keyboard, **Touch gestures** is at the end of **Settings → General**).
+On a phone or tablet the tour adds a **Handy gestures** card before the last one (nine steps in all). It ends by saying where to turn the swipes off: **Settings → Touch gestures** on a phone, or the end of **Settings → General** on a tablet.
 
 A phone, and a tablet held upright, use the phone layout: the Library is behind the stack button at the top right, Chats are at the top of the same page, search is behind the title (or <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>K</kbd> with a keyboard), and the Docs are in the Library. A tablet turned sideways uses the computer layout, with the **Docs** button and search in the top bar. The tour shows the layout you are holding.
 

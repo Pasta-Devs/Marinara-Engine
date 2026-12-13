@@ -127,4 +127,4 @@ Hold a message to open its actions. Each swipe and pull also has a button:
 
 ### Turning swipes off
 
-**Settings › Touch gestures** has a switch, **Swipe gestures on touch screens**. Turning it off stops the title, reply and chat row swipes, so a sideways drag only scrolls. Back from the edge, pulling down, and pressing and holding keep working.
+**Settings › Touch gestures** on a phone (at the end of **Settings › General** on a tablet) has a switch, **Swipe gestures on touch screens**. Turning it off stops the title, reply and chat row swipes, so a sideways drag only scrolls. Back from the edge, pulling down, and pressing and holding keep working.
