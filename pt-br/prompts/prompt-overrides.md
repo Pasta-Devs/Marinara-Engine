@@ -57,7 +57,7 @@ Os botões **Generate with AI** dos editores de personagem, persona, guarda-roup
 | **Gallery** → **Generate with AI** → **Sticker sheet** (folha de stickers) | **Character Sticker Sheet** |
 | **Gallery** → **Generate with AI** → **Emoji sheet** (folha de emojis) | **Character Emoji Sheet** |
 | Editor de lorebook → capa → **Generate with AI** | **Lorebook Cover** |
-| **Sprites** → **Full-body** (corpo inteiro) → **Generate Sprites** | **Full-Body Sprite Framing**, adicionado depois do modelo do sprite de corpo inteiro |
+| **Sprites** → **Full-body** (corpo inteiro) → **Generate Sprites** (gerar sprites) | **Full-Body Sprite Framing**, adicionado depois do modelo do sprite de corpo inteiro |
 
 **Character Avatar Portrait** e **Wardrobe Outfit Picture** são o prompt de imagem ao qual as tags do seu perfil de estilo são adicionadas. `${appearance}` é a aparência informada na janela **Generate with AI**. Para um item do guarda-roupa, é o personagem usando o item. A aparência só é enviada onde o seu modelo tem `${appearance}`. O texto embutido depende da **Prompt grammar** (gramática do prompt) do seu perfil de estilo de imagem. Com **Natural language** ou **Hybrid**, e com o perfil de estilo **Off** (desativado), é uma frase. Com **Tags** ou **Danbooru tags**, são tags. Quando o perfil já tem as próprias tags de avatar, o texto de avatar embutido ali é só `${appearance}`. Um modelo que você salva é enviado como você o escreveu, seja qual for a gramática. As tags que o seu perfil de estilo já adiciona, como `upper body`, não são enviadas duas vezes. Veja [Perfis de estilo de imagem](../media/style-profiles.md).
 
