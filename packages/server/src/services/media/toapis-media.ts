@@ -2,6 +2,8 @@
 // Contract reference: https://docs.toapis.com/docs/cn/api-reference/tasks/video-status
 // Adapted from ToAPIs-2025/lower-cost-marinara-media-toapis (AGPL-3.0).
 import {
+  base64ToBytes,
+  bytesToBase64,
   isToAPIsMediaUrl,
   type ImageGenRequest,
   type ImageGenResult,
@@ -110,11 +112,11 @@ async function api(
   return result as Task;
 }
 
-function referenceBytes(base64: string, declaredType: string): Buffer {
+function referenceBytes(base64: string, declaredType: string): Uint8Array {
   const encoded = base64.replace(/^data:[^,]+,/, "").replace(/\s/g, "");
   if (!encoded || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded) || encoded.length % 4 === 1)
     throw new Error("Invalid reference image base64");
-  const bytes = Buffer.from(encoded, "base64");
+  const bytes = base64ToBytes(encoded);
   const info = resolveValidatedImage(bytes);
   if (
     !info ||
@@ -130,7 +132,7 @@ function referenceBytes(base64: string, declaredType: string): Buffer {
 async function upload(
   base: string,
   key: string,
-  bytes: Buffer,
+  bytes: Uint8Array,
   mimeType: string,
   signal?: AbortSignal,
 ): Promise<string> {
@@ -325,7 +327,7 @@ export async function generateToAPIsImage(
     const info = resolveValidatedImage(raw);
     if (!info) throw new Error("ToAPIs returned an invalid image payload");
     const ext = info.mimeType === "image/jpeg" ? "jpg" : info.mimeType.split("/")[1]!;
-    return { base64: raw.toString("base64"), mimeType: info.mimeType, ext };
+    return { base64: bytesToBase64(raw), mimeType: info.mimeType, ext };
   } catch (error) {
     throw new ToAPIsSubmittedTaskError(error);
   }
@@ -370,7 +372,7 @@ export async function generateToAPIsVideo(
     const raw = await download(outputUrl, maxResponseBytes, request.signal);
     if (raw.length < 12 || raw.subarray(4, 8).toString("ascii") !== "ftyp")
       throw new Error("ToAPIs returned a non-MP4 payload");
-    return { base64: raw.toString("base64"), mimeType: "video/mp4", ext: "mp4" };
+    return { base64: bytesToBase64(raw), mimeType: "video/mp4", ext: "mp4" };
   } catch (error) {
     throw new ToAPIsSubmittedTaskError(error);
   }

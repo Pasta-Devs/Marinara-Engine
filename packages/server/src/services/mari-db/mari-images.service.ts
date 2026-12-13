@@ -4,6 +4,7 @@ import { mkdir, readFile, readdir, unlink } from "node:fs/promises";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import {
   buildChatImageGenerationRecord,
+  bytesToBase64,
   inferImageSource,
   imageEditValidationError,
   isNativeNovelAiUrl,
@@ -1037,7 +1038,7 @@ async function imageFromFile(path: string, label: string, appFolder?: string): P
   return {
     label,
     buffer,
-    base64: buffer.toString("base64"),
+    base64: bytesToBase64(buffer),
     mimeType: imageInfo.mimeType,
     ext: imageInfo.ext,
   };
@@ -1625,7 +1626,7 @@ export class MariImagesService {
         ...(input.editMode
           ? {
               editMode: input.editMode,
-              sourceImage: previewBuffer!.toString("base64"),
+              sourceImage: bytesToBase64(previewBuffer!),
               ...(input.editMode === "infill"
                 ? { maskImage: input.maskImage, addOriginalImage: true }
                 : { noise: input.noise }),
@@ -2375,7 +2376,7 @@ export class MariImagesService {
     const looked = [];
     for (const { ref, image } of sources) {
       const { data, ...preview } = await prepareMariLookPreview(sharp, image.buffer, longSide);
-      images.push(`data:image/jpeg;base64,${data.toString("base64")}`);
+      images.push(`data:image/jpeg;base64,${bytesToBase64(data)}`);
       looked.push({
         image: images.length,
         ref: ref.startsWith("data:") || ref.length > 200 ? image.label : ref,
