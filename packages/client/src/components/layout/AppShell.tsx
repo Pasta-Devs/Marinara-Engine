@@ -133,6 +133,7 @@ import {
 import { isModalOverlayOpen } from "../../lib/layer-stack";
 import { useCardEditorLibraryRouting } from "../../hooks/use-card-editor-library-routing";
 import { DockRow } from "../ui/window-dock/WindowDock";
+import { keepSideScrollAtZero } from "../../lib/keep-side-scroll";
 import { useShownDockLayout } from "../../stores/window-dock.store";
 
 const SpotifyMobileWidget = lazy(() =>
@@ -2579,7 +2580,10 @@ export function AppShell({
           ) : (
             <TopBar mobileTopbarNavigation={shellOverlayMode} />
           )}
-          <div className="mari-app-background-paint relative flex flex-1 flex-col overflow-hidden">
+          <div
+            className="mari-app-background-paint relative flex flex-1 flex-col overflow-hidden"
+            onScroll={keepSideScrollAtZero}
+          >
             {/* A narrow main side of a split shows its page in its own frame (SplitMainFrame, below). */}
             {mainPageHidden ? null : (
               <>
@@ -2607,6 +2611,7 @@ export function AppShell({
                       "mari-app-background-paint flex flex-1 flex-col overflow-hidden",
                       chatHiddenByPage && "hidden",
                     )}
+                    onScroll={keepSideScrollAtZero}
                     style={
                       {
                         "--tracker-panel-hud-clear-left": `${trackerPanelSide === "left" ? trackerPanelHudClearance : 0}px`,
