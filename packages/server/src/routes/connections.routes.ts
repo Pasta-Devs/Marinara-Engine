@@ -581,6 +581,12 @@ export async function connectionsRoutes(app: FastifyInstance) {
   });
 
   app.post<{ Params: { id: string } }>("/:id/test-message", async (req, reply) => {
+    // Cancel in the editor closes the request: stop the model call with it. Listen from the start, so a Cancel during
+    // the setup below is not missed. A close after the reply was sent changes nothing, so the listener can stay.
+    const cancelled = new AbortController();
+    reply.raw.once("close", () => {
+      if (!reply.raw.writableEnded) cancelled.abort();
+    });
     const conn = await storage.getWithKey(req.params.id);
     if (!conn) return unusableConnection(req.params.id, reply);
 
@@ -605,17 +611,8 @@ export async function connectionsRoutes(app: FastifyInstance) {
     if (!baseUrl && !isLocalAuthProvider(conn.provider)) {
       return reply.status(400).send({ error: "No base URL configured" });
     }
-    // Cancel in the editor closes the request: stop the model call with it.
-    const cancelled = new AbortController();
-    const onClose = () => {
-      if (!reply.raw.writableEnded) cancelled.abort();
-    };
-    reply.raw.once("close", onClose);
-    try {
-      return await testChatMessage(conn, baseUrl, readDebugMode(req.body), cancelled.signal);
-    } finally {
-      reply.raw.off("close", onClose);
-    }
+    if (cancelled.signal.aborted) return reply;
+    return testChatMessage(conn, baseUrl, readDebugMode(req.body), cancelled.signal);
   });
 }
 

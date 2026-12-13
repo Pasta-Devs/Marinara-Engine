@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import type { GenerationFallbackNotice } from "@marinara-engine/shared";
 
 process.env.FALLBACK_FIRST_OUTPUT_TIMEOUT_MS = "10000";
-const { BaseLLMProvider } = await import("../../../packages/server/src/services/llm/base-provider.js");
+const { BaseLLMProvider, markLlmRequestActivity } =
+  await import("../../../packages/server/src/services/llm/base-provider.js");
 const { FirstOutputDeadline, withConnectionFallbackProvider } =
   await import("../../../packages/server/src/services/llm/connection-fallback-provider.js");
 type ChatMessage = import("../../../packages/server/src/services/llm/base-provider.js").ChatMessage;
@@ -48,6 +49,8 @@ class SilentProvider extends BaseLLMProvider {
     await new Promise(() => undefined);
   }
   override async chatComplete(_messages: ChatMessage[], _options: ChatOptions): Promise<ChatCompletionResult> {
+    // Keepalive bytes keep arriving (SSE comments), but no text or reasoning ever does.
+    setInterval(() => markLlmRequestActivity(), 500).unref();
     return new Promise(() => undefined);
   }
 }
@@ -67,7 +70,8 @@ class SlowProvider extends BaseLLMProvider {
     super("", "");
   }
   async *chat(_messages: ChatMessage[], options: ChatOptions): AsyncGenerator<string, void, unknown> {
-    options.onThinking?.("Let me think.");
+    // A reply asked for without streaming shows nothing until it is done.
+    if (options.stream !== false) options.onThinking?.("Let me think.");
     await new Promise((resolve) => setTimeout(resolve, 11_000));
     yield "Hello.";
   }
@@ -78,7 +82,7 @@ class SlowProvider extends BaseLLMProvider {
 }
 
 /** A primary still at work past the deadline keeps the turn: reasoning the caller does not show, or a reply not streamed. */
-const runSlow = async (kind: "chat" | "chatComplete") => {
+const runSlow = async (kind: "chat" | "chatNotStreamed" | "chatComplete") => {
   const notices: GenerationFallbackNotice[] = [];
   const provider = withConnectionFallbackProvider({
     primary: new SlowProvider(),
@@ -94,12 +98,14 @@ const runSlow = async (kind: "chat" | "chatComplete") => {
   const messages: ChatMessage[] = [{ role: "user", content: "Hi" }];
   let text = "";
   if (kind === "chatComplete") text = (await provider.chatComplete(messages, { model: "m" })).content ?? "";
-  else for await (const chunk of provider.chat(messages, { model: "m" })) text += chunk;
+  else
+    for await (const chunk of provider.chat(messages, { model: "m", stream: kind === "chat" ? undefined : false }))
+      text += chunk;
   assert.equal(text, "Hello.", `${kind}: the slow primary answered`);
   assert.equal(notices.length, 0, `${kind}: no fallback for a primary at work`);
 };
 
-const run = async (kind: "chat" | "chatComplete") => {
+const run = async (kind: "chat" | "chatComplete" | "keepaliveOnly") => {
   const notices: GenerationFallbackNotice[] = [];
   const controller = new AbortController();
   const provider = withConnectionFallbackProvider({
@@ -122,6 +128,16 @@ const run = async (kind: "chat" | "chatComplete") => {
       await provider.chatComplete(messages, { model: "m", signal: controller.signal, onToken: () => undefined });
       return;
     }
+    if (kind === "keepaliveOnly") {
+      await provider.chatComplete(messages, {
+        model: "m",
+        signal: controller.signal,
+        stream: true,
+        onToken: () => undefined,
+        onTokenKeepaliveOnly: true,
+      });
+      return;
+    }
     for await (const _chunk of provider.chat(messages, { model: "m", signal: controller.signal })) {
       /* nothing comes */
     }
@@ -136,7 +152,14 @@ const run = async (kind: "chat" | "chatComplete") => {
 };
 // The deadline's timer does not hold a server open, so this script holds itself open while it waits.
 const keepAlive = setInterval(() => undefined, 1_000);
-await Promise.all([run("chat"), run("chatComplete"), runSlow("chat"), runSlow("chatComplete")]);
+await Promise.all([
+  run("chat"),
+  run("chatComplete"),
+  run("keepaliveOnly"),
+  runSlow("chat"),
+  runSlow("chatNotStreamed"),
+  runSlow("chatComplete"),
+]);
 clearInterval(keepAlive);
 
 console.info("Fallback first-output deadline: a silent primary gives way to its If it fails model.");
