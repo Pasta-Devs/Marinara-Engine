@@ -27,6 +27,7 @@ import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { parsePersonaBarsJson } from "../personas/persona-card-view";
 import { RulesetSheetsSection } from "../rulesets/RulesetSheetsSection";
 import { ColorField } from "../ui/ColorPicker";
+import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { StateEditModeSwitch, type StateEditMode } from "../ui/state-editor/StateEditModeSwitch";
 import { StateJsonError, StateJsonField } from "../ui/state-editor/StateJsonField";
 import { StatIconPicker } from "../ui/StatIconPicker";
@@ -445,12 +446,13 @@ function PersonaStats({
                       <span className="text-[0.625rem] text-[var(--muted-foreground)]">
                         {localizeUi("ui.personas.personastatstab.max")}
                       </span>
-                      <input
-                        type="number"
+                      <DraftNumberInput
                         value={bar.max}
-                        onChange={(e) => updateBar(i, "max", parseInt(e.target.value) || 1)}
-                        className="w-14 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
                         min={1}
+                        allowEmpty
+                        commitOnValidChange
+                        onCommit={(next) => updateBar(i, "max", next ?? 1)}
+                        className="w-14 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
                       />
                       <button
                         type="button"
