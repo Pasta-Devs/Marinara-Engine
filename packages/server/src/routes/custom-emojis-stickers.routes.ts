@@ -19,6 +19,7 @@ import {
 } from "../utils/media-file-security.js";
 import { readImageDimensionsFromBuffer, readImageDimensionsFromFile } from "../utils/image-metadata.js";
 import { logger } from "../lib/logger.js";
+import { forgetDeletedAssetPictures } from "./generate/conversation-custom-assets.js";
 import { isFileUniqueConstraintError } from "../db/file-schema.js";
 import {
   CUSTOM_EMOJI_NAME_PATTERN,
@@ -231,6 +232,8 @@ function registerCustomImageRoutes(app: FastifyInstance, kind: CustomImageKind) 
     } catch (err) {
       logger.warn(err, "Failed to remove custom %s file %s", noun, existing.filePath);
     }
+    // Its picture vector goes with it.
+    await forgetDeletedAssetPictures();
     return { success: true };
   });
 

@@ -2,7 +2,17 @@
 // as it is now counts, so a background replaced under the same name waits for its new vector instead of being ranked
 // by the old picture, and a background removed meanwhile drops out.
 import assert from "node:assert/strict";
-import { lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  unlinkSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,6 +23,8 @@ Object.assign(process.env, { DATA_DIR: directory, MARINARA_ENV_FILE: join(direct
 const {
   addPictureDescribedBackgrounds,
   describeLibraryBackgroundsByPicture,
+  forgetBackgroundPictures,
+  moveBackgroundPictures,
   libraryPictureSearchStatus,
   pauseBackgroundPictureReading,
   readBackgroundPictures,
@@ -581,6 +593,94 @@ try {
         await settleBackgroundPictureRanking();
         assert.equal(status.unread.includes("prio-b.png"), false, "read once the older run ended");
         await setPictureReadingMode("auto");
+      },
+    },
+    {
+      name: "a deleted background's vector goes right away, a renamed one's moves with it",
+      run: async () => {
+        if (!sharp) return;
+        const vectorsFile = join(backgrounds, ".picture-vectors.json");
+        const kept = () =>
+          Object.keys((JSON.parse(readFileSync(vectorsFile, "utf-8")) as { vectors: object }).vectors).sort();
+        writeFileSync(join(backgrounds, "cleanup-keep.png"), await png(200, 200, 20));
+        writeFileSync(join(backgrounds, "cleanup-gone.png"), await png(20, 200, 200));
+        let reads = 0;
+        const fixture = {
+          spaceId: "fixture:cleanup",
+          label: "Fixture",
+          async embed(texts: string[]) {
+            return texts.map(() => [1, 0]);
+          },
+          async embedPictures(documents: Array<{ picture: string }>) {
+            reads += documents.length;
+            return documents.map(() => [0, 1]);
+          },
+        };
+        await readBackgroundPictures(null as never, ["cleanup-keep.png", "cleanup-gone.png"], fixture);
+        await settleBackgroundPictureRanking();
+        assert.ok(kept().includes("cleanup-keep.png") && kept().includes("cleanup-gone.png"), "both read");
+
+        renameSync(join(backgrounds, "cleanup-keep.png"), join(backgrounds, "cleanup-renamed.png"));
+        await moveBackgroundPictures([["cleanup-keep.png", "cleanup-renamed.png"]]);
+        unlinkSync(join(backgrounds, "cleanup-gone.png"));
+        await forgetBackgroundPictures(["cleanup-gone.png"]);
+        assert.equal(kept().includes("cleanup-gone.png"), false, "the deleted picture's vector is gone from the file");
+        assert.equal(kept().includes("cleanup-keep.png"), false, "the old name is gone");
+        assert.ok(kept().includes("cleanup-renamed.png"), "the vector moved to the new name");
+
+        const before = reads;
+        await readBackgroundPictures(null as never, ["cleanup-renamed.png"], fixture);
+        await settleBackgroundPictureRanking();
+        assert.equal(reads, before, "the renamed picture is not read again");
+        assert.ok(kept().includes("cleanup-renamed.png"));
+      },
+    },
+    {
+      name: "sticker picture vectors of deleted files are dropped",
+      run: async () => {
+        if (!sharp) return;
+        const { EmbeddingPictureStore } =
+          await import("../../../packages/server/src/services/embedding-picture-store.js");
+        const folder = join(directory, "stickers-cleanup");
+        mkdirSync(folder, { recursive: true });
+        const file = join(folder, ".picture-vectors.json");
+        const a = join(folder, "a.png");
+        const b = join(folder, "b.png");
+        writeFileSync(a, await png(200, 20, 20));
+        writeFileSync(b, await png(20, 200, 20));
+        const fixture = {
+          spaceId: "fixture:stickers",
+          label: "Fixture",
+          async embed(texts: string[]) {
+            return texts.map(() => [1, 0]);
+          },
+          async embedPictures(documents: Array<{ picture: string }>) {
+            return documents.map(() => [0, 1]);
+          },
+        };
+        const keys = () => Object.keys((JSON.parse(readFileSync(file, "utf-8")) as { vectors: object }).vectors);
+        const store = new EmbeddingPictureStore(file, "fixture", "sticker-pictures");
+        store.warm(fixture, "fixture:stickers", [
+          { path: a, text: "a" },
+          { path: b, text: "b" },
+        ]);
+        await store.settle();
+        assert.equal(keys().length, 2);
+        unlinkSync(b);
+        await store.forgetMissing();
+        assert.deepEqual(
+          keys().map((key) => key.split("\u0000")[0]),
+          [a],
+          "only the remaining picture's vector is kept",
+        );
+
+        // A file deleted while nothing was running is let go when the store is next loaded.
+        unlinkSync(a);
+        const fresh = new EmbeddingPictureStore(file, "fixture", "sticker-pictures");
+        assert.equal(fresh.vectorFor("fixture:stickers", a, "a"), null);
+        fresh.warm(fixture, "fixture:stickers", []);
+        await fresh.settle();
+        assert.deepEqual(keys(), [], "pruned on load and written with the next pass");
       },
     },
   ]);

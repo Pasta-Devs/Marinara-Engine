@@ -25,7 +25,9 @@ import { assertInsideDir, isAllowedImageBuffer, resolveInside } from "../utils/s
 import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
 import { createAgentsStorage } from "../services/storage/agents.storage.js";
 import {
+  forgetBackgroundPictures,
   libraryPictureSearchStatus,
+  moveBackgroundPictures,
   pauseBackgroundPictureReading,
   readBackgroundPictures,
   SAME_PICTURE_SIMILARITY,
@@ -1067,6 +1069,8 @@ export async function backgroundsRoutes(app: FastifyInstance) {
 
     // Chats showing the picture or one of its versions keep showing it under its new name.
     await pointChatsAtRenamedBackgrounds(createChatsStorage(app.db), new Map(renamed));
+    // Its picture vector moves with it, so the renamed picture is not read again.
+    await moveBackgroundPictures(renamed);
 
     return {
       success: true,
@@ -1163,6 +1167,9 @@ export async function backgroundsRoutes(app: FastifyInstance) {
 
     // Rebuild game asset manifest
     buildAssetManifest();
+
+    // Its picture vector goes with it (versions have none of their own).
+    await forgetBackgroundPictures([filename, ...removedVersions]);
 
     return { success: true, removedVersions };
   });

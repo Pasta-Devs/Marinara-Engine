@@ -137,6 +137,11 @@ const assetPictures = new EmbeddingPictureStore(
   "sticker-pictures",
 );
 
+/** Drop the picture vectors of deleted emojis and stickers. */
+export function forgetDeletedAssetPictures(): Promise<void> {
+  return assetPictures.forgetMissing();
+}
+
 /** Wait for emoji and sticker pictures being read (regressions). */
 export function settleAssetPictures(): Promise<void> {
   return assetPictures.settle();

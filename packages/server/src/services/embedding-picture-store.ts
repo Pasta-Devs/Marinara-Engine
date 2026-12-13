@@ -102,6 +102,38 @@ export class EmbeddingPictureStore {
       });
   }
 
+  /**
+   * Drop the vectors of pictures whose files are gone, in memory and in the file, right away (after a delete) instead
+   * of leaving them until the store fills up.
+   */
+  async forgetMissing(): Promise<void> {
+    const prune = (vectors: Kept["vectors"]) => {
+      let changed = false;
+      for (const key of Object.keys(vectors)) {
+        if (!stampOf(pathOfKey(key))) {
+          delete vectors[key];
+          changed = true;
+        }
+      }
+      return changed;
+    };
+    try {
+      const inMemory = this.kept ? prune(this.kept.vectors) : false;
+      const onDisk = this.readFile();
+      if (!onDisk) return;
+      if (this.kept && onDisk.space === this.kept.space) {
+        // The file holds this space: write what is in memory, which also has any vectors not written yet.
+        if (!inMemory && !prune(onDisk.vectors)) return;
+        await writeFileAtomic(this.file, JSON.stringify(this.kept));
+        this.unsaved = false;
+      } else if (prune(onDisk.vectors)) {
+        await writeFileAtomic(this.file, JSON.stringify(onDisk));
+      }
+    } catch (error) {
+      logger.warn(error, "[%s] Could not drop vectors of deleted pictures", this.tag);
+    }
+  }
+
   /** Wait for reading in progress (regressions). */
   async settle(): Promise<void> {
     await this.warming;
@@ -109,22 +141,42 @@ export class EmbeddingPictureStore {
 
   private load(space: string): Kept {
     if (this.kept?.space === space) return this.kept;
+    const parsed = this.readFile();
+    if (parsed?.space === space) {
+      // Pictures deleted while the app was closed (or before deletes dropped their vectors) are let go once here.
+      for (const key of Object.keys(parsed.vectors)) {
+        if (!stampOf(pathOfKey(key))) {
+          delete parsed.vectors[key];
+          this.unsaved = true;
+        }
+      }
+      return (this.kept = { space, vectors: parsed.vectors });
+    }
+    return (this.kept = { space, vectors: {} });
+  }
+
+  private readFile(): Kept | null {
     try {
       if (lstatSync(this.file, { throwIfNoEntry: false })?.isFile()) {
         const parsed = JSON.parse(readFileSync(this.file, "utf-8")) as Partial<Kept>;
-        if (parsed.space === space && parsed.vectors && typeof parsed.vectors === "object") {
-          return (this.kept = { space, vectors: parsed.vectors });
+        if (typeof parsed.space === "string" && parsed.vectors && typeof parsed.vectors === "object") {
+          return { space: parsed.space, vectors: parsed.vectors };
         }
       }
     } catch {
       // Missing or unreadable: made again.
     }
-    return (this.kept = { space, vectors: {} });
+    return null;
   }
 }
 
 function keyOf(path: string, text: string): string {
   return `${path}\u0000${text}`;
+}
+
+function pathOfKey(key: string): string {
+  const end = key.indexOf("\u0000");
+  return end < 0 ? key : key.slice(0, end);
 }
 
 function stampOf(path: string): string | null {
