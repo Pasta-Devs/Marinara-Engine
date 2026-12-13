@@ -2287,7 +2287,8 @@ export function AgentEditor() {
           };
         // After creating a new custom agent, switch agentDetailId to its DB id
         if (!builtIn && created?.id) {
-          openAgentDetail(created.id);
+          // Only the draft that started the save moves to the new row: Back or another agent meanwhile stays put.
+          if (useUIStore.getState().agentDetailId === saveAgentDetailId) openAgentDetail(created.id);
           // The new id tells the save state which agent was saved: the form is already on it, so no longer this one.
           // With later edits the draft is not saved yet, which is not a failure either: report nothing so it stays dirty.
           return editedSince ? undefined : created.id;
@@ -2607,7 +2608,7 @@ export function AgentEditor() {
     markDirty();
   };
   // Fields the user took over with Edit get the user's text back after her change lands, unsaved.
-  const takenOverRef = useRef<{ agentId: string; values: Record<string, string> } | null>(null);
+  const takenOverRef = useRef<{ agentId: string; reverts: number; values: Record<string, string> } | null>(null);
   const [restoreTick, setRestoreTick] = useState(0);
   useEffect(() => {
     takenOverRef.current = null;
@@ -2630,7 +2631,12 @@ export function AgentEditor() {
     beforeKeep: async (takenOver) => {
       takenOverRef.current =
         agentRecordId && takenOver && takenOver.length > 0
-          ? { agentId: agentRecordId, values: Object.fromEntries(takenOver.map((id) => [id, mariFieldText(id)])) }
+          ? {
+              agentId: agentRecordId,
+              // A Revert from here on drops the captured text, even one made before Mari's reply arrives.
+              reverts: revertCountRef.current,
+              values: Object.fromEntries(takenOver.map((id) => [id, mariFieldText(id)])),
+            }
           : null;
       if (!dirtyRef.current) return "clean";
       // The same save as the header's, so a failure shows its banner. `undefined` means one already ran or nothing
@@ -2649,13 +2655,12 @@ export function AgentEditor() {
   const restoreTakenOver = useEffectEvent(async () => {
     const taken = takenOverRef.current;
     takenOverRef.current = null;
-    if (!taken || taken.agentId !== agentRecordId) return;
+    if (!taken || taken.agentId !== agentRecordId || revertCountRef.current !== taken.reverts) return;
     const type = dbConfig?.type;
-    const revertsBefore = revertCountRef.current;
     await refetchAgentConfigs();
     // The user may have closed the editor, opened another agent or reverted meanwhile.
     const openId = useUIStore.getState().agentDetailId;
-    if (!openId || (openId !== taken.agentId && openId !== type) || revertCountRef.current !== revertsBefore) return;
+    if (!openId || (openId !== taken.agentId && openId !== type) || revertCountRef.current !== taken.reverts) return;
     // A changed record re-runs the load effect, which resets the form: the effect below puts the
     // user's text back after it, in the render that holds the fresh record.
     pendingTakenRef.current = taken.values;

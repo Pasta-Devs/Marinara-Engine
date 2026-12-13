@@ -438,6 +438,53 @@ test("a new custom agent can be saved with its defaults", async ({ page, request
   }
 });
 
+// Leaving a new agent while Ctrl+S creates it must not reopen the editor on the new row.
+test("a new custom agent left during its first save stays closed", async ({ page, request }) => {
+  let createdId: string | undefined;
+  let releaseSave!: () => void;
+  const saveGate = new Promise<void>((resolve) => (releaseSave = resolve));
+  try {
+    await seed(page);
+    await page.route("**/api/agents", async (route) => {
+      if (route.request().method() === "POST") await saveGate;
+      await route.continue();
+    });
+    await page.goto("/");
+    await page.evaluate(async () => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openAgentDetail("__new__");
+    });
+    const header = page.locator(".mari-editor-header");
+    await expect(header.locator(".mari-editor-status")).toHaveAttribute("data-state", "clean");
+    const pendingSave = page.waitForRequest(
+      (req) => req.method() === "POST" && new URL(req.url()).pathname === "/api/agents",
+    );
+    const created = page.waitForResponse(
+      (response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/agents",
+    );
+    await page.keyboard.press("Control+s");
+    await pendingSave;
+    await header.getByRole("button", { name: /^Back to / }).click();
+    await expect(page.locator(".mari-editor-title-input")).toHaveCount(0);
+    releaseSave();
+    const response = await created;
+    expect(response.ok()).toBeTruthy();
+    createdId = (await response.json()).id;
+    // Give the save's completion time to run: nothing on screen shows a reopen that did not happen.
+    await page.waitForTimeout(500);
+    await expect(page.locator(".mari-editor-title-input")).toHaveCount(0);
+    expect(
+      await page.evaluate(async () => {
+        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+        return useUIStore.getState().agentDetailId;
+      }),
+    ).toBeNull();
+  } finally {
+    releaseSave();
+    if (createdId) await request.delete(`/api/agents/${createdId}`);
+  }
+});
+
 // Save & close on a new agent must not close when the name changed while it was being created.
 test("a new custom agent keeps edits made while Save & close creates it", async ({ page, request }) => {
   const agentName = `Closing Agent ${Date.now()}`;
