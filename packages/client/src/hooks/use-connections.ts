@@ -449,19 +449,25 @@ export function useTestConnection(accountId?: string) {
   });
 }
 
+/** Send test message. `signal` is the editor's Cancel: it stops the wait here and the request on the server. */
 export function useTestMessage() {
   return useMutation({
-    mutationFn: (id: string) =>
+    mutationFn: ({ id, signal }: { id: string; signal?: AbortSignal }) =>
       api.post<{
         success: boolean;
         response: string;
         latencyMs: number;
         error?: string;
+        /** "TIMEOUT": no answer within `timeoutMs`. */
+        errorCode?: string;
+        timeoutMs?: number;
         outputTokens?: number | null;
         finishReason?: string | null;
-      }>(`/connections/${id}/test-message`, { debugMode: useUIStore.getState().debugMode }),
-    onError: (error, id) => recordConnectionFailure(id, "Send test message", error),
-    onSuccess: (result, id) =>
+      }>(`/connections/${id}/test-message`, { debugMode: useUIStore.getState().debugMode }, { signal }),
+    onError: (error, { id, signal }) => {
+      if (!signal?.aborted) recordConnectionFailure(id, "Send test message", error);
+    },
+    onSuccess: (result, { id }) =>
       result.success
         ? useUIStore.getState().setLastAppError(null)
         : recordConnectionFailure(id, "Send test message", result.error ?? "Unknown error"),
