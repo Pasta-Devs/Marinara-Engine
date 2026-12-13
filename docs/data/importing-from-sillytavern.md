@@ -2,6 +2,8 @@
 
 Bring your SillyTavern data into Marinara Engine. Import one file at a time, or scan a whole SillyTavern folder and import everything at once.
 
+Coming from Character.AI or JanitorAI instead? See [Coming from Character.AI or JanitorAI](coming-from-character-ai.md).
+
 ## What you can bring over
 
 | SillyTavern data | In Marinara |

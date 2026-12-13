@@ -101,7 +101,7 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
     ],
     [
       "C12",
-      "Coming from SillyTavern? Import your data",
+      "Coming from SillyTavern or Character.AI? Bring your data",
       "",
       "data",
       "data/importing-from-sillytavern.md",
