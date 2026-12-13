@@ -1,5 +1,6 @@
 import { withLorebookImageCompatibility } from "../../services/llm/lorebook-image-provider.js";
 import {
+  characterDepthPeekBlocks,
   labelInjectedParts,
   worldInfoPeekBlocks,
   type PeekInjectedBlock,
@@ -2757,7 +2758,10 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       return reply.send({
         prompt: {
           ...(decisionDebug ? { decisionDebug } : {}),
-          messages: labelInjectedParts(providerMessages, injectedBlocks).map(({ message, parts }) => ({
+          messages: labelInjectedParts(providerMessages, [
+            ...injectedBlocks,
+            ...characterDepthPeekBlocks(promptCardTexts.depthPrompts),
+          ]).map(({ message, parts }) => ({
             role: message.role,
             content: message.content,
             ...(parts.length > 0 ? { parts } : {}),

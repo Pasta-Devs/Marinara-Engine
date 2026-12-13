@@ -105,13 +105,29 @@ export function worldInfoPeekBlocks(entries: ReadonlyArray<{ content: string; de
     .map((entry): PeekInjectedBlock => ({ label: "worldInfo", depth: entry.depth, content: entry.content }));
 }
 
+/**
+ * Character depth prompts as Peek prompt blocks, each once. Merged into the same message as a World Info @depth entry
+ * at that depth, the card's text read as World Info.
+ */
+export function characterDepthPeekBlocks(
+  depthPrompts: ReadonlyArray<{ content: string; depth: number }> | null | undefined,
+): PeekInjectedBlock[] {
+  const seen = new Set<string>();
+  return (depthPrompts ?? []).flatMap((entry): PeekInjectedBlock[] => {
+    const key = `${entry.depth}\u0000${entry.content}`;
+    if (!entry.content.trim() || seen.has(key)) return [];
+    seen.add(key);
+    return [{ label: "characterDepth", depth: entry.depth, content: entry.content }];
+  });
+}
+
 /** Parts read back from a saved request: only well-formed ranges inside the message. */
 export function readPeekPromptParts(value: unknown, contentLength: number): PeekPromptPart[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((part): PeekPromptPart[] => {
     if (!part || typeof part !== "object") return [];
     const { start, end, label, depth } = part as Record<string, unknown>;
-    if (label !== "authorsNote" && label !== "worldInfo") return [];
+    if (label !== "authorsNote" && label !== "worldInfo" && label !== "characterDepth") return [];
     if (!Number.isInteger(start) || !Number.isInteger(end)) return [];
     if ((start as number) < 0 || (end as number) <= (start as number) || (end as number) > contentLength) return [];
     return [
