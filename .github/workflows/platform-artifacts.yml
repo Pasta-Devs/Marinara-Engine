@@ -189,11 +189,7 @@ jobs:
           cache-read-only: true
       - name: Bootstrap pinned Gradle wrapper
         working-directory: android
-        run: |
-          if [ ! -f ./gradlew ]; then
-            gradle wrapper --gradle-version 9.8.2 --gradle-distribution-sha256-sum 21bd5da2de49b642904077f38c0efdc7778e92b3ed0889392dca61b97e389607
-          fi
-          chmod +x ./gradlew
+        run: ./bootstrap-gradle-wrapper.sh
       - name: Assemble debug APK through the documented build script
         working-directory: android
         run: ./build-apk.sh debug
