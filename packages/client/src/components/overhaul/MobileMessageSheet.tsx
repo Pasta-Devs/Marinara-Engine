@@ -301,7 +301,8 @@ function MessageSheet({
 
   return createPortal(
     <>
-      <div className="ovm-sheet-scrim" aria-hidden="true" onClick={onClose} />
+      {/* data-game-skip-bg-nav: in Game mode a tap outside closes the sheet without also stepping the narration. */}
+      <div className="ovm-sheet-scrim" aria-hidden="true" data-game-skip-bg-nav="true" onClick={onClose} />
       <div
         ref={sheetRef}
         className={cn("ovm-sheet", popover && "is-popover")}
