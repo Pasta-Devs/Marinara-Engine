@@ -41,19 +41,13 @@ import { EditorTabNavigation } from "../ui/EditorTabNavigation";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
 import { useLocalModels } from "../../hooks/use-local-models";
+import { formatBytes } from "../../lib/format";
 
 interface Props {
   open: boolean;
   onClose: () => void;
   /** Render the content in place (inside the Add window) instead of in its own dialog. */
   embedded?: boolean;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
 }
 
 function formatSpeed(bytesPerSec: number): string {
