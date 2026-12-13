@@ -56,6 +56,7 @@ import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn } from "../../lib/utils";
 import { useOverhaulMobile, useOverhaulStore } from "../../stores/overhaul.store";
 import { confirmNonEmptyFolderDelete, showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
+import { confirmSoftDelete } from "../../lib/soft-delete-confirm";
 import { toastMovedToRecentlyDeleted, type LibraryTrashKind } from "../../lib/library-trash";
 import { api } from "../../lib/api-client";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
@@ -1701,18 +1702,19 @@ export async function kitDelete(
   },
 ): Promise<string[] | null> {
   if (!ids.length) return null;
-  const ok = await showConfirmDialog({
-    title: translate("ui.overhaul.text.deleteNameQuestion", { name: names ?? `${ids.length} ${noun}` }),
-    message: trash
-      ? translate("libraryTrash.confirm", { count: ids.length })
-      : localize(
+  // Into Recently deleted: asks only when "Confirm deletes you can undo" is on (QC panel 8, O-02). Gone for good: asks.
+  const ok = trash
+    ? await confirmSoftDelete({ name: names ?? `${ids.length} ${noun}`, count: ids.length })
+    : await showConfirmDialog({
+        title: translate("ui.overhaul.text.deleteNameQuestion", { name: names ?? `${ids.length} ${noun}` }),
+        message: localize(
           ids.length === 1
             ? "This can't be undone. Export first if you might want it back."
             : "This can't be undone. Export first if you might want them back.",
         ),
-    confirmLabel: localize("Delete"),
-    tone: "destructive",
-  });
+        confirmLabel: localize("Delete"),
+        tone: "destructive",
+      });
   if (!ok) return null;
   const results = await Promise.allSettled(ids.map((id) => remove(id)));
   const failed = ids.filter((_, index) => results[index]?.status === "rejected");

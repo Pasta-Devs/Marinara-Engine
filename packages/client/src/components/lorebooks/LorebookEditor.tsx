@@ -63,6 +63,7 @@ import { useConnections, useDefaultEmbeddingConnection } from "../../hooks/use-c
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { useSpatialContext } from "../../hooks/use-spatial-context";
 import { showConfirmDialog } from "../../lib/app-dialogs";
+import { confirmSoftDelete } from "../../lib/soft-delete-confirm";
 import { useUIStore } from "../../stores/ui.store";
 import { EmbeddingModelNote } from "./EmbeddingModelNote";
 import { useChatStore } from "../../stores/chat.store";
@@ -2273,16 +2274,7 @@ export function LorebookEditor() {
 
   const handleDelete = useCallback(async () => {
     if (!lorebookId) return;
-    if (
-      !(await showConfirmDialog({
-        title: localizeUi("ui.lorebooks.lorebookeditor.deleteLorebook_570bd40"),
-        message: localizeUi("dialog.delete.namedToTrash", {
-          name: lorebook?.name || localizeUi("ui.lorebooks.lorebookeditor.deleteLorebook"),
-        }),
-        confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-        tone: "destructive",
-      }))
-    ) {
+    if (!(await confirmSoftDelete({ name: quotedName(lorebook?.name) }))) {
       return;
     }
     await deleteLorebook.mutateAsync(lorebookId);

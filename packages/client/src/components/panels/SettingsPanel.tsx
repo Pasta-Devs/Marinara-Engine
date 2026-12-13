@@ -40,6 +40,7 @@ import {
   selectTextStrokeColor,
   selectChatFontColor,
   selectDefaultDialogueColor,
+  softDeleteConfirmEnabled,
 } from "../../stores/ui.store";
 import { useOverhaulActive, useOverhaulLook, useOverhaulMobile, useOverhaulStore } from "../../stores/overhaul.store";
 import { HomeWidgetsSettings } from "./settings/HomeWidgetsSettings";
@@ -2168,7 +2169,7 @@ function GeneralSettings() {
   const setKeepGuidanceAfterRegenerate = useUIStore((s) => s.setKeepGuidanceAfterRegenerate);
   const addCyoaChoicesToMessage = useUIStore((s) => s.addCyoaChoicesToMessage);
   const setAddCyoaChoicesToMessage = useUIStore((s) => s.setAddCyoaChoicesToMessage);
-  const confirmBeforeDelete = useUIStore((s) => s.confirmBeforeDelete);
+  const confirmBeforeDelete = useUIStore(softDeleteConfirmEnabled);
   const setConfirmBeforeDelete = useUIStore((s) => s.setConfirmBeforeDelete);
   const chatHelpButtonHidden = useUIStore((s) => s.chatHelpButtonHidden ?? false);
   const setChatHelpButtonHidden = useUIStore((s) => s.setChatHelpButtonHidden);

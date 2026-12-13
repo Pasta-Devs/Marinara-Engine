@@ -112,6 +112,7 @@ import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packa
 import { RulesetSheetsSection } from "../rulesets/RulesetSheetsSection";
 import { CharacterCombatIconSection } from "./GameModeIconSection";
 import { showChoiceDialog, showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
+import { confirmSoftDelete } from "../../lib/soft-delete-confirm";
 import {
   cardVersionRowLines,
   COMPARE_CHANGES_ONLY_BY_DEFAULT,
@@ -1497,15 +1498,8 @@ export function CharacterEditor() {
   const handleDelete = async () => {
     if (!characterId) return;
     if (
-      !(await showConfirmDialog({
-        title: localizeUi("ui.characters.charactereditor.deleteCharacter_07d0983"),
-        message: localizeUi("dialog.delete.namedToTrash", {
-          name:
-            getPersistedCharacterName(rawCharacter as ParsedCharacter | undefined) ||
-            localizeUi("ui.characters.charactereditor.thisCharacter"),
-        }),
-        confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-        tone: "destructive",
+      !(await confirmSoftDelete({
+        name: quotedName(getPersistedCharacterName(rawCharacter as ParsedCharacter | undefined)),
       }))
     ) {
       return;

@@ -35,6 +35,8 @@ import {
   promptNewSubfolderName,
   showConfirmDialog,
 } from "../../lib/app-dialogs";
+import { confirmSoftDelete } from "../../lib/soft-delete-confirm";
+import { quotedName } from "../../lib/library-trash";
 import { checkFolderNest, folderTree, nestFolders, withFolderDescendants } from "../../lib/folder-tree";
 import {
   Trash2,
@@ -1239,16 +1241,7 @@ export function CharactersPanel() {
                         type="button"
                         onClick={async (e) => {
                           e.stopPropagation();
-                          if (
-                            !(await showConfirmDialog({
-                              title: localizeUi("ui.panels.characterspanel.deleteCharacter"),
-                              message: localizeUi("dialog.delete.namedToTrash", {
-                                name: memberName,
-                              }),
-                              confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-                              tone: "destructive",
-                            }))
-                          ) {
+                          if (!(await confirmSoftDelete({ name: quotedName(memberName) }))) {
                             return;
                           }
                           deleteCharacter.mutate(memberId);
@@ -1722,16 +1715,7 @@ export function CharactersPanel() {
                     type="button"
                     onClick={async (e) => {
                       e.stopPropagation();
-                      if (
-                        !(await showConfirmDialog({
-                          title: localizeUi("ui.panels.characterspanel.deleteCharacter"),
-                          message: localizeUi("dialog.delete.namedToTrash", {
-                            name: char.parsed?.name ?? localizeUi("ui.panels.characterspanel.thisCharacter"),
-                          }),
-                          confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-                          tone: "destructive",
-                        }))
-                      ) {
+                      if (!(await confirmSoftDelete({ name: quotedName(char.parsed?.name) }))) {
                         return;
                       }
                       deleteCharacter.mutate(char.id);

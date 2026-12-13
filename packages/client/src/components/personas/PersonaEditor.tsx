@@ -123,6 +123,7 @@ import {
 import { cn, generateClientId, getAvatarCropStyle } from "../../lib/utils";
 import { tabPlaceKey, useTabPlace } from "../../lib/tab-place";
 import { showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
+import { confirmSoftDelete } from "../../lib/soft-delete-confirm";
 import { formatCardVersionTimestamp, getCardVersionTitle } from "../../lib/card-version-history";
 import { dataImageUrlToFile } from "../../lib/data-image-file";
 import { HelpTooltip } from "../ui/HelpTooltip";
@@ -1996,16 +1997,7 @@ export function PersonaEditor() {
     // Persona happens to occupy this reused editor when the dialog later settles.
     const deletedPersonaId = personaId;
     const session = editorSessionRef.current;
-    if (
-      !(await showConfirmDialog({
-        title: localizeUi("ui.personas.personaeditor.deletePersona_0b2415a"),
-        message: localizeUi("dialog.delete.namedToTrash", {
-          name: rawPersona?.name || localizeUi("ui.characters.cardlibrarydetailcard.persona"),
-        }),
-        confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-        tone: "destructive",
-      }))
-    ) {
+    if (!(await confirmSoftDelete({ name: quotedName(rawPersona?.name) }))) {
       return;
     }
 
