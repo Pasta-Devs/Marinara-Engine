@@ -180,7 +180,7 @@ If it did not work: when captioning fails, because the captioning connection is 
 
 ## Save as connection default
 
-At the bottom of **Advanced parameters**, **Save as connection default** writes your current values onto the connection. New chats that use that connection then start from them. It appears only for a saved, normal connection. It is hidden for the random pool and the built-in model.
+At the bottom of **Advanced parameters**, **Save as connection default** writes your current values onto the connection. New chats that use that connection then start from them. It appears only for a saved, normal connection. It is hidden for the random pool, the built-in model and a chat set to **Same as Main**: pick the connection itself for that chat first.
 
 **Reset to defaults** clears every per-chat change and returns the chat to its inherited settings. Inherited Send switches follow the selected connection. A Send switch you changed yourself stays a chat override until you reset it.
 

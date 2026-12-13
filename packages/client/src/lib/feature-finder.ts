@@ -14,7 +14,9 @@ export type FeatureStep =
   | { kind: "start-chat"; mode: "conversation" | "roleplay" | "game"; profile?: boolean }
   | { kind: "target"; target: ProfessorMariNavigationTarget }
   /** Needs an open chat: the row is left out without one. */
-  | { kind: "chat-tool"; tool: "peek-prompt" | "memory-recall" };
+  | { kind: "chat-tool"; tool: "peek-prompt" | "memory-recall" }
+  /** Connections' Jobs page (a deep dive's Show me). */
+  | { kind: "jobs" };
 
 export interface FeatureAction {
   id: string;

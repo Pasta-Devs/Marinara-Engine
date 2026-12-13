@@ -14,6 +14,7 @@
  */
 import { GUIDE_QUEST_GROUPS, type GuideQuestGroupId } from "@marinara-engine/shared";
 import type { FeatureStep } from "./feature-finder";
+import type { SettingsSectionId } from "./settings-registry";
 
 export type GuideQuestSet = "basics" | "deep";
 
@@ -34,6 +35,8 @@ export interface GuideQuest {
   more: string;
   /** Show me in the card: opens the spot in the app. */
   show?: FeatureStep;
+  /** When Show me opens a list, where to go from there ("Next: open a character › Advanced"). */
+  next?: string;
   /** A quest with its own buttons: model setup, or meeting Professor Mari. */
   special?: "setup" | "mari";
 }
@@ -53,10 +56,15 @@ const panel = (name: "characters" | "personas" | "lorebooks" | "presets" | "conn
   kind: "target",
   target: { kind: "panel", panel: name },
 });
-const settings = (tab: "general" | "appearance" | "generations" | "addons" | "import" | "advanced"): FeatureStep => ({
+const settings = (
+  tab: "general" | "appearance" | "generations" | "addons" | "import" | "advanced",
+  sectionId?: SettingsSectionId,
+): FeatureStep => ({
   kind: "target",
-  target: { kind: "settings", tab },
+  target: { kind: "settings", tab, ...(sectionId ? { sectionId } : {}) },
 });
+/** Connections' Jobs page, where each job's model is picked. */
+const jobsPage: FeatureStep = { kind: "jobs" };
 
 const BASICS: Row[] = [
   [
@@ -186,7 +194,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "conversation/schedules.md",
       "Turn on autonomous messages",
       "",
-      "Characters can text first. The check-in limit sets how often; the schedule decides when they're busy, asleep or free, which is why a character stays quiet at night.",
+      "Characters can text first. The Chat check-in cap sets how often; the schedule decides when they're busy, asleep or free, which is why a character stays quiet at night.",
       "Turn on autonomous messages in a Conversation and give the character a schedule.",
     ],
     [
@@ -232,7 +240,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "Schedule AI: redraft the week",
       "",
       "Have the model redraft a character's week: Rewrite (fresh), Adjust (keep most, apply your note), Vary (clearly different but believable) or Repair (fix gaps).",
-      "Open Schedules and try Vary on one character.",
+      "Open Character schedules (the calendar button at the bottom of the chat list) and try Vary on one character.",
     ],
     [
       "DC8",
@@ -241,7 +249,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "Soundboard",
       "",
       "Characters can play sounds in a call, including your own uploads. Character video presence swaps the still avatar for looping clips: idle, talking, laughing and more.",
-      "Upload a sound to the soundboard, or generate an Idle clip for a character.",
+      "Upload a sound to the soundboard, or generate an Idle clip for a character (needs the Calls agent, from Library › Agents).",
     ],
     [
       "DC9",
@@ -250,7 +258,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "Let characters start games on their own",
       "",
       "Each table game has its own switch under Commands. With one on, a character may start UNO, chess or poker by itself; the slash command works either way.",
-      "Check which games your characters may start in a Conversation's Commands.",
+      "Check which games your characters may start in a Conversation's Commands (needs a game agent, from Library › Agents).",
     ],
   ],
   deepRoleplay: [
@@ -260,7 +268,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "agents/memory.md",
       "Which memory feature do I want?",
       "",
-      "Chat Summary is sticky notes: cheap, and you control them. Memory Recall finds old messages by meaning. In Chat settings › Memory Recall, Memory is one choice: Off, Simple or Advanced. Simple recalls related older messages and works with no setup. Advanced (Roleplay and Game) builds and refreshes memories by scene, per character, for very long stories, with more setup.",
+      "Summaries are sticky notes: cheap, and you control them. Memory Recall finds old messages by meaning. In Chat settings › Memory Recall, Memory is one choice: Off, Simple or Advanced. Simple recalls related older messages and works with no setup. Advanced (Roleplay and Game) builds and refreshes memories by scene, per character, for very long stories, with more setup.",
       "Set Memory to Simple in a long Roleplay and ask about something from early on.",
       { kind: "chat-tool", tool: "memory-recall" },
     ],
@@ -430,7 +438,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "How defaults layer and override",
       "",
       "Connection defaults apply everywhere; a chat's own values win for that chat. Temperature and Top P both change randomness, so change one. Max output tokens is a ceiling, not the reply length.",
-      "Save one parameter as a connection default.",
+      "In a chat with its own model (not Same as Main), save one parameter as a connection default.",
     ],
     [
       "DA2",
@@ -458,7 +466,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "",
       "Helper jobs (agents, summaries, decisions) are often fine on a cheaper model; Main needs your best. An If it fails model takes over when one breaks.",
       "Give the Agents job a cheaper model than Main.",
-      panel("connections"),
+      jobsPage,
     ],
     [
       "DA5",
@@ -473,12 +481,12 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
   deepCards: [
     [
       "DK1",
-      "Card CSS in Creator's Notes",
+      "Card CSS in Creator notes",
       "appearance/card-css-theming.md",
       "How Card Theming works",
       "",
-      "A style block in a card's Creator's Notes restyles that character's messages: name colour, bubble, font, even the background. It's off until you pick a Card theming mode in Chat settings, Characters (Party in Game): Exclusive (each character's CSS touches only their own messages, best for groups) or Chat (reaches the whole chat area, best for one-on-one). @chat-mode rules aim at one mode. Scripts and anything outside the chat are stripped.",
-      "Give a character a coloured name in Creator's Notes and turn on Exclusive.",
+      "A style block in a card's Creator notes restyles that character's messages: name colour, bubble, font, even the background. It's off until you pick a Card theming mode in Chat settings, Characters (Party in Game): Exclusive (each character's CSS touches only their own messages, best for groups) or Chat (reaches the whole chat area, best for one-on-one). @chat-mode rules aim at one mode. Scripts and anything outside the chat are stripped.",
+      "Give a character a coloured name in Creator notes and turn on Exclusive.",
       panel("characters"),
     ],
     [
@@ -497,8 +505,8 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "characters/creating-and-editing-characters.md",
       "Advanced",
       "",
-      "Three places to steer one character. System Prompt sits with the character's block. Post-History Instructions land right before the model writes, the strongest spot. A Depth Prompt slips a reminder a few messages back (4 by default): quieter, but hard to forget.",
-      "Add a one-line Post-History Instruction to a character.",
+      "Three places to steer one character. System prompt sits with the character's block. Post-history instructions land right before the model writes, the strongest spot. A Depth prompt slips a reminder a few messages back (4 by default): quieter, but hard to forget.",
+      "Add a one-line Post-history instruction to a character.",
       panel("characters"),
     ],
     [
@@ -598,7 +606,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "",
       "A switch that records which entries actually fired, so the lorebook editor can sort and filter by use. It finds dead entries that never trigger.",
       "Turn it on, chat a bit, then sort a lorebook by use.",
-      settings("advanced"),
+      settings("advanced", "features"),
     ],
     [
       "DL8",
@@ -786,8 +794,8 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "Recover deleted chat messages",
       "",
       "A switch that keeps deleted messages so you can bring them back.",
-      "Turn it on before your next big cleanup.",
-      settings("advanced"),
+      "It's on by default: delete a message, then press Undo.",
+      settings("advanced", "backup-export"),
     ],
     [
       "DM9",
@@ -874,8 +882,8 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "media/image-providers.md",
       "Queue media generation requests",
       "",
-      "Queue several picture or video requests instead of waiting for each. Prompt overrides let you edit the templates behind them.",
-      "Queue two pictures at once.",
+      "On by default: picture and video requests wait their turn, one at a time for each connection, so a service that rejects two at once doesn't fail. Different connections still run together.",
+      "Check it in Settings › Media › Generation defaults; turn it off only if your service handles many requests at once.",
     ],
     [
       "DV5",
@@ -955,6 +963,28 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
   ],
 };
 
+/**
+ * Where to go after Show me when it opens a list rather than the field itself (QC panel 8, V-12). The card shows it
+ * under Try it, so the step is still in view after the card closes and the list opens.
+ */
+const NEXT_STEPS: Readonly<Record<string, string>> = {
+  DR4: "Next: open a lorebook, then an entry.",
+  DK1: "Next: open a character › Details › Creator notes.",
+  DK2: "Next: open a character, then Add alternate field under a card field.",
+  DK3: "Next: open a character › Advanced.",
+  DK4: "Next: open a character › Details › Version history.",
+  DL1: "Next: open a lorebook, then an entry.",
+  DL2: "Next: open a lorebook, then an entry.",
+  DL3: "Next: open a lorebook, then an entry.",
+  DL5: "Next: open a lorebook, then an entry.",
+  DL8: "Next: open a lorebook, then Keyword test above the entry list.",
+  DP3: "Next: open a preset.",
+  DP5: "Next: open a preset.",
+  DP7: "Next: open a preset.",
+  DX1: "Next: open a custom agent.",
+  DX2: "Next: open a custom agent.",
+};
+
 /** Deep dive groups in list order, with their names. */
 export const DEEP_DIVE_GROUPS = [
   { id: "deepConversation", name: "Conversation" },
@@ -985,6 +1015,7 @@ const toQuest =
     note,
     more,
     show,
+    next: NEXT_STEPS[id],
     special: id === AI_BASICS_SETUP_ID ? "setup" : id === "AB12" ? "mari" : undefined,
   });
 
@@ -1009,7 +1040,8 @@ export function finishedGuideQuestGroups(done: ReadonlySet<string>): GuideQuestG
   return finished;
 }
 
-export const guideQuestKey = (id: string, part: "title" | "note" | "more") => `guideQuests.${id.toLowerCase()}.${part}`;
+export const guideQuestKey = (id: string, part: "title" | "note" | "more" | "next") =>
+  `guideQuests.${id.toLowerCase()}.${part}`;
 export const deepDiveGroupKey = (group: DeepDiveGroupId) => `guideQuests.group.${group}`;
 
 /** The next AI basics quest after `id`, or null after the last. */

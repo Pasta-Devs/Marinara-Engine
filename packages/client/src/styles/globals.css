@@ -10311,6 +10311,10 @@ html[data-mari-ios-webkit][data-mari-software-keyboard-open] .mari-window.ov-cs-
     color: var(--foreground);
     font-weight: 650;
   }
+  .mari-guide-card .mari-guide-card__next {
+    color: var(--muted-foreground);
+    font-size: 0.8rem;
+  }
   .mari-guide-card .mari-guide-card__status {
     display: flex;
     align-items: center;

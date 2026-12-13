@@ -50,6 +50,18 @@ for (const quest of AI_BASICS_QUESTS)
 // The image-reading stop opens a guide about image reading, not the stickers guide (TB-14).
 assert.notEqual(GUIDE_QUEST_BY_ID.get("AB8")?.guide, "conversation/emoji-stickers-gifs.md");
 
+// Show me lands where the switch or job really is (QC panel 8, V-12): Data › Backup & restore, Advanced › Lorebooks,
+// the Jobs page.
+assert.deepEqual(GUIDE_QUEST_BY_ID.get("DM8")?.show, {
+  kind: "target",
+  target: { kind: "settings", tab: "advanced", sectionId: "backup-export" },
+});
+assert.deepEqual(GUIDE_QUEST_BY_ID.get("DL7")?.show, {
+  kind: "target",
+  target: { kind: "settings", tab: "advanced", sectionId: "features" },
+});
+assert.deepEqual(GUIDE_QUEST_BY_ID.get("DA4")?.show, { kind: "jobs" });
+
 // Each quest's heading exists in its guide, and its quote sits under that heading.
 const plain = (text: string) =>
   text
@@ -82,15 +94,15 @@ for (const quest of GUIDE_QUESTS) {
 }
 
 // Every string is in en.json, word for word, and no text looks like markup to the locale checker.
-const en = JSON.parse(readFileSync(join(repoRoot, "packages/client/src/localization/locales/en.json"), "utf8")) as Record<
-  string,
-  string
->;
+const en = JSON.parse(
+  readFileSync(join(repoRoot, "packages/client/src/localization/locales/en.json"), "utf8"),
+) as Record<string, string>;
 for (const quest of GUIDE_QUESTS) {
   for (const part of ["title", "note", "more"] as const) {
     assert.equal(en[guideQuestKey(quest.id, part)], quest[part], `${quest.id}.${part} is in en.json`);
     assert.ok(!/<[a-z]/i.test(quest[part]), `${quest.id}.${part} has no angle-bracket tags`);
   }
+  if (quest.next) assert.equal(en[guideQuestKey(quest.id, "next")], quest.next, `${quest.id}.next is in en.json`);
 }
 for (const group of DEEP_DIVE_GROUPS) assert.equal(en[deepDiveGroupKey(group.id)], group.name);
 

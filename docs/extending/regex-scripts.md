@@ -160,9 +160,9 @@ A script can belong to specific characters instead of running everywhere. There 
 
 Opening the full editor from this card leaves the Character Editor. If the character has unsaved changes, the app warns you first.
 
-### The per-chat Scoped regex scripts setting
-
 Deleting a character also deletes the scripts scoped only to it. A script scoped to several characters stays, scoped to the others.
+
+### The per-chat Scoped regex scripts setting
 
 Character-scoped scripts do not run in every chat on their own. A per-chat setting controls them. Open **Chat settings**. The **Scoped regex scripts** section appears only when at least one character in that chat has scoped scripts.
 

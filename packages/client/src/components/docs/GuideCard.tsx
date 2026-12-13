@@ -12,6 +12,8 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import { toast } from "sonner";
 import { Check, X } from "lucide-react";
 import { FEATURE_TIP_FACE } from "../../lib/feature-tips";
 import {
@@ -188,6 +190,23 @@ function placeCard(
   };
 }
 
+/** Deep dive groups that belong to one chat mode, for "Open a Roleplay first". */
+const GROUP_MODE: Partial<Record<string, "conversation" | "roleplay" | "game">> = {
+  deepConversation: "conversation",
+  deepRoleplay: "roleplay",
+  deepGame: "game",
+};
+
+function needsChatMessage(t: TFunction, quest: GuideQuest): string {
+  const mode = GROUP_MODE[quest.group];
+  if (mode === "conversation")
+    return t("guideQuests.card.needsChat.conversation", "Open a Conversation first, then press Show me again.");
+  if (mode === "roleplay")
+    return t("guideQuests.card.needsChat.roleplay", "Open a Roleplay first, then press Show me again.");
+  if (mode === "game") return t("guideQuests.card.needsChat.game", "Open a Game first, then press Show me again.");
+  return t("guideQuests.card.needsChat.any", "Open a chat first, then press Show me again.");
+}
+
 function CardBody({ quest, onClose }: { quest: GuideQuest; onClose: () => void }) {
   const { t } = useTranslation();
   const runStep = useRunFeatureStep();
@@ -254,6 +273,7 @@ function CardBody({ quest, onClose }: { quest: GuideQuest; onClose: () => void }
         </strong>{" "}
         {t(guideQuestKey(quest.id, "more"), quest.more)}
       </p>
+      {quest.next ? <p className="mari-guide-card__next">{t(guideQuestKey(quest.id, "next"), quest.next)}</p> : null}
       {quest.special === "setup" && connected ? (
         <p className="mari-guide-card__status">
           <Check size="0.85rem" aria-hidden="true" />{" "}
@@ -302,6 +322,8 @@ function CardBody({ quest, onClose }: { quest: GuideQuest; onClose: () => void }
                 className="mari-guide-card__button"
                 onClick={() => {
                   if (runStep(quest.show!)) onClose();
+                  // A chat tool needs an open chat: say so instead of doing nothing (QC panel 8, V-61).
+                  else toast(needsChatMessage(t, quest));
                 }}
               >
                 {t("thingsToTry.showMe", "Show me")}
