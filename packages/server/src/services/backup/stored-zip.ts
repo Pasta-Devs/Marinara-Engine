@@ -475,7 +475,12 @@ export async function writeStoredZipArchive(
 
   try {
     // open() sets the mode only on a new file; an existing output file keeps its own until this.
-    if (process.platform !== "win32") await output.chmod(PRIVATE_FILE_MODE);
+    // Some drives (FAT, exFAT, SMB, NFS) refuse modes, so a refusal is logged and the archive still written.
+    if (process.platform !== "win32") {
+      await output.chmod(PRIVATE_FILE_MODE).catch((err: unknown) => {
+        logger.warn(err, "[backup] Could not apply private permissions to %s", outputPath);
+      });
+    }
     for (const source of sources) {
       const entryStart = position;
       const canSkip =

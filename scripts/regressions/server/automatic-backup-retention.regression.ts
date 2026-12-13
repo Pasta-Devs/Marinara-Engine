@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import AdmZip from "adm-zip";
 import { closeSync, mkdtempSync, openSync, readSync, writeSync } from "node:fs";
-import { chmod, copyFile, mkdtemp, mkdir, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
+import { chmod, copyFile, mkdtemp, mkdir, open, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -264,6 +264,28 @@ try {
       (await stat(reusedArchive)).mode & 0o777,
       0o600,
       "an archive written over an existing file is readable only by its owner",
+    );
+
+    // A drive that refuses file modes (exFAT, SMB, NFS) must not stop the backup.
+    const probe = await open(reusedArchive, "r");
+    const fileHandlePrototype = Object.getPrototypeOf(probe) as { chmod: (mode: number) => Promise<void> };
+    await probe.close();
+    const realChmod = fileHandlePrototype.chmod;
+    fileHandlePrototype.chmod = async () => {
+      throw Object.assign(new Error("EPERM: operation not permitted, fchmod"), { code: "EPERM" });
+    };
+    const refusedModeArchive = join(zipFixtureRoot, "refused-mode.zip");
+    try {
+      await writeStoredBackupArchiveForRegression(refusedModeArchive, [
+        { entryName: "storage/entries/refused-mode.json", filePath: manyEntriesSource, size: 0 },
+      ]);
+    } finally {
+      fileHandlePrototype.chmod = realChmod;
+    }
+    assert.equal(
+      (await inspectStoredBackupArchiveForRegression(refusedModeArchive)).entries.length,
+      1,
+      "an archive is still written when the drive refuses to change its file mode",
     );
   }
 
