@@ -848,7 +848,7 @@ async function buildAvatarGenerationPrompt(
   profile: Pick<ImageStyleProfile, "promptMode" | "subjectTags">,
   seeThrough = false,
   transparencyTags = false,
-): Promise<{ prompt: string; preserveSourcePrompt: boolean }> {
+): Promise<{ prompt: string; preserveSourcePrompt: boolean; userPositive?: string }> {
   const name = body.name?.trim() || (body.purpose === "cover" ? "Lorebook" : "Character");
   const appearance = body.appearance?.trim() || name;
   const builtIn = (prompt: string) => ({ prompt, preserveSourcePrompt: false });
@@ -872,17 +872,22 @@ async function buildAvatarGenerationPrompt(
     );
     return builtIn(seeThrough ? withGallerySheetTransparency(sheetPrompt, transparencyTags) : sheetPrompt);
   }
-  // A lead the user saved is kept as written; the built-in one is distilled per grammar, as before.
-  const lead = await loadPromptWithSource(
-    promptOverridesStorage,
-    body.purpose === "outfit" ? CHARACTERS_OUTFIT_PICTURE : CHARACTERS_AVATAR_PORTRAIT,
-    {
-      name,
-      promptMode: profile.promptMode,
-      profileSubjectTags: profile.subjectTags.avatar ?? "",
-    },
-  );
-  return { prompt: lead.text, preserveSourcePrompt: lead.custom };
+  // A template the user saved is sent as written, with the appearance only where it puts ${appearance}. The built-in
+  // text keeps the appearance apart, as before #10752: the compiler protects it while it distills the opening line.
+  const def = body.purpose === "outfit" ? CHARACTERS_OUTFIT_PICTURE : CHARACTERS_AVATAR_PORTRAIT;
+  const ctx = {
+    name,
+    appearance: body.appearance?.trim() ?? "",
+    promptMode: profile.promptMode,
+    profileSubjectTags: profile.subjectTags.avatar ?? "",
+  };
+  const saved = await loadPromptWithSource(promptOverridesStorage, def, ctx);
+  if (saved.custom) return { prompt: saved.text, preserveSourcePrompt: true };
+  return {
+    prompt: def.defaultBuilder({ ...ctx, appearance: "" }),
+    preserveSourcePrompt: false,
+    userPositive: body.appearance,
+  };
 }
 
 async function resolveAvatarGenerationConnection(app: FastifyInstance, body: AvatarGenerationBody) {
@@ -2300,7 +2305,6 @@ export async function charactersRoutes(app: FastifyInstance) {
         gallerySheetWantsTransparency(body.purpose, resolved.conn),
         gallerySheetUsesTransparencyTags(resolved.conn),
       )),
-      userPositive: purposeInfo.kind === "avatar" ? body.appearance : undefined,
       negativePrompt: avatarGenerationNegativeTags(body, purposeInfo.kind),
       styleProfiles: imageSettings.styleProfiles,
       styleProfileId: body.styleProfileId,
@@ -2401,7 +2405,6 @@ export async function charactersRoutes(app: FastifyInstance) {
             seeThrough,
             seeThrough && gallerySheetUsesTransparencyTags(conn),
           )),
-          userPositive: purposeInfo.kind === "avatar" ? body.appearance : undefined,
           negativePrompt: avatarGenerationNegativeTags(body, purposeInfo.kind),
           styleProfiles: imageSettings.styleProfiles,
           styleProfileId: body.styleProfileId,

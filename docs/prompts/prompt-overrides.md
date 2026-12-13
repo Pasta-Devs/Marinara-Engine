@@ -59,9 +59,9 @@ The **Generate with AI** buttons in the character, Persona, wardrobe, sprite and
 | Lorebook editor → cover → **Generate with AI** | **Lorebook Cover** |
 | **Sprites** → **Full-body** → **Generate Sprites** | **Full-Body Sprite Framing**, added after the full-body sprite template |
 
-**Character Avatar Portrait** and **Wardrobe Outfit Picture** are the opening line before the appearance you write. Their built-in text depends on the **Prompt grammar** of your image style profile. With **Natural language** or **Hybrid**, and with the **Off** style profile, it is a sentence. With **Tags** or **Danbooru tags**, it is tags. The avatar gets no built-in text there when the profile already has its own avatar tags. A template you save is sent as you wrote it, whatever the grammar. Tags that your style profile already adds, such as `upper body`, are not sent twice. See [Image Style Profiles](../media/style-profiles.md).
+**Character Avatar Portrait** and **Wardrobe Outfit Picture** are the picture prompt that your style profile's tags are added to. `${appearance}` is the appearance in the **Generate with AI** dialog. For a wardrobe item, that is the character wearing the item. It is sent only where your template has `${appearance}`. The built-in text depends on the **Prompt grammar** of your image style profile. With **Natural language** or **Hybrid**, and with the **Off** style profile, it is a sentence. With **Tags** or **Danbooru tags**, it is tags. When the profile already has its own avatar tags, the built-in avatar text there is only `${appearance}`. A template you save is sent as you wrote it, whatever the grammar. Tags that your style profile already adds, such as `upper body`, are not sent twice. See [Image Style Profiles](../media/style-profiles.md).
 
-**Character Avatar Portrait**, **Wardrobe Outfit Picture** and **Full-Body Sprite Framing** can be saved blank. A blank template sends nothing in its place. The full-body negative tags, such as `cropped legs`, stay.
+**Full-Body Sprite Framing** can be saved blank. A blank framing adds nothing after the sprite prompt. The full-body negative tags, such as `cropped legs`, stay.
 
 ## Related guides
 

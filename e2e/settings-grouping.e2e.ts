@@ -126,7 +126,7 @@ test("A template that may be blank saves blank only once it has loaded", async (
     const request = route.request();
     expect(request.method()).toBe("GET");
     const path = new URL(request.url()).pathname;
-    const entry = { key: "characters.avatarPortrait", label: "Character Avatar Portrait", description: "" };
+    const entry = { key: "sprites.fullBodyFraming", label: "Full-Body Sprite Framing", description: "" };
     if (path.endsWith("/prompt-overrides"))
       return route.fulfill({
         json: [{ ...entry, variables: [], allowEmpty: true, hasOverride: true, enabled: true, updatedAt: null }],
@@ -136,9 +136,9 @@ test("A template that may be blank saves blank only once it has loaded", async (
       failures += 1;
       return route.fulfill({ status: 500, json: { error: "boom" } });
     }
-    if (isDefault) return route.fulfill({ json: { key: entry.key, template: "Built-in lead", exampleContext: {} } });
+    if (isDefault) return route.fulfill({ json: { key: entry.key, template: "Built-in framing", exampleContext: {} } });
     return route.fulfill({
-      json: { ...entry, variables: [], allowEmpty: true, override: { template: "Saved lead", enabled: true } },
+      json: { ...entry, variables: [], allowEmpty: true, override: { template: "Saved framing", enabled: true } },
     });
   });
   const pane = page.locator(".mari-settings-panel-chrome");
@@ -157,7 +157,7 @@ test("A template that may be blank saves blank only once it has loaded", async (
     // The client retries once; wait until both requests failed and the query settled.
     await expect.poll(() => failures).toBe(2);
     await page.waitForTimeout(500);
-    await expect(draft).not.toHaveValue("Built-in lead");
+    await expect(draft).not.toHaveValue("Built-in framing");
     await draft.fill("");
     await expect(save).toBeDisabled();
     failing = next;
@@ -166,7 +166,7 @@ test("A template that may be blank saves blank only once it has loaded", async (
   }
 
   await openTemplates();
-  await expect(draft).toHaveValue("Saved lead");
+  await expect(draft).toHaveValue("Saved framing");
   await expect(save).toBeDisabled();
   await draft.fill("");
   await expect(save).toBeEnabled();

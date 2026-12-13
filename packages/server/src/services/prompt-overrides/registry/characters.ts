@@ -10,10 +10,13 @@ export interface CharactersLorebookCoverCtx extends Record<string, string | numb
   appearance: string;
 }
 
-/** The avatar and outfit leads. `promptMode` and `profileSubjectTags` only pick the built-in text; they are not
+/** The avatar and outfit prompts. `promptMode` and `profileSubjectTags` only pick the built-in text; they are not
  *  template variables, so a saved template reads the same for every prompt grammar. */
 export interface CharactersAvatarLeadCtx extends Record<string, string | number | undefined> {
   name: string;
+  /** The appearance from the Generate with AI dialog. The route leaves it blank for the built-in text, which it sends
+   *  with the appearance kept apart (as before #10752); a saved template places it where `${appearance}` stands. */
+  appearance?: string;
   /** The image style profile's prompt grammar: `natural`, `hybrid`, `tagged` or `danbooru`. */
   promptMode: string;
   /** The style profile's avatar subject tags, blank when it has none. */
@@ -22,48 +25,81 @@ export interface CharactersAvatarLeadCtx extends Record<string, string | number 
 
 const isTagGrammar = (promptMode: string) => promptMode === "danbooru" || promptMode === "tagged";
 
+/** The built-in opening line followed by the appearance, joined the way the grammar joins parts. */
+const withAppearance = (lead: string, ctx: CharactersAvatarLeadCtx) => {
+  const appearance = (ctx.appearance ?? "").trim();
+  if (!appearance) return lead;
+  if (!lead) return appearance;
+  return isTagGrammar(ctx.promptMode) ? `${lead}, ${appearance}` : `${lead} ${appearance}`;
+};
+
+const AVATAR_LEAD_EXAMPLE = { name: "Mira", appearance: "auburn braid, green coat, freckles" };
+
 /**
- * The opening line of an avatar picture. The avatar path has no prompt-writing LLM, so this text goes straight to the
- * image prompt compiler. Prose grammars get a sentence. Tag grammars get nothing when the profile's avatar subject tags
- * already carry the composition, and tags otherwise, so a prose clause never lands inside a tag prompt. A saved
- * template is compiled with `preserveSourcePrompt`, so the compiler keeps it as written instead of distilling it.
+ * An avatar picture. The avatar path has no prompt-writing LLM, so this text goes straight to the image prompt
+ * compiler. Prose grammars get a sentence. Tag grammars get nothing when the profile's avatar subject tags already carry
+ * the composition, and tags otherwise, so a prose clause never lands inside a tag prompt. A saved template is compiled
+ * with `preserveSourcePrompt`, so the compiler keeps it as written instead of distilling it.
  */
 export const CHARACTERS_AVATAR_PORTRAIT: PromptOverrideKeyDef<CharactersAvatarLeadCtx> = {
   key: "characters.avatarPortrait",
   label: "Character Avatar Portrait",
   description:
-    "Character or Persona avatar → Generate with AI: the opening line before the appearance you write. The built-in text follows the image style profile's prompt grammar (a sentence for Natural language, Hybrid and the Off profile, tags or nothing for Tags and Danbooru tags); a custom template is sent as written for every grammar, without tags the style profile already adds. Save it blank to send no opening line.",
-  allowEmpty: true,
-  variables: [{ name: "name", description: "Character or Persona name.", example: "Mira" }],
+    "Character or Persona avatar → Generate with AI. ${appearance} is the appearance typed in that dialog, and it is sent only where the template puts it. The built-in text follows the image style profile's prompt grammar (a sentence for Natural language, Hybrid and the Off profile, tags for Tags and Danbooru tags, or only ${appearance} when the profile has its own avatar tags); a custom template is sent as written for every grammar, without tags the style profile already adds.",
+  variables: [
+    { name: "name", description: "Character or Persona name.", example: AVATAR_LEAD_EXAMPLE.name },
+    {
+      name: "appearance",
+      description: "The appearance typed in the Generate with AI dialog.",
+      example: AVATAR_LEAD_EXAMPLE.appearance,
+    },
+  ],
   defaultBuilder: (ctx) => {
     const name = ctx.name.trim() || "Character";
     const hasSubjectTags = ctx.profileSubjectTags.trim().length > 0;
     if (isTagGrammar(ctx.promptMode)) {
-      return hasSubjectTags ? "" : "solo, portrait, upper body, looking at viewer, centered composition";
+      return withAppearance(
+        hasSubjectTags ? "" : "solo, portrait, upper body, looking at viewer, centered composition",
+        ctx,
+      );
     }
-    if (hasSubjectTags) return `Create a polished character avatar portrait for ${name}.`;
-    return `Create a polished character avatar portrait for ${name}. Composition: centered face-and-shoulders portrait, readable expression, clear silhouette, suitable as a chat avatar.`;
+    if (hasSubjectTags) return withAppearance(`Create a polished character avatar portrait for ${name}.`, ctx);
+    return withAppearance(
+      `Create a polished character avatar portrait for ${name}. Composition: centered face-and-shoulders portrait, readable expression, clear silhouette, suitable as a chat avatar.`,
+      ctx,
+    );
   },
-  exampleContext: { name: "Mira", promptMode: "natural", profileSubjectTags: "" },
+  exampleContext: { ...AVATAR_LEAD_EXAMPLE, promptMode: "natural", profileSubjectTags: "" },
 };
 
 /**
- * The opening line of a wardrobe item's picture (#10462): the whole outfit or Form in view, head to feet. The
- * profile's avatar subject tags ("upper body") are left out for this purpose, so this framing is the only one.
+ * A wardrobe item's picture (#10462): the whole outfit or Form in view, head to feet. The profile's avatar subject tags
+ * ("upper body") are left out for this purpose, so this framing is the only one.
  */
 export const CHARACTERS_OUTFIT_PICTURE: PromptOverrideKeyDef<CharactersAvatarLeadCtx> = {
   key: "characters.outfitPicture",
   label: "Wardrobe Outfit Picture",
   description:
-    "Wardrobe → an item's Images → Generate with AI: the opening line before the appearance you write. The built-in text follows the image style profile's prompt grammar (a sentence for Natural language, Hybrid and the Off profile, tags for Tags and Danbooru tags); a custom template is sent as written for every grammar, without tags the style profile already adds. Save it blank to send no opening line.",
-  allowEmpty: true,
-  variables: [{ name: "name", description: "Character or Persona name.", example: "Mira" }],
+    "Wardrobe → an item's Images → Generate with AI. ${appearance} is the appearance in that dialog (the character wearing the item), and it is sent only where the template puts it. The built-in text follows the image style profile's prompt grammar (a sentence for Natural language, Hybrid and the Off profile, tags for Tags and Danbooru tags); a custom template is sent as written for every grammar, without tags the style profile already adds.",
+  variables: [
+    { name: "name", description: "Character or Persona name.", example: AVATAR_LEAD_EXAMPLE.name },
+    {
+      name: "appearance",
+      description: "The appearance in the Generate with AI dialog: the character wearing this item.",
+      example: AVATAR_LEAD_EXAMPLE.appearance,
+    },
+  ],
   defaultBuilder: (ctx) => {
     const name = ctx.name.trim() || "Character";
-    if (isTagGrammar(ctx.promptMode)) return "solo, full body, standing, looking at viewer, simple background";
-    return `Create a polished full-body character illustration of ${name}. Composition: the whole figure in view from head to feet, standing, clear silhouette, plain background, so the outfit reads completely.`;
+    if (isTagGrammar(ctx.promptMode)) {
+      return withAppearance("solo, full body, standing, looking at viewer, simple background", ctx);
+    }
+    return withAppearance(
+      `Create a polished full-body character illustration of ${name}. Composition: the whole figure in view from head to feet, standing, clear silhouette, plain background, so the outfit reads completely.`,
+      ctx,
+    );
   },
-  exampleContext: { name: "Mira", promptMode: "natural", profileSubjectTags: "" },
+  exampleContext: { ...AVATAR_LEAD_EXAMPLE, promptMode: "natural", profileSubjectTags: "" },
 };
 
 export const CHARACTERS_LOREBOOK_COVER: PromptOverrideKeyDef<CharactersLorebookCoverCtx> = {
