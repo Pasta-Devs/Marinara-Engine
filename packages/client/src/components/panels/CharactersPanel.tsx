@@ -76,6 +76,7 @@ import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
 import { LibraryFolderHeader } from "../ui/LibraryFolderHeader";
 import { PanelListSkeleton } from "../ui/PanelStates";
+import { EmptyState } from "../ui/EmptyState";
 import { PanelVirtualList } from "./PanelVirtualList";
 import { usePanelListColumns } from "../layout/panel-layout";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
@@ -1449,16 +1450,15 @@ export function CharactersPanel() {
       {isLoading && <PanelListSkeleton rowClassName="h-14 rounded-xl" />}
 
       {!isLoading && filteredCharacters.length === 0 && (
-        <div className="flex flex-col items-center gap-2 py-8 text-center">
-          <div className="mari-chrome-accent-soft-tile mari-accent-animated animate-float flex h-12 w-12 items-center justify-center rounded-2xl">
-            <User size="1.25rem" />
-          </div>
-          <p className="mari-chrome-text-muted text-xs">
-            {search
+        <EmptyState
+          icon={<User size="1.25rem" />}
+          tileClassName="mari-chrome-accent-soft-tile mari-accent-animated"
+          message={
+            search
               ? localizeUi("ui.panels.characterspanel.noMatchesFound")
-              : localizeUi("ui.panels.characterspanel.noCharactersYet")}
-          </p>
-        </div>
+              : localizeUi("ui.panels.characterspanel.noCharactersYet")
+          }
+        />
       )}
 
       {draggedCharacterId && (

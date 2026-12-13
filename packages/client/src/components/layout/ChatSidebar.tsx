@@ -83,6 +83,7 @@ import { useDismiss } from "../../hooks/use-dismiss";
 import { usePanelKeyboardFocus } from "./use-panel-keyboard-focus";
 import { PanelVirtualList } from "../panels/PanelVirtualList";
 import { PanelErrorState, PanelListSkeleton } from "../ui/PanelStates";
+import { EmptyState } from "../ui/EmptyState";
 import { Select } from "../ui/Select";
 import { Tabs } from "../ui/Tabs";
 import { ACTION_BUTTON_LAYOUT, ActionContent, useActionIconsFit } from "../ui/LibraryToolbar";
@@ -2063,27 +2064,27 @@ export function ChatSidebar() {
         )}
 
         {displayChats.length === 0 && !isLoading && !chatsError && (
-          <div className="flex flex-col items-center gap-2 px-3 py-12 text-center">
-            <div className="mari-chrome-accent-soft-tile mari-accent-animated animate-float flex h-12 w-12 items-center justify-center rounded-2xl">
-              <ChatModeIcon mode={activeTab} size="1.25rem" />
-            </div>
-            <p className="mari-chrome-text-muted text-xs">
-              {t(
-                `navigation.chatSidebar.empty.${searchQuery.trim() || hasTagFilter ? "filtered" : "initial"}.${activeTab}`,
-              )}
-            </p>
-            <button
-              onClick={handleNewChatFromTab}
-              disabled={createChat.isPending}
-              className={cn(
-                "mari-chrome-control mari-chrome-control--compact mari-chat-mode-action mt-1",
-                activeModeConfig.logoModeClass,
-              )}
-            >
-              <span>+</span>
-              {t(`navigation.chatSidebar.new.${activeTab}`)}
-            </button>
-          </div>
+          <EmptyState
+            className="px-3 py-12"
+            icon={<ChatModeIcon mode={activeTab} size="1.25rem" />}
+            tileClassName="mari-chrome-accent-soft-tile mari-accent-animated"
+            message={t(
+              `navigation.chatSidebar.empty.${searchQuery.trim() || hasTagFilter ? "filtered" : "initial"}.${activeTab}`,
+            )}
+            action={
+              <button
+                onClick={handleNewChatFromTab}
+                disabled={createChat.isPending}
+                className={cn(
+                  "mari-chrome-control mari-chrome-control--compact mari-chat-mode-action mt-1",
+                  activeModeConfig.logoModeClass,
+                )}
+              >
+                <span>+</span>
+                {t(`navigation.chatSidebar.new.${activeTab}`)}
+              </button>
+            }
+          />
         )}
 
         <div className="stagger-children flex flex-col gap-0.5 px-1">

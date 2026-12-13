@@ -85,6 +85,7 @@ import { PanelLoadMoreBar } from "./PanelLoadMoreBar";
 import { PanelVirtualList } from "./PanelVirtualList";
 import { usePanelListColumns } from "../layout/panel-layout";
 import { PanelListSkeleton } from "../ui/PanelStates";
+import { EmptyState } from "../ui/EmptyState";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
 import { ChatResourceActionButton } from "../chat/ChatResourceActionButton";
 import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
@@ -1159,16 +1160,15 @@ export function LorebooksPanel() {
 
       {/* Empty state */}
       {!isLoading && sorted.length === 0 && (
-        <div className="flex flex-col items-center gap-2 py-8 text-center">
-          <div className="animate-float flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400/20 to-orange-500/20">
-            <BookOpen size="1.25rem" className="text-amber-400" />
-          </div>
-          <p className="mari-chrome-text-muted text-xs">
-            {searchQuery
+        <EmptyState
+          icon={<BookOpen size="1.25rem" className="text-amber-400" />}
+          tileClassName="bg-gradient-to-br from-amber-400/20 to-orange-500/20"
+          message={
+            searchQuery
               ? localizeUi("ui.panels.lorebookspanel.noLorebooksMatchYourSearch")
-              : localizeUi("ui.panels.lorebookspanel.noLorebooksYet")}
-          </p>
-        </div>
+              : localizeUi("ui.panels.lorebookspanel.noLorebooksYet")
+          }
+        />
       )}
 
       {/* Lorebook list */}
