@@ -1066,6 +1066,8 @@ export async function writeFullBackupArchive(
   workingDir: string,
   beforeWrite?: (archiveBytes: number) => Promise<void>,
 ) {
+  // The store writes rows to disk on a timer. Flush first, so the raw storage files copied below hold every row.
+  await db._fileStore.flush();
   const dataDir = getDataDir();
   const omittedEntries = new Set<string>();
   const filesystemSources: StoredZipEntrySource[] = [];

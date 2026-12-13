@@ -474,6 +474,8 @@ export async function writeStoredZipArchive(
     : PROFILE_ARCHIVE_TOTAL_UNCOMPRESSED_LIMIT_BYTES;
 
   try {
+    // open() sets the mode only on a new file; an existing output file keeps its own until this.
+    if (process.platform !== "win32") await output.chmod(PRIVATE_FILE_MODE);
     for (const source of sources) {
       const entryStart = position;
       const canSkip =

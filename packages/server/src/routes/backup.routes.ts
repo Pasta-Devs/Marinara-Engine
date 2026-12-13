@@ -1407,7 +1407,6 @@ async function withoutWhatAlreadyExists(db: DB, snapshot: ProfileStorageSnapshot
  * Settings. Returns its file name. The previous copy stays until this import's record replaces its own.
  */
 async function writePreImportBackup(app: FastifyInstance): Promise<string> {
-  await flushDB();
   const backupsRoot = getBackupsRoot();
   const copy = `marinara-before-import-${new Date().toISOString().replace(/[:.]/gu, "-")}-${randomBytes(4).toString("hex")}.zip`;
   const finalPath = join(backupsRoot, copy);
@@ -1434,7 +1433,6 @@ async function writePreImportBackup(app: FastifyInstance): Promise<string> {
 }
 
 async function writeAutomaticBackup(app: FastifyInstance, retentionCount: number) {
-  await flushDB();
   const backupsRoot = getBackupsRoot();
   const workingDir = await mkdtemp(join(tmpdir(), "marinara-automatic-backup-"));
   const pendingPath = join(backupsRoot, `${AUTOMATIC_BACKUP_FILENAME}.pending`);
@@ -1743,7 +1741,6 @@ export async function backupRoutes(app: FastifyInstance) {
     if (!requirePrivilegedAccess(req, reply, { feature: "Backup download" })) return;
     let tempDir: string | null = null;
     try {
-      await flushDB();
       const timestamp = new Date().toISOString().replace(/[:.]/g, "-").replace("T", "_").slice(0, 19);
       const backupName = `marinara-backup-${timestamp}`;
       tempDir = await mkdtemp(join(tmpdir(), "marinara-backup-download-"));
@@ -1799,7 +1796,6 @@ export async function backupRoutes(app: FastifyInstance) {
 
     job.workPromise = (async () => {
       try {
-        await flushDB();
         const { omittedEntries } = await writeFullBackupArchive(app.db, archivePath, backupName, tempDir);
         const archiveStat = await stat(archivePath);
         job.status = "ready";
