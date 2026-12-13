@@ -1,6 +1,6 @@
 {
   "language": "pl",
-  "sourceCommit": "dc277156b6b64fac20db8ee140d1c1b6c6f39545",
+  "sourceCommit": "48de661f54220d580617eac51cb9df2bac21643d",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -719,8 +719,8 @@
     },
     {
       "path": "prompts/prompt-overrides.md",
-      "sha256": "3220e2bfb74b9ea340e4e56c23e9cdf87299073423a946a11bef328665695a93",
-      "bytes": 3809
+      "sha256": "170328f9b5aee8994a6c073c64a3dd3453984a995109ae203c8b937f2b72c6c2",
+      "bytes": 6134
     },
     {
       "path": "roleplay/backgrounds.md",
