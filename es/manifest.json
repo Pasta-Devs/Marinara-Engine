@@ -339,8 +339,8 @@
     },
     {
       "path": "development/file-storage.md",
-      "sha256": "5bf14fa740b92a5edd0aed15da7f2346036c48009ba001b85167d935d81c95ef",
-      "bytes": 14243
+      "sha256": "e2f414122d7cc74856370cdfaa34229d10986e2792fc5c7ff57bed8906b3059b",
+      "bytes": 14239
     },
     {
       "path": "development/frontend.md",

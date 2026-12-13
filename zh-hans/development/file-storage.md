@@ -28,7 +28,7 @@ storage/
 
 ### 分片表
 
-从存储格式 5 开始，Engine 会把**每张文件后端表保存为按所有权键划分的分片文件**，不再重写整张表的单体 JSON 文件。子行会归入拥有其生命周期和访问方式的实体：消息、记忆、Agent 运行和游戏状态按聊天分组；卡片历史和图库按角色或 Persona 分组；世界书条目、文件夹和关联按世界书分组；提示词子项按预设分组；社交数据按账号或帖子分组。独立记录则按主键一条一个文件。`message_swipes` 是唯一的间接情况，它通过父消息确定所有者。`file-backed-store.ts` 中的 `FILE_BACKED_TABLES` 和 `getFileTableShardStrategy()` 是权威定义；为保证安全降级，`scripts/protect-launcher-data.mjs` 中的离线 `unshard` 命令会同步完整表列表，并由回归测试固定两者的一致性。
+从存储格式 5 开始，Engine 会把**每张文件后端表保存为按所有权键划分的分片文件**，不再重写整张表的单体 JSON 文件。子行会归入拥有其生命周期和访问方式的实体：消息、记忆、Agent 运行和游戏状态按聊天分组；卡片历史和图库按角色或 Persona 分组；世界书条目、文件夹和关联按世界书分组；提示词子项按预设分组；社交数据按账号或帖子分组。独立记录则按主键一条一个文件。`message_swipes` 是唯一的间接情况，它通过父消息确定所有者。`file-table-rows.ts` 中的 `FILE_BACKED_TABLES` 和 `getFileTableShardStrategy()` 是权威定义；为保证安全降级，`scripts/protect-launcher-data.mjs` 中的离线 `unshard` 命令会同步完整表列表，并由回归测试固定两者的一致性。
 
 脏数据跟踪在分片粒度上运行，因此刷新只会触碰发生变化的所有者。分片的行数降到零时会被删除，而不是写成空数组。文件名根据所有权键进行百分号编码；对于过长或保留名称则使用哈希后备方案。导入的配置可以携带任意 id，因此这种编码是安全边界。文件只是容器；每行仍携带自己的键。
 
@@ -80,7 +80,7 @@ storage/
 2. 从 `db/schema/index.ts` 导出它。
 3. 用 `uniqueBy` 表选项声明自然键。
 4. 把表名注册到 `FILE_BACKED_TABLES`；如果需要按所有者而非主键分组，请将稳定的父列添加到 `SHARD_KEY_COLUMNS`。
-5. 需要时在 `file-backed-store.ts` 里定义级联或置空的关联关系。按消息的每条备选回复保存行的表（带 `swipeIndex` 列），应加入 `services/storage/swipe-state.ts` 中的 `SWIPE_KEYED_TABLES`，让删除备选回复时一并删除它的行，并重排后续行的编号；或者加入 `SWIPE_INDEX_EXEMPT_TABLES` 并注明原因。未加入其中之一，备选回复状态回归测试就会失败。显示某条备选回复时会改变其他行的状态，应加入 `chats.storage.ts` 的当前显示备选回复处理器列表；这些处理器在消息事务内运行。两类效果会在事务提交后才写入，因为它们需要聊天的元数据队列：处理器收集的聊天变量和世界书时机改动（消息队列释放后再重放），以及 Game Mode 物品栏，后者由 `setActiveSwipe` 和 `removeSwipe` 自行切换。
+5. 需要时在 `file-table-rows.ts` 里定义级联或置空的关联关系。按消息的每条备选回复保存行的表（带 `swipeIndex` 列），应加入 `services/storage/swipe-state.ts` 中的 `SWIPE_KEYED_TABLES`，让删除备选回复时一并删除它的行，并重排后续行的编号；或者加入 `SWIPE_INDEX_EXEMPT_TABLES` 并注明原因。未加入其中之一，备选回复状态回归测试就会失败。显示某条备选回复时会改变其他行的状态，应加入 `chats.storage.ts` 的当前显示备选回复处理器列表；这些处理器在消息事务内运行。两类效果会在事务提交后才写入，因为它们需要聊天的元数据队列：处理器收集的聊天变量和世界书时机改动（消息队列释放后再重放），以及 Game Mode 物品栏，后者由 `setActiveSwipe` 和 `removeSwipe` 自行切换。
 6. 如果某个文本字段存的是结构化 JSON，在 `services/mari-db/mari-db.service.ts` 里补上 JSON 列的元数据。
 7. 确认档案的备份和恢复行为正常。
 8. 运行 `pnpm check` 和相关的存储回归测试。
