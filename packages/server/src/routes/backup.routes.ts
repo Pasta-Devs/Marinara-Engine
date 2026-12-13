@@ -84,6 +84,7 @@ import { writeFileAtomic } from "../utils/atomic-write.js";
 import { getDataDir } from "../utils/data-dir.js";
 import { BACKUP_FOLDERS, DATA_FOLDERS, dataPath } from "../platform/data-layout.js";
 import { uniqueExportName } from "../utils/export-stream.js";
+import { isRecord } from "../utils/large-json.js";
 import { getFileStorageDir, getProfileExportJsonLimitSetting } from "../config/runtime-config.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
 import { flushDB, type DB } from "../db/connection.js";
@@ -727,14 +728,11 @@ const PROFILE_INSTALL_ONLY_SETTINGS = new Set<string>([
 const isPortableProfileSetting = (row: Record<string, unknown> | null | undefined) =>
   typeof row?.key === "string" && !PROFILE_INSTALL_ONLY_SETTINGS.has(row.key);
 
-const isProfileRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
-
 /** A JSON column (text or an object) as a copy, so the row it came from is never changed; null when it is not one. */
 function readProfileJsonRecord(value: unknown): Record<string, unknown> | null {
   try {
     const parsed: unknown = JSON.parse(typeof value === "string" ? value : (JSON.stringify(value) ?? ""));
-    return isProfileRecord(parsed) ? parsed : null;
+    return isRecord(parsed) ? parsed : null;
   } catch {
     return null;
   }
@@ -745,7 +743,7 @@ function readProfileLocalDestinations(tableName: string, row: Record<string, unk
   if (!field || !row || (tableName === "app_settings" && row.key !== TRANSLATOR_DEFAULTS_SETTINGS_KEY)) return null;
   const parsed = readProfileJsonRecord(row[field.column]);
   const holder = tableName === "chat_presets" && parsed ? parsed.metadata : parsed;
-  return parsed && isProfileRecord(holder) ? { column: field.column, parsed, holder } : null;
+  return parsed && isRecord(holder) ? { column: field.column, parsed, holder } : null;
 }
 
 /**
@@ -761,7 +759,7 @@ function withLocalSpeechServers(row: Record<string, unknown>, local?: Record<str
   const keep = (target: Record<string, unknown>, kept: unknown) => {
     for (const field of ["baseUrl", "apiKey"]) {
       // Blank rather than missing: an empty address means the source's own default.
-      target[field] = isProfileRecord(kept) && typeof kept[field] === "string" ? kept[field] : "";
+      target[field] = isRecord(kept) && typeof kept[field] === "string" ? kept[field] : "";
     }
   };
   if (row.key === SPEECH_TO_TEXT_SETTINGS_KEY) {
@@ -770,16 +768,16 @@ function withLocalSpeechServers(row: Record<string, unknown>, local?: Record<str
   }
   const sourceOf = (settings: Record<string, unknown>) =>
     typeof settings.source === "string" ? settings.source : "openai";
-  const localProfiles = isProfileRecord(localConfig?.sourceProfiles) ? localConfig.sourceProfiles : {};
+  const localProfiles = isRecord(localConfig?.sourceProfiles) ? localConfig.sourceProfiles : {};
   const localServer = (source: string) =>
     localConfig && sourceOf(localConfig) === source ? localConfig : localProfiles[source];
   keep(config, localServer(sourceOf(config)));
-  const profiles = isProfileRecord(config.sourceProfiles) ? config.sourceProfiles : {};
+  const profiles = isRecord(config.sourceProfiles) ? config.sourceProfiles : {};
   for (const source of TTS_SOURCES) {
     const kept = localServer(source);
-    if (!isProfileRecord(profiles[source])) {
-      if (!isProfileRecord(kept)) continue;
-      profiles[source] = isProfileRecord(localProfiles[source]) ? { ...localProfiles[source] } : {};
+    if (!isRecord(profiles[source])) {
+      if (!isRecord(kept)) continue;
+      profiles[source] = isRecord(localProfiles[source]) ? { ...localProfiles[source] } : {};
     }
     keep(profiles[source] as Record<string, unknown>, kept);
   }

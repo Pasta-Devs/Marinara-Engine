@@ -7,10 +7,7 @@ import { personaFromCard } from "./authored-card.js";
 import { normalizeAvatarCrop } from "./avatar-crop.js";
 import { readImageAppearanceOverride, readImageNegativeTags } from "./image-appearance.js";
 import { normalizeNameAliases, normalizePersonaStringArray } from "./persona-normalization.js";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
+import { isJsonRecord } from "./json-record.js";
 
 /**
  * Read a stored card, given as the object or its JSON text. An unreadable card reads as an empty one,
@@ -25,8 +22,8 @@ export function parseCardData(value: unknown): CharacterData {
       parsed = undefined;
     }
   }
-  if (!isRecord(parsed)) return { name: "", extensions: {} } as unknown as CharacterData;
-  const extensions = isRecord(parsed.extensions) ? parsed.extensions : {};
+  if (!isJsonRecord(parsed)) return { name: "", extensions: {} } as unknown as CharacterData;
+  const extensions = isJsonRecord(parsed.extensions) ? parsed.extensions : {};
   return { ...parsed, extensions } as CharacterData;
 }
 

@@ -20,6 +20,7 @@ export interface PersonaWardrobeChoices {
   formId: string | null;
 }
 import type { LorebookIncludeSource, MacroDecisionAnswers } from "../utils/macro-engine.js";
+import { isJsonRecord } from "../utils/json-record.js";
 
 /** When in the generation pipeline an agent runs. */
 export type AgentPhase =
@@ -123,21 +124,17 @@ export interface AgentPromptTemplateOption {
   description?: string;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 export function parseAgentSettingsRecord(value: unknown): Record<string, unknown> {
   if (!value) return {};
   if (typeof value === "string") {
     try {
       const parsed = JSON.parse(value);
-      return isRecord(parsed) ? parsed : {};
+      return isJsonRecord(parsed) ? parsed : {};
     } catch {
       return {};
     }
   }
-  return isRecord(value) ? value : {};
+  return isJsonRecord(value) ? value : {};
 }
 
 export const AGENT_CONFIG_DELETED_SETTING_KEY = "deletedFromLibrary";
@@ -181,14 +178,14 @@ function getUniquePromptTemplateId(id: string, usedIds: Set<string>): string {
 export function normalizeAgentPromptTemplateOptions(value: unknown): AgentPromptTemplateOption[] {
   const entries = Array.isArray(value)
     ? value
-    : isRecord(value)
-      ? Object.entries(value).map(([id, entry]) => (isRecord(entry) ? { ...entry, id } : entry))
+    : isJsonRecord(value)
+      ? Object.entries(value).map(([id, entry]) => (isJsonRecord(entry) ? { ...entry, id } : entry))
       : [];
   const usedIds = new Set<string>();
   const options: AgentPromptTemplateOption[] = [];
 
   for (const [index, entry] of entries.entries()) {
-    if (!isRecord(entry)) continue;
+    if (!isJsonRecord(entry)) continue;
     const promptTemplate =
       typeof entry.promptTemplate === "string"
         ? entry.promptTemplate
@@ -243,7 +240,7 @@ export function resolveDefaultAgentPromptTemplateId(settingsValue: unknown): str
 }
 
 export function normalizeAgentPromptTemplateSelectionMap(value: unknown): Record<string, string> {
-  if (!isRecord(value)) return {};
+  if (!isJsonRecord(value)) return {};
   const selections: Record<string, string> = {};
   for (const [agentType, promptTemplateId] of Object.entries(value)) {
     if (typeof promptTemplateId !== "string") continue;
@@ -847,7 +844,7 @@ export function setAgentLorebookContextMode(
 
 export function normalizeCustomAgentContextSources(settings: unknown): CustomAgentContextSources {
   const stored = parseAgentSettingsRecord(settings).contextSources;
-  if (!isRecord(stored)) return { ...DEFAULT_CUSTOM_AGENT_CONTEXT_SOURCES };
+  if (!isJsonRecord(stored)) return { ...DEFAULT_CUSTOM_AGENT_CONTEXT_SOURCES };
 
   const normalized = { ...DEFAULT_CUSTOM_AGENT_CONTEXT_SOURCES };
   for (const source of CUSTOM_AGENT_CONTEXT_SOURCE_IDS) {
@@ -862,7 +859,8 @@ export function getAgentContextSources(config: {
   settings: unknown;
 }): CustomAgentContextSources {
   const settings = parseAgentSettingsRecord(config.settings);
-  if (config.isCustomAgent || isRecord(settings.contextSources)) return normalizeCustomAgentContextSources(settings);
+  if (config.isCustomAgent || isJsonRecord(settings.contextSources))
+    return normalizeCustomAgentContextSources(settings);
   return {
     chatHistory: true,
     characters: true,
