@@ -84,6 +84,22 @@ class SlowProvider extends BaseLLMProvider {
   }
 }
 
+/** Waits its account's turn for 3 s (the queue sends heartbeats meanwhile), then says nothing at all. */
+class QueuedSilentProvider extends BaseLLMProvider {
+  constructor() {
+    super("", "");
+  }
+  async *chat(_messages: ChatMessage[], _options: ChatOptions): AsyncGenerator<string, void, unknown> {
+    await new Promise(() => undefined);
+  }
+  override async chatComplete(_messages: ChatMessage[], _options: ChatOptions): Promise<ChatCompletionResult> {
+    const heartbeat = setInterval(() => markLlmRequestActivity(), 500);
+    await waitInLlmQueue(new Promise((resolve) => setTimeout(resolve, 3_000)));
+    clearInterval(heartbeat);
+    return new Promise(() => undefined);
+  }
+}
+
 /** A primary that waits its account's turn past the deadline (another request holds the only slot), then answers. */
 class QueuedProvider extends BaseLLMProvider {
   constructor() {
@@ -152,11 +168,11 @@ const runSlow = async (kind: "chat" | "chatNotStreamed" | "chatComplete" | "chat
   assert.equal(notices.length, 0, `${kind}: no fallback for a primary at work`);
 };
 
-const run = async (kind: "chat" | "chatComplete" | "keepaliveOnly") => {
+const run = async (kind: "chat" | "chatComplete" | "keepaliveOnly" | "queuedSilent") => {
   const notices: GenerationFallbackNotice[] = [];
   const controller = new AbortController();
   const provider = withConnectionFallbackProvider({
-    primary: new SilentProvider(),
+    primary: kind === "queuedSilent" ? new QueuedSilentProvider() : new SilentProvider(),
     primaryConnectionId: "primary",
     primaryConnectionName: "Primary",
     fallbackConnection: backup,
@@ -173,6 +189,11 @@ const run = async (kind: "chat" | "chatComplete" | "keepaliveOnly") => {
   await assert.rejects(async () => {
     if (kind === "chatComplete") {
       await provider.chatComplete(messages, { model: "m", signal: controller.signal, onToken: () => undefined });
+      return;
+    }
+    if (kind === "queuedSilent") {
+      // No onToken: any data counts as output, but the queue's own heartbeats must not.
+      await provider.chatComplete(messages, { model: "m", signal: controller.signal, stream: true });
       return;
     }
     if (kind === "keepaliveOnly") {
@@ -193,7 +214,7 @@ const run = async (kind: "chat" | "chatComplete" | "keepaliveOnly") => {
   assert.equal(notices.length, 1, `${kind}: the fallback was reported`);
   assert.equal(notices[0]!.failed?.reason, "timeout", `${kind}: the notice says the primary timed out`);
   assert.ok(
-    waited >= 9_500 && waited < 20_000,
+    waited >= (kind === "queuedSilent" ? 12_500 : 9_500) && waited < 20_000,
     `${kind}: gave up after the deadline, not the stream timeout (${waited} ms)`,
   );
 };
@@ -201,6 +222,7 @@ await Promise.all([
   run("chat"),
   run("chatComplete"),
   run("keepaliveOnly"),
+  run("queuedSilent"),
   runSlow("chat"),
   runSlow("chatNotStreamed"),
   runSlow("chatComplete"),

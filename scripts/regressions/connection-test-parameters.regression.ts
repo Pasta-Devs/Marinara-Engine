@@ -374,4 +374,40 @@ try {
     if (directory) rmSync(directory, { recursive: true, force: true });
   }
 }
+// A test cancelled while its provider call is still pending closes that call once the step settles, so the
+// provider's cleanup (its connection slot) runs instead of staying held until a restart.
+{
+  const { testChatMessage } = await import("../../packages/server/src/services/connections/connection-tests.js");
+  let finishStep: () => void = () => undefined;
+  let cleanedUp = false;
+  const stuck = {
+    async *chat() {
+      try {
+        // Ignores its signal, as a CLI provider can.
+        await new Promise<void>((resolve) => {
+          finishStep = resolve;
+        });
+        yield "late";
+      } finally {
+        cleanedUp = true;
+      }
+    },
+  };
+  const cancel = new AbortController();
+  const result = testChatMessage(
+    { id: "stuck", provider: "custom", model: "m", apiKey: "" } as never,
+    "http://127.0.0.1:9",
+    false,
+    cancel.signal,
+    60_000,
+    (() => stuck) as never,
+  );
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  cancel.abort();
+  assert.equal((await result).success, false, "the cancelled test ends at once");
+  assert.equal(cleanedUp, false, "the provider is still on its pending step");
+  finishStep();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(cleanedUp, true, "the abandoned provider call is closed once its step settles");
+}
 console.log("Connection test-message parameter regressions passed.");

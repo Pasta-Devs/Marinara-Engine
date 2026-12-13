@@ -35,6 +35,7 @@ import { resolveStoredChatOptions, resolveStoredMaxTokens } from "../generation/
 import { buildFalImageUrl } from "../image/fal-image.js";
 import { resolveConnectionImageDefaults, resolveConnectionImageQuality } from "../image/image-generation-defaults.js";
 import { buildSpicyApiUrl } from "../image/spicyapi-image.js";
+import type { LLMUsage } from "../llm/base-provider.js";
 import { getOpenAIChatGPTAuth } from "../llm/openai-chatgpt-auth.js";
 import { createLLMProvider } from "../llm/provider-registry.js";
 import { claudeCodeExecutableOption } from "../llm/providers/claude-subscription/installed-cli.js";
@@ -892,6 +893,7 @@ export async function testChatMessage(
   requestDebug: boolean,
   signal?: AbortSignal,
   timeoutMs: number = TEST_MESSAGE_TIMEOUT_MS,
+  makeProvider: typeof createLLMProvider = createLLMProvider,
 ) {
   const start = Date.now();
   const cancelled = new AbortController();
@@ -914,9 +916,12 @@ export async function testChatMessage(
     logDebugOverrideError(requestDebug, err, message, ...args);
   const model = conn.model ?? "";
   const targetUrl = describeTestMessageTarget(conn.provider, baseUrl, model);
+  // Closed in the finally when the test ends early, so a provider still holding its connection slot lets it go.
+  let generation: AsyncGenerator<string, LLMUsage | void, unknown> | undefined;
+  let finished = false;
   try {
     debugLog("[connections/test-message] provider=%s model=%s url=%s", conn.provider, model, targetUrl);
-    const provider = createLLMProvider(
+    const provider = makeProvider(
       conn.provider,
       localAuthProviderBaseUrl(conn.provider) ?? baseUrl,
       conn.apiKey,
@@ -942,7 +947,7 @@ export async function testChatMessage(
       (conn.provider === "mistral" && (isMistralAdjustableReasoningModel(model) || isMistralGlm53Model(model)));
     const maxTokens = resolveStoredMaxTokens(conn.defaultParameters, reasoningTest ? 1024 : 200);
     let fullResponse = "";
-    const generation = provider.chat([{ role: "user", content: "hi" }], {
+    generation = provider.chat([{ role: "user", content: "hi" }], {
       model,
       ...storedOptions,
       temperature: storedOptions.temperature ?? 0.7,
@@ -951,8 +956,9 @@ export async function testChatMessage(
       signal: cancelled.signal,
     });
     // A provider that does not stop on its signal still lets the test end on time.
+    const running = generation;
     const next = () => {
-      const pending = generation.next();
+      const pending = running.next();
       pending.catch(() => undefined);
       return Promise.race([pending, expired]);
     };
@@ -961,6 +967,7 @@ export async function testChatMessage(
       fullResponse += step.value;
       step = await next();
     }
+    finished = true;
     const usage = step.value || undefined;
     const response = fullResponse.trim()
       ? fullResponse.slice(0, 500)
@@ -1008,5 +1015,8 @@ export async function testChatMessage(
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", onCancel);
+    // An abandoned call (Cancel or timeout) is closed once its pending step settles, without waiting for it here,
+    // so its admission slot is released instead of blocking background work on the connection until a restart.
+    if (generation && !finished) void generation.return(undefined).catch(() => undefined);
   }
 }

@@ -195,14 +195,16 @@ export class FirstOutputDeadline {
 
   /** The primary said something: from here on only the ordinary timeouts apply. */
   met(): void {
-    this.remaining = null;
+    // Heartbeats from the account queue are not the primary speaking: it has not been asked anything yet.
+    if (this.remaining !== null) return;
     if (!this.timer) return;
     clearTimeout(this.timer);
     this.timer = null;
   }
 
-  /** The chain is done with the primary, whatever happened. */
+  /** The chain is done with the primary, whatever happened: a call still queued never starts the clock again. */
   dispose(): void {
+    this.remaining = null;
     this.met();
   }
 

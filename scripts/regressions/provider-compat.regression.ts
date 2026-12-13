@@ -2326,6 +2326,13 @@ for (const [label, fallbackProvider, expected] of [
   finishBooking();
   await booking;
   assert.deepEqual(lateOutcomes, ["completed"], "the late booking is finalized once with the settled outcome");
+  // The same provider used again: its next call books afresh and records its own outcome.
+  const next = split.primaryMode.beforeAttempt!();
+  finishBooking();
+  await next;
+  assert.deepEqual(lateOutcomes, ["completed"], "a new booking does not inherit the last call's outcome");
+  await split.settle("failed");
+  assert.deepEqual(lateOutcomes, ["completed", "failed"], "the second call records its own outcome");
 }
 
 // A consumer that walks away after reading usable tokens still got what the attempt was for, so
