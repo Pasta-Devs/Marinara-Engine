@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { promises as dns } from "node:dns";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createRequire } from "node:module";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { createRequire, syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -494,6 +494,38 @@ try {
       async () => null,
     );
     assert.equal(legacy.connection?.headers?.["X-Access"], "plain-old");
+  }
+  // A start that stops while it writes the first encryption key leaves no key file, so the next start makes a whole
+  // key instead of refusing a short one as corrupt. The stop is a write that lands half the text, then throws.
+  {
+    const keyFile = join(dir, ".encryption-key");
+    rmSync(keyFile, { force: true });
+    delete process.env.ENCRYPTION_KEY;
+    const fs = requireServer("node:fs");
+    const write = fs.writeFileSync;
+    fs.writeFileSync = (path: string, data: string, options: unknown) => {
+      if (!String(path).includes(".encryption-key")) return write(path, data, options);
+      write(path, data.slice(0, 20), options);
+      throw new Error("stopped mid-write");
+    };
+    syncBuiltinESMExports();
+    try {
+      const firstStart = await import("../../../packages/server/src/utils/crypto.js?first-start");
+      assert.throws(() => firstStart.encryptApiKey(DEEPL_KEY), /stopped mid-write/u);
+    } finally {
+      fs.writeFileSync = write;
+      syncBuiltinESMExports();
+    }
+    assert.equal(existsSync(keyFile), false, "a stopped first write leaves no key file");
+    const nextStart = await import("../../../packages/server/src/utils/crypto.js?next-start");
+    assert.equal(nextStart.decryptApiKey(nextStart.encryptApiKey(DEEPL_KEY)), DEEPL_KEY, "the next start has a key");
+    assert.match(readFileSync(keyFile, "utf8"), /^[0-9a-f]{64}\n$/u, "the key file is whole");
+    if (process.platform !== "win32") assert.equal(statSync(keyFile).mode & 0o777, 0o600, "and owner-only");
+    assert.deepEqual(
+      readdirSync(dir).filter((name) => name.startsWith(".encryption-key")),
+      [".encryption-key"],
+      "no temporary key file is left",
+    );
   }
 } finally {
   await app.close();
