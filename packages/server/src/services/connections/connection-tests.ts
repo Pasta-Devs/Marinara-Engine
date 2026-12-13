@@ -879,8 +879,36 @@ export async function diagnoseClaudeSubscription(conn: KeyedConnection) {
 }
 
 // Test message — sends "hi" to the model and returns the response
-export async function testChatMessage(conn: KeyedConnection, baseUrl: string, requestDebug: boolean) {
+/** Send test message waits this long for the whole one-line answer: room for a local model to load first. */
+export const TEST_MESSAGE_TIMEOUT_MS = 120_000;
+
+/**
+ * Sends "hi" to the connection's model. The test has a time limit, and `signal` (the page closing the request, as
+ * Cancel does) stops it early: on a stuck model it used to spin with no limit and no way out.
+ */
+export async function testChatMessage(
+  conn: KeyedConnection,
+  baseUrl: string,
+  requestDebug: boolean,
+  signal?: AbortSignal,
+  timeoutMs: number = TEST_MESSAGE_TIMEOUT_MS,
+) {
   const start = Date.now();
+  const cancelled = new AbortController();
+  const onCancel = () => cancelled.abort(signal?.reason);
+  if (signal?.aborted) onCancel();
+  else signal?.addEventListener("abort", onCancel, { once: true });
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    cancelled.abort(new DOMException("The test message timed out.", "TimeoutError"));
+  }, timeoutMs);
+  timer.unref?.();
+  const expired = new Promise<never>((_resolve, reject) => {
+    if (cancelled.signal.aborted) reject(cancelled.signal.reason);
+    cancelled.signal.addEventListener("abort", () => reject(cancelled.signal.reason), { once: true });
+  });
+  expired.catch(() => undefined);
   const debugLog = (message: string, ...args: any[]) => logDebugOverride(requestDebug, message, ...args);
   const debugLogError = (err: unknown, message: string, ...args: any[]) =>
     logDebugOverrideError(requestDebug, err, message, ...args);
@@ -920,11 +948,18 @@ export async function testChatMessage(conn: KeyedConnection, baseUrl: string, re
       temperature: storedOptions.temperature ?? 0.7,
       maxTokens,
       stream: false,
+      signal: cancelled.signal,
     });
-    let step = await generation.next();
+    // A provider that does not stop on its signal still lets the test end on time.
+    const next = () => {
+      const pending = generation.next();
+      pending.catch(() => undefined);
+      return Promise.race([pending, expired]);
+    };
+    let step = await next();
     while (!step.done) {
       fullResponse += step.value;
-      step = await generation.next();
+      step = await next();
     }
     const usage = step.value || undefined;
     const response = fullResponse.trim()
@@ -952,6 +987,17 @@ export async function testChatMessage(conn: KeyedConnection, baseUrl: string, re
       model,
       targetUrl,
     );
+    if (timedOut) {
+      return {
+        success: false,
+        response: "",
+        latencyMs: Date.now() - start,
+        error: `No answer within ${Math.round(timeoutMs / 1000)} seconds. The model or its server may be busy or stuck.`,
+        errorCode: "TIMEOUT" as const,
+        timeoutMs,
+        model: model || "Grok CLI default",
+      };
+    }
     return {
       success: false,
       response: "",
@@ -959,5 +1005,8 @@ export async function testChatMessage(conn: KeyedConnection, baseUrl: string, re
       error: err instanceof Error ? err.message : "Unknown error",
       model: model || "Grok CLI default",
     };
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", onCancel);
   }
 }

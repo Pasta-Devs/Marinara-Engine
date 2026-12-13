@@ -44,6 +44,7 @@ const MIN_CHAT_GENERATION_TIMEOUT_MS = 10_000;
 const MAX_CHAT_GENERATION_TIMEOUT_MS = 3_600_000;
 export const DEFAULT_AGENT_CALL_TIMEOUT_MS = 300_000;
 export const DEFAULT_GAME_DYNAMIC_IMAGE_PROMPT_TIMEOUT_MS = 45_000;
+export const DEFAULT_FALLBACK_FIRST_OUTPUT_TIMEOUT_MS = 90_000;
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
 function createValidatedTimeoutGetter(envVar: string, defaultMs: number, minMs: number, maxMs: number) {
@@ -91,6 +92,22 @@ const readGameDynamicImagePromptTimeoutMs = createValidatedTimeoutGetter(
   MIN_CHAT_GENERATION_TIMEOUT_MS,
   MAX_CHAT_GENERATION_TIMEOUT_MS,
 );
+
+const readFallbackFirstOutputTimeoutMs = createValidatedTimeoutGetter(
+  "FALLBACK_FIRST_OUTPUT_TIMEOUT_MS",
+  DEFAULT_FALLBACK_FIRST_OUTPUT_TIMEOUT_MS,
+  MIN_CHAT_GENERATION_TIMEOUT_MS,
+  MAX_CHAT_GENERATION_TIMEOUT_MS,
+);
+
+/**
+ * How long a model with an "If it fails" model may stay silent before its first words, before the fallback
+ * answers instead. Only calls with a fallback have this limit; the rest keep
+ * CHAT_GENERATION_TIMEOUT_MS. Read per request so .env hot reloads apply without a restart.
+ */
+export function getFallbackFirstOutputTimeoutMs() {
+  return readFallbackFirstOutputTimeoutMs();
+}
 
 // Deliberately restart-only: a hot reload or a saved UI preference cannot open peer networking.
 export const multiplayerAvailable = process.env.MULTIPLAYER_ENABLED === "true";

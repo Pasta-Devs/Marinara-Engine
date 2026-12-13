@@ -136,6 +136,7 @@ Values are in milliseconds unless the name says otherwise. Invalid, zero, negati
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `CHAT_GENERATION_TIMEOUT_MS` | `300000` (5 min) | Time to first token and gap between chunks for Conversation, Roleplay and Game replies. Also the budget for background jobs with no timeout of their own (Professor Mari, Noodle refresh, Slurp replies). Range `10000`-`3600000`. Does not change agent, media, embedding or tool timeouts. |
+| `FALLBACK_FIRST_OUTPUT_TIMEOUT_MS` | `90000` (90 s) | For a model with an **If it fails** model only: how long it may stay silent before its first words. After that the **If it fails** model answers instead. Reasoning a model streams counts as words. Range `10000`-`3600000`. Models with no **If it fails** model keep `CHAT_GENERATION_TIMEOUT_MS`. |
 | `AGENT_CALL_TIMEOUT_MS` | `300000` (5 min) | Longest silence before or during one agent model call, including downloadable agents. Incoming data renews it. Range `10000`-`3600000`. The Illustrator keeps at least its built-in 30-minute idle budget. |
 | `GAME_DYNAMIC_IMAGE_PROMPT_TIMEOUT_MS` | `45000` (45 s) | Total time cap for the model call that turns a Game scene into an image prompt. Range `10000`-`3600000`. |
 | `EMBEDDING_TIMEOUT_MS` | `300000` (5 min) | Time for one embedding request. |

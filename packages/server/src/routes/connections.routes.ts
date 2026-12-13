@@ -605,7 +605,17 @@ export async function connectionsRoutes(app: FastifyInstance) {
     if (!baseUrl && !isLocalAuthProvider(conn.provider)) {
       return reply.status(400).send({ error: "No base URL configured" });
     }
-    return testChatMessage(conn, baseUrl, readDebugMode(req.body));
+    // Cancel in the editor closes the request: stop the model call with it.
+    const cancelled = new AbortController();
+    const onClose = () => {
+      if (!reply.raw.writableEnded) cancelled.abort();
+    };
+    reply.raw.once("close", onClose);
+    try {
+      return await testChatMessage(conn, baseUrl, readDebugMode(req.body), cancelled.signal);
+    } finally {
+      reply.raw.off("close", onClose);
+    }
   });
 }
 
