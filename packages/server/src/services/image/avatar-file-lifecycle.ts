@@ -1,9 +1,9 @@
 import type { Dirent } from "node:fs";
-import { readdir, readFile, stat, unlink } from "node:fs/promises";
+import { readdir, stat, unlink } from "node:fs/promises";
 import { basename, dirname, extname, join } from "node:path";
 import type { DB } from "../../db/connection.js";
 import { inArray } from "../../db/file-query.js";
-import { encodeShardKey, isLazyUnitTable, isShardDataFileName } from "../../db/file-backed-store.js";
+import { isLazyUnitTable } from "../../db/file-backed-store.js";
 import { characterCardVersions, characterGroups, characters } from "../../db/schema/index.js";
 import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
@@ -199,7 +199,7 @@ async function frozenIdentityAvatarFiles(
       for (const filePath of await referencedAvatarFiles(db, avatarRoot)) {
         if (candidates.has(filePath)) files.add(filePath);
       }
-      const residentNames = new Set([...store.getResidentChatUnits()].map((key) => `${encodeShardKey(key)}.json`));
+      const resident = store.getResidentChatUnits();
       const fullyResident = store.getFullyResidentLazyTables();
       // No awaits while sampling resident rows: eviction afterward cannot hide captured refs.
       for (const table of IDENTITY_HISTORY_TABLES) {
@@ -212,29 +212,16 @@ async function frozenIdentityAvatarFiles(
       const generations = new Map(
         IDENTITY_HISTORY_TABLES.map((table) => [table, store.getTableWriteGeneration(table)]),
       );
-      return { residentNames, fullyResident, generations };
+      return { resident, fullyResident, generations };
     });
     const result = { files, generations: snapshot.generations };
     if (files.size === candidates.size) return result;
     for (const table of IDENTITY_HISTORY_TABLES) {
       if (isLazyUnitTable(table) && !snapshot.fullyResident.has(table)) {
-        const shardDir = join(store.rootDir, "tables", table);
-        let entries: string[];
-        try {
-          entries = await readdir(shardDir);
-        } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-          entries = [];
-        }
-        // Include lone backups after interrupted flushes; a valid primary is canonical.
-        const names = new Set(entries.filter(isShardDataFileName));
-        for (const entry of entries) {
-          if (entry.endsWith(".json.bak") && isShardDataFileName(entry.slice(0, -4))) names.add(entry.slice(0, -4));
-        }
-        for (const name of names) {
-          if (snapshot.residentNames.has(name)) continue;
-          const path = join(shardDir, name);
-          const rows = JSON.parse(await readFile(entries.includes(name) ? path : `${path}.bak`, "utf8")) as unknown;
+        // Lone backups after interrupted flushes are included; a valid primary is canonical.
+        for (const shard of await store.peekShardFiles(table, { skip: snapshot.resident })) {
+          // Read off the event loop, as before the store owned this scan: a large shard must not hold up other requests.
+          const rows = await shard.readInBackground();
           if (!Array.isArray(rows)) throw new Error("Invalid identity history shard");
           for (const row of rows) {
             readRow(table, row);

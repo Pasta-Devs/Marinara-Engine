@@ -21,7 +21,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { chmod, copyFile, open, rename, unlink, writeFile } from "node:fs/promises";
+import { chmod, copyFile, open, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { sha256Hex } from "../utils/sha256.js";
@@ -220,6 +220,23 @@ export type FileStoreStats = {
   quarantinedTables: number;
 };
 
+/** One shard file of a table as it is on disk, from peekShardFiles. */
+export type PeekedShardFile = {
+  /** The file's name without its extension, shared by its .bak: encodeShardKey of the chat id. */
+  name: string;
+  /** The chat the file belongs to, or null when its name cannot say (a hashed long id, or a name the store does not write). */
+  chatId: string | null;
+  /** Only the .bak is on disk, left by an interrupted flush; read() parses the .bak. */
+  backupOnly: boolean;
+  /**
+   * Parses the file and returns its JSON root as stored, with no row checks or migrations. Rejects when unreadable.
+   * Reads synchronously, so awaiting it lets no timer or flush run between the listing and the read.
+   */
+  read: () => Promise<unknown>;
+  /** The same as read(), but the file is read off the event loop, for scans over large shards that need no such guarantee. */
+  readInBackground: () => Promise<unknown>;
+};
+
 export type FileNativeStoreController = {
   flush: () => Promise<void>;
   close: () => Promise<void>;
@@ -246,6 +263,20 @@ export type FileNativeStoreController = {
     tables: readonly string[],
     visit: (rowsByTable: ReadonlyMap<string, Record<string, unknown>[]>) => Promise<void>,
   ) => Promise<ReadonlySet<string>>;
+  /**
+   * A table's shard files read straight off disk, to look at chats without loading them: no chat
+   * becomes resident, and nothing is written, recovered, quarantined or migrated. With `chatId`,
+   * that chat's file (none when it has no file); without, every shard file of the table, sorted by
+   * name. A file whose primary is gone but whose .bak remains is listed as `backupOnly`. A primary
+   * that cannot be parsed is not swapped for its .bak: read() rejects, and recovery is left to the
+   * loader. Files of chats in `skip` are left out. Disk holds the current rows only for chats that
+   * are not resident, in a lazy table that is not fully resident. Async for backends whose file
+   * API is; listing here is synchronous, so awaiting it never lets timers or flushes run.
+   */
+  peekShardFiles: (
+    table: string,
+    options?: { chatId?: string; skip?: ReadonlySet<string> },
+  ) => Promise<PeekedShardFile[]>;
   /**
    * Lazy tables that an unscopable query permanently converted to fully resident
    * (#5611) — diagnostics and regression introspection. Empty is the healthy state.
@@ -801,16 +832,15 @@ export function encodeShardKey(rawKey: string): string {
 }
 
 /**
- * Best-effort inverse of encodeShardKey for callers that scan the shard
- * directory itself (#5613). The store never needs this — rows carry their own
- * keys — so it exists only to let an on-disk scan hand an unreadable shard to
- * the real loader by key. Returns null for anything the percent form cannot
- * round-trip: the `%h` hash fallback, and any name outside the encoder's
- * output grammar. Note the deliberate ambiguity of the UNASSIGNED shard: both
- * the empty key and a literal "orphaned-rows" id encode to the same filename,
- * and this returns the literal.
+ * Best-effort inverse of encodeShardKey, to name the chat of a shard file found
+ * on disk (#5613); loading never needs it, since rows carry their own keys.
+ * Returns null for anything the percent form cannot round-trip: the `%h` hash
+ * fallback, and any name outside the encoder's output grammar. Note the
+ * deliberate ambiguity of the UNASSIGNED shard: both the empty key and a
+ * literal "orphaned-rows" id encode to the same filename, and this returns the
+ * literal.
  */
-export function decodeShardKey(encoded: string): string | null {
+function decodeShardKey(encoded: string): string | null {
   if (!encoded || encoded.startsWith("%h")) return null;
   const bytes: number[] = [];
   for (let i = 0; i < encoded.length;) {
@@ -1609,11 +1639,8 @@ function shardFilePath(rootDir: string, table: string, encodedKey: string) {
   return join(shardDirPath(rootDir, table), `${encodedKey}.json`);
 }
 
-/** Shard data files only — never .bak/.tmp/.corrupt/.pre-shard/sentinel/artifact names.
- *  Exported so on-disk scans outside the store (#5613) classify entries exactly
- *  like the store's own discovery — a name this rejects is invisible to the
- *  store and must be invisible to those scans too. */
-export function isShardDataFileName(name: string) {
+/** Shard data files only — never .bak/.tmp/.corrupt/.pre-shard/sentinel/artifact names. */
+function isShardDataFileName(name: string) {
   return /^[^.][^\\/]*\.json$/.test(name);
 }
 
@@ -4698,6 +4725,43 @@ class FileTableStore {
     }
   }
 
+  async peekShardFiles(
+    table: string,
+    options: { chatId?: string; skip?: ReadonlySet<string> } = {},
+  ): Promise<PeekedShardFile[]> {
+    const dir = shardDirPath(this.rootDir, table);
+    let entries: string[];
+    if (options.chatId !== undefined) {
+      const primary = `${encodeShardKey(options.chatId)}.json`;
+      entries = [primary, `${primary}.bak`].filter((entry) => existsSync(join(dir, entry)));
+    } else {
+      try {
+        entries = readdirSync(dir);
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
+        throw err;
+      }
+    }
+    const listed = new Set(entries);
+    const skipped = new Set([...(options.skip ?? [])].map((key) => `${encodeShardKey(key)}.json`));
+    return discoverShardPrimaries(entries)
+      .filter((primary) => !skipped.has(primary))
+      .map((primary) => {
+        const name = primary.slice(0, -".json".length);
+        const decoded = options.chatId ?? decodeShardKey(name);
+        const backupOnly = !listed.has(primary);
+        const path = join(dir, backupOnly ? `${primary}.bak` : primary);
+        return {
+          name,
+          // A name that does not round-trip would point the loader at a different file.
+          chatId: decoded !== null && encodeShardKey(decoded) === name ? decoded : null,
+          backupOnly,
+          read: async () => JSON.parse(readFileSync(path, "utf8")) as unknown,
+          readInBackground: async () => JSON.parse(await readFile(path, "utf8")) as unknown,
+        };
+      });
+  }
+
   /** Corruption-healing state (misfiled rows, pinned units) that per-chat reading cannot account for. */
   private lazyScanUnsafe() {
     if (this.pinnedUnits.size > 1 || this.messageStrayFilesByUnit.size > 0) return true;
@@ -6791,6 +6855,7 @@ export async function createFileNativeDB(testHooks?: FileNativeStoreTestHooks): 
     getResidentChatUnits: () => store.getResidentChatUnits(),
     trimResidentChatUnits: (keep) => store.trimResidentChatUnits(keep),
     scanLazyTablesByChat: (tables, visit) => store.scanLazyTablesByChat(tables, visit),
+    peekShardFiles: (table, options) => store.peekShardFiles(table, options),
     getFullyResidentLazyTables: () => store.getFullyResidentLazyTables(),
     inTransaction: () => store.inTransaction(),
     getResidentLazyRows: (table) => store.getResidentLazyRows(table),

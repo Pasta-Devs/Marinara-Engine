@@ -24,12 +24,12 @@
 // its host unit loads, so its image can be re-registered as a duplicate
 // row. The pre-#5612 scan only avoided that by loading every unit —
 // the exact behavior this fix removes.
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { logger } from "../../lib/logger.js";
 import { join, extname } from "node:path";
 import { eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
-import { encodeShardKey, isLazyUnitTable, type FileNativeStoreController } from "../../db/file-backed-store.js";
+import { isLazyUnitTable, type FileNativeStoreController } from "../../db/file-backed-store.js";
 import { chatImages, chats } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
 import { getDataDir } from "../../utils/data-dir.js";
@@ -46,15 +46,14 @@ const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
  * with a missing chatId is the loader's call) — so the caller falls back to
  * the real loader instead of risking duplicate re-registration.
  */
-function peekChatImageFilePaths(storageRootDir: string, chatId: string): Set<string> | null {
-  const shardPath = join(storageRootDir, "tables", "chat_images", `${encodeShardKey(chatId)}.json`);
-  if (!existsSync(shardPath)) {
-    // No shard and no backup means the chat truly has no rows. A lone .bak is
-    // an interrupted flush — let the loader's recovery ladder arbitrate.
-    return existsSync(`${shardPath}.bak`) ? null : new Set();
-  }
+async function peekChatImageFilePaths(store: FileNativeStoreController, chatId: string): Promise<Set<string> | null> {
+  const [shard] = await store.peekShardFiles("chat_images", { chatId });
+  // No shard and no backup means the chat truly has no rows. A lone .bak is
+  // an interrupted flush — let the loader's recovery ladder arbitrate.
+  if (!shard) return new Set();
+  if (shard.backupOnly) return null;
   try {
-    const parsed = JSON.parse(readFileSync(shardPath, "utf8")) as unknown;
+    const parsed = await shard.read();
     if (!Array.isArray(parsed)) return null;
     const paths = new Set<string>();
     const seenIds = new Set<string>();
@@ -92,7 +91,7 @@ async function knownFilePathsFor(
     !store.getFullyResidentLazyTables().has("chat_images") &&
     !store.getResidentChatUnits().has(chatId)
   ) {
-    const peeked = peekChatImageFilePaths(store.rootDir, chatId);
+    const peeked = await peekChatImageFilePaths(store, chatId);
     if (peeked) return peeked;
     logger.warn(
       "[gallery-recovery] chat_images shard for chat %s is not directly readable; loading the unit to recover it",
