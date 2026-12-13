@@ -10752,7 +10752,7 @@
   "ui.characters.charactersheet.characterFallback": "Character",
   "ui.characters.charactersheet.created": "Character sheet created and selected.",
   "ui.characters.charactersheet.createTitle": "Create Character Sheet",
-  "ui.characters.charactersheet.createWithAi": "Create with AI",
+  "ui.characters.charactersheet.createWithAi": "Generate with AI",
   "ui.characters.charactersheet.description": "A character sheet gives image and video models the visual identity of the character.",
   "ui.characters.charactersheet.dropImage": "Drop one character sheet image here",
   "ui.characters.charactersheet.emptyDescription": "Create or upload a character sheet.",

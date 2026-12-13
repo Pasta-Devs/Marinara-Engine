@@ -16,7 +16,7 @@ import { gallerySheetGrid, parseGallerySheetNames } from "@marinara-engine/share
 import { GallerySheetCells, useGallerySheetCells, type GallerySheetCut } from "./GallerySheetCells";
 import type { GalleryImageUploadMetadata } from "../../lib/gallery-image-upload";
 
-/** What the gallery's "Create with AI" can make. Sticker and emoji sheets save one picture per cell. */
+/** What the gallery's "Generate with AI" can make. Sticker and emoji sheets save one picture per cell. */
 export type GalleryCreateKind = "character-sheet" | "background" | "sticker-sheet" | "emoji-sheet";
 
 export const GALLERY_CREATE_KINDS: readonly GalleryCreateKind[] = [
@@ -32,7 +32,7 @@ export type GalleryCreateResult = GalleryImageUploadMetadata &
     | { kind: "sticker-sheet" | "emoji-sheet"; items: GallerySheetCut[] }
   );
 
-/** Gallery "Create with AI": a type picker, each type with its own starting prompt, and one save for all. */
+/** Gallery "Generate with AI": a type picker, each type with its own starting prompt, and one save for all. */
 export type GalleryCreateOptions = {
   seeds: Record<GalleryCreateKind, string>;
   onSave: (result: GalleryCreateResult) => Promise<void>;

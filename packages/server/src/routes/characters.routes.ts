@@ -87,12 +87,15 @@ import { createLorebooksStorage } from "../services/storage/lorebooks.storage.js
 import { createNoodleStorage } from "../services/storage/noodle.storage.js";
 import { createPromptOverridesStorage } from "../services/storage/prompt-overrides.storage.js";
 import {
+  CHARACTERS_AVATAR_PORTRAIT,
   CHARACTERS_EMOJI_SHEET,
   CHARACTERS_GALLERY_BACKGROUND,
   CHARACTERS_LOREBOOK_COVER,
+  CHARACTERS_OUTFIT_PICTURE,
   CHARACTERS_REFERENCE_SHEET,
   CHARACTERS_STICKER_SHEET,
   loadPrompt,
+  loadPromptWithSource,
 } from "../services/prompt-overrides/index.js";
 import {
   generateImage,
@@ -108,10 +111,6 @@ import { compileImagePrompt } from "../services/image/image-prompt-compiler.js";
 import { readGalleryTagPayload } from "../services/image/gallery-tag-payload.js";
 import { resolveImagePromptReviewSize } from "../services/image/image-prompt-review.js";
 import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
-import {
-  buildAvatarPortraitLeadPrompt,
-  buildOutfitFullBodyLeadPrompt,
-} from "../services/image/avatar-generation-prompt.js";
 import {
   NOVELAI_V5_MAX_CHARACTER_PROMPTS,
   resolveNovelAiCharacterPromptLimit,
@@ -849,17 +848,18 @@ async function buildAvatarGenerationPrompt(
   profile: Pick<ImageStyleProfile, "promptMode" | "subjectTags">,
   seeThrough = false,
   transparencyTags = false,
-): Promise<string> {
+): Promise<{ prompt: string; preserveSourcePrompt: boolean; userPositive?: string }> {
   const name = body.name?.trim() || (body.purpose === "cover" ? "Lorebook" : "Character");
   const appearance = body.appearance?.trim() || name;
+  const builtIn = (prompt: string) => ({ prompt, preserveSourcePrompt: false });
   if (body.purpose === "cover") {
-    return loadPrompt(promptOverridesStorage, CHARACTERS_LOREBOOK_COVER, { name, appearance });
+    return builtIn(await loadPrompt(promptOverridesStorage, CHARACTERS_LOREBOOK_COVER, { name, appearance }));
   }
   if (body.purpose === "character-sheet") {
-    return loadPrompt(promptOverridesStorage, CHARACTERS_REFERENCE_SHEET, { name, appearance });
+    return builtIn(await loadPrompt(promptOverridesStorage, CHARACTERS_REFERENCE_SHEET, { name, appearance }));
   }
   if (body.purpose === "background") {
-    return loadPrompt(promptOverridesStorage, CHARACTERS_GALLERY_BACKGROUND, { name, appearance });
+    return builtIn(await loadPrompt(promptOverridesStorage, CHARACTERS_GALLERY_BACKGROUND, { name, appearance }));
   }
   if (body.purpose === "sticker-sheet" || body.purpose === "emoji-sheet") {
     const parsed = parseGallerySheetNames(body.stickers);
@@ -870,14 +870,24 @@ async function buildAvatarGenerationPrompt(
       body.purpose === "emoji-sheet" ? CHARACTERS_EMOJI_SHEET : CHARACTERS_STICKER_SHEET,
       { name, appearance, count: stickers.length, cols, rows, expressions: stickers.join(", ") },
     );
-    return seeThrough ? withGallerySheetTransparency(sheetPrompt, transparencyTags) : sheetPrompt;
+    return builtIn(seeThrough ? withGallerySheetTransparency(sheetPrompt, transparencyTags) : sheetPrompt);
   }
-  if (body.purpose === "outfit") return buildOutfitFullBodyLeadPrompt({ name, promptMode: profile.promptMode });
-  return buildAvatarPortraitLeadPrompt({
+  // A template the user saved is sent as written, with the appearance only where it puts ${appearance}. The built-in
+  // text keeps the appearance apart, as before #10752: the compiler protects it while it distills the opening line.
+  const def = body.purpose === "outfit" ? CHARACTERS_OUTFIT_PICTURE : CHARACTERS_AVATAR_PORTRAIT;
+  const ctx = {
     name,
-    profileSubjectTags: profile.subjectTags.avatar ?? "",
+    appearance: body.appearance?.trim() ?? "",
     promptMode: profile.promptMode,
-  });
+    profileSubjectTags: profile.subjectTags.avatar ?? "",
+  };
+  const saved = await loadPromptWithSource(promptOverridesStorage, def, ctx);
+  if (saved.custom) return { prompt: saved.text, preserveSourcePrompt: true };
+  return {
+    prompt: def.defaultBuilder({ ...ctx, appearance: "" }),
+    preserveSourcePrompt: false,
+    userPositive: body.appearance,
+  };
 }
 
 async function resolveAvatarGenerationConnection(app: FastifyInstance, body: AvatarGenerationBody) {
@@ -2288,14 +2298,13 @@ export async function charactersRoutes(app: FastifyInstance) {
     );
     const compiled = compileImagePrompt({
       kind: purposeInfo.kind,
-      prompt: await buildAvatarGenerationPrompt(
+      ...(await buildAvatarGenerationPrompt(
         promptOverridesStorage,
         body,
         avatarStyleProfile,
         gallerySheetWantsTransparency(body.purpose, resolved.conn),
         gallerySheetUsesTransparencyTags(resolved.conn),
-      ),
-      userPositive: purposeInfo.kind === "avatar" ? body.appearance : undefined,
+      )),
       negativePrompt: avatarGenerationNegativeTags(body, purposeInfo.kind),
       styleProfiles: imageSettings.styleProfiles,
       styleProfileId: body.styleProfileId,
@@ -2389,14 +2398,13 @@ export async function charactersRoutes(app: FastifyInstance) {
         }
       : compileImagePrompt({
           kind: purposeInfo.kind,
-          prompt: await buildAvatarGenerationPrompt(
+          ...(await buildAvatarGenerationPrompt(
             promptOverridesStorage,
             body,
             avatarStyleProfile,
             seeThrough,
             seeThrough && gallerySheetUsesTransparencyTags(conn),
-          ),
-          userPositive: purposeInfo.kind === "avatar" ? body.appearance : undefined,
+          )),
           negativePrompt: avatarGenerationNegativeTags(body, purposeInfo.kind),
           styleProfiles: imageSettings.styleProfiles,
           styleProfileId: body.styleProfileId,
