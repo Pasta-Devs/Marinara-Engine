@@ -60,6 +60,10 @@ export function StatIconPicker({
     if (!open) return;
     setSearch("");
     setActiveOptionIndex(selectedIcon && !isInheriting ? SUPPORTED_STAT_ICONS.indexOf(selectedIcon) + 1 : 0);
+    // A frame later, as before (not `initialFocusRef`), so a phone keyboard opens or stays shut as it did.
+    const ownerWindow = triggerRef.current?.ownerDocument.defaultView ?? window;
+    const frame = ownerWindow.requestAnimationFrame(() => searchRef.current?.focus());
+    return () => ownerWindow.cancelAnimationFrame(frame);
   }, [isInheriting, open, selectedIcon]);
 
   // Closing hands focus back to the trigger (the Popover does it).
@@ -134,7 +138,6 @@ export function StatIconPicker({
         align="end"
         // Below a modal (z 10000), as before.
         zIndex={9999}
-        initialFocusRef={searchRef}
         role="dialog"
         aria-label={localizeUi("ui.ui.staticonpicker.statIconPicker")}
         // Escape is below: with text in the search box it clears the text first (SearchInput), then closes.
