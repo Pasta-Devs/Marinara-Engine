@@ -21,7 +21,7 @@ import {
   type ConnectionTestAuthErrorCode,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
-import { logDebugOverride, logger } from "../../lib/logger.js";
+import { logDebugOverride, logDebugOverrideError, logger } from "../../lib/logger.js";
 import { ttsCatalogHeaders } from "../audio/tts-catalog-headers.js";
 import { decryptApiKey } from "../../utils/crypto.js";
 import { isRecord, parseJsonRecord } from "../../utils/large-json.js";
@@ -158,6 +158,8 @@ function getStoredVideoDefaults(raw: unknown) {
 // Test connection (sends a tiny ping to the API)
 export async function testConnection(storage: ConnectionsStorage, conn: KeyedConnection, requestDebug: boolean) {
   const debugLog = (message: string, ...args: any[]) => logDebugOverride(requestDebug, message, ...args);
+  const debugLogError = (err: unknown, message: string, ...args: any[]) =>
+    logDebugOverrideError(requestDebug, err, message, ...args);
   const start = Date.now();
   try {
     if (conn.provider === "decision") {
@@ -442,11 +444,7 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
       };
     }
   } catch (err) {
-    debugLog(
-      "[connections/test] provider=%s failed: %s",
-      conn.provider,
-      err instanceof Error ? err.message : "Unknown error",
-    );
+    debugLogError(err, "[connections/test] provider=%s failed", conn.provider);
     return {
       success: false,
       message: `Connection failed: ${err instanceof Error ? err.message : "Unknown error"}`,
@@ -884,6 +882,8 @@ export async function diagnoseClaudeSubscription(conn: KeyedConnection) {
 export async function testChatMessage(conn: KeyedConnection, baseUrl: string, requestDebug: boolean) {
   const start = Date.now();
   const debugLog = (message: string, ...args: any[]) => logDebugOverride(requestDebug, message, ...args);
+  const debugLogError = (err: unknown, message: string, ...args: any[]) =>
+    logDebugOverrideError(requestDebug, err, message, ...args);
   const model = conn.model ?? "";
   const targetUrl = describeTestMessageTarget(conn.provider, baseUrl, model);
   try {
@@ -945,12 +945,12 @@ export async function testChatMessage(conn: KeyedConnection, baseUrl: string, re
       model: model || "Grok CLI default",
     };
   } catch (err) {
-    debugLog(
-      "[connections/test-message] provider=%s model=%s url=%s failed: %s",
+    debugLogError(
+      err,
+      "[connections/test-message] provider=%s model=%s url=%s failed",
       conn.provider,
       model,
       targetUrl,
-      err instanceof Error ? err.message : "Unknown error",
     );
     return {
       success: false,

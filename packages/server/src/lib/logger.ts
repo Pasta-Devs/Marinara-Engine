@@ -213,3 +213,13 @@ export function logDebugOverride(overrideEnabled: boolean, message: string, ...a
 
   logger.debug(message, ...args);
 }
+
+/** logDebugOverride for a failure: the error goes first, as Pino reads it, keeping its stack and attached fields. */
+export function logDebugOverrideError(overrideEnabled: boolean, err: unknown, message: string, ...args: any[]) {
+  if (overrideEnabled && !logger.isLevelEnabled("debug")) {
+    logger.warn(err, message, ...args);
+    return;
+  }
+
+  logger.debug(err, message, ...args);
+}

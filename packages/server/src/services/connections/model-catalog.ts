@@ -175,17 +175,13 @@ function readSubscriptionMetadata(
   return readNanoGptModelSubscriptionMetadata(model);
 }
 
-function readProviderMetadataRecord(value: unknown): Record<string, unknown> | null {
-  return !!value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-}
-
 function readPositiveInteger(value: unknown): number | undefined {
   const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
   return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : undefined;
 }
 
 function readOpenAICompatibleModelLimits(model: Record<string, unknown>): Pick<RemoteModel, "context" | "maxOutput"> {
-  const topProvider = readProviderMetadataRecord(model.top_provider);
+  const topProvider = record(model.top_provider);
   const context =
     readPositiveInteger(model.context_length) ??
     readPositiveInteger(model.context_window) ??

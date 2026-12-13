@@ -58,12 +58,22 @@ export interface ModelDiscoveryFailure {
   failure: {
     status: number;
     body: { error: string; unreachable?: boolean; blocked?: boolean; blockedFlag?: string };
+    /** The provider's own HTTP status, when it answered. Kept outside `body` so it never reaches the client. */
+    providerStatus?: number;
   };
 }
 
 const discoveryFailure = (status: number, body: ModelDiscoveryFailure["failure"]["body"]): ModelDiscoveryFailure => ({
   failure: { status, body },
 });
+
+/** A 502 where the provider itself answered with `status`. */
+const providerFailure = (status: number, error: string): ModelDiscoveryFailure => ({
+  failure: { status: 502, body: { error }, providerStatus: status },
+});
+
+/** How long one provider's catalog may take across its requests before the provider reads as stalled. */
+const DISCOVERY_DEADLINE_MS = 20_000;
 
 // Returns the model-name options a ComfyUI loader node exposes through
 // object_info, or null when the response does not carry that node's schema —
@@ -97,10 +107,12 @@ export async function fetchComfyUiLoaderModelNames(
   inputName: string,
   extraHeaders: Record<string, string>,
   policy: ReturnType<typeof localUrlPolicyForProvider>,
+  signal?: AbortSignal,
 ): Promise<ComfyUiLoaderModelsResult> {
   const res = await safeFetch(`${baseUrl.replace(/\/+$/, "")}/object_info/${nodeName}`, {
     headers: extraHeaders,
     policy,
+    signal,
     maxResponseBytes: 5 * 1024 * 1024,
     decodeCompressedResponse: true,
   });
@@ -310,9 +322,10 @@ export async function discoverConnectionModels(
       });
       if (!accountRes.ok) {
         const body = await accountRes.text();
-        return discoveryFailure(502, {
-          error: `Stability AI returned ${accountRes.status}: ${sanitizeProviderBody(body)}`,
-        });
+        return providerFailure(
+          accountRes.status,
+          `Stability AI returned ${accountRes.status}: ${sanitizeProviderBody(body)}`,
+        );
       }
 
       if (isStabilityV1Base(baseUrl)) {
@@ -324,9 +337,7 @@ export async function discoverConnectionModels(
         });
         if (!res.ok) {
           const body = await res.text();
-          return discoveryFailure(502, {
-            error: `Stability AI returned ${res.status}: ${sanitizeProviderBody(body)}`,
-          });
+          return providerFailure(res.status, `Stability AI returned ${res.status}: ${sanitizeProviderBody(body)}`);
         }
 
         const text = await res.text();
@@ -385,19 +396,19 @@ export async function discoverConnectionModels(
     if ((conn.provider === "image_generation" || conn.provider === "video_generation") && mediaSource === "comfyui") {
       const extraHeaders = localBackendDiscoveryHeaders(conn);
       const policy = localUrlPolicyForProvider(conn.provider, mediaSource);
+      const signal = AbortSignal.timeout(DISCOVERY_DEADLINE_MS);
       const checkpoints = await fetchComfyUiLoaderModelNames(
         baseUrl,
         "CheckpointLoaderSimple",
         "ckpt_name",
         extraHeaders,
         policy,
+        signal,
       );
       if (!checkpoints.names) {
-        return discoveryFailure(502, {
-          error: checkpoints.ok
-            ? "ComfyUI did not return checkpoint model metadata"
-            : `ComfyUI returned ${checkpoints.status}`,
-        });
+        return checkpoints.ok
+          ? discoveryFailure(502, { error: "ComfyUI did not return checkpoint model metadata" })
+          : providerFailure(checkpoints.status, `ComfyUI returned ${checkpoints.status}`);
       }
       // Models in ComfyUI's diffusion_models folder (e.g. Anima, zImage) load
       // through UNETLoader, not CheckpointLoaderSimple. Listing failures here
@@ -408,6 +419,7 @@ export async function discoverConnectionModels(
         "unet_name",
         extraHeaders,
         policy,
+        signal,
       ).catch(() => ({
         status: 0,
         names: null,
@@ -418,6 +430,7 @@ export async function discoverConnectionModels(
         "lora_name",
         extraHeaders,
         policy,
+        signal,
       ).catch(() => ({
         status: 0,
         names: null,
@@ -440,9 +453,7 @@ export async function discoverConnectionModels(
         decodeCompressedResponse: true,
       });
       if (!res.ok) {
-        return discoveryFailure(502, {
-          error: `Arli AI returned ${res.status}: ${sanitizeProviderBody(await res.text())}`,
-        });
+        return providerFailure(res.status, `Arli AI returned ${res.status}: ${sanitizeProviderBody(await res.text())}`);
       }
       const arliModels = (await res.json()) as Array<{ title?: string; model_name?: string; modelType?: string }>;
       return {
@@ -462,7 +473,7 @@ export async function discoverConnectionModels(
         decodeCompressedResponse: true,
       });
       if (!res.ok) {
-        return discoveryFailure(502, { error: `SD Web UI returned ${res.status}` });
+        return providerFailure(res.status, `SD Web UI returned ${res.status}`);
       }
       const sdModels = (await res.json()) as Array<{ title?: string; model_name?: string }>;
       return {
@@ -487,7 +498,7 @@ export async function discoverConnectionModels(
       });
       if (!res.ok) {
         const body = await res.text();
-        return discoveryFailure(502, { error: `Provider returned ${res.status}: ${sanitizeProviderBody(body)}` });
+        return providerFailure(res.status, `Provider returned ${res.status}: ${sanitizeProviderBody(body)}`);
       }
       const text = await res.text();
       let json: Record<string, unknown>;
@@ -514,9 +525,7 @@ export async function discoverConnectionModels(
       });
       if (!res.ok) {
         const body = await res.text();
-        return discoveryFailure(502, {
-          error: `OpenRouter returned ${res.status}: ${sanitizeProviderBody(body)}`,
-        });
+        return providerFailure(res.status, `OpenRouter returned ${res.status}: ${sanitizeProviderBody(body)}`);
       }
       const text = await res.text();
       let json: Record<string, unknown>;
@@ -539,7 +548,7 @@ export async function discoverConnectionModels(
       });
       const text = await res.text();
       if (!res.ok) {
-        return discoveryFailure(502, { error: `SpicyAPI returned ${res.status}: ${sanitizeProviderBody(text)}` });
+        return providerFailure(res.status, `SpicyAPI returned ${res.status}: ${sanitizeProviderBody(text)}`);
       }
       try {
         return { models: normalizeSpicyApiImageModels(JSON.parse(text)) };
@@ -557,9 +566,7 @@ export async function discoverConnectionModels(
       });
       if (!res.ok) {
         const body = await res.text();
-        return discoveryFailure(502, {
-          error: `Venice returned ${res.status}: ${sanitizeProviderBody(body)}`,
-        });
+        return providerFailure(res.status, `Venice returned ${res.status}: ${sanitizeProviderBody(body)}`);
       }
       const text = await res.text();
       let json: unknown;
@@ -582,9 +589,7 @@ export async function discoverConnectionModels(
       });
       if (!res.ok) {
         const body = await res.text();
-        return discoveryFailure(502, {
-          error: `Horde returned ${res.status}: ${sanitizeProviderBody(body)}`,
-        });
+        return providerFailure(res.status, `Horde returned ${res.status}: ${sanitizeProviderBody(body)}`);
       }
       const text = await res.text();
       let json: unknown;
@@ -611,6 +616,7 @@ export async function discoverConnectionModels(
     // nextPageToken until the list is complete.
     if (conn.provider === "google") {
       const collected: unknown[] = [];
+      const signal = AbortSignal.timeout(DISCOVERY_DEADLINE_MS);
       let pageToken = "";
       for (let page = 0; page < 20; page++) {
         const pageUrl = buildGoogleModelsPageUrl(baseUrl, provider?.modelsEndpoint ?? "/models", pageToken);
@@ -623,14 +629,13 @@ export async function discoverConnectionModels(
             allowedProtocols: ["https:", "http:"],
             flagName: "PROVIDER_LOCAL_URLS_ENABLED",
           },
+          signal,
           maxResponseBytes: 5 * 1024 * 1024,
           decodeCompressedResponse: true,
         });
         if (!pageRes.ok) {
           const body = await pageRes.text();
-          return discoveryFailure(502, {
-            error: `Provider returned ${pageRes.status}: ${sanitizeProviderBody(body)}`,
-          });
+          return providerFailure(pageRes.status, `Provider returned ${pageRes.status}: ${sanitizeProviderBody(body)}`);
         }
         const pageText = await pageRes.text();
         let pageJson: { models?: unknown[]; nextPageToken?: string };
@@ -678,9 +683,11 @@ export async function discoverConnectionModels(
     });
     if (!res.ok) {
       const body = await res.text();
-      return discoveryFailure(res.status === 401 || res.status === 403 ? res.status : 502, {
-        error: `Provider returned ${res.status}: ${sanitizeProviderBody(body)}`,
-      });
+      const error = `Provider returned ${res.status}: ${sanitizeProviderBody(body)}`;
+      // A rejected key keeps the provider's own 401/403 so the client can act on it.
+      return res.status === 401 || res.status === 403
+        ? { failure: { status: res.status, body: { error }, providerStatus: res.status } }
+        : providerFailure(res.status, error);
     }
 
     const text = await res.text();
@@ -720,13 +727,11 @@ export async function discoverConnectionModels(
 export async function discoverQuietly(conn: Parameters<typeof discoverConnectionModels>[0]) {
   const discovered = await discoverConnectionModels(conn);
   if ("failure" in discovered) {
-    const { status: code, body } = discovered.failure;
+    const { status: code, body, providerStatus } = discovered.failure;
     const error = String(body?.error ?? "Model list request failed");
     const unreachable = body?.unreachable === true;
     const blocked = body?.blocked === true;
     const blockedFlag = typeof body?.blockedFlag === "string" ? body.blockedFlag : undefined;
-    // The provider's own status is inside the message ("Provider returned 429: ..."); a network failure has none.
-    const providerStatus = Number(/returned (\d{3})/.exec(error)?.[1]) || undefined;
     const status = providerStatus ?? (Number(unreachable || blocked ? 0 : code) || undefined);
     const transient = providerStatus === 429 || (providerStatus ?? 0) >= 500;
     return { ok: false as const, status, error, unreachable, blocked, blockedFlag, transient };
