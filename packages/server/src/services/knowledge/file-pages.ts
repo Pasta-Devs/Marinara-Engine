@@ -296,7 +296,11 @@ function oneAtATime<T>(run: () => Promise<T>): Promise<T> {
   return next;
 }
 
-async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Promise<PageIndex | null> {
+async function buildIndex(
+  file: FilePageSource,
+  embedder: FilePageEmbedder,
+  onProgress?: (done: number, total: number) => void,
+): Promise<PageIndex | null> {
   const kept = currentIndex(file, embedder);
   if (kept && !pictureRetryDue(kept, embedder)) return kept;
   const dir = fileDir(file.id);
@@ -321,6 +325,7 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
       }));
     }
     progress.set(`${file.id}:${embedder.space}`, { done: 0, total: pages.length });
+    onProgress?.(0, pages.length);
     const stored: StoredPage[] = [];
     let picturesTaken = withPictures;
     /** Some page that should have gone as a picture went as text only (the server failed, or it would not draw). */
@@ -360,6 +365,7 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
       if (vector) stored.push({ page: entry.page, text: entry.text, picture, vector });
       else if (withPictures) missingPages.push(entry.page);
       progress.set(`${file.id}:${embedder.space}`, { done: stored.length, total: pages.length });
+      onProgress?.(stored.length, pages.length);
     }
     // Deleted while it was being read: leave nothing behind.
     if (!existsSync(file.filePath)) {
@@ -421,7 +427,8 @@ export function indexFilePages(file: FilePageSource, embedder: FilePageEmbedder)
   const run = oneAtATime(async () => {
     const job = beginBackgroundWork({ kind: "file-pages", label: file.name, using: embedder.source?.label });
     try {
-      return await buildIndex(file, embedder);
+      // Each page keeps the top bar's entry current (a long file must not drop off the list while it is read).
+      return await buildIndex(file, embedder, (done, total) => job.update({ done, total }));
     } finally {
       job.end();
     }

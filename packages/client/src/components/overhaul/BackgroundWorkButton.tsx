@@ -6,12 +6,15 @@
 // The chip shows only while something runs; pressed, it lists each job with what it uses and how far it is, with
 // Pause where the job can pause. A popover on a computer, an action sheet on a phone.
 // ──────────────────────────────────────────────
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import { Popover } from "../ui/Popover";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
+import { useOverlayFocus } from "../../hooks/use-overlay-focus";
+import { inertOutside } from "../../lib/inert-outside";
 import { openLibrarySection } from "./library-navigation";
 import { openChatAtMessage } from "../../lib/chat-insights";
 import { pauseBackgroundWork, useBackgroundWork, type BackgroundWorkItem } from "./use-background-work";
@@ -72,7 +75,13 @@ function JobRow({ job, onDone }: { job: BackgroundWorkItem; onDone: () => void }
           <span className="ov-bgwork__details">{details}</span>
           <span className="ov-bgwork__actions">
             {job.canPause ? (
-              <button type="button" className="ov-btn ov-btn--sm" onClick={() => void pauseBackgroundWork(job.id)}>
+              <button
+                type="button"
+                className="ov-btn ov-btn--sm"
+                onClick={() =>
+                  void pauseBackgroundWork(job.id).catch(() => toast.error(t("ui.backgroundWork.pauseFailed")))
+                }
+              >
                 {t("ui.backgroundWork.pause")}
               </button>
             ) : null}
@@ -107,20 +116,28 @@ function JobList({ jobs, onDone }: { jobs: BackgroundWorkItem[]; onDone: () => v
 
 function JobSheet({ jobs, onClose }: { jobs: BackgroundWorkItem[]; onClose: () => void }) {
   const { t } = useTranslation();
-  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+  const scrimRef = useRef<HTMLDivElement | null>(null);
   useBackDismiss(true, onClose);
-  useEffect(() => {
-    closeRef.current?.focus({ preventScroll: true });
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  // The page behind is inert while the sheet is open (the scrim still closes it). This comes before the focus
+  // hook, so its undo runs before focus is handed back.
+  useLayoutEffect(
+    () => (sheetRef.current ? inertOutside(sheetRef.current, scrimRef.current ? [scrimRef.current] : []) : undefined),
+    [],
+  );
+  // Focus goes to Close once, stays in the sheet and goes back to the chip; progress updates re-render the sheet
+  // every half second, so focus must not be moved again on each one.
+  useOverlayFocus(sheetRef, { onEscape: onClose, initialFocus: ".is-cancel" });
   return createPortal(
     <>
-      <div className="ovm-action-sheet-scrim" aria-hidden="true" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-label={t("ui.backgroundWork.title")} className="ovm-action-sheet">
+      <div ref={scrimRef} className="ovm-action-sheet-scrim" aria-hidden="true" onClick={onClose} />
+      <div
+        ref={sheetRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("ui.backgroundWork.title")}
+        className="ovm-action-sheet"
+      >
         <div className="ovm-action-sheet__group">
           <div className="ovm-action-sheet__head">
             <strong>{t("ui.backgroundWork.title")}</strong>
@@ -130,7 +147,7 @@ function JobSheet({ jobs, onClose }: { jobs: BackgroundWorkItem[]; onClose: () =
           </div>
         </div>
         <div className="ovm-action-sheet__group">
-          <button ref={closeRef} type="button" className="is-cancel" onClick={onClose}>
+          <button type="button" className="is-cancel" onClick={onClose}>
             {t("ui.backgroundWork.close")}
           </button>
         </div>

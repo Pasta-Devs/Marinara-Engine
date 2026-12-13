@@ -247,11 +247,7 @@ const memoryUpkeepJobs = new Map<string, ReturnType<typeof beginBackgroundWork>>
 function reportMemoryUpkeep(chatId: string, job: AdvancedMemoryJob) {
   const running = job.status === "running" && job.blocking === false;
   const listed = memoryUpkeepJobs.get(chatId);
-  if (!running) {
-    listed?.end();
-    memoryUpkeepJobs.delete(chatId);
-    return;
-  }
+  if (!running) return endMemoryUpkeep(chatId);
   const progress = { done: job.completed, total: job.total || undefined };
   if (listed) listed.update(progress);
   else
@@ -259,6 +255,11 @@ function reportMemoryUpkeep(chatId: string, job: AdvancedMemoryJob) {
       chatId,
       beginBackgroundWork({ kind: "memory-upkeep", key: `memory-upkeep:${chatId}`, chatId, ...progress }),
     );
+}
+
+function endMemoryUpkeep(chatId: string) {
+  memoryUpkeepJobs.get(chatId)?.end();
+  memoryUpkeepJobs.delete(chatId);
 }
 
 const IDLE_JOB: AdvancedMemoryJob = { status: "idle", stage: "idle", completed: 0, total: 0, error: null };
@@ -4079,7 +4080,11 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
       })
       .finally(() => {
         acknowledgeStart();
-        if (activeOperations.get(chatId)?.controller === controller) activeOperations.delete(chatId);
+        if (activeOperations.get(chatId)?.controller === controller) {
+          activeOperations.delete(chatId);
+          // Some runs end without a last progress event (upkeep with nothing to recollect): end the top bar's entry.
+          endMemoryUpkeep(chatId);
+        }
       });
     activeOperations.set(chatId, { controller, promise, started });
     return promise;
@@ -4582,6 +4587,14 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
       if (recordValid(ctx, record) && dependenciesValid(record, current, ctx)) missing.push(record);
     }
     if (!missing.length) return;
+    // After the ready state, so the upkeep entry above is gone: listed on its own while the vectors are made.
+    const job = beginBackgroundWork({
+      kind: "memory-upkeep",
+      chatId,
+      using: embeddingSource?.label,
+      done: 0,
+      total: missing.length,
+    });
     const embed = (batch: StoredRecord[]) =>
       embedMemoryRecallTexts(batch.map(embeddingText), {
         ...(embeddingSource ? { embeddingSource } : {}),
@@ -4611,6 +4624,8 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     } catch (error) {
       abortIfNeeded(options.signal);
       logger.warn(error, "[advanced-memory] Embedding unavailable; older memories keep word matching for now");
+    } finally {
+      job.end();
     }
   }
 

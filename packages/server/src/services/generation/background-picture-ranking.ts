@@ -18,7 +18,7 @@ import { cosineSimilarity } from "../lorebook/embeddings.js";
 import { embedMemoryRecallTexts, type MemoryRecallEmbeddingSource } from "../memory-recall.js";
 import { resolveDefaultEmbeddingSource } from "../memory-recall-embedding.js";
 import { readBackgroundLibrary } from "./illustrator-background-reuse.js";
-import { beginBackgroundWork } from "../background-work.js";
+import { beginBackgroundWork, listBackgroundWork } from "../background-work.js";
 import type { BackgroundAgentCandidate } from "./background-agent-candidates.js";
 
 const BACKGROUNDS_DIR = dataPath(DATA_DIR, "backgrounds");
@@ -30,8 +30,16 @@ export type PictureReadingMode = "auto" | "ask";
 let readingMode: PictureReadingMode | null = null;
 /** Paused from the Backgrounds page or the top bar; asking to read pictures goes on again. Not kept over a restart. */
 let paused = false;
-/** Pictures the user asked to read; they go first, and are the only ones read in "ask" mode. */
-const requested = new Set<string>();
+/**
+ * Pictures the user asked to read, by the embedding space asked for; they go first, and are the only ones read in
+ * "ask" mode. A run with another space (the Embeddings default changed meanwhile) leaves them for a run with theirs.
+ */
+const requested = new Map<string, string>();
+/**
+ * The source of the last request, for a run in its space once a run in another space ends. Only the latest space
+ * counts: the vectors file keeps one space, so a run for an earlier default would be thrown away by the next.
+ */
+let lastAsked: { source: MemoryRecallEmbeddingSource; space: string } | null = null;
 
 export function pictureReadingMode(): PictureReadingMode {
   if (readingMode) return readingMode;
@@ -92,6 +100,7 @@ function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: str
   if (warming || paused) return;
   let job: ReturnType<typeof beginBackgroundWork> | null = null;
   let wantedAtStart = new Set<string>();
+  const asked = (filename: string) => requested.get(filename) === space;
   warming = (async () => {
     const store = load(space);
     for (const filename of Object.keys(store.vectors)) {
@@ -100,11 +109,13 @@ function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: str
         unsaved = true;
       }
     }
-    for (const filename of requested) if (!filenames.includes(filename)) requested.delete(filename);
+    // Against the whole library: a caller ranking only some pictures must not drop requests for the others.
+    const library = new Set(readBackgroundLibrary().map((item) => item.filename));
+    for (const filename of requested.keys()) if (!library.has(filename)) requested.delete(filename);
     // Asked-for pictures first; in "ask" mode they are the only ones read.
     const wanted = [
-      ...filenames.filter((filename) => requested.has(filename)),
-      ...(pictureReadingMode() === "auto" ? filenames.filter((filename) => !requested.has(filename)) : []),
+      ...filenames.filter(asked),
+      ...(pictureReadingMode() === "auto" ? filenames.filter((filename) => !asked(filename)) : []),
     ];
     const missing = () =>
       wanted.filter((filename) => {
@@ -112,18 +123,18 @@ function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: str
         return file && store.vectors[filename]?.stamp !== file.stamp;
       }).length;
     wantedAtStart = new Set(wanted);
-    const total = missing();
+    let total = missing();
     let done = 0;
-    if (total > 0) {
-      job = beginBackgroundWork({
+    const listJob = () =>
+      (job ??= beginBackgroundWork({
         kind: "background-pictures",
         key: "background-pictures",
         using: source.label,
         done,
         total,
         onPause: pauseBackgroundPictureReading,
-      });
-    }
+      }));
+    if (total > 0) listJob();
     // Pictures that failed before go after the rest, once their wait is over.
     pictures: for (const pass of ["fresh", "due"] as const) {
       // Due pictures go oldest attempt first, so one that fails again cannot keep the others from their retry.
@@ -134,11 +145,30 @@ function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: str
               const file = backgroundFile(filename);
               return file ? `${space}:${filename}:${file.stamp}` : null;
             });
-      for (const filename of order) {
+      // Pictures asked for while this run goes on are read next, before the rest of the order. Not in the second
+      // pass: there the oldest attempt goes first, asked for or not, so one failing again cannot hold back the others.
+      const visited = new Set<string>();
+      let cursor = 0;
+      const next = () => {
+        for (const [filename, wantedSpace] of pass === "fresh" ? requested : []) {
+          if (wantedSpace === space && !visited.has(filename) && filenames.includes(filename)) return filename;
+        }
+        // Pictures are only ever added to `visited`, so the first one not visited yet never moves back.
+        while (cursor < order.length && visited.has(order[cursor]!)) cursor++;
+        return order[cursor];
+      };
+      for (let filename = next(); filename !== undefined; filename = next()) {
+        visited.add(filename);
         if (paused) break pictures;
+        if (!wantedAtStart.has(filename)) {
+          wantedAtStart.add(filename);
+          listJob().update({ total: ++total });
+        }
+        // Switched to "ask" while this run goes on: only the pictures asked for are read from now on.
+        if (!asked(filename) && pictureReadingMode() === "ask") continue;
         const file = backgroundFile(filename);
         if (!file || store.vectors[filename]?.stamp === file.stamp) {
-          requested.delete(filename);
+          if (asked(filename)) requested.delete(filename);
           continue;
         }
         const unread = `${space}:${filename}:${file.stamp}`;
@@ -165,8 +195,8 @@ function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: str
         unreadPictures.read();
         store.vectors[filename] = { stamp: file.stamp, vector: vector.map((value) => Math.round(value * 1e6) / 1e6) };
         unsaved = true;
-        requested.delete(filename);
-        job?.update({ done: ++done });
+        if (asked(filename)) requested.delete(filename);
+        listJob().update({ done: ++done });
       }
     }
     if (unsaved) {
@@ -178,13 +208,12 @@ function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: str
     .finally(() => {
       job?.end();
       warming = null;
-      // Pictures asked for while this run was going: one more run for them.
-      if ([...requested].some((filename) => !wantedAtStart.has(filename))) {
-        warm(
-          source,
-          space,
-          readBackgroundLibrary().map((item) => item.filename),
-        );
+      // Pictures asked for while this run was going: one more run for them, in their own space.
+      const library = () => readBackgroundLibrary().map((item) => item.filename);
+      if ([...requested].some(([filename, wantedSpace]) => wantedSpace === space && !wantedAtStart.has(filename))) {
+        warm(source, space, library());
+      } else if (lastAsked && lastAsked.space !== space && [...requested.values()].includes(lastAsked.space)) {
+        warm(lastAsked.source, lastAsked.space, library());
       }
     });
 }
@@ -202,9 +231,11 @@ export async function readBackgroundPictures(
     sourceOverride === undefined ? await resolveDefaultEmbeddingSource(db).catch(() => null) : sourceOverride;
   if (!source?.embedPictures) return false;
   const library = readBackgroundLibrary().map((item) => item.filename);
-  for (const filename of filenames ?? library) if (library.includes(filename)) requested.add(filename);
+  const space = source.spaceId ?? `label:${source.label}`;
+  for (const filename of filenames ?? library) if (library.includes(filename)) requested.set(filename, space);
+  lastAsked = { source, space };
   paused = false;
-  warm(source, source.spaceId ?? `label:${source.label}`, library);
+  warm(source, space, library);
   return true;
 }
 
@@ -368,7 +399,8 @@ export async function libraryPictureSearchStatus(
     read: read.size,
     total: filenames.length,
     unread: filenames.filter((filename) => !read.has(filename)),
-    reading: warming !== null,
+    // A run with nothing to read ("ask" mode, nothing asked for) lists no job and is not reading.
+    reading: warming !== null && listBackgroundWork().items.some((item) => item.kind === "background-pictures"),
     ...settings,
   };
 }

@@ -5,11 +5,12 @@ import { pauseBackgroundWork, waitForBackgroundWork } from "../services/backgrou
 /** What the Engine is doing that nobody is waiting on, for the top bar's "Working" chip. */
 export async function backgroundWorkRoutes(app: FastifyInstance) {
   // A long poll: answers at once when the list differs from `after`, else when it changes or after 25 s.
-  app.get("/", async (req) => {
+  app.get("/", async (req, reply) => {
     const parsed = z.object({ after: z.coerce.number().int().optional() }).safeParse(req.query);
     const after = parsed.success ? parsed.data.after : undefined;
     const stop = new AbortController();
-    req.raw.once("close", () => stop.abort());
+    // The response closing (answered, or the page gone) ends the wait; the request stream closes once it is read.
+    reply.raw.once("close", () => stop.abort());
     return waitForBackgroundWork(after ?? -1, after === undefined ? 0 : 25_000, stop.signal);
   });
 

@@ -1,5 +1,6 @@
 // The top bar's "Working" list: jobs show while they run and go when they end, a long poll answers when the list
-// changes, a keyed job is listed once however often it starts, and a job never heard from again is forgotten.
+// changes, a keyed job is listed once however often it starts and until its last run ends, and a job never heard
+// from again is forgotten (until it reports again).
 import assert from "node:assert/strict";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
@@ -14,7 +15,11 @@ await runNamedCases([
       const waiting = waitForBackgroundWork(start, 5000);
       let paused = 0;
       const job = beginBackgroundWork({ kind: "background-pictures", key: "pics", total: 3, onPause: () => paused++ });
-      const woke = await waiting;
+      // Woken by the change, well before the 5 s the poll would wait otherwise.
+      const woke = await Promise.race([
+        waiting,
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("the long poll was not woken")), 1000)),
+      ]);
       assert.equal(woke.items.length, 1);
       assert.equal(woke.items[0]!.total, 3);
 
@@ -32,6 +37,9 @@ await runNamedCases([
       download.end();
       job.end();
       job.end();
+      // Two runs share the key (overlapping warm-ups): the entry stays until the second one ends too.
+      assert.equal(listBackgroundWork().items.length, 1, "the other run with the key is still going");
+      again.end();
       assert.deepEqual(listBackgroundWork().items, []);
     },
   },
@@ -45,8 +53,11 @@ await runNamedCases([
         const later = realNow() + 16 * 60_000;
         Date.now = () => later;
         assert.deepEqual(listBackgroundWork().items, []);
+        // Still running after a long step: its next update lists it again, and its end takes it off.
         job.update({ done: 1 });
-        assert.deepEqual(listBackgroundWork().items, [], "a late update does not bring it back");
+        assert.equal(listBackgroundWork().items[0]?.done, 1, "a job that reports again is listed again");
+        job.end();
+        assert.deepEqual(listBackgroundWork().items, []);
       } finally {
         Date.now = realNow;
       }

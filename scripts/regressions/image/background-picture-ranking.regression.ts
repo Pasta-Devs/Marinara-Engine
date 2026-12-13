@@ -504,6 +504,85 @@ try {
         assert.equal(await readBackgroundPictures(null as never, null, null), false, "no picture-reading model");
       },
     },
+    {
+      name: "a picture asked for while the library is being read goes next, not after the rest",
+      run: async () => {
+        if (!sharp) {
+          console.log("sharp is not installed here: nothing to check");
+          return;
+        }
+        for (const [name, shade] of [
+          ["prio-a.png", 30],
+          ["prio-b.png", 90],
+          ["prio-c.png", 150],
+        ] as const) {
+          writeFileSync(join(backgrounds, name), await png(shade, shade, 255 - shade));
+        }
+        let reads = 0;
+        let asked: string | undefined;
+        const priority = {
+          spaceId: "fixture:priority",
+          label: "Fixture model",
+          async embed(texts: string[]) {
+            return texts.map(() => [1, 0]);
+          },
+          async embedPictures(documents: Array<{ picture: string }>) {
+            reads++;
+            if (reads === 1) {
+              // The last unread picture in library order: without the request it would be read last.
+              asked = (await libraryPictureSearchStatus(null as never, priority)).unread.at(-1);
+              await readBackgroundPictures(null as never, [asked!], priority);
+            } else if (reads === 2) pauseBackgroundPictureReading();
+            return documents.map(() => [0, 1]);
+          },
+        };
+        await setPictureReadingMode("auto");
+        const start = await libraryPictureSearchStatus(null as never, priority);
+        assert.ok(start.unread.length >= 3, "several pictures wait to be read");
+        await settleBackgroundPictureRanking();
+        assert.equal(reads, 2);
+        const after = await libraryPictureSearchStatus(null as never, priority);
+        await settleBackgroundPictureRanking();
+        assert.ok(asked, "a picture was asked for");
+        assert.equal(after.unread.includes(asked!), false, "the picture asked for was read second");
+        await readBackgroundPictures(null as never, null, priority);
+        await settleBackgroundPictureRanking();
+      },
+    },
+    {
+      name: "a picture asked for with a new Embeddings default while the old one reads is read with the new one",
+      run: async () => {
+        if (!sharp) {
+          console.log("sharp is not installed here: nothing to check");
+          return;
+        }
+        const fixture = (spaceId: string, onRead?: () => Promise<void>) => ({
+          spaceId,
+          label: spaceId,
+          async embed(texts: string[]) {
+            return texts.map(() => [1, 0]);
+          },
+          async embedPictures(documents: Array<{ picture: string }>) {
+            await onRead?.();
+            return documents.map(() => [0, 1]);
+          },
+        });
+        const newer = fixture("fixture:newer");
+        let switched = false;
+        const older = fixture("fixture:older", async () => {
+          if (switched) return;
+          switched = true;
+          await readBackgroundPictures(null as never, ["prio-b.png"], newer);
+        });
+        await setPictureReadingMode("ask");
+        await readBackgroundPictures(null as never, ["prio-a.png"], older);
+        for (let run = 0; run < 2; run++) await settleBackgroundPictureRanking();
+        const status = await libraryPictureSearchStatus(null as never, newer);
+        await settleBackgroundPictureRanking();
+        assert.equal(status.unread.includes("prio-b.png"), false, "read once the older run ended");
+        await setPictureReadingMode("auto");
+      },
+    },
   ]);
 } finally {
   rmSync(directory, { recursive: true, force: true });

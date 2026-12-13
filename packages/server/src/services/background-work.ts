@@ -31,7 +31,8 @@ export interface BackgroundWorkHandle {
   end(): void;
 }
 
-type Entry = { item: BackgroundWorkItem; onPause?: () => void; touched: number };
+/** `owners`: runs sharing one key (two overlapping warm-ups of one library); the entry goes when the last one ends. */
+type Entry = { item: BackgroundWorkItem; onPause?: () => void; touched: number; owners: number };
 
 /**
  * A job not heard from for this long is taken off the list: one whose run ended without saying so (a crash between
@@ -40,7 +41,8 @@ type Entry = { item: BackgroundWorkItem; onPause?: () => void; touched: number }
 const FORGET_AFTER_MS = 15 * 60_000;
 
 const jobs = new Map<string, Entry>();
-let version = 0;
+// Starts from the clock, so a page still holding the version of the Engine before a restart is not told "no change".
+let version = Date.now();
 let waiters: Array<() => void> = [];
 let notifyTimer: ReturnType<typeof setTimeout> | null = null;
 let counter = 0;
@@ -70,34 +72,47 @@ export function beginBackgroundWork(
 ): BackgroundWorkHandle {
   const { key, onPause, ...fields } = init;
   const id = key ?? `${init.kind}:${++counter}`;
-  const existing = jobs.get(id);
-  if (existing) {
-    Object.assign(existing.item, fields);
-    existing.onPause = onPause ?? existing.onPause;
-    existing.item.canPause = !!existing.onPause;
-    existing.touched = Date.now();
+  let entry = jobs.get(id);
+  if (entry) {
+    Object.assign(entry.item, fields);
+    entry.onPause = onPause ?? entry.onPause;
+    entry.item.canPause = !!entry.onPause;
+    entry.touched = Date.now();
+    entry.owners++;
   } else {
-    jobs.set(id, {
+    entry = {
       item: { ...fields, id, startedAt: Date.now(), canPause: !!onPause },
       onPause,
       touched: Date.now(),
-    });
+      owners: 1,
+    };
+    jobs.set(id, entry);
   }
+  const mine = entry;
   changed(true);
   let ended = false;
   return {
     id,
     update(patch) {
-      const entry = jobs.get(id);
-      if (ended || !entry) return;
-      Object.assign(entry.item, patch);
-      entry.touched = Date.now();
-      changed();
+      if (ended) return;
+      Object.assign(mine.item, patch);
+      mine.touched = Date.now();
+      // Taken off the list after a step longer than FORGET_AFTER_MS: still running, so it is listed again.
+      if (!jobs.has(id)) {
+        jobs.set(id, mine);
+        changed(true);
+        return;
+      }
+      if (jobs.get(id) === mine) changed();
     },
     end() {
       if (ended) return;
       ended = true;
-      if (jobs.delete(id)) changed(true);
+      if (--mine.owners > 0) return;
+      if (jobs.get(id) === mine) {
+        jobs.delete(id);
+        changed(true);
+      }
     },
   };
 }
