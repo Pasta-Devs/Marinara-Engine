@@ -18,6 +18,7 @@ import {
   type TrackerCardPaintOpacity,
 } from "../../lib/tracker-card-colors";
 import { ColorPicker } from "./ColorPicker";
+import { Slider } from "./Slider";
 import { SETTINGS_BUTTON_CLASS } from "../panels/settings/SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
@@ -404,8 +405,7 @@ export function TrackerCardColorControls({
                     <span className="truncate text-[0.5625rem] font-semibold text-[var(--foreground)]/80">
                       {option.label}
                     </span>
-                    <input
-                      type="range"
+                    <Slider
                       aria-label={localizeUi("ui.ui.customemojitagbutton.value1Value2", {
                         value1: option.label,
                         value2: option.title,
@@ -414,9 +414,9 @@ export function TrackerCardColorControls({
                       min={0}
                       max={100}
                       value={value}
-                      onChange={(event) => updateFinish(option.key, Number(event.target.value))}
+                      onChange={(next) => updateFinish(option.key, next)}
                       disabled={disabled}
-                      className="h-1.5 w-full min-w-0 cursor-pointer accent-[var(--primary)]"
+                      className="h-1.5 w-full min-w-0 cursor-pointer"
                     />
                     <span className="justify-self-end font-mono text-[0.5625rem] tabular-nums text-[var(--muted-foreground)]">
                       {value}%
@@ -464,8 +464,7 @@ export function TrackerCardColorControls({
                           onChange={(checked) => updatePaintEnabled(option.enabledKey, checked)}
                         />
                       </span>
-                      <input
-                        type="range"
+                      <Slider
                         aria-label={localizeUi("ui.ui.customemojitagbutton.value1Value2", {
                           value1: option.label,
                           value2: option.title,
@@ -474,9 +473,9 @@ export function TrackerCardColorControls({
                         min={0}
                         max={100}
                         value={sliderEnabled ? value : 0}
-                        onChange={(event) => updatePaintOpacity(option.key, Number(event.target.value))}
+                        onChange={(next) => updatePaintOpacity(option.key, next)}
                         disabled={disabled || !sliderEnabled}
-                        className="h-1.5 w-full min-w-0 cursor-pointer accent-[var(--primary)]"
+                        className="h-1.5 w-full min-w-0 cursor-pointer"
                       />
                       <span className="justify-self-end font-mono text-[0.5625rem] tabular-nums text-[var(--muted-foreground)]">
                         {getChannelValueLabel(channelEnabled, hasSourcePaint, value)}
@@ -539,8 +538,7 @@ export function TrackerCardColorControls({
                             {getChannelValueLabel(channelEnabled, hasCustomPaint, value)}
                           </span>
                         </span>
-                        <input
-                          type="range"
+                        <Slider
                           aria-label={localizeUi("ui.ui.customemojitagbutton.value1Value2", {
                             value1: option.label,
                             value2: option.title,
@@ -549,9 +547,9 @@ export function TrackerCardColorControls({
                           min={0}
                           max={100}
                           value={sliderEnabled ? value : 0}
-                          onChange={(event) => updatePaintOpacity(option.key, Number(event.target.value))}
+                          onChange={(next) => updatePaintOpacity(option.key, next)}
                           disabled={disabled || !sliderEnabled}
-                          className="h-1.5 w-full min-w-0 cursor-pointer accent-[var(--primary)]"
+                          className="h-1.5 w-full min-w-0 cursor-pointer"
                         />
                       </label>
                     </div>

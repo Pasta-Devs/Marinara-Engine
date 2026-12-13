@@ -52,6 +52,7 @@ import {
 import { DraftNumberInput } from "../../ui/DraftNumberInput";
 import { HelpTooltip } from "../../ui/HelpTooltip";
 import { Select } from "../../ui/Select";
+import { Slider } from "../../ui/Slider";
 import { SETTINGS_CHROME_FIELD_CLASS, SettingsCheckbox } from "./SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ApiError } from "../../../lib/api-client";
@@ -1659,18 +1660,17 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
       )}
       {/* Speed */}
       <FieldRow label={speedLabel} help={speedHelp}>
-        <input
-          type="range"
+        <Slider
           min={speedMin}
           max={speedMax}
           step={0.05}
           value={speedSliderValue}
           disabled={speedUnavailable}
-          onChange={(e) => {
-            setSpeed(parseFloat(e.target.value));
-            mark({ speed: parseFloat(e.target.value) });
+          onChange={(next) => {
+            setSpeed(next);
+            mark({ speed: next });
           }}
-          className="w-full accent-[var(--primary)]"
+          className="w-full"
         />
         <div className="flex justify-between text-[0.6rem] text-[var(--muted-foreground)]">
           <span>{speedMin.toFixed(2)}×</span>
@@ -1712,18 +1712,16 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
           })}
           help={localizeUi("ui.panels.ttsconfigcard.elevenlabsVoiceStabilityLowerValuesAreMoreExpressiveAnd")}
         >
-          <input
-            type="range"
+          <Slider
             min={0}
             max={1}
             step={0.05}
             value={elevenLabsStability}
-            onChange={(e) => {
-              const next = parseFloat(e.target.value);
+            onChange={(next) => {
               setElevenLabsStability(next);
               mark({ elevenLabsStability: next });
             }}
-            className="w-full accent-[var(--primary)]"
+            className="w-full"
           />
           <div className="flex justify-between text-[0.6rem] text-[var(--muted-foreground)]">
             <span>{localizeUi("ui.panels.ttsconfigcard.creative")}</span>
@@ -1834,19 +1832,17 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
             })}
             help={localizeUi("ui.panels.ttsconfigcard.addsSilenceBetweenSeparateDialogueLinesInTheSame")}
           >
-            <input
-              type="range"
+            <Slider
               aria-label={localizeUi("ui.panels.ttsconfigcard.pauseBetweenDialoguesInSeconds")}
               min={TTS_DIALOGUE_PAUSE_MIN_SECONDS}
               max={TTS_DIALOGUE_PAUSE_MAX_SECONDS}
               step={1}
               value={dialoguePauseSeconds}
-              onChange={(event) => {
-                const next = Number(event.target.value);
+              onChange={(next) => {
                 setDialoguePauseSeconds(next);
                 mark({ dialoguePauseMs: next * 1000 });
               }}
-              className="w-full accent-[var(--primary)]"
+              className="w-full"
             />
             <div className="flex justify-between text-[0.6rem] text-[var(--muted-foreground)]">
               <span>

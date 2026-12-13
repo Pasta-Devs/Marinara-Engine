@@ -7,6 +7,7 @@ import {
 } from "@marinara-engine/shared";
 import { openAddConnection } from "../../lib/add-connection";
 import { Select } from "../ui/Select";
+import { Slider } from "../ui/Slider";
 import { VisionDecisionHint } from "../ui/VisionDecisionHint";
 
 export function ActivationQuestionFields({
@@ -94,15 +95,14 @@ export function ActivationQuestionFields({
             >
               {t("agents.activation.threshold", { value: threshold.toFixed(2) })}
             </label>
-            <input
+            <Slider
               id="agent-activation-threshold"
-              className="w-full accent-[var(--primary)]"
-              type="range"
+              className="w-full"
               min={0.05}
               max={0.95}
               step={0.05}
               value={threshold}
-              onChange={(event) => onChange({ threshold: Number(event.target.value) })}
+              onChange={(next) => onChange({ threshold: next })}
             />
             <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
               {t("agents.activation.thresholdHelp")}
