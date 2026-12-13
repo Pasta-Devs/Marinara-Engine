@@ -80,7 +80,7 @@ import {
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
 import { toast } from "sonner";
-import { useGameModeStore } from "../../stores/game-mode.store";
+import { getMapId, useGameModeStore } from "../../stores/game-mode.store";
 import { useGameAssetStore } from "../../stores/game-asset.store";
 import {
   gameAssetKeys,
@@ -95,6 +95,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { useCombatScreenStore } from "../../stores/combat-screen.store";
 import {
   CHAT_SETTINGS_WINDOW_ID,
+  isPhoneWindowLayout,
   selectWindowRestored,
   useFloatingWindowStore,
 } from "../../stores/floating-window.store";
@@ -237,7 +238,6 @@ import { ttsService } from "../../lib/tts-service";
 import type {
   PartyDialogueLine,
   CombatSummary,
-  GameMap,
   GameActiveState,
   GeneratedSceneVideo,
   GameTurnStoryboard,
@@ -563,10 +563,6 @@ type SpotifyDevicesSnapshot = {
 };
 
 type GameDirectAddressMode = "party" | "gm";
-
-function isMobileGameViewport(): boolean {
-  return typeof window !== "undefined" && window.matchMedia(PHONE_LAYOUT_QUERY).matches;
-}
 
 function isBrowserSpotifyDeviceName(name: string | null | undefined): boolean {
   return name === "Marinara Engine";
@@ -2206,7 +2202,6 @@ import {
 import { Spinner } from "@/components/ui/Spinner";
 import { CombatNarrationFrame } from "../../lib/combat-narration";
 import { readCombatNarrationMode } from "@marinara-engine/shared";
-import { PHONE_LAYOUT_QUERY } from "../../hooks/use-match-media";
 
 /** Randomly sample up to `max` items from an array (Fisher-Yates shuffle). */
 function sampleTags(tags: string[], max: number): string[] {
@@ -2323,21 +2318,6 @@ function sameStringSet(a: Set<string>, b: Set<string>): boolean {
   if (a.size !== b.size) return false;
   for (const value of a) if (!b.has(value)) return false;
   return true;
-}
-
-function slugifyGameMapId(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
-}
-
-function getGameMapId(map: GameMap | null | undefined, fallbackIndex = 0): string | null {
-  if (!map) return null;
-  const explicit = map.id?.trim();
-  if (explicit) return explicit;
-  return slugifyGameMapId(map.name || "") || `map-${fallbackIndex + 1}`;
 }
 
 function hasGeneratedGameSetupWorld(chatMeta: Record<string, unknown>): boolean {
@@ -3332,13 +3312,13 @@ function GameSurfaceComponent({
   const availableMaps = useMemo(() => (maps.length > 0 ? maps : currentMap ? [currentMap] : []), [currentMap, maps]);
   const viewedMap = useMemo(() => {
     const findById = (mapId: string | null | undefined) =>
-      mapId ? (availableMaps.find((map, index) => getGameMapId(map, index) === mapId) ?? null) : null;
+      mapId ? (availableMaps.find((map, index) => getMapId(map, index) === mapId) ?? null) : null;
     return findById(viewedMapId) ?? findById(activeMapId) ?? currentMap ?? availableMaps[0] ?? null;
   }, [activeMapId, availableMaps, currentMap, viewedMapId]);
   const effectiveViewedMapId = useMemo(() => {
     if (!viewedMap) return null;
-    const index = availableMaps.findIndex((map) => map === viewedMap || getGameMapId(map) === getGameMapId(viewedMap));
-    return getGameMapId(viewedMap, index >= 0 ? index : 0);
+    const index = availableMaps.findIndex((map) => map === viewedMap || getMapId(map) === getMapId(viewedMap));
+    return getMapId(viewedMap, index >= 0 ? index : 0);
   }, [availableMaps, viewedMap]);
   const viewedMapIsActive = !effectiveViewedMapId || !activeMapId || effectiveViewedMapId === activeMapId;
   const handleViewedMapChange = useCallback(
@@ -4701,7 +4681,7 @@ function GameSurfaceComponent({
           spotifyPlayer = await api.get<SpotifyPlayerSnapshot>("/spotify/player").catch(() => cachedPlayer);
         }
 
-        const mobileViewport = isMobileGameViewport();
+        const mobileViewport = isPhoneWindowLayout();
         const currentDevice = spotifyPlayer?.device ?? null;
         let spotifyDeviceId = currentDevice?.id ?? null;
         const currentDeviceIsMobile = isPersonalMobileSpotifyDeviceType(currentDevice?.type);
@@ -11690,8 +11670,8 @@ function GameSurfaceComponent({
       if (!activeChatId) return;
 
       const nextActiveMap =
-        nextSecrets.maps.find((map, index) => getGameMapId(map, index) === activeMapId) ?? nextSecrets.maps[0] ?? null;
-      const nextActiveMapId = nextActiveMap ? getGameMapId(nextActiveMap) : null;
+        nextSecrets.maps.find((map, index) => getMapId(map, index) === activeMapId) ?? nextSecrets.maps[0] ?? null;
+      const nextActiveMapId = nextActiveMap ? getMapId(nextActiveMap) : null;
 
       setSavingCurrentSessionSecrets(true);
       try {
@@ -12015,7 +11995,7 @@ function GameSurfaceComponent({
 
   useEffect(() => {
     if (!viewedMapId) return;
-    const exists = availableMaps.some((map, index) => getGameMapId(map, index) === viewedMapId);
+    const exists = availableMaps.some((map, index) => getMapId(map, index) === viewedMapId);
     if (!exists) setViewedMapId(null);
   }, [availableMaps, viewedMapId]);
 

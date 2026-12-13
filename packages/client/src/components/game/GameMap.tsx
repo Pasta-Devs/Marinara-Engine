@@ -28,6 +28,7 @@ import { FloatingWindow, PHONE_SHEET_CLASS } from "../ui/FloatingWindow";
 import { NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
 import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { useFloatingWindowStore } from "../../stores/floating-window.store";
+import { getMapId } from "../../stores/game-mode.store";
 import { Select } from "../ui/Select";
 import type { WindowBounds, WindowLayout } from "../../lib/floating-window-layout";
 
@@ -413,21 +414,6 @@ function DayTimeIndicator({
       <TimeOfDayIndicator timeOfDay={timeOfDay} size={size} className={timeClassName} />
     </button>
   );
-}
-
-function slugifyMapId(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
-}
-
-function getMapId(map: GameMap | null | undefined, fallbackIndex = 0): string | null {
-  if (!map) return null;
-  const explicit = map.id?.trim();
-  if (explicit) return explicit;
-  return slugifyMapId(map.name || "") || `map-${fallbackIndex + 1}`;
 }
 
 function buildMapOptions(map: GameMap | null, maps?: GameMap[]): GameMap[] {

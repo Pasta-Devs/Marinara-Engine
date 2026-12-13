@@ -79,6 +79,7 @@ import {
   FRECENCY_EXCLUDED_RESULT_IDS,
   frecencyBoost,
   frecencyScore,
+  getBrowserStorage,
   normalizeOmnibarFrecencyEntries,
   topFrecentResultIds,
   type OmnibarFrecencyEntry,
@@ -271,6 +272,18 @@ assert.deepEqual(readCommandRankingState(storage), used);
 assert.deepEqual(readCommandRankingState({ getItem: () => "{", setItem: () => undefined }), {
   recent: [],
 });
+// The command ranking and the omnibar's frecency read the page's localStorage through one getter.
+{
+  const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, "window");
+  try {
+    Object.defineProperty(globalThis, "window", { configurable: true, value: { localStorage: storage } });
+    assert.equal(getBrowserStorage(), storage);
+    assert.deepEqual(readCommandRankingState(), used);
+  } finally {
+    if (windowDescriptor) Object.defineProperty(globalThis, "window", windowDescriptor);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
+}
 
 const systemCommands = createSystemCommandDefinitions({});
 assert.deepEqual(systemCommands.find((command) => command.id === "spotify-settings")?.availability, {

@@ -70,3 +70,27 @@ export function resolveLiveConversationStatus(
   const { status, activity } = getEffectiveCurrentStatus(schedule, override, now, "free time", scheduleNow);
   return { status, activity };
 }
+
+/** The colour of a presence dot: grey offline, red busy (dnd), yellow away (idle), otherwise green (online). */
+export function statusDotClass(status?: string | null) {
+  return status === "offline"
+    ? "bg-gray-400"
+    : status === "dnd"
+      ? "bg-red-500"
+      : status === "idle"
+        ? "bg-yellow-500"
+        : "bg-green-500";
+}
+
+/** Minutes since midnight for a schedule time such as "9:30" or "24:00", or null when it is not one. */
+export function parseClock(value?: string): number | null {
+  if (!value) return null;
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (!Number.isInteger(hours) || !Number.isInteger(minutes)) return null;
+  if (hours < 0 || hours > 24 || minutes < 0 || minutes > 59) return null;
+  if (hours === 24 && minutes !== 0) return null;
+  return hours * 60 + minutes;
+}

@@ -11,6 +11,7 @@ import {
   getNextBackgroundFolderName,
 } from "../../../packages/client/src/lib/background-library.js";
 import { cycleTagFilter, matchesTagFilter } from "../../../packages/client/src/lib/tag-filter.js";
+import { getBackgroundBlurStyle } from "../../../packages/client/src/lib/backgrounds.js";
 
 const backgroundOrganization = normalizeBackgroundLibraryOrganization({
   folders: [
@@ -126,3 +127,10 @@ assert.equal(matchesTagFilter(["Fantasy"], ["fantasy", "rpg"], [], "all"), false
 assert.equal(matchesTagFilter(["Fantasy"], ["fantasy", "rpg"], [], "any"), true);
 assert.equal(matchesTagFilter(["Fantasy", "Horror"], ["fantasy"], ["horror"], "all"), false);
 assert.equal(({} as { tags?: string[] }).tags, undefined, "Background metadata must not mutate Object.prototype");
+
+// The blur Roleplay, Conversation and Game backgrounds share: none at 0 or below, otherwise a blur scaled up a
+// little so its soft edges stay off screen, never past 1.08.
+assert.deepEqual(getBackgroundBlurStyle(0), {});
+assert.deepEqual(getBackgroundBlurStyle(-3), {});
+assert.deepEqual(getBackgroundBlurStyle(8), { filter: "blur(8px)", transform: "scale(1.02)" });
+assert.deepEqual(getBackgroundBlurStyle(40), { filter: "blur(40px)", transform: "scale(1.08)" });

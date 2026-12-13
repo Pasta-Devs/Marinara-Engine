@@ -7,6 +7,7 @@ import {
 } from "@marinara-engine/shared";
 import type { ProfessorMariNavigationTarget } from "./professor-mari-navigation";
 import { isQuestionShaped } from "./omnibar-scope";
+import { getBrowserStorage } from "./omnibar-frecency";
 
 export type CommandKind = "navigation" | "chat" | "resource" | "settings" | "action";
 
@@ -483,15 +484,6 @@ function normalizeCommandId(value: unknown): string | null {
 
 function normalizeTimestamp(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.floor(value) : null;
-}
-
-function getBrowserStorage(): CommandStorage | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
 }
 
 export function normalizeCommandRankingState(value: unknown): CommandRankingState {

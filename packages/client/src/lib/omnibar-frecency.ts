@@ -34,7 +34,8 @@ interface FrecencyStorage {
   removeItem(key: string): void;
 }
 
-function getBrowserStorage(): FrecencyStorage | null {
+/** This browser's localStorage, or null where there is none or it is blocked; the command ranking uses it too. */
+export function getBrowserStorage(): FrecencyStorage | null {
   if (typeof window === "undefined") return null;
   try {
     return window.localStorage;
