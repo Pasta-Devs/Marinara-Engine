@@ -179,7 +179,8 @@ import { MultiplayerPlayersSection, type MultiplayerGameStart } from "../multipl
 import { multiplayerGuestErrorLabelKey } from "../multiplayer/multiplayer-guest-labels";
 import { multiplayerActionError, useMultiplayerMutation } from "../../hooks/use-multiplayer";
 import { MemoryRecallMemoriesModal } from "./MemoryRecallMemoriesModal";
-import { getAgentSettingsMenuId, type AvailableAgent, useChatAgents } from "./agents/use-chat-agents";
+import { getAgentSettingsMenuId, useChatAgents } from "./agents/use-chat-agents";
+import { type AvailableAgent } from "./agents/agent-add-preview";
 import { AgentAddModal } from "./agents/AgentAddModal";
 import { Spinner } from "../../components/ui/Spinner";
 

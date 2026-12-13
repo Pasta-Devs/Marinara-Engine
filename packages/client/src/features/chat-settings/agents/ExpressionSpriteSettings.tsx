@@ -323,14 +323,23 @@ export function ExpressionSpriteSettings({
   );
 }
 
-function SpriteDisplayModeToggle({
+/**
+ * Sprite Source: Expressions, Full-body or both; the last one on can't be turned off. `variant="setup"` is the
+ * add-agent window's look: no tooltips, and a button that can't be pressed fades.
+ */
+export function SpriteDisplayModeToggle({
   modes,
   onToggle,
+  disabled = false,
+  variant = "card",
 }: {
   modes: readonly SpriteDisplayMode[];
   onToggle: (mode: SpriteDisplayMode) => void;
+  disabled?: boolean;
+  variant?: "card" | "setup";
 }) {
   const { t: localizeUi } = useTranslation();
+  const setup = variant === "setup";
   const options: Array<{ id: SpriteDisplayMode; label: string }> = [
     { id: "expressions", label: localizeUi("ui.chat.spritedisplaymodetoggle.expressions") },
     { id: "full-body", label: localizeUi("ui.chat.spritedisplaymodetoggle.fullBody") },
@@ -355,19 +364,22 @@ function SpriteDisplayModeToggle({
               key={option.id}
               type="button"
               onClick={() => onToggle(option.id)}
-              disabled={isLastActive}
+              disabled={disabled || isLastActive}
               className={cn(
                 "min-w-0 px-2.5 py-1.5 text-[0.625rem] font-medium transition-colors",
+                setup && "disabled:cursor-not-allowed disabled:opacity-60",
                 index > 0 && "border-l border-[var(--border)]",
                 active
                   ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
                   : "text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]",
-                isLastActive && "cursor-not-allowed",
+                !setup && isLastActive && "cursor-not-allowed",
               )}
               title={
-                isLastActive
-                  ? localizeUi("ui.chat.spritedisplaymodetoggle.atLeastOneSpriteSourceMustStayEnabled")
-                  : localizeUi("ui.chat.spritedisplaymodetoggle.value1Sprites", { value1: option.label })
+                setup
+                  ? undefined
+                  : isLastActive
+                    ? localizeUi("ui.chat.spritedisplaymodetoggle.atLeastOneSpriteSourceMustStayEnabled")
+                    : localizeUi("ui.chat.spritedisplaymodetoggle.value1Sprites", { value1: option.label })
               }
             >
               {option.label}

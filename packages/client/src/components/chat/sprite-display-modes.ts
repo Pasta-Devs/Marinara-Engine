@@ -28,6 +28,13 @@ export function normalizeSpriteDisplayModes(value: unknown): SpriteDisplayMode[]
   return modes.length > 0 ? modes : [...DEFAULT_SPRITE_DISPLAY_MODES];
 }
 
+/** A saved sprite size or opacity: a number, or text holding one, kept between min and max; anything else is the fallback. */
+export function normalizeSpriteDisplayValue(value: unknown, fallback: number, min: number, max: number): number {
+  const numeric = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(numeric)) return fallback;
+  return Math.max(min, Math.min(max, numeric));
+}
+
 export function hasSpriteDisplayMode(modes: readonly SpriteDisplayMode[], mode: SpriteDisplayMode): boolean {
   return modes.includes(mode);
 }
