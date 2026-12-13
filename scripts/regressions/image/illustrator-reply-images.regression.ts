@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { join } from "node:path";
-import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { startFakeProvider, writeEventStream } from "../fixtures/fake-provider.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
 const store = makeTempStore("illustrator-reply-images");
@@ -98,10 +98,11 @@ const provider = await startFakeProvider((request, response, raw) => {
         })
       : "The rain keeps falling.";
   if (body.stream) {
-    response.writeHead(200, { "content-type": "text/event-stream" });
-    response.end(
-      `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\ndata: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
-    );
+    writeEventStream(response, [
+      { choices: [{ index: 0, delta: { content }, finish_reason: null }] },
+      { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+      "[DONE]",
+    ]);
     return;
   }
   response.writeHead(200, { "content-type": "application/json" });

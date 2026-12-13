@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { promises as dns } from "node:dns";
 import { createRequire } from "node:module";
 import { mock } from "node:test";
-import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { startFakeProvider, writeEventStream } from "../fixtures/fake-provider.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
 const store = makeTempStore("image-appearance-turn");
@@ -48,10 +48,11 @@ const provider = await startFakeProvider((_request, response, raw) => {
       })
     : "The travelers admire the lake.";
   if (body.stream) {
-    response.writeHead(200, { "content-type": "text/event-stream" });
-    response.end(
-      `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\ndata: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
-    );
+    writeEventStream(response, [
+      { choices: [{ index: 0, delta: { content }, finish_reason: null }] },
+      { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+      "[DONE]",
+    ]);
   } else {
     response.writeHead(200, { "content-type": "application/json" });
     response.end(JSON.stringify({ choices: [{ message: { role: "assistant", content }, finish_reason: "stop" }] }));

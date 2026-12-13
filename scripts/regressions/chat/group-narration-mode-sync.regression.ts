@@ -1,39 +1,34 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider, writeEventStream } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // #6959: switching Merged Narrator and Individual must move the prompt identity and the
 // context together, and Chat Settings must show the mode generation actually uses.
-const dir = mkdtempSync(join(tmpdir(), "marinara-narration-mode-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("narration-mode");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 const { characterDataSchema, normalizeGroupChatMode } = await import("../../../packages/shared/dist/index.js");
 
 const prompts: string[] = [];
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const { messages } = JSON.parse(Buffer.concat(chunks).toString()) as { messages: Array<{ content: string }> };
+const provider = await startFakeProvider((_request, response, raw) => {
+  const { messages } = JSON.parse(raw) as { messages: Array<{ content: string }> };
   prompts.push(messages.map((message) => message.content).join("\n"));
-  response.writeHead(200, { "content-type": "text/event-stream" });
-  response.end(
-    `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: "A reply." }, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
-  );
+  writeEventStream(response, [
+    { choices: [{ index: 0, delta: { content: "A reply." }, finish_reason: "stop" }] },
+    "[DONE]",
+  ]);
 });
 const db = await getDB();
 const chats = createChatsStorage(db);
@@ -43,15 +38,12 @@ app.decorate("activeGenerations", new Map());
 await app.register(generateRoutes, { prefix: "/api/generate" });
 await app.register(chatsRoutes, { prefix: "/api/chats" });
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Narration fixture",
     provider: "custom",
     model: "fixture",
     apiKey: "fixture",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     maxContext: 32768,
     maxTokensOverride: 256,
   });
@@ -152,8 +144,7 @@ try {
   expectMode(normalizeGroupChatMode(reported.groupChatMode), await generate(), "reported chat");
 } finally {
   await app.close();
-  await new Promise<void>((done) => provider.close(() => done()));
-  closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }
 process.stdout.write("Group narration mode sync regression passed.\n");
