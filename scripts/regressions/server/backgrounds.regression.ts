@@ -1,5 +1,6 @@
 // Background images: the defaults seeded into a new data folder, background metadata that can't change
-// Object.prototype, and meta.json read back after a write, or read as empty when it is missing or corrupt.
+// Object.prototype, and meta.json read back after a write, read as empty when it is missing or corrupt, and never
+// replaced by an update that could not read it.
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -8,6 +9,7 @@ import { seedDefaultBackgrounds } from "../../../packages/server/src/db/seed-bac
 import { normalizeBackgroundMeta } from "../../../packages/server/src/routes/backgrounds.routes.js";
 import {
   readBackgroundMeta,
+  readBackgroundMetaForUpdate,
   updateBackgroundMeta,
   writeBackgroundMeta,
 } from "../../../packages/server/src/services/background-library-meta.js";
@@ -66,6 +68,17 @@ try {
       `the seed tags Black.jpg over a meta.json of ${JSON.stringify(corrupt)}`,
     );
   }
+
+  // A meta.json that exists but cannot be read (here a folder, which fails on every platform) still reads as empty for
+  // display, but an update throws instead of writing over tags it could not see.
+  const unreadable = join(metaRoot, "unreadable");
+  mkdirSync(join(unreadable, "meta.json"), { recursive: true });
+  writeFileSync(join(unreadable, "meta.json", "kept.txt"), "kept");
+  assert.deepEqual(readBackgroundMeta(unreadable), {}, "a display read stays tolerant");
+  assert.throws(() => readBackgroundMetaForUpdate(unreadable), "a read for an update throws");
+  assert.throws(() => updateBackgroundMeta(unreadable, (meta) => void (meta["x.png"] = { tags: [] })));
+  await assert.rejects(seedDefaultBackgrounds(unreadable), "the seed does not replace it either");
+  assert.equal(readFileSync(join(unreadable, "meta.json", "kept.txt"), "utf-8"), "kept", "nothing was replaced");
 } finally {
   rmSync(metaRoot, { recursive: true, force: true });
 }

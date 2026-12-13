@@ -10,18 +10,36 @@ export type BackgroundMeta = Record<string, { tags: string[] }>;
 
 const metaPath = (backgroundsDir: string) => join(backgroundsDir, "meta.json");
 
-/**
- * The tags file of the library in `backgroundsDir`. A missing, unreadable or malformed file, or one whose root is not an
- * object, reads as empty: it drops the tags, never the pictures.
- */
-export function readBackgroundMeta(backgroundsDir: string): BackgroundMeta {
+function loadBackgroundMeta(backgroundsDir: string, forUpdate: boolean): BackgroundMeta {
+  let text: string;
   try {
-    const parsed: unknown = JSON.parse(readFileSync(metaPath(backgroundsDir), "utf-8"));
+    text = readFileSync(metaPath(backgroundsDir), "utf-8");
+  } catch (error) {
+    // A missing file is an empty library. Any other read error may hide tags that are still on disk, so an update
+    // refuses to write over them.
+    if (!forUpdate || (error as NodeJS.ErrnoException).code === "ENOENT") return {};
+    throw error;
+  }
+  try {
+    const parsed: unknown = JSON.parse(text);
     return isRecord(parsed) ? (parsed as BackgroundMeta) : {};
   } catch {
     return {};
   }
 }
+
+/**
+ * The tags file of the library in `backgroundsDir`. A missing, unreadable or malformed file, or one whose root is not an
+ * object, reads as empty: it drops the tags, never the pictures.
+ */
+export const readBackgroundMeta = (backgroundsDir: string): BackgroundMeta => loadBackgroundMeta(backgroundsDir, false);
+
+/**
+ * The tags file read for a change that will be written back: missing or malformed reads as empty, as above, but a file
+ * that exists and cannot be read throws, so the write never replaces tags it could not see.
+ */
+export const readBackgroundMetaForUpdate = (backgroundsDir: string): BackgroundMeta =>
+  loadBackgroundMeta(backgroundsDir, true);
 
 /** Replaces the file whole, atomically: a reader sees the old file or the new one, never half of one. */
 export function writeBackgroundMeta(backgroundsDir: string, meta: BackgroundMeta): void {
@@ -34,7 +52,7 @@ export function writeBackgroundMeta(backgroundsDir: string, meta: BackgroundMeta
  * loses another's change. `change` must not wait on anything.
  */
 export function updateBackgroundMeta(backgroundsDir: string, change: (meta: BackgroundMeta) => void): void {
-  const meta = readBackgroundMeta(backgroundsDir);
+  const meta = readBackgroundMetaForUpdate(backgroundsDir);
   change(meta);
   writeBackgroundMeta(backgroundsDir, meta);
 }

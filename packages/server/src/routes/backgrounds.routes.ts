@@ -15,7 +15,11 @@ import {
   writeBackgroundLibraryOrganization,
   type BackgroundLibraryOrganization,
 } from "../services/background-library-organization.js";
-import { readBackgroundMeta, writeBackgroundMeta } from "../services/background-library-meta.js";
+import {
+  readBackgroundMeta,
+  readBackgroundMetaForUpdate,
+  writeBackgroundMeta,
+} from "../services/background-library-meta.js";
 import { assertInsideDir, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
 import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
 import { createAgentsStorage } from "../services/storage/agents.storage.js";
@@ -87,6 +91,11 @@ export function normalizeBackgroundMeta(value: unknown): MetaMap {
 function readMeta(): MetaMap {
   ensureDir();
   return normalizeBackgroundMeta(readBackgroundMeta(BG_DIR));
+}
+
+function readMetaForUpdate(): MetaMap {
+  ensureDir();
+  return normalizeBackgroundMeta(readBackgroundMetaForUpdate(BG_DIR));
 }
 
 const writeMeta = (meta: MetaMap) => writeBackgroundMeta(BG_DIR, meta);
@@ -399,7 +408,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     await writeFile(filePath, buffer);
 
     // Store metadata
-    const meta = readMeta();
+    const meta = readMetaForUpdate();
     meta[safeName] = { tags: [] };
     writeMeta(meta);
 
@@ -759,7 +768,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       ),
     ];
 
-    const meta = readMeta();
+    const meta = readMetaForUpdate();
     if (!meta[filename]) meta[filename] = { tags: [] };
     meta[filename].tags = tags;
     writeMeta(meta);
@@ -802,7 +811,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     renameSync(filePath, newPath);
 
     // Move metadata entry
-    const meta = readMeta();
+    const meta = readMetaForUpdate();
     if (meta[filename]) {
       meta[newFilename] = meta[filename];
       delete meta[filename];
@@ -893,7 +902,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     unlinkSync(filePath);
 
     // Remove from metadata
-    const meta = readMeta();
+    const meta = readMetaForUpdate();
     delete meta[filename];
     writeMeta(meta);
 
