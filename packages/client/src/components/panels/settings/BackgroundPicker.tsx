@@ -852,14 +852,24 @@ export function BackgroundPicker({
                   <Image size="2rem" />
                 </span>
               )}
-              <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/85 to-transparent px-3 pb-2.5 pt-7 text-sm font-semibold text-white">
-                {selectedBackground
-                  ? backgroundDisplayTitle(selectedBackground, localizeUi)
-                  : selectedOwnerBackground
-                    ? selectedOwnerBackground.title
-                    : missingLibraryPicture
-                      ? localizeUi("ui.panels.backgroundpicker.pictureNotFound")
-                      : localizeUi("ui.panels.backgroundpicker.defaultBackground")}
+              <span className="absolute inset-x-0 bottom-0 flex flex-col bg-gradient-to-t from-black/85 to-transparent px-3 pb-2.5 pt-7 text-sm font-semibold text-white">
+                <span className="truncate">
+                  {selectedBackground
+                    ? backgroundDisplayTitle(selectedBackground, localizeUi)
+                    : selectedOwnerBackground
+                      ? selectedOwnerBackground.title
+                      : missingLibraryPicture
+                        ? localizeUi("ui.panels.backgroundpicker.pictureNotFound")
+                        : localizeUi("ui.panels.backgroundpicker.defaultBackground")}
+                </span>
+                {/* Phone: the picture is the one way into the library and carries the count; the separate
+                    Browse library button below is gone there (QC panel 8, V-88). */}
+                <span
+                  data-background-preview-browse=""
+                  className="mt-0.5 truncate text-xs font-medium text-[var(--primary)] brightness-150 sm:hidden"
+                >
+                  {localizeUi("ui.panels.backgroundpicker.browseLibrary")} · {plainBackgroundCount} ›
+                </span>
               </span>
             </button>
             {selected && (
@@ -1007,7 +1017,12 @@ export function BackgroundPicker({
               </div>
             </div>
           )}
-          <button type="button" onClick={openLibrary} className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}>
+          <button
+            type="button"
+            onClick={openLibrary}
+            data-background-browse-button=""
+            className={cn(SETTINGS_PRIMARY_FULL_BUTTON_CLASS, "max-sm:hidden")}
+          >
             <Image size="0.8125rem" />
             {localizeUi("ui.panels.backgroundpicker.browseLibrary")}
             <span className="opacity-70">· {plainBackgroundCount}</span>

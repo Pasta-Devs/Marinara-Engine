@@ -19,6 +19,8 @@ import { useUIStore } from "../../stores/ui.store";
 import { useMatchMedia } from "../../hooks/use-match-media";
 import { useOverhaulMobile, useOverhaulStore, type OverhaulSettingsTab } from "../../stores/overhaul.store";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
+import { useEngineTranslation } from "../../localization/use-engine-translation";
+import { HelpTooltip } from "../ui/HelpTooltip";
 import { cn } from "../../lib/utils";
 import { focusJumpTarget, highlightJumpTarget } from "../../lib/jump-highlight";
 import { preloadedLazy } from "../../lib/preloaded-lazy";
@@ -524,6 +526,7 @@ const SHORTCUT_PAGES = new Set<SettingsSectionId>(["keyboard-shortcuts", "touch-
 
 function OverhaulSettingsPhone() {
   const localize = useLocalizedUiText();
+  const { t } = useEngineTranslation();
   const hasKeyboard = useHasKeyboard();
   const tabId = useOverhaulStore((s) => s.settingsTab);
   const setTab = useOverhaulStore((s) => s.setSettingsTab);
@@ -584,13 +587,27 @@ function OverhaulSettingsPhone() {
       <ChevronRight size={16} className="ovm-drill-row__chev" aria-hidden="true" />
     </button>
   );
-  const head = (title: string, onBack: () => void, edit = false) => (
+  const head = (title: string, onBack: () => void, edit = false, help?: string) => (
     <div className="ovm-drill-page__head">
       <button type="button" className="ovm-drill-page__back" aria-label={localize("Back")} onClick={onBack}>
         <ChevronLeft size={26} aria-hidden="true" />
       </button>
       <h1 className="ovm-drill-page__title">{title}</h1>
-      {edit ? <EditToggle editing={editing} onToggle={() => setEditing((on) => !on)} /> : <span aria-hidden="true" />}
+      {edit ? (
+        <EditToggle editing={editing} onToggle={() => setEditing((on) => !on)} />
+      ) : help ? (
+        <HelpTooltip
+          text={help}
+          topic={title}
+          wide
+          side="bottom"
+          className="ovm-drill-page__help"
+          buttonClassName="ovm-drill-page__help-button"
+          size={20}
+        />
+      ) : (
+        <span aria-hidden="true" />
+      )}
     </div>
   );
   const sectionTitle = sectionId ? (chips.find((chip) => chip.id === sectionId)?.label ?? sectionLabel(sectionId)) : "";
@@ -686,7 +703,14 @@ function OverhaulSettingsPhone() {
       ) : null}
       {level === "tab" ? (
         <>
-          {head(localize(tab.label), () => go("root", true))}
+          {/* Appearance: a phone has no line under Theme, so its "?" says which look picker does what (QC panel 8,
+              V-91). */}
+          {head(
+            localize(tab.label),
+            () => go("root", true),
+            false,
+            tab.id === "appearance" ? t("settings.appearance.lookPickers") : undefined,
+          )}
           {onePage ? (
             // Small tabs (and Media before the Illustrator Agent is installed) are one page.
             <div className="ov-settings__scroll ovm-settings__section ovm-settings__onepage">

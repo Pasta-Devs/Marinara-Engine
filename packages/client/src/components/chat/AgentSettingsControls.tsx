@@ -1,4 +1,12 @@
-import { useEffect, useId, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useState,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+} from "react";
 import { ChevronDown, ChevronRight, Settings2, Trash2 } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { AgentPromptTemplateOption } from "@marinara-engine/shared";
@@ -183,6 +191,24 @@ export function AgentSettingsSubsection({
   );
 }
 
+/**
+ * Chat settings › Agents: the cards inside start folded to one line and open one at a time, so the lists for adding
+ * agents stay in view (QC panel 8, V-90). The value is the chat's id; the open card is remembered per chat because
+ * card ids carry it.
+ */
+export const AgentCardAccordionContext = createContext<string | null>(null);
+/** The cards each accordion holds right now, so opening one can fold the others. */
+const accordionCards = new Map<string, Set<string>>();
+
+/** Opens one agent card and folds the others in its chat's Agents section (an Agent menus chip, a jump to an agent). */
+export function openAgentSettingsCard(scope: string, id: string) {
+  const { chatSettingsExpandedSections: expanded, setChatSettingsSectionExpanded } = useUIStore.getState();
+  for (const other of accordionCards.get(scope) ?? []) {
+    if (other !== id && expanded[other]) setChatSettingsSectionExpanded(other, false);
+  }
+  setChatSettingsSectionExpanded(id, true);
+}
+
 export function AgentSettingsCard({
   id,
   icon,
@@ -207,8 +233,20 @@ export function AgentSettingsCard({
   const { t: localizeUi } = useUiTranslation();
   const rememberedOpen = useUIStore((state) => (id ? state.chatSettingsExpandedSections[id] : undefined));
   const setSectionExpanded = useUIStore((state) => state.setChatSettingsSectionExpanded);
-  const [localOpen, setLocalOpen] = useState(initialOpen);
-  const open = id ? (rememberedOpen ?? initialOpen) : localOpen;
+  const accordion = useContext(AgentCardAccordionContext);
+  const startOpen = accordion == null ? initialOpen : false;
+  const [localOpen, setLocalOpen] = useState(startOpen);
+  const open = id ? (rememberedOpen ?? startOpen) : localOpen;
+  useEffect(() => {
+    if (accordion == null || !id) return;
+    const cards = accordionCards.get(accordion) ?? new Set<string>();
+    cards.add(id);
+    accordionCards.set(accordion, cards);
+    return () => {
+      cards.delete(id);
+      if (!cards.size) accordionCards.delete(accordion);
+    };
+  }, [accordion, id]);
   const contentId = useId();
   const toggleLabel = localizeUi(
     open ? "ui.chat.agentsettingscard.collapseValue1" : "ui.chat.agentsettingscard.expandValue1",
@@ -216,7 +254,9 @@ export function AgentSettingsCard({
   );
   const toggleOpen = () => {
     const next = !open;
-    if (id) setSectionExpanded(id, next);
+    // One open at a time: opening a card folds the others in this chat's Agents section.
+    if (id && next && accordion != null) openAgentSettingsCard(accordion, id);
+    else if (id) setSectionExpanded(id, next);
     else setLocalOpen(next);
   };
 
@@ -243,10 +283,23 @@ export function AgentSettingsCard({
           {icon}
           <span className="min-w-0 flex-1">
             <span className="flex min-w-0 items-center gap-1.5 text-[0.6875rem] font-medium">
-              <span className="min-w-0 truncate">{title}</span>
+              <span className={cn("min-w-0 truncate", !open && accordion != null && "shrink-0 max-w-[60%]")}>
+                {title}
+              </span>
               {badge}
+              {/* Folded in Chat settings › Agents: one line, the name and then what it does (QC panel 8, V-90). */}
+              {!open && accordion != null ? (
+                <span
+                  data-agent-card-summary=""
+                  className="min-w-0 flex-1 truncate text-[0.625rem] font-normal text-[var(--muted-foreground)]"
+                >
+                  {description}
+                </span>
+              ) : null}
             </span>
-            <span className="mt-1 block text-[0.625rem] text-[var(--muted-foreground)]">{description}</span>
+            {open || accordion == null ? (
+              <span className="mt-1 block text-[0.625rem] text-[var(--muted-foreground)]">{description}</span>
+            ) : null}
           </span>
           <ChevronRight
             size="0.75rem"

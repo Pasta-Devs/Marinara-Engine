@@ -71,7 +71,7 @@ Each widget has one name: the title of its card on Home, which is also its switc
 | **Professor Mari** | **Ask Professor Mari** opens her chat. | Yes |
 | **Recent chats** | Your latest chats. Click one to reopen it. Empty: **Your chats will show here**. | Yes |
 | **Things to try** | The next three small things to try, one feature each. When you've tried them all, or turn tips off, it shows **Documentation**, **Replay the welcome tour** and **Read FAQ** instead. See [Things to try](#things-to-try). | Yes |
-| **What's new** | **See what's new** and **Read release notes**. | Yes |
+| **What's new** | The version you're running, **See what's new** and **Read release notes**. | Yes |
 | **Community** | Links to **Discord**, **Support** and **Credits**. | Yes |
 | **Character library** | A fresh selection of your characters each day. | No |
 | **Agents to try** | Agents you have not installed. **Browse agents** opens the catalog. | No |
@@ -88,7 +88,7 @@ It starts with the **Core** trail, the first things a new user needs: add an AI 
 - Click a task to open the spot in the app. A search task opens search, a Start task starts that chat's setup, and the widget task rings the **Widgets** button. If a task has no spot, its guide opens at the section that explains it; on a phone or tablet, swiping and editing open the touch gestures.
 - Click the check to mark it done, or the cross to skip it. A skipped task never shows again.
 - Most tasks tick themselves when Marinara sees you've done them, such as a chat in that mode, a swipe or an edit, or a sticker label. Tick the others yourself.
-- **See all** lists every task by trail, with **Show me**. Until the Core trail is done, its button counts only Core, for example **See all (3/10 to start)**. A trail's tasks show once the tasks they build on are done. Trails under **Only in this layout** cover features of the new layout. A phone-only task, such as swiping the top bar, shows only on a phone or tablet. Things to try covers the main features; the Docs cover the rest.
+- **See all**, at the foot of the card, lists every task by trail, with **Show me**. Until the Core trail is done, its button counts only Core, for example **See all (3/10 to start)**. A trail's tasks show once the tasks they build on are done. Trails under **Only in this layout** cover features of the new layout. A phone-only task, such as swiping the top bar, shows only on a phone or tablet. Things to try covers the main features; the Docs cover the rest.
 - Finishing a trail unlocks its **Explorer** achievement. Optional tasks aren't needed for it.
 
 The widget follows **Feature tips** in **Settings > General > Confirmations & help**. With tips off, it shows the guide links. Progress is saved in this browser.

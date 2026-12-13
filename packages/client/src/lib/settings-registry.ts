@@ -2132,7 +2132,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "recover-deleted-messages",
-    sectionId: "backup-export",
+    sectionId: "recently-deleted",
     labelKey: "settings.features.messageTrash.label",
     label: "Recover deleted chat messages",
     description:
@@ -2144,7 +2144,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   },
   {
     id: "recently-deleted",
-    sectionId: "backup-export",
+    sectionId: "recently-deleted",
     labelKey: "chat.trash.settingsLabel",
     label: "Recently deleted",
     description:

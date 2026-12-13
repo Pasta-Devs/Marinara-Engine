@@ -27,9 +27,9 @@ import {
   ArchiveRestore,
   Image as ImageIcon,
   Regex,
-  Trash2,
   type LucideIcon,
 } from "lucide-react";
+import { RecentlyDeletedIcon } from "../components/ui/RecentlyDeletedIcon";
 import { PancakeIcon } from "./pancake-icon";
 import type { ChatMode } from "@marinara-engine/shared";
 import { CHAT_MODE_ICON_COMPONENTS } from "../components/chat/ChatModeIcon";
@@ -120,7 +120,7 @@ export const COMMAND_ICONS = {
   prompt: PancakeIcon,
   image: ImageIcon,
   regex: Regex,
-  trash: Trash2,
+  trash: RecentlyDeletedIcon,
 } satisfies Record<CommandIcon, LucideIcon>;
 
 export const DEFAULT_COMMAND_ICON_BY_KIND = {

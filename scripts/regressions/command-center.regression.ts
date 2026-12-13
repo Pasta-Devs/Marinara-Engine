@@ -1031,7 +1031,8 @@ assert.deepEqual(
   // Recently deleted is a command of its own in Search: one row (QC panel 8, p8-07).
   new Set(SETTINGS_SEARCHABLE_CONTROLS.map((control) => control.id).filter((id) => id !== "recently-deleted")),
 );
-// Keyboard shortcuts is the one section a command of the same name already opens: one row (QC panel 7 p7-21).
+// Keyboard shortcuts and Recently deleted are the sections a command of the same name already opens: one row (QC panel
+// 7 p7-21; QC panel 8, V-89 gave Recently deleted its own section).
 assert.deepEqual(
   new Set(settingsDestinations.flatMap((setting) => (setting.sectionId ? [setting.sectionId] : []))),
   new Set(SETTINGS_SECTIONS.map((section) => section.id).filter((id) => id !== "keyboard-shortcuts")),
@@ -1044,7 +1045,7 @@ for (const tab of SETTINGS_TABS) {
 }
 assert.equal(
   settingsDestinations.length,
-  SETTINGS_TABS.length + SETTINGS_SECTIONS.length - 1 + SETTINGS_SEARCHABLE_CONTROLS.length - 1,
+  SETTINGS_TABS.length + SETTINGS_SECTIONS.length - 2 + SETTINGS_SEARCHABLE_CONTROLS.length - 1,
 );
 
 // Every registry control resolves its copy through en.json keys, and search matches the translated text as

@@ -25,10 +25,10 @@ If an agent did not run, check that **Enable agents** is on, that the agent is a
 
 ### More controls in the Agents section
 
-These controls are in the same **Agents** section.
+These controls are in the same **Agents** section. An agent's settings card, such as **Trackers control** or **Illustrator**, starts folded to one line: its name and what it does. Click it to open it. One card is open at a time, so opening another folds the first, and the groups for adding agents stay in view. Each chat remembers which card you left open.
 
-- **Agent menus** (Roleplay only): click an agent's name to jump to its settings.
-- **Trackers control** (Roleplay only): a closed card with the tracker options below.
+- **Agent menus** (Roleplay only): click an agent's name to open its settings card and jump to it.
+- **Trackers control** (Roleplay only): a folded card with the tracker options below.
 - **Agent Suite**: opens a viewer where you read and edit what agents stored for this chat.
 - **Review agent outputs**: makes lorebook, summary and character card changes wait for your approval. In Roleplay it is inside **Trackers control**. See [Agent Approvals and the Agent Suite](approvals-and-agent-suite.md).
 

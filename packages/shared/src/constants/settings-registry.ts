@@ -50,6 +50,7 @@ export type SettingsSectionId =
   | "keyboard-shortcuts"
   | "touch-gestures"
   | "backup-export"
+  | "recently-deleted"
   | "storage-optimization"
   | "danger-zone"
   | "confirmations-help"
@@ -466,7 +467,24 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     tab: "advanced",
     label: "Backup & restore",
     description: "Automatic and manual backups, profile export and restore.",
-    aliases: ["backup", "export", "download", "automatic", "scheduled", "recover", "recently deleted"],
+    aliases: ["backup", "export", "download", "automatic", "scheduled"],
+  },
+  {
+    // Its own section in Data since QC panel 8, V-89 (it hid inside Backup & restore).
+    id: "recently-deleted",
+    tab: "advanced",
+    label: "Recently deleted",
+    description: "Chats, characters, personas, lorebooks and presets you delete wait here for 30 days.",
+    aliases: [
+      "recently deleted",
+      "recover",
+      "restore",
+      "undelete",
+      "trash",
+      "bin",
+      "deleted chats",
+      "deleted messages",
+    ],
   },
   {
     id: "storage-optimization",

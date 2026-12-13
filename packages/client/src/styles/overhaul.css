@@ -18391,6 +18391,19 @@ input.ov-edhead__title:not(#ov-x) {
 :root[data-overhaul][data-marinara-touch-device="true"] .ov-libbar > .ov-seg:not(#ov-hit) {
   align-items: center;
 }
+/* The Chats sidebar on a touch screen held sideways: Search and Tags take the sort's 44 px, so the row is one height
+   (QC panel 8, V-102: Search 36 px beside Recent 46 px on a tablet held sideways). Phones keep their 2.5rem row. */
+:root[data-overhaul]:not([data-overhaul="mobile"])[data-marinara-touch-device="true"]
+  .ov-chats-tools
+  :is(.mari-chrome-field, .ov-tagfilter, .ov-chats-sort):not(#ov-hit) {
+  height: 2.75rem;
+  min-height: 2.75rem;
+}
+:root[data-overhaul]:not([data-overhaul="mobile"])[data-marinara-touch-device="true"]
+  .ov-chats-tools
+  .ov-tagfilter:not(#ov-hit) {
+  min-width: 2.75rem;
+}
 :root[data-overhaul][data-marinara-touch-device="true"]
   :is(.ov-rpf__swipes > button, .ov-kit-more:not(.ov-card__more), .ov-prof-star):not(#ov-hit) {
   position: relative;
@@ -22845,4 +22858,25 @@ button.ov-conn-card__name:hover b {
   aspect-ratio: 16 / 9;
   padding: 0 !important;
   border-radius: 0.75rem !important;
+}
+/* Phone: the picture card is the one way into the Background Library and carries the count, so the separate
+   Browse library button goes (QC panel 8, V-88). The drawer's button rules beat Tailwind's max-sm:hidden. */
+@media (max-width: 639.98px) {
+  button[data-background-browse-button]:not(#ov-x):not(#ov-y) {
+    display: none !important;
+  }
+}
+@media (min-width: 640px) {
+  [data-background-preview-browse]:not(#ov-x) {
+    display: none !important;
+  }
+}
+/* A tablet held sideways opens its Tracker panel from the strip under the top bar, as upright (QC panel 8, V-102):
+   the panel's edge tab would be a second handle. */
+:root[data-ov-trk-strip] .ov-trk-tab:not(#ov-x) {
+  display: none;
+}
+/* The minimised Trackers window's bubble sat on the strip's left end; the strip is that handle now. */
+:root[data-ov-trk-strip] .mari-window-bubble[data-window="trackers"]:not(#ov-x) {
+  display: none;
 }

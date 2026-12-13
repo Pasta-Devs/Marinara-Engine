@@ -46,6 +46,7 @@ import { useOverhaulActive, useOverhaulLook, useOverhaulMobile, useOverhaulStore
 import { HomeWidgetsSettings } from "./settings/HomeWidgetsSettings";
 import { OmnibarSettingsInline } from "../layout/omnibar/OmnibarSettingsMenu";
 import { openDeletedChatsPage, openLibrarySection } from "../overhaul/library-navigation";
+import { RecentlyDeletedIcon } from "../ui/RecentlyDeletedIcon";
 import { MessageButtonsSettings } from "../overhaul/MessageButtonsSettings";
 import { KeyboardShortcutsSection, TouchGesturesSection } from "../overhaul/ShortcutsSettings";
 import { goHome } from "../overhaul/OverhaulTopBar";
@@ -4302,7 +4303,8 @@ function AppearanceSettings({
           </h2>
           <SettingsSection
             title={localizeUi("commandCenter.controls.theme")}
-            description={localizeUi("ui.panels.appearancesettings.visualStyleColorSchemeAndBackgroundAndAccentColors")}
+            // One sentence that says which of the four look pickers does what (QC panel 8, V-91).
+            description={localizeUi("settings.appearance.lookPickers")}
             icon={<Paintbrush size="0.875rem" />}
             {...getSettingsSectionAnchorProps("app-style")}
           >
@@ -9913,18 +9915,30 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
               </div>
             )}
           </ProfileImportControl>
-          <FeatureSwitchesSettings switches={["messageTrash"]} />
-          {/* Deleted chats wait in Recently deleted, beside where deleted messages are kept (QC panel 4 #1). */}
+        </div>
+      </SettingsSection>
+
+      {/* Recently deleted: its own section, so it no longer hides inside Backup & restore (QC panel 8, V-89; deleted
+          chats and Library items wait there, beside where deleted messages are kept, QC panel 4 #1). On a phone the
+          page title names it, so the text is the section's description and the button sits full width under it.
+          The classic layout has no Recently deleted page: there the section holds only the messages switch. */}
+      <SettingsSection
+        title={localizeUi("chat.trash.settingsLabel")}
+        description={localizeUi("chat.trash.settingsHelp")}
+        icon={<RecentlyDeletedIcon size="0.875rem" />}
+        {...getSettingsSectionAnchorProps("recently-deleted")}
+      >
+        <div className="flex flex-col gap-2">
           {overhaulLook ? (
             <div
               id={getSettingsControlAnchorId("recently-deleted")}
               className="flex scroll-mt-3 items-center justify-between gap-3 p-1.5"
               data-deleted-chats-setting
             >
-              <div className="flex min-w-0 flex-col gap-0.5">
+              <div className="flex min-w-0 flex-col gap-0.5" data-deleted-chats-setting-text>
                 <span className="text-xs">{localizeUi("chat.trash.settingsLabel")}</span>
                 <span className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-                  {localizeUi("chat.trash.settingsHelp")}
+                  {localizeUi("chat.trash.settingsRowHelp")}
                 </span>
               </div>
               <button
@@ -9936,6 +9950,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
               </button>
             </div>
           ) : null}
+          <FeatureSwitchesSettings switches={["messageTrash"]} />
         </div>
       </SettingsSection>
 

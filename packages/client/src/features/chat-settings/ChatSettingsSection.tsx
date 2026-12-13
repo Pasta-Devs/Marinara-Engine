@@ -13,6 +13,7 @@ import {
 import { flushSync } from "react-dom";
 import { createStore, useStore } from "zustand";
 import { Drawer } from "../../components/ui/Drawer";
+import { AgentCardAccordionContext } from "../../components/chat/AgentSettingsControls";
 import { useUIStore } from "../../stores/ui.store";
 import { isOverhaulActive, useOverhaulStore } from "../../stores/overhaul.store";
 import { CHAT_SETTINGS_WINDOW_ID } from "../../stores/floating-window.store";
@@ -396,6 +397,8 @@ interface ChatSettingsSectionProps {
   actions?: ReactNode;
   /** The same buttons in the title bar once the section is popped out (see Drawer `detachedHeaderControls`). */
   detachedHeaderControls?: ReactNode;
+  /** Agents: the chat whose agent cards inside start folded and open one at a time (QC panel 8, V-90). */
+  agentCardsOf?: string;
   children: ReactNode;
 }
 
@@ -414,6 +417,7 @@ export function ChatSettingsSection({
   fill,
   actions,
   detachedHeaderControls,
+  agentCardsOf,
   children,
 }: ChatSettingsSectionProps) {
   const deferBodies = useContext(ChatSettingsDeferBodiesContext);
@@ -509,7 +513,11 @@ export function ChatSettingsSection({
       rootAttributes={{ "data-chat-settings-section": id }}
     >
       <DeferredSectionBody sectionId={id} defer={deferBodies && !forceOpen}>
-        {children}
+        {agentCardsOf ? (
+          <AgentCardAccordionContext.Provider value={agentCardsOf}>{children}</AgentCardAccordionContext.Provider>
+        ) : (
+          children
+        )}
       </DeferredSectionBody>
     </Drawer>
   );
