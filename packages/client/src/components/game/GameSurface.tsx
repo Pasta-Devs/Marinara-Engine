@@ -51,6 +51,7 @@ import {
   omitCharacterTrackerFields,
 } from "@marinara-engine/shared";
 // Game: Main Surface (rendered by ChatArea when mode === "game")
+import { chosenGameSetting } from "../../lib/game-setting";
 import { readBlobAsDataUrl } from "../../lib/read-file";
 import { useExperienceMapPack } from "../../hooks/use-map-pack";
 import { ExperiencePeopleSpritesContext } from "../../hooks/use-overworld-view";
@@ -468,7 +469,8 @@ function recipeKey(text: string): string {
   return `${text.length}:${hash.toString(36)}`;
 }
 
-const GAME_MOBILE_CHOICE_STAGE_HEIGHT = "max-h-[clamp(8rem,30svh,14rem)] sm:max-h-[clamp(9rem,36svh,20rem)]";
+// A phone shows two choices whole, not the first and a sliver of the second.
+const GAME_MOBILE_CHOICE_STAGE_HEIGHT = "max-h-[clamp(8rem,36svh,17rem)] sm:max-h-[clamp(9rem,36svh,20rem)]";
 const EXPERIENCE_UNDERLAY_LAYER = "underlay" as const;
 const EXPERIENCE_STARTUP_CONTEXT_MAX_LENGTH = 8_000;
 const EMPTY_SPEAKER_AVATARS: ReadonlyMap<string, { url: string }> = new Map();
@@ -13311,8 +13313,13 @@ function GameSurfaceComponent({
               <div className="flex flex-shrink-0 flex-wrap items-center justify-center gap-2 text-xs text-[var(--muted-foreground)] dark:text-white/40">
                 <span>{setupConfig.genre as string}</span>
                 <span className="text-[var(--muted-foreground)]/50 dark:text-white/20">|</span>
-                <span>{setupConfig.setting as string}</span>
-                <span className="text-[var(--muted-foreground)]/50 dark:text-white/20">|</span>
+                {/* Left out when it is only the empty Setting box's stand-in, "A fantasy world". */}
+                {chosenGameSetting(setupConfig) ? (
+                  <>
+                    <span>{chosenGameSetting(setupConfig)}</span>
+                    <span className="text-[var(--muted-foreground)]/50 dark:text-white/20">|</span>
+                  </>
+                ) : null}
                 <span>{setupConfig.tone as string}</span>
               </div>
             )}
