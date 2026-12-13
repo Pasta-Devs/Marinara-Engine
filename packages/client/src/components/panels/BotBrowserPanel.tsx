@@ -13,7 +13,6 @@ import { SearchInput } from "../ui/SearchInput";
 import { Select } from "../ui/Select";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { showConfirmDialog } from "../../lib/app-dialogs";
-import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ChatModeIcon } from "../chat/ChatModeIcon";
 import { normalizeAvatarCrop, type AvatarCrop } from "@marinara-engine/shared";
@@ -22,7 +21,6 @@ type CharacterRow = { id: string; data: string; avatarPath: string | null; creat
 
 export function BotBrowserPanel() {
   const { t: localizeUi } = useUiTranslation();
-  const localize = useLocalizedUiText();
   const { data: characters, isLoading } = useCharacters();
   const deleteCharacter = useDeleteCharacter();
   const openCharacterDetail = useUIStore((s) => s.openCharacterDetail);
@@ -147,8 +145,8 @@ export function BotBrowserPanel() {
         <SearchInput
           value={search}
           onChange={setSearch}
-          label={localize("Search imported...")}
-          placeholder={localize("Search imported...")}
+          label={localizeUi("search.panels.imported")}
+          placeholder={localizeUi("search.panels.imported")}
           size="compact"
           className="h-10 flex-1 md:h-9"
         />
