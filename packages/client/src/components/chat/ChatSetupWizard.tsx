@@ -673,6 +673,7 @@ function PersonaPicker({
         </div>
       )}
       <CharacterSelect
+        windowClassName="ov-setup-picker"
         kind="persona"
         allowNone
         nonePicked={templateValue ? false : undefined}
@@ -1881,6 +1882,7 @@ function ConversationQuickSetup({
   const renderConversationCharacters = () => (
     <>
       <CharacterSelect
+        windowClassName="ov-setup-picker"
         kind="character"
         multiple
         value={chatCharIds}
@@ -3290,6 +3292,7 @@ function RoleplaySetupWizard({
     return (
       <div className="space-y-2">
         <CharacterSelect
+          windowClassName="ov-setup-picker"
           kind="character"
           multiple
           value={chatCharIds}

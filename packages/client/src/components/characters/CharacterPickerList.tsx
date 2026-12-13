@@ -697,9 +697,13 @@ export function CharacterPickerList({
                 picked={false}
                 onClick={() => onCreate()}
                 art={
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-foreground/35 text-foreground/40">
-                    <Plus size="0.8rem" />
-                  </span>
+                  <>
+                    {/* In a pick-several list the + sits in the avatar column, past the checkboxes' column. */}
+                    {multiple ? <span aria-hidden="true" className="h-[1.125rem] w-[1.125rem] shrink-0" /> : null}
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-foreground/35 text-foreground/40">
+                      <Plus size="0.8rem" />
+                    </span>
+                  </>
                 }
                 title={t("ui.characterselect.newCharacter")}
               />

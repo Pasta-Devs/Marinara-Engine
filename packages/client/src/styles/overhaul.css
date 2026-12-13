@@ -17805,9 +17805,9 @@ input.ov-edhead__title:not(#ov-x) {
   grid-template-columns: 10rem minmax(0, 1fr);
   padding: 0.3125rem 0;
 }
+/* Fields run to the section rules' end, the same right edge as the rules and the Start bar (QC panel 8, p9-15). */
 .ov-setup__field {
   min-width: 0;
-  max-width: 24rem;
 }
 .ov-setup__choices {
   margin: 0 0 0.25rem 0.25rem;
@@ -17902,13 +17902,14 @@ input.ov-edhead__title:not(#ov-x) {
   max-width: 32rem;
   margin-top: 0.75rem;
 }
+/* The bar's box lines up with the form above: the same 44rem column less the same 1.5rem sides (p9-15). */
 .ov-setup__bar {
   flex-shrink: 0;
-  padding: 0.5rem 1rem max(0.75rem, var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)));
+  padding: 0.5rem 1.5rem max(0.75rem, var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)));
 }
 .ov-setup__barin {
   display: flex;
-  max-width: 44rem;
+  max-width: 41rem;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
@@ -18000,7 +18001,8 @@ input.ov-edhead__title:not(#ov-x) {
     font-size: 1.3125rem;
   }
   .ov-setup__bar {
-    padding-inline: 0.75rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
   }
   .ov-setup__wide {
     display: none;
@@ -19403,6 +19405,12 @@ input.ov-edhead__title:not(#ov-x) {
 }
 
 /* Multi-pick character lists end with a Done row (QC panel 2, D4). */
+/* A setup page's character and persona pickers: the page's neutral field colour, not the chat chrome's tint. */
+:root[data-overhaul] .ov-setup-picker {
+  border-color: var(--ov-line);
+  background-color: var(--ov-active-bg);
+  background-image: none;
+}
 .ov-picker-done {
   display: flex;
   justify-content: flex-end;
