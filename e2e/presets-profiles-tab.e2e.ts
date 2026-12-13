@@ -1,6 +1,8 @@
 // #9260: the Presets panel's Profiles tab lists settings profiles and opens them in the center editor, which saves on
 // Back; Create picks the mode with pills. The Prompts tab's select mode gains Select all. The profile editor is an editor
 // shell page: sections, save state, and Where it applies in place of the old second dialog.
+// Failed follow-up requests (making the profile the default, the list refresh, a save on Back) keep the page and
+// what was saved.
 import { readFileSync } from "node:fs";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { seedUIState } from "./ui-state-fixture.js";
@@ -311,5 +313,156 @@ test("a new profile page locks its mode while saving, then becomes the saved pro
       if (p.name.includes(suffix)) await request.delete(`/api/chat-presets/${p.id}`);
     }
     await request.delete(`/api/chats/${chat.id}`);
+  }
+});
+
+const fixtureFailure = { status: 500, json: { error: "Fixture failure" } };
+
+test("a failed default request keeps the saved profile, and a failed save on Back says Not saved", async ({
+  page,
+  request,
+}, testInfo) => {
+  const suffix = `${testInfo.project.name}-${Date.now().toString(36)}`;
+  const name = `Failing profile ${suffix}`;
+  const response = await request.post("/api/chat-presets", { data: { name, mode: "roleplay", settings: {} } });
+  expect(response.ok()).toBeTruthy();
+  const profile = (await response.json()) as Profile;
+
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: false,
+    chatHelpSeenModes: ["roleplay", "conversation", "game"],
+  });
+  await page.addInitScript((seen) => localStorage.setItem("marinara:whats-new:seen-version", seen), version);
+  const failing = { setActive: true, settings: false };
+  await page.route("**/api/chat-presets/*/set-active", (route) =>
+    failing.setActive ? route.fulfill(fixtureFailure) : route.continue(),
+  );
+  await page.route("**/api/chat-presets/*/settings", (route) =>
+    failing.settings ? route.fulfill(fixtureFailure) : route.continue(),
+  );
+  try {
+    await page.goto("/");
+    const skip = page.getByRole("button", { name: "Skip", exact: true });
+    if (await skip.isVisible()) await skip.click();
+    await openProfilesTab(page);
+    await page
+      .getByRole("button", { name: new RegExp(name) })
+      .first()
+      .click({ position: { x: 24, y: 24 } });
+
+    const shell = page.locator(".mari-editor-shell");
+    const title = page.locator(".mari-editor-title-input");
+    const status = page.locator(".mari-editor-status");
+    const header = page.locator(".mari-editor-header");
+    const banner = page.locator(".mari-editor-save-banner");
+    await expect(title).toHaveValue(name);
+
+    // The rename saves but "Use for new chats" fails: only that request stays unsaved, so Revert keeps the new name.
+    await title.fill(`${name} B`);
+    await shell.getByRole("checkbox", { name: /New roleplay chats/ }).check();
+    await header.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(status).toHaveAttribute("data-state", "failed");
+    await expect(banner).toBeVisible();
+    await expect
+      .poll(async () => (await listProfiles(request)).find((p) => p.id === profile.id)?.name)
+      .toBe(`${name} B`);
+    await header.getByRole("button", { name: "Revert", exact: true }).click();
+    await page
+      .getByRole("dialog")
+      .filter({ hasText: "Discard your changes?" })
+      .getByRole("button", { name: "Discard changes", exact: true })
+      .click();
+    await expect(title).toHaveValue(`${name} B`);
+    await expect(shell.getByRole("checkbox", { name: /New roleplay chats/ })).not.toBeChecked();
+    await expect(status).toHaveAttribute("data-state", "clean");
+
+    // A save on Back that fails keeps the page open and shows the same failure as a failed Save.
+    failing.setActive = false;
+    failing.settings = true;
+    await title.fill(`${name} C`);
+    const back = page.locator('.mari-editor-header button[aria-label^="Back to"]');
+    await back.click();
+    await expect(status).toHaveAttribute("data-state", "failed");
+    await expect(banner).toBeVisible();
+    await expect(title).toHaveValue(`${name} C`);
+    failing.settings = false;
+    await back.click();
+    await expect(title).toBeHidden();
+  } finally {
+    for (const p of await listProfiles(request)) {
+      if (p.name.includes(suffix)) await request.delete(`/api/chat-presets/${p.id}`);
+    }
+  }
+});
+
+test("a new profile page keeps its mode and stays open when follow-up requests fail", async ({
+  page,
+  request,
+}, testInfo) => {
+  const suffix = `${testInfo.project.name}-${Date.now().toString(36)}`;
+  const first = `Retry profile ${suffix}`;
+  const second = `Retry profile renamed ${suffix}`;
+
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: false,
+    chatHelpSeenModes: ["roleplay", "conversation", "game"],
+  });
+  await page.addInitScript((seen) => localStorage.setItem("marinara:whats-new:seen-version", seen), version);
+  const failing = { setActive: true, list: false };
+  await page.route("**/api/chat-presets/*/set-active", (route) =>
+    failing.setActive ? route.fulfill(fixtureFailure) : route.continue(),
+  );
+  await page.route("**/api/chat-presets", (route) =>
+    failing.list && route.request().method() === "GET" ? route.fulfill(fixtureFailure) : route.continue(),
+  );
+  try {
+    await page.goto("/");
+    const skip = page.getByRole("button", { name: "Skip", exact: true });
+    if (await skip.isVisible()) await skip.click();
+    await openProfilesTab(page);
+    await page.getByRole("button", { name: "Create settings profile" }).first().click();
+
+    const shell = page.locator(".mari-editor-shell");
+    const title = page.locator(".mari-editor-title-input");
+    const status = page.locator(".mari-editor-status");
+    const header = page.locator(".mari-editor-header");
+    const save = header.getByRole("button", { name: "Save", exact: true });
+    const modes = shell.getByRole("group", { name: "Chat mode" });
+    await expect(title).toHaveValue("New profile");
+    // From here the profile list can't refresh, so the new profile never reaches it from the server.
+    failing.list = true;
+
+    // Created, but "Use for new chats" fails: the profile exists, so its mode can no longer change.
+    await title.fill(first);
+    await shell.getByRole("checkbox", { name: /New (roleplay|conversation) chats/ }).check();
+    await save.click();
+    await expect(status).toHaveAttribute("data-state", "failed");
+    await expect(modes).toHaveCount(0);
+
+    // The retry saves the page, which then stays open on that profile although the list still can't refresh.
+    failing.setActive = false;
+    await page.locator(".mari-editor-save-banner").getByRole("button", { name: "Try again" }).click();
+    await expect(status).toHaveAttribute("data-state", "saved");
+    await expect(title).toHaveValue(first);
+    failing.list = false;
+
+    // Renaming back to the first name is saved too: each save compares against the last saved name.
+    await title.fill(second);
+    await save.click();
+    await expect(status).toHaveAttribute("data-state", "saved");
+    await title.fill(first);
+    await save.click();
+    await expect(status).toHaveAttribute("data-state", "saved");
+    await expect
+      .poll(async () => (await listProfiles(request)).filter((p) => p.name.includes(suffix)).map((p) => p.name))
+      .toEqual([first]);
+  } finally {
+    for (const p of await listProfiles(request)) {
+      if (p.name.includes(suffix)) await request.delete(`/api/chat-presets/${p.id}`);
+    }
   }
 });

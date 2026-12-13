@@ -396,8 +396,9 @@ function ChatProfileBuilderBody({
   };
 
   const trimmedName = name.trim();
-  // A new profile is created once; a later save (a save on leave, or another Save on the page) updates that one.
-  const createdRef = useRef<ChatPreset | null>(null);
+  // The profile as this builder last saved it. A new profile is created once; a later save (a save on leave, or
+  // another Save on the page) updates that one, and a rename compares against its last saved name.
+  const persistedRef = useRef<ChatPreset | null>(null);
   // The saved profile the page works on, as the list holds it now (a star in the panel changes its isActive).
   const savedProfile = saved ?? profile ?? null;
   const liveProfile = savedProfile
@@ -412,7 +413,7 @@ function ChatProfileBuilderBody({
       inFlightRef.current = null;
     }));
   const persistNow = async (): Promise<ChatPreset> => {
-    const target = profile ?? createdRef.current;
+    const target = persistedRef.current ?? profile;
     let result: ChatPreset;
     if (target) {
       if (trimmedName !== target.name) await renamePreset.mutateAsync({ id: target.id, name: trimmedName });
@@ -425,8 +426,11 @@ function ChatProfileBuilderBody({
         settings,
         fromChatId: initialSettings ? currentChatId : null,
       });
-      createdRef.current = result;
     }
+    persistedRef.current = result;
+    // The name, mode and settings are saved now. On the page a pending "Use for new chats" request stays unsaved
+    // until it succeeds, so a failed one leaves only that request to retry or revert.
+    savedSnapshot.current = variant === "page" ? snapshotOf(false) : snapshot;
     if (variant === "page" && makeDefault) {
       if (!isActiveNow) {
         try {
@@ -440,8 +444,7 @@ function ChatProfileBuilderBody({
       }
       // The request is done: from here "Use for new chats" shows the profile's own state.
       setMakeDefault(false);
-      savedSnapshot.current = snapshotOf(false);
-    } else savedSnapshot.current = snapshot;
+    }
     return result;
   };
   const reportedRef = useRef(false);
@@ -467,7 +470,8 @@ function ChatProfileBuilderBody({
       return false;
     }
   };
-  const saveOnLeave = async () => (await savePage(false)) !== false;
+  // Set while a leave runs its save through the shared save state, which calls `savePage` without arguments.
+  const leavingRef = useRef(false);
   const saving = createPreset.isPending || saveSettings.isPending || renamePreset.isPending || setActive.isPending;
   const revertDraft = () => {
     const [savedName, savedMode, savedSettings, savedDefault] = JSON.parse(savedSnapshot.current) as [
@@ -487,10 +491,21 @@ function ChatProfileBuilderBody({
     // A profile that was never saved counts as unsaved, so Save and Ctrl+S create it. Leaving still goes by `dirty`.
     dirty: dirty || (variant === "page" && !liveProfile),
     saving: saving || busy,
-    save: () => savePage(),
+    save: () => savePage(!leavingRef.current),
     revert: revertDraft,
     enabled: variant === "page",
   });
+  // Through the shared save state, so a failed leave shows "Not saved" and the retry banner like a failed Save.
+  const saveOnLeave = async () => {
+    leavingRef.current = true;
+    try {
+      const saved = await saveState.requestSave();
+      // `undefined`: a Save is already running. `persist` joins that request instead of starting another.
+      return saved ?? (await savePage(false)) !== false;
+    } finally {
+      leavingRef.current = false;
+    }
+  };
   const handleSave = async () => {
     if (!trimmedName || busy) return;
     setBusy(true);
@@ -943,6 +958,8 @@ function ChatProfileBuilderBody({
 
   if (variant === "page") {
     const applyBlocked = !liveProfile || dirty;
+    // Once the profile exists its mode is fixed, even when a failed default request kept it out of `saved`.
+    const modeFixed = !!savedProfile || !!persistedRef.current;
     const sectionStatus = (id: SectionId) => {
       const group = GROUPS[SECTIONS.findIndex((section) => section.id === id)];
       if (!group) return null;
@@ -968,7 +985,7 @@ function ChatProfileBuilderBody({
           icon={<SlidersHorizontal size="1.125rem" className="max-md:!h-[0.875rem] max-md:!w-[0.875rem]" />}
           iconClassName="mari-panel-gradient-surface mari-panel-gradient--settings"
           title={nameInput("mari-editor-title-input min-w-0 flex-1 placeholder:text-[var(--marinara-editor-muted)]")}
-          meta={savedProfile ? modeBadge : undefined}
+          meta={modeFixed ? modeBadge : undefined}
           actions={
             <>
               <EditorSaveStatus status={saveState.status} />
@@ -981,7 +998,7 @@ function ChatProfileBuilderBody({
             </>
           }
         >
-          {!savedProfile && modePicker}
+          {!modeFixed && modePicker}
           {GROUPS.map((group, index) => (
             <EditorSection key={group.label} id={SECTIONS[index]!.id} className="flex flex-col gap-2">
               {groupRows(group)}
