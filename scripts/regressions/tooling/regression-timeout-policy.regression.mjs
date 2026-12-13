@@ -104,10 +104,10 @@ if (process.platform !== "win32") {
   const failedListing = runShard(40, 120, { FIXTURE_NODE_FAILS: "1" });
   assert.equal(failedListing.status, 1, "a failed listing must fail the shard");
   assert.equal(failedListing.stdout, "", "Playwright is not started without the deal's file list");
-  // A deal with no files for this shard fails it: success would hide a partition that leaves the shard empty, and an
-  // empty selection would make Playwright run the whole project.
+  // A deal with no files for this shard is idle, not broken: the project simply has fewer files than shards. It
+  // finishes successfully, and Playwright is skipped so the empty selection cannot run the whole project.
   const emptyShard = runShard(40, 120, { FIXTURE_NODE_EMPTY: "1" });
-  assert.equal(emptyShard.status, 1, "an empty deal must fail the shard");
+  assert.equal(emptyShard.status, 0, "an empty deal leaves the shard with nothing to run");
   assert.doesNotMatch(emptyShard.stdout, /--project=/u, "an empty deal runs nothing instead of everything");
   assert.match(emptyShard.stdout + emptyShard.stderr, /no files/u);
   for (const elapsedSeconds of [2400, 2700]) {

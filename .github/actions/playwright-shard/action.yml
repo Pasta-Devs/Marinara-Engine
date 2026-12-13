@@ -88,8 +88,10 @@ runs:
             if [[ -n "$file" ]]; then selection+=("$file"); fi
           done <<< "$files"
           if (( ${#selection[@]} == 0 )); then
-            echo "::error::The deal gives ${{ inputs.project }} shard ${{ inputs.shard }}/${{ inputs.total-shards }} no files."
-            exit 1
+            # The deal gives every file to exactly one shard, so this slice is empty only when the project has fewer
+            # files than shards. Idleness is not a failure; a broken listing already exited non-zero above.
+            echo "The deal gives ${{ inputs.project }} shard ${{ inputs.shard }}/${{ inputs.total-shards }} no files; nothing to run."
+            exit 0
           fi
         else
           selection=(--shard=1/1)
