@@ -187,6 +187,9 @@ function currentVectors(space: string, filenames: readonly string[]) {
  * rest of the library, near the best score. Measured with Nemotron on 18 pictures: a picture that shows the words
  * scored 0.15 to 0.26 above the library's median, while words no picture shows ("a dragon", "a hospital room") left
  * the best at most 0.09 above it; the right picture was within 0.08 of the best for 15 of 16 scene descriptions.
+ * The median says nothing in a library of a few pictures, or of pictures that all show the same kind of place, so a
+ * picture that clearly shows the words counts on its own score too: matches scored 0.43 to 0.64, while words no picture
+ * shows ("a desert", "a swimming pool", "a spaceship interior") reached at most 0.41.
  */
 export async function searchLibraryBackgroundsByPicture(
   db: DB,
@@ -196,15 +199,22 @@ export async function searchLibraryBackgroundsByPicture(
   const library = readBackgroundLibrary();
   const scored = await scoreLibraryBackgroundsByPicture(db, query, library, library.length, undefined, sourceOverride);
   if (scored.length === 0) return [];
-  const median = scored[Math.floor(scored.length / 2)]!.score;
+  // A median of fewer pictures than this is too close to the pictures themselves to stand out from.
+  const median = scored.length >= PICTURE_SEARCH_MEDIAN_FROM ? scored[Math.floor(scored.length / 2)]!.score : null;
   const best = scored[0]!.score;
   return scored
-    .filter((entry) => entry.score - median >= PICTURE_SEARCH_STANDS_OUT && entry.score >= best - PICTURE_SEARCH_SPREAD)
+    .filter(
+      (entry) =>
+        entry.score >= best - PICTURE_SEARCH_SPREAD &&
+        (entry.score >= PICTURE_SEARCH_SHOWS || (median !== null && entry.score - median >= PICTURE_SEARCH_STANDS_OUT)),
+    )
     .slice(0, PICTURE_SEARCH_LIMIT);
 }
 
 const PICTURE_SEARCH_LIMIT = 12;
 const PICTURE_SEARCH_STANDS_OUT = 0.12;
+const PICTURE_SEARCH_SHOWS = 0.45;
+const PICTURE_SEARCH_MEDIAN_FROM = 5;
 const PICTURE_SEARCH_SPREAD = 0.08;
 
 /** Above this, two library pictures are most likely the same picture (measured: copies 0.98-0.99, others below 0.93). */

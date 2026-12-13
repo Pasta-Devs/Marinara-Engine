@@ -304,7 +304,9 @@ try {
                   ? [0, 1, 0]
                   : /a harbor$/u.test(text)
                     ? [0, 0.9, 0.1]
-                    : [0, 0, 1],
+                    : /a dragon$/u.test(text)
+                      ? [-1, -1, -1]
+                      : [0, 0, 1],
             );
           },
           async embedPictures(documents: Array<{ picture: string }>) {
@@ -410,6 +412,21 @@ try {
         const afterReplace = await addPictureDescribedBackgrounds(null as never, built(), undefined, replacing);
         assert.deepEqual(afterReplace.leftOut, ["IMG_2041.png"], "the replaced picture waits for its new vector");
         await settleBackgroundPictureRanking();
+
+        // A library whose pictures all show the words has no picture standing out from its median: each one that
+        // clearly shows them is listed all the same.
+        const allOcean = {
+          ...describing,
+          spaceId: "fixture:all-ocean",
+          async embedPictures(documents: Array<{ picture: string }>) {
+            return documents.map(() => [0, 1, 0]);
+          },
+        };
+        await libraryPictureSearchStatus(null as never, allOcean);
+        await settleBackgroundPictureRanking();
+        const allFound = await searchLibraryBackgroundsByPicture(null as never, "the ocean", allOcean);
+        assert.equal(allFound.length, (await libraryPictureSearchStatus(null as never, allOcean)).read);
+        assert.ok(allFound.length > 1);
       },
     },
   ]);
