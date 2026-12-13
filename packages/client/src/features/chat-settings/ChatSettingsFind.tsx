@@ -718,6 +718,9 @@ export function OvChatSettingsFind({ mode, chatSetup = false }: { mode: ChatSett
   }, []);
 
   const open = (result: ChatSettingsFindResult) => {
+    // The picked row goes away with the results: the keyboard waits in the field, so the jump can still move it to the
+    // setting. Left on the removed row, it fell to the page's title first (QC panel 8, p7-25).
+    if (listRef.current?.contains(document.activeElement)) inputRef.current?.focus({ preventScroll: true });
     setOpened(query);
     void jumpToChatSettings(result, t, { mode });
   };
