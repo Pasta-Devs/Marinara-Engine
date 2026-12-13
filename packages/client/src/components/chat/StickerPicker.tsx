@@ -3,8 +3,7 @@
 // use it. Shows the global pool plus the active persona's and chat bots' gallery
 // stickers (read-only here). Renders as a popover beside the sticker button, or
 // inline (embedded) inside the mobile composer sheet.
-import { useState, useRef, useCallback, useLayoutEffect, type ChangeEvent } from "react";
-import { createPortal } from "react-dom";
+import { useState, useRef, useCallback, type ChangeEvent } from "react";
 import { ImagePlus, Settings, Trash2 } from "lucide-react";
 import {
   useCustomStickers,
@@ -25,7 +24,7 @@ import { CustomEmojiSelectionSettings } from "./CustomEmojiSelectionSettings";
 import { GalleryDescribeButton } from "../ui/GalleryDescribeButton";
 import { PoolDescriptionButton } from "../ui/PoolDescriptionButton";
 import { cn } from "../../lib/utils";
-import { useDismiss } from "../../hooks/use-dismiss";
+import { Popover } from "../ui/Popover";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { rememberRecentMedia, useRecentMedia } from "../../hooks/use-recent-media";
 
@@ -54,72 +53,12 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
   const importStickers = useImportCustomStickers();
   const fileRef = useRef<HTMLInputElement>(null);
   const importFileRef = useRef<HTMLInputElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left?: number; right?: number; maxHeight?: number }>({ top: 0 });
   const recentStickers = useRecentMedia("sticker");
-
-  const updatePosition = useCallback(() => {
-    if (!anchorRef?.current) return;
-    const btnRect = anchorRef.current.getBoundingClientRect();
-    const barRect = containerRef?.current?.getBoundingClientRect();
-    const pad = 8;
-    const pickerWidth = 336;
-    const pickerHeight = 352;
-    const viewport = window.visualViewport;
-    const viewportLeft = viewport?.offsetLeft ?? 0;
-    const viewportTop = viewport?.offsetTop ?? 0;
-    const vw = viewport?.width ?? window.innerWidth;
-    const visibleLeft = viewportLeft;
-    const visibleTop = viewportTop;
-    const visibleRight = viewportLeft + vw;
-    const panelWidth = Math.min(pickerWidth, Math.max(0, vw - 2 * pad));
-    const refTop = barRect ? barRect.top : btnRect.top;
-    const anchorTop = refTop + viewportTop;
-    const maxHeight = Math.min(pickerHeight, Math.max(0, anchorTop - visibleTop - 2 * pad));
-    const top = Math.max(visibleTop + pad, anchorTop - maxHeight - pad);
-    if (vw < 480) {
-      const left = visibleLeft + Math.max(pad, (vw - panelWidth) / 2);
-      setPos({ top, left, maxHeight });
-    } else {
-      const btnRight = btnRect.right + viewportLeft;
-      const alignedLeft = btnRight - panelWidth;
-      if (alignedLeft < visibleLeft + pad) {
-        setPos({ top, left: visibleLeft + pad, maxHeight });
-      } else {
-        setPos({ top, right: Math.max(pad, visibleRight - btnRight), maxHeight });
-      }
-    }
-  }, [anchorRef, containerRef]);
-
-  // Position the popover above the input bar (skipped when embedded).
-  useLayoutEffect(() => {
-    if (!open || embedded) return;
-    updatePosition();
-    let frame = 0;
-    const scheduleUpdate = () => {
-      if (frame) cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        updatePosition();
-      });
-    };
-    window.addEventListener("resize", scheduleUpdate);
-    window.visualViewport?.addEventListener("resize", scheduleUpdate);
-    window.visualViewport?.addEventListener("scroll", scheduleUpdate);
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
-      window.removeEventListener("resize", scheduleUpdate);
-      window.visualViewport?.removeEventListener("resize", scheduleUpdate);
-      window.visualViewport?.removeEventListener("scroll", scheduleUpdate);
-    };
-  }, [embedded, open, updatePosition]);
-
-  // Close on outside click / Escape (popover only; embedded dismissal is owned by the sheet).
-  useDismiss(panelRef, open && !embedded, onClose, { openerRef: anchorRef });
 
   const handleFiles = useCallback(
     async (event: ChangeEvent<HTMLInputElement>) => {
@@ -267,12 +206,12 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
       {(globalList.length > 0 || sourceGroups.length > 0) && (
         <div className="border-b border-foreground/10 px-3 py-2">
           <input
+            ref={searchRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={localizeUi("ui.chat.stickerpicker.searchStickers")}
             className="w-full rounded-md bg-foreground/5 px-2.5 py-1.5 text-xs outline-none ring-1 ring-foreground/10 transition-shadow placeholder:text-foreground/35 focus:ring-foreground/20"
-            autoFocus={!embedded}
           />
         </div>
       )}
@@ -475,20 +414,25 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
     return <div className="flex h-full min-h-0 flex-col overflow-hidden">{content}</div>;
   }
 
-  return createPortal(
-    <div
-      ref={panelRef}
-      data-chat-floating-panel
-      className="fixed z-[9999] flex h-[22rem] w-[21rem] max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-xl border border-foreground/10 bg-[var(--card)] shadow-xl"
-      style={{
-        top: pos.top,
-        ...(pos.left != null ? { left: pos.left } : {}),
-        ...(pos.right != null ? { right: pos.right } : {}),
-        ...(pos.maxHeight != null ? { maxHeight: pos.maxHeight } : {}),
-      }}
+  if (!anchorRef) return null;
+  return (
+    <Popover
+      open
+      onClose={onClose}
+      anchorRef={anchorRef}
+      // Above the input bar when there is one, else above its button; lined up with the button's right edge.
+      verticalAnchorRef={containerRef}
+      side="top"
+      align="end"
+      gap={8}
+      // Below a modal (z 10000), as before.
+      zIndex={9999}
+      initialFocusRef={searchRef}
+      panelAttributes={{ "data-chat-floating-panel": true }}
+      // Without the shared fade-in, as before.
+      className="flex h-[22rem] max-h-[352px] w-[21rem] flex-col overflow-hidden rounded-xl border-foreground/10 animate-none!"
     >
       {content}
-    </div>,
-    anchorRef?.current?.ownerDocument.body ?? document.body,
+    </Popover>
   );
 }
