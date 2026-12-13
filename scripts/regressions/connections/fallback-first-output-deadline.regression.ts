@@ -82,7 +82,7 @@ class SlowProvider extends BaseLLMProvider {
 }
 
 /** A primary still at work past the deadline keeps the turn: reasoning the caller does not show, or a reply not streamed. */
-const runSlow = async (kind: "chat" | "chatNotStreamed" | "chatComplete") => {
+const runSlow = async (kind: "chat" | "chatNotStreamed" | "chatComplete" | "chatCompleteNotStreamed") => {
   const notices: GenerationFallbackNotice[] = [];
   const provider = withConnectionFallbackProvider({
     primary: new SlowProvider(),
@@ -98,6 +98,10 @@ const runSlow = async (kind: "chat" | "chatNotStreamed" | "chatComplete") => {
   const messages: ChatMessage[] = [{ role: "user", content: "Hi" }];
   let text = "";
   if (kind === "chatComplete") text = (await provider.chatComplete(messages, { model: "m" })).content ?? "";
+  else if (kind === "chatCompleteNotStreamed")
+    // onToken with stream: false still gets the whole reply at the end.
+    text =
+      (await provider.chatComplete(messages, { model: "m", stream: false, onToken: () => undefined })).content ?? "";
   else
     for await (const chunk of provider.chat(messages, { model: "m", stream: kind === "chat" ? undefined : false }))
       text += chunk;
@@ -159,6 +163,7 @@ await Promise.all([
   runSlow("chat"),
   runSlow("chatNotStreamed"),
   runSlow("chatComplete"),
+  runSlow("chatCompleteNotStreamed"),
 ]);
 clearInterval(keepAlive);
 

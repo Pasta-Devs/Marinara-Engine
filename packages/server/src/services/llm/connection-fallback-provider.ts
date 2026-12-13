@@ -485,8 +485,8 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
     // without reading tokens only sees the provider's data arrive, so any data counts as an answer then. A reply that
     // is not streamed arrives all at once at the end, so a deadline would only cap its total time: it keeps the
     // ordinary timeouts instead.
-    const streamsTokens = !!options.onToken && !options.onTokenKeepaliveOnly;
-    const streamed = streamsTokens || options.stream === true;
+    // Streamed the way the providers decide it: an explicit `stream` wins, else a caller with onToken streams.
+    const streamed = options.stream ?? !!options.onToken;
     const deadline = new FirstOutputDeadline(options.signal, streamed ? undefined : Number.POSITIVE_INFINITY);
     try {
       const primaryOptions: ChatOptions = {
