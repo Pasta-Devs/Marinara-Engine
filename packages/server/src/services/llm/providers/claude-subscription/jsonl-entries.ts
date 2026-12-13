@@ -14,11 +14,10 @@
 // for resume. The same minimal shape is used by `claude-openai-proxy` and
 // validated to round-trip cleanly.
 
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
 import type { ChatMessage } from "../../base-provider.js";
 import { logger } from "../../../../lib/logger.js";
+
+export { SDK_VERSION } from "./installed-cli.js";
 
 // Content block shapes the Anthropic API accepts. Re-declared locally rather
 // than imported from the SDK so this module stays SDK-free (callers can
@@ -502,37 +501,3 @@ export function currentToSdkUserMessage(message: ChatMessage): SdkUserMessageFor
     parent_tool_use_id: null,
   };
 }
-
-// SDK version stamp
-
-/**
- * Read the @anthropic-ai/claude-agent-sdk version once at module load and
- * cache. Stamped on synthetic JSONL entries as `version`.
- *
- * INTENT: telemetry / forensic stamp only. The "unknown" fallback is
- * intentionally NOT a safety gate — the SDK accepts arbitrary version
- * strings on resume (validated against live sessions), and refusing to
- * resume just because we couldn't read our own package.json would punish
- * users for our packaging glitches. If a future change needs a real safety
- * check ("written by SDK vX, refuse if installed is incompatible"), it
- * should be a separate explicit comparison — not a degradation of this
- * fallback.
- *
- * Assumption: the SDK's `main` entry lives at the package root next to its
- * `package.json` (true for v0.2.x). If a future version moves the entry
- * into a subdir, this falls back cleanly to "unknown".
- */
-function detectSdkVersion(): string {
-  try {
-    const req = createRequire(import.meta.url);
-    const mainPath = req.resolve("@anthropic-ai/claude-agent-sdk");
-    const pkgPath = join(dirname(mainPath), "package.json");
-    const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as { version?: unknown };
-    if (typeof pkg.version === "string" && pkg.version.length > 0) return pkg.version;
-  } catch {
-    // fall through to "unknown"
-  }
-  return "unknown";
-}
-
-export const SDK_VERSION: string = detectSdkVersion();
