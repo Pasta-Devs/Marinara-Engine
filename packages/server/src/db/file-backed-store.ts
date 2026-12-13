@@ -21,7 +21,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { chmod, copyFile, open, rename, unlink, writeFile } from "node:fs/promises";
+import { chmod, copyFile, open, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { sha256Hex } from "../utils/sha256.js";
@@ -228,8 +228,13 @@ export type PeekedShardFile = {
   chatId: string | null;
   /** Only the .bak is on disk, left by an interrupted flush; read() parses the .bak. */
   backupOnly: boolean;
-  /** Parses the file and returns its JSON root as stored, with no row checks or migrations. Rejects when unreadable. */
+  /**
+   * Parses the file and returns its JSON root as stored, with no row checks or migrations. Rejects when unreadable.
+   * Reads synchronously, so awaiting it lets no timer or flush run between the listing and the read.
+   */
   read: () => Promise<unknown>;
+  /** The same as read(), but the file is read off the event loop, for scans over large shards that need no such guarantee. */
+  readInBackground: () => Promise<unknown>;
 };
 
 export type FileNativeStoreController = {
@@ -266,7 +271,7 @@ export type FileNativeStoreController = {
    * that cannot be parsed is not swapped for its .bak: read() rejects, and recovery is left to the
    * loader. Files of chats in `skip` are left out. Disk holds the current rows only for chats that
    * are not resident, in a lazy table that is not fully resident. Async for backends whose file
-   * API is; this one reads synchronously, so awaiting it never lets timers or flushes run.
+   * API is; listing here is synchronous, so awaiting it never lets timers or flushes run.
    */
   peekShardFiles: (
     table: string,
@@ -4752,6 +4757,7 @@ class FileTableStore {
           chatId: decoded !== null && encodeShardKey(decoded) === name ? decoded : null,
           backupOnly,
           read: async () => JSON.parse(readFileSync(path, "utf8")) as unknown,
+          readInBackground: async () => JSON.parse(await readFile(path, "utf8")) as unknown,
         };
       });
   }

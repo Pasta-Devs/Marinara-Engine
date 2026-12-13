@@ -1282,6 +1282,11 @@ const loadedUnitsOf = (db: Awaited<ReturnType<typeof createFileNativeDB>>) => db
       "a lone .bak is read in its place",
     );
     assert.deepEqual(
+      await listed[1]?.readInBackground(),
+      await listed[1]?.read(),
+      "the off-loop read returns the same rows",
+    );
+    assert.deepEqual(
       (await db._fileStore.peekShardFiles("memory_chunks", { skip: new Set(["chat-a"]) })).map((file) => file.chatId),
       ["chat-b"],
       "skipped chats are left out",

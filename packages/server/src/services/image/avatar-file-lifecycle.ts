@@ -220,9 +220,8 @@ async function frozenIdentityAvatarFiles(
       if (isLazyUnitTable(table) && !snapshot.fullyResident.has(table)) {
         // Lone backups after interrupted flushes are included; a valid primary is canonical.
         for (const shard of await store.peekShardFiles(table, { skip: snapshot.resident })) {
-          // The store reads synchronously: yield between files so a long scan does not hold up other requests.
-          await new Promise<void>((resolve) => setImmediate(resolve));
-          const rows = await shard.read();
+          // Read off the event loop, as before the store owned this scan: a large shard must not hold up other requests.
+          const rows = await shard.readInBackground();
           if (!Array.isArray(rows)) throw new Error("Invalid identity history shard");
           for (const row of rows) {
             readRow(table, row);
