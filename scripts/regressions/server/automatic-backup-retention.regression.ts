@@ -9,11 +9,11 @@ import {
   collectBackupDirectorySourcesForRegression,
   inspectStoredBackupArchiveForRegression,
   isPermittedLargeStoredBackupEntry,
-  limitAutomaticBackupOmissionHistory,
   readStoredBackupImportForRegression,
   readStoredBackupAssetForRegression,
   writeStoredBackupArchiveForRegression,
 } from "../../../packages/server/src/routes/backup.routes.js";
+import { limitAutomaticBackupOmissionHistory } from "../../../packages/server/src/services/backup/automatic-backups.js";
 import {
   cleanupStagedProfileAssets,
   promoteStagedProfileAssets,
@@ -61,22 +61,30 @@ assert.equal(
   "Not enough free space for the automatic backup: 0 MiB free, about 356 MiB needed.",
 );
 
+const automaticBackupSource = await readFile(
+  new URL("../../../packages/server/src/services/backup/automatic-backups.ts", import.meta.url),
+  "utf8",
+);
+assert.match(
+  automaticBackupSource,
+  /withAutomaticBackupLifecycleLock\(\(\) =>\s*writeAutomaticBackup\(db, settings\.retentionCount\)/u,
+);
+const backupsFolderSource = await readFile(
+  new URL("../../../packages/server/src/services/backup/backups-folder.ts", import.meta.url),
+  "utf8",
+);
+assert.match(
+  backupsFolderSource,
+  /statfs\(backupsRoot\)[\s\S]*?automaticBackupFreeSpaceError\(/u,
+  "the automatic backup must check the backups disk before writing its archive",
+);
 const backupRouteSource = await readFile(
   new URL("../../../packages/server/src/routes/backup.routes.ts", import.meta.url),
   "utf8",
 );
 assert.match(
   backupRouteSource,
-  /withAutomaticBackupLifecycleLock\(\(\) =>\s*writeAutomaticBackup\(app, settings\.retentionCount\)/u,
-);
-assert.match(
-  backupRouteSource,
   /withAutomaticBackupLifecycleLock\(\(\) =>\s*pruneAutomaticBackupFiles\(backupsRoot, next\.retentionCount\)/u,
-);
-assert.match(
-  backupRouteSource,
-  /statfs\(backupsRoot\)[\s\S]*?automaticBackupFreeSpaceError\(/u,
-  "the automatic backup must check the backups disk before writing its archive",
 );
 assert.equal(
   isPermittedLargeStoredBackupEntry(
