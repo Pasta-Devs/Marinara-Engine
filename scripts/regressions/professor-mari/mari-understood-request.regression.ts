@@ -143,6 +143,7 @@ for (const file of [
   "packages/server/src/services/mari-db/mari-db.service.ts",
   "packages/server/src/routes/professor-mari-workspace.routes.ts",
   "packages/server/src/services/professor-mari/workspace-change-review.service.ts",
+  "packages/server/src/services/professor-mari/workspace-change-policy.ts",
 ]) {
   const source = readSource(file);
   assert.doesNotMatch(
