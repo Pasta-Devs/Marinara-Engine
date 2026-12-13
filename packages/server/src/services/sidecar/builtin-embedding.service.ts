@@ -33,6 +33,7 @@ import { getDataDir } from "../../utils/data-dir.js";
 import { estimateSlotBytes, getMeasuredProcessBytes } from "./sidecar-footprint.js";
 import { localModelManager } from "./local-model-manager.js";
 import { buildLlamaArgs, buildLlamaStartupPlans } from "./sidecar-launch-plan.js";
+import { stopSlotProcess } from "./slot-process.js";
 import { decisionServerInstall, decisionServerRuntimeService } from "./decision-server-runtimes.js";
 import { downloadFileWithProgress, isAbortError } from "./sidecar-download.js";
 import { sidecarRuntimeService } from "./sidecar-runtime.service.js";
@@ -581,24 +582,7 @@ export class BuiltinEmbeddingService {
     this.runningModelId = null;
     // A process that never spawned has no pid and will never report an exit.
     if (!child || child.pid === undefined || child.exitCode !== null || child.signalCode !== null) return;
-    this.stopping = (async () => {
-      const exited = new Promise<void>((done) => {
-        child.once("exit", () => done());
-        child.once("error", () => done());
-      });
-      const waitFor = (ms: number) => {
-        let timer: ReturnType<typeof setTimeout>;
-        const timeout = new Promise<"timeout">((done) => {
-          timer = setTimeout(() => done("timeout"), ms);
-        });
-        return Promise.race([exited.then(() => "exited" as const), timeout]).finally(() => clearTimeout(timer));
-      };
-      child.kill();
-      if ((await waitFor(5_000)) === "timeout") {
-        child.kill("SIGKILL");
-        await waitFor(5_000);
-      }
-    })().finally(() => {
+    this.stopping = stopSlotProcess(child, 5_000).finally(() => {
       this.stopping = null;
     });
     return this.stopping;
