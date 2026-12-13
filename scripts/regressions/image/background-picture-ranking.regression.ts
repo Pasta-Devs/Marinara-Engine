@@ -377,6 +377,39 @@ try {
           null,
           "a picture with no vector yet",
         );
+
+        // Stopping while the place kinds are embedded leaves the list as it was instead of ending the reply.
+        const stopping = {
+          ...describing,
+          spaceId: "fixture:background-stop",
+          async embed(): Promise<number[][]> {
+            throw Object.assign(new Error("stopped"), { name: "AbortError" });
+          },
+        };
+        await libraryPictureSearchStatus(null as never, stopping);
+        await settleBackgroundPictureRanking();
+        const stop = new AbortController();
+        stop.abort();
+        assert.equal(
+          (await addPictureDescribedBackgrounds(null as never, built(), stop.signal, stopping)).leftOut.length,
+          2,
+          "a stop during the describe keeps the list",
+        );
+
+        // A picture replaced while the place kinds are embedded is not described by its old picture.
+        const replacing = {
+          ...describing,
+          spaceId: "fixture:background-replaced",
+          async embed(texts: string[]) {
+            writeFileSync(join(backgrounds, "IMG_2041.png"), await png(200, 200, 30));
+            return describing.embed(texts);
+          },
+        };
+        await libraryPictureSearchStatus(null as never, replacing);
+        await settleBackgroundPictureRanking();
+        const afterReplace = await addPictureDescribedBackgrounds(null as never, built(), undefined, replacing);
+        assert.deepEqual(afterReplace.leftOut, ["IMG_2041.png"], "the replaced picture waits for its new vector");
+        await settleBackgroundPictureRanking();
       },
     },
   ]);

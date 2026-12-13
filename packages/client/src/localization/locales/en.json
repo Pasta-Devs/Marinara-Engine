@@ -7543,6 +7543,7 @@
   "library.backgrounds.samePicture": "Same picture?",
   "library.backgrounds.showVersions": "Versions",
   "library.backgrounds.showVersionsHelp": "Show weather and time of day versions as pictures of their own. Off, they sit under their plain picture.",
+  "library.backgrounds.similarFailed": "Couldn't look for similar pictures.",
   "library.backgrounds.similarTo": "Looks like {{name}}",
   "library.backgrounds.source": "From",
   "library.backgrounds.upload": "Upload backgrounds",

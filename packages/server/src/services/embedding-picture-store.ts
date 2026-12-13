@@ -16,6 +16,8 @@ export class EmbeddingPictureStore {
   private kept: Kept | null = null;
   private readonly unread = new PictureRetryDelays();
   private warming: Promise<void> | null = null;
+  /** Vectors read but not written yet; kept across calls so a failed write is tried again. */
+  private unsaved = false;
 
   constructor(
     private readonly file: string,
@@ -28,37 +30,57 @@ export class EmbeddingPictureStore {
     return kept && kept.stamp === stampOf(path) ? kept.vector : null;
   }
 
-  /** Read the pictures in `items` that have no vector yet, in the background. */
-  warm(source: MemoryRecallEmbeddingSource, space: string, items: ReadonlyArray<{ path: string; text: string }>) {
+  /** Read the pictures in `all` (the first ones the store can keep) that have no vector yet, in the background. */
+  warm(source: MemoryRecallEmbeddingSource, space: string, all: ReadonlyArray<{ path: string; text: string }>) {
     if (this.warming || !source.embedPictures) return;
+    // No more than are kept: more would push out vectors this same pass still needs, and read them again each time.
+    const items = all.slice(0, MAX_KEPT);
     this.warming = (async () => {
       const store = this.load(space);
-      let changed = false;
-      for (const { path, text } of items) {
+      const retryKeyOf = ({ path, text }: { path: string; text: string }) => {
         const stamp = stampOf(path);
-        const key = keyOf(path, text);
-        if (!stamp || store.vectors[key]?.stamp === stamp) continue;
-        const retryKey = `${space}:${key}:${stamp}`;
-        if (this.unread.state(retryKey) === "waiting") continue;
-        const picture = await embeddingPictureFromFile(path);
-        if (!picture) {
-          this.unread.failed(retryKey, Date.now(), true);
-          continue;
+        return stamp ? `${space}:${keyOf(path, text)}:${stamp}` : null;
+      };
+      // Pictures that failed before go after the rest, oldest attempt first, so one that keeps failing cannot hold
+      // the others back turn after turn (as the library backgrounds do).
+      pictures: for (const pass of ["fresh", "due"] as const) {
+        const order = pass === "fresh" ? items : this.unread.oldestFirst(items, retryKeyOf);
+        for (const { path, text } of order) {
+          const stamp = stampOf(path);
+          const key = keyOf(path, text);
+          if (!stamp || store.vectors[key]?.stamp === stamp) continue;
+          const retryKey = `${space}:${key}:${stamp}`;
+          // The second pass also takes a picture whose wait a read in the first pass cleared.
+          const state = this.unread.state(retryKey);
+          if (pass === "fresh" ? state !== "fresh" : state === "waiting") continue;
+          const picture = await embeddingPictureFromFile(path);
+          if (!picture) {
+            this.unread.failed(retryKey, Date.now(), true);
+            continue;
+          }
+          // A failed request counts as turned down, so the picture waits its turn like one.
+          const [vector] =
+            (await source.embedPictures!([{ picture, text }]).catch((error: unknown) => {
+              logger.warn(error, "[%s] Could not embed a picture", this.tag);
+              return null;
+            })) ?? [];
+          // Turned down: the rest wait for a later turn.
+          if (!vector) {
+            this.unread.failed(retryKey);
+            break pictures;
+          }
+          this.unread.read();
+          delete store.vectors[key];
+          store.vectors[key] = { stamp, vector: vector.map((value) => Math.round(value * 1e6) / 1e6) };
+          this.unsaved = true;
+          const keys = Object.keys(store.vectors);
+          for (const old of keys.slice(0, Math.max(0, keys.length - MAX_KEPT))) delete store.vectors[old];
         }
-        const [vector] = (await source.embedPictures!([{ picture, text }])) ?? [];
-        // Turned down: the rest wait for a later turn.
-        if (!vector) {
-          this.unread.failed(retryKey);
-          break;
-        }
-        this.unread.read();
-        delete store.vectors[key];
-        store.vectors[key] = { stamp, vector: vector.map((value) => Math.round(value * 1e6) / 1e6) };
-        changed = true;
-        const keys = Object.keys(store.vectors);
-        for (const old of keys.slice(0, Math.max(0, keys.length - MAX_KEPT))) delete store.vectors[old];
       }
-      if (changed) await writeFileAtomic(this.file, JSON.stringify(store));
+      if (this.unsaved) {
+        await writeFileAtomic(this.file, JSON.stringify(store));
+        this.unsaved = false;
+      }
     })()
       .catch((error: unknown) => logger.warn(error, "[%s] Could not embed pictures", this.tag))
       .finally(() => {

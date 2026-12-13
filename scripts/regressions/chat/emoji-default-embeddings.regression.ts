@@ -2,7 +2,7 @@
 // search, the assets as documents, asset vectors are reused between messages, and a failing source falls back. A
 // source that reads pictures ranks them by their pictures once read.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -116,6 +116,42 @@ try {
       ),
       ["sticker_1", "sticker_2"],
     );
+
+    // A sticker the source keeps turning down does not hold the others back once its wait is over, and vectors whose
+    // write failed are written with the next call.
+    const { EmbeddingPictureStore } = await import("../../../packages/server/src/services/embedding-picture-store.js");
+    const storeFile = join(directory, "store.json");
+    mkdirSync(storeFile); // a folder where the file goes: the first write fails
+    const store = new EmbeddingPictureStore(storeFile, "test");
+    const refused = (await embeddingPictureFromFile(cloud))!;
+    const picky: MemoryRecallEmbeddingSource = {
+      ...looking,
+      async embedPictures(documents) {
+        // The refused picture's request fails outright, as a provider error would.
+        if (documents.some((document) => document.picture === refused)) throw new Error("provider error");
+        return documents.map(() => vectorFor("cake"));
+      },
+    };
+    const items = [
+      { path: cloud, text: "a" },
+      { path: cake, text: "b" },
+    ];
+    const realNow = Date.now;
+    try {
+      store.warm(picky, "space", items);
+      await store.settle();
+      assert.equal(store.vectorFor("space", cake, "b"), null, "a turn-down stops the rest for this turn");
+      Date.now = () => realNow() + 7 * 24 * 60 * 60 * 1000;
+      store.warm(picky, "space", items);
+      await store.settle();
+      assert.ok(store.vectorFor("space", cake, "b"), "the next picture is read before the refused one again");
+      rmSync(storeFile, { recursive: true });
+      store.warm(picky, "space", [{ path: cake, text: "b" }]);
+      await store.settle();
+      assert.ok(lstatSync(storeFile, { throwIfNoEntry: false })?.isFile(), "the failed write is tried again");
+    } finally {
+      Date.now = realNow;
+    }
   }
 } finally {
   rmSync(directory, { recursive: true, force: true });

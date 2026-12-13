@@ -180,10 +180,13 @@ export function BackgroundsPage() {
   const menu = useKitMenu();
   const source = sourceFilter as Source;
   // "Find similar" lists the pictures that look like one picture; a new search or another folder leaves that list.
-  const [similarTo, setSimilarTo] = useState<BackgroundLibraryItem | null>(null);
+  // Kept by id, so the picture shows as it is now (a new star, a new name) and the list closes when it is deleted.
+  const [similarToId, setSimilarToId] = useState<string | null>(null);
+  const similarTo = similarToId ? (backgrounds.find((background) => background.id === similarToId) ?? null) : null;
+  const setSimilarTo = (background: BackgroundLibraryItem | null) => setSimilarToId(background?.id ?? null);
   const similarToRef = useRef(similarTo);
   similarToRef.current = similarTo;
-  useEffect(() => setSimilarTo(null), [searchQuery, folderFilter, sourceFilter]);
+  useEffect(() => setSimilarToId(null), [searchQuery, folderFilter, sourceFilter]);
   const openFolder = folders.find((folder) => folder.id === folderFilter) ?? null;
   // Back (mouse, browser, swipe) closes an open picture first, then leaves an open folder for the page's folder list
   // (QC panel 3: back from an open picture skipped the grid).
@@ -220,15 +223,22 @@ export function BackgroundsPage() {
   const lookMatches = pictureMatches.flatMap((match) => {
     const background = userByFilename.get(match.filename);
     if (!background || looseIds.has(background.id)) return [];
+    if (!showVersions && versionGroups.baseOf.has(background.id)) return [];
     if (sourceFilter !== "all" && backgroundSourceKind(background) !== sourceFilter) return [];
     if (openFolder && background.folderId !== openFolder.id) return [];
+    if (folderFilter === "unfiled" && background.folderId) return [];
     if (!matchesPickedTags(background.tags, pickedTags) || (favoritesOnly && !background.favorite)) return [];
     return [background];
   });
+  const readingPictures = !!pictureStatus && pictureStatus.read < pictureStatus.total;
+  // While pictures are still being read the line shows even before anything matches, with how many are read.
+  const showLookHeading =
+    lookMatches.length > 0 ||
+    (readsPictures && readingPictures && source !== "characters" && searchQuery.trim().length >= 3);
   const lookHeading = (
     <p className="ov-kit-folder-cell ov-kit-loose">
       {t("library.backgrounds.looksLike", { query: searchQuery.trim() })}
-      {pictureStatus && pictureStatus.read < pictureStatus.total ? (
+      {pictureStatus && readingPictures ? (
         <>
           {" · "}
           {t("library.backgrounds.picturesRead", { read: pictureStatus.read, total: pictureStatus.total })}
@@ -236,9 +246,13 @@ export function BackgroundsPage() {
       ) : null}
     </p>
   );
+  // The tag, favourite and versions filters stay on screen here, so they apply to the look-alikes too.
   const similarItems = (similar.data ?? []).flatMap((match) => {
     const background = userByFilename.get(match.filename);
-    return background ? [{ background, samePicture: !!match.samePicture }] : [];
+    if (!background || !matchesPickedTags(background.tags, pickedTags)) return [];
+    if (!showVersions && versionGroups.baseOf.has(background.id)) return [];
+    if (favoritesOnly && !background.favorite) return [];
+    return [{ background, samePicture: !!match.samePicture }];
   });
   const kitFolder = (folder: BackgroundLibraryFolder): KitFolder => ({
     id: folder.id,
@@ -655,6 +669,14 @@ export function BackgroundsPage() {
           {similar.data === null ? (
             <p className="ov-gallery__note ov-kit-folder-cell">{t("library.backgrounds.notReadYet")}</p>
           ) : null}
+          {similar.isError ? (
+            <p className="ov-gallery__note ov-kit-folder-cell" role="alert">
+              {t("library.backgrounds.similarFailed")}{" "}
+              <button type="button" className="ov-conn__link" onClick={() => void similar.refetch()}>
+                {t("capabilities.actions.tryAgain")}
+              </button>
+            </p>
+          ) : null}
         </div>
       ) : source === "characters" ? (
         <>
@@ -717,7 +739,8 @@ export function BackgroundsPage() {
         />
       ) : listView ? (
         <>
-          {loose.length === 0 && lookMatches.length ? null : (
+          {/* An open folder keeps its table, which holds the way back out of the folder. */}
+          {loose.length === 0 && lookMatches.length && !openFolder ? null : (
             <BackgroundTable
               rows={loose}
               folders={openFolder || searching ? [] : folders}
@@ -750,6 +773,7 @@ export function BackgroundsPage() {
               }
             />
           )}
+          {showLookHeading && !lookMatches.length ? lookHeading : null}
           {lookMatches.length ? (
             <>
               {lookHeading}
@@ -819,12 +843,8 @@ export function BackgroundsPage() {
               })
             : null}
           {loose.map((background) => renderCard(background))}
-          {lookMatches.length ? (
-            <>
-              {lookHeading}
-              {lookMatches.map((background) => renderCard(background))}
-            </>
-          ) : null}
+          {showLookHeading ? lookHeading : null}
+          {lookMatches.map((background) => renderCard(background))}
           {loose.length === 0 && lookMatches.length === 0 && (searching || openFolder) ? (
             <p className="ov-gallery__note ov-kit-folder-cell">
               {searching

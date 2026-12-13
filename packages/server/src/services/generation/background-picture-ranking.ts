@@ -90,7 +90,12 @@ function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: str
           unreadPictures.failed(unread, Date.now(), true);
           continue;
         }
-        const [vector] = (await source.embedPictures?.([{ picture }])) ?? [];
+        // A failed request counts as turned down, so the picture waits its turn like one.
+        const [vector] =
+          (await source.embedPictures?.([{ picture }])?.catch((error: unknown) => {
+            logger.warn(error, "[background-pictures] Could not embed a library background");
+            return null;
+          })) ?? [];
         // Turned down: stop, and try the rest with a later turn, before this one.
         if (!vector) {
           unreadPictures.failed(unread);
@@ -360,7 +365,9 @@ export async function describeLibraryBackgroundsByPicture(
     placeKinds = { space, vectors };
   }
   const kinds = placeKinds.vectors;
-  for (const { filename, vector } of embedded) {
+  for (const { filename, stamp, vector } of embedded) {
+    // Checked again after the wait, as in scoring: a picture replaced or deleted meanwhile is left out.
+    if (backgroundFile(filename)?.stamp !== stamp) continue;
     const closest = kinds
       .map((kind, index) => ({ index, score: cosineSimilarity(kind, vector) }))
       .sort((left, right) => right.score - left.score)
@@ -392,8 +399,9 @@ export async function addPictureDescribedBackgrounds(
     signal,
     sourceOverride,
   ).catch((error: unknown) => {
-    if (signal?.aborted) throw error;
-    logger.warn(error, "[background-pictures] Could not describe unlabelled backgrounds");
+    // Stopped: the list goes on as it was. Stopping only the agents must not end the reply, and a full stop is
+    // noticed by the generation itself.
+    if (!signal?.aborted) logger.warn(error, "[background-pictures] Could not describe unlabelled backgrounds");
     return new Map<string, string>();
   });
   if (described.size === 0) return built;
