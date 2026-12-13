@@ -1167,10 +1167,6 @@ export function PresetEditor() {
                 {localizeUi("ui.ui.macrosreferencemodal.macroReference")}
                 <ExternalLink size={13} aria-hidden="true" />
               </button>
-              <button type="button" className="ov-btn" onClick={() => void handleExportPreset()} disabled={restoring}>
-                <Upload size={13} aria-hidden="true" />
-                {localizeUi("ui.presets.preseteditor.export")}
-              </button>
             </>
           }
           menu={[
@@ -1187,6 +1183,13 @@ export function PresetEditor() {
                     resource: { kind: "preset", id: presetDetailId, label: data.preset.name },
                   },
                 }),
+            },
+            // Export lives in ⋯ in every editor (QC panel 8, V-84).
+            {
+              label: localizeUi("ui.presets.preseteditor.export"),
+              icon: <Upload size={13} aria-hidden="true" />,
+              disabled: restoring,
+              onSelect: () => void handleExportPreset(),
             },
             {
               label: localizeUi("ui.overhaul.text.exportForSillyTavern"),

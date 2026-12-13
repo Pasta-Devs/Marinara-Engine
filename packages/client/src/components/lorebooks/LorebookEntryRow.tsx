@@ -2679,6 +2679,43 @@ function ExpandedDrawer({
       </OvmDrill>
     );
 
+    const matchOptions = (
+      <OvmDrill title={localizeUi("ui.lorebooks.expandeddrawer.matchOptions")} summary={matchSummary}>
+        <div className="ov-lentry__inline">
+          <div className="ov-lf">
+            <span>{localizeUi("ui.lorebooks.expandeddrawer.secondaryLogic")}</span>
+            <Select
+              className="ov-lsel"
+              label={localizeUi("ui.lorebooks.expandeddrawer.secondaryLogic")}
+              value={(form.selectiveLogic === "or" ? "and" : (form.selectiveLogic ?? "and")) as SelectiveLogic}
+              onChange={(selectiveLogic) => update({ selectiveLogic })}
+              options={SELECTIVE_LOGIC_OPTIONS.map((option) => ({
+                value: option.value as SelectiveLogic,
+                label: option.label,
+              }))}
+            />
+          </div>
+          <div className="ov-lentry__switches">
+            <OvToggle
+              label={localizeUi("ui.lorebooks.expandeddrawer.regexKeys")}
+              on={ov.useRegex}
+              onChange={ov.setUseRegex}
+            />
+            <OvToggle
+              label={localizeUi("ui.lorebooks.expandeddrawer.wholeWords")}
+              on={form.matchWholeWords ?? false}
+              onChange={(v) => update({ matchWholeWords: v })}
+            />
+            <OvToggle
+              label={localizeUi("ui.lorebooks.expandeddrawer.caseSensitive")}
+              on={form.caseSensitive ?? false}
+              onChange={(v) => update({ caseSensitive: v })}
+            />
+          </div>
+        </div>
+      </OvmDrill>
+    );
+
     return (
       <div
         className="ov-lentry"
@@ -2711,14 +2748,24 @@ function ExpandedDrawer({
                 />
               </div>
             </div>
-            <label className="ov-lf">
-              <span>{localizeUi("chat.settings.inlineEditor.fields.description")}</span>
-              <input
-                value={form.description ?? ""}
-                onChange={(event) => update({ description: event.target.value })}
-                placeholder={localizeUi("ui.lorebooks.expandeddrawer.briefSummaryForRouting")}
-              />
-            </label>
+            <div className="ov-lentry__row">
+              <div className="ov-lf">
+                <span>{localizeUi("ui.lorebooks.expandeddrawer.primaryKeys")}</span>
+                <OvChipInput
+                  label={localizeUi("ui.lorebooks.expandeddrawer.primaryKeys")}
+                  values={form.keys ?? []}
+                  onChange={(keys) => update({ keys })}
+                  parse={appendLorebookActivationKeys}
+                  placeholder={localizeUi("ui.lorebooks.expandeddrawer.key")}
+                />
+              </div>
+              {/* Secondary keys sit beside the primary ones on every device, so an entry's whole trigger reads at a
+                  glance on a phone too (QC panel 5, p3-11). */}
+              {secondaryKeysField}
+            </div>
+            {/* Keys right under Name, before Content (QC panel 8, V-86 option A): keys and content are edited together,
+                and SillyTavern lists keys first. On a computer the match options follow the keys. */}
+            {overhaulMobile ? null : matchOptions}
             <div className="ov-lf ov-lf--content">
               <span>
                 {localizeUi("ui.lorebooks.expandeddrawer.content")}{" "}
@@ -2737,68 +2784,28 @@ function ExpandedDrawer({
                 title={localizeUi("ui.lorebooks.expandeddrawer.editContent")}
                 showMacroReference
               />
-              <LorebookEntryImages
-                key={entry.id}
-                lorebookId={lorebookId}
-                entryId={entry.id}
-                images={entry.images ?? []}
-                onDraftChange={onImagesDraftChange}
-                hasWardrobeKey={(form.keys ?? []).some((key) => key.toLowerCase() === "wardrobe")}
-                onAddWardrobeKey={() =>
-                  update({ keys: appendLorebookActivationKeys(formRef.current.keys ?? [], "wardrobe") })
-                }
+            </div>
+            <label className="ov-lf">
+              <span>{localizeUi("chat.settings.inlineEditor.fields.description")}</span>
+              <input
+                value={form.description ?? ""}
+                onChange={(event) => update({ description: event.target.value })}
+                placeholder={localizeUi("ui.lorebooks.expandeddrawer.briefSummaryForRouting")}
               />
-            </div>
-            <div className="ov-lentry__row">
-              <div className="ov-lf">
-                <span>{localizeUi("ui.lorebooks.expandeddrawer.primaryKeys")}</span>
-                <OvChipInput
-                  label={localizeUi("ui.lorebooks.expandeddrawer.primaryKeys")}
-                  values={form.keys ?? []}
-                  onChange={(keys) => update({ keys })}
-                  parse={appendLorebookActivationKeys}
-                  placeholder={localizeUi("ui.lorebooks.expandeddrawer.key")}
-                />
-              </div>
-              {/* Secondary keys sit beside the primary ones on every device, so an entry's whole trigger reads at a
-                  glance on a phone too (QC panel 5, p3-11). */}
-              {secondaryKeysField}
-            </div>
+            </label>
+            <LorebookEntryImages
+              key={entry.id}
+              lorebookId={lorebookId}
+              entryId={entry.id}
+              images={entry.images ?? []}
+              onDraftChange={onImagesDraftChange}
+              hasWardrobeKey={(form.keys ?? []).some((key) => key.toLowerCase() === "wardrobe")}
+              onAddWardrobeKey={() =>
+                update({ keys: appendLorebookActivationKeys(formRef.current.keys ?? [], "wardrobe") })
+              }
+            />
             <OvmDrillGroup label={localizeUi("ui.lorebooks.expandeddrawer.matching")} />
-            <OvmDrill title={localizeUi("ui.lorebooks.expandeddrawer.matchOptions")} summary={matchSummary}>
-              <div className="ov-lentry__inline">
-                <div className="ov-lf">
-                  <span>{localizeUi("ui.lorebooks.expandeddrawer.secondaryLogic")}</span>
-                  <Select
-                    className="ov-lsel"
-                    label={localizeUi("ui.lorebooks.expandeddrawer.secondaryLogic")}
-                    value={(form.selectiveLogic === "or" ? "and" : (form.selectiveLogic ?? "and")) as SelectiveLogic}
-                    onChange={(selectiveLogic) => update({ selectiveLogic })}
-                    options={SELECTIVE_LOGIC_OPTIONS.map((option) => ({
-                      value: option.value as SelectiveLogic,
-                      label: option.label,
-                    }))}
-                  />
-                </div>
-                <div className="ov-lentry__switches">
-                  <OvToggle
-                    label={localizeUi("ui.lorebooks.expandeddrawer.regexKeys")}
-                    on={ov.useRegex}
-                    onChange={ov.setUseRegex}
-                  />
-                  <OvToggle
-                    label={localizeUi("ui.lorebooks.expandeddrawer.wholeWords")}
-                    on={form.matchWholeWords ?? false}
-                    onChange={(v) => update({ matchWholeWords: v })}
-                  />
-                  <OvToggle
-                    label={localizeUi("ui.lorebooks.expandeddrawer.caseSensitive")}
-                    on={form.caseSensitive ?? false}
-                    onChange={(v) => update({ caseSensitive: v })}
-                  />
-                </div>
-              </div>
-            </OvmDrill>
+            {overhaulMobile ? matchOptions : null}
             <OvmDrill
               title={localizeUi("ui.lorebooks.expandeddrawer.additionalMatchingSources")}
               summary={sources.length ? `${sources.length}` : "None"}

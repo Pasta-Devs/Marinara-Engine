@@ -893,7 +893,7 @@
   .ov-ed
   input:not([type="checkbox"]):not([type="range"]):not([type="color"]):not(.ov-edhead__title):not(.ov-chipbox input),
 :root[data-mari-min-ui-text] .ov-ed select,
-:root[data-mari-min-ui-text] .ov-ed textarea,
+:root[data-mari-min-ui-text] .ov-ed textarea:not(.ov-edhead__title),
 :root[data-mari-min-ui-text] .ov-ed__link,
 :root[data-mari-min-ui-text] .ov-ed__banner,
 :root[data-mari-min-ui-text]

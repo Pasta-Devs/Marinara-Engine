@@ -4777,7 +4777,12 @@ export function ConnectionEditor({
             markDirty();
           }}
           titlePlaceholder={localizeUi("connections.editor.modelName")}
-          meta={linkedAccount?.name}
+          // The address, the model and the jobs it does, so the title never shares its line with them (V-84).
+          meta={
+            [linkedAccount?.name, localModel.trim(), ...useFor.filter((item) => item.checked).map((item) => item.label)]
+              .filter(Boolean)
+              .join(" · ") || undefined
+          }
           save={{
             dirty,
             saving: updateConnection.isPending || saveConnectionDefaults.isPending,

@@ -2578,6 +2578,29 @@ export function LorebookEditor() {
     </div>
   );
 
+  // Book settings' on/off settings as full-width rows, like Settings: label and hint left, switch right (V-86).
+  const ovSwitchRow = (
+    label: string,
+    hint: string,
+    checked: boolean,
+    onChange: (value: boolean) => void,
+    aside?: ReactNode,
+  ) => (
+    <SettingsSwitch
+      label={label}
+      description={hint || undefined}
+      checked={checked}
+      onChange={(value) => {
+        onChange(value);
+        markLorebookDirty();
+      }}
+      labelPosition="start"
+      className="ov-bk__row"
+      labelClassName="ov-bk__rowtext"
+      endAction={aside}
+    />
+  );
+
   // Phones and tablets: the page open inside the book (an entry, Book settings), for the crumb trail.
   const ovmDetailTitle =
     ovPanel === "book"
@@ -2622,12 +2645,6 @@ export function LorebookEditor() {
       }
       actions={
         <>
-          {overhaulMobile ? null : (
-            <button type="button" className="ov-btn" onClick={() => setExportDialogOpen(true)}>
-              <Upload size={13} aria-hidden="true" />
-              {localizeUi("lorebook.editor.export")}
-            </button>
-          )}
           {/* Labelled on every device, as on a computer (QC panel 5, p9-08). */}
           <button
             type="button"
@@ -2640,7 +2657,7 @@ export function LorebookEditor() {
           </button>
         </>
       }
-      save={{ dirty: editorDirty, saving: saving || savingEntries, onSave: handleSaveAll, steady: true }}
+      save={{ dirty: editorDirty, saving: saving || savingEntries, onSave: handleSaveAll }}
       menu={[
         ...(overhaulMobile
           ? [
@@ -2654,13 +2671,14 @@ export function LorebookEditor() {
                 icon: <FlaskConical size={13} aria-hidden="true" />,
                 onSelect: () => openOvPanel("keyword"),
               },
-              {
-                label: localizeUi("lorebook.editor.export"),
-                icon: <Upload size={13} aria-hidden="true" />,
-                onSelect: () => setExportDialogOpen(true),
-              },
             ]
           : []),
+        // Export lives in ⋯ in every editor (QC panel 8, V-84).
+        {
+          label: localizeUi("lorebook.editor.export"),
+          icon: <Upload size={13} aria-hidden="true" />,
+          onSelect: () => setExportDialogOpen(true),
+        },
         {
           label: t("lorebook.textImport.open"),
           icon: <FileUp size={13} aria-hidden="true" />,
@@ -2735,26 +2753,20 @@ export function LorebookEditor() {
                 options={CATEGORY_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
               />
             </div>
-            <div className="ov-bk__pair">
-              {ovSwitch(
-                localizeUi("ui.noodle.noodlehome.enabled"),
-                "Entries can activate",
-                formEnabled,
-                setFormEnabled,
-              )}
-              {lorebookId ? (
-                <LorebookPictureField
-                  src={lorebook.imagePath ?? null}
-                  crop={formImageCrop}
-                  busy={imageRemoving || uploadLorebookImage.isPending}
-                  generationAvailable={Boolean(imageGenerationAvailable)}
-                  cropOpen={ovCropOpen}
-                  onUpload={() => imageFileRef.current?.click()}
-                  onGenerate={() => setImageGeneratorOpen(true)}
-                  onToggleCrop={() => setOvCropOpen((open) => !open)}
-                />
-              ) : null}
-            </div>
+            {lorebookId ? (
+              <LorebookPictureField
+                src={lorebook.imagePath ?? null}
+                crop={formImageCrop}
+                busy={imageRemoving || uploadLorebookImage.isPending}
+                generationAvailable={Boolean(imageGenerationAvailable)}
+                cropOpen={ovCropOpen}
+                onUpload={() => imageFileRef.current?.click()}
+                onGenerate={() => setImageGeneratorOpen(true)}
+                onToggleCrop={() => setOvCropOpen((open) => !open)}
+              />
+            ) : (
+              <span />
+            )}
           </div>
           {ovCropOpen && lorebook.imagePath ? (
             <fieldset
@@ -2798,32 +2810,37 @@ export function LorebookEditor() {
               title={localizeUi("ui.lorebooks.lorebookeditor.editLorebookDescription")}
             />
           </div>
-          <div className="ov-bk__grid ov-bk__grid--top">
-            <div className="ov-bk__field">
-              <span>{localizeUi("ui.lorebooks.lorebookeditor.tags")}</span>
-              <OvTagChipsField
-                tags={formTags}
-                ariaLabel={localizeUi("ui.lorebooks.lorebookeditor.tags")}
-                onChange={(next) => {
-                  setFormTags(next);
-                  markLorebookDirty();
-                }}
-              />
-            </div>
+          <div className="ov-bk__field">
+            <span>{localizeUi("ui.lorebooks.lorebookeditor.tags")}</span>
+            <OvTagChipsField
+              tags={formTags}
+              ariaLabel={localizeUi("ui.lorebooks.lorebookeditor.tags")}
+              onChange={(next) => {
+                setFormTags(next);
+                markLorebookDirty();
+              }}
+            />
+          </div>
+          {/* Full-width switch rows, as in Settings (QC panel 8, V-86): the name and what it does on the left,
+              the switch on the right, so neither wraps into a narrow column beside a field. */}
+          <div className="ov-bk__rows">
+            {ovSwitchRow(
+              localizeUi("ui.noodle.noodlehome.enabled"),
+              localizeUi("ui.lorebooks.lorebookeditor.entriesCanActivate"),
+              formEnabled,
+              setFormEnabled,
+            )}
             {/* Says what the switch does: "Linked to: [switch] Linked only" read as a link picker (QC Dec 6, p3-13). */}
-            {ovSwitch(
+            {ovSwitchRow(
               localizeUi("ui.lorebooks.lorebookeditor.activeInEveryChat"),
               formIsGlobal ? "" : localizeUi("ui.lorebooks.lorebookeditor.onlyWhereLinked"),
               formIsGlobal,
               setFormIsGlobal,
-            )}
-            {scopeSummary && !formIsGlobal && "text" in scopeSummary ? (
-              <div className="ov-bk__field">
-                <span>{localizeUi("lorebook.editor.scope")}</span>
-                <small className="ov-bk__note">{scopeSummary.text}</small>
-              </div>
-            ) : (
-              <span />
+              scopeSummary && !formIsGlobal && "text" in scopeSummary ? (
+                <small className="ov-bk__note" title={localizeUi("lorebook.editor.scope")}>
+                  {scopeSummary.text}
+                </small>
+              ) : null,
             )}
           </div>
           {!formIsGlobal ? (
@@ -3247,36 +3264,70 @@ export function LorebookEditor() {
           </select>
         </div>
         <div className="ov-lv-tools__acts contents">
-          <button
-            onClick={() => {
-              if (entrySelectionMode) exitEntrySelectionMode();
-              else setEntrySelectionMode(true);
-            }}
-            className={cn(
-              "mari-editor-action flex shrink-0 items-center gap-1.5 px-3 py-2.5 text-xs",
-              entrySelectionMode &&
-                "border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-highlight-bg)] text-[var(--marinara-chat-chrome-button-text-active)]",
-            )}
-            title={t("lorebook.editor.batch.selectTitle")}
-          >
-            <CheckSquare2 size="0.8125rem" />
-            {localizeUi("settings.common.select")}
-          </button>
-          <button
-            onClick={handleAddFolder}
-            className="mari-editor-action flex shrink-0 items-center gap-1.5 px-3 py-2.5 text-xs"
-            title={localizeUi("ui.lorebooks.lorebookeditor.createANewFolderToGroupEntries")}
-          >
-            <FolderPlus size="0.8125rem" />
-            {localizeUi("ui.lorebooks.lorebookeditor.addFolder")}
-          </button>
-          <button
-            onClick={handleAddEntry}
-            className="mari-editor-action mari-editor-action--primary inline-flex shrink-0"
-          >
-            <Plus size="0.8125rem" />
-            {localizeUi("ui.lorebooks.lorebookeditor.addEntry")}
-          </button>
+          {overhaulActive ? (
+            // The list-page buttons (QC panel 8, V-84/V-85): New folder and Select as the icon pair, then + New entry.
+            <>
+              <button
+                type="button"
+                onClick={handleAddFolder}
+                className="ov-btn ov-btn--icon"
+                aria-label={localizeUi("ui.lorebooks.lorebookeditor.addFolder")}
+                title={localizeUi("ui.lorebooks.lorebookeditor.createANewFolderToGroupEntries")}
+              >
+                <FolderPlus size={15} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (entrySelectionMode) exitEntrySelectionMode();
+                  else setEntrySelectionMode(true);
+                }}
+                className={cn("ov-btn ov-btn--icon", entrySelectionMode && "is-on")}
+                aria-pressed={entrySelectionMode}
+                aria-label={localizeUi("settings.common.select")}
+                title={t("lorebook.editor.batch.selectTitle")}
+              >
+                <CheckSquare2 size={15} aria-hidden="true" />
+              </button>
+              <button type="button" onClick={handleAddEntry} className="ov-btn ov-btn--primary">
+                <Plus size={14} aria-hidden="true" />
+                <span>{localizeUi("ui.lorebooks.lorebookeditor.addEntry")}</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                onClick={() => {
+                  if (entrySelectionMode) exitEntrySelectionMode();
+                  else setEntrySelectionMode(true);
+                }}
+                className={cn(
+                  "mari-editor-action flex shrink-0 items-center gap-1.5 px-3 py-2.5 text-xs",
+                  entrySelectionMode &&
+                    "border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-highlight-bg)] text-[var(--marinara-chat-chrome-button-text-active)]",
+                )}
+                title={t("lorebook.editor.batch.selectTitle")}
+              >
+                <CheckSquare2 size="0.8125rem" />
+                {localizeUi("settings.common.select")}
+              </button>
+              <button
+                onClick={handleAddFolder}
+                className="mari-editor-action flex shrink-0 items-center gap-1.5 px-3 py-2.5 text-xs"
+                title={localizeUi("ui.lorebooks.lorebookeditor.createANewFolderToGroupEntries")}
+              >
+                <FolderPlus size="0.8125rem" />
+                {localizeUi("ui.lorebooks.lorebookeditor.addFolder")}
+              </button>
+              <button
+                onClick={handleAddEntry}
+                className="mari-editor-action mari-editor-action--primary inline-flex shrink-0"
+              >
+                <Plus size="0.8125rem" />
+                {localizeUi("ui.lorebooks.lorebookeditor.addEntry")}
+              </button>
+            </>
+          )}
         </div>
       </div>
 

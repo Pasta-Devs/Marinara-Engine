@@ -18387,6 +18387,7 @@
   "ui.lorebooks.lorebookeditor.enabledEntriesWouldActivate_other": "{{matchCount}} of {{count}} enabled entries would activate.",
   "ui.lorebooks.lorebookeditor.entries": "entries •",
   "ui.lorebooks.lorebookeditor.entries_c2e311d": "entries",
+  "ui.lorebooks.lorebookeditor.entriesCanActivate": "Entries can activate",
   "ui.lorebooks.lorebookeditor.entry": "entry",
   "ui.lorebooks.lorebookeditor.entry_19172e9": "Entry",
   "ui.lorebooks.lorebookeditor.entryLimit": "Entry limit",
