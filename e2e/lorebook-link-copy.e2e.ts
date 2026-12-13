@@ -5,7 +5,7 @@ import { clickTopbarPanel } from "./topbar-navigation.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
-test("lorebook links copy across editors, merge without duplicates, and save normally", async ({
+test("lorebook links copy across editors, merge without duplicates, and save normally @desktop-only", async ({
   page,
   request,
 }, info) => {

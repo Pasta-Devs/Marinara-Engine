@@ -112,7 +112,7 @@ test("a cyberpunk fight makes none of the bundled fantasy sounds", async ({ page
   }
 });
 
-test("the Game Assets panel names the open game's setting family", async ({ page, request }) => {
+test("the Game Assets panel names the open game's setting family @desktop-only", async ({ page, request }) => {
   test.setTimeout(120_000);
   const chatId = await classicFight(request, "space_opera");
   try {
@@ -188,7 +188,7 @@ async function sceneWithoutBackground(request: APIRequestContext, kitId?: string
 const shownBackgrounds = (page: Page) =>
   page.evaluate(() => document.documentElement.outerHTML.match(/\/backgrounds\/[^"')\s&]+/g) ?? []);
 
-test("a game without a setting kit falls back to the bundled enchanted forest for a glade", async ({
+test("a game without a setting kit falls back to the bundled enchanted forest for a glade @desktop-only", async ({
   page,
   request,
 }) => {
@@ -206,7 +206,10 @@ test("a game without a setting kit falls back to the bundled enchanted forest fo
   }
 });
 
-test("a cyberpunk game never falls back to the bundled fantasy backgrounds", async ({ page, request }) => {
+test("a cyberpunk game never falls back to the bundled fantasy backgrounds @desktop-only", async ({
+  page,
+  request,
+}) => {
   test.setTimeout(120_000);
   const chatId = await sceneWithoutBackground(request, "cyberpunk");
   try {

@@ -56,7 +56,7 @@ async function settings(page: Page) {
   });
 }
 
-test("effective parameter sources and preset edits survive saved chat overrides", async ({
+test("effective parameter sources and preset edits survive saved chat overrides @desktop-only", async ({
   page,
   request,
 }, testInfo) => {

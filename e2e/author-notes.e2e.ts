@@ -178,7 +178,10 @@ test("Author's Notes saves stay ordered, remain per chat, and finish before gene
   }
 });
 
-test("Author's Notes preserves a newer draft when an earlier save fails", async ({ page, request }, testInfo) => {
+test("Author's Notes preserves a newer draft when an earlier save fails @desktop-only", async ({
+  page,
+  request,
+}, testInfo) => {
   const chatId = await seedChat(request, "Notes failure", "fixture-connection");
   const held = deferred();
   const release = deferred();

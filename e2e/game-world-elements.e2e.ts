@@ -286,7 +286,7 @@ async function directedCyberpunkFight(
   return { chatId, session: (await start.json()).session as DirectedCombatView };
 }
 
-test("a directed rooftop fight names its tiles in the setting's words", async ({ page, request }) => {
+test("a directed rooftop fight names its tiles in the setting's words @desktop-only", async ({ page, request }) => {
   test.setTimeout(120_000);
   const { chatId, session } = await directedCyberpunkFight(request, {
     scene: "Rooftop",
