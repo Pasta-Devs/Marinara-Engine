@@ -488,7 +488,8 @@ export function useEditorSaveVersionShortcut(saveVersion: () => unknown, busy = 
 
 function useSaveKey(save: () => unknown, busy: boolean, off: boolean, shift: boolean) {
   const { t } = useTranslation();
-  const savedText = t("chat.settings.inlineEditor.saved");
+  // Save version says so where it can be seen too: the version number changing is easy to miss (QC panel 8, p7-26).
+  const savedText = shift ? t("editor.save.versionSaved") : t("chat.settings.inlineEditor.saved");
   const latest = useRef({ save, busy, savedText });
   useLayoutEffect(() => {
     latest.current = { save, busy, savedText };
@@ -511,7 +512,9 @@ function useSaveKey(save: () => unknown, busy: boolean, off: boolean, shift: boo
         .then(latest.current.save)
         // A screen reader hears that Ctrl+S worked (QC Nov 22 K14); a save that says false did not.
         .then((result) => {
-          if (result !== false) announce(said);
+          if (result === false) return;
+          if (shift) toast.success(said, { id: "editor-save-version" });
+          else announce(said);
         })
         .catch(() => undefined);
     };

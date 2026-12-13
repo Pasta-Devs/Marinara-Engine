@@ -12,7 +12,7 @@
 // ──────────────────────────────────────────────
 import { ToolbarSelect } from "./ToolbarSelect";
 import { useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { CheckSquare, Copy, Download, FolderPlus, Star, Trash2, Upload } from "lucide-react";
+import { CheckSquare, Copy, Download, FolderPlus, Pin, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import type { ChatPreset } from "@marinara-engine/shared";
@@ -58,7 +58,7 @@ export async function exportProfiles(profiles: ChatPreset[], failedText: (count:
   if (failed > 0) toast.error(failedText(failed));
 }
 
-/** The star on a row: which profile new chats of that mode start with. One per mode; picking another moves it. */
+/** The pin on a row: which profile new chats of that mode start with. One per mode; picking another moves it. */
 function NewChatsStar({ profile, onSet }: { profile: ChatPreset; onSet: () => void }) {
   const { t } = useTranslation();
   const label = t(
@@ -76,7 +76,7 @@ function NewChatsStar({ profile, onSet }: { profile: ChatPreset; onSet: () => vo
         if (!profile.isActive) onSet();
       }}
     >
-      <Star size={14} aria-hidden="true" />
+      <Pin size={14} aria-hidden="true" />
     </button>
   );
 }
@@ -201,7 +201,7 @@ export function OvProfilesViewer({ children }: { children: ReactNode }) {
     {
       key: "new-chats",
       label: t("ui.overhaul.profiles.useForNewChats"),
-      icon: <Star size={14} />,
+      icon: <Pin size={14} />,
       disabled: profile.isActive,
       onSelect: () => setActiveProfile.mutate(profile.id),
     },

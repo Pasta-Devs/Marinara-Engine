@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 
 // QC panel Dec 1, driven through the real stores:
 // - #26: the top bar's Library button opens the sidebar on its Library (also when it was left on Chats); pressed while
-//   the sidebar shows, on Chats too (tester, Dec 11), it hides it; the phone's Library button does the same with its page;
+//   the Library shows it hides the sidebar, and pressed on Chats it switches to the Library (QC panel 8, O-10 option a);
+//   the phone's Library button does the same with its page;
 // - #25 / p1-13: an achievement unlocked while a first-run tour or a guided tour (AI basics) shows waits until it ends.
 
 const realWarn = console.warn;
@@ -40,8 +41,12 @@ pressLibraryButton();
 assert.equal(ui().rightPanelOpen, false, "pressed while the Library shows, it hides the sidebar");
 pressLibraryButton();
 overhaul().setSidePane("chats");
+assert.equal(ui().rightPanelOpen, true, "the sidebar shows Chats");
 pressLibraryButton();
-assert.equal(ui().rightPanelOpen, false, "pressed while Chats shows, it hides the sidebar too (tester, Dec 11)");
+assert.equal(ui().rightPanelOpen, true, "pressed while Chats shows, the sidebar stays (O-10 option a)");
+assert.equal(overhaul().sidePane, "library", "...and switches to the Library");
+pressLibraryButton();
+assert.equal(ui().rightPanelOpen, false, "pressed again on the Library, it hides the sidebar");
 pressLibraryButton();
 assert.equal(overhaul().sidePane, "library", "from hidden it opens on the Library again");
 

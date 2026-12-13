@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { Download, LibraryBig, Pencil, Plus, Save, Star, Trash2, Upload } from "lucide-react";
+import { Download, LibraryBig, Pencil, Plus, Save, Pin, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import {
   chatFollowsChatPreset,
@@ -379,7 +379,7 @@ export function SettingsProfilesSection({
               : "text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-yellow-400 disabled:opacity-40",
           )}
         >
-          <Star
+          <Pin
             size="0.875rem"
             fill={selectedChatPreset?.isActive ? "currentColor" : "none"}
             strokeWidth={selectedChatPreset?.isActive ? 1.5 : 2}

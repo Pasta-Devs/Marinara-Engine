@@ -134,6 +134,8 @@ import { prepareAvatarAudioBlob, setGameVoicePlayback } from "../../features/ava
 import { CroppedAvatar, ExpressionReaction, PartyOverlayBox, type SpeakerAvatarInfo } from "./GameNarrationVisuals";
 import { nameColorStyle } from "../../lib/inline-name-colors";
 import { isPhoneWindowLayout } from "../../stores/floating-window.store";
+import { useOverhaulMobile } from "../../stores/overhaul.store";
+import { OvMobileMessageSheet, useLongPress } from "../overhaul/MobileMessageSheet";
 import { WindowTitle } from "../../lib/theme-slots";
 import { Spinner } from "../ui/Spinner";
 import { useMatchMedia } from "../../hooks/use-match-media";
@@ -2847,6 +2849,12 @@ export function GameNarration({
     editingContent === null &&
     segmentEditInfoRef.current[activeIndex] != null
   );
+  // New layout on phones: holding the text box opens the message sheet, with Edit, Copy, Branch and Translate, as a
+  // held chat message does. The row under the box keeps Edit to wider screens (QC panel 8, V-58).
+  const overhaulMobile = useOverhaulMobile();
+  const [holdSheetOpen, setHoldSheetOpen] = useState(false);
+  const openHoldSheet = useCallback(() => setHoldSheetOpen(true), []);
+  const holdProps = useLongPress(openHoldSheet, overhaulMobile && editingContent === null && !!active);
   const handleMobileSegmentPointerDown = useCallback(
     (event: ReactPointerEvent<HTMLElement>, segment: NarrationSegment) => {
       if (!activeCanEditSegment || editingContent !== null || !isPhoneWindowLayout() || event.pointerType === "mouse") {
@@ -4916,6 +4924,28 @@ export function GameNarration({
       </div>
     ) : null;
 
+  const holdSheet =
+    holdSheetOpen && active ? (
+      <OvMobileMessageSheet
+        chatId={activeSourceMessage?.chatId ?? ""}
+        messageId={activeSourceMessageId ?? active.id}
+        swipeIndex={0}
+        swipeCount={1}
+        copied={!!activeCopyKey && copiedMessageKey === activeCopyKey}
+        onCopy={() => {
+          if (activeCopyKey) void handleCopyMessage(activeCopyKey, activeCopyText);
+        }}
+        onEdit={activeCanEditSegment ? () => setEditingContent(active.content ?? "") : undefined}
+        onBranch={
+          activeCanBranchAtInput && activeSourceMessageId
+            ? () => onBranchMessage?.(activeSourceMessageId)
+            : undefined
+        }
+        more={activeTranslateButton ? <div className="mari-message-actions grid">{activeTranslateButton}</div> : null}
+        onClose={() => setHoldSheetOpen(false)}
+      />
+    ) : null;
+
   const renderPeekPromptButton = (messageId: string, className: string) => (
     <Suspense fallback={null}>
       <GamePeekPromptButton messageId={messageId} className={className} onPeekPrompt={onPeekPrompt!} />
@@ -5927,8 +5957,18 @@ export function GameNarration({
                         >
                           <div
                             ref={activeSegmentScrollRef}
-                            onPointerDown={(event) => handleMobileSegmentPointerDown(event, active)}
-                            onPointerUp={(event) => handleMobileSegmentTapToEdit(event, active)}
+                            {...holdProps}
+                            aria-label={holdProps.role ? localizeUi("ui.game.gamenarration.narration") : undefined}
+                            // The finger's release after a hold is not a tap that steps the narration on.
+                            data-game-skip-bg-nav={holdSheetOpen ? "true" : undefined}
+                            onPointerDown={(event) => {
+                              holdProps.onPointerDown?.(event);
+                              handleMobileSegmentPointerDown(event, active);
+                            }}
+                            onPointerUp={(event) => {
+                              holdProps.onPointerUp?.();
+                              handleMobileSegmentTapToEdit(event, active);
+                            }}
                             className={cn(
                               "game-narration-prose max-h-[45svh] overflow-y-auto rounded-xl border px-3 py-2.5 md:max-h-48",
                               active.partyType === "thought"
@@ -5975,6 +6015,7 @@ export function GameNarration({
                             )}
                           </div>
                           {activeSegmentActionButtons}
+                          {holdSheet}
                         </div>
                       </div>
                     </div>
@@ -6014,8 +6055,17 @@ export function GameNarration({
                 <div className="relative">
                   <div
                     ref={activeSegmentScrollRef}
-                    onPointerDown={(event) => handleMobileSegmentPointerDown(event, active)}
-                    onPointerUp={(event) => handleMobileSegmentTapToEdit(event, active)}
+                    {...holdProps}
+                    aria-label={holdProps.role ? localizeUi("ui.game.gamenarration.narration") : undefined}
+                    data-game-skip-bg-nav={holdSheetOpen ? "true" : undefined}
+                    onPointerDown={(event) => {
+                      holdProps.onPointerDown?.(event);
+                      handleMobileSegmentPointerDown(event, active);
+                    }}
+                    onPointerUp={(event) => {
+                      holdProps.onPointerUp?.();
+                      handleMobileSegmentTapToEdit(event, active);
+                    }}
                     className={cn(
                       "relative game-narration-prose max-h-[45svh] overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 px-3 py-2.5 md:max-h-48 dark:border-white/10 dark:bg-black/35",
                       activeSegmentActionButtons && ACTIVE_SEGMENT_ACTIONS_CLEARANCE,
@@ -6047,6 +6097,7 @@ export function GameNarration({
                     )}
                   </div>
                   {activeSegmentActionButtons}
+                  {holdSheet}
                 </div>
 
                 {doneTyping &&

@@ -175,8 +175,8 @@ import { sortPanelFolders } from "../../lib/panel-sort";
 import { getCurrentGameGroupRepresentative } from "../../lib/game-session-resolution";
 import { api } from "../../lib/api-client";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
-import { describeChatImportNotes, type STChatImportNote } from "../../lib/st-import-report";
-import { useImportedChatPersonaAction } from "../../hooks/use-imported-chat-persona";
+import type { STChatImportNote } from "../../lib/st-import-report";
+import { showChatImportReport } from "../../lib/show-chat-import-report";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { HelpTooltip } from "../ui/HelpTooltip";
@@ -1143,7 +1143,6 @@ export const ChatSidebar = memo(function ChatSidebar() {
     handleNewChat(activeTab);
   }, [handleNewChat, activeTab]);
 
-  const importedPersonaAction = useImportedChatPersonaAction();
   const importChatFile = useCallback(
     async (file: File, importTags: ImportTagChoice = DEFAULT_IMPORT_TAGS, mode?: ImportChatMode) => {
       setIsImportingChat(true);
@@ -1171,17 +1170,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
         }
 
         // What came along (Author's Note, persona) and what didn't, so nothing is lost silently.
-        const notes = describeChatImportNotes(data.importNotes, localizeUi);
-        toast.success(
-          localizeUi("ui.layout.chatsidebar.importedValue1Messages", { value1: data.messagesImported ?? 0 }),
-          notes.length > 0
-            ? {
-                description: notes.join(" "),
-                duration: 8000,
-                action: importedPersonaAction(data.importNotes, data.chatId),
-              }
-            : undefined,
-        );
+        showChatImportReport(data);
         await refetchChats();
         // Show the tab the chat landed in, so it is in the list.
         if (data.mode) setActiveTab(data.mode);
@@ -1196,7 +1185,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
         setIsImportingChat(false);
       }
     },
-    [refetchChats, setActiveChatId, localizeUi, importedPersonaAction],
+    [refetchChats, setActiveChatId, localizeUi],
   );
   const handleImportChatFile = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -3605,6 +3594,7 @@ function BranchRow({
       )}
       {relativeTime && (
         <span
+          data-chat-row-time=""
           className="mari-chrome-accent-text-muted min-w-[4em] shrink-0 text-right text-[0.625rem] tabular-nums"
           aria-hidden="true"
         >

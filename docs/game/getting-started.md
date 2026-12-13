@@ -165,6 +165,8 @@ Under the narration box sit **Logs** (everything the GM has narrated), **Invento
 
 On a phone, or a tablet held upright, they are one **Actions** button. It opens a sheet from the bottom of the screen that lists **Logs**, **Inventory**, **Combat**, **Map**, **Party**, **Journal**, **Roll dice** and **Collapse narration**, each with a line on what it does. **Map**, **Party** and **Journal** open the game pane on that tab, and **Roll dice** opens the same dice picker as the dice button in the message box (it is ready when it is your turn to write). On a note or book the GM shows you, **Inventory** and **Combat** are not offered. Tap outside the sheet, tap **Close** or swipe back to close it.
 
+The buttons that fix a line (**Edit**, **Copy**, **Translate** and **Branch before this decision**) sit at the corner of the narration box on a computer. On a phone, hold the narration box instead: a sheet opens with **Edit**, **Copy**, **Branch** and **Translate**, as when you hold a chat message.
+
 ## The Game's controls
 
 A game keeps its controls in two places.

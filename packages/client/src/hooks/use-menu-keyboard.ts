@@ -210,7 +210,47 @@ type Options = {
   trigger?: HTMLElement | null;
   /** For a menu component that is only mounted while open: where focus goes when it mounts. */
   initialFocus?: "first" | "last" | null;
+  /**
+   * A small form shown in a menu's place (the bookmark / pin / note panel): Tab cycles through all of its fields and
+   * stays inside, and the arrow keys only move between its switches, so a text box keeps them (QC panel 8, V-51).
+   */
+  dialog?: boolean;
 };
+
+const TABBABLE_SELECTOR =
+  'button, [href], input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
+
+/** The fields Tab reaches inside `root`, in order. */
+export function tabbableIn(root: HTMLElement): HTMLElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>(TABBABLE_SELECTOR)).filter(
+    (item) =>
+      item.tabIndex >= 0 &&
+      !item.matches(":disabled") &&
+      !item.closest("[hidden], [inert], [aria-hidden='true']") &&
+      item.getClientRects().length > 0,
+  );
+}
+
+/** Tab and Shift+Tab inside a dialog: wraps from the last field to the first and back. */
+export function cycleTabFocus(root: HTMLElement, backwards: boolean): void {
+  const items = tabbableIn(root);
+  if (items.length === 0) return;
+  const at = items.findIndex((item) => item === document.activeElement);
+  const next = at < 0 ? (backwards ? items.length - 1 : 0) : (at + (backwards ? -1 : 1) + items.length) % items.length;
+  items[next]?.focus({ preventScroll: true });
+}
+
+/** ArrowUp/ArrowDown between a dialog's switches, only while one of them has focus. */
+function moveSwitchFocus(root: HTMLElement, key: string): boolean {
+  if (key !== "ArrowDown" && key !== "ArrowUp") return false;
+  const switches = Array.from(root.querySelectorAll<HTMLElement>('[role="switch"]')).filter(
+    (item) => !item.matches(":disabled") && item.getClientRects().length > 0,
+  );
+  const at = switches.findIndex((item) => item === document.activeElement);
+  if (at < 0) return false;
+  switches[(at + (key === "ArrowDown" ? 1 : -1) + switches.length) % switches.length]?.focus({ preventScroll: true });
+  return true;
+}
 
 export function useMenuKeyboard<TMenu extends HTMLElement = HTMLDivElement>({
   open,
@@ -219,6 +259,7 @@ export function useMenuKeyboard<TMenu extends HTMLElement = HTMLDivElement>({
   anywhere = false,
   trigger,
   initialFocus = null,
+  dialog = false,
 }: Options) {
   const menuRef = useRef<TMenu | null>(null);
   const triggerRef = useRef<HTMLElement | null>(trigger ?? null);
@@ -238,7 +279,7 @@ export function useMenuKeyboard<TMenu extends HTMLElement = HTMLDivElement>({
 
   useLayoutEffect(() => {
     if (!open) return;
-    if (menuRef.current) markItems(menuRef.current);
+    if (menuRef.current && !dialog) markItems(menuRef.current);
     const which = focusOnOpen.current ?? initialFocusRef.current;
     focusOnOpen.current = null;
     // A menu that places itself first (hidden until measured, or fading in), or that is drawn a moment later,
@@ -247,18 +288,18 @@ export function useMenuKeyboard<TMenu extends HTMLElement = HTMLDivElement>({
     let tries = 10;
     const attempt = () => {
       const current = menuRef.current;
-      if (current) markItems(current);
+      if (current && !dialog) markItems(current);
       if (!which) return;
       if (current) focusMenuItem(current, which);
       if (!current?.contains(document.activeElement) && tries-- > 0) frame = requestAnimationFrame(attempt);
     };
     frame = requestAnimationFrame(attempt);
-    const unwatch = menuRef.current ? watchCheckboxItems(menuRef.current) : null;
+    const unwatch = menuRef.current && !dialog ? watchCheckboxItems(menuRef.current) : null;
     return () => {
       cancelAnimationFrame(frame);
       unwatch?.();
     };
-  }, [open]);
+  }, [dialog, open]);
 
   useEffect(() => {
     if (!open) return;
@@ -282,10 +323,22 @@ export function useMenuKeyboard<TMenu extends HTMLElement = HTMLDivElement>({
       }
       if (event.key === "Tab") {
         if (!inside) return;
+        if (dialog) {
+          event.preventDefault();
+          cycleTabFocus(menu, event.shiftKey);
+          return;
+        }
         // Tab leaves the menu: close it and carry on from its button, as if the menu were never there.
         hadFocus.current = false;
         menuReturnTarget(returnNote.current, triggerRef.current)?.focus({ preventScroll: true });
         closeRef.current();
+        return;
+      }
+      if (dialog) {
+        if (inside && moveSwitchFocus(menu, event.key)) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
         return;
       }
       if (!inside) {
@@ -314,7 +367,7 @@ export function useMenuKeyboard<TMenu extends HTMLElement = HTMLDivElement>({
           menuReturnTarget(returnNote.current, triggerRef.current)?.focus({ preventScroll: true });
       }
     };
-  }, [anywhere, open]);
+  }, [anywhere, dialog, open]);
 
   /** Put on the button's onClick (before toggling): a keyboard click (Enter/Space) opens on the first item. */
   const noteOpener = useCallback((event: MouseEvent<HTMLElement>) => {

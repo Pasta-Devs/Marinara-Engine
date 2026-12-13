@@ -24,6 +24,7 @@ export function MessageActionButton({
   stopPropagation,
   opensMenu,
   shortcut,
+  keepMenuOpen,
 }: {
   icon: ReactNode;
   onClick: () => void;
@@ -38,6 +39,8 @@ export function MessageActionButton({
   opensMenu?: boolean;
   /** Its key (buttonShortcut): named in the tooltip and in aria-keyshortcuts, not in the button's name. */
   shortcut?: { label: string; aria: string };
+  /** In a message's More menu: pressing it swaps the menu for a panel of its own, so the menu must not close. */
+  keepMenuOpen?: boolean;
 }) {
   return (
     <button
@@ -54,6 +57,7 @@ export function MessageActionButton({
       aria-haspopup={opensMenu ? "menu" : undefined}
       data-message-more={opensMenu ? "" : undefined}
       data-message-thinking-action={thinkingAction || undefined}
+      data-ovm-keep-open={keepMenuOpen ? "" : undefined}
       disabled={disabled}
       tabIndex={tabIndex}
       className={cn(MESSAGE_ACTION_BUTTON_CLASS, className)}

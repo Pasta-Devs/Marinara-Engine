@@ -396,28 +396,42 @@ export function GenerationParametersFields({
       const sendOn = isSendEnabled(key as GenerationParameterSendKey);
       const saved = entry.enabled === sendOn && (entry.value ?? null) === (form ?? null);
       if (!saved) {
+        const source = localizeUi(`generationParameters.source.${ownKeys ? "chat" : "connection"}`);
+        // A sampler at 0 is left out of the request: it reads as off, not as "not sent" under an on switch
+        // (QC panel 8, V-71).
+        if (sendOn && offAtZero(key, form)) return localizeUi("generationParameters.effective.zeroOffLine", { source });
         const shown = !sendOn
           ? localizeUi("generationParameters.effective.notSent")
-          : offAtZero(key, form)
-            ? localizeUi("generationParameters.effective.zeroOff")
-            : typeof form === "string" && (key === "verbosity" || key === "reasoningEffort")
-              ? levelLabel(form)
-              : describeValue(form);
-        return localizeUi("generationParameters.effective.value", {
-          value: shown,
-          source: localizeUi(`generationParameters.source.${ownKeys ? "chat" : "connection"}`),
-        });
+          : typeof form === "string" && (key === "verbosity" || key === "reasoningEffort")
+            ? levelLabel(form)
+            : describeValue(form);
+        return localizeUi("generationParameters.effective.value", { value: shown, source });
       }
     }
+    if (displayValue === undefined && entry.enabled && offAtZero(key, entry.value))
+      return localizeUi("generationParameters.effective.zeroOffLine", {
+        source: localizeUi(`generationParameters.source.${entry.source}`),
+      });
+    // Max output tokens below the field's value because the connection sets a lower one: say it
+    // is capped, so "4096" in the field and "400" in use don't read as a contradiction (QC panel 8, V-71).
+    const formValue = (value as unknown as Record<string, unknown>)[key];
+    if (
+      key === "maxTokens" &&
+      displayValue === undefined &&
+      entry.enabled &&
+      entry.source === "connection" &&
+      typeof entry.value === "number" &&
+      typeof formValue === "number" &&
+      entry.value < formValue
+    )
+      return localizeUi("generationParameters.effective.cappedByConnection", { value: entry.value });
     const shown =
       displayValue ??
       (!entry.enabled
         ? localizeUi("generationParameters.effective.notSent")
-        : offAtZero(key, entry.value)
-          ? localizeUi("generationParameters.effective.zeroOff")
-          : entry.value === null
-            ? localizeUi("generationParameters.effective.providerDefault")
-            : describeValue(entry.value));
+        : entry.value === null
+          ? localizeUi("generationParameters.effective.providerDefault")
+          : describeValue(entry.value));
     return localizeUi("generationParameters.effective.value", {
       value: shown,
       source: localizeUi(`generationParameters.source.${entry.source}`),
@@ -1410,7 +1424,9 @@ function ParameterHeader({
       {/* min-h-5: the send switch's height, so a field without one (Min P) lines up with its neighbours. */}
       <div className="flex min-h-5 min-w-0 items-center justify-between gap-2">
         <span className="inline-flex min-w-0 items-center gap-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-          <span className="truncate">{label}</span>
+          {/* Wraps rather than cutting the name ("Temperatu…") when a wide editor makes its column narrow
+              (QC panel 8, V-82). */}
+          <span className="min-w-0 break-words">{label}</span>
           {help && <HelpTooltip text={help} size="0.625rem" />}
         </span>
         {onSendChange ? (

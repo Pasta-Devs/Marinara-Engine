@@ -10092,6 +10092,12 @@ input.ov-edhead__title:focus {
   }
 }
 
+/* With the Live preview showing beside Settings (wide screens), an empty Tracker panel preview ("Open a roleplay chat
+   in a tab…") was a second, blank preview next to a working one: it steps aside (QC panel 8, V-82, p2-19). */
+.ov-settings[data-uw-preview] .ov-trk-preview:has(> .ov-trk-preview__empty) {
+  display: none;
+}
+
 /* ─── Tab overflow menu and tab groups (desktop, 2026-11-05) ─── */
 /* In the overflow menu: out of the row, so the tabs left share its room, but still measured (DesktopTabStrip). */
 .ov-tabs > .ov-tab.is-clipped {

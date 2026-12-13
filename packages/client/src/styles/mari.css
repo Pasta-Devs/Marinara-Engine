@@ -5857,13 +5857,14 @@ html[data-marinara-accent-animation] .mari-message-action {
   content: "";
 }
 
-/* Drawn at 34px, hit at 44px: the controls grow past their edge, not in size. */
+/* Drawn at 34px, hit at 44px high and 40px across (QC panel 8, V-65: 38 across was still short of a thumb): the
+   controls grow past their edge, not in size. */
 :root[data-marinara-touch-device="true"] .mari-composer-icon::after,
 :root[data-marinara-touch-device="true"] .mari-composer-menu__trigger::after,
 :root[data-marinara-touch-device="true"] .mari-workspace-composer__send::after,
 :root[data-marinara-touch-device="true"] .mari-workspace-composer__stop::after {
   position: absolute;
-  inset: -0.3125rem -0.125rem;
+  inset: -0.3125rem -0.1875rem;
   content: "";
 }
 

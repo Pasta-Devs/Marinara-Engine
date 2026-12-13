@@ -202,6 +202,7 @@ import type { ChatImage } from "../../hooks/use-gallery";
 import { ChatImageLightbox } from "./ChatImageLightbox";
 import { VIEWER_BUTTON_CLASS } from "../ui/ImageViewer";
 import { useOverhaulActive, useOverhaulMobile, useOverhaulTouchMessages } from "../../stores/overhaul.store";
+import { OvMenuChooserContext } from "../overhaul/menu-chooser-context";
 import { OvMobileMessageSheet, useLongPress } from "../overhaul/MobileMessageSheet";
 import { OvRpMessageFooter } from "../overhaul/RpMessageFooter";
 import { OvThinkingText, OvThinkingToggle, useThinkingToggle } from "./OvThinking";
@@ -534,6 +535,78 @@ function useMessageActionMenu() {
   return { open, setOpen, buttonRef, close };
 }
 
+/** The avatars of a group Roleplay's "Choose who to hide this from" chooser. */
+function HideFromAIChooser({
+  messageId,
+  hiddenFromAll,
+  hiddenCharacterIds,
+  characters,
+  onToggle,
+}: {
+  messageId: string;
+  hiddenFromAll: boolean;
+  hiddenCharacterIds: string[];
+  characters: AIVisibilityCharacter[];
+  onToggle: ToggleHiddenFromAI;
+}) {
+  const { t: localizeUi } = useUiTranslation();
+  const toggleCharacter = (characterId: string) => {
+    const next = hiddenFromAll
+      ? [characterId]
+      : hiddenCharacterIds.includes(characterId)
+        ? hiddenCharacterIds.filter((id) => id !== characterId)
+        : [...hiddenCharacterIds, characterId];
+    onToggle(messageId, false, next);
+  };
+  return (
+    <div className="flex max-w-[min(22rem,calc(100vw-1rem))] flex-wrap items-center gap-1.5 p-2">
+      <button
+        type="button"
+        role="menuitemcheckbox"
+        aria-checked={hiddenFromAll}
+        aria-label={localizeUi("ui.chat.hidefromaiaction.hideFromAllCharacters")}
+        title={localizeUi("ui.chat.hidefromaiaction.allCharacters")}
+        onClick={() => onToggle(messageId, hiddenFromAll)}
+        className={cn(
+          "flex aspect-square w-[clamp(1.5rem,8vw,2.25rem)] shrink-0 items-center justify-center rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
+          hiddenFromAll
+            ? "bg-[var(--marinara-chat-chrome-highlight-bg)] opacity-100 ring-2 ring-[var(--marinara-chat-chrome-button-border-active)]"
+            : "opacity-55 hover:bg-[var(--marinara-chat-chrome-highlight-bg-hover)] hover:opacity-100",
+        )}
+      >
+        <AIVisibilityGroupAvatar characters={characters} className="h-[72%] w-[72%]" />
+      </button>
+
+      <span aria-hidden="true" className="h-7 w-px bg-[var(--marinara-chat-chrome-panel-divider)]" />
+
+      {characters.map((character) => {
+        const selected = !hiddenFromAll && hiddenCharacterIds.includes(character.id);
+        return (
+          <button
+            key={character.id}
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={selected}
+            aria-label={localizeUi("ui.chat.hidefromaiaction.hideFromValue1", { value1: character.name })}
+            title={character.name}
+            onClick={() => toggleCharacter(character.id)}
+            className={cn(
+              "flex aspect-square w-[clamp(1.5rem,8vw,2.25rem)] shrink-0 items-center justify-center rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
+              selected
+                ? "bg-[var(--marinara-chat-chrome-highlight-bg)] opacity-100 ring-2 ring-[var(--marinara-chat-chrome-button-border-active)] brightness-110"
+                : hiddenFromAll
+                  ? "opacity-35 hover:opacity-80"
+                  : "opacity-55 hover:bg-[var(--marinara-chat-chrome-highlight-bg-hover)] hover:opacity-100",
+            )}
+          >
+            <AIVisibilityAvatar character={character} className="h-[72%] w-[72%] text-[0.625rem]" />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function HideFromAIAction({
   messageId,
   hiddenFromAll,
@@ -556,23 +629,19 @@ function HideFromAIAction({
   const { open, setOpen, buttonRef, close } = useMessageActionMenu();
   const isGroupChat = characters.length > 1;
   const hasRestriction = hiddenFromAll || hiddenCharacterIds.length > 0;
-
-  const toggleCharacter = (characterId: string) => {
-    const next = hiddenFromAll
-      ? [characterId]
-      : hiddenCharacterIds.includes(characterId)
-        ? hiddenCharacterIds.filter((id) => id !== characterId)
-        : [...hiddenCharacterIds, characterId];
-    onToggle(messageId, false, next);
-  };
+  // In a More menu: the menu closes, so the chooser opens in its place, on the ⋯ button (QC panel 8, V-04).
+  const openInMenu = useContext(OvMenuChooserContext);
 
   return (
     <>
       <ActionBtn
         buttonRef={buttonRef}
         icon={hasRestriction ? <Eye size={MESSAGE_ACTION_ICON_SIZE} /> : <EyeOff size={MESSAGE_ACTION_ICON_SIZE} />}
+        keepMenuOpen={isGroupChat && !!openInMenu}
         onClick={() => {
-          if (isGroupChat) {
+          if (isGroupChat && openInMenu) {
+            openInMenu("hide");
+          } else if (isGroupChat) {
             setOpen((value) => !value);
           } else if (hiddenCharacterIds.length > 0 && !hiddenFromAll) {
             onToggle(messageId, false, []);
@@ -610,53 +679,85 @@ function HideFromAIAction({
         className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)]"
         scrollClassName="overflow-x-hidden"
       >
-        <div className="flex max-w-[min(22rem,calc(100vw-1rem))] flex-wrap items-center gap-1.5 p-2">
+        <HideFromAIChooser
+          messageId={messageId}
+          hiddenFromAll={hiddenFromAll}
+          hiddenCharacterIds={hiddenCharacterIds}
+          characters={characters}
+          onToggle={onToggle}
+        />
+      </Popover>
+    </>
+  );
+}
+
+/** The avatars of a group Roleplay's "Mark as new start" chooser. */
+function ConversationStartChooser({
+  messageId,
+  sharedStart,
+  characterIds,
+  characters,
+  onToggle,
+}: {
+  messageId: string;
+  sharedStart: boolean;
+  characterIds: string[];
+  characters: AIVisibilityCharacter[];
+  onToggle: ToggleConversationStart;
+}) {
+  const { t: localizeUi } = useUiTranslation();
+  const toggleCharacter = (characterId: string) => {
+    const next = characterIds.includes(characterId)
+      ? characterIds.filter((id) => id !== characterId)
+      : [...characterIds, characterId];
+    onToggle(messageId, sharedStart, next);
+  };
+  return (
+    <div className="flex max-w-[min(22rem,calc(100vw-1rem))] flex-wrap items-center gap-1.5 p-2">
+      <button
+        type="button"
+        role="menuitemcheckbox"
+        aria-checked={sharedStart}
+        aria-label={localizeUi("ui.chat.conversationstartaction.newStartForAllCharacters")}
+        title={localizeUi("ui.chat.hidefromaiaction.allCharacters")}
+        onClick={() => onToggle(messageId, !sharedStart, characterIds)}
+        className={cn(
+          "flex aspect-square w-[clamp(1.5rem,8vw,2.25rem)] shrink-0 items-center justify-center rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
+          sharedStart
+            ? "bg-[var(--marinara-chat-chrome-highlight-bg)] opacity-100 ring-2 ring-[var(--marinara-chat-chrome-button-border-active)]"
+            : "opacity-55 hover:bg-[var(--marinara-chat-chrome-highlight-bg-hover)] hover:opacity-100",
+        )}
+      >
+        <AIVisibilityGroupAvatar characters={characters} className="h-[72%] w-[72%]" />
+      </button>
+
+      <span aria-hidden="true" className="h-7 w-px bg-[var(--marinara-chat-chrome-panel-divider)]" />
+
+      {characters.map((character) => {
+        const selected = characterIds.includes(character.id);
+        return (
           <button
+            key={character.id}
             type="button"
             role="menuitemcheckbox"
-            aria-checked={hiddenFromAll}
-            aria-label={localizeUi("ui.chat.hidefromaiaction.hideFromAllCharacters")}
-            title={localizeUi("ui.chat.hidefromaiaction.allCharacters")}
-            onClick={() => onToggle(messageId, hiddenFromAll)}
+            aria-checked={selected}
+            aria-label={localizeUi("ui.chat.conversationstartaction.newStartForValue1", {
+              value1: character.name,
+            })}
+            title={character.name}
+            onClick={() => toggleCharacter(character.id)}
             className={cn(
               "flex aspect-square w-[clamp(1.5rem,8vw,2.25rem)] shrink-0 items-center justify-center rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
-              hiddenFromAll
-                ? "bg-[var(--marinara-chat-chrome-highlight-bg)] opacity-100 ring-2 ring-[var(--marinara-chat-chrome-button-border-active)]"
+              selected
+                ? "bg-[var(--marinara-chat-chrome-highlight-bg)] opacity-100 ring-2 ring-[var(--marinara-chat-chrome-button-border-active)] brightness-110"
                 : "opacity-55 hover:bg-[var(--marinara-chat-chrome-highlight-bg-hover)] hover:opacity-100",
             )}
           >
-            <AIVisibilityGroupAvatar characters={characters} className="h-[72%] w-[72%]" />
+            <AIVisibilityAvatar character={character} className="h-[72%] w-[72%] text-[0.625rem]" />
           </button>
-
-          <span aria-hidden="true" className="h-7 w-px bg-[var(--marinara-chat-chrome-panel-divider)]" />
-
-          {characters.map((character) => {
-            const selected = !hiddenFromAll && hiddenCharacterIds.includes(character.id);
-            return (
-              <button
-                key={character.id}
-                type="button"
-                role="menuitemcheckbox"
-                aria-checked={selected}
-                aria-label={localizeUi("ui.chat.hidefromaiaction.hideFromValue1", { value1: character.name })}
-                title={character.name}
-                onClick={() => toggleCharacter(character.id)}
-                className={cn(
-                  "flex aspect-square w-[clamp(1.5rem,8vw,2.25rem)] shrink-0 items-center justify-center rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
-                  selected
-                    ? "bg-[var(--marinara-chat-chrome-highlight-bg)] opacity-100 ring-2 ring-[var(--marinara-chat-chrome-button-border-active)] brightness-110"
-                    : hiddenFromAll
-                      ? "opacity-35 hover:opacity-80"
-                      : "opacity-55 hover:bg-[var(--marinara-chat-chrome-highlight-bg-hover)] hover:opacity-100",
-                )}
-              >
-                <AIVisibilityAvatar character={character} className="h-[72%] w-[72%] text-[0.625rem]" />
-              </button>
-            );
-          })}
-        </div>
-      </Popover>
-    </>
+        );
+      })}
+    </div>
   );
 }
 
@@ -679,21 +780,17 @@ function ConversationStartAction({
   const { open, setOpen, buttonRef, close } = useMessageActionMenu();
   const isGroupChat = characters.length > 1;
   const hasStart = sharedStart || characterIds.length > 0;
-
-  const toggleCharacter = (characterId: string) => {
-    const next = characterIds.includes(characterId)
-      ? characterIds.filter((id) => id !== characterId)
-      : [...characterIds, characterId];
-    onToggle(messageId, sharedStart, next);
-  };
+  const openInMenu = useContext(OvMenuChooserContext);
 
   return (
     <>
       <ActionBtn
         buttonRef={buttonRef}
         icon={<Flag size={MESSAGE_ACTION_ICON_SIZE} />}
+        keepMenuOpen={isGroupChat && !!openInMenu}
         onClick={() => {
-          if (isGroupChat) setOpen((value) => !value);
+          if (isGroupChat && openInMenu) openInMenu("start");
+          else if (isGroupChat) setOpen((value) => !value);
           else onToggle(messageId, !sharedStart, characterIds);
         }}
         title={
@@ -725,51 +822,13 @@ function ConversationStartAction({
         className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)]"
         scrollClassName="overflow-x-hidden"
       >
-        <div className="flex max-w-[min(22rem,calc(100vw-1rem))] flex-wrap items-center gap-1.5 p-2">
-          <button
-            type="button"
-            role="menuitemcheckbox"
-            aria-checked={sharedStart}
-            aria-label={localizeUi("ui.chat.conversationstartaction.newStartForAllCharacters")}
-            title={localizeUi("ui.chat.hidefromaiaction.allCharacters")}
-            onClick={() => onToggle(messageId, !sharedStart, characterIds)}
-            className={cn(
-              "flex aspect-square w-[clamp(1.5rem,8vw,2.25rem)] shrink-0 items-center justify-center rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
-              sharedStart
-                ? "bg-[var(--marinara-chat-chrome-highlight-bg)] opacity-100 ring-2 ring-[var(--marinara-chat-chrome-button-border-active)]"
-                : "opacity-55 hover:bg-[var(--marinara-chat-chrome-highlight-bg-hover)] hover:opacity-100",
-            )}
-          >
-            <AIVisibilityGroupAvatar characters={characters} className="h-[72%] w-[72%]" />
-          </button>
-
-          <span aria-hidden="true" className="h-7 w-px bg-[var(--marinara-chat-chrome-panel-divider)]" />
-
-          {characters.map((character) => {
-            const selected = characterIds.includes(character.id);
-            return (
-              <button
-                key={character.id}
-                type="button"
-                role="menuitemcheckbox"
-                aria-checked={selected}
-                aria-label={localizeUi("ui.chat.conversationstartaction.newStartForValue1", {
-                  value1: character.name,
-                })}
-                title={character.name}
-                onClick={() => toggleCharacter(character.id)}
-                className={cn(
-                  "flex aspect-square w-[clamp(1.5rem,8vw,2.25rem)] shrink-0 items-center justify-center rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
-                  selected
-                    ? "bg-[var(--marinara-chat-chrome-highlight-bg)] opacity-100 ring-2 ring-[var(--marinara-chat-chrome-button-border-active)] brightness-110"
-                    : "opacity-55 hover:bg-[var(--marinara-chat-chrome-highlight-bg-hover)] hover:opacity-100",
-                )}
-              >
-                <AIVisibilityAvatar character={character} className="h-[72%] w-[72%] text-[0.625rem]" />
-              </button>
-            );
-          })}
-        </div>
+        <ConversationStartChooser
+          messageId={messageId}
+          sharedStart={sharedStart}
+          characterIds={characterIds}
+          characters={characters}
+          onToggle={onToggle}
+        />
       </Popover>
     </>
   );
@@ -5108,6 +5167,25 @@ export const ChatMessage = memo(function ChatMessage({
           marksPanel={({ back, done }) => (
             <OvMessageMarksPanel message={message} noteSharing={noteSharing} onBack={back} onDone={done} />
           )}
+          chooserPanel={(kind) =>
+            kind === "hide" && onToggleHiddenFromAI ? (
+              <HideFromAIChooser
+                messageId={message.id}
+                hiddenFromAll={isHiddenFromAllAI}
+                hiddenCharacterIds={hiddenFromAICharacterIds}
+                characters={aiVisibilityCharacters}
+                onToggle={onToggleHiddenFromAI}
+              />
+            ) : kind === "start" && onToggleConversationStart ? (
+              <ConversationStartChooser
+                messageId={message.id}
+                sharedStart={isConversationStart}
+                characterIds={conversationStartForCharacterIds}
+                characters={aiVisibilityCharacters}
+                onToggle={onToggleConversationStart}
+              />
+            ) : null
+          }
         />
       ) : null;
     const rpGenerateActions = rpActions("generate");
@@ -6364,6 +6442,7 @@ function ActionBtn({
   thinkingAction,
   buttonRef,
   shortcut,
+  keepMenuOpen,
 }: {
   icon: React.ReactNode;
   onClick: () => void;
@@ -6374,9 +6453,11 @@ function ActionBtn({
   thinkingAction?: boolean;
   buttonRef?: React.Ref<HTMLButtonElement>;
   shortcut?: { label: string; aria: string };
+  keepMenuOpen?: boolean;
 }) {
   return (
     <MessageActionButton
+      keepMenuOpen={keepMenuOpen}
       shortcut={shortcut}
       buttonRef={buttonRef}
       icon={icon}

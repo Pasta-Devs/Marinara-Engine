@@ -39,7 +39,7 @@ After a card comes in, its row says what came with it: its regex scripts, its Ch
 
 A single World Info file has no scan depth or recursion setting of its own, since SillyTavern keeps them in its global settings. It gets scan depth 2 with recursive scanning off, unless its entries use the recursion switches (then recursion is on), and the import says which. Change them in the lorebook's settings.
 
-**Import chat (JSONL)** creates a Roleplay chat, unless the file records another mode, and opens it. A short message says what came along: the Author's Note, the persona, the chat variables, and messages that stay hidden from the AI.
+**Import chat (JSONL)** creates a Roleplay chat, unless the file records another mode, and opens it. A report says what came along: the Author's Note, the persona, the chat variables, and messages that stay hidden from the AI. It stays until you click **Close**. When no persona has the name of the chat's user, it offers **Create persona “name”**, which makes that persona and puts the chat on it.
 
 ### Import regex scripts from a JSON file
 

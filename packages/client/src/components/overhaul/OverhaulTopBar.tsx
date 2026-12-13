@@ -86,7 +86,13 @@ import { BrowserPackageTabIcon } from "../chat/BrowserPackageTabIcon";
 import { selectHomeBrowserPackages, useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { resolveCapabilityPackageDisplay } from "../../lib/capability-package-localization";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
-import { isAssetTab, LIBRARY_SECTIONS, openLibrarySection, pressLibraryButton } from "./library-navigation";
+import {
+  isAssetTab,
+  LIBRARY_SECTIONS,
+  libraryButtonOn,
+  openLibrarySection,
+  pressLibraryButton,
+} from "./library-navigation";
 import {
   editorLeaveKeyForTab,
   openSectionEditorKey,
@@ -1212,8 +1218,10 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
     void preloadChatSettingsDrawer();
     toggleChatSettingsWindow(button);
   };
-  // The Library button is on while the sidebar shows; it always reads "Library", on Chats too (owner, Dec 12).
-  const libraryOpen = rightPanelOpen;
+  // The Library button always reads "Library" (owner, Dec 12). It is on only while the sidebar shows the Library: on
+  // Chats it switches the sidebar to the Library rather than hiding it (owner call O-10, option a).
+  const sidePane = useOverhaulStore((s) => s.sidePane);
+  const libraryOpen = libraryButtonOn(rightPanelOpen, sidePane);
   // With the sidebar docked left, its Library button moves left too, beside the logo (owner, Dec 6).
   const libraryLeft = useUIStore((s) => s.sidebarSide) === "left";
   const libraryButton = (

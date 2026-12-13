@@ -180,7 +180,7 @@ Turn on **Whisper** for private asides, secrets and visions inside a reply. The 
 
 - **Reveal a secret** shows a whisper on your screen. It changes only what you see, not what characters know. Whispers to your persona are visible at once.
 - **Edit whisper** lets you change the text, then **Save**. To remove a whisper, clear its text and **Save**. **Cancel** leaves it as it was.
-- You can write a whisper in your own message to whisper to one character. The same bracket works when you edit a character's or narrator's message. The text can span lines and keep quotes, such as `text=""I love you.""`.
+- You can write a whisper in your own message to whisper to one character. The same bracket works when you edit a character's or narrator's message. The text can span lines, such as `text="I love you."`.
 - A message that holds only a whisper is hidden from the characters it does not reach.
 - If you use **Hide from AI** on a message for some characters, the whisper's recipient still gets the whisper but none of the rest of the message.
 

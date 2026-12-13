@@ -455,6 +455,7 @@ export function ConversationMessageActions({
                 setMoreAnchor(null);
               }}
               className="ov-rpf-menu ov-marks-pop"
+              dialog
             >
               <OvMessageMarksPanel
                 message={message}

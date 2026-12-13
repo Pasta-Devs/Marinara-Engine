@@ -16,7 +16,8 @@ import { useChatStore } from "../../../stores/chat.store";
 import { useUIStore } from "../../../stores/ui.store";
 import { composerPlaceholder } from "../../../lib/composer-placeholder";
 import { isApplePlatform } from "../../../lib/command-center";
-import { stripChatDateSuffix } from "../../../lib/chat-display";
+import { getChatDisplayName, stripChatDateSuffix } from "../../../lib/chat-display";
+import { useChats } from "../../../hooks/use-chats";
 import { formatRelativeContact } from "../../../lib/relative-time";
 import { openInSplit } from "../split-view";
 import { UwPanel } from "./UwPanel";
@@ -41,6 +42,14 @@ export function HomeContinuePanel() {
   const qc = useQueryClient();
   const { data: feed } = useHomeFeed();
   const { current, waiting } = pickContinueChats(feed?.recentChats);
+  // Home's feed has no branch names: read them from the chat list, so a chat and its branch don't both read "Harbor
+  // crew" (QC panel 8, V-82, p7-21: "Harbor crew · branch 2").
+  const { data: chatList } = useChats();
+  const chatsById = useMemo(() => new Map((chatList ?? []).map((chat) => [chat.id, chat])), [chatList]);
+  const chatLabel = (summary: { id: string; name: string }) => {
+    const full = chatsById.get(summary.id);
+    return stripChatDateSuffix(full ? getChatDisplayName(full) : summary.name) || summary.name;
+  };
   const chatId = current?.chat.id ?? null;
   const turns = useChatTurns(chatId, CONTINUE_TURNS);
   const { generate } = useGenerate();
@@ -102,7 +111,7 @@ export function HomeContinuePanel() {
     }
   };
 
-  const name = current ? stripChatDateSuffix(current.chat.name) : "";
+  const name = current ? chatLabel(current.chat) : "";
   const placeholder = composerPlaceholder(t, {
     mode: isConversation ? "conversation" : "roleplay",
     names: name,
@@ -188,7 +197,7 @@ export function HomeContinuePanel() {
               return (
                 <li key={entry.chat.id}>
                   <button type="button" onClick={() => openChat(entry.chat.id)}>
-                    <span className="uw-waiting__name">{stripChatDateSuffix(entry.chat.name)}</span>
+                    <span className="uw-waiting__name">{chatLabel(entry.chat)}</span>
                     <span className="uw-waiting__meta">
                       {mode}
                       {when ? <> · {when}</> : null}
