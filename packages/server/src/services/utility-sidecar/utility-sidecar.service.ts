@@ -132,7 +132,7 @@ function modelFilePath(modelId: string, file: string): string {
 }
 
 export class UtilitySidecarService {
-  private config: UtilitySidecarConfig = { ...UTILITY_SIDECAR_DEFAULT_CONFIG };
+  private loadedConfig: UtilitySidecarConfig | null = null;
   private child: ChildProcess | null = null;
   /** Which model the running child actually loaded, so a stale one is never reused. */
   private runningModelId: string | null = null;
@@ -145,11 +145,16 @@ export class UtilitySidecarService {
   /** In-progress shutdown, so a start cannot race a process that is still exiting. */
   private stopping: Promise<void> | null = null;
 
-  constructor() {
-    this.config = this.readConfig();
+  // configuration
+  /** Read on first use, so importing this module does no disk work. */
+  private get config(): UtilitySidecarConfig {
+    return (this.loadedConfig ??= this.readConfig());
   }
 
-  // configuration
+  private set config(next: UtilitySidecarConfig) {
+    this.loadedConfig = next;
+  }
+
   private readConfig(): UtilitySidecarConfig {
     try {
       if (!existsSync(CONFIG_PATH)) return { ...UTILITY_SIDECAR_DEFAULT_CONFIG };

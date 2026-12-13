@@ -195,13 +195,29 @@ class SidecarRuntimeService {
   private installAbort: AbortController | null = null;
   private diagnosticsCache: { value: SidecarRuntimeDiagnostics; expiresAt: number } | null = null;
   private diagnosticsRefreshPromise: Promise<void> | null = null;
+  private runtimeDirCreated = false;
+  private started = false;
 
-  constructor() {
-    mkdirSync(RUNTIME_DIR, { recursive: true });
+  /**
+   * Creates the runtime folder and starts the GPU probe the local-model page shows, once per
+   * process. The full build calls this at start-up; importing the module does neither, and the
+   * methods that need the folder create it themselves.
+   */
+  start(): void {
+    if (this.started) return;
+    this.started = true;
+    this.ensureRuntimeDir();
     this.refreshDiagnosticsInBackground();
   }
 
+  private ensureRuntimeDir(): void {
+    if (this.runtimeDirCreated) return;
+    mkdirSync(RUNTIME_DIR, { recursive: true });
+    this.runtimeDirCreated = true;
+  }
+
   getLogPath(): string {
+    this.ensureRuntimeDir();
     return SERVER_LOG_PATH;
   }
 
@@ -411,6 +427,7 @@ class SidecarRuntimeService {
     keepDirectoryName?: string | null,
     options: { preserveRuntimeDirectories?: boolean } = {},
   ): void {
+    this.ensureRuntimeDir();
     for (const entry of readdirSync(RUNTIME_DIR, { withFileTypes: true })) {
       const fullPath = join(RUNTIME_DIR, entry.name);
       if (entry.name === "current.json") {
@@ -452,6 +469,7 @@ class SidecarRuntimeService {
     preference: SidecarRuntimePreference = "auto",
     options: { preserveCurrentInstall?: boolean } = {},
   ): Promise<SidecarRuntimeInstall> {
+    this.ensureRuntimeDir();
     const abortController = new AbortController();
     this.installAbort = abortController;
 

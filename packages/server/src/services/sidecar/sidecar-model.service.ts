@@ -131,16 +131,39 @@ function normalizeBooleanSetting(value: unknown, fallback: boolean): boolean {
 }
 
 class SidecarModelService {
-  private config: SidecarConfig;
-  private status: SidecarStatus = "not_downloaded";
+  private loadedConfig: SidecarConfig | null = null;
+  private currentStatus: SidecarStatus = "not_downloaded";
   private downloadAbort: AbortController | null = null;
   private progressListeners = new Set<ProgressCallback>();
 
-  constructor() {
-    mkdirSync(MODELS_DIR, { recursive: true });
-    mkdirSync(CUSTOM_MODELS_DIR, { recursive: true });
-    this.config = this.loadConfig();
-    this.status = this.detectStatus();
+  /** Creates the model folders and reads the config on first use, so importing this module does no disk work. */
+  private ensureLoaded(): SidecarConfig {
+    if (!this.loadedConfig) {
+      mkdirSync(MODELS_DIR, { recursive: true });
+      mkdirSync(CUSTOM_MODELS_DIR, { recursive: true });
+      this.loadedConfig = this.loadConfig();
+      this.currentStatus = this.detectStatus();
+    }
+    return this.loadedConfig;
+  }
+
+  private get config(): SidecarConfig {
+    return this.ensureLoaded();
+  }
+
+  private set config(next: SidecarConfig) {
+    this.ensureLoaded();
+    this.loadedConfig = next;
+  }
+
+  private get status(): SidecarStatus {
+    this.ensureLoaded();
+    return this.currentStatus;
+  }
+
+  private set status(next: SidecarStatus) {
+    this.ensureLoaded();
+    this.currentStatus = next;
   }
 
   private loadConfig(): SidecarConfig {

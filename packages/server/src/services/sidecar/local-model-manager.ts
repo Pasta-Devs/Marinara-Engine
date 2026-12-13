@@ -209,7 +209,7 @@ function sharesMemory(left: LocalModelPlacement, right: LocalModelPlacement): bo
 
 class LocalModelManager {
   private slots = new Map<LocalModelSlotId, SlotState>();
-  private settings: LocalModelSettings = readSettings();
+  private loadedSettings: LocalModelSettings | null = null;
   /** Replaced by regressions so the memory check can be driven without a real machine's numbers. */
   private readMemory: (placement: LocalModelPlacement) => Promise<LocalModelMemoryReading | null> = readMemoryFor;
   /** Replaced by regressions so the idle timer can run in milliseconds. */
@@ -221,6 +221,15 @@ class LocalModelManager {
   }): void {
     if (hooks.readMemory) this.readMemory = hooks.readMemory;
     if (hooks.minuteMs) this.minuteMs = hooks.minuteMs;
+  }
+
+  /** Read on first use, so importing this module does no disk work. */
+  private get settings(): LocalModelSettings {
+    return (this.loadedSettings ??= readSettings());
+  }
+
+  private set settings(next: LocalModelSettings) {
+    this.loadedSettings = next;
   }
 
   register(handle: LocalModelSlotHandle): void {

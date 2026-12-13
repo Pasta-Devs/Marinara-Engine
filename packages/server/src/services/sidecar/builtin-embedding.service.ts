@@ -127,7 +127,7 @@ function errorMessage(error: unknown): string {
 }
 
 export class BuiltinEmbeddingService {
-  private config: BuiltinEmbeddingConfig = { ...DEFAULT_CONFIG };
+  private loadedConfig: BuiltinEmbeddingConfig | null = null;
   private child: ChildProcess | null = null;
   private runningModelId: BuiltinEmbeddingModelId | null = null;
   private port: number | null = null;
@@ -144,11 +144,16 @@ export class BuiltinEmbeddingService {
   /** Last lines llama-server printed, for a start that fails. */
   private recentOutput: string[] = [];
 
-  constructor() {
-    this.config = this.readConfig();
+  // configuration
+  /** Read on first use, so importing this module does no disk work. */
+  private get config(): BuiltinEmbeddingConfig {
+    return (this.loadedConfig ??= this.readConfig());
   }
 
-  // configuration
+  private set config(next: BuiltinEmbeddingConfig) {
+    this.loadedConfig = next;
+  }
+
   private readConfig(): BuiltinEmbeddingConfig {
     try {
       if (!existsSync(CONFIG_PATH)) return { ...DEFAULT_CONFIG, installed: {} };
