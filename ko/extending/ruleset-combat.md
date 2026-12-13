@@ -10,6 +10,7 @@
 - [전투: 자체 규칙으로 해결하는 싸움](#combat-a-fight-your-own-rules-resolve)
   - [모든 키](#every-key)
   - [상태, 피해, 마법에 대한 내성](#saves-against-conditions-damage-or-magic)
+  - [성공 네 등급](#four-degrees-of-success)
   - [풀로 던지는 전투: dice-pool](#a-fight-thrown-in-pools-dice-pool)
   - [기호 주사위로 던지는 전투: symbol-pool](#a-fight-thrown-in-symbol-dice-symbol-pool)
   - [최소 피해 주사위](#minimum-damage-dice)
@@ -22,6 +23,7 @@
   - [서버에서 전투가 블록을 사용하는 방식](#what-a-fight-does-with-your-block-on-the-server)
   - [화면 표시](#on-screen)
   - [겨루기: 붙잡기, 밀치기, 벗어나기](#contests-grabbing-shoving-breaking-free)
+  - [이어지는 공격과 비용이 더 드는 행동](#later-attacks-and-actions-that-cost-more)
   - [창: 전투를 보류하기](#windows-holding-the-fight-open)
   - [아직 지원하지 않는 것](#not-yet)
 
@@ -151,7 +153,8 @@
 - `health`: 필수입니다. 전투가 깎는 대상입니다. `{ "pool": "grit" }`는 수치를 줄이는 실시간 풀이며, 임시 완충치가 있으면 피해가 그것부터 소모합니다. 또는 `{ "track": "harm" }`처럼 표시를 하는 부상 트랙입니다. 부상 트랙은 `damageKinds`를 함께 지정해야 합니다. 또는 `{ "track": "wounds" }`로 `min`부터 `max`까지 채워지는 일반 트랙(`levels`나 `boxes` 없음)을 지정합니다(Capability API 1.383). 피해는 점수를 더하고 회복은 빼며, `max`에 도달한 트랙은 풀이 0일 때처럼 전투에서 이탈합니다. Genesys의 Wounds가 그 예로, Wound Threshold를 `max`로 씁니다. 경계값을 넘어야 쓰러지는 시스템은 `max`를 그보다 하나 크게 정합니다. 일반 체력 트랙은 `startFrom`이 아닌 `default`에서 시작하며, `max`에서 시작할 수 없고 `damageKinds`를 받지 않습니다. 시트가 계산하는 `max`는 풀의 최댓값처럼 캐릭터마다 다릅니다. 어떤 트랙도 임시 점수를 주지 않습니다.
 - `defense`: 필수 값 참조입니다. 플레이어가 입력하는 필드 또는 작성자가 계산하는 파생 값입니다.
 - `initiative`: 필수입니다. 시작할 때 한 번 굴리는 주사위와 선택적 수정치 참조입니다. 동률이면 수정치가 더 높은 쪽, 그다음은 전투를 설정한 순서가 앞섭니다. `"each": "round"`는 새 라운드가 시작될 때마다 그때의 수정치로 모두의 우선권을 다시 던지며(따라서 부상 트랙을 읽는 수정치는 다치면 느려짐), 라운드는 새 순서의 첫 번째부터 시작합니다. Capability API 1.47. `dice-pool` 전투는 대신 풀로 던질 수 있습니다. `pool`(값 참조)은 주사위 수이며 그 성공 수에 `plus`를 더한 것이 우선권 수치이고, `dice`나 `modifier`를 함께 쓰지 않습니다. `pool`이 필요한 `resource`는 그 수치를 유지하며 공격이 이를 움직이게 합니다(아래 "공격이 움직이는 우선권" 참고). Capability API 1.48.
-- `attackRoll`: `attack-vs-defense`에서는 필수이고, 해결 방식 자체의 풀을 던지는 `dice-pool`에서는 거부합니다. 주사위, 두 번 굴려 하나를 고르는지(`advantage`), 단일 주사위의 최대·최소 눈이 하는 일(`naturals.max`: `critical`, `hit`, `none`; `naturals.min`: `miss`, `none`), 치명타가 피해에 하는 일(`critical`: `double-dice`는 피해 주사위를 다시 굴림, `max-dice`는 최고 눈을 한 번 더함, `none`은 일반 명중)을 정합니다. 특별한 눈에는 판정과 마찬가지로 주사위 하나가 필요합니다. 전투 안의 내성 굴림도 같은 주사위를 굴립니다. `criticalFrom`은 치명타 눈을 넓힙니다. 공격자 시트에서 읽는 값으로, 치명타로 세는 가장 낮은 자연 눈입니다. 시트에 19라고 적힌 5e Champion이라면 `{ "field": "critical_from" }`입니다. 주사위의 최고 눈으로 제한하며, 2 미만은 범위가 전혀 없다는 뜻이고(필드를 0으로 둔 캐릭터처럼 최고 눈만), 단일 주사위와 `critical`로 설정한 `naturals.max`가 필요합니다. Capability API 1.81.
+- `attackRoll`: `attack-vs-defense`에서는 필수이고, 해결 방식 자체의 풀을 던지는 `dice-pool`에서는 거부합니다. 주사위, 두 번 굴려 하나를 고르는지(`advantage`), 단일 주사위의 최대·최소 눈이 하는 일(`naturals.max`: `critical`, `hit`, `none`; `naturals.min`: `miss`, `none`), 치명타가 피해에 하는 일(`critical`: `double-dice`는 피해 주사위를 다시 굴림, `max-dice`는 최고 눈을 한 번 더함, `double-total`은 그 타격이 굴린 값의 두 배를 줌, `none`은 일반 명중; [성공 네 등급](#four-degrees-of-success) 참고)을 정합니다. 특별한 눈에는 판정과 마찬가지로 주사위 하나가 필요합니다. 전투 안의 내성 굴림도 같은 주사위를 굴립니다. `criticalFrom`은 치명타 눈을 넓힙니다. 공격자 시트에서 읽는 값으로, 치명타로 세는 가장 낮은 자연 눈입니다. 시트에 19라고 적힌 5e Champion이라면 `{ "field": "critical_from" }`입니다. 주사위의 최고 눈으로 제한하며, 2 미만은 범위가 전혀 없다는 뜻이고(필드를 0으로 둔 캐릭터처럼 최고 눈만), 단일 주사위와 `critical`로 설정한 `naturals.max`가 필요합니다. Capability API 1.81. `outcomes: "resolution"`은 공격과 내성이 선언한 결과 구간을 읽게 합니다([성공 네 등급](#four-degrees-of-success) 참고).
+  `multipleAttack`(Capability API 1.856)은 턴의 첫 공격 뒤에 오는 공격마다 페널티를 줍니다. `steps`는 페널티를 -100부터 0까지 최대 여섯 개까지 나열하며, 마지막 페널티가 그 뒤로 계속 반복됩니다. `[-5, -10]`은 첫 공격에 페널티가 없고, 두 번째 공격에 -5, 세 번째와 그 뒤 모든 공격에 -10이라는 뜻입니다. `lighter`에는 `lighter`로 표시한 공격에 쓸 단계가 들어가며, 선택적 `column`은 `attacks` 목록의 행을 표시하는 불리언 열을 지정합니다. `dice-pool`이나 `symbol-pool` 전투는 합산한 굴림에 숫자를 더하는 방식이므로 이를 거부합니다. [이어지는 공격과 비용이 더 드는 행동](#later-attacks-and-actions-that-cost-more)을 참고하세요.
 - `economy`: 필수입니다. `budgets`는 한 턴에 가질 수 있는 행동 예산으로 ID, 라벨, `per`(`turn`은 보유자 자신의 턴 시작 시, `round`는 새 라운드 시작 시 보충), `count`를 갖습니다. 처음 선언한 예산이 주 예산이며 표준 행동이 이를 소모합니다. `movement`는 선택적 값 참조로, 자체 거리 단위로 한 턴에 걸을 수 있는 거리입니다. 보드 위 전투에서 읽습니다('위치' 참고).
 - `attacks`: 선택 사항입니다. 행이 무기가 되는 시트 목록입니다. `name`은 행 이름을 정하는 텍스트 열, `damage.dice`는 주사위 열이며, `toHit.ability`, `toHit.proficiency`, `toHit.bonus`, `damage.ability`, `damage.bonus`, `damage.type`은 각각 같은 목록의 열을 지정합니다. `ability` 열은 자체 능력치 ID 중 하나를 담는 `enum`이며 그 밖의 값은 아무것도 더하지 않습니다. `proficiency` 열은 `boolean`이며 참일 때 숙련 보너스를 더합니다. 읽을 수 있는 주사위가 없는 행은 공격이 아니므로 같은 목록의 밧줄은 밧줄일 뿐입니다. `toHit.skill`은 기술 ID 하나를 담는 `enum` 열을 지정합니다. 행은 그 기술 판정이 더하는 값을 더하며, 행 자체의 `ability`가 능력치를 지정하면 판정의 `with=`가 바꾸는 것과 똑같이 기술의 능력치 대신 그것을 씁니다(Capability API 1.47). `abilityChoices`는 행의 능력치 열에 있는 값을 자체 능력치 ID 둘 이상에 대응시킵니다(Capability API 1.793). 이를 읽는 행은 명중에 가장 많이 더하는 능력치로 공격하고, 같은 능력치로 피해를 줍니다. SRD 5.1의 Finesse를 표현하려고 마련한 것으로, 열의 값에 `finesse`를 포함하고 `{ "finesse": ["str", "dex"] }`로 작성합니다. 그 값 자체가 능력치이거나, 시트에 없는 능력치를 지정하거나, 능력치 열에서 제공하는 값이 아니면 거부합니다. `toHit.sheetBonus`(Capability API 1.800)는 시트에서 읽은 숫자를 명중에 더합니다. `value`는 어떤 값 참조든 가능하며, `when: { "column": ..., "equals": ... }`는 해당 열에 그 값이 있는 행에만 적용하도록 제한합니다. SRD 5.1의 Archery는 "원거리 무기로 하는 공격 굴림에 +2 보너스"를 주며, `reach` 값0인 행에서 특성 열의 `listSum`을 읽으므로 투척하는 단검에는 보너스가 없습니다. `strikes`는 이 목록의 예산을 한 번 쓸 때 얻는 타격 횟수를 정하는 선택적 값 참조입니다. 보유한 타격이 없을 때 행을 선택하면 예산을 쓰고 남은 타격을 손에 넣습니다. 하나라도 보유하는 동안 `strikes`를 선언한 모든 행은 예산을 전혀 쓰지 않으므로, 다른 무기와 표적을 고르고 사이에 걷는 행동이 메뉴에서 자연스럽게 가능합니다. `strikesCappedBy`는 목록이 몇 번의 타격을 주든 해당 행 자체를 한 번으로 제한하는 불리언 열입니다. 사용자 횟수와 관계없이 턴당 한 번 발사하는 무기를 위한 것으로, SRD 5.1의 Loading 속성을 표현하려고 마련했습니다. 어차피 한 번 지불해 한 번만 타격하는 목록에서는 의미가 없어 거부합니다. 보유한 타격은 한 목록이 아닌 전투원의 것입니다. 두 무기 목록이 모두 `strikes`를 선언한 캐릭터는 어느 행으로 공격하든 같은 보유분을 소모합니다. 얻은 턴이 끝나면 지웁니다. 별도 선언이 없는 목록은 한 번 지불해 한 번 타격하며, 이 기능 이전의 모든 전투와 같습니다.
 
@@ -167,7 +170,9 @@
 
 - `abilities`: 선택 사항입니다. 카탈로그 표시가 있는 행이 능력이 되는 시트 목록으로, `battle.skills`와 똑같이 `onlyWhen`, `alwaysWhen`으로 거릅니다. 각 능력의 효과는 원본 항목의 `mechanics`입니다. 블록은 기본으로 쓰는 `budget`, 명중 굴림을 하는 항목에 더하는 `toHit`, 항목의 내성 굴림 목표인 `saveDifficulty`를 정합니다. 항목 자체의 내성이든 부여한 상태를 끝내는 내성이든, 들어갈 목록에 `saveDifficulty`가 없으면 내성을 요구하는 항목을 거부합니다. 목표가 없는 내성은 항상 성공하기 때문입니다.
   Capability API 1.108부터 `byColumn: { "column": "class", "values": { "cleric": { "toHit": { "derived": "spell_attack_cleric" }, "saveDifficulty": { "derived": "spell_dc_cleric" } }, "wizard": { "toHit": { "derived": "spell_attack_wizard" }, "saveDifficulty": { "derived": "spell_dc_wizard" } } }`은 행의 클래스에 따라 참조를 고릅니다. 클레릭 3 / 위저드 2는 클레릭의 공격을 숙련과 Wisdom으로, DC를 8에 그 공격을 더한 값으로 파생하고, 위저드의 것은 대신 Intelligence로 파생할 수 있습니다. 열은 원본 목록에 있어야 하며 `values`는 항목 1~20개를 가집니다. 각 항목은 두 참조 중 하나를 대체할 수 있으며, 생략한 참조, 열 값이 없는 경우, 나열되지 않은 값은 원본 자체의 참조를 유지합니다. 전투, 시트의 행 요약, Game Master의 요약은 같은 행별 숫자를 읽습니다. `stamp`와 `byColumn`은 모두 schemaVersion 2와 capabilityApi 1.108 이상이 필요합니다.
-- `standard`: 선택 사항이며 고정 목록 `dash`, `disengage`, `dodge`, `help`, `hide`, `ready`에서 고릅니다. `dodge`(회피자에 대한 공격을 두 번 굴려 나쁜 결과 유지)와 `help`(도움받은 아군의 다음 공격을 두 번 굴려 좋은 결과 유지)는 항상 해결합니다. `dash`(같은 이동 허용량을 한 번 더 얻음)와 `disengage`(이번 턴에 걸어서 벗어나도 아무도 공격하지 못함)는 보드에서는 해결하고 보드 밖에서는 기록합니다. `hide`와 `ready`는 허용하지만 아직 아무 효과가 없습니다.
+  `actions`(Capability API 1.856)는 `{ "column": "beats" }`로, 행을 한 번 쓰면 예산을 얼마나 쓰는지 같은 목록의 숫자 열에서 읽습니다. 1부터 10까지의 정수만 유효합니다. 비어 있거나 0이거나 그 밖의 값은 1로 읽습니다. 항목 자체의 `mechanics.actions`가 먼저입니다. [이어지는 공격과 비용이 더 드는 행동](#later-attacks-and-actions-that-cost-more)을 참고하세요.
+- `standard`: 선택 사항이며 고정 목록 `dash`, `disengage`, `dodge`, `help`, `hide`, `ready`에서 고릅니다. `dodge`(회피자에 대한 공격을 두 번 굴려 나쁜 결과 유지)와 `help`(도움받은 아군의 다음 공격을 두 번 굴려 좋은 결과 유지)는 항상 해결합니다. `dash`(같은 이동 허용량을 한 번 더 얻음)와 `disengage`(이번 턴에 걸어서 벗어나도 아무도 공격하지 못함)는 보드에서는 해결하고 보드 밖에서는 기록합니다. `hide`는 `combat.hiding`이 실제 굴림으로 만들지(Capability API 1.287) 않는 한 사용자를 숨은 상태로 표시만 합니다. `ready`는 `combat.readying`이 실제로 만들지(Capability API 1.288) 않는 한 사용자가 준비했다고 표시만 할 뿐 아무것도 보류하지 않습니다. 둘 다 [Ready](ruleset-mechanics.md)에서 설명합니다.
+- `standardCosts`: 선택 사항입니다(Capability API 1.856). 주 예산이 하나보다 클 때 표준 행동이 그 예산을 얼마나 쓰는지입니다. `{ "ready": 2 }`는 Ready가 둘을 쓰게 합니다. 각 가격은 1부터 10까지의 정수이며, 지정한 각 행동은 `standard` 목록에 있어야 합니다. 항목이 다른 예산으로 허용하는 표준 행동은 여전히 그 예산을 하나 씁니다.
 - `standardEffects`: 선택 사항으로 표준 행동의 플래그가 담지 못하는 부분입니다. 현재는 `dodge`에만 있습니다. `{ "dodge": { "saves": ["dex_save"] } }`는 회피가 지속되는 동안 어떤 내성을 두 번 굴려 좋은 결과를 쓸지 정합니다. 시트가 선언한 내성만 지정하고, `standard` 목록에 `dodge`가 있을 때만 사용하세요. 생략하면 회피는 기존과 정확히 같습니다. 맞기 어려워질 뿐 다른 효과는 없습니다. `{ "help": { "beside": true } }`(Capability API 1.771)는 상대 옆에 있을 때만 돕기를 제공하며, 그 도움은 도움을 준 전투원 옆에 있던 상대에게만 적용됩니다. `standard` 목록에 `help`가 있어야 합니다.
 - `conditions`: 선택 사항입니다. 자체 상태 ID를 효과에 대응시켜 시트와 전투의 상태가 하나의 기록이 되게 합니다. 중독된 캐릭터는 전투 후에도 중독 상태입니다. 효과는 고정 목록입니다. `own-attacks-advantage`, `own-attacks-disadvantage`, `attacks-against-advantage`, `attacks-against-disadvantage`, `attacks-against-adjacent-advantage`, `attacks-against-far-disadvantage`, `attacks-from-adjacent-critical`, `cannot-act`, `cannot-react`, `speed-zero`, `half-move-to-stand`, `ends-on-damage`, `own-saves-advantage`, `own-saves-disadvantage`, `own-checks-advantage`, `own-checks-disadvantage`, `resist-all`, `cannot-target-source`, `cannot-target-source-side`(1.278), `cannot-approach-source`입니다. `failsSaves`는 굴리지 않고 실패하는 내성을 지정합니다. 거리나 이동이 필요한 여섯 가지(`attacks-against-adjacent-advantage`, `attacks-against-far-disadvantage`, `attacks-from-adjacent-critical`, `speed-zero`, `half-move-to-stand`, `cannot-approach-source`)는 보드가 있는 전투에서 읽으며 없는 전투에서는 의미가 없습니다('위치' 참고). `cannot-react` 보유자는 걷기로 열리는 응답 창에서 제외되므로 응답을 요청받지 않습니다. 효과 옆에는 키 네 개가 더 있습니다.
   - `modifiers`: 상태가 유지되는 동안 바꾸는 숫자입니다. 아래 상태가 바꾸는 숫자를 참고하세요.
@@ -326,6 +331,69 @@
 ```
 
 Brave는 `conditions: ["frightened"]`를 씁니다. Magic Resistance는 생물의 시트 파생 단계나 트랙 단계에서 `saves` 없이 `magic: true`를 씁니다. 행동의 `applies`는 내성이 상태를 막아도 셈에 들며, 그 피해는 모든 `plus` 절을 포함합니다. 피해 이름은 대소문자 구분 없이 비교합니다. 마법은 1.101의 `"magical"` 성질을 뜻합니다. 카탈로그 `mechanics.qualities`(피해가 없어도), 생물 행동의 `damage.qualities`, 무기 아이템의 태그입니다. 주문은 그 성질을 지녀야 하며, 이름이나 카탈로그만으로 마법이 되지 않습니다. `saveWhenDamaged`와 `saveEnds.at: "damaged"`를 포함해 상태를 끝내는 내성은 그 상태에 대한 내성일 뿐입니다. 집중 내성과 죽음 내성은 아무것에 대한 것도 아닙니다. 전투 밖에서 Game Master의 내성 요청에는 구조화된 출처나 상태가 없으므로 `against`는 그 요청과 일치하지 않습니다. 시트, 아이템 세부 정보, 전투 세부 정보, Game Master 시트 요약이 이 제한을 보여 줍니다. schemaVersion 2와 capabilityApi 1.134 이상이 필요합니다.
+
+<a id="four-degrees-of-success"></a>
+
+### 성공 네 등급
+
+일부 시스템은 공격이나 내성을 네 가지 결과 중 하나로 읽습니다. 대성공, 성공, 실패, 대실패입니다. `attackRoll.outcomes`를 `"resolution"`으로 설정하면 전투는 단순한 명중이나 빗나감 대신 `resolution.outcomes`에 선언한 결과 구간을 읽습니다. 구간을 선언하는 것만으로는 충분하지 않습니다. 스위치가 없으면 전투는 늘 하던 대로 굴리고 비교합니다. Capability API 1.855가 필요합니다.
+
+이 스위치에는 요구 사항이 다섯 가지 있으며, 하나라도 빠지면 규칙 집합을 거부합니다.
+
+- `resolution.kind`는 `"dice-sum"`이어야 합니다. 합산 굴림만 방어나 난이도보다 얼마나 넘었는지를 가지기 때문입니다.
+- `resolution.outcomes`가 선언되어 있고 `by: "margin"`으로 읽어야 합니다. 굴림이 방어나 난이도보다 얼마나 넘었는지를 읽는 방식입니다.
+- `attackRoll.dice`는 주사위 하나여야 합니다.
+- `attackRoll.naturals`는 `max`와 `min`이 모두 `none`이어야 합니다. 대신 `resolution.outcomes.naturals: "shift"`로 자연 눈이 구간을 옮기게 하세요.
+- `criticalFrom`이 없어야 합니다.
+
+각 구간은 이름이 아니라 플래그로 읽습니다.
+
+| 구간 | 공격 결과 | 기본 내성이 받는 것 |
+| -------------------- | -------------- | ------------------ |
+| 치명타 및 성공 | 치명타 | 피해 없음 |
+| 성공 | 명중 | 절반, 내림 |
+| 실패 | 빗나감 | 전부 |
+| 치명타 및 실패 | 빗나감 | 두 배 |
+
+내성 굴림이 있는 전투는 공격과 같은 주사위(`attackRoll.dice`)를 쓰므로, 같은 구간이 내성도 읽습니다. 내성의 결과는 그 구간을 따르므로, 내성이 성공했는지 묻는 모든 규칙은 구간의 답을 봅니다. Legendary Resistance는 실패를 평범한 성공으로 바꾸므로 기본 내성은 절반을 받습니다. Evasion은 어떤 성공에서도 아무것도 받지 않고, 어떤 실패에서도 절반을 받습니다. 내성의 `failedBy`는 구간이 아니라 숫자상의 차이를 그대로 읽으므로, 실패를 성공 구간으로 끌어올린 자연 20은 굴림이 얼마나 모자랐는지를 바꾸지 않습니다. 상태에서 오는 피해 수정치는 `half` 뒤에서와 마찬가지로 기본 몫을 적용한 뒤에 적용됩니다.
+
+`onSuccess: "basic"`은 내성의 새 값입니다. 행동이나 항목의 `save`에서 `none`, `half`, `negates` 옆에, `plus` 절 자체의 `save`에서 `none`, `half` 옆에 둡니다. `attackRoll.outcomes`가 `"resolution"`이 아니면 거부합니다.
+
+`critical: "double-total"`은 그 타격이 굴린 값, 즉 주사위와 고정값을 합친 값의 두 배를 첫 피해와 모든 `plus` 절에 줍니다. 배율이 적용된 총합을 두 배로 만들며, `double-dice`는 주사위만 다시 굴리고 고정 부분은 그대로 둡니다. 공격자 자신의 피해 수정치는 더하기든 빼기든 함께 두 배가 되지만, 대상의 피해 감소는 두 배가 되지 않습니다. 치명타에서만 있는 절은 다시 두 배가 되지 않습니다. 이 값은 스위치가 있든 없든 작동합니다.
+
+공격 이벤트는 결과가 들어간 구간을 밝히며, 전투 로그는 "hit", "miss", "critical" 대신 그 구간을 출력합니다. 굴림 뒤에 효과가 결과를 바꾸면(예: Adamantine이 치명타를 명중으로 바꿈) 이벤트는 새 결과에 해당하는 규칙 집합의 구간을 밝히고, 맞는 구간이 없으면 구간을 밝히지 않습니다. 이벤트의 `outcome`은 여전히 `hit`, `miss`, `critical`입니다.
+
+내성 이벤트는 굴림이 들어간 구간을 밝힙니다. Legendary Resistance가 실패한 내성을 성공으로 바꾸면, 내성 이벤트는 굴린 구간을 그대로 유지하고 로그에 그 뒤로 Legendary Resistance 줄이 이어집니다.
+
+다음은 2e Remaster 규칙의 성공 등급으로, 자연 20이나 자연 1이 결과를 한 구간 옮깁니다.
+
+```json
+"resolution": {
+  "kind": "dice-sum",
+  "dice": { "count": 1, "sides": 20 },
+  "outcomes": {
+    "by": "margin",
+    "naturals": "shift",
+    "tiers": [
+      { "id": "critical_success", "label": "Critical success", "atLeast": 10, "success": true, "critical": true },
+      { "id": "success", "label": "Success", "atLeast": 0, "success": true },
+      { "id": "failure", "label": "Failure", "atLeast": -9 },
+      { "id": "critical_failure", "label": "Critical failure", "critical": true }
+    ]
+  }
+},
+"combat": {
+  "kind": "attack-vs-defense",
+  "attackRoll": {
+    "dice": { "count": 1, "sides": 20 },
+    "naturals": { "max": "none", "min": "none" },
+    "critical": "double-total",
+    "outcomes": "resolution"
+  }
+}
+```
+
+`{ "save": "reflex", "difficulty": 20, "onSuccess": "basic" }`처럼 쓴 내성은 대성공에서 아무것도 받지 않고, 성공에서 절반, 실패에서 전부, 대실패에서 두 배를 받습니다. 실패에서 한 값으로, 대실패에서 더 높은 값으로 상태를 주는 것처럼 구간이 대상에게 적용하는 내용은 아직 읽지 않습니다. 상태에는 올릴 값이 없기 때문입니다.
 
 <a id="a-fight-thrown-in-pools-dice-pool"></a>
 
@@ -507,6 +575,13 @@ Engine은 플레이어와 상대 모두 각 편이 가진 기호로 가장 가�
 - `gives`: `[{ "budget": "action", "count": 1 }]`, 최대 네 개입니다. 사용하는 순간 해당 예산에 더합니다. 더한 뒤의 상한은 턴의 원래 양에 선물한 양을 더한 값이므로 다음 턴을 위해 모아 둘 수 없습니다.
 - `standard`: `{ "actions": ["dash", "disengage", "hide"], "budget": "bonus" }`. 보유자는 해당 예산으로 그 표준 행동을 할 수 있습니다. 일반 행동 옆에 `standard:<id>@<budget>`으로 제시됩니다. 허용만 제공하는 항목 자체는 메뉴에 나오지 않습니다. 허용은 누가 실행하는 행동이 아니기 때문입니다.
 
+두 키가 공격이나 사용에 드는 비용을 더 정합니다(Capability API 1.856). 메뉴에서 고르는 모든 항목과 아이템의 `use`에 붙일 수 있습니다.
+
+- `actions`: 1부터 10까지의 정수로, 한 번 쓸 때 예산을 얼마나 쓰는지입니다. 생략하면 1입니다. 가격 전액은 예산 하나에서 나옵니다. 항목 자체의 예산(그 `budget`, 또는 그 목록의 예산)이거나, 상태의 `grants`가 항목을 위해 주는 예산 하나입니다. 상태가 항목 자체의 예산에 더하는 추가 행동도 가격에 포함됩니다. 부여한 예산은 별개이며 항목 자체의 예산에 절대 더해지지 않으므로, 한쪽에 2를 두고 다른 쪽에 1을 두어도 셋이 드는 사용을 지불하지 못합니다. 사용은 예산 하나가 가격 전액을 보유할 때만 제시됩니다. `free`와 함께 쓸 수 없고, `standard`나 `hiding` 허용만 주는 항목에도 쓸 수 없으며(허용은 누가 실행하는 행동이 아니기 때문입니다), `budget`을 지정하지 않은 `rescue`와 함께 쓸 수도 없습니다(지불할 것이 없기 때문입니다). 항목 자체의 숫자가 목록의 `actions` 열보다 먼저입니다.
+- `lighter: true`: 이 항목으로 하는 공격은 평소 단계 대신 `combat.attackRoll.multipleAttack`의 `lighter` 단계를 씁니다. 그 단계가 작성되지 않았으면 거부합니다. 아이템의 `attack`도 같은 키를 받습니다.
+
+[이어지는 공격과 비용이 더 드는 행동](#later-attacks-and-actions-that-cost-more)을 참고하세요.
+
 새로운 `kind: "rider"` 항목은 지속 효과입니다. 아무도 실행하지 않고 메뉴에도 없으며, 각 기간에서 처음 조건을 만족하는 명중에 피해 절 하나를 자동으로 더합니다. `rider`만 가지고 그 밖의 실행할 내용은 갖지 않습니다.
 
 ```json
@@ -615,6 +690,7 @@ Engine은 플레이어와 상대 모두 각 편이 가진 기호로 가장 가�
   - `recharge`: `{ "dice": { "count": 1, "sides": 6 }, "from": 5 }`. 전투 시작 시 사용 가능하고, 사용하면 소모되며, 생물 자신의 턴 시작에 굴려 `from` 이상이면 다시 돌아옵니다. 어느 결과든 주사위를 로그에 남깁니다.
   - `damage.alternatives`(Capability API 1.102): 첫 양 대신 주는 양 최대 네 개이며, 각각 `{ "when": ..., "dice": "1d10", "flat": 3 }`이고 처음으로 성립하는 것이 이깁니다. 유형, 절, 성질은 행동 자체의 것을 유지합니다. `"when": "twoHanded"`는 생물이 `"shield": true`를 가지지 않는 한 성립하며, 5e의 "양손으로 사용하면 참격 피해 8 (1d10 + 3)"입니다. `"when": { "selfHealthAtMost": 0.5 }`는 체력이 최대치의 그 비율 이하인 동안 성립하며, 무리의 "무리의 체력이 절반 이하이면 관통 피해 5 (2d4)"입니다. 메뉴의 예측과 타격 모두 현재 상태 그대로 읽습니다.
   - `sequence`: 같은 블록의 다른 행동들을 순서대로 나열하며 각자 표적이 있습니다. **한 행동으로 두 번 공격하는 생물은 이렇게 작성합니다.** 예산 한 번으로 전체 연속 행동을 지불합니다. 연속 행동 자체는 별도 내용을 갖지 않으며 다른 연속 행동을 지정할 수 없습니다.
+  - `actions`와 `lighter`(Capability API 1.856): `actions`는 한 번 쓸 때 예산을 얼마나 쓰는지로 1부터 10까지의 정수이며(생략하면 1), `lighter: true`는 이 행동의 공격이 `combat.attackRoll.multipleAttack`의 `lighter` 단계를 쓰게 합니다. 연속 행동은 자체 `actions`로 한 번만 지불하며, 그 안에 나열한 행동에는 가격을 다시 매기지 않습니다. `free`, `signature`, `lair` 행동은 예산을 쓰지 않으므로 `actions`를 받지 않습니다. [이어지는 공격과 비용이 더 드는 행동](#later-attacks-and-actions-that-cost-more)을 참고하세요.
   - `signature`: `{ "cost": n }`. 예산 대신 생물 자체 점수로 지불하며 다른 사람이 행동할 때만 사용할 수 있습니다. 전투는 한 턴과 다음 턴 사이의 창에서 제시합니다('창' 참고).
   - `reaction`: 카탈로그 항목의 `mechanics.reaction`과 같은 객체입니다('창' 참고). 이 행동은 어느 턴의 메뉴에도 없고 대신 지정한 순간에 제공됩니다. 반응은 고유 행동을 겸할 수 없으며 연속 행동이 반응을 만들 수도 없습니다.
   - `self: true`: 다른 누군가가 아니라 생물 자신에게 적용되므로 `targetCount`나 `area`를 갖지 않습니다. 둘 다 Capability API 1.46이 필요합니다. Parry는 둘 다 해당하며, 방어에 2를 더하는 `parrying` 상태를 씁니다.
@@ -926,11 +1002,132 @@ burst, size 2, aimed at X        cone, size 3, aimed right      line, size 3, ai
     지면 아무 일도 없습니다. 붙잡기 실패가 바로 그것입니다.
 - **`from: { "holding": "held" }`**는 행동자에게 그 상태를 건 사람만 겨루기의 대상으로 삼고, 그 상태가 유지되는 동안에만 메뉴에 올립니다. 벗어나기를 표현하는 방법입니다.
 - **`reach`**는 자체 거리 단위로 닿는 거리이며, 생략하면 옆 칸입니다. `reach`와 `push`에는 `combat.distance`가 필요합니다.
-- **`strike: true`**는 행동이 여러 번의 타격을 얻을 때 공격처럼 타격 하나를 대신할 수 있게 합니다. 먼저 하면 예산을 쓰고 나머지 타격을 손에 남기며, 타격을 보유한 상태에서 하면 그중 하나를 씁니다. 5e 참조 규칙은 붙잡기와 밀치기를 이렇게 합니다.
+- **`strike: true`**는 행동이 여러 번의 타격을 얻을 때 공격처럼 타격 하나를 대신할 수 있게 합니다. 먼저 하면 예산을 쓰고 나머지 타격을 손에 남기며, 타격을 보유한 상태에서 하면 그중 하나를 씁니다. 5e 참조 규칙은 붙잡기와 밀치기를 이렇게 합니다. `strike` 겨루기도 `combat.attackRoll.multipleAttack`에서 공격으로 세며, 공격하는 쪽의 굴림이 페널티를 받습니다. 방어하는 쪽의 굴림은 절대 받지 않습니다.
+- **`actions`**(Capability API 1.856)는 겨루기를 한 번 쓸 때 예산을 얼마나 쓰는지로, 1부터 10까지의 정수이며 생략하면 1입니다.
 - **메뉴에서** 겨루기는 자체 그룹을 가지며 승리 확률을 표시합니다. Engine이 조종하는 상대는 다른 것처럼 평가하되 신중하게 합니다. 붙잡기나 밀치기는 무언가를 준비하는 것이고, 벗어나기는 붙잡혀 있을 때만 가장 가치가 큽니다. 상대를 조종하는 Game Master는 같은 메뉴에서 고릅니다.
 - Game Master가 창작한 상대의 판정은 명중 확률과 마찬가지로 그 단계에 맞춰 제한합니다.
 
 겨루기는 패키지 규칙 집합에서 Capability API 1.43입니다.
+
+<a id="later-attacks-and-actions-that-cost-more"></a>
+
+### 이어지는 공격과 비용이 더 드는 행동
+
+어떤 시스템은 턴에 행동 세 개를 주고, 어떤 일에는 그중 두 개를 쓰게 하며, 첫 공격 이후의 모든 공격에 페널티를 줍니다. 두 묶음의 키가 이를 표현하며, 둘 다 Capability API 1.856이 필요합니다. 어느 것도 쓰지 않은 규칙 집합은 이전처럼 진행되며, 예전에는 잘못되었지만 이제는 모든 규칙 집합에서 올바르게 된 비용 세 가지만 다릅니다.
+
+- 무료 타격과 짝지은 순간이동은 타격을 먼저 하면 순간이동의 비용이 듭니다. 예전에는 무료였습니다.
+- 다른 주문을 복제하는 주문을 거쳐 시전한 무료 주문은 그 복제 주문의 비용이 듭니다. 예전에는 무료였습니다.
+- 자체 목록 행이 없는 주문 변형을 생물이 시전하거나, 상태가 허용하거나, 아이템이나 생물에 저장해 두면 그 주문 목록의 예산을 씁니다. 예전에는 규칙 집합의 주 예산을 썼습니다.
+
+#### 이어지는 공격의 페널티
+
+`attackRoll` 안에 `multipleAttack`을 쓰세요. 턴의 첫 공격은 페널티가 없고, 두 번째는 첫 단계, 세 번째는 두 번째 단계를 받으며, 마지막 단계가 그 뒤 모든 공격에 반복됩니다.
+
+```json
+"combat": {
+  "attackRoll": {
+    "dice": { "count": 1, "sides": 20 },
+    "multipleAttack": {
+      "steps": [-5, -10],
+      "lighter": { "column": "nimble", "steps": [-4, -8] }
+    }
+  }
+}
+```
+
+- **공격으로 세는 것.** 명중 굴림을 하는 모든 것입니다. 무기, 주문 공격, 생물의 행동, `sequence` 안의 각 공격, `strike`로 표시한 겨루기입니다. 겨루기의 페널티는 공격하는 쪽의 굴림에만 적용되며 방어하는 쪽에는 절대 적용되지 않습니다.
+- **대상이 여럿이어도 공격 하나.** 여러 대상이나 범위를 겨눈 한 번의 사용은 공격 하나입니다. 그 안의 모든 굴림이 같은 페널티를 받습니다.
+- **공격자 자신의 턴에만.** 자신의 턴에 반응으로 하는 공격은 다른 공격처럼 셉니다. 자신의 턴이 아닐 때 하는 공격은 페널티를 받지도, 세지도 않으며, 본거지 행동과 전설 행동도 마찬가지입니다.
+- **준비한 공격**은 사용자가 준비했을 때의 자리를 차지합니다. 공격 하나를 한 뒤 준비했으면 두 번째 공격입니다. 준비한 뒤에 하는 공격은 그 자리를 바꾸지 않습니다.
+- **다음 턴으로 미룬 공격**은 명중할 때 한 번 세며, 시작한 턴에는 세지 않습니다.
+- **가벼운 공격.** 하는 공격이 어느 단계를 쓸지 정합니다. 무기를 불리언 열로 표시하고 그 열을 `lighter.column`에 지정하거나, 카탈로그 항목의 `mechanics`, 생물의 행동, 아이템의 `attack`에 `lighter: true`를 쓰세요. `lighter.steps` 없이 `lighter`를 어디에 쓰든 거부합니다.
+- **합산 주사위에만.** `dice-pool`이나 `symbol-pool` 전투는 `multipleAttack`을 거부합니다.
+- **플레이어가 보는 것.** 메뉴의 확률, 창의 확률, 상대가 저울질하는 확률 모두 페널티를 포함합니다. 로그는 턴 안에서의 자리로 이름을 붙입니다. "12 + 9 - 5 (second attack) = 16", 그다음 "third attack", 그다음 "attack 4"처럼 이어집니다.
+
+#### 비용이 하나보다 큰 행동
+
+행동에 `actions`로 가격을 매기세요. 1부터 10까지의 정수입니다. 가격의 출처는 첫 번째로 성립하는 것입니다.
+
+1. 항목 자체의 `actions`: 카탈로그 항목의 `mechanics`, 아이템의 `use`, 생물의 행동, 겨루기입니다.
+2. 능력 목록의 `actions` 열: `combat.abilities`에서 `{ "list": "knacks", "budget": "beats", "actions": { "column": "beats" } }`는 각 행의 가격을 `beats` 열에서 읽습니다. 열은 1부터 10까지의 정수일 때만 셉니다. 비어 있거나 0이거나 그 밖의 값은 1로 읽습니다.
+3. 1.
+
+가격은 이렇게 지불합니다.
+
+- **예산 하나에서 전부.** 행동은 예산 하나가 가격 전액을 보유할 때만 제시됩니다. 상태가 행동 자체의 예산에 더하는 추가 행동은 그 예산 안에 있으므로 포함됩니다. 상태가 부여하는 예산은 별개입니다. 행동자의 자체 예산에 절대 더해지지 않으므로, 혼자서 가격 전액을 보유할 때만 그 행동을 지불합니다.
+- **한 번 써서 여러 타격.** 공격 목록이 한 번의 사용(`strikes`)으로 여러 타격을 사면 가격은 그 사용의 것이며, 손에 남은 타격은 무료로 남습니다.
+- **표준 행동.** `standardCosts`가 이름으로 가격을 매깁니다. `"standardCosts": { "ready": 2 }`. 항목이 다른 예산으로 허용하는 표준 행동은 그 항목 행의 `actions` 열이 무엇을 말하든 여전히 그 예산을 하나 씁니다.
+- **Ready.** 비용이 하나인 행동만 준비할 수 있으며, 준비에는 `standardCosts.ready`가 듭니다. 준비한 행동을 발동시키는 반응은 하나가 듭니다.
+- **보류한 시전과 여러 턴에 걸친 시전.** 다음 턴으로 보류한 시전이나 여러 턴이 걸리는 시전은 지불할 때마다 자체 가격을 지불합니다.
+- **여전히 하나.** 유지(`sustains`), 영역 옮기기, 무언가 떨쳐내기, 무언가 줍기는 하나가 듭니다.
+- **플레이어가 보는 것.** 비용이 하나보다 큰 선택지는 "Spends 2 × Beat"처럼 그렇게 밝히고, 예산 표시에 그 숫자가 나옵니다. Game Master의 메뉴도 같습니다. 상대는 두 행동짜리 선택지의 가치를 행동 하나당으로 비교하므로, 하나보다 조금 더 값어치 있는 주문을 위해 좋은 공격 두 번을 포기하지 않습니다. 거부 문구는 예산이 비어 있었다는 말만 하지 않고 가격에 모자랐다고 알립니다.
+
+#### 행동 세 개를 쓰는 턴
+
+이 예시는 Ember Roads의 `act` 예산을 턴마다 비트 세 개로 바꿉니다(ID는 `act` 그대로입니다. 겨루기와 Second Breath가 그 ID로 예산을 쓰고 주기 때문입니다). 그중 둘을 쓰는 주문, 가벼운 단검, 둘이 드는 Ready가 있습니다. 이 두 규칙이 건드리는 키만 보여 주며, 블록의 나머지는 위의 Ember Roads와 같습니다. `gear` 목록에 `attacks`에서 이름을 지정한 열과 불리언 `nimble` 열이 있고, `knacks` 목록에 숫자 열 `beats`가 있는 시트를 위한 예시입니다.
+
+```json
+"combat": {
+  "attackRoll": {
+    "dice": { "count": 1, "sides": 20 },
+    "multipleAttack": {
+      "steps": [-5, -10],
+      "lighter": { "column": "nimble", "steps": [-4, -8] }
+    }
+  },
+  "economy": {
+    "budgets": [
+      { "id": "act", "label": "Beat", "per": "turn", "count": 3 },
+      { "id": "answer", "label": "Answer", "per": "round", "count": 1 }
+    ]
+  },
+  "standard": ["dodge", "ready"],
+  "standardCosts": { "ready": 2 },
+  "readying": { "budget": "answer" },
+  "attacks": [
+    {
+      "list": "gear",
+      "budget": "act",
+      "name": "name",
+      "toHit": { "ability": { "column": "swing" } },
+      "damage": { "dice": { "column": "damage" }, "ability": { "column": "swing" }, "type": { "column": "harm" } }
+    }
+  ],
+  "abilities": [{ "list": "knacks", "budget": "act", "actions": { "column": "beats" } }]
+}
+```
+
+`knacks` 목록에서 명중 굴림을 하고 자체 가격을 쓰는 항목입니다. 이 가격이 `beats` 열보다 먼저입니다.
+
+```json
+{
+  "id": "ember-lance",
+  "label": "Ember Lance",
+  "rows": [{ "list": "knacks", "values": { "name": "Ember Lance" } }],
+  "mechanics": {
+    "kind": "attack",
+    "attackRoll": true,
+    "amount": { "dice": "3d6" },
+    "damageType": "fire",
+    "actions": 2
+  }
+}
+```
+
+이 규칙으로 진행하는 두 턴은 다음과 같습니다.
+
+| 남은 비트 | 공격 | 굴림 페널티 |
+| --- | --- | --- |
+| 3 | Ember Lance, 2비트, 첫 공격 | 없음 |
+| 1 | 검 타격, 두 번째 공격 | -5 |
+
+| 남은 비트 | 공격 | 굴림 페널티 |
+| --- | --- | --- |
+| 3 | 단검 타격, 첫 공격 | 없음 |
+| 2 | 단검 타격, 두 번째 공격 | -4 |
+| 1 | 검 타격, 세 번째 공격 | -10 |
+
+검은 `nimble`로 표시되지 않았으므로 단검이 앞서 무엇을 썼든 세 번째 공격의 평소 단계를 받습니다. 상태가 비트 하나를 가져가면 턴에는 둘만 남습니다. Ember Lance는 여전히 제시되고, 그 뒤로는 아무것도 없습니다. Ready는 비트 둘이 들므로 둘이나 셋이 남았을 때 제시되며, 비트 하나짜리 공격은 보류할 수 있지만 Ember Lance는 안 됩니다. 캐릭터의 턴에 공격을 하나 한 뒤 준비한 검 타격은 다른 사람의 턴에 -5로 발동합니다. 먼저 준비하고 그 뒤에 타격을 하면 페널티 없이 발동합니다. 본거지 행동이나 전설 시전은 빌린 턴에 합니다. 생물 자체 턴에 무엇이 남았든 가격을 지불할 만큼 비트를 빌리며, 자기 공격을 세 번 한 뒤에도 페널티를 받지 않습니다.
 
 <a id="windows-holding-the-fight-open"></a>
 
@@ -1135,6 +1332,7 @@ burst, size 2, aimed at X        cone, size 3, aimed right      line, size 3, ai
 
 - **단순한 보드를 넘어서는 것:** 장애물 위 비행이 없습니다. 생물은 자신의 걷기, 탈것의 걷기, 순간이동, 밀어내는 것(겨루기, 항목, 생물 행동, 영역), 그리고 끌고 가는 사람에 의해서만 움직입니다.
 - **겨루기는 단순합니다.** 겨루기 굴림은 창을 열지 않지만, 겨루기가 일으킨 낙하에는 응답할 수 있습니다.
+- **걷기는 무료입니다.** 턴은 걷기 전부로 시작하고 `dash`는 그것을 한 번 더합니다. 움직이는 데는 예산이 들지 않으므로, 모든 이동이 행동을 쓰는 시스템은 아직 그렇게 표현할 수 없습니다.
 - **항목이 기다릴 수 있는 순간은 `used`, `aimed`, `hit`, `harmed`, `falls`, `turn-start` 여섯 가지뿐입니다**(위 '창' 참고). Engine이 항목을 위해 감지하는 순간입니다. 다른 두 창, 즉 누군가 벗어나는 순간과 두 턴 사이의 멈춤은 전투 자체가 열며 항목이 요청할 순간이 아닙니다. 내성을 굴릴 때나 죽음을 위한 순간은 없습니다.
 - **연쇄하지 않습니다.** 전투는 창을 스택이 아닌 하나만 유지하므로 창 안에서 생긴 것은 다른 창을 열지 않습니다. 대응 자체에 다시 대응할 수 없고, 반응이 가하는 효과도 추가 순간을 열지 않으며, 창 안에서 한 공격은 명중해도 보류되지 않습니다. 창 도중에 일어난 응답 가능한 낙하는 창이 닫힐 때까지 보류되었다가 차례로 묻습니다.
 - **공격 굴림만 명중입니다.** 굴림 없이 닿는 것(명중하는 다트, 모두가 내성을 굴리는 범위)은 `hit` 순간을 열지 않습니다.

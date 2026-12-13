@@ -359,6 +359,33 @@ Wszystkie komponenty interfejsu korzystają z kontrolowanych właściwości (val
 
 **Edytory pełnostronicowe używają `EditorHeader`.** Rysuje on przycisk Wstecz, kafelek ikony, nazwę, opcjonalne zakładki sekcji, akcje i przycisk Zamknij w jednym z dwóch układów. Z `nav` (zakładkami sekcji) reguły zagęszczenia `mari-editor-header--with-nav` dopasowują rozmiary wszystkiego do zakładek. Bez niego akcje dostają na telefonach własny wiersz, a przycisk Zapisz pokazuje tam tylko ikonę. Nazwa, zawartość kafelka i przyciski to sloty, więc każdy edytor zachowuje własne pole nazwy i własne kontrolki. Twórz przyciski nagłówka za pomocą `EditorSaveButton` i `EditorHeaderAction`: ich etykieta jest zawsze jednocześnie podpowiedzią i nazwą dostępną dla technologii wspomagających. Dodaj tam slot lub element, zamiast ręcznie budować nagłówek w edytorze.
 
+### Który wspólny element wybrać
+
+Sięgaj po te elementy, zanim napiszesz własną kontrolkę albo funkcję pomocniczą: prywatna kopia nie dostaje poprawek wprowadzanych we wspólny element. Ścieżki są względne wobec `packages/client/src/`.
+
+| Do czego | Czego użyć | Plik |
+| --- | --- | --- |
+| Okno dialogowe albo wysuwany panel od dołu na telefonie | `Modal`, z `footer` na przyciski | `components/ui/Modal.tsx` |
+| Potwierdzenie, pytanie o wartość, alert albo krótki wybór | `showConfirmDialog`, `showPromptDialog`, `showAlertDialog`, `showChoiceDialog` | `lib/app-dialogs.ts` |
+| Menu albo mały panel obok przycisku lub pola | `Popover`, z `MenuItems` na wiersze menu | `components/ui/Popover.tsx` |
+| Escape, kliknięcia poza i Wstecz dla warstwy | `useDismiss` | `hooks/use-dismiss.ts` |
+| Jedna wartość ze stałej listy | `Select` (zobacz [Selektory i listy rozwijane](#pickers-and-dropdowns)) | `components/ui/Select.tsx` |
+| Pole wyszukiwania | `SearchInput` | `components/ui/SearchInput.tsx` |
+| Panel pól z tytułem w edytorze | `FieldGroup` | `components/ui/FieldGroup.tsx` |
+| Jedna opcja z kilku, jako rząd przycisków | `AgentSettingsSegmentedControl` (`variant="joined"` dla jednego obramowanego rzędu) | `components/chat/AgentSettingsControls.tsx` |
+| Pusta lista na pasku bocznym | `EmptyState` | `components/ui/EmptyState.tsx` |
+| Wiersz nagłówka folderu biblioteki | `LibraryFolderHeader` | `components/ui/LibraryFolderHeader.tsx` |
+| Pole liczbowe | `DraftNumberInput`: zachowuje wpisany tekst i zatwierdza wartość po utracie fokusu lub po naciśnięciu Enter | `components/ui/DraftNumberInput.tsx` |
+| Wskaźnik ładowania | `Spinner` | `components/ui/Spinner.tsx` |
+| Przycisk paska bocznego, panelu albo paska narzędzi | `.mari-chrome-control`, z modyfikatorami takimi jak `--primary`, `--small`, `--icon`, `--danger` | `styles/globals.css` |
+| Pole tekstowe w tym samym interfejsie | `.mari-chrome-field` (`--compact` dla mniejszej wysokości) | `styles/globals.css` |
+| Przyciski w stopce `Modal` albo w wysuwanym panelu telefonu | `SHEET_BUTTON_PRIMARY`, `SHEET_BUTTON_SECONDARY`, `SHEET_BUTTON_DESTRUCTIVE`, `SHEET_BUTTON_QUIET` | `components/ui/neutral-surface-styles.ts` |
+| Toast po nieudanej akcji | `toastError(error, fallback)` | `lib/error-text.ts` |
+| Zapytanie o media w komponencie | `useMatchMedia`, z nazwanym zapytaniem takim jak `PHONE_LAYOUT_QUERY` | `hooks/use-match-media.ts` |
+| Odczyt wybranego albo przeciągniętego pliku | `readBlobAsDataUrl` | `lib/read-file.ts` |
+
+Usunięcie najpierw pyta o potwierdzenie przez `showConfirmDialog({ ..., tone: "destructive" })`, nigdy przez przeglądarkowe `confirm()`.
+
 ## Klient API (`lib/api-client.ts`)
 
 Cała komunikacja z serwerem przechodzi przez obiekt `api`:
@@ -380,9 +407,11 @@ import { api, ApiError } from "@/lib/api-client";
 
 Błędy zgłaszane są jako `ApiError`, który niesie właściwości `status` i `message`.
 
+<a id="pickers-and-dropdowns"></a>
+
 ## Selektory i listy rozwijane
 
-Każda kontrolka do wyboru wartości otwiera wspólne okno selektora. Zmieniaj wygląd, styl wiersza lub szerokość selektorów wyłącznie w komponentach wspólnych wymienionych poniżej. Nie dodawaj natywnego `<select>` ani własnej listy w wyskakującym oknie. Aplikacja nie używa już żadnego z tych rozwiązań.
+Każda kontrolka do wyboru wartości otwiera wspólne okno selektora. Zmieniaj wygląd, styl wiersza lub szerokość selektorów wyłącznie w komponentach wspólnych wymienionych poniżej. Nie dodawaj natywnego `<select>` ani własnej listy w wyskakującym oknie.
 
 | Warstwa | Plik | Za co odpowiada |
 | --- | --- | --- |
@@ -400,7 +429,7 @@ Jak dodać selektor:
 - **Kilka elementów:** `PickerListField`. Escape i kliknięcie poza oknem zamykają je. Sam wybór go nie zamyka.
 - **Kontrolka, która nie jest polem** (np. przycisk "Link to Conversation" z krótką listą wyboru): użyj `useFieldWindow` dla stanu otwarcia i fokusu, `PickerWindow` przy przycisku i `PickerFolderList` lub wierszy `PickRow` wewnątrz.
 
-Selektor połączeń i modeli (`ConnectionSelect` / `ModelPicker`) nadal ma osobne okno. Galerie ikon (`StatIconPicker`), uzupełnianie tagów oraz menu kontekstowe i menu akcji mają własne interfejsy i nie są selektorami.
+Poza wspólnym selektorem są jeszcze: selektor połączeń i modeli (`ConnectionSelect` / `ModelPicker`, z własnym oknem) oraz menu statusu wpisu lorebooka (`LorebookEntryRow.tsx`, menu, które samo się umieszcza). Pozostałe kontrolki z własnymi powierzchniami nie są selektorami: galerie ikon (`StatIconPicker`), uzupełnianie tagów oraz menu kontekstowe i menu akcji.
 
 **Testowanie.** Przycisk `Select` ma `role="combobox"`, wybraną wartość w `data-value` i okno typu `dialog` nazwane etykietą pola. Wiersze mają `data-pick-row`. Wybrany wiersz przy wyborze pojedynczym ma `aria-current="true"`, a wiersze przy wyborze wielokrotnym mają `aria-pressed`. `e2e/select-field.ts` udostępnia `chooseOption` i `pickerLabels` w miejsce funkcji `selectOption` z Playwright używanej w starych natywnych polach.
 

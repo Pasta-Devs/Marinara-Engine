@@ -158,11 +158,11 @@ node scripts/run-regressions.mjs --filter logging-
 
 ### A4b. Запуск Windows
 
-**Текущее состояние.** Аренда определяет загрузку ОС через `readBootId()` в `file-backed-store.ts`, запускающий PowerShell каждый раз (около 1,5–2 с в Windows), плюс запрос идентичности `reg.exe`.
+**Текущее состояние.** Аренда определяет загрузку ОС через `readBootId()` в `platform/writer-lease.ts`, запускающий PowerShell каждый раз (около 1,5–2 с в Windows), плюс запрос идентичности `reg.exe`.
 
 **Дополнения.**
 
-- `STORAGE_CACHE_WINDOWS_BOOT_ID` кеширует точный результат на одну загрузку ОС в `DATA_DIR/.writer-boot-id.json` (`db/writer-boot-id-cache.ts`). Ничего в `LOCALAPPDATA`.
+- `STORAGE_CACHE_WINDOWS_BOOT_ID` кеширует точный результат на одну загрузку ОС в `DATA_DIR/.writer-boot-id.json` (`platform/writer-boot-id-cache.ts`). Ничего в `LOCALAPPDATA`.
 - Всегда активно: `reg.exe` и PowerShell получают `windowsHide`; запуск без консоли больше не вызывает мигание окна. Других эффектов нет.
 
 **Без изменений.** Логика аренды и проверка; при отключении проверка при каждом запуске.

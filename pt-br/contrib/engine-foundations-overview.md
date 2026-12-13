@@ -158,11 +158,11 @@ Todos estes comportamentos dependem de variáveis desligadas por padrão (exceto
 
 ### A4b. Inicialização no Windows
 
-**O que existe.** A concessão identifica a inicialização do sistema com `readBootId()` em `file-backed-store.ts`, executando PowerShell a cada início (cerca de 1,5 a 2 s no Windows) e uma consulta de identidade `reg.exe`.
+**O que existe.** A concessão identifica a inicialização do sistema com `readBootId()` em `platform/writer-lease.ts`, executando PowerShell a cada início (cerca de 1,5 a 2 s no Windows) e uma consulta de identidade `reg.exe`.
 
 **O que é adicionado.**
 
-- `STORAGE_CACHE_WINDOWS_BOOT_ID` guarda o resultado exato por inicialização do sistema em `DATA_DIR/.writer-boot-id.json` (`db/writer-boot-id-cache.ts`). Nada em `LOCALAPPDATA`.
+- `STORAGE_CACHE_WINDOWS_BOOT_ID` guarda o resultado exato por inicialização do sistema em `DATA_DIR/.writer-boot-id.json` (`platform/writer-boot-id-cache.ts`). Nada em `LOCALAPPDATA`.
 - Sempre ativo: `reg.exe` e PowerShell recebem `windowsHide`, evitando flashes de janela ao iniciar sem console. Nenhum outro efeito.
 
 **O que fica igual.** Lógica da concessão e consulta; desligada, consulta a cada início.

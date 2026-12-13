@@ -158,11 +158,11 @@ Alle Verhaltensänderungen hier sind Umgebungsoptionen, die standardmäßig aus 
 
 ### A4b. Windows-Start
 
-**Bisheriger Stand.** Die Schreibsperre erkennt den Betriebssystemstart mit `readBootId()` in `file-backed-store.ts`: PowerShell bei jedem Start (etwa 1,5 bis 2 s unter Windows) plus Identitätsabfrage mit `reg.exe`.
+**Bisheriger Stand.** Die Schreibsperre erkennt den Betriebssystemstart mit `readBootId()` in `platform/writer-lease.ts`: PowerShell bei jedem Start (etwa 1,5 bis 2 s unter Windows) plus Identitätsabfrage mit `reg.exe`.
 
 **Ergänzungen.**
 
-- `STORAGE_CACHE_WINDOWS_BOOT_ID`: Exaktes Abfrageergebnis pro Betriebssystemstart in `DATA_DIR/.writer-boot-id.json` zwischenspeichern (`db/writer-boot-id-cache.ts`). Keine Daten unter `LOCALAPPDATA`.
+- `STORAGE_CACHE_WINDOWS_BOOT_ID`: Exaktes Abfrageergebnis pro Betriebssystemstart in `DATA_DIR/.writer-boot-id.json` zwischenspeichern (`platform/writer-boot-id-cache.ts`). Keine Daten unter `LOCALAPPDATA`.
 - Immer aktiv: `reg.exe` und PowerShell erhalten `windowsHide`. Serverstarts ohne Konsole lassen kein Fenster mehr aufblitzen; sonst keine Änderung.
 
 **Unverändert.** Sperrlogik und Abfrage selbst; ohne Einstellung weiterhin Abfrage bei jedem Start.

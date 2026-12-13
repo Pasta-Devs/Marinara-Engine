@@ -10,6 +10,7 @@
 - [战斗：由你自己的规则结算](#combat-a-fight-your-own-rules-resolve)
   - [各个键](#every-key)
   - [针对状态、伤害或魔法的豁免](#saves-against-conditions-damage-or-magic)
+  - [四级成功](#four-degrees-of-success)
   - [以骰池进行的战斗：dice-pool](#a-fight-thrown-in-pools-dice-pool)
   - [以符号骰进行的战斗：symbol-pool](#a-fight-thrown-in-symbol-dice-symbol-pool)
   - [最低伤害骰](#minimum-damage-dice)
@@ -22,6 +23,7 @@
   - [服务器如何用你的块处理战斗](#what-a-fight-does-with-your-block-on-the-server)
   - [屏幕显示](#on-screen)
   - [对抗：擒抱、推撞、挣脱](#contests-grabbing-shoving-breaking-free)
+  - [后续攻击和花费更多的行动](#later-attacks-and-actions-that-cost-more)
   - [窗口：让战斗等待](#windows-holding-the-fight-open)
   - [尚未支持](#not-yet)
 
@@ -151,7 +153,7 @@
 - `health`：必填。战斗扣除的对象。可以是 `{ "pool": "grit" }`，表示向下扣减的实时池；若有临时缓冲，伤害先扣缓冲。也可以是 `{ "track": "harm" }`，表示需要标记的伤势轨道。伤势轨道必须同时指定 `damageKinds`。还可以用 `{ "track": "wounds" }` 指定从 `min` 向上填到 `max` 的普通轨道（没有 `levels` 或 `boxes`；Capability API 1.383）：伤害增加点数，治疗扣除点数；轨道达到 `max` 就退出战斗，与池降到零相同。Genesys 的 Wounds(伤势) 就是一例，以 Wound Threshold(伤势阈值) 为 `max`；如果系统规定超过阈值才倒下，就将 `max` 设为阈值加一。普通生命轨道从其 `default` 开始（不用 `startFrom`），不能从 `max` 开始，也不接受 `damageKinds`。人物卡计算出的 `max` 属于每个角色自己，与池的最大值一样。任何轨道都不提供临时点数。
 - `defense`：必填的值引用。可以是玩家输入的字段，或由你计算的派生值。
 - `initiative`：必填。开始时投一次的骰子，以及可选的调整值引用。同值时调整值较高者优先，再按战斗建立时的顺序排列。`"each": "round"` 在每个新轮次开始时让所有人重新投先攻，使用当时的调整值（因此读取伤势轨道的调整值在受伤后会更慢），该轮从新顺序中的第一位开始。Capability API 1.47。`dice-pool` 战斗可以改为以骰池投先攻：`pool`(值引用) 是骰子数量，其成功数加上 `plus` 就是先攻数字，此时旁边不能有 `dice` 或 `modifier`。`resource` 需要 `pool`，它会保留这个数字并允许攻击改变它（见下文“会被攻击改变的先攻”）。Capability API 1.48。
-- `attackRoll`：在 `attack-vs-defense` 下必填，在 `dice-pool` 下会被拒绝，因为后者掷的是结算规则自己的骰池。指定骰子、是否投两次取其一(`advantage`)、单骰最大与最小点数的效果(`naturals.max`：`critical`、`hit` 或 `none`；`naturals.min`：`miss` 或 `none`)，以及重击对伤害的影响(`critical`：`double-dice` 再投一次伤害骰，`max-dice` 加一次最高骰面，`none` 则是普通命中)。特殊骰面和检定一样，需要单颗骰子。战斗内的豁免也投相同的骰子。`criticalFrom` 扩大重击点数：它是从攻击者人物卡读取的值，即算作重击的最低自然点数，例如对于人物卡写着 19 的 5e Champion，写 `{ "field": "critical_from" }`。它受骰子最高面的约束，低于 2 的值表示完全没有范围（只有最高面，就像该字段保持为 0 的角色），并且需要单颗骰子且 `naturals.max` 设为 `critical`。Capability API 1.81。
+- `attackRoll`：在 `attack-vs-defense` 下必填，在 `dice-pool` 下会被拒绝，因为后者掷的是结算规则自己的骰池。指定骰子、是否投两次取其一(`advantage`)、单骰最大与最小点数的效果(`naturals.max`：`critical`、`hit` 或 `none`；`naturals.min`：`miss` 或 `none`)，以及重击对伤害的影响(`critical`：`double-dice` 再投一次伤害骰，`max-dice` 加一次最高骰面，`double-total` 造成这一击所掷结果的两倍，`none` 则是普通命中；见[四级成功](#four-degrees-of-success))。特殊骰面和检定一样，需要单颗骰子。战斗内的豁免也投相同的骰子。`criticalFrom` 扩大重击点数：它是从攻击者人物卡读取的值，即算作重击的最低自然点数，例如对于人物卡写着 19 的 5e Champion，写 `{ "field": "critical_from" }`。它受骰子最高面的约束，低于 2 的值表示完全没有范围（只有最高面，就像该字段保持为 0 的角色），并且需要单颗骰子且 `naturals.max` 设为 `critical`。Capability API 1.81。`outcomes: "resolution"` 让攻击和豁免读取你的结果档(见[四级成功](#four-degrees-of-success))。`multipleAttack`（Capability API 1.856）会为回合中第一次之后的每次攻击减去一个惩罚：`steps` 列出这些惩罚，从 -100 到 0，最多六项，最后一项重复。`[-5, -10]` 表示第一次攻击无惩罚，第二次 -5，第三次及之后每次 -10。`lighter` 给出标记为 `lighter` 的攻击所用的档位，其可选的 `column` 指定一个是或否的列，用来标记 `attacks` 列表中要套用的行。`dice-pool` 或 `symbol-pool` 战斗会拒绝它，因为它要往求和的投掷中加一个数字。见[后续攻击和花费更多的行动](#later-attacks-and-actions-that-cost-more)。
 - `economy`：必填。`budgets` 是一个回合可持有的行动额度，包含 ID、标签、`per`(`turn` 在持有者自己的回合开始时补充，`round` 在新轮开始时补充)和 `count`。你首先声明的额度是主额度，标准行动消耗它。`movement` 是可选的值引用，表示按你自己的距离单位，一回合可以走多远。它由棋盘上的战斗读取(见“位置”)。
 - `attacks`：可选。其行为武器的人物卡列表。`name` 是给行命名的文本列，`damage.dice` 是骰子列；`toHit.ability`、`toHit.proficiency`、`toHit.bonus`、`damage.ability`、`damage.bonus` 和 `damage.type` 各自指定同一列表中的列。`ability` 列是保存某个自定义属性 ID 的 `enum`，不属于属性 ID 的值不作任何加成。`proficiency` 列是 `boolean`，设为真时加入熟练加值。没有可读骰子的行不是攻击，所以同一列表中的绳索仍只是绳索。`toHit.skill` 指定保存某个技能 ID 的 `enum` 列：该行加上这项技能检定所加的值；如果行指定了自己的 `ability`，就用它代替技能的属性，与检定的 `with=` 替换方式完全相同（Capability API 1.47）。`abilityChoices` 将行的属性列中的某个值映射到两个或更多规则集中的属性 ID（Capability API 1.793）：读取该值的行会使用其中命中加值最高的属性攻击，并用同一属性计算伤害。它正是为了表达 SRD 5.1 的 Finesse 属性而设，写作 `{ "finesse": ["str", "dex"] }`，并将 `finesse` 列入该列的可选值。如果这个值本身就是一个属性、指定了人物卡没有的属性，或不在任何属性列的可选值中，就会被拒绝。`toHit.sheetBonus`(Capability API 1.800) 将从人物卡读取的数字加到命中上：`value` 是任意值引用，`when: { "column": ..., "equals": ... }` 则将其限制为仅作用于指定列等于该值的行。SRD 5.1 的 Archery 规定“使用远程武器所做的攻击掷骰获得 +2 加值”，它在 `reach` 为 0 的行上读取特性列的 `listSum`，因此投掷匕首不会获得此加值。`strikes` 是可选的值引用，说明消耗一次该列表额度能获得几次打击。手中没有剩余打击时选取一行，会消耗额度并将其余打击交到手中；只要手中还有，所有声明了 `strikes` 的行都不再消耗额度，因此换武器、换目标、在两次攻击间行走，都自然地由菜单支持。`strikesCappedBy` 指定一个布尔列，无论列表一次给出几次打击，该列都将自己所在的行限制为一次。这用于无论使用者攻击次数多少，每回合都只能发射一次的武器；它正是为了表达 SRD 5.1 的 Loading 属性而设。若列表本来就一次消耗只给一次打击，该设置毫无意义，会被拒绝。手中的打击属于参战者，不属于某个列表：如果角色的两个武器列表都声明 `strikes`，不论挥动哪一行，都消耗同一份剩余打击。它们在获得它们的回合结束时清除。未声明此项的列表一次消耗获得一次打击，与该功能出现前的所有战斗相同。
 
@@ -165,8 +167,9 @@
   }
   ```
 
-- `abilities`：可选。其带目录标记的行为能力的人物卡列表，使用 `onlyWhen` 和 `alwaysWhen`，完全按 `battle.skills` 的方式筛选。每个能力的效果取自条目自己的 `mechanics`；该块指定默认消耗的 `budget`、需要攻击检定的条目所加的 `toHit`，以及条目豁免所对抗的 `saveDifficulty`。如果条目要求豁免，无论是自己的豁免，还是结束其施加状态的豁免，而落入的列表没有 `saveDifficulty`，就会被拒绝：没有难度的豁免总会成功。从 Capability API 1.108 起，`byColumn: { "column": "class", "values": { "cleric": { "toHit": { "derived": "spell_attack_cleric" }, "saveDifficulty": { "derived": "spell_dc_cleric" } }, "wizard": { "toHit": { "derived": "spell_attack_wizard" }, "saveDifficulty": { "derived": "spell_dc_wizard" } } }` 按行的职业选择引用。cleric 3 / wizard 2 可以根据熟练加值加 Wisdom 推导牧师的攻击，根据 8 加该攻击推导 DC，法师的则改用 Intelligence。该列必须存在于来源的列表中，`values` 容纳 1 到 20 项。每一项都可以替换任一引用；省略的引用、缺失的列值或未列出的值，都保留来源自身的引用。战斗、人物卡的行摘要和 Game Master 的摘要读取相同的逐行数字。`stamp` 和 `byColumn` 都需要 schemaVersion 2 和 capabilityApi 1.108 或更新版本。
-- `standard`：可选，取自封闭列表 `dash`、`disengage`、`dodge`、`help`、`hide`、`ready`。`dodge`(攻击闪避者时投两次取较差结果)和 `help`(受助盟友下次攻击投两次取较好结果)始终会结算。`dash`(再获得相同移动额度)和 `disengage`(本回合走开时无人能借机攻击你)在棋盘上结算，无棋盘时仅记录。`hide` 和 `ready` 会接受，但目前没有效果。
+- `abilities`：可选。其带目录标记的行为能力的人物卡列表，使用 `onlyWhen` 和 `alwaysWhen`，完全按 `battle.skills` 的方式筛选。每个能力的效果取自条目自己的 `mechanics`；该块指定默认消耗的 `budget`、需要攻击检定的条目所加的 `toHit`，以及条目豁免所对抗的 `saveDifficulty`。如果条目要求豁免，无论是自己的豁免，还是结束其施加状态的豁免，而落入的列表没有 `saveDifficulty`，就会被拒绝：没有难度的豁免总会成功。从 Capability API 1.108 起，`byColumn: { "column": "class", "values": { "cleric": { "toHit": { "derived": "spell_attack_cleric" }, "saveDifficulty": { "derived": "spell_dc_cleric" } }, "wizard": { "toHit": { "derived": "spell_attack_wizard" }, "saveDifficulty": { "derived": "spell_dc_wizard" } } }` 按行的职业选择引用。cleric 3 / wizard 2 可以根据熟练加值加 Wisdom 推导牧师的攻击，根据 8 加该攻击推导 DC，法师的则改用 Intelligence。该列必须存在于来源的列表中，`values` 容纳 1 到 20 项。每一项都可以替换任一引用；省略的引用、缺失的列值或未列出的值，都保留来源自身的引用。战斗、人物卡的行摘要和 Game Master 的摘要读取相同的逐行数字。`stamp` 和 `byColumn` 都需要 schemaVersion 2 和 capabilityApi 1.108 或更新版本。`actions`（Capability API 1.856）写作 `{ "column": "beats" }`：一行每使用一次要花掉多少额度，从同一列表的数字列读取。1 到 10 的整数才算数。空白、0 或其他任何内容都按 1 读取。条目自己的 `mechanics.actions` 优先。见[后续攻击和花费更多的行动](#later-attacks-and-actions-that-cost-more)。
+- `standard`：可选，取自封闭列表 `dash`、`disengage`、`dodge`、`help`、`hide`、`ready`。`dodge`(攻击闪避者时投两次取较差结果)和 `help`(受助盟友下次攻击投两次取较好结果)始终会结算。`dash`(再获得相同移动额度)和 `disengage`(本回合走开时无人能借机攻击你)在棋盘上结算，无棋盘时仅记录。`hide` 只会把使用者标为隐藏，除非 `combat.hiding` 让它成为真正的掷骰（Capability API 1.287）。`ready` 只会把使用者标为已准备，不保留任何东西，除非 `combat.readying` 让它真正生效（Capability API 1.288）；[Ready](ruleset-mechanics.md) 对两者都有说明。
+- `standardCosts`：可选（Capability API 1.856）。标准行动在第一个额度上花费超过一点时，说明它花多少：`{ "ready": 2 }` 让 Ready 花两点。每个价格是 1 到 10 的整数，列出的每个行动都必须在你的 `standard` 列表中。条目在另一个额度上授予的标准行动，仍然花该额度的一点。
 - `standardEffects`：可选，表达标准行动标记本身无法涵盖的部分。目前仅 `dodge` 有此项：`{ "dodge": { "saves": ["dex_save"] } }` 指定闪避期间哪些自定义豁免投两次取较好结果。只能指定人物卡已声明的豁免，并且 `standard` 列表必须含有 `dodge`。省略后闪避与原来完全相同：更难被命中，仅此而已。`{ "help": { "beside": true } }`(Capability API 1.771) 只在与对手相邻时提供协助，而且该协助仅对当时与协助者相邻的对手生效；`standard` 列表必须含有 `help`。
 - `conditions`：可选。将你自己的状态 ID 映射到效果，使人物卡状态和战斗状态成为同一份记录，中毒角色战后仍然中毒。效果取自封闭列表：`own-attacks-advantage`、`own-attacks-disadvantage`、`attacks-against-advantage`、`attacks-against-disadvantage`、`attacks-against-adjacent-advantage`、`attacks-against-far-disadvantage`、`attacks-from-adjacent-critical`、`cannot-act`、`cannot-react`、`speed-zero`、`half-move-to-stand`、`ends-on-damage`、`own-saves-advantage`、`own-saves-disadvantage`、`own-checks-advantage`、`own-checks-disadvantage`、`resist-all`、`cannot-target-source`、`cannot-target-source-side`(1.278) 和 `cannot-approach-source`。`failsSaves` 指定在该状态下无须投骰便失败的豁免。需要距离或移动的六项(`attacks-against-adjacent-advantage`、`attacks-against-far-disadvantage`、`attacks-from-adjacent-critical`、`speed-zero`、`half-move-to-stand`、`cannot-approach-source`)由有棋盘的战斗读取，没有棋盘时不产生效果(见“位置”)。`cannot-react` 会将持有者排除在走动打开的响应窗口之外，因此从不会征询其回应。效果旁还有四个键：
   - `modifiers`：状态持续期间它改变的数字。见下文“状态改变的数字”。
@@ -324,6 +327,69 @@
 ```
 
 Brave 使用 `conditions: ["frightened"]`。Magic Resistance 使用不带 `saves` 的 `magic: true`，写在生物由人物卡派生的等级或轨道等级上。行动的 `applies` 即使被豁免阻止也会计入；其伤害包括每个 `plus` 子项。伤害名称不区分大小写匹配。魔法是指 1.101 的 `"magical"` 性质：目录的 `mechanics.qualities`(即使没有伤害)、生物行动的 `damage.qualities`，或武器物品的标签。法术必须带有该性质；仅凭其名称或所在目录不能让它成为魔法。结束状态的豁免（包括 `saveWhenDamaged` 和 `saveEnds.at: "damaged"`）只针对该状态。专注豁免和死亡豁免不针对任何东西。在战斗外，Game Master 的豁免请求不带结构化的来源或状态；`against` 从不匹配这些请求。人物卡、物品详情、战斗详情和 Game Master 的人物卡摘要都会显示这些限制。需要 schemaVersion 2 和 capabilityApi 1.134 或更新版本。
+
+<a id="four-degrees-of-success"></a>
+
+### 四级成功
+
+有些系统把一次攻击或豁免读作四种结果之一：大成功、成功、失败或大失败。把 `attackRoll.outcomes` 设为 `"resolution"`，战斗就会读取你在 `resolution.outcomes` 里声明的结果档，而不是单纯的命中或未命中。只声明结果档本身还不够：没有这个开关，战斗仍像以往一样掷骰并比较。它需要 Capability API 1.855。
+
+这个开关有五项要求，缺一不可，否则规则集会被拒绝：
+
+- `resolution.kind` 为 `"dice-sum"`，因为只有求和掷骰才有超出防御或难度的差值。
+- 声明了 `resolution.outcomes`，并以 `by: "margin"` 读取，即掷骰结果超出防御或难度多少。
+- `attackRoll.dice` 是单颗骰子。
+- `attackRoll.naturals` 的 `max` 和 `min` 都是 `none`。要让结果档随自然点数移动，改用 `resolution.outcomes.naturals: "shift"`。
+- 没有 `criticalFrom`。
+
+每个结果档按其标志读取，而不是按名称：
+
+| 结果档 | 攻击算作 | 基础豁免承受 |
+| --- | --- | --- |
+| 重击且成功 | 重击 | 不受伤害 |
+| 成功 | 命中 | 减半，向下取整 |
+| 失败 | 未命中 | 全部 |
+| 重击且失败 | 未命中 | 双倍 |
+
+带豁免的战斗使用与攻击相同的骰子（`attackRoll.dice`），所以同样的结果档也读取豁免。豁免的结果跟随它所在的结果档，因此任何询问豁免是否成功的规则都会看到该档的答案。传奇抗性会把失败变成普通成功，所以基础豁免只承受一半。Evasion 在任意成功时不受伤害，在任意失败时承受一半。豁免的 `failedBy` 仍读取数字差值，而不是结果档，因此自然 20 把失败提升到成功档，不会改变掷骰差了多少。状态带来的伤害调整值在基础份额之后生效，和 `half` 之后一样。
+
+`onSuccess: "basic"` 是豁免的新取值。它用在行动或条目的 `save` 上，与 `none`、`half` 和 `negates` 并列；用在 `plus` 子项自身的豁免上时，与 `none` 和 `half` 并列。除非 `attackRoll.outcomes` 为 `"resolution"`，否则会被拒绝。
+
+`critical: "double-total"` 造成这一击所掷结果的两倍，骰子和固定值一起算，首项数值和每个 `plus` 子项都是如此。它翻倍的是缩放后的总数；`double-dice` 只再掷一次骰子，固定部分不变。攻击者自身的伤害调整值也随之翻倍，加值和减值都一样，但目标的伤害减免不会。只在重击时存在的子项不会再次翻倍。它无论有没有这个开关都能用。
+
+攻击事件会写出结果最终落入的结果档，战斗日志打印该结果档，而不是“hit”、“miss”或“critical”。当某个效果在掷骰之后改变结果，例如 Adamantine 把重击变成普通命中，事件会写出规则集为新结果指定的结果档；如果没有匹配的档，则不写结果档。事件的 `outcome` 仍是 `hit`、`miss` 或 `critical`。
+
+豁免事件会写出其掷骰落入的结果档。当传奇抗性把一次失败的豁免变成成功时，豁免事件仍保留掷骰所得的结果档，日志中随后会有一行传奇抗性的说明。
+
+这就是 2e Remaster 规则的四级成功，自然 20 或自然 1 会让结果移动一档：
+
+```json
+"resolution": {
+  "kind": "dice-sum",
+  "dice": { "count": 1, "sides": 20 },
+  "outcomes": {
+    "by": "margin",
+    "naturals": "shift",
+    "tiers": [
+      { "id": "critical_success", "label": "Critical success", "atLeast": 10, "success": true, "critical": true },
+      { "id": "success", "label": "Success", "atLeast": 0, "success": true },
+      { "id": "failure", "label": "Failure", "atLeast": -9 },
+      { "id": "critical_failure", "label": "Critical failure", "critical": true }
+    ]
+  }
+},
+"combat": {
+  "kind": "attack-vs-defense",
+  "attackRoll": {
+    "dice": { "count": 1, "sides": 20 },
+    "naturals": { "max": "none", "min": "none" },
+    "critical": "double-total",
+    "outcomes": "resolution"
+  }
+}
+```
+
+写成 `{ "save": "reflex", "difficulty": 20, "onSuccess": "basic" }` 的豁免，在大成功时不受伤害，成功时承受一半，失败时承受全部，大失败时承受双倍。结果档对目标施加什么——例如失败时施加某个数值的状态、大失败时施加更高的数值——目前还不会读取，因为状态没有可以调高的数值。
 
 <a id="a-fight-thrown-in-pools-dice-pool"></a>
 
@@ -505,6 +571,13 @@ Engine 为双方用已有符号购买价值最高的消费，对玩家和对手�
 - `gives`：`[{ "budget": "action", "count": 1 }]`，最多四项。使用瞬间向对应额度增加数量，增加后的上限为本回合原本可持有的量加赠送量，因此无法存到后续回合。
 - `standard`：`{ "actions": ["dash", "disengage", "hide"], "budget": "bonus" }`。持有者可以用该额度执行这些标准行动。它们以 `standard:<id>@<budget>` 的形式和普通行动并列提供；如果条目只有这种许可，条目自身就不会出现在菜单中，因为许可并不是人可以执行的动作。
 
+还有两个键说明一次攻击或一次使用要花多少（Capability API 1.856）。它们写在任何从菜单中选取的条目上，也写在物品的 `use` 上：
+
+- `actions`：1 到 10 的整数，即一次使用花掉多少额度。省略时为 1。整个价格出自同一个额度：条目自己的额度（其 `budget` 或它所在列表的），或状态的 `grants` 为它提供的某个额度。状态加在条目自身额度上的额外行动也算进价格。授予的额度是单独的，绝不会加到条目自身的额度上，所以一边剩两点、另一边剩一点，付不起一次花费三点的使用。只有某个额度持有一整个价格时，这次使用才会被提供。它不能与 `free` 并列，不能写在只授予 `standard` 或 `hiding` 许可的条目上（因为没人会执行这种条目），也不能与不指定 `budget` 的 `rescue` 并列（因为没有东西会支付它）。条目自己的数字先于列表的 `actions` 列。
+- `lighter: true`：用这个条目做出的攻击，改用 `combat.attackRoll.multipleAttack` 的 `lighter` 档位，而不是通常的档位。除非写下了那些档位，否则会被拒绝。物品的 `attack` 接受同一个键。
+
+见[后续攻击和花费更多的行动](#later-attacks-and-actions-that-cost-more)。
+
 新的 `kind: "rider"` 条目是被动效果：无人执行，永不上菜单，并会自动为每个周期内第一次符合条件的命中增加一个伤害子项。它携带 `rider`，不携带其他可执行内容：
 
 ```json
@@ -612,7 +685,7 @@ Engine 为双方用已有符号购买价值最高的消费，对玩家和对手�
   - `uses`：`{ "per": "encounter" | "day", "count": n }`。耗尽后该行动离开菜单。
   - `recharge`：`{ "dice": { "count": 1, "sides": 6 }, "from": 5 }`。开战时可用，使用后消耗；在生物自己的回合开始时投骰，达到 `from` 或更高便恢复。无论结果如何，日志都记录骰子。
   - `damage.alternatives`(Capability API 1.102)：最多四个代替其首项造成的数量，每个写作 `{ "when": ..., "dice": "1d10", "flat": 3 }`，第一个成立的生效。类型、子项和性质保持行动自身的。`"when": "twoHanded"` 在生物没有 `"shield": true` 时成立，即 5e 的“双手使用时造成 8 (1d10 + 3) 点挥砍伤害”；`"when": { "selfHealthAtMost": 0.5 }` 在其生命不超过其最大值的该比例时成立，即集群的“如果集群的生命值只剩一半或更少，则造成 5 (2d4) 点穿刺伤害”。菜单的预测和打击都按当前状态读取它。
-  - `sequence`：按顺序执行同一块的其他行动，每个行动有自己的目标。**一个行动攻击两次的生物就是这样编写的。** 一次额度支付整个序列。序列不携带自己的效果，也绝不能指定另一个序列。
+  - `sequence`：按顺序执行同一块的其他行动，每个行动有自己的目标。**一个行动攻击两次的生物就是这样编写的。** 一次额度支付整个序列。序列不携带自己的效果，也绝不能指定另一个序列。`actions` 和 `lighter`（Capability API 1.856）：`actions` 是一次使用花掉多少额度，为 1 到 10 的整数（省略时为 1），`lighter: true` 让其攻击采用 `combat.attackRoll.multipleAttack` 的 `lighter` 档位。一个序列按其自身的 `actions` 只支付一次，它所命名的行动不再计价。`free`、`signature` 或 `lair` 行动不消耗额度，因此不接受 `actions`。见[后续攻击和花费更多的行动](#later-attacks-and-actions-that-cost-more)。
   - `signature`：`{ "cost": n }`，使用生物自己的点数而非行动额度支付，并且仅在别人行动时可用：战斗会在一回合与下一回合之间的窗口提供它(见“窗口”)。
   - `reaction`：与目录条目的 `mechanics.reaction` 相同的对象（见“窗口”）：该行动不出现在任何回合的菜单上，而是在它指定的时刻提供。反应不能同时是招牌行动，任何序列也不能包含反应。
   - `self: true`：它作用于生物自身而不是别人，因此不带 `targetCount` 或 `area`。两者都需要 Capability API 1.46。Parry 就同时使用这两者，并带有一个让防御加 2 的 `parrying` 状态：
@@ -924,11 +997,132 @@ burst, size 2, aimed at X        cone, size 3, aimed right      line, size 3, ai
     失败没有任何效果，失败的擒抱就是这样。
 - **`from: { "holding": "held" }`** 让对抗只瞄准对行动者施加该状态的人，并且只在该状态持续时才出现在菜单上：挣脱就是这样表达的。
 - **`reach`** 以你的距离单位表示它能触及多远；省略时为相邻格。`reach` 和 `push` 需要 `combat.distance`。
-- **`strike: true`** 让它在一个行动买到多次打击时，像攻击一样占用其中一次：先选它时，消耗额度并把其余打击留在手中；手中已有打击时选它，则消耗其中一次。5e 参考规则集的擒抱和推撞就是这样做的。
+- **`strike: true`** 让它在一个行动买到多次打击时，像攻击一样占用其中一次：先选它时，消耗额度并把其余打击留在手中；手中已有打击时选它，则消耗其中一次。5e 参考规则集的擒抱和推撞就是这样做的。标记 `strike` 的对抗在 `combat.attackRoll.multipleAttack` 中也算一次攻击，攻击者一方的投掷承受惩罚。防守方的投掷从不承受。
+- **`actions`**（Capability API 1.856）是一次使用该对抗花掉多少额度：1 到 10 的整数，省略时为 1。
 - **在菜单上**，对抗有自己的分组，并显示获胜几率。Engine 扮演的对手会像评估其他选项一样评估对抗，但比较保守：擒抱或推撞是为后续做铺垫，挣脱价值最高，但只在被抓住时才有意义。扮演对手的 Game Master 从同一菜单中选择。
 - Game Master 自创的对手，其检定与命中几率一样受其档位约束。
 
 对抗对打包规则集要求 Capability API 1.43。
+
+<a id="later-attacks-and-actions-that-cost-more"></a>
+
+### 后续攻击和花费更多的行动
+
+有些系统让一个回合有三个行动，让有些事花掉其中两个，并为第一次之后的每次攻击减去一个惩罚。两组键表达这些，二者都需要 Capability API 1.856。完全不写它们的规则集运行起来和以前一样，只有三处此前算错、现在对所有规则集都已正确的花费除外：
+
+- 与免费打击搭配的传送，当打击先结算时，按传送的花费计算。以前它是免费的。
+- 通过复制他人的法术施放的免费法术，按那个法术的花费计算。以前它是免费的。
+- 没有自己列表行的法术变体，无论是生物施放、由状态许可，还是存放在物品或生物中，都花掉其法术所在列表的额度。以前它花的是规则集的第一个额度。
+
+#### 后续攻击的惩罚
+
+把 `multipleAttack` 写进 `attackRoll`。回合的第一次攻击不承受惩罚，第二次采用第一个档位，第三次采用第二个档位，之后的每次攻击都重复最后一个档位。
+
+```json
+"combat": {
+  "attackRoll": {
+    "dice": { "count": 1, "sides": 20 },
+    "multipleAttack": {
+      "steps": [-5, -10],
+      "lighter": { "column": "nimble", "steps": [-4, -8] }
+    }
+  }
+}
+```
+
+- **一次攻击算作什么。** 任何投掷命中的东西：武器、法术攻击、生物行动、`sequence` 中的每次攻击，以及标记 `strike` 的对抗。对抗的惩罚只加在攻击者的投掷上，从不加在防守者上。
+- **一次攻击，无论几个目标。** 一次使用指向多个目标，或覆盖一片区域，都算一次攻击。其中的每次投掷都承受同样的惩罚。
+- **只在攻击者自己的回合。** 在自己回合中作为反应做出的攻击，和其他攻击一样计数。不在自己回合做出的攻击不承受惩罚，也不计数，巢穴动作和传奇动作同样如此。
+- **准备好的攻击**采用其使用者准备它时它在回合中的位置。在一次攻击之后准备，它就是第二次攻击。准备之后再做出的攻击不会改变这一点。
+- **留到后续回合的攻击**在命中时计数一次，而不是在开始它的回合计数。
+- **轻巧的攻击。** 由正在做出的那次攻击决定采用哪些档位。用一个是或否的列标记武器，并在 `lighter.column` 中指定该列；或者在目录条目的 `mechanics`、生物行动或物品的 `attack` 上写 `lighter: true`。在任何地方写下 `lighter` 却没有 `lighter.steps`，都会被拒绝。
+- **只适用于求和的骰子。** `dice-pool` 或 `symbol-pool` 战斗会拒绝 `multipleAttack`。
+- **玩家看到什么。** 菜单上的几率、窗口中的几率，以及对手权衡时用的几率，都包含惩罚。日志按它在回合中的位置来称呼它：“12 + 9 - 5 (second attack) = 16”，然后是“third attack”，再往后是“attack 4”，以此类推。
+
+#### 花费超过一点的行动
+
+用 `actions` 给行动定价，取 1 到 10 的整数。价格的来源按以下顺序，先匹配到的为准：
+
+1. 条目自己的 `actions`：目录条目的 `mechanics`、物品的 `use`、生物行动或对抗。
+2. 能力列表的 `actions` 列：`combat.abilities` 中的 `{ "list": "knacks", "budget": "beats", "actions": { "column": "beats" } }` 从每行的 `beats` 列读取价格。只有 1 到 10 的整数才算列中的价格。空白、0 或其他任何内容都按 1 读取。
+3. 一。
+
+价格怎么支付：
+
+- **全部出自同一个额度。** 只有某个额度持有一整个价格时，行动才会被提供。状态加在行动自身额度上的额外行动也算数，因为它们就在那个额度里。状态授予的额度是单独的：它绝不会加到行动者自身的额度上，所以只有它自己持有整个价格时，才能为这个行动付款。
+- **一次花费买多次打击。** 如果攻击列表用一次花费买下多次打击（`strikes`），价格是为这次花费付的，留在手中的打击仍然免费。
+- **标准行动。** `standardCosts` 按名称给它们定价：`"standardCosts": { "ready": 2 }`。条目在另一个额度上授予的标准行动，仍然花该额度的一点，不管该条目所在行的 `actions` 列写的是什么。
+- **Ready。** 只有花费为一点的行动才能被准备，准备要花 `standardCosts.ready`。触发准备行动的这次反应花一点。
+- **留起和跨回合的施法。** 留到下一回合的施法，或需要好几个回合的施法，在每次付款时支付自己的价格。
+- **仍然是一点。** 维持（`sustains`）、移动区域、挣脱某物和捡起某物都花一点。
+- **玩家看到什么。** 花费多于一点的选项会说明这一点：“Spends 2 × Beat”，其额度标记会显示数字。Game Master 的菜单也说同样的话。对手按每个行动来比较一个两行动选项的价值，所以不会为了一个只比一次攻击略强的法术，放弃两次好的攻击。拒绝时会说额度不足以支付价格，而不只是说它已经空了。
+
+#### 三行动回合
+
+这个示例把 Ember Roads 的 `act` 额度改成一个回合三点 Beat（它的 id 仍是 `act`，因为对抗和 Second Breath 都以这个 id 花掉和赠予它）。它有一个花两点的法术、一把轻巧的刀，以及一个花两点的 Ready。它只展示这两条规则涉及的键；块的其余部分与上文 Ember Roads 的写法相同。它面向这样一张人物卡：其 `gear` 列表带有 `attacks` 中提到的各列和一个是或否的 `nimble` 列，其 `knacks` 列表带有一个数字列 `beats`。
+
+```json
+"combat": {
+  "attackRoll": {
+    "dice": { "count": 1, "sides": 20 },
+    "multipleAttack": {
+      "steps": [-5, -10],
+      "lighter": { "column": "nimble", "steps": [-4, -8] }
+    }
+  },
+  "economy": {
+    "budgets": [
+      { "id": "act", "label": "Beat", "per": "turn", "count": 3 },
+      { "id": "answer", "label": "Answer", "per": "round", "count": 1 }
+    ]
+  },
+  "standard": ["dodge", "ready"],
+  "standardCosts": { "ready": 2 },
+  "readying": { "budget": "answer" },
+  "attacks": [
+    {
+      "list": "gear",
+      "budget": "act",
+      "name": "name",
+      "toHit": { "ability": { "column": "swing" } },
+      "damage": { "dice": { "column": "damage" }, "ability": { "column": "swing" }, "type": { "column": "harm" } }
+    }
+  ],
+  "abilities": [{ "list": "knacks", "budget": "act", "actions": { "column": "beats" } }]
+}
+```
+
+`knacks` 列表中一个会投掷命中、并写下自己价格的条目，这个价格先于 `beats` 列：
+
+```json
+{
+  "id": "ember-lance",
+  "label": "Ember Lance",
+  "rows": [{ "list": "knacks", "values": { "name": "Ember Lance" } }],
+  "mechanics": {
+    "kind": "attack",
+    "attackRoll": true,
+    "amount": { "dice": "3d6" },
+    "damageType": "fire",
+    "actions": 2
+  }
+}
+```
+
+按这些规则进行的两个回合：
+
+| 剩余 Beat | 攻击 | 投掷上的惩罚 |
+| --- | --- | --- |
+| 3 | Ember Lance，两点 Beat，第一次攻击 | 无 |
+| 1 | 一次剑击，第二次攻击 | -5 |
+
+| 剩余 Beat | 攻击 | 投掷上的惩罚 |
+| --- | --- | --- |
+| 3 | 一次匕首击，第一次攻击 | 无 |
+| 2 | 一次匕首击，第二次攻击 | -4 |
+| 1 | 一次剑击，第三次攻击 | -10 |
+
+剑没有标记 `nimble`，所以它采用第三次攻击的普通档位，不管匕首之前采用的是哪个。若有状态拿走一点 Beat，回合就只剩两点：Ember Lance 仍会被提供，之后再没有别的。Ready 花两点 Beat，所以在剩两点或三点时才会被提供，而且它能保留一次花一点的攻击，却不能保留 Ember Lance。角色的回合中，在一次攻击之后准备的剑击，会在别人的回合以 -5 触发。若是先准备、之后才做出打击，则触发时没有惩罚。巢穴动作，或传奇施法，是在借来的回合中做出的：会借给它足够的 Beat 支付其价格，不管该生物自己的回合还剩多少，而且它不承受惩罚，即使它自己之前已经做过三次攻击。
 
 <a id="windows-holding-the-fight-open"></a>
 
@@ -1133,6 +1327,7 @@ burst, size 2, aimed at X        cone, size 3, aimed right      line, size 3, ai
 
 - **超出简易棋盘的内容**：不能飞越障碍。生物只会因自身的行走、坐骑的行走、传送、推动它的东西（对抗、条目、生物行动或区域），以及拖动它的人而移动。
 - **对抗很简单。** 其掷骰不会打开窗口，但它引起的坠落可以被回应。
+- **行走是免费的。** 回合开始时拥有完整的行走额度，疾走再加一份。移动不花任何额度，所以每个移动都要花一个行动的系统，目前还无法这样表达。
 - **条目只能等待六个时刻**：`used`、`aimed`、`hit`、`harmed`、`falls` 和 `turn-start`(见上文“窗口”)。这是 Engine 为条目感知的时刻；另外两种窗口，即有人脱离和两回合之间的暂停，由战斗本身打开，并不是条目可以请求的时刻。没有豁免投骰或死亡时刻。
 - **不会连锁。** 战斗保留一个窗口，而非窗口栈，因此窗口内发生的事情不会再开另一个窗口：反制不能再被反制，反应造成的效果不会打开后续时刻，窗口内进行的攻击命中时也不会暂停。窗口期间引起的可回应坠落会暂缓到窗口关闭，然后依次询问。
 - **只有攻击检定才算命中。** 不经攻击检定就生效的东西（必中的飞镖、所有人都要豁免的范围效果）不会打开 `hit` 时刻。

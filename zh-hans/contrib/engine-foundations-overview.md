@@ -158,11 +158,11 @@ node scripts/run-regressions.mjs --filter logging-
 
 ### A4b. Windows 启动
 
-**现有实现。** 写入租约通过 `file-backed-store.ts` 的 `readBootId()` 识别 OS 启动，每次运行 PowerShell（Windows 约 1.5 至 2 秒）及 `reg.exe` 身份探测。
+**现有实现。** 写入租约通过 `platform/writer-lease.ts` 的 `readBootId()` 识别 OS 启动，每次运行 PowerShell（Windows 约 1.5 至 2 秒）及 `reg.exe` 身份探测。
 
 **新增内容。**
 
-- `STORAGE_CACHE_WINDOWS_BOOT_ID` 按 OS 启动在 `DATA_DIR/.writer-boot-id.json` 缓存精确结果（`db/writer-boot-id-cache.ts`），不写入 `LOCALAPPDATA`。
+- `STORAGE_CACHE_WINDOWS_BOOT_ID` 按 OS 启动在 `DATA_DIR/.writer-boot-id.json` 缓存精确结果（`platform/writer-boot-id-cache.ts`），不写入 `LOCALAPPDATA`。
 - 始终启用：`reg.exe`/PowerShell 传入 `windowsHide`，无控制台启动不再闪现窗口，无其他影响。
 
 **保持不变。** 租约逻辑和探测本身不变；关闭时每次启动探测。

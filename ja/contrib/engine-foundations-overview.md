@@ -158,11 +158,11 @@ node scripts/run-regressions.mjs --filter logging-
 
 ### A4b. Windows起動
 
-**既存の仕組み。** 書き込みリースは`file-backed-store.ts`の`readBootId()`でOS起動を識別し、毎回PowerShell（Windowsで約1.5～2秒）と`reg.exe`による識別照会を実行します。
+**既存の仕組み。** 書き込みリースは`platform/writer-lease.ts`の`readBootId()`でOS起動を識別し、毎回PowerShell（Windowsで約1.5～2秒）と`reg.exe`による識別照会を実行します。
 
 **追加内容。**
 
-- `STORAGE_CACHE_WINDOWS_BOOT_ID`は正確な結果をOS起動ごとに`DATA_DIR/.writer-boot-id.json`へキャッシュします（`db/writer-boot-id-cache.ts`）。`LOCALAPPDATA`には書きません。
+- `STORAGE_CACHE_WINDOWS_BOOT_ID`は正確な結果をOS起動ごとに`DATA_DIR/.writer-boot-id.json`へキャッシュします（`platform/writer-boot-id-cache.ts`）。`LOCALAPPDATA`には書きません。
 - 常時有効：`reg.exe`とPowerShellに`windowsHide`を渡し、コンソールなしの起動でウィンドウが一瞬表示されるのを防ぎます。他の影響はありません。
 
 **変わらない点。** リース処理と照会自体は同じで、無効なら毎回照会します。

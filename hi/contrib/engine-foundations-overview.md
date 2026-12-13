@@ -158,11 +158,11 @@ node scripts/run-regressions.mjs --filter logging-
 
 ### A4b. Windows शुरुआत
 
-**मौजूदा व्यवस्था।** write lease `file-backed-store.ts` के `readBootId()` से OS boot पहचानता है, हर बार PowerShell (Windows पर लगभग 1.5 से 2 सेकंड) और `reg.exe` पहचान जांच चलाता है।
+**मौजूदा व्यवस्था।** write lease `platform/writer-lease.ts` के `readBootId()` से OS boot पहचानता है, हर बार PowerShell (Windows पर लगभग 1.5 से 2 सेकंड) और `reg.exe` पहचान जांच चलाता है।
 
 **नई चीज़ें।**
 
-- `STORAGE_CACHE_WINDOWS_BOOT_ID` हर OS boot का सटीक परिणाम `DATA_DIR/.writer-boot-id.json` में cache करता है (`db/writer-boot-id-cache.ts`)। `LOCALAPPDATA` में कुछ नहीं लिखता।
+- `STORAGE_CACHE_WINDOWS_BOOT_ID` हर OS boot का सटीक परिणाम `DATA_DIR/.writer-boot-id.json` में cache करता है (`platform/writer-boot-id-cache.ts`)। `LOCALAPPDATA` में कुछ नहीं लिखता।
 - हमेशा सक्रिय: `reg.exe`/PowerShell को `windowsHide` देते हैं, इसलिए बिना कंसोल शुरू होने पर विंडो नहीं चमकती। कोई अन्य प्रभाव नहीं।
 
 **अपरिवर्तित।** lease logic और जांच समान; बंद होने पर हर शुरुआत में जांच।

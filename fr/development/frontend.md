@@ -361,6 +361,33 @@ Tous les composants d'interface fonctionnent avec des props contrôlées (value 
 
 **Les éditeurs pleine page utilisent `EditorHeader`.** Il affiche le bouton de retour, la tuile d'icône, le nom, les onglets de section facultatifs, les actions et le bouton de fermeture, selon deux dispositions. Avec `nav` (les onglets de section), les règles de densité `mari-editor-header--with-nav` dimensionnent chaque élément par rapport aux onglets. Sans lui, les actions ont leur propre ligne sur téléphone et le bouton Enregistrer n'y affiche que son icône. Le nom, le contenu de la tuile et les boutons sont des emplacements personnalisables : chaque éditeur garde donc son propre champ de nom et ses propres commandes. Construis les boutons de l'en-tête avec `EditorSaveButton` et `EditorHeaderAction` : leur libellé sert toujours à la fois d'infobulle et de nom accessible. Ajoute un emplacement ou un élément à ce composant plutôt que de construire un en-tête à la main dans un éditeur.
 
+### Quel élément partagé utiliser
+
+Sers-toi de ces éléments avant d'écrire ton propre contrôle ou ta propre fonction utilitaire : une copie privée rate les correctifs apportés à l'élément partagé. Les chemins sont sous `packages/client/src/`.
+
+| Pour | Utilise | Depuis |
+| --- | --- | --- |
+| Une boîte de dialogue, ou un panneau inférieur sur téléphone | `Modal`, avec `footer` pour ses boutons | `components/ui/Modal.tsx` |
+| Une confirmation, une invite, une alerte ou un choix court | `showConfirmDialog`, `showPromptDialog`, `showAlertDialog`, `showChoiceDialog` | `lib/app-dialogs.ts` |
+| Un menu ou un petit panneau à côté d'un bouton ou d'un champ | `Popover`, avec `MenuItems` pour les lignes de menu | `components/ui/Popover.tsx` |
+| Échap, les clics à l'extérieur et Retour pour une couche | `useDismiss` | `hooks/use-dismiss.ts` |
+| Une valeur dans une liste fixe | `Select` (voir [Sélecteurs et menus déroulants](#pickers-and-dropdowns)) | `components/ui/Select.tsx` |
+| Un champ de recherche | `SearchInput` | `components/ui/SearchInput.tsx` |
+| Un panneau de champs avec titre dans un éditeur | `FieldGroup` | `components/ui/FieldGroup.tsx` |
+| Un choix parmi quelques-uns, sous forme de rangée de boutons | `AgentSettingsSegmentedControl` (`variant="joined"` pour une seule rangée bordée) | `components/chat/AgentSettingsControls.tsx` |
+| Une liste vide dans une barre latérale | `EmptyState` | `components/ui/EmptyState.tsx` |
+| La ligne d'en-tête d'un dossier de bibliothèque | `LibraryFolderHeader` | `components/ui/LibraryFolderHeader.tsx` |
+| Un champ numérique | `DraftNumberInput` : garde le texte saisi et valide à la perte du focus ou avec Entrée | `components/ui/DraftNumberInput.tsx` |
+| Un indicateur de chargement | `Spinner` | `components/ui/Spinner.tsx` |
+| Un bouton de barre latérale, de panneau ou de barre d'outils | `.mari-chrome-control`, avec des modificateurs comme `--primary`, `--small`, `--icon`, `--danger` | `styles/globals.css` |
+| Un champ de texte dans le même habillage | `.mari-chrome-field` (`--compact` pour la petite hauteur) | `styles/globals.css` |
+| Des boutons dans le pied d'un `Modal` ou dans un panneau inférieur de téléphone | `SHEET_BUTTON_PRIMARY`, `SHEET_BUTTON_SECONDARY`, `SHEET_BUTTON_DESTRUCTIVE`, `SHEET_BUTTON_QUIET` | `components/ui/neutral-surface-styles.ts` |
+| Une notification toast pour une action en échec | `toastError(error, fallback)` | `lib/error-text.ts` |
+| Une requête média dans un composant | `useMatchMedia`, avec une requête nommée comme `PHONE_LAYOUT_QUERY` | `hooks/use-match-media.ts` |
+| La lecture d'un fichier choisi ou déposé | `readBlobAsDataUrl` | `lib/read-file.ts` |
+
+Une suppression demande d'abord confirmation avec `showConfirmDialog({ ..., tone: "destructive" })`, jamais avec le `confirm()` du navigateur.
+
 ## Client d'API (`lib/api-client.ts`)
 
 Toute la communication avec le serveur passe par l'objet `api` :
@@ -382,9 +409,11 @@ import { api, ApiError } from "@/lib/api-client";
 
 En cas d'erreur, une exception `ApiError` est levée ; elle porte les propriétés `status` et `message`.
 
+<a id="pickers-and-dropdowns"></a>
+
 ## Sélecteurs et menus déroulants
 
-Chaque contrôle de sélection ouvre une fenêtre de sélection commune. Modifie la surface, les lignes ou la largeur uniquement dans les composants partagés ci-dessous, jamais dans une fonctionnalité. N'utilise pas de `<select>` natif et ne crée pas ta propre liste dans un menu flottant. L'application n'en utilise plus.
+Chaque contrôle de sélection ouvre une fenêtre de sélection commune. Modifie la surface, les lignes ou la largeur uniquement dans les composants partagés ci-dessous, jamais dans une fonctionnalité. N'utilise pas de `<select>` natif et ne crée pas ta propre liste dans un menu flottant.
 
 | Couche | Fichier | Rôle |
 | --- | --- | --- |
@@ -402,7 +431,7 @@ Pour ajouter un sélecteur :
 - **Plusieurs éléments :** `PickerListField`. Échap et les clics à l'extérieur ferment la fenêtre. Elle reste ouverte quand tu sélectionnes un élément.
 - **Un contrôle sans champ** (un bouton pour un choix court, comme "Link to Conversation") : `useFieldWindow` pour l'ouverture et le focus, `PickerWindow` ancré au bouton et `PickerFolderList` ou des lignes `PickRow` à l'intérieur.
 
-Le sélecteur de connexion et de modèle (`ConnectionSelect` / `ModelPicker`) garde sa propre fenêtre. Les galeries d'icônes (`StatIconPicker`), la saisie automatique des étiquettes et les menus contextuels et d'actions ont, eux aussi, leur propre surface et ne sont pas des sélecteurs.
+Pas encore dans le sélecteur commun : le sélecteur de connexion et de modèle (`ConnectionSelect` / `ModelPicker`, sa propre fenêtre) et le menu de statut d'une entrée de lorebook (`LorebookEntryRow.tsx`, un menu qu'il place lui-même). Les autres contrôles qui ont leur propre surface ne sont pas des sélecteurs : les galeries d'icônes (`StatIconPicker`), la saisie automatique des étiquettes et les menus contextuels et d'actions.
 
 **Tests.** Le contrôle d'ouverture d'un `Select` porte `role="combobox"` et contient la valeur choisie dans `data-value`. Sa fenêtre est un `dialog` nommé par le libellé du champ. Les lignes portent `data-pick-row`. En sélection unique, la ligne choisie a `aria-current="true"`. Les lignes d'une sélection multiple portent `aria-pressed`. `e2e/select-field.ts` fournit `chooseOption` et `pickerLabels`, qui remplacent le `selectOption` de Playwright utilisé pour les anciens sélecteurs natifs.
 

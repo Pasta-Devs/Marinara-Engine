@@ -359,6 +359,33 @@ AI 游戏主持人（GM）界面。它不在 chat 文件夹里，而是位于 `c
 
 **整页编辑器使用 `EditorHeader`。** 它采用两种布局之一，显示返回按钮、图标块、名称、可选的分区选项卡、操作按钮和关闭按钮。传入 `nav`（分区选项卡）时，`mari-editor-header--with-nav` 的密度规则会以选项卡为基准调整各部分的尺寸。不传时，手机上的操作按钮会独占一行，Save 只显示图标。名称、图标块的内容和按钮都是插槽，因此每个编辑器都能保留自己的名称字段和控件。使用 `EditorSaveButton` 和 `EditorHeaderAction` 构建标题栏按钮：它们的标签始终同时用作提示文字和无障碍名称。需要扩展时在这里添加插槽或部件，不要在编辑器里单独手写标题栏。
 
+### 该用哪个共享元素
+
+自己写控件或辅助工具之前，先用这些共享实现：自己另写一份会错过共享版本上的修复。路径都在 `packages/client/src/` 下。
+
+| 用途 | 使用 | 来自 |
+| --- | --- | --- |
+| 窗口，或手机上的底部面板 | `Modal`，按钮用 `footer` 传入 | `components/ui/Modal.tsx` |
+| 确认、输入、警告或简短选择 | `showConfirmDialog`、`showPromptDialog`、`showAlertDialog`、`showChoiceDialog` | `lib/app-dialogs.ts` |
+| 按钮或字段旁边的小菜单或小面板 | `Popover`，菜单行用 `MenuItems` | `components/ui/Popover.tsx` |
+| 某一层的 Escape、外部点击和返回键 | `useDismiss` | `hooks/use-dismiss.ts` |
+| 从固定列表中选一个值 | `Select`(见[选择器和下拉菜单](#pickers-and-dropdowns)) | `components/ui/Select.tsx` |
+| 搜索框 | `SearchInput` | `components/ui/SearchInput.tsx` |
+| 编辑器里带标题的字段区域 | `FieldGroup` | `components/ui/FieldGroup.tsx` |
+| 从几个选项里选一个，显示成一排按钮 | `AgentSettingsSegmentedControl`(`variant="joined"` 时合并为一行带边框) | `components/chat/AgentSettingsControls.tsx` |
+| 侧边栏的空列表 | `EmptyState` | `components/ui/EmptyState.tsx` |
+| 资料库文件夹的标题行 | `LibraryFolderHeader` | `components/ui/LibraryFolderHeader.tsx` |
+| 数字字段 | `DraftNumberInput`：保留输入的文字，在失去焦点或按 Enter 时提交 | `components/ui/DraftNumberInput.tsx` |
+| 加载指示器 | `Spinner` | `components/ui/Spinner.tsx` |
+| 侧边栏、面板或工具栏按钮 | `.mari-chrome-control`，可用 `--primary`、`--small`、`--icon`、`--danger` 等修饰符 | `styles/globals.css` |
+| 同一套界面外壳里的文本字段 | `.mari-chrome-field`(`--compact` 用于较小的高度) | `styles/globals.css` |
+| `Modal` 页脚或手机面板里的按钮 | `SHEET_BUTTON_PRIMARY`、`SHEET_BUTTON_SECONDARY`、`SHEET_BUTTON_DESTRUCTIVE`、`SHEET_BUTTON_QUIET` | `components/ui/neutral-surface-styles.ts` |
+| 操作失败时的 toast | `toastError(error, fallback)` | `lib/error-text.ts` |
+| 组件里的媒体查询 | `useMatchMedia`，配合 `PHONE_LAYOUT_QUERY` 这样的具名查询 | `hooks/use-match-media.ts` |
+| 读取选中或拖入的文件 | `readBlobAsDataUrl` | `lib/read-file.ts` |
+
+删除操作会先用 `showConfirmDialog({ ..., tone: "destructive" })` 询问，绝不使用浏览器的 `confirm()`。
+
 ## API 客户端（`lib/api-client.ts`）
 
 所有与服务器的通信都走 `api` 对象：
@@ -380,9 +407,11 @@ import { api, ApiError } from "@/lib/api-client";
 
 出错时抛出 `ApiError`，它带有 `status` 和 `message` 属性。
 
+<a id="pickers-and-dropdowns"></a>
+
 ## 选择器和下拉菜单
 
-所有用于选择值的控件都会打开同一个共享选择窗口。要调整选择器的界面、行样式或宽度，只需修改下面的共享组件。不要使用原生 `<select>`，也不要自行绘制浮层列表。应用已不再使用这两种做法。
+所有用于选择值的控件都会打开同一个共享选择窗口。要调整选择器的界面、行样式或宽度，只需修改下面的共享组件。不要使用原生 `<select>`，也不要自行绘制浮层列表。
 
 | 层级 | 文件 | 职责 |
 | --- | --- | --- |
@@ -400,7 +429,7 @@ import { api, ApiError } from "@/lib/api-client";
 - **选择多个项目：**使用 `PickerListField`。按 Escape 或点击窗口外部可关闭窗口，选中项目时窗口保持打开。
 - **非字段控件**（例如打开简短列表的“Link to Conversation”按钮）：用 `useFieldWindow` 管理打开状态和焦点，将 `PickerWindow` 锚定到按钮，窗口内使用 `PickerFolderList` 或多行 `PickRow`。
 
-连接和模型选择器（`ConnectionSelect`／`ModelPicker`）仍使用自己的窗口。图标库（`StatIconPicker`）、标签自动补全、上下文菜单和操作菜单也有自己的界面，它们不属于选择器。
+共用选择器暂未覆盖：连接和模型选择器（`ConnectionSelect`／`ModelPicker`，使用自己的窗口）和世界书条目的状态菜单（`LorebookEntryRow.tsx`，由它自己放置的菜单）。其他自带界面的控件不属于选择器：图标库（`StatIconPicker`）、标签自动补全、上下文菜单和操作菜单。
 
 **测试。** `Select` 的触发按钮带有 `role="combobox"`，所选值保存在 `data-value` 中，窗口是由字段标签命名的 `dialog`。列表行带有 `data-pick-row`。单选时，所选行带有 `aria-current="true"`；多选行带有 `aria-pressed`。`e2e/select-field.ts` 提供 `chooseOption` 和 `pickerLabels`，取代 Playwright 在旧原生下拉框上使用的 `selectOption`。
 

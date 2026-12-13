@@ -158,11 +158,11 @@ Todos estos cambios dependen de variables desactivadas de forma predeterminada, 
 
 ### A4b. Arranque de Windows
 
-**Qué existe.** El bloqueo identifica el arranque del sistema mediante `readBootId()` en `file-backed-store.ts`, que ejecuta PowerShell cada vez (unos 1,5 a 2 s en Windows), además de una consulta de identidad con `reg.exe`.
+**Qué existe.** El bloqueo identifica el arranque del sistema mediante `readBootId()` en `platform/writer-lease.ts`, que ejecuta PowerShell cada vez (unos 1,5 a 2 s en Windows), además de una consulta de identidad con `reg.exe`.
 
 **Qué se añade.**
 
-- `STORAGE_CACHE_WINDOWS_BOOT_ID` guarda el resultado exacto por arranque del sistema en `DATA_DIR/.writer-boot-id.json` (`db/writer-boot-id-cache.ts`). No escribe bajo `LOCALAPPDATA`.
+- `STORAGE_CACHE_WINDOWS_BOOT_ID` guarda el resultado exacto por arranque del sistema en `DATA_DIR/.writer-boot-id.json` (`platform/writer-boot-id-cache.ts`). No escribe bajo `LOCALAPPDATA`.
 - Siempre activo: las consultas de `reg.exe` y PowerShell pasan `windowsHide`; iniciar sin consola ya no hace aparecer una ventana fugaz. Ningún otro efecto.
 
 **Qué no cambia.** Lógica del bloqueo y consulta; desactivada, consulta en cada inicio.

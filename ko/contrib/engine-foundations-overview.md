@@ -158,11 +158,11 @@ node scripts/run-regressions.mjs --filter logging-
 
 ### A4b. Windows 시작
 
-**기존 동작.** 쓰기 임대는 `file-backed-store.ts`의 `readBootId()`로 OS 부팅을 식별합니다. 매번 PowerShell(Windows에서 약 1.5~2초)과 `reg.exe` 식별 조회를 실행합니다.
+**기존 동작.** 쓰기 임대는 `platform/writer-lease.ts`의 `readBootId()`로 OS 부팅을 식별합니다. 매번 PowerShell(Windows에서 약 1.5~2초)과 `reg.exe` 식별 조회를 실행합니다.
 
 **추가 사항.**
 
-- `STORAGE_CACHE_WINDOWS_BOOT_ID`는 OS 부팅별 정확한 결과를 `DATA_DIR/.writer-boot-id.json`에 캐시합니다(`db/writer-boot-id-cache.ts`). `LOCALAPPDATA`에는 쓰지 않습니다.
+- `STORAGE_CACHE_WINDOWS_BOOT_ID`는 OS 부팅별 정확한 결과를 `DATA_DIR/.writer-boot-id.json`에 캐시합니다(`platform/writer-boot-id-cache.ts`). `LOCALAPPDATA`에는 쓰지 않습니다.
 - 항상 활성: `reg.exe`/PowerShell에 `windowsHide`를 전달하여 콘솔 없이 시작할 때 창이 깜박이지 않게 합니다. 다른 영향은 없습니다.
 
 **유지되는 점.** 임대 로직과 조회 자체는 같으며 끄면 시작마다 조회합니다.

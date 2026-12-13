@@ -359,6 +359,33 @@ AI 게임 마스터(GM) 화면입니다. chat 폴더가 아니라 `components/ga
 
 **전체 페이지 편집기는 `EditorHeader`를 사용합니다.** 뒤로 가기, 아이콘 타일, 이름, 선택적 섹션 탭, 작업 버튼, 닫기를 두 가지 레이아웃 중 하나로 표시합니다. `nav`(섹션 탭)가 있으면 `mari-editor-header--with-nav` 밀도 규칙이 탭에 맞춰 각 요소의 크기를 정합니다. 없으면 휴대전화에서는 작업 버튼이 별도 행에 놓이고 Save는 아이콘만 표시됩니다. 이름, 타일의 내용, 버튼은 슬롯이므로 각 편집기가 자체 이름 필드와 조작 버튼을 유지합니다. 헤더 버튼은 `EditorSaveButton`과 `EditorHeaderAction`으로 만드세요. 라벨은 항상 툴팁과 접근성 이름으로 모두 쓰입니다. 편집기에서 헤더를 직접 만드는 대신 여기에 슬롯이나 구성 요소를 추가하세요.
 
+### 공용 요소 고르기
+
+직접 컨트롤이나 헬퍼를 만들기 전에 아래 요소를 먼저 쓰세요. 따로 만든 사본은 공용 요소에 들어간 수정을 받지 못합니다. 경로는 모두 `packages/client/src/` 아래입니다.
+
+| 용도 | 사용할 요소 | 출처 |
+| --- | --- | --- |
+| 대화 상자, 또는 휴대전화의 하단 시트 | `Modal`, 버튼에는 `footer` | `components/ui/Modal.tsx` |
+| 확인, 입력 요청, 알림 또는 짧은 선택 | `showConfirmDialog`, `showPromptDialog`, `showAlertDialog`, `showChoiceDialog` | `lib/app-dialogs.ts` |
+| 버튼이나 필드 옆의 메뉴 또는 작은 패널 | `Popover`, 메뉴 행에는 `MenuItems` | `components/ui/Popover.tsx` |
+| 레이어의 Escape, 바깥 클릭, 뒤로 가기 | `useDismiss` | `hooks/use-dismiss.ts` |
+| 고정 목록에서 값 하나 | `Select`([선택기와 드롭다운](#pickers-and-dropdowns) 참고) | `components/ui/Select.tsx` |
+| 검색 상자 | `SearchInput` | `components/ui/SearchInput.tsx` |
+| 편집기에서 제목이 붙은 필드 패널 | `FieldGroup` | `components/ui/FieldGroup.tsx` |
+| 몇 가지 중 하나를 버튼 행으로 고르기 | `AgentSettingsSegmentedControl`(테두리 하나인 행에는 `variant="joined"`) | `components/chat/AgentSettingsControls.tsx` |
+| 비어 있는 사이드바 목록 | `EmptyState` | `components/ui/EmptyState.tsx` |
+| 라이브러리 폴더의 머리글 행 | `LibraryFolderHeader` | `components/ui/LibraryFolderHeader.tsx` |
+| 숫자 필드 | `DraftNumberInput`: 입력한 텍스트를 유지하고 포커스가 빠지거나 Enter를 누를 때 반영 | `components/ui/DraftNumberInput.tsx` |
+| 로딩 표시 | `Spinner` | `components/ui/Spinner.tsx` |
+| 사이드바, 패널 또는 도구 모음 버튼 | `.mari-chrome-control`, `--primary`, `--small`, `--icon`, `--danger` 같은 수정자와 함께 | `styles/globals.css` |
+| 같은 UI 외형의 텍스트 필드 | `.mari-chrome-field`(작은 높이에는 `--compact`) | `styles/globals.css` |
+| `Modal` 하단이나 휴대전화 시트의 버튼 | `SHEET_BUTTON_PRIMARY`, `SHEET_BUTTON_SECONDARY`, `SHEET_BUTTON_DESTRUCTIVE`, `SHEET_BUTTON_QUIET` | `components/ui/neutral-surface-styles.ts` |
+| 실패한 동작의 토스트 | `toastError(error, fallback)` | `lib/error-text.ts` |
+| 컴포넌트의 미디어 쿼리 | `useMatchMedia`, `PHONE_LAYOUT_QUERY` 같은 이름 붙은 쿼리와 함께 | `hooks/use-match-media.ts` |
+| 고르거나 끌어다 놓은 파일 읽기 | `readBlobAsDataUrl` | `lib/read-file.ts` |
+
+삭제는 `showConfirmDialog({ ..., tone: "destructive" })`로 먼저 확인하며, 브라우저의 `confirm()`은 쓰지 않습니다.
+
 ## API 클라이언트(`lib/api-client.ts`)
 
 서버와의 통신은 모두 `api` 객체로 합니다.
@@ -380,9 +407,11 @@ import { api, ApiError } from "@/lib/api-client";
 
 오류는 `ApiError`로 던지며, 여기에는 `status`와 `message` 속성이 담깁니다.
 
+<a id="pickers-and-dropdowns"></a>
+
 ## 선택기와 드롭다운
 
-값을 고르는 컨트롤은 모두 공용 선택기 창을 엽니다. 표시 영역, 행 스타일, 너비 등 선택기의 디자인은 아래의 공용 컴포넌트에서 변경하세요. 앱에서는 기본 `<select>`와 기능별 팝오버의 자체 목록을 모두 없앴습니다.
+값을 고르는 컨트롤은 모두 공용 선택기 창을 엽니다. 표시 영역, 행 스타일, 너비 등 선택기의 디자인은 아래의 공용 컴포넌트에서 변경하세요. 기본 `<select>`를 쓰지 말고, 직접 만든 팝오버에 목록을 그리지도 마세요.
 
 | 계층 | 파일 | 담당하는 부분 |
 | --- | --- | --- |
@@ -400,7 +429,7 @@ import { api, ApiError } from "@/lib/api-client";
 - **항목 여러 개:** `PickerListField`를 쓰세요. Escape나 바깥 클릭으로 창을 닫을 수 있으며, 항목을 골라도 닫히지 않습니다.
 - **필드 이외의 컨트롤**("Link to Conversation"처럼 짧은 선택 목록을 여는 버튼): 열린 상태와 포커스에는 `useFieldWindow`를 쓰고, 버튼에 `PickerWindow`를 붙이고 내부에 `PickerFolderList` 또는 `PickRow`를 넣으세요.
 
-연결 및 모델 선택기(`ConnectionSelect` / `ModelPicker`)는 아직 자체 창을 씁니다. 아이콘 갤러리(`StatIconPicker`), 태그 자동 완성, 컨텍스트 메뉴와 작업 메뉴에도 자체 표시 영역이 있으며 선택기에 해당하지 않습니다.
+아직 공용 선택기에 없는 것: 연결 및 모델 선택기(`ConnectionSelect` / `ModelPicker`, 자체 창)와 로어북 항목의 상태 메뉴(`LorebookEntryRow.tsx`, 스스로 배치하는 메뉴)입니다. 자체 표시 영역을 가진 다른 컨트롤은 선택기가 아닙니다. 아이콘 갤러리(`StatIconPicker`), 태그 자동 완성, 컨텍스트 메뉴와 작업 메뉴가 그렇습니다.
 
 **테스트.** `Select` 트리거에는 `role="combobox"`와 선택 값을 담은 `data-value`가 있습니다. 창은 필드 레이블을 이름으로 쓰는 `dialog`입니다. 행마다 `data-pick-row`가 있습니다. 단일 선택에서 선택한 행에는 `aria-current="true"`가 있고, 다중 선택의 행에는 `aria-pressed`가 있습니다. `e2e/select-field.ts`의 `chooseOption`과 `pickerLabels`는 이전 기본 선택 요소에서 쓰던 Playwright의 `selectOption`을 대신합니다.
 

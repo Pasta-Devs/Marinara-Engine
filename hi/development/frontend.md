@@ -359,6 +359,33 @@ AI Game Master वाला सरफ़ेस। यह चैट फ़ोल�
 
 **पूरे पेज वाले एडिटर `EditorHeader` इस्तेमाल करते हैं।** यह दो लेआउट में से एक में Back, आइकन टाइल, नाम, वैकल्पिक सेक्शन टैब, ऐक्शन और Close दिखाता है। `nav` (सेक्शन टैब) के साथ, `mari-editor-header--with-nav` के घनत्व नियम हर चीज़ का आकार टैब के हिसाब से तय करते हैं। इसके बिना फ़ोन पर ऐक्शन की अपनी पंक्ति होती है और Save वहाँ सिर्फ़ आइकन दिखाता है। नाम, टाइल का कॉन्टेंट और बटन स्लॉट हैं, इसलिए हर एडिटर अपनी नाम वाली फ़ील्ड और अपने कंट्रोल रखता है। हेडर बटन `EditorSaveButton` और `EditorHeaderAction` से बनाएँ: उनका लेबल हमेशा टूलटिप और सुलभ नाम दोनों होता है। किसी एडिटर में अलग से हेडर बनाने के बजाय वहीं स्लॉट या हिस्सा जोड़ें।
 
+### कौन-सा साझा एलिमेंट इस्तेमाल करें
+
+अपना कोई कंट्रोल या हेल्पर लिखने से पहले इन्हें इस्तेमाल करें: अलग रखी कॉपी में साझा वाले में किए गए फ़िक्स नहीं मिलते। पथ `packages/client/src/` में हैं।
+
+| किसके लिए | इस्तेमाल करें | कहाँ से |
+| --- | --- | --- |
+| डायलॉग, या फ़ोन पर बॉटम शीट | `Modal`, बटनों के लिए `footer` के साथ | `components/ui/Modal.tsx` |
+| कन्फ़र्म, प्रॉम्प्ट, अलर्ट या छोटा चुनाव | `showConfirmDialog`, `showPromptDialog`, `showAlertDialog`, `showChoiceDialog` | `lib/app-dialogs.ts` |
+| किसी बटन या फ़ील्ड के बगल में मेन्यू या छोटा पैनल | `Popover`, मेन्यू पंक्तियों के लिए `MenuItems` के साथ | `components/ui/Popover.tsx` |
+| किसी लेयर के लिए Escape, बाहर के प्रेस और Back | `useDismiss` | `hooks/use-dismiss.ts` |
+| तय लिस्ट से एक वैल्यू | `Select` (देखें [पिकर और ड्रॉपडाउन](#pickers-and-dropdowns)) | `components/ui/Select.tsx` |
+| सर्च बॉक्स | `SearchInput` | `components/ui/SearchInput.tsx` |
+| एडिटर में शीर्षक वाला फ़ील्ड पैनल | `FieldGroup` | `components/ui/FieldGroup.tsx` |
+| कुछ में से एक चुनाव, बटनों की पंक्ति के रूप में | `AgentSettingsSegmentedControl` (एक बॉर्डर वाली पंक्ति के लिए `variant="joined"`) | `components/chat/AgentSettingsControls.tsx` |
+| खाली साइडबार लिस्ट | `EmptyState` | `components/ui/EmptyState.tsx` |
+| लाइब्रेरी फ़ोल्डर की हेडर पंक्ति | `LibraryFolderHeader` | `components/ui/LibraryFolderHeader.tsx` |
+| नंबर फ़ील्ड | `DraftNumberInput`: टाइप किया टेक्स्ट बनाए रखता है और ब्लर या Enter पर कमिट करता है | `components/ui/DraftNumberInput.tsx` |
+| लोडिंग इंडिकेटर | `Spinner` | `components/ui/Spinner.tsx` |
+| साइडबार, पैनल या टूलबार बटन | `.mari-chrome-control`, इस तरह के मॉडिफ़ायर के साथ जैसे `--primary`, `--small`, `--icon`, `--danger` | `styles/globals.css` |
+| इसी क्रोम में टेक्स्ट फ़ील्ड | `.mari-chrome-field` (छोटी ऊँचाई के लिए `--compact`) | `styles/globals.css` |
+| `Modal` फुटर या फ़ोन शीट के बटन | `SHEET_BUTTON_PRIMARY`, `SHEET_BUTTON_SECONDARY`, `SHEET_BUTTON_DESTRUCTIVE`, `SHEET_BUTTON_QUIET` | `components/ui/neutral-surface-styles.ts` |
+| फ़ेल हुए ऐक्शन के लिए टोस्ट | `toastError(error, fallback)` | `lib/error-text.ts` |
+| कंपोनेंट में मीडिया क्वेरी | `useMatchMedia`, साथ में `PHONE_LAYOUT_QUERY` जैसी नाम वाली क्वेरी | `hooks/use-match-media.ts` |
+| चुनी या छोड़ी गई फ़ाइल पढ़ना | `readBlobAsDataUrl` | `lib/read-file.ts` |
+
+डिलीट पहले `showConfirmDialog({ ..., tone: "destructive" })` से पूछता है, ब्राउज़र के `confirm()` से कभी नहीं।
+
 ## API क्लाइंट (`lib/api-client.ts`)
 
 सर्वर से सारी बातचीत `api` ऑब्जेक्ट के ज़रिए होती है:
@@ -380,9 +407,11 @@ import { api, ApiError } from "@/lib/api-client";
 
 गड़बड़ी होने पर `ApiError` थ्रो होता है, जिसमें `status` और `message` प्रॉपर्टी रहती हैं।
 
+<a id="pickers-and-dropdowns"></a>
+
 ## पिकर और ड्रॉपडाउन
 
-वैल्यू चुनने वाले सभी कंट्रोल एक साझा पिकर विंडो खोलते हैं। पिकर की सतह, पंक्ति का स्टाइल या चौड़ाई बदलनी हो तो नीचे दिए साझा कंपोनेंट में बदलें। नेटिव `<select>` इस्तेमाल न करें या अपना पॉपओवर बनाकर लिस्ट न दिखाएँ। ऐप में अब दोनों में से कोई नहीं है।
+वैल्यू चुनने वाले सभी कंट्रोल एक साझा पिकर विंडो खोलते हैं। पिकर की सतह, पंक्ति का स्टाइल या चौड़ाई बदलनी हो तो नीचे दिए साझा कंपोनेंट में बदलें। नेटिव `<select>` इस्तेमाल न करें और न ही अपना पॉपओवर बनाकर उसमें लिस्ट दिखाएँ।
 
 | स्तर | फ़ाइल | ज़िम्मेदारी |
 | --- | --- | --- |
@@ -400,7 +429,7 @@ import { api, ApiError } from "@/lib/api-client";
 - **कई आइटम:** `PickerListField`। Escape और बाहर क्लिक करने से विंडो बंद होती है। आइटम चुनने से बंद नहीं होती।
 - **फ़ील्ड के अलावा कुछ** (जैसे "Link to Conversation" का बटन जो छोटी लिस्ट खोलता है): खुली हालत और फ़ोकस के लिए `useFieldWindow`, बटन से जुड़ी `PickerWindow`, और उसके अंदर `PickerFolderList` या `PickRow`।
 
-कनेक्शन और मॉडल पिकर (`ConnectionSelect` / `ModelPicker`) अभी अपनी विंडो इस्तेमाल करता है। आइकन गैलरी (`StatIconPicker`), टैग ऑटोकंप्लीट, कॉन्टेक्स्ट मेन्यू और एक्शन मेन्यू की अपनी सतह है और ये पिकर नहीं हैं।
+अभी साझा पिकर पर नहीं: कनेक्शन और मॉडल पिकर (`ConnectionSelect` / `ModelPicker`, अपनी विंडो) और लोरबुक एंट्री का स्टेटस मेन्यू (`LorebookEntryRow.tsx`, ऐसा मेन्यू जो वह अपनी जगह खुद रखता है)। आइकन गैलरी (`StatIconPicker`), टैग ऑटोकंप्लीट, कॉन्टेक्स्ट मेन्यू और एक्शन मेन्यू की अपनी सतह है और ये पिकर नहीं हैं।
 
 **टेस्टिंग।** `Select` के ट्रिगर में `role="combobox"` और चुनी वैल्यू `data-value` में है। उसकी विंडो एक `dialog` है, जिसका नाम फ़ील्ड के लेबल से आता है। पंक्तियों में `data-pick-row` होता है। एक आइटम चुनने पर चुनी पंक्ति में `aria-current="true"` और कई आइटम वाले पिकर की पंक्तियों में `aria-pressed` होता है। `e2e/select-field.ts` के `chooseOption` और `pickerLabels` पुराने नेटिव सेलेक्ट पर इस्तेमाल होने वाले Playwright के `selectOption` की जगह लेते हैं।
 

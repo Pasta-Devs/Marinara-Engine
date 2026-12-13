@@ -359,6 +359,33 @@ UIコンポーネントはすべて制御コンポーネント(valueとonChange)
 
 **全画面エディターは`EditorHeader`を使います。** 戻る、アイコンのタイル、名前、任意のセクションタブ、操作ボタン、閉じるを、2種類のレイアウトのいずれかで表示します。`nav`(セクションタブ)がある場合は、`mari-editor-header--with-nav`の密度ルールでタブに合わせて各部のサイズを決めます。ない場合は、スマートフォンでは操作ボタンを別の行に置き、保存ボタンはアイコンだけを表示します。名前、タイルの内容、ボタンはスロットなので、各エディターは独自の名前欄と操作を保てます。ヘッダーボタンには`EditorSaveButton`と`EditorHeaderAction`を使ってください。ラベルは常にツールチップとアクセシブル名の両方になります。エディター内でヘッダーを独自に組み立てるのではなく、これらにスロットや部品を追加してください。
 
+### 共有要素の使い分け
+
+自分でコントロールやヘルパーを書く前に、これらを使ってください。独自のコピーには、共有のものに加えられた修正が反映されません。パスは`packages/client/src/`の下にあります。
+
+| 用途 | 使うもの | 場所 |
+| --- | --- | --- |
+| ダイアログ、またはスマートフォンでのボトムシート | `Modal`と、ボタン用の`footer` | `components/ui/Modal.tsx` |
+| 確認、文字入力の促し、警告、短い選択 | `showConfirmDialog`、`showPromptDialog`、`showAlertDialog`、`showChoiceDialog` | `lib/app-dialogs.ts` |
+| ボタンや入力欄の横に出すメニューや小さなパネル | `Popover`、メニューの行には`MenuItems` | `components/ui/Popover.tsx` |
+| レイヤーのEscape、外側の押下、戻る操作 | `useDismiss` | `hooks/use-dismiss.ts` |
+| 固定の一覧から1つの値を選ぶ | `Select`([ピッカーとドロップダウン](#pickers-and-dropdowns)を参照) | `components/ui/Select.tsx` |
+| 検索欄 | `SearchInput` | `components/ui/SearchInput.tsx` |
+| エディター内のタイトル付きの入力欄パネル | `FieldGroup` | `components/ui/FieldGroup.tsx` |
+| 少数の選択肢から1つを、ボタンの行で選ぶ | `AgentSettingsSegmentedControl`(枠付きの1行にするには`variant="joined"`) | `components/chat/AgentSettingsControls.tsx` |
+| サイドバーの空の一覧 | `EmptyState` | `components/ui/EmptyState.tsx` |
+| ライブラリーフォルダーの見出し行 | `LibraryFolderHeader` | `components/ui/LibraryFolderHeader.tsx` |
+| 数値の入力欄 | `DraftNumberInput`: 入力したテキストを保持し、フォーカスを外すかEnterで確定します | `components/ui/DraftNumberInput.tsx` |
+| 読み込み中の表示 | `Spinner` | `components/ui/Spinner.tsx` |
+| サイドバー、パネル、ツールバーのボタン | `.mari-chrome-control`と、`--primary`、`--small`、`--icon`、`--danger`などの修飾子 | `styles/globals.css` |
+| 同じ外枠のテキスト入力欄 | `.mari-chrome-field`(高さを小さくするには`--compact`) | `styles/globals.css` |
+| `Modal`のフッターやスマートフォンのシートに置くボタン | `SHEET_BUTTON_PRIMARY`、`SHEET_BUTTON_SECONDARY`、`SHEET_BUTTON_DESTRUCTIVE`、`SHEET_BUTTON_QUIET` | `components/ui/neutral-surface-styles.ts` |
+| 失敗した操作を知らせるトースト | `toastError(error, fallback)` | `lib/error-text.ts` |
+| コンポーネント内のメディアクエリー | `useMatchMedia`と、`PHONE_LAYOUT_QUERY`などの名前付きクエリー | `hooks/use-match-media.ts` |
+| 選択またはドロップされたファイルの読み取り | `readBlobAsDataUrl` | `lib/read-file.ts` |
+
+削除は、ブラウザーの`confirm()`ではなく、`showConfirmDialog({ ..., tone: "destructive" })`で先に確認します。
+
 ## APIクライアント(`lib/api-client.ts`)
 
 サーバーとの通信はすべて`api`オブジェクトを経由します。
@@ -380,9 +407,11 @@ import { api, ApiError } from "@/lib/api-client";
 
 エラーは`ApiError`としてthrowされます。`status`と`message`のプロパティーを持ちます。
 
+<a id="pickers-and-dropdowns"></a>
+
 ## ピッカーとドロップダウン
 
-値を選ぶコントロールは、すべて共通のピッカーウィンドウを開きます。表示面、行のスタイル、幅などの変更は、個別の機能側ではなく、以下の共通コンポーネントに加えてください。アプリではネイティブの`<select>`も独自のポップオーバー内の一覧も廃止しています。
+値を選ぶコントロールは、すべて共通のピッカーウィンドウを開きます。表示面、行のスタイル、幅などの変更は、個別の機能側ではなく、以下の共通コンポーネントに加えてください。ネイティブの`<select>`は使わず、独自のポップオーバー内に一覧を描かないでください。
 
 | レイヤー | ファイル | 担当範囲 |
 | --- | --- | --- |
@@ -400,7 +429,7 @@ import { api, ApiError } from "@/lib/api-client";
 - **複数の項目:** `PickerListField`を使います。Escapeや外側のクリックでウィンドウが閉じます。項目を選んでも閉じません。
 - **入力欄以外**(「Link to Conversation」のように少数の選択肢を開くボタン): 開閉の状態とフォーカスに`useFieldWindow`を使い、ボタンに`PickerWindow`を配置し、中に`PickerFolderList`または`PickRow`を入れます。
 
-接続とモデルのピッカー(`ConnectionSelect` / `ModelPicker`)は、まだ専用ウィンドウを使います。アイコンギャラリー(`StatIconPicker`)、タグの自動補完、コンテキストメニュー、アクションメニューにも独自の表示面があり、ピッカーには含まれません。
+共有のピッカーにまだ含まれていないのは、接続とモデルのピッカー(`ConnectionSelect` / `ModelPicker`、専用ウィンドウ)と、ロアブックのエントリーのステータスメニュー(`LorebookEntryRow.tsx`、独自に配置するメニュー)です。アイコンギャラリー(`StatIconPicker`)、タグの自動補完、コンテキストメニュー、アクションメニューにも独自の表示面があり、ピッカーには含まれません。
 
 **テスト。** `Select`のトリガーには`role="combobox"`と、選んだ値を格納する`data-value`があります。ウィンドウは欄のラベルを名前とする`dialog`です。各行には`data-pick-row`が付きます。単一選択では選んだ行が`aria-current="true"`を持ち、複数選択の各行には`aria-pressed`が付きます。以前のネイティブの選択欄で使っていたPlaywrightの`selectOption`は、`e2e/select-field.ts`の`chooseOption`と`pickerLabels`で置き換えます。
 

@@ -359,6 +359,8 @@ Genesys 先用一项特征值和一项技能等级组建骰池，再加入对立
 
 记录用 `outcome="Critical success"` 写出结果档，骰子卡用它代替简单的成败字样，Game Master 也会学到各结果档及其 `text`，并被要求按该档叙述。声明了结果档的打包规则集要求 Capability API 1.135。
 
+战斗也可以为它的攻击和豁免读取同样的结果档：用 `combat.attackRoll.outcomes: "resolution"`，并在豁免上写 `onSuccess: "basic"`。见[四级成功](ruleset-combat.md#four-degrees-of-success)。
+
 ## 以自己的方式掷骰的检定
 
 有些游戏大多数检定按一种方式掷，少数按另一种：老派游戏用 d20 掷低于属性值，但盗贼技能用 d100，Open Doors 用 d6。`resolution.overrides` 列出这些检定，以及它们改用的结算键。Capability API 1.140。

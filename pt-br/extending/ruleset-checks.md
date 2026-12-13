@@ -359,6 +359,8 @@ Uma reserva lida com `by: "total"` é como um sistema de dificuldade fixa expres
 
 O registro nomeia a faixa com `outcome="Critical success"`, o cartão de dados a mostra no lugar da palavra simples, e o Game Master aprende as faixas e seu `text` e é instruído a narrar a faixa. Um conjunto empacotado que declara faixas exige Capability API 1.135.
 
+Uma luta pode ler as mesmas faixas nos seus ataques e salvaguardas, com `combat.attackRoll.outcomes: "resolution"` e `onSuccess: "basic"` numa salvaguarda. Veja [Quatro graus de sucesso](ruleset-combat.md#four-degrees-of-success).
+
 ## Testes que rolam do próprio jeito
 
 Alguns jogos rolam a maioria dos testes de um jeito e alguns de outro: um jogo old-school rola um d20 abaixo de um atributo, mas as perícias de ladrão num d100 e Open Doors num d6. `resolution.overrides` nomeia esses testes e as chaves de resolução com que eles rolam no lugar. Capability API 1.140.
