@@ -38,8 +38,8 @@ Each built-in profile's **Style text** describes a look, such as "Polished anime
 The default profile applies to every image unless a chat or image model overrides it.
 
 1. Open **Library → Chat setups → Image settings → Styles**.
-2. Open the **Default style** list.
-3. Pick a profile.
+2. Pick a profile in the **Profiles** list. On a phone, pick it in the **Profiles** dropdown.
+3. Click **Make default**. The profile shows **Default** in the list, and the button reads **The default style**.
 
 Your choice saves at once, and new images use it.
 
@@ -47,14 +47,14 @@ Your choice saves at once, and new images use it.
 
 You can edit a built-in profile in place, or use **Clone** to keep the original and build your own.
 
-1. Open the **Editing** dropdown and pick the profile closest to what you want.
-2. Click **Clone**. Marinara makes a copy, selects it for editing, and immediately makes the copy your app-wide default style.
+1. Pick the profile closest to what you want in the **Profiles** list.
+2. Click **Clone**. Marinara makes a copy named after the original with "Custom" added, selects it for editing, and immediately makes the copy your app-wide default style.
 3. Change the **Name** field to something you will recognize.
 4. Pick a **Prompt grammar** (explained in the next section).
 5. Fill in **Style text** with a plain description of the look you want. When an AI writes the image prompt, as the Illustrator, selfies and Noodle do, it follows your Style text instead of copying it. Other images, such as avatars, may get the Style text added as written.
 6. Add **Positive tags** (words to include) and **Negative tags** (words to avoid).
-7. Open the **Per-image tags** section to add extra tags for each image kind (avatar, portrait, selfie, background, illustration, sprite).
-8. Your clone became the app-wide default in step 2. To hand that role back to another profile, open **Default style** and pick the profile you want.
+7. Open the **Per-image tags** tab to add extra tags for each image kind (avatar, portrait, selfie, background, illustration, sprite).
+8. Your clone became the app-wide default in step 2. To hand that role back to another profile, pick it in **Profiles** and click **Make default**.
 
 Two buttons help you manage profiles:
 
@@ -134,13 +134,13 @@ Marinara can pick a style profile from three places. The most specific choice wi
 
 1. A profile chosen for the current chat or game.
 2. The style profile set on the image model, under **Local image defaults** in its editor.
-3. The global **Default style** in **Settings**.
+3. The default style, the one marked **Default** in **Image settings → Styles**.
 
-The **Local image defaults** section appears only for AUTOMATIC1111 / SD Web UI, ComfyUI and NovelAI. For every other service the choice falls through to the global **Default style**. To set a per-model profile, open the image model, expand **Local image defaults** and pick a profile in the style profile list. Leave it on **Use global default** to follow the global choice. When Marinara can guess a good profile from the model's name, it shows a "Use ..." button that applies it in one click.
+The **Local image defaults** section appears only for the services listed in [Image Generation Providers and Setup](image-providers.md#local-image-defaults-per-connection): **SD Web UI (AUTOMATIC1111 / Forge)**, **ComfyUI**, **NovelAI**, **Draw Things**, **Arli AI**, **SwarmUI** and **RunPod Serverless (ComfyUI)**. For every other service the choice falls through to the default style. To set a per-model profile, open the image model, expand **Local image defaults** and pick a profile in the style profile list. Leave it on **Use global default** to follow the global choice. When Marinara can guess a good profile from the model's name, it shows a "Use ..." button that applies it in one click.
 
 ## Style for one picture
 
-The picture makers you open yourself show one line under the image model, **Style: <name> · Change**. They are the avatar maker in the character and persona editors, **Create with AI** (character sheets, backgrounds, stickers, emoji and lorebook covers) and the sprite maker. The line starts on the style of the chat you have open, or the style its chat setup or game setup chose. With no chat open, or a chat without a style, it shows the image model's own style, then the global **Default style**, in the order above.
+The picture makers you open yourself show one line under the image model, **Style: <name> · Change**. They are the avatar maker in the character and persona editors, **Create with AI** (character sheets, backgrounds, stickers, emoji and lorebook covers) and the sprite maker. The line starts on the style of the chat you have open, or the style its chat setup or game setup chose. With no chat open, or a chat without a style, it shows the image model's own style, then the default style, in the order above.
 
 Select **Change** to pick another profile from the same list as the chat's **Image style**. The pick applies to the pictures you make while that window stays open. It does not change the chat, the image model or the global default. **Use default** goes back to the starting style. Animated expressions are videos, so the sprite maker hides the line for them.
 

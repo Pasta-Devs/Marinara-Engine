@@ -21,12 +21,12 @@ Install ffmpeg so your system can find it, or set the `FFMPEG_PATH` environment 
 
 ## Generate animated expressions
 
-You use the same window as for still sprites.
+You use the same sprite generator as for still sprites.
 
 1. Open the **Character Editor** for a character, or the **Persona Editor** for a persona.
-2. Open the **Sprites** tab, then the **Facial Expressions** category.
-3. Click **Generate Sprite**. The **Generate Sprites** window opens.
-4. Check **Generate animated portraits**. The window switches to animated mode. The image picker becomes a video picker, the grid controls for sprite sheets disappear, and Marinara makes one expression at a time.
+2. Click the **Images** tab, then **Sprites** at the top of it. In **Character sprites**, pick the **Facial Expressions** category.
+3. Click **Add sprites**, then **Generate sprite**. The generator opens in place of the sprite list.
+4. Check **Generate animated portraits**. The generator switches to animated mode. The image picker becomes a video picker, and Marinara makes one expression at a time, each as its own clip.
 5. Pick your video connection.
 6. Fill in **Appearance description** so the service knows how the character looks.
 7. Pick the expressions to generate.
