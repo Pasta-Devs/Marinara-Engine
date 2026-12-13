@@ -225,10 +225,15 @@ class BuiltinTtsService {
   private error: string | null = null;
   private download: BuiltinTtsStatus["download"] = null;
   private downloadAbort: AbortController | null = null;
-  private stored: StoredSettings;
+  private loadedSettings: StoredSettings | null = null;
 
-  constructor() {
-    this.stored = this.readSettings();
+  /** Read on first use, so importing this module does no disk work. */
+  private get stored(): StoredSettings {
+    return (this.loadedSettings ??= this.readSettings());
+  }
+
+  private set stored(next: StoredSettings) {
+    this.loadedSettings = next;
   }
 
   isSupported(): boolean {

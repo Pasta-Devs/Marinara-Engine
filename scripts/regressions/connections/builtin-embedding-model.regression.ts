@@ -159,7 +159,7 @@ try {
   );
   const { BuiltinEmbeddingService } =
     await import("../../../packages/server/src/services/sidecar/builtin-embedding.service.js");
-  // The singleton read its config at import; a fresh one reads the files written above, then stands in for it.
+  // The singleton read its config on first use above; a fresh one reads the files written above, then stands in for it.
   Object.assign(builtinEmbeddingService, { config: Reflect.get(new BuiltinEmbeddingService(), "config") });
 
   const accepted = await app.inject({

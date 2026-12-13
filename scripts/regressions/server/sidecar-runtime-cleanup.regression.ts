@@ -2,6 +2,9 @@
  * The llama.cpp runtime's cleanup removes only its own folders (#6982). A reinstall or an
  * update must not delete the decision model (`decision`) or the MLX runtime (`mlx`) that
  * live beside it in `<data>/sidecar-runtime`.
+ *
+ * Importing the local-model services does no disk or process work (#10605): the folders appear
+ * when a call needs them, so a build without local models never creates them.
  */
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -9,14 +12,25 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const workDir = mkdtempSync(join(tmpdir(), "marinara-runtime-cleanup-"));
-process.env.DATA_DIR = join(workDir, "data");
+const dataDir = join(workDir, "data");
+process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(workDir, "storage");
 process.env.LOG_LEVEL = "silent";
+mkdirSync(dataDir);
 
 try {
+  await import("../../../packages/server/src/services/sidecar/sidecar-model.service.js");
+  await import("../../../packages/server/src/services/sidecar/sidecar-speech.service.js");
+  await import("../../../packages/server/src/services/sidecar/builtin-tts.service.js");
+  await import("../../../packages/server/src/services/sidecar/builtin-embedding.service.js");
+  await import("../../../packages/server/src/services/utility-sidecar/utility-sidecar.service.js");
+  await import("../../../packages/server/src/services/sidecar/local-model-manager.js");
   const { sidecarRuntimeService } =
     await import("../../../packages/server/src/services/sidecar/sidecar-runtime.service.js");
-  const runtimeDir = join(process.env.DATA_DIR, "sidecar-runtime");
+  assert.deepEqual(readdirSync(dataDir), [], "importing the local-model services creates nothing");
+  const runtimeDir = join(dataDir, "sidecar-runtime");
+  sidecarRuntimeService.getLogPath();
+  assert.ok(existsSync(runtimeDir), "the runtime folder appears when the sidecar log needs it");
   const model = join(runtimeDir, "decision", "hf-home", "model.safetensors");
   const seed = () => {
     for (const dir of [

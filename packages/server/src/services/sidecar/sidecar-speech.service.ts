@@ -239,7 +239,7 @@ function isLikelySilenceHallucination(text: string, stats: { rms: number; peak: 
 }
 
 class SidecarSpeechService {
-  private config: SidecarSpeechConfig;
+  private loadedConfig: SidecarSpeechConfig | null = null;
   private status: SidecarSpeechStatus = "not_downloaded";
   private activeModelId: SidecarSpeechModelId | null = null;
   private pipeline: AsrPipeline | null = null;
@@ -248,10 +248,25 @@ class SidecarSpeechService {
   private downloadProgress: SidecarDownloadProgress | null = null;
   private lastError: string | null = null;
 
-  constructor() {
-    mkdirSync(MODELS_DIR, { recursive: true });
-    this.config = this.loadConfig();
-    this.status = this.detectStatus();
+  /**
+   * Creates the models folder and reads the config on first use, so importing this module does no
+   * disk work. The status needs no reading here: getStatus() detects it while nothing is in progress.
+   */
+  private ensureLoaded(): SidecarSpeechConfig {
+    if (!this.loadedConfig) {
+      mkdirSync(MODELS_DIR, { recursive: true });
+      this.loadedConfig = this.loadConfig();
+    }
+    return this.loadedConfig;
+  }
+
+  private get config(): SidecarSpeechConfig {
+    return this.ensureLoaded();
+  }
+
+  private set config(next: SidecarSpeechConfig) {
+    this.ensureLoaded();
+    this.loadedConfig = next;
   }
 
   private loadConfig(): SidecarSpeechConfig {

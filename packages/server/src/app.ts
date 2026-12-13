@@ -49,6 +49,7 @@ import {
 import { corsDelegate } from "./config/cors-config.js";
 import { decisionProcessService } from "./services/sidecar/decision-process.service.js";
 import { sidecarProcessService } from "./services/sidecar/sidecar-process.service.js";
+import { sidecarRuntimeService } from "./services/sidecar/sidecar-runtime.service.js";
 import { utilitySidecarService } from "./services/utility-sidecar/utility-sidecar.service.js";
 import { builtinEmbeddingService } from "./services/sidecar/builtin-embedding.service.js";
 import { builtinTtsService } from "./services/sidecar/builtin-tts.service.js";
@@ -117,6 +118,9 @@ const SERVER_OS = resolveServerOs();
 
 export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   const hadUserStateBeforeStartup = existsSync(join(getFileStorageDir(), "manifest.json"));
+  // Local models' runtime folder and the GPU probe their page shows, started as early as importing
+  // the service used to start them. Skipped in lite mode, which switches local models off.
+  if (!isLite) sidecarRuntimeService.start();
   const logController = new RequestLogController({ disableRequestLogging: isRequestLoggingDisabled() });
   const app = Fastify({
     // Restart has its own bounded fallback; normal shutdown must not interrupt active generations.
