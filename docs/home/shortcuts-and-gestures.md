@@ -1,6 +1,6 @@
 # Keyboard Shortcuts and Touch Gestures
 
-Marinara answers to keys on a computer and to swipes and pulls on a phone or tablet. This guide lists all of them. The same lists are in **Settings › Shortcuts**, and pressing <kbd>?</kbd> anywhere (while you are not typing in a box) opens that page. On a tablet, the Shortcuts tab shows once a keyboard (or a trackpad or mouse) is attached; until then, the touch gestures are at the end of **Settings › General**.
+Marinara answers to keys on a computer and to swipes and pulls on a phone or tablet. This guide lists all of them. On a computer the same lists are in **Settings › Shortcuts**, and pressing <kbd>?</kbd> anywhere (while you are not typing in a box) opens that page. On a phone or tablet, the touch gestures are in **Settings › Touch gestures**. A tablet shows the keyboard shortcuts too once a keyboard (or a trackpad or mouse) is attached.
 
 On a Mac, <kbd>Ctrl</kbd> in this guide means <kbd>⌘</kbd> and <kbd>Alt</kbd> means <kbd>⌥</kbd> (Option), unless a line says otherwise. Search (<kbd>⌘</kbd>+<kbd>K</kbd>) and the Professor Mari chat (<kbd>⌘</kbd>+<kbd>J</kbd>) also open with <kbd>Ctrl</kbd> on a Mac or an iPad while you are not typing in a box.
 
@@ -39,20 +39,22 @@ When a chat or Professor Mari opens from the keyboard (Search, the tab keys, Bac
 | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>9</kbd>                                                               | Go to the last tab                                                                                     |
 | <kbd>Alt</kbd>+<kbd>W</kbd>                                                                                | Close the tab on screen                                                                                |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>                                                              | Reopen the last closed tab in place                                                                    |
+| <kbd>F6</kbd>, <kbd>Shift</kbd>+<kbd>F6</kbd>                                                              | In split view: move to the next or previous of the top bar and the two sides                           |
 
 The tab keys use <kbd>Alt</kbd>+<kbd>Shift</kbd> because browsers keep <kbd>Ctrl</kbd>+<kbd>Tab</kbd>, <kbd>Ctrl</kbd>+<kbd>W</kbd> and <kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>9</kbd> for their own tabs, and Chrome and Firefox on Linux also keep <kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>9</kbd>. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> only reaches Marinara in Firefox or when Marinara is installed as an app; elsewhere use **Reopen closed tab** in a tab's right-click menu.
 
 ### Everywhere
 
-| Shortcut                                   | What it does                                                                   |
-| ------------------------------------------ | ------------------------------------------------------------------------------ |
-| <kbd>Ctrl</kbd>+<kbd>K</kbd>               | Open or close Search                                                           |
-| <kbd>Ctrl</kbd>+<kbd>J</kbd>               | Open the Professor Mari chat (on Windows and Linux, not while typing in a box) |
-| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd> | Move through and open Search results (a switch is never picked for you)        |
-| <kbd>Tab</kbd>                             | Accept Search's suggested completion                                           |
-| <kbd>Alt</kbd>+<kbd>M</kbd>                | Open the model chooser in the message box                                      |
-| <kbd>?</kbd>                               | Open **Settings › Shortcuts** (while not typing)                               |
-| <kbd>Esc</kbd>                             | Close the open menu, popover or dialog                                         |
+| Shortcut                                   | What it does                                                                                |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| <kbd>Ctrl</kbd>+<kbd>K</kbd>               | Open or close Search                                                                        |
+| <kbd>Ctrl</kbd>+<kbd>J</kbd>               | Open the Professor Mari chat (on Windows and Linux, not while typing in a box)              |
+| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd> | Move through and open Search results (a switch is never picked for you)                     |
+| <kbd>Tab</kbd>                             | Accept Search's suggested completion                                                        |
+| <kbd>Alt</kbd>+<kbd>M</kbd>                | Open the model chooser in the message box                                                   |
+| <kbd>Alt</kbd>+<kbd>V</kbd>                | Open the preset's **Story choices** in Chat settings (Roleplay chats whose preset has them) |
+| <kbd>?</kbd>                               | Open **Settings › Shortcuts** (while not typing)                                            |
+| <kbd>Esc</kbd>                             | Close the open menu, popover or dialog                                                      |
 
 ### Message box
 
@@ -68,22 +70,22 @@ The tab keys use <kbd>Alt</kbd>+<kbd>Shift</kbd> because browsers keep <kbd>Ctrl
 
 ### Messages
 
-| Shortcut                         | What it does                                                                                  |
-| -------------------------------- | --------------------------------------------------------------------------------------------- |
-| <kbd>↑</kbd> <kbd>↓</kbd>        | Move to the previous or next message, while a message or one of its buttons has focus         |
-| <kbd>Home</kbd> <kbd>End</kbd>   | Go to the first or the latest message, while a message has focus                              |
-| <kbd>Alt</kbd>+<kbd>R</kbd>      | Regenerate the last reply (not in Game Mode; on a Mac, not while typing in a box)             |
-| <kbd>←</kbd> <kbd>→</kbd>        | Previous or next reply of the newest message (needs **Left/Right Arrow move between swipes**) |
-| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Save a message edit                                                                           |
-| <kbd>Esc</kbd>                   | Cancel a message edit                                                                         |
-| <kbd>Enter</kbd>                 | Jump to the first message search result                                                       |
+| Shortcut                         | What it does                                                                                                            |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| <kbd>↑</kbd> <kbd>↓</kbd>        | Move to the previous or next message, while a message or one of its buttons has focus                                   |
+| <kbd>Home</kbd> <kbd>End</kbd>   | Go to the first message (press <kbd>Home</kbd> again to load earlier ones) or the latest one, while a message has focus |
+| <kbd>Alt</kbd>+<kbd>R</kbd>      | Regenerate the last reply (not in Game Mode; on a Mac, not while typing in a box)                                       |
+| <kbd>←</kbd> <kbd>→</kbd>        | Previous or next reply of the newest message (needs **Left/Right Arrow move between swipes**)                           |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Save a message edit                                                                                                     |
+| <kbd>Esc</kbd>                   | Cancel a message edit                                                                                                   |
+| <kbd>Enter</kbd>                 | Jump to the first message search result                                                                                 |
 
 ### Editors
 
 | Shortcut                                                 | What it does                                                           |
 | -------------------------------------------------------- | ---------------------------------------------------------------------- |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd>                             | Save the open editor                                                   |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>             | Save version: save the character or persona and raise its version      |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>            | Save version: save the character or persona and raise its version      |
 | <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd>         | Indent or outdent in prompt and file editors                           |
 | <kbd>Esc</kbd>, then <kbd>Tab</kbd>                      | Leave a prompt box                                                     |
 | <kbd>Ctrl</kbd>+<kbd>A</kbd> / <kbd>Esc</kbd>            | Select all / clear the selection in the Game Assets browser            |
@@ -118,11 +120,11 @@ Hold a message to open its actions. Each swipe and pull also has a button:
 
 - **Back:** the **‹** button at the top of a page, or **Home**.
 - **Changing tabs:** the tabs button at the top right shows **All Tabs**.
-- **Search:** the **+** button in the top bar.
+- **Search:** tap the title in the top bar on a phone or an upright tablet, or the **+** button on a computer or a tablet held sideways.
 - **Refreshing chats:** **Refresh the list** in the Chats list's **⋯** menu (on a computer, the circular arrow at the top of the Chats list).
-- **Replies:** the **Reply 1 of 3** chip on the newest reply shows its other versions.
+- **Replies:** on a phone, **‹ 2 / 3 ›** under the newest reply shows which version is on screen. Tap it, or hold the message, to open its actions, which list the other versions. On a computer, the **‹ 2 / 3 ›** arrows under the reply switch versions, and clicking the count shows them all.
 - **Chat row actions:** press and hold the row.
 
 ### Turning swipes off
 
-**Settings › Shortcuts › Touch gestures** (on a tablet with no keyboard, **Settings › General › Touch gestures**) has a switch, **Swipe gestures on touch screens**. Turning it off stops the title, reply and chat row swipes, so a sideways drag only scrolls. Back from the edge, pulling down, and pressing and holding keep working.
+**Settings › Touch gestures** has a switch, **Swipe gestures on touch screens**. Turning it off stops the title, reply and chat row swipes, so a sideways drag only scrolls. Back from the edge, pulling down, and pressing and holding keep working.
