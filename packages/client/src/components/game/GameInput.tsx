@@ -13,6 +13,7 @@ import {
   type PendingSpatialTransition,
 } from "@marinara-engine/shared";
 import { getChatInputShellClass } from "../chat/chat-input-styles";
+import { resizeChatInputTextarea } from "../chat/composer/composer-textarea";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import type { PendingSpatialTransitionDraft } from "../../stores/chat.store";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
@@ -25,6 +26,9 @@ interface Attachment {
 }
 
 type AddressMode = "scene" | "party" | "gm";
+
+/** The text box's cap on a computer; on a phone it grows to the shared composer cap. */
+const DESKTOP_INPUT_MAX_HEIGHT = 120;
 
 interface GameInputProps {
   onSend: (
@@ -193,8 +197,7 @@ export function GameInput({
     setText(draft);
     requestAnimationFrame(() => {
       if (!inputRef.current) return;
-      inputRef.current.style.height = "auto";
-      inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 120)}px`;
+      resizeChatInputTextarea(inputRef.current, DESKTOP_INPUT_MAX_HEIGHT);
     });
   }, [storageKey]);
 
@@ -310,8 +313,7 @@ export function GameInput({
       setAttachments(submittedAttachments);
       requestAnimationFrame(() => {
         if (!inputRef.current) return;
-        inputRef.current.style.height = "auto";
-        inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 120)}px`;
+        resizeChatInputTextarea(inputRef.current, DESKTOP_INPUT_MAX_HEIGHT);
       });
     }
   };
@@ -391,8 +393,7 @@ export function GameInput({
       updateText(translated);
       requestAnimationFrame(() => {
         if (!inputRef.current) return;
-        inputRef.current.style.height = "auto";
-        inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 120)}px`;
+        resizeChatInputTextarea(inputRef.current, DESKTOP_INPUT_MAX_HEIGHT);
         inputRef.current.focus();
       });
     } finally {
@@ -418,8 +419,7 @@ export function GameInput({
       requestAnimationFrame(() => {
         if (!inputRef.current) return;
         inputRef.current.selectionStart = inputRef.current.selectionEnd = nextCursor;
-        inputRef.current.style.height = "auto";
-        inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 120)}px`;
+        resizeChatInputTextarea(inputRef.current, DESKTOP_INPUT_MAX_HEIGHT);
         inputRef.current.focus();
       });
     },
@@ -596,7 +596,7 @@ export function GameInput({
           onClick={() => fileInputRef.current?.click()}
           aria-label={localizeUi("chat.input.attachFiles")}
           className={cn(
-            "shrink-0 rounded-lg p-1 transition-all active:scale-90 sm:p-1.5",
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all active:scale-90 sm:h-auto sm:w-auto sm:p-1.5",
             attachments.length
               ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20 hover:bg-foreground/15"
               : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
@@ -653,7 +653,7 @@ export function GameInput({
             ref={addressButtonRef}
             onClick={() => setAddressMenuOpen((open) => !open)}
             className={cn(
-              "shrink-0 rounded-lg p-1 transition-all active:scale-90 sm:p-1.5",
+              "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all active:scale-90 sm:h-auto sm:w-auto sm:p-1.5",
               addressMode === "party"
                 ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20 hover:bg-foreground/15"
                 : addressMode === "gm"
@@ -684,10 +684,7 @@ export function GameInput({
             requestAnimationFrame(() => {
               inputRef.current?.setSelectionRange(cursor, cursor);
             });
-            // Auto-grow: reset height then set to scrollHeight
-            const el = e.target;
-            el.style.height = "auto";
-            el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+            resizeChatInputTextarea(e.target, DESKTOP_INPUT_MAX_HEIGHT);
           }}
           onKeyDown={handleKeyDown}
           placeholder={
@@ -705,8 +702,8 @@ export function GameInput({
           }
           disabled={draftDisabled}
           rows={1}
-          className="min-w-0 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm leading-normal text-foreground outline-none placeholder:text-foreground/30 disabled:opacity-50"
-          style={{ minHeight: 36, maxHeight: 120 }}
+          className="min-w-0 flex-1 resize-none bg-transparent px-1 py-1.5 text-sm leading-normal text-foreground outline-none placeholder:text-foreground/30 disabled:opacity-50 sm:px-2"
+          style={{ minHeight: 36, maxHeight: DESKTOP_INPUT_MAX_HEIGHT }}
         />
 
         {sessionConcluded && onStartNewSession && (
@@ -755,7 +752,7 @@ export function GameInput({
           type="button"
           onClick={() => setShowDice(!showDice)}
           className={cn(
-            "shrink-0 rounded-lg p-1 transition-all active:scale-90 sm:p-1.5",
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all active:scale-90 sm:h-auto sm:w-auto sm:p-1.5",
             showDice
               ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20 hover:bg-foreground/15"
               : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
@@ -815,12 +812,7 @@ export function GameInput({
         )}
 
         {speechToTextEnabled && (
-          <SpeechToTextButton
-            disabled={disabled}
-            onTranscript={handleSpeechTranscript}
-            className="!h-8 !w-8"
-            iconSize={18}
-          />
+          <SpeechToTextButton disabled={disabled} onTranscript={handleSpeechTranscript} iconSize={18} />
         )}
 
         <button

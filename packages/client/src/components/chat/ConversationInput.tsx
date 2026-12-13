@@ -1762,7 +1762,7 @@ export function ConversationInput({
                   setMobilePickerOpen(false);
                   handleSpeechTranscript(transcript);
                 }}
-                className="h-10 w-10 rounded-lg"
+                className="h-10 w-10 rounded-lg sm:h-8 sm:w-8"
                 iconSize={16}
               />
             </div>
@@ -2019,7 +2019,7 @@ export function ConversationInput({
         />
 
         {/* Right actions */}
-        <div className="ml-0 flex shrink-0 flex-nowrap items-center justify-end gap-0 sm:ml-auto sm:gap-0.5">
+        <div className="ml-0 flex shrink-0 flex-nowrap items-center justify-end gap-0.5 sm:ml-auto">
           {/* Mobile: one multipurpose button → Emoji/GIFs/Stickers/Tools sheet */}
           <button
             type="button"
@@ -2030,7 +2030,7 @@ export function ConversationInput({
               else textareaRef.current?.focus();
             }}
             className={cn(
-              "flex h-9 w-9 items-center justify-center rounded-xl transition-colors sm:hidden",
+              "flex h-8 w-8 items-center justify-center rounded-xl transition-colors sm:hidden",
               mobilePickerOpen
                 ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20"
                 : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
@@ -2038,7 +2038,7 @@ export function ConversationInput({
             title={mobilePickerOpen ? t("chat.input.showKeyboard") : t("chat.input.mediaAndTools")}
             aria-label={mobilePickerOpen ? t("chat.input.showKeyboard") : t("chat.input.mediaAndTools")}
           >
-            {mobilePickerOpen ? <Keyboard size="1.25rem" /> : <Smile size="1.25rem" />}
+            {mobilePickerOpen ? <Keyboard size="1rem" /> : <Smile size="1rem" />}
           </button>
 
           <div className="relative hidden sm:block">
@@ -2124,7 +2124,7 @@ export function ConversationInput({
             disabled={!isActuallyGenerating && (isSendBlocked || isReadingAttachments || !activeChatId || !canSubmit)}
             aria-label={sendButtonTitle}
             className={cn(
-              "flex h-9 w-9 items-center justify-center rounded-xl transition-all duration-200 sm:h-8 sm:w-8",
+              "flex h-8 w-8 items-center justify-center rounded-xl transition-all duration-200",
               isActuallyGenerating
                 ? "text-foreground/75 hover:bg-foreground/10 hover:text-foreground/90"
                 : canSubmit && !isSendBlocked && !isReadingAttachments
