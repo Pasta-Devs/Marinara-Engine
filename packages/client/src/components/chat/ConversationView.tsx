@@ -29,6 +29,7 @@ import { hasActiveTextSelection } from "../../lib/text-selection";
 import { useConversationGamesStore } from "../../stores/conversation-games.store";
 import { useUIStore } from "../../stores/ui.store";
 import { playConfiguredNotificationPing } from "../../lib/notification-sound";
+import { getBackgroundBlurStyle } from "../../lib/backgrounds";
 import { rememberBoundedSetValue } from "../../lib/bounded-set";
 import { useRenderTimer } from "../../lib/perf-diagnostics";
 import type { ConversationSelfieRequest } from "../../lib/selfie-command-args";
@@ -287,14 +288,6 @@ function splitAssistantContentLines(content: string, charName?: string | null): 
 // from replaying when the user navigates away from a chat and comes back.
 const globalSeenKeys = new Set<string>();
 const MAX_GLOBAL_SEEN_KEYS = 5_000;
-
-function getBackgroundBlurStyle(blurPx: number): Pick<CSSProperties, "filter" | "transform"> {
-  if (blurPx <= 0) return {};
-  return {
-    filter: `blur(${blurPx}px)`,
-    transform: `scale(${Math.min(1.08, 1 + blurPx * 0.0025)})`,
-  };
-}
 
 function ConversationBackground({
   url,

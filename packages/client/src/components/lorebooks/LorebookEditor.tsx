@@ -95,6 +95,7 @@ import {
 import { cn, copyToClipboard, getAvatarCropStyle } from "../../lib/utils";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { CharacterSelect } from "../characters/CharacterSelect";
+import { appendNewTags } from "../cards/CardTagsField";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { PanelVirtualList } from "../panels/PanelVirtualList";
 import { api } from "../../lib/api-client";
@@ -177,19 +178,6 @@ function writeCollapsedFolderIds(lorebookId: string, ids: Set<string>) {
   } catch {
     /* localStorage unavailable / quota exceeded — silently degrade */
   }
-}
-
-function appendNewTags(existingTags: string[], rawInput: string) {
-  const seen = new Set(existingTags);
-  const additions: string[] = [];
-
-  for (const tag of rawInput.split(",").map((part) => part.trim())) {
-    if (!tag || seen.has(tag)) continue;
-    seen.add(tag);
-    additions.push(tag);
-  }
-
-  return additions.length > 0 ? [...existingTags, ...additions] : existingTags;
 }
 
 function getKeywordPreviewMatches(entries: LorebookEntry[], text: string) {

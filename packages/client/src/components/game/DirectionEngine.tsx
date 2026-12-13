@@ -6,16 +6,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, type CSSProperties } from "react";
 import type { DirectionCommand } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { getBackgroundBlurStyle } from "../../lib/backgrounds";
 
 /** Cross-fading background layer — renders two stacked layers and transitions between them. */
-function getBackgroundBlurStyle(blurPx: number): Pick<CSSProperties, "filter" | "transform"> {
-  if (blurPx <= 0) return {};
-  return {
-    filter: `blur(${blurPx}px)`,
-    transform: `scale(${Math.min(1.08, 1 + blurPx * 0.0025)})`,
-  };
-}
-
 function CrossfadeBackground({ url, blurPx = 0 }: { url?: string; blurPx?: number }) {
   const [layers, setLayers] = useState<{ front: string | null; back: string | null; fading: boolean }>({
     front: url ?? null,

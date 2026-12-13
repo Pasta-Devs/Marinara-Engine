@@ -17,6 +17,7 @@ import { BOTTOM_SHEET_CLASS } from "../ui/neutral-surface-styles";
 import type { AvatarCrop } from "@marinara-engine/shared";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { parseChatMetadata } from "../../lib/chat-display";
+import { statusDotClass } from "../../lib/conversation-presence-status";
 import { renderInlineWithCustomEmojis } from "../../lib/custom-emoji-render";
 import { EmojiPicker } from "../ui/EmojiPicker";
 import { CustomEmojiTab } from "../chat/CustomEmojiTab";
@@ -47,16 +48,6 @@ interface AboutMeViewerModalProps {
 }
 
 const CARD_WIDTH = 320;
-
-function statusDotClass(status?: string | null) {
-  return status === "offline"
-    ? "bg-gray-400"
-    : status === "dnd"
-      ? "bg-red-500"
-      : status === "idle"
-        ? "bg-yellow-500"
-        : "bg-green-500";
-}
 
 function statusLabel(status?: string | null) {
   return status === "offline" ? "Offline" : status === "dnd" ? "Busy" : status === "idle" ? "Away" : "Online";
