@@ -13,7 +13,7 @@
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { delimiter, dirname, join, resolve, sep } from "node:path";
 import {
   BUILTIN_EMBEDDING_MODELS,
@@ -28,6 +28,7 @@ import {
 import { runWithRootLogContext } from "../../lib/log-context.js";
 import { logger } from "../../lib/logger.js";
 import { allocateLoopbackPort } from "../../platform/process.js";
+import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { estimateSlotBytes, getMeasuredProcessBytes } from "./sidecar-footprint.js";
 import { localModelManager } from "./local-model-manager.js";
@@ -171,7 +172,7 @@ export class BuiltinEmbeddingService {
 
   private writeConfig(): void {
     mkdirSync(EMBEDDING_DIR, { recursive: true });
-    writeFileSync(CONFIG_PATH, `${JSON.stringify(this.config, null, 2)}\n`, "utf8");
+    writeFileAtomicSync(CONFIG_PATH, `${JSON.stringify(this.config, null, 2)}\n`);
   }
 
   isSupported(): boolean {

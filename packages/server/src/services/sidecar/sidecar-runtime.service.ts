@@ -12,7 +12,6 @@ import {
   rmSync,
   statSync,
   unlinkSync,
-  writeFileSync,
 } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import type {
@@ -23,6 +22,7 @@ import type {
   SidecarRuntimePreference,
   SidecarRuntimeSource,
 } from "@marinara-engine/shared";
+import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
 import { extractArchive } from "../../platform/archive.js";
@@ -404,7 +404,7 @@ class SidecarRuntimeService {
       installedAt: install.installedAt,
       source: install.source,
     };
-    writeFileSync(CURRENT_RUNTIME_PATH, JSON.stringify(record, null, 2), "utf-8");
+    writeFileAtomicSync(CURRENT_RUNTIME_PATH, JSON.stringify(record, null, 2));
   }
 
   private cleanupBundledArtifacts(

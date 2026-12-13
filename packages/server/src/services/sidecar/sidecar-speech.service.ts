@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve, sep } from "node:path";
 import {
@@ -12,6 +12,7 @@ import {
   type SidecarSpeechStatusResponse,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
+import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { isLiteBuild } from "../../config/runtime-config.js";
 import { resolveOnnxRuntimeBindingPath } from "../local-embedder.js";
@@ -264,7 +265,7 @@ class SidecarSpeechService {
   }
 
   private saveConfig(): void {
-    writeFileSync(SPEECH_CONFIG_PATH, JSON.stringify(this.config, null, 2), "utf-8");
+    writeFileAtomicSync(SPEECH_CONFIG_PATH, JSON.stringify(this.config, null, 2));
   }
 
   private isAvailable(): boolean {
