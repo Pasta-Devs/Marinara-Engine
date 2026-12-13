@@ -27,7 +27,7 @@ process.env.DATA_DIR = fixtureRoot;
 
 const { normalizeDocsLanguage, DEFAULT_DOCS_LANGUAGE, DOCS_LANGUAGE_LABELS, docsLanguageDirection } =
   await import("../../../packages/shared/src/constants/docs-languages.ts");
-const { rankDocSearchResults, resolvePhysical, supportedDocLanguages } =
+const { docSearchNeedles, isDeveloperOnlyDoc, rankDocSearchResults, resolvePhysical, supportedDocLanguages } =
   await import("../../../packages/server/src/routes/docs.routes.ts");
 const {
   checkDocsPackConsistency,
@@ -262,5 +262,39 @@ try {
     ranked.map((result) => result.title),
     ["Lorebook Empty States", "Lorebooks Overview", "Writing Game Mode Rulesets"],
     "the title with both query words leads, and a body-only match ranks last",
+  );
+}
+
+// A question is searched on the words that carry its meaning.
+assert.deepEqual(docSearchNeedles("How do I add an API key?"), ["add", "api", "key"]);
+assert.deepEqual(docSearchNeedles("who am I"), ["who", "am", "i"], "only filler: the words as typed");
+
+// Developer and contributor folders stay out of a user's search.
+assert.equal(isDeveloperOnlyDoc("development/architecture-map.md"), true);
+assert.equal(isDeveloperOnlyDoc("contrib/translating.md"), true);
+assert.equal(isDeveloperOnlyDoc("connections/connecting-to-a-provider.md"), false);
+
+// A heading or a phrase beats raw word counts ("api key" found Lorebook Entries for its many "keys").
+{
+  const doc = (title: string, path: string, matches: number, extra: object = {}) =>
+    ({ title, path, matches, snippets: [], language: "en", ...extra }) as never;
+  const ranked = rankDocSearchResults(
+    [
+      doc("Lorebook Entries", "lorebooks/entries.md", 60),
+      doc("Lorebook Entries: Keys", "lorebooks/entries-keys.md", 44),
+      doc("Connecting to a Provider", "connections/connecting-to-a-provider.md", 6, { heading: "phrase" }),
+      doc("Providers Reference", "connections/providers-reference.md", 30, { phraseLines: 12 }),
+    ],
+    ["api", "key"],
+  );
+  assert.deepEqual(
+    ranked.map((result) => result.path),
+    [
+      "connections/connecting-to-a-provider.md",
+      "connections/providers-reference.md",
+      "lorebooks/entries-keys.md",
+      "lorebooks/entries.md",
+    ],
+    "the guide with the phrase in a heading leads; a page that only repeats the words comes last",
   );
 }
