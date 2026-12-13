@@ -104,6 +104,10 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
       "default chat settings",
       "chat template",
       "chat setup",
+      // QC panel 8, p8-03: "reuse settings" found nothing.
+      "reuse settings",
+      "reuse",
+      "template",
     ],
     guide: "chats/settings-profiles.md",
     // Show me opens the chat setups page (Library > Chat setups) rather than starting a chat.
@@ -157,8 +161,9 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     summary:
       "Add two or more characters to one chat. One narrator voices everyone by default, or each character replies in turn.",
     sillyTavern: ["group chat"],
-    plain: ["several characters", "multiple characters", "more than one character"],
-    guide: "chats/group-chats.md",
+    // QC panel 8, p8-08: "narrator" found only the Narrator avatar settings, not the group mode it names.
+    plain: ["several characters", "multiple characters", "more than one character", "narrator", "merged", "group mode"],
+    guide: "chats/group-chats.md#choose-who-speaks",
   }),
   // LX-1: Marinara speaks chat completion only. "text completion" used to find Connections, as if it were there.
   feature({
@@ -230,7 +235,18 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     name: "Peek prompt",
     summary: "See the exact text the AI received for a reply.",
     sillyTavern: ["prompt itemization", "itemization", "prompt inspector"],
-    plain: ["see the prompt", "view prompt", "raw prompt", "full prompt", "what the ai sees", "what the ai received"],
+    plain: [
+      "see the prompt",
+      "view prompt",
+      "raw prompt",
+      "full prompt",
+      "what the ai sees",
+      "what the ai received",
+      // QC panel 8, p8-08: "what the AI was sent" led to Supported AI Providers.
+      "what was sent",
+      "what the ai was sent",
+      "sent to the ai",
+    ],
     guide: "chats/peek-prompt.md",
     actions: [
       {
@@ -457,6 +473,61 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     plain: ["undo", "undelete", "restore message", "deleted message", "deleted by mistake", "recover message"],
     guide: "chats/messages.md#delete-a-message",
   }),
+  // QC panel 8, V-47: words people typed that found nothing, or the wrong page.
+  feature({
+    id: "archivedChats",
+    name: "Archived chats",
+    summary:
+      "Archive a chat from its ⋯ menu in the chat list to put it away without deleting it. Archived chats, at the top of the Chats list, shows them again, and Unarchive brings one back.",
+    sillyTavern: [],
+    plain: ["archive", "archive chat", "archived", "unarchive", "hide chat", "hide a chat"],
+    guide: "chats/managing-chats.md#archive-a-chat",
+  }),
+  feature({
+    id: "renameChat",
+    name: "Rename a chat",
+    summary:
+      "Right-click the chat in the chat list, or open its ⋯ menu, and choose Rename. The name is only for you: the AI never sees it.",
+    sillyTavern: [],
+    plain: ["rename chat", "rename a chat", "rename conversation", "change chat name", "chat title"],
+    guide: "chats/managing-chats.md#rename-a-chat",
+  }),
+  feature({
+    id: "whisper",
+    name: "Whisper",
+    summary:
+      "A Roleplay command for secrets: only the character it names, and the narrator, get the text. Turn it on in Chat settings › Agents › Commands.",
+    sillyTavern: [],
+    plain: ["whisper", "secret message", "private aside"],
+    guide: "roleplay/getting-started.md#whispers-and-secrets",
+  }),
+  feature({
+    id: "interruptions",
+    name: "Interruptions",
+    summary:
+      "A Roleplay command that lets a character cut off the latest message when it fits. Turn it on in Chat settings › Agents › Commands.",
+    sillyTavern: [],
+    plain: ["interruption", "interrupt"],
+    guide: "roleplay/getting-started.md#character-interruptions",
+  }),
+  feature({
+    id: "htmlArtifacts",
+    name: "HTML Artifacts",
+    summary:
+      "A Roleplay command for in-world objects, such as a spellbook page, a sign or a terminal readout. Turn it on in Chat settings › Agents › Commands.",
+    sillyTavern: [],
+    plain: ["html artifact", "html", "artifact"],
+    guide: "roleplay/getting-started.md#artifacts-on-demand",
+  }),
+  feature({
+    id: "personalNotes",
+    name: "Personal Notes",
+    summary:
+      "A Roleplay command for notes only the narrator gets, written in your own message. Turn it on in Chat settings › Agents › Commands.",
+    sillyTavern: [],
+    plain: ["personal note"],
+    guide: "roleplay/getting-started.md#your-private-notes",
+  }),
   feature({
     id: "exportChat",
     name: "Export a chat",
@@ -483,7 +554,20 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
       "repetition penalty",
       "rep pen",
     ],
-    plain: ["temperature", "creativity", "randomness", "generation parameter", "generation setting"],
+    plain: [
+      "temperature",
+      "creativity",
+      "randomness",
+      "generation parameter",
+      "generation setting",
+      // QC panel 8, p8-08: "repeating" found regex and macro pages.
+      "repetition",
+      "repeating",
+      "keeps repeating",
+      "repeats itself",
+      "frequency penalty",
+      "presence penalty",
+    ],
     guide: "prompts/generation-parameters.md#each-parameter-in-plain-language",
   }),
   feature({

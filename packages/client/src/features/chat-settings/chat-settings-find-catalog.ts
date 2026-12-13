@@ -514,6 +514,17 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
     label: "roleplay.commands.title",
     description: "roleplay.commands.description",
   },
+  // Each command by name (QC panel 8, p7-12: "whisper", "interruptions", "html artifacts" and "personal notes" found
+  // nothing). They show once Commands is on.
+  ...(["whisper", "interrupt", "html", "notes"] as const).map((command): ChatSettingsCatalogEntry => ({
+    section: "roleplay-agents",
+    label: `roleplay.commands.${command}.label`,
+    description: `roleplay.commands.${command}.description`,
+    card: "roleplay-commands",
+    cardTitle: "roleplay.commands.title",
+    shownBy: "roleplay.commands.title",
+    modes: ["roleplay"],
+  })),
   {
     section: "conversation-agents",
     label: "ui.chat.chatsettingsdrawer.commands",
@@ -568,6 +579,12 @@ export interface ChatSettingsFindResult {
   setting?: { label: string; card?: string; shownBy?: string };
 }
 
+/**
+ * Chat setup is not a section: its picker shows at the top of Edit. Find a setting offers it by name and by the words
+ * people use for it (QC panel 8, p8-03: "chat setup" found nothing), and picking it opens Edit at the picker.
+ */
+export const CHAT_SETUP_FIND_ID = "edit:chat-setup";
+
 export function catalogSectionMatches(sectionId: string, catalogSection: string): boolean {
   return sectionId === catalogSection || sectionId.endsWith(`-${catalogSection}`);
 }
@@ -592,7 +609,7 @@ export function searchChatSettings(
   sections: readonly ChatSettingsFindSection[],
   localize: (key: string) => string,
   /** The open chat's mode and whether this is Marinara Lite: rows they never show are left out. */
-  options: { mode?: ChatSettingsMode; lite?: boolean } = {},
+  options: { mode?: ChatSettingsMode; lite?: boolean; chatSetup?: boolean } = {},
   catalog: readonly ChatSettingsCatalogEntry[] = CHAT_SETTINGS_CATALOG,
 ): ChatSettingsFindResult[] {
   const wanted = normalize(query);
@@ -606,6 +623,16 @@ export function searchChatSettings(
     const score = name.startsWith(wanted) ? 0 : words.every((word) => name.includes(word)) ? 1 : 2;
     scored.push({ result, score, order: scored.length });
   };
+  // First among equals: what it matched was said for it ("reuse"), not a word inside some section's help.
+  if (options.chatSetup) {
+    const label = localize("chat.settingsProfile.label");
+    const where = localize("chat.settingsProfile.builder.edit");
+    consider(
+      { key: CHAT_SETUP_FIND_ID, sectionId: CHAT_SETUP_FIND_ID, label, path: [where], setting: { label } },
+      label,
+      [localize("chat.settings.find.keywords.chatSetup")],
+    );
+  }
   for (const section of sections) {
     consider({ key: section.id, sectionId: section.id, label: section.title, path: [] }, section.title, [
       section.help ?? "",

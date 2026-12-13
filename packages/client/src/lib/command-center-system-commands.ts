@@ -242,7 +242,15 @@ export function createResourceCommandDefinitions(source: CommandCenterTitleSourc
         "prompt editor",
         "pancake",
       ],
-      keywords: ["see the prompt", "what the model sees", "prompt order", "summaries export"],
+      // QC panel 8, V-21: the words people use for "show me what the AI got".
+      keywords: [
+        "see the prompt",
+        "what the model sees",
+        "prompt order",
+        "summaries export",
+        "what was sent",
+        "token count",
+      ],
       availability: AVAILABLE,
       action: { kind: "navigate", target: { kind: "surface", surface: "prompt-viewer" } },
     }),

@@ -1932,7 +1932,8 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     label: "Show token usage on messages",
     description: "Display prompt and completion token counts.",
     descriptionKey: "settings.search.showTokenUsage.description",
-    aliases: ["tokens", "context", "cost"],
+    // QC panel 8, p4-21: "token count" missed this row.
+    aliases: ["tokens", "context", "cost", "token count", "token counts"],
     // "context length"/"context size" sent a user trying to raise the
     // model's context window here instead and Enter silently flipped this
     // toggle - removed; there is no context-size control in this registry.
@@ -1945,7 +1946,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     label: "Show context usage",
     description: "Show the latest context usage in connection switchers.",
     descriptionKey: "settings.search.showContextUsage.description",
-    aliases: ["context usage", "context meter"],
+    aliases: ["context usage", "context meter", "token count", "context count"],
     kind: "Toggle",
   },
   {

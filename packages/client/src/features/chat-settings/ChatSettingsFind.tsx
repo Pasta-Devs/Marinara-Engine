@@ -37,6 +37,7 @@ import {
 } from "../../stores/overhaul.store";
 import {
   CHAT_SETTINGS_KNOWN_SECTIONS_KEY,
+  CHAT_SETUP_FIND_ID,
   readStoredKnownChatSettingsSections,
   searchChatSettings,
   type ChatSettingsFindResult,
@@ -468,6 +469,10 @@ export async function jumpToChatSettings(
     return !active || active === document.body || active === startFocus || !!active.closest(".ov-cs-find");
   };
   const { sectionId, setting } = result;
+  if (sectionId === CHAT_SETUP_FIND_ID) {
+    await jumpToChatSetup(jump);
+    return;
+  }
   // A section still waiting to render renders now, with its body; the others keep waiting (a jump used to render them
   // all, with every request behind them).
   renderChatSettingsSlotSections([sectionId]);
@@ -566,11 +571,16 @@ export async function jumpToChatSettings(
     );
     return;
   }
-  // Not on screen: a switch that is off may be hiding it, or this chat does not use it now.
-  const shownBy = setting.shownBy ? findLabel(body ?? root, setting.shownBy) : null;
-  const shownBySwitch = shownBy ? controlFor(shownBy) : null;
+  // Not on screen: a switch that is off may be hiding it, or this chat does not use it now. A switch inside the card
+  // comes first: the Commands card's own Commands switch shows its commands, and its title reads the same.
+  const switchInCard =
+    setting.shownBy && scope !== (body ?? root)
+      ? scope.querySelector<HTMLElement>(`[role='switch'][aria-label="${CSS.escape(setting.shownBy)}"]`)
+      : null;
+  const shownBy = switchInCard ?? (setting.shownBy ? findLabel(body ?? root, setting.shownBy) : null);
+  const shownBySwitch = switchInCard ?? (shownBy ? controlFor(shownBy) : null);
   if (shownBy && shownBySwitch?.getAttribute("aria-checked") === "false") {
-    const row = settingRow(shownBy, body ?? root);
+    const row = settingRow(shownBy, switchInCard ? scope : (body ?? root));
     markFound(row, shownBySwitch, mayFocus());
     showNote(row, t("chat.settings.find.turnOn", { switch: setting.shownBy, setting: setting.label }));
     return;
@@ -583,6 +593,19 @@ export async function jumpToChatSettings(
     return;
   }
   showNote(header ?? root, t("chat.settings.find.notShown", { setting: setting.label }));
+}
+
+/**
+ * Chat setup: its picker is at the top of Edit, so Edit opens and the picker gets the keyboard. The Find field goes away
+ * with Edit, so the keyboard always moves: it was the user's own pick.
+ */
+async function jumpToChatSetup(jump: number) {
+  useOverhaulStore.getState().setChatSettingsEditing(true);
+  const picker = await waitFor(() => document.querySelector<HTMLElement>(".ov-cs .ov-cs-edit__profile"));
+  if (!picker || jump !== latestJump) return;
+  const control =
+    picker.querySelector<HTMLElement>(FORM_CONTROL) ?? picker.querySelector<HTMLElement>(FOCUSABLE) ?? null;
+  markFound(picker, control, true, "start");
 }
 
 /**
@@ -637,7 +660,7 @@ function readResultStates(results: readonly ChatSettingsFindResult[], t: (key: s
  * The search field, the Quick | All switch on computers, and, while there is text, the results in the list's place.
  * Rendered above the list; the list stays mounted (hidden) so its sections keep registering.
  */
-export function OvChatSettingsFind({ mode }: { mode: ChatSettingsMode }) {
+export function OvChatSettingsFind({ mode, chatSetup = false }: { mode: ChatSettingsMode; chatSetup?: boolean }) {
   const { t } = useTranslation();
   const sections = useChatSettingsSectionRegistry((state) => state.sections);
   const overhaulMobile = useOverhaulMobile();
@@ -656,8 +679,11 @@ export function OvChatSettingsFind({ mode }: { mode: ChatSettingsMode }) {
   const searching = query.trim() !== "" && query !== opened;
 
   const results = useMemo(
-    () => (searching ? searchChatSettings(query, inPageOrder(sections), (key) => t(key), { mode, lite: LITE }) : []),
-    [mode, query, searching, sections, t],
+    () =>
+      searching
+        ? searchChatSettings(query, inPageOrder(sections), (key) => t(key), { mode, lite: LITE, chatSetup })
+        : [],
+    [chatSetup, mode, query, searching, sections, t],
   );
   const sectionResults = results.filter((result) => !result.setting);
   const settingResults = results.filter((result) => !!result.setting);
