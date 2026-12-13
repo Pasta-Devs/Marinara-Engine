@@ -3217,7 +3217,6 @@ const LocalChatArea = memo(function LocalChatArea({
     [handleOpenSettingsPanel],
   );
 
-  // Peek prompt state
   const [peekPromptData, setPeekPromptData] = useState<PeekPromptData | null>(null);
 
   const handlePeekPromptLatest = useCallback(

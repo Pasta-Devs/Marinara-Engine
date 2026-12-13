@@ -717,7 +717,6 @@ export async function sceneRoutes(app: FastifyInstance) {
     // origin fresh, since this snapshot is stale by the time the LLM returns.
     const sceneOriginChat = originChatId ? await chats.getById(originChatId) : null;
 
-    // Resolve connection
     const { conn, baseUrl } = await resolveConnection(connections, connectionId, sceneChat);
     const provider = await createSceneProvider(conn, baseUrl, createReplyFallbackNotifier(reply));
 

@@ -18,13 +18,10 @@ export interface GameState {
   /** User-defined world tracker fields displayed alongside the built-in scene fields. */
   worldCustomFields?: WorldCustomField[];
 
-  // Characters
   presentCharacters: PresentCharacter[];
 
-  // Events
   recentEvents: string[];
 
-  // Player
   playerStats: PlayerStats | null;
 
   // Persona

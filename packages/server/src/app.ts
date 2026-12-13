@@ -160,7 +160,6 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     },
   });
 
-  // Storage
   const db = await startup.phase("storage.open", () => getDB());
   app.decorate("db", db);
   let stopMessageTrashMaintenance: (() => Promise<void>) | undefined;
@@ -348,7 +347,6 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     runWithGenerationFallbackNotifier(createReplyFallbackNotifier(reply), done);
   });
 
-  // IP Allowlist
   app.addHook("onRequest", ipAllowlistHook);
 
   // Lightweight API abuse throttling
@@ -379,14 +377,12 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   // Compress API JSON (never SSE or file streams)
   app.addHook("onSend", compressJsonHook);
 
-  // Error Handler
   app.setErrorHandler(errorHandler);
 
   // API file routes use reply.sendFile even when the client build is absent.
   // Decorate once without exposing a static route; production assets register below.
   await app.register(fastifyStatic, { serve: false });
 
-  // Routes
   await startup.phase("routes.register", async () => {
     await registerRoutes(app);
     await androidLocalLoginRoute(app);

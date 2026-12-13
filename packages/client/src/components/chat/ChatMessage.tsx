@@ -1397,7 +1397,6 @@ function extractSolidColorFromGradient(gradientStr: string): string {
       return null;
     }
 
-    // rgb/rgba
     const rgbMatch = color.match(/rgba?\(([^)]+)\)/i);
     if (rgbMatch) {
       const parts = rgbMatch[1].split(",").map((p) => parseFloat(p.trim()));
@@ -1407,7 +1406,6 @@ function extractSolidColorFromGradient(gradientStr: string): string {
       return null;
     }
 
-    // hsl/hsla
     const hslMatch = color.match(/hsla?\(([^)]+)\)/i);
     if (hslMatch) {
       const parts = hslMatch[1].split(",").map((p) => parseFloat(p.trim().replace("%", "")));
@@ -2215,7 +2213,6 @@ export const ChatMessage = memo(function ChatMessage({
     setImageLightbox(null);
   }, []);
 
-  // Translation
   const { translate, translations, translationSources, translating } = useTranslate();
   const translationSource = translationSources[message.id];
   // Translations are keyed by message, not swipe. Show one only for the text it

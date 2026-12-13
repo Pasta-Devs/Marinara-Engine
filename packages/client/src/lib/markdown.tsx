@@ -529,7 +529,6 @@ export function renderMarkdownBlocks(
       continue;
     }
 
-    // Heading
     const hMatch = HEADING_RE.exec(line);
     if (hMatch) {
       flushAll();
@@ -565,7 +564,6 @@ export function renderMarkdownBlocks(
       continue;
     }
 
-    // Blockquote
     const bqMatch = BLOCKQUOTE_RE.exec(line);
     if (bqMatch) {
       if (quoteBuffer.length === 0) {
