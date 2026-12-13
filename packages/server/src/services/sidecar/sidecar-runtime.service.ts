@@ -39,6 +39,7 @@ import {
   type GpuVendor,
   type RuntimeCapabilities,
 } from "./sidecar-runtime-selection.js";
+import { isSidecarSystemLlamaPreferred } from "../../config/runtime-config.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -184,11 +185,6 @@ function stageWindowsCudaDlls(runtimeDir: string, executablePath: string): strin
   }
 
   return findMissingWindowsCudaDlls(executableDir);
-}
-
-function parseBooleanEnv(value: string | undefined): boolean {
-  if (!value) return false;
-  return /^(1|true|yes|on)$/i.test(value.trim());
 }
 
 class SidecarRuntimeService {
@@ -812,10 +808,7 @@ class SidecarRuntimeService {
       return false;
     }
 
-    return (
-      parseBooleanEnv(process.env.MARINARA_SIDECAR_USE_SYSTEM_LLAMA) ||
-      parseBooleanEnv(process.env.MARINARA_SIDECAR_USE_SYSTEM_LLAMA_SERVER)
-    );
+    return isSidecarSystemLlamaPreferred();
   }
 
   private createSystemInstall(systemPath: string, capabilities: RuntimeCapabilities | null): SidecarRuntimeInstall {

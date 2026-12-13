@@ -28,6 +28,7 @@ import type {
   WikiTruncation,
 } from "./types.js";
 import { isRecord } from "../../../utils/large-json.js";
+import { readPositiveNumberEnv } from "../../../config/runtime-config.js";
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_CONTENT_MAX_BYTES = 50_000;
@@ -194,11 +195,6 @@ function resultFromMediaWikiSearch(value: JsonRecord, wiki: FandomWikiRef): Wiki
   };
 }
 
-function envNumber(name: string, fallback: number) {
-  const parsed = Number(process.env[name]);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-}
-
 export class FandomMediaWikiClient {
   private readonly requestTimeoutMs: number;
   private readonly contentMaxBytes: number;
@@ -210,10 +206,11 @@ export class FandomMediaWikiClient {
   private readonly maxConcurrentPerHost: number;
 
   constructor(options: FandomMediaWikiClientOptions = {}) {
-    this.requestTimeoutMs = options.requestTimeoutMs ?? envNumber("MARI_WIKI_REQUEST_TIMEOUT_MS", DEFAULT_TIMEOUT_MS);
+    this.requestTimeoutMs =
+      options.requestTimeoutMs ?? readPositiveNumberEnv("MARI_WIKI_REQUEST_TIMEOUT_MS", DEFAULT_TIMEOUT_MS);
     this.contentMaxBytes =
-      options.contentMaxBytes ?? envNumber("MARI_WIKI_CONTENT_MAX_BYTES", DEFAULT_CONTENT_MAX_BYTES);
-    const cacheTtlMs = options.cacheTtlMs ?? envNumber("MARI_WIKI_CACHE_TTL_MS", DEFAULT_CACHE_TTL_MS);
+      options.contentMaxBytes ?? readPositiveNumberEnv("MARI_WIKI_CONTENT_MAX_BYTES", DEFAULT_CONTENT_MAX_BYTES);
+    const cacheTtlMs = options.cacheTtlMs ?? readPositiveNumberEnv("MARI_WIKI_CACHE_TTL_MS", DEFAULT_CACHE_TTL_MS);
     this.searchCacheTtlMs = options.searchCacheTtlMs ?? DEFAULT_SEARCH_CACHE_TTL_MS;
     this.siteInfoCacheTtlMs = options.siteInfoCacheTtlMs ?? DEFAULT_SITE_INFO_CACHE_TTL_MS;
     this.jsonCache = new TtlCache<unknown>(cacheTtlMs);

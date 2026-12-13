@@ -1,6 +1,10 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { DEFAULT_MEDIA_GENERATION_CONCURRENCY } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
+import {
+  getMediaGenerationConcurrencySetting,
+  getMediaGenerationWaitTimeoutSetting,
+} from "../../config/runtime-config.js";
 
 type MediaGenerationQueueTask<T> = () => Promise<T>;
 export type MediaGenerationPriority = "foreground" | "background";
@@ -33,7 +37,7 @@ function parseStrictNonNegativeInt(raw: string): number | null {
 
 /** `0` is the explicit opt-out (unlimited); invalid values warn once and use the default. */
 function resolveGlobalMediaGenerationLimit(): number {
-  const raw = (process.env.MARINARA_MEDIA_GENERATION_CONCURRENCY ?? "").trim();
+  const raw = (getMediaGenerationConcurrencySetting() ?? "").trim();
   if (!raw) return DEFAULT_MEDIA_GENERATION_CONCURRENCY;
   const value = parseStrictNonNegativeInt(raw);
   if (value === null) {
@@ -56,7 +60,7 @@ let warnedInvalidWaitTimeoutEnv = false;
 /** Bound on how long a caller may WAIT for a permit (`0` disables the bound); invalid values
  *  warn once and use the default, matching `resolveGlobalMediaGenerationLimit`. */
 export function resolveGlobalMediaGenerationWaitTimeoutMs(): number {
-  const raw = (process.env.MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS ?? "").trim();
+  const raw = (getMediaGenerationWaitTimeoutSetting() ?? "").trim();
   if (!raw) return DEFAULT_MEDIA_GENERATION_WAIT_TIMEOUT_MS;
   const value = parseStrictNonNegativeInt(raw);
   if (value === null) {

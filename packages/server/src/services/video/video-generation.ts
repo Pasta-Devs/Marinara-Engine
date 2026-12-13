@@ -5,6 +5,7 @@ import {
   getVideoGenTimeoutMs,
   getVideoReferencePublicBaseUrl,
   isDebugAgentsEnabled,
+  readPositiveIntervalEnv,
 } from "../../config/runtime-config.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
@@ -66,13 +67,6 @@ const DEFAULT_XAI_VIDEO_RESOLUTION = "720p";
 const DEFAULT_SEEDANCE_VIDEO_RESOLUTION = "720p";
 const LITTERBOX_UPLOAD_URL = "https://litterbox.catbox.moe/resources/internals/api.php";
 const LITTERBOX_EXPIRY_VALUES = new Set<VideoReferencePublicUploadExpiry>(["1h", "12h", "24h", "72h"]);
-
-function readPositiveIntervalEnv(name: string, fallbackMs: number) {
-  const raw = process.env[name]?.trim();
-  if (!raw) return fallbackMs;
-  const parsed = Number(raw);
-  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallbackMs;
-}
 
 const GOOGLE_VEO_POLL_INTERVAL_MS = readPositiveIntervalEnv("GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS", 10_000);
 const XAI_POLL_INTERVAL_MS = readPositiveIntervalEnv("XAI_VIDEO_POLL_INTERVAL_MS", 5_000);

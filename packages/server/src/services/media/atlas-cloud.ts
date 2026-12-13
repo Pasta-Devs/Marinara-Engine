@@ -2,6 +2,7 @@ import { safeFetch } from "../../utils/security.js";
 import { logger } from "../../lib/logger.js";
 import { isRecord } from "../../utils/large-json.js";
 import { requestedImageTier } from "../image/image-sizing.js";
+import { readPositiveIntervalEnv } from "../../config/runtime-config.js";
 
 export type AtlasCloudGenerationKind = "image" | "video";
 
@@ -27,13 +28,6 @@ const ATLAS_IMAGE_ASPECT_RATIOS = [
   ["3:2", 3 / 2],
   ["2:3", 2 / 3],
 ] as const;
-
-function readPositiveIntervalEnv(name: string, fallbackMs: number) {
-  const raw = process.env[name]?.trim();
-  if (!raw) return fallbackMs;
-  const parsed = Number(raw);
-  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallbackMs;
-}
 
 function readString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;

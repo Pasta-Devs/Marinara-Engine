@@ -104,6 +104,20 @@ export function readEnvFlagOverride(envVar: string): boolean | null {
   return raw === null ? null : isEnabledFlag(raw);
 }
 
+/** A poll interval in ms: the variable as a positive number cut to a whole one, else fallbackMs. Video and Atlas Cloud. */
+export function readPositiveIntervalEnv(name: string, fallbackMs: number) {
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallbackMs;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallbackMs;
+}
+
+/** The variable as a positive number, fractions kept, else fallback. Professor Mari's wiki client. */
+export function readPositiveNumberEnv(name: string, fallback: number) {
+  const parsed = Number(process.env[name]);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
 function parsePositiveIntEnv(value: string | undefined | null, fallback: number, max: number) {
   const raw = normalizeEnvValue(value);
   if (!raw || !/^\d+$/.test(raw)) return fallback;
@@ -389,6 +403,11 @@ export function isStorageYieldingSerializeEnabled() {
   return !isDisabledFlag(process.env.STORAGE_YIELDING_SERIALIZE);
 }
 
+/** MARINARA_EAGER_STORAGE is exactly "1" or "true": every chat loads at startup. Read once, when the store loads. */
+export function isEagerStorageEnabled() {
+  return process.env.MARINARA_EAGER_STORAGE === "1" || process.env.MARINARA_EAGER_STORAGE === "true";
+}
+
 /**
  * Opt-in, Windows only: cache the writer-lease boot id probe (about 1.5 to 2 s of PowerShell on every start) for the
  * rest of the OS boot. Read once, when the storage module loads.
@@ -563,6 +582,35 @@ export function getRunPodPollIntervalSetting() {
   return process.env.RUNPOD_POLL_INTERVAL_MS;
 }
 
+export function getMediaGenerationConcurrencySetting() {
+  return process.env.MARINARA_MEDIA_GENERATION_CONCURRENCY;
+}
+
+export function getMediaGenerationWaitTimeoutSetting() {
+  return process.env.MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS;
+}
+
+/** SPRITE_BACKGROUND_REMOVAL_ENGINE, else BACKGROUND_REMOVAL_ENGINE. */
+export function getBackgroundRemovalEngineSetting() {
+  return process.env.SPRITE_BACKGROUND_REMOVAL_ENGINE ?? process.env.BACKGROUND_REMOVAL_ENGINE;
+}
+
+export function getBackgroundRemoverCommandSetting() {
+  return process.env.BACKGROUNDREMOVER_COMMAND?.trim();
+}
+
+export function getBackgroundRemoverPythonSetting() {
+  return process.env.BACKGROUNDREMOVER_PYTHON?.trim();
+}
+
+export function getBackgroundRemoverTimeoutSetting() {
+  return process.env.BACKGROUNDREMOVER_TIMEOUT_MS;
+}
+
+export function isBackgroundRemoverDisabled() {
+  return isEnabledFlag(process.env.BACKGROUNDREMOVER_DISABLED);
+}
+
 /** SPRITE_GENERATION_TIMEOUT_MS as written; unset means sprites follow the image timeout. */
 export function getSpriteGenerationTimeoutSetting() {
   return process.env.SPRITE_GENERATION_TIMEOUT_MS;
@@ -636,6 +684,16 @@ export function getWakeLockStatus() {
   return process.env.MARINARA_WAKE_LOCK_STATUS || null;
 }
 
+/** MARINARA_GIT_COMMIT, else GitHub Actions' GITHUB_SHA. */
+export function getBuildCommitSetting() {
+  return process.env.MARINARA_GIT_COMMIT ?? process.env.GITHUB_SHA;
+}
+
+/** MARINARA_GIT_BRANCH, else GitHub Actions' GITHUB_REF_NAME. */
+export function getBuildBranchSetting() {
+  return process.env.MARINARA_GIT_BRANCH ?? process.env.GITHUB_REF_NAME;
+}
+
 export function isImageLocalUrlsEnabled() {
   return isEnabledFlag(process.env.IMAGE_LOCAL_URLS_ENABLED);
 }
@@ -675,6 +733,14 @@ export function isExternalExtensionsEnvEnabled() {
 
 export function isSidecarRuntimeInstallEnabled() {
   return isEnabledFlag(process.env.SIDECAR_RUNTIME_INSTALL_ENABLED);
+}
+
+/** Either variable on: the local model's automatic runtime choice prefers the system llama.cpp. */
+export function isSidecarSystemLlamaPreferred() {
+  return (
+    isEnabledFlag(process.env.MARINARA_SIDECAR_USE_SYSTEM_LLAMA) ||
+    isEnabledFlag(process.env.MARINARA_SIDECAR_USE_SYSTEM_LLAMA_SERVER)
+  );
 }
 
 export function isHapticsRemoteAllowed() {

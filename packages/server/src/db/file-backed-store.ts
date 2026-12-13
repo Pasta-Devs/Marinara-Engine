@@ -18,6 +18,7 @@ import {
   getFileStorageDir,
   getMaxResidentChatUnits,
   residentChatEvictionDisabledByConfig,
+  isEagerStorageEnabled,
   isStorageSkipUnchangedWritesEnabled,
   isStorageYieldingSerializeEnabled,
 } from "../config/runtime-config.js";
@@ -600,32 +601,31 @@ const SHARDED_TABLE_SET = new Set<string>(SHARDED_TABLES);
  * MARINARA_EAGER_STORAGE=1 empties the tier and restores the eager boot as a
  * field escape hatch.
  */
-const LAZY_UNIT_TABLES: ReadonlySet<string> =
-  process.env.MARINARA_EAGER_STORAGE === "1" || process.env.MARINARA_EAGER_STORAGE === "true"
-    ? new Set()
-    : new Set([
-        "messages",
-        "message_swipes",
-        "memory_chunks",
-        "advanced_memory_records",
-        "agent_runs",
-        "agent_memory",
-        "chat_images",
-        "game_state_snapshots",
-        "spatial_context_snapshots",
-        "game_engine_state",
-        "game_checkpoints",
-        "game_scene_videos",
-        "game_turn_storyboards",
-        "game_dice_pools",
-        "game_world_snapshots",
-        "mari_workspace_context",
-        "ooc_influences",
-        "conversation_notes",
-        "message_trash",
-        "conversation_call_sessions",
-        "conversation_call_messages",
-      ]);
+const LAZY_UNIT_TABLES: ReadonlySet<string> = isEagerStorageEnabled()
+  ? new Set()
+  : new Set([
+      "messages",
+      "message_swipes",
+      "memory_chunks",
+      "advanced_memory_records",
+      "agent_runs",
+      "agent_memory",
+      "chat_images",
+      "game_state_snapshots",
+      "spatial_context_snapshots",
+      "game_engine_state",
+      "game_checkpoints",
+      "game_scene_videos",
+      "game_turn_storyboards",
+      "game_dice_pools",
+      "game_world_snapshots",
+      "mari_workspace_context",
+      "ooc_influences",
+      "conversation_notes",
+      "message_trash",
+      "conversation_call_sessions",
+      "conversation_call_messages",
+    ]);
 
 /**
  * Per-unit load order (#5592): Set iteration preserves the declaration
