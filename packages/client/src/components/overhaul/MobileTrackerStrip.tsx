@@ -7,7 +7,8 @@
 import { ChevronDown, MapPin, Swords } from "lucide-react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { useTrackerGameState } from "../../features/tracker-panel/hooks/use-tracker-game-state";
-import { closeTrackerPanel } from "../../lib/tracker-panel-surface";
+import { closeTrackerPanel, setChatTrackerPanelShown } from "../../lib/tracker-panel-surface";
+import { useUIStore } from "../../stores/ui.store";
 import { TRACKER_PANEL_BUBBLE_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
 import {
   MOBILE_PLAYER_WINDOW_ID,
@@ -103,10 +104,15 @@ export function OverhaulMobileHudTrackerStrip({ chatId }: { chatId: string }) {
   );
 }
 
-export function OverhaulMobileTrackerStrip({ chatId }: { chatId: string }) {
+/**
+ * `sideways`: a touch tablet held sideways, which keeps the computer's Tracker panel (QC panel 8, V-102). There a chat
+ * that shows the Trackers window moves to the panel on the first tap.
+ */
+export function OverhaulMobileTrackerStrip({ chatId, sideways = false }: { chatId: string; sideways?: boolean }) {
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
   const open = useFloatingWindowStore((state) => state.open[TRACKER_PANEL_BUBBLE_ID] === true);
+  const panelChosen = useUIStore((state) => state.trackerPanelEnabled && state.trackerPanelOpen);
   const { people, scene } = useTrackerScene(chatId);
   const label = t("ui.panels.trackerpanelappearancedrawer.trackerPanel");
 
@@ -115,10 +121,11 @@ export function OverhaulMobileTrackerStrip({ chatId }: { chatId: string }) {
       type="button"
       className="ovm-trk-strip"
       data-tracker-panel-toggle="strip"
-      aria-expanded={open}
+      aria-expanded={open && (!sideways || panelChosen)}
       aria-label={scene ? localizeUi("ui.chat.quickreplymenu.value1Value2", { value1: label, value2: scene }) : label}
       onClick={() => {
-        if (open) closeTrackerPanel();
+        if (sideways && !panelChosen) setChatTrackerPanelShown(chatId, true);
+        else if (open) closeTrackerPanel();
         else useFloatingWindowStore.getState().openWindow(TRACKER_PANEL_BUBBLE_ID, null, { focus: false });
       }}
     >

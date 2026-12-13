@@ -124,6 +124,7 @@ import {
 import { LIBRARY_SECTIONS, openLibrarySection } from "../overhaul/library-navigation";
 import { OverhaulMobileTopBar } from "../overhaul/MobileTopBar";
 import { OverhaulMobileHudTrackerStrip, OverhaulMobileTrackerStrip } from "../overhaul/MobileTrackerStrip";
+import { isTouchDevice } from "../../lib/touch-device";
 import { useMobileTrackerLaunchers } from "../../lib/mobile-tracker-launchers";
 import {
   closeTrackerPanel,
@@ -1814,6 +1815,23 @@ export function AppShell({
     overhaulMobile &&
     trackerPanelSurfaceAvailable &&
     (activeChatMetadata.enableAgents === true || activeChatMetadata.advancedMemory?.enabled === true);
+  // A tablet held sideways keeps the computer's Tracker panel, but shows the same strip as upright to open and close
+  // it, so the panel has one handle in both orientations (QC panel 8, V-102). The panel's edge tab steps aside; a chat
+  // that shows the Trackers window instead moves to the panel on the first tap, as the strip says.
+  const landscapeTrackerStripVisible =
+    overhaulActive &&
+    !overhaulMobile &&
+    isTouchDevice() &&
+    trackerPanelModeAvailable &&
+    trackerPanelSurfaceAvailable &&
+    !trackerPanelDetached &&
+    (activeChatMetadata.enableAgents === true || activeChatMetadata.advancedMemory?.enabled === true);
+  useEffect(() => {
+    const root = document.documentElement;
+    if (landscapeTrackerStripVisible) root.setAttribute("data-ov-trk-strip", "");
+    else root.removeAttribute("data-ov-trk-strip");
+    return () => root.removeAttribute("data-ov-trk-strip");
+  }, [landscapeTrackerStripVisible]);
   // A chat without the agents the strip needs: the HUD's World state and Trackers sheets open from the same strip
   // (lib/mobile-tracker-launchers).
   const hudTrackerLaunchersChatId = useMobileTrackerLaunchers((state) =>
@@ -2576,7 +2594,12 @@ export function AppShell({
             </>
           ) : overhaulActive ? (
             // DesktopTabStrip puts a tab group's own row here.
-            <div ref={setTabRowSlot} className="ov-tabrow2-slot" />
+            <>
+              <div ref={setTabRowSlot} className="ov-tabrow2-slot" />
+              {landscapeTrackerStripVisible && activeChatId ? (
+                <OverhaulMobileTrackerStrip chatId={activeChatId} sideways />
+              ) : null}
+            </>
           ) : (
             <TopBar mobileTopbarNavigation={shellOverlayMode} />
           )}

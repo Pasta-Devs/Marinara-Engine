@@ -1,4 +1,5 @@
 import { announce } from "../../lib/live-announcer";
+import { useScrollEdgeFade } from "../../hooks/use-scroll-edge-fade";
 import { WindowTitle } from "../../lib/theme-slots";
 import { isTouchDevice } from "../../lib/touch-device";
 import {
@@ -1078,6 +1079,7 @@ function ShortcutIcon({ tone, children }: { tone: string; children: ReactNode })
 }
 
 export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProps) {
+  const heroActionsRef = useScrollEdgeFade<HTMLDivElement>();
   const {
     id: mariPackId,
     season: mariPackSeason,
@@ -2730,7 +2732,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                       </button>
                     )}
                     {overhaulActive ? (
-                      <div className="ov-home-hero-actions">
+                      <div className="ov-home-hero-actions" ref={heroActionsRef}>
                         {/* Same button as its siblings (height, shape, type), so it lines up in the row in every theme. */}
                         {noChatModel && (
                           <button type="button" className="ov-btn ov-home-connect" onClick={() => openAddConnection()}>
