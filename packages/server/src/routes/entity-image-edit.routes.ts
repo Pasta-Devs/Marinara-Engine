@@ -6,7 +6,9 @@ import { basename, join, extname } from "node:path";
 import { getSharp } from "../services/image/sharp-runtime.js";
 import { readGalleryTagPayload } from "../services/image/gallery-tag-payload.js";
 import {
+  base64ToBytes,
   buildChatImageGenerationRecord,
+  bytesToBase64,
   parseChatImageGenerationRecord,
   imageEditValidationError,
 } from "@marinara-engine/shared";
@@ -135,7 +137,7 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
       }
       const encodedSourceId = /\.gallery64\.([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+\.[A-Za-z0-9]+$/.exec(filename)?.[1];
       const sourceId = encodedSourceId
-        ? Buffer.from(encodedSourceId, "base64url").toString("utf8")
+        ? new TextDecoder("utf-8", { ignoreBOM: true }).decode(base64ToBytes(encodedSourceId))
         : /\.gallery\.([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+\.[A-Za-z0-9]+$/.exec(filename)?.[1];
       const sourceImage = sourceId ? await gallery.getById(sourceId) : null;
       if (owns(sourceImage, entity.id)) {
@@ -329,7 +331,7 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
             ...(input.editMode
               ? {
                   editMode: input.editMode,
-                  sourceImage: source!.toString("base64"),
+                  sourceImage: bytesToBase64(source!),
                   maskImage: input.maskImage,
                   strength: input.strength,
                   noise: input.noise,

@@ -23,7 +23,14 @@ import { execFile } from "node:child_process";
 import { platform } from "node:os";
 import { z } from "zod";
 import { pipeline } from "node:stream/promises";
-import { MUSIC_GENRES, MUSIC_INTENSITIES, assetTagNeedsMatch, listMusicDjFolders } from "@marinara-engine/shared";
+import {
+  MUSIC_GENRES,
+  MUSIC_INTENSITIES,
+  assetTagNeedsMatch,
+  base64ToBytes,
+  listMusicDjFolders,
+  utf8ByteLength,
+} from "@marinara-engine/shared";
 import type { DB } from "../db/connection.js";
 import { chats } from "../db/schema/index.js";
 import {
@@ -612,7 +619,7 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
 
     let filePath = "";
     try {
-      filePath = Buffer.from(encoded, "base64url").toString("utf8");
+      filePath = new TextDecoder("utf-8", { ignoreBOM: true }).decode(base64ToBytes(encoded));
     } catch {
       return reply.status(400).send({ error: "Invalid music file" });
     }
@@ -1301,7 +1308,7 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     if (typeof body.content !== "string") {
       return reply.status(400).send({ error: "Missing content" });
     }
-    if (Buffer.byteLength(body.content, "utf-8") > MAX_TEXT_BYTES) {
+    if (utf8ByteLength(body.content) > MAX_TEXT_BYTES) {
       return reply.status(413).send({ error: `File too large (max ${MAX_TEXT_BYTES} bytes)` });
     }
 
