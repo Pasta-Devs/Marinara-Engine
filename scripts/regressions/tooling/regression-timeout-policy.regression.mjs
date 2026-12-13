@@ -60,7 +60,7 @@ if (process.platform !== "win32") {
     .replaceAll("${{ inputs.project }}", "desktop-chromium")
     .replaceAll("${{ inputs.shard }}", "1")
     .replaceAll("${{ inputs.total-shards }}", "16");
-  const runShard = (minutes, elapsedSeconds) =>
+  const runShard = (minutes, elapsedSeconds, extraEnv = {}) =>
     spawnSync(
       "bash",
       [
@@ -72,6 +72,7 @@ if (process.platform !== "win32") {
         "-c",
         `
     date() { printf '%s\\n' "$FIXTURE_NOW"; }
+    node() { if [[ "\${FIXTURE_NODE_FAILS:-0}" == 1 ]]; then return 1; fi; if [[ "\${FIXTURE_NODE_EMPTY:-0}" == 1 ]]; then return 0; fi; printf '%s\\n' "e2e/fixture.e2e.ts"; }
     pnpm() { printf '%s\\n' "$@"; }
     ${shardScript}
   `,
@@ -83,6 +84,7 @@ if (process.platform !== "win32") {
           GLOBAL_TIMEOUT_MINUTES: String(minutes),
           PLAYWRIGHT_SHARD_STARTED_AT: "0",
           FIXTURE_NOW: String(elapsedSeconds),
+          ...extraEnv,
         },
       },
     );
@@ -95,7 +97,19 @@ if (process.platform !== "win32") {
     const result = runShard(minutes, elapsedSeconds);
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, new RegExp(`--global-timeout=${expectedMs}\\n`, "u"));
+    assert.match(result.stdout, /e2e\/fixture\.e2e\.ts\n/u, "the dealt files must reach Playwright");
   }
+  // Every shard must run the same deal: a listing failure fails the job rather than falling back to --shard, which
+  // would skip the files the deal gave this shard and repeat files on another.
+  const failedListing = runShard(40, 120, { FIXTURE_NODE_FAILS: "1" });
+  assert.equal(failedListing.status, 1, "a failed listing must fail the shard");
+  assert.equal(failedListing.stdout, "", "Playwright is not started without the deal's file list");
+  // A deal with no files for this shard is idle, not broken: the project simply has fewer files than shards. It
+  // finishes successfully, and Playwright is skipped so the empty selection cannot run the whole project.
+  const emptyShard = runShard(40, 120, { FIXTURE_NODE_EMPTY: "1" });
+  assert.equal(emptyShard.status, 0, "an empty deal leaves the shard with nothing to run");
+  assert.doesNotMatch(emptyShard.stdout, /--project=/u, "an empty deal runs nothing instead of everything");
+  assert.match(emptyShard.stdout + emptyShard.stderr, /no files/u);
   for (const elapsedSeconds of [2400, 2700]) {
     const result = runShard(40, elapsedSeconds);
     assert.equal(result.status, 1, "expired setup must fail, not turn Playwright timeout 0 into unlimited");
@@ -116,10 +130,14 @@ try {
   assert.match(canonical, /scripts\/regressions\/tooling\/regression-timeout-policy\.regression\.mjs/);
   assert.equal(list(join(linkedScripts, "run-regressions.mjs")), canonical);
   for (const count of ["0", "two"]) {
-    const rejected = spawnSync(process.execPath, [join(scripts, "run-regressions.mjs"), "--list", "--concurrency", count], {
-      encoding: "utf8",
-      timeout: 10_000,
-    });
+    const rejected = spawnSync(
+      process.execPath,
+      [join(scripts, "run-regressions.mjs"), "--list", "--concurrency", count],
+      {
+        encoding: "utf8",
+        timeout: 10_000,
+      },
+    );
     assert.equal(rejected.status, 1, `--concurrency ${count} must be refused`);
     assert.match(rejected.stderr, /--concurrency <n>/u);
   }
@@ -130,10 +148,14 @@ try {
   // The node-shards matrix in .github/workflows/playwright.yml.
   const shardCount = 8;
   const shards = Array.from({ length: shardCount }, (_, offset) => offset + 1).map((index) =>
-    execFileSync(process.execPath, [join(scripts, "run-regressions.mjs"), "--list", "--shard", `${index}/${shardCount}`], {
-      encoding: "utf8",
-      timeout: 10_000,
-    })
+    execFileSync(
+      process.execPath,
+      [join(scripts, "run-regressions.mjs"), "--list", "--shard", `${index}/${shardCount}`],
+      {
+        encoding: "utf8",
+        timeout: 10_000,
+      },
+    )
       .trim()
       .split("\n"),
   );
@@ -142,7 +164,11 @@ try {
   assert.deepEqual(shards, deal(everyFile, shardCount), "each shard job deals as the runner does");
   const slowest = [...everyFile].sort((a, b) => regressionMs(b) - regressionMs(a)).slice(0, shardCount);
   for (const [index, shard] of shards.entries()) {
-    assert.equal(shard.filter((file) => slowest.includes(file)).length, 1, `shard ${index + 1} takes one of the slowest files`);
+    assert.equal(
+      shard.filter((file) => slowest.includes(file)).length,
+      1,
+      `shard ${index + 1} takes one of the slowest files`,
+    );
   }
   // At any shard count every file runs exactly once, the deal is the same whatever order the files were found in, and
   // the longest shard is longer than the shortest by no more than the longest file.
@@ -157,7 +183,10 @@ try {
   // Files measured at 0 ms still spread over the shards instead of all landing on the first.
   const instant = everyFile.filter((file) => regressionMs(file) === 0);
   for (const total of [2, 3].filter((count) => count <= instant.length)) {
-    assert.ok(deal(instant, total).every((shard) => shard.length > 0), `${total} shards each get a 0 ms file`);
+    assert.ok(
+      deal(instant, total).every((shard) => shard.length > 0),
+      `${total} shards each get a 0 ms file`,
+    );
   }
   for (const value of ["0/4", "5/4", "1", "a/b"]) {
     const rejected = spawnSync(process.execPath, [join(scripts, "run-regressions.mjs"), "--list", "--shard", value], {
