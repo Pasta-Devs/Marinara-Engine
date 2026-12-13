@@ -16,10 +16,11 @@ import {
   scheduleLinksSeenFrom,
 } from "@marinara-engine/shared";
 import { Modal } from "../ui/Modal";
+import { Avatar } from "../ui/Avatar";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
 import { api, ApiError } from "../../lib/api-client";
 import type { AvatarCrop } from "@marinara-engine/shared";
-import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { cn } from "../../lib/utils";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { useUIStore } from "../../stores/ui.store";
@@ -1122,21 +1123,13 @@ export function CharacterScheduleEditorModal({
 
         <div className="rounded-xl bg-[var(--secondary)] p-4 ring-1 ring-[var(--border)]">
           <div className="flex min-w-0 gap-3 sm:gap-4">
-            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[var(--background)] ring-1 ring-[var(--border)] sm:h-20 sm:w-20">
-              {characterAvatarUrl ? (
-                <img
-                  src={characterAvatarUrl}
-                  alt=""
-                  className="h-full w-full object-cover"
-                  style={getAvatarCropStyle(characterAvatarCrop)}
-                  draggable={false}
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center text-2xl font-semibold text-[var(--muted-foreground)]">
-                  {characterName.trim().charAt(0).toUpperCase() || "?"}
-                </div>
-              )}
-            </div>
+            <Avatar
+              src={characterAvatarUrl}
+              crop={characterAvatarCrop}
+              className="h-16 w-16 rounded-xl bg-[var(--background)] ring-1 ring-[var(--border)] sm:h-20 sm:w-20"
+              fallbackClassName="text-2xl font-semibold text-[var(--muted-foreground)]"
+              fallback={characterName.trim().charAt(0).toUpperCase() || "?"}
+            />
             <div className="min-w-0 flex-1 space-y-3">
               <div className="min-w-0">
                 <div className="text-[0.625rem] max-sm:text-[13px] uppercase tracking-[0.18em] text-[var(--muted-foreground)]">

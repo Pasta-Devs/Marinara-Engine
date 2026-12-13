@@ -395,10 +395,13 @@ const wizardSource = readFileSync(
 assert.doesNotMatch(drawerSource, /charAvatarCrop/u);
 assert.match(drawerSource, /getCharacterInfo\([^)]*\)\.avatarCrop/u);
 assert.match(wizardSource, /crop=\{data\.avatarCrop\}/u);
+// Drawer and wizard avatars now hand the decoded crop to the one shared Avatar, which applies it.
+assert.match(drawerSource, /crop=\{persona\.avatarCrop\}/u, "Drawer persona pickers must render decoded crops");
+const sharedAvatarSource = readFileSync(join(repoRoot, "packages/client/src/components/ui/Avatar.tsx"), "utf8");
 assert.match(
-  drawerSource,
-  /getAvatarCropStyle\(persona\.avatarCrop\)/u,
-  "Drawer persona pickers must render decoded crops",
+  sharedAvatarSource,
+  /style=\{getAvatarCropStyle\(crop\)\}/u,
+  "The shared Avatar must apply the saved crop to its image",
 );
 assert.doesNotMatch(drawerSource, /avatarCrop: isPersona \? null/u, "Drawer must not discard persona crops");
 assert.match(wizardSource, /crop=\{persona\.avatarCrop\}/u, "Wizard persona pickers must render decoded crops");

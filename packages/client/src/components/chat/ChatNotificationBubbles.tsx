@@ -14,10 +14,11 @@ import { useGameModeStore } from "../../stores/game-mode.store";
 import { useUIStore } from "../../stores/ui.store";
 import { api } from "../../lib/api-client";
 import type { AvatarCrop } from "@marinara-engine/shared";
-import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { cn } from "../../lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
+import { Avatar } from "../ui/Avatar";
 
 type ChatNotification = {
   chatId: string;
@@ -157,30 +158,20 @@ export function ChatNotificationBubbles() {
             >
               {/* Stacked circles (max 3 visible) */}
               {notifications.slice(0, 3).map((notif, i) => (
-                <div
+                <Avatar
                   key={notif.chatId}
-                  className={cn(
-                    "absolute flex h-10 w-10 items-center justify-center overflow-hidden rounded-full",
-                    "bg-[var(--accent)]/20 ring-2 ring-[var(--background)]",
-                  )}
+                  src={notif.avatarUrl}
+                  crop={notif.avatarCrop}
+                  size="2xl"
+                  loading="lazy"
+                  className="absolute bg-[var(--accent)]/20 ring-2 ring-[var(--background)]"
+                  fallback={<MessageCircle className="h-4 w-4 text-[var(--accent)]" />}
                   style={{
                     top: i * 5,
                     right: i * 5,
                     zIndex: 3 - i,
                   }}
-                >
-                  {notif.avatarUrl ? (
-                    <img
-                      src={notif.avatarUrl}
-                      alt=""
-                      className="h-full w-full object-cover"
-                      loading="lazy"
-                      style={getAvatarCropStyle(notif.avatarCrop)}
-                    />
-                  ) : (
-                    <MessageCircle className="h-4 w-4 text-[var(--accent)]" />
-                  )}
-                </div>
+                />
               ))}
               {/* Combined badge */}
               <span
@@ -264,17 +255,14 @@ function NotificationBubble({
             : localizeUi("ui.chat.notificationbubble.value1SentAMessage", { value1: notif.characterName })
         }
       >
-        {notif.avatarUrl ? (
-          <img
-            src={notif.avatarUrl}
-            alt={notif.characterName}
-            className="h-full w-full object-cover"
-            loading="lazy"
-            style={getAvatarCropStyle(notif.avatarCrop)}
-          />
-        ) : (
-          <MessageCircle className={cn("h-5 w-5", isCall ? "text-emerald-400" : "text-[var(--accent)]")} />
-        )}
+        <Avatar
+          src={notif.avatarUrl}
+          alt={notif.characterName}
+          crop={notif.avatarCrop}
+          size="3xl"
+          loading="lazy"
+          fallback={<MessageCircle className={cn("h-5 w-5", isCall ? "text-emerald-400" : "text-[var(--accent)]")} />}
+        />
         {isCall && (
           <span className="absolute bottom-0 right-0 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-[var(--background)]">
             <PhoneIncoming size="0.6875rem" />
