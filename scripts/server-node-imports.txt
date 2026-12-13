@@ -176,7 +176,6 @@ packages/server/src/services/multiplayer/generation-policy.ts
 packages/server/src/services/multiplayer/peer-client.ts
 packages/server/src/services/multiplayer/peer-server.ts
 packages/server/src/services/multiplayer/service.ts
-packages/server/src/services/noodle/noodle-noodler-media.ts
 packages/server/src/services/professor-mari/builtin-skills.ts
 packages/server/src/services/professor-mari/decision-authoring.ts
 packages/server/src/services/professor-mari/documentation-tools.ts
