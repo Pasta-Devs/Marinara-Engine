@@ -51,7 +51,8 @@ assert.equal(parseJsonOrNull(record), record);
 assert.equal(parseJsonOrNull(undefined), undefined);
 
 // Atomic writes replace the file whole and leave no temp file behind, also when the rename fails.
-const { writeFileAtomic, writeFileAtomicSync } = await import("../../../packages/server/src/utils/atomic-write.js");
+const { renameWithRetry, renameWithRetrySync, writeFileAtomic, writeFileAtomicSync } =
+  await import("../../../packages/server/src/utils/atomic-write.js");
 const scratch = await mkdtemp(join(tmpdir(), "marinara-atomic-write-"));
 try {
   const target = join(scratch, "data.json");
@@ -67,6 +68,40 @@ try {
   await assert.rejects(writeFileAtomic(blocked, "x"));
   assert.throws(() => writeFileAtomicSync(blocked, "x"));
   assert.deepEqual((await readdir(scratch)).sort(), ["blocked", "data.json", "sync.json"]);
+
+  // A rename Windows refuses for a moment (a scanner holding the file) is retried; other errors are not.
+  const busy = (code: string) => Object.assign(new Error(code), { code });
+  let calls = 0;
+  await renameWithRetry("from", "to", async () => {
+    calls += 1;
+    if (calls === 1) throw busy("EPERM");
+  });
+  assert.equal(calls, 2);
+  calls = 0;
+  renameWithRetrySync("from", "to", () => {
+    calls += 1;
+    if (calls < 3) throw busy("EBUSY");
+  });
+  assert.equal(calls, 3);
+  calls = 0;
+  await assert.rejects(
+    renameWithRetry("from", "to", async () => {
+      calls += 1;
+      throw busy("EPERM");
+    }),
+    { code: "EPERM" },
+  );
+  assert.equal(calls, 5);
+  calls = 0;
+  assert.throws(
+    () =>
+      renameWithRetrySync("from", "to", () => {
+        calls += 1;
+        throw busy("ENOENT");
+      }),
+    { code: "ENOENT" },
+  );
+  assert.equal(calls, 1);
 } finally {
   await rm(scratch, { recursive: true, force: true });
 }

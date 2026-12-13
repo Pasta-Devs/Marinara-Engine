@@ -177,7 +177,7 @@ async function makePreview(
     try {
       await writeFileAtomic(thumbPath, buffer);
     } catch (error) {
-      // On Windows, a concurrent winner may make rename fail because the target now exists.
+      // Preview names are content-addressed: if another request already saved this one, use it.
       if (!lstatSync(thumbPath, { throwIfNoEntry: false })?.isFile()) throw error;
     }
     return thumbPath;
