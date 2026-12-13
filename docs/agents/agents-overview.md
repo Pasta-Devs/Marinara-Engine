@@ -15,7 +15,7 @@ Before you start: install the agent first. Open **Library → Agents**, find the
 1. Open the chat.
 2. Open **Chat settings** and find the **Agents** section.
 3. Turn on **Enable agents**. This is the master switch: when it is off, no agent runs in this chat.
-4. Click **Add Agent**, open the group the agent belongs to (such as **Writer Agents** or **Misc Agents**) and choose it.
+4. Click **Add Agent**, open the group the agent belongs to (such as **Writing help** or **Pictures & sound**, the same sections as on the Agents page) and choose it.
 
 The agents you added appear as active, each with a small remove button. You can add or remove agents at any time.
 
@@ -94,7 +94,7 @@ Open **Library → Agents**. It works on desktop and mobile.
 - An agent made for a newer version of Marinara shows **Needs app update** instead of **Get**. Update the app, then get it. **Install all** skips it.
 - The **⋯** menu next to the title has **Update all**, **Install all**, **Refresh catalog** and **Uninstall all**.
 
-Installed agents are grouped as **Apps**, **Writer Agents**, **Tracker Agents** and **Misc Agents**, plus **Custom Agents** for ones you make. **Apps** are packages with their own Home tab, such as Noodle and Slurp. You use them on their own instead of adding them to a chat.
+The new chat form and **Chat settings → Agents** group installed agents in these same sections, plus **Custom agents** for ones you make. **Apps** are packages with their own Home tab, such as Noodle and Slurp. You use them on their own instead of adding them to a chat.
 
 A package marked **Rules** is not an agent. It adds a Game Mode ruleset, such as 5e (SRD 5.1), which you pick under **Rules** when you create a game. See [Playing with a Ruleset](../game/rulesets.md). The 5e package is in preview, so only an Engine on the `staging` branch lists it.
 

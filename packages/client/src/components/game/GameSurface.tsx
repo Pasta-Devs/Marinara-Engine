@@ -13598,7 +13598,7 @@ function GameSurfaceComponent({
                     onChange={(id) => handleStartScreenConnectionChange(id ?? "")}
                     defaultLabel={localizeUi("ui.game.gamesurfacecomponent.none")}
                     inherits="main"
-                    extraOptions={[{ value: "random", label: localizeUi("ui.game.gamesurfacecomponent.random") }]}
+                    extraOptions={[{ value: "random", label: localizeUi("connections.switcher.shuffle") }]}
                   />
                 </label>
               )}

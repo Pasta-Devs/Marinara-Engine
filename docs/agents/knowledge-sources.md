@@ -29,7 +29,7 @@ Before you start: install the agent from **Library → Agents**. See [Agents ove
 1. In a Roleplay chat, open **Chat settings**.
 2. Find the **Agents** section and turn on **Enable agents**.
 3. Click **Add Agent**.
-4. Open the **Writer Agents** group and choose **Knowledge Retrieval** or **Knowledge Router**.
+4. Open the **Memory & lore** group and choose **Knowledge Retrieval** or **Knowledge Router**.
 5. In the setup dialog, pick your sources (see below).
 
 The agent's settings card then appears in **Agents**, and it runs on each new turn. While Knowledge Retrieval works, the progress indicator can show **Retrieving knowledge...**.

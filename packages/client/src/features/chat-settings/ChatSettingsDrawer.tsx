@@ -33,6 +33,14 @@ import { ChatWindowFavoriteButton } from "./ChatWindowFavoriteButton";
 import { listCombatStyles, resolveCombatStyle } from "../../components/game/combat-styles";
 import { withAgentActivityStatus } from "../../components/agents/AgentActivityIcon";
 import {
+  ORGANIZER_SECTIONS,
+  sectionHintKey,
+  sectionLabelKey,
+  sectionOf,
+  sectionOfAgentCategory,
+  type OrganizerSectionId,
+} from "../../components/agents/organizer/organizer-model";
+import {
   X,
   BookOpen,
   ChevronDown,
@@ -225,6 +233,7 @@ import { useChatOffersLocalModel } from "../../components/connections/Connection
 import {
   isCapabilityPackageAvailable,
   useCapabilityAgentRegistry,
+  useCapabilityCatalog,
   useInstalledCapabilityPackages,
 } from "../../hooks/use-capability-packages";
 import {
@@ -1029,6 +1038,7 @@ export function ChatSettingsDrawer({
         builtIn: true,
         runtimeDisabled: isBuiltInAgentRuntimeDisabled(a.id),
         execution: a.execution,
+        packageId: a.packageId,
       });
     }
     // Custom agents from DB
@@ -1052,6 +1062,16 @@ export function ChatSettingsDrawer({
     }
     return agents;
   }, [agentConfigs, agentConfigsByType, chatMode, installedAgentIds, installedAgentManifests]);
+  // Chat settings groups agents like the Agents page and the new-chat form: the catalog's section, else the
+  // section its Writer or Tracker group maps to, else More agents.
+  const { data: agentCatalog } = useCapabilityCatalog(open);
+  const agentSectionByPackage = useMemo(
+    () => new Map((agentCatalog?.packages ?? []).map((entry) => [entry.manifest.id, sectionOf(entry)])),
+    [agentCatalog],
+  );
+  const agentSectionOf = (agent: AvailableAgent): OrganizerSectionId =>
+    (agent.packageId ? agentSectionByPackage.get(agent.packageId) : undefined) ??
+    sectionOfAgentCategory(agent.category);
   const activeTrackerAgents = useMemo(
     () =>
       availableAgents.filter(
@@ -5368,40 +5388,22 @@ export function ChatSettingsDrawer({
                                 </p>
                               )}
 
-                              {/* Agent category sub-sections */}
-                              {(
-                                [
-                                  {
-                                    key: "writer",
-                                    label: "Writer Agents",
-                                    icon: <Feather size="0.75rem" />,
-                                    description:
-                                      "Improve prose quality, maintain continuity, and shape the narrative direction of your roleplay.",
-                                  },
-                                  {
-                                    key: "tracker",
-                                    label: "Tracker Agents",
-                                    icon: <Activity size="0.75rem" />,
-                                    description:
-                                      "Automatically track world state, character stats, quests, expressions, and other data that changes over time.",
-                                  },
-                                  {
-                                    key: "misc",
-                                    label: "Misc Agents",
-                                    icon: <Puzzle size="0.75rem" />,
-                                    description:
-                                      "Specialized utilities — image generation, combat systems, music, summaries, and other extras.",
-                                  },
-                                ] as const
-                              ).map((cat) => {
-                                // An agent whose package names no known group still gets offered, under Misc.
+                              {/* Agent groups: the Agents page sections, in its order (QC panel 8, p11-06). */}
+                              {ORGANIZER_SECTIONS.map((sectionId) => ({
+                                key: sectionId,
+                                label: localizeUi(sectionLabelKey(sectionId)),
+                                icon:
+                                  sectionId === "writing" ? (
+                                    <Feather size="0.75rem" />
+                                  ) : sectionId === "trackers" ? (
+                                    <Activity size="0.75rem" />
+                                  ) : (
+                                    <Puzzle size="0.75rem" />
+                                  ),
+                                description: localizeUi(sectionHintKey(sectionId)),
+                              })).map((cat) => {
                                 const catAgents = availableAgents.filter(
-                                  (a) =>
-                                    a.category === cat.key ||
-                                    (cat.key === "misc" &&
-                                      a.category !== "writer" &&
-                                      a.category !== "tracker" &&
-                                      a.category !== "custom"),
+                                  (a) => a.category !== "custom" && agentSectionOf(a) === cat.key,
                                 );
                                 const activeInCat = catAgents
                                   .filter(
@@ -5481,7 +5483,8 @@ export function ChatSettingsDrawer({
                                                   <Trash2 size="0.6875rem" />
                                                 </button>
                                               </div>
-                                              {cat.key === "tracker" && renderAgentPromptTemplateSelect(agent.id)}
+                                              {agent.category === "tracker" &&
+                                                renderAgentPromptTemplateSelect(agent.id)}
                                               {renderAgentLorebookAttachment(agent.id)}
                                               {renderDownloadedAgentChatSettings(agent)}
                                             </div>

@@ -337,6 +337,11 @@ export function MariComposer({
   const ghostAvailable =
     Boolean(draftSuffix) && showsReferenceGuess(draft, liveToken, liveTokenLinked, draftSuffixStart);
   const ActivePermissionsModeIcon = MARI_PERMISSIONS_MODE_ICONS[permissionsMode];
+  // The chip reads "Changes: …"; its tooltip and name say "Permissions mode: …", the menu's own name.
+  const permissionsModeName = localizeUi("ui.chat.quickreplymenu.value1Value2", {
+    value1: localizeUi("ui.chat.homeprofessormarichat.permissionsMode"),
+    value2: localize(MARI_PERMISSIONS_MODE_LABELS[permissionsMode].label),
+  });
   // The connection menu is the chat's quick switch: the list, with the chosen Connection's models beside it.
   const setFeatureModels = useSetFeatureModels();
   const pickModel = usePickModel();
@@ -846,11 +851,8 @@ export function MariComposer({
             className="mari-composer-menu__trigger"
             data-mode={permissionsMode}
             aria-expanded={permissionsMenuOpen}
-            aria-label={localizeUi("ui.chat.quickreplymenu.value1Value2", {
-              value1: localizeUi("ui.chat.homeprofessormarichat.permissionsMode"),
-              value2: localize(MARI_PERMISSIONS_MODE_LABELS[permissionsMode].label),
-            })}
-            title={localizeUi("ui.chat.homeprofessormarichat.permissionsMode")}
+            aria-label={permissionsModeName}
+            title={permissionsModeName}
           >
             <ActivePermissionsModeIcon aria-hidden="true" />
             {/* Named as her permissions, so "Ask me when unsure" doesn't read like a reply (QC panel 7, p3-22). */}

@@ -202,7 +202,7 @@ Tracks each character's clothing by body slot, held items, wounds, missing body 
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay only.
-- **Key settings**: add it under **Chat settings → Agents → Tracker Agents**, then open **Configure Beholder** to choose its connection, model, prompt, context and output limits. **Add as Prompt Section** is on by default.
+- **Key settings**: add it under **Chat settings → Agents → Trackers**, then open **Configure Beholder** to choose its connection, model, prompt, context and output limits. **Add as Prompt Section** is on by default.
 - **Prompt template**: pick the template that matches the model behind Beholder's connection. Marinara cannot detect the model, so this is a manual choice. A wrong choice is not fatal but gives worse results.
   - **SOTA model — one prompt** (default): one call covering every tracked field. Use a strong general model.
   - **Beholder local model — five passes**: five narrow calls, one per tracked lane, for the purpose-trained [Beholder](https://huggingface.co/GetBeholder/Beholder-GGUF) extractor served on your computer (for example `Beholder-Q8_0.gguf` behind koboldcpp or llama.cpp). That model answers one lane at a time, so the single-prompt template returns partial state. It runs offline at no cost.
@@ -239,7 +239,7 @@ Manages the active persona's inventory, equipment slots, item quantities, storag
 - **Phase**: Post-Processing, with inventory context supplied to later replies.
 - **Where it works**: Roleplay. It tracks the active persona, not party members or NPCs.
 - **Availability**: requires Engine **2.4.6+**.
-- **Set up**: install it, restart when prompted. In each Roleplay chat, turn on agents in **Chat settings → Agents**, add Quartermaster under **Tracker Agents** and choose its model connection. Open the dock from the launcher above the Tracker panel.
+- **Set up**: install it, restart when prompted. In each Roleplay chat, turn on agents in **Chat settings → Agents**, add Quartermaster under **Trackers** and choose its model connection. Open the dock from the launcher above the Tracker panel.
 - **Key controls**: equip and store items, save outfits, restore inventory or revert recent tracker changes, and export or import a chat's setup. Image generation uses its own image connection. See the [Quartermaster package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/quartermaster/README.md) before turning on the appearance macro or avatar replacement.
 
 ### Relationship Tracker
@@ -249,7 +249,7 @@ Keeps an editable relationship web for the character cards in a Roleplay group c
 - **Phase**: Post-Processing, with relationship context supplied to later replies.
 - **Where it works**: Roleplay group chats.
 - **Availability**: requires Engine **2.4.4+** (below 4.0.0).
-- **Set up**: install it, restart when prompted. In each Roleplay chat, turn on agents in **Chat settings → Agents**, add it under **Tracker Agents** and choose its model connection. The web appears in the Tracker panel. Select **All relationships** or **Scene-only relationships** there once to start the chat.
+- **Set up**: install it, restart when prompted. In each Roleplay chat, turn on agents in **Chat settings → Agents**, add it under **Trackers** and choose its model connection. The web appears in the Tracker panel. Select **All relationships** or **Scene-only relationships** there once to start the chat.
 - **Key controls**: **All relationships** or **Scene-only relationships** for prompt context, **Update from History** for a scan of recent messages, manual editing and locking, and **Resume automatic updates**. **Chat history** (default 5 messages), **Presence lookback** (default 15) and the history scan's message count are separate controls. See the [Relationship Tracker package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/relationship-tracker/README.md).
 
 ### Memory Nag

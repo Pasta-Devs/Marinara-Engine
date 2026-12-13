@@ -10,7 +10,7 @@ Both agents are in **Library → Agents**, on the **All** tab, for every install
 
 1. Open **Library → Agents** and install **2D Avatars**, **3D Avatars** or both. Neither needs a restart.
 2. Set up each avatar on the agent's page (see [Set up an avatar](#set-up-an-avatar)).
-3. In a Roleplay or Game chat, open **Chat settings → Agents → Misc Agents** and add the agent.
+3. In a Roleplay or Game chat, open **Chat settings → Agents → Characters come alive** and add the agent.
 
 An avatar shows in a Roleplay, Visual Novel or Game chat when agents are on and the matching agent is added. It works with or without the Expression Engine. The avatar does not hide the full-body sprite, so turn that off yourself if the avatar replaces it. Avatars stand where the full-body sprite would and share its size.
 

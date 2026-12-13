@@ -113,7 +113,7 @@ export function ImpersonateSection({ presets }: ImpersonateSectionProps) {
                 value={connectionId || null}
                 onChange={setConnectionId}
                 defaultLabel={localizeUi("ui.chatSettings.impersonatesection.useChatDefault")}
-                extraOptions={[{ value: "random", label: localizeUi("ui.game.gamesurfacecomponent.random") }]}
+                extraOptions={[{ value: "random", label: localizeUi("connections.switcher.shuffle") }]}
               />
             </label>
           </div>

@@ -27,8 +27,13 @@ export type OrganizerPage =
 export function sectionOf(entry: OrganizerEntry): OrganizerSectionId {
   if (entry.store) return entry.store.section;
   if (isAppCapabilityPackage(entry.manifest)) return "apps";
-  if (entry.category === "writer") return "writing";
-  if (entry.category === "tracker") return "trackers";
+  return sectionOfAgentCategory(entry.category);
+}
+
+/** The Agents page section for an agent the catalog doesn't place: its Writer or Tracker group, else More agents. */
+export function sectionOfAgentCategory(category: string | undefined): OrganizerSectionId {
+  if (category === "writer") return "writing";
+  if (category === "tracker") return "trackers";
   return "more";
 }
 
