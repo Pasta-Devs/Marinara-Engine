@@ -1,3 +1,4 @@
+import { runAsBackgroundWork } from "../services/background-work.js";
 import { embedLorebookImages, LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../services/lorebook/lorebook-images.js";
 import { embedCardReferenceImages, embedExportedWardrobeImages } from "../services/lorebook/wardrobe-images.js";
 import { personaWriteFromEncoded } from "../services/personas/persona-card-storage.js";
@@ -4285,8 +4286,9 @@ export async function backupRoutes(app: FastifyInstance) {
         Date.now() - lastBackupMs >= automaticBackupPeriodMs(settings.frequency);
       if (!due) return;
 
-      const { removedBackups, omittedEntries } = await withAutomaticBackupLifecycleLock(() =>
-        writeAutomaticBackup(app, settings.retentionCount),
+      // Zipping the whole data folder is heavy on the disk: the top bar's Working list says so while it runs.
+      const { removedBackups, omittedEntries } = await runAsBackgroundWork({ kind: "backup" }, () =>
+        withAutomaticBackupLifecycleLock(() => writeAutomaticBackup(app, settings.retentionCount)),
       );
       const current = await loadAutomaticBackupSettings();
       await saveAutomaticBackupSettings({

@@ -1,6 +1,7 @@
+import { beginBackgroundWork } from "../background-work.js";
 import { createHash } from "node:crypto";
 import { createWriteStream, existsSync, mkdirSync, renameSync, statSync, unlinkSync } from "node:fs";
-import { dirname } from "node:path";
+import { basename, dirname } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline as streamPipeline } from "node:stream/promises";
 import type { SidecarDownloadProgress } from "@marinara-engine/shared";
@@ -66,6 +67,12 @@ export async function downloadFileWithProgress(options: DownloadFileOptions): Pr
   let lastReportTime = Date.now();
   let lastReportBytes = 0;
 
+  const job = beginBackgroundWork({
+    kind: "download",
+    label: options.progress.label ?? basename(options.destPath),
+    done: 0,
+    total: total || expectedBytes || undefined,
+  });
   const reader = response.body.getReader();
   const writable = createWriteStream(tempPath);
 
@@ -93,6 +100,7 @@ export async function downloadFileWithProgress(options: DownloadFileOptions): Pr
           });
           lastReportTime = now;
           lastReportBytes = downloaded;
+          job.update({ done: downloaded });
         }
 
         this.push(value);
@@ -131,5 +139,7 @@ export async function downloadFileWithProgress(options: DownloadFileOptions): Pr
       // Best-effort cleanup on failure.
     }
     throw error;
+  } finally {
+    job.end();
   }
 }

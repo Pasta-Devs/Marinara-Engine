@@ -18,6 +18,9 @@ import {
   runMediaGenerationRequest,
 } from "../image/image-generation-queue.js";
 import { runSharedGpuTurn } from "../generation/shared-gpu-turns.js";
+import { mediaJobStarted, runAsMediaJob } from "../background-work.js";
+import { cancelComfyUiPromptOnAbort, COMFYUI_SUBMIT_CANCEL_WAIT_MS } from "../image/comfyui-cancel.js";
+import { randomUUID } from "node:crypto";
 import { resolveLocalBackendHeaders } from "../image/image-generation.js";
 import {
   COMFYUI_MAX_REFERENCE_IMAGES,
@@ -93,6 +96,19 @@ export async function generateVideo(
   serviceHint: string,
   request: VideoGenerationRequest,
 ): Promise<VideoGenerationResult> {
+  // Listed in the top bar's Working list while it waits and renders, with Stop.
+  return runAsMediaJob("video-generation", { using: request.model, signal: request.signal }, (signal) =>
+    generateVideoListed(source, baseUrl, apiKey, serviceHint, signal ? { ...request, signal } : request),
+  );
+}
+
+async function generateVideoListed(
+  source: string,
+  baseUrl: string,
+  apiKey: string,
+  serviceHint: string,
+  request: VideoGenerationRequest,
+): Promise<VideoGenerationResult> {
   // The request deadline begins when the queued task starts; queue wait time is
   // governed separately by the shared media-generation queue. The provider lane
   // (#7662) comes first, so its waiters hold neither a connection turn nor a permit. The shared
@@ -112,7 +128,10 @@ export async function generateVideo(
           queue: request.queue === true,
           signal: request.signal,
           aroundPermit: (work) => runSharedGpuTurn("media", baseUrl, work, request.signal),
-          task: () => generatePrimaryVideo(source, baseUrl, apiKey, serviceHint, { ...request, fallback: undefined }),
+          task: () => {
+            mediaJobStarted();
+            return generatePrimaryVideo(source, baseUrl, apiKey, serviceHint, { ...request, fallback: undefined });
+          },
         }),
     });
   } catch (error) {
@@ -731,17 +750,26 @@ async function generateComfyUiVideo(
     );
   }
 
-  const queueResponse = await comfyUiVideoFetch(
-    `${base}/prompt`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: resolvedWorkflow }),
-      signal: request.signal,
+  // The prompt's id is ours (ComfyUI 0.3.57 and later keep it), so Stop can cancel a prompt ComfyUI accepted before
+  // its answer arrived: a render gate can hold that answer until the render ends.
+  const sendToComfy = (url: string, init: RequestInit) => comfyUiVideoFetch(url, init, extraHeaders);
+  const ownPromptId = randomUUID();
+  const { queueResponse, queueText } = await cancelComfyUiPromptOnAbort(
+    request.signal,
+    base,
+    ownPromptId,
+    sendToComfy,
+    async () => {
+      const queueResponse = await sendToComfy(`${base}/prompt`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: resolvedWorkflow, prompt_id: ownPromptId }),
+        signal: request.signal,
+      });
+      return { queueResponse, queueText: await queueResponse.text() };
     },
-    extraHeaders,
+    { waitForQueueMs: COMFYUI_SUBMIT_CANCEL_WAIT_MS },
   );
-  const queueText = await queueResponse.text();
   if (!queueResponse.ok) {
     throw new Error(`ComfyUI video queue failed (${queueResponse.status}): ${formatProviderError(queueText)}`);
   }
@@ -759,41 +787,44 @@ async function generateComfyUiVideo(
     promptId,
   );
 
-  while (true) {
-    await delayWithSignal(1000, request.signal);
-    const historyResponse = await comfyUiVideoFetch(
-      `${base}/history/${encodeURIComponent(promptId)}`,
-      { signal: request.signal },
-      extraHeaders,
-      MAX_VIDEO_JSON_RESPONSE_BYTES,
-    );
-    if (!historyResponse.ok) continue;
-    const history = (await historyResponse.json()) as Record<string, ComfyUiHistoryEntry>;
-    const entry = history[promptId];
-    const statusError = comfyUiWorkflowStatusError(entry?.status);
-    if (statusError) throw new Error(`ComfyUI video workflow failed: ${statusError}`);
-    const output = collectComfyUiVideoFiles(entry ?? ({} as ComfyUiHistoryEntry))[0];
-    if (output) {
-      const params = new URLSearchParams({
-        filename: output.filename,
-        subfolder: output.subfolder || "",
-        type: output.type || "output",
-      });
-      const videoResponse = await comfyUiVideoFetch(
-        `${base}/view?${params}`,
+  // Stop cancels the render in ComfyUI too, not only this wait for it.
+  return cancelComfyUiPromptOnAbort(request.signal, base, promptId, sendToComfy, async () => {
+    while (true) {
+      await delayWithSignal(1000, request.signal);
+      const historyResponse = await comfyUiVideoFetch(
+        `${base}/history/${encodeURIComponent(promptId)}`,
         { signal: request.signal },
         extraHeaders,
-        MAX_VIDEO_RESPONSE_BYTES,
+        MAX_VIDEO_JSON_RESPONSE_BYTES,
       );
-      if (!videoResponse.ok) throw new Error(`ComfyUI video fetch failed (${videoResponse.status})`);
-      const buffer = Buffer.from(await videoResponse.arrayBuffer());
-      if (!isMp4Buffer(buffer)) throw new Error("ComfyUI returned a non-MP4 video output");
-      return { base64: buffer.toString("base64"), mimeType: "video/mp4", ext: "mp4" };
+      if (!historyResponse.ok) continue;
+      const history = (await historyResponse.json()) as Record<string, ComfyUiHistoryEntry>;
+      const entry = history[promptId];
+      const statusError = comfyUiWorkflowStatusError(entry?.status);
+      if (statusError) throw new Error(`ComfyUI video workflow failed: ${statusError}`);
+      const output = collectComfyUiVideoFiles(entry ?? ({} as ComfyUiHistoryEntry))[0];
+      if (output) {
+        const params = new URLSearchParams({
+          filename: output.filename,
+          subfolder: output.subfolder || "",
+          type: output.type || "output",
+        });
+        const videoResponse = await comfyUiVideoFetch(
+          `${base}/view?${params}`,
+          { signal: request.signal },
+          extraHeaders,
+          MAX_VIDEO_RESPONSE_BYTES,
+        );
+        if (!videoResponse.ok) throw new Error(`ComfyUI video fetch failed (${videoResponse.status})`);
+        const buffer = Buffer.from(await videoResponse.arrayBuffer());
+        if (!isMp4Buffer(buffer)) throw new Error("ComfyUI returned a non-MP4 video output");
+        return { base64: buffer.toString("base64"), mimeType: "video/mp4", ext: "mp4" };
+      }
+      if (isComfyUiWorkflowComplete(entry?.status)) {
+        throw new Error("ComfyUI video workflow completed without an MP4 output");
+      }
     }
-    if (isComfyUiWorkflowComplete(entry?.status)) {
-      throw new Error("ComfyUI video workflow completed without an MP4 output");
-    }
-  }
+  });
 }
 
 async function generateGeminiOmniVideo(

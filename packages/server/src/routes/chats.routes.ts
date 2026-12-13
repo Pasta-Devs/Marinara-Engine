@@ -2915,6 +2915,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     const scopedMessages = startIdx > 0 ? allMessages.slice(startIdx) : allMessages;
 
     const result = await generateMissingConversationSummaries({
+      chatId: req.params.id,
       messages: scopedMessages,
       metadata: chatMeta,
       provider: resolvedSummaryConnection.provider,

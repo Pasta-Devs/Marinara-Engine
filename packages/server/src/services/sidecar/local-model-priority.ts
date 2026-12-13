@@ -26,6 +26,7 @@
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 import { markLlmRequestActivity } from "../llm/base-provider.js";
+import { logger } from "../../lib/logger.js";
 
 /** Waiting for a turn is not provider silence: keep the request's inactivity timer from running out. */
 const WAITING_KEEPALIVE_MS = 5_000;
@@ -70,7 +71,20 @@ export class LocalModelTurns {
   private nextOrder = 0;
 
   /** `capacity` is read on every decision so a restart with another slot count applies at once. */
-  constructor(private readonly capacity: () => number) {}
+  /** `onChange` hears every change of who runs and who waits (the top bar's Working list). */
+  constructor(
+    private readonly capacity: () => number,
+    private readonly onChange?: (snapshot: LocalModelQueueSnapshot) => void,
+  ) {}
+
+  private changed(): void {
+    // Only reporting: a listener that throws must not leave a slot taken.
+    try {
+      this.onChange?.(this.snapshot());
+    } catch (error) {
+      logger.warn(error, "[local-model] Reporting the queue failed");
+    }
+  }
 
   private slots(): number {
     const value = this.capacity();
@@ -100,6 +114,7 @@ export class LocalModelTurns {
       this.running[next.level] += 1;
       next.grant();
     }
+    this.changed();
   }
 
   /**
@@ -110,6 +125,7 @@ export class LocalModelTurns {
     if (signal?.aborted) return work();
     if (this.waiting.length === 0 && this.mayStart(level)) {
       this.running[level] += 1;
+      this.changed();
     } else {
       const keepAlive = setInterval(markLlmRequestActivity, WAITING_KEEPALIVE_MS);
       keepAlive.unref?.();
@@ -149,6 +165,7 @@ export class LocalModelTurns {
   tryAcquire(level: LocalModelPriority): (() => void) | null {
     if (!this.mayStart(level) || this.waiting.some((waiter) => RANK[waiter.level] <= RANK[level])) return null;
     this.running[level] += 1;
+    this.changed();
     let released = false;
     return () => {
       if (released) return;

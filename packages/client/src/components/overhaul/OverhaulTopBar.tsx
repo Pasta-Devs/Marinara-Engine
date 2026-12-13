@@ -71,6 +71,7 @@ import {
   stripChatDateSuffix,
 } from "../../lib/chat-display";
 import { resolveLiveConversationStatus } from "../../lib/conversation-presence-status";
+import { BackgroundWorkButton } from "./BackgroundWorkButton";
 import { useDocsIndex } from "../../hooks/use-docs";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn } from "../../lib/utils";
@@ -1283,6 +1284,8 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
         <Suspense fallback={<nav className="ov-tabs" aria-label={localize("Open tabs")} />}>
           <DesktopTabStrip chats={chats} current={current} currentKey={currentKey} rowSlot={tabRowSlot} />
         </Suspense>
+        {/* Only while the Engine works in the background; left of + (owner, Dec 13). */}
+        <BackgroundWorkButton />
         {/* +, then AIO, then Docs (owner, Dec 12: no Settings gear here). */}
         <button
           type="button"

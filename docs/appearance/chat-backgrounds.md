@@ -57,6 +57,23 @@ Each file must be JPG, PNG, GIF, WebP or AVIF, up to 20 MB. Marinara checks what
 
 Click the star on an image to add it to your favorites. It does not change the default background.
 
+### Find pictures by what they show
+
+When your **Embeddings** model reads pictures, such as the built-in Nemotron-3.5-Embed-1B (see [Built-in embedding model](../connections/providers-reference.md#built-in-embedding-model)), **Library → Assets → Backgrounds** finds pictures by what they show, not only by name and tags.
+
+- Type a few words, such as `rainy rooftop`. After the pictures whose name or tags match, a line **Pictures that look like "rainy rooftop"** lists the ones that show it, even when they are called `IMG_2041.png`. Your source, folder, tag and favorites filters still apply.
+- To find copies and look-alikes of a picture, open its **⋯** menu and choose **Find similar**. The picture comes first, then the ones that look most like it. A picture that is most likely the same image is marked **Same picture?**. Click **Backgrounds** at the top to go back.
+
+Marinara reads each picture once, in the background, starting when you open the page. That takes about 10 to 15 seconds a picture on a processor, so a big library takes a while the first time. With an Embeddings model that does not read pictures, none of this shows.
+
+The **Find by picture** line under the toolbar shows how many pictures are read and lets you choose when reading happens:
+
+- **Read new pictures automatically** (the default) reads every picture not read yet once something needs them. **Read pictures only when I ask** reads nothing on its own.
+- **Read all now** reads every picture not read yet. To read some of them, open a folder's **⋯** menu and choose **Read pictures in this folder**, or a picture's **⋯** menu and choose **Read this picture now**.
+- **Pause** stops after the picture being read. Nothing more is read until you choose **Read all now** or read a folder or picture.
+
+While pictures are read, the top bar shows **Working**. Click it to see what is running and with which model. The same list shows other work the Engine does on its own; see [Finding your way around](../home/welcome.md#finding-your-way-around). It goes away when nothing runs.
+
 ### Organize backgrounds into folders
 
 Folders organize the library without moving or hiding the image files.

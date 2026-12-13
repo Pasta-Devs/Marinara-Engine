@@ -223,6 +223,35 @@ export class DecisionRuntimeService {
    * Asynchronous because this is ten gigabytes. Doing it synchronously stalls the
    * event loop long enough to stop serving chat while a user tidies up.
    */
+  /**
+   * Delete one downloaded model's files, keeping every file another downloaded model still reads (JevK5 2B and 4B
+   * share a snapshot; a checkpoint can share its base model with another). The runtime stays. A GGUF entry owns
+   * only its own model and projector files in a shared snapshot; any other entry owns its whole snapshots.
+   */
+  removeModelFiles(target: SidecarDecisionModelInfo, others: readonly SidecarDecisionModelInfo[]): void {
+    const filesOf = (model: SidecarDecisionModelInfo, artifact: DecisionModelArtifact, snapshot: string) =>
+      model.modelFile && artifact === model.artifacts[0]
+        ? [model.modelFile, ...(model.projectorFile ? [model.projectorFile] : [])]
+        : Object.keys(readReceipt(snapshot) ?? {});
+    for (const artifact of target.artifacts) {
+      const snapshot = artifactSnapshotPath(artifact);
+      const receipt = readReceipt(snapshot);
+      if (!receipt) continue;
+      const kept = new Set<string>();
+      for (const other of others)
+        for (const shared of other.artifacts)
+          if (artifactSnapshotPath(shared) === snapshot)
+            for (const file of filesOf(other, shared, snapshot)) kept.add(file);
+      for (const relative of filesOf(target, artifact, snapshot)) {
+        if (kept.has(relative)) continue;
+        rmSync(assertInsideDir(snapshot, resolve(snapshot, relative)), { force: true });
+        delete receipt[relative];
+      }
+      if (Object.keys(receipt).length === 0) rmSync(snapshot, { recursive: true, force: true });
+      else writeFileAtomicSync(join(snapshot, DOWNLOAD_RECEIPT), JSON.stringify(receipt));
+    }
+  }
+
   async remove(): Promise<void> {
     this.cancel();
     // Let an aborted install or download finish unwinding first, so nothing is still

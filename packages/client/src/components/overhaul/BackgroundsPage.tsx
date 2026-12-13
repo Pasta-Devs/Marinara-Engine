@@ -20,7 +20,24 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { Check, Download, FolderInput, Layers, Pencil, Pin, Star, Tag, Trash2, Upload, User, X } from "lucide-react";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Download,
+  Image as ImageIcon,
+  FolderInput,
+  Layers,
+  Pencil,
+  Pin,
+  Star,
+  Tag,
+  Trash2,
+  Upload,
+  User,
+  X,
+} from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { backgroundDisplayTitle, backgroundVersionName } from "../../lib/background-version-label";
 import { useBackSteps } from "../../hooks/use-back-steps";
@@ -40,6 +57,7 @@ import {
 } from "../../lib/background-open-request";
 import type { OwnerBackground } from "../../hooks/use-chat-gallery-owners";
 import {
+  backgroundSourceKind,
   backgroundSourceLabelKey,
   useBackgroundLibrary,
   type BackgroundLibrary,
@@ -49,6 +67,13 @@ import {
 import { countItemTags, matchesPickedTags, TagFilter } from "./TagFilter";
 import { LibrarySearch, LibraryToolbar, ViewSwitch } from "./LibraryTables";
 import { AssetsTitle } from "./AssetsTabs";
+import {
+  useBackgroundPictureMatches,
+  useBackgroundPictureSearchStatus,
+  useSimilarBackgrounds,
+  usePictureReadingActions,
+  type PictureReadingMode,
+} from "./use-background-picture-search";
 import { LibraryHeadActions, folderHeadAction } from "./HeadActions";
 import {
   KitEmpty,
@@ -157,11 +182,20 @@ export function BackgroundsPage() {
   } = library;
   const menu = useKitMenu();
   const source = sourceFilter as Source;
+  // "Find similar" lists the pictures that look like one picture; a new search or another folder leaves that list.
+  // Kept by id, so the picture shows as it is now (a new star, a new name) and the list closes when it is deleted.
+  const [similarToId, setSimilarToId] = useState<string | null>(null);
+  const similarTo = similarToId ? (backgrounds.find((background) => background.id === similarToId) ?? null) : null;
+  const setSimilarTo = (background: BackgroundLibraryItem | null) => setSimilarToId(background?.id ?? null);
+  const similarToRef = useRef(similarTo);
+  similarToRef.current = similarTo;
+  useEffect(() => setSimilarToId(null), [searchQuery, folderFilter, sourceFilter]);
   const openFolder = folders.find((folder) => folder.id === folderFilter) ?? null;
   // Back (mouse, browser, swipe) closes an open picture first, then leaves an open folder for the page's folder list
   // (QC panel 3: back from an open picture skipped the grid).
-  useBackSteps((openFolder ? 1 : 0) + (picked ? 1 : 0), () => {
+  useBackSteps((openFolder ? 1 : 0) + (picked ? 1 : 0) + (similarTo ? 1 : 0), () => {
     if (pickedRef.current) setPicked(null);
+    else if (similarToRef.current) setSimilarTo(null);
     else setFolderFilter("all");
   });
   const searching = !!searchQuery.trim() || pickedTags.length > 0 || favoritesOnly;
@@ -179,12 +213,77 @@ export function BackgroundsPage() {
   // At the top level the folders are tiles and only the unfiled pictures show beside them; a search or a
   // filter reaches into every folder instead.
   const loose = openFolder || searching ? shown : shown.filter((background) => !background.folderId);
+  // With an Embeddings model that reads pictures, the search also finds pictures by what they show, after the ones
+  // whose names and tags match, under the same source, folder, tag and favourite filters.
+  const pictureStatus = useBackgroundPictureSearchStatus().data;
+  const readsPictures = !!pictureStatus?.readsPictures;
+  const pictureMatches = useBackgroundPictureMatches(searchQuery, readsPictures && source !== "characters");
+  const similar = useSimilarBackgrounds(similarTo?.filename ?? null);
+  const userByFilename = useMemo(
+    () => new Map(backgrounds.filter((item) => item.source === "user").map((item) => [item.filename, item])),
+    [backgrounds],
+  );
+  const looseIds = new Set(loose.map((background) => background.id));
+  const lookMatches = pictureMatches.flatMap((match) => {
+    const background = userByFilename.get(match.filename);
+    if (!background || looseIds.has(background.id)) return [];
+    if (!showVersions && versionGroups.baseOf.has(background.id)) return [];
+    if (sourceFilter !== "all" && backgroundSourceKind(background) !== sourceFilter) return [];
+    if (openFolder && background.folderId !== openFolder.id) return [];
+    if (folderFilter === "unfiled" && background.folderId) return [];
+    if (!matchesPickedTags(background.tags, pickedTags) || (favoritesOnly && !background.favorite)) return [];
+    return [background];
+  });
+  const readingPictures = !!pictureStatus && pictureStatus.read < pictureStatus.total;
+  // While pictures are still being read the line shows even before anything matches, with how many are read.
+  const showLookHeading =
+    lookMatches.length > 0 ||
+    (readsPictures && readingPictures && source !== "characters" && searchQuery.trim().length >= 3);
+  const lookHeading = (
+    <p className="ov-kit-folder-cell ov-kit-loose">
+      {t("library.backgrounds.looksLike", { query: searchQuery.trim() })}
+      {pictureStatus && readingPictures ? (
+        <>
+          {" · "}
+          {t("library.backgrounds.picturesRead", { read: pictureStatus.read, total: pictureStatus.total })}
+        </>
+      ) : null}
+    </p>
+  );
+  // The tag, favourite and versions filters stay on screen here, so they apply to the look-alikes too.
+  const similarItems = (similar.data ?? []).flatMap((match) => {
+    const background = userByFilename.get(match.filename);
+    if (!background || !matchesPickedTags(background.tags, pickedTags)) return [];
+    if (!showVersions && versionGroups.baseOf.has(background.id)) return [];
+    if (favoritesOnly && !background.favorite) return [];
+    return [{ background, samePicture: !!match.samePicture }];
+  });
+  const pictureReading = usePictureReadingActions();
+  const unreadPictures = new Set(pictureStatus?.unread ?? []);
+  const readPicturesAction = (filenames: string[], key: string, label: string): KitAction[] =>
+    readsPictures && filenames.some((filename) => unreadPictures.has(filename))
+      ? [
+          {
+            key,
+            label,
+            icon: <ImageIcon size={14} />,
+            onSelect: () => void pictureReading.read(filenames.filter((filename) => unreadPictures.has(filename))),
+          },
+        ]
+      : [];
   const kitFolder = (folder: BackgroundLibraryFolder): KitFolder => ({
     id: folder.id,
     name: folder.name,
     itemIds: backgrounds.filter((background) => background.folderId === folder.id).map((background) => background.id),
   });
   const folderMenu = (folder: BackgroundLibraryFolder): KitAction[] => [
+    ...readPicturesAction(
+      backgrounds
+        .filter((background) => background.folderId === folder.id && background.source === "user")
+        .map((background) => background.filename),
+      "read-pictures",
+      t("library.backgrounds.readFolderPictures"),
+    ),
     {
       key: "rename",
       label: "Rename",
@@ -244,6 +343,22 @@ export function BackgroundsPage() {
             },
           ]
         : []),
+      ...(background.source === "user"
+        ? readPicturesAction([background.filename], "read-picture", t("library.backgrounds.readPictureNow"))
+        : []),
+      ...(readsPictures && background.source === "user"
+        ? [
+            {
+              key: "similar",
+              label: t("library.backgrounds.findSimilar"),
+              icon: <Copy size={14} />,
+              onSelect: () => {
+                setPicked(null);
+                setSimilarTo(background);
+              },
+            },
+          ]
+        : []),
       {
         // "Export", as on every other row: it saves the picture's file (QC panel 7, p2-08).
         key: "export",
@@ -276,7 +391,7 @@ export function BackgroundsPage() {
   );
   const sourceLabel = (background: BackgroundLibraryItem) => t(backgroundSourceLabelKey(background));
 
-  const renderCard = (background: BackgroundLibraryItem) => {
+  const renderCard = (background: BackgroundLibraryItem, samePicture = false) => {
     const title = backgroundDisplayTitle(background, t);
     const on = picked?.kind === "library" && picked.id === background.id;
     const isDefault = defaultRoleplayBackground === background.url;
@@ -320,6 +435,8 @@ export function BackgroundsPage() {
           ) : null}
           {isDefault ? (
             <span className="ov-bglib__badge">{t("ui.panels.backgroundpicker.roleplayDefaultShort")}</span>
+          ) : samePicture ? (
+            <span className="ov-bglib__badge">{t("library.backgrounds.samePicture")}</span>
           ) : null}
           {versionGroups.baseOf.has(background.id) ? (
             <span className="ov-bglib__versions-badge">{backgroundVersionLabel(background.filename, t)}</span>
@@ -526,6 +643,47 @@ export function BackgroundsPage() {
         }
       />
 
+      {readsPictures && pictureStatus && source !== "characters" ? (
+        <div className="ov-bgread" data-component="BackgroundsPage.PictureReading">
+          <span className="ov-bgread__text">
+            <strong>{t("library.backgrounds.findByPicture")}</strong>{" "}
+            {t("library.backgrounds.picturesReadShort", { read: pictureStatus.read, total: pictureStatus.total })}
+            {pictureStatus.reading ? (
+              <>
+                {" · "}
+                {t("library.backgrounds.readingNow")}
+              </>
+            ) : pictureStatus.paused ? (
+              <>
+                {" · "}
+                {t("library.backgrounds.readingPaused")}
+              </>
+            ) : null}
+          </span>
+          <span className="ov-bgread__controls">
+            <ToolbarSelect<PictureReadingMode>
+              value={pictureStatus.mode}
+              onChange={(mode) => void pictureReading.setMode(mode)}
+              label={t("library.backgrounds.readNewPictures")}
+              title={t("library.backgrounds.readNewPicturesHelp")}
+              options={[
+                { value: "auto", label: t("library.backgrounds.readAutomatically") },
+                { value: "ask", label: t("library.backgrounds.readWhenAsked") },
+              ]}
+            />
+            {pictureStatus.reading ? (
+              <button type="button" className="ov-btn" onClick={() => void pictureReading.pause()}>
+                {t("ui.backgroundWork.pause")}
+              </button>
+            ) : pictureStatus.unread.length > 0 ? (
+              <button type="button" className="ov-btn" onClick={() => void pictureReading.read(null)}>
+                {t("library.backgrounds.readAllPictures")}
+              </button>
+            ) : null}
+          </span>
+        </div>
+      ) : null}
+
       {pickedItem ? (
         <BackgroundDetail
           key={pickedItem.id}
@@ -549,7 +707,47 @@ export function BackgroundsPage() {
         />
       ) : null}
 
-      {source === "characters" ? (
+      {similarTo ? (
+        <div className="ov-gallery__grid ov-bglib__grid" data-size="medium">
+          <div className="ov-kit-folder-cell">
+            <div className="ov-kit-crumb">
+              <button type="button" className="ov-kit-crumb__back" onClick={() => setSimilarTo(null)}>
+                <ChevronLeft size={15} aria-hidden="true" />
+                {t("library.sections.backgrounds")}
+              </button>
+              <ChevronRight size={13} className="ov-kit-crumb__sep" aria-hidden="true" />
+              <span className="ov-kit-folder__name">
+                {t("library.backgrounds.similarTo", { name: backgroundDisplayTitle(similarTo, t) })}
+              </span>
+              <span className="ov-kit-folder__count">{similarItems.length}</span>
+            </div>
+          </div>
+          {renderCard(similarTo)}
+          {similarItems.map((item) => renderCard(item.background, item.samePicture))}
+          {similar.data === null ? (
+            <p className="ov-gallery__note ov-kit-folder-cell">
+              {t("library.backgrounds.notReadYet")}{" "}
+              {unreadPictures.has(similarTo.filename) && !pictureStatus?.reading ? (
+                <button
+                  type="button"
+                  className="ov-conn__link"
+                  onClick={() => void pictureReading.read([similarTo.filename])}
+                >
+                  {t("library.backgrounds.readPictureNow")}
+                </button>
+              ) : null}
+            </p>
+          ) : null}
+          {similar.isError ? (
+            <p className="ov-gallery__note ov-kit-folder-cell" role="alert">
+              {t("library.backgrounds.similarFailed")}{" "}
+              <button type="button" className="ov-conn__link" onClick={() => void similar.refetch()}>
+                {t("capabilities.actions.tryAgain")}
+              </button>
+            </p>
+          ) : null}
+        </div>
+      ) : source === "characters" ? (
         <>
           {characterGroups.map((group, index) => (
             <section key={`${group.owner.type}:${group.owner.id}`} className="ov-bglib__owner">
@@ -609,35 +807,71 @@ export function BackgroundsPage() {
           }
         />
       ) : listView ? (
-        <BackgroundTable
-          rows={loose}
-          folders={openFolder || searching ? [] : folders}
-          library={library}
-          openFolder={openFolder}
-          pickedId={picked?.kind === "library" ? picked.id : null}
-          onPick={(id) => setPicked(picked?.kind === "library" && picked.id === id ? null : { kind: "library", id })}
-          onOpenFolder={(id) => setFolderFilter(id)}
-          onBack={() => setFolderFilter("all")}
-          renderThumb={renderThumb}
-          sourceLabel={sourceLabel}
-          // Right-click opens at the pointer, ⋯ under its button (one menu for both, tester Dec 6).
-          onRowMenu={(event, background) =>
-            menu.openFromEvent(
-              event,
-              backgroundDisplayTitle(background, t),
-              cardActions(background),
-              event.type === "contextmenu" ? "pointer" : "button",
-            )
-          }
-          onFolderMenu={(event, folder) =>
-            menu.openFromEvent(
-              event,
-              folder.name,
-              folderMenu(folder),
-              event.type === "contextmenu" ? "pointer" : "button",
-            )
-          }
-        />
+        <>
+          {/* An open folder keeps its table, which holds the way back out of the folder. */}
+          {loose.length === 0 && lookMatches.length && !openFolder ? null : (
+            <BackgroundTable
+              rows={loose}
+              folders={openFolder || searching ? [] : folders}
+              library={library}
+              openFolder={openFolder}
+              pickedId={picked?.kind === "library" ? picked.id : null}
+              onPick={(id) =>
+                setPicked(picked?.kind === "library" && picked.id === id ? null : { kind: "library", id })
+              }
+              onOpenFolder={(id) => setFolderFilter(id)}
+              onBack={() => setFolderFilter("all")}
+              renderThumb={renderThumb}
+              sourceLabel={sourceLabel}
+              // Right-click opens at the pointer, ⋯ under its button (one menu for both, tester Dec 6).
+              onRowMenu={(event, background) =>
+                menu.openFromEvent(
+                  event,
+                  backgroundDisplayTitle(background, t),
+                  cardActions(background),
+                  event.type === "contextmenu" ? "pointer" : "button",
+                )
+              }
+              onFolderMenu={(event, folder) =>
+                menu.openFromEvent(
+                  event,
+                  folder.name,
+                  folderMenu(folder),
+                  event.type === "contextmenu" ? "pointer" : "button",
+                )
+              }
+            />
+          )}
+          {showLookHeading && !lookMatches.length ? lookHeading : null}
+          {lookMatches.length ? (
+            <>
+              {lookHeading}
+              <BackgroundTable
+                rows={lookMatches}
+                folders={[]}
+                library={library}
+                openFolder={null}
+                pickedId={picked?.kind === "library" ? picked.id : null}
+                onPick={(id) =>
+                  setPicked(picked?.kind === "library" && picked.id === id ? null : { kind: "library", id })
+                }
+                onOpenFolder={(id) => setFolderFilter(id)}
+                onBack={() => setFolderFilter("all")}
+                renderThumb={renderThumb}
+                sourceLabel={sourceLabel}
+                onRowMenu={(event, background) =>
+                  menu.openFromEvent(
+                    event,
+                    backgroundDisplayTitle(background, t),
+                    cardActions(background),
+                    event.type === "contextmenu" ? "pointer" : "button",
+                  )
+                }
+                onFolderMenu={() => undefined}
+              />
+            </>
+          ) : null}
+        </>
       ) : (
         <div className="ov-gallery__grid ov-bglib__grid" data-size="medium">
           {openFolder ? (
@@ -677,8 +911,10 @@ export function BackgroundsPage() {
                 );
               })
             : null}
-          {loose.map(renderCard)}
-          {loose.length === 0 && (searching || openFolder) ? (
+          {loose.map((background) => renderCard(background))}
+          {showLookHeading ? lookHeading : null}
+          {lookMatches.map((background) => renderCard(background))}
+          {loose.length === 0 && lookMatches.length === 0 && (searching || openFolder) ? (
             <p className="ov-gallery__note ov-kit-folder-cell">
               {searching
                 ? t("ui.panels.backgroundpicker.noBackgroundsMatchThoseFilters")

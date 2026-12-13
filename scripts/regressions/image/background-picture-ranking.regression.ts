@@ -10,8 +10,22 @@ import { runNamedCases } from "../fixtures/named-cases.js";
 
 const directory = mkdtempSync(join(tmpdir(), "marinara-background-ranking-"));
 Object.assign(process.env, { DATA_DIR: directory, MARINARA_ENV_FILE: join(directory, ".env"), LOG_LEVEL: "silent" });
-const { rankLibraryBackgroundsByPicture, settleBackgroundPictureRanking } =
-  await import("../../../packages/server/src/services/generation/background-picture-ranking.js");
+const {
+  addPictureDescribedBackgrounds,
+  describeLibraryBackgroundsByPicture,
+  libraryPictureSearchStatus,
+  pauseBackgroundPictureReading,
+  readBackgroundPictures,
+  SAME_PICTURE_SIMILARITY,
+  setPictureReadingMode,
+  searchLibraryBackgroundsByPicture,
+  similarLibraryBackgrounds,
+  rankLibraryBackgroundsByPicture,
+  settleBackgroundPictureRanking,
+} = await import("../../../packages/server/src/services/generation/background-picture-ranking.js");
+const { listBackgroundWork } = await import("../../../packages/server/src/services/background-work.js");
+const { buildBackgroundAgentCandidates } =
+  await import("../../../packages/server/src/services/generation/background-agent-candidates.js");
 
 // sharp is optional for the server; without it pictures are left alone and this file has nothing to check.
 const sharp = await (async () => {
@@ -268,6 +282,305 @@ try {
         delays.read();
         assert.equal(delays.state("too-large", 1), "waiting", "a file that could not be prepared keeps its wait");
         assert.equal(delays.state("turned-down", 1), "fresh", "a picture the provider turned down is tried again");
+      },
+    },
+    {
+      name: "the Background agent gets unlabelled backgrounds back, described by what their pictures show",
+      run: async () => {
+        if (!sharp) {
+          console.log("sharp is not installed here: nothing to check");
+          return;
+        }
+        const { embeddingPictureFromFile } =
+          await import("../../../packages/server/src/services/embedding-pictures.js");
+        writeFileSync(join(backgrounds, "IMG_2041.png"), await png(120, 120, 120));
+        writeFileSync(join(backgrounds, "7f3a9c2b1d4e5f60a1b2c3d4.png"), await png(10, 90, 200));
+        const castle = (await embeddingPictureFromFile(join(backgrounds, "IMG_2041.png")))!;
+        const ocean = (await embeddingPictureFromFile(join(backgrounds, "7f3a9c2b1d4e5f60a1b2c3d4.png")))!;
+        const describing = {
+          spaceId: "fixture:background-describe",
+          label: "Fixture",
+          async embed(texts: string[]) {
+            return texts.map((text) =>
+              /a castle$/u.test(text)
+                ? [1, 0, 0]
+                : /the ocean$/u.test(text)
+                  ? [0, 1, 0]
+                  : /a harbor$/u.test(text)
+                    ? [0, 0.9, 0.1]
+                    : /a dragon$/u.test(text)
+                      ? [-1, -1, -1]
+                      : [0, 0, 1],
+            );
+          },
+          async embedPictures(documents: Array<{ picture: string }>) {
+            return documents.map((document) =>
+              document.picture === castle ? [1, 0, 0] : document.picture === ocean ? [0, 1, 0] : [0, 0, 1],
+            );
+          },
+        };
+        const built = () =>
+          buildBackgroundAgentCandidates({
+            library: [
+              { filename: "IMG_2041.png", tags: [] },
+              { filename: "7f3a9c2b1d4e5f60a1b2c3d4.png", tags: [] },
+              { filename: "castle_gate.png", tags: [] },
+            ],
+          });
+        assert.deepEqual(built().leftOut.sort(), ["7f3a9c2b1d4e5f60a1b2c3d4.png", "IMG_2041.png"]);
+
+        const first = await addPictureDescribedBackgrounds(null as never, built(), undefined, describing);
+        assert.equal(first.leftOut.length, 2, "nothing is described before its picture is embedded");
+        await settleBackgroundPictureRanking();
+
+        const { candidates, leftOut } = await addPictureDescribedBackgrounds(
+          null as never,
+          built(),
+          undefined,
+          describing,
+        );
+        assert.deepEqual(leftOut, [], "both come back once their pictures are embedded");
+        const described = new Map(candidates.map((item) => [item.filename, item.description]));
+        assert.match(described.get("IMG_2041.png") ?? "", /^a castle, .* \(read from the picture\)$/u);
+        assert.equal(described.get("7f3a9c2b1d4e5f60a1b2c3d4.png"), "the ocean, a harbor (read from the picture)");
+        assert.equal(described.get("castle_gate.png"), undefined, "a readable name is listed as before");
+
+        // An Embeddings model that reads no pictures leaves the list as it was.
+        const textOnly = { ...describing, spaceId: "fixture:text-only", embedPictures: undefined };
+        assert.equal(
+          (await addPictureDescribedBackgrounds(null as never, built(), undefined, textOnly)).leftOut.length,
+          2,
+        );
+        assert.equal(
+          (await describeLibraryBackgroundsByPicture(null as never, ["IMG_2041.png"], undefined, null)).size,
+          0,
+          "no Embeddings model: nothing described",
+        );
+        await settleBackgroundPictureRanking();
+
+        // The Library's search finds a picture by what it shows, and "Find similar" puts a copy first.
+        writeFileSync(join(backgrounds, "IMG_2041 (2).png"), readFileSync(join(backgrounds, "IMG_2041.png")));
+        assert.equal((await libraryPictureSearchStatus(null as never, textOnly)).readsPictures, false);
+        await libraryPictureSearchStatus(null as never, describing);
+        await settleBackgroundPictureRanking();
+        const status = await libraryPictureSearchStatus(null as never, describing);
+        assert.equal(status.readsPictures, true);
+        assert.equal(status.read, status.total, "opening the page reads every picture");
+        const found = await searchLibraryBackgroundsByPicture(null as never, "the ocean", describing);
+        assert.equal(found[0]?.filename, "7f3a9c2b1d4e5f60a1b2c3d4.png");
+        assert.equal(found.length, 1, "only a picture that stands out from the library is listed");
+        assert.deepEqual(
+          await searchLibraryBackgroundsByPicture(null as never, "a dragon", describing),
+          [],
+          "words no picture shows find nothing",
+        );
+        const similar = await similarLibraryBackgrounds(null as never, "IMG_2041.png", 3, describing);
+        assert.equal(similar?.[0]?.filename, "IMG_2041 (2).png");
+        assert.ok(similar![0]!.score >= SAME_PICTURE_SIMILARITY, "a copy counts as the same picture");
+        assert.ok(!similar!.some((match) => match.filename === "IMG_2041.png"), "a picture is not like itself");
+        assert.equal(
+          await similarLibraryBackgrounds(null as never, "missing.png", 3, describing),
+          null,
+          "a picture with no vector yet",
+        );
+
+        // Stopping while the place kinds are embedded leaves the list as it was instead of ending the reply.
+        const stopping = {
+          ...describing,
+          spaceId: "fixture:background-stop",
+          async embed(): Promise<number[][]> {
+            throw Object.assign(new Error("stopped"), { name: "AbortError" });
+          },
+        };
+        await libraryPictureSearchStatus(null as never, stopping);
+        await settleBackgroundPictureRanking();
+        const stop = new AbortController();
+        stop.abort();
+        assert.equal(
+          (await addPictureDescribedBackgrounds(null as never, built(), stop.signal, stopping)).leftOut.length,
+          2,
+          "a stop during the describe keeps the list",
+        );
+
+        // A picture replaced while the place kinds are embedded is not described by its old picture.
+        const replacing = {
+          ...describing,
+          spaceId: "fixture:background-replaced",
+          async embed(texts: string[]) {
+            writeFileSync(join(backgrounds, "IMG_2041.png"), await png(200, 200, 30));
+            return describing.embed(texts);
+          },
+        };
+        await libraryPictureSearchStatus(null as never, replacing);
+        await settleBackgroundPictureRanking();
+        const afterReplace = await addPictureDescribedBackgrounds(null as never, built(), undefined, replacing);
+        assert.deepEqual(afterReplace.leftOut, ["IMG_2041.png"], "the replaced picture waits for its new vector");
+        await settleBackgroundPictureRanking();
+
+        // A library whose pictures all show the words has no picture standing out from its median: each one that
+        // clearly shows them is listed all the same.
+        const allOcean = {
+          ...describing,
+          spaceId: "fixture:all-ocean",
+          async embedPictures(documents: Array<{ picture: string }>) {
+            return documents.map(() => [0, 1, 0]);
+          },
+        };
+        await libraryPictureSearchStatus(null as never, allOcean);
+        await settleBackgroundPictureRanking();
+        const allFound = await searchLibraryBackgroundsByPicture(null as never, "the ocean", allOcean);
+        assert.equal(allFound.length, (await libraryPictureSearchStatus(null as never, allOcean)).read);
+        assert.ok(allFound.length > 1);
+      },
+    },
+    {
+      name: "pictures are read only when asked in 'ask' mode, Pause stops the reading, and the top bar lists it",
+      run: async () => {
+        if (!sharp) {
+          console.log("sharp is not installed here: nothing to check");
+          return;
+        }
+        writeFileSync(join(backgrounds, "ask-one.png"), await png(10, 200, 10));
+        writeFileSync(join(backgrounds, "ask-two.png"), await png(200, 10, 200));
+        let listed: ReturnType<typeof listBackgroundWork>["items"] = [];
+        let pauseOnRead = false;
+        let reads = 0;
+        const asking = {
+          spaceId: "fixture:ask-mode",
+          label: "Fixture model",
+          async embed(texts: string[]) {
+            return texts.map(() => [1, 0]);
+          },
+          async embedPictures(documents: Array<{ picture: string }>) {
+            reads += documents.length;
+            listed = listBackgroundWork().items;
+            if (pauseOnRead) pauseBackgroundPictureReading();
+            return documents.map(() => [0, 1]);
+          },
+        };
+        await setPictureReadingMode("ask");
+        await libraryPictureSearchStatus(null as never, asking);
+        await settleBackgroundPictureRanking();
+        assert.equal(reads, 0, "nothing is read without asking");
+        const before = await libraryPictureSearchStatus(null as never, asking);
+        assert.equal(before.mode, "ask");
+        assert.ok(before.unread.includes("ask-one.png"));
+
+        assert.equal(await readBackgroundPictures(null as never, ["ask-one.png"], asking), true);
+        await settleBackgroundPictureRanking();
+        assert.equal(reads, 1, "only the picture asked for is read");
+        const job = listed.find((item) => item.kind === "background-pictures");
+        assert.equal(job?.total, 1, "the top bar lists the reading while it runs");
+        assert.equal(job?.using, "Fixture model");
+        assert.equal(job?.canPause, true);
+        assert.equal(
+          listBackgroundWork().items.some((item) => item.kind === "background-pictures"),
+          false,
+          "and drops it once done",
+        );
+        const afterOne = await libraryPictureSearchStatus(null as never, asking);
+        assert.equal(afterOne.unread.includes("ask-one.png"), false);
+
+        // Automatic reading, paused during its first picture: it stops there and stays stopped.
+        await setPictureReadingMode("auto");
+        pauseOnRead = true;
+        reads = 0;
+        await libraryPictureSearchStatus(null as never, asking);
+        await settleBackgroundPictureRanking();
+        assert.equal(reads, 1, "Pause stops after the picture being read");
+        const paused = await libraryPictureSearchStatus(null as never, asking);
+        await settleBackgroundPictureRanking();
+        assert.equal(paused.paused, true);
+        assert.equal(reads, 1, "nothing more is read while paused");
+
+        // "Read all now" goes on.
+        pauseOnRead = false;
+        await readBackgroundPictures(null as never, null, asking);
+        await settleBackgroundPictureRanking();
+        const all = await libraryPictureSearchStatus(null as never, asking);
+        await settleBackgroundPictureRanking();
+        assert.deepEqual(all.unread, []);
+        assert.equal(all.paused, false);
+        assert.equal(await readBackgroundPictures(null as never, null, null), false, "no picture-reading model");
+      },
+    },
+    {
+      name: "a picture asked for while the library is being read goes next, not after the rest",
+      run: async () => {
+        if (!sharp) {
+          console.log("sharp is not installed here: nothing to check");
+          return;
+        }
+        for (const [name, shade] of [
+          ["prio-a.png", 30],
+          ["prio-b.png", 90],
+          ["prio-c.png", 150],
+        ] as const) {
+          writeFileSync(join(backgrounds, name), await png(shade, shade, 255 - shade));
+        }
+        let reads = 0;
+        let asked: string | undefined;
+        const priority = {
+          spaceId: "fixture:priority",
+          label: "Fixture model",
+          async embed(texts: string[]) {
+            return texts.map(() => [1, 0]);
+          },
+          async embedPictures(documents: Array<{ picture: string }>) {
+            reads++;
+            if (reads === 1) {
+              // The last unread picture in library order: without the request it would be read last.
+              asked = (await libraryPictureSearchStatus(null as never, priority)).unread.at(-1);
+              await readBackgroundPictures(null as never, [asked!], priority);
+            } else if (reads === 2) pauseBackgroundPictureReading();
+            return documents.map(() => [0, 1]);
+          },
+        };
+        await setPictureReadingMode("auto");
+        const start = await libraryPictureSearchStatus(null as never, priority);
+        assert.ok(start.unread.length >= 3, "several pictures wait to be read");
+        await settleBackgroundPictureRanking();
+        assert.equal(reads, 2);
+        const after = await libraryPictureSearchStatus(null as never, priority);
+        await settleBackgroundPictureRanking();
+        assert.ok(asked, "a picture was asked for");
+        assert.equal(after.unread.includes(asked!), false, "the picture asked for was read second");
+        await readBackgroundPictures(null as never, null, priority);
+        await settleBackgroundPictureRanking();
+      },
+    },
+    {
+      name: "a picture asked for with a new Embeddings default while the old one reads is read with the new one",
+      run: async () => {
+        if (!sharp) {
+          console.log("sharp is not installed here: nothing to check");
+          return;
+        }
+        const fixture = (spaceId: string, onRead?: () => Promise<void>) => ({
+          spaceId,
+          label: spaceId,
+          async embed(texts: string[]) {
+            return texts.map(() => [1, 0]);
+          },
+          async embedPictures(documents: Array<{ picture: string }>) {
+            await onRead?.();
+            return documents.map(() => [0, 1]);
+          },
+        });
+        const newer = fixture("fixture:newer");
+        let switched = false;
+        const older = fixture("fixture:older", async () => {
+          if (switched) return;
+          switched = true;
+          await readBackgroundPictures(null as never, ["prio-b.png"], newer);
+        });
+        await setPictureReadingMode("ask");
+        await readBackgroundPictures(null as never, ["prio-a.png"], older);
+        for (let run = 0; run < 2; run++) await settleBackgroundPictureRanking();
+        const status = await libraryPictureSearchStatus(null as never, newer);
+        await settleBackgroundPictureRanking();
+        assert.equal(status.unread.includes("prio-b.png"), false, "read once the older run ended");
+        await setPictureReadingMode("auto");
       },
     },
   ]);

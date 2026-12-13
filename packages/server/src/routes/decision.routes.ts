@@ -433,6 +433,29 @@ export async function decisionRoutes(app: FastifyInstance) {
     };
   });
 
+  /**
+   * Delete one downloaded catalog model that is not the installed one (Dec 13): after Replace, the model it replaced
+   * keeps its files until the person removes them here. Files another downloaded model reads stay.
+   */
+  app.post("/sidecar/remove-model", { config: { rateLimit: DECISION_SIDECAR_RATE_LIMIT } }, async (req, reply) => {
+    if (!requirePrivilegedAccess(req, reply, { feature: "Decision model removal" })) return;
+    const body = z.object({ modelId: z.string().trim().min(1).max(200) }).parse(req.body);
+    const model = findDecisionModel(body.modelId);
+    if (!model) return notFound(reply, "No such decision model");
+    if (sidecarSettings.modelId === model.id)
+      return reply.status(409).send({ error: "That model is in use; remove the decision model files instead" });
+    if (installProgress) return reply.status(409).send({ error: "Wait for the current download to finish" });
+    const others = SIDECAR_DECISION_MODELS.filter(
+      (entry) => entry.id !== model.id && decisionRuntimeService.modelDownloaded(entry),
+    );
+    // The installed model counts even when its own files are damaged: it must never lose a file it reads.
+    const installed = findDecisionModel(sidecarSettings.modelId);
+    if (installed && !others.includes(installed)) others.push(installed);
+    if (sidecarSettings.customModel) others.push(sidecarSettings.customModel);
+    decisionRuntimeService.removeModelFiles(model, others);
+    return { ok: true };
+  });
+
   /** Delete the runtime and every downloaded weight. Separate from turning it off. */
   app.post("/sidecar/remove", { config: { rateLimit: DECISION_SIDECAR_RATE_LIMIT } }, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Decision model removal" })) return;

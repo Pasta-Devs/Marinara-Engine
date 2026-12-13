@@ -139,6 +139,7 @@ import {
   resolveBackgroundAgentChoice,
   type BackgroundAgentCandidate,
 } from "../../services/generation/background-agent-candidates.js";
+import { addPictureDescribedBackgrounds } from "../../services/generation/background-picture-ranking.js";
 import { createPersonaGalleryStorage } from "../../services/storage/persona-gallery.storage.js";
 import { createPromptsStorage } from "../../services/storage/prompts.storage.js";
 import { findLastUserMessageIdBefore } from "../../services/generation/message-history.js";
@@ -1905,11 +1906,15 @@ async function buildRetryAgentContext(args: {
               personaGallery: createPersonaGalleryStorage(db),
             }).catch(() => [])
           : [];
-      const { candidates, leftOut } = buildBackgroundAgentCandidates({
-        library: availableBackgrounds,
-        gallery: galleryCandidates,
-        chatMetadata: chatMeta,
-      });
+      const { candidates, leftOut } = await addPictureDescribedBackgrounds(
+        db,
+        buildBackgroundAgentCandidates({
+          library: availableBackgrounds,
+          gallery: galleryCandidates,
+          chatMetadata: chatMeta,
+        }),
+        args.signal,
+      );
       agentContext.memory._availableBackgrounds = candidates;
       agentContext.memory._unlabelledBackgroundsLeftOut = leftOut.length;
       agentContext.memory._currentBackground = backgroundAgentHandleFor(currentBackground, candidates);

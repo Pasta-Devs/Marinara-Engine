@@ -81,6 +81,7 @@ interface SidecarState {
   speechModelDisplayName: string | null;
   speechModelSize: number | null;
   speechModels: SidecarSpeechModelInfo[];
+  speechDownloadedModelIds: SidecarSpeechModelId[];
   speechRuntime: SidecarSpeechRuntimeDiagnostics | null;
   speechDownloadProgress: SidecarDownloadProgress | null;
   speechError: string | null;
@@ -358,6 +359,7 @@ export const useSidecarStore = create<SidecarState>((set, get) => ({
   speechModelDisplayName: null,
   speechModelSize: null,
   speechModels: [],
+  speechDownloadedModelIds: [],
   speechRuntime: null,
   speechDownloadProgress: null,
   speechError: null,
@@ -406,6 +408,7 @@ export const useSidecarStore = create<SidecarState>((set, get) => ({
         speechModelDisplayName: response.modelDisplayName,
         speechModelSize: response.modelSize,
         speechModels: response.models,
+        speechDownloadedModelIds: response.downloadedModelIds ?? [],
         speechRuntime: response.runtime ?? null,
         speechDownloadProgress: response.downloadProgress,
         speechError: response.error,
@@ -569,7 +572,13 @@ export const useSidecarStore = create<SidecarState>((set, get) => ({
     await get().fetchStatus();
   },
 
-  deleteSpeechModel: async () => {
+  deleteSpeechModel: async (modelId) => {
+    // With a model id, only that model's files go (one kept after Replace); the one in use stays.
+    if (modelId) {
+      await api.delete("/sidecar/speech/model", { modelId });
+      await get().fetchSpeechStatus();
+      return;
+    }
     await api.delete("/sidecar/speech/model");
     set({
       speechStatus: "not_downloaded",

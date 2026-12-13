@@ -18,6 +18,7 @@ import { builtinTtsRoutes } from "./builtin-tts.routes.js";
 import { decisionRoutes } from "./decision.routes.js";
 import { importRoutes } from "./import.routes.js";
 import { backgroundsRoutes } from "./backgrounds.routes.js";
+import { backgroundWorkRoutes } from "./background-work.routes.js";
 import { avatarsRoutes } from "./avatars.routes.js";
 import { avatarModelsRoutes } from "./avatar-models.routes.js";
 import { avatarClassifyRoutes } from "./avatar-classify.routes.js";
@@ -136,6 +137,7 @@ export async function registerRoutes(app: FastifyInstance) {
   });
   await app.register(importRoutes, { prefix: "/api/import" });
   await app.register(backgroundsRoutes, { prefix: "/api/backgrounds" });
+  await app.register(backgroundWorkRoutes, { prefix: "/api/background-work" });
   await app.register(avatarsRoutes, { prefix: "/api/avatars" });
   await app.register(avatarModelsRoutes, { prefix: "/api/avatar-models" });
   await app.register(avatarClassifyRoutes, { prefix: "/api/avatar-classify" });

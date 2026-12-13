@@ -1,3 +1,4 @@
+import { reportBuiltInModelTurns } from "./built-in-model-work.js";
 import { spawn, type ChildProcess } from "node:child_process";
 import { sleep } from "../../utils/sleep.js";
 import { logger } from "../../lib/logger.js";
@@ -82,7 +83,7 @@ class SidecarProcessService {
   private launchedParallelReason: string | null = null;
   private launchedGpuLayers: number | null = null;
   /** Requests to the running model take turns here, highest priority first. */
-  readonly turns = new LocalModelTurns(() => this.getEffectiveParallelJobs());
+  readonly turns = new LocalModelTurns(() => this.getEffectiveParallelJobs(), reportBuiltInModelTurns);
   private syncLock: Promise<void> = Promise.resolve();
   private childErrors = new WeakMap<ChildProcess, Error>();
   private gpuMemory = new SidecarGpuMemoryReporter();

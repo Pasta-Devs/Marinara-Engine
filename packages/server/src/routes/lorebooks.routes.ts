@@ -1,3 +1,4 @@
+import { beginBackgroundWork } from "../services/background-work.js";
 import {
   discardLorebookImage,
   embedLorebookImages,
@@ -1678,42 +1679,53 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     // Keep requests small enough for local embedding providers.
     const BATCH_SIZE = 10;
     let vectorized = 0;
-    for (let i = 0; i < texts.length; i += BATCH_SIZE) {
-      const batchTexts = texts.slice(i, i + BATCH_SIZE);
-      const batchEntries = entries.slice(i, i + BATCH_SIZE);
-      let embeddings: number[][];
-      try {
-        embeddings = await embedDocuments(batchTexts);
-      } catch (error) {
-        logger.warn(error, "[lorebooks] Embedding batch failed");
-        return reply.status(502).send({
-          error: error instanceof Error ? error.message : "Lorebook embedding request failed",
-        });
-      }
-      const usableEmbeddingCount = embeddings.filter(isEmbeddingVector).length;
-      if (embeddings.length !== batchTexts.length || usableEmbeddingCount !== batchTexts.length) {
-        return reply.status(502).send({
-          error: `Lorebook embedding request returned ${usableEmbeddingCount}/${batchTexts.length} usable vectors.`,
-        });
-      }
-      const batchEmbeddingDimension = embeddings.find((embedding) => embedding.length > 0)?.length ?? null;
-      if (
-        existingEmbeddingDimension &&
-        batchEmbeddingDimension &&
-        existingEmbeddingDimension !== batchEmbeddingDimension
-      ) {
-        return reply.status(409).send({
-          error:
-            "Embedding dimensions changed. Use Re-vectorize all entries instead of only missing entries before switching embedding models.",
-        });
-      }
-      for (let j = 0; j < batchEntries.length; j++) {
-        const entry = batchEntries[j] as Record<string, unknown>;
-        if (embeddings[j]) {
-          await storage.updateEntryEmbedding(entry.id as string, embeddings[j]!, embeddingSpaceId);
-          vectorized++;
+    const job = beginBackgroundWork({
+      kind: "lorebook-vectors",
+      label: typeof lorebook?.name === "string" ? lorebook.name : undefined,
+      done: 0,
+      total: texts.length,
+    });
+    try {
+      for (let i = 0; i < texts.length; i += BATCH_SIZE) {
+        const batchTexts = texts.slice(i, i + BATCH_SIZE);
+        const batchEntries = entries.slice(i, i + BATCH_SIZE);
+        let embeddings: number[][];
+        try {
+          embeddings = await embedDocuments(batchTexts);
+        } catch (error) {
+          logger.warn(error, "[lorebooks] Embedding batch failed");
+          return reply.status(502).send({
+            error: error instanceof Error ? error.message : "Lorebook embedding request failed",
+          });
         }
+        const usableEmbeddingCount = embeddings.filter(isEmbeddingVector).length;
+        if (embeddings.length !== batchTexts.length || usableEmbeddingCount !== batchTexts.length) {
+          return reply.status(502).send({
+            error: `Lorebook embedding request returned ${usableEmbeddingCount}/${batchTexts.length} usable vectors.`,
+          });
+        }
+        const batchEmbeddingDimension = embeddings.find((embedding) => embedding.length > 0)?.length ?? null;
+        if (
+          existingEmbeddingDimension &&
+          batchEmbeddingDimension &&
+          existingEmbeddingDimension !== batchEmbeddingDimension
+        ) {
+          return reply.status(409).send({
+            error:
+              "Embedding dimensions changed. Use Re-vectorize all entries instead of only missing entries before switching embedding models.",
+          });
+        }
+        for (let j = 0; j < batchEntries.length; j++) {
+          const entry = batchEntries[j] as Record<string, unknown>;
+          if (embeddings[j]) {
+            await storage.updateEntryEmbedding(entry.id as string, embeddings[j]!, embeddingSpaceId);
+            vectorized++;
+          }
+        }
+        job.update({ done: Math.min(texts.length, i + BATCH_SIZE) });
       }
+    } finally {
+      job.end();
     }
 
     return { vectorized, total: allEntries.length, skipped: allEntries.length - entries.length };

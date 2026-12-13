@@ -7,6 +7,7 @@
 // text they were made from, so a rescan only embeds new or changed assets. When that embedding model reads pictures
 // (Nemotron-3.5-Embed), a background is embedded as its picture together with that text, so it is found by what it
 // shows even when its name and notes say little.
+import { beginBackgroundWork } from "../background-work.js";
 import { sha256Hex } from "../../utils/sha256.js";
 import { lstatSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -266,6 +267,33 @@ async function embedMissingPictures(entries: readonly AssetEntry[], embedder: Em
   if (!embedder.source?.embedPictures) return;
   // Pictures that failed before go after the rest, once their wait is over.
   const backgrounds = entries.filter((entry) => entry.category === "backgrounds");
+  const startMeta = readGameAssetMeta();
+  const startKept = loadVectors(embedder.space);
+  const total = backgrounds.filter((entry) => {
+    const picture = backgroundFile(entry);
+    return picture && !startKept.vectors[pictureKey(assetMeaningText(entry, startMeta), entry, picture)];
+  }).length;
+  if (total === 0) return;
+  let done = 0;
+  const job = beginBackgroundWork({
+    kind: "asset-pictures",
+    key: "asset-pictures",
+    using: embedder.source.label,
+    done,
+    total,
+  });
+  try {
+    await embedPictureTurns(backgrounds, embedder, () => job.update({ done: ++done }));
+  } finally {
+    job.end();
+  }
+}
+
+async function embedPictureTurns(
+  backgrounds: readonly AssetEntry[],
+  embedder: Embedder,
+  onRead: () => void,
+): Promise<void> {
   for (const pass of ["fresh", "due"] as const) {
     // Due pictures go oldest attempt first, so one that fails again cannot keep the others from their retry.
     let meta: ReturnType<typeof readGameAssetMeta> | undefined;
@@ -304,6 +332,7 @@ async function embedMissingPictures(entries: readonly AssetEntry[], embedder: Em
         }
         unreadPictures.read();
         kept.vectors[key] = vector.map((value) => Math.round(value * 1e6) / 1e6);
+        onRead();
         try {
           writeGameAssetFile(VECTORS_PATH, JSON.stringify(kept));
         } catch (error) {

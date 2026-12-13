@@ -45,7 +45,14 @@ import type { ConnectionExtraOption } from "./ConnectionSelect";
 import { ProviderIcon } from "./ProviderIcon";
 import { DownloadFailedNote } from "./DownloadFailedNote";
 import { useLanguageName } from "./use-language-name";
-import { LocalModelSlotNote, UnloadWhenUnusedRow } from "./LocalModelShared";
+import {
+  confirmReplaceModel,
+  LocalModelSlotNote,
+  ModelPreviewNote,
+  RemovePreviewedButton,
+  ReplaceModelButton,
+  UnloadWhenUnusedRow,
+} from "./LocalModelShared";
 
 /** The page's state as one coloured word, shared with the On this device rows. */
 export function useBuiltinEmbeddingState(): { name: string; tone: EngineTone; state: string; detail: string } | null {
@@ -119,9 +126,12 @@ export function BuiltinEmbeddingDetail() {
   const failedDownload = data.download?.status === "error" ? data.download : null;
   const choice =
     data.models.find((model) => model.id === picked) ?? active ?? data.models.find((model) => model.recommended)!;
+  // Another model picked while one is installed is only a preview: the page shows its facts, Replace makes it the
+  // one in use (Dec 13). Picking the installed one again ends the preview.
+  const preview = active && choice.id !== active.id ? choice : null;
+  const shown = preview ?? active ?? choice;
   // A model on the pinned llama.cpp build brings that build itself; the others run on the built-in model's.
-  const shown = active ?? choice;
-  const runtimeReady = shown.runtime === "pinned" || data.runtimeInstalled;
+  const runtimeReady = (active ?? choice).runtime === "pinned" || data.runtimeInstalled;
   const isDefault = embeddingDefault.data?.connectionId === BUILTIN_EMBEDDING_CONNECTION_ID;
   const busy =
     download.isPending ||
@@ -185,16 +195,19 @@ export function BuiltinEmbeddingDetail() {
     download.mutate(model.id, { onError: report });
   };
 
-  const pickModel = async (model: BuiltinEmbeddingModelInfo) => {
-    if (!active) return setPicked(model.id);
-    if (model.id === active.id) return;
-    if (!data.installed[model.id]) return startDownload(model);
-    const confirmed = await showConfirmDialog({
-      title: t("connections.builtinEmbedding.switchTitle", { model: model.label }),
-      message: t("connections.builtinEmbedding.switchBody"),
-      confirmLabel: t("connections.builtinEmbedding.switch"),
+  const replace = async () => {
+    if (!active || !preview) return;
+    const downloaded = !!data.installed[preview.id];
+    const confirmed = await confirmReplaceModel(t, {
+      from: active.label,
+      to: preview.label,
+      downloadBytes: downloaded ? null : builtinEmbeddingDownloadBytes(preview),
+      keepsOld: true,
+      notes: [t("connections.builtinEmbedding.switchBody")],
     });
-    if (confirmed) useModel.mutate(model.id, { onError: report });
+    if (!confirmed) return;
+    if (downloaded) useModel.mutate(preview.id, { onSuccess: () => setPicked(null), onError: report });
+    else download.mutate(preview.id, { onError: report });
   };
 
   const removeFiles = async () => {
@@ -300,12 +313,9 @@ export function BuiltinEmbeddingDetail() {
         <FactRow label={t("connections.device.fact.model")}>
           {/* A dropdown, not chips: a phone has room for the name on one line and little more. */}
           <Select
-            value={(active ?? choice).id}
+            value={shown.id}
             disabled={busy || !!downloading}
-            onChange={(id) => {
-              const model = data.models.find((entry) => entry.id === id);
-              if (model) void pickModel(model);
-            }}
+            onChange={(id) => setPicked(id === active?.id ? null : (id as BuiltinEmbeddingModelId))}
             label={t("connections.device.fact.model")}
             className={DEVICE_FIELD}
             options={data.models.map((model) => ({
@@ -318,28 +328,30 @@ export function BuiltinEmbeddingDetail() {
                   }),
             }))}
           />
-          <span className="mt-1 block text-[0.6875rem] text-[var(--muted-foreground)]">
-            {describe(active ?? choice)}
-          </span>
+          <span className="mt-1 block text-[0.6875rem] text-[var(--muted-foreground)]">{describe(shown)}</span>
+          {preview && active && <ModelPreviewNote installed={active.label} />}
         </FactRow>
         {/* Its own row, like the voice page's (Nov 19): every Engine language it covers by name, and any it leaves out. */}
-        <FactRow label={t("connections.builtinTts.languages")}>{languagesLine(active ?? choice)}</FactRow>
+        <FactRow label={t("connections.builtinTts.languages")}>{languagesLine(shown)}</FactRow>
         <FactRow label={t("connections.builtinEmbedding.reads")}>
           {shown.projector
             ? t("connections.builtinEmbedding.readsTextAndPictures")
             : t("connections.builtinEmbedding.readsText")}
         </FactRow>
         <FactRow label={t("connections.device.fact.memory")}>
-          {data.running && data.memoryBytes
+          {data.running && data.memoryBytes && !preview
             ? t("connections.builtinEmbedding.memoryNow", {
                 now: formatBytes(data.memoryBytes),
-                max: formatBytes((active ?? choice).ramBytes),
+                max: formatBytes(shown.ramBytes),
               })
-            : t("connections.builtinEmbedding.memoryUpTo", { max: formatBytes((active ?? choice).ramBytes) })}
+            : t("connections.builtinEmbedding.memoryUpTo", { max: formatBytes(shown.ramBytes) })}
         </FactRow>
-        <FactRow label={t("connections.device.fact.usedBy")}>
-          {isDefault ? t(jobLabelKey(JOB.embeddings)) : t("connections.device.usedBy.none")}
-        </FactRow>
+        {/* What uses the installed model; a previewed one is used by nothing yet. */}
+        {!preview && (
+          <FactRow label={t("connections.device.fact.usedBy")}>
+            {isDefault ? t(jobLabelKey(JOB.embeddings)) : t("connections.device.usedBy.none")}
+          </FactRow>
+        )}
         <FactRow label={t("connections.builtinEmbedding.runsOn")}>
           <Select
             value={data.device}
@@ -389,6 +401,13 @@ export function BuiltinEmbeddingDetail() {
             </button>
           </div>
         </div>
+      ) : preview && active && !failedDownload ? (
+        <ReplaceModelButton
+          model={preview.label}
+          downloadBytes={data.installed[preview.id] ? null : builtinEmbeddingDownloadBytes(preview)}
+          disabled={busy}
+          onClick={() => void replace()}
+        />
       ) : !active && !failedDownload ? (
         // After a failed download its Retry (below) is the one Download button.
         <button
@@ -417,7 +436,15 @@ export function BuiltinEmbeddingDetail() {
         {t("connections.builtinEmbedding.switchNote")}
       </p>
 
-      {active && !downloading && (
+      {active && preview && data.installed[preview.id] && !downloading && (
+        <RemovePreviewedButton
+          model={preview.label}
+          installed={active.label}
+          disabled={busy}
+          onRemove={() => remove.mutate(preview.id, { onSuccess: () => setPicked(null), onError: report })}
+        />
+      )}
+      {active && !downloading && !preview && (
         <button
           type="button"
           disabled={busy}

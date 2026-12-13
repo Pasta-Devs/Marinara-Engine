@@ -24,6 +24,15 @@ import {
 import { assertInsideDir, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
 import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
 import { createAgentsStorage } from "../services/storage/agents.storage.js";
+import {
+  libraryPictureSearchStatus,
+  pauseBackgroundPictureReading,
+  readBackgroundPictures,
+  SAME_PICTURE_SIMILARITY,
+  setPictureReadingMode,
+  searchLibraryBackgroundsByPicture,
+  similarLibraryBackgrounds,
+} from "../services/generation/background-picture-ranking.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { createGameStateStorage } from "../services/storage/game-state.storage.js";
@@ -397,6 +406,49 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       if (!entry.path.startsWith("__user_bg__/") && entry.subcategory) tagSet.add(entry.subcategory);
     }
     return [...tagSet].sort();
+  });
+
+  // Finding library backgrounds by what their pictures show (an Embeddings model that reads pictures, such as Nemotron).
+  app.get("/picture-search/status", async () => libraryPictureSearchStatus(app.db));
+
+  app.get("/picture-search", async (req) => {
+    const parsed = z.object({ q: z.string().trim().min(1).max(300) }).safeParse(req.query);
+    if (!parsed.success) return { matches: [] };
+    return { matches: await searchLibraryBackgroundsByPicture(app.db, parsed.data.q) };
+  });
+
+  app.get("/picture-search/similar/:filename", async (req, reply) => {
+    const filename = basename((req.params as { filename: string }).filename);
+    const matches = await similarLibraryBackgrounds(app.db, filename, 12);
+    if (!matches) return reply.status(409).send({ error: "This picture has not been read yet" });
+    return {
+      matches: matches.map((match) => ({ ...match, samePicture: match.score >= SAME_PICTURE_SIMILARITY })),
+    };
+  });
+
+  // Read pictures now (all, a folder's or one), pause, and whether new pictures are read without asking.
+  app.post("/picture-search/read", async (req, reply) => {
+    const parsed = z
+      .object({ filenames: z.array(z.string().min(1).max(500)).max(5000).nullable().optional() })
+      .safeParse(req.body ?? {});
+    if (!parsed.success) return reply.status(400).send({ error: "Invalid picture list" });
+    const filenames = parsed.data.filenames?.map((filename) => basename(filename)) ?? null;
+    if (!(await readBackgroundPictures(app.db, filenames))) {
+      return reply.status(409).send({ error: "The Embeddings model does not read pictures" });
+    }
+    return { ok: true };
+  });
+
+  app.post("/picture-search/pause", async () => {
+    pauseBackgroundPictureReading();
+    return { ok: true };
+  });
+
+  app.put("/picture-search/mode", async (req, reply) => {
+    const parsed = z.object({ mode: z.enum(["auto", "ask"]) }).safeParse(req.body);
+    if (!parsed.success) return reply.status(400).send({ error: "mode must be auto or ask" });
+    await setPictureReadingMode(parsed.data.mode);
+    return { mode: parsed.data.mode };
   });
 
   app.get("/folders", async () => readOrganization().folders);

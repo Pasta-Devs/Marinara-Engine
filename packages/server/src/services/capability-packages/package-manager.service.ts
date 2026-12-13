@@ -1,3 +1,4 @@
+import { runAsBackgroundWork } from "../background-work.js";
 import { createHash } from "node:crypto";
 import { sha256Hex } from "../../utils/sha256.js";
 import { existsSync } from "node:fs";
@@ -1095,10 +1096,21 @@ function isInstallableCatalogExperience(entry: CapabilityCatalogPackage) {
   return entry.manifest.kind.includes("experience") && isExperienceFileArtifact(entry);
 }
 
-async function installCatalogPackage(
+/** Installs and updates (also the ones at start-up) are listed in the top bar's Working list under the add-on. */
+function installCatalogPackage(
   entry: CapabilityCatalogPackage,
   activateDuringStartup = false,
   download: (url: string, maximum: number) => Promise<Buffer> = fetchBytes,
+) {
+  return runAsBackgroundWork({ kind: "package-install", label: entry.manifest.name }, () =>
+    installCatalogPackageListed(entry, activateDuringStartup, download),
+  );
+}
+
+async function installCatalogPackageListed(
+  entry: CapabilityCatalogPackage,
+  activateDuringStartup: boolean,
+  download: (url: string, maximum: number) => Promise<Buffer>,
 ) {
   const { manifest, artifact } = entry;
   const isRuleset = manifest.kind.includes("ruleset");

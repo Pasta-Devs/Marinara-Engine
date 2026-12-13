@@ -94,7 +94,7 @@ The tag button now shows the name. The same size limits apply, and an image that
 
 Marinara tells the responding character which custom emojis and stickers it may use. To change how it picks them, click the gear **Selection preferences** at the top of the **Custom emojis** or **Stickers** tab. Both open the same setting, saved per chat.
 
-- **Semantic** (default): offers the ones that best fit the recent conversation. It uses a small model on your own computer. If that is not available, it picks at random. When one character replies, its own emojis and stickers and the shared ones are ranked together, and its own win a close call.
+- **Semantic** (default): offers the ones that best fit the recent conversation. It uses a small model on your own computer. If that is not available, it picks at random. When one character replies, its own emojis and stickers and the shared ones are ranked together, and its own win a close call. When your **Embeddings** model reads pictures, such as the built-in Nemotron-3.5-Embed-1B, it also looks at each picture together with its name and description, so an emoji called `img_12` is offered when it shows what the conversation is about. It reads each picture once, in the background, at about 10 to 15 seconds a picture on a processor. Until a picture is read, it is ranked by its name and description.
 - **Random**: offers a random set each reply.
 - **Tool-call**: a model picks the fitting ones each reply. Choose a model in **Select a model…**. If none is set or it fails, it uses semantic. It is skipped when several characters reply in one group turn.
 

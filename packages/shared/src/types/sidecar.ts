@@ -365,6 +365,8 @@ export interface SidecarSpeechStatusResponse {
   modelDisplayName: string | null;
   modelSize: number | null;
   models: SidecarSpeechModelInfo[];
+  /** Every speech model with files on this computer, so a page can tell what picking another one downloads. */
+  downloadedModelIds?: SidecarSpeechModelId[];
   downloadProgress: SidecarDownloadProgress | null;
   error: string | null;
   platform: string;

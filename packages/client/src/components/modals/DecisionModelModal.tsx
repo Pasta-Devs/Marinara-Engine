@@ -32,6 +32,7 @@ import {
   useInstallDecisionModel,
   useInspectDecisionRepo,
   useInstallDecisionRepo,
+  useRemoveDecisionModel,
   useRemoveDecisionSidecar,
   useSetDecisionDevice,
   useSetDecisionStartPolicy,
@@ -52,7 +53,14 @@ import {
   type EngineTone,
 } from "../connections/DeviceDetail";
 import { showConfirmDialog } from "../../lib/app-dialogs";
-import { LocalModelSlotNote, UnloadWhenUnusedRow } from "../connections/LocalModelShared";
+import {
+  confirmReplaceModel,
+  LocalModelSlotNote,
+  ModelPreviewNote,
+  RemovePreviewedButton,
+  ReplaceModelButton,
+  UnloadWhenUnusedRow,
+} from "../connections/LocalModelShared";
 import { useUIStore } from "../../stores/ui.store";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
@@ -76,6 +84,7 @@ export function DecisionModelModal() {
   const enable = useEnableDecisionSidecar();
   const install = useInstallDecisionModel();
   const remove = useRemoveDecisionSidecar();
+  const removeModel = useRemoveDecisionModel();
   const updateRuntime = useUpdateDecisionRuntime();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [repoInput, setRepoInput] = useState("");
@@ -226,20 +235,31 @@ export function DecisionModelModal() {
     // sidecar model or a game can have taken the headroom since, and a download is
     // the expensive step to agree to blind.
     const warning = selected.preflight.reason;
-    const confirmed = await showConfirmDialog({
-      title: localizeUi("ui.modals.decisionmodelmodal.downloadTitle"),
-      message: [
-        localizeUi("ui.modals.decisionmodelmodal.downloadBody", {
-          label: selected.label,
-          size: formatBytes(selected.downloadSizeBytes),
-          disk: formatBytes(selected.diskBytes),
-          licenses: selected.licenses.join(", "),
-        }),
-        ...(warning ? [warning] : []),
-      ].join("\n\n"),
-      confirmLabel: localizeUi("ui.modals.decisionmodelmodal.download"),
-      ...(warning ? { tone: "destructive" as const } : {}),
-    });
+    // Picking another model while one is installed only previews it; Replace asks "Replace X with Y?" (Dec 13).
+    const replacing = hasModel && !customModel && !!installedId && selected.id !== installedId;
+    const confirmed = replacing
+      ? await confirmReplaceModel(localizeUi, {
+          from: installedLabel ?? "",
+          to: selected.label,
+          downloadBytes: selected.downloaded ? null : selected.downloadSizeBytes,
+          keepsOld: true,
+          notes: [warning],
+          ...(warning ? { tone: "destructive" as const } : {}),
+        })
+      : await showConfirmDialog({
+          title: localizeUi("ui.modals.decisionmodelmodal.downloadTitle"),
+          message: [
+            localizeUi("ui.modals.decisionmodelmodal.downloadBody", {
+              label: selected.label,
+              size: formatBytes(selected.downloadSizeBytes),
+              disk: formatBytes(selected.diskBytes),
+              licenses: selected.licenses.join(", "),
+            }),
+            ...(warning ? [warning] : []),
+          ].join("\n\n"),
+          confirmLabel: localizeUi("ui.modals.decisionmodelmodal.download"),
+          ...(warning ? { tone: "destructive" as const } : {}),
+        });
     if (!confirmed) return false;
     return runInstall(() => install.mutateAsync(selected.id));
   };
@@ -403,6 +423,8 @@ export function DecisionModelModal() {
                 : { tone: "ok", label: localizeUi("connections.device.state.ready") };
   const shown = installedId ? (models.find((model) => model.id === installedId) ?? selected) : selected;
   const switching = !!selected && hasModel && !customModel && selected.id !== installedId;
+  // The facts card describes the previewed model while another one is picked (Dec 13).
+  const factsModel = switching ? selected : shown;
   // A download started before this page opened still counts, so its button stays busy.
   const installing = install.isPending || installRepo.isPending || !!installProgress;
 
@@ -544,6 +566,7 @@ export function DecisionModelModal() {
             {selected && (
               <span className="mt-1 block text-[0.6875rem] text-[var(--muted-foreground)]">{selected.description}</span>
             )}
+            {switching && installedLabel && <ModelPreviewNote installed={installedLabel} />}
             {selected && capabilities(selected)}
             {selected?.preflight.reason ? (
               <span className="mt-1 block text-[0.6875rem] text-[var(--warning)]">{selected.preflight.reason}</span>
@@ -557,13 +580,18 @@ export function DecisionModelModal() {
           {selected?.languages && (
             <FactRow label={localizeUi("connections.builtinTts.languages")}>{selected.languages}</FactRow>
           )}
-          {shown && <FactRow label={localizeUi("connections.device.fact.memory")}>{memoryLine(shown)}</FactRow>}
-          <FactRow label={localizeUi("connections.device.fact.usedBy")}>
-            {isDefault ? localizeUi("connections.decision.label") : localizeUi("connections.device.usedBy.none")}
-          </FactRow>
+          {factsModel && (
+            <FactRow label={localizeUi("connections.device.fact.memory")}>{memoryLine(factsModel)}</FactRow>
+          )}
+          {/* What uses the installed model; a previewed one is used by nothing yet. */}
+          {!switching && (
+            <FactRow label={localizeUi("connections.device.fact.usedBy")}>
+              {isDefault ? localizeUi("connections.decision.label") : localizeUi("connections.device.usedBy.none")}
+            </FactRow>
+          )}
           <FactRow label={localizeUi("connections.builtinEmbedding.runsOn")}>
             {/* A processor-only model ignores the card, so it names the processor, not a card. */}
-            {shown?.memory === "cpu" ? (
+            {factsModel?.memory === "cpu" ? (
               <span className="block">{localizeUi("connections.builtinEmbedding.device.cpu")}</span>
             ) : data.devices.length > 1 ? (
               <Select
@@ -606,7 +634,15 @@ export function DecisionModelModal() {
       )}
 
       {/* One primary button, as on the other models: download, or download the model picked above. */}
-      {data?.supported && !nothingRuns && selected && (!hasModel || switching) && (
+      {data?.supported && !nothingRuns && selected && switching && !installing && (
+        <ReplaceModelButton
+          model={selected.label}
+          downloadBytes={selected.downloaded ? null : selected.downloadSizeBytes}
+          disabled={busy || !selected.preflight.installable}
+          onClick={() => void handleInstall()}
+        />
+      )}
+      {data?.supported && !nothingRuns && selected && (!hasModel || (switching && installing)) && (
         <button
           type="button"
           onClick={() => void (hasModel ? handleInstall() : handleDownload())}
@@ -721,7 +757,20 @@ export function DecisionModelModal() {
       )}
 
       {/* Switching it off keeps its files, and deleting them must not require switching it back on. */}
-      {hasInstall && (
+      {switching && selected?.downloaded && installedLabel && !installing && (
+        <RemovePreviewedButton
+          model={selected.label}
+          installed={installedLabel}
+          disabled={busy || removeModel.isPending}
+          onRemove={() =>
+            removeModel.mutate(selected.id, {
+              onSuccess: () => setSelectedId(null),
+              onError: report,
+            })
+          }
+        />
+      )}
+      {hasInstall && !switching && (
         <button
           type="button"
           disabled={busy}
