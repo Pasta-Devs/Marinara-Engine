@@ -32,6 +32,7 @@ import { useChatStore } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
 import { cn } from "../../lib/utils";
 import { OvMarksMenuContext } from "./marks-menu-context";
+import { OvMenuChooserContext, type OvMenuChooserKind } from "./menu-chooser-context";
 import { DEFAULT_MESSAGE_BUTTONS, type MessageButtonId } from "./message-buttons";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { menuOpenerFromClick, openMessageMoreFromMenuKey, useMenuKeyboard } from "../../hooks/use-menu-keyboard";
@@ -54,6 +55,7 @@ export function FooterPopover({
   onClose,
   className,
   menu = false,
+  dialog = false,
   label,
   children,
 }: {
@@ -62,6 +64,8 @@ export function FooterPopover({
   className?: string;
   /** A list of actions (the ⋯ menu): announced as a menu, its buttons as menu items. */
   menu?: boolean;
+  /** A form in a menu's place (bookmark / pin / note): Tab stays inside it and reaches every field. */
+  dialog?: boolean;
   label?: string;
   children: ReactNode;
 }) {
@@ -71,6 +75,7 @@ export function FooterPopover({
     onClose,
     trigger: anchor.opener ?? null,
     initialFocus: anchor.keyboard ? "first" : null,
+    dialog,
   });
   const ref = keys.menuRef;
   const [style, setStyle] = useState<React.CSSProperties>({
@@ -230,6 +235,7 @@ export function OvRpMessageFooter({
   onBranch,
   more,
   marksPanel,
+  chooserPanel,
   placement = "footer",
   part = "all",
   speak,
@@ -264,6 +270,8 @@ export function OvRpMessageFooter({
   more: ReactNode;
   /** The bookmark / pin / note form, shown in place of the More menu when its row is picked. */
   marksPanel?: (controls: { back: () => void; done: () => void }) => ReactNode;
+  /** A group chat's character chooser ("Choose who to hide this from", "Mark as new start"), shown in place of More. */
+  chooserPanel?: (kind: OvMenuChooserKind) => ReactNode;
   /** "below" hangs the bar under the message as an overlay, so showing it moves nothing. */
   placement?: "footer" | "below";
   /**
@@ -284,7 +292,11 @@ export function OvRpMessageFooter({
   const named = (action: string) =>
     who ? localizeUi("ui.overhaul.ovrpmessagefooter.actionFor", { action, who }) : action;
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const [open, setOpen] = useState<null | { kind: "more" | "swipes" | "marks"; anchor: Anchor }>(null);
+  const [open, setOpen] = useState<null | {
+    kind: "more" | "swipes" | "marks" | "chooser";
+    anchor: Anchor;
+    chooser?: OvMenuChooserKind;
+  }>(null);
   // Bookmark on the bar: the same marks form as in More, under the bar's right end.
   const openMarksFromBar = () => {
     const r = rootRef.current?.getBoundingClientRect();
@@ -296,7 +308,8 @@ export function OvRpMessageFooter({
     );
   };
   const openAt = (kind: "more" | "swipes", el: HTMLElement, keyboard = false) => {
-    if (open?.kind === kind || (kind === "more" && open?.kind === "marks")) return setOpen(null);
+    if (open?.kind === kind || (kind === "more" && (open?.kind === "marks" || open?.kind === "chooser")))
+      return setOpen(null);
     const r = el.getBoundingClientRect();
     setOpen({
       kind,
@@ -331,6 +344,7 @@ export function OvRpMessageFooter({
         : null,
   );
   const count = Math.max(1, swipeCount);
+  const menuShown = open?.kind === "more" || open?.kind === "marks" || open?.kind === "chooser";
   const hasSwipes = swipeCount > 1;
   const show = (id: MessageButtonId) => shown.includes(id);
   const regenerate = show("regenerate") ? onRegenerate : undefined;
@@ -457,10 +471,10 @@ export function OvRpMessageFooter({
           {more || swipesInMenu ? (
             <button
               type="button"
-              className={cn("ov-rpf__btn", (open?.kind === "more" || open?.kind === "marks") && "is-on")}
+              className={cn("ov-rpf__btn", menuShown && "is-on")}
               title={localizeUi("connections.accounts.header.more")}
               aria-label={named(localizeUi("connections.accounts.header.more"))}
-              aria-expanded={open?.kind === "more" || open?.kind === "marks"}
+              aria-expanded={menuShown}
               aria-haspopup="menu"
               data-message-more=""
               onClick={(event) => openAt("more", event.currentTarget, event.detail === 0)}
@@ -505,17 +519,42 @@ export function OvRpMessageFooter({
                   : null
               }
             >
-              {more}
+              <OvMenuChooserContext.Provider
+                value={
+                  chooserPanel
+                    ? (chooser) =>
+                        // Focus moves into the chooser however it was opened: the menu row it came from is gone.
+                        setOpen({ kind: "chooser", chooser, anchor: { ...open.anchor, keyboard: true } })
+                    : null
+                }
+              >
+                {more}
+              </OvMenuChooserContext.Provider>
             </OvMarksMenuContext.Provider>
           </div>
         </FooterPopover>
       ) : null}
       {open?.kind === "marks" && marksPanel ? (
-        <FooterPopover anchor={open.anchor} onClose={() => setOpen(null)} className="ov-rpf-menu ov-marks-pop">
+        <FooterPopover anchor={open.anchor} onClose={() => setOpen(null)} className="ov-rpf-menu ov-marks-pop" dialog>
           {marksPanel({
             back: () => setOpen({ kind: "more", anchor: { ...open.anchor, keyboard: menuOpenerFromClick().keyboard } }),
             done: () => setOpen(null),
           })}
+        </FooterPopover>
+      ) : null}
+      {open?.kind === "chooser" && open.chooser && chooserPanel ? (
+        <FooterPopover
+          anchor={open.anchor}
+          onClose={() => setOpen(null)}
+          className="ov-rpf-menu ov-rpf-chooser"
+          menu
+          label={
+            open.chooser === "hide"
+              ? localizeUi("ui.chat.hidefromaiaction.chooseWhichCharactersCannotSeeThisMessage")
+              : localizeUi("ui.chat.conversationstartaction.chooseWhoStartsHere")
+          }
+        >
+          {chooserPanel(open.chooser)}
         </FooterPopover>
       ) : null}
       {open?.kind === "swipes" ? (
