@@ -3,6 +3,7 @@ import { logger } from "../../lib/logger.js";
 import { getSharp } from "../image/sharp-runtime.js";
 import type { AtlasCloudModelLimits, AtlasCloudModelOptionField } from "@marinara-engine/shared";
 import { isRecord } from "../../utils/large-json.js";
+import { bytesToBase64 } from "@marinara-engine/shared";
 
 /**
  * Atlas Cloud publishes one OpenAPI document per model. Its `Input` schema is the only
@@ -405,7 +406,7 @@ export async function buildAtlasCloudTestReferenceImage(
   try {
     const sharp = await getSharp();
     const png: Buffer = await sharp(Buffer.from(gradient)).png().toBuffer();
-    return { base64: png.toString("base64"), mimeType: "image/png" };
+    return { base64: bytesToBase64(png), mimeType: "image/png" };
   } catch (error) {
     logger.warn(error, "[atlas-cloud] could not render a test first frame for %s; sending a text-only test", model);
     return null;

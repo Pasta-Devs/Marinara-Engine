@@ -6,6 +6,7 @@ import {
   stripMacroComments,
   type ImagePromptMode,
   wardrobePictureMarks,
+  bytesToBase64,
 } from "@marinara-engine/shared";
 import { readPreferredFullBodySpriteBase64 } from "../game/sprite.service.js";
 import { readAvatarBase64 } from "../game/game-asset-generation.js";
@@ -485,7 +486,7 @@ async function readCharacterSheetReference(
     if (!storedFile) return undefined;
     const buffer = await readFile(storedFile.absolutePath);
     if (!isAllowedImageBuffer(buffer, extname(storedFile.filename))) return undefined;
-    return buffer.toString("base64");
+    return bytesToBase64(buffer);
   } catch {
     return undefined;
   }
@@ -503,7 +504,7 @@ async function readPersonaSheetReference(
     if (!storedFile) return undefined;
     const buffer = await readFile(storedFile.absolutePath);
     if (!isAllowedImageBuffer(buffer, extname(storedFile.filename))) return undefined;
-    return buffer.toString("base64");
+    return bytesToBase64(buffer);
   } catch {
     return undefined;
   }

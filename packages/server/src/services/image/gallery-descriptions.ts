@@ -3,7 +3,7 @@
 import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
 
-import { normalizeGalleryDescription, type GalleryDescriptionScope } from "@marinara-engine/shared";
+import { normalizeGalleryDescription, type GalleryDescriptionScope, bytesToBase64 } from "@marinara-engine/shared";
 
 import type { DB } from "../../db/connection.js";
 import { eq } from "../../db/file-query.js";
@@ -174,7 +174,7 @@ export async function readPictureForDescribing(absolutePath: string): Promise<st
         .resize(DESCRIBE_MAX_SIDE, DESCRIBE_MAX_SIDE, { fit: "inside", withoutEnlargement: true })
         .png()
         .toBuffer();
-      return `data:image/png;base64,${png.toString("base64")}`;
+      return `data:image/png;base64,${bytesToBase64(png)}`;
     } catch {
       return null;
     }
@@ -185,7 +185,7 @@ export async function readPictureForDescribing(absolutePath: string): Promise<st
   try {
     const buffer = await readFile(absolutePath);
     if (buffer.length > RAW_FALLBACK_MAX_BYTES) return null;
-    return `data:${mime};base64,${buffer.toString("base64")}`;
+    return `data:${mime};base64,${bytesToBase64(buffer)}`;
   } catch {
     return null;
   }

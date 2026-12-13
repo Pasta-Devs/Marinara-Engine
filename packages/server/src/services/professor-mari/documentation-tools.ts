@@ -16,6 +16,7 @@ import {
   type DocumentationSearchResponse,
   type DocumentationSearchResult,
 } from "./documentation-text.js";
+import { utf8ByteLength } from "@marinara-engine/shared";
 
 export {
   formatDocumentationGroundingExcerpts,
@@ -177,7 +178,7 @@ export async function searchCanonicalDocumentation(
       truncated = true;
       continue;
     }
-    bytesRead += Buffer.byteLength(content, "utf8");
+    bytesRead += utf8ByteLength(content);
     const remainingSections = MAX_DOC_SECTIONS - sectionCount;
     if (remainingSections <= 0) {
       truncated = true;

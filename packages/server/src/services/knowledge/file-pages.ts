@@ -29,6 +29,7 @@ import {
   type MemoryRecallEmbeddingSource,
 } from "../memory-recall.js";
 import { resolveDefaultEmbeddingSource } from "../memory-recall-embedding.js";
+import { bytesToBase64 } from "@marinara-engine/shared";
 
 const PAGES_DIR = dataPath(DATA_DIR, "knowledgeSources", ".pages");
 const INDEX_VERSION = 1;
@@ -260,7 +261,7 @@ async function renderPdfPage(pdf: PdfDocument, page: number, target: string): Pr
 
 async function pictureDataUrl(path: string): Promise<string | null> {
   try {
-    return `data:image/jpeg;base64,${(await readFile(path)).toString("base64")}`;
+    return `data:image/jpeg;base64,${bytesToBase64(await readFile(path))}`;
   } catch {
     return null;
   }

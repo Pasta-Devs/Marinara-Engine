@@ -6,6 +6,7 @@ import {
   narrowSpritesToFolder,
   spriteExpressionFacetKey,
   type WardrobeSpriteLink,
+  bytesToBase64,
 } from "@marinara-engine/shared";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
@@ -198,7 +199,7 @@ export function readPreferredFullBodySpriteBase64(
 
     return {
       ...preferred,
-      base64: readFileSync(join(dir, preferred.filename)).toString("base64"),
+      base64: bytesToBase64(readFileSync(join(dir, preferred.filename))),
     };
   } catch {
     return null;

@@ -8,6 +8,7 @@ import {
   type PackageDocumentationIndex,
   type PackageDocumentationRead,
   type PackageDocumentationReference,
+  utf8ByteLength,
 } from "@marinara-engine/shared";
 import { writeFileAtomic } from "../../utils/atomic-write.js";
 import { safeFetch } from "../../utils/security.js";
@@ -208,7 +209,7 @@ export function createPackageDocumentationReader(deps: DocumentationDependencies
         }
         content = bytes.toString("utf8");
       }
-      if (Buffer.byteLength(content) > MAX_PACKAGE_DOCUMENTATION_BYTES) throw new Error("Guide too large");
+      if (utf8ByteLength(content) > MAX_PACKAGE_DOCUMENTATION_BYTES) throw new Error("Guide too large");
       const heading =
         reference?.heading ??
         (legacyFragment
@@ -242,7 +243,7 @@ export function createPackageDocumentationReader(deps: DocumentationDependencies
             if (guideId === "full-guide") {
               enginePath = `docs/${path}`;
               content = (await readCanonicalDocumentationFile(deps.workspaceRoot, enginePath)).content;
-              if (Buffer.byteLength(content) > MAX_PACKAGE_DOCUMENTATION_BYTES) throw new Error("Guide too large");
+              if (utf8ByteLength(content) > MAX_PACKAGE_DOCUMENTATION_BYTES) throw new Error("Guide too large");
               sourceUrl = `https://github.com/Pasta-Devs/Marinara-Engine/blob/${channel}/${enginePath}`;
             }
           }

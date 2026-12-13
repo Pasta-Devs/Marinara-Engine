@@ -38,6 +38,8 @@ import {
   type NovelAiDefaults,
   type SceneIllustrationCharacterPrompt,
   NOVELAI_TRANSPARENCY_TAGS,
+  base64ByteLength,
+  utf8ByteLength,
 } from "@marinara-engine/shared";
 import {
   isNativeNovelAiHost,
@@ -1856,7 +1858,7 @@ function serializeNanoGPTImageRequest(
       ...customParameters,
     };
     const candidateSerialized = JSON.stringify(candidate);
-    if (Buffer.byteLength(candidateSerialized, "utf8") > NANOGPT_MAX_REQUEST_BYTES) continue;
+    if (utf8ByteLength(candidateSerialized) > NANOGPT_MAX_REQUEST_BYTES) continue;
     selected.push(dataUrl);
     serialized = candidateSerialized;
   }
@@ -1873,7 +1875,7 @@ function serializeNanoGPTImageRequest(
       selected.length,
     );
   }
-  if (Buffer.byteLength(serialized, "utf8") > NANOGPT_MAX_REQUEST_BYTES) {
+  if (utf8ByteLength(serialized) > NANOGPT_MAX_REQUEST_BYTES) {
     throw new Error("NanoGPT image request exceeds its 4 MB limit. Shorten the prompt or reduce image inputs.");
   }
   return serialized;
@@ -4460,7 +4462,7 @@ export function buildOpenRouterImagesRequest(request: ImageGenRequest): Record<s
     body.input_references = references.slice(0, maxReferences).flatMap((reference) => {
       const trimmed = reference.trim();
       const base64 = trimmed.startsWith("data:") ? trimmed.slice(trimmed.indexOf(",") + 1) : trimmed;
-      const decodedBytes = Buffer.byteLength(base64.replace(/\s+/g, ""), "base64");
+      const decodedBytes = base64ByteLength(base64.replace(/\s+/g, ""));
       if (referenceBytes + decodedBytes > maxReferenceBytes) return [];
       referenceBytes += decodedBytes;
       return [{ type: "image_url", image_url: { url: imageDataUrlFromReference(reference) } }];
@@ -5449,7 +5451,7 @@ async function generateSwarmUiImageReference(
         finish(new Error("SwarmUI generation returned a non-text WebSocket message"));
         return;
       }
-      if (Buffer.byteLength(event.data) > MAX_IMAGE_RESPONSE_BYTES) {
+      if (utf8ByteLength(event.data) > MAX_IMAGE_RESPONSE_BYTES) {
         finish(new Error("SwarmUI generation returned an oversized WebSocket message"));
         return;
       }

@@ -23,6 +23,7 @@ import {
   supportsOpenAIImageCustomSize,
   type AvatarOwnerRef,
   type AvatarPromptTemplateId,
+  bytesToBase64,
 } from "@marinara-engine/shared";
 import { isDebugAgentsEnabled } from "../../../config/runtime-config.js";
 import type { DB } from "../../../db/connection.js";
@@ -453,7 +454,7 @@ export async function drawAvatarImageEdit(request: AvatarImageEditRequest): Prom
     model,
     width: size.width,
     height: size.height,
-    referenceImage: reference.toString("base64"),
+    referenceImage: bytesToBase64(reference),
     referenceIsCanvas: true,
     preserveProviderOutput: true,
     imageEndpointId: conn.imageEndpointId || undefined,

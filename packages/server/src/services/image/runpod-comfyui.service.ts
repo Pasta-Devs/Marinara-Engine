@@ -21,6 +21,9 @@ import {
   mergePromptPrefix,
   type ComfyUiDefaults,
   type ImageGenerationDefaultsProfile,
+  utf8ByteLength,
+  bytesToBase64,
+  base64ToBytes,
 } from "@marinara-engine/shared";
 import { GenerationTimeoutError } from "../../lib/app-error.js";
 import { logger } from "../../lib/logger.js";
@@ -159,7 +162,7 @@ export async function generateRunPodComfyUI(
 
   // ── Step 1: Submit the job ──
   const body = JSON.stringify({ input: { workflow, ...(images.length > 0 ? { images } : {}) } });
-  if (Buffer.byteLength(body, "utf8") > 10 * 1024 * 1024) {
+  if (utf8ByteLength(body) > 10 * 1024 * 1024) {
     throw new Error(
       "RunPod's 10 MiB request limit was exceeded. Use smaller reference images or fewer reference slots.",
     );
@@ -439,10 +442,10 @@ function decodeRawRunPodImageBase64(raw: string): ImageGenResult | null {
   if (!unpadded || /[^A-Za-z0-9+/]/.test(unpadded) || unpadded.length % 4 === 1) return null;
 
   const padded = `${unpadded}${"=".repeat(unpadded.length % 4 === 0 ? 0 : 4 - (unpadded.length % 4))}`;
-  const buffer = Buffer.from(padded, "base64");
+  const buffer = base64ToBytes(padded);
   if (buffer.byteLength === 0) return null;
 
-  const base64 = buffer.toString("base64");
+  const base64 = bytesToBase64(buffer);
   const mimeType = detectKnownImageMimeType(base64);
   if (!mimeType) return null;
   return {

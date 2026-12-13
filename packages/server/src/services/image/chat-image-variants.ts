@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { basename, extname } from "node:path";
-import { groupChatImageVariants } from "@marinara-engine/shared";
+import { groupChatImageVariants, bytesToBase64 } from "@marinara-engine/shared";
 import { and, eq, inArray } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { chatImages, chats, messages, messageSwipes } from "../../db/schema/index.js";
@@ -61,7 +61,7 @@ async function replaceReferences(tx: DB, chatId: string, ids: string[], selected
       const bytes = await readFile(filePath);
       // Chat providers read PNG, JPEG, WebP and GIF (Claude rejects AVIF), so an AVIF version is converted below.
       if (type !== "image/avif" && bytes.byteLength <= IMAGE_ATTACHMENT_PROVIDER_BYTE_LIMIT) {
-        return { type, data: `data:${type};base64,${bytes.toString("base64")}` };
+        return { type, data: `data:${type};base64,${bytesToBase64(bytes)}` };
       }
       // Past the size the model reads, or in a format it doesn't take, the picture goes out as a WebP that fits;
       // without sharp it drops its bytes.
@@ -73,7 +73,7 @@ async function replaceReferences(tx: DB, chatId: string, ids: string[], selected
         .webp({ quality: 85 })
         .toBuffer();
       if (scaled.byteLength > IMAGE_ATTACHMENT_PROVIDER_BYTE_LIMIT) return null;
-      return { type: "image/webp", data: `data:image/webp;base64,${scaled.toString("base64")}` };
+      return { type: "image/webp", data: `data:image/webp;base64,${bytesToBase64(scaled)}` };
     })().catch(() => null);
     return selectedPicture;
   };

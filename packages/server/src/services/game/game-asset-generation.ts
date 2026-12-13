@@ -63,6 +63,7 @@ import {
   type ImageGenerationQuality,
   type ImageStyleProfileSettings,
   type SceneIllustrationCharacterPrompt,
+  utf8ByteLength,
 } from "@marinara-engine/shared";
 import type { ImageGenerationSize } from "../image/image-generation-settings.js";
 import { compileImagePrompt } from "../image/image-prompt-compiler.js";
@@ -409,7 +410,7 @@ function safeName(name: string): string {
 
 function truncateSlugByBytes(slug: string, maxBytes: number): string {
   let truncated = slug;
-  while (Buffer.byteLength(truncated, "utf8") > maxBytes) {
+  while (utf8ByteLength(truncated) > maxBytes) {
     truncated = truncated.slice(0, -1);
   }
   return truncated.replace(/-+$/g, "");
@@ -420,11 +421,11 @@ export function safeGeneratedAssetSlug(name: string, opts: { maxBytes?: number; 
   const slug = safeName(name) || "asset";
   const suffix = opts.suffix ? safeName(opts.suffix) : "";
   const candidate = suffix ? `${slug}-${suffix}` : slug;
-  if (Buffer.byteLength(candidate, "utf8") <= maxBytes) return candidate;
+  if (utf8ByteLength(candidate) <= maxBytes) return candidate;
 
   const hash = sha256Hex(slug).slice(0, 8);
   const tail = [hash, suffix].filter(Boolean).join("-");
-  const prefixBudget = Math.max(1, maxBytes - Buffer.byteLength(tail, "utf8") - 1);
+  const prefixBudget = Math.max(1, maxBytes - utf8ByteLength(tail) - 1);
   const prefix = truncateSlugByBytes(slug, prefixBudget) || "asset";
   return `${prefix}-${tail}`;
 }

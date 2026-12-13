@@ -34,6 +34,7 @@ import {
   rulesetTranslationLanguages,
   supportedCapabilityApi,
   type RulesetDefinition,
+  utf8ByteLength,
 } from "@marinara-engine/shared";
 import { getMonorepoRoot } from "../config/runtime-config.js";
 import { saveGamePartySheet } from "../services/game/game-party-sheet.service.js";
@@ -119,7 +120,7 @@ function readPickedPacks(
         issue: `${pack.name} is not a language pack of ${manifest.id} ${manifest.version}: its ${locale} pack is ${expected}`,
       };
     }
-    if (Buffer.byteLength(JSON.stringify(pack.document)) > RULESET_LOCALE_MAX_BYTES)
+    if (utf8ByteLength(JSON.stringify(pack.document)) > RULESET_LOCALE_MAX_BYTES)
       return { ok: false, issue: `${pack.name} is over the ${RULESET_LOCALE_MAX_BYTES}-byte limit of a language pack` };
     const read = readRulesetLocaleFile(pack.document, locale, { name: pack.name, pack: true });
     if (!read.ok) return { ok: false, issue: read.issue };
@@ -176,9 +177,9 @@ function leastCapabilityApi(
     ),
   );
   const bytesOf = (path: string) => {
-    if (path === "ruleset.json") return Buffer.byteLength(rulesetText);
+    if (path === "ruleset.json") return utf8ByteLength(rulesetText);
     const text = catalogTexts.get(path);
-    return text === undefined ? 1 : Buffer.byteLength(text);
+    return text === undefined ? 1 : utf8ByteLength(text);
   };
   for (let minor = 0; minor <= supportedCapabilityApi.minor; minor++) {
     const manifest = {
