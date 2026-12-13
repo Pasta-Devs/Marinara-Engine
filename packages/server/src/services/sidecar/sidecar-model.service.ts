@@ -10,8 +10,6 @@ import { sleep } from "../../utils/sleep.js";
 import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, unlinkSync } from "node:fs";
 import {
   SIDECAR_DEFAULT_CONFIG,
-  SIDECAR_EMBEDDING_POOLING_TYPES,
-  SIDECAR_RUNTIME_PREFERENCES,
   SIDECAR_MLX_MODELS,
   SIDECAR_MODELS,
   type DecisionThinkingMode,
@@ -33,6 +31,20 @@ import {
   isSupportedLlamaCppModelFilename,
   validateLocalGgufPath,
 } from "./sidecar-model-files.js";
+import {
+  buildHuggingFaceDownloadUrl,
+  isEmbeddingPooling,
+  isRuntimePreference,
+  isValidRepoPath,
+  normalizeBooleanSetting,
+  normalizeFloatSetting,
+  normalizeIntegerSetting,
+  normalizeRepoPath,
+  repoLeaf,
+  slugifyRepo,
+  type HuggingFaceModelApiResponse,
+  type HuggingFaceTreeEntry,
+} from "./sidecar-model-catalog.js";
 import { logger } from "../../lib/logger.js";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 
@@ -42,47 +54,6 @@ export const CONFIG_PATH = join(MODELS_DIR, "sidecar-config.json");
 export const LEGACY_RUNTIME_STAMP_PATH = join(MODELS_DIR, "sidecar-runtime-stamp.txt");
 
 type ProgressCallback = (progress: SidecarDownloadProgress) => void;
-
-interface HuggingFaceTreeEntry {
-  type?: string;
-  path?: string;
-  size?: number;
-  lfs?: { size?: number };
-}
-
-interface HuggingFaceModelApiResponse {
-  id?: string;
-  library_name?: string | null;
-  tags?: string[];
-  gguf?: unknown;
-  safetensors?: { total?: number } | null;
-  config?: {
-    quantization_config?: {
-      bits?: number;
-    };
-  } | null;
-}
-
-function normalizeRepoPath(repo: string): string {
-  return repo.trim().replace(/^\/+|\/+$/g, "");
-}
-
-function isValidRepoPath(repo: string): boolean {
-  return /^[^/\s]+\/[^/\s]+$/.test(repo);
-}
-
-function buildHuggingFaceDownloadUrl(repo: string, modelPath: string): string {
-  const encodedPath = modelPath
-    .split("/")
-    .filter(Boolean)
-    .map((segment) => encodeURIComponent(segment))
-    .join("/");
-  return `https://huggingface.co/${repo}/resolve/main/${encodedPath}`;
-}
-
-function slugifyRepo(repo: string): string {
-  return repo.replace(/[^A-Za-z0-9._-]+/g, "__");
-}
 
 function extractQuantizationLabel(filename: string): string | null {
   const stem = basename(filename, ".gguf");
@@ -101,33 +72,6 @@ function ensureWithinModelsDir(targetPath: string): string {
 
 function isMacAppleSilicon(): boolean {
   return process.platform === "darwin" && process.arch === "arm64";
-}
-
-function repoLeaf(repo: string): string {
-  return repo.split("/").filter(Boolean).pop() ?? repo;
-}
-
-function isRuntimePreference(value: unknown): value is SidecarConfig["runtimePreference"] {
-  return typeof value === "string" && (SIDECAR_RUNTIME_PREFERENCES as readonly string[]).includes(value);
-}
-
-function isEmbeddingPooling(value: unknown): value is SidecarConfig["embeddingPooling"] {
-  return typeof value === "string" && (SIDECAR_EMBEDDING_POOLING_TYPES as readonly string[]).includes(value);
-}
-
-function normalizeIntegerSetting(value: unknown, fallback: number, min: number, max?: number): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
-  const rounded = Math.max(min, Math.round(value));
-  return max === undefined ? rounded : Math.min(max, rounded);
-}
-
-function normalizeFloatSetting(value: unknown, fallback: number, min: number, max: number): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
-  return Math.min(max, Math.max(min, value));
-}
-
-function normalizeBooleanSetting(value: unknown, fallback: boolean): boolean {
-  return typeof value === "boolean" ? value : fallback;
 }
 
 class SidecarModelService {

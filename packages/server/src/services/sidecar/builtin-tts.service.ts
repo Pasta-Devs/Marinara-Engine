@@ -16,12 +16,17 @@ import {
   BUILTIN_TTS_SUPERTONIC_LANGUAGES,
   BUILTIN_TTS_VOICES,
   type BuiltinTtsBlend,
-  type BuiltinTtsFile,
   type BuiltinTtsModelId,
-  type BuiltinTtsModelInfo,
   type BuiltinTtsSettings,
   type BuiltinTtsStatus,
 } from "@marinara-engine/shared";
+import {
+  builtinTtsVoiceModel,
+  isModelId,
+  modelFiles,
+  modelInfo,
+  normalizeBuiltinTtsVoice,
+} from "./builtin-tts-voices.js";
 import { logger } from "../../lib/logger.js";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
@@ -38,23 +43,11 @@ const ROOT_DIR = join(MODELS_DIR, "builtin-tts");
 const SETTINGS_PATH = join(ROOT_DIR, "settings.json");
 const MAX_BLENDS = 50;
 
-function modelInfo(id: BuiltinTtsModelId): BuiltinTtsModelInfo {
-  return BUILTIN_TTS_MODELS.find((model) => model.id === id)!;
-}
+export { builtinTtsVoiceModel, normalizeBuiltinTtsVoice } from "./builtin-tts-voices.js";
 
 /** Where a model's files live: its own folder per pinned revision. */
 function modelDir(id: BuiltinTtsModelId): string {
   return join(ROOT_DIR, id, modelInfo(id).revision);
-}
-
-/** Every file a model needs: its own and its voices'. */
-function modelFiles(id: BuiltinTtsModelId): BuiltinTtsFile[] {
-  const voices = BUILTIN_TTS_VOICES.filter((voice) => voice.model === id).map((voice) => ({
-    path: id === "kokoro-82m" ? `voices/${voice.id}.bin` : `voice_styles/${voice.id.replace(/^st_/, "")}.json`,
-    bytes: voice.bytes,
-    sha256: voice.sha256,
-  }));
-  return [...modelInfo(id).files, ...voices];
 }
 
 function hasFile(id: BuiltinTtsModelId, file: { path: string; bytes: number }): boolean {
@@ -67,39 +60,6 @@ function hasFile(id: BuiltinTtsModelId, file: { path: string; bytes: number }): 
 
 function isInstalled(id: BuiltinTtsModelId): boolean {
   return modelFiles(id).every((file) => hasFile(id, file));
-}
-
-function isModelId(value: unknown): value is BuiltinTtsModelId {
-  return BUILTIN_TTS_MODELS.some((model) => model.id === value);
-}
-
-/**
- * A voice of one model is one id ("af_heart", "st_F1") or a blend of up to four ("af_bella:60+am_puck:40"),
- * weights 1-100. Returns the canonical form, or null when it is not a voice of that model.
- */
-export function normalizeBuiltinTtsVoice(spec: string, model: BuiltinTtsModelId): string | null {
-  const ids = new Set(BUILTIN_TTS_VOICES.filter((voice) => voice.model === model).map((voice) => voice.id));
-  const parts = spec
-    .split("+")
-    .map((part) => part.trim())
-    .filter(Boolean);
-  if (parts.length === 0 || parts.length > 4) return null;
-  const parsed: Array<{ id: string; weight: number }> = [];
-  for (const part of parts) {
-    const [id = "", weight] = part.split(":");
-    if (!ids.has(id)) return null;
-    const value = weight === undefined ? 100 : Math.round(Number(weight));
-    if (!Number.isFinite(value) || value < 1 || value > 100) return null;
-    parsed.push({ id, weight: value });
-  }
-  if (parsed.length === 1) return parsed[0]!.id;
-  return parsed.map((part) => `${part.id}:${part.weight}`).join("+");
-}
-
-/** The model a voice belongs to (the first voice of a blend), or null. */
-export function builtinTtsVoiceModel(spec: string): BuiltinTtsModelId | null {
-  const first = spec.split("+")[0]?.split(":")[0]?.trim() ?? "";
-  return BUILTIN_TTS_VOICES.find((voice) => voice.id === first)?.model ?? null;
 }
 
 /** A WAV file (16-bit PCM, mono) for the samples. */
