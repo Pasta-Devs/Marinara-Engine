@@ -34,6 +34,7 @@ import { ActionDropdown } from "./ActionDropdown";
 import { DEFAULT_DESCRIPTIONS } from "./constants";
 import { isImage, isAudio, isEditableText, countItems } from "./utils";
 import { resolveGameAssetFileUrl } from "../../lib/game-asset-urls";
+import { saveExportUrl } from "../../lib/file-download";
 import { useUIStore } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
 import { gameArtFamily } from "@marinara-engine/shared";
@@ -461,12 +462,7 @@ export function GameAssetsBrowserView({
   const handleDownload = useCallback(async (node: TreeNode) => {
     const assetUrl = await resolveGameAssetFileUrl(node.path);
     if (!assetUrl) return;
-    const a = document.createElement("a");
-    a.href = assetUrl;
-    a.download = node.name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    await saveExportUrl(assetUrl, node.name);
   }, []);
 
   const getActionItems = useCallback(

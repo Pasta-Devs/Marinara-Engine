@@ -5,7 +5,6 @@ import {
   Sparkles,
   Copy,
   Plus,
-  ChevronDown,
   ChevronRight,
   Trash2,
   PenLine,
@@ -175,6 +174,7 @@ import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
+import { PanelSection } from "../ui/PanelSection";
 import { PanelVirtualList } from "./PanelVirtualList";
 import { COARSE_POINTER_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
@@ -2718,48 +2718,11 @@ function renderAgentCard({
   );
 }
 
-// Collapsible section
 /**
  * The built-in agents' cards in a wide floating window: as many columns as fit cards of about the sidebar's width,
  * matching the virtual lists' two and three columns (usePanelListColumns).
  */
 const AGENT_CARD_GRID_CLASS = "grid gap-1 grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))]";
-
-function PanelSection({
-  title,
-  icon,
-  action,
-  defaultOpen = true,
-  children,
-}: {
-  title: string;
-  icon: ReactNode;
-  action?: ReactNode;
-  defaultOpen?: boolean;
-  children: ReactNode;
-}) {
-  const [open, setOpen] = useState(defaultOpen);
-
-  return (
-    <div className="mt-1">
-      <div className="flex items-center justify-between">
-        <button
-          onClick={() => setOpen((o) => !o)}
-          className="flex items-center gap-1.5 px-1 py-1 text-left text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]"
-        >
-          <ChevronDown
-            size="0.75rem"
-            className={cn("text-[var(--muted-foreground)] transition-transform", open && "rotate-180")}
-          />
-          <span className="text-[var(--muted-foreground)]">{icon}</span>
-          {title}
-        </button>
-        {action}
-      </div>
-      {open && <div className="mt-1 flex flex-col gap-1">{children}</div>}
-    </div>
-  );
-}
 
 // Tile packs: what each setting family's overworld and towns are drawn with
 
