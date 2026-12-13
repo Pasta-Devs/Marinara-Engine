@@ -315,6 +315,9 @@ try {
     ["reference/user-id.md", "reference/fields.md"],
     "the title holding the phrase user _id ranks first",
   );
+  // The phrase starts at a whole word: "log" inside "catalog" is passed over.
+  const longLine = `catalog out ${"filler ".repeat(30)}Log Out to sign off.`;
+  assert.equal(docPhraseStart(longLine, ["log", "out"], false), longLine.indexOf("Log Out"));
   // A word that is only marks leaves no phrase: the rest alone is not the query's phrase.
   assert.equal(holdsPhrase("foo bar", docSearchNeedles("foo ()"), false), false);
   assert.equal(holdsPhrase("***", docSearchNeedles("* *"), false), false);

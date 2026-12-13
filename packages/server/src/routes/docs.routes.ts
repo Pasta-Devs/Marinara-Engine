@@ -356,6 +356,8 @@ export function docPhraseStart(line: string, needles: string[], keepFiller: bool
   const first = needles[0] ?? "";
   const phrase = queryPhrase(needles, keepFiller);
   for (let at = lower.indexOf(first); first && phrase.trim() && at >= 0; at = lower.indexOf(first, at + 1)) {
+    // Only a whole word starts the phrase: "log" inside "catalog" does not.
+    if (at > 0 && /[\p{L}\p{N}_]/u.test(lower[at - 1]!)) continue;
     if (phraseWords(line.slice(at), keepFiller).startsWith(phrase)) return at;
   }
   return Math.max(0, lower.indexOf(first));
