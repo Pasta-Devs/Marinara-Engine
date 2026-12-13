@@ -1418,6 +1418,8 @@ export async function ttsRoutes(app: FastifyInstance) {
           flagName: "TTS_LOCAL_URLS_ENABLED",
         },
         maxResponseBytes: 64 * 1024,
+        // Only the answer matters: a large home page is cut short, not counted as a failure.
+        truncateResponseBody: true,
       });
       return { reachable: true };
     } catch (error) {
