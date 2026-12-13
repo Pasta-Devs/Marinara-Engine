@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import AdmZip from "adm-zip";
-import { closeSync, mkdtempSync, openSync, readSync, writeSync } from "node:fs";
+import { closeSync, existsSync, mkdtempSync, openSync, readSync, writeSync } from "node:fs";
 import { chmod, copyFile, mkdtemp, mkdir, open, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  backupRoutes,
   buildBackupRestoreNotes,
   collectBackupDirectorySourcesForRegression,
   inspectStoredBackupArchiveForRegression,
@@ -13,7 +14,12 @@ import {
   readStoredBackupAssetForRegression,
   writeStoredBackupArchiveForRegression,
 } from "../../../packages/server/src/routes/backup.routes.js";
-import { limitAutomaticBackupOmissionHistory } from "../../../packages/server/src/services/backup/automatic-backups.js";
+import {
+  limitAutomaticBackupOmissionHistory,
+  withAutomaticBackupLifecycleLock,
+  writeAutomaticBackup,
+} from "../../../packages/server/src/services/backup/automatic-backups.js";
+import { assertBackupFits } from "../../../packages/server/src/services/backup/backups-folder.js";
 import {
   cleanupStagedProfileAssets,
   promoteStagedProfileAssets,
@@ -61,31 +67,73 @@ assert.equal(
   "Not enough free space for the automatic backup: 0 MiB free, about 356 MiB needed.",
 );
 
-const automaticBackupSource = await readFile(
-  new URL("../../../packages/server/src/services/backup/automatic-backups.ts", import.meta.url),
-  "utf8",
+const lockOrder: string[] = [];
+const lockWait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+await Promise.all([
+  withAutomaticBackupLifecycleLock(async () => {
+    lockOrder.push("first:start");
+    await lockWait(50);
+    lockOrder.push("first:end");
+  }),
+  withAutomaticBackupLifecycleLock(async () => {
+    lockOrder.push("second:start");
+    lockOrder.push("second:end");
+  }),
+]);
+assert.deepEqual(
+  lockOrder,
+  ["first:start", "first:end", "second:start", "second:end"],
+  "a second backup task waits for the running one instead of interleaving with it",
 );
-assert.match(
-  automaticBackupSource,
-  /withAutomaticBackupLifecycleLock\(\(\) =>\s*writeAutomaticBackup\(db, settings\.retentionCount\)/u,
-);
-const backupsFolderSource = await readFile(
-  new URL("../../../packages/server/src/services/backup/backups-folder.ts", import.meta.url),
-  "utf8",
-);
-assert.match(
-  backupsFolderSource,
-  /statfs\(backupsRoot\)[\s\S]*?automaticBackupFreeSpaceError\(/u,
-  "the automatic backup must check the backups disk before writing its archive",
-);
-const backupRouteSource = await readFile(
-  new URL("../../../packages/server/src/routes/backup.routes.ts", import.meta.url),
-  "utf8",
-);
-assert.match(
-  backupRouteSource,
-  /withAutomaticBackupLifecycleLock\(\(\) =>\s*pruneAutomaticBackupFiles\(backupsRoot, next\.retentionCount\)/u,
-);
+
+const freeSpaceRoot = await mkdtemp(join(tmpdir(), "marinara-backup-space-"));
+try {
+  await assertBackupFits(freeSpaceRoot, 1, "the automatic backup");
+  await assert.rejects(
+    assertBackupFits(freeSpaceRoot, 2 ** 60, "the automatic backup"),
+    /Not enough free space for the automatic backup/u,
+    "the automatic backup refuses a run the backups disk cannot hold",
+  );
+} finally {
+  await rm(freeSpaceRoot, { recursive: true, force: true });
+}
+
+// A backup that fails partway must leave the previous archive in place and a rerun with space available takes over.
+const interruptedRoot = await mkdtemp(join(tmpdir(), "marinara-backup-interrupted-"));
+const previousDataDir = process.env.DATA_DIR;
+process.env.DATA_DIR = interruptedRoot;
+try {
+  const backupsRoot = join(interruptedRoot, "backups");
+  await mkdir(backupsRoot, { recursive: true });
+  const previousPath = join(backupsRoot, AUTOMATIC_BACKUP_FILENAME);
+  await writeFile(previousPath, "the previous archive");
+  const brokenStore = {
+    _fileStore: {
+      flush: async () => {
+        throw new Error("the profile store is unavailable");
+      },
+    },
+  };
+  await assert.rejects(
+    writeAutomaticBackup(brokenStore as never, 1),
+    /the profile store is unavailable/u,
+    "a failed backup must report the failure",
+  );
+  assert.equal(
+    await readFile(previousPath, "utf8"),
+    "the previous archive",
+    "a failed backup must leave the previous archive untouched",
+  );
+  assert.equal(
+    existsSync(join(backupsRoot, `${AUTOMATIC_BACKUP_FILENAME}.pending`)),
+    false,
+    "a failed backup must not leave a pending archive behind",
+  );
+} finally {
+  if (previousDataDir === undefined) delete process.env.DATA_DIR;
+  else process.env.DATA_DIR = previousDataDir;
+  await rm(interruptedRoot, { recursive: true, force: true });
+}
 assert.equal(
   isPermittedLargeStoredBackupEntry(
     "marinara-automatic-backup/backgrounds/violet night.gif",
@@ -646,6 +694,57 @@ try {
   assert.equal(await readFile(join(manualDirectory, "RESTORE.txt"), "utf8"), "manual directory backup");
 } finally {
   await rm(fixtureRoot, { recursive: true, force: true });
+}
+
+// Saving a lower retention count prunes the expired archives straight away.
+const routeRoot = await mkdtemp(join(tmpdir(), "marinara-backup-route-"));
+const routeDataDir = process.env.DATA_DIR;
+const routeStorageDir = process.env.FILE_STORAGE_DIR;
+process.env.DATA_DIR = routeRoot;
+process.env.FILE_STORAGE_DIR = join(routeRoot, "storage");
+try {
+  const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
+  const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+  const app = Fastify();
+  app.decorate("db", await getDB());
+  await app.register(backupRoutes, { prefix: "/api/backup" });
+  await app.ready();
+  try {
+    const backupsRoot = join(routeRoot, "backups");
+    await mkdir(backupsRoot, { recursive: true });
+    const archives = [
+      automaticBackupArchiveFilename(new Date("2026-07-26T20:00:00.000Z")),
+      automaticBackupArchiveFilename(new Date("2026-07-25T20:00:00.000Z")),
+      automaticBackupArchiveFilename(new Date("2026-07-24T20:00:00.000Z")),
+      automaticBackupArchiveFilename(new Date("2026-07-23T20:00:00.000Z")),
+    ];
+    for (const [index, filename] of archives.entries()) {
+      const archivePath = join(backupsRoot, filename);
+      await writeFile(archivePath, filename, "utf8");
+      const modifiedAt = new Date(Date.UTC(2026, 6, 26 - index, 20, 0, 0));
+      await utimes(archivePath, modifiedAt, modifiedAt);
+    }
+    const response = await app.inject({
+      method: "PUT",
+      url: "/api/backup/automatic",
+      payload: { enabled: false, frequency: "daily", retentionCount: 2 },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    assert.deepEqual(
+      (await listAutomaticBackupFiles(backupsRoot)).map((file) => file.filename).sort(),
+      archives.slice(0, 2).sort(),
+      "saving a lower retention count prunes the expired automatic archives straight away",
+    );
+  } finally {
+    await app.close();
+    await closeDB();
+  }
+} finally {
+  if (routeDataDir === undefined) delete process.env.DATA_DIR;
+  else process.env.DATA_DIR = routeDataDir;
+  if (routeStorageDir === undefined) delete process.env.FILE_STORAGE_DIR;
+  else process.env.FILE_STORAGE_DIR = routeStorageDir;
+  await rm(routeRoot, { recursive: true, force: true });
 }
 
 console.log("Automatic backup retention regression passed.");
