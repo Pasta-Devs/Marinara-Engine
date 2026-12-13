@@ -14,6 +14,9 @@ type ChatMessage = import("../../../packages/server/src/services/llm/base-provid
 type ChatOptions = import("../../../packages/server/src/services/llm/base-provider.js").ChatOptions;
 type ChatCompletionResult = import("../../../packages/server/src/services/llm/base-provider.js").ChatCompletionResult;
 
+// The deadline's timer does not hold a server open, so this script holds itself open while it waits.
+const keepAlive = setInterval(() => undefined, 1_000);
+
 // The deadline on its own: it fires once, a met deadline never does, and the caller's abort still reaches it.
 {
   const fired = new FirstOutputDeadline(undefined, 30);
@@ -154,8 +157,6 @@ const run = async (kind: "chat" | "chatComplete" | "keepaliveOnly") => {
     `${kind}: gave up after the deadline, not the stream timeout (${waited} ms)`,
   );
 };
-// The deadline's timer does not hold a server open, so this script holds itself open while it waits.
-const keepAlive = setInterval(() => undefined, 1_000);
 await Promise.all([
   run("chat"),
   run("chatComplete"),

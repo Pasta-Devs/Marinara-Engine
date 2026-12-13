@@ -67,6 +67,13 @@ try {
   db = await createFileNativeDB();
   const storage = createConnectionsStorage(db);
   app.decorate("db", db);
+  // A request the caller has already closed when the route starts, as a Cancel during the hooks before it.
+  app.addHook("preHandler", (request, reply, done) => {
+    if (!request.headers["x-closed-before-route"]) return done();
+    // Its close event has already gone by when the route starts.
+    reply.raw.once("close", () => done());
+    reply.raw.destroy();
+  });
   await app.register(connectionsRoutes, { prefix: "/api/connections" });
   await app.register(translateRoutes, { prefix: "/api/translate" });
   await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
@@ -128,6 +135,12 @@ try {
     assert.equal(created.statusCode, 200, created.body);
     const id = created.json().id;
     await storage.updateDefaultParameters(id, defaults);
+    const sentBefore = requests.length;
+    await app
+      .inject({ method: "POST", url: `/api/connections/${id}/test-message`, headers: { "x-closed-before-route": "1" } })
+      .catch(() => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(requests.length, sentBefore, "a test cancelled before the route starts never calls the model");
     const tested = await app.inject({ method: "POST", url: `/api/connections/${id}/test-message` });
     assert.equal(tested.json().success, true, tested.body);
     const sent = requests.at(-1)!;
