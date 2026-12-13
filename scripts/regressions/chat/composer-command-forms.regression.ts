@@ -896,16 +896,13 @@ async function runTyped(line: string): Promise<FormRun> {
   // (slash-commands.regression.ts covers that). The posted message itself is compared without it.
   const unmarked = (calls: Call[]) =>
     calls.map(([name, data]): Call => {
-      if (name !== "createMessage" || !data || typeof data !== "object" || !("fromComposer" in data)) {
-        return [name, data];
-      }
-      assert.equal((data as { fromComposer?: unknown }).fromComposer, true, "/as marks its message fromComposer");
-      const { fromComposer: _marker, ...rest } = data as Record<string, unknown>;
+      if (name !== "createMessage") return [name, data];
+      const { fromComposer, ...rest } = data as Record<string, unknown>;
+      assert.equal(fromComposer, true, "/as marks every message it posts fromComposer");
       return [name, rest];
     });
   const asEmma = await runForm("roleplay", "as", { who: "emma", text: "Hello there" });
   assert.equal(asEmma.line, '/as "Emma" Hello there');
-  assert.equal((asEmma.calls[0]?.[1] as { fromComposer?: unknown }).fromComposer, true);
   assert.deepEqual(unmarked(asEmma.calls), [
     ["createMessage", { role: "assistant", characterId: "emma", content: "Hello there" }],
   ]);
