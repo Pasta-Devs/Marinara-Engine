@@ -17,6 +17,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { Modal } from "../ui/Modal";
+import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
 import { generateClientId } from "../../lib/utils";
 import type { CachedTTSVoiceRequest } from "../../lib/tts-dialogue";
@@ -732,12 +733,16 @@ export function TTSScriptModal({
                         <span className="shrink-0 font-mono text-[0.75rem] font-medium text-[var(--muted-foreground)]">
                           {localizeUi("ui.chat.ttsscriptmodal.lineNumber", { number: index + 1 })}
                         </span>
-                        <select
-                          aria-label={localizeUi("ui.chat.ttsscriptmodal.lineKindLabel", { number: index + 1 })}
+                        <Select
+                          label={localizeUi("ui.chat.ttsscriptmodal.lineKindLabel", { number: index + 1 })}
                           value={segment.kind}
                           disabled={draftLocked}
-                          onChange={(event) => {
-                            const kind = event.target.value === "narration" ? "narration" : "dialogue";
+                          fitLongestOption
+                          options={[
+                            { value: "dialogue", label: localizeUi("ui.chat.ttsscriptmodal.dialogueKind") },
+                            { value: "narration", label: localizeUi("ui.chat.ttsscriptmodal.narrationKind") },
+                          ]}
+                          onChange={(kind) => {
                             handleUpdateSegment(segment.id, {
                               kind,
                               speaker:
@@ -749,10 +754,7 @@ export function TTSScriptModal({
                             });
                           }}
                           className="h-8 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 text-[0.8125rem] text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          <option value="dialogue">{localizeUi("ui.chat.ttsscriptmodal.dialogueKind")}</option>
-                          <option value="narration">{localizeUi("ui.chat.ttsscriptmodal.narrationKind")}</option>
-                        </select>
+                        />
                         {segment.kind === "dialogue" ? (
                           <input
                             type="text"

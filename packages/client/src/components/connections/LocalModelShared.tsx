@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { toastError } from "../../lib/error-text";
 import { LOCAL_MODEL_IDLE_UNLOAD_CHOICES, type LocalModelSlotId } from "@marinara-engine/shared";
 import { useLocalModels, useUpdateLocalModelSettings } from "../../hooks/use-local-models";
+import { Select } from "../ui/Select";
 import { FactRow } from "./DeviceDetail";
 
 const FIELD = "mari-chrome-field h-8 w-full max-w-[18rem] px-2 text-xs max-md:h-11 max-sm:max-w-none max-sm:text-base";
@@ -28,26 +29,24 @@ export function UnloadWhenUnusedRow({ variant = "fact" }: { variant?: "fact" | "
     update.isPending && update.variables ? update.variables.idleUnloadMinutes : data.settings.idleUnloadMinutes;
   const label = t("connections.localModels.whenUnused");
   const select = (
-    <select
-      value={value}
+    <Select
+      value={String(value)}
       disabled={update.isPending}
-      onChange={(event) =>
+      onChange={(next) =>
         update.mutate(
-          { idleUnloadMinutes: Number(event.target.value) },
+          { idleUnloadMinutes: Number(next) },
           {
             onError: (error) => toastError(error, t("connections.localModels.saveFailed")),
           },
         )
       }
-      aria-label={label}
+      label={label}
       className={variant === "field" ? "mari-chrome-field h-11 w-full px-3 text-xs max-sm:text-base md:h-9" : FIELD}
-    >
-      {LOCAL_MODEL_IDLE_UNLOAD_CHOICES.map((minutes) => (
-        <option key={minutes} value={minutes}>
-          {choiceLabel(minutes, t)}
-        </option>
-      ))}
-    </select>
+      options={LOCAL_MODEL_IDLE_UNLOAD_CHOICES.map((minutes) => ({
+        value: String(minutes),
+        label: choiceLabel(minutes, t),
+      }))}
+    />
   );
   if (variant === "field") {
     return (

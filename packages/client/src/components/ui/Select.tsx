@@ -45,6 +45,11 @@ export type SelectProps<T extends string> = {
   searchable?: boolean;
   /** Receives the trigger button, e.g. for a Modal's initialFocusRef. */
   buttonRef?: RefObject<HTMLButtonElement | null>;
+  /**
+   * The field is as wide as its longest option, as a native select is, so it keeps one width whichever is
+   * picked. For a field with no width of its own.
+   */
+  fitLongestOption?: boolean;
 };
 
 export function Select<T extends string>({
@@ -60,6 +65,7 @@ export function Select<T extends string>({
   "aria-describedby": ariaDescribedBy,
   searchable,
   buttonRef,
+  fitLongestOption,
 }: SelectProps<T>) {
   const { t } = useEngineTranslation();
   const { open, triggerRef, close, toggle } = useFieldWindow(disabled);
@@ -103,9 +109,23 @@ export function Select<T extends string>({
         onKeyDown={onKeyDown}
         className={cn(className, "flex items-center justify-between gap-2 text-left")}
       >
-        <span className={cn("min-w-0 flex-1 truncate", !selected && "text-[var(--muted-foreground)]")}>
-          {selected?.label ?? placeholder ?? ""}
-        </span>
+        {fitLongestOption ? (
+          // Every label in one grid cell: the cell takes the longest one's width, and only the picked one shows.
+          <span className="grid min-w-0 flex-1">
+            <span className={cn("col-start-1 row-start-1 truncate", !selected && "text-[var(--muted-foreground)]")}>
+              {selected?.label ?? placeholder ?? ""}
+            </span>
+            {options.map((option) => (
+              <span key={option.value} aria-hidden="true" className="invisible col-start-1 row-start-1 truncate">
+                {option.label}
+              </span>
+            ))}
+          </span>
+        ) : (
+          <span className={cn("min-w-0 flex-1 truncate", !selected && "text-[var(--muted-foreground)]")}>
+            {selected?.label ?? placeholder ?? ""}
+          </span>
+        )}
         <PickerChevron open={open} />
       </button>
       {open && (
