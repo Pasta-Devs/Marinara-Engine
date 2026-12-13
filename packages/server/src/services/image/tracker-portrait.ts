@@ -1,5 +1,5 @@
 // Character Tracker portraits: the automatic one for a new NPC and the manual redo from a portrait.
-import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
   DEFAULT_TRACKER_PORTRAIT_REWRITE_PROMPT,
@@ -12,6 +12,7 @@ import {
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import type { DB } from "../../db/connection.js";
 import { logDebugOverride, logger } from "../../lib/logger.js";
+import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { resolveInside } from "../../utils/security.js";
 import { npcAvatarSlug } from "../game/npc-avatar-utils.js";
@@ -253,7 +254,7 @@ export async function generateTrackerPortrait(args: {
       );
     }
     if (!existsSync(npcDir)) mkdirSync(npcDir, { recursive: true });
-    writeFileSync(portraitFile, Buffer.from(image.base64, "base64"));
+    writeFileAtomicSync(portraitFile, Buffer.from(image.base64, "base64"));
     return `/api/avatars/npc/${args.chatId}/${filename}`;
   } finally {
     portraitsInProgress.delete(lockKey);
