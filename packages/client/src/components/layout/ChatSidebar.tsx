@@ -1256,7 +1256,7 @@ export function ChatSidebar() {
     <button
       type="button"
       onClick={() => void handleMoveSelected()}
-      disabled={selectedChatIds.size === 0 || modeFolders.length === 0 || movingSelected}
+      disabled={selectedChatIds.size === 0 || modeFolders.length === 0 || movingSelected || applyingProfile}
       className="mari-chrome-control flex-1 px-3 py-2 text-xs"
       title={localizeUi("lorebook.editor.batch.move")}
     >
@@ -2058,7 +2058,8 @@ export function ChatSidebar() {
                 {
                   label: localize(multiSelectMode ? "Cancel selection" : "Select chats"),
                   icon: <Check size="0.75rem" />,
-                  disabled: displayChats.length === 0,
+                  // Leaving select mode mid-apply would drop the chats a failed apply keeps selected.
+                  disabled: displayChats.length === 0 || applyingProfile,
                   onSelect: () => (multiSelectMode ? exitMultiSelect() : setMultiSelectMode(true)),
                 },
               ]}
@@ -2266,6 +2267,8 @@ export function ChatSidebar() {
           onDone={exitMultiSelect}
           deleteTone="accent"
           busy={applyingProfile}
+          exportDisabled={applyingProfile}
+          deleteDisabled={applyingProfile}
           exporting={bulkExportChats.isPending}
           className="static mx-0"
         />

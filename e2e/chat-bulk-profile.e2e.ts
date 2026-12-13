@@ -1,5 +1,5 @@
-// The chats list's select mode applies a settings profile to many chats at once (#10603). Picking Default resets
-// them: autonomous messages and cross-chat awareness go off in every picked chat, while each keeps its own Model.
+// The chats list's select mode applies a settings profile to many chats at once (#10603). A profile with autonomous
+// messages and cross-chat awareness off turns both off in every picked chat, while each keeps its own Model.
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { chooseMoreAction } from "./library-toolbar.js";
 import { seedUIState } from "./ui-state-fixture.js";
@@ -35,7 +35,7 @@ async function serveEmptyModelLists(page: Page) {
   );
 }
 
-test("Profile in select mode resets the picked chats to Default and keeps their Model", async ({
+test("Profile in select mode turns the picked chats quiet and keeps their Model", async ({
   page,
   request,
 }, testInfo) => {
@@ -52,6 +52,15 @@ test("Profile in select mode resets the picked chats to Default and keeps their 
   const connection = (await connectionResponse.json()) as { id: string };
   const names = ["Bulk Profile Busy One", "Bulk Profile Busy Two"];
   const chats: Array<{ id: string }> = [];
+  const profileResponse = await request.post("/api/chat-presets", {
+    data: {
+      name: "Quiet chats",
+      mode: "conversation",
+      settings: { metadata: { autonomousMessages: false, crossChatAwareness: false } },
+    },
+  });
+  expect(profileResponse.ok()).toBeTruthy();
+  const profile = (await profileResponse.json()) as { id: string };
   try {
     for (const name of names) {
       const created = await request.post("/api/chats", {
@@ -99,9 +108,9 @@ test("Profile in select mode resets the picked chats to Default and keeps their 
     await expect(picker).toBeVisible();
     await settled(picker);
     await page.screenshot({ path: testInfo.outputPath("picker.png") });
-    await picker.getByRole("button", { name: /^Default/u }).click();
+    await picker.getByRole("button", { name: "Quiet chats", exact: true }).click();
 
-    const confirm = page.getByRole("dialog", { name: "Apply Default to 2 chats?" });
+    const confirm = page.getByRole("dialog", { name: "Apply Quiet chats to 2 chats?" });
     await expect(confirm).toBeVisible();
     const switchAll = confirm.getByRole("checkbox", {
       name: "Also switch their Model, prompt preset and persona to the profile's",
@@ -111,12 +120,16 @@ test("Profile in select mode resets the picked chats to Default and keeps their 
     await page.screenshot({ path: testInfo.outputPath("confirm.png") });
     await confirm.getByRole("button", { name: "Apply profile", exact: true }).click();
 
-    await expect(page.getByText("Applied Default to 2 chats")).toBeVisible();
+    await expect(page.getByText("Applied Quiet chats to 2 chats")).toBeVisible();
     for (const chat of chats) {
       await expect
         .poll(async () => {
           const { connectionId, metadata } = await readChat(request, chat.id);
-          return { connectionId, autonomous: !!metadata.autonomousMessages, crossChat: !!metadata.crossChatAwareness };
+          return {
+            connectionId,
+            autonomous: metadata.autonomousMessages,
+            crossChat: metadata.crossChatAwareness,
+          };
         })
         .toEqual({ connectionId: connection.id, autonomous: false, crossChat: false });
     }
@@ -125,6 +138,7 @@ test("Profile in select mode resets the picked chats to Default and keeps their 
   } finally {
     await Promise.all(chats.map((chat) => request.delete(`/api/chats/${chat.id}`).catch(() => undefined)));
     await request.delete(`/api/connections/${connection.id}`).catch(() => undefined);
+    await request.delete(`/api/chat-presets/${profile.id}`).catch(() => undefined);
   }
 });
 

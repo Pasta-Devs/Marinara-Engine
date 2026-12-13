@@ -1,5 +1,5 @@
-// The chats list applies a settings profile to many chats at once (#10603), mostly to reset them with the Default
-// profile. Its settings (autonomous messages, cross-chat awareness, …) always change, but unless the user asks to
+// The chats list applies a settings profile to many chats at once (#10603), to calm them down or reset them with the
+// Default profile. Its settings (autonomous messages, cross-chat awareness, …) always change, but unless the user asks to
 // switch them too, each chat keeps its own Model (with its catalog pick and the settings tied to that Model), its
 // prompt preset (with its variable choices) and its persona. An apply without the keep flags still switches them.
 import assert from "node:assert/strict";
@@ -87,7 +87,8 @@ try {
   for (const id of [own, onMain]) {
     const meta = await readMeta(id);
     assert.ok(!meta.autonomousMessages, `${id}: autonomous messages are off`);
-    assert.ok(!meta.crossChatAwareness, `${id}: cross-chat awareness is off`);
+    // Cross-chat awareness is on unless set to false (ConnectedChatsSection, generate.routes), so Default leaves it on.
+    assert.notEqual(meta.crossChatAwareness, false, `${id}: Default puts cross-chat awareness back to its default, on`);
     assert.equal(meta.appliedChatPresetId, defaultProfile.id, `${id}: the chat follows Default`);
   }
   const ownRow = await readRow(own);
@@ -143,6 +144,7 @@ try {
   assert.equal(keptRow.promptPresetId, "prompt-own");
   assert.equal(keptRow.personaId, ownPersona, "the chat keeps its persona");
   assert.equal((await readMeta(kept)).autonomousMessages, false, "the profile's settings still apply");
+  assert.equal((await readMeta(kept)).crossChatAwareness, false, "a profile with awareness off turns it off");
   assert.deepEqual((await readMeta(kept)).chatParameters, ownModel.chatParameters);
 
   const switchedRow = await readRow(switched);

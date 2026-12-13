@@ -124,7 +124,7 @@ The list shows 100 chats at a time. Click **Load more** to see the next batch.
 
 ### Applying a profile to several chats
 
-On the Conversation and Roleplay tabs, **Profile** applies a [settings profile](settings-profiles.md) to every selected chat. It also resets chats: pick **Default** to put them back on the default settings, for example to turn autonomous messages and cross-chat awareness off in many chats at once.
+On the Conversation and Roleplay tabs, **Profile** applies a [settings profile](settings-profiles.md) to every selected chat. Pick **Default** to put them back on the default settings, which turns autonomous messages off. Cross-chat awareness is on by default, so Default leaves it on. To turn both off in many chats at once, save a profile with both off and apply that one.
 
 1. Select the chats, then click **Profile**.
 2. Pick a profile from the list.
