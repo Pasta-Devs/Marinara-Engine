@@ -85,10 +85,10 @@ The **Things to try** widget suggests the next three features to try. Each task 
 
 It starts with the **Core** trail, the first things a new user needs: connect an AI provider, find a character (browse online or import a card file), make a persona, start a Conversation and a Roleplay chat, swipe to another reply, edit a message, and find things with search. If you're coming from SillyTavern or Character.AI, **Coming from SillyTavern or Character.AI? Bring your data** shows from the start; it is optional, so skip it if it isn't for you. Once you have made a character of your own, **Find a character** is no longer suggested, and once you are chatting, neither is the SillyTavern import; both stay in **See all**. Starting a Game opens the **Game mode** trail, and adding Home widgets and saving a Chat settings layout are in **Your workspace**.
 
-- Click a task to open the spot in the app. A search task opens search, and a Start task starts that chat's setup. If a task has no spot, its guide opens; on a phone or tablet, swiping and editing open the touch gestures.
+- Click a task to open the spot in the app. A search task opens search, a Start task starts that chat's setup, and the widget task rings the **Widgets** button. If a task has no spot, its guide opens at the section that explains it; on a phone or tablet, swiping and editing open the touch gestures.
 - Click the check to mark it done, or the cross to skip it. A skipped task never shows again.
 - Most tasks tick themselves when Marinara sees you've done them, such as a chat in that mode, a swipe or an edit, or a sticker label. Tick the others yourself.
-- **See all** lists every task by trail, with **Show me**. Until the Core trail is done, its button counts only Core, for example **See all (3/10 to start)**. A trail's tasks show once the tasks they build on are done. Trails under **Only in this layout** cover features of the new layout.
+- **See all** lists every task by trail, with **Show me**. Until the Core trail is done, its button counts only Core, for example **See all (3/10 to start)**. A trail's tasks show once the tasks they build on are done. Trails under **Only in this layout** cover features of the new layout. A phone-only task, such as swiping the top bar, shows only on a phone or tablet. Things to try covers the main features; the Docs cover the rest.
 - Finishing a trail unlocks its **Explorer** achievement. Optional tasks aren't needed for it.
 
 The widget follows **Feature tips** in **Settings > General > Confirmations & help**. With tips off, it shows the guide links. Progress is saved in this browser.
@@ -97,8 +97,8 @@ The widget follows **Feature tips** in **Settings > General > Confirmations & he
 
 **See all** has two more tabs:
 
-- **AI basics**: a short tour for people new to AI. It explains what a model is, the kinds Marinara uses, tokens and context, and helps you set up a model if you want to (you can skip that step). It ends with Professor Mari. It's offered on the welcome tutorial's last card. If you skip the tutorial, a small window asks once later, after you set up your first Main model. See [AI Basics](ai-basics.md).
-- **Deep dives**: settings where the choice isn't obvious, and features few people find, such as CSS in a card's Creator's Notes. Groups you use most are listed first.
+- **AI basics**: a short tour for people new to AI. It explains what a model is, the kinds Marinara uses, tokens and context, characters, personas and lorebooks, and helps you set up a model if you want to (you can skip that step). It ends with Professor Mari. It's offered on the welcome tutorial's last card. If you skip the tutorial, a small window asks once later, after you set up your first Main model. See [AI Basics](ai-basics.md).
+- **Deep dives**: settings where the choice isn't obvious, and features few people find, such as CSS in a card's **Creator notes**. Groups you use most are listed first. Only **Got it** on a deep dive's card ticks it; a row has no tick of its own.
 
 Each one opens its guide at the passage that matters, highlighted, with a card under it that explains it in plain words. Click **Got it** to tick it; in AI basics this opens the next stop. Once you finish the Core trail, the widget's last row suggests a deep dive. Finishing AI basics or a group of deep dives unlocks an **Explorer** achievement, and finishing every deep dive unlocks one more. The offer window also follows **Feature tips**.
 

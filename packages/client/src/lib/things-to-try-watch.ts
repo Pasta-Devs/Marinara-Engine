@@ -12,7 +12,6 @@ import { useOverhaulStore } from "../stores/overhaul.store";
 import { useUIStore } from "../stores/ui.store";
 import { readThingsToTry, recordThingsDone, THINGS_TO_TRY_CHANGED_EVENT } from "./things-to-try-progress";
 
-const DEFAULT_GROUP_NAME = /^Group \d+$/u;
 // Older layouts were given the clock as a default too, so it doesn't count as one the person added.
 const DEFAULT_WIDGETS = new Set<HomeWidgetId>([...DEFAULT_VISIBLE_HOME_WIDGETS, ...NEW_DEFAULT_HOME_WIDGET_IDS]);
 
@@ -28,12 +27,7 @@ function storeDoneThings(): string[] {
   mark("T2", !!ui.fontFamily?.trim());
   mark("T3", ui.chatBackgroundBlur > 0);
   mark("KT2", Object.keys(ui.characterThemeDefaults ?? {}).length > 0);
-  mark(
-    "KW2",
-    Object.values(overhaul.tabGroups ?? {}).some((group) => !!group.name && !DEFAULT_GROUP_NAME.test(group.name)),
-  );
   mark("KW4", !!overhaul.split);
-  mark("KW5", overhaul.split?.page.kind === "library" && overhaul.split.page.id === "settings");
   mark("KW7", overhaul.allTabsOpen && !overhaul.desktop);
   // A widget shown on Home that isn't there at first (Character of the day, Agents to try, a personal one…).
   mark(

@@ -10,10 +10,8 @@ import {
   BookOpen,
   Check,
   ChevronDown,
-  CloudSun,
   Dices,
   Drama,
-  Folder,
   GitBranch,
   Images,
   Lock,
@@ -36,6 +34,7 @@ import {
   THINGS_TO_TRY_TASKS,
   THINGS_TO_TRY_TRAIL_NAMES,
   isTaskUnlocked,
+  taskFitsDevice,
   thingsToTryTaskKey,
   thingsToTryTrailKey,
   type ThingsToTryTask,
@@ -70,8 +69,6 @@ export const THINGS_TO_TRY_TRAIL_ICONS: Record<DiscoveryTrailId, ComponentType<L
   look: Palette,
   extras: AudioLines,
   workspace: PanelsTopLeft,
-  library: Folder,
-  weather: CloudSun,
   themes: Paintbrush,
 };
 
@@ -86,6 +83,33 @@ function useTaskText() {
   };
 }
 
+/** How long Show me's ring stays on a button. */
+const RING_MS = 6000;
+
+/**
+ * Rings a visible button on the page (its data-tour name) and moves focus to it, as the first-chat tips ring theirs.
+ * False when it isn't on screen, so Show me opens the guide instead.
+ */
+function ringButton(name: string): boolean {
+  const button = [...document.querySelectorAll<HTMLElement>(`[data-tour="${CSS.escape(name)}"]`)].find(
+    (element) => element.getClientRects().length > 0,
+  );
+  if (!button) return false;
+  // After the See all window has closed and handed focus back.
+  window.setTimeout(() => {
+    button.setAttribute("data-ov-tip-target", "");
+    button.focus({ preventScroll: true });
+    button.scrollIntoView({ block: "nearest" });
+    const clear = () => {
+      button.removeAttribute("data-ov-tip-target");
+      button.removeEventListener("click", clear);
+    };
+    button.addEventListener("click", clear);
+    window.setTimeout(clear, RING_MS);
+  }, 120);
+  return true;
+}
+
 /** Show me: the task's own step, or its guide when it has none or the step can't run here. */
 function useShowTask(beforeRun?: () => void) {
   const runStep = useRunFeatureStep();
@@ -95,7 +119,9 @@ function useShowTask(beforeRun?: () => void) {
       useUIStore.getState().setOmnibarOpen(true);
       return;
     }
-    if (task.show && runStep(task.show)) return;
+    if (task.show?.kind === "ring") {
+      if (ringButton(task.show.target)) return;
+    } else if (task.show && runStep(task.show)) return;
     const touch = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
     useUIStore.getState().openModal("docs-viewer", { initialDoc: (touch && task.touchGuide) || task.guide });
   };
@@ -502,7 +528,7 @@ function ThingsToTryTrails({ onClose, links }: { onClose: () => void; links: Rea
       <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">
         {t(
           "thingsToTry.intro",
-          "Small things to try, one feature each. Most tick themselves when Marinara sees them done; tick the rest yourself. Finish a trail for an Explorer achievement.",
+          "Small things to try, one feature each. Most tick themselves when Marinara sees them done; tick the rest yourself. Finish a trail for an Explorer achievement. The Docs cover everything else.",
         )}
       </p>
       <div className="flex flex-wrap gap-2">{links}</div>
@@ -512,7 +538,9 @@ function ThingsToTryTrails({ onClose, links }: { onClose: () => void; links: Rea
             {part.label}
           </h3>
           {DISCOVERY_TRAILS.filter((entry) => entry.part === part.id).map((entry) => {
-            const tasks = THINGS_TO_TRY_TASKS.filter((task) => task.trail === entry.id);
+            const tasks = THINGS_TO_TRY_TASKS.filter(
+              (task) => task.trail === entry.id && taskFitsDevice(task, things.touch),
+            );
             // Counted as Home's "See all (n/N to start)" counts Core (QC panel 7, p1-11): optional tasks aren't part
             // of the total, and a Core task no longer needed counts as settled.
             const counted = tasks.filter((task) => !task.optional);

@@ -15,13 +15,18 @@ import {
 const docs = (file: string) => new URL(`../../../docs/${file}`, import.meta.url);
 
 // Home "Things to try": every task is real, chains only point backwards, and the widget picks sensibly.
-assert.equal(THINGS_TO_TRY_TASKS.length, 127, "127 tasks (X8 and Gm10 were cut; C12 and M10 were added)");
+// QC panel 8 (O-07): trimmed to 107; the cut tasks' features stay in the Docs.
+assert.equal(THINGS_TO_TRY_TASKS.length, 107, "107 tasks");
 assert.equal(THINGS_TO_TRY_BY_ID.size, THINGS_TO_TRY_TASKS.length, "task ids are unique");
-assert.ok(!THINGS_TO_TRY_BY_ID.has("X8") && !THINGS_TO_TRY_BY_ID.has("Gm10"), "cut tasks stay cut");
+for (const id of ["X8", "Gm10", "G5", "G9", "V4", "V11", "S10", "Gm7", "X7", "KW2", "KW6", "KR2", "KR3"])
+  assert.ok(!THINGS_TO_TRY_BY_ID.has(id), `${id} stays cut`);
+// Library look and Backgrounds and weather were folded into Your workspace and Themes.
+assert.equal(THINGS_TO_TRY_BY_ID.get("KL1")?.trail, "workspace");
+assert.equal(THINGS_TO_TRY_BY_ID.get("KR1")?.trail, "themes");
 
 const partOf = new Map<string, string>(DISCOVERY_TRAILS.map((trail) => [trail.id, trail.part]));
 for (const task of THINGS_TO_TRY_TASKS) {
-  assert.ok(existsSync(docs(task.guide)), `${task.id}: its guide exists (${task.guide})`);
+  assert.ok(existsSync(docs(task.guide.split("#")[0]!)), `${task.id}: its guide exists (${task.guide})`);
   for (const group of task.after) {
     for (const id of group) {
       const before = THINGS_TO_TRY_BY_ID.get(id);
@@ -53,13 +58,20 @@ const slug = (text: string) =>
     .toLowerCase()
     .replace(/[^\p{L}\p{N}_\-\s]/gu, "")
     .replace(/\s/gu, "-");
-for (const task of THINGS_TO_TRY_TASKS.filter((entry) => entry.touchGuide)) {
-  const [file, anchor] = task.touchGuide!.split("#");
+// So do the guide sections Show me opens at (QC panel 8, V-13).
+const passages = THINGS_TO_TRY_TASKS.flatMap((entry) =>
+  [entry.touchGuide, entry.guide.includes("#") ? entry.guide : undefined]
+    .filter((target): target is string => !!target)
+    .map((target) => ({ id: entry.id, target })),
+);
+assert.ok(passages.length > 60, "most tasks open their guide at the section");
+for (const { id, target } of passages) {
+  const [file, anchor] = target.split("#");
   const headings = readFileSync(docs(file!), "utf8")
     .split("\n")
     .filter((line) => /^#{2,3} /u.test(line))
     .map((line) => slug(line.replace(/^#+ /u, "")));
-  assert.ok(headings.includes(anchor!), `${task.id}: its touch passage exists (${task.touchGuide})`);
+  assert.ok(headings.includes(anchor!), `${id}: its passage exists (${target})`);
 }
 
 // Panel Nov 30 (AU-21, CA-12, ST-16): Core is what a new person needs first, in order, and Home widgets and the
@@ -123,6 +135,19 @@ assert.ok(new Set(next.map((task) => task.trail)).size > 1, "the three picks com
 assert.deepEqual(finishedTrails(new Set(core)), ["core"]);
 assert.deepEqual(finishedTrails(new Set(core.filter((id) => id !== "C12"))), ["core"], "C12 is not needed");
 assert.deepEqual(finishedTrails(new Set(core.slice(1))), []);
+
+// A phone gesture is offered only on a touch screen, and a computer doesn't need it to finish its trail (V-23).
+{
+  const workspace = THINGS_TO_TRY_TASKS.filter((task) => task.trail === "workspace").map((task) => task.id);
+  const allButPhone = new Set([...workspace.filter((id) => id !== "KW7"), "C2", "C3", "P1", "P6"]);
+  assert.ok(finishedTrails(allButPhone, false).includes("workspace"), "a computer finishes Your workspace without it");
+  assert.ok(!finishedTrails(allButPhone, true).includes("workspace"), "a phone still has it to do");
+  const ready = new Set(["KW1", "C2", "C3"]);
+  const onlyWorkspace = rankTrails(null, "workspace");
+  const desk = pickNextTasks(ready, new Set(), onlyWorkspace, 500, false).map((task) => task.id);
+  const phone = pickNextTasks(ready, new Set(), onlyWorkspace, 500, true).map((task) => task.id);
+  assert.ok(!desk.includes("KW7") && phone.includes("KW7"), "KW7 is suggested on a phone only");
+}
 console.log("things to try: OK");
 
 // Saved-data ticks (panel Nov 30, AU/NB-8/TB-12): Professor Mari's own chat, the default black background, an empty
@@ -182,9 +207,7 @@ console.log("things to try: OK");
 
   // A chat written all at once (imported or seeded) with a real exchange in it counts as talked in (p5-02).
   const importedTicks = await progressFor(
-    new Map<unknown, unknown[]>([
-      [schema.chats, [{ ...chat("roleplay", {}, greetingOnly), messageCount: 30 }]],
-    ]),
+    new Map<unknown, unknown[]>([[schema.chats, [{ ...chat("roleplay", {}, greetingOnly), messageCount: 30 }]]]),
   );
   assert.ok(importedTicks.done.includes("C3"), "a 30-message Roleplay ticks C3 even when its times are close");
 

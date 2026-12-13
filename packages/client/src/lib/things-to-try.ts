@@ -36,10 +36,15 @@ export interface ThingsToTryTask {
   show?: ThingsToTryShow;
   /** Offered, but finishing the trail doesn't need it (only some people have SillyTavern data). */
   optional?: boolean;
+  /** Only shown on this kind of device: a phone gesture isn't offered on a computer (QC panel 8, V-23). */
+  device?: "touch";
 }
 
-/** A feature step, or opening search (the omnibar). */
-export type ThingsToTryShow = FeatureStep | { kind: "search" };
+/**
+ * A feature step, opening search (the omnibar), or a ring around a button on the page (`target`: its data-tour name),
+ * which falls back to the guide when the button isn't on screen.
+ */
+export type ThingsToTryShow = FeatureStep | { kind: "search" } | { kind: "ring"; target: string };
 
 type Row = [
   id: string,
@@ -55,6 +60,7 @@ const TOUCH_GUIDES: Partial<Record<string, string>> = {
   C6: "chats/messages.md#touch-gestures",
 };
 const OPTIONAL_TASKS = new Set(["C12"]);
+const TOUCH_ONLY_TASKS = new Set(["KW7"]);
 
 const lib = (panel: "characters" | "personas" | "lorebooks" | "presets" | "connections" | "agents"): FeatureStep => ({
   kind: "target",
@@ -66,12 +72,7 @@ const surface = (
 const settings = (
   tab: "general" | "appearance" | "generations" | "addons" | "import" | "advanced",
   sectionId?:
-    | "chat-backgrounds"
-    | "text-scale"
-    | "theme-library"
-    | "image-generation"
-    | "backup-export"
-    | "sillytavern-import",
+    "chat-backgrounds" | "text-scale" | "theme-library" | "image-generation" | "backup-export" | "sillytavern-import",
 ): FeatureStep => ({ kind: "target", target: { kind: "settings", tab, sectionId } });
 const start = (mode: "conversation" | "roleplay" | "game"): FeatureStep => ({ kind: "start-chat", mode });
 const search: ThingsToTryShow = { kind: "search" };
@@ -132,8 +133,8 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       "roleplay/getting-started.md",
       start("roleplay"),
     ],
-    ["C5", "Swipe to another version of a reply", "C2/C3", "app", "chats/messages.md"],
-    ["C6", "Edit a message, yours or the AI's", "C2/C3", "app", "chats/messages.md"],
+    ["C5", "Swipe to another version of a reply", "C2/C3", "app", "chats/messages.md#swipes-alternate-replies"],
+    ["C6", "Edit a message, yours or the AI's", "C2/C3", "app", "chats/messages.md#edit-a-message"],
     [
       "C8",
       "Find something with search ({{keys}}, or tap the title on a phone)",
@@ -154,7 +155,13 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       "characters/creating-and-editing-characters.md",
       surface("character-library"),
     ],
-    ["P4", "Play as one of your characters", "P1, P3", "data", "characters/choosing-your-persona.md"],
+    [
+      "P4",
+      "Play as one of your characters",
+      "P1, P3",
+      "data",
+      "characters/choosing-your-persona.md#play-as-a-character",
+    ],
     [
       "P5",
       "Give a character colors and Roleplay stats",
@@ -171,13 +178,13 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       "characters/library-organization.md",
       surface("character-library"),
     ],
-    ["P7", "Use that folder as a group chat roster", "P6", "data", "chats/group-chats.md"],
+    ["P7", "Use that folder as a group chat roster", "P6", "data", "chats/group-chats.md#create-a-group-chat"],
     [
       "P8",
       "Restore an older version of a character from its version history",
       "P1",
       "data",
-      "characters/creating-and-editing-characters.md",
+      "characters/creating-and-editing-characters.md#version-history",
     ],
     [
       "P9",
@@ -197,13 +204,21 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       surface("character-library"),
     ],
     ["G2", "Set up an image service", "C1", "data", "media/image-providers.md", lib("connections")],
-    ["G3", "Create a character sheet with AI in the Gallery", "G1, G2", "data", "characters/galleries.md"],
-    ["G4", "Generate sprites with the character sheet as the reference", "G3", "data", "characters/sprites.md"],
-    ["G5", "Clean up sprite backgrounds", "G4", "hand", "characters/sprites.md"],
-    ["G6", "Describe gallery pictures with AI", "G1", "data", "characters/galleries.md"],
-    ["G7", "Show a gallery picture inside a message or a greeting", "G1", "hand", "characters/galleries.md"],
-    ["G8", "Make a short video from a gallery picture", "G1", "hand", "media/scene-video.md"],
-    ["G9", "Make animated expressions from sprites", "G4", "hand", "media/animated-expressions.md"],
+    [
+      "G3",
+      "Create a character sheet with AI in the Gallery",
+      "G1, G2",
+      "data",
+      "characters/galleries.md#create-images-with-ai",
+    ],
+    [
+      "G4",
+      "Generate sprites with the character sheet as the reference",
+      "G3",
+      "data",
+      "characters/sprites.md#generate-sprites-with-ai",
+    ],
+    ["G6", "Describe gallery pictures with AI", "G1", "data", "characters/galleries.md#describe-pictures"],
   ],
   conversation: [
     [
@@ -219,20 +234,30 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       "Make a sticker sheet with AI (Gallery, Create with AI)",
       "G2, P1",
       "data",
-      "conversation/emoji-stickers-gifs.md",
+      "conversation/emoji-stickers-gifs.md#custom-stickers",
     ],
-    ["V3", "Label a gallery picture as a sticker", "G1", "data", "conversation/emoji-stickers-gifs.md"],
-    ["V4", "Label a gallery picture as a custom emoji", "G1", "data", "conversation/emoji-stickers-gifs.md"],
+    [
+      "V3",
+      "Label a gallery picture as a sticker",
+      "G1",
+      "data",
+      "conversation/emoji-stickers-gifs.md#tag-a-gallery-image-as-an-emoji-or-sticker",
+    ],
     [
       "V5",
       "Send a sticker or :emoji: in a Conversation chat",
-      "V2/V3/V4, C2",
+      "V2/V3, C2",
       "hand",
-      "conversation/emoji-stickers-gifs.md",
+      "conversation/emoji-stickers-gifs.md#use-a-custom-emoji",
     ],
-    ["V6", "Let the character answer with its own stickers", "V5, G6", "hand", "conversation/emoji-stickers-gifs.md"],
-    ["V7", "Search and send a GIF", "C2", "hand", "conversation/emoji-stickers-gifs.md"],
-    ["V8", "Turn on autonomous messages so a character texts you first", "C2", "data", "conversation/schedules.md"],
+    ["V7", "Search and send a GIF", "C2", "hand", "conversation/emoji-stickers-gifs.md#search-gifs"],
+    [
+      "V8",
+      "Turn on autonomous messages so a character texts you first",
+      "C2",
+      "data",
+      "conversation/schedules.md#turn-on-autonomous-messages",
+    ],
     [
       "V9",
       "Give a character a schedule, and set your own status",
@@ -241,14 +266,19 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       "conversation/schedules.md",
       surface("schedules"),
     ],
-    ["V10", "Turn on selfies and get one", "G2, C2", "hand", "conversation/selfies.md"],
-    ["V11", "Ask for a selfie by hand, then make it again", "V10", "hand", "conversation/selfies.md"],
-    ["V12", "Play a table game (UNO, Chess, Poker, Pool…)", "C2", "hand", "conversation/table-games.md"],
-    ["V13", "Start a group conversation", "C2, P7", "data", "chats/group-chats.md"],
-    ["V14", "Make a voice or video call (sprites appear on video)", "X2, G4", "hand", "conversation/calls.md"],
+    ["V10", "Turn on selfies and get one", "G2, C2", "hand", "conversation/selfies.md#turn-selfies-on"],
+    ["V12", "Play a table game (UNO, Chess, Poker, Pool…)", "C2", "hand", "conversation/table-games.md#start-a-game"],
+    ["V13", "Start a group conversation", "C2, P7", "data", "chats/group-chats.md#create-a-group-chat"],
+    [
+      "V14",
+      "Make a voice or video call (sprites appear on video)",
+      "X2, G4",
+      "hand",
+      "conversation/calls.md#set-up-your-first-call",
+    ],
   ],
   roleplay: [
-    ["R1", "Pick a background for a chat", "C3", "data", "roleplay/backgrounds.md"],
+    ["R1", "Pick a background for a chat", "C3", "data", "roleplay/backgrounds.md#set-a-background-for-one-chat"],
     [
       "R2",
       "Add the Background agent so the picture changes with the scene",
@@ -265,16 +295,27 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       "roleplay/hud-and-trackers.md",
       surface("agent-catalog"),
     ],
-    ["R4", "Pin a background to a place, like John's bedroom", "R1, R3", "data", "roleplay/backgrounds.md"],
+    [
+      "R4",
+      "Pin a background to a place, like John's bedroom",
+      "R1, R3",
+      "data",
+      "roleplay/backgrounds.md#pin-a-background-to-a-place",
+    ],
     [
       "R5",
       "Label a gallery picture as a background with places, so it follows the character into every chat",
       "G1",
       "data",
-      "characters/galleries.md",
+      "characters/galleries.md#use-a-gallery-picture-as-a-background",
     ],
-    ["R6", "Paint a background for the scene from the Chat Gallery", "G2, C3", "hand", "chats/chat-gallery.md"],
-    ["R7", "Move a painted picture into the character's Gallery", "R6", "data", "chats/chat-gallery.md"],
+    [
+      "R6",
+      "Paint a background for the scene from the Chat Gallery",
+      "G2, C3",
+      "hand",
+      "chats/chat-gallery.md#images-and-videos",
+    ],
     [
       "R8",
       "Put sprites on stage with the Expression Engine",
@@ -283,12 +324,18 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       "characters/sprites.md",
       surface("agent-catalog"),
     ],
-    ["R9", "Turn on the HUD and change a tracker value", "R3", "hand", "roleplay/hud-and-trackers.md"],
-    ["R10", "Add the Narrative Director and turn on Secret Plot", "A1", "data", "roleplay/narrative-director.md"],
-    ["R11", "Start a scene from a message", "C3", "data", "roleplay/scenes.md"],
+    ["R9", "Turn on the HUD and change a tracker value", "R3", "hand", "roleplay/hud-and-trackers.md#turn-on-the-hud"],
+    [
+      "R10",
+      "Add the Narrative Director and turn on Secret Plot",
+      "A1",
+      "data",
+      "roleplay/narrative-director.md#turn-on-secret-plot",
+    ],
+    ["R11", "Start a scene from a message", "C3", "data", "roleplay/scenes.md#start-a-scene"],
     ["R12", "Turn on CYOA choices and pick one", "A1", "data", "agents/built-in-agents.md", surface("agent-catalog")],
-    ["R13", "Fight a Roleplay combat encounter", "A1", "data", "roleplay/combat-encounters.md"],
-    ["R14", "Play a Roleplay by a ruleset", "C3", "data", "roleplay/rulesets.md"],
+    ["R13", "Fight a Roleplay combat encounter", "A1", "data", "roleplay/combat-encounters.md#turn-on-combat"],
+    ["R14", "Play a Roleplay by a ruleset", "C3", "data", "roleplay/rulesets.md#turn-on-a-ruleset-for-a-chat"],
   ],
   lore: [
     ["L1", "Create a lorebook and add an entry", "", "data", "lorebooks/overview.md", surface("lorebook-library")],
@@ -297,67 +344,105 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       "Link the lorebook to a character so it comes along to every chat",
       "L1, P1",
       "data",
-      "lorebooks/linking-to-characters.md",
+      "lorebooks/linking-to-characters.md#assign-an-existing-lorebook",
     ],
-    ["L3", "Try the Keyword test on an entry", "L1", "hand", "lorebooks/entries.md"],
+    ["L3", "Try the Keyword test on an entry", "L1", "hand", "lorebooks/entries.md#the-keyword-test-tool"],
     [
       "L4",
       "Add the Lorebook Keeper and approve what it wrote",
       "L1, A1",
       "data",
-      "agents/approvals-and-agent-suite.md",
+      "agents/approvals-and-agent-suite.md#review-agent-writes-before-they-save",
     ],
     ["L5", "Turn on Memory Recall in a long chat", "C3", "data", "agents/memory.md", recall],
-    ["L6", "Make a chat summary", "C3", "data", "agents/memory.md"],
-    ["L7", "Turn on semantic search for a lorebook", "L1, M10", "data", "lorebooks/semantic-search.md"],
+    ["L6", "Make a chat summary", "C3", "data", "agents/memory.md#create-a-summary-entry"],
+    [
+      "L7",
+      "Turn on semantic search for a lorebook",
+      "L1, M10",
+      "data",
+      "lorebooks/semantic-search.md#set-up-semantic-search",
+    ],
     [
       "L8",
       "Add a Knowledge agent and give it a file to look things up in",
       "A1",
       "data",
-      "agents/knowledge-sources.md",
+      "agents/knowledge-sources.md#add-a-knowledge-agent-to-a-chat",
     ],
-    ["L9", "Link chats to one shared world with World Maps", "R3", "data", "agents/hierarchical-maps.md"],
+    [
+      "L9",
+      "Link chats to one shared world with World Maps",
+      "R3",
+      "data",
+      "agents/hierarchical-maps.md#link-chats-to-one-shared-world",
+    ],
     ["L10", "See which entries made it in, with Peek prompt", "L1, S2", "hand", "chats/peek-prompt.md", peek],
   ],
   story: [
-    ["S1", "Branch from a message to try another path", "C3", "data", "chats/branches.md"],
+    ["S1", "Branch from a message to try another path", "C3", "data", "chats/branches.md#branch-from-here"],
     ["S2", "Peek at the prompt the AI received", "C2/C3", "app", "chats/peek-prompt.md", peek],
-    ["S3", "Steer a reply with /guided", "C3", "hand", "chats/guided-and-impersonate.md"],
-    ["S4", "Let Impersonate write your reply", "C3, P3", "hand", "chats/guided-and-impersonate.md"],
-    ["S5", "Add a Quick reply next to Send", "C3", "hand", "chats/guided-and-impersonate.md"],
-    ["S6", "Use a slash command", "C2/C3", "hand", "chats/slash-commands.md"],
-    ["S7", "Hide a message from the AI", "C3", "hand", "chats/messages.md"],
+    ["S3", "Steer a reply with /guided", "C3", "hand", "chats/guided-and-impersonate.md#steer-a-reply-with-guided"],
+    [
+      "S4",
+      "Let Impersonate write your reply",
+      "C3, P3",
+      "hand",
+      "chats/guided-and-impersonate.md#write-your-reply-with-impersonate",
+    ],
+    [
+      "S5",
+      "Add a Quick reply next to Send",
+      "C3",
+      "hand",
+      "chats/guided-and-impersonate.md#add-quick-replies-next-to-send",
+    ],
+    ["S6", "Use a slash command", "C2/C3", "hand", "chats/slash-commands.md#how-slash-commands-work"],
+    ["S7", "Hide a message from the AI", "C3", "hand", "chats/messages.md#hide-a-message-from-the-ai"],
     [
       "S8",
       "Link a Conversation to a Roleplay so each knows what happened in the other",
       "C2, C3",
       "data",
-      "chats/connected-chats.md",
+      "chats/connected-chats.md#linking-a-conversation-to-a-roleplay-or-game-chat",
     ],
     [
       "S9",
       "Translate a message, or turn on automatic translation",
       "C2/C3",
       "data",
-      "integrations/message-translation.md",
+      "integrations/message-translation.md#translate-one-message",
     ],
-    ["S10", "Export part of a chat", "C3", "hand", "chats/export-import.md"],
   ],
   game: [
     ["C4", "Start a Game, where a game master runs the world", "C1", "data", "game/getting-started.md", start("game")],
-    ["Gm1", "Play your first turn", "C4", "hand", "game/getting-started.md"],
-    ["Gm2", "Roll dice and make a skill check", "Gm1", "hand", "game/dice-and-skill-checks.md"],
-    ["Gm3", "Pick MRPG class trees for a character", "Gm1", "hand", "game/mrpg-classes.md"],
-    ["Gm4", "Recruit a party member and check the inventory", "Gm1", "hand", "game/party-and-npcs.md"],
-    ["Gm5", "Travel on the map, and change the time or weather", "Gm1", "hand", "game/map-time-weather.md"],
-    ["Gm6", "Win a battle", "Gm1", "hand", "game/combat.md"],
-    ["Gm7", "Move or edit a HUD widget", "Gm1", "hand", "game/hud-widgets.md"],
-    ["Gm8", "Choose the music and sounds a game can use (Asset Browser)", "Gm1", "hand", "game/game-assets.md"],
-    ["Gm9", "End a session and start the next one", "Gm1", "hand", "game/sessions-and-saves.md"],
+    ["Gm1", "Play your first turn", "C4", "hand", "game/getting-started.md#play-your-first-turn"],
+    ["Gm2", "Roll dice and make a skill check", "Gm1", "hand", "game/dice-and-skill-checks.md#skill-checks"],
+    [
+      "Gm4",
+      "Recruit a party member and check the inventory",
+      "Gm1",
+      "hand",
+      "game/party-and-npcs.md#recruit-and-remove-party-members",
+    ],
+    [
+      "Gm5",
+      "Travel on the map, and change the time or weather",
+      "Gm1",
+      "hand",
+      "game/map-time-weather.md#move-your-party",
+    ],
+    ["Gm6", "Win a battle", "Gm1", "hand", "game/combat.md#starting-an-encounter"],
+    ["Gm9", "End a session and start the next one", "Gm1", "hand", "game/sessions-and-saves.md#end-a-session"],
   ],
   prompts: [
-    ["M1", "Save a chat's settings as a chat setup", "C3", "data", "chats/settings-profiles.md"],
+    [
+      "M1",
+      "Save a chat's settings as a chat setup",
+      "C3",
+      "data",
+      "chats/settings-profiles.md#save-chat-settings-into-a-chat-setup",
+    ],
     [
       "M2",
       "Start a chat in one step with Use a chat setup",
@@ -383,7 +468,13 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       "connections/decision-models.md",
       lib("connections"),
     ],
-    ["M6", "Make a lorebook entry fire on a Decision statement", "M5, L1", "hand", "connections/decision-models.md"],
+    [
+      "M6",
+      "Make a lorebook entry fire on a Decision statement",
+      "M5, L1",
+      "hand",
+      "lorebooks/entries.md#decision-activation",
+    ],
     [
       "M10",
       "Set up an embedding model, for search by meaning",
@@ -408,7 +499,7 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       "prompts/generation-parameters.md",
       lib("connections"),
     ],
-    ["M9", "Use a macro or {{#if}} in a prompt or entry", "M4/L1", "hand", "prompts/macros.md"],
+    ["M9", "Use a macro or {{#if}} in a prompt or entry", "M4/L1", "hand", "prompts/macros.md#conditions-with-macros"],
     [
       "A1",
       "Turn on agents in a chat and add one from the catalog",
@@ -444,7 +535,7 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       "appearance/chat-backgrounds.md",
       settings("appearance", "chat-backgrounds"),
     ],
-    ["T4", "Style one character's messages with Card CSS", "P1", "hand", "appearance/card-css-theming.md"],
+    ["T4", "Style one character's messages with Card CSS", "P1", "hand", "appearance/card-css-theming.md#quick-start"],
   ],
   extras: [
     [
@@ -463,44 +554,51 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       "media/tts-setup.md",
       lib("connections"),
     ],
-    ["X3", "Speak a message, or turn on auto-play", "X2", "hand", "media/tts-setup.md"],
+    ["X3", "Speak a message, or turn on auto-play", "X2", "hand", "media/tts-setup.md#speak-one-message"],
     ["X4", "Play music with Music DJ", "A1", "data", "media/music.md", surface("agent-catalog")],
-    ["X5", "Open Noodle and let characters post", "P1", "data", "agents/noodle.md"],
-    ["X6", "Let Noodle carry over into your chats", "X5", "data", "agents/noodle-settings.md"],
-    ["X7", "Give a character a 2D or 3D avatar (lips follow the voice)", "X2, A1", "hand", "agents/avatars.md"],
+    ["X5", "Open Noodle and let characters post", "P1", "data", "agents/noodle.md#open-noodle"],
     ["X9", "Download a backup", "", "hand", "data/backup-and-restore.md", settings("advanced", "backup-export")],
-    ["X10", "Open Achievements", "", "app", "home/achievements.md"],
+    ["X10", "Open Achievements", "", "app", "home/achievements.md#open-the-achievements-window"],
   ],
   workspace: [
-    ["C10", "Add a widget to Home, like Character of the day or Agents to try", "", "app", "home/welcome.md"],
-    ["C11", "Rearrange Chat settings and save it as your favorite layout", "C3", "app", "chats/chat-settings.md"],
-    ["KW1", "Keep two things open as tabs and switch between them", "C2/C3", "app", "home/tabs-and-drafts.md"],
-    ["KW2", "Put tabs in a group, then rename the group", "KW1", "app", "home/tabs-and-drafts.md"],
-    ["KW3", "Close a tab, then bring it back with Reopen closed tab", "KW1", "app", "home/tabs-and-drafts.md"],
+    [
+      "C10",
+      "Add a widget to Home, like Character of the day or Agents to try",
+      "",
+      "app",
+      "home/welcome.md#home-widgets",
+      // Show me rings Home's Widgets button instead of opening a guide (QC panel 8, V-13).
+      { kind: "ring", target: "home-widgets" },
+    ],
+    [
+      "C11",
+      "Rearrange Chat settings and save it as your favorite layout",
+      "C3",
+      "app",
+      "chats/settings-profiles.md#favorite-window-layouts",
+    ],
+    [
+      "KW1",
+      "Keep two things open as tabs and switch between them",
+      "C2/C3",
+      "app",
+      "home/tabs-and-drafts.md#find-your-tabs",
+    ],
     [
       "KW4",
       "Split view: drag a chat's character to the page edge and edit it beside the chat",
       "KW1, P1",
       "app",
-      "home/tabs-and-drafts.md",
+      "home/tabs-and-drafts.md#split-view-two-pages-at-once",
     ],
     [
-      "KW5",
-      "Open Settings in split view and change a setting while the chat stays open",
-      "KW4",
+      "KW7",
+      "On a phone: swipe the top bar to change tabs, and open All Tabs",
+      "KW1",
       "app",
-      "home/tabs-and-drafts.md",
+      "home/tabs-and-drafts.md#find-your-tabs",
     ],
-    [
-      "KW6",
-      "Leave an editor without saving, see the dot on its tab, come back and save",
-      "P1",
-      "hand",
-      "home/tabs-and-drafts.md",
-    ],
-    ["KW7", "On a phone: swipe the top bar to change tabs, and open All Tabs", "KW1", "app", "home/tabs-and-drafts.md"],
-  ],
-  library: [
+
     [
       "KL1",
       "Give a folder a color and a front picture",
@@ -508,25 +606,6 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       "data",
       "characters/library-organization.md",
       surface("character-library"),
-    ],
-  ],
-  weather: [
-    ["KR1", "Let the Illustrator paint each new place on its own", "G2, R3", "data", "media/illustrator-agent.md"],
-    [
-      "KR2",
-      "Have a Decision model check each reply for a new place or new weather",
-      "KR1, M5",
-      "data",
-      "media/illustrator-agent.md",
-    ],
-    ["KR3", "Turn on weather versions of backgrounds", "KR1/R4", "data", "media/illustrator-agent.md"],
-    [
-      "KR4",
-      "Use a theme with weather and watch it follow the story's weather",
-      "R3, KT1",
-      "hand",
-      "appearance/theme-weather.md",
-      settings("addons", "theme-library"),
     ],
   ],
   themes: [
@@ -538,8 +617,30 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       "appearance/custom-css-themes.md",
       settings("addons", "theme-library"),
     ],
-    ["KT2", "Give one chat, or one character, its own theme", "KT1", "data", "appearance/custom-css-themes.md"],
+    [
+      "KT2",
+      "Give one chat, or one character, its own theme",
+      "KT1",
+      "data",
+      "appearance/custom-css-themes.md#a-theme-for-one-chat",
+    ],
     ["KT3", "Ask Professor Mari to build a theme", "KT1, C7", "hand", "appearance/theme-author-guide.md", mari],
+
+    [
+      "KR1",
+      "Let the Illustrator paint each new place on its own",
+      "G2, R3",
+      "data",
+      "media/illustrator-agent.md#backgrounds-and-weather",
+    ],
+    [
+      "KR4",
+      "Use a theme with weather and watch it follow the story's weather",
+      "R3, KT1",
+      "hand",
+      "appearance/theme-weather.md",
+      settings("addons", "theme-library"),
+    ],
   ],
 };
 
@@ -554,6 +655,7 @@ export const THINGS_TO_TRY_TASKS: readonly ThingsToTryTask[] = DISCOVERY_TRAILS.
     show,
     ...(TOUCH_GUIDES[id] ? { touchGuide: TOUCH_GUIDES[id] } : {}),
     ...(OPTIONAL_TASKS.has(id) ? { optional: true } : {}),
+    ...(TOUCH_ONLY_TASKS.has(id) ? { device: "touch" as const } : {}),
   })),
 );
 
@@ -572,13 +674,16 @@ export const THINGS_TO_TRY_TRAIL_NAMES: Record<DiscoveryTrailId, string> = {
   look: "Look and feel",
   extras: "Voice, music and extras",
   workspace: "Your workspace",
-  library: "Library look",
-  weather: "Backgrounds and weather",
-  themes: "Themes",
+  themes: "Themes, backgrounds and weather",
 };
 
 export const thingsToTryTaskKey = (id: string) => `thingsToTry.task.${id.toLowerCase()}`;
 export const thingsToTryTrailKey = (trail: DiscoveryTrailId) => `thingsToTry.trail.${trail}`;
+
+/** Whether a task is offered on this device (`touch`: a phone or tablet). */
+export function taskFitsDevice(task: ThingsToTryTask, touch: boolean): boolean {
+  return task.device !== "touch" || touch;
+}
 
 export function isTaskUnlocked(task: ThingsToTryTask, done: ReadonlySet<string>): boolean {
   return task.after.every((group) => group.some((id) => done.has(id)));
@@ -600,8 +705,6 @@ const BASE_TRAIL_ORDER: readonly DiscoveryTrailId[] = [
   "themes",
   "game",
   "extras",
-  "library",
-  "weather",
 ];
 
 /** Core first, then the trail of the mode this person makes most chats in, then the rest. */
@@ -618,7 +721,7 @@ export function rankTrails(modes: ChatModeCounts | null, hotTrail: DiscoveryTrai
     order.splice(at, 0, trail);
   };
   if (favorite) lift(favorite, 1);
-  if (favorite === "roleplay") lift("weather", 2);
+  if (favorite === "roleplay") lift("themes", 2);
   if (hotTrail) lift(hotTrail, 0);
   return order;
 }
@@ -648,14 +751,13 @@ export function pickNextTasks(
   skipped: ReadonlySet<string>,
   trails: readonly DiscoveryTrailId[],
   count = 3,
+  touch = false,
 ): ThingsToTryTask[] {
-  const open = (task: ThingsToTryTask) => !done.has(task.id) && !skipped.has(task.id) && isTaskUnlocked(task, done);
+  const open = (task: ThingsToTryTask) =>
+    !done.has(task.id) && !skipped.has(task.id) && isTaskUnlocked(task, done) && taskFitsDevice(task, touch);
   const picked: ThingsToTryTask[] = THINGS_TO_TRY_TASKS.filter(
     (task) => task.trail === "core" && open(task) && coreTaskNeeded(task, done),
-  ).slice(
-    0,
-    count,
-  );
+  ).slice(0, count);
   const queues = trails
     .filter((trail) => trail !== "core")
     .map((trail) => THINGS_TO_TRY_TASKS.filter((task) => task.trail === trail && open(task)));
@@ -669,9 +771,14 @@ export function pickNextTasks(
   return picked;
 }
 
-/** Trails whose every task is done (skipped ones don't count; optional ones aren't needed). */
-export function finishedTrails(done: ReadonlySet<string>): DiscoveryTrailId[] {
+/**
+ * Trails whose every task is done (skipped ones don't count; optional ones aren't needed, and neither is a task for
+ * another kind of device).
+ */
+export function finishedTrails(done: ReadonlySet<string>, touch = false): DiscoveryTrailId[] {
   return DISCOVERY_TRAILS.filter((trail) =>
-    THINGS_TO_TRY_TASKS.filter((task) => task.trail === trail.id && !task.optional).every((task) => done.has(task.id)),
+    THINGS_TO_TRY_TASKS.filter(
+      (task) => task.trail === trail.id && !task.optional && taskFitsDevice(task, touch),
+    ).every((task) => done.has(task.id)),
   ).map((trail) => trail.id);
 }

@@ -6,7 +6,15 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { explorerAchievementEvent, type DiscoveryProgressResponse } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
-import { coreTaskNeeded, finishedTrails, pickNextTasks, rankTrails, THINGS_TO_TRY_TASKS } from "../lib/things-to-try";
+import {
+  coreTaskNeeded,
+  finishedTrails,
+  pickNextTasks,
+  rankTrails,
+  taskFitsDevice,
+  THINGS_TO_TRY_TASKS,
+} from "../lib/things-to-try";
+import { useMatchMedia } from "./use-match-media";
 import {
   hotTrail,
   markExplorerSent,
@@ -89,8 +97,10 @@ export function useThingsToTry(enabled = true, { reuse = false }: { reuse?: bool
   const skipped = useMemo(() => new Set(Object.keys(state.skipped)), [state.skipped]);
   const ticked = useMemo(() => new Set(Object.keys(state.ticked)), [state.ticked]);
   const trails = useMemo(() => rankTrails(query.data?.modes ?? null, hotTrail(state)), [query.data?.modes, state]);
-  const next = useMemo(() => pickNextTasks(done, skipped, trails), [done, skipped, trails]);
-  const finished = useMemo(() => finishedTrails(done), [done]);
+  // A phone gesture is offered only where it works (V-23).
+  const touch = useMatchMedia("(pointer: coarse)");
+  const next = useMemo(() => pickNextTasks(done, skipped, trails, 3, touch), [done, skipped, trails, touch]);
+  const finished = useMemo(() => finishedTrails(done, touch), [done, touch]);
   // Core tasks done, or no longer needed because what they lead to is done.
   const coreSettled = useMemo(
     () => CORE_TASKS.filter((task) => done.has(task.id) || !coreTaskNeeded(task, done)),
@@ -120,8 +130,9 @@ export function useThingsToTry(enabled = true, { reuse = false }: { reuse?: bool
     trails,
     finished,
     modes: query.data?.modes ?? null,
-    doneCount: THINGS_TO_TRY_TASKS.filter((task) => done.has(task.id)).length,
-    total: THINGS_TO_TRY_TASKS.length,
+    touch,
+    doneCount: THINGS_TO_TRY_TASKS.filter((task) => done.has(task.id) && taskFitsDevice(task, touch)).length,
+    total: THINGS_TO_TRY_TASKS.filter((task) => taskFitsDevice(task, touch)).length,
     /** The core trail ("start here"), which a new person is counted against until it is finished (p1-14). */
     coreDoneCount: coreSettled.length,
     coreTotal: CORE_TASKS.length,

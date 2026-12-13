@@ -2,6 +2,7 @@ import type { AchievementDefinition, AchievementEvent } from "../types/achieveme
 import {
   DISCOVERY_TRAILS,
   GUIDE_QUEST_GROUPS,
+  RETIRED_DISCOVERY_TRAILS,
   explorerAchievementEvent,
   guideQuestAchievementEvent,
 } from "./discovery-trails.js";
@@ -170,7 +171,7 @@ export const ACHIEVEMENT_DEFINITIONS: AchievementDefinition[] = [
 
 // One per "Things to try" trail, unlocked when every task in it is done.
 ACHIEVEMENT_DEFINITIONS.push(
-  ...DISCOVERY_TRAILS.map((trail): AchievementDefinition => ({
+  ...[...DISCOVERY_TRAILS, ...RETIRED_DISCOVERY_TRAILS].map((trail): AchievementDefinition => ({
     id: `explorer_${trail.id}`,
     titleKey: `achievements.definitions.explorer.${trail.id}.title`,
     title: trail.title,

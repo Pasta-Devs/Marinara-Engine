@@ -41,14 +41,17 @@ export const DISCOVERY_TRAILS = [
     description: "Finished the Voice, music and extras trail.",
   },
   { id: "workspace", part: "kolacheee", title: "Tab Hoarder", description: "Finished the Workspace trail." },
-  { id: "library", part: "kolacheee", title: "Neat Freak", description: "Finished the Library look trail." },
-  {
-    id: "weather",
-    part: "kolacheee",
-    title: "Storm Chaser",
-    description: "Finished the Backgrounds and weather trail.",
-  },
   { id: "themes", part: "kolacheee", title: "Dress To Impress", description: "Finished the Themes trail." },
+] as const;
+
+/**
+ * Trails folded into others when Things to try was trimmed (QC panel 8, O-07): Library look went into Your workspace,
+ * Backgrounds and weather into Themes. Their Explorer achievements stay defined, so one already earned still shows;
+ * nothing new earns them.
+ */
+export const RETIRED_DISCOVERY_TRAILS = [
+  { id: "library", title: "Neat Freak", description: "Finished the Library look trail." },
+  { id: "weather", title: "Storm Chaser", description: "Finished the Backgrounds and weather trail." },
 ] as const;
 
 export type DiscoveryTrailId = (typeof DISCOVERY_TRAILS)[number]["id"];
