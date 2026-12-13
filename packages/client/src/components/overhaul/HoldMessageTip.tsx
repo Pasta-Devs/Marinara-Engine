@@ -23,6 +23,14 @@ import { MESSAGE_HOLD_EVENT } from "./MobileMessageSheet";
 
 const EDGE = 8;
 
+/** The chat this tip is about is on screen: not hidden behind a Library page or the Docs (QC panel 8, p1-13). */
+function chatShown(mode: string): boolean {
+  const root = document.querySelector<HTMLElement>(`[data-chat-mode="${mode}"]`);
+  if (!root || root.closest("[hidden], [inert]")) return false;
+  const box = root.getBoundingClientRect();
+  return box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < window.innerHeight;
+}
+
 function textFieldFocused(): boolean {
   const active = document.activeElement;
   if (!(active instanceof HTMLElement)) return false;
@@ -69,6 +77,8 @@ export function HoldMessageTip({ armed, mode }: { armed: boolean; mode: string }
   // keyboard goes down, and shows a moment after.
   const keyboardOpen = useKeyboardOpen();
   const [open, setOpen] = useState(false);
+  // Bumped while the tip waits for its chat to show again, so the check below runs again.
+  const [recheck, setRecheck] = useState(0);
   // Pressed past: hidden until the chat opens again, so it doesn't jump back over what you went to do.
   const [steppedAside, setSteppedAside] = useState(false);
   const activeChatId = useChatStore((state) => state.activeChatId);
@@ -92,10 +102,27 @@ export function HoldMessageTip({ armed, mode }: { armed: boolean; mode: string }
     const timer = window.setTimeout(() => {
       // Never over a modal sheet or dialog (it would sit above it, out of VoiceOver's reach): wait, unread.
       if (document.querySelector('[aria-modal="true"]')) return;
+      // Left the chat meanwhile (Library, Docs): wait, unread, until it shows again.
+      if (!activeChatId || !chatShown(mode)) return;
       if (claimFirstRunSlot("hold-tip")) setOpen(true);
     }, 900);
     return () => window.clearTimeout(timer);
-  }, [armed, covered, keyboardOpen, open, seen, slotTaken, steppedAside]);
+  }, [activeChatId, armed, covered, keyboardOpen, mode, open, recheck, seen, slotTaken, steppedAside]);
+
+  // Leaving the chat while it shows puts it away unread; it comes back in the chat.
+  useEffect(() => {
+    if (open || seen || !armed) return;
+    // Waiting for the chat to show again: look now and then (the timer above runs once per change).
+    const timer = window.setInterval(() => setRecheck((n) => n + 1), 1500);
+    return () => window.clearInterval(timer);
+  }, [armed, open, seen]);
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setInterval(() => {
+      if (!chatShown(mode)) setOpen(false);
+    }, 400);
+    return () => window.clearInterval(timer);
+  }, [mode, open]);
 
   useEffect(() => {
     if (!open) return;
