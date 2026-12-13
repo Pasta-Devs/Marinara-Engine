@@ -1091,6 +1091,9 @@ export function AgentEditor() {
   const [localTriggerLorebooksForAgentCalls, setLocalTriggerLorebooksForAgentCalls] = useState(false);
   const [localBatchWithOtherAgents, setLocalBatchWithOtherAgents] = useState(true);
   const [localSourceFileIds, setLocalSourceFileIds] = useState<string[]>([]);
+  /** The selection as of the last render, for a slow file delete to read when it finishes. */
+  const localSourceFileIdsRef = useRef(localSourceFileIds);
+  localSourceFileIdsRef.current = localSourceFileIds;
   const [localSearchFilesByPage, setLocalSearchFilesByPage] = useState(false);
   const [localAutoGenerateAvatars, setLocalAutoGenerateAvatars] = useState(false);
   const [localIncludeOutfitInAvatars, setLocalIncludeOutfitInAvatars] = useState(true);
@@ -3987,10 +3990,12 @@ export function AgentEditor() {
                                     const agentId = activeAgentDetailIdRef.current;
                                     deleteSource.mutate(src.id, {
                                       onSuccess: () => {
+                                        // The file may have been selected or saved while the delete ran: check it now.
                                         if (activeAgentDetailIdRef.current !== agentId) return;
+                                        if (!localSourceFileIdsRef.current.includes(src.id)) return;
                                         setLocalSourceFileIds((prev) => prev.filter((id) => id !== src.id));
                                         // The server keeps the id in the agent's saved settings: dropping it is an edit.
-                                        if (selected) markDirty();
+                                        markDirty();
                                       },
                                     });
                                   }}

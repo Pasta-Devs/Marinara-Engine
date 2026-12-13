@@ -805,6 +805,47 @@ test("deleting a selected knowledge file marks the agent unsaved", async ({ page
   }
 });
 
+// A file selected and saved while its delete runs is still dropped from the agent when the delete finishes.
+test("a knowledge file selected and saved during its delete marks the agent unsaved", async ({ page, request }) => {
+  const file = `e2e-delete-select-${Date.now()}.txt`;
+  const fileId = await uploadKnowledgeFile(request, file);
+  const id = await createAgent(request, "knowledge-retrieval");
+  let releaseDelete!: () => void;
+  const deleteGate = new Promise<void>((resolve) => (releaseDelete = resolve));
+  try {
+    const { status } = await openAgent(page, id);
+    const path = `/api/knowledge-sources/${fileId}`;
+    await page.route(`**${path}`, async (route) => {
+      if (route.request().method() === "DELETE") await deleteGate;
+      await route.continue();
+    });
+    const pendingDelete = page.waitForRequest(
+      (req) => req.method() === "DELETE" && new URL(req.url()).pathname === path,
+    );
+    const deleted = page.waitForResponse(
+      (response) => response.request().method() === "DELETE" && new URL(response.url()).pathname === path,
+    );
+    const fileButton = page.locator("button", { hasText: file });
+    await fileButton.locator("..").getByTitle("Delete file", { exact: true }).click();
+    await pendingDelete;
+    await fileButton.click();
+    await page.keyboard.press("Control+s");
+    await expect(status).toHaveAttribute("data-state", "saved");
+    expect((await savedSettings(request, id)).sourceFileIds).toEqual([fileId]);
+    releaseDelete();
+    expect((await deleted).ok()).toBeTruthy();
+    await expect(fileButton).toHaveCount(0);
+    await expect(status).toHaveAttribute("data-state", "dirty");
+    await page.keyboard.press("Control+s");
+    await expect(status).toHaveAttribute("data-state", "saved");
+    expect((await savedSettings(request, id)).sourceFileIds ?? []).toEqual([]);
+  } finally {
+    releaseDelete();
+    await request.delete(`/api/agents/${id}`);
+    await request.delete(`/api/knowledge-sources/${fileId}`);
+  }
+});
+
 // A delete that finishes after another agent opened leaves that agent alone.
 test("a knowledge file delete that finishes after another agent opens leaves that agent clean", async ({
   page,
