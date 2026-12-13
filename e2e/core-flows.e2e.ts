@@ -4850,7 +4850,7 @@ test("Character-sheet generation offers the saved neutral full-body sprite as an
     await openImagesSubsection(editor, "Character Sheet");
     const create = editor
       .locator('[data-editor-subsection="character-sheet"]')
-      .getByRole("button", { name: "Create with AI" });
+      .getByRole("button", { name: "Generate with AI" });
     await editor.getByRole("button", { name: "Manage", exact: true }).click();
     await create.click();
     const dialog = page.getByRole("dialog", { name: "Create Character Sheet" });
@@ -5015,7 +5015,7 @@ test("Persona sheets accept neutral full-body references and save the result", a
     await openImagesSubsection(editor, "Character Sheet");
     const create = editor
       .locator('[data-editor-subsection="character-sheet"]')
-      .getByRole("button", { name: "Create with AI", exact: true });
+      .getByRole("button", { name: "Generate with AI", exact: true });
     // Personas share the character's compact sheet section, which opens with Manage.
     await editor.getByRole("button", { name: "Manage", exact: true }).click();
     await create.click();
@@ -5283,7 +5283,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
     await expect(editor.getByRole("heading", { name: "Choose from Character Gallery", exact: true })).toHaveCount(0);
     await editor
       .locator('[data-editor-subsection="character-sheet"]')
-      .getByRole("button", { name: "Create with AI", exact: true })
+      .getByRole("button", { name: "Generate with AI", exact: true })
       .click();
     const sheetDialog = page.getByRole("dialog", { name: "Create Character Sheet" });
     await expect(sheetDialog).toBeVisible();
@@ -5310,10 +5310,10 @@ test("Character and persona sheets persist an explicit reference choice and fall
     await editor.getByRole("button", { name: "Cancel selection", exact: true }).click();
     await editor
       .locator('[data-editor-subsection="gallery"]')
-      .getByRole("button", { name: "Create with AI", exact: true })
+      .getByRole("button", { name: "Generate with AI", exact: true })
       .click();
-    // The gallery's Create with AI has its own title and a Type picker that starts on Character sheet (#9379).
-    const galleryCreateDialog = page.getByRole("dialog", { name: "Create with AI", exact: true });
+    // The gallery's Generate with AI has its own title and a Type picker that starts on Character sheet (#9379).
+    const galleryCreateDialog = page.getByRole("dialog", { name: "Generate with AI", exact: true });
     await expect(galleryCreateDialog).toBeVisible();
     await expect(galleryCreateDialog.getByText("Character Sheet Prompt", { exact: true })).toBeVisible();
     await galleryCreateDialog.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -5338,7 +5338,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
     await expect(personaEditor.getByRole("switch", { name: "Use character sheet" })).toBeChecked();
     await personaEditor
       .locator('[data-editor-subsection="character-sheet"]')
-      .getByRole("button", { name: "Create with AI", exact: true })
+      .getByRole("button", { name: "Generate with AI", exact: true })
       .click();
     await expect(sheetDialog).toBeVisible();
     await sheetDialog.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -5353,7 +5353,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
     await personaEditor.getByRole("button", { name: "Cancel selection", exact: true }).click();
     await personaEditor
       .locator('[data-editor-subsection="gallery"]')
-      .getByRole("button", { name: "Create with AI", exact: true })
+      .getByRole("button", { name: "Generate with AI", exact: true })
       .click();
     await expect(galleryCreateDialog).toBeVisible();
     await galleryCreateDialog.getByRole("button", { name: "Cancel", exact: true }).click();

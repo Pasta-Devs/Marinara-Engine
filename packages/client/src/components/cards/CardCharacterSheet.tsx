@@ -157,7 +157,7 @@ export function CardCharacterSheetSection({
               className="mari-editor-action mari-editor-action--primary inline-flex w-full justify-center disabled:cursor-wait disabled:opacity-60"
             >
               <Wand2 size="0.875rem" />
-              {localizeUi("ui.characters.charactersheet.createWithAi")}
+              {localizeUi("ui.characters.charactersheet.generateWithAi")}
             </button>
 
             <ImageUploadDropzone
