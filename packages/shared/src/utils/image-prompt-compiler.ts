@@ -280,15 +280,19 @@ function compileImagePromptPass(
 
   for (const part of positiveParts) {
     const shouldDistill = part.sourcePrompt && !preserveGeneratedPrompt;
+    // A lead the user saved stays positive and keeps its wording ("No Face on …", "Draw a portrait of …").
+    const keepAsWritten = part.sourcePrompt && input.preserveSourcePrompt === true;
     for (const fragment of splitPromptFragments(part.value, fragmentMode, shouldDistill)) {
-      const negative = extractNegativeFragment(fragment);
+      const negative = keepAsWritten ? null : extractNegativeFragment(fragment);
       if (negative) {
         negativeFragments.push(...splitNegativePromptItems(negative));
         movedNegativeFragments.push(fragment);
-      } else if (hasAvoidInstructionPrefix(fragment)) {
+      } else if (!keepAsWritten && hasAvoidInstructionPrefix(fragment)) {
         movedNegativeFragments.push(fragment);
       } else {
-        const clean = cleanPromptFragment(fragment, promptMode);
+        const clean = keepAsWritten
+          ? fragment.replace(/\s+/g, " ").replace(/[.]+$/g, "").trim()
+          : cleanPromptFragment(fragment, promptMode);
         if (part.hardPrefix) {
           hardPrefixFragments.push(clean);
         } else {

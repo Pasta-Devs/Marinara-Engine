@@ -1250,7 +1250,7 @@ export function useCharacterCardActions({
           />
           <AvatarGenerationModal
             open={galleryCreateOpen}
-            title={localizeUi("ui.characters.charactersheet.generateWithAi")}
+            title={localizeUi("ui.characters.charactersheet.createWithAi")}
             entityName={formData.name || localizeUi("ui.characters.charactersheet.characterFallback")}
             galleryCreate={{
               seeds: galleryCreateSeeds(

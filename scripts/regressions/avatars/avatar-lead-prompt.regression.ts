@@ -93,6 +93,25 @@ for (const promptMode of ["natural", "danbooru"] as const) {
   assert.ok(compiled.prompt.includes(appearance), `${promptMode}: the outfit picture keeps the appearance`);
 }
 
+// #10752: a saved lead (preserveSourcePrompt) keeps its wording and stays positive: a name that starts with "No" is
+// not read as an exclusion, and an instruction such as "Draw a portrait of" is not trimmed.
+for (const profile of DEFAULT_IMAGE_STYLE_PROFILES.filter((entry) =>
+  ["auto", "anime", "danbooru", "realistic", "off"].includes(entry.id),
+)) {
+  for (const lead of ["No Face on a plain white background", "Draw a portrait of Mira"]) {
+    const compiled = compileImagePrompt({
+      kind: "avatar",
+      prompt: lead,
+      preserveSourcePrompt: true,
+      userPositive: appearance,
+      styleProfiles: { defaultProfileId: profile.id, profiles: DEFAULT_IMAGE_STYLE_PROFILES },
+      styleProfileId: profile.id,
+    });
+    assert.ok(compiled.prompt.includes(lead), `${profile.id}: "${lead}" is sent as written: ${compiled.prompt}`);
+    assert.ok(!compiled.negativePrompt.includes("plain white"), `${profile.id}: nothing moves to the negatives`);
+  }
+}
+
 // #10752: through the routes, a saved override replaces the lead, a blank one sends none, and a paused one or a reset
 // brings the built-in text back. Keys that are not marked allowEmpty still refuse a blank template.
 const fixtureDir = mkdtempSync(join(tmpdir(), "marinara-avatar-lead-overrides-"));

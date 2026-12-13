@@ -30,6 +30,7 @@ export interface PromptOverrideDetail {
   key: string;
   label: string | null;
   description: string;
+  allowEmpty?: boolean;
   variables: PromptOverrideVariable[];
   override: PromptOverrideRow | null;
 }

@@ -518,7 +518,7 @@ export function CardGalleryTab({
               className="mari-editor-action mari-editor-action--primary inline-flex max-sm:w-full max-sm:justify-center"
             >
               <Wand2 size="0.875rem" />
-              {localizeUi("ui.characters.charactersheet.generateWithAi")}
+              {localizeUi("ui.characters.charactersheet.createWithAi")}
             </button>
           </div>
 

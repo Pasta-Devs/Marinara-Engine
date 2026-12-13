@@ -237,7 +237,9 @@ function PromptOverridesEditorBody({
   );
 
   useEffect(() => {
-    if (!selectedKey || !defaultQuery.data || detailQuery.isLoading) return;
+    // Both must have loaded: without the saved template, the built-in one would stand in for it, and a cleared draft
+    // could then replace a saved template it never showed.
+    if (!selectedKey || !defaultQuery.data || !detailQuery.data) return;
     // Activity reconnects effects when returning from Topics; unchanged source must not replace a draft.
     if (
       appliedSource.current?.key === selectedKey &&
@@ -250,7 +252,7 @@ function PromptOverridesEditorBody({
     setEnabled(sourceEnabled);
     setHydratedKey(selectedKey);
     setLastError(null);
-  }, [defaultQuery.data, detailQuery.isLoading, selectedKey, sourceEnabled, sourceTemplate]);
+  }, [defaultQuery.data, detailQuery.data, selectedKey, sourceEnabled, sourceTemplate]);
 
   const insertVariable = (name: string) => {
     const token = "$" + "{" + name + "}";

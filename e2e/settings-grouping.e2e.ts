@@ -118,10 +118,10 @@ test("Images and video remain configurable without Illustrator and prompt lists 
 });
 
 test("A template that may be blank saves blank only once it has loaded", async ({ page }) => {
-  // #10752: keys marked allowEmpty can be saved blank. If the built-in template fails to load, the draft is still
-  // empty, and saving it would wipe the saved template, so Save waits until the draft was filled.
-  let defaultFails = true;
-  let failedDefaults = 0;
+  // #10752: keys marked allowEmpty can be saved blank. If the saved or the built-in template fails to load, a cleared
+  // draft could replace a saved template the editor never showed, so Save waits until both loaded.
+  let failing: "default" | "detail" | null = "default";
+  let failures = 0;
   await page.route("**/api/prompt-overrides**", (route) => {
     const request = route.request();
     expect(request.method()).toBe("GET");
@@ -131,35 +131,41 @@ test("A template that may be blank saves blank only once it has loaded", async (
       return route.fulfill({
         json: [{ ...entry, variables: [], allowEmpty: true, hasOverride: true, enabled: true, updatedAt: null }],
       });
-    if (path.endsWith("/default") && defaultFails) {
-      failedDefaults += 1;
+    const isDefault = path.endsWith("/default");
+    if (failing === (isDefault ? "default" : "detail")) {
+      failures += 1;
       return route.fulfill({ status: 500, json: { error: "boom" } });
     }
-    if (path.endsWith("/default"))
-      return route.fulfill({ json: { key: entry.key, template: "Built-in lead", exampleContext: {} } });
+    if (isDefault) return route.fulfill({ json: { key: entry.key, template: "Built-in lead", exampleContext: {} } });
     return route.fulfill({
       json: { ...entry, variables: [], allowEmpty: true, override: { template: "Saved lead", enabled: true } },
     });
   });
-  await page.goto("/");
   const pane = page.locator(".mari-settings-panel-chrome");
-  await pane.getByRole("tab", { name: "Images & Video", exact: true }).click();
-  await pane.locator("#settings-topic-prompt-overrides").click();
   const overrides = pane.locator("section#settings-section-prompt-overrides[data-settings-section]");
-  await overrides.getByRole("button", { name: "Image prompt templates", exact: true }).click();
   const save = overrides.getByRole("button", { name: "Save", exact: true });
   const draft = overrides.locator("textarea");
-  // The client retries once; wait until both requests failed and the query settled.
-  await expect.poll(() => failedDefaults).toBe(2);
-  await page.waitForTimeout(500);
-  await expect(draft).toHaveValue("");
-  await expect(save).toBeDisabled();
+  const openTemplates = async () => {
+    await pane.getByRole("tab", { name: "Images & Video", exact: true }).click();
+    await pane.locator("#settings-topic-prompt-overrides").click();
+    await overrides.getByRole("button", { name: "Image prompt templates", exact: true }).click();
+  };
 
-  defaultFails = false;
-  await page.reload();
-  await pane.getByRole("tab", { name: "Images & Video", exact: true }).click();
-  await pane.locator("#settings-topic-prompt-overrides").click();
-  await overrides.getByRole("button", { name: "Image prompt templates", exact: true }).click();
+  await page.goto("/");
+  for (const next of ["detail", null] as const) {
+    await openTemplates();
+    // The client retries once; wait until both requests failed and the query settled.
+    await expect.poll(() => failures).toBe(2);
+    await page.waitForTimeout(500);
+    await expect(draft).not.toHaveValue("Built-in lead");
+    await draft.fill("");
+    await expect(save).toBeDisabled();
+    failing = next;
+    failures = 0;
+    await page.reload();
+  }
+
+  await openTemplates();
   await expect(draft).toHaveValue("Saved lead");
   await expect(save).toBeDisabled();
   await draft.fill("");

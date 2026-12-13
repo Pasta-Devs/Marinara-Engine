@@ -910,7 +910,7 @@ export function usePersonaCardActions({
           />
           <AvatarGenerationModal
             open={galleryCreateOpen}
-            title={localizeUi("ui.characters.charactersheet.generateWithAi")}
+            title={localizeUi("ui.characters.charactersheet.createWithAi")}
             entityName={personaForm.name || localizeUi("ui.characters.charactersheet.characterFallback")}
             galleryCreate={{
               seeds: galleryCreateSeeds(
