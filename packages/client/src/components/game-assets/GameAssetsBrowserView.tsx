@@ -37,6 +37,7 @@ import { resolveGameAssetFileUrl } from "../../lib/game-asset-urls";
 import { saveExportUrl } from "../../lib/file-download";
 import { useUIStore } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
+import { useDismiss } from "../../hooks/use-dismiss";
 import { gameArtFamily } from "@marinara-engine/shared";
 import { useChat, useUpdateChatMetadata } from "../../hooks/use-chats";
 import { parseChatMetadata } from "../../lib/chat-display";
@@ -346,22 +347,15 @@ export function GameAssetsBrowserView({
     return () => window.removeEventListener("keydown", handler);
   }, [isBrowserVisible, handleSelectAll, handleClearSelection, selectedPaths.size]);
 
+  // A press outside the folder menu, or Escape, closes it. A press on the folder's mark closes it and the click opens
+  // it again, as before. It stays where the mark was, so a scroll closes it too.
+  useDismiss(folderSelectionMenuRef, !!folderSelectionMenu, () => setFolderSelectionMenu(null), { back: false });
   useEffect(() => {
     if (!folderSelectionMenu) return;
-    const handler = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (!folderSelectionMenuRef.current?.contains(target)) {
-        setFolderSelectionMenu(null);
-      }
-    };
     const onScroll = () => setFolderSelectionMenu(null);
-    const raf = requestAnimationFrame(() => {
-      document.addEventListener("mousedown", handler);
-      window.addEventListener("scroll", onScroll, true);
-    });
+    const raf = requestAnimationFrame(() => window.addEventListener("scroll", onScroll, true));
     return () => {
       cancelAnimationFrame(raf);
-      document.removeEventListener("mousedown", handler);
       window.removeEventListener("scroll", onScroll, true);
     };
   }, [folderSelectionMenu]);
@@ -732,7 +726,10 @@ export function GameAssetsBrowserView({
             ? {
                 active: assetSelectionMode,
                 excludedCount: gameAssetExcludedFolders.length,
-                onToggle: () => setAssetSelectionMode((active) => !active),
+                onToggle: () => {
+                  setAssetSelectionMode((active) => !active);
+                  setFolderSelectionMenu(null);
+                },
               }
             : undefined
         }

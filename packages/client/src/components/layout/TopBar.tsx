@@ -48,6 +48,7 @@ import { LocalMusicPlayer } from "../chat/LocalMusicPlayer";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { useMariAppearancePack } from "../../hooks/use-mari-appearance-pack";
 import { usePullToOpenOmnibar } from "../../hooks/use-pull-to-open-omnibar";
+import { useDismiss } from "../../hooks/use-dismiss";
 import { useMariEdgeGlow } from "../../hooks/use-mari-presence";
 import type { MariEdgeGlow } from "../../lib/mari-presence-seen";
 import type { PullTarget } from "../../lib/pull-to-open";
@@ -815,11 +816,6 @@ function TopbarMoreMenu({
   const menuId = useId();
   const label = t("navigation.topbar.more");
 
-  const close = useCallback((restoreFocus: boolean) => {
-    setOpen(false);
-    if (restoreFocus) requestAnimationFrame(() => triggerRef.current?.focus());
-  }, []);
-
   const openMenu = (focus: "first" | "last" | null) => {
     setMenuTop(Math.round(headerRef.current?.getBoundingClientRect().bottom ?? 48));
     initialFocusRef.current = focus;
@@ -838,20 +834,23 @@ function TopbarMoreMenu({
     const activeRow = rows.find((row) => row.dataset.active === "true");
     (target === "last" ? rows.at(-1) : target === "first" ? rows[0] : (activeRow ?? rows[0]))?.focus();
 
-    const closeOnOutsidePress = (event: PointerEvent) => {
-      const node = event.target;
-      if (!(node instanceof Node)) return;
-      if (triggerRef.current?.contains(node) || menuRef.current?.contains(node)) return;
-      setOpen(false);
-    };
     const closeOnViewportChange = () => setOpen(false);
-    document.addEventListener("pointerdown", closeOnOutsidePress);
     window.addEventListener("orientationchange", closeOnViewportChange);
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutsidePress);
-      window.removeEventListener("orientationchange", closeOnViewportChange);
-    };
+    return () => window.removeEventListener("orientationchange", closeOnViewportChange);
   }, [open]);
+  // Escape and a press outside close it; focus that was in the menu goes back to More. More toggles the menu itself.
+  useDismiss(
+    menuRef,
+    open,
+    () => {
+      const active = menuRef.current?.ownerDocument.activeElement;
+      setOpen(false);
+      if (!active || active === active.ownerDocument.body || menuRef.current?.contains(active)) {
+        triggerRef.current?.focus();
+      }
+    },
+    { openerRef: triggerRef, openerInside: true, back: false },
+  );
 
   const handleTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
@@ -880,23 +879,17 @@ function TopbarMoreMenu({
         event.preventDefault();
         focusAt(rows.length - 1);
         break;
-      case "Escape":
-        if (event.nativeEvent.isComposing) return;
-        event.preventDefault();
-        event.stopPropagation();
-        close(true);
-        break;
       case "Tab":
         // Let native traversal continue from the trigger after the portal closes.
         triggerRef.current?.focus();
-        close(false);
+        setOpen(false);
         break;
     }
   };
 
   const select = (item: TopbarOverflowItem) => {
     if (!item.key.startsWith("extension:")) triggerRef.current?.focus({ preventScroll: true });
-    close(false);
+    setOpen(false);
     item.onSelect();
     requestAnimationFrame(() => {
       if (document.activeElement === document.body) triggerRef.current?.focus({ preventScroll: true });
@@ -962,7 +955,7 @@ function TopbarMoreMenu({
         ref={triggerRef}
         type="button"
         data-topbar-more=""
-        onClick={() => (open ? close(false) : openMenu(null))}
+        onClick={() => (open ? setOpen(false) : openMenu(null))}
         onKeyDown={handleTriggerKeyDown}
         aria-haspopup="menu"
         aria-expanded={open}
