@@ -588,7 +588,7 @@ export async function snapshotLauncherData({
   // The daily automatic backups in DATA_DIR/backups are zips of this same data.
   // Copying them grew every update snapshot by each one kept (25 GB with five,
   // #9861). Manual and pre-import backups there are still copied. The names follow
-  // isAutomaticBackupFilename in automatic-backup-retention.ts, plus the .pending
+  // isAutomaticBackupFilename in automatic-backup-rules.ts, plus the .pending
   // file written during a run and the legacy .previous copy.
   const backupsDir = resolve(dataDir, "backups");
   const isAutomaticBackup = (path) => {

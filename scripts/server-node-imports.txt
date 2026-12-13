@@ -23,13 +23,17 @@ packages/server/src/middleware/ip-allowlist.ts
 packages/server/src/middleware/privileged-gate.ts
 packages/server/src/middleware/refused-devices.ts
 packages/server/src/platform/archive.ts
+packages/server/src/platform/background-library-organization-file.ts
 packages/server/src/platform/client-static-config.ts
 packages/server/src/platform/compromised-certificate-authorities.ts
 packages/server/src/platform/data-layout.ts
 packages/server/src/platform/durable-file.ts
 packages/server/src/platform/env.ts
+packages/server/src/platform/game-scene-video-files.ts
 packages/server/src/platform/http-client.ts
+packages/server/src/platform/local-music-folder.ts
 packages/server/src/platform/open-folder-in-file-manager.ts
+packages/server/src/platform/parameter-refusals-file.ts
 packages/server/src/platform/process.ts
 packages/server/src/platform/runtime-memory.ts
 packages/server/src/platform/seed-backgrounds.ts
@@ -37,6 +41,7 @@ packages/server/src/platform/seed-game-assets.ts
 packages/server/src/platform/session-postmortem.ts
 packages/server/src/platform/storage-blocked-server.ts
 packages/server/src/platform/taskbar-shortcut-migration.ts
+packages/server/src/platform/toapis-task-receipts.ts
 packages/server/src/platform/writer-boot-id-cache.ts
 packages/server/src/platform/writer-lease.ts
 packages/server/src/routes/admin.routes.ts
@@ -76,7 +81,6 @@ packages/server/src/routes/spotify-auth.routes.ts
 packages/server/src/routes/sprites.routes.ts
 packages/server/src/routes/themes.routes.ts
 packages/server/src/routes/updates.routes.ts
-packages/server/src/services/agents/agent-executor.ts
 packages/server/src/services/agents/custom-agent-repositories.service.ts
 packages/server/src/services/audio/generative-audio.service.ts
 packages/server/src/services/avatars/classifier/emotion-model.worker.ts
@@ -88,7 +92,6 @@ packages/server/src/services/avatars/generation/generation-context.ts
 packages/server/src/services/avatars/generation/mesh-layer-builder.ts
 packages/server/src/services/avatars/storage.ts
 packages/server/src/services/background-library-meta.ts
-packages/server/src/services/background-library-organization.ts
 packages/server/src/services/backup/automatic-backup-retention.ts
 packages/server/src/services/capability-packages/capability-achievement-registry.service.ts
 packages/server/src/services/capability-packages/capability-gallery-reference-image.ts
@@ -155,7 +158,6 @@ packages/server/src/services/import/st-character.importer.ts
 packages/server/src/services/knowledge/file-pages.ts
 packages/server/src/services/llm/base-provider.ts
 packages/server/src/services/llm/openai-chatgpt-auth.ts
-packages/server/src/services/llm/parameter-refusals.ts
 packages/server/src/services/llm/providers/claude-subscription.provider.ts
 packages/server/src/services/llm/providers/claude-subscription/installed-cli.ts
 packages/server/src/services/llm/providers/claude-subscription/jsonl-entries.ts
@@ -170,7 +172,6 @@ packages/server/src/services/mari-db/mari-db.service.ts
 packages/server/src/services/mari-db/mari-images.service.ts
 packages/server/src/services/mari-db/mari-transform-sandbox.ts
 packages/server/src/services/mari-db/tool-error.ts
-packages/server/src/services/media/toapis-media.ts
 packages/server/src/services/memory-recall-embedding.ts
 packages/server/src/services/multiplayer/generation-policy.ts
 packages/server/src/services/multiplayer/peer-client.ts
@@ -224,7 +225,6 @@ packages/server/src/services/tools/custom-tool-script.worker.ts
 packages/server/src/services/tools/tool-executor.ts
 packages/server/src/services/utility-sidecar/utility-sidecar.service.ts
 packages/server/src/services/video/chat-video-generation.ts
-packages/server/src/services/video/video-generation.ts
 packages/server/src/utils/app-folder.ts
 packages/server/src/utils/atomic-write.ts
 packages/server/src/utils/crc32.ts

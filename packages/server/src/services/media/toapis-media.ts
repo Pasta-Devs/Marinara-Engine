@@ -1,8 +1,6 @@
 // ToAPIs asynchronous media for the existing OpenAI-image and Seedance connections.
 // Contract reference: https://docs.toapis.com/docs/cn/api-reference/tasks/video-status
 // Adapted from ToAPIs-2025/lower-cost-marinara-media-toapis (AGPL-3.0).
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import {
   isToAPIsMediaUrl,
   type ImageGenRequest,
@@ -11,8 +9,7 @@ import {
   type VideoGenerationResult,
 } from "@marinara-engine/shared";
 import { getToApisPollIntervalMs, isDebugAgentsEnabled } from "../../config/runtime-config.js";
-import { DATA_DIR } from "../../utils/data-dir.js";
-import { dataPath } from "../../platform/data-layout.js";
+import { createToAPIsTaskReceiptFolder, writeToAPIsTaskReceipt } from "../../platform/toapis-task-receipts.js";
 import { safeFetch, resolveValidatedImage, validateOutboundUrl } from "../../utils/security.js";
 import { sleep } from "../../utils/sleep.js";
 import { logger, logDebugOverride, privateErrorLogFields } from "../../lib/logger.js";
@@ -158,8 +155,7 @@ async function runTask(
   onSubmissionStart?: () => void,
 ): Promise<string> {
   const localId = crypto.randomUUID();
-  const dir = dataPath(DATA_DIR, "toapisTasks");
-  await mkdir(dir, { recursive: true, mode: 0o700 });
+  await createToAPIsTaskReceiptFolder();
   // Keep the receipt across UI timeouts. Never automatically repeat a task POST.
   const receipt = {
     localId,
@@ -170,8 +166,7 @@ async function runTask(
     status: "submitting",
     createdAt: new Date().toISOString(),
   };
-  const path = join(dir, `${localId}.json`);
-  const save = () => writeFile(path, JSON.stringify(receipt, null, 2), { mode: 0o600 });
+  const save = () => writeToAPIsTaskReceipt(localId, receipt);
   // After a request might have reached the provider, a receipt I/O error must not hide its task ID.
   const saveAfterSubmission = () =>
     save().catch((error: unknown) => {
