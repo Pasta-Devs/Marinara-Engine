@@ -21,7 +21,7 @@ Settings has ten tabs. On a tablet, **Touch gestures** sits at the end of **Gene
 | Make text bigger | **Settings → Appearance → Fonts & text size** |
 | Change the theme or colors | **Settings → Appearance → Theme**, or a ready-made look in **Settings → Appearance → CSS themes** |
 | Set a notification sound | **Settings → General → Notifications** |
-| Stop the delete confirmation | **Settings → General → Confirmations & help** |
+| Ask before every delete | **Settings → General → Confirmations & help** |
 | Replay the tour | **Settings → General → Confirmations & help → Walkthroughs** |
 | Add quick replies | **Settings → Chatting → Message box** |
 | Choose the buttons on each message | **Settings → Chatting → Message buttons** |
@@ -71,7 +71,7 @@ If you turned off **New layout** in **Settings → Appearance → Theme**, Setti
 | --- | --- |
 | **Language** | The interface language and the language of these guides. See [Language](#language). |
 | **Home** | One switch per Home widget, under **Built-in**, **Agents** and **Personal**. **Widgets** on Home opens this section. See [Home widgets](../home/welcome.md#home-widgets). |
-| **Confirmations & help** | **Confirm before deleting**, **Show the Help button in chats**, **Feature tips** (with **Show tips again**) and **Walkthroughs**. |
+| **Confirmations & help** | **Confirm deletes you can undo**, **Show the Help button in chats**, **Feature tips** (with **Show tips again**) and **Walkthroughs**. |
 | **Extras** | **Achievements**, **Seasonal themes** and **Music Player**. |
 | **Professor Mari** | Search, quick answers, the size of the Search and Professor Mari windows, her permissions and how she looks. See [Professor Mari](../home/professor-mari.md). |
 | **Notifications** | Where notices appear, notification sounds, browser and Android notifications, and push notifications through ntfy. See [Notifications](#notifications). |
@@ -91,7 +91,7 @@ For **Documentation language**, English is built in. Choose another language and
 
 | Setting | What it does |
 | --- | --- |
-| **Confirm before deleting** | Asks before Marinara permanently deletes a chat, a character or another item. Default: on. |
+| **Confirm deletes you can undo** | Asks before a chat, character, persona, lorebook or preset goes to Recently deleted. Default: off, because Undo and Recently deleted bring it back. Deleting for good always asks. |
 | **Show the Help button in chats** | Shows the **Help** button in Conversation, Roleplay and Game chats. Turn it off to remove the button. Default: on. |
 | **Walkthroughs** | **Replay the welcome tour**, replay this device's walkthrough, or **Show chat mode tips again**. See [The First-Time Tutorial](../home/tutorial.md). |
 | **Achievements** | Tracks achievements, shows unlock notices and the Achievements widget. See [Achievements](../home/achievements.md). Default: on. |

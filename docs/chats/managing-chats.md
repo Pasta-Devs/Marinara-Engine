@@ -64,18 +64,18 @@ See [Chat settings](chat-settings.md) for how to open the panel.
 ## Delete a chat
 
 1. Click the chat row's ⋯, or right-click the row, and choose **Delete**. On a touch screen, you can also swipe the row to the left, or press and hold it, and tap **Delete**.
-2. In the **Delete Chat** dialog, click **Delete**.
+2. The chat goes to Recently deleted at once. If you turned on **Confirm deletes you can undo**, a **Delete "chat name"?** dialog asks first: click **Delete**.
 
 The chat leaves the list at once, and a **Moved … to Recently deleted** message with **Undo** shows for a few seconds. **Undo** puts the chat back as it was (and opens it again if it was open). Once the message closes, you can still get the chat back for 30 days: see [Recently deleted](#recently-deleted). The delete also stops any reply still being written for that chat. To delete many at once, see [Selecting multiple chats](#selecting-multiple-chats); a delete of several chats has one **Undo** for all of them.
 
-If the chat has several branches, the dialog says how many and gives two choices:
+If the chat has several branches, a dialog says how many and gives two choices:
 
 - **Delete This Branch Only** removes the branch you clicked.
 - **Delete All N branches** removes every branch in the group.
 
 To manage branches without deleting the chat, see [Chat Branches](branches.md).
 
-The app-wide setting **Confirm before deleting** controls these dialogs. It is on by default. Find it in **Settings → General → Confirmations & help**.
+The app-wide setting **Confirm deletes you can undo** decides whether Marinara asks before a chat, character, persona, lorebook or preset goes to Recently deleted. It is off by default, because **Undo** and **Recently deleted** bring the item back. Find it in **Settings → General → Confirmations & help**. Deleting for good (**Delete now** or **Empty trash** in Recently deleted) always asks.
 
 ### Recently deleted
 
@@ -154,7 +154,7 @@ To keep the app fast, the Chats list doesn't reload itself all the time:
 2. Click each chat you want. Rows show a checkbox instead of opening.
 3. Use the bar at the bottom, which shows how many chats are selected.
 
-**Export** downloads the selected chats as one `.zip` file of `.jsonl` files. **Delete** asks you to confirm in a **Delete Chats** dialog, then removes them, and a **Moved N chats to Recently deleted** message with **Undo** shows for a few seconds. **Undo** puts every one of them back; after that, restore them from [Recently deleted](#recently-deleted) within 30 days. Click the checkmark button again to leave selection mode. Switching tabs also clears the selection.
+**Export** downloads the selected chats as one `.zip` file of `.jsonl` files. **Delete** removes them (if **Confirm deletes you can undo** is on, a **Delete N chats?** dialog asks first), and a **Moved N chats to Recently deleted** message with **Undo** shows for a few seconds. **Undo** puts every one of them back; after that, restore them from [Recently deleted](#recently-deleted) within 30 days. Click the checkmark button again to leave selection mode. Switching tabs also clears the selection.
 
 ## Recent chats on the Home screen
 
