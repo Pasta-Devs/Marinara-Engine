@@ -14,6 +14,8 @@ Un **prompt preset** (preset de prompt) est autre chose. Il règle la structure 
 
 Le chat se met à jour aussitôt. Si le profil active ou désactive **Hide summarised messages** (masquer les messages résumés), les messages résumés du chat sont masqués au modèle, ou lui sont de nouveau montrés, au même moment.
 
+Pour appliquer un profil à plusieurs chats à la fois, ou pour les réinitialiser avec **Default**, sélectionne-les dans la liste des chats. Voir [Appliquer un profil à plusieurs chats](managing-chats.md#applying-a-profile-to-several-chats).
+
 Si ça n'a pas marché : quand les valeurs du chat ne correspondent à aucun profil enregistré, le menu déroulant affiche **Custom settings profile**. Si le profil appliqué a été supprimé, il affiche **Missing profile - choose a profile**. Choisis un autre profil.
 
 ## Créer ou modifier un profil

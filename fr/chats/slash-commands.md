@@ -65,7 +65,7 @@ Mets entre guillemets les noms qui contiennent des espaces. Les anciennes formes
 | Commande | Ce qu'elle fait |
 | --- | --- |
 | `/guided` | Oriente la prochaine réponse. Alias : `/narrator`, `/narrate`, `/nar`. Format : `/guided [direction]`. |
-| `/as` | Publie un message au nom d'un personnage, ou demande à ce personnage de répondre. Alias : `/respond`. Format : `/as [name] [message (optional)]`. |
+| `/as` | Publie un message au nom d'un personnage, ou demande à ce personnage de répondre. Les fichiers joints dans la zone de saisie partent avec le message du personnage. Alias : `/respond`. Format : `/as [name] [message (optional)]`. |
 | `/emote` | Liste ou change une expression de sprite. Alias : `/emotion`, `/sprite`. Format : `/emote [expression]`. |
 | `/roll` | Lance des dés et publie le résultat. Alias : `/r`, `/dice`. Format : `/roll [dice (optional)]`. |
 | `/random` | Demande au modèle d'ajouter un événement surprise. Alias : `/rand`, `/event`. |
@@ -91,7 +91,7 @@ La plupart donnent le meilleur résultat en Roleplay. `/scene` se lance depuis u
 
 ### Publier au nom d'un personnage
 
-Omets le message pour que le modèle écrive la prochaine réponse de ce personnage.
+Omets le message pour que le modèle écrive la prochaine réponse de ce personnage. Les fichiers joints dans la zone de saisie sont publiés avec le message du personnage, comme si ce personnage les avait envoyés. Avec des fichiers et sans message, les fichiers sont publiés seuls. Si tu as choisi un message auquel répondre, le message du personnage y répond.
 
 ```text
 /as Dottore "The experiment begins."

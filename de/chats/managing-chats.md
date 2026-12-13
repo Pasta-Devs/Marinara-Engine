@@ -124,7 +124,21 @@ Die Liste zeigt 100 Chats auf einmal. Klick auf **Load more** (Mehr laden), um d
 2. Klick jeden gewünschten Chat an. Statt sich zu öffnen, zeigen die Zeilen nun ein Kontrollkästchen.
 3. Nutze die Leiste unten, die anzeigt, wie viele Chats ausgewählt sind.
 
-**Export** (Exportieren) lädt die ausgewählten Chats als eine `.zip`-Datei mit `.jsonl`-Dateien herunter. **Delete** fordert dich in einem Dialogfenster **Delete Chats** zur Bestätigung auf und entfernt sie dann. Klick erneut auf die Häkchen-Schaltfläche, um den Auswahlmodus zu verlassen. Auch ein Tab-Wechsel hebt die Auswahl auf.
+**Export** (Exportieren) lädt die ausgewählten Chats als eine `.zip`-Datei mit `.jsonl`-Dateien herunter. **Delete** fordert dich in einem Dialogfenster **Delete Chats** zur Bestätigung auf und entfernt sie dann. **Move** (Verschieben) legt sie in einem Ordner ab, den du auswählst. Klick erneut auf die Häkchen-Schaltfläche, um den Auswahlmodus zu verlassen. Auch ein Tab-Wechsel hebt die Auswahl auf.
+
+<a id="applying-a-profile-to-several-chats"></a>
+
+### Ein Profil auf mehrere Chats anwenden
+
+Auf den Tabs Conversation und Roleplay wendet **Profile** (Profil) ein [Einstellungsprofil](settings-profiles.md) auf jeden ausgewählten Chat an. Wähl **Default** (Standard), um sie auf die Standardeinstellungen zurückzusetzen, wodurch autonome Nachrichten ausgeschaltet werden. Das chatübergreifende Erinnern ist standardmäßig an, daher lässt Default es an. Um beides in vielen Chats auf einmal auszuschalten, speichere ein Profil, in dem beides aus ist, und wende dieses an.
+
+1. Wähl die Chats aus und klick dann auf **Profile**.
+2. Wähl ein Profil aus der Liste.
+3. Bestätige im Dialogfenster.
+
+Die Chats übernehmen die Einstellungen des Profils und folgen von da an dem Profil. Ihre Nachrichten, Charaktere, Modell, Prompt-Preset und Persona bleiben, wie sie sind. Um auch Modell, Prompt-Preset und Persona auf die des Profils umzustellen, setz vor dem Bestätigen den Haken bei **Also switch their Model, prompt preset and persona to the profile's**. Die Lorebooks des Profils werden jedem Chat hinzugefügt.
+
+Lässt sich ein Chat nicht ändern, bleibt er ausgewählt, und eine Meldung nennt, wie viele Chats geändert wurden, damit du es noch einmal versuchen kannst.
 
 ## Recent chats auf dem Home-Bildschirm
 

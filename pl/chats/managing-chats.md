@@ -124,7 +124,21 @@ Lista pokazuje naraz 100 czatów. Kliknij **Load more** (wczytanie kolejnych), �
 2. Kliknij każdy czat, który chcesz zaznaczyć. Zamiast się otwierać, wiersze pokazują pole wyboru.
 3. Użyj paska na dole, który pokazuje liczbę zaznaczonych czatów.
 
-**Export** (eksport) pobiera zaznaczone czaty jako jeden plik `.zip` z plikami `.jsonl`. **Delete** prosi o potwierdzenie w oknie **Delete Chats** (usunięcie czatów), a potem je usuwa. Kliknij ponownie przycisk ze znakiem zaznaczenia, żeby wyjść z trybu zaznaczania. Przełączenie zakładki też czyści zaznaczenie.
+**Export** (eksport) pobiera zaznaczone czaty jako jeden plik `.zip` z plikami `.jsonl`. **Delete** prosi o potwierdzenie w oknie **Delete Chats** (usunięcie czatów), a potem je usuwa. **Move** (przenieś) przenosi je do wybranego folderu. Kliknij ponownie przycisk ze znakiem zaznaczenia, żeby wyjść z trybu zaznaczania. Przełączenie zakładki też czyści zaznaczenie.
+
+<a id="applying-a-profile-to-several-chats"></a>
+
+### Zastosowanie profilu do wielu czatów
+
+W zakładkach Conversation i Roleplay przycisk **Profile** (profil) stosuje [profil ustawień](settings-profiles.md) do każdego zaznaczonego czatu. Wybierz **Default** (domyślny), aby przywrócić im ustawienia domyślne, co wyłącza wiadomości autonomiczne. Świadomość innych czatów jest domyślnie włączona, więc Default zostawia ją włączoną. Aby wyłączyć obie funkcje w wielu czatach naraz, zapisz profil z obiema wyłączonymi i zastosuj go.
+
+1. Zaznacz czaty, a potem kliknij **Profile**.
+2. Wybierz profil z listy.
+3. Potwierdź w oknie dialogowym.
+
+Czaty przejmują ustawienia profilu i od tej chwili za nim podążają. Ich wiadomości, postacie, model, preset promptu i persona zostają bez zmian. Aby przełączyć też model, preset promptu i personę na te z profilu, zaznacz przed potwierdzeniem pole **Also switch their Model, prompt preset and persona to the profile's**. Lorebooki profilu są dodawane do każdego czatu.
+
+Jeśli czatu nie da się zmienić, pozostaje on zaznaczony, a komunikat podaje, ile czatów zmieniono, żeby można było spróbować ponownie.
 
 ## Ostatnie czaty na ekranie startowym
 

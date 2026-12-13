@@ -65,7 +65,7 @@ Coloque entre aspas os nomes que têm espaços. As formas antigas com o nome pri
 | Comando | O que faz |
 |---|---|
 | `/guided` | Conduz a próxima resposta. Também `/narrator`, `/narrate`, `/nar`. Formato: `/guided [direction]`. |
-| `/as` | Publica uma mensagem como um personagem, ou pede que esse personagem responda. Também `/respond`. Formato: `/as [name] [message (optional)]`. |
+| `/as` | Publica uma mensagem como um personagem, ou pede que esse personagem responda. Os arquivos anexados na caixa de mensagem vão com a mensagem do personagem. Também `/respond`. Formato: `/as [name] [message (optional)]`. |
 | `/emote` | Lista ou troca uma expressão de sprite. Também `/emotion`, `/sprite`. Formato: `/emote [expression]`. |
 | `/roll` | Rola dados e publica o resultado. Também `/r`, `/dice`. Formato: `/roll [dice (optional)]`. |
 | `/random` | Pede que o modelo acrescente um evento surpresa. Também `/rand`, `/event`. |
@@ -91,7 +91,7 @@ A maioria funciona melhor em Roleplay. `/scene` é executado a partir de um chat
 
 ### Publique como um personagem
 
-Omita a mensagem para o modelo escrever a próxima resposta daquele personagem.
+Omita a mensagem para o modelo escrever a próxima resposta daquele personagem. Os arquivos anexados na caixa de mensagem são publicados com a mensagem do personagem, como se esse personagem os tivesse enviado. Com arquivos e sem mensagem, os arquivos são publicados sozinhos. Se você escolheu uma mensagem para responder, a mensagem do personagem responde a ela.
 
 ```text
 /as Dottore "The experiment begins."

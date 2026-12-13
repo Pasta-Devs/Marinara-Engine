@@ -124,7 +124,21 @@ La liste affiche 100 chats à la fois. Clique sur **Load more** (charger plus) p
 2. Clique sur chaque chat voulu. Les lignes affichent une case à cocher au lieu d'ouvrir le chat.
 3. Utilise la barre en bas, qui indique combien de chats sont sélectionnés.
 
-**Export** (exporter) télécharge les chats sélectionnés dans un seul fichier `.zip` de fichiers `.jsonl`. **Delete** te demande de confirmer dans une boîte de dialogue **Delete Chats**, puis les supprime. Clique de nouveau sur le bouton en forme de coche pour quitter le mode sélection. Changer d'onglet efface aussi la sélection.
+**Export** (exporter) télécharge les chats sélectionnés dans un seul fichier `.zip` de fichiers `.jsonl`. **Delete** te demande de confirmer dans une boîte de dialogue **Delete Chats**, puis les supprime. **Move** (déplacer) les place dans un dossier que tu choisis. Clique de nouveau sur le bouton en forme de coche pour quitter le mode sélection. Changer d'onglet efface aussi la sélection.
+
+<a id="applying-a-profile-to-several-chats"></a>
+
+### Appliquer un profil à plusieurs chats
+
+Dans les onglets Conversation et Roleplay, **Profile** (profil) applique un [profil de réglages](settings-profiles.md) à chaque chat sélectionné. Choisis **Default** (par défaut) pour les remettre sur les réglages par défaut, ce qui désactive les messages autonomes. La conscience entre chats est activée par défaut, donc Default la laisse activée. Pour désactiver les deux dans plusieurs chats à la fois, enregistre un profil où les deux sont désactivés et applique celui-ci.
+
+1. Sélectionne les chats, puis clique sur **Profile**.
+2. Choisis un profil dans la liste.
+3. Confirme dans la boîte de dialogue.
+
+Les chats prennent les réglages du profil et suivent le profil à partir de là. Leurs messages, personnages, modèle, preset de prompt et persona restent tels quels. Pour basculer aussi le modèle, le preset de prompt et le persona sur ceux du profil, coche **Also switch their Model, prompt preset and persona to the profile's** avant de confirmer. Les lorebooks du profil sont ajoutés à chaque chat.
+
+Si un chat ne peut pas être modifié, il reste sélectionné et un message indique combien de chats ont été modifiés, pour que tu puisses réessayer.
 
 ## Les chats récents sur l'écran d'accueil
 

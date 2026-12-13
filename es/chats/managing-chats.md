@@ -124,7 +124,21 @@ La lista muestra 100 chats a la vez. Haz clic en **Load more** (Cargar más) par
 2. Haz clic en cada chat que quieras. Las filas muestran una casilla en lugar de abrirse.
 3. Usa la barra de la parte inferior, que muestra cuántos chats hay seleccionados.
 
-**Export** (Exportar) descarga los chats seleccionados como un solo archivo `.zip` de archivos `.jsonl`. **Delete** te pide que confirmes en un cuadro de diálogo **Delete Chats** (Eliminar chats) y luego los quita. Haz clic otra vez en el botón de la marca de verificación para salir del modo de selección. Cambiar de pestaña también borra la selección.
+**Export** (Exportar) descarga los chats seleccionados como un solo archivo `.zip` de archivos `.jsonl`. **Delete** te pide que confirmes en un cuadro de diálogo **Delete Chats** (Eliminar chats) y luego los quita. **Move** (Mover) los pone en una carpeta que elijas. Haz clic otra vez en el botón de la marca de verificación para salir del modo de selección. Cambiar de pestaña también borra la selección.
+
+<a id="applying-a-profile-to-several-chats"></a>
+
+### Aplicar un perfil a varios chats
+
+En las pestañas Conversation y Roleplay, **Profile** (Perfil) aplica un [perfil de ajustes](settings-profiles.md) a cada chat seleccionado. Elige **Default** (Predeterminado) para devolverlos a los ajustes predeterminados, lo que desactiva los mensajes autónomos. La conciencia entre chats está activada de forma predeterminada, así que Default la deja activada. Para desactivar ambos en muchos chats a la vez, guarda un perfil con ambos desactivados y aplica ese.
+
+1. Selecciona los chats y luego haz clic en **Profile**.
+2. Elige un perfil de la lista.
+3. Confirma en el cuadro de diálogo.
+
+Los chats adoptan los ajustes del perfil y a partir de entonces siguen el perfil. Sus mensajes, personajes, modelo, preset de prompt y persona se quedan como están. Para cambiar también el modelo, el preset de prompt y la persona a los del perfil, marca **Also switch their Model, prompt preset and persona to the profile's** antes de confirmar. Los lorebooks del perfil se añaden a cada chat.
+
+Si un chat no se puede cambiar, sigue seleccionado y un mensaje indica cuántos chats se cambiaron, para que puedas intentarlo de nuevo.
 
 ## Chats recientes en la pantalla de inicio
 

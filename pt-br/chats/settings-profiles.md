@@ -14,6 +14,8 @@ O **preset de prompt** é outra coisa. Ele controla a estrutura do prompt de sis
 
 O chat muda na hora. Se o perfil liga ou desliga **Hide summarised messages** (ocultar as mensagens resumidas), as mensagens resumidas do chat ficam ocultas para o modelo, ou voltam a aparecer para ele, no mesmo momento.
 
+Para aplicar um perfil a vários chats de uma vez, ou para redefini-los com **Default**, selecione-os na lista de chats. Veja [Aplique um perfil a vários chats](managing-chats.md#applying-a-profile-to-several-chats).
+
 Se não funcionou: quando os valores do chat não correspondem a nenhum perfil salvo, o menu suspenso mostra **Custom settings profile**. Se o perfil aplicado foi excluído, ele mostra **Missing profile - choose a profile**. Escolha outro perfil.
 
 ## Crie ou edite um perfil

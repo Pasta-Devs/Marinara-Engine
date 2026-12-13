@@ -65,7 +65,7 @@
 | 命令 | 作用 |
 |---|---|
 | `/guided` | 引导下一条回复。也可以用 `/narrator`、`/narrate`、`/nar`。格式：`/guided [direction]`。 |
-| `/as` | 以某个角色的身份发一条消息，或者请那个角色回复。也可以用 `/respond`。格式：`/as [name] [message (optional)]`。 |
+| `/as` | 以某个角色的身份发一条消息，或者请那个角色回复。输入框里附加的文件会和该角色的消息一起发出。也可以用 `/respond`。格式：`/as [name] [message (optional)]`。 |
 | `/emote` | 列出或切换立绘表情。也可以用 `/emotion`、`/sprite`。格式：`/emote [expression]`。 |
 | `/roll` | 掷骰子并把结果发出来。也可以用 `/r`、`/dice`。格式：`/roll [dice (optional)]`。 |
 | `/random` | 让模型加一个意外事件。也可以用 `/rand`、`/event`。 |
@@ -91,7 +91,7 @@
 
 ### 以角色身份发消息
 
-省略消息内容时，模型会写出该角色的下一条回复。
+省略消息内容时，模型会写出该角色的下一条回复。输入框里附加的文件会随该角色的消息一并发布，就像是该角色发的一样。只有文件、没有消息时，文件会单独发布。如果你选了要回复的消息，该角色的消息就会回复它。
 
 ```text
 /as Dottore "The experiment begins."

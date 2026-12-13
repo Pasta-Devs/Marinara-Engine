@@ -65,7 +65,7 @@ Setz Namen mit Leerzeichen in Anführungszeichen. Die älteren Formen mit dem Na
 | Befehl | Was er macht |
 | --- | --- |
 | `/guided` | Lenkt die nächste Antwort. Auch `/narrator`, `/narrate`, `/nar`. Format: `/guided [direction]`. |
-| `/as` | Postet eine Nachricht als Charakter oder bittet diesen Charakter um eine Antwort. Auch `/respond`. Format: `/as [name] [message (optional)]`. |
+| `/as` | Postet eine Nachricht als Charakter oder bittet diesen Charakter um eine Antwort. Im Eingabefeld angehängte Dateien gehen mit der Nachricht des Charakters raus. Auch `/respond`. Format: `/as [name] [message (optional)]`. |
 | `/emote` | Listet Gesichtsausdrücke eines Sprites auf oder wechselt sie. Auch `/emotion`, `/sprite`. Format: `/emote [expression]`. |
 | `/roll` | Würfelt und postet das Ergebnis. Auch `/r`, `/dice`. Format: `/roll [dice (optional)]`. |
 | `/random` | Bittet das Modell, ein überraschendes Ereignis einzubauen. Auch `/rand`, `/event`. |
@@ -91,7 +91,7 @@ Statt `respond as` funktionieren auch `reply as` und `respond for`. Siehe [Gefü
 
 ### Als Charakter posten
 
-Lässt du die Nachricht weg, schreibt das Modell die nächste Antwort dieses Charakters.
+Lässt du die Nachricht weg, schreibt das Modell die nächste Antwort dieses Charakters. Im Eingabefeld angehängte Dateien werden mit der Nachricht des Charakters gepostet, als hätte dieser Charakter sie gesendet. Mit Dateien, aber ohne Nachricht, werden die Dateien für sich allein gepostet. Hast du eine Nachricht zum Antworten ausgewählt, antwortet die Nachricht des Charakters darauf.
 
 ```text
 /as Dottore "The experiment begins."
