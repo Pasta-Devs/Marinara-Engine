@@ -58,6 +58,21 @@ const cases = [
         copied("const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));\n"),
         ["wait"],
       );
+      // A parameter named like a word in the helper's string literals is renamed in code only.
+      assert.deepEqual(
+        copied(
+          "function isObject(object: unknown): object is Record<string, unknown> {\n" +
+            '  return !!object && typeof object === "object" && !Array.isArray(object);\n}\n',
+        ),
+        ["isObject"],
+      );
+      assert.deepEqual(
+        copied(
+          "function cleanText(string: unknown): string | null {\n" +
+            '  return typeof string === "string" && string.trim() ? string.trim() : null;\n}\n',
+        ),
+        ["cleanText"],
+      );
       assert.deepEqual(copied("function crc(bytes: Uint8Array): number {\n  return 0xedb88320 ^ bytes[0]!;\n}\n"), [
         "crc",
       ]);

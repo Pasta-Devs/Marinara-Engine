@@ -165,9 +165,11 @@ function compact(text) {
     if (parameterName) names.push(parameterName);
     parameter = "";
   }
+  // A string literal matches first and stays as written, so a parameter named `object` keeps `typeof $0==="object"`.
   names.forEach((parameterName, index) => {
     const escaped = parameterName.replaceAll("$", "\\$");
-    line = line.replace(new RegExp(`(?<![\\w$.])${escaped}(?![\\w$])`, "gu"), () => `$${index}`);
+    const pattern = new RegExp(`(["'\`])(?:\\\\.|(?!\\1)[^\\\\])*\\1|(?<![\\w$.])${escaped}(?![\\w$])`, "gu");
+    line = line.replace(pattern, (match, quote) => (quote ? match : `$${index}`));
   });
   return line;
 }
