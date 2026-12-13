@@ -302,8 +302,8 @@ async function runGrokCliCommand(
   let stderr = "";
   let aborted = false;
   let timedOut = false;
-  let requestTimer: NodeJS.Timeout | null = null;
-  let killTimer: NodeJS.Timeout | null = null;
+  let requestTimer: ReturnType<typeof setTimeout> | null = null;
+  let killTimer: ReturnType<typeof setTimeout> | null = null;
   const receiveData = () => {
     markLlmRequestActivity();
     if (options.inactivityTimeout && !aborted && !timedOut) requestTimer?.refresh();

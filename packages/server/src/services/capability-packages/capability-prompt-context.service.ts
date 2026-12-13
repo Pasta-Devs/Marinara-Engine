@@ -145,7 +145,7 @@ export function resolveContributorTimeout(requested: unknown): number {
 export function withDeadline<T>(value: Promise<T> | T, label: string, timeoutMs = CONTRIBUTOR_TIMEOUT_MS): Promise<T> {
   const canDefer = value !== null && (typeof value === "object" || typeof value === "function");
   if (!canDefer) return Promise.resolve(value);
-  let timer: NodeJS.Timeout;
+  let timer: ReturnType<typeof setTimeout>;
   return Promise.race([
     Promise.resolve(value),
     new Promise<never>((_resolve, reject) => {

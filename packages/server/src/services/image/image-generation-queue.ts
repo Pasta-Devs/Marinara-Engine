@@ -141,7 +141,7 @@ async function acquireGlobalPermit(
   }
   const waiters = priority === "background" ? backgroundPermitWaiters : foregroundPermitWaiters;
   await new Promise<void>((resolve, reject) => {
-    let timer: NodeJS.Timeout | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
     const cleanup = () => {
       if (signal) signal.removeEventListener("abort", onAbort);
       if (timer) clearTimeout(timer);

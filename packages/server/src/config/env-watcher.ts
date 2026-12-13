@@ -268,7 +268,7 @@ export function startEnvWatcher(): EnvWatcherHandle {
   // save, and every burst funnels through the mtime/size dedupe above.
   const envBasename = basename(envPath);
   let dirWatcher: FSWatcher | null = null;
-  let debounceTimer: NodeJS.Timeout | null = null;
+  let debounceTimer: ReturnType<typeof setTimeout> | null = null;
   let usingFallback = false;
 
   // The debounce resets on every event, so a continuously-busy directory
