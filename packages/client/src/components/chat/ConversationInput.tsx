@@ -2164,6 +2164,12 @@ export function ConversationInput({
         characters={activeChatCharacters}
         persona={personaName ? { name: personaName } : null}
         busy={isSendBlocked}
+        readingFiles={
+          isReadingAttachments &&
+          commandForm !== null &&
+          matchSlashCommand(`/${commandForm.command}`, { mode: "conversation", availableCapabilityIds })?.command
+            .takesComposerFiles === true
+        }
         onRun={runCommandFormLine}
         onClose={closeCommandForm}
         restoreFocusRef={textareaRef}

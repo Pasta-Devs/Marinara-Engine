@@ -2185,6 +2185,12 @@ export const ChatInput = memo(function ChatInput({
           typeof chatMetadata.impersonatePrompt === "string" ? chatMetadata.impersonatePrompt : undefined
         }
         busy={isInputBusy}
+        readingFiles={
+          isReadingAttachments &&
+          commandForm !== null &&
+          matchSlashCommand(`/${commandForm.command}`, { mode: mode, availableCapabilityIds })?.command
+            .takesComposerFiles === true
+        }
         onRun={runCommandFormLine}
         onClose={closeCommandForm}
         restoreFocusRef={textareaRef}
