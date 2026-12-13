@@ -38,7 +38,13 @@ import { BuiltinDictationDetail } from "./BuiltinDictationDetail";
 import { BuiltinEmotionDetail, useBuiltinEmotionState } from "./BuiltinEmotionDetail";
 import { BuiltinTtsDetail, useBuiltinTtsState } from "./BuiltinTtsDetail";
 import { ModelDownloadModal } from "../modals/ModelDownloadModal";
-import { LocalModelSlotNote, UnloadWhenUnusedRow } from "./LocalModelShared";
+import {
+  confirmReplaceModel,
+  LocalModelSlotNote,
+  ModelPreviewNote,
+  ReplaceModelButton,
+  UnloadWhenUnusedRow,
+} from "./LocalModelShared";
 import { hostOf } from "../modals/create-connection/shared";
 import { ToggleSetting } from "../panels/settings/SettingControls";
 import { ProviderIcon } from "./ProviderIcon";
@@ -497,18 +503,30 @@ function LocalModelDetail() {
   const cancelDownload = useSidecarStore((s) => s.cancelDownload);
 
   const variants = curatedModels.filter((model) => model.backend === config.backend);
-  const active = variants.find((model) => model.quantization === config.quantization);
-  const switchVariant = async (quantization: SidecarQuantization, sizeBytes: number) => {
-    const confirmed = await showConfirmDialog({
-      title: localizeUi("connections.device.switchVariant", { variant: QUANT_LABEL[quantization] }),
-      // Nothing to replace before the first download (QC panel 2, p4-17).
-      message: localizeUi(
-        modelDownloaded ? "connections.device.switchVariantConfirm" : "connections.device.firstVariantConfirm",
-        { size: formatBytes(sizeBytes) },
-      ),
-      confirmLabel: localizeUi("connections.device.download"),
+  const installedVariant = variants.find((model) => model.quantization === config.quantization);
+  // After the first download a chip only previews that file (Dec 13): its size and memory show here, and Replace
+  // at the bottom swaps the file. Before it, a chip picks what Download fetches (shared with Runtime settings).
+  const [previewQuant, setPreviewQuant] = useState<SidecarQuantization | null>(null);
+  const preview =
+    isDownloaded && previewQuant && previewQuant !== config.quantization
+      ? (variants.find((model) => model.quantization === previewQuant) ?? null)
+      : null;
+  const active = preview ?? installedVariant;
+  const variantName = (variant: { label: string }) => variant.label.split(" — ")[0];
+  const replaceVariant = async () => {
+    if (!preview) return;
+    const from = modelDisplayName ?? (installedVariant ? variantName(installedVariant) : "");
+    const confirmed = await confirmReplaceModel(localizeUi, {
+      from,
+      to: variantName(preview),
+      downloadBytes: preview.sizeBytes,
+      keepsOld: false,
     });
-    if (confirmed && (await startDownload(quantization))) toast.success(GEMMA_RESTART_MESSAGE);
+    if (!confirmed) return;
+    if (await startDownload(preview.quantization)) {
+      setPreviewQuant(null);
+      toast.success(GEMMA_RESTART_MESSAGE);
+    }
   };
 
   const isDownloading = downloadProgress?.status === "downloading";
@@ -591,27 +609,27 @@ function LocalModelDetail() {
         <FactRow label={localizeUi("connections.device.fact.model")}>
           {/* The header already says it isn't downloaded, so name the model it will download instead. */}
           <span className="block">
-            {modelDisplayName ??
-              (pick ?? variants[0])?.label.split(" — ")[0] ??
-              localizeUi("connections.device.state.notDownloaded")}
+            {preview
+              ? variantName(preview)
+              : (modelDisplayName ??
+                (pick ?? variants[0])?.label.split(" — ")[0] ??
+                localizeUi("connections.device.state.notDownloaded"))}
           </span>
           {variants.length > 1 && (
             <span className="mt-1 flex flex-wrap gap-1">
               {variants.map((variant) => {
-                // Before the first download a chip only picks what Download fetches; after it, it switches the file.
+                // Before the first download a chip picks what Download fetches; after it, it previews that file.
                 const current = isDownloaded
-                  ? variant.quantization === config.quantization
+                  ? variant.quantization === (preview?.quantization ?? config.quantization)
                   : variant.quantization === pick?.quantization;
                 return (
                   <button
                     key={variant.quantization}
                     type="button"
                     aria-pressed={current}
-                    disabled={(isDownloaded && current) || isDownloading}
+                    disabled={isDownloading}
                     onClick={() =>
-                      isDownloaded
-                        ? void switchVariant(variant.quantization, variant.sizeBytes)
-                        : setPicked(variant.quantization)
+                      isDownloaded ? setPreviewQuant(variant.quantization) : setPicked(variant.quantization)
                     }
                     className={cn(
                       "rounded-lg border px-2 py-1 text-[0.6875rem] max-md:min-h-11",
@@ -625,6 +643,9 @@ function LocalModelDetail() {
                 );
               })}
             </span>
+          )}
+          {preview && (
+            <ModelPreviewNote installed={modelDisplayName ?? (installedVariant ? variantName(installedVariant) : "")} />
           )}
         </FactRow>
         {(active || modelSize) && (
@@ -644,6 +665,13 @@ function LocalModelDetail() {
         </FactRow>
         {isDownloaded && <UnloadWhenUnusedRow />}
       </section>
+      {preview && !isDownloading && (
+        <ReplaceModelButton
+          model={variantName(preview)}
+          downloadBytes={preview.sizeBytes}
+          onClick={() => void replaceVariant()}
+        />
+      )}
       {isDownloaded ? (
         <div className="flex flex-col gap-1.5">
           <button

@@ -1,11 +1,14 @@
-// Pieces every built-in model's page shares: the Engine-wide "When unused" setting, and a
-// note that says why a model is not loaded right now or may not fit in memory.
-import { AlertTriangle } from "lucide-react";
+// Pieces every built-in model's page shares: the Engine-wide "When unused" setting, a note that says why a
+// model is not loaded right now or may not fit in memory, and the preview + Replace flow for picking another model.
+import { AlertTriangle, ArrowLeftRight, HardDriveDownload } from "lucide-react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { toastError } from "../../lib/error-text";
 import { LOCAL_MODEL_IDLE_UNLOAD_CHOICES, type LocalModelSlotId } from "@marinara-engine/shared";
 import { useLocalModels, useUpdateLocalModelSettings } from "../../hooks/use-local-models";
-import { DEVICE_FIELD, FactRow } from "./DeviceDetail";
+import { showConfirmDialog } from "../../lib/app-dialogs";
+import { Select } from "../ui/Select";
+import { DEVICE_FIELD, FactRow, formatBytes } from "./DeviceDetail";
 
 function choiceLabel(minutes: number, t: (key: string, values?: Record<string, unknown>) => string): string {
   if (minutes === 0) return t("connections.localModels.keepLoaded");
@@ -24,26 +27,25 @@ export function UnloadWhenUnusedRow() {
   const label = t("connections.localModels.whenUnused");
   return (
     <FactRow label={label}>
-      <select
-        value={value}
+      {/* The app's dropdown, like Runs on and Model above it (a native select drew a smaller arrow). */}
+      <Select
+        value={String(value)}
         disabled={update.isPending}
-        onChange={(event) =>
+        onChange={(next) =>
           update.mutate(
-            { idleUnloadMinutes: Number(event.target.value) },
+            { idleUnloadMinutes: Number(next) },
             {
               onError: (error) => toastError(error, t("connections.localModels.saveFailed")),
             },
           )
         }
-        aria-label={label}
+        label={label}
         className={DEVICE_FIELD}
-      >
-        {LOCAL_MODEL_IDLE_UNLOAD_CHOICES.map((minutes) => (
-          <option key={minutes} value={minutes}>
-            {choiceLabel(minutes, t)}
-          </option>
-        ))}
-      </select>
+        options={LOCAL_MODEL_IDLE_UNLOAD_CHOICES.map((minutes) => ({
+          value: String(minutes),
+          label: choiceLabel(minutes, t),
+        }))}
+      />
       <span className="mt-1 block text-[0.6875rem] text-[var(--muted-foreground)]">
         {t("connections.localModels.whenUnusedHint")}
       </span>
@@ -75,4 +77,88 @@ export function LocalModelSlotNote({ slot }: { slot: LocalModelSlotId }) {
       : null;
   if (!reason) return null;
   return <p className="px-0.5 text-[0.6875rem] text-[var(--muted-foreground)]">{reason}</p>;
+}
+
+/**
+ * Picking another model in a built-in model's Model list only previews it (Dec 13): the page shows that model's
+ * facts and this line says the installed one is still the one in use. Replace at the bottom makes the change.
+ */
+export function ModelPreviewNote({ installed }: { installed: string }) {
+  const { t } = useTranslation();
+  return (
+    <span className="mt-1 block text-[0.6875rem] font-medium text-[var(--foreground)]" data-model-preview-note>
+      {t("connections.device.previewing", { model: installed })}
+    </span>
+  );
+}
+
+/**
+ * The one primary button while another model is previewed: "Replace with X (size)", or without a size when X is
+ * already on this computer. Same look as the first-install Download button it stands in for.
+ */
+export function ReplaceModelButton({
+  model,
+  downloadBytes,
+  disabled,
+  onClick,
+}: {
+  model: string;
+  /** What Replace downloads; null when the model is already downloaded. */
+  downloadBytes: number | null;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="mari-chrome-control mari-chrome-control--primary w-full"
+      data-replace-model
+    >
+      {downloadBytes == null ? (
+        <ArrowLeftRight size="0.8125rem" aria-hidden />
+      ) : (
+        <HardDriveDownload size="0.8125rem" aria-hidden />
+      )}
+      {downloadBytes == null
+        ? t("connections.device.replaceWithDownloaded", { model })
+        : t("connections.device.replaceWith", { model, size: formatBytes(downloadBytes) })}
+    </button>
+  );
+}
+
+/**
+ * "Replace [old] with [new]?": what it downloads (or that nothing is fetched), whether the old model's files stay,
+ * then anything the page adds (a model's terms, a memory warning, what switching means for saved vectors).
+ */
+export function confirmReplaceModel(
+  t: TFunction,
+  options: {
+    from: string;
+    to: string;
+    /** What Replace downloads; null when the new model is already downloaded. */
+    downloadBytes: number | null;
+    /** True when the old model's files stay on this computer; false when the new file takes their place. */
+    keepsOld: boolean;
+    notes?: Array<string | null | undefined | false>;
+    tone?: "default" | "destructive";
+  },
+): Promise<boolean> {
+  const { from, to, downloadBytes, keepsOld, notes = [], tone } = options;
+  return showConfirmDialog({
+    title: t("connections.device.replaceTitle", { from, to }),
+    message: [
+      [
+        downloadBytes == null
+          ? t("connections.device.replaceAlreadyDownloaded", { to })
+          : t("connections.device.replaceDownloads", { size: formatBytes(downloadBytes) }),
+        t(keepsOld ? "connections.device.replaceKeepsOld" : "connections.device.replaceDeletesOld", { from, to }),
+      ].join(" "),
+      ...notes.filter((note): note is string => !!note),
+    ].join("\n\n"),
+    confirmLabel: t("connections.device.replace"),
+    ...(tone ? { tone } : {}),
+  });
 }
