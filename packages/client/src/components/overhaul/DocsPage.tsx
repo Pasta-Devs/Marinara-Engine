@@ -40,6 +40,12 @@ import { findDocHeading, splitDocTarget } from "../../lib/docs-anchors";
 import { splitDocAtShots, type DocShot } from "./docs-shots";
 import { useFeatureShow } from "../../hooks/use-feature-show";
 import { GuideCardMount } from "../docs/GuideCard";
+import { GUIDE_QUEST_BY_ID } from "../../lib/guide-quests";
+import { keepPlaceWhileSettling, scrollTargetToTop } from "../../lib/settle-scroll";
+import { useGuideCardStore } from "../../stores/guide-card.store";
+import { claimTabScroll } from "./use-tab-scroll-memory";
+import { matchFeatures } from "../../lib/feature-finder";
+import { requestProfessorMariOpen } from "../../lib/professor-mari-open";
 
 const ELLIPSIS = "\u2026";
 
@@ -47,13 +53,16 @@ type OutlineItem = { id: string; text: string; level: 2 | 3 };
 
 /** A search snippet line without its Markdown marks, for the results list. */
 function plainSnippet(text: string) {
-  return text
-    .replace(/^(?:\.\.\.|\u2026)\S*\s+/, "\u2026")
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/<[^>]+>/g, "")
-    .replace(/^\s*(?:#+|[-*+]|\d+\.|>)\s*/, "")
-    .replace(/[*_`]+/g, "")
-    .trim();
+  return (
+    text
+      .replace(/^(?:\.\.\.|\u2026)\S*\s+/, "\u2026")
+      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/<[^>]+>/g, "")
+      .replace(/^\s*(?:#+|[-*+]|\d+\.|>)\s*/, "")
+      // Code keeps its underscores ("BASIC_AUTH_USER"): the server already dropped the emphasis marks (V-45).
+      .replace(/\*\*|`+/g, "")
+      .trim()
+  );
 }
 
 function Highlighted({ text, term }: { text: string; term: string }) {
@@ -102,13 +111,19 @@ function parsePackageDocPath(path: string | null): { id: string; guide: string }
   return match ? { id: match[1]!, guide: match[2]! } : null;
 }
 
-/** Folders written for developers and contributors rather than people using the app. */
-const DEVELOPER_DOC_DIRS = new Set(["development", "contrib", "evidence", "pr-evidence"]);
+/** The guide each Docs tab showed last, so a different guide opens at its own top. */
+const lastDocsPath = new Map<string, string | null>();
 
-/** True for the first developer group, which the "For developers" heading goes above. */
-function startsDeveloperGroups(groups: readonly { dir: string }[], index: number) {
-  return DEVELOPER_DOC_DIRS.has(groups[index]!.dir) && (index === 0 || !DEVELOPER_DOC_DIRS.has(groups[index - 1]!.dir));
-}
+/** Folders written for developers and contributors rather than people using the app: not in the guide list or
+ * search (O-05, V-45). A link from a guide still opens them. */
+const DEVELOPER_DOC_DIRS = new Set(["development", "contrib", "evidence", "pr-evidence"]);
+const isDeveloperDir = (dir: string) => DEVELOPER_DOC_DIRS.has(dir.split("/")[0] ?? "");
+
+/** The top-level guides (FAQ, install, upgrade, remote access) read as "Install & help", the FAQ and
+ * Troubleshooting first (O-05). */
+const ROOT_DOCS_FIRST = ["FAQ.md", "TROUBLESHOOTING.md"];
+
+type DocGroup = { dir: string; docs: DocSummary[]; label?: string; dirs: string[] };
 
 export function OverhaulDocsPage({ tabId }: { tabId: string }) {
   const localize = useLocalizedUiText();
@@ -165,7 +180,7 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
   const docsLanguage = index?.language ?? "en";
 
   const groups = useMemo(() => {
-    const out: { dir: string; docs: DocSummary[]; label?: string }[] = [];
+    const out: DocGroup[] = [];
     if (pkg) {
       const topics = packageOverview.data?.topics ?? [];
       out.push({
@@ -176,16 +191,55 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
           dir: `pkg:${pkg.id}`,
           title: topic.id === "overview" ? localize("Overview") : topic.title,
         })) as DocSummary[],
+        dirs: [`pkg:${pkg.id}`],
       });
     }
+    const folders: DocGroup[] = [];
     for (const entry of index?.docs ?? []) {
-      const group = out.find((g) => g.dir === entry.dir);
+      if (isDeveloperDir(entry.dir)) continue;
+      const group = folders.find((g) => g.dir === entry.dir);
       if (group) group.docs.push(entry);
-      else out.push({ dir: entry.dir, docs: [entry] });
+      else folders.push({ dir: entry.dir, docs: [entry], dirs: [entry.dir] });
     }
-    // Guides for people who build on Marinara go last, under "For developers".
-    return [...out.filter((g) => !DEVELOPER_DOC_DIRS.has(g.dir)), ...out.filter((g) => DEVELOPER_DOC_DIRS.has(g.dir))];
+    const root = folders.find((g) => g.dir === "");
+    if (root) {
+      const rank = (entry: DocSummary) => {
+        const at = ROOT_DOCS_FIRST.indexOf(entry.path);
+        return at < 0 ? ROOT_DOCS_FIRST.length : at;
+      };
+      root.docs = root.docs
+        .map((entry, i) => ({ entry, i }))
+        .sort((a, b) => rank(a.entry) - rank(b.entry) || a.i - b.i)
+        .map(({ entry }) => entry);
+    }
+    // No group is a single line (O-05): folders of one guide next to each other become one group under the
+    // first one's name (Settings and Feature switches), and a lone one joins the group before it.
+    const single = (group: DocGroup | undefined) => !!group && group.docs.length === 1 && group.dir !== "";
+    let run: DocGroup | null = null;
+    folders.forEach((group, i) => {
+      const previous = out[out.length - 1];
+      if (!single(group)) {
+        run = null;
+        out.push(group);
+      } else if (run) {
+        run.docs.push(...group.docs);
+        run.dirs.push(group.dir);
+      } else if (single(folders[i + 1]) || !previous || previous.dir.startsWith("pkg:")) {
+        run = group;
+        out.push(group);
+      } else {
+        previous.docs.push(...group.docs);
+        previous.dirs.push(group.dir);
+      }
+    });
+    return out;
   }, [index, pkg?.id, packageOverview.data, localize]);
+  // The folder a guide is listed under, after single-guide folders joined their neighbour.
+  const groupDirOf = (dir: string) => groups.find((group) => group.dirs.includes(dir))?.dir ?? dir;
+  const groupLabel = (dir: string) =>
+    dir === ""
+      ? translate("ui.overhaul.docs.group.installHelp")
+      : dirLabel(dir, docsLanguage) || localize("Start here");
 
   // The guide's title renders on its own, so the "On this page" outline can sit right under it (QC panel 3, F8).
   const [renderedTitle, rendered] = useMemo(() => {
@@ -264,12 +318,45 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
     return () => scrollEl.removeEventListener("scroll", onScroll);
   }, [scrollEl, outline]);
 
-  // Land on the linked heading once the guide has rendered, then drop the fragment so it doesn't pull back.
+  // A different guide opens at its top (or at its #heading or guide card below), not where the last one was read:
+  // the tab's remembered scroll belongs to the guide that was open before (QC panel 8, p2-14). The search term
+  // goes too, unless the guide was opened from its results, so the find bar doesn't follow you to the next
+  // guide (p4-18).
+  const keepQueryFor = useRef<string | null>(null);
   useEffect(() => {
-    if (!fragment || !contentEl || !rendered || !doc || doc.path !== path) return;
-    findDocHeading(contentEl, doc.content, fragment)?.scrollIntoView({ block: "start" });
+    if (!scrollEl) return;
+    const last = lastDocsPath.get(tabId);
+    lastDocsPath.set(tabId, path);
+    if (last === undefined || last === path) return;
+    claimTabScroll();
+    const quest = useGuideCardStore.getState().questId;
+    const cardHere = !!quest && GUIDE_QUEST_BY_ID.get(quest)?.guide === path;
+    if (!fragment && !cardHere) scrollEl.scrollTop = 0;
+    if (keepQueryFor.current !== path) {
+      setQuery("");
+      setDebounced("");
+    }
+    keepQueryFor.current = null;
+  }, [path, scrollEl, tabId, fragment]);
+
+  // Land on the linked heading once the guide has rendered, and keep it there while the guide settles (late
+  // screenshots and Copy buttons pushed it thousands of pixels down, V-62); then drop the fragment so it
+  // doesn't pull back. The heading flashes so the eye finds it.
+  const keepHeading = useRef<(() => void) | null>(null);
+  useEffect(() => () => keepHeading.current?.(), []);
+  useEffect(() => {
+    if (!fragment || !contentEl || !scrollEl || !rendered || !doc || doc.path !== path) return;
+    const heading = findDocHeading(contentEl, doc.content, fragment);
     setDocsPath(tabId, path);
-  }, [fragment, contentEl, rendered, doc, path, tabId, setDocsPath]);
+    if (!heading) return;
+    claimTabScroll();
+    keepHeading.current?.();
+    const margin = parseFloat(getComputedStyle(heading).scrollMarginTop) || 0;
+    keepHeading.current = keepPlaceWhileSettling(contentEl, () => scrollTargetToTop(scrollEl, heading, margin));
+    heading.classList.remove("ov-docs__flash");
+    void heading.offsetWidth;
+    heading.classList.add("ov-docs__flash");
+  }, [fragment, contentEl, scrollEl, rendered, doc, path, tabId, setDocsPath]);
 
   const find = useDocsFind(contentEl, rendered, searching && path ? term.slice(0, 200) : "");
   const findFirst = find.first;
@@ -284,15 +371,18 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
   }, [find.count, findFirst]);
 
   const current = index?.docs.find((entry) => entry.path === path);
-  const flat = index?.docs ?? [];
+  // Previous and next follow the guide list.
+  const flat = groups.filter((group) => !group.dir.startsWith("pkg:")).flatMap((group) => group.docs);
   const at = current ? flat.indexOf(current) : -1;
   const previous = at > 0 ? flat[at - 1] : undefined;
   const next = at >= 0 && at < flat.length - 1 ? flat[at + 1] : undefined;
 
   // The open guide's folder stays unfolded in the list.
   useEffect(() => {
-    if (current) setOpenGroups((prev) => (prev.has(current.dir) ? prev : new Set(prev).add(current.dir)));
-  }, [current]);
+    const dir = current ? groupDirOf(current.dir) : null;
+    if (dir !== null) setOpenGroups((prev) => (prev.has(dir) ? prev : new Set(prev).add(dir)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current, groups]);
   const pkgDir = pkg ? `pkg:${pkg.id}` : null;
   useEffect(() => {
     if (pkgDir) setOpenGroups((prev) => (prev.has(pkgDir) ? prev : new Set(prev).add(pkgDir)));
@@ -300,8 +390,17 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
 
   const select = (target: string, fromSearch = false) => {
     jumpToFirstHit.current = fromSearch;
+    keepQueryFor.current = fromSearch ? target : null;
     setDocsPath(tabId, target);
     scrollEl?.scrollTo({ top: 0 });
+  };
+
+  // Only the reader scrolls: scrollIntoView also moved the page around it.
+  const scrollToOutlineItem = (id: string) => {
+    const heading = document.getElementById(id);
+    if (!heading || !scrollEl) return;
+    const margin = parseFloat(getComputedStyle(heading).scrollMarginTop) || 0;
+    scrollTargetToTop(scrollEl, heading, margin, scrollBehavior());
   };
 
   const toggleGroup = (dir: string) =>
@@ -347,14 +446,46 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [zoomed]);
 
-  // Guides for people using the app first; developer guides after them, as in the guide list (QC panel 7, p3-20).
+  // Ctrl+K's feature rows come first: "world info" names Lorebooks, "who am I" Personas (V-45). Like Ctrl+K, a
+  // second feature shows only when its word was named, not just started.
+  const features = useMemo(
+    () =>
+      searching
+        ? matchFeatures(term)
+            .filter((match, i) => i === 0 || match.score >= 260)
+            .slice(0, 2)
+        : [],
+    [searching, term],
+  );
+  // Guides for people using the app only: developer guides stay out of a user's search (V-45). A guide a feature
+  // row already opens isn't listed twice.
   const results = useMemo(() => {
-    const all = search?.results ?? [];
-    return [
-      ...all.filter((result) => !DEVELOPER_DOC_DIRS.has(result.dir.split("/")[0] ?? "")),
-      ...all.filter((result) => DEVELOPER_DOC_DIRS.has(result.dir.split("/")[0] ?? "")),
-    ];
-  }, [search?.results]);
+    const featureGuides = new Set(features.map((match) => match.feature.guide));
+    return (search?.results ?? []).filter(
+      (result) => !DEVELOPER_DOC_DIRS.has(result.dir.split("/")[0] ?? "") && !featureGuides.has(result.path),
+    );
+  }, [search?.results, features]);
+  const firstResultPath = features[0]?.feature.guide ?? results[0]?.path;
+  // ArrowDown from the search box goes into the results, and the arrows walk them; ArrowUp from the first goes back.
+  // The box and its list share a sheet (the page's header, or the phone's guide list).
+  const moveInResults = (event: React.KeyboardEvent<HTMLElement>, from: "input" | "list") => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    if (from === "input" && event.key === "ArrowUp") return;
+    const sheet = event.currentTarget.closest(".ov-docs__sheet");
+    const list = sheet?.querySelector(".ov-docs__results");
+    const buttons = list ? [...list.querySelectorAll<HTMLButtonElement>("button")] : [];
+    if (!buttons.length) return;
+    event.preventDefault();
+    const at = from === "input" ? -1 : buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const next = at + (event.key === "ArrowDown" ? 1 : -1);
+    if (next < 0) sheet?.querySelector<HTMLInputElement>("input[type=search]")?.focus();
+    else buttons[Math.min(next, buttons.length - 1)]?.focus();
+  };
+  const askMari = () =>
+    requestProfessorMariOpen({
+      draft: term,
+      context: { source: "faq", capability: "explain", query: term, action: `Docs search: ${term}` },
+    });
   const findPosition = [Math.max(find.current + 1, 0), find.count].join(" / ");
   // One search box and one results list, shown in the page's own header on a computer and in the guide list on a
   // phone (QC panel 3, F8: the guide list beside the page was a second right-hand column next to the sidebar).
@@ -366,13 +497,14 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         onKeyDown={(event) => {
+          moveInResults(event, "input");
           if (event.key !== "Enter") return;
           event.preventDefault();
           if (path && find.count) {
             if (event.shiftKey) find.previous();
             else find.next();
-          } else if (results[0]) {
-            select(results[0].path, true);
+          } else if (firstResultPath) {
+            select(firstResultPath, !features.length);
           }
         }}
         placeholder={localize("Search all guides")}
@@ -386,11 +518,25 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
     </label>
   );
   const resultsList = (
-    <ul className="ov-docs__list ov-docs__results">
+    <ul className="ov-docs__list ov-docs__results" onKeyDown={(event) => moveInResults(event, "list")}>
+      {features.map(({ feature, term: word, fromSillyTavern }) => (
+        <li key={`feature:${feature.id}`}>
+          <button type="button" className={cn(path === feature.guide && "is-on")} onClick={() => select(feature.guide)}>
+            <span className="ov-docs__result-head">
+              <span>{translate(feature.nameKey)}</span>
+              {fromSillyTavern ? <small>{translate("featureFinder.sillyTavernBadge", { term: word })}</small> : null}
+            </span>
+            <span className="ov-docs__snippet">{translate(feature.summaryKey)}</span>
+          </button>
+        </li>
+      ))}
       {results.map((result) => {
         // A first line that only repeats the guide's title says nothing new: show the next one (p3-20).
         const sameAsTitle = (text: string) =>
-          text.replace(/^#+\s*/, "").trim().toLowerCase() === result.title.trim().toLowerCase();
+          text
+            .replace(/^#+\s*/, "")
+            .trim()
+            .toLowerCase() === result.title.trim().toLowerCase();
         const shown = result.snippets.map((item) => plainSnippet(item.text)).find((text) => text && !sameAsTitle(text));
         const snippet = shown ?? "";
         return (
@@ -401,7 +547,7 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
               onClick={() => select(result.path, true)}
             >
               <span className="ov-docs__result-head">
-                {result.title}
+                <span>{result.title}</span>
                 {/* A labelled count, not a bare number (p3-20). */}
                 <small>{translate("ui.overhaul.docs.matchCount", { count: result.matches })}</small>
               </span>
@@ -414,7 +560,17 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
           </li>
         );
       })}
-      {search && results.length === 0 ? <li className="ov-docs__none">{localize("No matches")}</li> : null}
+      {search && results.length === 0 && features.length === 0 ? (
+        <>
+          <li className="ov-docs__none">{localize("No matches")}</li>
+          {/* Nothing in the guides: she can still answer it (V-45). */}
+          <li>
+            <button type="button" className="ov-docs__ask" onClick={askMari}>
+              {translate("omnibar.askProfessorMari")}
+            </button>
+          </li>
+        </>
+      ) : null}
     </ul>
   );
 
@@ -452,14 +608,9 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
             <div className="ov-docs__head">{searchField}</div>
             {searching ? <div className="ov-docs__head-results">{resultsList}</div> : null}
             <div className="ov-docs__landing" hidden={searching || undefined}>
-              {groups.map((group, groupIndex) => (
+              {groups.map((group) => (
                 <div key={group.dir || "root"}>
-                  {startsDeveloperGroups(groups, groupIndex) ? (
-                    <p className="ov-docs__devhead">{localize("For developers")}</p>
-                  ) : null}
-                  <p className="ov-docs__eyebrow">
-                    {group.label ?? (dirLabel(group.dir, docsLanguage) || localize("Start here"))}
-                  </p>
+                  <p className="ov-docs__eyebrow">{group.label ?? groupLabel(group.dir)}</p>
                   <ul>
                     {group.docs.map((entry) => (
                       <li key={entry.path}>
@@ -493,7 +644,7 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
               <span className="ov-docs__back-label">{localize("All guides")}</span>
             </button>
             <p className="ov-docs__meta">
-              {current ? <span>{dirLabel(current.dir, docsLanguage) || localize("Start here")}</span> : null}
+              {current ? <span>{groupLabel(groupDirOf(current.dir))}</span> : null}
               <span className="ov-docs__meta-time">
                 <Clock size={12} aria-hidden="true" />
                 {minutes} {localize("min read")}
@@ -514,11 +665,7 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
                       <button
                         type="button"
                         className={cn(item.level === 3 && "is-sub", activeHeading === item.id && "is-on")}
-                        onClick={() =>
-                          document
-                            .getElementById(item.id)
-                            ?.scrollIntoView({ block: "start", behavior: scrollBehavior() })
-                        }
+                        onClick={() => scrollToOutlineItem(item.id)}
                       >
                         {item.text}
                       </button>
@@ -580,11 +727,7 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
                         <button
                           type="button"
                           className={cn(item.level === 3 && "is-sub", activeHeading === item.id && "is-on")}
-                          onClick={() =>
-                            document
-                              .getElementById(item.id)
-                              ?.scrollIntoView({ block: "start", behavior: scrollBehavior() })
-                          }
+                          onClick={() => scrollToOutlineItem(item.id)}
                         >
                           {item.text}
                         </button>
@@ -597,13 +740,10 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
                 {path !== null && outline.length > 1 ? (
                   <p className="ov-docs__eyebrow">{localize("All guides")}</p>
                 ) : null}
-                {groups.map((group, groupIndex) => {
+                {groups.map((group) => {
                   const open = openGroups.has(group.dir);
                   return (
                     <div key={group.dir || "root"} className="ov-docs__group" data-open={open ? "true" : undefined}>
-                      {startsDeveloperGroups(groups, groupIndex) ? (
-                        <p className="ov-docs__devhead">{localize("For developers")}</p>
-                      ) : null}
                       <button
                         type="button"
                         className="ov-docs__group-head"
@@ -611,7 +751,7 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
                         onClick={() => toggleGroup(group.dir)}
                       >
                         <ChevronRight size={13} aria-hidden="true" />
-                        <span>{group.label ?? (dirLabel(group.dir, docsLanguage) || localize("Start here"))}</span>
+                        <span>{group.label ?? groupLabel(group.dir)}</span>
                         <small>{group.docs.length}</small>
                       </button>
                       {open ? (

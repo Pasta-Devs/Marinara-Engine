@@ -3047,10 +3047,14 @@ export function ChatSettingsDrawer({
         )}
         {activeCardsHaveCss && (
           <div className={cn("space-y-2", isRoleplayMode && "mt-2")}>
+            {/* The row's visible name, as the docs and the deep dive call it (QC panel 8, V-12). */}
+            <p id={`card-theming-label-${chat.id}`} className="text-[0.6875rem] font-medium">
+              {localizeUi("ui.chat.chatsettingsdrawer.cardTheming")}
+            </p>
             <div
               className="flex rounded-lg ring-1 ring-[var(--border)]"
               role="group"
-              aria-label={localizeUi("ui.chat.chatsettingsdrawer.cardTheming")}
+              aria-labelledby={`card-theming-label-${chat.id}`}
             >
               <button
                 onClick={() => updateMeta.mutate({ id: chat.id, cardCssMode: "disabled" })}

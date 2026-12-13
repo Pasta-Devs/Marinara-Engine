@@ -4,6 +4,7 @@
 // its guide. Used by the "Coming from SillyTavern" guide's Show me links.
 // ──────────────────────────────────────────────
 import { useCallback } from "react";
+import { JOBS_PAGE_ID } from "../components/connections/JobsPage";
 import { featureShowStep, findFeature, type FeatureStep } from "../lib/feature-finder";
 import { requestChatPeekPrompt, requestChatSettingsSectionOpen } from "../lib/chat-floating-ui-events";
 import { executeStateNavigation } from "../lib/state-navigation";
@@ -27,6 +28,10 @@ export function useRunFeatureStep() {
           return true;
         case "target":
           return executeStateNavigation(step.target);
+        case "jobs":
+          executeStateNavigation({ kind: "panel", panel: "connections" });
+          useUIStore.getState().openConnectionDetail(JOBS_PAGE_ID);
+          return true;
         case "chat-tool":
           if (!chatId) return false;
           // ST-9: from Docs (or any page in front of the chat) the chat comes forward first, or the tool

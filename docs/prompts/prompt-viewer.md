@@ -1,4 +1,4 @@
-# AIO
+# AIO: All-in-one prompt viewer
 
 AIO puts a preset, lorebooks, characters and a persona side by side and shows the prompt they build, in the order Marinara sends it. Click any piece to edit it in place. Your edits save to the real preset, lorebook, card or persona, so the other editors show them straight away.
 

@@ -1,6 +1,6 @@
 # AI Basics: Models, Tokens and Context
 
-New to AI chat? This page explains the few words the rest of the guides use. You don't need an account to read it. The **AI basics** tour on the Home screen walks through it in 12 short stops, about 7 minutes, and helps you set up a model on the way.
+New to AI chat? This page explains the few words the rest of the guides use. You don't need an account to read it. The **AI basics** tour on the Home screen walks through it in 13 short stops, about 7 minutes, and helps you set up a model on the way.
 
 ## What an AI model is
 

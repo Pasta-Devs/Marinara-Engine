@@ -262,12 +262,17 @@ interface DocSearchSnippet {
 interface DocSearchResult extends DocSummary {
   matches: number;
   snippets: DocSearchSnippet[];
+  /** A heading (## …) that holds the query as one phrase, or every word of it. */
+  heading?: "phrase" | "words" | null;
+  /** Lines of text that hold the query as one phrase (a query of two words or more). */
+  phraseLines?: number;
 }
 
 /**
- * A title hit outranks a body hit ("Lorebooks Overview" for "lorebooks work"), and a title
- * that holds more of the query's words outranks one that holds fewer. Then the doc with more matches,
- * then the path.
+ * Ranked like Ctrl+K: the query in the title (as a phrase best), then in a heading, then as a phrase in the text.
+ * A title with only some of the words counts less. The raw hit count counts less the more there are, so a long
+ * page that repeats one word doesn't beat the guide about the query (V-45: "api key" found Lorebook Entries for
+ * its "keys").
  */
 export function rankDocSearchResults(results: DocSearchResult[], needles: string[]): DocSearchResult[] {
   const titleWords = (doc: DocSearchResult) =>
@@ -275,10 +280,47 @@ export function rankDocSearchResults(results: DocSearchResult[], needles: string
   // AU-18 / NB-14: guides written for developers, contributors, ruleset and theme authors only mention everyday
   // words in passing, so they go below the user guides unless their own title is what was searched.
   const demoted = (doc: DocSearchResult) => (isAuthorDoc(doc.path) && titleWords(doc) === 0 ? 1 : 0);
+  const phrase = needles.join(" ");
+  const score = (doc: DocSearchResult) => {
+    const inTitle = titleWords(doc);
+    const titleScore =
+      inTitle === needles.length
+        ? 400 + (needles.length > 1 && doc.title.toLowerCase().includes(phrase) ? 600 : 0)
+        : inTitle * 100;
+    const headingScore = doc.heading === "phrase" ? 300 : doc.heading === "words" ? 150 : 0;
+    return titleScore + headingScore + 40 * Math.log2(1 + (doc.phraseLines ?? 0)) + 15 * Math.log2(1 + doc.matches);
+  };
+  const scores = new Map(results.map((doc) => [doc, score(doc)]));
   return results.sort(
-    (a, b) =>
-      demoted(a) - demoted(b) || titleWords(b) - titleWords(a) || b.matches - a.matches || a.path.localeCompare(b.path),
+    (a, b) => demoted(a) - demoted(b) || scores.get(b)! - scores.get(a)! || a.path.localeCompare(b.path),
   );
+}
+
+/** Words a question is made of ("how do I…"), left out so a search counts the words that carry its meaning. */
+const SEARCH_STOP_WORDS = new Set(
+  (
+    "a an the is are am was were be been being do does did can could should would will shall may might how what " +
+    "where which when who whom whose why to for of in on at by with about into from up down and or but if as so " +
+    "than that this these those i you we they he she it my your our their me us"
+  ).split(" "),
+);
+
+/** The query's words, without the question's filler; the words as typed when nothing else is left. */
+export function docSearchNeedles(query: string): string[] {
+  const words = query
+    .toLowerCase()
+    .replace(/[?!.,;:]/g, " ")
+    .split(/\s+/)
+    .filter((word) => word.length > 0);
+  const content = words.filter((word) => !SEARCH_STOP_WORDS.has(word));
+  return content.length ? content : words;
+}
+
+/** Folders for people who build on Marinara: listed in the docs for them, never in a user's search. */
+const DEVELOPER_ONLY_DOC_DIRS = ["development/", "contrib/", "evidence/", "pr-evidence/"];
+export function isDeveloperOnlyDoc(path: string): boolean {
+  const lower = path.toLowerCase();
+  return DEVELOPER_ONLY_DOC_DIRS.some((dir) => lower.startsWith(dir));
 }
 
 /** Folders and guides written for people who build on Marinara rather than use it. */
@@ -304,6 +346,14 @@ export function isAuthorDoc(path: string): boolean {
  * never shows `](../guide.md)` or `<kbd>` (NB-14).
  */
 export function plainDocLine(line: string): string {
+  // Code reads exactly as written: `BASIC_AUTH_USER` keeps its underscores (V-45). The spans are set aside while
+  // the rest loses its marks, then put back without their backticks.
+  const code: string[] = [];
+  const marked = line.replace(/`+([^`]+)`+/g, (_match, text: string) => `\u0000${code.push(text) - 1}\u0000`);
+  return plainProse(marked).replace(/\u0000(\d+)\u0000/g, (_match, i: string) => code[Number(i)] ?? "");
+}
+
+function plainProse(line: string): string {
   return line
     .replace(/<kbd>([^<]*)<\/kbd>/gi, "$1")
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
@@ -311,6 +361,7 @@ export function plainDocLine(line: string): string {
     .replace(/<[^>]+>/g, "")
     .replace(/^\s*(?:#{1,6}|[-*+]|\d+\.|>)\s+/, "")
     .replace(/\*\*|__|`/g, "")
+    .replace(/(^|[\s(])[*_](?=\S)([^*_]*?\S)[*_](?=[\s).,;:!?]|$)/g, "$1$2")
     .replace(/^\s*\|\s*|\s*\|\s*$/g, "")
     .replace(/\s*\|\s*/g, " · ")
     .replace(/\s+/g, " ")
@@ -669,17 +720,16 @@ export async function docsRoutes(app: FastifyInstance) {
 
     try {
       const language = await resolveRequestLanguage(lang, storage);
-      // A question-phrased search ("how do lorebooks work?") arrives
-      // here as its content words ("lorebooks work") — the whole phrase almost
-      // never occurs verbatim in prose. Each word must occur somewhere in the
-      // doc (AND across words); a single-word query behaves exactly as before.
-      const needles = query
-        .toLowerCase()
-        .split(/\s+/)
-        .filter((word) => word.length > 0);
+      // A question ("how do lorebooks work?") is searched on its content words ("lorebooks work"): the whole
+      // question almost never occurs verbatim in prose. Each word must occur somewhere in the doc (AND across words).
+      const needles = docSearchNeedles(query);
+      const phrase = needles.join(" ");
+      const onlyFiller = needles.every((needle) => SEARCH_STOP_WORDS.has(needle));
       const results: DocSearchResult[] = [];
 
       for (const doc of await collectLocalizedDocs(language)) {
+        // docs/development and docs/contrib are for people who build on Marinara (V-45).
+        if (isDeveloperOnlyDoc(doc.path)) continue;
         let content: string;
         try {
           const { file: filePath } = resolvePhysical(language, doc.path.split("/"));
@@ -690,28 +740,55 @@ export async function docsRoutes(app: FastifyInstance) {
         }
         const lowerContent = content.toLowerCase();
         if (!needles.every((needle) => lowerContent.includes(needle))) continue;
+        // A query of filler words alone ("who am I") must read as typed: "i" is in every guide.
+        if (onlyFiller && !lowerContent.includes(phrase)) continue;
 
         const snippets: DocSearchSnippet[] = [];
+        // Lines that hold the whole phrase make the better snippet, so they come first.
+        const phraseSnippets: DocSearchSnippet[] = [];
         let matches = 0;
+        let heading: DocSearchResult["heading"] = null;
+        let phraseLines = 0;
+        let inFence = false;
 
         content.split(/\r?\n/).forEach((line, index) => {
+          if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
           const lowerLine = line.toLowerCase();
           const hitNeedle = needles.find((needle) => lowerLine.includes(needle));
           if (!hitNeedle) return;
           matches++;
-          if (snippets.length < MAX_SNIPPETS_PER_DOC) {
+          const plainLower = plainDocLine(line).toLowerCase();
+          const hasPhrase = needles.length > 1 && plainLower.includes(phrase);
+          if (!inFence && /^#{2,6}\s/.test(line)) {
+            if (hasPhrase) heading = "phrase";
+            else if (!heading && needles.every((needle) => plainLower.includes(needle))) heading = "words";
+          } else if (hasPhrase) {
+            phraseLines++;
+          }
+          const list = hasPhrase ? phraseSnippets : snippets;
+          if (list.length < MAX_SNIPPETS_PER_DOC) {
             // The snippet is the line as it reads; a hit only inside a link target falls back to its start.
             const plain = plainDocLine(line);
-            const at = plain.toLowerCase().indexOf(hitNeedle);
-            snippets.push({ line: index + 1, text: toSnippet(plain, Math.max(0, at)) });
+            const at = hasPhrase ? plainLower.indexOf(phrase) : plain.toLowerCase().indexOf(hitNeedle);
+            list.push({ line: index + 1, text: toSnippet(plain, Math.max(0, at)) });
           }
         });
+        snippets.unshift(...phraseSnippets);
+        snippets.length = Math.min(snippets.length, MAX_SNIPPETS_PER_DOC);
 
         // Count a title hit only when no content line matched (the H1 the title
         // came from is already counted by the line scan).
         if (matches === 0 && needles.some((needle) => doc.title.toLowerCase().includes(needle))) matches = 1;
 
-        if (matches > 0) results.push({ ...doc, matches, snippets });
+        if (matches > 0) {
+          results.push({
+            ...doc,
+            matches,
+            snippets,
+            heading,
+            phraseLines,
+          });
+        }
       }
 
       return { query, language, results: rankDocSearchResults(results, needles) };

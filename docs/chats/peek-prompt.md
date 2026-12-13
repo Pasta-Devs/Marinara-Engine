@@ -6,7 +6,7 @@ The prompt is the full block of instructions and chat history Marinara puts toge
 
 ## Opening Peek Prompt
 
-There are two ways to open the **Assembled Prompt** window.
+There are two ways to open the **Peek prompt** window.
 
 From a message:
 
@@ -79,7 +79,7 @@ Where it helps, a link jumps to the setting to change, such as **Max output toke
 
 ## Debug an unexpected reply
 
-Open **Assembled Prompt** and check:
+Open **Peek prompt** and check:
 
 - **Missing information.** If a lorebook entry, memory or persona detail is in no section, the model never saw it.
 - **Parameter tags.** A high **Temperature** can make replies random, and a low **Max Output Tokens** can cut them short.

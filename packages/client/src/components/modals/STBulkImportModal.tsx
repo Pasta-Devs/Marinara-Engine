@@ -1133,18 +1133,24 @@ export function STBulkImportModal({ open, onClose }: Props) {
               <>
                 <ImportOptionPicker
                   label={localizeUi("ui.modals.importcharactermodal.ovCardTags")}
+                  help={localizeUi("ui.modals.importcharactermodal.helpCardTags")}
+                  helpLabel={localizeUi("ui.modals.importcharactermodal.aboutCardTags")}
                   options={OV_TAG_OPTIONS}
                   value={characterTagImportMode}
                   onChange={setCharacterTagImportMode}
                 />
                 <ImportOptionPicker
                   label={localizeUi("ui.modals.importcharactermodal.ovRegexScripts")}
+                  help={localizeUi("ui.modals.importcharactermodal.helpRegexScripts")}
+                  helpLabel={localizeUi("ui.modals.importcharactermodal.aboutRegexScripts")}
                   options={OV_REGEX_OPTIONS}
                   value={regexScriptScope}
                   onChange={setRegexScriptScope}
                 />
                 <ImportOptionPicker
                   label={localizeUi("ui.modals.importcharactermodal.ovLorebooks")}
+                  help={localizeUi("ui.modals.importcharactermodal.helpLorebooks")}
+                  helpLabel={localizeUi("ui.modals.importcharactermodal.aboutLorebooks")}
                   options={OV_LOREBOOK_OPTIONS}
                   value={embeddedLorebooks}
                   onChange={setEmbeddedLorebooks}

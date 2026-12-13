@@ -14,7 +14,9 @@ export type FeatureStep =
   | { kind: "start-chat"; mode: "conversation" | "roleplay" | "game"; profile?: boolean }
   | { kind: "target"; target: ProfessorMariNavigationTarget }
   /** Needs an open chat: the row is left out without one. */
-  | { kind: "chat-tool"; tool: "peek-prompt" | "memory-recall" };
+  | { kind: "chat-tool"; tool: "peek-prompt" | "memory-recall" }
+  /** Connections' Jobs page (a deep dive's Show me). */
+  | { kind: "jobs" };
 
 export interface FeatureAction {
   id: string;
@@ -230,7 +232,16 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     name: "Peek prompt",
     summary: "See the exact text the AI received for a reply.",
     sillyTavern: ["prompt itemization", "itemization", "prompt inspector"],
-    plain: ["see the prompt", "view prompt", "raw prompt", "full prompt", "what the ai sees", "what the ai received"],
+    plain: [
+      "see the prompt",
+      "view prompt",
+      "raw prompt",
+      "full prompt",
+      "what the ai sees",
+      "what the ai received",
+      "what was sent",
+      "token count",
+    ],
     guide: "chats/peek-prompt.md",
     actions: [
       {

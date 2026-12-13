@@ -3626,7 +3626,6 @@
 }
 .ov-docs__content table {
   width: 100%;
-  overflow: hidden;
   margin: 0.5rem 0;
   border: 1px solid var(--ov-line);
   border-collapse: separate;
@@ -3668,6 +3667,23 @@
 }
 .ov-docs .ov-docs__content .mari-md-table :is(th, td):first-child {
   min-width: 5rem;
+}
+/* A table wider than a phone's column scrolls sideways. The shadow at an edge shows there is more
+   that way: the background covers sit at the scroll ends ("local") and slide away as it scrolls. */
+.ov-docs .ov-docs__content .mari-md-table-wrapper {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  background:
+    linear-gradient(to right, var(--card) 30%, transparent) left center / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--card) 30%, transparent) right center / 2rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--ov-text) 22%, transparent), transparent) left
+      center / 0.875rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--ov-text) 22%, transparent), transparent) right
+      center / 0.875rem 100% no-repeat scroll;
+}
+/* Key names stay whole: "Shift" never breaks as "Shi|ft". */
+.ov-docs .ov-docs__content kbd {
+  white-space: nowrap;
 }
 .ov-docs .ov-docs__content .mari-md-table th {
   border-bottom-color: var(--ov-line);
@@ -3810,6 +3826,19 @@
   color: #fff;
 }
 /* Find bar: a strip across the top of the guide while a search is on. */
+/* A #heading link's heading flashes once when the guide lands on it (QC panel 8, V-62). */
+.ov-docs .ov-docs__content .ov-docs__flash {
+  animation: ov-docs-flash 1.6s ease-out;
+}
+@keyframes ov-docs-flash {
+  0%,
+  35% {
+    background: color-mix(in srgb, var(--ov-accent) 18%, transparent);
+  }
+  100% {
+    background: transparent;
+  }
+}
 .ov-docs__find {
   position: sticky;
   top: -1.5rem;
@@ -4074,6 +4103,9 @@
 }
 .ov-docs__results button {
   display: grid;
+  /* One full-width column: the list's space-between spread a short row's count to the middle (V-45). */
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
   gap: 0.125rem;
   padding-block: 0.4375rem;
 }
@@ -4081,6 +4113,28 @@
   display: flex;
   justify-content: space-between;
   gap: 0.5rem;
+}
+.ov-docs__result-head > span {
+  min-width: 0;
+}
+/* The count sits at the row's right edge on its first line, whatever the title's length (V-45). */
+.ov-docs__result-head > small {
+  flex: none;
+  margin-left: auto;
+  white-space: nowrap;
+  text-align: right;
+}
+[dir="rtl"] .ov-docs__result-head > small {
+  margin-right: auto;
+  margin-left: 0;
+  text-align: left;
+}
+.ov-docs__results .ov-docs__ask {
+  display: inline-flex;
+  width: auto;
+  margin-top: 0.25rem;
+  color: var(--ov-accent-text);
+  font-weight: 600;
 }
 .ov-docs__snippet {
   display: -webkit-box;

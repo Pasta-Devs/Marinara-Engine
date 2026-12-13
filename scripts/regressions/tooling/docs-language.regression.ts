@@ -27,8 +27,15 @@ process.env.DATA_DIR = fixtureRoot;
 
 const { normalizeDocsLanguage, DEFAULT_DOCS_LANGUAGE, DOCS_LANGUAGE_LABELS, docsLanguageDirection } =
   await import("../../../packages/shared/src/constants/docs-languages.ts");
-const { docSortKey, plainDocLine, rankDocSearchResults, resolvePhysical, supportedDocLanguages } =
-  await import("../../../packages/server/src/routes/docs.routes.ts");
+const {
+  docSearchNeedles,
+  docSortKey,
+  isDeveloperOnlyDoc,
+  plainDocLine,
+  rankDocSearchResults,
+  resolvePhysical,
+  supportedDocLanguages,
+} = await import("../../../packages/server/src/routes/docs.routes.ts");
 const {
   checkDocsPackConsistency,
   docsPackManifestsMatch,
@@ -304,6 +311,45 @@ assert.equal(
   "See Chat Branches and press Ctrl+K.",
 );
 assert.equal(plainDocLine("| **Main** | Writes replies |"), "Main · Writes replies");
+
+// V-45: code reads as written in a snippet; emphasis marks still go.
+assert.equal(plainDocLine("Set `BASIC_AUTH_USER` and `__init__`."), "Set BASIC_AUTH_USER and __init__.");
+assert.equal(plainDocLine("An *italic* and _other_ word."), "An italic and other word.");
+assert.equal(plainDocLine("Press `<kbd>` here"), "Press <kbd> here");
+
+// V-45: a question is searched on the words that carry its meaning, like Ctrl+K.
+assert.deepEqual(docSearchNeedles("How do I add an API key?"), ["add", "api", "key"]);
+assert.deepEqual(docSearchNeedles("who am I"), ["who", "am", "i"], "only filler: the words as typed");
+
+// V-45: developer and contributor folders stay out of a user's search.
+assert.equal(isDeveloperOnlyDoc("development/architecture-map.md"), true);
+assert.equal(isDeveloperOnlyDoc("contrib/translating.md"), true);
+assert.equal(isDeveloperOnlyDoc("connections/connecting-to-a-provider.md"), false);
+
+// V-45: a heading or a phrase beats raw word counts ("api key" found Lorebook Entries for its many "keys").
+{
+  const doc = (title: string, path: string, matches: number, extra: object = {}) =>
+    ({ title, path, matches, snippets: [], language: "en", ...extra }) as never;
+  const ranked = rankDocSearchResults(
+    [
+      doc("Lorebook Entries", "lorebooks/entries.md", 60),
+      doc("Lorebook Entries: Keys", "lorebooks/entries-keys.md", 44),
+      doc("Connecting to a Provider", "connections/connecting-to-a-provider.md", 6, { heading: "phrase" }),
+      doc("Providers Reference", "connections/providers-reference.md", 30, { phraseLines: 12 }),
+    ],
+    ["api", "key"],
+  );
+  assert.deepEqual(
+    ranked.map((result) => result.path),
+    [
+      "connections/connecting-to-a-provider.md",
+      "connections/providers-reference.md",
+      "lorebooks/entries-keys.md",
+      "lorebooks/entries.md",
+    ],
+    "the guide with the phrase in a heading leads; a page that only repeats the words comes last",
+  );
+}
 
 // CA-15: Getting started leads the docs index, then the FAQ and install guides, then the folders.
 {

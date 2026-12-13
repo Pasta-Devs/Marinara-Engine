@@ -32,6 +32,8 @@ To bring your characters, chats, presets and World Info over, see [Importing fro
 
 **Show me** opens the page or starts the step when it can. For things that live inside a chat (Peek prompt, Memory), open a chat first; otherwise it opens the guide. For Author's Note it opens the guide, which says where to find it in Chat settings.
 
+To see the whole prompt before you send anything, and edit any piece of it in place, open **AIO** (the 🥞 button in the top bar). See [AIO: All-in-one prompt viewer](../prompts/prompt-viewer.md).
+
 ## Things that work differently
 
 - **Presets.** A preset opens as a page. On the left, **Overview**, **Mode prompts**, **Variables**, **Parameters** and **Regex** hold its settings, and **Prompt order** below them lists its sections, like SillyTavern's Prompt Manager.

@@ -40,6 +40,13 @@ function stepRow(step: FeatureStep, activeChatId: string | null): Partial<Omniba
             icon: "chats",
           }
         : null;
+    case "jobs":
+      return {
+        category: "navigation",
+        target: { kind: "panel", panel: "connections" },
+        kind: "navigation",
+        icon: "command",
+      };
   }
 }
 

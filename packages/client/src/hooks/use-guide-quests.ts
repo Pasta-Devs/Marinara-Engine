@@ -5,12 +5,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { isChatProvider } from "@marinara-engine/shared";
-import {
-  AI_BASICS_SETUP_ID,
-  finishedGuideQuestGroups,
-  pickDeepDives,
-  rankDeepDiveGroups,
-} from "../lib/guide-quests";
+import { AI_BASICS_SETUP_ID, finishedGuideQuestGroups, pickDeepDives, rankDeepDiveGroups } from "../lib/guide-quests";
 import { sendGuideQuestAwards } from "../lib/guide-quests-awards";
 import {
   GUIDE_QUESTS_CHANGED_EVENT,
@@ -60,10 +55,11 @@ export function useHasMainModel(): boolean {
   );
 }
 
-export function useGuideQuests() {
+/** `reuse`: see useThingsToTry (the See all window's lists don't ask the server again). */
+export function useGuideQuests({ reuse = false }: { reuse?: boolean } = {}) {
   const queryClient = useQueryClient();
   const state = useGuideQuestsState();
-  const things = useThingsToTry();
+  const things = useThingsToTry(true, { reuse });
 
   const done = useMemo(() => new Set(Object.keys(state.done)), [state.done]);
   const skipped = useMemo(() => new Set(Object.keys(state.skipped)), [state.skipped]);
