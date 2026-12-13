@@ -3422,7 +3422,7 @@ export function AgentEditor() {
                     commitOnValidChange
                     disabled={!canConfigureLorebookReadBehind || !localLorebookBackfillEnabled}
                     onCommit={(next) => {
-                      setLocalLorebookBackfillChunkSize(next ?? DEFAULT_LOREBOOK_BACKFILL_CHUNK_SIZE);
+                      setLocalLorebookBackfillChunkSize(normalizeLorebookBackfillChunkSize(next ?? ""));
                       markDirty();
                     }}
                     className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--foreground)] ring-1 ring-[var(--border)] disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
