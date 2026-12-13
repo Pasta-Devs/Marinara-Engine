@@ -521,6 +521,8 @@ export function useTransferLorebookEntries() {
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.sourceLorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.targetLorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      refreshEntryCounts(qc, variables.sourceLorebookId);
+      refreshEntryCounts(qc, variables.targetLorebookId);
     },
   });
 }
@@ -604,6 +606,8 @@ export function useDeleteLorebookFolder() {
       // Removing a folder reparents its entries to root, so the entry list shape changes.
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      // A cascade delete also removes the folder's entries.
+      if (variables.cascade) refreshEntryCounts(qc, variables.lorebookId);
     },
   });
 }
@@ -630,6 +634,7 @@ export function useCloneLorebookFolder() {
       qc.invalidateQueries({ queryKey: lorebookKeys.folders(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      refreshEntryCounts(qc, variables.lorebookId);
     },
   });
 }
