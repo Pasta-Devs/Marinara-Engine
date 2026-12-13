@@ -320,6 +320,9 @@ export default defineConfig({
             importScripts: ["notification-events.js"],
             // Intentionally exclude html so index.html is not precached and does not interfere with the PWA stale-version/update flow.
             globPatterns: ["**/*.{js,css,json,png,svg,ico,woff2}"],
+            // The English strings file passed Workbox's 2 MiB default; it must stay precached, or the app has no
+            // text offline.
+            maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
             navigateFallback: null,
             // Keep the offline shell lean. Large decorative sprites and splash art are fetched on demand, and
             // avatar renderers and their libraries load only where an avatar agent is used (features/avatars).
