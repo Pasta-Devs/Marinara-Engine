@@ -261,7 +261,11 @@ function NotificationBubble({
           crop={notif.avatarCrop}
           size="3xl"
           loading="lazy"
-          fallback={<MessageCircle className={cn("h-5 w-5", isCall ? "text-emerald-400" : "text-[var(--accent)]")} />}
+          fallback={
+            <MessageCircle
+              className={cn("h-5 w-5", isCall ? "text-[var(--color-emerald-400)]" : "text-[var(--accent)]")}
+            />
+          }
         />
         {isCall && (
           <span className="absolute bottom-0 right-0 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-[var(--background)]">

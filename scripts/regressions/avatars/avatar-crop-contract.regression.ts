@@ -13,6 +13,7 @@
 //  - removed alias names stay gone from packages and regression scripts
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { normalizeAvatarCrop } from "../../../packages/shared/src/utils/avatar-crop.js";
@@ -397,11 +398,31 @@ assert.match(drawerSource, /getCharacterInfo\([^)]*\)\.avatarCrop/u);
 assert.match(wizardSource, /crop=\{data\.avatarCrop\}/u);
 // Drawer and wizard avatars now hand the decoded crop to the one shared Avatar, which applies it.
 assert.match(drawerSource, /crop=\{persona\.avatarCrop\}/u, "Drawer persona pickers must render decoded crops");
-const sharedAvatarSource = readFileSync(join(repoRoot, "packages/client/src/components/ui/Avatar.tsx"), "utf8");
+// The shared Avatar applies the crop to its picture, never to the frame: render one and read the markup.
+const requireClient = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
+const React = requireClient("react");
+const { renderToStaticMarkup } = requireClient("react-dom/server");
+(globalThis as { React?: unknown }).React = React;
+const { Avatar } = (await import("../../../packages/client/src/components/ui/Avatar.js")) as {
+  Avatar: (props: Record<string, unknown>) => unknown;
+};
+const croppedAvatar = renderToStaticMarkup(
+  React.createElement(Avatar, {
+    src: "/api/avatars/cropped.png",
+    alt: "Cropped",
+    crop: { srcX: 0.25, srcY: 0.1, srcWidth: 0.5, srcHeight: 0.5 },
+  }),
+);
+const croppedImg = /<img\b[^>]*>/u.exec(croppedAvatar)?.[0] ?? "";
 assert.match(
-  sharedAvatarSource,
-  /style=\{getAvatarCropStyle\(crop\)\}/u,
+  croppedImg,
+  /style="[^"]*position:absolute[^"]*width:200%[^"]*height:200%[^"]*left:-50%[^"]*top:-20%[^"]*"/u,
   "The shared Avatar must apply the saved crop to its image",
+);
+assert.doesNotMatch(
+  croppedAvatar.slice(0, croppedAvatar.indexOf("<img")),
+  /style=|200%/u,
+  "the crop must not move onto the frame",
 );
 assert.doesNotMatch(drawerSource, /avatarCrop: isPersona \? null/u, "Drawer must not discard persona crops");
 assert.match(wizardSource, /crop=\{persona\.avatarCrop\}/u, "Wizard persona pickers must render decoded crops");

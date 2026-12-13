@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 
 export type AvatarSize = "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl";
@@ -69,6 +69,13 @@ export function Avatar({
   draggable = false,
 }: AvatarProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  // A remembered failure belongs to the source it failed for: returning to that source later deserves a retry, and
+  // the previous fallback must not stick when an editor swaps between two pictures.
+  const lastSrcRef = useRef(src);
+  if (lastSrcRef.current !== src) {
+    lastSrcRef.current = src;
+    setFailedSrc(null);
+  }
   const showImage = Boolean(src) && failedSrc !== src;
 
   return (
