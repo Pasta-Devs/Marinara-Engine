@@ -68,6 +68,8 @@ const WINDOW_SIZE_CONTROL_IDS = new Set([
 
 // Sections a system command already opens under the same name: one row, not two (QC panel 7 p7-21).
 const SECTIONS_WITH_A_COMMAND = new Set<string>(["keyboard-shortcuts"]);
+// Settings rows Search already has as a command of the same name ("Recently deleted" opens the page itself).
+const CONTROLS_WITH_A_COMMAND = new Set<string>(["recently-deleted"]);
 
 export function getOmnibarSettingsDestinations(): readonly OmnibarSettingsDestination[] {
   // The registry is static, so this is built once. The caller localizes the
@@ -108,6 +110,7 @@ function buildDestinations(): OmnibarSettingsDestination[] {
   }
 
   for (const control of SETTINGS_SEARCHABLE_CONTROLS) {
+    if (CONTROLS_WITH_A_COMMAND.has(control.id)) continue;
     const section = SETTINGS_SECTION_BY_ID.get(control.sectionId);
     // Unreachable while the registry is self-consistent, and `omnibar-settings`
     // asserts that it is. Logged rather than thrown: this runs during render, so

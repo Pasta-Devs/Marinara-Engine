@@ -294,7 +294,7 @@ import { useImageCanvases, VIDEO_PROMPT_TEMPLATE_KEYS } from "../image-settings/
 import { BackgroundPicker } from "./settings/BackgroundPicker";
 import { AccessStatusSettings, AdminSecretMaker } from "./settings/AccessStatusSettings";
 import { RequestTimeoutSettings } from "./settings/RequestTimeoutSettings";
-import { FEATURE_SWITCHES_CONTROL_ID, FeatureSwitchesSettings } from "./settings/FeatureSwitchesSettings";
+import { FeatureSwitchesSettings } from "./settings/FeatureSwitchesSettings";
 import { CustomGenerationParametersSettings } from "./settings/CustomGenerationParametersSettings";
 import {
   ExternalExtensionsSettings,
@@ -9522,7 +9522,8 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
         {...getSettingsSectionAnchorProps("request-timeouts")}
       >
         <RequestTimeoutSettings />
-        <FeatureSwitchesSettings switches={["providerRetry"]} />
+        {/* Weighted Shuffle had no switch anywhere, though the guides sent people to it (QC panel 8, V-03). */}
+        <FeatureSwitchesSettings switches={["providerRetry", "weightedShuffle"]} />
       </SettingsSection>
 
       <SettingsSection
@@ -9544,7 +9545,6 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
         {...getSettingsSectionAnchorProps("features")}
       >
         <FeatureSwitchesSettings
-          anchorId={getSettingsControlAnchorId(FEATURE_SWITCHES_CONTROL_ID)}
           switches={["stableLorebookGroupPicks", "usageAndActivationStats", "newLorebookVectors"]}
         />
       </SettingsSection>
@@ -9868,7 +9868,11 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
           <FeatureSwitchesSettings switches={["messageTrash"]} />
           {/* Deleted chats wait in Recently deleted, beside where deleted messages are kept (QC panel 4 #1). */}
           {overhaulLook ? (
-            <div className="flex items-center justify-between gap-3 p-1.5" data-deleted-chats-setting>
+            <div
+              id={getSettingsControlAnchorId("recently-deleted")}
+              className="flex scroll-mt-3 items-center justify-between gap-3 p-1.5"
+              data-deleted-chats-setting
+            >
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-xs">{localizeUi("chat.trash.settingsLabel")}</span>
                 <span className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
