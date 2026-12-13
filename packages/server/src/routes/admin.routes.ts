@@ -28,7 +28,7 @@ import {
 } from "../middleware/rate-limit.js";
 import { bootId, logger } from "../lib/logger.js";
 import { getRequestTimeoutSettings, saveRequestTimeoutSettings } from "../config/runtime-config.js";
-import { isRestartPending, restartExitCode, scheduleRestart } from "../lib/server-restart.js";
+import { isRestartPending, restartExitCode, scheduleRestart } from "../platform/server-restart.js";
 import { getServerLogSnapshot } from "../lib/log-buffer.js";
 import { collectRuntimeDiagnostics } from "../lib/runtime-diagnostics.js";
 import {

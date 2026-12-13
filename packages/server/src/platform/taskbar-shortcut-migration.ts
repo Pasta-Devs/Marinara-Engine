@@ -10,7 +10,7 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { logger } from "../../lib/logger.js";
+import { logger } from "../lib/logger.js";
 
 const AUMID = "Pasta-Devs.MarinaraEngine";
 const SHORTCUT_TITLE = "Marinara Engine";

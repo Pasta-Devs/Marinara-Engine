@@ -9,7 +9,7 @@ import { createServer as createHttpServer, type IncomingMessage, type Server, ty
 import { createServer as createHttpsServer } from "node:https";
 import { getHost, getPort } from "../config/runtime-config.js";
 import { StorageFormatTooNewError } from "../db/file-backed-store.js";
-import { logger } from "./logger.js";
+import { logger } from "../lib/logger.js";
 import { StorageMigrationSpaceError } from "../db/migration-free-space.js";
 import { StorageMigrationCollisionError } from "../db/persona-library-migration.js";
 

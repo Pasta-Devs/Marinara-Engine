@@ -22,7 +22,7 @@ import {
   storageBlockedPage,
   storageBlockedReason,
   type StorageBlockedReason,
-} from "../../../packages/server/src/lib/storage-blocked-server.js";
+} from "../../../packages/server/src/platform/storage-blocked-server.js";
 
 process.env.NODE_ENV = "production";
 const { createFileNativeDB, encodeShardKey, STORAGE_VERSION, StorageFormatTooNewError } =

@@ -18,8 +18,8 @@ import { seedProfessorMari } from "./db/seed-mari.js";
 import { seedDefaultConnection } from "./db/seed-connection.js";
 import { linkConnectionAccounts } from "./services/storage/connection-accounts.storage.js";
 import { starSavedModels } from "./services/connections/model-stars.js";
-import { seedDefaultBackgrounds } from "./db/seed-backgrounds.js";
-import { seedDefaultGameAssets } from "./db/seed-game-assets.js";
+import { seedDefaultBackgrounds } from "./platform/seed-backgrounds.js";
+import { seedDefaultGameAssets } from "./platform/seed-game-assets.js";
 import { seedDefaultRegexScripts } from "./db/seed-regex.js";
 import { buildAssetManifest, ensureAssetDirs } from "./services/game/asset-manifest.service.js";
 import { recoverGalleryImages } from "./services/storage/gallery-recovery.js";
@@ -59,7 +59,7 @@ import { capabilityPackageManager } from "./services/capability-packages/package
 import { warmOfficialAgentCatalogKnowledge } from "./services/professor-mari/official-agent-knowledge.js";
 import { capabilityModuleRuntime } from "./services/capability-packages/capability-module-runtime.service.js";
 import { migrateLegacyCapabilities } from "./services/capability-packages/legacy-capability-migration.js";
-import { createClientNotFoundHandler, createClientStaticOptions } from "./config/client-static-config.js";
+import { createClientNotFoundHandler, createClientStaticOptions } from "./platform/client-static-config.js";
 import { hostValidationHook } from "./middleware/host-validation.js";
 import {
   androidLocalAuthHook,
@@ -68,12 +68,12 @@ import {
 } from "./middleware/android-local-auth.js";
 import { arch, platform, release } from "node:os";
 import { execFileSync } from "node:child_process";
-import { getRuntimeMemorySnapshot } from "./utils/runtime-memory.js";
+import { getRuntimeMemorySnapshot } from "./platform/runtime-memory.js";
 import { getLastFreeze } from "./lib/freeze-detector.js";
 import { buildSidecarHealthSection } from "./services/sidecar/sidecar-slot-report.js";
-import { getPreviousSessionStatus, getUncleanExitHistory } from "./lib/session-postmortem.js";
+import { getPreviousSessionStatus, getUncleanExitHistory } from "./platform/session-postmortem.js";
 import { followLogLevel, logger, prettyLogs, protectTerminalLogger } from "./lib/logger.js";
-import { isRestartPending, restartExitCode } from "./lib/server-restart.js";
+import { isRestartPending, restartExitCode } from "./platform/server-restart.js";
 import { flushLorebookActivationStats } from "./services/lorebook/activation-stats.js";
 import { logRateLimited } from "./lib/log-rate-limit.js";
 import { genRequestId, registerRequestLogging, RequestLogController } from "./lib/request-logging.js";

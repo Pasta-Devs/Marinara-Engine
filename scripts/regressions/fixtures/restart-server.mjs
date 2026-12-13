@@ -11,7 +11,11 @@ diagnostics.phase("build");
 console.info(`[restart-fixture] Building the app after ${Date.now() - started}ms`);
 const app = await buildApp();
 // index.ts normally installs the restart handler; the fixture mimics it.
-const { setRestartHandler } = await import(compiled ? "../../../packages/server/dist/lib/server-restart.js" : "../../../packages/server/src/lib/server-restart.ts");
+const { setRestartHandler } = await import(
+  compiled
+    ? "../../../packages/server/dist/platform/server-restart.js"
+    : "../../../packages/server/src/platform/server-restart.ts"
+);
 setRestartHandler((exitCode) => {
   void app.close().finally(() => process.exit(exitCode));
 });

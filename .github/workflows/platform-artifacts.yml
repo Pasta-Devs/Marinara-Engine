@@ -29,6 +29,7 @@ on:
       - "packages/*/scripts/**"
       - "packages/server/src/index.ts"
       - "packages/server/src/lib/shutdown-*.ts"
+      - "packages/server/src/platform/shutdown-*.ts"
       - "packages/server/src/routes/updates.routes.ts"
       - "packages/server/src/services/updates/**"
       - "scripts/*"
