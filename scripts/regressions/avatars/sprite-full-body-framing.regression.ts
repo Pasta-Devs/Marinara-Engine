@@ -109,6 +109,29 @@ try {
         assert.deepEqual(await previews(), builtIn, "reset restores the exact built-in prompts");
       },
     },
+    {
+      name: "a reviewed full-body expression is sent as the user left it, without the framing added again",
+      run: async () => {
+        const [, item] = await previews();
+        const reviewed = { prompt: "Mira waving, no framing", negativePrompt: "blurry" };
+        const again = await previewSpriteSheetPrompts(
+          db,
+          {
+            spriteType: "full-body",
+            fullBodyExpressionMode: true,
+            cols: 1,
+            rows: 1,
+            expressions: ["happy"],
+            appearance,
+            promptOverrides: [{ id: item!.id, ...reviewed }],
+          },
+          conn,
+        );
+        const sent = again!.items[0]!;
+        assert.equal(sent.prompt, reviewed.prompt, "no framing or reference lines appended to a reviewed prompt");
+        assert.equal(sent.negativePrompt, reviewed.negativePrompt, "no framing negatives appended either");
+      },
+    },
   ]);
 } finally {
   await closeDb?.();

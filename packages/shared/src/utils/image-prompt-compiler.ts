@@ -280,19 +280,27 @@ function compileImagePromptPass(
 
   for (const part of positiveParts) {
     const shouldDistill = part.sourcePrompt && !preserveGeneratedPrompt;
-    // A lead the user saved stays positive and keeps its wording ("No Face on …", "Draw a portrait of …").
-    const keepAsWritten = part.sourcePrompt && input.preserveSourcePrompt === true;
-    for (const fragment of splitPromptFragments(part.value, fragmentMode, shouldDistill, keepAsWritten)) {
-      const negative = keepAsWritten ? null : extractNegativeFragment(fragment);
+    if (part.sourcePrompt && input.preserveSourcePrompt === true) {
+      (part.hardPrefix ? hardPrefixFragments : positiveFragments).push(
+        ...keepSavedPrompt(
+          part.value,
+          fragmentMode,
+          [...hardPrefixFragments, ...positiveFragments],
+          profile.rules.dedupeStrength,
+          positiveDiagnostics,
+        ),
+      );
+      continue;
+    }
+    for (const fragment of splitPromptFragments(part.value, fragmentMode, shouldDistill)) {
+      const negative = extractNegativeFragment(fragment);
       if (negative) {
         negativeFragments.push(...splitNegativePromptItems(negative));
         movedNegativeFragments.push(fragment);
-      } else if (!keepAsWritten && hasAvoidInstructionPrefix(fragment)) {
+      } else if (hasAvoidInstructionPrefix(fragment)) {
         movedNegativeFragments.push(fragment);
       } else {
-        const clean = keepAsWritten
-          ? fragment.replace(/\s+/g, " ").replace(/[.]+$/g, "").trim()
-          : cleanPromptFragment(fragment, promptMode);
+        const clean = cleanPromptFragment(fragment, promptMode);
         if (part.hardPrefix) {
           hardPrefixFragments.push(clean);
         } else {
@@ -331,6 +339,30 @@ function compileImagePromptPass(
       movedNegativeFragments,
     },
   };
+}
+
+// A template the user saved goes out whole, with its wording and separators ("No Face on …", "one; two"): it stays
+// positive and is not distilled. Only a phrase the prompt already has, such as a style profile tag, is taken out, and
+// then the rest is joined like any prompt.
+function keepSavedPrompt(
+  value: string,
+  promptMode: ImageStyleProfile["promptMode"],
+  earlier: string[],
+  strength: ImageStyleProfile["rules"]["dedupeStrength"],
+  diagnostics: string[],
+): string[] {
+  const asWritten = (text: string) => text.replace(/\s+/g, " ").replace(/[.]+$/g, "").trim();
+  const seen = new Set(earlier.map((fragment) => fragmentKey(fragment, strength)).filter(Boolean));
+  const fragments = splitPromptFragments(value, promptMode, false, true).map(asWritten).filter(Boolean);
+  const kept = fragments.filter((fragment) => {
+    const key = fragmentKey(fragment, strength);
+    if (!key || !seen.has(key)) return true;
+    diagnostics.push(fragment);
+    return false;
+  });
+  if (kept.length < fragments.length) return kept;
+  const whole = asWritten(value ?? "");
+  return whole ? [whole] : [];
 }
 
 function resolveImagePromptCompilationMode(input: CompileImagePromptInput, profile: ImageStyleProfile) {
@@ -670,7 +702,7 @@ function splitPromptFragments(
     for (const part of splitNaturalPromptClauses(normalized)) {
       const clean = part.value.trim();
       if (!clean) continue;
-      if (hasAvoidInstructionPrefix(clean)) {
+      if (!keepLabels && hasAvoidInstructionPrefix(clean)) {
         // Generated prompts use sentence-level avoid lists; inline clauses must retain the
         // one-item negation behavior that keeps following positive descriptors intact.
         const listItems =

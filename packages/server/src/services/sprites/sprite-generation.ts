@@ -396,6 +396,9 @@ async function buildIndividualFullBodyExpressionRequest({
     compiledPrompt,
   );
   const references = resolveFullBodyExpressionReferences(body, expression);
+  // A reviewed prompt is the preview's text as the user left it, its framing and reference lines included, so it is
+  // sent as it is, like the sheet's: adding them again would double them and put back words the user took out.
+  if (reviewedPrompt.overridden) return { prompt: reviewedPrompt.value, references: references.images };
   const referenceContract = buildFullBodyReferenceContract(references.roles);
   const fullBodyPrompt = withFullBodyCompositionContract(
     withSpriteBackgroundContract(reviewedPrompt.value, plan),

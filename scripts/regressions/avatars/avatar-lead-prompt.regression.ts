@@ -47,6 +47,41 @@ assert.equal(
   "Create a polished character avatar portrait for Character.",
   "blank names fall back to the generic label",
 );
+// Any name is written into the sentence, never into the tags.
+assert.equal(
+  avatarLead("Delaney Rhodes", subjectTags, "natural"),
+  "Create a polished character avatar portrait for Delaney Rhodes.",
+);
+assert.match(outfitLead("Lyra", "natural"), /full-body .* of Lyra\..*head to feet/u);
+for (const promptMode of ["tagged", "danbooru"]) {
+  assert.doesNotMatch(avatarLead("Delaney Rhodes", "", promptMode), /Delaney/, `${promptMode}: the name is not a tag`);
+  assert.doesNotMatch(outfitLead("Lyra", promptMode), /Lyra/, `${promptMode}: the name is not a tag`);
+}
+
+// A saved template keeps its wording and separators on every grammar; only a profile tag it repeats is taken out.
+const compileSaved = (profileId: string, prompt: string) => {
+  const profile = DEFAULT_IMAGE_STYLE_PROFILES.find((entry) => entry.id === profileId)!;
+  return compileImagePrompt({
+    kind: "avatar",
+    prompt,
+    preserveSourcePrompt: true,
+    styleProfiles: { defaultProfileId: profile.id, profiles: [profile] },
+  }).prompt;
+};
+for (const profileId of ["off", "auto", "anime", "danbooru", "realistic"]) {
+  for (const saved of ["Mira; red scarf", "Avoid red hat, blue coat", "Mira\non a plain white background"]) {
+    const sent = compileSaved(profileId, saved);
+    assert.ok(
+      sent.replace(/\s+/g, " ").includes(saved.replace(/\s+/g, " ")),
+      `${profileId}: "${saved}" is sent as written: ${sent}`,
+    );
+  }
+}
+for (const profileId of ["anime", "danbooru"]) {
+  const sent = compileSaved(profileId, "Mira on a plain white background, upper body");
+  assert.ok(sent.includes("Mira on a plain white background"), sent);
+  assert.equal(sent.match(/upper body/g)?.length, 1, `${profileId}: a profile tag is not sent twice: ${sent}`);
+}
 // The settings editor starts from the default rendered with the example context, then swaps each example value back to
 // its variable: the full prose sentence, then ${appearance}.
 const exampleAppearance = "auburn braid, green coat, freckles";
