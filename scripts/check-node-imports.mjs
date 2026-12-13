@@ -3,7 +3,8 @@
 // packages/client/src and packages/shared/src may import none. Under packages/server/src only the files named in
 // scripts/server-node-imports.txt may, with the node: prefix, and a file that stops importing them leaves the list,
 // so the list names every server file that needs Node and is meant to shrink.
-// ponytail: covers import and export statements, import() and require(). Node globals (process, Buffer) and
+// ponytail: covers import and export statements, import() and require(). The client and shared compile without Node's
+// types, so a Node global (process, Buffer) there fails their type check; in server files Node globals and
 // createRequire are not covered. Upgrade path: ESLint's no-restricted-imports once the server has an ESLint config.
 import { readdirSync, readFileSync } from "node:fs";
 import { isBuiltin } from "node:module";
