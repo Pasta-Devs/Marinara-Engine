@@ -1100,7 +1100,11 @@ export function ConnectionSwitcherBody({
     (pane && paneExists(pane) ? pane : null) ??
     (starredEntries.length > 0 || knownGood
       ? "starred"
-      : ((currentGroup?.account ? currentGroup : groups.find((group) => group.account))?.key ?? "starred"));
+      : ((currentGroup?.account
+          ? currentGroup
+          : // Only an account the left list offers: the Voice picker opened on one that can't speak.
+            groups.find((group) => group.account && (!accountFilter || accountFilter(group.account)))
+        )?.key ?? "starred"));
   const paneGroup = groups.find((group) => group.key === paneKey);
   /** An account pane's long list: opened past Browse, and the one model family it shows (null = all). */
   const [browseOpen, setBrowseOpen] = useState(false);
