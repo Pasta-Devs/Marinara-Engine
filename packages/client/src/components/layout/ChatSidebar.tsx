@@ -3601,6 +3601,7 @@ function BranchRow({
       )}
       {relativeTime && (
         <span
+          data-chat-row-time=""
           className="mari-chrome-accent-text-muted min-w-[4em] shrink-0 text-right text-[0.625rem] tabular-nums"
           aria-hidden="true"
         >

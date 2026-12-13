@@ -10465,3 +10465,10 @@ html[data-mari-ios-webkit][data-mari-software-keyboard-open] .mari-window.ov-cs-
     overflow-wrap: anywhere;
   }
 }
+/* The same phone at Large text or bigger: a row's time and message count give way before its name. They kept their
+   full width while the name shrank to "H a…" (QC panel 8, V-66, p7-22). */
+@media (max-width: 639.98px) {
+  :root[data-mari-large-text] :is([data-chat-row-time], [data-chat-row-messages]) {
+    display: none !important;
+  }
+}
