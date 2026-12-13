@@ -30,7 +30,7 @@ import {
 import { logCsrfTrustSummary } from "./middleware/csrf-protection.js";
 import { dockerTrustWarning, getPasswordlessPeers, isLoopbackBind } from "./middleware/ip-allowlist.js";
 import { enableLoginSetupCode } from "./config/login-credential.js";
-import { startEnvWatcher } from "./config/env-watcher.js";
+import { startEnvWatcher } from "./platform/env-file-watcher.js";
 import { migrateTaskbarShortcuts } from "./platform/taskbar-shortcut-migration.js";
 import { localModels } from "./services/sidecar/local-models.js";
 import { startRuntimeMemoryMonitor } from "./platform/runtime-memory.js";

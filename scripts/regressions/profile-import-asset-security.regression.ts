@@ -45,7 +45,7 @@ const [
   import("../../packages/server/src/routes/custom-emojis-stickers.routes.js"),
   import("../../packages/server/src/routes/game-assets.routes.js"),
   import("../../packages/server/src/routes/knowledge-sources.routes.js"),
-  import("../../packages/server/src/services/import/profile-import-assets.js"),
+  import("../../packages/server/src/platform/profile-import-staging.js"),
   import("../../packages/server/src/utils/media-file-security.js"),
 ]);
 

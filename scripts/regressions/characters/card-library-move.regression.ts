@@ -24,7 +24,8 @@ try {
     { buildApp },
     { getDB },
     { createCharactersStorage },
-    { reconcileCardLibraryFolders, withCardLock, cardLockWaiting },
+    { withCardLock, cardLockWaiting },
+    { reconcileCardLibraryFolders },
     { characters },
     { eq },
   ] = await Promise.all([
@@ -32,6 +33,7 @@ try {
     import("../../../packages/server/src/db/connection.js"),
     import("../../../packages/server/src/services/storage/characters.storage.js"),
     import("../../../packages/server/src/services/storage/card-library-folders.js"),
+    import("../../../packages/server/src/platform/card-folder-moves.js"),
     import("../../../packages/server/src/db/schema/index.js"),
     import("../../../packages/server/src/db/file-query.js"),
   ]);

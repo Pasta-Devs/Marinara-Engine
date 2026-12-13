@@ -28,8 +28,9 @@ function restoreEnv(key: string, original: string | undefined) {
   else process.env[key] = original;
 }
 
-const { ENV_WATCH_DEBOUNCE_MS, ENV_WATCH_FALLBACK_POLL_MS, isEnvWatchDisabled, resolveEnvWatchMode, startEnvWatcher } =
+const { ENV_WATCH_DEBOUNCE_MS, ENV_WATCH_FALLBACK_POLL_MS, isEnvWatchDisabled, resolveEnvWatchMode } =
   await import("../../../packages/server/src/config/env-watcher.js");
+const { startEnvWatcher } = await import("../../../packages/server/src/platform/env-file-watcher.js");
 
 // Importing env-watcher pulls in runtime-config, whose import-time load
 // AUTO-CREATES the env file (ensureEnvFileExists writes a header). Remove it
