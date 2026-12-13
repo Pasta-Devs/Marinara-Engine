@@ -1929,7 +1929,7 @@ function RoleplaySetupWizard({
   const [agentSearch, setAgentSearch] = useState("");
   const [agentAddPreview, setAgentAddPreview] = useState<AgentAddPreview | null>(null);
   // An agent's settings opened here and left for another agent wait for it: picking another agent dropped the open
-  // one's edits without a word. Opening it again shows them; adding or removing it clears them.
+  // one's edits without a word. Opening it again shows them; adding or removing it, or leaving the step, clears them.
   const agentAddDraftsRef = useRef(new Map<string, AgentAddPreview>());
 
   // Card questions, asked when leaving the Persona & Characters step.
@@ -1951,6 +1951,7 @@ function RoleplaySetupWizard({
       setStep((s) => s + 1);
       setAgentSearch("");
       setAgentAddPreview(null);
+      agentAddDraftsRef.current.clear();
     }, []),
     // Kept for the greetings written at the end. Replaced on every Create, so a
     // second persona never fills greetings with the first one's answers. Back and
@@ -2382,6 +2383,7 @@ function RoleplaySetupWizard({
       setStep((s) => s + 1);
       setAgentSearch("");
       setAgentAddPreview(null);
+      agentAddDraftsRef.current.clear();
     }
   }, [
     isLast,
@@ -2396,6 +2398,7 @@ function RoleplaySetupWizard({
     setStep((s) => Math.max(0, s - 1));
     setAgentSearch("");
     setAgentAddPreview(null);
+    agentAddDraftsRef.current.clear();
   }, []);
 
   const openAgentAddPreview = useCallback(
@@ -3169,6 +3172,7 @@ function RoleplaySetupWizard({
           setStep((s) => s + 1);
           setAgentSearch("");
           setAgentAddPreview(null);
+          agentAddDraftsRef.current.clear();
         }}
         presetId={chat.promptPresetId ?? null}
         chatId={chat.id}
