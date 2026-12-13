@@ -394,7 +394,7 @@ function ListPage<T extends { id: string }>({
       label={localize("Filter")}
       options={(chips ?? []).map((item) => ({
         value: item.id,
-        label: item.id === "all" ? localize(mobile ? "All" : "All kinds") : localize(item.label),
+        label: item.id === "all" ? localize("All kinds") : localize(item.label),
       }))}
     />
   ) : null;

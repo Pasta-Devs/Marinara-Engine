@@ -4465,7 +4465,6 @@
 :root[data-overhaul="mobile"] .ov-conn__table td {
   text-align: left;
 }
-:root[data-overhaul="mobile"] .ov-conn .ov-conn__count,
 :root[data-overhaul="mobile"] .ov-conn .ov-conn__note {
   display: none;
 }

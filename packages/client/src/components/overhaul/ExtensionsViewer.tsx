@@ -228,7 +228,6 @@ export function OvExtensionsViewer() {
       keep: 1,
     });
   }
-  const enabledCount = extensions.filter((extension) => extension.enabled).length;
   const loadError =
     error instanceof ApiError && error.status === 403
       ? localize(
@@ -242,7 +241,6 @@ export function OvExtensionsViewer() {
     <OvViewer
       className="ov-vw--drill"
       title={localize("Extensions")}
-      meta={`${extensions.length} ${localize(extensions.length === 1 ? "extension" : "extensions")} · ${enabledCount} ${localize("on")}`}
       tools={tools}
       listLabel={localize("Extensions")}
       search={search}
@@ -386,10 +384,6 @@ function OvExtensionEditor({
                   void (next ? actions.runExtension(extension) : actions.disableExtension(extension));
                 }}
               />
-              <button type="button" className="ov-edbtn" onClick={exportOne}>
-                <Upload size={13} aria-hidden="true" />
-                {localize("Export")}
-              </button>
             </>
           }
           save={
@@ -406,6 +400,8 @@ function OvExtensionEditor({
           }
           menu={[
             { label: "Back to Extensions", onSelect: onClose },
+            // Export lives in ⋯ in every editor (QC panel 8, V-84).
+            { label: "Export", icon: <Upload size={13} aria-hidden="true" />, onSelect: exportOne },
             { label: "Delete extension", danger: true, onSelect: () => void remove() },
           ]}
         />

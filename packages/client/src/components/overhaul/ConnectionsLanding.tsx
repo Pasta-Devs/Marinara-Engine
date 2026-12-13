@@ -41,7 +41,6 @@ import { starAnchorOf, useHiddenModelIds, useModelStar } from "../../hooks/use-m
 import { groupModelsByAccount, splitNameHost } from "../../lib/connection-groups";
 import { isLoadedModelRow } from "../../lib/connection-identity";
 import { useUIStore } from "../../stores/ui.store";
-import { useOverhaulMobile } from "../../stores/overhaul.store";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn } from "../../lib/utils";
 import { LibrarySearch, LibraryToolbar } from "./LibraryTables";
@@ -454,7 +453,6 @@ export function ConnectionsLanding() {
   const modelStar = useModelStar();
   const openModal = useUIStore((s) => s.openModal);
   const openConnectionDetail = useUIStore((s) => s.openConnectionDetail);
-  const ovMobile = useOverhaulMobile();
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState<KindFilter>("all");
   // Cards show their first few Models; "Show N more" opens the rest.
@@ -1139,7 +1137,7 @@ export function ConnectionsLanding() {
       onChange={setKind}
       label={localize("Kind")}
       options={[
-        { value: "all", label: localize(ovMobile ? "All" : "All kinds") },
+        { value: "all", label: localize("All kinds") },
         { value: "chat", label: localize("Chat") },
         { value: "image", label: localize("Images") },
         { value: "video", label: localize("Video") },
@@ -1166,17 +1164,8 @@ export function ConnectionsLanding() {
   return (
     <section className="ov-list ov-conn" data-component="OverhaulConnections">
       <header className="ov-gallery__head">
-        <h1 data-mari-part="page-title">
-          {localize("Connections")}
-          {loadFailed ? null : (
-            // A screen reader runs the count into the title without a break ("Connections1 account", QC panel 3 p7-15).
-            <span className="ov-conn__count">
-              <span className="sr-only">, </span>
-              {(accounts ?? []).length} {localize((accounts ?? []).length === 1 ? "connection" : "connections")} ·{" "}
-              {modelCount} {localize(modelCount === 1 ? "model" : "models")}
-            </span>
-          )}
-        </h1>
+        {/* No count line: the Library list already shows the section's count (QC panel 8, V-85). */}
+        <h1 data-mari-part="page-title">{localize("Connections")}</h1>
         {/* Icon buttons first, then Import, then New, as on the other Library pages (QC panel 3, p9-03). */}
         <LibraryHeadActions
           menuTitle={localize("Connections")}

@@ -229,7 +229,6 @@ export function RulesetsViewer() {
     <OvViewer
       className="ov-vw--drill ov-vw--rulesets"
       title={t("library.sections.rulesets")}
-      meta={t("library.rulesets.count", { count: entries.length })}
       tools={[{ label: localize("Import"), icon: Download, onClick: importFlow.chooseRuleset }]}
       listLabel={t("library.sections.rulesets")}
       search={search}
