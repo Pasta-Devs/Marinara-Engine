@@ -8,7 +8,10 @@ const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.u
 const PNG =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
-test("image captioning prompt shows under the toggle, saves, and resets", async ({ page, request }, testInfo) => {
+test("image captioning prompt shows under the toggle, saves, and resets @desktop-only", async ({
+  page,
+  request,
+}, testInfo) => {
   const connection = await (
     await request.post("/api/connections", {
       data: { name: "Caption prompt fixture", provider: "custom", model: "fixture", baseUrl: "http://127.0.0.1:9/v1" },

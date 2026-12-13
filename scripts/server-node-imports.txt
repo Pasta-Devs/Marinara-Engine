@@ -160,11 +160,9 @@ packages/server/src/services/llm/base-provider.ts
 packages/server/src/services/llm/openai-chatgpt-auth.ts
 packages/server/src/services/llm/providers/claude-subscription.provider.ts
 packages/server/src/services/llm/providers/claude-subscription/installed-cli.ts
-packages/server/src/services/llm/providers/claude-subscription/jsonl-entries.ts
 packages/server/src/services/llm/providers/claude-subscription/session-store.ts
 packages/server/src/services/llm/providers/google.provider.ts
 packages/server/src/services/llm/providers/grok-subscription.provider.ts
-packages/server/src/services/llm/providers/openai.provider.ts
 packages/server/src/services/local-embedder.ts
 packages/server/src/services/lorebook/lorebook-images.ts
 packages/server/src/services/lorebook/regex-timeout.ts

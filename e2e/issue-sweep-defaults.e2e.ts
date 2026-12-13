@@ -81,7 +81,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
     }
   });
 
-  test(`${mode} wizard waits for saved defaults from another device`, async ({ page, request }) => {
+  test(`${mode} wizard waits for saved defaults from another device @desktop-only`, async ({ page, request }) => {
     await seedUIState(page, {
       hasCompletedOnboarding: true,
       sidebarOpen: false,

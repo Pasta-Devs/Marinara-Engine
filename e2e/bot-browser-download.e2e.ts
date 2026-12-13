@@ -7,7 +7,7 @@ const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.u
 const cardName = "Download regression card";
 
 for (const authoredSummary of [true, false]) {
-  test(`import as Persona preserves downloaded dialogue and ${authoredSummary ? "authored summary" : "an absent summary"}`, async ({
+  test(`import as Persona preserves downloaded dialogue and ${authoredSummary ? "authored summary" : "an absent summary"} @desktop-only`, async ({
     page,
     request,
   }, info) => {
