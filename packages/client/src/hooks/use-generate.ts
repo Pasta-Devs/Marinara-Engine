@@ -715,6 +715,7 @@ import { isDiceRollResult } from "../lib/dice-roll-result";
 import { getMapId, useGameModeStore } from "../stores/game-mode.store";
 import { useGameStateStore } from "../stores/game-state.store";
 import { useUIStore } from "../stores/ui.store";
+import { getPackageMusicSource } from "../lib/music-sources";
 import {
   applyRecentMessageContentEditsToData,
   chatKeys,
@@ -2363,27 +2364,33 @@ export function useGenerate() {
                   }
                 }
 
-                // Drive the embedded Custom local player from the agent's exact asset pick.
+                // Drive the active player: a package's registered source takes the same control payload as the
+                // Custom local player, and only when no package source is active does the local player read it.
                 if (result.resultType === "local_music_control") {
                   const d = result.data as Record<string, unknown>;
-                  const action = d.action as string;
-                  if (typeof d.volume === "number" && Number.isFinite(d.volume)) {
-                    setLocalMusicVolume(Math.max(0, Math.min(100, d.volume)));
-                  }
-                  const path = typeof d.path === "string" ? d.path.trim() : "";
-                  if (action === "play" && path) {
-                    const trackName = typeof d.trackName === "string" ? d.trackName.trim() : "";
-                    const fallbackTitle =
-                      path
-                        .split("/")
-                        .pop()
-                        ?.replace(/\.[^.]+$/, "")
-                        .replace(/[-_]+/g, " ") || "Local track";
-                    setLocalMusicPlay({
-                      path,
-                      title: trackName || fallbackTitle,
-                      mood: (d.mood as string) ?? "",
-                    });
+                  const packageSource = getPackageMusicSource(useUIStore.getState().musicPlayerSource);
+                  if (packageSource) {
+                    packageSource.play(d);
+                  } else {
+                    const action = d.action as string;
+                    if (typeof d.volume === "number" && Number.isFinite(d.volume)) {
+                      setLocalMusicVolume(Math.max(0, Math.min(100, d.volume)));
+                    }
+                    const path = typeof d.path === "string" ? d.path.trim() : "";
+                    if (action === "play" && path) {
+                      const trackName = typeof d.trackName === "string" ? d.trackName.trim() : "";
+                      const fallbackTitle =
+                        path
+                          .split("/")
+                          .pop()
+                          ?.replace(/\.[^.]+$/, "")
+                          .replace(/[-_]+/g, " ") || "Local track";
+                      setLocalMusicPlay({
+                        path,
+                        title: trackName || fallbackTitle,
+                        mood: (d.mood as string) ?? "",
+                      });
+                    }
                   }
                 }
               }
@@ -4230,24 +4237,29 @@ export function useGenerate() {
                 }
                 if (result.resultType === "local_music_control" && shouldApplyVisibleResult) {
                   const d = result.data as Record<string, unknown>;
-                  const action = d.action as string;
-                  if (typeof d.volume === "number" && Number.isFinite(d.volume)) {
-                    setLocalMusicVolume(Math.max(0, Math.min(100, d.volume)));
-                  }
-                  const path = typeof d.path === "string" ? d.path.trim() : "";
-                  if (action === "play" && path) {
-                    const trackName = typeof d.trackName === "string" ? d.trackName.trim() : "";
-                    const fallbackTitle =
-                      path
-                        .split("/")
-                        .pop()
-                        ?.replace(/\.[^.]+$/, "")
-                        .replace(/[-_]+/g, " ") || "Local track";
-                    setLocalMusicPlay({
-                      path,
-                      title: trackName || fallbackTitle,
-                      mood: (d.mood as string) ?? "",
-                    });
+                  const packageSource = getPackageMusicSource(useUIStore.getState().musicPlayerSource);
+                  if (packageSource) {
+                    packageSource.play(d);
+                  } else {
+                    const action = d.action as string;
+                    if (typeof d.volume === "number" && Number.isFinite(d.volume)) {
+                      setLocalMusicVolume(Math.max(0, Math.min(100, d.volume)));
+                    }
+                    const path = typeof d.path === "string" ? d.path.trim() : "";
+                    if (action === "play" && path) {
+                      const trackName = typeof d.trackName === "string" ? d.trackName.trim() : "";
+                      const fallbackTitle =
+                        path
+                          .split("/")
+                          .pop()
+                          ?.replace(/\.[^.]+$/, "")
+                          .replace(/[-_]+/g, " ") || "Local track";
+                      setLocalMusicPlay({
+                        path,
+                        title: trackName || fallbackTitle,
+                        mood: (d.mood as string) ?? "",
+                      });
+                    }
                   }
                 }
                 if (result.resultType === "background_change" && shouldApplyVisibleResult) {

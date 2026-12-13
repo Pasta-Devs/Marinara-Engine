@@ -224,6 +224,8 @@ import {
   normalizeImagePromptInstructions,
   normalizeVideoPromptInstructions,
   normalizeIllustratorVideoMode,
+  normalizeMusicPlayerSource,
+  isPackageMusicProvider,
   normalizeTextForMatch,
   stripLeadingMessageTimestamps,
   parseManagedGenerationParameterDefinitions,
@@ -2550,11 +2552,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       // uses the same visible Agent list.
       logger.info("[generate] chatId=%s, chatMode=%s", input.chatId, chatMode);
       const activeMusicPlayerSource =
-        input.musicPlayerEnabled === false
-          ? null
-          : input.musicPlayerSource === "youtube" || input.musicPlayerSource === "custom"
-            ? input.musicPlayerSource
-            : "spotify";
+        input.musicPlayerEnabled === false ? null : normalizeMusicPlayerSource(input.musicPlayerSource);
       const chatEnableAgents = shouldEnableAgentsForGeneration({
         chatEnableAgents: chatMeta.enableAgents === true,
         impersonate: input.impersonate,
@@ -7400,7 +7398,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             agent.settings?.musicProvider !== "youtube" &&
             agent.settings?.musicPlayerSource !== "youtube" &&
             agent.settings?.musicProvider !== "custom" &&
-            agent.settings?.musicPlayerSource !== "custom",
+            agent.settings?.musicPlayerSource !== "custom" &&
+            !isPackageMusicProvider(agent.settings?.musicProvider) &&
+            !isPackageMusicProvider(agent.settings?.musicPlayerSource),
         );
         if (spotifyMusicAgents.length > 0) {
           agentContext.memory._spotifyDjConstraints = buildSpotifyDjConstraints({ chatMode, chatMeta });

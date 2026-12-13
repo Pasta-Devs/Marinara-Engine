@@ -52,10 +52,17 @@ import {
 } from "../../features/chat-settings/agents/knowledge-agent-settings";
 import { SpriteDisplayModeToggle } from "../../features/chat-settings/agents/ExpressionSpriteSettings";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import {
+  isBuiltInMusicPlayerSource,
+  isPackageMusicPlayerSource,
+  musicPlayerSourceForPackage,
+  musicProviderForPlayerSource,
+  type MusicPlayerSource,
+} from "@marinara-engine/shared";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
 
-export type MusicProvider = "spotify" | "youtube" | "custom";
+export type MusicProvider = MusicPlayerSource;
 export type CustomMusicSource = "game-assets" | "folder";
 
 export type AgentAddSetupState = {
@@ -140,7 +147,8 @@ function readString(value: unknown, fallback = ""): string {
 }
 
 function normalizeMusicProvider(value: unknown, fallback: MusicProvider): MusicProvider {
-  return value === "spotify" || value === "youtube" || value === "custom" ? value : fallback;
+  if (isBuiltInMusicPlayerSource(value) || isPackageMusicPlayerSource(value)) return value;
+  return musicPlayerSourceForPackage(value) ?? fallback;
 }
 
 export function normalizeCustomMusicFolder(value: unknown): string {
@@ -368,7 +376,7 @@ export function applyAgentAddSetupToAgentSettings(
     }
   }
   if (agentId === "spotify") {
-    next.musicProvider = setup.musicProvider;
+    next.musicProvider = musicProviderForPlayerSource(setup.musicProvider);
     next.customMusicFolder = normalizeCustomMusicFolder(setup.customMusicFolder);
     // Every folder edited here is saved to its own place, whichever "Apply to" is showing on Add, so the save
     // matches "In use" (#8901). The default and source start from these settings, so unedited they stay as they are.

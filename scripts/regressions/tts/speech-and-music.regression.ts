@@ -3,7 +3,17 @@ import {
   SPOTIFY_RECENT_TRACK_HISTORY_LIMIT,
   ELEVENLABS_AUDIO_TAG_FOR_GAME_EMOTION,
   GAME_TTS_EMOTIONS,
+  isPackageMusicProvider,
+  musicPackageSourceId,
+  musicPlayerSourceForPackage,
+  musicPlayerSourceSchema,
+  musicProviderForPlayerSource,
+  normalizeMusicPlayerSource,
 } from "../../../packages/shared/src/index.js";
+import {
+  getAgentFallbackPrompt,
+  resolveEffectiveAgentSettings,
+} from "../../../packages/server/src/services/generation/agent-resolution.js";
 import { normalizeCustomMusicSource } from "../../../packages/client/src/components/chat/AgentAddSetupFields.js";
 import { executeToolCalls } from "../../../packages/server/src/services/tools/tool-executor.js";
 import {
@@ -581,5 +591,55 @@ const cases: RegressionCase[] = [
     },
   },
 ];
+
+cases.push(
+  {
+    name: "A package music source is stored with its prefix and names its Music DJ provider",
+    run() {
+      assert.equal(musicPlayerSourceForPackage("procedural-music"), "package:procedural-music");
+      assert.equal(musicPlayerSourceForPackage("spotify"), null);
+      assert.equal(musicPlayerSourceForPackage("Bad Id"), null);
+      assert.equal(musicPackageSourceId("package:procedural_music-2"), "procedural_music-2");
+      assert.equal(musicPackageSourceId("package:"), null);
+      assert.equal(musicPackageSourceId("spotify"), null);
+      assert.equal(musicProviderForPlayerSource("package:procedural-music"), "procedural-music");
+      assert.equal(musicProviderForPlayerSource("youtube"), "youtube");
+      assert.equal(musicProviderForPlayerSource("unrecognized"), "spotify");
+      assert.equal(isPackageMusicProvider("procedural-music"), true);
+      assert.equal(isPackageMusicProvider("custom"), false);
+      assert.equal(normalizeMusicPlayerSource("package:procedural-music"), "package:procedural-music");
+      assert.equal(normalizeMusicPlayerSource("youtube"), "youtube");
+      assert.equal(normalizeMusicPlayerSource("package:Not Valid"), "spotify");
+      assert.equal(musicPlayerSourceSchema.parse("package:procedural-music"), "package:procedural-music");
+      assert.equal(musicPlayerSourceSchema.parse("something else"), "spotify");
+    },
+  },
+  {
+    name: "Music DJ uses a package provider with no playback tools and the package's prompt template",
+    run() {
+      const settings = resolveEffectiveAgentSettings({
+        agentType: "spotify",
+        settings: {
+          musicProvider: "youtube",
+          promptTemplates: [{ id: "procedural-music", promptTemplate: "Return the procedural intent JSON." }],
+        },
+        activeMusicPlayerSource: "package:procedural-music",
+      });
+      assert.equal(settings.musicProvider, "procedural-music");
+      assert.equal(settings.musicPlayerSource, "package:procedural-music");
+      assert.deepEqual(settings.enabledTools, []);
+      assert.equal(
+        getAgentFallbackPrompt("spotify", settings),
+        "Return the procedural intent JSON.",
+        "the package prompt template drives the Music DJ when its source is active",
+      );
+      assert.equal(
+        getAgentFallbackPrompt("spotify", { musicProvider: "procedural-music" }),
+        getAgentFallbackPrompt("spotify", { musicProvider: "spotify" }),
+        "a package provider without a shipped template falls back to the default Music DJ prompt",
+      );
+    },
+  },
+);
 
 await runNamedCases(cases);

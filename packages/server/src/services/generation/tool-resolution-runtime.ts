@@ -6,6 +6,7 @@ import {
   parseLorebookWriterOrder,
   type LorebookWriterOrder,
   homeAgentWidgetsSchema,
+  isPackageMusicProvider,
 } from "@marinara-engine/shared";
 import type { AgentContext, SourceMessageRef } from "@marinara-engine/shared";
 import type { LLMToolDefinition } from "../llm/base-provider.js";
@@ -316,7 +317,9 @@ function isSpotifyMusicAgent(agent: ResolvedAgent): boolean {
     settings.musicProvider !== "youtube" &&
     settings.musicPlayerSource !== "youtube" &&
     settings.musicProvider !== "custom" &&
-    settings.musicPlayerSource !== "custom"
+    settings.musicPlayerSource !== "custom" &&
+    !isPackageMusicProvider(settings.musicProvider) &&
+    !isPackageMusicProvider(settings.musicPlayerSource)
   );
 }
 

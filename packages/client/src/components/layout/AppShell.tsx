@@ -11,6 +11,8 @@ import { PanelHomes, PanelSlot } from "./PanelHome";
 import { SpotifyMobileWidget } from "../spotify/SpotifyMiniPlayer";
 import { YouTubeMobileWidget } from "../chat/YouTubePlayer";
 import { LocalMusicMobileWidget } from "../chat/LocalMusicPlayer";
+import { PackageMusicMobileWidget } from "../music/PackageMusicPlayer";
+import { getPackageMusicSource, musicSourcesVersion, subscribeMusicSources } from "../../lib/music-sources";
 import { ChatResourceMobileDropDock } from "../chat/ChatResourceMobileDropDock";
 import {
   getTrackerPanelWidthForProfile,
@@ -73,6 +75,7 @@ import {
   useRef,
   useCallback,
   useMemo,
+  useSyncExternalStore,
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
@@ -342,6 +345,21 @@ export function AppShell({
   const musicDjInstalled = (installedCapabilities.data ?? []).some(
     (capability) => capability.id === "spotify" && capability.status === "active",
   );
+  const activeMusicSource = useUIStore((state) => state.musicPlayerSource);
+  const musicPlayerEnabled = useUIStore((state) => state.musicPlayerEnabled);
+  const musicSourcesRevision = useSyncExternalStore(subscribeMusicSources, musicSourcesVersion, musicSourcesVersion);
+  // A package that was uninstalled leaves its `package:` source saved. Let its client module load first, then fall back
+  // to a player that exists so the music surface never sits on a source that cannot play.
+  useEffect(() => {
+    if (!musicPlayerEnabled || !activeMusicSource.startsWith("package:")) return;
+    if (getPackageMusicSource(activeMusicSource)) return;
+    const timer = window.setTimeout(() => {
+      const current = useUIStore.getState().musicPlayerSource;
+      if (current !== activeMusicSource || getPackageMusicSource(current)) return;
+      useUIStore.getState().setMusicPlayerSource(musicDjInstalled ? "spotify" : "youtube");
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [activeMusicSource, musicPlayerEnabled, musicSourcesRevision, musicDjInstalled]);
 
   // Background autonomous polling for inactive conversation chats
   useBackgroundAutonomousPolling();
@@ -1975,6 +1993,7 @@ export function AppShell({
             <LocalMusicMobileWidget />
           </>
         ) : null}
+        <PackageMusicMobileWidget />
       </div>
     </div>
   );

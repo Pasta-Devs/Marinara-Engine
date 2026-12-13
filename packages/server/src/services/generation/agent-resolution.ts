@@ -7,6 +7,9 @@ import {
   DEFAULT_AGENT_TOOLS,
   getDefaultAgentPrompt,
   isBuiltInAgentHostManaged,
+  isPackageMusicProvider,
+  musicProviderForPlayerSource,
+  type MusicPlayerSource,
   isBuiltInAgentRuntimeDisabled,
   isAgentConfigDeleted,
   isRetiredBuiltInAgentId,
@@ -79,7 +82,7 @@ type ResolveAgentPipelineAgentsArgs = {
   chatEnableCaching: boolean;
   chatAnthropicExtendedCacheTtl: boolean;
   chatCachingAtDepth: number;
-  activeMusicPlayerSource?: "spotify" | "youtube" | "custom" | null;
+  activeMusicPlayerSource?: MusicPlayerSource | null;
   chatMetadata?: Record<string, unknown>;
   /** The chat's whole roster: a one-character chat can use that character's Music DJ folder. */
   chatCharacterIds?: string[];
@@ -221,7 +224,7 @@ function parseAgentSettings(settings: unknown): Record<string, unknown> {
 export function resolveEffectiveAgentSettings(args: {
   agentType: string;
   settings: unknown;
-  activeMusicPlayerSource?: "spotify" | "youtube" | "custom" | null;
+  activeMusicPlayerSource?: MusicPlayerSource | null;
   chatMetadata?: Record<string, unknown>;
   /** The chat's whole roster, not only the members speaking now. */
   chatCharacterIds?: string[];
@@ -235,7 +238,7 @@ export function resolveEffectiveAgentSettings(args: {
   if (agentType === "spotify" && activeMusicPlayerSource) {
     settings = {
       ...settings,
-      musicProvider: activeMusicPlayerSource,
+      musicProvider: musicProviderForPlayerSource(activeMusicPlayerSource),
       musicPlayerSource: activeMusicPlayerSource,
       enabledTools: activeMusicPlayerSource === "spotify" ? [...(DEFAULT_AGENT_TOOLS.spotify ?? [])] : [],
     };
@@ -252,7 +255,9 @@ export function resolveEffectiveAgentSettings(args: {
     (settings.musicProvider === "youtube" ||
       settings.musicPlayerSource === "youtube" ||
       settings.musicProvider === "custom" ||
-      settings.musicPlayerSource === "custom");
+      settings.musicPlayerSource === "custom" ||
+      isPackageMusicProvider(settings.musicProvider) ||
+      isPackageMusicProvider(settings.musicPlayerSource));
   // Spotify restores playback tools from an empty array; other built-ins treat
   // an empty array as an explicit opt-out.
   if (
@@ -277,12 +282,31 @@ export function musicAgentUsesSource(settings: Record<string, unknown>, source: 
   return settings.musicProvider === source || settings.musicPlayerSource === source;
 }
 
+function packageMusicPromptTemplate(settings: Record<string, unknown>): string | null {
+  const rawProvider = settings.musicProvider ?? settings.musicPlayerSource;
+  const provider = isPackageMusicProvider(rawProvider) ? rawProvider : musicProviderForPlayerSource(rawProvider);
+  if (!isPackageMusicProvider(provider)) return null;
+  const templates = Array.isArray(settings.promptTemplates) ? settings.promptTemplates : [];
+  const option = templates.find(
+    (entry) =>
+      !!entry &&
+      typeof entry === "object" &&
+      (entry as { id?: unknown }).id === provider &&
+      typeof (entry as { promptTemplate?: unknown }).promptTemplate === "string",
+  );
+  return option ? ((option as { promptTemplate: string }).promptTemplate ?? null) : null;
+}
+
 export function getAgentFallbackPrompt(agentType: string, settings: Record<string, unknown>): string {
   if (agentType === "spotify" && musicAgentUsesSource(settings, "youtube")) {
     return getDefaultAgentPrompt("youtube");
   }
   if (agentType === "spotify" && musicAgentUsesSource(settings, "custom")) {
     return getDefaultAgentPrompt("local-music");
+  }
+  if (agentType === "spotify") {
+    const packageTemplate = packageMusicPromptTemplate(settings);
+    if (packageTemplate) return packageTemplate;
   }
   return getDefaultAgentPrompt(agentType);
 }

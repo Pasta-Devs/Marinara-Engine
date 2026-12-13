@@ -3,6 +3,7 @@ import {
   BUILT_IN_AGENTS,
   CONVERSATION_COMMAND_AGENT_IDS,
   getTurnGameEngine,
+  normalizeMusicPlayerSource,
   readConversationCommandToggles as readStoredConversationCommandToggles,
   type ChatMode,
   type ConversationCommandKey,
@@ -189,11 +190,7 @@ export async function buildConversationCommandsReminder(args: {
   const hapticCommandEnabled =
     isConversationCommandAvailable("haptic") && isConversationCommandEnabled(chatMeta, "haptic");
   const activeMusicCommandSource =
-    args.musicPlayerEnabled === false
-      ? null
-      : args.musicPlayerSource === "youtube" || args.musicPlayerSource === "custom"
-        ? args.musicPlayerSource
-        : "spotify";
+    args.musicPlayerEnabled === false ? null : normalizeMusicPlayerSource(args.musicPlayerSource);
 
   // Discover other chats this character is in (for cross_post targets + memory targets)
   const allChatsForCrossPost = currentRoomGeneration() ? [] : await args.chats.list();

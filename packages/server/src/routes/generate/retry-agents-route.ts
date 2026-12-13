@@ -46,6 +46,11 @@ import {
   buildChatImageGenerationRecord,
   parseManagedGenerationParameterDefinitions,
   removeCopiedPromptGuidance,
+  normalizeMusicPlayerSource,
+  musicPackageSourceId,
+  isPackageMusicProvider,
+  isBuiltInMusicPlayerSource,
+  type MusicPlayerSource,
 } from "@marinara-engine/shared";
 import {
   resolveAgentConnectionParameters,
@@ -1022,10 +1027,18 @@ async function resolvePersonaContext(
   };
 }
 
+function musicPlayerSourceFromMusicSettings(settings: Record<string, unknown>): MusicPlayerSource {
+  const raw = settings.musicPlayerSource ?? settings.musicProvider;
+  if (isBuiltInMusicPlayerSource(raw)) return raw;
+  const packageId = musicPackageSourceId(raw);
+  if (packageId) return `package:${packageId}`;
+  return isPackageMusicProvider(raw) ? `package:${raw}` : "spotify";
+}
+
 export function resolveRetryAgentContextPolicy(resolvedAgents: readonly ResolvedAgent[]): {
   contextSize: number;
   customAgentVectorAccessEnabled: boolean;
-  musicPlayerSource: "spotify" | "youtube" | "custom" | null;
+  musicPlayerSource: MusicPlayerSource | null;
 } {
   const contextSize =
     resolvedAgents.length > 0
@@ -1041,7 +1054,7 @@ export function resolveRetryAgentContextPolicy(resolvedAgents: readonly Resolved
       ? "youtube"
       : musicAgentUsesSource(musicSettings, "custom")
         ? "custom"
-        : "spotify"
+        : musicPlayerSourceFromMusicSettings(musicSettings)
     : null;
   return { contextSize, customAgentVectorAccessEnabled, musicPlayerSource };
 }
@@ -1945,16 +1958,27 @@ async function buildRetryAgentContext(args: {
     };
   }
 
-  if (contextPolicy.musicPlayerSource === "custom") {
+  const packageMusicSourceId = musicPackageSourceId(contextPolicy.musicPlayerSource);
+  if (contextPolicy.musicPlayerSource === "custom" || packageMusicSourceId) {
     const mode = ((chat as any).mode ?? "conversation") as string;
+    const providerName = packageMusicSourceId
+      ? packageMusicSourceId
+          .split(/[-_]/)
+          .filter(Boolean)
+          .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+          .join(" ")
+      : "Custom";
     agentContext.memory._customMusicDjConstraints = {
       manualRetry: true,
       forceFreshPick: true,
       mode,
-      retryNote:
-        mode === "game"
-          ? "This is a manual Music DJ Custom retry from game mode. Pick a fresh fitting local track path now with action 'play'; do not keep the current track merely because it still fits."
-          : "This is a manual Music DJ Custom retry. Pick a fresh fitting local track path now with action 'play'.",
+      retryNote: packageMusicSourceId
+        ? mode === "game"
+          ? `This is a manual Music DJ ${providerName} retry from game mode. Pick a fresh fitting music intent now with action 'play'; do not keep the current choice merely because it still fits.`
+          : `This is a manual Music DJ ${providerName} retry. Pick a fresh fitting music intent now with action 'play'.`
+        : mode === "game"
+          ? `This is a manual Music DJ ${providerName} retry from game mode. Pick a fresh fitting local track path now with action 'play'; do not keep the current track merely because it still fits.`
+          : `This is a manual Music DJ ${providerName} retry. Pick a fresh fitting local track path now with action 'play'.`,
     };
   }
 
@@ -2095,7 +2119,7 @@ export async function resolveRetryAgents(args: {
   conns: ReturnType<typeof createConnectionsStorage>;
   agentsStore: ReturnType<typeof createAgentsStorage>;
   agentPromptTemplateIds?: unknown;
-  activeMusicPlayerSource?: "spotify" | "youtube" | "custom" | null;
+  activeMusicPlayerSource?: MusicPlayerSource | null;
   allowExternalAgentImports: boolean;
   managedParameterDefinitions?: ManagedGenerationParameterDefinition[];
   onFallback?: GenerationFallbackNotifier;
@@ -5086,7 +5110,7 @@ export async function registerRetryAgentsRoute(
        * the state merge, all of which would otherwise have to be duplicated.
        */
       beholderDirective?: string;
-      musicPlayerSource?: "spotify" | "youtube" | "custom";
+      musicPlayerSource?: MusicPlayerSource;
       musicPlayerEnabled?: boolean;
       /** Secret Plot re-run mode: full = refresh arc+turn data, turn_only = preserve arc and refresh only turn guidance. */
       secretPlotRerollMode?: "full" | "turn_only";
@@ -5314,11 +5338,7 @@ export async function registerRetryAgentsRoute(
       if (!customLorebookBackfill) activeAgentRun.targetPending = false;
 
       const activeMusicPlayerSource =
-        musicPlayerEnabled === false
-          ? null
-          : musicPlayerSource === "youtube" || musicPlayerSource === "custom"
-            ? musicPlayerSource
-            : "spotify";
+        musicPlayerEnabled === false ? null : normalizeMusicPlayerSource(musicPlayerSource);
       const customAgentImportPolicy = await runRetrySetupPhase(abortController.signal, () =>
         getCustomAgentImportPolicy(app.db),
       );

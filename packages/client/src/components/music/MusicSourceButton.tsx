@@ -1,7 +1,15 @@
+import { useSyncExternalStore } from "react";
 import { useUIStore, type MusicPlayerSource } from "../../stores/ui.store";
 import { cn } from "../../lib/utils";
 import { Play } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { isBuiltInMusicPlayerSource } from "@marinara-engine/shared";
+import {
+  getPackageMusicSource,
+  listMusicSources,
+  musicSourcesVersion,
+  subscribeMusicSources,
+} from "../../lib/music-sources";
 
 function SpotifyGlyph({ className }: { className?: string }) {
   return (
@@ -40,18 +48,21 @@ export function MusicSourceGlyph({ source, className }: { source: MusicPlayerSou
 export function MusicSourceButton({ source, className }: { source: MusicPlayerSource; className?: string }) {
   const { t: localizeUi } = useUiTranslation();
   const setMusicPlayerSource = useUIStore((s) => s.setMusicPlayerSource);
-  const sourceOrder: MusicPlayerSource[] = ["spotify", "youtube", "custom"];
+  useSyncExternalStore(subscribeMusicSources, musicSourcesVersion, musicSourcesVersion);
+  const packageSources = listMusicSources().map((entry) => entry.playerSource);
+  const sourceOrder: MusicPlayerSource[] = ["spotify", "youtube", "custom", ...packageSources];
   const nextSource = sourceOrder[(sourceOrder.indexOf(source) + 1) % sourceOrder.length] ?? "spotify";
-  const labels: Record<MusicPlayerSource, string> = {
-    spotify: "Spotify",
-    youtube: "YouTube",
-    custom: "Custom",
+  const labelFor = (value: MusicPlayerSource) => {
+    if (value === "spotify") return "Spotify";
+    if (value === "youtube") return "YouTube";
+    if (value === "custom") return "Custom";
+    return getPackageMusicSource(value)?.label ?? value.replace(/^package:/, "");
   };
   const sourceClasses = cn(
     "border-[var(--marinara-music-player-button-border)] bg-[var(--marinara-music-player-button-bg)] hover:border-[var(--marinara-music-player-button-border-hover)] hover:bg-[var(--marinara-music-player-button-bg-hover)]",
     source === "spotify" && "text-[#1DB954]",
     source === "youtube" && "text-[#FF0000]",
-    source === "custom" && "text-[var(--primary)]",
+    (source === "custom" || !isBuiltInMusicPlayerSource(source)) && "text-[var(--primary)]",
   );
 
   return (
@@ -66,8 +77,8 @@ export function MusicSourceButton({ source, className }: { source: MusicPlayerSo
         sourceClasses,
         className,
       )}
-      title={localizeUi("ui.music.musicsourcebutton.switchToValue1Player", { value1: labels[nextSource] })}
-      aria-label={localizeUi("ui.music.musicsourcebutton.switchToValue1Player", { value1: labels[nextSource] })}
+      title={localizeUi("ui.music.musicsourcebutton.switchToValue1Player", { value1: labelFor(nextSource) })}
+      aria-label={localizeUi("ui.music.musicsourcebutton.switchToValue1Player", { value1: labelFor(nextSource) })}
     >
       <MusicSourceGlyph source={source} />
     </button>

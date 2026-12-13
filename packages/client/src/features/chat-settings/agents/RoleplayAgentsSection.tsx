@@ -62,6 +62,7 @@ import {
   AgentSuiteButton,
   EnableAgentsSwitch,
   getMusicProviderLabel,
+  useMusicProviderChoices,
   NoAgentsDownloaded,
 } from "./agents-section-parts";
 
@@ -121,6 +122,7 @@ export function RoleplayAgentsSection({
   setShowAgentSuiteModal,
 }: RoleplayAgentsSectionProps) {
   const { t: localizeUi } = useUiTranslation();
+  const musicProviderChoices = useMusicProviderChoices();
   const { t } = useTranslation();
   const {
     activeGeneration,
@@ -924,7 +926,7 @@ export function RoleplayAgentsSection({
                 <AgentSettingsSegmentedControl<MusicProvider>
                   value={musicPlayerSource}
                   columns={3}
-                  options={(["spotify", "youtube", "custom"] as const).map((provider) => ({
+                  options={musicProviderChoices.map((provider) => ({
                     id: provider,
                     label: getMusicProviderLabel(provider),
                   }))}
@@ -951,9 +953,11 @@ export function RoleplayAgentsSection({
                     ? localizeUi("ui.chat.chatsettingsdrawer.roleplayDjQueuesSeveralFittingTracksWhenItChanges")
                     : musicPlayerSource === "youtube"
                       ? localizeUi("ui.chat.chatsettingsdrawer.youtubeModeUsesTheMusicDjAgentSYoutube")
-                      : effectiveCustomMusicSource === "folder"
-                        ? localizeUi("ui.chat.chatsettingsdrawer.customModePicksFromTheSelectedDeviceFolderAnd")
-                        : localizeUi("ui.chat.chatsettingsdrawer.customModePicksFromLocalGameAssetsMusicAnd")}
+                      : musicPlayerSource.startsWith("package:")
+                        ? localizeUi("ui.chat.chatsettingsdrawer.packageMusicModePlaysFromTheActivePackage")
+                        : effectiveCustomMusicSource === "folder"
+                          ? localizeUi("ui.chat.chatsettingsdrawer.customModePicksFromTheSelectedDeviceFolderAnd")
+                          : localizeUi("ui.chat.chatsettingsdrawer.customModePicksFromLocalGameAssetsMusicAnd")}
                 </p>
               </AgentSettingsCard>
             )}

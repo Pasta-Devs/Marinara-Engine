@@ -5,6 +5,24 @@ import type { GameAssetManifest } from "../hooks/use-game-assets";
 export { createAudioPlayer as createPlayer } from "./game-audio";
 export type { AudioPlayer, AudioAssetMap } from "./game-audio";
 export type { GameAssetManifest, GameAssetEntry } from "../hooks/use-game-assets";
+// Capability API 1.857: a package registers its own music source (the Procedural package's synthesizer) and the
+// Engine offers it beside Spotify, YouTube and Custom.
+export {
+  registerMusicSource,
+  listMusicSources,
+  subscribeMusicSources,
+  getPackageMusicSource,
+  isRegisteredPackageMusic,
+  packageMusicSourceId,
+  playPackageMusic,
+  stopPackageMusic,
+} from "./music-sources";
+export type {
+  PackageMusicIntent,
+  PackageMusicScene,
+  PackageMusicSource,
+  PackageMusicSourceEntry,
+} from "./music-sources";
 
 export type AudioMusicCue = "home" | "combat" | "boss" | "happy" | "tense" | "sad" | "bond";
 
