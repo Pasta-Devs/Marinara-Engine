@@ -3626,7 +3626,6 @@
 }
 .ov-docs__content table {
   width: 100%;
-  overflow: hidden;
   margin: 0.5rem 0;
   border: 1px solid var(--ov-line);
   border-collapse: separate;
@@ -3668,6 +3667,21 @@
 }
 .ov-docs .ov-docs__content .mari-md-table :is(th, td):first-child {
   min-width: 5rem;
+}
+/* A table wider than a phone's column scrolls sideways. The shadow at an edge shows there is more
+   that way: the background covers sit at the scroll ends ("local") and slide away as it scrolls. */
+.ov-docs .ov-docs__content .mari-md-table-wrapper {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  background:
+    linear-gradient(to right, var(--card) 30%, transparent) left center / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--card) 30%, transparent) right center / 2rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--ov-text) 22%, transparent), transparent) left center / 0.875rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--ov-text) 22%, transparent), transparent) right center / 0.875rem 100% no-repeat scroll;
+}
+/* Key names stay whole: "Shift" never breaks as "Shi|ft". */
+.ov-docs .ov-docs__content kbd {
+  white-space: nowrap;
 }
 .ov-docs .ov-docs__content .mari-md-table th {
   border-bottom-color: var(--ov-line);
