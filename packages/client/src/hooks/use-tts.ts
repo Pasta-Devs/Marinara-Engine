@@ -168,6 +168,20 @@ export function useUpdateTTSVoiceMode() {
   });
 }
 
+/**
+ * Whether the voice server the user hosts answers (PocketTTS, a Kokoro on this computer): `null` for built-in and
+ * cloud voices. Keyed by the config's address, so a new address asks again (QC panel 8 V-54).
+ */
+export function useLocalVoiceReachable(source: TTSSource | undefined, baseUrl: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ["tts", "reachable", source ?? "", baseUrl ?? ""] as const,
+    queryFn: ({ signal }) => api.get<{ reachable: boolean | null; error?: string }>("/tts/reachable", { signal }),
+    enabled,
+    staleTime: 30_000,
+    retry: false,
+  });
+}
+
 // Voices
 
 function ttsCatalogPath(catalog: "voices" | "models", connectionId: string) {
