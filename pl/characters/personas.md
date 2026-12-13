@@ -96,10 +96,10 @@ Zakładka **Card** zawiera pola, które opisują cię dla AI. Każde ma szacunek
 | **Backstory** (historia postaci) | Historia, pochodzenie, relacje. | Tak |
 | **Appearance** (wygląd) | Wygląd, ubiór, szczegóły wizualne. | Tak |
 | **Scenario** (scenariusz) | Twoja domyślna sytuacja w roleplayach. | Tak |
-| **Public Face** (publiczny wizerunek) | Karta bez prywatnych informacji. | Tylko przez `{{personaPublicFace}}` albo gdy źródło **Persona** agenta to **Public Face** |
+| **Public Face** (publiczny wizerunek) | Karta bez prywatnych informacji. | Tylko przez `{{personaPublicFace}}`, źródło **Persona** agenta ustawione na **Public Face** albo opcję **Send Public Face** (wysyłanie publicznego wizerunku) w czacie Roleplay |
 | **Example Dialogue** (przykładowy dialog) | Przykładowe wymiany zdań. Rozdzielaj je znacznikiem `<START>`. Używaj `{{user}}` dla swojej persony, a `{{char}}` dla drugiej postaci. | Tak |
 
-Zakładka **Tagi obrazów** w sekcji **Wygląd**, z jej **Negative tags**, oraz **Wizerunek publiczny** działają tak jak u postaci. Zobacz [Zakładka Card](creating-and-editing-characters.md#card-tab). Pola tekstowe obsługują makra.
+Zakładka **Tagi obrazów** w sekcji **Wygląd**, z jej **Negative tags**, oraz **Wizerunek publiczny** działają tak jak u postaci. Zobacz [Zakładka Card](creating-and-editing-characters.md#card-tab). Czat Roleplay może też wysyłać twoje pole **Public Face** zamiast reszty karty. Zobacz [Wysyłanie tylko publicznego wizerunku](choosing-your-persona.md#send-only-your-public-face). Pola tekstowe obsługują makra.
 
 Te funkcje działają tak samo jak u postaci, tylko ich przedmiotem jest persona:
 

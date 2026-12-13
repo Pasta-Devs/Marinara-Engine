@@ -96,10 +96,10 @@ A aba **Card** guarda os campos que descrevem você para a IA. Cada um tem uma e
 | **Backstory** | História, origem, relações. | Sim |
 | **Appearance** | Aparência, roupas, detalhes visuais. | Sim |
 | **Scenario** | A sua situação padrão nos roleplays. | Sim |
-| **Public Face** (face pública) | O card sem as partes privadas. | Só por `{{personaPublicFace}}` ou se a fonte **Persona** de um agente estiver definida como **Public Face** |
+| **Public Face** (face pública) | O card sem as partes privadas. | Só por `{{personaPublicFace}}`, se a fonte **Persona** de um agente estiver definida como **Public Face** ou pela opção **Send Public Face** de um chat de Roleplay |
 | **Example Dialogue** (diálogo de exemplo) | Trocas de mensagens de exemplo. Separe-as com `<START>`. Use `{{user}}` para a sua persona e `{{char}}` para o outro personagem. | Sim |
 
-A aba **Tags de imagem** de **Appearance**, com as **Negative tags**, e **Public Face** funcionam como nos personagens. Veja [A aba Card](creating-and-editing-characters.md#card-tab). As caixas de texto aceitam macros.
+A aba **Tags de imagem** de **Appearance**, com as **Negative tags**, e **Public Face** funcionam como nos personagens. Veja [A aba Card](creating-and-editing-characters.md#card-tab). Um chat de Roleplay também pode enviar o seu **Public Face** no lugar do resto do seu card. Veja [Envie só a sua face pública](choosing-your-persona.md#send-only-your-public-face). As caixas de texto aceitam macros.
 
 Estes recursos funcionam como nos personagens, com a persona como assunto:
 

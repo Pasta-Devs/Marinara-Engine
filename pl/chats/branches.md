@@ -14,6 +14,7 @@ Marinara kopiuje czat do tej wiadomości włącznie i zapisuje go jako nową ga�
 Nowa gałąź:
 
 - Zachowuje ten sam tryb, postacie, personę, preset promptu i połączenie.
+- Używa tych samych ustawień **Card Field Alternatives** (alternatywne pola karty) co czat źródłowy. Zmiana któregoś z nich w gałęzi nie wpływa na czat źródłowy. Zobacz [Alternatywne pola w wybranych czatach](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
 - Kopiuje każdą wiadomość ze wszystkimi swipe'ami i informacją o tym, który swipe był aktywny. Zobacz [Działania na wiadomości](messages.md).
 - Kopiuje stan trackerów i stan gry powiązane ze skopiowanymi wiadomościami.
 - Zachowuje pracę Advanced Memory w czacie w trybie Roleplay. Wspomnienia wcześniejszych, zakończonych scen pozostają gotowe do przywołania. Scena, od której tworzysz gałąź, znów staje się sceną w toku, a jej stare wspomnienia zostają odrzucone. Zobacz [Memory Recall i podsumowania czatu](../agents/memory.md).

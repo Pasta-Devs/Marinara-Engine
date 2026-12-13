@@ -14,6 +14,7 @@ Marinara copia o chat até aquela mensagem, incluindo ela, para uma nova ramific
 A ramificação:
 
 - Mantém o mesmo modo, os mesmos personagens, a persona, o preset de prompt e a conexão.
+- Usa as mesmas **Card Field Alternatives** (alternativas dos campos do card) do chat de origem. Mudar uma delas na ramificação não altera o chat de origem. Veja [Use um campo alternativo em chats selecionados](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
 - Copia todas as mensagens, com todos os swipes e a informação de qual swipe estava ativo. Veja [Ações de mensagem](messages.md).
 - Copia o estado de tracker e de jogo ligado às mensagens copiadas.
 - Mantém o trabalho do Advanced Memory em um chat de Roleplay. As memórias de cenas anteriores já concluídas continuam prontas para serem lembradas. A cena a partir da qual você ramifica volta a ser a cena em andamento, e as memórias antigas dela são descartadas. Veja [Memory Recall e resumos do chat](../agents/memory.md).

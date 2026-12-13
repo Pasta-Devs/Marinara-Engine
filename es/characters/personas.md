@@ -96,10 +96,10 @@ La pestaña **Card** contiene los campos que te describen ante la IA. Cada uno t
 | **Backstory** (Trasfondo) | Historia, origen, relaciones. | Sí |
 | **Appearance** (Apariencia) | Aspecto, ropa, detalles visuales. | Sí |
 | **Scenario** (Escenario) | Tu situación predeterminada en los roleplays. | Sí |
-| **Public Face** (Imagen pública) | La tarjeta sin sus partes privadas. | Solo con `{{personaPublicFace}}` o cuando la fuente **Persona** de un agente está en **Public Face** |
+| **Public Face** (Imagen pública) | La tarjeta sin sus partes privadas. | Solo con `{{personaPublicFace}}`, cuando la fuente **Persona** de un agente está en **Public Face** o con **Send Public Face** en un chat de Roleplay |
 | **Example Dialogue** (Diálogo de ejemplo) | Intercambios de muestra. Sepáralos con `<START>`. Usa `{{user}}` para tu persona y `{{char}}` para el otro personaje. | Sí |
 
-La pestaña **Etiquetas de imagen** de **Apariencia**, con sus **Negative tags**, y **Faceta pública** funcionan igual que en los personajes. Consulta [Pestaña Card](creating-and-editing-characters.md#card-tab). Los cuadros de texto admiten macros.
+La pestaña **Etiquetas de imagen** de **Apariencia**, con sus **Negative tags**, y **Faceta pública** funcionan igual que en los personajes. Consulta [Pestaña Card](creating-and-editing-characters.md#card-tab). Un chat de Roleplay también puede enviar tu **Public Face** en lugar del resto de tu tarjeta. Consulta [Enviar solo tu imagen pública](choosing-your-persona.md#send-only-your-public-face). Los cuadros de texto admiten macros.
 
 Estas funciones son iguales que en los personajes, pero con la persona como sujeto:
 

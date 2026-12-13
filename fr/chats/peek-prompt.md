@@ -43,6 +43,8 @@ Certains textes sont ajoutés à une profondeur donnée dans le chat : les **Not
 
 Avec le badge **Exact Text Model Request**, tu lis la requête telle qu'elle a été envoyée pour cette réponse. Elle a été enregistrée avant tout ce qui s'est exécuté après la réponse, comme un résumé automatique ou le masquage de messages : elle peut donc contenir des messages que la prochaine réponse ne recevra pas. Clique sur **Show current context** (afficher le contexte actuel) pour construire le prompt à partir du chat tel qu'il est maintenant, sans l'envoyer. Clique sur **Show sent request** (afficher la requête envoyée) pour revenir en arrière.
 
+Dans un chat de groupe Individual en Roleplay où **Others' Public Faces** (images publiques des autres) est activé et où plus d'un personnage est actif, un aperçu en direct montre l'image publique de chaque personnage actif à l'endroit où la prochaine réponse les reçoit, et une note le signale. Le tour de chaque personnage omet sa propre image publique : ouvre donc Peek Prompt sur la réponse la plus récente pour voir exactement ce que ce personnage a reçu. Avec Advanced Memory activé, l'aperçu montre plutôt le tour du premier personnage actif, sans sa propre image publique. Voir [Chats de groupe et conversations de groupe](group-chats.md).
+
 ### Copier le prompt
 
 Clique sur le bouton de copie à côté du bouton de fermeture. Il copie chaque section et chaque message en texte brut, dans l'ordre d'envoi, y compris les sections fermées. Chaque message commence par une ligne qui nomme son rôle, comme `[system]`, `[user]` ou `[assistant]`. Pour une requête exacte enregistrée, il copie la requête telle qu'elle a été envoyée. La copie n'envoie rien.

@@ -14,6 +14,7 @@ Marinara는 그 메시지까지 포함해 채팅을 복사하고 **New Branch**�
 새 분기는 다음과 같습니다.
 
 - 모드, 캐릭터, 페르소나, 프롬프트 프리셋, 연결이 원본과 같습니다.
+- **Card Field Alternatives**(카드 대체 필드)도 원본 채팅과 같은 것을 씁니다. 분기에서 바꿔도 원본 채팅은 그대로 남습니다. [선택한 채팅에서 대체 필드 사용](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats)을 참고하세요.
 - 모든 메시지를 복사하며, 모든 스와이프와 어느 스와이프가 활성 상태였는지도 함께 복사합니다. [메시지 조작](messages.md)을 참고하세요.
 - 복사된 메시지에 연결된 트래커와 게임 상태를 복사합니다.
 - Roleplay(롤플레이) 채팅에서는 Advanced Memory의 작업을 유지합니다. 이전에 끝난 장면의 기억은 계속 회상할 수 있는 상태로 남습니다. 분기한 지점의 장면은 다시 진행 중인 장면이 되며, 그 장면의 이전 기억은 버려집니다. [Memory Recall과 채팅 요약](../agents/memory.md)을 참고하세요.

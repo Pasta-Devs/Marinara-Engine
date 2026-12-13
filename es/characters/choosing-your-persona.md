@@ -38,6 +38,19 @@ En Game Mode esta sección se presenta como tu grupo dentro del juego, pero aún
 
 En un chat de Roleplay, la sección **Persona** tiene la opción **Color Persona Name in Text** (Colorear el nombre de la persona en el texto). Aplica el color del nombre de tu persona a su nombre, su nombre visible en Conversation y sus **Other names** (Otros nombres) dentro de los mensajes. Hasta que la cambies, sigue el ajuste **Color Character Names in Text** (Colorear los nombres de los personajes en el texto) de la sección **Characters** (Personajes). Si un personaje del chat tiene el mismo nombre, conserva su propio color. Para que se vea, tu persona necesita un color de nombre en la pestaña **Colors** (Colores).
 
+<a id="send-only-your-public-face"></a>
+
+### Enviar solo tu imagen pública
+
+En un chat de Roleplay, la sección **Persona** también tiene **Send Public Face** (Enviar imagen pública). Actívalo para que los personajes no conozcan los secretos de tu persona: cada respuesta recibe entonces el nombre y el **Public Face** (Imagen pública) de tu persona en lugar de su **Description**, **Personality**, **Backstory**, **Appearance**, **Scenario** y **Example Dialogue**. Tus atributos RPG se siguen enviando. Está desactivado de forma predeterminada y se configura en cada chat.
+
+- Una persona con el **Public Face** vacío se envía completa.
+- Impersonate sigue leyendo tu persona completa, porque ahí el modelo escribe como tú.
+- Los agentes siguen su propia fuente **Persona**. Consulta [Otros ajustes](../agents/custom-agents.md#other-settings).
+- Las macros de un preset como `{{persona}}` o `{{personaBackstory}}` siguen enviando lo que indican. El interruptor cambia el marcador **Persona** del preset. Consulta [Presets](../prompts/presets.md).
+
+Consulta [Pestaña Card](personas.md#card-tab) para saber qué escribir en **Public Face**.
+
 ## Cuando creas un chat
 
 El asistente de configuración New Chat tiene un campo **Your Persona** (Tu persona). Usa el mismo selector con búsqueda y una opción **None**. En el asistente New Game Setup, el campo se llama **Player's Persona** (Persona del jugador), y el chat conserva esa elección.

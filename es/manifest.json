@@ -114,8 +114,8 @@
     },
     {
       "path": "characters/choosing-your-persona.md",
-      "sha256": "aba05e751a0e692158635f6ac9b4b6fd0aaf38a857d90bdc76ec96ad658fe891",
-      "bytes": 4511
+      "sha256": "691bf33cbad951f5b47d107dabed62d21e405dd783aec6ce20c4639f2477e4ed",
+      "bytes": 5663
     },
     {
       "path": "characters/colors-and-stats.md",
@@ -124,8 +124,8 @@
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "e22e64cd8b6db82a13a6d6775629f2fd0daed8b5622879f373f414c547c2f0ac",
-      "bytes": 45147
+      "sha256": "d6df87f90ffdc63bcf030c123ba33fd9707e14e90ddee1cb40975f3733dba045",
+      "bytes": 45395
     },
     {
       "path": "characters/galleries.md",
@@ -149,8 +149,8 @@
     },
     {
       "path": "characters/personas.md",
-      "sha256": "ef2898f89396c2424e4e298ab10fc0a85ef2083cf4ac2be2a57d230d0d6e48cb",
-      "bytes": 15330
+      "sha256": "fbd15fed859fdd11abda542ec2db4ba178fe00cb42e93b23c81854c59c883dab",
+      "bytes": 15570
     },
     {
       "path": "characters/sprites.md",
@@ -159,8 +159,8 @@
     },
     {
       "path": "chats/branches.md",
-      "sha256": "31cdb617dde1d154348f5cefef188ed15ae80a611db2f7c126f0e2982af43e83",
-      "bytes": 8051
+      "sha256": "a6c69d1e78149c47a24bcce99137d6b0c4880ab96cbadc1fa62a204ec5d57b55",
+      "bytes": 8376
     },
     {
       "path": "chats/chat-settings.md",
@@ -179,13 +179,13 @@
     },
     {
       "path": "chats/group-chats.md",
-      "sha256": "7f9b1eff03850b2880e09f2cba84ac7cec9f99ee40d4f18ea59d9f3c4f0db155",
-      "bytes": 15373
+      "sha256": "b90048b9401827dd94723160703e22e5f1c6f8e41e469f100f9a041ec0447bb0",
+      "bytes": 15606
     },
     {
       "path": "chats/guided-and-impersonate.md",
-      "sha256": "1a16a9897f07d06ba98680fd8a47d4f0b225d08dab29c4b5bd90490827636780",
-      "bytes": 10764
+      "sha256": "9a24f0e089c03503fd47bee02ebe325be43666924ee2d011dc78d66dbd762a32",
+      "bytes": 10901
     },
     {
       "path": "chats/managing-chats.md",
@@ -199,8 +199,8 @@
     },
     {
       "path": "chats/peek-prompt.md",
-      "sha256": "75ff7623db99f22ba7a1558efe06a922d2756d5aed5e221a3ee17bf49a487a53",
-      "bytes": 10959
+      "sha256": "8857ce9947a198f0dad4f31a427cdab1081f032f06ec1e4492cc7bbc2897ab84",
+      "bytes": 11626
     },
     {
       "path": "chats/sending-and-streaming.md",
@@ -714,8 +714,8 @@
     },
     {
       "path": "prompts/presets.md",
-      "sha256": "0f9356a00f341e289340175d81d20f5df2728d3854af92b9caa807db28a4b2ba",
-      "bytes": 22351
+      "sha256": "05c4b4da0afcc724e2d26a566525cacc34e8a1ab407834d3448ea08f40940dc7",
+      "bytes": 22809
     },
     {
       "path": "prompts/prompt-overrides.md",

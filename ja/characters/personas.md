@@ -96,10 +96,10 @@ Marinaraは毎回のプロンプトで、ペルソナをAIに送ります。ペ�
 | **Backstory** | 経歴、出自、人間関係です。 | はい |
 | **Appearance** | 外見、服装、見た目の詳細です。 | はい |
 | **Scenario** | ロールプレイでのデフォルトの状況です。 | はい |
-| **Public Face**(周囲に知られている情報) | カードから非公開情報を除いた内容。 | `{{personaPublicFace}}`を使うか、エージェントの**Persona**ソースを**Public Face**に設定したときのみ |
+| **Public Face**(周囲に知られている情報) | カードから非公開情報を除いた内容。 | `{{personaPublicFace}}`を使うか、エージェントの**Persona**ソースを**Public Face**に設定するか、Roleplayチャットの**Send Public Face**を使ったときのみ |
 | **Example Dialogue**(会話例) | やり取りの見本です。`<START>`で区切ります。ペルソナには`{{user}}`、相手のキャラクターには`{{char}}`を使います。 | はい |
 
-**Appearance**の**Image tags**(画像タグ)タブとその**Negative tags**(避けたい語)、そして**Public Face**は、キャラクターと同じように動作します。[Cardタブ](creating-and-editing-characters.md#card-tab)を参照してください。テキスト欄はマクロに対応しています。
+**Appearance**の**Image tags**(画像タグ)タブとその**Negative tags**(避けたい語)、そして**Public Face**は、キャラクターと同じように動作します。[Cardタブ](creating-and-editing-characters.md#card-tab)を参照してください。Roleplayチャットでは、カードのほかの部分の代わりに**Public Face**を送ることもできます。[Public Faceだけの送信](choosing-your-persona.md#send-only-your-public-face)を参照してください。テキスト欄はマクロに対応しています。
 
 次の機能は、対象がペルソナになるだけで、キャラクターと同じように動作します。
 

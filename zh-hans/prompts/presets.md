@@ -127,9 +127,10 @@
 
 标记所在的行会显示 **MARKER** 标记。大部分标记都不能输入内容。除非想把世界书条目拆成前后两部分，否则用 **Lorebook Marker (All)** 就行。
 
-四个较少用到的标记：
+五个较少用到的标记：
 
 - **Current Scene Summary**(当前场景摘要) 和 **Recalled Scenes**(召回的场景) 用来放置 Advanced Memory Recall(高级记忆功能) 生成的摘要。没有 **Recalled Scenes** 标记时，它们会出现在聊天记录之前。见[记忆功能](../agents/memory.md)。
+- **Others' Public Faces**(其他角色的公开形象) 用来放置 Individual 模式的 Roleplay 群聊中其他角色的公开形象，前提是开启了 **Others' Public Faces**。把它放在 **Character Info** 或 **Persona** 旁边，可以让角色信息集中在一起。没有这个标记或标记被隐藏时，它们会紧跟在第一条系统消息之后。见[群聊](../chats/group-chats.md)。
 - **Current Wardrobe**(当前衣橱) 用来放置此聊天中大家穿着什么的提醒。没有这个标记时，它会紧跟在聊天历史之后。隐藏标记即可省略提醒。见[创建和编辑角色](../characters/creating-and-editing-characters.md)。
 
 - **ID Macro Cards**(ID 宏卡片) 用来放置你在双大括号里写上角色卡 ID、引入提示词的那些角色卡。没有这个标记时，它们会放在默认位置。见[提示词宏](macros.md)。

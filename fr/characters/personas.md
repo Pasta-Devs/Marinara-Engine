@@ -96,10 +96,10 @@ L'onglet **Card** contient les champs qui te décrivent à l'IA. Chacun affiche 
 | **Backstory** (passé) | Histoire, origines, relations. | Oui |
 | **Appearance** (apparence) | Physique, vêtements, détails visuels. | Oui |
 | **Scenario** (scénario) | Ta situation par défaut dans les roleplays. | Oui |
-| **Public Face** (image publique) | La fiche sans ses éléments privés. | Seulement via `{{personaPublicFace}}` ou si la source **Persona** d'un agent est réglée sur **Public Face** |
+| **Public Face** (image publique) | La fiche sans ses éléments privés. | Seulement via `{{personaPublicFace}}`, si la source **Persona** d'un agent est réglée sur **Public Face**, ou via **Send Public Face** (envoyer l'image publique) d'un chat Roleplay |
 | **Example Dialogue** (exemples de dialogue) | Des exemples d'échanges. Sépare-les avec `<START>`. Utilise `{{user}}` pour ton persona et `{{char}}` pour l'autre personnage. | Oui |
 
-L'onglet **Tags d'image** de **Apparence**, avec ses **Negative tags**, et **Profil public** fonctionnent comme pour les personnages. Voir [Onglet Fiche](creating-and-editing-characters.md#card-tab). Les zones de texte prennent en charge les macros.
+L'onglet **Tags d'image** de **Apparence**, avec ses **Negative tags**, et **Profil public** fonctionnent comme pour les personnages. Voir [Onglet Fiche](creating-and-editing-characters.md#card-tab). Un chat Roleplay peut aussi envoyer ton **Public Face** à la place du reste de ta fiche. Voir [N'envoyer que ton Public Face](choosing-your-persona.md#send-only-your-public-face). Les zones de texte prennent en charge les macros.
 
 Ces fonctions marchent comme sur les personnages, avec le persona pour sujet :
 

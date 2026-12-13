@@ -127,9 +127,10 @@ Ein **Prompt Block** ist Text, den du selbst schreibst: System-Anweisungen, Vorg
 
 Die Zeile eines Markers trägt das Abzeichen **MARKER**. In die meisten Marker kannst du nichts tippen. Nimm **Lorebook Marker (All)**, außer du willst Lorebook-Einträge in davor und danach aufteilen.
 
-Vier seltenere Marker:
+Fünf seltenere Marker:
 
 - **Current Scene Summary** und **Recalled Scenes** platzieren die Zusammenfassungen, die Advanced Memory Recall erstellt. Ohne einen Marker **Recalled Scenes** erscheinen sie vor dem Chatverlauf. Siehe [Memory Recall und Chat-Zusammenfassungen](../agents/memory.md).
+- **Others' Public Faces** (Öffentliche Profile der anderen) platziert die Public Faces der anderen Charaktere in einem Individual-Gruppenchat in Roleplay, wenn **Others' Public Faces** an ist. Setz ihn neben **Character Info** oder **Persona**, damit die Besetzung beisammenbleibt. Ohne diesen Marker oder wenn er ausgeblendet ist, stehen sie direkt nach der ersten Systemnachricht. Siehe [Gruppenchats und Gruppen-Conversations](../chats/group-chats.md).
 - **Current Wardrobe** (aktuelle Garderobe) platziert die Notiz dazu, was alle in diesem Chat tragen. Ohne diesen Marker steht sie direkt nach dem Chatverlauf. Blend den Marker aus, um die Notiz wegzulassen. Siehe [Charaktere anlegen und bearbeiten](../characters/creating-and-editing-characters.md).
 - **ID Macro Cards** platziert Charakterkarten, die du in einen Prompt holst, indem du die Karten-ID eines Charakters in doppelte geschweifte Klammern schreibst. Ohne diesen Marker landen sie an der Standardstelle. Siehe [Prompt-Makros](macros.md).
 

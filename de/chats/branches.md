@@ -14,6 +14,7 @@ Marinara kopiert den Chat bis einschließlich dieser Nachricht in eine neue Verz
 Die Verzweigung:
 
 - Behält Modus, Charaktere, Persona, Prompt-Preset und Verbindung bei.
+- Verwendet dieselben **Card Field Alternatives** (Alternativen für Kartenfelder) wie die Quelle. Änderst du eine davon in der Verzweigung, bleibt der Quell-Chat unverändert. Siehe [Ein alternatives Feld in ausgewählten Chats verwenden](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
 - Kopiert jede Nachricht samt allen Swipes und der Angabe, welcher Swipe aktiv war. Siehe [Aktionen für Nachrichten](messages.md).
 - Kopiert den Tracker- und Spielzustand, der an den kopierten Nachrichten hängt.
 - Behält in einem Roleplay-Chat die Arbeit von Advanced Memory bei. Erinnerungen an frühere, abgeschlossene Szenen bleiben abrufbereit. Die Szene, von der du abzweigst, wird wieder zur laufenden Szene, und ihre alten Erinnerungen werden verworfen. Siehe [Memory Recall und Chat-Zusammenfassungen](../agents/memory.md).
