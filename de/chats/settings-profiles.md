@@ -14,6 +14,8 @@ Ein **Prompt-Preset** ist etwas anderes. Es steuert den Aufbau des System-Prompt
 
 Der Chat übernimmt die Werte sofort. Schaltet das Profil **Hide summarised messages** (zusammengefasste Nachrichten ausblenden) ein oder aus, werden die zusammengefassten Nachrichten des Chats im selben Moment vor dem Modell verborgen oder ihm wieder gezeigt.
 
+Um ein Profil auf viele Chats gleichzeitig anzuwenden oder sie mit **Default** zurückzusetzen, wähl sie in der Chatliste aus. Siehe [Ein Profil auf mehrere Chats anwenden](managing-chats.md#applying-a-profile-to-several-chats).
+
 Wenn es nicht funktioniert hat: Passen die Werte des Chats zu keinem gespeicherten Profil, zeigt das Dropdown-Menü **Custom settings profile**. Wurde das angewendete Profil gelöscht, zeigt es **Missing profile - choose a profile**. Wähl ein anderes Profil.
 
 ## Ein Profil anlegen oder bearbeiten
