@@ -18,8 +18,8 @@ import type {
   MemoryRecallEmbeddingInputType,
   MemoryRecallEmbeddingSource,
 } from "./memory-recall.js";
-import { builtinEmbeddingService, pictureEmbeddingContent } from "./sidecar/builtin-embedding.service.js";
-import { sidecarModelService } from "./sidecar/sidecar-model.service.js";
+import { pictureEmbeddingContent } from "./sidecar/builtin-embedding.service.js";
+import { localModels } from "./sidecar/local-models.js";
 import { createAppSettingsStorage } from "./storage/app-settings.storage.js";
 import { createConnectionsStorage } from "./storage/connections.storage.js";
 import { parseJsonRecord, trimmedStringOrNull } from "../utils/large-json.js";
@@ -185,9 +185,9 @@ export function resetMemoryRecallVectorizerCache(): void {
 
 function isLocalSidecarEmbeddingSupported(): boolean {
   return (
-    sidecarModelService.getResolvedBackend() === "llama_cpp" &&
-    sidecarModelService.isEnabled() &&
-    sidecarModelService.getConfiguredModelRef() !== null
+    localModels.chat.getResolvedBackend() === "llama_cpp" &&
+    localModels.chat.isEnabled() &&
+    localModels.chat.getConfiguredModelRef() !== null
   );
 }
 
@@ -201,13 +201,9 @@ function createLocalSidecarEmbeddingSource(throwErrors = false): MemoryRecallEmb
 
   const provider = getLocalSidecarProvider();
   const label = "Local Model sidecar";
-  const configuredModelRef = sidecarModelService.getConfiguredModelRef() ?? LOCAL_SIDECAR_MODEL;
+  const configuredModelRef = localModels.chat.getConfiguredModelRef() ?? LOCAL_SIDECAR_MODEL;
   return {
-    spaceId: createMemoryRecallEmbeddingSpaceId(
-      "sidecar",
-      configuredModelRef,
-      sidecarModelService.getResolvedBackend(),
-    ),
+    spaceId: createMemoryRecallEmbeddingSpaceId("sidecar", configuredModelRef, localModels.chat.getResolvedBackend()),
     label,
     model: configuredModelRef,
     async embed(texts: string[], signal?: AbortSignal, inputType: MemoryRecallEmbeddingInputType = "document") {
@@ -228,7 +224,7 @@ function createLocalSidecarEmbeddingSource(throwErrors = false): MemoryRecallEmb
 
 /** The built-in embedding model (its own llama-server); null until a model is downloaded. */
 function createBuiltinEmbeddingSource(throwErrors = false): MemoryRecallEmbeddingSource | null {
-  const model = builtinEmbeddingService.getActiveModel();
+  const model = localModels.embedding.getActiveModel();
   if (!model) {
     logger.warn("[memory-recall] The built-in embedding model was selected, but no model is downloaded");
     return null;
@@ -239,11 +235,11 @@ function createBuiltinEmbeddingSource(throwErrors = false): MemoryRecallEmbeddin
     spaceId: createMemoryRecallEmbeddingSpaceId("builtin-embedding", model.label, model.repo, model.file),
     label,
     model: model.label,
-    ...(builtinEmbeddingService.readsPictures()
+    ...(localModels.embedding.readsPictures()
       ? {
           async embedPictures(documents: EmbeddingPictureDocument[], signal?: AbortSignal) {
             try {
-              return await builtinEmbeddingService.embedPictures(
+              return await localModels.embedding.embedPictures(
                 documents.map((document) => ({
                   prefix: documentPrefix,
                   picture: document.picture,
@@ -262,7 +258,7 @@ function createBuiltinEmbeddingSource(throwErrors = false): MemoryRecallEmbeddin
       : {}),
     async embed(texts: string[], signal?: AbortSignal, inputType: MemoryRecallEmbeddingInputType = "document") {
       try {
-        return await builtinEmbeddingService.embed(
+        return await localModels.embedding.embed(
           formatMemoryRecallEmbeddingTexts(texts, model.label, inputType),
           signal,
           model.id,

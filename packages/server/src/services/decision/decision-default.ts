@@ -23,7 +23,7 @@ import { decisionSlotContextSize, resolveDecisionSlot } from "./decision-slots.j
 import { askSidecarNoulQuestions, connectionChatTarget, type ChatDecisionTarget } from "./sidecar-decision.backend.js";
 import { resolveDecisionConnection, type DecisionConnectionRow } from "./decision-connection.js";
 import { whenDecisionServerFree } from "./decision-server-queue.js";
-import { localModelManager } from "../sidecar/local-model-manager.js";
+import { localModels } from "../sidecar/local-models.js";
 import { askNoulQuestions, DECISION_CHOICE_NONE, type NoulQuestion } from "./system-one.client.js";
 import { decisionMediaTokens, decisionRequestWithMedia, loadDecisionMedia } from "./decision-media.js";
 
@@ -268,7 +268,7 @@ export async function resolveDecisionBackend(
         // reaches the model, not while another request is still being answered.
         return whenDecisionServerFree(resolved.baseUrl, resolved.serverSlots, signal, () =>
           // Counts as use, so the decision model is not unloaded for being idle mid-question.
-          localModelManager.track("decision", () =>
+          localModels.manager.track("decision", () =>
             askNoulQuestions({
               connection: {
                 protocol: "system_one",

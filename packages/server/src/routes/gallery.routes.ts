@@ -79,7 +79,7 @@ import { resolveImageConnectionFallback } from "../services/generation/media-con
 import { resolveIllustratorPromptRuntime } from "../services/generation/illustrator-prompt-runtime.js";
 import { normalizeAgentMaxTokens } from "../services/generation/generation-parameters.js";
 import { resolveAgentsDefaultConnectionId } from "../services/generation/agent-resolution.js";
-import { sidecarModelService } from "../services/sidecar/sidecar-model.service.js";
+import { localModels } from "../services/sidecar/local-models.js";
 import type { ChatMessage } from "../services/llm/base-provider.js";
 import { resolveIllustratorImageConnectionId } from "../services/generation/illustrator-background-generation.js";
 import {
@@ -796,8 +796,8 @@ export async function reviseImagePromptDraft(
       trimmedStringOrNull(metadata.illustratorPromptConnectionId) ??
       trimmedStringOrNull(illustrator?.connectionId) ??
       resolveAgentsDefaultConnectionId({
-        useLocalSidecarAsAgentsDefault: sidecarModelService.getConfig().useAsAgentsDefault,
-        localSidecarAvailable: sidecarModelService.getConfiguredModelRef() !== null,
+        useLocalSidecarAsAgentsDefault: localModels.chat.getConfig().useAsAgentsDefault,
+        localSidecarAvailable: localModels.chat.getConfiguredModelRef() !== null,
         rowDefaultConnectionId: (await connections.getDefaultForAgents())?.id ?? null,
       }) ??
       chat.connectionId;

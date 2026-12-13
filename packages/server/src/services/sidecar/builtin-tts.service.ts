@@ -28,7 +28,7 @@ import { DATA_DIR } from "../../utils/data-dir.js";
 import { pcm16ToWav } from "../../utils/wav.js";
 import { resolveOnnxRuntimeBindingPath } from "../local-embedder.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
-import { isLiteBuild } from "../../config/runtime-config.js";
+import { getHostCapabilities } from "../../platform/host.js";
 
 export const BUILTIN_TTS_IDLE_MS = 15 * 60_000;
 /** A long reply can take a while on a slow processor; a worker that says nothing for this long is stuck. */
@@ -237,7 +237,7 @@ class BuiltinTtsService {
   }
 
   isSupported(): boolean {
-    if (isLiteBuild()) return false;
+    if (!getHostCapabilities().localModels) return false;
     const binding = resolveOnnxRuntimeBindingPath();
     return binding !== null && existsSync(binding);
   }

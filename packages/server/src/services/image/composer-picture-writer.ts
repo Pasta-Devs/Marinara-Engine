@@ -10,7 +10,7 @@ import { normalizeAgentMaxTokens } from "../generation/generation-parameters.js"
 import { appendImagePromptInstructions } from "../generation/image-prompt-instructions.js";
 import { resolveIllustratorPromptRuntime } from "../generation/illustrator-prompt-runtime.js";
 import type { ChatMessage } from "../llm/base-provider.js";
-import { sidecarModelService } from "../sidecar/sidecar-model.service.js";
+import { localModels } from "../sidecar/local-models.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { NOVELAI_CHARACTER_PROMPT_RULES, sanitizeCharacterPrompts } from "./character-prompts.js";
@@ -75,8 +75,8 @@ export async function writeComposerPicturePrompt(args: {
         ? args.chat.connectionId
         : (trimmedStringOrNull(illustrator?.connectionId) ??
           resolveAgentsDefaultConnectionId({
-            useLocalSidecarAsAgentsDefault: sidecarModelService.getConfig().useAsAgentsDefault,
-            localSidecarAvailable: sidecarModelService.getConfiguredModelRef() !== null,
+            useLocalSidecarAsAgentsDefault: localModels.chat.getConfig().useAsAgentsDefault,
+            localSidecarAvailable: localModels.chat.getConfiguredModelRef() !== null,
             rowDefaultConnectionId: (await connections.getDefaultForAgents())?.id ?? null,
           }) ??
           args.chat.connectionId);
