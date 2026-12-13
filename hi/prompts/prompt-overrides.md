@@ -10,16 +10,12 @@ Prompt Overrides (प्रॉम्प्ट ओवरराइड) उन ट�
 
 ## एडिटर ढूँढना
 
-1. **Settings** (सेटिंग्स) खोलें।
-2. **Generations** टैब पर क्लिक करें।
-3. **Prompt Overrides** ("Reusable image and video prompt templates") तक स्क्रॉल करें।
-
-वहाँ दो एडिटर हैं। किसी एडिटर को खोलने के लिए उसके शीर्षक पर क्लिक करें।
+**Settings → Images & Video → Prompt Overrides** (सेटिंग्स → इमेज और वीडियो → प्रॉम्प्ट ओवरराइड) खोलें। किसी एडिटर को खोलने के लिए उसके शीर्षक पर क्लिक करें।
 
 | एडिटर | इसमें आने वाले टेम्पलेट |
 | --- | --- |
-| **Video Generation Prompt Overrides** | Game और Gallery के सीन वीडियो, Conversation के वीडियो संदेश, Conversation Call के कैरेक्टर क्लिप, एनिमेटेड एक्सप्रेशन पोर्ट्रेट |
-| **Image Generation Prompt Overrides** | Conversation की सेल्फ़ी, Game के NPC पोर्ट्रेट, सीन आर्ट, स्टोरीबोर्ड प्रॉम्प्ट, **Noodle Post Image** टेम्पलेट और बाकी इमेज बिल्डर |
+| **Video prompt templates** | Game और Gallery के सीन वीडियो, Conversation के वीडियो संदेश, Conversation Call के कैरेक्टर क्लिप, एनिमेटेड एक्सप्रेशन पोर्ट्रेट |
+| **Image prompt templates** | Conversation की सेल्फ़ी, Game के NPC पोर्ट्रेट, सीन आर्ट, स्टोरीबोर्ड प्रॉम्प्ट, **Noodle Post Image** टेम्पलेट, एडिटरों के **Generate with AI** वाली तस्वीरें और बाकी इमेज बिल्डर |
 
 ## टेम्पलेट में बदलाव करना
 
@@ -47,6 +43,25 @@ Prompt Overrides (प्रॉम्प्ट ओवरराइड) उन ट�
 ## बिल्ट-इन टेम्पलेट पर लौटना
 
 **Reset to Default** पर क्लिक करें। कोई ओवरराइड सेव हो, तो Marinara पुष्टि माँगता है। पिल फिर से **Default** दिखाने लगती है।
+
+## एडिटर के Generate with AI बटनों के टेम्पलेट
+
+कैरेक्टर, पर्सोना, Wardrobe, स्प्राइट और लोरबुक एडिटर के **Generate with AI** बटन हर एक **Image prompt templates** के किसी टेम्पलेट का इस्तेमाल करते हैं:
+
+| बटन | टेम्पलेट |
+| --- | --- |
+| अवतार → **Generate with AI** | **Character Avatar Portrait** |
+| **Wardrobe** → किसी आइटम की **Images** (इमेज) → **Generate with AI** | **Wardrobe Outfit Picture** |
+| **Character Sheet** (कैरेक्टर शीट) → **Generate with AI**, या **Gallery** (गैलरी) → **Generate with AI** → **Character sheet** | **Character Reference Sheet** |
+| **Gallery** → **Generate with AI** → **Background** (बैकग्राउंड) | **Character Gallery Background** |
+| **Gallery** → **Generate with AI** → **Sticker sheet** | **Character Sticker Sheet** |
+| **Gallery** → **Generate with AI** → **Emoji sheet** | **Character Emoji Sheet** |
+| लोरबुक एडिटर → कवर → **Generate with AI** | **Lorebook Cover** |
+| **Sprites** (स्प्राइट) → **Full-body** (पूरे शरीर की इमेज) → **Generate Sprites** | **Full-Body Sprite Framing**, जो पूरे शरीर वाले स्प्राइट टेम्पलेट के बाद जुड़ता है |
+
+**Character Avatar Portrait** और **Wardrobe Outfit Picture** वह इमेज प्रॉम्प्ट हैं जिसमें आपकी स्टाइल प्रोफ़ाइल के टैग जोड़े जाते हैं। `${appearance}` वह दिखावट है जो **Generate with AI** विंडो में दी गई है। Wardrobe आइटम के लिए यह वह कैरेक्टर है जिसने वह आइटम पहना है। यह सिर्फ़ वहीं भेजी जाती है जहाँ आपके टेम्पलेट में `${appearance}` हो। बिल्ट-इन टेक्स्ट आपकी इमेज स्टाइल प्रोफ़ाइल के **Prompt grammar** (प्रॉम्प्ट ग्रामर) पर निर्भर करता है। **Natural language** या **Hybrid** के साथ, और **बंद** स्टाइल प्रोफ़ाइल के साथ, यह एक वाक्य होता है। **Tags** या **Danbooru tags** के साथ यह टैग होते हैं। अगर प्रोफ़ाइल में पहले से अपने अवतार टैग हों, तो वहाँ बिल्ट-इन अवतार टेक्स्ट सिर्फ़ `${appearance}` होता है। आपका सेव किया टेम्पलेट ग्रामर चाहे जो हो, जैसा आपने लिखा वैसा ही भेजा जाता है। आपकी स्टाइल प्रोफ़ाइल जो टैग पहले से जोड़ती है, जैसे `upper body`, वे दो बार नहीं भेजे जाते। देखें [इमेज स्टाइल प्रोफ़ाइल](../media/style-profiles.md)।
+
+**Full-Body Sprite Framing** को खाली भी सेव किया जा सकता है। खाली फ़्रेमिंग स्प्राइट प्रॉम्प्ट के बाद कुछ नहीं जोड़ती। पूरे शरीर के नेगेटिव टैग, जैसे `cropped legs`, बने रहते हैं।
 
 ## मिलती-जुलती गाइड
 
