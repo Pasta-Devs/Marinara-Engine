@@ -158,6 +158,8 @@ export function KaomojiPicker({ open, onClose, onSelect, anchorRef, containerRef
       align="end"
       gap={8}
       zIndex={60}
+      // The back button does not close it, as before.
+      dismiss={{ back: false }}
       initialFocusRef={searchInputRef}
       role="dialog"
       aria-label={t("chat.kaomoji.title")}

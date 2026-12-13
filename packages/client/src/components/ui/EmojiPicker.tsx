@@ -911,6 +911,8 @@ export function EmojiPicker({
       gap={8}
       // Below a modal (z 10000), as before.
       zIndex={9999}
+      // The back button does not close it, as before.
+      dismiss={{ back: false }}
       initialFocusRef={searchRef}
       panelAttributes={{ "data-emoji-picker": true }}
       // Without the shared fade-in, as before.

@@ -140,8 +140,9 @@ export function StatIconPicker({
         zIndex={9999}
         role="dialog"
         aria-label={localizeUi("ui.ui.staticonpicker.statIconPicker")}
-        // Escape is below: with text in the search box it clears the text first (SearchInput), then closes.
-        dismiss={{ escape: false }}
+        // Escape is below: with text in the search box it clears the text first (SearchInput), then closes. The back
+        // button does not close it, as before.
+        dismiss={{ escape: false, back: false }}
         // Without the shared fade-in, as before.
         className="flex max-h-[352px] w-80 flex-col overflow-hidden rounded-xl animate-none!"
       >

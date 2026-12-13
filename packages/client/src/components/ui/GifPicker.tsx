@@ -299,6 +299,8 @@ export function GifPicker({ open, onClose, onSelect, anchorRef, containerRef, em
       gap={8}
       // Below a modal (z 10000), as before.
       zIndex={9999}
+      // The back button does not close it, as before.
+      dismiss={{ back: false }}
       initialFocusRef={searchRef}
       // Without the shared fade-in, as before.
       className="flex h-[26rem] max-h-[416px] w-96 flex-col overflow-hidden rounded-xl border-foreground/10 animate-none!"
