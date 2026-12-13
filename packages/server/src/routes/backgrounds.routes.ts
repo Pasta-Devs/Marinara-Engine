@@ -405,6 +405,9 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     if (!isAllowedImageBuffer(buffer, ext)) {
       return reply.status(400).send({ error: "Unsupported or invalid image file" });
     }
+    // Fail before saving the picture if meta.json exists but cannot be read; read again after the write, so no other
+    // change can land between this read and the metadata write.
+    readMetaForUpdate();
     await writeFile(filePath, buffer);
 
     // Store metadata
@@ -808,10 +811,11 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     const newFilename = uniqueFilename(desired);
     const newPath = resolveInside(BG_DIR, newFilename);
 
+    // Read before renaming, so a meta.json that cannot be read stops the rename instead of failing after it.
+    const meta = readMetaForUpdate();
     renameSync(filePath, newPath);
 
     // Move metadata entry
-    const meta = readMetaForUpdate();
     if (meta[filename]) {
       meta[newFilename] = meta[filename];
       delete meta[filename];
@@ -899,10 +903,11 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       return notFound(reply, "Not found");
     }
 
+    // Read before deleting, so a meta.json that cannot be read stops the delete instead of failing after it.
+    const meta = readMetaForUpdate();
     unlinkSync(filePath);
 
     // Remove from metadata
-    const meta = readMetaForUpdate();
     delete meta[filename];
     writeMeta(meta);
 
