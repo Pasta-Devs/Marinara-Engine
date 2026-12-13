@@ -171,17 +171,23 @@ export function openLibraryPane() {
 
 /**
  * The top bar's Library button on a computer or a tablet held sideways. From hidden it opens the sidebar on its
- * Library, not on whichever view was left (QC panel Dec 1, p1-06, p9-21). While the sidebar shows, on Chats or on
- * the Library, the button is on, names that view, and hides the sidebar (tester, Dec 11).
+ * Library, not on whichever view was left (QC panel Dec 1, p1-06, p9-21). While the sidebar shows Chats it switches
+ * the sidebar to the Library; only while the Library shows does it hide the sidebar (owner call O-10, option a).
  */
 export function pressLibraryButton() {
   const ui = useUIStore.getState();
-  if (ui.rightPanelOpen) {
+  const overhaul = useOverhaulStore.getState();
+  if (ui.rightPanelOpen && overhaul.sidePane === "library") {
     ui.closeRightPanel();
     return;
   }
-  useOverhaulStore.getState().setSidePane("library");
-  openLibraryPane();
+  overhaul.setSidePane("library");
+  if (!ui.rightPanelOpen) openLibraryPane();
+}
+
+/** The Library button is on only while the sidebar shows the Library, not while it shows Chats (O-10). */
+export function libraryButtonOn(rightPanelOpen: boolean, sidePane: string): boolean {
+  return rightPanelOpen && sidePane === "library";
 }
 
 /** The same button on phones and upright tablets, where the sidebar is a page over the screen: it closes the page

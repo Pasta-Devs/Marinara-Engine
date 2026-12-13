@@ -1,6 +1,6 @@
 # Managing Your Chat List
 
-Your chats live in the sidebar on the right, under **Chats**. Click **Library** at the top right to show the sidebar, then pick **Chats** in the switch at its top (the other side is **Library**). While the sidebar shows, the **Library** button is lit; click it again to hide the sidebar. On a phone or tablet, tap the stack button at the top right; the sidebar slides over the page with the same switch. Use the Chats list to start, find, sort, organize and delete chats.
+Your chats live in the sidebar on the right, under **Chats**. Click **Library** at the top right to show the sidebar, then pick **Chats** in the switch at its top (the other side is **Library**). While the sidebar shows the Library, the **Library** button is lit; click it again to hide the sidebar. While it shows **Chats**, the button switches it to the Library instead. On a phone or tablet, tap the stack button at the top right; the sidebar slides over the page with the same switch. Use the Chats list to start, find, sort, organize and delete chats.
 
 ## The chat list and mode tabs
 
