@@ -43,16 +43,19 @@ import { NARROW_TOUCH_PHONE_QUERY } from "../../../hooks/use-match-media";
 /** What each form held when it closed without running, by chat, mode and command, until the app reloads. */
 const savedForms = new Map<string, ComposerFormValues>();
 
-const LABEL = "mb-1.5 block text-xs font-medium text-[var(--foreground)]";
-const FIELD = "mari-chrome-field min-h-10 w-full rounded-lg px-3 py-2 text-xs max-sm:text-base";
-const HINT = "mt-1 text-[0.6875rem] leading-snug text-[var(--muted-foreground)] max-sm:text-[13px]";
+// The forms' field styles, which ComposerPictureForm uses too.
+export const COMPOSER_FORM_LABEL = "mb-1.5 block text-xs font-medium text-[var(--foreground)]";
+export const COMPOSER_FORM_FIELD = "mari-chrome-field min-h-10 w-full rounded-lg px-3 py-2 text-xs max-sm:text-base";
+export const COMPOSER_FORM_HINT =
+  "mt-1 text-[0.6875rem] leading-snug text-[var(--muted-foreground)] max-sm:text-[13px]";
 // Errors take the theme's accent held steady: --destructive follows --primary, which Accent Pulse animates.
-const ERROR = "mt-1 text-[0.6875rem] leading-snug text-[var(--marinara-app-accent-static)] max-sm:text-[13px]";
+export const COMPOSER_FORM_ERROR =
+  "mt-1 text-[0.6875rem] leading-snug text-[var(--marinara-app-accent-static)] max-sm:text-[13px]";
 // CharacterScheduleEditorModal's choice chips, with a thumb-sized height on phones.
-const CHIP =
+export const COMPOSER_FORM_CHIP =
   "rounded-md px-2.5 py-1.5 text-[0.6875rem] font-semibold ring-1 ring-[var(--border)] transition-colors max-sm:min-h-11 max-sm:text-[13px]";
-const CHIP_ON = "bg-[var(--primary)] text-[var(--primary-foreground)]";
-const CHIP_OFF =
+export const COMPOSER_FORM_CHIP_ON = "bg-[var(--primary)] text-[var(--primary-foreground)]";
+export const COMPOSER_FORM_CHIP_OFF =
   "bg-[var(--background)] text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]";
 // The presence names and colours of ConversationPresenceScheduleSection; "clear" hands the status back to the schedule.
 const STATUS_TITLE_KEYS: Record<ConversationStatusChoice, string> = {
@@ -201,21 +204,21 @@ function ComposerCommandFormDialog({
     return (
       <div key={name} data-composer-form-field={name}>
         {group ? (
-          <p id={`${id}-label`} className={LABEL}>
+          <p id={`${id}-label`} className={COMPOSER_FORM_LABEL}>
             {label}
           </p>
         ) : (
-          <label htmlFor={id} id={`${id}-label`} className={LABEL}>
+          <label htmlFor={id} id={`${id}-label`} className={COMPOSER_FORM_LABEL}>
             {label}
           </label>
         )}
         {control({ id, labelId: `${id}-label`, describedBy, invalid: error !== null })}
         {error ? (
-          <p id={`${id}-error`} className={ERROR}>
+          <p id={`${id}-error`} className={COMPOSER_FORM_ERROR}>
             {error}
           </p>
         ) : hint ? (
-          <p id={`${id}-hint`} className={HINT}>
+          <p id={`${id}-hint`} className={COMPOSER_FORM_HINT}>
             {hint}
           </p>
         ) : null}
@@ -271,7 +274,7 @@ function ComposerCommandFormDialog({
                   ariaLabel={t("chat.input.forms.remind.hours")}
                   ariaDescribedBy={describedBy}
                   ariaInvalid={invalid}
-                  className={cn(FIELD, "w-16 text-center tabular-nums")}
+                  className={cn(COMPOSER_FORM_FIELD, "w-16 text-center tabular-nums")}
                 />
                 <span aria-hidden="true">{t("chat.input.forms.remind.hoursShort")}</span>
                 <DraftNumberInput
@@ -283,7 +286,7 @@ function ComposerCommandFormDialog({
                   ariaLabel={t("chat.input.forms.remind.minutes")}
                   ariaDescribedBy={describedBy}
                   ariaInvalid={invalid}
-                  className={cn(FIELD, "w-16 text-center tabular-nums")}
+                  className={cn(COMPOSER_FORM_FIELD, "w-16 text-center tabular-nums")}
                 />
                 <span aria-hidden="true">{t("chat.input.forms.remind.minutesShort")}</span>
               </div>
@@ -296,7 +299,7 @@ function ComposerCommandFormDialog({
                       type="button"
                       aria-pressed={on}
                       onClick={() => update({ hours, minutes })}
-                      className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)}
+                      className={cn(COMPOSER_FORM_CHIP, on ? COMPOSER_FORM_CHIP_ON : COMPOSER_FORM_CHIP_OFF)}
                     >
                       {hours > 0
                         ? t("chat.input.forms.remind.presetHours", { hours })
@@ -343,7 +346,7 @@ function ComposerCommandFormDialog({
               ariaLabel={t(spec.number!.labelKey)}
               ariaDescribedBy={describedBy}
               ariaInvalid={invalid}
-              className={cn(FIELD, "w-28 text-center tabular-nums")}
+              className={cn(COMPOSER_FORM_FIELD, "w-28 text-center tabular-nums")}
             />
           ),
           { hint: spec.number!.hintKey ? t(spec.number!.hintKey) : undefined },
@@ -422,7 +425,7 @@ function ComposerCommandFormDialog({
                 autoComplete="off"
                 spellCheck={false}
                 placeholder={DEFAULT_DICE}
-                className={cn(FIELD, "font-mono")}
+                className={cn(COMPOSER_FORM_FIELD, "font-mono")}
               />
               <div className="flex flex-wrap gap-1.5">
                 {DICE_PRESETS.map((preset) => {
@@ -433,7 +436,7 @@ function ComposerCommandFormDialog({
                       type="button"
                       aria-pressed={on}
                       onClick={() => update({ dice: preset })}
-                      className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)}
+                      className={cn(COMPOSER_FORM_CHIP, on ? COMPOSER_FORM_CHIP_ON : COMPOSER_FORM_CHIP_OFF)}
                     >
                       {preset.slice(1)}
                     </button>
@@ -461,7 +464,7 @@ function ComposerCommandFormDialog({
               aria-required={text.required || undefined}
               placeholder={t(text.placeholderKey)}
               rows={3}
-              className={cn(FIELD, "resize-y leading-relaxed")}
+              className={cn(COMPOSER_FORM_FIELD, "resize-y leading-relaxed")}
             />
           ) : (
             <input
@@ -474,7 +477,7 @@ function ComposerCommandFormDialog({
               aria-required={text.required || undefined}
               placeholder={t(text.placeholderKey)}
               autoComplete="off"
-              className={FIELD}
+              className={COMPOSER_FORM_FIELD}
             />
           );
         const quickButtons = [
@@ -519,7 +522,7 @@ function ComposerCommandFormDialog({
                       aria-pressed={text.starters ? button.on : undefined}
                       onClick={button.onClick}
                       disabled={button.disabled}
-                      className={cn(CHIP, button.on ? CHIP_ON : CHIP_OFF)}
+                      className={cn(COMPOSER_FORM_CHIP, button.on ? COMPOSER_FORM_CHIP_ON : COMPOSER_FORM_CHIP_OFF)}
                     >
                       {button.label}
                     </button>

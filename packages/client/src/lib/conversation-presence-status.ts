@@ -82,6 +82,11 @@ export function statusDotClass(status?: string | null) {
         : "bg-green-500";
 }
 
+/** The name of a presence status: Offline, Busy (dnd), Away (idle), otherwise Online. */
+export function statusLabel(status?: string | null) {
+  return status === "offline" ? "Offline" : status === "dnd" ? "Busy" : status === "idle" ? "Away" : "Online";
+}
+
 /** Minutes since midnight for a schedule time such as "9:30" or "24:00", or null when it is not one. */
 export function parseClock(value?: string): number | null {
   if (!value) return null;

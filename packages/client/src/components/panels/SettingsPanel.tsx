@@ -3113,13 +3113,12 @@ function GameAssetsSettings() {
       }
       if (failed > 0) {
         const reason = uploads.find((result) => result.status === "rejected");
-        toast.error(
-          reason?.status === "rejected" && reason.reason instanceof Error
-            ? reason.reason.message
-            : localizeUi("ui.panels.gameassetssettings.value1AssetUploadValue2Failed", {
-                value1: failed,
-                value2: failed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-              }),
+        toastError(
+          reason?.status === "rejected" ? reason.reason : null,
+          localizeUi("ui.panels.gameassetssettings.value1AssetUploadValue2Failed", {
+            value1: failed,
+            value2: failed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
+          }),
         );
       }
       setAssetFiles([]);

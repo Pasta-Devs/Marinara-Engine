@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type { CardFieldGenerationDraft, CardFieldGenerationKey, CardFieldKey } from "@marinara-engine/shared";
 import { api, ApiError } from "../lib/api-client";
+import { toastError } from "../lib/error-text";
 import { useUIStore } from "../stores/ui.store";
 
 /** Display names for card fields, shared by the editors and the Chat Settings alternative picker. */
@@ -94,13 +95,8 @@ export function useCardFieldGeneration<Field extends CardFieldGenerationKey = Ca
     } catch (error) {
       if (!stillHere()) return;
       const code = error instanceof ApiError ? (error.payload as { code?: unknown } | undefined)?.code : undefined;
-      toast.error(
-        code === "outputLimit"
-          ? t("ui.cardFields.outputLimit")
-          : error instanceof Error
-            ? error.message
-            : t("ui.cardFields.failed"),
-      );
+      if (code === "outputLimit") toast.error(t("ui.cardFields.outputLimit"));
+      else toastError(error, t("ui.cardFields.failed"));
     } finally {
       if (active.current?.controller === controller) {
         active.current = null;

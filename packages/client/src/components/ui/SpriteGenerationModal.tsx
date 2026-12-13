@@ -22,7 +22,7 @@ import {
 } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "./Spinner";
-import { cropSpriteDataUrl } from "./SpriteFrameEditor";
+import { clampPercent, cropSpriteDataUrl, percentToPixels } from "./SpriteFrameEditor";
 import { Select } from "./Select";
 import { Checkbox } from "./Checkbox";
 import { VisionDecisionHint } from "./VisionDecisionHint";
@@ -522,14 +522,6 @@ function createGeneratedSpritesFromResult(
       ...(cell.opaque ? { opaque: true } : {}),
     })),
   };
-}
-
-function percentToPixels(size: number, value: number): number {
-  return Math.round((size * value) / 100);
-}
-
-function clampPercent(value: number): number {
-  return Math.max(0, Math.min(80, Number.isFinite(value) ? value : 0));
 }
 
 function clampBoundaries(boundaries: number[], minSpan: number): number[] {
