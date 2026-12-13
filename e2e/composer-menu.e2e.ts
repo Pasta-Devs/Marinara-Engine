@@ -465,8 +465,19 @@ for (const mode of MODES) {
         await expect(formLine(page, "New scene")).toHaveText("/scene A rainy night");
       });
 
-      test("Speak as and HTML panel build their lines", async ({ page }, testInfo) => {
+      test("Speak as and HTML panel build their lines", async ({ page, request }, testInfo) => {
         await openChat(page, chatId);
+        // A picture attached first goes with the character's message, as typed /as takes it (#10674).
+        const tinyPng = Buffer.from(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC",
+          "base64",
+        );
+        await page.locator('input[type="file"]').first().setInputFiles({
+          name: "speak.png",
+          mimeType: "image/png",
+          buffer: tinyPng,
+        });
+        await expect(page.locator('[data-composer-attachment="speak.png"]')).toHaveCount(1);
         await plusButton(page).click();
         await row(page, "Speak as").click();
         const speak = form(page, "Speak as");
@@ -476,6 +487,25 @@ for (const mode of MODES) {
         await speak.getByRole("button", { name: "Send", exact: true }).click();
         await expect(speak).toHaveCount(0);
         await expect(page.getByText("Hello there").first()).toBeVisible();
+        await expect(page.locator('[data-composer-attachment="speak.png"]')).toHaveCount(0);
+        await expect
+          .poll(async () => {
+            const messages = (await (await request.get(`/api/chats/${chatId}/messages`)).json()) as Array<{
+              role: string;
+              content: string;
+              characterId?: string | null;
+              extra?: unknown;
+            }>;
+            const spoken = messages.find(
+              (message) => message.role === "assistant" && message.content === "Hello there",
+            );
+            if (!spoken) return null;
+            const extra = (typeof spoken.extra === "string" ? JSON.parse(spoken.extra) : spoken.extra) as {
+              attachments?: Array<{ name?: string }>;
+            } | null;
+            return [spoken.characterId === characterId, extra?.attachments?.map((attachment) => attachment.name)];
+          })
+          .toEqual([true, ["speak.png"]]);
 
         await plusButton(page).click();
         await row(page, "HTML panel").click();

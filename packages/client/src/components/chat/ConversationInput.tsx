@@ -975,10 +975,19 @@ export function ConversationInput({
       };
       // A menu row runs a command of its own: what you typed stays in the box.
       if (options?.keepDraft) {
+        // Speak as takes the files in the box with it, as typed /as does; a failure puts them back.
+        const takenFiles = matched.command.takesComposerFiles ? attachments : null;
+        if (takenFiles?.length) replaceAttachments([]);
         try {
-          const result = await matched.command.execute(matched.args, slashCtx);
+          const result = await matched.command.execute(
+            matched.args,
+            takenFiles
+              ? withComposerReplyAndAttachments(slashCtx, { replyTo: replyDraft, attachments: takenFiles })
+              : slashCtx,
+          );
           if (result.feedback) setFeedback(result.feedback);
         } catch (error) {
+          if (takenFiles?.length) restoreAttachmentsAfterFailedSend(submittingChatId, takenFiles);
           toastError(error, fallbackError);
         }
         return;
@@ -1046,6 +1055,10 @@ export function ConversationInput({
       restoreSubmittedInput,
       syncInputState,
       localizeUi,
+      attachments,
+      replaceAttachments,
+      replyDraft,
+      restoreAttachmentsAfterFailedSend,
     ],
   );
 

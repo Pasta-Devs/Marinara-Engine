@@ -39,6 +39,11 @@ export interface SlashCommand {
   local?: boolean;
   /** Leaves the files attached in the composer where they are (`/photo` adds its picture to them). */
   keepsAttachments?: boolean;
+  /**
+   * Run from a menu form, it still takes the files attached in the box and the reply target, as typing it does
+   * (Speak as runs `/as`). Other menu rows leave the box alone.
+   */
+  takesComposerFiles?: boolean;
   /** Execute the command. Returns a string result, or null if it dispatches an action elsewhere. */
   execute: (args: string, ctx: SlashCommandContext) => Promise<SlashCommandResult>;
 }
@@ -979,6 +984,7 @@ const COMMANDS: SlashCommand[] = [
   {
     name: "as",
     aliases: ["respond"],
+    takesComposerFiles: true,
     description: "Post a message as a character, or generate that character's next response",
     usage: "/as [name] [message (optional)]",
     async execute(args, ctx) {

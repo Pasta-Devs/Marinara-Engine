@@ -895,7 +895,8 @@ async function runTyped(line: string): Promise<FormRun> {
   const asEmma = await runForm("roleplay", "as", { who: "emma", text: "Hello there" });
   assert.equal(asEmma.line, '/as "Emma" Hello there');
   assert.deepEqual(asEmma.calls, [
-    ["createMessage", { role: "assistant", characterId: "emma", content: "Hello there" }],
+    // The composer strips fromComposer and adds its files and reply target (slash-commands.regression.ts).
+    ["createMessage", { role: "assistant", characterId: "emma", content: "Hello there", fromComposer: true }],
   ]);
   const asFrost = await runForm("roleplay", "as", { who: "emma-frost" });
   assert.equal(asFrost.line, '/as "Emma Frost"');
@@ -904,13 +905,15 @@ async function runTyped(line: string): Promise<FormRun> {
   // A name with quote marks is escaped, and read back as the same character.
   const asBob = await runForm("roleplay", "as", { who: "bob", text: "Hi" });
   assert.equal(asBob.line, '/as "Bob \\"Builder\\" Lee" Hi');
-  assert.deepEqual(asBob.calls, [["createMessage", { role: "assistant", characterId: "bob", content: "Hi" }]]);
+  assert.deepEqual(asBob.calls, [
+    ["createMessage", { role: "assistant", characterId: "bob", content: "Hi", fromComposer: true }],
+  ]);
   // The command takes one pair of quote marks off a message: a quoted line keeps its own.
   for (const text of ['"Hello there."', "'Hello' she said", '"Hi" and "bye"', "She said \\ no"]) {
     const quoted = await runForm("roleplay", "as", { who: "emma", text });
     assert.deepEqual(
       quoted.calls,
-      [["createMessage", { role: "assistant", characterId: "emma", content: text }]],
+      [["createMessage", { role: "assistant", characterId: "emma", content: text, fromComposer: true }]],
       text,
     );
   }
