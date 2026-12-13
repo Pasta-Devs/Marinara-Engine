@@ -14,6 +14,8 @@
 
 聊天会立即更新。如果方案打开或关闭了 **Hide summarised messages**(隐藏已摘要消息)，聊天里已摘要的消息也会在同一时刻对模型隐藏，或重新显示。
 
+要给多个聊天一次性套用方案，或用 **Default** 重置它们，请在聊天列表里选中它们。见[给多个聊天套用方案](managing-chats.md#applying-a-profile-to-several-chats)。
+
 如果没有成功：聊天的设置和任何已保存的方案都对不上时，下拉菜单会显示 **Custom settings profile**。如果套用过的方案已被删除，则显示 **Missing profile - choose a profile**。选择另一个方案即可。
 
 ## 创建或编辑方案
