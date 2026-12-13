@@ -3,31 +3,11 @@
 // Marinara stores user data as JSON table snapshots under DATA_DIR/storage.
 // This in-memory table store persists dirty tables back to those files.
 import { sleep } from "../utils/sleep.js";
-import {
-  chmodSync,
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  openSync,
-  closeSync,
-  readdirSync,
-  readFileSync,
-  readlinkSync,
-  realpathSync,
-  readSync,
-  renameSync,
-  rmSync,
-  statfsSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
-import { chmod, copyFile, open, readFile, rename, unlink, writeFile } from "node:fs/promises";
-import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmod, copyFile, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { sha256Hex } from "../utils/sha256.js";
-import { createConnection, createServer, type Server, type Socket } from "node:net";
-import { dirname, join, resolve, sep } from "node:path";
-import { hostname, networkInterfaces, uptime } from "node:os";
+import { join } from "node:path";
 import { AsyncLocalStorage } from "node:async_hooks";
 import {
   matchesAllCardSearchTags,
@@ -39,13 +19,10 @@ import {
   getFileStorageDir,
   getMaxResidentChatUnits,
   residentChatEvictionDisabledByConfig,
-  getWindowsBootIdCachePath,
   isStorageSkipUnchangedWritesEnabled,
   isStorageYieldingSerializeEnabled,
-  isWindowsBootIdCacheEnabled,
 } from "../config/runtime-config.js";
 import { logRateLimited, takeRateLimitedSlot } from "../lib/log-rate-limit.js";
-import { cachedBootId } from "./writer-boot-id-cache.js";
 import * as schema from "./schema/index.js";
 import { inArray, isFileCondition, isFileOrdering, type FileCondition, type FileOrdering } from "./file-query.js";
 import { migrateLegacyNoodleAccountRow } from "./noodle-platform-migration.js";
@@ -74,6 +51,60 @@ import {
   type FileColumnValue,
 } from "./file-schema.js";
 import { parseJsonRecord } from "../utils/large-json.js";
+import {
+  atomicWriteFile,
+  corruptionTimestamp,
+  hardenPrivateStorageTree,
+  parseJsonFile,
+  preserveMalformedRowSource,
+  preserveMalformedRowSourceSync,
+  PRIVATE_DIRECTORY_MODE,
+  PRIVATE_FILE_MODE,
+  quarantineUnrecoverableFiles,
+  quarantineUnrecoverableFilesSync,
+  textWriteSlices,
+  unlinkIgnoringMissing,
+  type QuarantinedStorageTable,
+} from "../platform/durable-file.js";
+import {
+  CURRENT_BOOT_ID,
+  CURRENT_HOST_ID,
+  CURRENT_HOSTNAME,
+  CURRENT_PID_NAMESPACE,
+  invalidWriterLeaseError,
+  isTermuxPrivateHomeStorage,
+  parseWriterLease,
+  pidDefinitelyExited,
+  pidWasReused,
+  probeWriterLeaseLiveness,
+  startWriterLeaseLiveness,
+  stopWriterLeaseLiveness,
+  StorageWriterLeaseError,
+  WRITER_LEASE_RETRY_DELAY_MS,
+  writerLeaseBelongsToCurrentHost,
+  writerLeaseBootIdsMatch,
+  writerLeaseOwnerPath,
+  writerLeasePath,
+  WriterLeasePendingError,
+  writerLeaseStorageIsMachineLocal,
+  writerLeaseWindowsStorageIsMachineLocal,
+  writerLeaseWrittenByWindowsHere,
+  type ActiveStorageWriterLease,
+  type StorageWriterLeaseRecord,
+} from "../platform/writer-lease.js";
+
+// The durable-file and writer-lease code lives in platform/ (#10605); these names stay importable from here.
+export type { QuarantinedStorageTable } from "../platform/durable-file.js";
+export {
+  linuxProcessStartTimeMs,
+  STORAGE_WRITER_LEASE_FILENAME,
+  STORAGE_WRITER_LIVENESS_FILENAME,
+  STORAGE_WRITER_OWNER_FILENAME,
+  StorageWriterLeaseError,
+  writerLeaseBootIdsMatch,
+  writerLeaseStorageIsMachineLocal,
+  writerLeaseWindowsStorageIsMachineLocal,
+} from "../platform/writer-lease.js";
 
 type Row = any;
 type Table = AnyFileTable;
@@ -124,21 +155,6 @@ type TableSnapshotManifest = {
   shards?: Record<string, number>;
 };
 
-type StorageWriterLeaseRecord = {
-  version: 1 | 2 | 3 | 4;
-  pid: number;
-  hostId: string | null;
-  scopeId?: string;
-  bootId?: string;
-  pidNamespace?: string;
-  hostname: string;
-  token: string;
-  acquiredAt: string;
-};
-
-type WriterLeaseLiveness = { server: Server; sockets: Set<Socket>; scopeId: string };
-type ActiveStorageWriterLease = { path: string; token: string; liveness: WriterLeaseLiveness | null };
-
 type FileTransactionContext = {
   snapshots: Map<string, Row[]>;
   dirtyTables: Set<string>;
@@ -158,57 +174,6 @@ type FileTransactionContext = {
   loadHealDirtyShards: Map<string, Set<string>>;
   loadHealDirtyTables: Set<string>;
   flushed: boolean;
-};
-
-const PRIVATE_DIRECTORY_MODE = 0o700;
-const PRIVATE_FILE_MODE = 0o600;
-
-function hardenPrivateStorageTree(rootDir: string) {
-  if (process.platform === "win32") return;
-  const pending = [rootDir];
-  const failures: Error[] = [];
-  const applyPrivateMode = (path: string, mode: number) => {
-    try {
-      if ((statSync(path).mode & 0o077) !== 0) chmodSync(path, mode);
-      if ((statSync(path).mode & 0o077) !== 0) throw new Error("group or other permission bits remain set");
-    } catch (error) {
-      try {
-        if ((statSync(path).mode & 0o077) === 0) return;
-      } catch {
-        // Retain the original permission failure below.
-      }
-      failures.push(new Error(`Could not apply private permissions to ${path}`, { cause: error }));
-    }
-  };
-  while (pending.length > 0) {
-    const current = pending.pop()!;
-    applyPrivateMode(current, PRIVATE_DIRECTORY_MODE);
-    let entries: import("node:fs").Dirent[];
-    try {
-      entries = readdirSync(current, { withFileTypes: true });
-    } catch (error) {
-      failures.push(new Error(`Could not inspect storage directory ${current}`, { cause: error }));
-      continue;
-    }
-    for (const entry of entries) {
-      const path = join(current, entry.name);
-      if (entry.isDirectory()) pending.push(path);
-      else if (entry.isFile() || (entry.isSocket() && path === writerLeaseLivenessPath(writerLeasePath(rootDir)))) {
-        applyPrivateMode(path, PRIVATE_FILE_MODE);
-      } else failures.push(new Error(`Storage contains an unsupported filesystem entry: ${path}`));
-    }
-  }
-  if (failures.length > 0) {
-    throw new AggregateError(failures, "[file-storage] Private storage permissions could not be established");
-  }
-}
-
-export type QuarantinedStorageTable = {
-  table: string;
-  files: Array<{
-    from: string;
-    to: string;
-  }>;
 };
 
 /** Counts-only view of the live store, for the admin runtime diagnostics endpoint. */
@@ -459,9 +424,6 @@ type InsertValuesBuilder = Executable<number> & {
 // metadata (#10629). Rows move at startup (summary-entries-migration.ts); a format-12 build would show the compiled
 // summary as one made-up entry, and an entry edited there would come back twice.
 export const STORAGE_VERSION = 13;
-export const STORAGE_WRITER_LEASE_FILENAME = ".writer-lease";
-export const STORAGE_WRITER_OWNER_FILENAME = "owner.json";
-export const STORAGE_WRITER_LIVENESS_FILENAME = "live.sock";
 const SAVE_DEBOUNCE_MS = 750;
 const SAFETY_SAVE_MS = 10_000;
 
@@ -860,8 +822,6 @@ function decodeShardKey(encoded: string): string | null {
 }
 
 const FILE_BACKED_TABLE_SET = new Set<string>(FILE_BACKED_TABLES);
-const isWindows = process.platform === "win32";
-const warnedFlushFailures = new Set<string>();
 
 function migrateFileBackedRow(table: string, row: Row): Row {
   if (table === "noodle_accounts") return migrateLegacyNoodleAccountRow(row);
@@ -1175,245 +1135,8 @@ function buildTableMetadata() {
 
 buildTableMetadata();
 
-function warnFlushFailure(kind: "file" | "directory", path: string, err: unknown) {
-  const key = `${kind}:${path}`;
-  if (warnedFlushFailures.has(key)) {
-    logger.debug(err, "[file-storage] Failed to fsync %s %s", kind, path);
-    return;
-  }
-  warnedFlushFailures.add(key);
-  logger.warn(
-    err,
-    "[file-storage] Failed to fsync %s %s; crash recovery may rely on the operating system write cache.",
-    kind,
-    path,
-  );
-}
-
-async function flushFile(path: string) {
-  let handle: import("node:fs/promises").FileHandle | null = null;
-  try {
-    // Windows FlushFileBuffers requires a writable file handle. Opening the
-    // just-written snapshot with r+ keeps fsync effective there without
-    // truncating or rewriting the file.
-    handle = await open(path, "r+");
-    await handle.sync();
-  } catch (err) {
-    // Best effort only. Some mobile filesystems reject fsync for app data.
-    warnFlushFailure("file", path, err);
-  } finally {
-    if (handle !== null) {
-      try {
-        await handle.close();
-      } catch {
-        /* ignore */
-      }
-    }
-  }
-}
-
-async function flushDirectory(path: string) {
-  if (isWindows) {
-    // Node cannot open/flush directory handles on Windows. File handles are
-    // still flushed above; the directory metadata flush remains POSIX-only.
-    return;
-  }
-
-  let handle: import("node:fs/promises").FileHandle | null = null;
-  try {
-    handle = await open(path, "r");
-    await handle.sync();
-  } catch (err) {
-    // Directory fsync is best effort across filesystems/platforms.
-    warnFlushFailure("directory", path, err);
-  } finally {
-    if (handle !== null) {
-      try {
-        await handle.close();
-      } catch {
-        /* ignore */
-      }
-    }
-  }
-}
-
-function looksNulFilled(path: string): boolean {
-  // Cheap heuristic: a hard-crash-corrupted file shows up as NUL bytes from
-  // byte 0, or as 0 length if the truncate landed but no writes flushed.
-  // JSON tables/manifests always start with a printable character ([ or {),
-  // so either case means the file is unusable as a backup source.
-  let fd: number | null = null;
-  try {
-    fd = openSync(path, "r");
-    const buf = Buffer.alloc(1);
-    const bytesRead = readSync(fd, buf, 0, 1, 0);
-    if (bytesRead === 0) return true;
-    return buf[0] === 0;
-  } catch {
-    return false;
-  } finally {
-    if (fd !== null) {
-      try {
-        closeSync(fd);
-      } catch {
-        /* ignore */
-      }
-    }
-  }
-}
-
-/**
- * UTF-16 code units per write when sliced saves are on. Encoding a whole large shard in one writeFile call blocked
- * the event loop for about 240 ms on a 100 MB chat (#10574); a slice this size encodes in a few milliseconds.
- */
-const WRITE_SLICE_CHARS = 2 * 1024 * 1024;
-
-/**
- * Cuts text into slices of at most `sliceChars` code units (one more when a cut would split a surrogate pair, so
- * an emoji never turns into two replacement characters). Joined, the slices are exactly `content`.
- * ponytail: the first cut still flattens the serializer's concatenated string in one step (about 100 ms for a
- * 100 MB shard). Serializing straight into slice-sized chunks would remove that; worth it only for bigger chats.
- */
-function* textWriteSlices(content: string, sliceChars = WRITE_SLICE_CHARS): Generator<string> {
-  let start = 0;
-  while (start < content.length) {
-    let end = Math.min(content.length, start + sliceChars);
-    const last = content.charCodeAt(end - 1);
-    if (end < content.length && last >= 0xd800 && last <= 0xdbff) end += 1;
-    yield content.slice(start, end);
-    start = end;
-  }
-}
-
-async function atomicWriteFile(path: string, content: string, options: { refreshBackup?: boolean } = {}) {
-  mkdirSync(dirname(path), { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
-  const tmpPath = `${path}.tmp-${process.pid}-${Date.now()}`;
-  const refreshBackup = options.refreshBackup ?? true;
-  try {
-    // Refresh the .bak via tmp + fsync + rename so a hard crash mid-write
-    // can't leave both main and backup zero-filled (NTFS allocates blocks
-    // and updates metadata before the cache manager flushes data).
-    //
-    // Skip the refresh when either:
-    //   1. Caller opted out (refreshBackup=false): this write is repairing a
-    //      file just recovered from .bak, so the still-corrupt primary is not
-    //      valid backup input.
-    //   2. The existing main is NUL-corrupted: copying garbage over a valid
-    //      .bak would destroy the recovery source.
-    if (refreshBackup && existsSync(path) && !looksNulFilled(path)) {
-      const bakPath = `${path}.bak`;
-      const bakTmpPath = `${bakPath}.tmp-${process.pid}-${Date.now()}`;
-      try {
-        await copyFile(path, bakTmpPath);
-        if (process.platform !== "win32") await chmod(bakTmpPath, PRIVATE_FILE_MODE);
-        await flushFile(bakTmpPath);
-        await rename(bakTmpPath, bakPath);
-        await flushDirectory(dirname(bakPath));
-      } catch (err) {
-        try {
-          if (existsSync(bakTmpPath)) await unlink(bakTmpPath);
-        } catch {
-          /* ignore */
-        }
-        logger.error(
-          err,
-          "[file-storage] Failed to refresh backup durably; backup may be stale and unusable for crash recovery (path=%s)",
-          bakPath,
-        );
-      }
-    }
-    // Sliced: writeFile encodes and writes one slice at a time and awaits each write, so other requests run between.
-    const data =
-      isStorageYieldingSerializeEnabled() && content.length > WRITE_SLICE_CHARS ? textWriteSlices(content) : content;
-    await writeFile(tmpPath, data, { mode: PRIVATE_FILE_MODE });
-    await flushFile(tmpPath);
-    await rename(tmpPath, path);
-    await flushDirectory(dirname(path));
-  } catch (err) {
-    try {
-      if (existsSync(tmpPath)) await unlink(tmpPath);
-    } catch {
-      /* ignore */
-    }
-    throw err;
-  }
-}
-
-type ParseResult<T> = {
-  value: T;
-  recoveredFromBackup: boolean;
-  recoveredFromFallback: boolean;
-  unreadablePaths: string[];
-};
-
-type QuarantinedFile = QuarantinedStorageTable["files"][number];
-
-function describeStaleness(mainPath: string, backupPath: string): string {
-  try {
-    const mainMs = statSync(mainPath).mtimeMs;
-    const bakMs = statSync(backupPath).mtimeMs;
-    const deltaMs = Math.max(0, mainMs - bakMs);
-    if (deltaMs < 1000) return "less than a second";
-    const seconds = Math.floor(deltaMs / 1000);
-    if (seconds < 60) return `${seconds}s`;
-    const minutes = Math.floor(seconds / 60);
-    if (minutes < 60) return `${minutes}m`;
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h ${minutes % 60}m`;
-    const days = Math.floor(hours / 24);
-    return `${days}d ${hours % 24}h`;
-  } catch {
-    return "unknown";
-  }
-}
-
-function corruptionTimestamp() {
-  return new Date().toISOString().replace(/[:.]/g, "-");
-}
-
-function quarantinePath(path: string, timestamp: string) {
-  let candidate = `${path}.corrupt-${timestamp}`;
-  let suffix = 1;
-  while (existsSync(candidate)) {
-    suffix += 1;
-    candidate = `${path}.corrupt-${timestamp}-${suffix}`;
-  }
-  return candidate;
-}
-
-async function quarantineUnrecoverableFiles(paths: string[], context: string): Promise<QuarantinedFile[]> {
-  const timestamp = corruptionTimestamp();
-  const quarantined: QuarantinedFile[] = [];
-  const uniquePaths = [...new Set(paths)];
-  for (const from of uniquePaths) {
-    if (!existsSync(from)) continue;
-    const to = quarantinePath(from, timestamp);
-    try {
-      await rename(from, to);
-      quarantined.push({ from, to });
-    } catch (err) {
-      logger.error(
-        err,
-        "[file-storage] Failed to quarantine unrecoverable %s file %s; leaving it in place.",
-        context,
-        from,
-      );
-    }
-  }
-  return quarantined;
-}
-
 function isRowRecord(value: unknown): value is Row {
   return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-/** unlink that tolerates ONLY a missing file; every other failure propagates. */
-async function unlinkIgnoringMissing(path: string) {
-  try {
-    await unlink(path);
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") throw err;
-  }
 }
 
 /**
@@ -1437,172 +1160,6 @@ function existingFileBytes(...paths: string[]): number {
   return bytes;
 }
 
-async function preserveMalformedRowSource(path: string, table: string): Promise<QuarantinedFile[]> {
-  if (!existsSync(path)) return [];
-  const to = quarantinePath(path, corruptionTimestamp());
-  try {
-    await copyFile(path, to);
-    if (process.platform !== "win32") await chmod(to, PRIVATE_FILE_MODE);
-    return [{ from: path, to }];
-  } catch (err) {
-    logger.error(
-      err,
-      "[file-storage] Failed to preserve table %s source %s before removing malformed rows.",
-      table,
-      path,
-    );
-    return [];
-  }
-}
-
-/**
- * Synchronous twins of the two quarantine helpers above, for the lazy
- * unit-load path (#5592): shard loading happens inside synchronous
- * query evaluation (count/select/update/delete are sync up to their builder
- * boundary), so the recovery pipeline it reuses cannot await.
- */
-function quarantineUnrecoverableFilesSync(paths: string[], context: string): QuarantinedFile[] {
-  const timestamp = corruptionTimestamp();
-  const quarantined: QuarantinedFile[] = [];
-  for (const from of [...new Set(paths)]) {
-    if (!existsSync(from)) continue;
-    const to = quarantinePath(from, timestamp);
-    try {
-      renameSync(from, to);
-      quarantined.push({ from, to });
-    } catch (err) {
-      logger.error(
-        err,
-        "[file-storage] Failed to quarantine unrecoverable %s file %s; leaving it in place.",
-        context,
-        from,
-      );
-    }
-  }
-  return quarantined;
-}
-
-function preserveMalformedRowSourceSync(path: string, table: string): QuarantinedFile[] {
-  if (!existsSync(path)) return [];
-  const to = quarantinePath(path, corruptionTimestamp());
-  try {
-    copyFileSync(path, to);
-    if (process.platform !== "win32") chmodSync(to, PRIVATE_FILE_MODE);
-    return [{ from: path, to }];
-  } catch (err) {
-    logger.error(
-      err,
-      "[file-storage] Failed to preserve table %s source %s before removing malformed rows.",
-      table,
-      path,
-    );
-    return [];
-  }
-}
-
-/**
- * Reads and parses one JSON file with .bak fallback. `validateRoot` extends
- * "unreadable" from "does not parse" to "parses to the wrong shape" (#5601):
- * a shard file whose root is valid JSON but not an array used to load as
- * ZERO rows with no error, no quarantine, and a valid .bak sitting unused —
- * the rows silently vanished. A failed validation now throws inside the same
- * read step, so the existing recovery ladder (backup fallback, then
- * fallback-with-unreadablePaths for the quarantine machinery downstream)
- * applies to shape corruption identically.
- */
-function parseJsonFile<T>(path: string, fallback: T, validateRoot?: (value: unknown) => boolean): ParseResult<T> {
-  const read = (filePath: string): T => {
-    const value = JSON.parse(readFileSync(filePath, "utf8")) as T;
-    if (validateRoot && !validateRoot(value)) {
-      throw new Error(`Valid JSON with an unexpected root shape in ${filePath}`);
-    }
-    return value;
-  };
-  if (!existsSync(path)) {
-    const backupPath = `${path}.bak`;
-    if (existsSync(backupPath)) {
-      try {
-        const value = read(backupPath);
-        logger.warn(
-          "[file-storage] %s is missing; recovering from %s. A fresh primary snapshot will be written on next save.",
-          path,
-          backupPath,
-        );
-        return {
-          value,
-          recoveredFromBackup: true,
-          recoveredFromFallback: false,
-          unreadablePaths: [],
-        };
-      } catch (backupErr) {
-        logger.error(
-          backupErr,
-          "[file-storage] %s is missing and backup %s could not be used; continuing with fallback data.",
-          path,
-          backupPath,
-        );
-        return {
-          value: fallback,
-          recoveredFromBackup: false,
-          recoveredFromFallback: true,
-          unreadablePaths: [backupPath],
-        };
-      }
-    }
-    return { value: fallback, recoveredFromBackup: false, recoveredFromFallback: false, unreadablePaths: [] };
-  }
-  try {
-    return {
-      value: read(path),
-      recoveredFromBackup: false,
-      recoveredFromFallback: false,
-      unreadablePaths: [],
-    };
-  } catch (err) {
-    const backupPath = `${path}.bak`;
-    if (existsSync(backupPath)) {
-      const staleness = describeStaleness(path, backupPath);
-      try {
-        const value = read(backupPath);
-        logger.error(
-          err,
-          "[file-storage] %s is corrupt; recovering from %s (backup is %s older). Edits made since the backup are unrecoverable.",
-          path,
-          backupPath,
-          staleness,
-        );
-        return {
-          value,
-          recoveredFromBackup: true,
-          recoveredFromFallback: false,
-          unreadablePaths: [],
-        };
-      } catch (backupErr) {
-        logger.error(
-          err,
-          "[file-storage] %s is corrupt and backup %s could not be used (backup is %s older); continuing with fallback data. Data in the primary and backup files is unrecoverable.",
-          path,
-          backupPath,
-          staleness,
-        );
-        logger.error(backupErr, "[file-storage] Backup %s parse failure while recovering %s.", backupPath, path);
-        return {
-          value: fallback,
-          recoveredFromBackup: false,
-          recoveredFromFallback: true,
-          unreadablePaths: [path, backupPath],
-        };
-      }
-    }
-    logger.error(
-      err,
-      "[file-storage] %s is corrupt and no usable backup exists; continuing with fallback data. Data in this file is unrecoverable.",
-      path,
-    );
-    return { value: fallback, recoveredFromBackup: false, recoveredFromFallback: true, unreadablePaths: [path] };
-  }
-}
-
 function tableFilePath(rootDir: string, table: string) {
   return join(rootDir, "tables", `${table}.json`);
 }
@@ -1621,13 +1178,6 @@ export class StorageFormatTooNewError extends Error {
     this.name = "StorageFormatTooNewError";
     this.onDiskVersion = onDiskVersion;
     this.supportedVersion = supportedVersion;
-  }
-}
-
-export class StorageWriterLeaseError extends Error {
-  constructor(message: string, options?: ErrorOptions) {
-    super(message, options);
-    this.name = "StorageWriterLeaseError";
   }
 }
 
@@ -1662,594 +1212,6 @@ function discoverShardPrimaries(entries: string[]): string[] {
 
 function manifestPath(rootDir: string) {
   return join(rootDir, "manifest.json");
-}
-
-function writerLeasePath(rootDir: string) {
-  return join(rootDir, STORAGE_WRITER_LEASE_FILENAME);
-}
-
-function writerLeaseOwnerPath(path: string) {
-  return join(path, STORAGE_WRITER_OWNER_FILENAME);
-}
-
-function writerLeaseLivenessPath(path: string) {
-  return join(path, STORAGE_WRITER_LIVENESS_FILENAME);
-}
-
-const CURRENT_HOSTNAME = hostname();
-const CURRENT_LEGACY_HOST_ID = (() => {
-  const machineId = ["/etc/machine-id", "/var/lib/dbus/machine-id"].flatMap((path) => {
-    try {
-      return [readFileSync(path, "utf8").trim()];
-    } catch {
-      return [];
-    }
-  })[0];
-  const macs = Object.values(networkInterfaces())
-    .flatMap((entries) => entries ?? [])
-    .map((entry) => entry.mac.toLowerCase())
-    .filter((mac) => mac !== "00:00:00:00:00:00")
-    .sort();
-  if (!machineId && macs.length === 0) return null;
-  return sha256Hex([CURRENT_HOSTNAME, machineId ?? "", ...macs].join("\n"));
-})();
-
-function readStableMachineId() {
-  if (process.platform === "darwin") {
-    try {
-      const output = execFileSync("/usr/sbin/ioreg", ["-rd1", "-c", "IOPlatformExpertDevice"], {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-        timeout: 1_000,
-        maxBuffer: 64 * 1024,
-      });
-      return output.match(/"IOPlatformUUID"\s*=\s*"([^"]+)"/)?.[1] ?? null;
-    } catch {
-      return null;
-    }
-  }
-
-  if (process.platform === "win32") {
-    const executable = process.env.SystemRoot ? join(process.env.SystemRoot, "System32", "reg.exe") : "reg.exe";
-    // The first reg.exe launch in a process can take about 2 s on some
-    // machines, while later ones take milliseconds. Without a machine ID this
-    // process cannot prove that a crashed writer's lease is its own (#7801),
-    // so a timed-out probe gets one retry.
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const output = execFileSync(
-          executable,
-          ["query", "HKLM\\SOFTWARE\\Microsoft\\Cryptography", "/v", "MachineGuid"],
-          {
-            encoding: "utf8",
-            stdio: ["ignore", "pipe", "ignore"],
-            timeout: 2_000,
-            maxBuffer: 64 * 1024,
-            windowsHide: true,
-          },
-        );
-        return output.match(/MachineGuid\s+REG_SZ\s+([^\r\n]+)/i)?.[1]?.trim() ?? null;
-      } catch (err) {
-        if ((err as NodeJS.ErrnoException).code !== "ETIMEDOUT") return null;
-      }
-    }
-    return null;
-  }
-
-  return (
-    ["/etc/machine-id", "/var/lib/dbus/machine-id"].flatMap((path) => {
-      try {
-        return [readFileSync(path, "utf8").trim()];
-      } catch {
-        return [];
-      }
-    })[0] ?? null
-  );
-}
-
-function readBootId() {
-  if (process.platform === "linux" || process.platform === "android") {
-    try {
-      return readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim() || null;
-    } catch {
-      return null;
-    }
-  }
-  if (process.platform === "win32") {
-    // The PowerShell probe below blocks startup for about 1.5 to 2 s on every
-    // launch. Opt-in (STORAGE_CACHE_WINDOWS_BOOT_ID): reuse its exact output
-    // for the rest of this OS boot, cached inside DATA_DIR.
-    if (isWindowsBootIdCacheEnabled()) {
-      return cachedBootId(getWindowsBootIdCachePath(), Date.now() - uptime() * 1000, probeWindowsBootId);
-    }
-    return probeWindowsBootId();
-  }
-  return null;
-}
-
-/** Exact LastBootUpTime string; its format must never change (writer leases compare it). */
-function probeWindowsBootId(): string | null {
-  try {
-    const executable = process.env.SystemRoot
-      ? join(process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
-      : "powershell.exe";
-    const output = execFileSync(
-      executable,
-      [
-        "-NoProfile",
-        "-NonInteractive",
-        "-Command",
-        "(Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime().ToString('o')",
-      ],
-      {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-        timeout: 2_000,
-        maxBuffer: 8 * 1024,
-        // Without this, a server started without a console (tray app,
-        // shortcut, service) flashes a PowerShell window on every boot.
-        windowsHide: true,
-      },
-    );
-    return output.trim() || null;
-  } catch {
-    return null;
-  }
-}
-
-// Windows prints LastBootUpTime from the current clock minus uptime, so one
-// boot can print values seconds apart once the clock is corrected (#7801).
-// Counting close values as one boot only skips the boot proof: the PID checks
-// still decide, so a wider window never reclaims a lease whose writer is alive.
-const WINDOWS_BOOT_ID_TOLERANCE_MS = 5 * 60_000;
-const WINDOWS_BOOT_ID_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/u;
-
-/** Whether a lease's recorded boot id names the same OS boot as `current`. */
-export function writerLeaseBootIdsMatch(
-  recorded: string | undefined,
-  current: string,
-  platform: NodeJS.Platform = process.platform,
-) {
-  if (recorded === current) return true;
-  if (platform !== "win32" || !recorded) return false;
-  if (!WINDOWS_BOOT_ID_PATTERN.test(recorded) || !WINDOWS_BOOT_ID_PATTERN.test(current)) return false;
-  const recordedMs = Date.parse(recorded);
-  const currentMs = Date.parse(current);
-  return (
-    Number.isFinite(recordedMs) &&
-    Number.isFinite(currentMs) &&
-    Math.abs(recordedMs - currentMs) <= WINDOWS_BOOT_ID_TOLERANCE_MS
-  );
-}
-
-const CURRENT_HOST_ID = (() => {
-  const machineId = readStableMachineId();
-  if (!machineId) return null;
-  return sha256Hex(`marinara-writer-lease-v2\n${process.platform}\n${machineId.toLowerCase()}`);
-})();
-const CURRENT_BOOT_ID = readBootId();
-// PID liveness and start-time checks only mean something inside one PID
-// namespace: sibling containers on the same host cannot see each other's
-// processes. The lease records the writer's namespace so a later reader can
-// tell whether those checks apply to it (#5744). The kernel can hand a freed
-// namespace inode number to a new namespace, but only after the old one and
-// every process in it are gone, so a matching value never describes a writer
-// that is still alive somewhere else.
-const CURRENT_PID_NAMESPACE = (() => {
-  if (process.platform !== "linux" && process.platform !== "android") return null;
-  try {
-    return readlinkSync("/proc/self/ns/pid") || null;
-  } catch {
-    return null;
-  }
-})();
-const CURRENT_CLOCK_TICKS_PER_SECOND = (() => {
-  if (process.platform !== "linux" && process.platform !== "android") return null;
-  try {
-    const ticks = Number(execFileSync("getconf", ["CLK_TCK"], { encoding: "utf8", timeout: 1_000 }).trim());
-    return Number.isSafeInteger(ticks) && ticks > 0 ? ticks : null;
-  } catch {
-    return null;
-  }
-})();
-
-function writerLeaseBelongsToCurrentHost(record: StorageWriterLeaseRecord, hostId: string | null) {
-  if (record.version === 2 || record.version === 4) {
-    return Boolean(hostId && record.hostId === hostId);
-  }
-  if (CURRENT_LEGACY_HOST_ID && record.hostId === CURRENT_LEGACY_HOST_ID) return true;
-
-  // Version 1 used every visible MAC address in its fingerprint. On macOS,
-  // VPN and virtual interfaces can change that list between launches. The
-  // hostname fallback is intentionally limited to legacy macOS leases; v2
-  // leases always require the stable platform UUID above.
-  return process.platform === "darwin" && record.hostname === CURRENT_HOSTNAME;
-}
-
-async function startWriterLeaseLiveness(
-  path: string,
-  token: string,
-  scopeId: string | null,
-): Promise<WriterLeaseLiveness | null> {
-  if (process.platform === "win32" || !scopeId) return null;
-
-  const socketPath = writerLeaseLivenessPath(path);
-  // Unix socket paths allow 107 bytes on Linux/Android, 103 on macOS.
-  // The default Termux install needs 101; reject oversized paths before
-  // Node can silently truncate them.
-  const maxPathBytes = process.platform === "linux" || process.platform === "android" ? 107 : 103;
-  if (Buffer.byteLength(socketPath) > maxPathBytes) return null;
-
-  // Container PID namespaces can reuse the same internal PID after a recreation.
-  // A socket on the shared data mount remains reachable while its writer lives,
-  // and the kernel drops the listener even when that container is force-killed.
-  const sockets = new Set<Socket>();
-  const server = createServer((socket) => {
-    sockets.add(socket);
-    socket.once("close", () => sockets.delete(socket));
-    socket.end(token);
-  });
-  try {
-    await new Promise<void>((resolveListen, rejectListen) => {
-      const onError = (error: Error) => rejectListen(error);
-      server.once("error", onError);
-      server.listen(socketPath, () => {
-        server.off("error", onError);
-        resolveListen();
-      });
-    });
-  } catch (error) {
-    rmSync(socketPath, { force: true });
-    logger.debug(
-      { err: error, path: socketPath },
-      "[file-storage] Writer lease socket is unavailable; a stale writer lease may require manual recovery.",
-    );
-    return null;
-  }
-
-  server.on("error", (error) => {
-    logger.error(error, "[file-storage] Writer lease socket failed");
-  });
-  server.unref();
-  return { server, sockets, scopeId };
-}
-
-async function stopWriterLeaseLiveness(liveness: WriterLeaseLiveness | null) {
-  if (!liveness) return;
-  for (const socket of liveness.sockets) socket.destroy();
-  await new Promise<void>((resolveClose, rejectClose) => {
-    liveness.server.close((error) => {
-      if (error && (error as NodeJS.ErrnoException).code !== "ERR_SERVER_NOT_RUNNING") rejectClose(error);
-      else resolveClose();
-    });
-  });
-}
-
-async function probeWriterLeaseLiveness(path: string, token: string): Promise<"active" | "stale" | "uncertain"> {
-  if (process.platform === "win32") return "uncertain";
-
-  return new Promise((resolveProbe) => {
-    let response = "";
-    let settled = false;
-    let timeout: ReturnType<typeof setTimeout> | null = null;
-    const socket = createConnection(writerLeaseLivenessPath(path));
-    const finish = (result: "active" | "stale" | "uncertain") => {
-      if (settled) return;
-      settled = true;
-      if (timeout) clearTimeout(timeout);
-      socket.destroy();
-      resolveProbe(result);
-    };
-    timeout = setTimeout(() => finish("uncertain"), 1_000);
-    timeout.unref();
-
-    socket.setEncoding("utf8");
-    socket.on("data", (chunk) => {
-      response += chunk;
-      if (response.length > 128) finish("uncertain");
-    });
-    socket.on("end", () => finish(response === token ? "active" : "uncertain"));
-    socket.on("error", (error) => {
-      const code = (error as NodeJS.ErrnoException).code;
-      finish(code === "ECONNREFUSED" ? "stale" : "uncertain");
-    });
-  });
-}
-
-class WriterLeasePendingError extends Error {}
-
-const WRITER_LEASE_RETRY_DELAY_MS = 10;
-
-function invalidWriterLeaseError(path: string, cause: unknown) {
-  return new StorageWriterLeaseError(
-    `The storage writer lease at ${path} is incomplete or invalid. Stop every Marinara Engine process using this data directory, remove only that lease directory, then retry.`,
-    { cause },
-  );
-}
-
-function parseWriterLease(path: string): { raw: string; record: StorageWriterLeaseRecord } {
-  let raw: string;
-  try {
-    raw = readFileSync(writerLeaseOwnerPath(path), "utf8");
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") {
-      throw new WriterLeasePendingError(`The storage writer lease at ${path} has no owner record yet.`);
-    }
-    throw new StorageWriterLeaseError(`Could not read the storage writer lease at ${path}.`, { cause: err });
-  }
-  try {
-    const record = JSON.parse(raw) as StorageWriterLeaseRecord;
-    if (
-      (record.version !== 1 && record.version !== 2 && record.version !== 3 && record.version !== 4) ||
-      !Number.isSafeInteger(record.pid) ||
-      record.pid <= 0 ||
-      (record.hostId !== null && typeof record.hostId !== "string") ||
-      (record.version === 3 && (typeof record.scopeId !== "string" || record.scopeId.length === 0)) ||
-      (record.version === 4 && (typeof record.bootId !== "string" || record.bootId.length === 0)) ||
-      (record.pidNamespace !== undefined && typeof record.pidNamespace !== "string") ||
-      typeof record.hostname !== "string" ||
-      typeof record.token !== "string" ||
-      typeof record.acquiredAt !== "string"
-    ) {
-      throw new Error("invalid lease fields");
-    }
-    return { raw, record };
-  } catch (err) {
-    throw invalidWriterLeaseError(path, err);
-  }
-}
-
-function pidDefinitelyExited(pid: number) {
-  try {
-    process.kill(pid, 0);
-    return false;
-  } catch (err) {
-    return (err as NodeJS.ErrnoException).code === "ESRCH";
-  }
-}
-
-export function linuxProcessStartTimeMs(startTicks: number, bootTimeSeconds: number, ticksPerSecond: number) {
-  if (
-    !Number.isFinite(startTicks) ||
-    !Number.isFinite(bootTimeSeconds) ||
-    !Number.isSafeInteger(ticksPerSecond) ||
-    ticksPerSecond <= 0
-  ) {
-    return null;
-  }
-  return bootTimeSeconds * 1_000 + (startTicks / ticksPerSecond) * 1_000;
-}
-
-/** Program names a Marinara writer runs as on Windows: node.exe, or whatever runs this server. */
-const WINDOWS_WRITER_PROGRAMS = new Set(
-  ["node.exe", process.execPath.split(/[\\/]/u).pop() ?? ""].map((name) => name.toLowerCase()).filter(Boolean),
-);
-
-/**
- * Windows answer for "is the process now holding this PID still the writer?". Windows hands freed
- * PIDs out again quickly, often to a service. Get-Process cannot read a service's StartTime
- * without admin rights and throws, so a crashed writer whose PID went to a service kept its lease
- * until a reboot: every launch said "Another Marinara Engine process (PID ...) may be using" with
- * nothing of ours running. Win32_Process gives any process's name and creation time to a normal
- * user. "other-program": the PID now runs something that cannot be a Marinara server. "newer":
- * it started after the lease. "gone": it exited between the two checks.
- */
-function probeWindowsPidOwner(record: StorageWriterLeaseRecord, leaseTime: number) {
-  const executable = process.env.SystemRoot
-    ? join(process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
-    : "powershell.exe";
-  const run = (command: string) =>
-    execFileSync(executable, ["-NoProfile", "-NonInteractive", "-Command", command], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-      // Only reached when a lease exists and its PID is alive, so a slow cold PowerShell start
-      // (common right after a crash, while antivirus is busy) is worth waiting for.
-      timeout: 10_000,
-      maxBuffer: 8 * 1024,
-      windowsHide: true,
-    }).trim();
-  try {
-    const output = run(
-      `$p = Get-CimInstance Win32_Process -Filter "ProcessId=${record.pid}" -ErrorAction Stop; ` +
-        `if ($p) { $p.Name + '|' + $p.CreationDate.ToUniversalTime().ToString('o') }`,
-    );
-    if (!output) return "gone" as const;
-    const separator = output.lastIndexOf("|");
-    const name = output.slice(0, separator).trim().toLowerCase();
-    const processTime = Date.parse(output.slice(separator + 1));
-    if (separator > 0 && name && !WINDOWS_WRITER_PROGRAMS.has(name)) return "other-program" as const;
-    if (Number.isFinite(leaseTime) && Number.isFinite(processTime) && processTime > leaseTime + 1_000)
-      return "newer" as const;
-    return null;
-  } catch {
-    // CIM unavailable: fall back to the older probe, which still works for our own processes.
-  }
-  try {
-    const processTime = Date.parse(
-      run(`(Get-Process -Id ${record.pid} -ErrorAction Stop).StartTime.ToUniversalTime().ToString('o')`),
-    );
-    return Number.isFinite(leaseTime) && Number.isFinite(processTime) && processTime > leaseTime + 1_000
-      ? ("newer" as const)
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Returns why the lease's PID no longer belongs to its writer, or null when that can't be shown.
- * An unreadable acquiredAt only rules out the start-time comparison: the Windows program-name
- * check doesn't depend on it.
- */
-function pidWasReused(
-  record: StorageWriterLeaseRecord,
-  options: { programOnly?: boolean } = {},
-): "newer" | "other-program" | "gone" | null {
-  const leaseTime = Date.parse(record.acquiredAt);
-
-  if (process.platform === "win32") {
-    const owner = probeWindowsPidOwner(record, leaseTime);
-    // The program check holds even under the weaker Windows storage proof: a PID now running some
-    // other program is not a Marinara writer, whatever else is uncertain.
-    if (options.programOnly) return owner === "other-program" || owner === "gone" ? owner : null;
-    return owner;
-  }
-  // The program check is Windows-only; elsewhere programOnly callers keep the lease.
-  if (options.programOnly || !Number.isFinite(leaseTime)) return null;
-
-  if (process.platform === "linux" || process.platform === "android") {
-    try {
-      const stat = readFileSync(`/proc/${record.pid}/stat`, "utf8");
-      const startTicks = Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19]);
-      const bootTime = Number(readFileSync("/proc/stat", "utf8").match(/^btime (\d+)$/m)?.[1]);
-      if (!CURRENT_CLOCK_TICKS_PER_SECOND) return null;
-      const processTime = linuxProcessStartTimeMs(startTicks, bootTime, CURRENT_CLOCK_TICKS_PER_SECOND);
-      return processTime !== null && processTime > leaseTime + 1_000 ? "newer" : null;
-    } catch {
-      return null;
-    }
-  }
-
-  return null;
-}
-
-function isTermuxPrivateHomeStorage(rootDir: string) {
-  if (process.platform !== "android" || !process.env.HOME) return false;
-  try {
-    const home = realpathSync(resolve(process.env.HOME));
-    const storage = realpathSync(resolve(rootDir));
-    return storage === home || storage.startsWith(`${home}${sep}`);
-  } catch {
-    return false;
-  }
-}
-
-// Filesystem magic numbers (linux/magic.h) of single-host filesystems: ones
-// that are only ever mounted by the one kernel holding their block device or
-// memory. A lease directory on one of these cannot be reached by a second
-// machine at the same time, so a writer that left a lease there necessarily
-// ran on this host. Network and cluster filesystems, FUSE mounts, and anything
-// unrecognised are deliberately absent: an unknown type keeps the
-// manual-recovery behavior. The one shape this cannot see is a non-cluster
-// filesystem on a multi-attached block device (shared SAN LUN, multi-attach
-// cloud volume) mounted read-write by two hosts at once; that setup corrupts
-// the filesystem itself and is outside what any of these proofs cover.
-const MACHINE_LOCAL_FILESYSTEM_MAGICS = new Set<number>([
-  0xef53, // ext2 / ext3 / ext4
-  0x58465342, // xfs
-  0x9123683e, // btrfs
-  0xf2f52010, // f2fs
-  0x2fc12fc1, // zfs
-  0xca451a4e, // bcachefs
-  0x794c7630, // overlayfs
-  0x01021994, // tmpfs
-  0x858458f6, // ramfs
-  0xe0f5e1e2, // erofs
-  0x73717368, // squashfs
-  0x5346544e, // ntfs / ntfs3
-  0x2011bab0, // exfat
-  0x4d44, // msdos / vfat
-  0x3153464a, // jfs
-]);
-
-/**
- * Whether the storage directory sits on a filesystem that no other machine can
- * mount concurrently. A writer lease whose record carries `hostId: null` was
- * written by a process that could not read a stable machine ID — every Docker
- * and Podman container, and Linux hosts without /etc/machine-id — so the host
- * comparison can never match it. When the storage is machine-local, that
- * writer provably ran here and the same staleness proofs as a same-host lease
- * apply (#5744). The same holds when this process is the one without an ID
- * (#7801). Only Linux and Android expose the statfs magic reliably; Windows
- * uses writerLeaseWindowsStorageIsMachineLocal instead, and other platforms
- * keep the strict path.
- */
-export function writerLeaseStorageIsMachineLocal(rootDir: string) {
-  if (process.platform !== "linux" && process.platform !== "android") return false;
-  try {
-    // `>>> 0` recovers the unsigned magic from a possibly sign-extended statfs
-    // `type`; magics at or above 0x80000000 (btrfs, f2fs, erofs, ...) need it.
-    return MACHINE_LOCAL_FILESYSTEM_MAGICS.has(Number(statfsSync(rootDir).type) >>> 0);
-  } catch {
-    return false;
-  }
-}
-
-// Windows exposes no filesystem magic, so its proof asks for the drive type
-// (#7801). DriveType prints an enum name (Fixed, Network, Removable, CDRom,
-// Ram, NoRootDirectory, Unknown), which is never localized. The answer is
-// cached per drive for the life of the process, failures included.
-const windowsDriveTypes = new Map<string, string | null>();
-
-function probeWindowsDriveType(driveRoot: string): string | null {
-  try {
-    const executable = process.env.SystemRoot
-      ? join(process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
-      : "powershell.exe";
-    const output = execFileSync(
-      executable,
-      ["-NoProfile", "-NonInteractive", "-Command", `[System.IO.DriveInfo]::new('${driveRoot}').DriveType`],
-      {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-        timeout: 5_000,
-        maxBuffer: 8 * 1024,
-        windowsHide: true,
-      },
-    );
-    return output.trim() || null;
-  } catch (err) {
-    logger.warn(err, "[file-storage] Could not read the drive type of %s; treating it as shared storage.", driveRoot);
-    return null;
-  }
-}
-
-function cachedWindowsDriveType(driveRoot: string) {
-  if (!windowsDriveTypes.has(driveRoot)) windowsDriveTypes.set(driveRoot, probeWindowsDriveType(driveRoot));
-  return windowsDriveTypes.get(driveRoot) ?? null;
-}
-
-/**
- * Whether a Windows storage directory sits on a fixed disk of this machine
- * (#7801). The path is resolved first, so a mapped network drive or a link to
- * a share shows up as the UNC path it really is. Only a resolved `X:\` path
- * on a Fixed drive counts: UNC and volume GUID paths, network, removable,
- * optical, RAM and unknown drives, and any failed or timed-out probe do not.
- * The caller asks only when a lease blocks startup, never at module load.
- */
-export function writerLeaseWindowsStorageIsMachineLocal(
-  rootDir: string,
-  realpath: (path: string) => string = realpathSync.native,
-  driveType: (driveRoot: string) => string | null = cachedWindowsDriveType,
-) {
-  try {
-    let storage = realpath(rootDir);
-    // `\\?\C:\...` is a drive path; `\\?\UNC\server\share\...` is a share.
-    if (storage.startsWith("\\\\?\\")) storage = storage.slice(4);
-    const drive = /^([a-z]):\\/iu.exec(storage)?.[1];
-    if (!drive) return false;
-    return driveType(`${drive.toUpperCase()}:\\`) === "Fixed";
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Whether a lease was written by a native Windows process on a machine with
- * our name. Only probeWindowsBootId writes a LastBootUpTime boot id, while a
- * Linux writer reaching the same disk (WSL, Docker Desktop, a VM share)
- * records a UUID boot id and a PID namespace. The Windows storage proof
- * covers only these records: the boot and PID checks it unlocks say nothing
- * about a writer in another kernel or on another PC using a share (#7801).
- */
-function writerLeaseWrittenByWindowsHere(record: StorageWriterLeaseRecord) {
-  return (
-    record.version === 4 &&
-    WINDOWS_BOOT_ID_PATTERN.test(record.bootId ?? "") &&
-    record.pidNamespace === undefined &&
-    record.scopeId === undefined &&
-    record.hostname === CURRENT_HOSTNAME
-  );
 }
 
 function fileStoreManifestExists(rootDir: string) {
