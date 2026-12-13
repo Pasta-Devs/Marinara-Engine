@@ -5,8 +5,12 @@ import assert from "node:assert/strict";
 // key arrives that an on-screen keyboard can't send.
 
 const { isHardwareKeyPress } = await import("../../../packages/client/src/lib/hardware-keyboard.js");
-const { OVERHAUL_SETTINGS_TABS, OVERHAUL_SETTINGS_TABS_NO_KEYBOARD, overhaulSettingsSearchTabs } =
-  await import("../../../packages/client/src/components/overhaul/settings-tabs.js");
+const {
+  OVERHAUL_SETTINGS_TABS,
+  OVERHAUL_SETTINGS_TABS_NO_KEYBOARD,
+  overhaulSettingsSearchTabs,
+  overhaulSettingsTabsFor,
+} = await import("../../../packages/client/src/components/overhaul/settings-tabs.js");
 
 const key = (key: string, extra: Partial<KeyboardEvent> = {}) => ({
   key,
@@ -55,5 +59,20 @@ const owners = (section: string) =>
 assert.deepEqual(owners("touch-gestures"), ["general"], "search finds Touch gestures once, under General");
 assert.deepEqual(owners("keyboard-shortcuts"), ["shortcuts"], "…and still finds Keyboard shortcuts");
 assert.equal(overhaulSettingsSearchTabs(OVERHAUL_SETTINGS_TABS), OVERHAUL_SETTINGS_TABS);
+
+// QC panel 8, V-35: a touch screen has one home for Touch gestures, keyboard or not (General); a keyboard adds a tab
+// named for the keys that holds only them. Computers keep the Shortcuts tab with both.
+assert.equal(overhaulSettingsTabsFor(false, true), OVERHAUL_SETTINGS_TABS);
+assert.equal(overhaulSettingsTabsFor(true, false), OVERHAUL_SETTINGS_TABS_NO_KEYBOARD);
+const touchKeyboard = overhaulSettingsTabsFor(true, true);
+assert.deepEqual(ids(touchKeyboard), ids(OVERHAUL_SETTINGS_TABS), "the tab order stays");
+const keysTab = touchKeyboard.find((tab) => tab.id === "shortcuts")!;
+assert.equal(keysTab.label, "Keyboard shortcuts");
+assert.deepEqual(keysTab.sections, ["keyboard-shortcuts"]);
+assert.deepEqual(
+  touchKeyboard.filter((tab) => tab.sections.includes("touch-gestures")).map((tab) => tab.id),
+  ["general"],
+  "Touch gestures has one home",
+);
 
 console.log("settings-shortcuts-tab regression passed");

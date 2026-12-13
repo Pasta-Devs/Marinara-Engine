@@ -8,7 +8,7 @@ Open **Library → Settings**: click **Library** at the top right, then **Settin
 
 **Search all settings** at the top of the page finds a setting by name. Type a word such as `delete`, `streaming` or `quotes`, and Marinara jumps to the matching section. Every word you type has to match, in any order. It matches names in your interface language and in English. When nothing matches it says so. For words like `temperature`, `max tokens` or `stop` it says under the results where those live: they are set per chat in **Chat settings → Advanced parameters**, and per connection.
 
-Settings has ten tabs. On a tablet with no keyboard it has nine: there is no **Shortcuts** tab, and **Touch gestures** sits at the end of **General**. Under the tabs, a row of buttons jumps to each section of the open tab. On a computer the sections sit in two columns, read top to bottom on the left and then on the right. A section is never split between the columns. On a very wide screen (about 2560 pixels and up, measured on the page itself, so each side of a split view counts on its own) the columns stay at a readable width, and a third column joins them from about 3440 pixels. Settings is then centred on the page with room for the Live preview (below) on every tab, so the title and tabs stay put when you switch tabs.
+Settings has ten tabs. On a tablet, **Touch gestures** sits at the end of **General**, and the **Shortcuts** tab is called **Keyboard shortcuts** and shows only once a keyboard is attached, so with no keyboard there are nine tabs. On a phone, Settings is a list: **Touch gestures** has its own row, and a **Keyboard shortcuts** row shows once a keyboard is attached. Under the tabs, a row of buttons jumps to each section of the open tab. On a computer the sections sit in two columns, read top to bottom on the left and then on the right. A section is never split between the columns. On a very wide screen (about 2560 pixels and up, measured on the page itself, so each side of a split view counts on its own) the columns stay at a readable width, and a third column joins them from about 3440 pixels. Settings is then centred on the page with room for the Live preview (below) on every tab, so the title and tabs stay put when you switch tabs.
 
 **Live preview (very wide screens).** On **Appearance**, **Chatting**, **Conversation** and **Roleplay**, a **Live preview** panel sits beside the columns: your last chat of that kind, drawn with your current settings, so a change shows at once. Pick **Roleplay** or **Conversation** at its top. With no chat yet it shows a short sample. Nothing in the preview can be sent or edited. **Hide panel** puts it away on every device you use; **Show panel**, next to the search box, brings it back. Below that width, or when the page is split, there is no panel and Settings looks as it always has. In these guides a path such as **Settings → Chatting → Message box** means: the **Chatting** tab, the **Message box** section.
 
@@ -21,12 +21,12 @@ Settings has ten tabs. On a tablet with no keyboard it has nine: there is no **S
 | Make text bigger | **Settings → Appearance → Fonts & text size** |
 | Change the theme or colors | **Settings → Appearance → Theme**, or a ready-made look in **Settings → Appearance → CSS themes** |
 | Set a notification sound | **Settings → General → Notifications** |
-| Stop the delete confirmation | **Settings → General → Confirmations & help** |
+| Ask before every delete | **Settings → General → Confirmations & help** |
 | Replay the tour | **Settings → General → Confirmations & help → Walkthroughs** |
 | Add quick replies | **Settings → Chatting → Message box** |
 | Choose the buttons on each message | **Settings → Chatting → Message buttons** |
-| See every keyboard shortcut | **Settings → Shortcuts → Keyboard shortcuts** |
-| Turn off touch swipes | **Settings → Shortcuts → Touch gestures** |
+| See every keyboard shortcut | **Settings → Shortcuts → Keyboard shortcuts** (on a phone or tablet with a keyboard, **Settings → Keyboard shortcuts**) |
+| Turn off touch swipes | **Settings → Touch gestures** (on a tablet, at the end of **Settings → General**) |
 | Import from SillyTavern | **Settings → Data → SillyTavern import** |
 | Make a backup | **Settings → Data → Backup & restore** |
 | Delete my data | **Settings → Data → Delete data** |
@@ -71,7 +71,7 @@ If you turned off **New layout** in **Settings → Appearance → Theme**, Setti
 | --- | --- |
 | **Language** | The interface language and the language of these guides. See [Language](#language). |
 | **Home** | One switch per Home widget, under **Built-in**, **Agents** and **Personal**. **Widgets** on Home opens this section. See [Home widgets](../home/welcome.md#home-widgets). |
-| **Confirmations & help** | **Confirm before deleting**, **Show chat help in Chat settings**, **Feature tips** (with **Show tips again**) and **Walkthroughs**. |
+| **Confirmations & help** | **Confirm deletes you can undo**, **Show chat help in Chat settings**, **Feature tips** (with **Show tips again**) and **Walkthroughs**. |
 | **Extras** | **Achievements**, **Seasonal themes** and **Music player**. |
 | **Professor Mari** | Search, quick answers, the size of the Search and Professor Mari windows, her permissions and how she looks. See [Professor Mari](../home/professor-mari.md). |
 | **Notifications** | Where notices appear, notification sounds, browser and Android notifications, and push notifications through ntfy. See [Notifications](#notifications). |
@@ -91,7 +91,7 @@ For **Documentation language**, English is built in. Choose another language and
 
 | Setting | What it does |
 | --- | --- |
-| **Confirm before deleting** | Asks before Marinara permanently deletes a chat, a character or another item. Default: on. |
+| **Confirm deletes you can undo** | Asks before a chat, character, persona, lorebook or preset goes to Recently deleted. Default: off, because Undo and Recently deleted bring it back. Deleting for good always asks. |
 | **Show chat help in Chat settings** | Shows **What's on this screen?** in Chat settings for Conversation, Roleplay and Game chats (the **?** button in the classic layout). Turn it off to remove it. Default: on. |
 | **Walkthroughs** | **Replay the welcome tour**, replay this device's walkthrough, or **Reset chat tips**. See [The First-Time Tutorial](../home/tutorial.md). |
 | **Achievements** | Tracks achievements, shows unlock notices and the Achievements widget. See [Achievements](../home/achievements.md). Default: on. |
@@ -154,7 +154,7 @@ If the test fails, Marinara shows a message that says why. The most common cause
 | **Show swipe arrows from the first reply (Conversation)** / **(Roleplay)** | Editing & swipes | Shows the swipe arrows and the counter from the first reply. When off, they show only after you regenerate. |
 | **Ask before Regenerate on touch screens** | Editing & swipes | On a phone or tablet, the next Regenerate or new swipe asks "Generate a new reply?" once. Picking **Generate** turns this off again. |
 
-**Swipe gestures on touch screens** is in **Settings → Shortcuts → Touch gestures**. See [The Shortcuts tab](#the-shortcuts-tab).
+**Swipe gestures on touch screens** is in **Settings → Touch gestures** on a phone, and at the end of **Settings → General** on a tablet. See [The Shortcuts tab](#the-shortcuts-tab).
 
 ### Message buttons
 
@@ -211,6 +211,8 @@ These switches are in **Settings → Chatting → Message info**. All are off by
 - **Keyboard shortcuts** lists every key Marinara answers to, grouped by where it works, with **Read the guide**. Press <kbd>?</kbd> while not typing to open it.
 - **Touch gestures** lists the swipes and pulls on phones and tablets, and holds **Swipe gestures on touch screens** (on by default). Hold a message to open its actions.
 
+On a phone or tablet the two are apart: **Touch gestures** is a row of its own on a phone and the end of **General** on a tablet, and the keys are a **Keyboard shortcuts** row or tab that shows once a keyboard is attached.
+
 See [Keyboard Shortcuts and Touch Gestures](../home/shortcuts-and-gestures.md) and [Touch gestures](../chats/messages.md#touch-gestures).
 
 ## The Advanced tab
@@ -251,7 +253,7 @@ A setting marked **This device only** next to its name is saved in this browser 
 | **Reduced paint effects**                                           | **Settings → Appearance → Effects**           |
 | **Roleplay avatars** (avatar style), **Message avatar scale**       | **Settings → Appearance → Avatars**           |
 | **Send on Enter**                                                   | **Settings → Chatting → Message box**         |
-| **Swipe gestures on touch screens**                                 | **Settings → Shortcuts**                      |
+| **Swipe gestures on touch screens**                                 | **Settings → Shortcuts** (phone or tablet: **Touch gestures**) |
 | **Debug mode**, **Show tap timings**                                | **Settings → Advanced → Troubleshooting**     |
 
 Your device's own layout also stays on it: open tabs and tab groups, split view, which panes are open, window sizes, unsent drafts, the game's sound, and your search history. A device with its own look (**Settings → Appearance → Theme**) keeps that look.

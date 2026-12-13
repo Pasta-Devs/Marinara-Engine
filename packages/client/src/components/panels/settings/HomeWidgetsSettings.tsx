@@ -66,7 +66,8 @@ export function HomeWidgetsSettings({ anchorId }: { anchorId?: string }) {
         return (
           <ToggleSetting
             key={id}
-            label={t(keys.name)}
+            // The Extras switch above is also called Achievements (owner call O-09).
+            label={t(id === "achievements" ? "home.widgets.achievementsToggle" : keys.name)}
             help={t(keys.purpose)}
             checked={visible.includes(id)}
             onChange={(on) => toggle(id, on)}

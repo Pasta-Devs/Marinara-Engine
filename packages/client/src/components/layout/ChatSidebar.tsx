@@ -103,6 +103,8 @@ import {
   showConfirmDialog,
   showPromptDialog,
 } from "../../lib/app-dialogs";
+import { confirmSoftDelete } from "../../lib/soft-delete-confirm";
+import { quotedName } from "../../lib/library-trash";
 import { folderTree, MAX_FOLDER_DEPTH, nestFolders, withFolderDescendants } from "../../lib/folder-tree";
 import { requestCloseAllSurfaces } from "../../lib/back-layers";
 import {
@@ -1402,11 +1404,9 @@ export const ChatSidebar = memo(function ChatSidebar() {
   const handleBatchDelete = useCallback(async () => {
     if (selectedChatIds.size === 0) return;
     if (
-      !(await showConfirmDialog({
-        title: localizeUi("ui.layout.chatsidebar.deleteChats"),
-        message: localizeUi("chat.delete.confirmManyWithUndo", { count: selectedChatIds.size }),
-        confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-        tone: "destructive",
+      !(await confirmSoftDelete({
+        name: localizeUi("libraryTrash.chatCount", { count: selectedChatIds.size }),
+        count: selectedChatIds.size,
       }))
     ) {
       return;
@@ -1508,14 +1508,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
   // Chat row renderer (shared between unfiled + folder sections)
   // Deleting one chat (a chat without branches, or a single branch row)
   const confirmDeleteChat = async (chatId: string, name: string) => {
-    if (
-      await showConfirmDialog({
-        title: localizeUi("ui.layout.chatsidebar.deleteChat"),
-        message: localizeUi("chat.delete.confirmWithUndo", { name }),
-        confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-        tone: "destructive",
-      })
-    ) {
+    if (await confirmSoftDelete({ name: quotedName(name) })) {
       deleteChat.mutate({ id: chatId, force: true, undo: { name, reopen: activeChatId === chatId } });
       if (activeChatId === chatId) setActiveChatId(null);
     }

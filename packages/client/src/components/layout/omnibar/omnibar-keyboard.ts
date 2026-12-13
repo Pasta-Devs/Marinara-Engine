@@ -3,10 +3,13 @@ import { type OmnibarPane, type RankedOmnibarResult, isRichResult } from "./omni
 import type { ProfessorMariNavigationTarget } from "../../../lib/professor-mari-navigation";
 import type { OmnibarResult } from "../../../lib/omnibar-search";
 import { readChoiceOptionId } from "../../../lib/omnibar-choice-rows";
+import { completeInline } from "../../../lib/inline-completion";
 
 type OmnibarKeyHandlerInput = {
   /** True while the list is not yet the list for the text in the field (deferred, reconciling, loading). */
   resultsStale: () => boolean;
+  /** True while a source (chats, characters, docs…) is still loading, however long it has taken. */
+  sourcesLoading: () => boolean;
   /** Hold this Enter until the list catches up; GlobalOmnibar replays it then. */
   holdEnter: (withModifier: boolean) => void;
   /** Typing more drops a held Enter. */
@@ -102,6 +105,21 @@ export function pickDefaultOmnibarRow<
 }
 
 /**
+ * The ghost text after the query: the rest of the name of the row Enter opens, or nothing. A guess taken from a lower
+ * row disagreed with Enter ("wren" showed "wren - smuggling run" while Enter opened the chat "Wren"; QC panel 8, V-48).
+ * Professor Mari's row and guide titles are not names, so they give no guess.
+ */
+export function omnibarGhostSuffix<T extends Pick<RankedOmnibarResult, "id" | "category" | "control" | "title">>(
+  query: string,
+  results: readonly T[],
+  activeResult?: T | null,
+): string {
+  const row = activeResult ?? pickDefaultOmnibarRow(results, query);
+  if (!row || row.id === "ask-professor-mari" || row.category === "docs") return "";
+  return completeInline(query, [row.title]);
+}
+
+/**
  * True when Enter on the row the list selected by itself (the user has not moved the selection) must not act on it:
  * a switch or a value row that the typed words don't name. Enter then only confirms the selection, and a second Enter
  * (or an arrow press) acts. A value the query names ("light mode" -> Light) applies at once (owner call, p1-04).
@@ -120,6 +138,7 @@ export function autoSelectedRowWaits(
 /** The search field's keys (arrows, Enter, Tab, Escape) and the dialog's focus trap. */
 export function createOmnibarKeyHandlers({
   resultsStale,
+  sourcesLoading,
   holdEnter,
   cancelHeldEnter,
   enterTooEarly,
@@ -245,8 +264,9 @@ export function createOmnibarKeyHandlers({
       event.preventDefault();
       // Only switches matched: Enter selects the first one, and a second Enter flips it (QC panel 3 p6-03).
       if (results.some((result) => result.id !== "ask-professor-mari")) moveSelection(0);
-      // Nothing ranked at all, so Enter still reaches Mari by the one door.
-      else askMariAbout(null);
+      // Nothing ranked at all, so Enter still reaches Mari by the one door: once the list is in, so half-loaded
+      // results never send the text to her (QC panel 8, V-48).
+      else if (!sourcesLoading() && !enterTooEarly()) askMariAbout(null);
     } else if (
       pane === "results" &&
       event.key === "Enter" &&
@@ -270,6 +290,16 @@ export function createOmnibarKeyHandlers({
       if (enterTooEarly() && changesSomething(activeResult)) return;
       // The list picked this row, not the user: a switch is not flipped by a plain Enter (QC panel 3 p6-03). This Enter
       // makes the selection the user's own; the next one acts.
+      // Professor Mari's fallback row, picked by the list while it is still loading or right after Search opened, is not
+      // sent: the text may be a carried or half-typed search, not a question (QC panel 8, V-48). This Enter selects it.
+      if (
+        activeResult.id === "ask-professor-mari" &&
+        autoSelectionRef.current &&
+        (sourcesLoading() || enterTooEarly())
+      ) {
+        moveSelection(activeIndex);
+        return;
+      }
       if (autoSelectionRef.current && autoSelectedRowWaits(activeResult, query)) {
         moveSelection(activeIndex);
         return;

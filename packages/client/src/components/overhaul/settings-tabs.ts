@@ -121,6 +121,24 @@ export const OVERHAUL_SETTINGS_TABS_NO_KEYBOARD: OverhaulSettingsTabEntry[] = OV
 ).map((tab) => (tab.id === "general" ? { ...tab, sections: [...tab.sections, "touch-gestures"] } : tab));
 
 /**
+ * A phone or tablet with a keyboard: Touch gestures stay at the end of General, as without one, and the Shortcuts tab
+ * holds only the keys, named for them (QC panel 8, V-35: Touch gestures had two or three homes on touch screens).
+ */
+export const OVERHAUL_SETTINGS_TABS_TOUCH_KEYBOARD: OverhaulSettingsTabEntry[] = OVERHAUL_SETTINGS_TABS.map((tab) =>
+  tab.id === "general"
+    ? { ...tab, sections: [...tab.sections, "touch-gestures"] }
+    : tab.id === "shortcuts"
+      ? { ...tab, label: "Keyboard shortcuts", sections: ["keyboard-shortcuts"] }
+      : tab,
+);
+
+/** The tabs a Settings page shows: computers keep the Shortcuts tab; touch screens keep Touch gestures in General. */
+export function overhaulSettingsTabsFor(touchScreen: boolean, hasKeyboard: boolean): OverhaulSettingsTabEntry[] {
+  if (!touchScreen) return OVERHAUL_SETTINGS_TABS;
+  return hasKeyboard ? OVERHAUL_SETTINGS_TABS_TOUCH_KEYBOARD : OVERHAUL_SETTINGS_TABS_NO_KEYBOARD;
+}
+
+/**
  * What Settings search looks through: the tabs shown, then any section only a hidden tab holds (Keyboard shortcuts on
  * a tablet without a keyboard), which still opens on its own tab's page.
  */
@@ -153,4 +171,12 @@ export function overhaulSettingsTabForClassicTab(tab: string): OverhaulSettingsT
 export function overhaulSettingsTabLabelFor(sectionId: string | null | undefined): string | null {
   const id = overhaulSettingsTabFor(sectionId);
   return id ? (OVERHAUL_SETTINGS_TABS.find((tab) => tab.id === id)?.label ?? null) : null;
+}
+
+/**
+ * A jump to a setting lands on its section's title when the setting still shows whole below it, or sits in the top
+ * third of the view: `below` is how far the setting starts under the title, `room` the height left under the tab strip.
+ */
+export function jumpLandsOnSection(below: number, height: number, room: number): boolean {
+  return below + height <= room - 24 || below < room / 3;
 }

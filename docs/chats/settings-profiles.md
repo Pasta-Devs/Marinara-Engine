@@ -9,8 +9,9 @@ A **prompt preset** is different. It controls the system prompt structure and ge
 ## Apply a chat setup
 
 1. Open the chat you want to change, then open **Chat settings**. See [Chat settings](chat-settings.md).
-2. Click **Edit** at the top of Chat settings, then open the **Chat setup** dropdown (labeled **Apply a chat setup to this chat**). Click **Done** when you are finished. In the classic layout the dropdown is always at the top.
-3. Choose a chat setup by name.
+2. Click **Edit** at the top of Chat settings (on a phone or tablet, the pencil).
+3. Open the **Chat setup** dropdown at the top (labeled **Apply a chat setup to this chat**), and choose a chat setup by name. Typing `chat setup` in **Find a setting** takes you there too.
+4. Click **Done**.
 
 The chat updates at once. If the chat setup turns **Hide summarised messages** on or off, the chat's summarised messages are hidden from the model, or shown again, at the same moment.
 

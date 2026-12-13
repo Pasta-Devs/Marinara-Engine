@@ -95,6 +95,10 @@ export function HelpTooltip({
   const localizedLabel = label ? localize(label) : undefined;
   const [show, setShow] = useState(false);
   const [pinned, setPinned] = useState(false);
+  const pinnedRef = useRef(false);
+  useLayoutEffect(() => {
+    pinnedRef.current = pinned;
+  }, [pinned]);
   const wrapRef = useRef<HTMLSpanElement>(null);
   const [nearbyTopic, setNearbyTopic] = useState<string | null>(null);
   useLayoutEffect(() => {
@@ -188,10 +192,15 @@ export function HelpTooltip({
       }
     };
 
+    // Captured on the window, before any page, panel or dialog handler: one that stops Escape from bubbling left a
+    // click-pinned tip on screen (QC panel 8, p3-19). A pinned tip takes the Escape; a hover tip just closes with it.
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        closeSelf();
+      if (event.key !== "Escape" || event.isComposing) return;
+      if (pinnedRef.current) {
+        event.preventDefault();
+        event.stopPropagation();
       }
+      closeSelf();
     };
 
     // The tip is fixed on screen: when the page under it scrolls, it closes rather than staying over other fields
@@ -205,12 +214,12 @@ export function HelpTooltip({
     };
 
     document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown, true);
     document.addEventListener("scroll", handleScroll, { capture: true, passive: true });
     window.addEventListener("resize", closeSelf);
     return () => {
       document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keydown", handleKeyDown, true);
       document.removeEventListener("scroll", handleScroll, { capture: true });
       window.removeEventListener("resize", closeSelf);
     };

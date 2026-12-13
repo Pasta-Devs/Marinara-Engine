@@ -10,7 +10,7 @@ import { isMarinaraAndroidShell } from "../../lib/android-bridge";
 import { onRovingTabsKeyDown } from "../../hooks/roving-tabs";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { ChevronLeft, ChevronRight, Hand, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { useWalkthroughDevice } from "../../lib/walkthroughs";
 import { APP_VERSION, SETTINGS_SECTIONS, type SettingsSectionId } from "@marinara-engine/shared";
 import { useThemes } from "../../hooks/use-themes";
@@ -26,9 +26,10 @@ import { DelayedFallback } from "../ui/DelayedFallback";
 import { openLibrarySection } from "./library-navigation";
 import {
   OVERHAUL_SETTINGS_TABS,
-  OVERHAUL_SETTINGS_TABS_NO_KEYBOARD,
+  jumpLandsOnSection,
   overhaulSettingsSearchTabs,
   overhaulSettingsTabFor,
+  overhaulSettingsTabsFor,
 } from "./settings-tabs";
 import { useHasKeyboard } from "../../lib/hardware-keyboard";
 import { SETTINGS_SEARCHABLE_CONTROLS } from "../../lib/settings-registry";
@@ -118,10 +119,14 @@ function scrollToSection(id: SettingsSectionId, attempt = 0, controlId?: string 
     // A setting near the top of its section lands with the section's title in view too, instead of the title sitting
     // under the tab strip (QC panel 6, p1-05); one further down lands on itself.
     const section = target.closest<HTMLElement>('[id^="settings-section-"]');
+    // A setting that still shows whole with its section's title above it lands with that title in view too, so the
+    // settings above it in the section are not hidden under the tab strip (QC panel 8, p1-11: Chat font size landed
+    // with Display size and the title out of sight).
     const anchor = () => {
       if (!section || section === target) return target;
-      const below = target.getBoundingClientRect().top - section.getBoundingClientRect().top;
-      return below < (scroller.clientHeight - pinned) / 3 ? section : target;
+      const box = target.getBoundingClientRect();
+      const below = box.top - section.getBoundingClientRect().top;
+      return jumpLandsOnSection(below, box.height, scroller.clientHeight - pinned) ? section : target;
     };
     // Held to what the list can scroll: WebKit drops a smooth scroll asked to go past the end (TB-7 on an iPad).
     const targetTop = () =>
@@ -407,7 +412,6 @@ const MOBILE_TABS: Partial<
 > = {
   general: { blurb: "Language, confirmations, notifications", onePage: true },
   chatting: { blurb: "Replies, message box, swipes, thinking" },
-  shortcuts: { blurb: "Touch gestures and keyboard shortcuts" },
   appearance: { blurb: "Theme, fonts, colors and backgrounds" },
   conversation: { blurb: "How Conversation chats look", onePage: true },
   roleplay: { blurb: "Tracker panel, avatars, Visual Novel" },
@@ -515,8 +519,12 @@ function SettingsSearchField({ query, setQuery }: { query: string; setQuery: (va
   );
 }
 
+/** Sections that are a phone page of their own, never added under another section's page. */
+const SHORTCUT_PAGES = new Set<SettingsSectionId>(["keyboard-shortcuts", "touch-gestures"]);
+
 function OverhaulSettingsPhone() {
   const localize = useLocalizedUiText();
+  const hasKeyboard = useHasKeyboard();
   const tabId = useOverhaulStore((s) => s.settingsTab);
   const setTab = useOverhaulStore((s) => s.setSettingsTab);
   const [level, setLevel] = useState<"root" | "tab" | "section">("root");
@@ -556,7 +564,7 @@ function OverhaulSettingsPhone() {
     setQuery("");
     scrolls.current.tab = 0;
     // Touch gestures has its own row on the list, so its Back goes to the list (the Home card's "All gestures").
-    sectionFromRoot.current = target === "touch-gestures";
+    sectionFromRoot.current = SHORTCUT_PAGES.has(target);
     setSectionId(target);
     go(small ? "tab" : "section");
     if (small) scrollToSectionIn(target, rootRef.current);
@@ -625,7 +633,8 @@ function OverhaulSettingsPhone() {
                           scrolls.current.tab = 0;
                           setTab(result.tab.id);
                           const small = MOBILE_TABS[result.tab.id]?.onePage;
-                          sectionFromRoot.current = false;
+                          // Touch gestures and Keyboard shortcuts are rows of the list: Back goes there.
+                          sectionFromRoot.current = SHORTCUT_PAGES.has(result.id);
                           setSectionId(result.id);
                           go(small ? "tab" : "section");
                           if (small) scrollToSectionIn(result.id, rootRef.current);
@@ -638,7 +647,8 @@ function OverhaulSettingsPhone() {
                 : [<SettingsNoMatch key="none" query={query} className="ovm-drill-help" />]
               : OVERHAUL_SETTINGS_TABS.flatMap((item) => [
                   // Touch gestures gets its own row, one tap from the top (owner call, Dec 11: the gestures were two
-                  // levels down under Shortcuts, where nobody found them).
+                  // levels down under Shortcuts, where nobody found them). It is their only row; the keys get a
+                  // Keyboard shortcuts row only once a keyboard is seen (QC panel 8, V-35).
                   ...(item.id === "shortcuts"
                     ? [
                         row("touch-gestures", localize("Touch gestures"), localize("Swipes and press and hold"), () => {
@@ -647,13 +657,29 @@ function OverhaulSettingsPhone() {
                           setSectionId("touch-gestures");
                           go("section");
                         }),
+                        ...(hasKeyboard
+                          ? [
+                              row(
+                                "keyboard-shortcuts",
+                                localize("Keyboard shortcuts"),
+                                localize("Search, Back and Forward, tabs, the message box and editors"),
+                                () => {
+                                  sectionFromRoot.current = true;
+                                  setTab("shortcuts");
+                                  setSectionId("keyboard-shortcuts");
+                                  go("section");
+                                },
+                              ),
+                            ]
+                          : []),
                       ]
-                    : []),
-                  row(item.id, localize(item.label), localize(MOBILE_TABS[item.id]?.blurb ?? item.blurb), () => {
-                    scrolls.current.tab = 0;
-                    setTab(item.id);
-                    go("tab");
-                  }),
+                    : [
+                        row(item.id, localize(item.label), localize(MOBILE_TABS[item.id]?.blurb ?? item.blurb), () => {
+                          scrolls.current.tab = 0;
+                          setTab(item.id);
+                          go("tab");
+                        }),
+                      ]),
                 ])}
           </div>
         </>
@@ -698,9 +724,13 @@ function OverhaulSettingsPhone() {
               <OverhaulSettingsSections
                 key={sectionId}
                 // Sections nested inside this one (Professor Mari inside App Behavior) show on its page.
+                // Touch gestures and Keyboard shortcuts are pages of their own: the gestures page opened on the keyboard
+                // tables, which came first (QC panel 8, V-35).
                 sectionIds={[
                   sectionId,
-                  ...tab.sections.filter((id) => id !== sectionId && !chips.some((chip) => chip.id === id)),
+                  ...tab.sections.filter(
+                    (id) => id !== sectionId && !SHORTCUT_PAGES.has(id) && !chips.some((chip) => chip.id === id),
+                  ),
                 ]}
               />
             </Suspense>
@@ -743,9 +773,10 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
   const tabId = useOverhaulStore((s) => s.settingsTab);
   const setTab = useOverhaulStore((s) => s.setSettingsTab);
   const [query, setQuery] = useState("");
-  // A tablet (upright or sideways) without a keyboard has no Shortcuts tab; its Touch gestures are under General.
-  const tabs = useHasKeyboard() ? OVERHAUL_SETTINGS_TABS : OVERHAUL_SETTINGS_TABS_NO_KEYBOARD;
+  // A touch screen keeps Touch gestures at the end of General, its one home; a Keyboard shortcuts tab shows only when
+  // a keyboard is seen (QC panel 8, V-35). Computers keep the Shortcuts tab with both.
   const touchScreen = useWalkthroughDevice() !== "desktop";
+  const tabs = overhaulSettingsTabsFor(tablet || touchScreen, useHasKeyboard());
   // A hidden tab asked for by name (the Shortcuts page link, "?") still opens, with no tab marked.
   const tab =
     tabs.find((item) => item.id === tabId) ??
@@ -871,18 +902,8 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
               </div>
             ) : null}
           </div>
-          {/* Tablets, upright or sideways: Touch gestures one tap from the top, with or without the Shortcuts tab
-              (owner call, Dec 11). */}
-          {tablet || touchScreen ? (
-            <button
-              type="button"
-              className="ov-btn ov-settings__gestures"
-              onClick={() => useUIStore.getState().setSettingsTargetSectionId("touch-gestures")}
-            >
-              <Hand size={14} aria-hidden="true" />
-              {localize("Touch gestures")}
-            </button>
-          ) : null}
+          {/* No Touch gestures button by the title: it repeated the General chip, and Search finds it (QC panel 8,
+              V-35). */}
           {previewTab ? <UwShowPanel pageKey={SETTINGS_PREVIEW_PAGE_KEY} /> : null}
         </header>
         <div className="ov-settings__tabs">

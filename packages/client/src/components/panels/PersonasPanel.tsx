@@ -31,6 +31,8 @@ import {
   promptNewSubfolderName,
   showConfirmDialog,
 } from "../../lib/app-dialogs";
+import { confirmSoftDelete } from "../../lib/soft-delete-confirm";
+import { quotedName } from "../../lib/library-trash";
 import { checkFolderNest, folderTree, nestFolders, withFolderDescendants } from "../../lib/folder-tree";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
@@ -616,7 +618,11 @@ export function PersonasPanel() {
               : format === "compatible"
                 ? "compatible-personas.zip"
                 : "marinara-personas.zip";
-          saveStatus = await api.downloadPost("/characters/personas/export-bulk", { ids, format, includeSprites }, fallbackName);
+          saveStatus = await api.downloadPost(
+            "/characters/personas/export-bulk",
+            { ids, format, includeSprites },
+            fallbackName,
+          );
         }
         if (saveStatus === "saved")
           toast.success(
@@ -642,14 +648,9 @@ export function PersonasPanel() {
     if (ids.length === 0) return;
 
     if (
-      !(await showConfirmDialog({
-        title: localizeUi("ui.panels.personaspanel.deletePersonas"),
-        message: localizeUi("ui.panels.personaspanel.deleteValue1PersonaValue2ThisCannotBeUndone", {
-          value1: ids.length,
-          value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-        confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-        tone: "destructive",
+      !(await confirmSoftDelete({
+        name: localizeUi("libraryTrash.personaCount", { count: ids.length }),
+        count: ids.length,
       }))
     ) {
       return;
@@ -1253,16 +1254,7 @@ export function PersonasPanel() {
                   <button
                     onClick={async (e) => {
                       e.stopPropagation();
-                      if (
-                        !(await showConfirmDialog({
-                          title: localizeUi("ui.panels.personaspanel.deletePersona"),
-                          message: localizeUi("dialog.delete.namedToTrash", {
-                            name: persona.name,
-                          }),
-                          confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-                          tone: "destructive",
-                        }))
-                      ) {
+                      if (!(await confirmSoftDelete({ name: quotedName(persona.name) }))) {
                         return;
                       }
                       deletePersona.mutate(persona.id);

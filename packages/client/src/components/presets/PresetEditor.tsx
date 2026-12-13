@@ -36,6 +36,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { showConfirmDialog } from "../../lib/app-dialogs";
+import { confirmSoftDelete } from "../../lib/soft-delete-confirm";
 import { useChatStore } from "../../stores/chat.store";
 import { useChat } from "../../hooks/use-chats";
 import {
@@ -509,16 +510,7 @@ export function PresetEditor() {
 
   const handleDelete = useCallback(async () => {
     if (!presetDetailId) return;
-    if (
-      !(await showConfirmDialog({
-        title: localizeUi("ui.presets.preseteditor.deletePreset"),
-        message: localizeUi("dialog.delete.namedToTrash", {
-          name: (data?.preset as { name?: string } | undefined)?.name || localizeUi("chat.toolbar.preset"),
-        }),
-        confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-        tone: "destructive",
-      }))
-    ) {
+    if (!(await confirmSoftDelete({ name: quotedName((data?.preset as { name?: string } | undefined)?.name) }))) {
       return;
     }
     const deletedName = (data?.preset as { name?: string } | undefined)?.name;

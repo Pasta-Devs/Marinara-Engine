@@ -243,6 +243,7 @@ export function createResourceCommandDefinitions(source: CommandCenterTitleSourc
         "prompt editor",
         "pancake",
       ],
+      // QC panel 8, V-21: the words people use for "show me what the AI got".
       keywords: [
         "see the prompt",
         "what the model sees",

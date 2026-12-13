@@ -40,6 +40,7 @@ import {
   selectTextStrokeColor,
   selectChatFontColor,
   selectDefaultDialogueColor,
+  softDeleteConfirmEnabled,
 } from "../../stores/ui.store";
 import { useOverhaulActive, useOverhaulLook, useOverhaulMobile, useOverhaulStore } from "../../stores/overhaul.store";
 import { HomeWidgetsSettings } from "./settings/HomeWidgetsSettings";
@@ -299,7 +300,7 @@ import { useImageCanvases, VIDEO_PROMPT_TEMPLATE_KEYS } from "../image-settings/
 import { BackgroundPicker } from "./settings/BackgroundPicker";
 import { AccessStatusSettings, AdminSecretMaker } from "./settings/AccessStatusSettings";
 import { RequestTimeoutSettings } from "./settings/RequestTimeoutSettings";
-import { FEATURE_SWITCHES_CONTROL_ID, FeatureSwitchesSettings } from "./settings/FeatureSwitchesSettings";
+import { FeatureSwitchesSettings } from "./settings/FeatureSwitchesSettings";
 import { CustomGenerationParametersSettings } from "./settings/CustomGenerationParametersSettings";
 import {
   ExternalExtensionsSettings,
@@ -2178,7 +2179,7 @@ function GeneralSettings() {
   const setKeepGuidanceAfterRegenerate = useUIStore((s) => s.setKeepGuidanceAfterRegenerate);
   const addCyoaChoicesToMessage = useUIStore((s) => s.addCyoaChoicesToMessage);
   const setAddCyoaChoicesToMessage = useUIStore((s) => s.setAddCyoaChoicesToMessage);
-  const confirmBeforeDelete = useUIStore((s) => s.confirmBeforeDelete);
+  const confirmBeforeDelete = useUIStore(softDeleteConfirmEnabled);
   const setConfirmBeforeDelete = useUIStore((s) => s.setConfirmBeforeDelete);
   const chatHelpButtonHidden = useUIStore((s) => s.chatHelpButtonHidden ?? false);
   const setChatHelpButtonHidden = useUIStore((s) => s.setChatHelpButtonHidden);
@@ -4313,7 +4314,10 @@ function AppearanceSettings({
               </div>
               <div id={getSettingsControlAnchorId("visual-theme")} className="flex scroll-mt-3 flex-col gap-2">
                 <div className="flex items-center gap-1.5">
-                  <Paintbrush size="0.75rem" className="text-[var(--marinara-chat-chrome-button-text-active)]" />
+                  {/* The new layout's labels have no icon before them; this was the only one (QC panel 8, p9-13). */}
+                  {overhaulLook ? null : (
+                    <Paintbrush size="0.75rem" className="text-[var(--marinara-chat-chrome-button-text-active)]" />
+                  )}
                   <span className="text-xs font-medium">{localizeUi("ui.panels.appearancesettings.visualStyle")}</span>
                   <HelpTooltip
                     text={localizeUi("ui.panels.appearancesettings.chooseHowTheEntireAppLooksMarinaraUsesA")}
@@ -4787,7 +4791,7 @@ function AppearanceSettings({
               ) : null}
 
               <div id={getSettingsControlAnchorId("text-outline-width")} className="flex scroll-mt-3 flex-col gap-1.5">
-                <span className="text-[0.6875rem] font-medium inline-flex items-center gap-1">
+                <span className="text-xs font-medium inline-flex items-center gap-1">
                   {localizeUi("ui.panels.appearancesettings.textOutlineStroke")}
                   <HelpTooltip
                     text={localizeUi("ui.panels.appearancesettings.addsAnOutlineAroundChatTextForBetterReadability")}
@@ -4799,8 +4803,8 @@ function AppearanceSettings({
                   compact
                   label={localizeUi("settings.colors.textOutline") + schemeSuffix}
                   helpText="Controls the outline color used when text stroke width is above 0."
-                  clearLabel="Reset to default"
-                  clearValue={lightTextScheme ? "" : "#000000"}
+                  // One Reset for the outline, under it, puts back the color and the width (QC panel 8, p9-13).
+                  hideClear
                 />
                 <label className="flex flex-col gap-1">
                   <span className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -4826,10 +4830,11 @@ function AppearanceSettings({
                   type="button"
                   onClick={() => {
                     setTextStrokeWidth(0.5);
-                    setTextStrokeColor("#000000");
+                    setTextStrokeColor(lightTextScheme ? "" : "#000000");
                   }}
                   className={cn(SETTINGS_BUTTON_CLASS, "self-start")}
                 >
+                  <RotateCcw size="0.75rem" />
                   {localizeUi("ui.panels.appearancesettings.resetToDefault")}
                 </button>
               </div>
@@ -4889,29 +4894,20 @@ function AppearanceSettings({
               {/* The one sidebar (Chats and Library) docks right or left, its top bar button with it; on phones and upright
                   tablets the Library button and its slide-in page follow (owner, Dec 6). The new layout only: the
                   classic one keeps its own sidebars. */}
+              {/* The shared choice row, so its Left | Right sits at the row's end like every other choice (QC panel 8,
+                  p9-13: it wrapped under its text on the left). */}
               {overhaulLook ? (
-                <div
-                  className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5"
-                  id={getSettingsControlAnchorId("desktop-sidebar-side")}
-                >
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span id="desktop-sidebar-side-label" className="text-xs font-medium">
-                      {localizeUi("settings.controls.sidebarSide.label")}
-                    </span>
-                    <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                      {localizeUi("settings.controls.sidebarSide.help")}
-                    </span>
-                  </span>
-                  <OvSeg
-                    value={sidebarSide}
-                    onChange={setSidebarSide}
-                    labelledBy="desktop-sidebar-side-label"
-                    options={[
-                      { value: "left", label: localizeUi("settings.controls.roleplayChatPosition.left") },
-                      { value: "right", label: localizeUi("settings.controls.roleplayChatPosition.right") },
-                    ]}
-                  />
-                </div>
+                <SettingsChoiceRow
+                  anchorId={getSettingsControlAnchorId("desktop-sidebar-side")}
+                  label={localizeUi("settings.controls.sidebarSide.label")}
+                  hint={localizeUi("settings.controls.sidebarSide.help")}
+                  value={sidebarSide}
+                  onChange={setSidebarSide}
+                  options={[
+                    { value: "left", label: localizeUi("settings.controls.roleplayChatPosition.left") },
+                    { value: "right", label: localizeUi("settings.controls.roleplayChatPosition.right") },
+                  ]}
+                />
               ) : null}
               {/* What each chat list row shows at its end (owner, Dec 6): both on by default. */}
               <ToggleSetting
@@ -8665,6 +8661,23 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
   const expungeStatus = useExpungeStatus();
   const [selectedScopes, setSelectedScopes] = useState<ExpungeScope[]>([]);
   const [confirmAction, setConfirmAction] = useState<"selected" | "all" | null>(null);
+  // The inline delete confirm: it opens with focus on Cancel, and Esc or Cancel puts focus back on the button that
+  // opened it (QC panel 8, p7-16: Esc did nothing and Cancel sent focus to the page title).
+  const confirmOpenerRef = useRef<HTMLElement | null>(null);
+  const confirmCancelRef = useRef<HTMLButtonElement | null>(null);
+  const openDeleteConfirm = (action: "selected" | "all", opener: HTMLElement) => {
+    confirmOpenerRef.current = opener;
+    setConfirmAction(action);
+  };
+  const cancelDeleteConfirm = () => {
+    const opener = confirmOpenerRef.current;
+    confirmOpenerRef.current = null;
+    setConfirmAction(null);
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    if (confirmAction && confirmOpenerRef.current) confirmCancelRef.current?.focus({ preventScroll: true });
+  }, [confirmAction]);
   const [backupBeforeExpunge, setBackupBeforeExpunge] = useState(true);
   const [backingUpBeforeExpunge, setBackingUpBeforeExpunge] = useState(false);
   const [exportingProfile, setExportingProfile] = useState(false);
@@ -8897,6 +8910,8 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
     lastError: string | null;
     nextBackupAt: string | null;
     backupExists: boolean;
+    /** The data folder this server is using (DATA_DIR). */
+    dataDir?: string;
   };
   const automaticBackupQuery = useQuery<AutomaticBackupSettings>({
     queryKey: ["backups", "automatic"],
@@ -9537,7 +9552,8 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
         {...getSettingsSectionAnchorProps("request-timeouts")}
       >
         <RequestTimeoutSettings />
-        <FeatureSwitchesSettings switches={["providerRetry"]} />
+        {/* Weighted Shuffle had no switch anywhere, though the guides sent people to it (QC panel 8, V-03). */}
+        <FeatureSwitchesSettings switches={["providerRetry", "weightedShuffle"]} />
       </SettingsSection>
 
       <SettingsSection
@@ -9559,7 +9575,6 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
         {...getSettingsSectionAnchorProps("features")}
       >
         <FeatureSwitchesSettings
-          anchorId={getSettingsControlAnchorId(FEATURE_SWITCHES_CONTROL_ID)}
           switches={["stableLorebookGroupPicks", "usageAndActivationStats", "newLorebookVectors"]}
         />
       </SettingsSection>
@@ -9804,7 +9819,18 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
               </p>
               <div className="mt-2 flex items-start gap-1.5 rounded-md bg-[var(--background)]/45 px-2 py-1.5 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]/60">
                 <FolderOpen size="0.75rem" className="mt-0.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
-                <p>{localizeUi("settings.transfer.automaticBackup.location")}</p>
+                <div className="min-w-0">
+                  <p>{localizeUi("settings.transfer.automaticBackup.location")}</p>
+                  {automaticBackupQuery.data.dataDir && (
+                    // Read-only (owner call O-06): the path to copy, no button.
+                    <p
+                      id={getSettingsControlAnchorId("data-folder")}
+                      className="mt-1 scroll-mt-3 break-all text-[var(--foreground)]"
+                    >
+                      {localizeUi("settings.transfer.dataFolder", { path: automaticBackupQuery.data.dataDir })}
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
           )}
@@ -9883,7 +9909,11 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
           <FeatureSwitchesSettings switches={["messageTrash"]} />
           {/* Deleted chats wait in Recently deleted, beside where deleted messages are kept (QC panel 4 #1). */}
           {overhaulLook ? (
-            <div className="flex items-center justify-between gap-3 p-1.5" data-deleted-chats-setting>
+            <div
+              id={getSettingsControlAnchorId("recently-deleted")}
+              className="flex scroll-mt-3 items-center justify-between gap-3 p-1.5"
+              data-deleted-chats-setting
+            >
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-xs">{localizeUi("chat.trash.settingsLabel")}</span>
                 <span className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
@@ -10030,7 +10060,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
             </button>
             <button
               type="button"
-              onClick={() => setConfirmAction("selected")}
+              onClick={(event) => openDeleteConfirm("selected", event.currentTarget)}
               disabled={selectedScopes.length === 0 || isClearing}
               className={cn(SETTINGS_BUTTON_CLASS, "mari-chrome-control--danger ovm-risky w-full")}
             >
@@ -10039,7 +10069,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
             </button>
             <button
               type="button"
-              onClick={() => setConfirmAction("all")}
+              onClick={(event) => openDeleteConfirm("all", event.currentTarget)}
               disabled={isClearing}
               // Phones: no one-tap wipe of everything; Select all, then Delete selected, asks first.
               className={cn(SETTINGS_BUTTON_CLASS, "mari-chrome-control--danger ovm-hide-phone w-full")}
@@ -10049,7 +10079,15 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
             </button>
           </div>
           {confirmAction && !isClearing && (
-            <div className="flex flex-col gap-2 rounded-lg bg-[var(--background)]/55 p-2.5 ring-1 ring-[var(--border)]">
+            <div
+              className="flex flex-col gap-2 rounded-lg bg-[var(--background)]/55 p-2.5 ring-1 ring-[var(--border)]"
+              onKeyDown={(event) => {
+                if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                event.stopPropagation();
+                cancelDeleteConfirm();
+              }}
+            >
               <div className="flex items-start gap-2 text-[0.6875rem] font-medium text-[var(--marinara-chat-chrome-panel-text)]">
                 <AlertTriangle
                   size="0.875rem"
@@ -10063,8 +10101,9 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
               </div>
               <div className="flex flex-col gap-2">
                 <button
+                  ref={confirmCancelRef}
                   type="button"
-                  onClick={() => setConfirmAction(null)}
+                  onClick={cancelDeleteConfirm}
                   disabled={isClearing}
                   className={cn(SETTINGS_BUTTON_CLASS, "w-full")}
                 >
@@ -10154,9 +10193,9 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
               </div>
               <button
                 type="button"
-                onClick={() => {
+                onClick={(event) => {
                   setSelectedScopes(interruptedExpunge.scopes);
-                  setConfirmAction("selected");
+                  openDeleteConfirm("selected", event.currentTarget);
                 }}
                 className={cn(SETTINGS_BUTTON_CLASS, "mari-chrome-control--danger w-full")}
               >

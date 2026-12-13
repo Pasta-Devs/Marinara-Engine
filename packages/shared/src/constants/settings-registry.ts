@@ -117,8 +117,9 @@ export const SETTINGS_TABS: readonly {
   {
     id: "advanced",
     label: "Advanced",
-    description: "Updates, diagnostics, backups, and tools.",
-    aliases: ["advanced", "admin", "debug", "backup", "diagnostics", "storage"],
+    // Not "backups": they are under Data in the new layout, and the search led there (QC panel 8, p8-07).
+    description: "Updates, server, requests, lorebooks, security, multiplayer and troubleshooting",
+    aliases: ["advanced", "admin", "debug", "diagnostics"],
   },
 ];
 
@@ -401,7 +402,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     tab: "advanced",
     label: "Lorebooks",
     description: "Optional lorebook behaviours, off by default.",
-    aliases: ["features", "switches", "optional", "provider retry", "lorebook groups"],
+    aliases: ["features", "switches", "optional", "lorebook groups"],
   },
   {
     id: "updates",
@@ -422,7 +423,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     tab: "advanced",
     label: "Timeouts & retries",
     description: "How long to wait for slow backends, and whether to retry failed calls.",
-    aliases: ["timeout", "slow", "koboldcpp", "images", "video", "seconds", "backend"],
+    aliases: ["timeout", "slow", "koboldcpp", "images", "video", "seconds", "backend", "retry", "weighted shuffle"],
   },
   {
     id: "parameters",
@@ -465,7 +466,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     tab: "advanced",
     label: "Backup & restore",
     description: "Automatic and manual backups, profile export and restore.",
-    aliases: ["backup", "export", "download", "automatic", "scheduled"],
+    aliases: ["backup", "export", "download", "automatic", "scheduled", "recover", "recently deleted"],
   },
   {
     id: "storage-optimization",

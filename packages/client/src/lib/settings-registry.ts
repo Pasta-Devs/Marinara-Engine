@@ -77,7 +77,7 @@ export function settingsControlDescription(control: SettingsSearchableControlMet
   return t(control.descriptionKey, control.description);
 }
 
-export type SettingsControlKind = "Toggle" | "Slider" | "Select" | "Input" | "Picker" | "Button group";
+export type SettingsControlKind = "Toggle" | "Slider" | "Select" | "Input" | "Picker" | "Button group" | "Text";
 
 export type SettingsSearchableControlMeta = {
   id: string;
@@ -201,10 +201,10 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "confirm-before-delete",
     sectionId: "confirmations-help",
     labelKey: "settings.controls.confirmBeforeDelete.label",
-    label: "Confirm before deleting",
-    description: "Ask before permanently deleting chats, characters, or other items.",
+    label: "Confirm deletes you can undo",
+    description: "Ask before chats and Library items go to Recently deleted. Deleting for good always asks.",
     descriptionKey: "settings.search.confirmBeforeDelete.description",
-    aliases: ["delete", "confirmation", "safety"],
+    aliases: ["delete", "confirmation", "safety", "confirm before deleting"],
     keywords: ["are you sure", "delete warning"],
     kind: "Toggle",
   },
@@ -1262,7 +1262,8 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     label: "Display size",
     description: "Adjust the base font size across the app.",
     descriptionKey: "settings.search.displaySize.description",
-    aliases: ["font size", "scale", "readability"],
+    // The app-wide size is what most people mean by "text size" (QC panel 8, p1-11).
+    aliases: ["font size", "text size", "scale", "readability"],
     keywords: ["zoom", "scale ui"],
     kind: "Select",
   },
@@ -1941,7 +1942,8 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     label: "Show token usage on messages",
     description: "Display prompt and completion token counts.",
     descriptionKey: "settings.search.showTokenUsage.description",
-    aliases: ["tokens", "context", "cost"],
+    // QC panel 8, p4-21: "token count" missed this row.
+    aliases: ["tokens", "context", "cost", "token count", "token counts"],
     // "context length"/"context size" sent a user trying to raise the
     // model's context window here instead and Enter silently flipped this
     // toggle - removed; there is no context-size control in this registry.
@@ -1954,7 +1956,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     label: "Show context usage",
     description: "Show the latest context usage in connection switchers.",
     descriptionKey: "settings.search.showContextUsage.description",
-    aliases: ["context usage", "context meter"],
+    aliases: ["context usage", "context meter", "token count", "context count"],
     kind: "Toggle",
   },
   {
@@ -2068,6 +2070,100 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     aliases: ["backup", "retention", "history", "rotate", "automatic"],
     keywords: ["backup retention", "how many backups"],
     kind: "Input",
+  },
+  // The feature switches, each with its own row and anchor: they all used to land on the lorebook switches, and
+  // Weighted Shuffle and Recover deleted chat messages were not found at all (QC panel 8, V-03, V-46).
+  {
+    id: "provider-retry",
+    sectionId: "request-timeouts",
+    labelKey: "settings.features.providerRetry.label",
+    label: "Retry failed provider calls",
+    description:
+      "Retries a refused connection or a gateway 502 or 503 up to twice, only before any text arrived. When this setting is off, only rate limits are retried.",
+    descriptionKey: "settings.features.providerRetry.help",
+    aliases: ["retry", "retries", "502", "503", "gateway", "refused"],
+    keywords: ["try again", "failed call"],
+    kind: "Toggle",
+  },
+  {
+    id: "weighted-shuffle",
+    sectionId: "request-timeouts",
+    labelKey: "settings.features.weightedShuffle.label",
+    label: "Weighted Shuffle",
+    description:
+      "Gives each model in your Shuffle pool a weight, so models with a higher weight are picked more often. Set the weights in the Shuffle list of a chat's model picker. When off, every model in the pool has the same chance.",
+    descriptionKey: "settings.features.weightedShuffle.help",
+    aliases: ["shuffle", "weights", "weight", "shuffle pool", "random model"],
+    keywords: ["pick some models more often", "model rotation"],
+    kind: "Toggle",
+  },
+  {
+    id: "stable-lorebook-picks",
+    sectionId: "features",
+    labelKey: "settings.features.stableLorebookGroupPicks.label",
+    label: "Stable lorebook picks",
+    description:
+      "A lorebook inclusion group keeps the same winner in a chat while its candidates stay the same. When this setting is off, the pick is re-rolled every turn.",
+    descriptionKey: "settings.features.stableLorebookGroupPicks.help",
+    aliases: ["inclusion group", "group picks", "lorebook groups", "re-roll"],
+    kind: "Toggle",
+  },
+  {
+    id: "lorebook-activation-stats",
+    sectionId: "features",
+    labelKey: "settings.features.usageAndActivationStats.label",
+    label: "Lorebook activation stats",
+    description:
+      "Records lorebook activations after generations so you can sort and filter entries by use. When off, nothing is recorded and the editor hides its activation stats.",
+    descriptionKey: "settings.features.usageAndActivationStats.help",
+    aliases: ["activations", "usage", "stats", "statistics"],
+    kind: "Toggle",
+  },
+  {
+    id: "new-lorebook-vectors",
+    sectionId: "features",
+    labelKey: "settings.features.newLorebookVectors.label",
+    label: "Vectors on for new lorebooks",
+    description:
+      "New lorebooks start with Vectors on, so their entries can be vectorized and found by meaning. When off, new lorebooks match by keywords only until you turn on Vectors in the lorebook. Existing lorebooks keep their own setting.",
+    descriptionKey: "settings.features.newLorebookVectors.help",
+    aliases: ["vectors", "embeddings", "vectorize", "semantic"],
+    kind: "Toggle",
+  },
+  {
+    id: "recover-deleted-messages",
+    sectionId: "backup-export",
+    labelKey: "settings.features.messageTrash.label",
+    label: "Recover deleted chat messages",
+    description:
+      "Move deleted conversation messages to a recoverable trash for 30 days. Game messages and explicit rollback deletes remain permanent.",
+    descriptionKey: "settings.features.messageTrash.help",
+    aliases: ["recover", "restore", "undelete", "deleted messages", "trash"],
+    keywords: ["recover deleted", "deleted by mistake"],
+    kind: "Toggle",
+  },
+  {
+    id: "recently-deleted",
+    sectionId: "backup-export",
+    labelKey: "chat.trash.settingsLabel",
+    label: "Recently deleted",
+    description:
+      "Chats, characters, personas, lorebooks and presets you delete stay in Recently deleted for 30 days, where you can restore them.",
+    descriptionKey: "chat.trash.settingsHelp",
+    aliases: ["recently deleted", "recover", "restore", "undelete", "trash", "bin", "deleted chats"],
+    keywords: ["recover deleted", "deleted by mistake"],
+    kind: "Button group",
+  },
+  {
+    id: "data-folder",
+    sectionId: "backup-export",
+    labelKey: "settings.search.dataFolder.label",
+    label: "Data folder",
+    description: "Where this server keeps your data (DATA_DIR). Shown under Backup & restore.",
+    descriptionKey: "settings.search.dataFolder.description",
+    aliases: ["data folder", "data_dir", "data dir", "data directory", "where is my data", "file location"],
+    keywords: ["path", "storage folder"],
+    kind: "Text",
   },
   {
     id: "avatar-storage-optimization",

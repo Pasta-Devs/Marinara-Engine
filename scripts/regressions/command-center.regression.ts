@@ -1028,7 +1028,8 @@ assert.equal(
 // exactly one row, so a rename cannot be masked by a coincidental total.
 assert.deepEqual(
   new Set(settingsDestinations.flatMap((setting) => (setting.controlId ? [setting.controlId] : []))),
-  new Set(SETTINGS_SEARCHABLE_CONTROLS.map((control) => control.id)),
+  // Recently deleted is a command of its own in Search: one row (QC panel 8, p8-07).
+  new Set(SETTINGS_SEARCHABLE_CONTROLS.map((control) => control.id).filter((id) => id !== "recently-deleted")),
 );
 // Keyboard shortcuts is the one section a command of the same name already opens: one row (QC panel 7 p7-21).
 assert.deepEqual(
@@ -1043,7 +1044,7 @@ for (const tab of SETTINGS_TABS) {
 }
 assert.equal(
   settingsDestinations.length,
-  SETTINGS_TABS.length + SETTINGS_SECTIONS.length - 1 + SETTINGS_SEARCHABLE_CONTROLS.length,
+  SETTINGS_TABS.length + SETTINGS_SECTIONS.length - 1 + SETTINGS_SEARCHABLE_CONTROLS.length - 1,
 );
 
 // Every registry control resolves its copy through en.json keys, and search matches the translated text as

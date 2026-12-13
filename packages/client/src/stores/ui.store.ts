@@ -1383,7 +1383,14 @@ export interface UIState {
    * a hidden panel stays hidden on every device and browser (components/overhaul/ultrawide/UwPanel.tsx).
    */
   ultrawideHiddenPanels: Record<string, boolean>;
+  /**
+   * Ask before a delete that can be undone (it goes to Recently deleted, with Undo). Off by default (owner call, QC
+   * panel 8 O-02): Undo and the 30-day Recently deleted already protect it. Deleting for good always asks. Read it
+   * through `softDeleteConfirmEnabled`, which ignores the old default (on) that every install stored.
+   */
   confirmBeforeDelete: boolean;
+  /** Set once the person flips "Confirm before deleting" themselves; until then the stored value is the old default. */
+  confirmBeforeDeleteChosen: boolean;
   /** When true, chat exports include saved thinking/reasoning metadata. */
   includeReasoningInExports: boolean;
   /** When true, chat exports include private message notes. */
@@ -2324,6 +2331,16 @@ function clampA11y(value: unknown, min: number, max: number, fallback: number) {
  * legacy migration flags, auto-computed fields (userStatus), and items tracked
  * via their own server resources (custom themes).
  */
+/**
+ * Whether a delete that can be undone asks first. Every install stored the old default (on), so the stored value
+ * counts only once the person has chosen it themselves; until then it is off, the new default (QC panel 8, O-02).
+ */
+export function softDeleteConfirmEnabled(
+  state: Pick<UIState, "confirmBeforeDelete" | "confirmBeforeDeleteChosen">,
+): boolean {
+  return state.confirmBeforeDeleteChosen === true && state.confirmBeforeDelete === true;
+}
+
 export function pickSyncedSettings(state: UIState) {
   return {
     libraryManualOrders: state.libraryManualOrders,
@@ -2450,6 +2467,7 @@ export function pickSyncedSettings(state: UIState) {
     chatSettingsExpandedSections: state.chatSettingsExpandedSections,
     ultrawideHiddenPanels: state.ultrawideHiddenPanels,
     confirmBeforeDelete: state.confirmBeforeDelete,
+    confirmBeforeDeleteChosen: state.confirmBeforeDeleteChosen,
     includeReasoningInExports: state.includeReasoningInExports,
     includePrivateNotesInExports: state.includePrivateNotesInExports,
     messagesPerPage: state.messagesPerPage,
@@ -2786,6 +2804,7 @@ export function pickPersistedUIState(state: UIState) {
     chatSettingsExpandedSections: state.chatSettingsExpandedSections,
     ultrawideHiddenPanels: state.ultrawideHiddenPanels,
     confirmBeforeDelete: state.confirmBeforeDelete,
+    confirmBeforeDeleteChosen: state.confirmBeforeDeleteChosen,
     includeReasoningInExports: state.includeReasoningInExports,
     includePrivateNotesInExports: state.includePrivateNotesInExports,
     messagesPerPage: state.messagesPerPage,
@@ -3186,7 +3205,8 @@ export const useUIStore = create<UIState>()(
         customQuickReplies: [],
         chatSettingsExpandedSections: {},
         ultrawideHiddenPanels: {},
-        confirmBeforeDelete: true,
+        confirmBeforeDelete: false,
+        confirmBeforeDeleteChosen: false,
         includeReasoningInExports: false,
         includePrivateNotesInExports: false,
         messagesPerPage: 20,
@@ -4113,7 +4133,7 @@ export const useUIStore = create<UIState>()(
             else delete next[pageKey];
             return { ultrawideHiddenPanels: next };
           }),
-        setConfirmBeforeDelete: (v) => set({ confirmBeforeDelete: v }),
+        setConfirmBeforeDelete: (v) => set({ confirmBeforeDelete: v, confirmBeforeDeleteChosen: true }),
         setIncludeReasoningInExports: (v) => set({ includeReasoningInExports: v }),
         setIncludePrivateNotesInExports: (v) => set({ includePrivateNotesInExports: v }),
         setMessagesPerPage: (n) => set({ messagesPerPage: n }),

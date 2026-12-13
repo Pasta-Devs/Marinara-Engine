@@ -10,7 +10,18 @@ import { getPrivilegedActionErrorMessage } from "../../../lib/api-client";
 import { useFeatureSettings, useSaveFeatureSettings } from "../../../hooks/use-feature-settings";
 import { ToggleSetting } from "./SettingControls";
 
-export const FEATURE_SWITCHES_CONTROL_ID = "feature-switches";
+/**
+ * Each switch's own Settings search anchor (`settings-control-<id>`), so Search lands on the switch asked for rather
+ * than on the lorebook switches every one of them used to share (QC panel 8, V-46).
+ */
+export const FEATURE_SWITCH_CONTROL_IDS: Readonly<Record<FeatureSwitchName, string>> = {
+  stableLorebookGroupPicks: "stable-lorebook-picks",
+  providerRetry: "provider-retry",
+  usageAndActivationStats: "lorebook-activation-stats",
+  messageTrash: "recover-deleted-messages",
+  newLorebookVectors: "new-lorebook-vectors",
+  weightedShuffle: "weighted-shuffle",
+};
 
 /** Server switches in display order. */
 const SERVER_SWITCHES: ReadonlyArray<FeatureSwitchName> = [
@@ -23,14 +34,12 @@ const SERVER_SWITCHES: ReadonlyArray<FeatureSwitchName> = [
 ];
 
 /**
- * Settings > Advanced > Features: optional server behaviours. Every switch starts off, which keeps
- * the standard behaviour; a switch pinned by a server environment variable is shown locked.
+ * Optional server behaviours, each shown in the Settings section it belongs to (Timeouts & retries, Lorebooks,
+ * Backup & restore). A switch pinned by a server environment variable is shown locked.
  */
 export function FeatureSwitchesSettings({
-  anchorId,
   switches = SERVER_SWITCHES,
 }: {
-  anchorId?: string;
   /** Which switches to show; Settings spreads them over the sections they belong to. */
   switches?: ReadonlyArray<FeatureSwitchName>;
 }) {
@@ -54,7 +63,7 @@ export function FeatureSwitchesSettings({
   };
 
   return (
-    <div id={anchorId} className="flex scroll-mt-3 flex-col gap-1">
+    <div className="flex flex-col gap-1">
       {query.isError ? (
         <p className="px-1.5 text-[0.625rem] leading-relaxed text-[var(--destructive)]">
           {t("settings.features.loadFailed")}
@@ -66,7 +75,11 @@ export function FeatureSwitchesSettings({
         const envVar = envOverrides[name];
         const locked = envVar ? t("settings.features.envLocked", { name: envVar }) : null;
         return (
-          <div key={name} className="flex flex-col">
+          <div
+            key={name}
+            id={`settings-control-${FEATURE_SWITCH_CONTROL_IDS[name]}`}
+            className="flex scroll-mt-3 flex-col"
+          >
             <ToggleSetting
               label={t(`settings.features.${name}.label`)}
               checked={enabled}

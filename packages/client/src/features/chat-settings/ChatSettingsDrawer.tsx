@@ -3316,7 +3316,7 @@ export function ChatSettingsDrawer({
           !ovEditing &&
           !activeSubpage &&
           (!overhaulMobile || mobileNavView === "quick" || mobileNavView === "all") && (
-            <OvChatSettingsFind mode={chatMode} />
+            <OvChatSettingsFind mode={chatMode} chatSetup={modeSettingsSurfaces.showSettingsProfiles} />
           )}
 
         {activeSubpage && <ChatSettingsSubpageFrame id={activeSubpage} inSheetHeader={subpageInSheetHeader} />}

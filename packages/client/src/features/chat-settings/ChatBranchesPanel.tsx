@@ -23,7 +23,9 @@ import {
   useExportChat,
   useUpdateChatMetadata,
 } from "../../hooks/use-chats";
-import { showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
+import { showPromptDialog } from "../../lib/app-dialogs";
+import { confirmSoftDelete } from "../../lib/soft-delete-confirm";
+import { quotedName } from "../../lib/library-trash";
 import { getChatDisplayName } from "../../lib/chat-display";
 import { openChatStats } from "../../lib/chat-insights";
 import { requestChatMessageRangeExport } from "../../lib/chat-floating-ui-events";
@@ -182,11 +184,8 @@ export function ChatBranchesPanel({
 
   const handleDeleteBranch = async (branchId: string) => {
     if (
-      !(await showConfirmDialog({
-        title: localizeUi("ui.chat.chatbranchselector.deleteBranch"),
-        message: localizeUi("ui.chat.chatbranchselector.deleteThisBranchMessagesWillBeLost"),
-        confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-        tone: "destructive",
+      !(await confirmSoftDelete({
+        name: quotedName(getChatDisplayName(displayBranches.find((branch) => branch.id === branchId) ?? null)),
       }))
     ) {
       return;
@@ -466,13 +465,10 @@ export function ChatBranchesPanel({
             type="button"
             onClick={async () => {
               if (
-                !(await showConfirmDialog({
-                  title: localizeUi("ui.chat.chatbranchselector.deleteAllBranches"),
-                  message: localizeUi("chat.branches.deleteAllConfirmation", {
-                    count: displayBranches.length,
-                  }),
+                !(await confirmSoftDelete({
+                  name: localizeUi("chat.trash.branches", { count: displayBranches.length }),
+                  count: displayBranches.length,
                   confirmLabel: localizeUi("ui.characters.spritestab.deleteAll"),
-                  tone: "destructive",
                 }))
               ) {
                 return;
