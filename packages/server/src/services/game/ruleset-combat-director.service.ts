@@ -4108,8 +4108,8 @@ function rulesetKeepsDefensive(
 /** What budgets handed over for this turn (Action Surge, Flurry of Blows) buy now, as the average
  *  harm of the best blow they pay for times how many: nothing unless the turn's own of each is
  *  already spent (or what is left of it buys no blow, where blows have prices), and something paid
- *  from it reaches a standing opponent from here or from where the movement left takes it. A blow its
- *  menu pays from the budget counts, as well as one written with it (Flurry's unarmed strikes, the strike's own budget the action). */
+ *  from it reaches a standing opponent from here or from where the movement left takes it. A blow its menu pays from the budget counts, as well as one written
+ *  with it (Flurry's unarmed strikes, the strike's own budget the action). */
 function rulesetGiftStrikes(
   definition: RulesetDefinition,
   encounter: RulesetEncounterState,
