@@ -1,6 +1,7 @@
 import { allowsDefaultChatModel } from "./local-context-limit.js";
 import type { ChatCompletionResult, ChatMessage, ChatOptions, LLMUsage } from "./base-provider.js";
-import { BaseLLMProvider, LLMHttpError, isRateLimitError } from "./base-provider.js";
+import { BaseLLMProvider, LLMHttpError, isRateLimitError, withLlmRequestActivityListener } from "./base-provider.js";
+import { getFallbackFirstOutputTimeoutMs } from "../../config/runtime-config.js";
 import { createLLMProvider } from "./provider-registry.js";
 import { RateLimitAwareProvider, withRateLimitAwareProvider } from "./rate-limit-aware-provider.js";
 import { mergeCustomParameters, parseStoredGenerationParameters } from "../../routes/generate/generate-route-utils.js";
@@ -137,6 +138,58 @@ export function prepareAssistantReasoningPrefillMessages(messages: ChatMessage[]
       !!next.tool_call_id;
     return hasPayload ? [next] : [];
   });
+}
+
+/**
+ * The primary's first words must come within FALLBACK_FIRST_OUTPUT_TIMEOUT_MS; until then a silent primary is given
+ * up for the fallback. A model that stalled with a fallback set waited out the 5-minute stream timeout, or longer
+ * while its server sent keep-alives, and the fallback never answered (QC panel 8 V-06). Once the primary has said
+ * something, only the ordinary timeouts apply: a reply already shown cannot move to the fallback.
+ */
+export class FirstOutputDeadline {
+  private readonly controller = new AbortController();
+  readonly signal: AbortSignal;
+  /** Rejects when the deadline passes; a race against it frees a call that does not stop on its signal. */
+  readonly expired: Promise<never>;
+  timedOut = false;
+  private timer: ReturnType<typeof setTimeout> | null;
+
+  constructor(
+    parent: AbortSignal | undefined,
+    readonly ms: number = getFallbackFirstOutputTimeoutMs(),
+  ) {
+    this.signal = parent ? AbortSignal.any([parent, this.controller.signal]) : this.controller.signal;
+    let reject: (reason: unknown) => void = () => undefined;
+    this.expired = new Promise<never>((_resolve, rejectExpired) => {
+      reject = rejectExpired;
+    });
+    this.expired.catch(() => undefined);
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.timedOut = true;
+      const reason = new DOMException(`The model said nothing for ${Math.round(ms / 1000)} s.`, "TimeoutError");
+      this.controller.abort(reason);
+      reject(reason);
+    }, ms);
+    this.timer.unref?.();
+  }
+
+  /** The primary said something: from here on only the ordinary timeouts apply. */
+  met(): void {
+    if (!this.timer) return;
+    clearTimeout(this.timer);
+    this.timer = null;
+  }
+
+  /** The chain is done with the primary, whatever happened. */
+  dispose(): void {
+    this.met();
+  }
+
+  /** The reason the fallback toast names. */
+  failure(): FallbackFailure {
+    return { reason: "timeout", detail: `No answer within ${Math.round(this.ms / 1000)} s` };
+  }
 }
 
 export function isFallbackConnectionUsable(
@@ -310,28 +363,53 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
       reportedPrimary = true;
       this.onProviderUsed?.({ kind: "primary" });
     };
+    const deadline = new FirstOutputDeadline(options.signal);
     try {
-      const primaryOptions = options.onToken
-        ? {
-            ...options,
-            onToken: async (chunk: string) => {
-              emittedUsableOutput ||= chunk.trim().length > 0;
-              if (chunk.trim().length > 0) reportPrimary();
-              await options.onToken?.(chunk);
-            },
-          }
-        : options;
+      const primaryOptions: ChatOptions = {
+        ...options,
+        signal: deadline.signal,
+        ...(options.onToken
+          ? {
+              onToken: async (chunk: string) => {
+                emittedUsableOutput ||= chunk.trim().length > 0;
+                if (chunk.trim().length > 0) {
+                  deadline.met();
+                  reportPrimary();
+                }
+                await options.onToken?.(chunk);
+              },
+            }
+          : {}),
+        ...(options.onThinking
+          ? {
+              onThinking: (chunk: string) => {
+                // Reasoning is the model at work: a thinking model is not silent.
+                if (chunk.trim()) deadline.met();
+                options.onThinking?.(chunk);
+              },
+            }
+          : {}),
+      };
       const generation = this.primary.chat(
         prepareAssistantReasoningPrefillMessages(messages, this.primarySupportsAssistantReasoningPrefill),
         primaryOptions,
       );
       try {
-        let result = await generation.next();
+        const next = () => {
+          const step = generation.next();
+          // A step still running when the deadline passed may fail later: that failure is no one's to report.
+          step.catch(() => undefined);
+          return Promise.race([step, deadline.expired]);
+        };
+        let result = await next();
         while (!result.done) {
           emittedUsableOutput ||= result.value.trim().length > 0;
-          if (result.value.trim().length > 0) reportPrimary();
+          if (result.value.trim().length > 0) {
+            deadline.met();
+            reportPrimary();
+          }
           yield result.value;
-          result = await generation.next();
+          result = await next();
         }
         if (emittedUsableOutput || options.signal?.aborted) {
           if (emittedUsableOutput) reportPrimary();
@@ -343,18 +421,27 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
         // an admission wrapper around the primary never runs its own finally and leaks the
         // connection's foreground slot for the lifetime of the process. A cleanup rejection is
         // logged rather than thrown: the provider error the catch below inspects is what decides
-        // whether we fall back, and it must not be replaced by a teardown failure.
-        await generation.return(undefined).catch((closeError: unknown) => {
+        // whether we fall back, and it must not be replaced by a teardown failure. A primary that
+        // missed its deadline may still be stuck in a call that ignores its signal: it closes on its
+        // own time, and the fallback does not wait for it.
+        const closing = generation.return(undefined).catch((closeError: unknown) => {
           logger.warn(closeError, "[%s-fallback] Failed to close the primary generation stream", this.category);
         });
+        if (!deadline.timedOut) await closing;
       }
       await this.logFallback(new Error("Primary provider returned an empty completion"), options.model, {
         reason: "empty",
       });
     } catch (error) {
-      if (emittedUsableOutput || isAbortFailure(error, options.signal) || isConnectionAdmissionFailure(error))
-        throw error;
-      await this.logFallback(error, options.model);
+      if (deadline.timedOut && !emittedUsableOutput && !options.signal?.aborted) {
+        await this.logFallback(error, options.model, deadline.failure());
+      } else {
+        if (emittedUsableOutput || isAbortFailure(error, options.signal) || isConnectionAdmissionFailure(error))
+          throw error;
+        await this.logFallback(error, options.model);
+      }
+    } finally {
+      deadline.dispose();
     }
     options.signal?.throwIfAborted();
     let reportedFallback = false;
@@ -411,21 +498,43 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
     // reply would be appended after it, exactly as in chatChain. A keepalive-only onToken kept
     // nothing, so its caller still gets the fallback's reply.
     let emittedUsableOutput = false;
+    const deadline = new FirstOutputDeadline(options.signal);
+    // A caller that reads the reply token by token shows when the model speaks. One that waits for the whole
+    // reply only sees the provider's data arrive, so any data counts as an answer then.
+    const streamsTokens = !!options.onToken && !options.onTokenKeepaliveOnly;
     try {
-      const primaryOptions =
-        options.onToken && !options.onTokenKeepaliveOnly
+      const primaryOptions: ChatOptions = {
+        ...options,
+        signal: deadline.signal,
+        ...(options.onToken
           ? {
-              ...options,
               onToken: async (chunk: string) => {
-                emittedUsableOutput ||= chunk.trim().length > 0;
+                if (chunk.trim().length > 0) {
+                  deadline.met();
+                  if (!options.onTokenKeepaliveOnly) emittedUsableOutput = true;
+                }
                 await options.onToken?.(chunk);
               },
             }
-          : options;
-      const result = await this.primary.chatComplete(
-        prepareAssistantReasoningPrefillMessages(messages, this.primarySupportsAssistantReasoningPrefill),
-        primaryOptions,
-      );
+          : {}),
+        ...(options.onThinking
+          ? {
+              onThinking: (chunk: string) => {
+                if (chunk.trim()) deadline.met();
+                options.onThinking?.(chunk);
+              },
+            }
+          : {}),
+      };
+      const call = () =>
+        this.primary.chatComplete(
+          prepareAssistantReasoningPrefillMessages(messages, this.primarySupportsAssistantReasoningPrefill),
+          primaryOptions,
+        );
+      const pending = streamsTokens ? call() : withLlmRequestActivityListener(() => deadline.met(), call);
+      pending.catch(() => undefined);
+      const result = await Promise.race([pending, deadline.expired]);
+      deadline.met();
       const hasUsableOutput = emittedUsableOutput || Boolean(result.content?.trim()) || result.toolCalls.length > 0;
       if (hasUsableOutput || options.signal?.aborted) {
         if (hasUsableOutput) this.onProviderUsed?.({ kind: "primary" });
@@ -435,9 +544,15 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
         reason: "empty",
       });
     } catch (error) {
-      if (emittedUsableOutput || isAbortFailure(error, options.signal) || isConnectionAdmissionFailure(error))
-        throw error;
-      await this.logFallback(error, options.model);
+      if (deadline.timedOut && !emittedUsableOutput && !options.signal?.aborted) {
+        await this.logFallback(error, options.model, deadline.failure());
+      } else {
+        if (emittedUsableOutput || isAbortFailure(error, options.signal) || isConnectionAdmissionFailure(error))
+          throw error;
+        await this.logFallback(error, options.model);
+      }
+    } finally {
+      deadline.dispose();
     }
     options.signal?.throwIfAborted();
     const result = await this.fallback.chatComplete(

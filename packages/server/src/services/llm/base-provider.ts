@@ -60,6 +60,17 @@ export function withLlmRequestTimeout<T>(
   return llmRequestTimeout.run({ timeoutMs, onActivity: activity }, operation);
 }
 
+/**
+ * Hears provider data (any bytes) for the calls made inside `operation`, keeping the request timeout already in force.
+ * The fallback chain uses it to tell a primary that is answering from one that is silent (QC panel 8 V-06).
+ */
+export function withLlmRequestActivityListener<T>(onActivity: () => void, operation: () => Promise<T>): Promise<T> {
+  const timeoutMs = llmRequestTimeout.getStore()?.timeoutMs ?? getChatGenerationTimeoutMs();
+  return withLlmRequestTimeout(timeoutMs, operation, () => {
+    onActivity();
+  });
+}
+
 /** Real provider data, including subprocess events and text from non-HTTP providers. */
 export function markLlmRequestActivity(): void {
   llmRequestTimeout.getStore()?.onActivity?.();
