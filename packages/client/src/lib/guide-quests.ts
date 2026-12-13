@@ -83,7 +83,7 @@ const BASICS: Row[] = [
     "connections/connecting-to-a-provider.md",
     "Adding a connection",
     "get an API key from a service you want to use",
-    "Pick a service, paste its key, and test it. No key yet? AI Horde needs no account, and OpenRouter has free models. Not ready? That's fine: choose Not now, and everything else still works except chatting.",
+    "Pick a service, paste its key, and test it. Have an OpenAI-compatible address (a custom URL) instead? It goes under Proxy. No key yet? AI Horde needs no account, and OpenRouter has free models. Not ready? That's fine: choose Not now, and everything else still works except chatting.",
     "Hiring your actor. You can do it now, or later from Library, Connections.",
   ],
   [

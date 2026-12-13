@@ -18,7 +18,7 @@ Marinara is the app you chat in. It does not contain a big model itself. It send
 
 To chat for free, use **AI Horde** (no account needed; volunteers run the models, so a reply can take a while) or a free model on **OpenRouter** (a free account and key; pick a model marked free). Paid services are usually faster and write better.
 
-See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md) to add one.
+See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md) to add one. An OpenAI-compatible address (a custom URL, such as a proxy or a service that is not in the list) goes under the **Proxy** tab of **New connection**.
 
 ## Tokens
 

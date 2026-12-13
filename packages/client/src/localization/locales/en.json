@@ -6916,7 +6916,7 @@
   "guideQuests.ab10.note": "Temperature is how adventurous the model is. Low plays it safe and can repeat itself; high surprises you and sometimes goes off the rails. Most people never need the other dials; the defaults are fine.",
   "guideQuests.ab10.title": "Temperature and other dials",
   "guideQuests.ab11.more": "Hiring your actor. You can do it now, or later from Library, Connections.",
-  "guideQuests.ab11.note": "Pick a service, paste its key, and test it. No key yet? AI Horde needs no account, and OpenRouter has free models. Not ready? That's fine: choose Not now, and everything else still works except chatting.",
+  "guideQuests.ab11.note": "Pick a service, paste its key, and test it. Have an OpenAI-compatible address (a custom URL) instead? It goes under Proxy. No key yet? AI Horde needs no account, and OpenRouter has free models. Not ready? That's fine: choose Not now, and everything else still works except chatting.",
   "guideQuests.ab11.title": "Set up a model (optional)",
   "guideQuests.ab12.more": "A tutor who has read the whole manual and doesn't mind silly questions.",
   "guideQuests.ab12.note": "Professor Mari has read every guide in this app. Ask her anything in plain words, or have her build characters and lorebooks with you. She talks through your model, so she needs a working connection to answer.",

@@ -42,7 +42,7 @@ She reads an item before she edits it, and she asks when your request is vague.
 
 ### Start with a chip
 
-On an empty Professor Mari chat, starter chips help you begin: **Create a character**, **Create a lorebook** and **Create a persona**. Click a chip to fill the message box, then edit the text before you send. During a guided task, the chips change to fit the next step. Chips show only in Professor Mari chats.
+On an empty Professor Mari chat, starter chips help you begin: **Create a character**, **Create a lorebook**, **Create a persona**, **What can you do?** and **Surprise me**. Click a chip to fill the message box, then edit the text before you send. During a guided task, the chips change to fit the next step. Chips show only in Professor Mari chats.
 
 When your request leaves real choices open, she can ask on a question card under her reply: up to four questions, one at a time, with options and her recommendation marked. Pick an option or type your own, then click **Submit**. Your answers go as your next message. You can also ignore the card and type a message instead. Nothing she proposed alongside the question runs until you answer.
 
@@ -71,7 +71,7 @@ On a phone, tap a connection to use it, or tap the arrow at the end of its row t
 
 When she changes something, she saves it at once and shows a change card under her answer. The card lists each field that changed. A text edit shows the old and new words. **Show all** shows every field, and **Technical details** shows the raw command.
 
-The card has one action: **Undo**. It puts back the previous saved version. While its undo copy is kept, every change can be undone in every permissions mode. The permissions mode only decides whether she asks first.
+The card has one action: **Undo**. It puts back the previous saved version. While its undo copy is kept, every change can be undone in every permissions mode. The permissions mode only decides whether she asks first. It shows on the button under her message box that reads **Changes: …** (for example **Changes: Always ask first**); click it to pick another mode for this chat.
 
 - **Not saved** with a reason means the change failed. **Try again** asks her again.
 - **Undo until** shows only in the last 24 hours. An undo copy lasts up to 14 days, and only the newest 50 are kept. After that, the card reads **Undo closed** and the change stays.
