@@ -16,8 +16,10 @@
 
 import type { ChatMessage } from "../../base-provider.js";
 import { logger } from "../../../../lib/logger.js";
+import { buildAssistantPrefillContinuationPrompt } from "./assistant-prefill.js";
 
 export { SDK_VERSION } from "./installed-cli.js";
+export { buildAssistantPrefillContinuationPrompt } from "./assistant-prefill.js";
 
 // Content block shapes the Anthropic API accepts. Re-declared locally rather
 // than imported from the SDK so this module stays SDK-free (callers can
@@ -315,33 +317,6 @@ export function assembleEntries(
 
 /** Synthetic user prompt when no history exists (connection-test pings, dry runs). */
 const SYNTHETIC_START = "[Start]";
-/**
- * Build the closest in-SDK approximation of Anthropic Messages API native
- * assistant prefill. The Claude Agent SDK `prompt` is user-only, and Marinara
- * already streams/saves the prefill before provider output, so the synthetic
- * turn tells Claude to continue after the prefilled text rather than repeat it.
- *
- * TODO(passthrough): If/when loopback-passthrough is added, rewrite the
- * outbound API body to keep the trailing assistant in its proper position and
- * elide this synthetic continuation — that unlocks native prefill semantics
- * (model extends the prefill turn directly).
- */
-export function buildAssistantPrefillContinuationPrompt(prefill: string): string {
-  const normalized = prefill.trimEnd();
-  if (!normalized.trim()) {
-    return "Continue the assistant's reply.";
-  }
-  const safePrefill = normalized.replaceAll("</assistant_prefill>", "&lt;/assistant_prefill&gt;");
-  return [
-    "Continue the assistant's reply as if it already began with the prefill below.",
-    "The prefill is already part of the assistant message, so do not repeat it.",
-    "Start with the very next text that should follow it, preserving the same voice, format, and momentum.",
-    "",
-    "<assistant_prefill>",
-    safePrefill,
-    "</assistant_prefill>",
-  ].join("\n");
-}
 
 export interface SplitResult {
   /** Messages that go into the JSONL session file as prior history. */

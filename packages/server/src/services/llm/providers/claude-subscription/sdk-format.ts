@@ -1,7 +1,8 @@
 // What the Claude (Subscription) provider hands the Agent SDK as its prompt, and the details it reads from an SDK
 // error. No Node here: claude-subscription.provider.ts runs the SDK.
 import type { ChatMessage } from "../../base-provider.js";
-import { buildAssistantPrefillContinuationPrompt, type SdkUserMessageForPrompt } from "./jsonl-entries.js";
+import { buildAssistantPrefillContinuationPrompt } from "./assistant-prefill.js";
+import type { SdkUserMessageForPrompt } from "./jsonl-entries.js";
 
 const SDK_ERROR_DETAIL_LIMIT = 1600;
 
