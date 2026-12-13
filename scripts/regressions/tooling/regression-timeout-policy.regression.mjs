@@ -154,6 +154,11 @@ try {
     const times = dealt.map((shard) => shard.reduce((sum, file) => sum + regressionMs(file), 0));
     assert.ok(Math.max(...times) - Math.min(...times) <= longestFile, `${total} shards: ${times.join(", ")} ms`);
   }
+  // Files measured at 0 ms still spread over the shards instead of all landing on the first.
+  const instant = everyFile.filter((file) => regressionMs(file) === 0);
+  for (const total of [2, 3].filter((count) => count <= instant.length)) {
+    assert.ok(deal(instant, total).every((shard) => shard.length > 0), `${total} shards each get a 0 ms file`);
+  }
   for (const value of ["0/4", "5/4", "1", "a/b"]) {
     const rejected = spawnSync(process.execPath, [join(scripts, "run-regressions.mjs"), "--list", "--shard", value], {
       encoding: "utf8",

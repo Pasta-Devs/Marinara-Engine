@@ -54,7 +54,10 @@ function main() {
     return times;
   });
   const timings = medianSeconds(runs, discoverRegressions());
-  fs.writeFileSync(TIMINGS_FILE, `${JSON.stringify(timings, null, 2)}\n`);
+  // Write beside the file and rename over it, so a runner starting meanwhile never reads half a file.
+  const temporary = `${TIMINGS_FILE}.${process.pid}.tmp`;
+  fs.writeFileSync(temporary, `${JSON.stringify(timings, null, 2)}\n`);
+  fs.renameSync(temporary, TIMINGS_FILE);
   process.stdout.write(`Wrote ${Object.keys(timings).length} files' times to ${TIMINGS_FILE}.\n`);
 }
 

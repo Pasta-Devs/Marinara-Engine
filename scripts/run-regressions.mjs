@@ -161,7 +161,8 @@ export function shardOf(files, { index, total }) {
   const shard = [];
   for (const file of [...files].sort(longestFirst)) {
     const lightest = loads.indexOf(Math.min(...loads));
-    loads[lightest] += regressionMs(file);
+    // A file measured at 0 ms still adds a little, or every such file would land on the same shard.
+    loads[lightest] += Math.max(1, regressionMs(file));
     if (lightest === index - 1) shard.push(file);
   }
   return shard.sort();
