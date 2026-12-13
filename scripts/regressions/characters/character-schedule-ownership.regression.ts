@@ -140,12 +140,12 @@ try {
   );
   // The presence dot and the schedule times that the presence card, the schedule list and About Me share.
   assert.deepEqual(["online", "idle", "dnd", "offline", undefined, null].map(statusDotClass), [
-    "bg-green-500",
-    "bg-yellow-500",
-    "bg-red-500",
-    "bg-gray-400",
-    "bg-green-500",
-    "bg-green-500",
+    "bg-[var(--mari-status-online)]",
+    "bg-[var(--mari-status-idle)]",
+    "bg-[var(--mari-status-dnd)]",
+    "bg-[var(--mari-status-offline)]",
+    "bg-[var(--mari-status-online)]",
+    "bg-[var(--mari-status-online)]",
   ]);
   assert.deepEqual(
     ["9:30", " 07:05 ", "0:00", "24:00", "24:30", "25:00", "9:60", "930", "", undefined].map(parseClock),

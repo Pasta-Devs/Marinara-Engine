@@ -15364,7 +15364,7 @@
   "ui.chat.slash.usage.goto": "/goto [number]",
   "ui.chat.slash.usage.guided": "/guided [direction] | /guided respond as [name] [direction (optional)]",
   "ui.chat.slash.usage.hide": "/hide [range] [name (optional)]",
-  "ui.chat.slash.usage.illustrate": "/illustrate [what to draw (optional)] — add range=5 to draw message 5 (range=5-8 for messages 5 to 8), or template=name for another Prompt Mode",
+  "ui.chat.slash.usage.illustrate": "/illustrate [what to draw (optional)] — add characters=\"Name, Name\" to choose who is in it, range=5 to draw message 5 (range=5-8 for messages 5 to 8), or template=name for another Prompt Mode",
   "ui.chat.slash.usage.impersonate": "/impersonate [direction (optional)]",
   "ui.chat.slash.usage.impersonate_draft": "/impersonate_draft [direction (optional)]",
   "ui.chat.slash.usage.impersonate_post": "/impersonate_post [direction (optional)]",
