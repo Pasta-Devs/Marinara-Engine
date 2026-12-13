@@ -28,11 +28,11 @@ const ROLE_FIELDS = ["isDefault", "defaultForAgents", "fallbackForMain", "fallba
 const names = (raw: unknown, id: string) => typeof raw === "string" && raw.includes(JSON.stringify(id));
 
 /** Chat metadata without the chat's own model pick and recent list: those move to a sibling Model on removal. */
-function metadataWithoutPicks(raw: unknown): string {
+function metadataWithoutPicks(raw: unknown, keepOwnPick = false): string {
   if (typeof raw !== "string" || !raw.trim().startsWith("{")) return "";
   try {
     const record = JSON.parse(raw) as Record<string, unknown>;
-    delete record[CHAT_MODEL_OVERRIDE_KEY];
+    if (!keepOwnPick) delete record[CHAT_MODEL_OVERRIDE_KEY];
     delete record[CHAT_RECENT_MODELS_KEY];
     return JSON.stringify(record);
   } catch {
@@ -88,7 +88,9 @@ export async function modelUsage(db: DB, row: ConnectionRow): Promise<ModelUsage
       usage.agents.push({ id: agent.id, name: agent.name });
   }
   for (const chat of await db.select().from(chats)) {
-    if (chat.connectionId === row.id || names(chat.metadata, row.id))
+    // A chat's list of recently used models is history, not use: a chat moved back to Main still lists the old
+    // Model there, and the delete question named it as a user.
+    if (chat.connectionId === row.id || names(metadataWithoutPicks(chat.metadata, true), row.id))
       usage.chats.push({ id: chat.id, name: chat.name });
   }
   return usage;
