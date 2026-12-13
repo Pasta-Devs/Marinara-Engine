@@ -197,6 +197,7 @@ import { RoleplayStoryboardMessageMedia } from "./RoleplayStoryboardMessageMedia
 import { RoleplayRulesetCheckCard } from "./RoleplayRulesetCheckCard";
 import { extractRoleplayRulesetRecords } from "../../lib/roleplay-ruleset-records";
 import { Spinner } from "../ui/Spinner";
+import { Avatar } from "../ui/Avatar";
 import { Popover } from "../ui/Popover";
 
 const TTSScriptModal = lazy(() => import("./TTSScriptModal").then((m) => ({ default: m.TTSScriptModal })));
@@ -344,31 +345,15 @@ type ToggleConversationStart = (
 type ToggleHiddenFromAI = (messageId: string, hiddenFromAll: boolean, hiddenFromAICharacterIds?: string[]) => void;
 
 function AIVisibilityAvatar({ character, className }: { character: AIVisibilityCharacter; className: string }) {
-  return character.avatarUrl ? (
-    <span
-      className={cn(
-        "relative isolate block overflow-hidden rounded-full bg-[var(--marinara-chat-chrome-panel-bg)]",
-        className,
-      )}
-    >
-      <img
-        src={character.avatarUrl}
-        alt=""
-        aria-hidden="true"
-        className="h-full w-full object-cover"
-        style={getAvatarCropStyle(character.avatarCrop)}
-      />
-    </span>
-  ) : (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "flex items-center justify-center rounded-full bg-[var(--marinara-chat-chrome-highlight-bg)] font-semibold text-[var(--marinara-chat-chrome-highlight-text)]",
-        className,
-      )}
-    >
-      {character.name.trim().charAt(0).toUpperCase() || "?"}
-    </span>
+  return (
+    <Avatar
+      src={character.avatarUrl}
+      crop={character.avatarCrop}
+      className={cn("isolate bg-[var(--marinara-chat-chrome-panel-bg)]", className)}
+      fallbackFrameClassName="bg-[var(--marinara-chat-chrome-highlight-bg)]"
+      fallbackClassName="font-semibold text-[var(--marinara-chat-chrome-highlight-text)]"
+      fallback={character.name.trim().charAt(0).toUpperCase() || "?"}
+    />
   );
 }
 
@@ -1397,7 +1382,6 @@ function extractSolidColorFromGradient(gradientStr: string): string {
       return null;
     }
 
-    // rgb/rgba
     const rgbMatch = color.match(/rgba?\(([^)]+)\)/i);
     if (rgbMatch) {
       const parts = rgbMatch[1].split(",").map((p) => parseFloat(p.trim()));
@@ -1407,7 +1391,6 @@ function extractSolidColorFromGradient(gradientStr: string): string {
       return null;
     }
 
-    // hsl/hsla
     const hslMatch = color.match(/hsla?\(([^)]+)\)/i);
     if (hslMatch) {
       const parts = hslMatch[1].split(",").map((p) => parseFloat(p.trim().replace("%", "")));
@@ -2215,7 +2198,6 @@ export const ChatMessage = memo(function ChatMessage({
     setImageLightbox(null);
   }, []);
 
-  // Translation
   const { translate, translations, translationSources, translating } = useTranslate();
   const translationSource = translationSources[message.id];
   // Translations are keyed by message, not swipe. Show one only for the text it

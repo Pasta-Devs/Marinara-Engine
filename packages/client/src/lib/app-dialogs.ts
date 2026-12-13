@@ -11,8 +11,10 @@ import { folderMoveOptions, folderNestTargets } from "./folder-tree";
 
 type ActiveDialogResolver = {
   kind: AppDialogState["kind"];
-  resolve: (value: boolean | string | null | void) => void;
+  resolve: (value: DialogResult) => void;
 };
+
+type DialogResult = boolean | string | null | void | { option: boolean };
 
 let activeResolver: ActiveDialogResolver | null = null;
 
@@ -23,7 +25,7 @@ function resolveFallback(kind: AppDialogState["kind"]) {
   return undefined;
 }
 
-function openDialog<T extends boolean | string | null | void>(dialog: AppDialogState): Promise<T> {
+function openDialog<T extends DialogResult>(dialog: AppDialogState): Promise<T> {
   if (activeResolver) {
     activeResolver.resolve(resolveFallback(activeResolver.kind));
     activeResolver = null;
@@ -34,12 +36,12 @@ function openDialog<T extends boolean | string | null | void>(dialog: AppDialogS
   return new Promise<T>((resolve) => {
     activeResolver = {
       kind: dialog.kind,
-      resolve: resolve as (value: boolean | string | null | void) => void,
+      resolve: resolve as (value: DialogResult) => void,
     };
   });
 }
 
-export function resolveActiveDialog(value: boolean | string | null | void) {
+export function resolveActiveDialog(value: DialogResult) {
   const resolver = activeResolver;
   activeResolver = null;
   useDialogStore.getState().closeDialog();
@@ -67,6 +69,19 @@ export function showConfirmDialog(options: Omit<ConfirmDialogState, "kind">): Pr
     cancelLabel: translate("ui.dialogs.cancel"),
     ...options,
   });
+}
+
+/** A confirm with a checkbox. Resolves `{ option: checked }` on confirm, or null if dismissed. */
+export async function showConfirmWithOptionDialog(
+  options: Omit<ConfirmDialogState, "kind"> & { option: { label: string } },
+): Promise<{ option: boolean } | null> {
+  const result = await openDialog<boolean | { option: boolean }>({
+    kind: "confirm",
+    confirmLabel: translate("ui.dialogs.confirm"),
+    cancelLabel: translate("ui.dialogs.cancel"),
+    ...options,
+  });
+  return result && typeof result === "object" ? result : null;
 }
 
 export function confirmNonEmptyFolderDelete(

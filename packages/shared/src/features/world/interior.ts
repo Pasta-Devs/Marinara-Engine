@@ -616,7 +616,6 @@ export function layOutInterior(game: GameWorld, town: WorldTown, building: World
   const between = secondUse ? { x: secondLeft ? mainX - 1 : mainX + mainW, y: mainH - Math.floor(random() * 2) } : null;
   if (between) cells[between.y * width + between.x] = "d";
 
-  // The furniture
   const furniture: WorldInterior["furniture"] = [];
   const seats: WorldInterior["seats"] = {};
   const taken = new Set<number>();

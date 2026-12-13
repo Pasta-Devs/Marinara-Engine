@@ -125,7 +125,6 @@ export function generatePerceptionHints(ctx: PerceptionContext): PerceptionHint[
   const pp = passivePerception(ctx.perceptionMod, ctx.wisdomScore);
   const hints: PerceptionHint[] = [];
 
-  // Environmental hints
   for (const h of ENVIRONMENTAL_HINTS) {
     if (h.trigger(ctx) && pp >= h.dc) {
       hints.push({ text: h.text, dc: h.dc, category: "environmental" });

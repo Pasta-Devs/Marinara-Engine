@@ -4117,7 +4117,6 @@ export async function charactersRoutes(app: FastifyInstance) {
     return deleteCard(id, reply, "persona");
   });
 
-  // Persona Duplicate
   app.post<{ Params: { id: string } }>("/personas/:id/duplicate", async (req, reply) => {
     const result = await storage.duplicatePersona(req.params.id);
     if (!result) return notFound(reply, "Persona not found");

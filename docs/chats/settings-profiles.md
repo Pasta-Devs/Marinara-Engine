@@ -14,6 +14,8 @@ A **prompt preset** is different. It controls the system prompt structure and ge
 
 The chat updates at once. If the profile turns **Hide summarised messages** on or off, the chat's summarised messages are hidden from the model, or shown again, at the same moment.
 
+To apply a profile to many chats at once, or to reset them with **Default**, select them in the chats list. See [Applying a profile to several chats](managing-chats.md#applying-a-profile-to-several-chats).
+
 If it did not work: when the chat's values match no saved profile, the dropdown shows **Custom settings profile**. If the applied profile was deleted, it shows **Missing profile - choose a profile**. Choose another profile.
 
 ## Create or edit a profile

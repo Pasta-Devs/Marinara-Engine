@@ -1073,7 +1073,6 @@ function RelationshipMeterWidget({ widget }: { widget: HudWidget }) {
   const pct = Math.max(0, Math.min(100, (value / Math.max(1, max)) * 100));
   const accent = widget.accent ?? "var(--marinara-chat-chrome-accent)";
 
-  // Find current milestone
   const currentMilestone = [...milestones].sort((a, b) => b.at - a.at).find((m) => value >= m.at);
 
   return (

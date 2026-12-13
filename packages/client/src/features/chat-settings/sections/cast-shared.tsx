@@ -1,7 +1,7 @@
 // Pieces the Characters, Persona and Game party sections all use.
 import { PROFESSOR_MARI_ID, type AvatarCrop } from "@marinara-engine/shared";
 import { User } from "lucide-react";
-import { cn, getAvatarCropStyle } from "../../../lib/utils";
+import { Avatar } from "../../../components/ui/Avatar";
 
 export const PICKER_EXCLUDED_IDS = [PROFESSOR_MARI_ID];
 
@@ -28,30 +28,15 @@ type DrawerPersona = {
 };
 
 export function DrawerPersonaAvatar({ persona, size = "sm" }: { persona: DrawerPersona; size?: "sm" | "md" }) {
-  const sizeClass = size === "md" ? "h-7 w-7" : "h-6 w-6";
-
-  if (!persona.avatarPath) {
-    return (
-      <div
-        className={cn(
-          "mari-avatar-placeholder mari-avatar-placeholder--persona flex shrink-0 items-center justify-center rounded-full",
-          sizeClass,
-        )}
-      >
-        <User size={size === "md" ? "0.75rem" : "0.625rem"} />
-      </div>
-    );
-  }
-
   return (
-    <span className={cn("relative block shrink-0 overflow-hidden rounded-full", sizeClass)}>
-      <img
-        src={persona.avatarPath}
-        alt={persona.name}
-        loading="lazy"
-        className="h-full w-full object-cover"
-        style={getAvatarCropStyle(persona.avatarCrop)}
-      />
-    </span>
+    <Avatar
+      src={persona.avatarPath}
+      alt={persona.name}
+      crop={persona.avatarCrop}
+      size={size === "md" ? "md" : "sm"}
+      loading="lazy"
+      fallbackFrameClassName="mari-avatar-placeholder mari-avatar-placeholder--persona"
+      fallback={<User size={size === "md" ? "0.75rem" : "0.625rem"} />}
+    />
   );
 }

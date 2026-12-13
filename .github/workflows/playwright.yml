@@ -203,9 +203,10 @@ jobs:
           retention-days: 7
 
   # Shard counts per lane: 16 desktop Chromium, 14 mobile Chromium, 18 mobile
-  # WebKit. Matrix wall time is the slowest single shard. --fully-parallel
-  # --shard splits by test COUNT in file order (Playwright has no duration-based
-  # sharding), so the slow game-* specs land together in a few shards. At
+  # WebKit. Matrix wall time is the slowest single shard. The shard action deals
+  # spec files by measured time (scripts/e2e-timings.json, refreshed with
+  # scripts/update-e2e-timings.mjs), because Playwright's own --shard splits by
+  # test count in file order and that lands the slow game-* specs together. At
   # 10/8/10, run 39258556275 had 7 of 28 shards hit the old 30-minute timeout.
   # Over the eleven full runs on staging from 2026-12-04 to 2026-12-12, the
   # slowest shard job of a run took a median of 29 min (desktop), 31 (mobile

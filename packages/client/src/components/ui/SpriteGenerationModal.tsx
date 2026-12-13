@@ -658,7 +658,6 @@ export function SpriteGenerationModal({
   const previousEntityIdRef = useRef(entityId);
   const reviewImagePromptsBeforeSend = useUIStore((s) => s.reviewImagePromptsBeforeSend);
 
-  // Connections
   const { data: connectionsList } = useConnections();
   const { data: spriteCapabilities } = useSpriteCapabilities();
   const imageConnections = useMemo(() => {

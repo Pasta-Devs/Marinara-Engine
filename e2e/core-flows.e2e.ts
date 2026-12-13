@@ -2918,15 +2918,16 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
 
     const actionBar = sidebar.locator(".mari-selection-action-bar");
     await expect(actionBar).toContainText("2 selected");
-    // Move | Export | Delete since #10383 added bulk Move to the selection bars.
+    // Move | Profile above Export | Delete on the Roleplay and Conversation tabs (#10603; Move came with #10383).
     const moveAction = actionBar.getByRole("button", { name: "Move", exact: true });
+    await expect(actionBar.getByRole("button", { name: "Profile", exact: true })).toBeVisible();
     const exportAction = actionBar.getByRole("button", { name: "Export" });
     const deleteAction = actionBar.getByRole("button", { name: "Delete" });
     await expect(moveAction).toBeVisible();
     await expect(exportAction).toBeEnabled();
     await expect(deleteAction).toBeEnabled();
 
-    // Select all and Done (#10442) sit in the bar's header; the row under them holds Move | Export | Delete.
+    // Select all and Done (#10442) sit in the bar's header; the last row holds Export | Delete.
     const styles = await deleteAction
       .locator("xpath=..")
       .locator("button")
@@ -2934,6 +2935,7 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
         buttons.map((button) => {
           const style = getComputedStyle(button);
           return {
+            label: button.textContent?.trim(),
             backgroundColor: style.backgroundColor,
             borderColor: style.borderColor,
             color: style.color,
@@ -2941,10 +2943,11 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
           };
         }),
       );
-    expect(styles).toHaveLength(3);
+    // The last row is exactly Export | Delete; Move went to the row above it, next to Profile.
+    expect(styles.map((style) => style.label)).toEqual(["Export", "Delete"]);
     await expect(deleteAction).toHaveClass(/mari-chrome-control--primary/u);
     await expect(deleteAction).toHaveCSS("color", activeAccentColor);
-    expect(styles[2]?.className).not.toMatch(/danger|destructive|pink|red|rose/iu);
+    expect(styles[1]?.className).not.toMatch(/danger|destructive|pink|red|rose/iu);
 
     await deleteAction.click();
     const dialog = page.getByRole("dialog", { name: "Delete Chats" });
