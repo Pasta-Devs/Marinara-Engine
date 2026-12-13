@@ -1121,7 +1121,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   // rows, which say the same thing as a row you can press Enter on.
   const inlineSuffix = useMemo(
     () => (mariSurface ? "" : omnibarGhostSuffix(query, activeResult)),
-    [activeResult, mariSurface, query, results],
+    [activeResult, mariSurface, query],
   );
   const sourceQueries: Array<{ isLoading: boolean; isError: boolean }> = [
     chats,
