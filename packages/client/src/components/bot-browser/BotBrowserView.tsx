@@ -3,6 +3,7 @@
 // With a login modal for Pygmalion NSFW, PNG download for all providers
 import { saveBlobToDevice } from "../../lib/file-download";
 import { crc32 } from "../../lib/crc32";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { useState, useCallback, useEffect, useId, useLayoutEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -375,13 +376,7 @@ async function readImageDataUrl(url: string): Promise<string | undefined> {
   try {
     const response = await fetch(url);
     if (!response.ok) return undefined;
-    const blob = await response.blob();
-    return await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = () => reject(reader.error ?? new Error("Failed to read avatar"));
-      reader.readAsDataURL(blob);
-    });
+    return await readBlobAsDataUrl(await response.blob());
   } catch {
     return undefined;
   }

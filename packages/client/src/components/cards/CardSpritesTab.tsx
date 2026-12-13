@@ -34,6 +34,7 @@ import { SpriteGenerationModal } from "../ui/SpriteGenerationModal";
 import { Trash2, X, Image, Upload, Plus, Crop, ImageDown, Eraser, Wand2, RotateCcw, Pencil } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { downloadSpriteFile } from "../../lib/sprite-download";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_DESTRUCTIVE, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
 import { SpriteFrameEditor } from "../ui/SpriteFrameEditor";
@@ -243,27 +244,27 @@ export function CardSpritesTab({
     if (!expression) return;
 
     setUploading(true);
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        await uploadSprite.mutateAsync({
-          characterId: cardId,
-          expression,
-          image: reader.result as string,
-          ...(!pendingReplaceRef.current ? { folderId: null } : {}),
-        });
-        pendingExpressionRef.current = "";
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : String(error));
-      } finally {
+    void readBlobAsDataUrl(file).then(
+      async (image) => {
+        try {
+          await uploadSprite.mutateAsync({
+            characterId: cardId,
+            expression,
+            image,
+            ...(!pendingReplaceRef.current ? { folderId: null } : {}),
+          });
+          pendingExpressionRef.current = "";
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : String(error));
+        } finally {
+          setUploading(false);
+        }
+      },
+      () => {
+        toast.error(localizeUi("sprites.library.readFailed"));
         setUploading(false);
-      }
-    };
-    reader.onerror = () => {
-      toast.error(localizeUi("sprites.library.readFailed"));
-      setUploading(false);
-    };
-    reader.readAsDataURL(file);
+      },
+    );
     // Reset input so same file can be re-selected
     e.target.value = "";
   };

@@ -146,6 +146,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
 import { ChatResourceActionButton } from "../chat/ChatResourceActionButton";
 import { resolvePresetArtwork } from "../../lib/preset-artwork";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { ProfilesSection } from "./ProfilesSection";
 import { Checkbox } from "../ui/Checkbox";
 
@@ -457,28 +458,22 @@ export function PresetsPanel() {
         return;
       }
 
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const image = typeof reader.result === "string" ? reader.result : "";
-        if (!image) {
-          toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
-          return;
-        }
-
-        try {
-          await uploadPresetImage.mutateAsync({ id: presetId, image });
-          toast.success(localizeUi("ui.panels.presetspanel.presetPictureUpdated"));
-        } catch (error) {
-          toastError(error, localizeUi("ui.panels.presetspanel.failedToUploadPresetPicture"));
-        } finally {
+      void readBlobAsDataUrl(file).then(
+        async (image) => {
+          try {
+            await uploadPresetImage.mutateAsync({ id: presetId, image });
+            toast.success(localizeUi("ui.panels.presetspanel.presetPictureUpdated"));
+          } catch (error) {
+            toastError(error, localizeUi("ui.panels.presetspanel.failedToUploadPresetPicture"));
+          } finally {
+            imageTargetPresetIdRef.current = null;
+          }
+        },
+        () => {
           imageTargetPresetIdRef.current = null;
-        }
-      };
-      reader.onerror = () => {
-        imageTargetPresetIdRef.current = null;
-        toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
-      };
-      reader.readAsDataURL(file);
+          toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
+        },
+      );
     },
     [localizeUi, uploadPresetImage],
   );

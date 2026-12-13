@@ -51,7 +51,7 @@ import {
   omitCharacterTrackerFields,
 } from "@marinara-engine/shared";
 // Game: Main Surface (rendered by ChatArea when mode === "game")
-import { readBlobAsDataUrl } from "../../lib/chat-attachment-images";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { useExperienceMapPack } from "../../hooks/use-map-pack";
 import { ExperiencePeopleSpritesContext } from "../../hooks/use-overworld-view";
 import {

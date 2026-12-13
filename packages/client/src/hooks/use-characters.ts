@@ -49,6 +49,7 @@ import type { CustomTagPatch } from "../lib/custom-emoji";
 import type { GalleryTagKind } from "@marinara-engine/shared";
 import { galleryImageUploadForm, type GalleryImageUploadInput } from "../lib/gallery-image-upload";
 import { commitFolderParent, withPendingParents, type PendingFolderMove } from "../lib/folder-tree";
+import { readBlobAsDataUrl } from "../lib/read-file";
 export type { GalleryImageUploadMetadata } from "../lib/gallery-image-upload";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -723,12 +724,7 @@ export function useImportSpriteFolder() {
               if (parts.length) destination = await getFolder(parts.join(" / ").slice(0, 100));
             }
           }
-          const image = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result));
-            reader.onerror = () => reject(reader.error);
-            reader.readAsDataURL(file);
-          });
+          const image = await readBlobAsDataUrl(file);
           await api.post(`/sprites/${characterId}`, {
             expression: metadata?.label ?? normalizeSpriteExpressionLabel(handle, { fullBody }),
             image,

@@ -127,6 +127,7 @@ import { LorebookTextImportDialog } from "./LorebookTextImportDialog";
 import { useEditorSections } from "../../hooks/use-editor-sections";
 import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
 import { leaveWithoutSaving } from "../../lib/editor-leave";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
 import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
 import { Modal } from "../ui/Modal";
@@ -1863,20 +1864,14 @@ export function LorebookEditor() {
         toast.error(localizeUi("ui.panels.lorebookspanel.chooseAnImageFileForTheLorebookPicture"));
         return;
       }
-      const reader = new FileReader();
-      reader.onload = () => {
-        const image = typeof reader.result === "string" ? reader.result : "";
-        if (!image) {
-          toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
-          return;
-        }
-        saveLorebookImage(image).then(
-          () => toast.success(localizeUi("ui.panels.lorebookspanel.lorebookPictureUpdated")),
-          (error: unknown) => toastError(error, localizeUi("ui.panels.lorebookspanel.failedToUploadLorebookPicture")),
-        );
-      };
-      reader.onerror = () => toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
-      reader.readAsDataURL(file);
+      void readBlobAsDataUrl(file).then(
+        (image) =>
+          saveLorebookImage(image).then(
+            () => toast.success(localizeUi("ui.panels.lorebookspanel.lorebookPictureUpdated")),
+            (error: unknown) => toastError(error, localizeUi("ui.panels.lorebookspanel.failedToUploadLorebookPicture")),
+          ),
+        () => toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage")),
+      );
     },
     [saveLorebookImage, localizeUi],
   );

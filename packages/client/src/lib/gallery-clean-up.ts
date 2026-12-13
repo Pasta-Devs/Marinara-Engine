@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import type { TFunction } from "i18next";
 import { api } from "./api-client";
 import { dataImageUrlToFile } from "./data-image-file";
+import { readBlobAsDataUrl } from "./read-file";
 import { readImageDimensions } from "./custom-emoji";
 import {
   cleanUpSavedGalleryPiece,
@@ -32,13 +33,7 @@ async function readAsDataUrl(url: string): Promise<string> {
   const path = url.startsWith("/api/") ? url.slice("/api".length) : url;
   const response = await api.raw(path);
   if (!response.ok) throw new Error("The picture could not be loaded");
-  const blob = await response.blob();
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error ?? new Error("Could not read the picture"));
-    reader.readAsDataURL(blob);
-  });
+  return readBlobAsDataUrl(await response.blob());
 }
 
 /**

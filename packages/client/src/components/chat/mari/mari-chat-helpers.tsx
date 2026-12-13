@@ -204,15 +204,6 @@ export function isSupportedProfessorMariAttachment(file: File): boolean {
   return PROFESSOR_MARI_TEXT_ATTACHMENT_EXTENSIONS.has(getProfessorMariFileExtension(file.name));
 }
 
-export function readProfessorMariFileAsDataUrl(file: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error ?? new Error("Failed to read file"));
-    reader.readAsDataURL(file);
-  });
-}
-
 export function isProfessorMariImageAttachment(attachment: ProfessorMariAttachment): boolean {
   return attachment.type.startsWith("image/") && attachment.data.startsWith("data:image/");
 }
