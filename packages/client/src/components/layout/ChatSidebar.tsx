@@ -62,6 +62,7 @@ import {
   Upload,
 } from "lucide-react";
 import { openDeletedChatsPage } from "../overhaul/library-navigation";
+import { RecentlyDeletedIcon } from "../ui/RecentlyDeletedIcon";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePullToRefresh } from "../../hooks/use-pull-to-refresh";
 import { openActivityOverview, openGlobalSearch, searchAllChatsOffer } from "../../lib/chat-insights";
@@ -2627,7 +2628,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
                       {
                         key: "trash",
                         label: localizeUi("chat.trash.title"),
-                        icon: <Trash2 size="1rem" />,
+                        icon: <RecentlyDeletedIcon size="1rem" />,
                         onSelect: () => openDeletedChatsPage(),
                       },
                     ],
@@ -2685,7 +2686,8 @@ export const ChatSidebar = memo(function ChatSidebar() {
               >
                 <Archive size="0.8125rem" />
               </button>
-              {/* A bin, so it doesn't read as the archive beside it (QC panel 7, p8-05). */}
+              {/* A bin, so it doesn't read as the archive beside it (QC panel 7, p8-05), with a restore arrow, so it
+                  doesn't read as Delete (QC panel 8, V-89). */}
               <button
                 type="button"
                 onClick={() => openDeletedChatsPage()}
@@ -2693,7 +2695,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
                 title={localizeUi("chat.trash.title")}
                 aria-label={localizeUi("chat.trash.title")}
               >
-                <Trash2 size="0.8125rem" />
+                <RecentlyDeletedIcon size="0.8125rem" />
               </button>
               {showEmptyListCta ? null : (
                 <button
@@ -3106,7 +3108,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
                       openDeletedChatsPage();
                     }}
                   >
-                    <Trash2 size={18} />
+                    <RecentlyDeletedIcon size={18} />
                     {localizeUi("chat.trash.title")}
                   </button>
                 </div>

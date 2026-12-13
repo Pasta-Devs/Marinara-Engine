@@ -6957,3 +6957,20 @@
     position: static;
   }
 }
+
+/* QC panel 8, V-89: Settings › Data › Recently deleted on a phone. The page title and the description above already
+   say what it is, so the row's own label goes and Open Recently deleted sits full width under the text. */
+@media (max-width: 639.98px) {
+  [data-deleted-chats-setting]:not(#ovm-x) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  [data-deleted-chats-setting-text]:not(#ovm-x) {
+    display: none;
+  }
+  [data-deleted-chats-setting] > button:not(#ovm-x) {
+    width: 100%;
+    min-height: 2.75rem;
+    justify-content: center;
+  }
+}

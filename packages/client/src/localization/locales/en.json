@@ -1943,6 +1943,7 @@
   "chat.trash.settingsHelp": "Chats, characters, personas, lorebooks and presets you delete stay in Recently deleted for 30 days, where you can restore them.",
   "chat.trash.settingsLabel": "Recently deleted",
   "chat.trash.settingsOpen": "Open Recently deleted",
+  "chat.trash.settingsRowHelp": "Restore or delete for good",
   "chat.trash.title": "Recently deleted",
   "chat.usage.agentCalls_one": "{{count}} agent call",
   "chat.usage.agentCalls_other": "{{count}} agent calls",

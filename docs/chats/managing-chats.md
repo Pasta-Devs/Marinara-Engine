@@ -79,7 +79,7 @@ The app-wide setting **Confirm deletes you can undo** decides whether Marinara a
 
 ### Recently deleted
 
-Deleted chats, characters, personas, lorebooks and presets wait in **Recently deleted** for 30 days, then they are removed for good. To open it, click **Recently deleted** (the bin) at the top of the Chats list. On a phone it is in the **⋯** menu beside **New**. Search (<kbd>Ctrl</kbd>+<kbd>K</kbd>) finds it too. You can also open it from **Settings → Data → Backup & restore → Recently deleted → Open Recently deleted**.
+Deleted chats, characters, personas, lorebooks and presets wait in **Recently deleted** for 30 days, then they are removed for good. To open it, click **Recently deleted** (the bin with a restore arrow) at the top of the Chats list. On a phone it is in the **⋯** menu beside **New**. Search (<kbd>Ctrl</kbd>+<kbd>K</kbd>) finds it too. You can also open it from **Settings → Data → Recently deleted → Open Recently deleted**.
 
 The **Show** menu picks what the list holds: **Everything**, **Chats**, **Characters**, **Personas**, **Lorebooks** or **Presets**. The **Type** column says what each row is.
 

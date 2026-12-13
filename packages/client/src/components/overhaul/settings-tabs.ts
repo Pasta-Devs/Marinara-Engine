@@ -87,6 +87,7 @@ export const OVERHAUL_SETTINGS_TABS: {
       "sillytavern-import",
       "backup-export",
       "profile-marinara",
+      "recently-deleted",
       "chat-exports",
       "storage-optimization",
       "danger-zone",

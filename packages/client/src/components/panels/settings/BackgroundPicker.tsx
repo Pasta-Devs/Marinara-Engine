@@ -854,13 +854,13 @@ export function BackgroundPicker({
               )}
               <span className="absolute inset-x-0 bottom-0 flex flex-col bg-gradient-to-t from-black/85 to-transparent px-3 pb-2.5 pt-7 text-sm font-semibold text-white">
                 <span className="truncate">
-                {selectedBackground
-                  ? backgroundDisplayTitle(selectedBackground, localizeUi)
-                  : selectedOwnerBackground
-                    ? selectedOwnerBackground.title
-                    : missingLibraryPicture
-                      ? localizeUi("ui.panels.backgroundpicker.pictureNotFound")
-                      : localizeUi("ui.panels.backgroundpicker.defaultBackground")}
+                  {selectedBackground
+                    ? backgroundDisplayTitle(selectedBackground, localizeUi)
+                    : selectedOwnerBackground
+                      ? selectedOwnerBackground.title
+                      : missingLibraryPicture
+                        ? localizeUi("ui.panels.backgroundpicker.pictureNotFound")
+                        : localizeUi("ui.panels.backgroundpicker.defaultBackground")}
                 </span>
                 {/* Phone: the picture is the one way into the library and carries the count; the separate
                     Browse library button below is gone there (QC panel 8, V-88). */}

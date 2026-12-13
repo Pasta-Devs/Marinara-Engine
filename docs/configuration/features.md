@@ -4,7 +4,7 @@ Some server behaviours are optional. Every switch starts off except **Recover de
 
 - **Stable lorebook picks**, **Lorebook activation stats** and **Vectors on for new lorebooks**: **Settings → Advanced → Lorebooks**.
 - **Retry failed provider calls** and **Weighted Shuffle**: **Settings → Advanced → Timeouts & retries**.
-- **Recover deleted chat messages**: **Settings → Data → Backup & restore**.
+- **Recover deleted chat messages**: **Settings → Data → Recently deleted**.
 
 Or search Settings for the switch's name: each switch has its own result.
 
@@ -19,7 +19,7 @@ This is the one list of switches. Other guides link here.
 | **Stable lorebook picks**         | Off     | **Settings → Advanced → Lorebooks**          | `LOREBOOK_STABLE_GROUP_WINNERS`   | No             |
 | **Retry failed provider calls**   | Off     | **Settings → Advanced → Timeouts & retries** | `PROVIDER_RETRY_TRANSIENT_ERRORS` | No             |
 | **Lorebook activation stats**     | Off     | **Settings → Advanced → Lorebooks**          | none                              | No             |
-| **Recover deleted chat messages** | On      | **Settings → Data → Backup & restore**       | none                              | No             |
+| **Recover deleted chat messages** | On      | **Settings → Data → Recently deleted**       | none                              | No             |
 | **Vectors on for new lorebooks**  | Off     | **Settings → Advanced → Lorebooks**          | `LOREBOOK_NEW_BOOK_VECTORS`       | No             |
 | **Weighted Shuffle**              | Off     | **Settings → Advanced → Timeouts & retries** | none                              | No             |
 

@@ -67,7 +67,7 @@ const WINDOW_SIZE_CONTROL_IDS = new Set([
 ]);
 
 // Sections a system command already opens under the same name: one row, not two (QC panel 7 p7-21).
-const SECTIONS_WITH_A_COMMAND = new Set<string>(["keyboard-shortcuts"]);
+const SECTIONS_WITH_A_COMMAND = new Set<string>(["keyboard-shortcuts", "recently-deleted"]);
 // Settings rows Search already has as a command of the same name ("Recently deleted" opens the page itself).
 const CONTROLS_WITH_A_COMMAND = new Set<string>(["recently-deleted"]);
 

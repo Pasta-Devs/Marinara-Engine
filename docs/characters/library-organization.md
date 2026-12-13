@@ -14,7 +14,7 @@ Open **Library → Characters**. The page shows your characters as portrait card
 - **Favourites** and **Recently edited** narrow the cards. On a phone these are one **Filter** list.
 - The sort menu offers **A to Z**, **Z to A**, **Newest**, **Oldest** and **My order**.
 - The three size buttons make the cards small, medium or large.
-- **New folder** (the folder icon) and **Select** (the check icon) sit next to the page title. Deleted characters wait in [Recently deleted](../chats/managing-chats.md#recently-deleted) for 30 days. Open it with the bin icon at the top of the Chats list, or from **Settings → Data**.
+- **New folder** (the folder icon) and **Select** (the check icon) sit next to the page title. Deleted characters wait in [Recently deleted](../chats/managing-chats.md#recently-deleted) for 30 days. Open it with the **Recently deleted** button (a bin with a restore arrow) at the top of the Chats list, or from **Settings → Data → Recently deleted**.
 
 On every Library list page, **New** opens a new, unsaved item as a page. Nothing is saved until you click **Save**.
 
