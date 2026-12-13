@@ -310,8 +310,9 @@ async function resolveAllowedMediaPath(filePath: string, additionalRoot?: string
  * SVG remains a supported sprite/game-asset format, but active document
  * features are not needed for artwork and are unsafe on a same-origin route.
  */
-export function isSafeSvgImageBuffer(buffer: Buffer): boolean {
-  const source = buffer.toString("utf8");
+export function isSafeSvgImageBuffer(buffer: Uint8Array): boolean {
+  // Keeps a leading byte-order mark, as Buffer#toString("utf8") did.
+  const source = new TextDecoder("utf-8", { ignoreBOM: true }).decode(buffer);
   if (source.includes("\ufffd") || !/<svg(?:\s|>)/iu.test(source)) return false;
   // Preserve ordinary SVG 1.1 exports while rejecting internal subsets and
   // non-SVG declarations. Entity declarations remain forbidden below.
@@ -343,7 +344,7 @@ export function isSafeSvgImageBuffer(buffer: Buffer): boolean {
 
 /** Validate bytes and ensure their detected type agrees with the filename. */
 export function validateImageAssetBuffer(
-  buffer: Buffer,
+  buffer: Uint8Array,
   filename: string,
   options: { allowSvg?: boolean } = {},
 ): ValidatedImageAsset | null {

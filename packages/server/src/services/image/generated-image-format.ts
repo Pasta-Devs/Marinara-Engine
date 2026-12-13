@@ -2,7 +2,7 @@ import { open } from "node:fs/promises";
 import type { ImageGenResult } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { getSharp } from "./sharp-runtime.js";
-import { bytesToBase64 } from "@marinara-engine/shared";
+import { base64ToBytes, bytesToBase64 } from "@marinara-engine/shared";
 
 let saveAsWebp = false;
 let webpQuality = 95;
@@ -30,14 +30,15 @@ export async function loadGeneratedImageFormatUiSettings(storage: { get(key: str
 export async function formatGeneratedImageForStorage(result: ImageGenResult): Promise<ImageGenResult> {
   if (!saveAsWebp || (result.mimeType !== "image/png" && result.mimeType !== "image/jpeg")) return result;
   try {
-    const input = Buffer.from(result.base64, "base64");
+    const input = base64ToBytes(result.base64);
     // Some sharp builds decode only the first APNG frame. Leave animated PNGs intact.
     if (result.mimeType === "image/png") {
+      const view = new DataView(input.buffer, input.byteOffset, input.byteLength);
       for (let offset = 8; offset + 12 <= input.length;) {
-        const type = input.toString("ascii", offset + 4, offset + 8);
+        const type = String.fromCharCode(...input.subarray(offset + 4, offset + 8));
         if (type === "acTL") return result;
         if (type === "IDAT") break;
-        offset += 12 + input.readUInt32BE(offset);
+        offset += 12 + view.getUint32(offset);
       }
     }
     const sharp = await getSharp();

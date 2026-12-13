@@ -182,7 +182,6 @@
     "scripts/regressions/full-roster-macro.regression.ts",
     "scripts/regressions/gallery-cascade-deletion.regression.ts",
     "scripts/regressions/gallery-file-lifecycle.regression.ts",
-    "scripts/regressions/gallery-mislabeled-raster.regression.ts",
     "scripts/regressions/gallery-previews.regression.ts",
     "scripts/regressions/gallery-recovery.regression.ts",
     "scripts/regressions/game-art-icons-portraits.regression.ts",
