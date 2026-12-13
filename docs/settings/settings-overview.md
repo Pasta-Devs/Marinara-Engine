@@ -71,7 +71,7 @@ If you turned off **New layout** in **Settings → Appearance → Theme**, Setti
 | --- | --- |
 | **Language** | The interface language and the language of these guides. See [Language](#language). |
 | **Home** | One switch per Home widget, under **Built-in**, **Agents** and **Personal**. **Widgets** on Home opens this section. See [Home widgets](../home/welcome.md#home-widgets). |
-| **Confirmations & help** | **Confirm before deleting**, **Show the Help button in chats**, **Feature tips** (with **Show tips again**) and **Walkthroughs**. |
+| **Confirmations & help** | **Confirm before deleting**, **Show chat help in Chat settings**, **Feature tips** (with **Show tips again**) and **Walkthroughs**. |
 | **Extras** | **Achievements**, **Seasonal themes** and **Music Player**. |
 | **Professor Mari** | Search, quick answers, the size of the Search and Professor Mari windows, her permissions and how she looks. See [Professor Mari](../home/professor-mari.md). |
 | **Notifications** | Where notices appear, notification sounds, browser and Android notifications, and push notifications through ntfy. See [Notifications](#notifications). |
@@ -92,8 +92,8 @@ For **Documentation language**, English is built in. Choose another language and
 | Setting | What it does |
 | --- | --- |
 | **Confirm before deleting** | Asks before Marinara permanently deletes a chat, a character or another item. Default: on. |
-| **Show the Help button in chats** | Shows the **Help** button in Conversation, Roleplay and Game chats. Turn it off to remove the button. Default: on. |
-| **Walkthroughs** | **Replay the welcome tour**, replay this device's walkthrough, or **Show chat mode tips again**. See [The First-Time Tutorial](../home/tutorial.md). |
+| **Show chat help in Chat settings** | Shows **What's on this screen?** in Chat settings for Conversation, Roleplay and Game chats (the **?** button in the classic layout). Turn it off to remove it. Default: on. |
+| **Walkthroughs** | **Replay the welcome tour**, replay this device's walkthrough, or **Reset chat tips**. See [The First-Time Tutorial](../home/tutorial.md). |
 | **Achievements** | Tracks achievements, shows unlock notices and the Achievements widget. See [Achievements](../home/achievements.md). Default: on. |
 | **Seasonal themes** | Marinara's seasonal looks turn on by themselves at their time of year. Turn it off to keep your own look. Default: on. |
 | **Music Player** | Shows the compact Music Player. It needs the **Music DJ** agent from **Library → Agents**, and stays greyed out until you install it. See [Music](../media/music.md). Default: on. |

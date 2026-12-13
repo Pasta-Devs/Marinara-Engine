@@ -43,7 +43,7 @@ Tick **Remember these choices for this preset** to start with the same answers n
 
 **Background** sets the chat's background picture. Click **More options** for the rest: **Lorebooks** (sets of world facts the AI reads when their keywords come up), **Agents**, **Parameters** and **Display style** (**Classic** or **Visual Novel**). Agents show here only after you download them from **Library → Agents**.
 
-When the roleplay starts, the **?** Help button in the chat opens a short help overlay that numbers the parts of the chat; click anywhere to close it. Type your first message in the message box and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on a Mac) or the send button. In Roleplay, <kbd>Enter</kbd> starts a new line.
+When the roleplay starts, **Chat settings → ⋯ → What's on this screen?** opens a short help overlay that numbers the parts of the chat (on a phone or tablet, it is at the end of **Chat settings → All settings**); click anywhere to close it. Type your first message in the message box and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on a Mac) or the send button. In Roleplay, <kbd>Enter</kbd> starts a new line.
 
 ## The stage: background, sprites and HUD
 

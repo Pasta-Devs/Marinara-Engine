@@ -90,7 +90,10 @@ export type OmnibarAction =
         | "regenerate"
         | "advanced-parameters"
         | "memory-recall"
-        | "peek-prompt";
+        | "peek-prompt"
+        /** The chat mode's help overlay ("What's on this screen?"); `mode` says which mode's help listens. */
+        | "chat-help";
+      mode?: "conversation" | "roleplay" | "game";
     };
 
 export type OmnibarResult = {

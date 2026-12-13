@@ -93,6 +93,20 @@ assert.ok(
 );
 assert.equal(pickDefaultOmnibarRow(prompt.results)?.id, "chat-tool:peek-prompt:chat", "Enter opens Peek prompt");
 
+// QC panel 8, V-01: the new layout has no "?" in chats, so typing help, tips or "what is this" in a chat finds the
+// chat mode's help, and choosing it asks this chat's mode for its overlay. It never fills the empty list.
+for (const query of ["help", "tips", "what is this", "chat help"]) {
+  const row = typedChatToolResults(context, query).find((result) => result.id === "chat-tool:chat-help:chat");
+  assert.ok(row, `"${query}" finds Chat help`);
+  assert.deepEqual(row.action, { kind: "open-chat-tool", chatId: "chat", tool: "chat-help", mode: "roleplay" });
+  assert.equal(row.idleHidden, true, "Chat help stays out of the empty list");
+}
+assert.equal(
+  typedChatToolResults(context, "temperature").some((result) => result.id === "chat-tool:chat-help:chat"),
+  false,
+  "an unrelated query does not list Chat help",
+);
+
 // A page still beats the chat's tool that only names the word later: "lorebook" is the Lorebooks page.
 const lorebooksPage = { id: "nav:lorebooks", title: "Lorebooks", category: "navigation", score: 240 } as OmnibarResult;
 const lorebook = search("lorebook", [lorebooksPage]);

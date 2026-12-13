@@ -1661,7 +1661,15 @@ export function buildOmnibarContextResults({
   }
   if (isActiveChatSurface && activeChat) {
     const chatTool = (
-      tool: "summary" | "lorebook" | "search" | "regenerate" | "advanced-parameters" | "memory-recall" | "peek-prompt",
+      tool:
+        | "summary"
+        | "lorebook"
+        | "search"
+        | "regenerate"
+        | "advanced-parameters"
+        | "memory-recall"
+        | "peek-prompt"
+        | "chat-help",
       title: string,
       icon: OmnibarResult["icon"],
       aliases?: readonly string[],
@@ -1724,6 +1732,21 @@ export function buildOmnibarContextResults({
       ]),
       idleHidden: true,
     });
+    // The chat mode's help (V-01): the new layout has no "?" on screen, so search names it too.
+    const helpMode = activeChat.mode;
+    if (helpMode === "conversation" || helpMode === "roleplay" || helpMode === "game") {
+      const helpRow = chatTool(
+        "chat-help",
+        t("commandCenter.chatTools.chatHelp", "Chat help: what's on this screen"),
+        "command",
+        ["help", "tips", "what is this", "what's on this screen", "chat help"],
+      );
+      push({
+        ...helpRow,
+        action: { kind: "open-chat-tool", chatId: activeChat.id, tool: "chat-help", mode: helpMode },
+        idleHidden: true,
+      });
+    }
     if (activeChat.mode !== "game") {
       // The button under the reply already does this; the empty list does not repeat it.
       push({
@@ -1746,7 +1769,8 @@ export function typedChatToolResults(contextResults: readonly OmnibarResult[], q
   return contextResults.filter((result) => {
     if (result.action?.kind !== "open-chat-tool") return false;
     const tool = result.action.tool;
-    if (tool !== "advanced-parameters" && tool !== "memory-recall" && tool !== "peek-prompt") return false;
+    if (tool !== "advanced-parameters" && tool !== "memory-recall" && tool !== "peek-prompt" && tool !== "chat-help")
+      return false;
     return [result.title, ...(result.aliases ?? [])].some(
       (name) => matchesAtWordStart(name, typed) || (typed.length >= 4 && matchesAtWordStart(typed, name)),
     );

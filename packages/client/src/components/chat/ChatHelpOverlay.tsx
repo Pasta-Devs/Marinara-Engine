@@ -675,13 +675,13 @@ function measurementsSignature(rootRect: Rect | null, surfaces: Rect[], targets:
 }
 
 /**
- * A mode's help, opened only by its ? button (or a request such as a Settings > Replay). It used to open by itself the
- * first time a mode was used, on top of the tour and the first reply's tips; a newcomer met three teaching layers in
- * the first minute of a chat (QC panel Dec 1, #6), so it now waits to be asked.
+ * A mode's help, opened only when asked: the classic layout's ? button, the new layout's "What's on this screen?" (Chat
+ * settings' ⋯ menu on a computer, the end of All settings on phones and tablets) or Ctrl+K's Chat help. It used to
+ * open by itself the first time a mode was used, on top of the tour and the first reply's tips; a newcomer met three
+ * teaching layers in the first minute of a chat (QC panel Dec 1, #6), so it now waits to be asked.
  */
 function ChatHelpOverlayInner({ mode }: { mode: ChatMode; activeChatId?: string }) {
   const { t } = useTranslation();
-  const chatHelpButtonHidden = useUIStore((state) => state.chatHelpButtonHidden ?? false);
   const markChatHelpSeen = useUIStore((state) => state.markChatHelpSeen);
   const setChatHelpButtonHidden = useUIStore((state) => state.setChatHelpButtonHidden);
   const [open, setOpen] = useState(false);
@@ -697,7 +697,9 @@ function ChatHelpOverlayInner({ mode }: { mode: ChatMode; activeChatId?: string 
   const maskId = `chat-help-mask-${useId().replace(/:/gu, "")}`;
   useEffect(() => {
     const handleOpen = (event: Event) => {
-      if (chatHelpButtonHidden || readChatHelpEventMode(event) !== mode) return;
+      // An explicit request always opens it: the Settings switch hides the way in from Chat settings, and a Ctrl+K
+      // search for Chat help still works with it off.
+      if (readChatHelpEventMode(event) !== mode) return;
       setOpen(true);
     };
     const handleClose = (event: Event) => {
@@ -709,7 +711,7 @@ function ChatHelpOverlayInner({ mode }: { mode: ChatMode; activeChatId?: string 
       window.removeEventListener(CHAT_HELP_OPEN_REQUEST_EVENT, handleOpen);
       window.removeEventListener(CHAT_HELP_CLOSE_EVENT, handleClose);
     };
-  }, [chatHelpButtonHidden, mode]);
+  }, [mode]);
 
   useEffect(() => {
     if (!open) return;
@@ -907,7 +909,7 @@ function ChatHelpOverlayInner({ mode }: { mode: ChatMode; activeChatId?: string 
       onClick={hideHelpButton}
     >
       <EyeOff size="0.6875rem" />
-      {t("chat.help.hidePermanently")}
+      {t(overhaulLook ? "chat.help.hideMenuItem" : "chat.help.hidePermanently")}
     </button>
   );
 
@@ -1065,7 +1067,7 @@ function ChatHelpOverlayInner({ mode }: { mode: ChatMode; activeChatId?: string 
                 onClick={hideHelpButton}
               >
                 <EyeOff size="0.6875rem" className="shrink-0" />
-                {t("chat.help.hidePermanently")}
+                {t(overhaulLook ? "chat.help.hideMenuItem" : "chat.help.hidePermanently")}
               </button>
             </div>
             <button

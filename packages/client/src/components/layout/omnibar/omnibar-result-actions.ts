@@ -30,6 +30,7 @@ import { resolveChatResourceDropAction } from "../../../lib/chat-resource-drop-c
 import { type OmnibarResult, isDirectActiveChatAction, type OmnibarAction } from "../../../lib/omnibar-search";
 import { activatePersonalExtensionCommand } from "../../../lib/personal-extension-contributions";
 import { requestBackgroundOpen } from "../../../lib/background-open-request";
+import { requestChatHelp } from "../../../lib/chat-help-events";
 import { openDeletedChatsPage, openLibrarySection } from "../../overhaul/library-navigation";
 import type { ProfessorMariNavigationTarget } from "../../../lib/professor-mari-navigation";
 import { useChatStore } from "../../../stores/chat.store";
@@ -366,6 +367,9 @@ export function createOmnibarResultActions({
               return;
             case "peek-prompt":
               requestChatPeekPrompt(action.chatId);
+              return;
+            case "chat-help":
+              if (action.mode) requestChatHelp(action.mode);
               return;
             case "advanced-parameters":
             case "memory-recall":
