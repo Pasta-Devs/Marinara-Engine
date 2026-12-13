@@ -194,7 +194,7 @@ export async function serveStorageBlocked(
   // the phone awake. Exit once nobody has asked for the explanation for a while; the APK and the
   // browser already showed it.
   if (process.env.TERMUX_VERSION) {
-    let idle: NodeJS.Timeout | undefined;
+    let idle: ReturnType<typeof setTimeout> | undefined;
     const armIdleExit = () => {
       if (idle) clearTimeout(idle);
       idle = setTimeout(() => {

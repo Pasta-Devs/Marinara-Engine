@@ -219,7 +219,7 @@ interface StoredSettings {
 class BuiltinTtsService {
   private model: LoadedModel | null = null;
   private loading: Promise<LoadedModel> | null = null;
-  private idleTimer: NodeJS.Timeout | null = null;
+  private idleTimer: ReturnType<typeof setTimeout> | null = null;
   private inFlight = 0;
   private error: string | null = null;
   private download: BuiltinTtsStatus["download"] = null;

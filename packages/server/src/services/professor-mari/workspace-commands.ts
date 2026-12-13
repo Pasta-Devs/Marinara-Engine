@@ -946,8 +946,8 @@ export class WorkspaceCommands {
         let stderr = "";
         let settled = false;
         let timedOut = false;
-        let graceTimer: NodeJS.Timeout | null = null;
-        let hardKillTimer: NodeJS.Timeout | null = null;
+        let graceTimer: ReturnType<typeof setTimeout> | null = null;
+        let hardKillTimer: ReturnType<typeof setTimeout> | null = null;
         const finish = (callback: () => void) => {
           if (settled) return;
           settled = true;

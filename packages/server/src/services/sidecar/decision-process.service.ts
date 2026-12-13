@@ -31,9 +31,9 @@ import { getMeasuredProcessBytes } from "./sidecar-footprint.js";
 import { localModelManager, type LocalModelPlacement } from "./local-model-manager.js";
 import { decisionServerInstall, type DecisionServerInstall } from "./decision-server-runtimes.js";
 import { DecisionSystemOneShim, type DecisionShimMode } from "./decision-systemone-shim.js";
-import { createServer } from "node:net";
 import { availableParallelism } from "node:os";
 import { sleep } from "../../utils/sleep.js";
+import { allocateLoopbackPort } from "../../platform/process.js";
 
 const LOG_PATH = join(getDataDir(), "sidecar-runtime", "decision", "server.log");
 /** Loading 4.5 GB of weights and building the LoRA takes a while on a cold cache. */
@@ -683,22 +683,6 @@ export function decisionProjectorFilePath(model: SidecarDecisionModelInfo): stri
  */
 function valenOnnxThreads(): number {
   return Math.max(1, Math.min(8, availableParallelism() - 1));
-}
-
-async function allocateLoopbackPort(): Promise<number> {
-  return new Promise((resolvePort, reject) => {
-    const server = createServer();
-    server.on("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      if (!address || typeof address === "string") {
-        server.close(() => reject(new Error("Failed to allocate a localhost port")));
-        return;
-      }
-      const port = address.port;
-      server.close((error) => (error ? reject(error) : resolvePort(port)));
-    });
-  });
 }
 
 async function waitForHealth(baseUrl: string, alive: () => boolean, timeoutMs: number): Promise<boolean> {

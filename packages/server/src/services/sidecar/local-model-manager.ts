@@ -67,7 +67,7 @@ type SlotState = {
   handle: LocalModelSlotHandle;
   active: number;
   lastUsedAt: number | null;
-  idleTimer: NodeJS.Timeout | null;
+  idleTimer: ReturnType<typeof setTimeout> | null;
   unloadedForIdleAt: number | null;
   unloadedForMemoryAt: number | null;
   memoryWarning: string | null;

@@ -31,6 +31,8 @@ packages/server/src/middleware/host-validation.ts
 packages/server/src/middleware/ip-allowlist.ts
 packages/server/src/middleware/privileged-gate.ts
 packages/server/src/middleware/refused-devices.ts
+packages/server/src/platform/archive.ts
+packages/server/src/platform/process.ts
 packages/server/src/routes/admin.routes.ts
 packages/server/src/routes/agents.routes.ts
 packages/server/src/routes/avatar-models.routes.ts
@@ -71,7 +73,6 @@ packages/server/src/routes/themes.routes.ts
 packages/server/src/routes/updates.routes.ts
 packages/server/src/services/agents/agent-executor.ts
 packages/server/src/services/agents/custom-agent-repositories.service.ts
-packages/server/src/services/audio/generative-audio-providers.ts
 packages/server/src/services/audio/generative-audio.service.ts
 packages/server/src/services/avatars/classifier/emotion-model.worker.ts
 packages/server/src/services/avatars/classifier/local-emotion-model.ts

@@ -1904,7 +1904,7 @@ async function probeWriterLeaseLiveness(path: string, token: string): Promise<"a
   return new Promise((resolveProbe) => {
     let response = "";
     let settled = false;
-    let timeout: NodeJS.Timeout | null = null;
+    let timeout: ReturnType<typeof setTimeout> | null = null;
     const socket = createConnection(writerLeaseLivenessPath(path));
     const finish = (result: "active" | "stale" | "uncertain") => {
       if (settled) return;
@@ -3057,8 +3057,8 @@ class FileTableStore {
   private dirty = false;
   private activeFlush: Promise<void> | null = null;
   private lastFlushError: unknown = null;
-  private debounceTimer: NodeJS.Timeout | null = null;
-  private safetyTimer: NodeJS.Timeout | null = null;
+  private debounceTimer: ReturnType<typeof setTimeout> | null = null;
+  private safetyTimer: ReturnType<typeof setTimeout> | null = null;
   private beforeExitHandler: (() => void) | null = null;
   // Rollback state for the active transaction lives in this AsyncLocalStorage so
   // it is bound to the transaction's own async call path. Writes from other

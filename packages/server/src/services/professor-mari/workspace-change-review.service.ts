@@ -87,14 +87,14 @@ type FileReviewRecord = MariSensitiveFileApproval & {
   beforeContent: string | null;
   afterContent: string;
   processing: boolean;
-  timer: NodeJS.Timeout;
+  timer: ReturnType<typeof setTimeout>;
 };
 
 type DependencyReviewRecord = MariDependencyInstallApproval & {
   manifestHash: string;
   lockfileHash: string | null;
   processing: boolean;
-  timer: NodeJS.Timeout;
+  timer: ReturnType<typeof setTimeout>;
 };
 
 type SecurityReviewRecord = FileReviewRecord | DependencyReviewRecord;
@@ -516,7 +516,7 @@ async function runPnpmProcess(
     let output = "";
     let stdout = "";
     let settled = false;
-    let timer: NodeJS.Timeout;
+    let timer: ReturnType<typeof setTimeout>;
     const append = (chunk: unknown) => {
       output = `${output}${String(chunk)}`.slice(-MAX_PROCESS_OUTPUT);
     };
