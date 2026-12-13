@@ -204,6 +204,7 @@ import {
   AgentDefaultStatus,
   AgentSettingsActionButton,
   AgentSettingsCard,
+  openAgentSettingsCard,
   AgentSettingsSegmentedControl,
   AgentSettingsSubsection,
   AgentSettingsTextarea,
@@ -2132,7 +2133,10 @@ export function ChatSettingsDrawer({
       panelRef.current
         ?.querySelector(`[data-chat-settings-section="${chatMode}-agents"]`)
         ?.scrollIntoView({ block: "start" });
-      if (initialAgentId) scrollToAgentMenu(getAgentSettingsMenuId(chat.id, initialAgentId));
+      if (initialAgentId) {
+        openAgentSettingsCard(chat.id, getAgentSettingsMenuId(chat.id, initialAgentId));
+        scrollToAgentMenu(getAgentSettingsMenuId(chat.id, initialAgentId));
+      }
     });
     return () => window.cancelAnimationFrame(frame);
   }, [chat.id, chatMode, initialAgentId, open, opensAgents, scrollToAgentMenu]);
@@ -3925,6 +3929,7 @@ export function ChatSettingsDrawer({
                   icon={<Sparkles size="0.875rem" />}
                   count={isGame ? gameAgentFeatureCount : visibleActiveAgentIds.length}
                   help={localizeUi("ui.chat.chatsettingsdrawer.whenEnabledAiAgentsRunAutomaticallyDuringGenerationTo")}
+                  agentCardsOf={chat.id}
                 >
                   {isRoleplayMode && (
                     <RoleplayCommandsSettings
@@ -4051,7 +4056,11 @@ export function ChatSettingsDrawer({
                               <button
                                 key={link.id}
                                 type="button"
-                                onClick={() => scrollToAgentMenu(link.targetId)}
+                                onClick={() => {
+                                  // The cards start folded (QC panel 8, V-90): a chip opens the one it names.
+                                  openAgentSettingsCard(chat.id, link.targetId);
+                                  scrollToAgentMenu(link.targetId);
+                                }}
                                 className="inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-md bg-[var(--secondary)] px-2 py-1 text-[0.625rem] font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]/60"
                                 title={localizeUi("ui.chat.chatsettingsdrawer.jumpToValue1", { value1: link.label })}
                               >
