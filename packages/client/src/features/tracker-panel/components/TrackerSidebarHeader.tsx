@@ -27,6 +27,7 @@ import { useUIStore } from "../../../stores/ui.store";
 import { cn } from "../../../lib/utils";
 import type { TrackerEditMode } from "../tracker-panel.types";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { TOUCH_ONLY_QUERY, useMatchMedia } from "../../../hooks/use-match-media";
 
 /** Package buttons in the header look like its own icon buttons, and stay lit while their window is open. */
 export const TRACKER_HEADER_PACKAGE_BUTTON_CLASS =
@@ -47,6 +48,14 @@ const EDIT_MODES: { mode: TrackerEditMode; icon: ReactNode }[] = [
   { mode: "add", icon: <Plus size="0.8125rem" aria-hidden="true" /> },
   { mode: "delete", icon: <Trash2 size="0.8125rem" aria-hidden="true" /> },
 ];
+
+/** The edit bar's hint: the picked tool's, or how to start. Hints that say "click" have a "tap" wording for touch. */
+function editHintKey(mode: TrackerEditMode | null, touch: boolean): string {
+  const key = mode ?? "pick";
+  return `ui.trackerPanel.header.hint.${key}${touch && TOUCH_HINTS.has(key) ? "Touch" : ""}`;
+}
+
+const TOUCH_HINTS = new Set<string>(["pick", "hide", "lock"]);
 
 export function TrackerSidebarHeader({
   trackerPanelSide,
@@ -83,6 +92,8 @@ export function TrackerSidebarHeader({
   onEditingChange?: (editing: boolean) => void;
 }) {
   const { t } = useUiTranslation();
+  // Touch screens tap a field, so the edit hints say "tap" there (QC panel 8, p6-05).
+  const touch = useMatchMedia(TOUCH_ONLY_QUERY);
   const [menuOpen, setMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   // Editing stays open with no tool picked, so the switch is there to choose from.
@@ -279,7 +290,7 @@ export function TrackerSidebarHeader({
           ))}
         </div>
         <p className="m-0 text-xs leading-snug text-[var(--muted-foreground)]" aria-live="polite">
-          {t(activeEditMode ? `ui.trackerPanel.header.hint.${activeEditMode}` : "ui.trackerPanel.header.hint.pick")}
+          {t(editHintKey(activeEditMode, touch))}
         </p>
       </div>
     </div>
