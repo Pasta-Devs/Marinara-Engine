@@ -219,6 +219,7 @@ import { and, desc, eq, inArray, isNotNull } from "../db/file-query.js";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { singleChunk, streamExportZip } from "../utils/export-stream.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
 import {
@@ -3731,7 +3732,7 @@ export async function chatsRoutes(app: FastifyInstance) {
           }
         }
       }
-      const NPC_AVATAR_DIR = join(DATA_DIR, "avatars", "npc");
+      const NPC_AVATAR_DIR = dataPath(DATA_DIR, "npcAvatars");
       for (const char of charsNeedingAvatar) {
         const name = char.name as string;
         // 1. Try matching a known character card by name

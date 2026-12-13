@@ -30,6 +30,7 @@ packages/server/src/middleware/ip-allowlist.ts
 packages/server/src/middleware/privileged-gate.ts
 packages/server/src/middleware/refused-devices.ts
 packages/server/src/platform/archive.ts
+packages/server/src/platform/data-layout.ts
 packages/server/src/platform/durable-file.ts
 packages/server/src/platform/env.ts
 packages/server/src/platform/http-client.ts
@@ -57,7 +58,6 @@ packages/server/src/routes/game-rulesets.routes.ts
 packages/server/src/routes/game-tile-packs.routes.ts
 packages/server/src/routes/game.routes.ts
 packages/server/src/routes/generate.routes.ts
-packages/server/src/routes/generate/conversation-custom-assets.ts
 packages/server/src/routes/generate/generate-route-utils.ts
 packages/server/src/routes/generate/retry-agents-route.ts
 packages/server/src/routes/global-gallery.routes.ts

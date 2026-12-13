@@ -14,11 +14,12 @@ import { createRequire } from "node:module";
 import { availableParallelism } from "node:os";
 import { dirname, join } from "node:path";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { logger } from "../lib/logger.js";
 import { getHostCapabilities } from "../platform/host.js";
 
 const MODEL_ID = "Xenova/all-MiniLM-L6-v2";
-const CACHE_DIR = join(DATA_DIR, "models");
+const CACHE_DIR = dataPath(DATA_DIR, "models");
 const hasLocalModels = getHostCapabilities().localModels;
 const require = createRequire(import.meta.url);
 

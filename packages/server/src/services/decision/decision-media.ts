@@ -23,6 +23,7 @@ import {
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { assertInsideDir } from "../../utils/security.js";
 import { getSharp } from "../../utils/sharp.js";
 import { parseExtra, type PromptAttachment } from "../generation/prompt-attachments.js";
@@ -157,7 +158,7 @@ export function decisionMediaWantOf(state: unknown): DecisionMediaWant {
   return attachedOf(state)?.want ?? NO_DECISION_MEDIA;
 }
 
-const SCENE_VIDEOS_DIR = join(DATA_DIR, "game-scene-videos");
+const SCENE_VIDEOS_DIR = dataPath(DATA_DIR, "gameSceneVideos");
 const IMAGE_MIME: Record<string, string> = {
   png: "image/png",
   jpg: "image/jpeg",

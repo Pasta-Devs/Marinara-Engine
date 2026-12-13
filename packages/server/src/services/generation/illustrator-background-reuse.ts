@@ -9,6 +9,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { extname, join } from "node:path";
 import { isBackgroundWeatherVersionName, parseBackgroundWeatherVersionName } from "@marinara-engine/shared";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { readBackgroundMeta } from "../background-library-meta.js";
 import { isUsableGeneratedImagePath } from "../game/game-asset-generation.js";
 
@@ -128,7 +129,7 @@ export function libraryBackgroundCandidatesForLocation(
 }
 
 /** The chat background library (data/backgrounds) with each picture's tags; versions left out. */
-export function readBackgroundLibrary(dir = join(DATA_DIR, "backgrounds")): BackgroundLibraryItem[] {
+export function readBackgroundLibrary(dir = dataPath(DATA_DIR, "backgrounds")): BackgroundLibraryItem[] {
   if (!existsSync(dir)) return [];
   // A missing or malformed meta.json only drops the tags, never the pictures.
   const meta: Record<string, { tags?: unknown } | undefined> = readBackgroundMeta(dir);

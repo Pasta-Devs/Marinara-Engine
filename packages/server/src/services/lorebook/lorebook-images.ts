@@ -11,10 +11,11 @@ import { logger } from "../../lib/logger.js";
 import { getDataDir } from "../../config/runtime-config.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
 import { realPathInRealFolder } from "../../utils/app-folder.js";
+import { dataPath } from "../../platform/data-layout.js";
 
 export const LOREBOOK_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const LOREBOOK_EXPORT_IMAGE_MAX_BYTES = 64 * 1024 * 1024;
-export const lorebookImagesDirectory = () => join(getDataDir(), "lorebooks", "images", "entries");
+export const lorebookImagesDirectory = () => dataPath(getDataDir(), "lorebookImages", "entries");
 
 export function lorebookImageInfo(buffer: Buffer) {
   const info = isAllowedImageBuffer(buffer);

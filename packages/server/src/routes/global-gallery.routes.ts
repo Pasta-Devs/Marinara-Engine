@@ -5,6 +5,7 @@ import { basename, join, extname } from "node:path";
 import { createGlobalGalleryStorage } from "../services/storage/global-gallery.storage.js";
 import { newId } from "../utils/id-generator.js";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { assertInsideDir, isAllowedImageBuffer } from "../utils/security.js";
 import { logger } from "../lib/logger.js";
 import { resolveFlatMediaFile, sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
@@ -17,7 +18,7 @@ import {
 } from "../services/image/gallery-file-lifecycle.js";
 import { notFound } from "../utils/not-found.js";
 
-const GLOBAL_GALLERY_ROOT = join(DATA_DIR, "gallery", "global");
+const GLOBAL_GALLERY_ROOT = dataPath(DATA_DIR, "globalGallery");
 const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 const GALLERY_UPLOAD_MAX_BYTES = 20 * 1024 * 1024;
 const CUSTOM_NAME_RE = /^[a-z0-9_]{1,32}$/;

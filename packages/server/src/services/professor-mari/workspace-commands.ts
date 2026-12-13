@@ -6,6 +6,7 @@ import type { FastifyInstance } from "fastify";
 import { executeMariDecisionAction, withMariDecisionContext } from "./decision-authoring.js";
 import { getFileStorageDir, getMonorepoRoot, getPort, getServerProtocol } from "../../config/runtime-config.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { logger } from "../../lib/logger.js";
 import { matchingIndexesWithTimeout } from "../lorebook/regex-timeout.js";
 import {
@@ -1346,7 +1347,7 @@ ${missingApplyMessage(action, args)}`
   }
 
   async ensureMariCliShim() {
-    const binDir = join(DATA_DIR, ".mari-workspace", "bin");
+    const binDir = dataPath(DATA_DIR, "mariWorkspace", "bin");
     await mkdir(binDir, { recursive: true });
     const posixCliPath = join(binDir, "mari");
     const cmdCliPath = join(binDir, "mari.cmd");

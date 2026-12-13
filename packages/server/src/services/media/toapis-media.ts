@@ -12,6 +12,7 @@ import {
 } from "@marinara-engine/shared";
 import { getToApisPollIntervalMs, isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { safeFetch, resolveValidatedImage, validateOutboundUrl } from "../../utils/security.js";
 import { sleep } from "../../utils/sleep.js";
 import { logger, logDebugOverride, privateErrorLogFields } from "../../lib/logger.js";
@@ -157,7 +158,7 @@ async function runTask(
   onSubmissionStart?: () => void,
 ): Promise<string> {
   const localId = crypto.randomUUID();
-  const dir = join(DATA_DIR, "toapis-tasks");
+  const dir = dataPath(DATA_DIR, "toapisTasks");
   await mkdir(dir, { recursive: true, mode: 0o700 });
   // Keep the receipt across UI timeouts. Never automatically repeat a task POST.
   const receipt = {

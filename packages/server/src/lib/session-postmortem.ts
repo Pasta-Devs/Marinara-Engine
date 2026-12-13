@@ -31,6 +31,7 @@ import { resolve } from "node:path";
 import { logger } from "./logger.js";
 import { getDataDir } from "../config/runtime-config.js";
 import { writeFileAtomicSync } from "../utils/atomic-write.js";
+import { DATA_FOLDERS } from "../platform/data-layout.js";
 
 export const HEARTBEAT_INTERVAL_MS = 30_000;
 const UNCLEAN_EXIT_HISTORY_LIMIT = 10;
@@ -173,7 +174,7 @@ export function classifyPreviousSession(
 }
 
 function diagnosticsDir(): string {
-  return resolve(getDataDir(), "diagnostics");
+  return resolve(getDataDir(), DATA_FOLDERS.diagnostics);
 }
 
 function heartbeatPath(): string {

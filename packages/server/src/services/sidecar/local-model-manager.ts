@@ -37,10 +37,11 @@ import {
 import { logger } from "../../lib/logger.js";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { awaitGpuProbe, getGpuProbe, resolveSharedDevice } from "./sidecar-footprint.js";
 
 const execFileAsync = promisify(execFile);
-const SETTINGS_DIR = join(getDataDir(), "models");
+const SETTINGS_DIR = dataPath(getDataDir(), "models");
 const SETTINGS_PATH = join(SETTINGS_DIR, "local-models.json");
 
 /** Left free beside a model: the OS, the browser and Marinara itself need room too. */

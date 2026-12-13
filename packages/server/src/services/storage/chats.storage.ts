@@ -49,6 +49,7 @@ import { removeSwipeKeyedRows } from "./swipe-state.js";
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import {
   getRoleplayCommandActivity,
   reanchorRoleplayCommandActivity,
@@ -98,8 +99,8 @@ import { galleryFileHasReferences, unlinkGalleryFileIfUnreferenced } from "../im
 
 import { createAppSettingsStorage } from "./app-settings.storage.js";
 
-const GALLERY_DIR = join(DATA_DIR, "gallery");
-const GAME_SCENE_VIDEOS_DIR = join(DATA_DIR, "game-scene-videos");
+const GALLERY_DIR = dataPath(DATA_DIR, "gallery");
+const GAME_SCENE_VIDEOS_DIR = dataPath(DATA_DIR, "gameSceneVideos");
 
 /** Total character budget for durable conversation notes per roleplay chat. Oldest pruned on insert. */
 export const CONVERSATION_NOTES_BUDGET_CHARS = 4000;

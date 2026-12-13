@@ -8,6 +8,7 @@ import { characterCardVersions, characterGroups, characters } from "../../db/sch
 import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { resolveInside } from "../../utils/security.js";
 
 const LOCAL_AVATAR_PREFIX = "/api/avatars/file/";
@@ -50,7 +51,7 @@ export async function withAvatarFileLifecycleLock<T>(operation: () => Promise<T>
 /** Resolve a stored app avatar URL without permitting nested paths or root escape. */
 export function resolveStoredAvatarFile(
   avatarPath: string | null | undefined,
-  avatarRoot = join(DATA_DIR, "avatars"),
+  avatarRoot = dataPath(DATA_DIR, "avatars"),
 ): string | null {
   if (!avatarPath?.startsWith(LOCAL_AVATAR_PREFIX)) return null;
 
@@ -93,7 +94,7 @@ export async function removeUnattachedAvatarFile(
 ): Promise<void> {
   const filePath = "filePath" in target ? target.filePath : resolveStoredAvatarFile(target.avatarPath);
   if (!filePath) return;
-  const realPath = realAvatarFile(join(DATA_DIR, "avatars"), filePath);
+  const realPath = realAvatarFile(dataPath(DATA_DIR, "avatars"), filePath);
   if (!realPath) return;
   try {
     await unlink(realPath);
@@ -323,7 +324,7 @@ export async function scanAbandonedAvatarFiles(input: {
   /** Test-only age override. */
   minimumAgeMs?: number;
 }): Promise<AbandonedAvatarFileSummary> {
-  const avatarRoot = input.avatarRoot ?? join(DATA_DIR, "avatars");
+  const avatarRoot = input.avatarRoot ?? dataPath(DATA_DIR, "avatars");
   const abandoned = await abandonedAvatarFilesUnlocked({
     avatarRoot,
     minimumAgeMs: input.minimumAgeMs ?? ABANDONED_AVATAR_MIN_AGE_MS,
@@ -348,7 +349,7 @@ export async function deleteAbandonedAvatarFiles(input: {
   /** Test-only age override. */
   minimumAgeMs?: number;
 }): Promise<AbandonedAvatarFileSummary> {
-  const avatarRoot = input.avatarRoot ?? join(DATA_DIR, "avatars");
+  const avatarRoot = input.avatarRoot ?? dataPath(DATA_DIR, "avatars");
   const abandoned = await abandonedAvatarFilesUnlocked({
     avatarRoot,
     minimumAgeMs: input.minimumAgeMs ?? ABANDONED_AVATAR_MIN_AGE_MS,
@@ -383,7 +384,7 @@ export async function unlinkAvatarFilesIfUnreferenced(input: {
   /** Test-only filesystem override. */
   avatarRoot?: string;
 }): Promise<number> {
-  const avatarRoot = input.avatarRoot ?? join(DATA_DIR, "avatars");
+  const avatarRoot = input.avatarRoot ?? dataPath(DATA_DIR, "avatars");
   const candidates = new Set<string>();
   for (const avatarPath of input.avatarPaths) {
     const filePath = resolveStoredAvatarFile(avatarPath, avatarRoot);
@@ -433,7 +434,7 @@ export async function mutateAvatarReferencesAndCleanup<T>(input: {
     ? await unlinkAvatarFilesIfUnreferenced({
         db: input.db,
         avatarPaths,
-        avatarRoot: input.avatarRoot ?? join(DATA_DIR, "avatars"),
+        avatarRoot: input.avatarRoot ?? dataPath(DATA_DIR, "avatars"),
       })
     : 0;
   return { result, filesDeleted };

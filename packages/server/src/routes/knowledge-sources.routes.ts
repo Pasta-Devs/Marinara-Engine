@@ -6,6 +6,7 @@ import { createWriteStream, existsSync, mkdirSync, readFileSync } from "node:fs"
 import { pipeline } from "node:stream/promises";
 import { nanoid } from "nanoid";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { resolveInside } from "../utils/security.js";
 import { notFound } from "../utils/not-found.js";
 import { writeFileAtomic } from "../utils/atomic-write.js";
@@ -17,7 +18,7 @@ import {
   type FilePageSource,
 } from "../services/knowledge/file-pages.js";
 
-const SOURCES_DIR = join(DATA_DIR, "knowledge-sources");
+const SOURCES_DIR = dataPath(DATA_DIR, "knowledgeSources");
 const META_FILE = join(SOURCES_DIR, "meta.json");
 
 // Supported text-based formats (read as UTF-8)

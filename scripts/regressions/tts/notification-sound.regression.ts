@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
 import multipart from "../../../packages/server/node_modules/@fastify/multipart/index.js";
 
-const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const dataDir = await mkdtemp(join(tmpdir(), "marinara-notification-sound-"));
 process.env.DATA_DIR = dataDir;
 
@@ -83,10 +81,9 @@ try {
   assert.equal(removed.statusCode, 204);
   assert.equal(existsSync(join(dataDir, "notification-sounds", "notification.mp4")), false);
 
-  const backupSource = readFileSync(join(repositoryRoot, "packages/server/src/routes/backup.routes.ts"), "utf8");
-  assert.match(
-    backupSource,
-    /const BACKUP_DIRS = \[[\s\S]*"notification-sounds"/u,
+  const { BACKUP_FOLDERS } = await import("../../../packages/server/src/platform/data-layout.js");
+  assert.ok(
+    BACKUP_FOLDERS.includes("notification-sounds"),
     "Custom notification sounds must remain in profile and full-backup assets",
   );
 } finally {

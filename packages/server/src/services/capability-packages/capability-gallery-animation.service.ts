@@ -1,11 +1,12 @@
 import { realpath } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { basename } from "node:path";
 import { z } from "zod";
 import type { CapabilityGalleryImageAnimationInput, VideoGenerationResult } from "@marinara-engine/shared";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import type { DB } from "../../db/connection.js";
 import { logDebugOverride } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { resolveFlatMediaFile, validateImageAssetFile } from "../../utils/media-file-security.js";
 import { assertInsideDir } from "../../utils/security.js";
 import { resolveVideoConnectionFallback } from "../generation/media-connection-fallback.js";
@@ -27,7 +28,7 @@ const inputSchema = z.object({
   debugMode: z.boolean().default(false),
   signal: z.instanceof(AbortSignal).optional(),
 });
-const globalGalleryRoot = join(DATA_DIR, "gallery", "global");
+const globalGalleryRoot = dataPath(DATA_DIR, "globalGallery");
 const maxImageBytes = 20 * 1024 * 1024;
 
 /** Resolve host-owned credentials and artwork; packages receive only the generated MP4 bytes. */

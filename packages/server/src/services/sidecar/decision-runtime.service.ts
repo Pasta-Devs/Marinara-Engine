@@ -21,12 +21,13 @@ import type { DecisionModelArtifact, SidecarDecisionModelInfo, SidecarDownloadPr
 import { logger } from "../../lib/logger.js";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { assertInsideDir } from "../../utils/security.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
 import { isLoadableArtifactFile, listHubFiles } from "./decision-hub.js";
 import { DECISION_RUNTIME_MANIFEST, serializeDecisionRuntimeManifestStamp } from "./runtime-integrity-manifest.js";
 
-const RUNTIME_DIR = join(getDataDir(), "sidecar-runtime", "decision");
+const RUNTIME_DIR = dataPath(getDataDir(), "decisionRuntime");
 const UV_DIR = join(RUNTIME_DIR, "uv");
 const UV_CACHE_DIR = join(RUNTIME_DIR, "uv-cache");
 const PYTHON_INSTALL_DIR = join(RUNTIME_DIR, "python");

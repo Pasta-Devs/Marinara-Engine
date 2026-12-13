@@ -33,6 +33,7 @@ import { isLazyUnitTable, type FileNativeStoreController } from "../../db/file-b
 import { chatImages, chats } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
 import { getDataDir } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 
 const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 
@@ -107,7 +108,7 @@ async function knownFilePathsFor(
 }
 
 export async function recoverGalleryImages(db: DB) {
-  const galleryDir = join(getDataDir(), "gallery");
+  const galleryDir = dataPath(getDataDir(), "gallery");
   if (!existsSync(galleryDir)) return;
 
   const chatDirs = readdirSync(galleryDir, { withFileTypes: true }).filter((d) => d.isDirectory());

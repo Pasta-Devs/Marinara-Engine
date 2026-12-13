@@ -24,6 +24,7 @@ import type {
 } from "@marinara-engine/shared";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
 import { extractArchive } from "../../platform/archive.js";
 import {
@@ -41,7 +42,7 @@ import {
 
 const execFileAsync = promisify(execFile);
 
-const RUNTIME_DIR = join(getDataDir(), "sidecar-runtime");
+const RUNTIME_DIR = dataPath(getDataDir(), "sidecarRuntime");
 const CURRENT_RUNTIME_PATH = join(RUNTIME_DIR, "current.json");
 const SERVER_LOG_PATH = join(RUNTIME_DIR, "server.log");
 /** A llama.cpp runtime folder, named `<release tag>-<variant>` such as `b10188-linux-x64-vulkan`. */

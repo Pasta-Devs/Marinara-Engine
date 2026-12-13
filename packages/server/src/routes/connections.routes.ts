@@ -29,7 +29,7 @@ import { CONNECTION_TEST_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { validationDetails } from "../middleware/error-handler.js";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { extname, join } from "node:path";
+import { extname } from "node:path";
 import {
   APP_VERSION,
   ATLAS_CLOUD_IMAGE_MODELS,
@@ -134,6 +134,7 @@ import {
   safeFetch,
 } from "../utils/security.js";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { decryptApiKey } from "../utils/crypto.js";
 import {
   fetchNanoGptSubscriptionUsage,
@@ -163,7 +164,7 @@ import { notFound } from "../utils/not-found.js";
 import { isRecord, parseJsonRecord } from "../utils/large-json.js";
 
 const CONNECTION_TEST_ERROR_PREVIEW_CHARS = 2000;
-const CONNECTION_IMAGES_DIR = join(DATA_DIR, "connections", "images");
+const CONNECTION_IMAGES_DIR = dataPath(DATA_DIR, "connectionImages");
 
 /** Store an uploaded picture (`{ image: dataUrl }`) of a Model or Connection; returns its served path. */
 

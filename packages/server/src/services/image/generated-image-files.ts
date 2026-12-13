@@ -1,15 +1,16 @@
 import { mkdir, open, readdir, rename, rm, stat, type FileHandle } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import type { ImageGenResult, SaveImageToDiskOptions } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { newId } from "../../utils/id-generator.js";
 import { readImageDimensionsFromBuffer } from "../../utils/image-metadata.js";
 import { isAllowedImageBuffer, resolveInside } from "../../utils/security.js";
 import { getSharp } from "../../utils/sharp.js";
 import { formatGeneratedImageFileForStorage } from "./generated-image-format.js";
 
-export const GALLERY_DIR = join(DATA_DIR, "gallery");
+export const GALLERY_DIR = dataPath(DATA_DIR, "gallery");
 const GENERATED_IMAGE_STAGING_DIR = resolveInside(GALLERY_DIR, ".staging", "generated");
 const PROCESS_STARTED_AT = Date.now() - process.uptime() * 1000;
 // Gemini's widest 4K canvas is 12288 × 1536. Leave room for its uncompressed RGBA pixels and PNG overhead.

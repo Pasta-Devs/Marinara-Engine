@@ -16,6 +16,7 @@ import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { writeFileAtomic } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { resolveInside } from "../../utils/security.js";
 import { getSharp } from "../../utils/sharp.js";
 import { embeddingPictureFromFile } from "../embedding-pictures.js";
@@ -29,7 +30,7 @@ import {
 } from "../memory-recall.js";
 import { resolveDefaultEmbeddingSource } from "../memory-recall-embedding.js";
 
-const PAGES_DIR = join(DATA_DIR, "knowledge-sources", ".pages");
+const PAGES_DIR = dataPath(DATA_DIR, "knowledgeSources", ".pages");
 const INDEX_VERSION = 1;
 /** A text file is cut into sections about this long, at paragraph breaks where it can. */
 const SECTION_CHARS = 1_800;

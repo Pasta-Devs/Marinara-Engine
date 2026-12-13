@@ -596,6 +596,7 @@ import {
 import { executeToolCalls } from "../services/tools/tool-executor.js";
 import { createAgentPipeline, type ResolvedAgent, type AgentInjection } from "../services/agents/agent-pipeline.js";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import {
   buildAgentReferenceContextBlock,
   effectiveAgentPromptTemplate,
@@ -7475,8 +7476,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           let library: Array<{ filename: string; tags: string[] }> = [];
           try {
             const { readdirSync, existsSync } = await import("node:fs");
-            const { join, extname } = await import("node:path");
-            const bgDir = join(DATA_DIR, "backgrounds");
+            const { extname } = await import("node:path");
+            const bgDir = dataPath(DATA_DIR, "backgrounds");
             if (existsSync(bgDir)) {
               const exts = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
               const files = readdirSync(bgDir).filter((f: string) => exts.has(extname(f).toLowerCase()));

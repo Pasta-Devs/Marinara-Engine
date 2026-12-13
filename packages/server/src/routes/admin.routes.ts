@@ -12,6 +12,7 @@ import {
   type RestoredStockPreset,
 } from "@marinara-engine/shared";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath, type DataFolder } from "../platform/data-layout.js";
 import * as schema from "../db/schema/index.js";
 import { isStockPresetCustomized } from "../db/seed.js";
 import { restoreStockPreset } from "./prompts.routes.js";
@@ -271,14 +272,14 @@ export async function adminRoutes(app: FastifyInstance) {
         return false;
       }
     };
-    const clearFolders = async (folders: Array<[key: string, dir: string]>) => {
+    const clearFolders = async (folders: Array<[key: string, folder: DataFolder]>) => {
       let total = 0;
-      for (const [, dir] of folders) total += await countDirectoryEntries(join(DATA_DIR, dir));
+      for (const [, folder] of folders) total += await countDirectoryEntries(dataPath(DATA_DIR, folder));
       job.total = total;
       const base = job.done;
-      for (const [key, dir] of folders) {
+      for (const [key, folder] of folders) {
         const before = job.done;
-        const removed = await clearDirectory(join(DATA_DIR, dir), (count) => {
+        const removed = await clearDirectory(dataPath(DATA_DIR, folder), (count) => {
           job.done = before + count;
         });
         job.done = before + removed;
@@ -327,7 +328,7 @@ export async function adminRoutes(app: FastifyInstance) {
       job.done = 0;
       await clearFolders([
         ["gallery", "gallery"],
-        ["gameSceneVideos", "game-scene-videos"],
+        ["gameSceneVideos", "gameSceneVideos"],
       ]);
       job.done = job.total;
     }
@@ -541,13 +542,13 @@ export async function adminRoutes(app: FastifyInstance) {
       await checkpoint();
       await clearFolders([
         ["backgrounds", "backgrounds"],
-        ["gameSceneVideos", "game-scene-videos"],
+        ["gameSceneVideos", "gameSceneVideos"],
         ["avatars", "avatars"],
         ["sprites", "sprites"],
-        ["avatarModels", "avatar-models"],
+        ["avatarModels", "avatarModels"],
         ["gallery", "gallery"],
         ["fonts", "fonts"],
-        ["knowledgeSources", "knowledge-sources"],
+        ["knowledgeSources", "knowledgeSources"],
       ]);
     }
 

@@ -163,6 +163,7 @@ import {
 import { isDebugAgentsEnabled } from "../config/runtime-config.js";
 import { newId } from "../utils/id-generator.js";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { assertInsideDir, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
 import {
   sendValidatedMediaFile,
@@ -180,9 +181,9 @@ import { isNativeNovelAiHost, readPersonaFields } from "@marinara-engine/shared"
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
   row ? readPersonaFields(row) : null;
 
-const GALLERY_DIR = join(DATA_DIR, "gallery");
-const SPRITES_DIR = join(DATA_DIR, "sprites");
-const GAME_SCENE_VIDEOS_ROOT = join(DATA_DIR, "game-scene-videos");
+const GALLERY_DIR = dataPath(DATA_DIR, "gallery");
+const SPRITES_DIR = dataPath(DATA_DIR, "sprites");
+const GAME_SCENE_VIDEOS_ROOT = dataPath(DATA_DIR, "gameSceneVideos");
 const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 const GALLERY_UPLOAD_MAX_BYTES = 20 * 1024 * 1024;
 const SCENE_VIDEO_FILENAME_RE = /^[A-Za-z0-9_-]+\.mp4$/;
