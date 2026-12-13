@@ -106,15 +106,19 @@ export function worldInfoPeekBlocks(entries: ReadonlyArray<{ content: string; de
 }
 
 /**
- * Character depth prompts as Peek prompt blocks, each once. Merged into the same message as a World Info @depth entry
- * at that depth, the card's text read as World Info.
+ * Character depth prompts as Peek prompt blocks, one for each card that injected one (a card recorded twice, by two
+ * passes, is one; two cards with the same text are two). Merged into the same message as a World Info @depth entry at
+ * that depth, the card's text read as World Info. `onlyCharacterId` keeps one card's: an Individual group turn
+ * removes the other cards' depth prompts, and their text left in history is not one.
  */
 export function characterDepthPeekBlocks(
-  depthPrompts: ReadonlyArray<{ content: string; depth: number }> | null | undefined,
+  depthPrompts: ReadonlyArray<{ characterId: string; content: string; depth: number }> | null | undefined,
+  onlyCharacterId?: string | null,
 ): PeekInjectedBlock[] {
   const seen = new Set<string>();
   return (depthPrompts ?? []).flatMap((entry): PeekInjectedBlock[] => {
-    const key = `${entry.depth}\u0000${entry.content}`;
+    if (onlyCharacterId && entry.characterId !== onlyCharacterId) return [];
+    const key = `${entry.characterId}\u0000${entry.depth}\u0000${entry.content}`;
     if (!entry.content.trim() || seen.has(key)) return [];
     seen.add(key);
     return [{ label: "characterDepth", depth: entry.depth, content: entry.content }];

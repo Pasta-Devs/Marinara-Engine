@@ -2760,7 +2760,10 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           ...(decisionDebug ? { decisionDebug } : {}),
           messages: labelInjectedParts(providerMessages, [
             ...injectedBlocks,
-            ...characterDepthPeekBlocks(promptCardTexts.depthPrompts),
+            ...characterDepthPeekBlocks(
+              promptCardTexts.depthPrompts,
+              deferGroupPromptRegex ? promptTargetCharacterId : null,
+            ),
           ]).map(({ message, parts }) => ({
             role: message.role,
             content: message.content,

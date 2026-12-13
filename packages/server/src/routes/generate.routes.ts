@@ -9681,7 +9681,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // Peek prompt's injected blocks get the same macro passes as this responder's messages, so a note with
           // {{char}} still matches the text that was sent.
           const responderPeekPromptBlocks = peekBlocksForResponder(
-            [...peekInjectedBlocks, ...responderPeekBlocks, ...characterDepthPeekBlocks(promptCardTexts.depthPrompts)],
+            [
+              ...peekInjectedBlocks,
+              ...responderPeekBlocks,
+              ...characterDepthPeekBlocks(
+                promptCardTexts.depthPrompts,
+                isGroupChat && usesIndividualGroupGeneration ? targetCharId : null,
+              ),
+            ],
             (text) => {
               const peekContext = cloneMacroContextForPreview(peekMacroContext);
               const deferred = deferredTargetCharacterProfile

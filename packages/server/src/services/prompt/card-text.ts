@@ -45,7 +45,7 @@ export type PromptCardTexts = {
    */
   references: Map<string, ReferencedCardText[]>;
   /** Each character depth prompt as injected, for Peek prompt to name it. Never sent. */
-  depthPrompts: Array<{ content: string; depth: number }>;
+  depthPrompts: Array<{ characterId: string; content: string; depth: number }>;
 };
 
 /** The responders whose Individual group turns read a text, or null for every turn (#9905). */
