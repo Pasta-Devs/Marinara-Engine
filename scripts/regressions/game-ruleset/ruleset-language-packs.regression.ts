@@ -20,6 +20,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+// regression-batch: alone. Server modules read DATA_DIR as they load; a shared process loaded them for another file.
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-language-packs-"));
 process.env.DATA_DIR = dataDir;
 process.env.LOG_LEVEL = "silent";
