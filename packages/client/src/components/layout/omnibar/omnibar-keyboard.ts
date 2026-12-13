@@ -3,12 +3,15 @@ import { type OmnibarPane, type RankedOmnibarResult, isRichResult } from "./omni
 import type { ProfessorMariNavigationTarget } from "../../../lib/professor-mari-navigation";
 import type { OmnibarResult } from "../../../lib/omnibar-search";
 import { readChoiceOptionId } from "../../../lib/omnibar-choice-rows";
+import { completeInline } from "../../../lib/inline-completion";
 
 type OmnibarKeyHandlerInput = {
   panelRef: RefObject<HTMLDivElement | null>;
   listRef: RefObject<HTMLDivElement | null>;
   inputRef: RefObject<HTMLInputElement | null>;
   autoSelectionRef: RefObject<boolean>;
+  /** True while a source (chats, characters, docs…) is still loading. */
+  sourcesLoading: () => boolean;
   pane: OmnibarPane;
   query: string;
   inlineSuffix: string;
@@ -37,12 +40,28 @@ type OmnibarKeyHandlerInput = {
   resolveCurrentResult: (result: RankedOmnibarResult | null) => RankedOmnibarResult | null;
 };
 
+/**
+ * The ghost text after the query: the rest of the name of the row Enter opens, or nothing. A guess taken from a lower
+ * row disagreed with Enter ("wren" showed "wren - smuggling run" while Enter opened the chat "Wren").
+ * Professor Mari's row and guide titles are not names, so they give no guess.
+ */
+export function omnibarGhostSuffix<T extends Pick<RankedOmnibarResult, "id" | "category" | "title">>(
+  query: string,
+  results: readonly T[],
+  activeResult?: T | null,
+): string {
+  const row = activeResult ?? results[0];
+  if (!row || row.id === "ask-professor-mari" || row.category === "docs") return "";
+  return completeInline(query, [row.title]);
+}
+
 /** The search field's keys (arrows, Enter, Tab, Escape) and the dialog's focus trap. */
 export function createOmnibarKeyHandlers({
   panelRef,
   listRef,
   inputRef,
   autoSelectionRef,
+  sourcesLoading,
   pane,
   query,
   inlineSuffix,
@@ -142,9 +161,10 @@ export function createOmnibarKeyHandlers({
       event.preventDefault();
       askMariAbout(resolveCurrentResult(activeResult));
     } else if (pane === "results" && event.key === "Enter" && !activeResult && query.trim()) {
-      // Nothing ranked at all, so Enter still reaches Mari by the one door.
+      // Nothing ranked at all, so Enter still reaches Mari by the one door: once the list is in, so a half-loaded
+      // list never sends the text to her.
       event.preventDefault();
-      askMariAbout(null);
+      if (!sourcesLoading()) askMariAbout(null);
     } else if (
       pane === "results" &&
       event.key === "Enter" &&
@@ -164,6 +184,12 @@ export function createOmnibarKeyHandlers({
       });
     } else if (pane === "results" && event.key === "Enter" && activeResult) {
       event.preventDefault();
+      // Professor Mari's row, picked by the list while sources are still loading, is not sent: the text may be a kept
+      // or half-typed search, not a question, and a real hit may still arrive above it. This Enter selects it.
+      if (activeResult.id === "ask-professor-mari" && autoSelectionRef.current && sourcesLoading()) {
+        moveSelection(activeIndex);
+        return;
+      }
       if (chooseChoiceOption(activeResult)) return;
       if (activeResult.control?.type === "toggle") flipToggleControl(activeResult, activeResult.control.value !== true);
       else if (activeResult.control?.type === "choice")
