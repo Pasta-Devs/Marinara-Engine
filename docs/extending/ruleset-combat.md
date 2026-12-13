@@ -1850,7 +1850,7 @@ Write `multipleAttack` inside `attackRoll`. The first attack of a turn takes no 
 - **An attack held over to a later turn** counts once, when it lands, and not on the turn it was begun.
 - **Lighter attacks.** The attack being made decides which steps it takes. Mark a weapon with a yes-or-no column and name that column in `lighter.column`, or write `lighter: true` on a catalog entry's `mechanics`, a creature's action or an item's `attack`. Writing `lighter` anywhere without `lighter.steps` is refused.
 - **Summed dice only.** A `dice-pool` or `symbol-pool` fight refuses `multipleAttack`.
-- **What a player sees.** The odds on the menu, the odds in a window and the odds an opponent weighs all include the penalty. The log names it by its place in the turn: "12 + 9 - 5 (second attack) = 16", then "third attack", then "attack 4" and so on. In an event, the penalty is a roll bonus written `{ "condition": "", "multipleAttack": 2, "value": -5 }`, where 2 is the attack's place in the turn.
+- **What a player sees.** The odds on the menu, the odds in a window and the odds an opponent weighs all include the penalty. The log names it by its place in the turn: "12 + 9 - 5 (second attack) = 16", then "third attack", then "attack 4" and so on.
 
 #### An action that costs more than one
 

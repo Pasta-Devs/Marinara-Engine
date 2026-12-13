@@ -877,6 +877,47 @@ try {
     assert.equal(who(step.state, "ogre").flags.attacks, 1);
   }
 
+  // Nor does one that only follows a part hitting, when that part cannot reach: it is neither worth
+  // anything nor a place, and nor is one that follows it in turn. In reach, the follow-up counts.
+  {
+    const state = ogreFight(rules, {
+      defense: 20,
+      ogre: {
+        actions: [
+          swing("spit", { reach: undefined, range: 60 }),
+          {
+            id: "combo",
+            name: "Combo",
+            budget: "action",
+            sequence: [
+              { action: "sword", times: 1 },
+              { action: "spit", times: 1, ifHit: 0 },
+              { action: "spit", times: 1, ifHit: 1 },
+              { action: "spit", times: 1 },
+            ],
+          },
+        ],
+      },
+    });
+    const worth = () => rulesetSequenceForecastAgainst(rules, state, "ogre", "combo", "dummy")?.averageDamage;
+    const chance = (toHit: number, mode: Parameters<typeof rulesetHitChance>[3]) =>
+      rulesetHitChance(rules.combat!, toHit, 20, mode, undefined, undefined, rules.resolution.outcomes);
+    const near = play(
+      rules,
+      state,
+      { actorId: "ogre", optionId: "combo", targetIds: ["dummy", "dummy"] },
+      ...Array<number>(8).fill(16),
+    );
+    const modes = attacksIn(near.events).map((event) => event.mode);
+    const beside = [9, 4, -1, -1].reduce((sum, toHit, index) => sum + chance(toHit, modes[index] ?? modes[1]), 0);
+    assert.equal(worth(), Math.round(3.5 * beside * 100) / 100, "in reach, each takes its place");
+    for (const id of ["dummy", "dummy2"]) Object.assign(who(state, id), { x: 8 });
+    const far = play(rules, state, { actorId: "ogre", optionId: "combo", targetIds: ["dummy", "dummy"] }, 12, 12);
+    const rolls = attacksIn(far.events);
+    assert.deepEqual(rolls.map(read), [{ total: 21, bonuses: [] }], "the last spit alone, at no penalty");
+    assert.equal(worth(), Math.round(3.5 * chance(9, rolls[0]!.mode) * 100) / 100, "and the forecast reads it so");
+  }
+
   // One use at two targets is one attack: the same penalty on each roll.
   {
     const first = strikes(rules, ogreFight(rules), "sword", [12]);
@@ -1144,7 +1185,8 @@ try {
     assert.equal(who(step.state, "ogre").flags.attacks, 3, "and not counted");
     // Its next turn begins from none.
     let next = step.state;
-    while (next.order[next.turn] !== "ogre") {
+    for (let turns = 0; next.order[next.turn] !== "ogre"; turns++) {
+      assert.ok(turns < next.order.length, `the round stopped at ${next.order[next.turn]}`);
       next = play(rules, next, { actorId: next.order[next.turn]!, optionId: "end-turn", targetIds: [] }).state;
     }
     assert.equal(who(next, "ogre").flags.attacks, undefined);
@@ -1384,7 +1426,8 @@ try {
         12,
       );
       const made = attacksIn(step.events);
-      while (asks && step.state.window?.trigger.kind === "hit") {
+      for (let asked = 0; asks && step.state.window?.trigger.kind === "hit"; asked++) {
+        assert.ok(asked < 3, `window ${step.state.window.id} is still open after three hits`);
         pass("hit");
         made.push(...attacksIn(step.events));
       }
@@ -1755,7 +1798,8 @@ try {
     const choice = { actorId: "lich", optionId: "lair>lairmulti", targetIds: ["page"], window: state.window!.id };
     let step = play(rules, state, choice, 13);
     const made = attacksIn(step.events);
-    while (step.state.window?.trigger.kind === "hit") {
+    for (let asked = 0; step.state.window?.trigger.kind === "hit"; asked++) {
+      assert.ok(asked < 3, `window ${step.state.window.id} is still open after three hits`);
       const saved = JSON.parse(JSON.stringify(step.state)) as RulesetEncounterState;
       step = play(rules, saved, { actorId: "page", optionId: "pass", targetIds: [], window: saved.window!.id }, 13);
       made.push(...attacksIn(step.events));
@@ -1892,9 +1936,7 @@ try {
       const third = longsword(rule, whirl.state, 16, 16);
       const last = attacksIn(third.events).find((event) => event.actorId === "hero")!;
       if (keyed) {
-        for (const event of swings) assert.equal(read(event).bonuses[0]?.multipleAttack, 2, "the second attack, twice");
-        assert.equal(read(swings[0]!).bonuses.length, 1);
-        assert.equal(read(swings[0]!).bonuses[0]!.value, read(swings[1]!).bonuses[0]!.value, "the same step each");
+        for (const event of swings) assert.deepEqual(read(event).bonuses, [place(2, -5)], "the second attack, twice");
         assert.deepEqual(read(last).bonuses, [place(3, -10)], "Strike, Whirl, Strike: 0, -5, -10");
         assert.equal(who(whirl.state, "hero").flags.attacks, 2, "the area is counted once");
       } else {
@@ -1987,7 +2029,8 @@ try {
     ) => {
       let step = { state, events: [] as RulesetCombatEvent[] };
       const all: RulesetCombatEvent[] = [];
-      while (step.state.window && step.state.window.waiting[0] === "dummy") {
+      for (let asked = 0; step.state.window && step.state.window.waiting[0] === "dummy"; asked++) {
+        assert.ok(asked < 2, `window ${step.state.window.id} is still open after two answers`);
         step = answer(rule, step.state, how, saved, ...faces);
         all.push(...step.events);
       }
@@ -3041,6 +3084,11 @@ try {
       const dropped = structuredClone(cheaper);
       who(dropped, "hero").dropped = [{ key: "attack:9:9", label: "Jab" }];
       refuses(dropped, "lend:pet:claw", "short-budget");
+      // Nor does one the lender could not choose on this turn: a lair's, on another count.
+      const lair = structuredClone(cheaper);
+      who(lair, "hero").actions.find((one) => one.label === "Jab")!.lair = true;
+      assert.equal(lent(lair), undefined, "a lair attack pays for nothing on its holder's own turn");
+      refuses(lair, "lend:pet:claw", "short-budget");
       const jabbed = give(cheaper);
       assert.deepEqual([left(jabbed), who(jabbed, "hero").strikesLeft], [0, undefined], "its own price and strikes");
       // One out of another budget is no attack action, and does not stand in.

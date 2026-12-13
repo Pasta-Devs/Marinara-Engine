@@ -3344,12 +3344,24 @@ function forecastFor(
     // The attacks of the turn made before the next strike (1.856): what the actor has made, and each
     // strike of the sequence that rolls to hit after the ones before it, as the roll counts them.
     let placed = rulesetAttacksMade(state, actor);
-    const total = action.sequence.reduce((sum, step) => {
+    // The steps that will not be made, so nothing that follows one hitting (1.643) is either.
+    const unmade = new Set<number>();
+    const total = action.sequence.reduce((sum, step, index) => {
+      if (step.ifHit !== undefined && unmade.has(step.ifHit)) {
+        unmade.add(index);
+        return sum;
+      }
       const part = byId.get(step.actionId);
-      if (step.skipped || !rulesetSequencePartAvailable(actor, part) || spent.has(part.id)) return sum;
+      if (step.skipped || !rulesetSequencePartAvailable(actor, part) || spent.has(part.id)) {
+        unmade.add(index);
+        return sum;
+      }
       // Read against one target, a part that cannot reach them lands nothing on them: a captain's
       // scimitars at somebody across the field.
-      if (against && rulesetPositionOf(against) && rulesetGap(actor, against) > rulesetActionReach(part)) return sum;
+      if (against && rulesetPositionOf(against) && rulesetGap(actor, against) > rulesetActionReach(part)) {
+        unmade.add(index);
+        return sum;
+      }
       // Rolled for (1.643): what its dice come to on average.
       let strikes = step.dice ? rulesetStepAverageTimes(step) : rulesetStepTimes(actor, step);
       if (part.uses) {
@@ -3358,6 +3370,7 @@ function forecastFor(
         strikes = Math.min(strikes, uses);
         usesLeft.set(key, uses - strikes);
       }
+      if (strikes <= 0) unmade.add(index);
       if (part.recharge && strikes > 0) {
         strikes = 1;
         spent.add(part.id);
@@ -5628,7 +5641,7 @@ export function rulesetLentAttack(
 /**
  * The attack action given up for a called creature's (1.488): `first`, and `base`, what it is paid for as.
  * With no strike in hand it is paid for now, so where the first costs more than is left, another out of the
- * same budget that can be paid and made stands in for it (1.856).
+ * same budget that can be paid and chosen on this turn stands in for it (1.856).
  */
 export function rulesetLendingAttack(
   definition: RulesetDefinition,
@@ -5643,9 +5656,13 @@ export function rulesetLendingAttack(
   if (!first) return {};
   const payable = (entry: RulesetCombatAction) => rulesetCanPay(actor, entry.budget, rulesetActionPrice(entry));
   if ((actor.strikesLeft ?? 0) > 0 || payable(first)) return { first, base: first };
+  const combat = definition.combat;
   const base = own.find(
     (entry) =>
-      entry.budget === first.budget && payable(entry) && rulesetActionAvailable(actor, entry, state, definition),
+      entry.budget === first.budget &&
+      payable(entry) &&
+      !!combat &&
+      optionFrom(definition, combat, state, actor, entry) !== null,
   );
   return { first, base };
 }
