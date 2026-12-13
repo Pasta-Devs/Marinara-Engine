@@ -72,6 +72,7 @@ if (process.platform !== "win32") {
         "-c",
         `
     date() { printf '%s\\n' "$FIXTURE_NOW"; }
+    node() { printf '%s\\n' "e2e/fixture.e2e.ts"; }
     pnpm() { printf '%s\\n' "$@"; }
     ${shardScript}
   `,
@@ -95,6 +96,7 @@ if (process.platform !== "win32") {
     const result = runShard(minutes, elapsedSeconds);
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, new RegExp(`--global-timeout=${expectedMs}\\n`, "u"));
+    assert.match(result.stdout, /e2e\/fixture\.e2e\.ts\n/u, "the dealt files must reach Playwright");
   }
   for (const elapsedSeconds of [2400, 2700]) {
     const result = runShard(40, elapsedSeconds);
@@ -116,10 +118,14 @@ try {
   assert.match(canonical, /scripts\/regressions\/tooling\/regression-timeout-policy\.regression\.mjs/);
   assert.equal(list(join(linkedScripts, "run-regressions.mjs")), canonical);
   for (const count of ["0", "two"]) {
-    const rejected = spawnSync(process.execPath, [join(scripts, "run-regressions.mjs"), "--list", "--concurrency", count], {
-      encoding: "utf8",
-      timeout: 10_000,
-    });
+    const rejected = spawnSync(
+      process.execPath,
+      [join(scripts, "run-regressions.mjs"), "--list", "--concurrency", count],
+      {
+        encoding: "utf8",
+        timeout: 10_000,
+      },
+    );
     assert.equal(rejected.status, 1, `--concurrency ${count} must be refused`);
     assert.match(rejected.stderr, /--concurrency <n>/u);
   }
@@ -130,10 +136,14 @@ try {
   // The node-shards matrix in .github/workflows/playwright.yml.
   const shardCount = 8;
   const shards = Array.from({ length: shardCount }, (_, offset) => offset + 1).map((index) =>
-    execFileSync(process.execPath, [join(scripts, "run-regressions.mjs"), "--list", "--shard", `${index}/${shardCount}`], {
-      encoding: "utf8",
-      timeout: 10_000,
-    })
+    execFileSync(
+      process.execPath,
+      [join(scripts, "run-regressions.mjs"), "--list", "--shard", `${index}/${shardCount}`],
+      {
+        encoding: "utf8",
+        timeout: 10_000,
+      },
+    )
       .trim()
       .split("\n"),
   );
@@ -142,7 +152,11 @@ try {
   assert.deepEqual(shards, deal(everyFile, shardCount), "each shard job deals as the runner does");
   const slowest = [...everyFile].sort((a, b) => regressionMs(b) - regressionMs(a)).slice(0, shardCount);
   for (const [index, shard] of shards.entries()) {
-    assert.equal(shard.filter((file) => slowest.includes(file)).length, 1, `shard ${index + 1} takes one of the slowest files`);
+    assert.equal(
+      shard.filter((file) => slowest.includes(file)).length,
+      1,
+      `shard ${index + 1} takes one of the slowest files`,
+    );
   }
   // At any shard count every file runs exactly once, the deal is the same whatever order the files were found in, and
   // the longest shard is longer than the shortest by no more than the longest file.
@@ -157,7 +171,10 @@ try {
   // Files measured at 0 ms still spread over the shards instead of all landing on the first.
   const instant = everyFile.filter((file) => regressionMs(file) === 0);
   for (const total of [2, 3].filter((count) => count <= instant.length)) {
-    assert.ok(deal(instant, total).every((shard) => shard.length > 0), `${total} shards each get a 0 ms file`);
+    assert.ok(
+      deal(instant, total).every((shard) => shard.length > 0),
+      `${total} shards each get a 0 ms file`,
+    );
   }
   for (const value of ["0/4", "5/4", "1", "a/b"]) {
     const rejected = spawnSync(process.execPath, [join(scripts, "run-regressions.mjs"), "--list", "--shard", value], {

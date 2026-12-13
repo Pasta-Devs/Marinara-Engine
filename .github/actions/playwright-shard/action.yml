@@ -84,12 +84,32 @@ runs:
             exit 1
           fi
         fi
+        # Deal spec files by measured time: --shard splits by test count in file order, so the slow game specs
+        # land together. The listing names the project's current files, including ones with no time recorded yet.
+        selection=(--shard=${{ inputs.shard }}/${{ inputs.total-shards }})
+        if (( ${{ inputs.total-shards }} > 1 )); then
+          if ! files=$(node scripts/e2e-shard.mjs \
+            --project=${{ inputs.project }} \
+            --shard=${{ inputs.shard }} \
+            --total=${{ inputs.total-shards }}); then
+            echo "::error::e2e-shard.mjs could not list ${{ inputs.project }}'s spec files." >&2
+            exit 1
+          fi
+          selection=()
+          while IFS= read -r file; do
+            if [[ -n "$file" ]]; then selection+=("$file"); fi
+          done <<< "$files"
+          if [[ -z "${selection[0]}" ]]; then
+            echo "::error::e2e-shard.mjs dealt no spec files to ${{ inputs.project }} shard ${{ inputs.shard }}." >&2
+            exit 1
+          fi
+        fi
         pnpm exec playwright test -c playwright.config.ts \
           --project=${{ inputs.project }} \
           --fully-parallel --workers=1 \
           --reporter=github,list,json \
           --global-timeout="$timeout_ms" \
-          --shard=${{ inputs.shard }}/${{ inputs.total-shards }}
+          "${selection[@]}"
 
     # Only a full run started by workflow_dispatch (the nightly or a manual run) reports, and its report compares the
     # results with the previous such run. The shard keeps only each test's status, or a placeholder when Playwright
