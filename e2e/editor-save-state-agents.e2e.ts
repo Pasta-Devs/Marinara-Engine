@@ -523,7 +523,7 @@ test("a built-in agent keeps edits made while its first save creates its row", a
       useUIStore.getState().openAgentDetail(agentType);
     }, type);
     const status = page.locator(".mari-editor-header .mari-editor-status");
-    const maxTokens = page.locator('input[type="number"][placeholder="4096"]');
+    const maxTokens = page.locator('input[placeholder="4096"]');
     await maxTokens.fill("5000");
     await expect(status).toHaveAttribute("data-state", "dirty");
     const pendingSave = page.waitForRequest(
