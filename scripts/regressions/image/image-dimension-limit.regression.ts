@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { generateImage } from "../../../packages/server/src/services/image/image-generation.js";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const requests: Array<Record<string, unknown>> = [];
@@ -9,16 +9,14 @@ let limit = 1440;
 let status = 400;
 let keepFailing = false;
 let errorMessage: string | undefined;
-const server = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
+const server = await startFakeProvider((request, response, raw) => {
   // NanoGPT reads its model list first; without one, the request keeps its pixel size.
   if (request.url?.startsWith("/v1/image-models")) {
     response.statusCode = 404;
     response.end();
     return;
   }
-  const body = JSON.parse(Buffer.concat(chunks).toString()) as Record<string, unknown>;
+  const body = JSON.parse(raw) as Record<string, unknown>;
   requests.push(body);
   const dimensions = String(body.size).split("x").map(Number);
   const dimension = dimensions[axis === "width" ? 0 : 1]!;
@@ -36,12 +34,9 @@ const server = createServer(async (request, response) => {
     response.end(JSON.stringify({ data: [{ b64_json: png }] }));
   }
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 try {
-  const address = server.address();
-  assert.ok(address && typeof address === "object");
   const generate = (backend: string, width = 1024, height = 1536) =>
-    generateImage(backend, `http://127.0.0.1:${address.port}/v1`, "fixture-key", backend, {
+    generateImage(backend, `${server.origin}/v1`, "fixture-key", backend, {
       model: "flux-2-pro",
       prompt: "a moonlit laboratory",
       negativePrompt: "letters",
@@ -109,6 +104,6 @@ try {
     );
   }
 } finally {
-  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  await server.close();
 }
 console.info("Image dimension limit regression passed");

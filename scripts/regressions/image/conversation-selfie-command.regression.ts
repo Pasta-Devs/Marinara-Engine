@@ -14,15 +14,12 @@
 // - an activated lorebook entry's picture goes only to an image connection that takes references, and never to one
 //   that would start the picture from it.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const fixtureDir = mkdtempSync(join(tmpdir(), "marinara-conversation-selfie-command-"));
-process.env.DATA_DIR = fixtureDir;
-process.env.FILE_STORAGE_DIR = join(fixtureDir, "storage");
+const store = makeTempStore("conversation-selfie-command");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.IMAGE_LOCAL_URLS_ENABLED = "true";
@@ -30,7 +27,7 @@ process.env.LOG_LEVEL = "silent";
 
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { galleryRoutes } = await import("../../../packages/server/src/routes/gallery.routes.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
@@ -65,10 +62,8 @@ const initImages: string[] = [];
 const negativePrompts: string[] = [];
 let nativeCanvas: unknown;
 let nativeImageWire = "";
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw);
   response.setHeader("content-type", "application/json");
   if (request.url?.startsWith("/fail/")) {
     response.statusCode = 500;
@@ -114,15 +109,12 @@ const chats = createChatsStorage(db);
 const characters = createCharactersStorage(db);
 const characterGallery = createCharacterGalleryStorage(db);
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
   const connections = createConnectionsStorage(db);
   const writer = (name: string, path: string) =>
     connections.create({
       name,
       provider: "custom",
-      baseUrl: `http://127.0.0.1:${address.port}${path}`,
+      baseUrl: `${provider.origin}${path}`,
       model: "fixture",
       apiKey: "fixture",
     });
@@ -131,7 +123,7 @@ try {
   const image = await connections.create({
     name: "Image fixture",
     provider: "image_generation",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "dall-e-3",
     imageService: "openai",
     imageGenerationSource: "openai",
@@ -264,7 +256,7 @@ try {
   const a1111 = await connections.create({
     name: "A1111 fixture",
     provider: "image_generation",
-    baseUrl: `http://127.0.0.1:${address.port}`,
+    baseUrl: provider.origin,
     model: "fixture",
     imageService: "automatic1111",
     imageGenerationSource: "automatic1111",
@@ -280,7 +272,7 @@ try {
   const xai = await connections.create({
     name: "xAI fixture",
     provider: "image_generation",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "grok-imagine-image",
     imageService: "xai",
     imageGenerationSource: "xai",
@@ -381,7 +373,7 @@ try {
   const downImage = await connections.create({
     name: "Image that fails",
     provider: "image_generation",
-    baseUrl: `http://127.0.0.1:${address.port}/fail/v1`,
+    baseUrl: `${provider.origin}/fail/v1`,
     model: "dall-e-3",
     imageService: "openai",
     imageGenerationSource: "openai",
@@ -804,7 +796,7 @@ try {
   const nativeConnection = await connections.create({
     name: "Gemini 4K selfies",
     provider: "image_generation",
-    baseUrl: `http://127.0.0.1:${address.port}/v1beta/models/${model}:generateContent`,
+    baseUrl: `${provider.origin}/v1beta/models/${model}:generateContent`,
     model,
     imageService: "gemini_image",
     apiKey: "fixture",
@@ -835,7 +827,7 @@ try {
   const nativeRow = (await createGalleryStorage(db).listByChatId(conversation.id)).find((row) => row.model === model);
   assert.ok(nativeRow, "the command must store a selfie when its response exceeds the buffered limit");
   assert.deepEqual([nativeRow.width, nativeRow.height], [3072, 5504]);
-  const stored = await sharp(join(fixtureDir, "gallery", nativeRow.filePath)).metadata();
+  const stored = await sharp(join(store.dir, "gallery", nativeRow.filePath)).metadata();
   assert.deepEqual([stored.width, stored.height], [nativeRow.width, nativeRow.height]);
 
   // Debug mode logs the system prompt the prompt writer is given.
@@ -855,9 +847,7 @@ try {
   );
   console.info("Conversation selfies use the chat's prompt writer, log in debug mode and handle group shots.");
 } finally {
-  provider.closeAllConnections();
   await app.close();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
-  await closeDB();
-  rmSync(fixtureDir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }
