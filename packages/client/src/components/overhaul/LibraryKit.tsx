@@ -5,7 +5,7 @@
 // and keeping them tidy, so the new layout has what the classic panels had:
 //   • Select: checkboxes, then one bar at the bottom (Move to, Export, Delete…)
 //   • "⋯" on each row or card (and right-click / long-press): one shared order
-//     (row-menu-order.ts): Open, Rename, Duplicate, Tags, Move to folder, …, Delete
+//     (row-menu-order.ts): Open, Rename, Tags, Duplicate, Move to folder, …, Delete
 //   • Folders: collapsible groups above the loose items, + New folder
 //   • My order: drag rows into your own order (no grip handle: the whole row)
 // Folder data stays where the classic panels keep it, so both layouts agree.

@@ -1,5 +1,5 @@
 // Row ⋯ menus: every Library section, the chat list and the editors list the same actions in one order (QC panel 7,
-// p2-08): Open, Rename, Duplicate, Tags, Move to folder, Favorite, defaults, the section's own actions, Export,
+// p2-08; panel 8, p2-05): Open, Rename, Tags, Duplicate, Move to folder, Favorite, defaults, the section's own actions, Export,
 // Select, then Delete last, whatever order a page builds them in.
 import assert from "node:assert/strict";
 
@@ -8,7 +8,7 @@ const { orderRowMenu, rowMenuSlot } =
 
 const keys = (list: { key: string }[]) => list.map((action) => action.key);
 
-// Characters build Duplicate, Move, Tags, Favorite, Export, Select, Delete: Tags comes before Move.
+// Characters build Duplicate, Move, Tags, Favorite, Export, Select, Delete: Tags comes right after Rename.
 assert.deepEqual(
   keys(
     orderRowMenu([
@@ -21,7 +21,7 @@ assert.deepEqual(
       { key: "delete" },
     ]),
   ),
-  ["dup", "tags", "move", "fav", "export", "select", "delete"],
+  ["tags", "dup", "move", "fav", "export", "select", "delete"],
 );
 
 // Chats build Pin first and Export before Move: Rename leads, Pin sits in the Favorite slot, Delete stays last.
