@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, readdir, rm, stat } from "node:fs/promises";
+import { existsSync, renameSync, writeFileSync } from "node:fs";
+import { mkdtemp, mkdir, readFile, readdir, rename, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
@@ -72,17 +73,28 @@ try {
   // A rename Windows refuses for a moment (a scanner holding the file) is retried; other errors are not.
   const busy = (code: string) => Object.assign(new Error(code), { code });
   let calls = 0;
-  await renameWithRetry("from", "to", async () => {
+  const from = join(scratch, "retry-from");
+  const to = join(scratch, "retry-to");
+  writeFileSync(from, "moved");
+  await renameWithRetry(from, to, async (source, destination) => {
     calls += 1;
     if (calls === 1) throw busy("EPERM");
+    await rename(source, destination);
   });
   assert.equal(calls, 2);
+  assert.equal(await readFile(to, "utf8"), "moved");
+  assert.equal(existsSync(from), false);
   calls = 0;
-  renameWithRetrySync("from", "to", () => {
+  writeFileSync(from, "moved again");
+  renameWithRetrySync(from, to, (source, destination) => {
     calls += 1;
     if (calls < 3) throw busy("EBUSY");
+    renameSync(source, destination);
   });
   assert.equal(calls, 3);
+  assert.equal(await readFile(to, "utf8"), "moved again");
+  assert.equal(existsSync(from), false);
+  await rm(to);
   calls = 0;
   await assert.rejects(
     renameWithRetry("from", "to", async () => {
