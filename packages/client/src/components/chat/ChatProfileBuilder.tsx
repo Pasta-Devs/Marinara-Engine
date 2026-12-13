@@ -70,7 +70,7 @@ import {
   useUpdateChatPreset,
 } from "../../hooks/use-chat-presets";
 import { useUIStore } from "../../stores/ui.store";
-import { useOverhaulLook, useOverhaulMobile } from "../../stores/overhaul.store";
+import { useOverhaulLook } from "../../stores/overhaul.store";
 import { OvEditorHead, OvEyebrow, OvRow } from "../overhaul/EditorChrome";
 import { OvSeg } from "../overhaul/LoreEntryParts";
 import { Checkbox } from "../ui/Checkbox";
@@ -260,7 +260,6 @@ function ChatProfileBuilderBody({
   // New layout, Library > Settings profiles: the shared editor header, Save only saves, and choosing
   // chats is its own "Use in chats" step instead of following every Save.
   const overhaulPage = useOverhaulLook() && variant === "page";
-  const overhaulMobile = useOverhaulMobile();
   const fieldId = useId();
   const canDrag = !window.matchMedia("(pointer: coarse), (max-width: 639px)").matches;
   const imageStyleProfiles = useUIStore((s) => s.imageStyleProfiles.profiles);
@@ -923,18 +922,20 @@ function ChatProfileBuilderBody({
                   <Users size={13} aria-hidden="true" />
                   {t("ui.overhaul.profiles.useInChats")}
                 </button>
-                {/* Phones: Export moves to ⋯ so Use in chats and Save share one line. */}
-                {onExport && profile && !overhaulMobile ? (
-                  <button type="button" className="ov-edbtn" onClick={onExport}>
-                    <Upload size={13} aria-hidden="true" />
-                    {t("chat.advancedMemory.export")}
-                  </button>
-                ) : null}
               </>
             }
             menu={[
               { label: "Back to Chat setups", onSelect: onClose },
-              ...(onExport && profile && overhaulMobile ? [{ label: "Export", onSelect: onExport }] : []),
+              // Export lives in ⋯ in every editor (QC panel 8, V-84).
+              ...(onExport && profile
+                ? [
+                    {
+                      label: t("chat.advancedMemory.export"),
+                      icon: <Upload size={13} aria-hidden="true" />,
+                      onSelect: onExport,
+                    },
+                  ]
+                : []),
               ...(onDelete && profile ? [{ label: "Delete chat setup", danger: true, onSelect: onDelete }] : []),
             ]}
           />

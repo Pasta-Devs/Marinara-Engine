@@ -350,16 +350,18 @@ export function ToolEditor() {
           }}
           meta={EXEC_TYPES.find((e) => e.value === localExecType)?.label}
           save={{ dirty: dirty || isNew, saving: isPending, error: !!saveError, onSave: () => void handleSave() }}
-          actions={
-            dbTool ? (
-              <button type="button" className="ov-edbtn" onClick={() => void handleExport()}>
-                <Upload size={13} aria-hidden="true" />
-                {localizeUi("chat.advancedMemory.export")}
-              </button>
-            ) : null
-          }
           menu={[
             { label: "Back to Custom tools", onSelect: handleClose },
+            // Export lives in ⋯ in every editor (QC panel 8, V-84).
+            ...(dbTool
+              ? [
+                  {
+                    label: localizeUi("chat.advancedMemory.export"),
+                    icon: <Upload size={13} aria-hidden="true" />,
+                    onSelect: () => void handleExport(),
+                  },
+                ]
+              : []),
             ...(dbTool ? [{ label: "Delete tool", danger: true, onSelect: () => void handleDelete() }] : []),
           ]}
         />

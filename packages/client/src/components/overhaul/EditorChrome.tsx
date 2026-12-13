@@ -34,7 +34,7 @@ function naturalWidth(el: HTMLElement) {
     (parseFloat(style.borderLeftWidth) || 0) +
     (parseFloat(style.borderRightWidth) || 0);
   const least = parseFloat(style.minWidth) || 0;
-  if (el instanceof HTMLInputElement) {
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
     measureCanvas ??= document.createElement("canvas");
     const context = measureCanvas.getContext("2d");
     if (!context) return el.scrollWidth;
@@ -125,11 +125,6 @@ export type OvEditorSave = {
   error?: boolean;
   /** Extra reason the Save button can't be pressed (a validation error). */
   disabled?: boolean;
-  /**
-   * Keeps the room of the "Unsaved changes" note while everything is saved, so a tight header's buttons don't
-   * jump to a second row each time it appears (the Lorebook editor, QC panel 3, p3-16).
-   */
-  steady?: boolean;
   /**
    * The card editors' Save version: a ⌄ joined to Save opens Save and "Save version (v1.0 → v1.1)". Save keeps the
    * card's number; only Save version raises it (QC panel 6, p3-06/p6-13).
@@ -228,35 +223,36 @@ export function OvEditorHead({
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
   }, [menuOpen]);
-  // Save (with the state and ⋯) always stays on the title row. Only the editor's own buttons move to a
-  // second line, and only when the whole row would cut the title short (user panel 3, PV3).
+  // The name and its meta line sit in one block that wraps (QC panel 8, V-84), with every button to its right. Only
+  // when the buttons would leave the name less than about 16rem (or less than it needs) do they move to a second
+  // line under it, so a short name never wraps for nothing and a long one is never cut off.
   const rowRef = useRef<HTMLDivElement | null>(null);
   const [split, setSplit] = useState(false);
   useLayoutEffect(() => {
     const row = rowRef.current;
     if (!row || mobile) return;
     const measure = () => {
-      const secondary = row.querySelector<HTMLElement>(".ov-edhead__secondary");
-      if (!secondary) {
+      const name = row.querySelector<HTMLElement>(":scope > .ov-edhead__name");
+      const titleEl = name?.querySelector<HTMLElement>(".ov-edhead__title");
+      if (!name || !titleEl) {
         setSplit(false);
         return;
       }
       const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
-      let needed = 0;
+      let others = 0;
       let count = 0;
       for (const child of Array.from(row.children) as HTMLElement[]) {
-        // Natural widths: the title and meta report their full text even while cut short or given a whole line.
-        const width = child.matches(".ov-edhead__title, .ov-edhead__meta")
-          ? naturalWidth(child)
-          : child.classList.contains("ov-edhead__secondary")
-            ? contentWidth(child)
-            : child.getBoundingClientRect().width;
-        needed += width;
         count += 1;
+        if (child === name) continue;
+        others += child.classList.contains("ov-edhead__actions")
+          ? contentWidth(child)
+          : child.getBoundingClientRect().width;
       }
-      needed += gap * Math.max(0, count - 1);
+      const room = row.clientWidth - others - gap * Math.max(0, count - 1);
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const wanted = Math.min(naturalWidth(titleEl), 16 * rem);
       // A few pixels of slack, so a row right at the edge doesn't flip back and forth.
-      setSplit((was) => (was ? needed > row.clientWidth - 8 : needed > row.clientWidth + 1));
+      setSplit((was) => (was ? room < wanted + 8 : room < wanted - 1));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -351,13 +347,22 @@ export function OvEditorHead({
           name: title || titlePlaceholder || localizeUi("connections.accounts.editor.name"),
         })}
       </h1>
-      <input
-        className="ov-edhead__title"
-        value={title}
-        placeholder={titlePlaceholder}
-        onChange={(event) => onTitleChange(event.target.value)}
-        aria-label={titlePlaceholder || localizeUi("connections.accounts.editor.name")}
-      />
+      {mobile ? (
+        <input
+          className="ov-edhead__title"
+          value={title}
+          placeholder={titlePlaceholder}
+          onChange={(event) => onTitleChange(event.target.value)}
+          aria-label={titlePlaceholder || localizeUi("connections.accounts.editor.name")}
+        />
+      ) : (
+        <OvTitleField
+          value={title}
+          placeholder={titlePlaceholder}
+          onChange={onTitleChange}
+          label={titlePlaceholder || localizeUi("connections.accounts.editor.name")}
+        />
+      )}
     </>
   ) : (
     <h1 className="ov-edhead__title">{title || titlePlaceholder}</h1>
@@ -446,8 +451,10 @@ export function OvEditorHead({
       <EditorCrumbs items={trail} />
       <div ref={rowRef} className={cn("ov-edhead__row", split && "is-split")}>
         {lead ? <span className="ov-edhead__lead">{lead}</span> : null}
-        {titleNode}
-        {meta ? <span className="ov-edhead__meta">{meta}</span> : null}
+        <div className="ov-edhead__name">
+          {titleNode}
+          {meta ? <p className="ov-edhead__meta">{meta}</p> : null}
+        </div>
         {actions ? <div className="ov-edhead__actions ov-edhead__secondary">{actions}</div> : null}
         <div className="ov-edhead__actions ov-edhead__primary">
           {status}
@@ -459,6 +466,52 @@ export function OvEditorHead({
     </header>
   );
   return slot ? createPortal(head, slot) : head;
+}
+
+/**
+ * The editable name in a computer's editor header: one text box that wraps onto a second line instead of cutting a
+ * long name off (QC panel 8, V-84). Enter does not add a line break; a pasted one becomes a space.
+ */
+function OvTitleField({
+  value,
+  placeholder,
+  onChange,
+  label,
+}: {
+  value: string;
+  placeholder?: string;
+  onChange: (next: string) => void;
+  label: string;
+}) {
+  const ref = useRef<HTMLTextAreaElement | null>(null);
+  // Browsers without field-sizing: grow the box to its text whenever the text or the box's width changes.
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box || globalThis.CSS?.supports?.("field-sizing", "content")) return;
+    const fit = () => {
+      box.style.height = "auto";
+      box.style.height = `${box.scrollHeight}px`;
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [value]);
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      className="ov-edhead__title"
+      value={value}
+      placeholder={placeholder}
+      spellCheck={false}
+      onChange={(event) => onChange(event.target.value.replace(/[\r\n]+/g, " "))}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.preventDefault();
+      }}
+      aria-label={label}
+    />
+  );
 }
 
 /**
@@ -528,7 +581,6 @@ export function OvSaveButton({
   saving,
   error,
   disabled,
-  steady,
   quiet,
   version,
 }: OvEditorSave & {
@@ -554,10 +606,6 @@ export function OvSaveButton({
             : saving
               ? t("chat.settings.inlineEditor.saving")
               : t("editor.save.unsaved")}
-        </span>
-      ) : steady && !quiet ? (
-        <span className="ov-savestate is-clean" aria-hidden="true">
-          {t("editor.save.unsaved")}
         </span>
       ) : null}
       {version ? (

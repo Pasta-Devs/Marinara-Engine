@@ -26,12 +26,8 @@ const chrome = read("components/overhaul/EditorChrome.tsx");
 assert.match(chrome, /if \(busy\) setOpen\(false\)/u, "a save in progress closes the save menu");
 assert.match(chrome, /onClickCapture=\{\(event\) => \{\s*if \(open && !/u, "Save beside the menu closes it");
 
-// p2-21: a header that doesn't fit gives the name a whole line and keeps every button on the next one.
-assert.match(css, /\.ov-edhead__row\.is-split \.ov-edhead__title \{\s*flex: 1 0 100%;/u);
-assert.match(css, /\.ov-edhead__row\.is-split \.ov-edhead__secondary \{\s*order: 1;/u);
-assert.match(css, /\.ov-edhead__row\.is-split \.ov-edhead__primary \{\s*order: 2;/u);
-// The fit check measures the name's own text, or a split header could never become one line again.
-assert.match(chrome, /child\.matches\("\.ov-edhead__title, \.ov-edhead__meta"\)\s*\?\s*naturalWidth\(child\)/u);
+// p2-21 (the header's split into a name line and a button line) was replaced by QC panel 8 V-84: the name wraps
+// beside the buttons instead.
 
 // p3-19 / p7-08: a phone's Save keeps its word and the row wraps instead of covering the tokens pill.
 assert.match(mobileCss, /\.ov-edhead--one > \.ov-edhead__bar:not\(#ovm-x\):not\(#ovm-y\) \{\s*flex-wrap: wrap;/u);

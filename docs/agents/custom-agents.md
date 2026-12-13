@@ -163,7 +163,7 @@ Marinara swaps `editedText` into the reply. The `changes` notes show as a short 
 
 ## Import and export agents
 
-To export one agent, click **Export agent** (the upload icon) in the editor's top bar, or choose **Export** in its **⋯** menu under **Your agents** on **Library → Agents**. The file holds the agent's prompt and settings, never custom-tool definitions. To export several at once, click **Select** (the check icon next to the **Agents** title), pick agents under **Your agents**, and click **Export** in the bar at the bottom. The same **⋯** menu also has **Duplicate** and **Delete**.
+To export one agent, choose **Export** in the **⋯** menu at the top of its editor, or choose **Export** in its **⋯** menu under **Your agents** on **Library → Agents**. The file holds the agent's prompt and settings, never custom-tool definitions. To export several at once, click **Select** (the check icon next to the **Agents** title), pick agents under **Your agents**, and click **Export** in the bar at the bottom. The same **⋯** menu also has **Duplicate** and **Delete**.
 
 External imports are locked by default.
 

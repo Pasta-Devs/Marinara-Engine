@@ -36,11 +36,11 @@ A lorebook feeds the AI only when it is active in the open chat. There are three
 
 | Way | Where you set it | Active in |
 | --- | --- | --- |
-| Global | The **Linked to:** switch in **Book settings**, turned to **Global, every chat** | Every chat |
+| Global | The **Active in every chat (global)** switch in **Book settings**, turned on | Every chat |
 | Linked | **Linked Characters** and **Linked Personas** in **Book settings**, or the character or persona editor | Chats with that character or persona |
 | Added to one chat | **Chat settings → Lorebooks** | That chat only |
 
-A lorebook cannot be both global and linked. With the switch on **Linked only**, **Scope** says where it is active. Turning it to **Global, every chat** clears its character and persona links when you save.
+A lorebook cannot be both global and linked. With the switch off (**Off: only where it is linked below**), the text beside the switch says where it is active, for example **Not active anywhere yet**. Turning it on clears its character and persona links when you save.
 
 An active lorebook still needs its **Enabled** switch on. For linking, see [Linking Lorebooks to Characters and Personas](linking-to-characters.md).
 
@@ -57,10 +57,10 @@ Open a lorebook and click **Book settings** at the top to set how the whole lore
 
 Tokens are small pieces of text that models count; about three-quarters of a word in English. For what each limit does, and what recursion means, see [Lorebook Token Budgets and Recursion](token-budgets.md).
 
-**Book settings** also has these switches.
+**Book settings** also has these switches. **Enabled** and **Active in every chat (global)** are full-width rows under **Tags**, with the switch on the right, as in Settings.
 
-- **Enabled** turns the whole lorebook on or off. It is on by default.
-- **Linked to:** set to **Global, every chat** makes the lorebook active in every chat.
+- **Enabled** (**Entries can activate**) turns the whole lorebook on or off. It is on by default.
+- **Active in every chat (global)** makes the lorebook active in every chat.
 - **Recursive** lets an activated entry's text trigger more entries. It is off by default.
 - **Vectors** lets entries also match by meaning. It is off by default, and keywords still work either way.
 
@@ -70,7 +70,7 @@ The **Semantic search (embeddings)** panel below the switches is covered in [Sem
 
 The picture shows on the **Lorebooks** page (the table and the gallery tiles) and in the lorebook pickers.
 
-1. Open the lorebook and click **Book settings**. **Picture** sits beside **Enabled**.
+1. Open the lorebook and click **Book settings**. **Picture** sits beside **Name** and **Category** (under them in a narrow window).
 2. Click **Upload** (or **Replace**) and pick a file, or click **Generate with AI** to create a cover with your image generation connection. **Generate with AI** shows once you set one up.
 3. Click **Adjust crop** (or the small picture). Drag the square on the picture to choose the part that shows, and drag its corners to resize it.
 4. Click **Save**.

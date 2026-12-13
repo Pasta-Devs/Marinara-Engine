@@ -32,7 +32,7 @@ If the preset has variables, the **Configure preset variables** window opens. Se
 
 The editor does not save by itself. Click **Save** after every change. If you leave with unsaved edits, a warning offers **Keep editing**, **Discard** and **Save & close**.
 
-To export a preset, click **Export** at the top. Marinara asks you to save first if you have unsaved edits. For a file SillyTavern can import, open the **⋯** menu at the top and choose **Export for SillyTavern**. See [Export for SillyTavern](#export-for-sillytavern). To delete it, open the **⋯** menu at the top and choose **Delete preset**. In the classic layout, export is the up-arrow icon (tooltip **Export preset**) and delete is the trash icon.
+To export a preset, open the **⋯** menu at the top and choose **Export**. Marinara asks you to save first if you have unsaved edits. For a file SillyTavern can import, choose **Export for SillyTavern** in the same menu. See [Export for SillyTavern](#export-for-sillytavern). To delete it, open the **⋯** menu at the top and choose **Delete preset**. In the classic layout, export is the up-arrow icon (tooltip **Export preset**) and delete is the trash icon.
 
 ### Export for SillyTavern
 

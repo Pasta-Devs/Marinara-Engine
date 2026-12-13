@@ -704,14 +704,16 @@ export function RegexScriptEditor() {
                     markDirty();
                   }}
                 />
-                <button type="button" className="ov-edbtn" onClick={handleExport}>
-                  <Upload size={13} aria-hidden="true" />
-                  {localizeUi("chat.advancedMemory.export")}
-                </button>
               </>
             }
             menu={[
               { label: "Back to Regex scripts", onSelect: handleClose },
+              // Export lives in ⋯ in every editor (QC panel 8, V-84).
+              {
+                label: localizeUi("chat.advancedMemory.export"),
+                icon: <Upload size={13} aria-hidden="true" />,
+                onSelect: handleExport,
+              },
               {
                 label: localizeUi("ui.overhaul.text.exportForSillyTavern"),
                 onSelect: () =>

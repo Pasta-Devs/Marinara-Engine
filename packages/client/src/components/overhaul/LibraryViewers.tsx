@@ -154,7 +154,6 @@ export type OvViewerKit = {
 
 export function OvViewer({
   title,
-  meta,
   tools,
   listLabel,
   listNote,
@@ -189,7 +188,6 @@ export function OvViewer({
   /** Beside the list's search box (Settings profiles' mode filter). */
   findExtra?: ReactNode;
   title: string;
-  meta: string;
   tools: OvViewerTool[];
   listLabel: string;
   listNote?: string;
@@ -279,7 +277,7 @@ export function OvViewer({
           <AssetsTitle>
             <h1 data-mari-part="page-title">{title}</h1>
           </AssetsTitle>
-          <small>{meta}</small>
+          {/* No count line: the Library list already shows each section's count (QC panel 8, V-85). */}
           {headActions}
         </header>
         {headExtra}
@@ -611,12 +609,10 @@ export function OvRegexViewer({ children }: { children: ReactNode }) {
         : null;
     },
   };
-  const enabledCount = scripts.filter((script) => script.enabled === "true").length;
 
   return (
     <OvViewer
       title={localize("Regex scripts")}
-      meta={`${scripts.length} ${localize(scripts.length === 1 ? "script" : "scripts")} · ${enabledCount} ${localize("enabled")}`}
       parkedField="regexDetailId"
       tools={[
         // New folder first, then Import, as on every other Library page.
@@ -827,12 +823,10 @@ export function OvToolsViewer({ children }: { children: ReactNode }) {
       return tool ? { title: tool.name, actions: rowActions(tool) } : null;
     },
   };
-  const enabledCount = tools.filter((tool) => tool.enabled === "true" || tool.enabled === "1").length;
 
   return (
     <OvViewer
       title={localize("Custom tools")}
-      meta={`${tools.length} ${localize(tools.length === 1 ? "tool" : "tools")} · ${enabledCount} ${localize("on")}`}
       tools={[
         { label: localize("Import"), icon: Download, onClick: () => fileRef.current?.click() },
         ...(tools.length
@@ -903,7 +897,6 @@ export function OvConnectionsViewer({ children }: { children: ReactNode }) {
       standalone: Array<Partial<APIConnection> & { id: string }>;
     };
   }, [accounts, data]);
-  const modelCount = grouped.groups.reduce((sum, group) => sum + group.rows.length, 0) + grouped.standalone.length;
 
   const groups = useMemo<OvViewerGroup[]>(() => {
     const needle = search.trim().toLowerCase();
@@ -1014,13 +1007,10 @@ export function OvConnectionsViewer({ children }: { children: ReactNode }) {
       {body}
     </div>
   );
-  // Models with no account count one each, as in the Library sidebar's Connections count (QC panel 7 p11-17).
-  const accountCount = (accounts?.length ?? 0) + grouped.standalone.length;
 
   return (
     <OvViewer
       title={localize("Connections")}
-      meta={`${accountCount} ${localize(accountCount === 1 ? "connection" : "connections")} · ${modelCount} ${localize(modelCount === 1 ? "model" : "models")}`}
       parkedField="connectionDetailId"
       tools={[
         { label: localize("Import"), icon: Download, onClick: () => openModal("import-connection", { inline: true }) },

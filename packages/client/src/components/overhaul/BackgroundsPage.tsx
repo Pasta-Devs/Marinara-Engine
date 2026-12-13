@@ -166,6 +166,7 @@ export function BackgroundsPage() {
   });
   const searching = !!searchQuery.trim() || pickedTags.length > 0 || favoritesOnly;
   const tagCounts = useMemo(() => countItemTags(backgrounds), [backgrounds]);
+  const favoriteCount = useMemo(() => backgrounds.filter((background) => background.favorite).length, [backgrounds]);
   // Weather and time of day versions (`inn--wx-rain.png`, `inn--tod-night.png`) sit under their plain picture,
   // not in the grid: the plain picture's card counts them and its strip shows them.
   const versionGroups = library.versionGroups;
@@ -340,9 +341,7 @@ export function BackgroundsPage() {
         >
           <span className="ov-card__name-text">{title}</span>
         </button>
-        <p className="ov-card__tags">
-          {background.tags.length ? background.tags.join(", ") : sourceLabel(background)}
-        </p>
+        <p className="ov-card__tags">{background.tags.length ? background.tags.join(", ") : sourceLabel(background)}</p>
       </div>
     );
   };
@@ -450,26 +449,16 @@ export function BackgroundsPage() {
         }
         filters={
           <>
-            {source !== "characters" && (tagCounts.tags.length || pickedTags.length) ? (
+            {/* Favorites is the first choice inside Tags, as on Characters (QC panel 8, V-85). */}
+            {source !== "characters" &&
+            (tagCounts.tags.length || pickedTags.length || favoriteCount || favoritesOnly) ? (
               <TagFilter
                 tags={tagCounts.tags}
                 untagged={tagCounts.untagged}
                 picked={pickedTags}
                 onChange={setPickedTags}
+                favorites={{ count: favoriteCount, on: favoritesOnly, onChange: setFavoritesOnly }}
               />
-            ) : null}
-            {source !== "characters" ? (
-              <button
-                type="button"
-                className={cn("ov-btn", favoritesOnly && "is-on", mobile && "ov-btn--icon")}
-                aria-pressed={favoritesOnly}
-                aria-label={t("ui.panels.backgroundpicker.favorites")}
-                title={t("ui.panels.backgroundpicker.favorites")}
-                onClick={() => setFavoritesOnly((value) => !value)}
-              >
-                {mobile ? <Star size={15} aria-hidden="true" fill={favoritesOnly ? "currentColor" : "none"} /> : null}
-                {mobile ? null : t("ui.panels.backgroundpicker.favorites")}
-              </button>
             ) : null}
             {versionGroups.baseOf.size ? (
               <button
@@ -825,9 +814,7 @@ function BackgroundTable({
                 </td>
                 <td>{sourceLabel(background)}</td>
                 <td>
-                  <span className="ov-table__clip">
-                    {background.tags.length ? background.tags.join(", ") : "—"}
-                  </span>
+                  <span className="ov-table__clip">{background.tags.length ? background.tags.join(", ") : "—"}</span>
                 </td>
                 <td className="ov-table__more">
                   <KitMoreButton label={localize("More actions")} onOpen={(event) => onRowMenu(event, background)} />
