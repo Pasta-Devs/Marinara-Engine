@@ -1,10 +1,14 @@
-/* ─── Ultrawide: Settings and Home (owner, Dec 2: approach B, list + detail) ───
+/* ─── Ultrawide: one wide-screen rule (owner, Dec 2: approach B, list + detail; QC panel 8, V-82) ───
+   From the wide size up, a page keeps its normal content width (--ov-page-max, 82rem), its side panes sit right
+   beside it, and the group is centred, the left-over width split evenly on both sides. Below wide nothing here
+   applies, so 1440, 1920 and 2048 windows look exactly as before.
    The breakpoints are on the main area (container mari-main), so each side of a split view follows its own width.
-     base  : main < 120rem -> nothing here applies; 1440, 1920 and 2048 windows look exactly as before.
-     wide  : 120rem <= main < 170rem (about 2560 windows) -> Settings in 2 columns of whole sections (each at most
-             about 36rem) + Live preview; Home's widgets in 3 columns + the Continue panel (30rem).
-     ultra : main >= 170rem (about 3440 windows) -> Settings in 3 columns + Live preview; Home the same with a
-             wider panel.
+     base  : main < 120rem -> nothing here applies.
+     wide  : 120rem <= main < 170rem (about 2560 windows) -> a 30rem side pane.
+     ultra : main >= 170rem (about 3440 windows) -> a wider side pane where the page has one (Settings, Home).
+   Pages: Settings (Live preview), Home (Continue), Docs (guide list and On this page), a chat with windows docked
+   beside it (Trackers, Chat settings), Professor Mari's page (a reading cap at every width). The Library lists follow
+   the same rule in ultrawide.css.
    The panels themselves render nothing below wide (UwPanel); these rules only place them and the page beside them.
    Phones and tablets never reach these widths, and :root[data-overhaul="mobile"] is left out anyway. */
 #mari-main {
@@ -14,24 +18,31 @@
 /* ── Settings ──
    Centred as one block of the same width on every tab (owner, Dec 8: QC panel 5, X2): the sections plus the Live
    preview's place, so the title and tabs never move when you switch tabs. The page still scrolls at the main area's
-   edges, as the Library pages do. Wide: 2 columns of whole sections (each at most about 36rem) + Live preview;
-   ultra: 3 columns + a wider preview. */
+   edges, as the Library pages do. The sections keep the 82rem page width in two balanced columns, so no column holds
+   a single switch (V-82); the Live preview sits right beside them (30rem, ultra 46rem). With the panel hidden the
+   sections centre on their own. */
 @container mari-main (min-width: 120rem) {
   :root:not([data-overhaul="mobile"]) .ov-settings {
-    --uw-settings-max: 75rem;
+    --uw-settings-max: var(--ov-page-max, 82rem);
     --uw-side: 30rem;
-    --uw-settings-pad: max(2rem, calc((100cqw - var(--uw-settings-max) - var(--uw-side) - 3rem) / 2));
+    --uw-side-gap: 3rem;
+    --uw-settings-pad: max(2rem, calc((100cqw - var(--uw-settings-max) - var(--uw-side) - var(--uw-side-gap)) / 2));
     position: relative;
     padding-right: 0;
     padding-left: 0;
   }
   :root:not([data-overhaul="mobile"]) .ov-settings > .ov-settings__scroll {
-    padding-right: calc(var(--uw-settings-pad) + var(--uw-side) + 3rem);
+    padding-right: calc(var(--uw-settings-pad) + var(--uw-side) + var(--uw-side-gap));
     padding-left: var(--uw-settings-pad);
   }
   :root[dir="rtl"]:not([data-overhaul="mobile"]) .ov-settings > .ov-settings__scroll {
     padding-right: var(--uw-settings-pad);
-    padding-left: calc(var(--uw-settings-pad) + var(--uw-side) + 3rem);
+    padding-left: calc(var(--uw-settings-pad) + var(--uw-side) + var(--uw-side-gap));
+  }
+  /* "Hide panel": nothing is kept for it, and the sections centre on their own. */
+  :root:not([data-overhaul="mobile"]) .ov-settings[data-uw-preview-hidden] {
+    --uw-side: 0rem;
+    --uw-side-gap: 0rem;
   }
   /* Whole sections in two columns (each section stays in one column: break-inside avoid in overhaul.css). */
   :root:not([data-overhaul="mobile"]) .ov-settings__sections {
@@ -56,12 +67,8 @@
   }
 }
 @container mari-main (min-width: 170rem) {
-  :root:not([data-overhaul="mobile"]) .ov-settings {
-    --uw-settings-max: 114rem;
+  :root:not([data-overhaul="mobile"]) .ov-settings:not([data-uw-preview-hidden]) {
     --uw-side: 46rem;
-  }
-  :root:not([data-overhaul="mobile"]) .ov-settings__sections {
-    columns: 3 28rem;
   }
 }
 
@@ -89,16 +96,19 @@
   gap: 0.25rem;
 }
 
-/* ── Home ── */
+/* ── Home ──
+   The widgets keep Home's page width (82rem) at their natural height (aligned to the top, Recent chats ending after
+   its last row), the Continue panel sits right beside them, and the group is centred (V-82). The widgets' scroll
+   area keeps its scrollbar beside them; the panel runs from under the tab strip to the foot of the page. */
 @container mari-main (min-width: 120rem) {
   :root:not([data-overhaul="mobile"]) .mari-home-page[data-uw-continue] {
     --uw-side: 30rem;
+    --uw-home-pad: max(2rem, calc((100cqw - var(--ov-page-max, 82rem) - var(--uw-side) - 3rem) / 2));
     position: relative;
   }
-  /* The widgets take the room left of the panel (their own scrollbar stays beside them) instead of centring at
-     Home's usual width; the panel is docked on the right, from under the tab strip to the foot of the page. */
   .mari-home-page[data-uw-continue] > [data-component="HomeBrowserHub.Content"] {
-    margin-right: calc(var(--uw-side) + 3rem);
+    margin-right: calc(var(--uw-home-pad) + var(--uw-side) + 3rem);
+    margin-left: var(--uw-home-pad);
   }
   :root[data-overhaul]:not([data-overhaul="mobile"])
     .mari-home-page[data-uw-continue]
@@ -106,23 +116,30 @@
     > .relative {
     max-width: none;
     margin: 0;
-    padding-left: 2rem;
+    padding-left: 0;
     padding-right: 0.5rem;
+  }
+  /* Natural height: each card is as tall as its content (the packing still stacks them without gaps). */
+  :root[data-overhaul]:not([data-overhaul="mobile"])
+    .mari-home-page[data-uw-continue]
+    .mari-home-feed-grid
+    > .mari-home-widget {
+    grid-template-rows: auto;
   }
   .mari-home-page[data-uw-continue] > .uw-home-continue {
     position: absolute;
     top: 1.25rem;
-    right: 2rem;
+    right: var(--uw-home-pad);
     bottom: 1.25rem;
     width: var(--uw-side);
   }
   [dir="rtl"] .mari-home-page[data-uw-continue] > [data-component="HomeBrowserHub.Content"] {
-    margin-right: 0;
-    margin-left: calc(var(--uw-side) + 3rem);
+    margin-right: var(--uw-home-pad);
+    margin-left: calc(var(--uw-home-pad) + var(--uw-side) + 3rem);
   }
   [dir="rtl"] .mari-home-page[data-uw-continue] > .uw-home-continue {
     right: auto;
-    left: 2rem;
+    left: var(--uw-home-pad);
   }
 }
 @container mari-main (min-width: 170rem) {
@@ -131,15 +148,15 @@
   }
 }
 /* Chat bubbles (a reply in another chat) sit left of the docked Continue panel instead of over its "Also waiting for
-   you" list (QC panel 4 #50). The panel is right: 2rem and --uw-side wide. */
+   you" list (QC panel 4 #50). The panel is --uw-home-pad from the right edge and --uw-side wide. */
 @container mari-main (min-width: 120rem) {
   :root:not([data-overhaul="mobile"]) main:has(.mari-home-page[data-uw-continue]) > [data-chat-notification-bubbles] {
-    right: calc(30rem + 2.75rem);
+    right: calc(max(2rem, (100cqw - var(--ov-page-max, 82rem) - 33rem) / 2) + 30rem + 0.75rem);
   }
 }
 @container mari-main (min-width: 170rem) {
   :root:not([data-overhaul="mobile"]) main:has(.mari-home-page[data-uw-continue]) > [data-chat-notification-bubbles] {
-    right: calc(46rem + 2.75rem);
+    right: calc(max(2rem, (100cqw - var(--ov-page-max, 82rem) - 49rem) / 2) + 46rem + 0.75rem);
   }
 }
 @container mari-main (min-width: 120rem) {
@@ -239,4 +256,100 @@
 [dir="rtl"] .uw-waiting__meta {
   margin-left: 0;
   margin-right: auto;
+}
+
+/* ── A chat with windows docked beside it (Trackers, Chat settings) ──
+   Below wide the docked columns stay against the sidebar and the chat takes the room between (overhaul.css). From
+   wide up the chat keeps the page width and the docked columns sit right beside it, the group centred in the main
+   area (V-82): Trackers · messages · Chat settings, instead of a window at each far edge. */
+@container mari-main (min-width: 120rem) {
+  :root[data-overhaul="on"] .mari-dock-row[data-dock-columns] > .mari-dock-row__chat {
+    flex: 0 1 var(--ov-page-max, 82rem);
+  }
+}
+
+/* ── Professor Mari's page ──
+   Her replies and the box you write in read at one width on every screen: about 800px, centred (V-99). At 1440 they
+   ran the full 1400px. The header and the scroll area stay full width, so the scrollbar keeps its place. */
+:root[data-overhaul="on"]
+  .ov-mari
+  :is(.mari-transcript-stack, .mari-workspace-question-dock, .mari-workspace-composer) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 50rem;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+/* ── Docs ──
+   From wide up an open guide gets its guide list (with search) at its left and "On this page" at its right, both
+   open beside the sheet, which keeps its reading width; the three are centred as one group (V-82). "Hide panel"
+   under either hides both (remembered like the other wide pages' panels); the guide is then as it is below wide,
+   with its folded outline under the title. */
+@container mari-main (min-width: 120rem) {
+  :root[data-overhaul="on"] .ov-docs[data-uw-panes] {
+    grid-template-columns: minmax(0, 1fr) 17.5rem minmax(0, 54rem) 15rem minmax(0, 1fr);
+    column-gap: 2rem;
+  }
+  :root[data-overhaul="on"] .ov-docs[data-uw-panes] > .ov-docs__reader {
+    grid-row: 1;
+    grid-column: 3;
+    padding-right: 1.5rem;
+    padding-left: 1.5rem;
+  }
+  :root[data-overhaul="on"] .ov-docs[data-uw-panes] > :is(.ov-docs__nav, .ov-docs__side) {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    grid-row: 1;
+    overflow-y: auto;
+    padding: 1.5rem 0 3rem;
+    border: 0;
+  }
+  :root[data-overhaul="on"] .ov-docs[data-uw-panes] > .ov-docs__nav {
+    grid-column: 2;
+  }
+  :root[data-overhaul="on"] .ov-docs[data-uw-panes] > .ov-docs__side {
+    grid-column: 4;
+  }
+  [dir="rtl"] .ov-docs[data-uw-panes] > .ov-docs__nav {
+    grid-column: 4;
+  }
+  [dir="rtl"] .ov-docs[data-uw-panes] > .ov-docs__side {
+    grid-column: 2;
+  }
+  /* The side panes are plain lists on the page, not sheets. */
+  :root[data-overhaul="on"] .ov-docs[data-uw-panes] > .ov-docs__nav > .ov-docs__sheet.ov-table-wrap {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  /* The outline moves to the right pane, and search to the left one. */
+  :root[data-overhaul="on"]
+    .ov-docs[data-uw-panes]
+    :is(.ov-docs__toc, .ov-docs__article > .ov-docs__head, .ov-docs__article > .ov-docs__head-results),
+  :root[data-overhaul="on"]
+    .ov-docs[data-uw-panes]
+    .ov-docs__nav
+    :is(.ov-docs__outline, .ov-docs__groups > .ov-docs__eyebrow) {
+    display: none;
+  }
+  /* "On this page" follows the scroll: it stays in view and marks the section you are reading. */
+  .ov-docs__side .ov-docs__outline {
+    margin-bottom: 0;
+  }
+  .ov-docs__pane-hide {
+    align-self: flex-start;
+    margin-top: 0.75rem;
+  }
+}
+/* "Show panel" (only while Docs' panes are hidden on a wide main area) at the end of the guide's search row. */
+.ov-docs__head > .ov-docs__show-panes {
+  flex: none;
+  margin-left: auto;
+}
+[dir="rtl"] .ov-docs__head > .ov-docs__show-panes {
+  margin-right: auto;
+  margin-left: 0;
 }

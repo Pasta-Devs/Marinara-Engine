@@ -22,7 +22,9 @@ const wide = css.match(/@container mari-main \(min-width: 120rem\) \{([\s\S]*?)\
 const ultra = css.match(/@container mari-main \(min-width: 170rem\) \{([\s\S]*?)\n\}/u)?.[1] ?? "";
 assert.match(wide, /\.ov-settings__sections \{[^}]*columns: 2 30rem;/u);
 assert.match(wide, /--uw-side: 30rem;/u);
-assert.match(ultra, /\.ov-settings__sections \{[^}]*columns: 3 28rem;/u);
+// One wide-screen rule (QC panel 8, V-82): the sections keep the page width in two balanced columns at every wide size.
+assert.match(wide, /--uw-settings-max: var\(--ov-page-max, 82rem\);/u);
+assert.doesNotMatch(ultra, /columns: 3/u);
 // No logical properties (the build guard rejects them).
 assert.doesNotMatch(css, /(?:margin|padding|inset|border)-(?:inline|block)/u);
 

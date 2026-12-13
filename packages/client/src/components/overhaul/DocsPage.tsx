@@ -46,6 +46,10 @@ import { useGuideCardStore } from "../../stores/guide-card.store";
 import { claimTabScroll } from "./use-tab-scroll-memory";
 import { matchFeatures } from "../../lib/feature-finder";
 import { requestProfessorMariOpen } from "../../lib/professor-mari-open";
+import { UwShowPanel, useUwPanelHidden, useUwPanelOn } from "./ultrawide/UwPanel";
+
+/** The page key Docs' side panes remember "Hide panel" under, like the other wide pages' panels. */
+const DOCS_PANES_PAGE_KEY = "docs";
 
 const ELLIPSIS = "\u2026";
 
@@ -148,6 +152,19 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
   const [zoomed, setZoomed] = useState<DocShot | null>(null);
   const jumpToFirstHit = useRef(false);
   const showFeature = useFeatureShow();
+  // A wide main area (120rem and up): an open guide gets its guide list and "On this page" as panes beside it (V-82).
+  const panesOn = useUwPanelOn(DOCS_PANES_PAGE_KEY) && path !== null;
+  const [, setPanesHidden] = useUwPanelHidden(DOCS_PANES_PAGE_KEY);
+  const hidePanesButton = (
+    <button
+      type="button"
+      className="uw-panel__hide ov-docs__pane-hide"
+      onClick={() => setPanesHidden(true)}
+      title={translate("ui.overhaul.ultrawide.hidePanelHint")}
+    >
+      {translate("ui.overhaul.ultrawide.hidePanel")}
+    </button>
+  );
 
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(query), 250);
@@ -575,7 +592,12 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
   );
 
   return (
-    <section className="ov-docs" data-component="OverhaulDocsPage" data-has-doc={path !== null ? "true" : undefined}>
+    <section
+      className="ov-docs"
+      data-component="OverhaulDocsPage"
+      data-has-doc={path !== null ? "true" : undefined}
+      data-uw-panes={panesOn ? "" : undefined}
+    >
       <div className="ov-docs__reader" ref={setScrollEl}>
         {path !== null && searching && doc ? (
           <div className="ov-docs__find" role="status">
@@ -630,7 +652,10 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
           <p className="ov-gallery__note">{localize("Could not load this guide.")}</p>
         ) : (
           <article className="ov-docs__article ov-docs__sheet ov-table-wrap">
-            <div className="ov-docs__head">{searchField}</div>
+            <div className="ov-docs__head">
+              {searchField}
+              <UwShowPanel pageKey={DOCS_PANES_PAGE_KEY} className="ov-docs__show-panes" />
+            </div>
             {searching ? <div className="ov-docs__head-results">{resultsList}</div> : null}
             {/* Back to the guide list (on a computer the list is the Docs landing, on a phone its own pane). */}
             <button
@@ -776,7 +801,29 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
             </>
           )}
         </div>
+        {panesOn ? hidePanesButton : null}
       </aside>
+      {panesOn && outline.length > 1 ? (
+        <aside className="ov-docs__side" aria-label={localize("On this page")}>
+          <div className="ov-docs__outline">
+            <p className="ov-docs__eyebrow">{localize("On this page")}</p>
+            <ul>
+              {outline.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className={cn(item.level === 3 && "is-sub", activeHeading === item.id && "is-on")}
+                    onClick={() => scrollToOutlineItem(item.id)}
+                  >
+                    {item.text}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {hidePanesButton}
+        </aside>
+      ) : null}
       {zoomed
         ? createPortal(
             <div className="ov-docs__zoom" role="dialog" aria-label={zoomed.alt} onClick={() => setZoomed(null)}>

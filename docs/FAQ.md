@@ -136,6 +136,7 @@ Click **Docs** in the top bar. On a phone, the Docs are at the bottom of the Lib
 
 - **Search all guides**, at the top of the Docs page, searches every guide and shows the matching line of each. In the guide you open, every hit is highlighted: press <kbd>Enter</kbd> or the arrows to step through them.
 - **On this page** lists the open guide's sections. Click one to jump there.
+- On a very wide screen (about 2560 pixels and up), an open guide shows the guide list, with **Search all guides**, on its left and **On this page** on its right, both open beside the guide; **On this page** marks the section you are reading. **Hide panel** under either list puts both away; **Show panel**, beside the search box, brings them back.
 - **All guides** lists every guide by topic. **Previous** and **Next** at the end of a guide go to its neighbours.
 - To read the guides in another language, pick it in **Settings → General → Language → Documentation language**.
 

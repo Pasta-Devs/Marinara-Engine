@@ -397,17 +397,19 @@ button.uw-row:focus-visible {
 
 /* ─── wide: the list and the panel fill the main area together ─── */
 @container mari-main (min-width: 120rem) {
+  /* One wide-screen rule (QC panel 8, V-82): the list keeps the page width it has without a panel (82rem), the panel
+     sits right beside it, and the two are centred as one group, the left-over width split evenly on both sides. */
   .uw-layout[data-uw-on] {
     display: flex;
     min-width: 0;
     height: 100%;
     min-height: 0;
     flex: 1;
+    justify-content: center;
   }
-  /* The list takes what the panel leaves (the centred 82rem column is for windows without a panel). */
   :root:not([data-overhaul="mobile"]) .uw-layout[data-uw-on] > :is(.ov-gallery, .ov-list) {
     min-width: 0;
-    flex: 1;
+    flex: 0 1 calc(var(--ov-page-max, 82rem) + 5rem);
     padding-right: 2rem;
     padding-left: 3rem;
   }
@@ -450,9 +452,10 @@ button.uw-row:focus-visible {
 }
 
 /* ─── One page-width rule from wide up (owner, Dec 8: QC panel 5, X2 and X3) ───
-   A page either has a side panel, and then the page and its panel fill the main area together (Library lists,
-   character and persona editors with the Inspector, Settings with the Live preview, Home with Continue), or it has
-   none, and then it is one centred column of --ov-page-max (82rem, about 1300px), the width the Library landings
+   A page either has a side panel, and then the page keeps its own width with the panel right beside it, centred as
+   one group (Library lists, Settings with the Live preview, Home with Continue, Docs with its guide list and outline,
+   a chat with its docked windows: QC panel 8, V-82), or it has none, and then it is one centred column of
+   --ov-page-max (82rem, about 1300px), the width the Library landings
    (Connections, Chat setups, Regex scripts…) and Conversation chats already use. So editors (with their own list
    rail inside the column), and Professor Mari's page, centre at that width instead of running 3000px wide.
    Prose keeps its own, narrower measure on every screen (Docs' sheet, Roleplay messages).
@@ -491,9 +494,6 @@ button.uw-row:focus-visible {
   }
   .uw-layout[data-uw-on] .ov-gallery__grid:not([data-size="small"]):not([data-size="large"]) {
     grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
-  }
-  .uw-layout[data-uw-on] > .ov-list > :is(.ov-gallery__head, .ov-gallery__tools, .ov-table-wrap, .ov-list__empty) {
-    max-width: none;
   }
   .uw-panel .uw-col-wide {
     display: table-cell;

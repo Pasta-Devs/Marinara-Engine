@@ -855,6 +855,7 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
       data-component="OverhaulSettingsPage"
       data-ovm-android={tablet && IS_ANDROID ? "" : undefined}
       data-uw-preview={previewTab && !previewHidden ? "" : undefined}
+      data-uw-preview-hidden={uwLevel !== "base" && previewHidden ? "" : undefined}
     >
       {/* Title, search, tabs and chips scroll with the sections, and only the tab strip stays pinned: at large text
           the fixed header took 540 of 900px (QC panel 4 #31). */}
