@@ -7,10 +7,10 @@
  *   - Squeezed between walls as the fight ends: whole again, the ruleset's condition for it lifted.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
 import {
   liftRulesetFightEffects,
   parseRulesetDefinition,
@@ -20,6 +20,7 @@ import {
 } from "../../../packages/shared/src/index.js";
 import { rulesetCombatRecapLines } from "../../../packages/client/src/lib/ruleset-combat-bridge.js";
 
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-fight-end-called-"));
 process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
@@ -29,12 +30,7 @@ const { combatDirectorView, createCombatDirector } =
   await import("../../../packages/server/src/services/game/combat-director.service.js");
 
 try {
-  const doc = JSON.parse(
-    readFileSync(
-      fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-      "utf8",
-    ),
-  );
+  const doc = JSON.parse(fiveEText);
   const parsed = parseRulesetDefinition(doc);
   assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
   const definition: RulesetDefinition = parsed.definition;

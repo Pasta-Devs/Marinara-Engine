@@ -7,10 +7,11 @@
  *   - Refusals (a skill read, or a derived value up to it that reads one) and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 import {
   createRulesetEncounter,
   evaluateRulesetSheetLive,
@@ -30,10 +31,6 @@ const [{ buildSkillCheckRulesetContext, resolveSkillCheckWithContext }, { getCap
   ]);
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const document = (edit: (doc: Record<string, any>) => void = () => {}) => {
     const doc = JSON.parse(fiveEText);
     // Declared right after the proficiency bonus, above any derived value that reads a skill.

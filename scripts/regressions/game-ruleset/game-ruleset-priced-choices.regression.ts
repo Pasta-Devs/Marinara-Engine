@@ -1,9 +1,10 @@
 /** Capability API 1.159: builder picks and the player's own rows paid out of a shared pool, and rows
  *  copied from a catalog as often as the player likes, each priced and removed on its own. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 import {
   applyRulesetBuilder,
   defaultRulesetSheetBuild,
@@ -26,7 +27,7 @@ process.env.MARINARA_DATA_DIR = dataDir;
 const { getCapabilityPackageInstallIssue } =
   await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
-const baseText = readFileSync(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8");
+const baseText = fiveEText;
 const fixture = (edit: (doc: Record<string, any>) => void = () => {}) => {
   const doc = JSON.parse(baseText) as Record<string, any>;
   doc.sheet.fields.push({ id: "renown", label: "Renown", type: "number", min: 0, max: 10, default: 0 });

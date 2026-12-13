@@ -10,10 +10,11 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -36,10 +37,6 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const zombie = {
     id: "zombie",
     label: "Zombie",
@@ -384,7 +381,8 @@ try {
 
   // ── Rows written by catalogs in files of their own (1.405): checked once the files are beside it ──
   {
-    const { readRulesetPackageFile } = await import("../../../../packages/server/src/services/game/ruleset-package-file.js");
+    const { readRulesetPackageFile } =
+      await import("../../../../packages/server/src/services/game/ruleset-package-file.js");
     for (const fault of [false, true]) {
       const doc = document(rowsEdit);
       if (fault) doc.combat.conditions.at(-2).hangsOn = { spends: "Relentless Resolve" };

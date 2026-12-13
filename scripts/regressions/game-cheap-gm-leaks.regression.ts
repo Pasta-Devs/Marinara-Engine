@@ -14,10 +14,11 @@
  *   - An opponent the story hurt before the fight begins the fight hurt.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "./fixtures/ruleset-harness.js";
 import {
   createRulesetEncounter,
   defaultRulesetSheetBuild,
@@ -161,12 +162,7 @@ try {
   }
 
   // ── Companion AI ──
-  const fiveE = JSON.parse(
-    readFileSync(
-      fileURLToPath(new URL("../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-      "utf8",
-    ),
-  ) as Record<string, unknown>;
+  const fiveE = JSON.parse(fiveEText) as Record<string, unknown>;
   const parsed = parseRulesetDefinition(fiveE);
   assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
   const definition: RulesetDefinition = parsed.definition;

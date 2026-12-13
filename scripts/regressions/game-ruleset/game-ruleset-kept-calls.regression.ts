@@ -10,10 +10,11 @@
  *   - The `dismiss` sheet command (and the sheet's button, the same op) sends it away.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 import {
   applyRulesetSheetOp,
   applySheetCommandTags,
@@ -35,12 +36,7 @@ const { createRulesetFight, rulesetFightLiveStates } =
   await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const doc = JSON.parse(
-    readFileSync(
-      fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-      "utf8",
-    ),
-  );
+  const doc = JSON.parse(fiveEText);
   doc.combat.creatureTypes = {
     types: ["beast", "humanoid", "celestial", "fey", "fiend"].map((id) => ({
       id,
