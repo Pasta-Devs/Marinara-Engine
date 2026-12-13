@@ -1,10 +1,7 @@
-// ──────────────────────────────────────────────
 // Service: Cross-Chat Awareness
-// ──────────────────────────────────────────────
 // Builds an <awareness> context block for conversation mode.
 // Pulls recent messages from OTHER chats that share a character,
 // so the character naturally "remembers" what's happening elsewhere.
-// ──────────────────────────────────────────────
 
 import type { WrapFormat } from "@marinara-engine/shared";
 
@@ -21,8 +18,9 @@ import {
   getZonedDayBounds,
   isSameZonedLogicalDay,
 } from "./timezone.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
-// ── Temporal keyword patterns ──
+// Temporal keyword patterns
 // Maps regex patterns in the user's message to time windows to pull from.
 const TEMPORAL_PATTERNS: Array<{
   pattern: RegExp;
@@ -109,21 +107,8 @@ interface MessageRow {
   extra?: unknown;
 }
 
-function parseMessageExtra(extra: unknown): Record<string, unknown> {
-  if (!extra) return {};
-  if (typeof extra === "string") {
-    try {
-      const parsed = JSON.parse(extra) as unknown;
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return typeof extra === "object" && !Array.isArray(extra) ? (extra as Record<string, unknown>) : {};
-}
-
 function isMessageHiddenFromAI(message: { extra?: unknown }): boolean {
-  return parseMessageExtra(message.extra).hiddenFromAI === true;
+  return parseJsonRecord(message.extra).hiddenFromAI === true;
 }
 
 /**

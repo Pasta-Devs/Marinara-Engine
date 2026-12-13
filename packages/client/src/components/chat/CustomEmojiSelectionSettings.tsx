@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Selection-preferences panel governing how custom emojis AND stickers are
 // chosen for the model (the per-chat customEmojiSelection prefs). Shared by the
 // emoji "Custom" tab and the sticker selector, so the same setting is reachable
 // and clearly labeled from either.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useChat, useUpdateChatMetadata } from "../../hooks/use-chats";
 import { ConnectionSelect } from "../connections/ConnectionSelect";

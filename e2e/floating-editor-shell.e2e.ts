@@ -94,7 +94,7 @@ test("Home brings a library that stepped aside back as a window you can use", as
     await expect(page.locator(".mari-editor-shell .mari-editor-title-input")).toHaveValue(name);
     await expect(page.locator('[data-panel-float="characters"]')).toHaveCount(0);
 
-    // Home closes the editor; the library flies back to its window, which must take clicks again (Ylli: it stayed
+    // Home closes the editor; the library flies back to its window, which must take clicks again (it stayed
     // drawn but clicks went through it).
     await page.locator('[data-topbar-hover-key="home"]').click();
     await expect(page.locator(".mari-editor-shell")).toHaveCount(0);

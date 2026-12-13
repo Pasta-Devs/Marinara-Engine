@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Modal: Create Persona (name only)
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";

@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Connection balance: which services report what is left on the account
-// ──────────────────────────────────────────────
-
 /** The services with a balance endpoint. Other Connections show no balance. */
 export type ConnectionBalanceSource = "linkapi" | "openrouter" | "deepseek" | "moonshot" | "nanogpt" | "bifrost";
 

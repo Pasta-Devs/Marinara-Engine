@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Professor Mari Workspace Agent
-// ──────────────────────────────────────────────
 import { redactStoredSecretsDeep } from "../utils/stored-secrets.js";
 import {
   chatIdForMariSession,
@@ -89,7 +86,7 @@ export function reviewActionFailure(err: unknown, action: "keep" | "restore"): s
 }
 
 /**
- * Slice 74: Keep / Undo writes its outcome onto the receipt of the Mari message that made the change, so
+ * Keep / Undo writes its outcome onto the receipt of the Mari message that made the change, so
  * the card says "Kept" / "Undone" after a reload. Newest message first; never fails the answer.
  */
 export async function recordMariReceiptOutcome(
@@ -282,7 +279,7 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
     if (!privileged(req, reply)) return;
     const input = mariWorkspacePermissionsModeSchema.parse(req.body);
     if (input.chatId) {
-      // Per-chat override (#5725 maintainer call): stored in chat metadata via
+      // Per-chat override (#5725): stored in chat metadata via
       // the queued patch (#5076), null clears it. isMariPermissionsMode treats
       // a null/absent value as "no override" on every read path.
       const patched = await createChatsStorage(app.db).patchMetadata(input.chatId, {
@@ -542,7 +539,7 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
     }
     if (!result) return notFound(reply, "Applied change review not found");
     if ("outcome" in result && result.outcome === "state_changed") {
-      // #4852 F2: the row changed after Mari staged this review, so the restore was a no-op that
+      // #4852: the row changed after Mari staged this review, so the restore was a no-op that
       // left the newer data intact. Return 200 with ok:false (a non-2xx would land in the client's
       // generic "could not restore" catch instead of rendering the state_changed notice), and skip
       // the extension reload below since nothing was reverted.
@@ -559,7 +556,7 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
     const result = await getMariDbService(app.db).rejectRows(req.params.id, rows);
     if (!result) return notFound(reply, "Applied change review not found");
     if ("outcome" in result) {
-      // state_changed (#4852 F2) or invalid_selection: nothing was reverted. Return 200 with
+      // state_changed (#4852) or invalid_selection: nothing was reverted. Return 200 with
       // ok:false so the client shows result.error inline instead of a generic catch, mirroring the
       // whole-batch reject's convention.
       return { ok: false, ...result };

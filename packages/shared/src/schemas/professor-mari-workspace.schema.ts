@@ -190,7 +190,7 @@ export const mariWorkspaceAbortSchema = z.object({
 
 export const mariWorkspaceResetSchema = z.object({
   clearHistory: z.boolean().optional(),
-  // F12: Dismiss only needs the last-error flag cleared; a stale client error (poll lag, another
+  // Dismiss only needs the last-error flag cleared; a stale client error (poll lag, another
   // tab) must not abort a run that is genuinely in flight.
   keepRun: z.boolean().optional(),
 });

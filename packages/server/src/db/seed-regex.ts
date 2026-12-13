@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Seed: Default Regex Scripts
 // Ships built-in regex scripts for common text cleaning tasks.
-// ──────────────────────────────────────────────
 import { CLEAN_HTML_ID, COLLAPSE_NEWLINES_ID } from "@marinara-engine/shared";
 import type { DB } from "./connection.js";
 import { regexScripts } from "./schema/index.js";

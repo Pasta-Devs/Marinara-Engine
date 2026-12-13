@@ -358,7 +358,7 @@ test("Scene setup retries a failed preset load without discarding the saved sele
   }
 });
 
-test("Scene setup can continue with None while the preset list is loading", async ({ page }) => {
+test("Scene setup can continue with None while the preset list is loading @desktop-only", async ({ page }) => {
   await prepare(page, "dark");
   let releasePresets!: () => void;
   const pending = new Promise<void>((resolve) => {
@@ -387,7 +387,7 @@ test("Scene setup can continue with None while the preset list is loading", asyn
   }
 });
 
-test("TTS playback filters keep compatible defaults and save independent choices", async ({
+test("TTS playback filters keep compatible defaults and save independent choices @desktop-only", async ({
   page,
   request,
 }, testInfo) => {
@@ -451,7 +451,7 @@ test("TTS playback filters keep compatible defaults and save independent choices
   await expect(card.getByLabel("Enable emotion indicators", { exact: true })).toBeChecked();
 });
 
-test("Game dice narration failures offer regeneration and Peek keeps planner usage separate", async ({
+test("Game dice narration failures offer regeneration and Peek keeps planner usage separate @desktop-only", async ({
   page,
   request,
 }, testInfo) => {

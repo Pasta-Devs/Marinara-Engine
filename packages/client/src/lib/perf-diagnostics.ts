@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────────────────────────────────
 // Render-timing diagnostics — a fully opt-in performance troubleshooting tool.
 //
 // Originally added to pin issue #3104 (severe client freeze on chats using the
@@ -22,7 +21,6 @@
 //   `console.log` via esbuild but keep `console.warn`/`console.error`, so this
 //   still surfaces in built installs (where the lag reports come from).
 // - Zero behavior change: it only measures and reports.
-// ──────────────────────────────────────────────────────────────────────────
 import { useLayoutEffect, useRef } from "react";
 
 /** Renders / long tasks at or above this (ms) are tagged "SLOW" to spot the culprit quickly. */

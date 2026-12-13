@@ -1,5 +1,5 @@
 /**
- * Where each side begins (2026-10-24, Alyssa).
+ * Where each side begins.
  *
  *   - The Game Master places every opponent: one started "behind" the party stands past it, one
  *     "among" it in its middle.
@@ -225,7 +225,7 @@ try {
     const placed = rulesetStartPlacements(grid, placements, stands, { x: "behind", y: "among" });
     const party = centre([placements.a, placements.b, placements.c]);
     assert.ok(placed.x!.x < party.x, `one started behind the party stands past it: ${JSON.stringify(placed.x)}`);
-    // And a step clear of its back, not beside a hero (laptop e8bd 2026-10-26).
+    // And a step clear of its back, not beside a hero.
     for (const hero of [placements.a, placements.b, placements.c])
       assert.ok(
         Math.max(Math.abs(hero.x - placed.x!.x), Math.abs(hero.y - placed.x!.y)) > 2,
@@ -242,7 +242,7 @@ try {
   }
 
   {
-    // One at home in water begins in it (laptop 2026-10-30: reef sharks "in the deep water" stood on the
+    // One at home in water begins in it (reef sharks "in the deep water" stood on the
     // plains and bit from there); a walker, a flier, the party and a dry board change nothing.
     const tiles = Array.from({ length: 6 }, () => Array.from({ length: 12 }, () => "plains"));
     for (const row of tiles) for (let x = 6; x <= 8; x++) row[x] = "water";
@@ -272,7 +272,7 @@ try {
     assert.equal(new Set(keys).size, keys.length, "nobody onto anybody else");
     const dry = { width: 12, height: 6, tiles: Array.from({ length: 6 }, () => Array(12).fill("plains")) } as never;
     assert.deepEqual(rulesetWaterStarts(dry, placements, swimmers), placements, "no water, no change");
-    // A Large one takes a square of water wide enough for all of it (laptop 2026-10-30: Large crocodiles
+    // A Large one takes a square of water wide enough for all of it (Large crocodiles
     // stayed on the shore), clear of the others in it.
     const big = rulesetWaterStarts(grid, { ...placements, croc: { x: 10, y: 3 } }, [
       ...swimmers.filter((one) => one.id !== "croc"),
@@ -343,7 +343,7 @@ try {
 
   {
     // Sides apart (a defense board): a flank is off to the party's side and held back toward its own,
-    // not beside the party (laptop interim 2026-10-26: flanking skeletons began two cells from a hero).
+    // not beside the party (flanking skeletons began two cells from a hero).
     const grid = {
       width: 20,
       height: 12,
@@ -372,8 +372,7 @@ try {
   }
 
   {
-    // One kind alone on the flanks is split between both, each out of the party's reach (laptop pass 8
-    // 2026-10-26: four zombies bunched at one edge, one beside a hero).
+    // One kind alone on the flanks is split between both, each out of the party's reach (four zombies bunched at one edge, one beside a hero).
     const grid = {
       width: 14,
       height: 10,

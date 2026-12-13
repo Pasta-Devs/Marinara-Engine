@@ -13,7 +13,7 @@ interface Props {
 }
 
 /** Presentation only: this component cannot make requests or load a peer URL. */
-// Set as the tab closes, before the guest view goes with it (room playtest 2026-10-27).
+// Set as the tab closes, before the guest view goes with it.
 let pageClosing = false;
 if (typeof window !== "undefined") {
   window.addEventListener("pagehide", () => {

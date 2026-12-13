@@ -24,7 +24,7 @@ export const multiplayerPersonaSchema = z
   .object({
     name,
     description: z.string().max(MULTIPLAYER_LIMITS.description),
-    /** The persona's MRPG picks from its Game Mode section (owner 2026-11-06: a guest builds their
+    /** The persona's MRPG picks from its Game Mode section (a guest builds their
      *  character as any player would): starting tree, up to two strong stats and one weak one. */
     classic: z
       .object({
@@ -111,7 +111,7 @@ export const multiplayerGameStateSchema = z
         })
         .strict(),
     ),
-    /** The viewer's own checks in the latest reply (Alyssa 2026-10-30: each player sees their roll). */
+    /** The viewer's own checks in the latest reply (each player sees their roll). */
     ownRolls: z
       .array(
         z
@@ -125,7 +125,7 @@ export const multiplayerGameStateSchema = z
       )
       .max(8)
       .default([]),
-    /** What the viewer's own bag holds (Alyssa 2026-10-30: guests see their bag), by name only. */
+    /** What the viewer's own bag holds (guests see their bag), by name only. */
     bag: z
       .array(
         z
@@ -152,7 +152,7 @@ const fightCell = z.object({ x: z.number().int().min(0).max(255), y: z.number().
 const fightLine = z.string().min(1).max(300);
 
 /**
- * A shared room's fight as one player sees it (2026-10-27): only what the board shows, copied field by
+ * A shared room's fight as one player sees it: only what the board shows, copied field by
  * field from the host's own view of the fight for that player. Their own party members' menu is in it
  * while one of them is to act; nobody else's is.
  */

@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Dice branch blocks — `[branch: id] [on success] … [on failure] … [/branch]`
 //
 // For a binary check the Game Master writes BOTH outcomes in one pass without seeing
@@ -38,7 +37,6 @@
 //
 // Nothing here rolls anything, reads a sheet or decides an outcome. The roll belongs to
 // the engine's check resolver, which is where every other check in the turn is rolled.
-// ──────────────────────────────────────────────
 
 import { createSkillCheckTagRegex, readGmTagAttributes } from "./skill-check-tag.js";
 
@@ -186,7 +184,7 @@ export function scanSkillCheckTagSpans(content: string): SkillCheckTagSpan[] {
  *      tag alone, removed as a stray delimiter with no prose lost.
  *
  * Rule 2 used to run an unclosed block to the end of the content, which dropped every scene
- * the model wrote after a block it forgot to close (playtest 2026-10-26). A half is one
+ * the model wrote after a block it forgot to close. A half is one
  * paragraph, so the prose after the blank line that ends the last half is the scene going on,
  * and it stays. The raw block is still logged verbatim, and neither half is kept: keeping an
  * unrolled outcome is asserting something no die decided.

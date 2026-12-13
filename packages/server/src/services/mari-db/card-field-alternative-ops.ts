@@ -10,11 +10,10 @@ import {
   type CardFieldAlternative,
 } from "@marinara-engine/shared";
 import { newId } from "../../utils/id-generator.js";
+import { isRecord } from "../../utils/large-json.js";
 
 type Row = Record<string, unknown>;
 type Chat = { id: string; name: string };
-
-const isRecord = (value: unknown): value is Row => typeof value === "object" && value !== null && !Array.isArray(value);
 
 const ALTERNATIVE_KEYS = Object.keys(cardFieldAlternativeSchema.shape);
 const OP_KEYS = ["add", "update", "remove"];

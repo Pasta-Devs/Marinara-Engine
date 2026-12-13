@@ -287,7 +287,11 @@ assert.deepEqual(
   // BUILT_IN_FILE_BACKED_TABLES, not the widened FILE_BACKED_TABLES the store
   // exports: capability packages register their own tables into that list at
   // runtime, and an offline downgrade script can never know them.
-  parseTableList(storeSource, "BUILT_IN_FILE_BACKED_TABLES", "file-backed-store.ts"),
+  parseTableList(
+    readFileSync(join(repositoryRoot, "packages/server/src/db/file-table-rows.ts"), "utf8"),
+    "BUILT_IN_FILE_BACKED_TABLES",
+    "file-table-rows.ts",
+  ),
   "unshard's SHARDED_TABLES copy must match the store's — a new sharded table the script does not fold back " +
     "into a monolith would silently vanish for the downgraded build",
 );

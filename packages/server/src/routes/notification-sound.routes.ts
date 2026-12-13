@@ -1,7 +1,8 @@
 import type { FastifyInstance } from "fastify";
-import { mkdir, open, stat, unlink } from "fs/promises";
-import { extname, join } from "path";
+import { mkdir, open, stat, unlink } from "node:fs/promises";
+import { extname } from "node:path";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { resolveInside } from "../utils/security.js";
 import { logger } from "../lib/logger.js";
 import { notFound } from "../utils/not-found.js";
@@ -9,7 +10,7 @@ import { writeFileAtomic } from "../utils/atomic-write.js";
 import { sendValidatedMediaFile } from "../utils/media-file-security.js";
 import { NOTIFICATION_SOUND_RATE_LIMIT } from "../middleware/rate-limit.js";
 
-const NOTIFICATION_SOUNDS_DIR = join(DATA_DIR, "notification-sounds");
+const NOTIFICATION_SOUNDS_DIR = dataPath(DATA_DIR, "notificationSounds");
 const MAX_NOTIFICATION_SOUND_BYTES = 10 * 1024 * 1024;
 
 type NotificationSoundFormat = {

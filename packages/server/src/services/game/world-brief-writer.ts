@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// The model's part of a world (worldgen W1): reading the player's lore for canon places, and writing
+// The model's part of a world: reading the player's lore for canon places, and writing
 // the brief, what else exists, in the setting kit's words. Code lays the world out from both. Canon is
 // fixed: whatever the model writes, the canon places are put back exactly as they were read.
-// ──────────────────────────────────────────────
 import {
   WORLD_BRIEF_LIMITS,
   WORLD_CHANGE_KINDS,
@@ -50,7 +48,7 @@ export interface WorldBriefWritingInput {
   language?: string;
   /** Places read from the player's lore, which the brief keeps exactly. */
   canon?: WorldBriefPlace[];
-  /** Dated events read from the player's lore (worldgen W3), which the brief keeps exactly. */
+  /** Dated events read from the player's lore, which the brief keeps exactly. */
   canonEvents?: WorldBriefEvent[];
   /** Strict: the lore's places and nothing invented beside them. */
   strict?: boolean;
@@ -122,7 +120,7 @@ export function worldBriefRepairPrompt(issues: string[]): string {
   ].join("\n");
 }
 
-// ── Canon from lore ──
+// Canon from lore
 
 export interface LoreEntryText {
   id: string;

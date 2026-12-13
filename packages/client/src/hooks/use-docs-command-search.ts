@@ -39,8 +39,7 @@ export function useDocsCommandSearchProvider(
   }, [delay, eligible, trimmed]);
 
   const stagedQuery = eligible && delayedQuery === trimmed ? delayedQuery : "";
-  // A question is searched on its content words, not its literal phrase
-  // (O4 task 9); title matching stays on the raw text since substring
+  // A question is searched on its content words, not its literal phrase; title matching stays on the raw text since substring
   // matching there already tolerates the extra words.
   const docsSearchQuery = stagedQuery ? extractDocsSearchQuery(stagedQuery) : "";
   const index = useDocsIndex(eligible);

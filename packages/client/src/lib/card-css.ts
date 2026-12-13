@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Card CSS — sanitize + scope creator-notes CSS
-// ──────────────────────────────────────────────
 //
 // Locks down untrusted card CSS (no network/script, no scope escape, no
 // theme-token override) and scopes every rule under a per-card selector.
@@ -381,13 +379,13 @@ function canonicalizeKeywordEscapes(css: string): string {
 export function stripDangerousCss(css: string): string {
   let out = stripComments(css);
 
-  // ── Escape normalization ──
+  // Escape normalization
   // Canonicalize escaped keyword characters up front so every literal-text guard below sees the
   // tokens a browser would actually parse (e.g. `\75rl(` → `url(`, `po\73ition` → `position`).
   // Benign escapes in selectors (digits/punctuation) and string contents are preserved (#1989).
   out = canonicalizeKeywordEscapes(out);
 
-  // ── Network exfiltration prevention ──
+  // Network exfiltration prevention
   // Strip ALL url() except data: URIs for images and fonts (no external network requests).
   // Allowed MIME prefixes are intentionally narrow: image/*, font/*, and the font-specific
   // application/font* and application/x-font* (no generic application/octet-stream).
@@ -418,7 +416,7 @@ export function stripDangerousCss(css: string): string {
     return allFontData && !hasLocalSource ? block : " ";
   });
 
-  // ── Script/expression injection ──
+  // Script/expression injection
   // Preserve a space whenever syntax is removed so surrounding fragments can
   // never concatenate into a new forbidden token after this pass.
   out = out.replace(/expression\s*\([^)]*\)/gi, " ");
@@ -427,7 +425,7 @@ export function stripDangerousCss(css: string): string {
   out = out.replace(/behavior\s*:[^;]*/gi, " ");
   out = out.replace(/-moz-binding\s*:[^;]*/gi, " ");
 
-  // ── History probing ──
+  // History probing
   // Strip :visited — can detect browsing history via style differences
   out = out.replace(/:visited/gi, ":link");
 
@@ -449,20 +447,20 @@ export function stripDangerousCss(css: string): string {
 function sanitizeChatCss(css: string): string {
   let out = stripDangerousCss(css);
 
-  // ── Scope escape prevention ──
+  // Scope escape prevention
   // Strip :has() — can probe elements outside the scoped container
   out = out.replace(/:has\s*\([^)]*\)/gi, " ");
   // Convert position:fixed to position:absolute (prevent viewport overlays)
   out = out.replace(/position\s*:\s*fixed/gi, "position:absolute");
 
-  // ── Content injection prevention ──
+  // Content injection prevention
   // Allow content property with sanitized text (for decorative labels in card CSS).
   // Strip HTML-like characters and cap length to prevent phishing/UI spoofing.
   out = sanitizeContentDeclarations(out);
   // Strip </style (prevent injection breakout)
   out = out.replace(/<\/style/gi, " ");
 
-  // ── Theme protection ──
+  // Theme protection
   // Strip theme token declarations
   out = out.replace(
     new RegExp(

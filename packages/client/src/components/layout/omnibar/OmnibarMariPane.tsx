@@ -19,7 +19,7 @@ export interface OmnibarMariPaneProps {
   submitDraftRequest: number;
   mariOpenChatId: string | null;
   mariPendingReviewRequest: number;
-  /** The specific review `mariPendingReviewRequest` should jump to, or null for "any" (R9). */
+  /** The specific review `mariPendingReviewRequest` should jump to, or null for "any". */
   mariPendingReviewId: string | null;
   mariChatOpen: boolean;
   onChatWindowOpenChange: (open: boolean) => void;
@@ -31,7 +31,7 @@ export interface OmnibarMariPaneProps {
   arrival: MariArrival | null;
   /** Increments on every arrival-door open (⌘J, the pull, the drag, Home's "Ask Professor Mari"). */
   arrivalAppendRequest: number;
-  /** R7: the context of the screen she opens over; arrivals go to its thread. */
+  /** The context of the screen she opens over; arrivals go to its thread. */
   arrivalThread: MariThreadContext;
   onArrivalAction: (action: MariArrivalAction) => void;
   arrivalFixContext: ProfessorMariAskContext | null;
@@ -65,7 +65,7 @@ export function OmnibarMariPane({
 }: OmnibarMariPaneProps) {
   const { t } = useTranslation();
   const setMariPaneVisible = useUIStore((state) => state.setMariPaneVisible);
-  // Her pane on screen is the user seeing her result; it clears the top-bar edge line (P3).
+  // Her pane on screen is the user seeing her result; it clears the top-bar edge line.
   useEffect(() => {
     setMariPaneVisible(active);
     return () => setMariPaneVisible(false);
@@ -80,7 +80,7 @@ export function OmnibarMariPane({
       initial={active ? { opacity: 0, y: -14, scale: 0.985 } : false}
       animate={active ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: -12, scale: 0.995 }}
       transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 360, damping: 30, mass: 0.75 }}
-      // UX-10: a column, so her window shrinks for the completion bar instead of overflowing the clipped pane
+      // A column, so her window shrinks for the completion bar instead of overflowing the clipped pane
       // (a card's scrollIntoView then scrolled the pane and lifted the composer off the bottom).
       className={`mari-workspace-canvas flex min-h-0 flex-col overflow-hidden ${active ? "relative flex-1" : "pointer-events-none absolute inset-0"}`}
       aria-hidden={!active}

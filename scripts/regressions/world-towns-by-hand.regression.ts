@@ -1,5 +1,5 @@
 /**
- * Towns laid out by hand (worldgen W9h).
+ * Towns laid out by hand.
  *
  *   - A town's hand layout lives in the world's hand edits: buildings moved between the town's lots (to a
  *     free one, or swapped with the building on it), and its ground painted (street, square, open ground,
@@ -509,7 +509,7 @@ try {
       })
     ).json();
     assert.deepEqual(libraryTown.layout, layout);
-    // A library world's rooms (worldgen W13b) open in a room editor as a game's do.
+    // A library world's rooms open in a room editor as a game's do.
     const home = libraryTown.town.buildings.find((building: { kind: string }) => building.kind === "home");
     const libraryRooms = await app.inject({
       method: "GET",

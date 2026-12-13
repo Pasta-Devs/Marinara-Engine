@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Tracker window: a Roleplay chat's trackers in a movable window
 //
 // Shown on a computer while the Tracker Panel is off (its dice in Chat Settings). Each tracker is
@@ -8,7 +7,6 @@
 // can pop out into its own window, which stays while the Trackers window is closed. Minimized,
 // World State's window keeps its date, time and weather in view as a banner.
 // Beholder's launcher gets a control window of its own (a bubble), Tracker Panel or not.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, type ReactNode } from "react";
 import {
   BarChart3,
@@ -39,7 +37,7 @@ import {
   partitionTrackerCapabilityPackages,
   useInstalledCapabilityPackages,
 } from "../../hooks/use-capability-packages";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { useAgentStore } from "../../stores/agent.store";
 import { useGameStateStore } from "../../stores/game-state.store";
 import { TRACKER_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
@@ -138,7 +136,7 @@ export function RoleplayTrackerWindow({
   beholderPhoneSlot,
   ...props
 }: RoleplayTrackerWindowProps & { beholderSlot: number; beholderPhoneSlot: number }) {
-  const phoneLayout = useMatchMedia("(max-width: 767px)");
+  const phoneLayout = useMatchMedia(PHONE_LAYOUT_QUERY);
   // Closing the selected panel keeps its launcher; switching it off restores this window.
   const trackerPanelSelected = useUIStore((s) => s.trackerPanelEnabled && s.trackerPanelOpen);
   const { data: installedCapabilities = [] } = useInstalledCapabilityPackages();

@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Inline Thinking Tags
-// ──────────────────────────────────────────────
-
 export interface ThinkingTagPair {
   open: string;
   close: string;

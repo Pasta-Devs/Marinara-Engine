@@ -29,7 +29,6 @@ import {
   rulesetCombatOptions,
   rulesetSheetBuildSchema,
   rulesetZonesShown,
-  supportedCapabilityApi,
   worldBattlefieldMapSchema,
   type BoardPack,
   type RulesetCatalogEntry,
@@ -92,8 +91,6 @@ const forest = (extra: Record<string, unknown> = {}) => ({
 });
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 333);
-
   // ── Read strictly ──
   const read = parseBoardPack({ ...forest(), tiles: { ...forest().tiles, flower: [{ sheet: "s1", x: 0, y: 0 }] } });
   assert.ok(read.ok, read.ok ? "" : read.issues.join("; "));

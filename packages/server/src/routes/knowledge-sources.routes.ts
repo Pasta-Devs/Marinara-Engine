@@ -1,18 +1,24 @@
-// ──────────────────────────────────────────────
 // Routes: Knowledge Sources (file uploads for Knowledge Retrieval agent)
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
-import { join, extname, basename } from "path";
-import { mkdir, readFile, unlink, stat } from "fs/promises";
-import { createWriteStream, existsSync, mkdirSync, readFileSync } from "fs";
-import { pipeline } from "stream/promises";
+import { join, extname, basename } from "node:path";
+import { mkdir, readFile, unlink, stat } from "node:fs/promises";
+import { createWriteStream, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { pipeline } from "node:stream/promises";
 import { nanoid } from "nanoid";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { resolveInside } from "../utils/security.js";
 import { notFound } from "../utils/not-found.js";
 import { writeFileAtomic } from "../utils/atomic-write.js";
+import {
+  filePageStatus,
+  indexFilePages,
+  removeFilePages,
+  resolveFilePageEmbedder,
+  type FilePageSource,
+} from "../services/knowledge/file-pages.js";
 
-const SOURCES_DIR = join(DATA_DIR, "knowledge-sources");
+const SOURCES_DIR = dataPath(DATA_DIR, "knowledgeSources");
 const META_FILE = join(SOURCES_DIR, "meta.json");
 
 // Supported text-based formats (read as UTF-8)
@@ -134,6 +140,19 @@ export function getSourceFilePath(
   };
 }
 
+/** A source as the page search reads it, or null when it is not here. */
+export function getFilePageSource(id: string): FilePageSource | null {
+  const found = getSourceFilePath(id);
+  if (!found || !existsSync(found.filePath)) return null;
+  return {
+    id,
+    name: found.originalName,
+    filePath: found.filePath,
+    size: found.size,
+    uploadedAt: found.uploadedAt,
+  };
+}
+
 /**
  * Extract plain text from a file based on its extension.
  *
@@ -147,7 +166,7 @@ export async function extractFileText(
   metadata?: { size: number; uploadedAt: string },
 ): Promise<string> {
   // Ensure the resolved path is within SOURCES_DIR (defense-in-depth)
-  const { resolve, sep } = await import("path");
+  const { resolve, sep } = await import("node:path");
   const resolved = resolve(filePath);
   const root = resolve(SOURCES_DIR);
   if (resolved !== root && !resolved.startsWith(root + sep)) {
@@ -205,14 +224,14 @@ export async function extractFileText(
 }
 
 export async function knowledgeSourcesRoutes(app: FastifyInstance) {
-  // ── List all uploaded sources ──
+  // List all uploaded sources
   app.get("/", async () => {
     ensureDir();
     const meta = readMeta();
     return Object.values(meta).sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime());
   });
 
-  // ── Upload a new source file ──
+  // Upload a new source file
   app.post("/upload", async (req, reply) => {
     await mkdir(SOURCES_DIR, { recursive: true });
     const data = await req.file();
@@ -251,7 +270,7 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
     return entry;
   });
 
-  // ── Delete a source file ──
+  // Delete a source file
   app.delete<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const { id } = req.params;
     const meta = readMeta();
@@ -267,6 +286,7 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
         return current;
       });
       deleteCachedText(id);
+      removeFilePages(id);
       return { success: true };
     }
     try {
@@ -279,10 +299,45 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
       return current;
     });
     deleteCachedText(id);
+    removeFilePages(id);
     return { success: true };
   });
 
-  // ── Get text content of a source (for preview / debugging) ──
+  // Search by page: how far each file is, and getting files ready ahead of the chat
+  app.get<{ Querystring: { ids?: string } }>("/pages", async (req) => {
+    const ids = String(req.query.ids ?? "")
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean)
+      .slice(0, 100);
+    const embedder = await resolveFilePageEmbedder(app.db);
+    const readsPictures = !!embedder.source?.embedPictures;
+    return {
+      readsPictures,
+      // The embedding space, so the page's retry count starts again after a change of Embeddings model.
+      space: embedder.space,
+      files: Object.fromEntries(
+        ids.flatMap((id) => {
+          const file = getFilePageSource(id);
+          return file ? [[id, filePageStatus(file, embedder)]] : [];
+        }),
+      ),
+    };
+  });
+
+  app.post<{ Body: { ids?: unknown } }>("/pages/prepare", async (req) => {
+    const ids = Array.isArray(req.body?.ids)
+      ? req.body.ids.filter((id): id is string => typeof id === "string").slice(0, 100)
+      : [];
+    const embedder = await resolveFilePageEmbedder(app.db);
+    for (const id of ids) {
+      const file = getFilePageSource(id);
+      if (file) void indexFilePages(file, embedder);
+    }
+    return { started: ids.length };
+  });
+
+  // Get text content of a source (for preview / debugging)
   app.get<{ Params: { id: string } }>("/:id/text", async (req, reply) => {
     const { id } = req.params;
     const meta = readMeta();

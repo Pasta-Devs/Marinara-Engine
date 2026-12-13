@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: Elemental Reaction Display
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { GAME_SECTION_CLASS } from "../../lib/chat-widget-colors";
@@ -17,7 +14,7 @@ interface ReactionDisplay {
 
 interface GameElementReactionProps {
   reaction: ReactionDisplay;
-  /** The game's elements (worldgen W6c), whose own colours and signs come first. */
+  /** The game's elements, whose own colours and signs come first. */
   elements?: WorldElementSet;
   onDismiss: () => void;
 }

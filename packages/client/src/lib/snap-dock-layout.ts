@@ -71,10 +71,6 @@ export function isSnapZone(value: unknown): value is SnapZone {
   return value === "left" || value === "right" || value === "max";
 }
 
-export function isDockSide(value: unknown): value is DockSide {
-  return value === "left" || value === "right";
-}
-
 export function normalizeFloatRect(value: unknown): FloatRect | null {
   if (!value || typeof value !== "object") return null;
   const { left, top, width, height } = value as Record<string, unknown>;

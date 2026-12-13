@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: the sighted dice pool's own table
 //
 // A dedicated table rather than a column on the game-state snapshot, and the reasons
@@ -18,7 +17,6 @@
 // and `consumed` is what that turn actually spent out of it; the refill is derived from
 // the pair at the next accepted turn, which is what makes a swipe, a regenerate and a
 // continuation all face the same luck instead of a freshly refilled queue.
-// ──────────────────────────────────────────────
 
 import { fileTable, text, integer } from "../file-schema.js";
 import { chats } from "./chats.js";

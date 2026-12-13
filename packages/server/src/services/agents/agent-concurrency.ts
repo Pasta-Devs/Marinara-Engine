@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Agents: bounded worker-pool helpers
-// ──────────────────────────────────────────────
-
 export async function settleAgentJobsWithConcurrencyLimit<T, R>(
   items: T[],
   limit: number,

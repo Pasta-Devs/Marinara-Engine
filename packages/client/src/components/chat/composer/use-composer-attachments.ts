@@ -1,13 +1,17 @@
-// ──────────────────────────────────────────────
 // Chat: Composer attachments (shared by ChatInput and ConversationInput)
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
-import { prepareImageAttachment, readBlobAsDataUrl } from "../../../lib/chat-attachment-images";
+import { prepareImageAttachment } from "../../../lib/chat-attachment-images";
+import { readBlobAsDataUrl } from "../../../lib/read-file";
 import { isFileDrag } from "../../../lib/chat-resource-drag";
 import { useChatStore } from "../../../stores/chat.store";
-import { inferAttachmentType, isSupportedChatAttachment, type Attachment } from "./composer-attachments";
+import {
+  inferAttachmentType,
+  isSupportedChatAttachment,
+  type Attachment,
+  type GalleryLink,
+} from "./composer-attachments";
 
 const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
 
@@ -123,8 +127,11 @@ export function useComposerAttachments({ activeChatId, localizeUi, notifyTooLarg
   );
 
   const addFiles = useCallback(
-    /** Resolves to how many files were attached; the ones it refuses or can't read get a toast. */
-    async (files: FileList | File[]): Promise<number> => {
+    /**
+     * Resolves to how many files were attached; the ones it refuses or can't read get a toast. `gallery` marks an
+     * image as a picture from the chat's gallery, which the sent message can then regenerate.
+     */
+    async (files: FileList | File[], gallery?: GalleryLink): Promise<number> => {
       const originChatId = useChatStore.getState().activeChatId;
       if (!originChatId) return 0;
 
@@ -152,7 +159,7 @@ export function useComposerAttachments({ activeChatId, localizeUi, notifyTooLarg
         const displayName = file.name || "pasted-file";
         if (file.type.startsWith("image/")) {
           try {
-            appendAttachmentForChat(originChatId, await prepareImageAttachment(file, displayName));
+            appendAttachmentForChat(originChatId, { ...(await prepareImageAttachment(file, displayName)), ...gallery });
             attached += 1;
           } catch {
             toast.error(localizeUi("ui.chat.chatinput.failedToPrepareValue1", { value1: displayName }));

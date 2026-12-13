@@ -2,7 +2,6 @@ import { CombatWeatherSummary } from "./CombatWeatherSummary";
 import { useUIStore } from "../../stores/ui.store";
 import { CombatAiControls } from "./CombatAiControls";
 import { CreatureArtFigure, findCreatureArtIn, useCreatureFacings, useCreaturePacks } from "./CreatureArt";
-// ──────────────────────────────────────────────
 // Game: Tactical (grid) Combat UI
 //
 // A Fire Emblem / Final Fantasy Tactics style grid battle that runs entirely
@@ -20,7 +19,6 @@ import { CreatureArtFigure, findCreatureArtIn, useCreatureFacings, useCreaturePa
 // classic GameCombatUI): a dark scrim + radial vignette let the scene art show
 // through while the grid stays readable. Terrain palettes are themed by the
 // authoritative `state.environment` so restored snapshots keep their look.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { AnimatePresence, motion, useMotionValue } from "framer-motion";
 import {
@@ -102,10 +100,10 @@ import {
 } from "../../lib/tactical-board-look";
 import { TokenPicture } from "./TokenPicture";
 
-// ── Props ──
+// Props
 
 interface TacticalCombatUIProps {
-  /** The setting's own words for the kinds of tile it names (worldgen W6d); the rest keep their
+  /** The setting's own words for the kinds of tile it names; the rest keep their
    *  localized names. */
   tileWords?: Partial<Record<TacticalTerrain, string>>;
   directed?: {
@@ -147,7 +145,7 @@ interface TacticalCombatUIProps {
   onCustomInstruction?: (instruction: string) => void;
 }
 
-// ── SFX (reuse classic combat sound tags) ──
+// SFX (reuse classic combat sound tags)
 
 const SFX = {
   start: "sfx:combat:sword-unsheathe",
@@ -164,7 +162,7 @@ const SFX = {
   defeat: "sfx:ui:menu-cancel",
 } as const;
 
-// ── Animation timing (per event kind) ──
+// Animation timing (per event kind)
 
 const EVENT_DELAY: Record<string, number> = {
   move: 340,
@@ -190,7 +188,7 @@ function environmentOf(state: TacticalCombatState | null): string | undefined {
   return (state as { environment?: string } | null)?.environment ?? undefined;
 }
 
-// ── Class helpers ──
+// Class helpers
 //
 // R3-A adds `TacticalClass`, `CLASS_PROFILES`, and `TacticalUnit.unitClass?`. Old
 // snapshots predate `unitClass`, so every read goes through `unitClassOf`, which
@@ -230,7 +228,7 @@ function battlefieldSizeLabelKey(size: string): string {
   return "ui.game.tacticalcombatui.sizeMedium";
 }
 
-// ── Transient render state (positions + hp during animation) ──
+// Transient render state (positions + hp during animation)
 
 interface RenderUnit {
   id: string;
@@ -398,7 +396,7 @@ export function TacticalCombatUI({
     };
   }, [chatId, clearTimers]);
 
-  // ── Persist snapshot to chat metadata after every authoritative state change ──
+  // Persist snapshot to chat metadata after every authoritative state change
   const persistSnapshot = useCallback(
     (snap: TacticalCombatState | null) => {
       if (!directed) updateMeta.mutate({ id: chatId, gameTacticalCombatSnapshot: snap });
@@ -406,7 +404,7 @@ export function TacticalCombatUI({
     [chatId, updateMeta, directed],
   );
 
-  // ── Launch a fresh battle (payload build + player marking + setState/persist/SFX) ──
+  // Launch a fresh battle (payload build + player marking + setState/persist/SFX)
   // Mount, restart, and terrain fallback all discard responses superseded by a
   // newer launch, a chat switch, or an unmount.
   const launchBattle = useCallback(
@@ -504,7 +502,7 @@ export function TacticalCombatUI({
     ],
   );
 
-  // ── Start a fresh battle (unless restoring) ──
+  // Start a fresh battle (unless restoring)
   useEffect(() => {
     if (directed || initialState) return; // restored — do not re-create
     if (battlefieldError) {
@@ -517,7 +515,7 @@ export function TacticalCombatUI({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatId]);
 
-  // ── Derived: units currently rendered (anim positions during playback) ──
+  // Derived: units currently rendered (anim positions during playback)
   const liveState = state;
 
   // Authoritative environment → terrain palette (restored snapshots keep theme).
@@ -546,7 +544,7 @@ export function TacticalCombatUI({
             value1: localizeUi(battlefieldSizeLabelKey(size)),
           })
         : null,
-      // A board painted for the place (worldgen W9g) is named; a generated one counts its landmarks.
+      // A board painted for the place is named; a generated one counts its landmarks.
       liveBattlefield?.kind === "hand-made"
         ? localizeUi("ui.game.tacticalcombatui.madeMapValue1", { value1: liveBattlefield.name })
         : localizeUi("ui.game.tacticalcombatui.landmarks", {
@@ -579,7 +577,7 @@ export function TacticalCombatUI({
       if (e.side !== "enemy" || e.hp <= 0) continue;
       const reach = [{ x: e.x, y: e.y }, ...getMovementRange(liveState, e.id)];
       for (const tile of reach) {
-        // One cell further for a ranged attack shot down from higher ground (combat C6b).
+        // One cell further for a ranged attack shot down from higher ground.
         const far = e.attackRange.max + 1;
         for (let dy = -far; dy <= far; dy++) {
           for (let dx = -far; dx <= far; dx++) {
@@ -764,7 +762,7 @@ export function TacticalCombatUI({
     [localizeUi, playSfx, spawnPopup],
   );
 
-  // ── End-of-battle handoff ──
+  // End-of-battle handoff
   const maybeEnd = useCallback(
     (s: TacticalCombatState) => {
       if (!s.outcome || endedRef.current) return;
@@ -787,7 +785,7 @@ export function TacticalCombatUI({
     [onCombatEnd, persistSnapshot],
   );
 
-  // ── Restored-terminal-mount handoff ──
+  // Restored-terminal-mount handoff
   // A snapshot restored with an outcome already set (victory/fled/defeat) never
   // went through playEvents' maybeEnd call on this mount. Without this, a
   // restored victory/fled battle would soft-lock (outcome screen shows, but
@@ -801,7 +799,7 @@ export function TacticalCombatUI({
     maybeEnd(initialState);
   }, [initialState, maybeEnd, directed]);
 
-  // ── Event animation player ──
+  // Event animation player
   // Plays the server-returned events sequentially over a working copy of the
   // pre-action render map, then reconciles to the authoritative final state.
   // `onSettled` fires once, after the final state is committed (used to re-select
@@ -872,7 +870,7 @@ export function TacticalCombatUI({
     [clearTimers, persistSnapshot, applyEventVisual, maybeEnd],
   );
 
-  // ── Reset transient UI selection ──
+  // Reset transient UI selection
   // Read by launchBattle, which is made before the player of events is (and calls it only once its
   // start request answers, after this has run).
   useEffect(() => {
@@ -885,7 +883,7 @@ export function TacticalCombatUI({
     setForecastTargetId(null);
   }, []);
 
-  // ── Restart the whole battle with the accepted seed and terrain ──
+  // Restart the whole battle with the accepted seed and terrain
   // Tears down all transient animation/selection/dialog state, clears the current
   // battle, then re-launches with the same props. Works for snapshot-restored
   // battles too (it drives launchBattle directly, independent of `initialState`).
@@ -935,7 +933,7 @@ export function TacticalCombatUI({
     state,
   ]);
 
-  // ── Send one action to the server ──
+  // Send one action to the server
   const sendAction = useCallback(
     (action: TacticalAction, onSettled?: (final: TacticalCombatState) => void) => {
       if (directed) {
@@ -993,7 +991,7 @@ export function TacticalCombatUI({
     setUi(directedCanAct && directedActorId ? { kind: "unit", unitId: directedActorId } : { kind: "idle" });
   }, [directedActorId, directedCanAct, hasDirector]);
 
-  // ── Interaction handlers ──
+  // Interaction handlers
 
   const onTileClick = useCallback(
     (x: number, y: number) => {
@@ -1051,7 +1049,7 @@ export function TacticalCombatUI({
     [directed, liveState, animating, ui, targetIds, playSfx, resetSelection],
   );
 
-  // ── Commit a pure move, then re-select the same unit so it can still act. ──
+  // Commit a pure move, then re-select the same unit so it can still act.
   const commitMove = useCallback(() => {
     if (!selectedUnit || !stagedMove || selectedUnit.hasMoved) return;
     const unitId = selectedUnit.id;
@@ -1150,7 +1148,7 @@ export function TacticalCombatUI({
     sendAction({ type: "flee" });
   }, [resetSelection, sendAction]);
 
-  // ── Render helpers ──
+  // Render helpers
 
   const gridW = liveState?.grid.width ?? 0;
   const gridH = liveState?.grid.height ?? 0;
@@ -1199,7 +1197,7 @@ export function TacticalCombatUI({
     String(liveState?.seed ?? ""),
   );
 
-  // ── Loading / error states (translucent so the scene shows through) ──
+  // Loading / error states (translucent so the scene shows through)
   if (starting) {
     return (
       <div
@@ -1253,7 +1251,7 @@ export function TacticalCombatUI({
   // stay visible-but-disabled during resolution instead of vanishing — dropped
   // clicks then read as "greyed out", not "the button disappeared".
   const playerPhase = liveState.phase === "player";
-  // By initiative (combat C6c): whose turn it is, and the order the round goes in.
+  // By initiative: whose turn it is, and the order the round goes in.
   const currentActor = currentTacticalActor(liveState);
 
   return (
@@ -1427,7 +1425,7 @@ export function TacticalCombatUI({
       </div>
 
       {/* Battlefield */}
-      {/* A board bigger than the large one keeps squares a finger can pick and scrolls (2026-10-24). */}
+      {/* A board bigger than the large one keeps squares a finger can pick and scrolls. */}
       <div
         className={cn(
           "relative z-10 flex min-h-0 flex-1 overflow-auto p-2 sm:p-4",
@@ -1460,7 +1458,7 @@ export function TacticalCombatUI({
             {liveState.grid.tiles.flatMap((row, y) =>
               row.map((terrain, x) => {
                 const key = `${x},${y}`;
-                // Beyond the board's outline (2026-10-24): nothing is drawn there.
+                // Beyond the board's outline: nothing is drawn there.
                 if (liveState.grid.outside?.[y]?.[x])
                   return <div key={key} aria-hidden="true" className="pointer-events-none" />;
                 const inMove = movementKeys.has(key);
@@ -1542,7 +1540,7 @@ export function TacticalCombatUI({
                     )}
                     {/* Top-light depth gradient */}
                     <span className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/10 via-transparent to-black/25" />
-                    {/* Raised ground (combat C6b): lighter a level, marked in the corner. */}
+                    {/* Raised ground: lighter a level, marked in the corner. */}
                     {height > 0 && (
                       <span className="pointer-events-none absolute inset-0" style={heightWash(height)}>
                         <span className="absolute right-0.5 top-0 text-[0.5em] font-bold leading-none text-white/75">
@@ -2184,7 +2182,7 @@ export function TacticalCombatUI({
   );
 }
 
-// ── Sub-components ──
+// Sub-components
 
 interface UnitTokenProps {
   unit: TacticalUnit;
@@ -2444,7 +2442,7 @@ function ForecastSide({
   );
 }
 
-// ── Class chip: lucide icon + label + attack-range text ──
+// Class chip: lucide icon + label + attack-range text
 function ClassChip({ unit, muted }: { unit: TacticalUnit; muted?: boolean }) {
   const cls = unitClassOf(unit);
   const profile = CLASS_PROFILES[cls];
@@ -2579,5 +2577,3 @@ function TileInspect({
     </motion.div>
   );
 }
-
-export default TacticalCombatUI;

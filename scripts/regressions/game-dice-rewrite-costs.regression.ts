@@ -1,5 +1,5 @@
 /**
- * A dice rewrite keeps what the draft spent (laptop playtest 2026-10-25).
+ * A dice rewrite keeps what the draft spent.
  *
  * After the engine rolls, the GM rewrites its draft around the results and only the rewrite's
  * commands execute. A `spend` or `use` sheet command is the price of acting at all, so one the
@@ -60,7 +60,7 @@ assert.equal(keepDraftCosts(party, partyNamed, "Mira"), `${party}\n${partyNamed}
 assert.equal(keepDraftCosts(party, party, "Mira"), party, "the same party command is kept once");
 
 // What the draft traded is kept too: a buy the rewrite dropped is put back, one it repeats is kept
-// once, and an item found is the rewrite's to say (laptop 2026-10-25: a rewrite after a roll dropped
+// once, and an item found is the rewrite's to say (a rewrite after a roll dropped
 // a whole shopping trip and the player never saw the coin refusal).
 const buyRope = `[inventory: action="buy" item="Rope, hempen (50 feet)" seller="general store" who="Rook Hallow"]`;
 const buyLantern = `[inventory: action="buy" item="Lantern, hooded" who="Rook Hallow"]`;

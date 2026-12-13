@@ -1,15 +1,14 @@
-// ──────────────────────────────────────────────
 // ContextMenu — small portal-rendered right-click menu
 //
 // Anchored at a point rather than an element (see `Popover` for that). Rows, keys and dismissal are shared with
 // `Popover`: `MenuItems`, `moveMenuFocus` and `useDismiss`.
-// ──────────────────────────────────────────────
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../../lib/utils";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { BOTTOM_SHEET_CLASS } from "./neutral-surface-styles";
 import { MenuItems, moveMenuFocus, POPOVER_Z_INDEX, type MenuItem } from "./Popover";
+import { NARROW_TOUCH_PHONE_QUERY } from "../../hooks/use-match-media";
 
 export type ContextMenuItem = MenuItem;
 
@@ -71,7 +70,7 @@ export function ContextMenu({
   const opener = useRef(lastPressedButton);
   const [pos, setPos] = useState({ left: x, top: y });
   // On a touch phone the menu is an action sheet: rows a thumb can hit, no hunting near the finger.
-  const [sheet] = useState(() => window.matchMedia("(max-width: 639px) and (pointer: coarse)").matches);
+  const [sheet] = useState(() => window.matchMedia(NARROW_TOUCH_PHONE_QUERY).matches);
 
   // Escape, a press outside, back, and a press on the opener (which only closes).
   useDismiss(ref, true, onClose, { openerRef: opener, swallowOutsideClick: catchOutside });

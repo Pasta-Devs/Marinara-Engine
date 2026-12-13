@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// LLM Provider — Anthropic Claude
-// ──────────────────────────────────────────────
 import {
   BaseLLMProvider,
   ASSISTANT_CONTINUATION_PROMPT,
@@ -715,7 +712,7 @@ export class AnthropicProvider extends BaseLLMProvider {
       };
     }
 
-    // ── SSE streaming path (tools attached) ──
+    // SSE streaming path (tools attached)
     if (options.signal?.aborted) {
       await response.body?.cancel().catch(() => {});
       return { content: null, toolCalls: [], finishReason: "abort", usage: undefined };

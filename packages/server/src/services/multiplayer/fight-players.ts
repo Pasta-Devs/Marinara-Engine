@@ -6,12 +6,12 @@ import {
 } from "@marinara-engine/shared";
 import { record } from "./room-projection.js";
 
-/** Who plays another room player's own character as a fight begins: that player (2026-10-27), who sees
+/** Who plays another room player's own character as a fight begins: that player, who sees
  *  the fight and commands it through the room. One not connected as it begins has the Engine play it. */
 export const ROOM_GUEST_FIGHT_CONTROLLER: "manual" | "ai" = "manual";
 
 /**
- * The room player whose own character each name is, by the name's lookup key (2026-10-26), read from the
+ * The room player whose own character each name is, by the name's lookup key, read from the
  * host's live room: a player's character is the game card bound to them, else their persona's name. A
  * room that has ended, or a chat that is no room, has no players, and the host commands the whole party
  * as in a solo game. Two players whose characters share a name are left out rather than guessed between.
@@ -63,7 +63,7 @@ export function roomFightPlayers(
 }
 
 /** The characters the players of a room this Engine hosts play, by name: the host's own and every other
- *  player's (2026-10-27), each the game card bound to them, else their persona's name. Null outside a
+ *  player's, each the game card bound to them, else their persona's name. Null outside a
  *  hosted room. A fight is set up around them, so every player's character is in it. */
 export function roomCharacterNames(
   metadata: Record<string, unknown> | null | undefined,
@@ -89,7 +89,7 @@ export function roomCharacterNames(
 }
 
 /**
- * The room players' characters who are away (owner 2026-11-06: a guest who played to level 3 comes back
+ * The room players' characters who are away (a guest who played to level 3 comes back
  * to that same character, even after the host went on alone to level 10). A character bound to a room
  * player who isn't seated in the live room this Engine hosts (they left, were removed, or the room ended)
  * stays on its card with its level, gear and beasts, but sits out MRPG fights and earns nothing until
@@ -120,7 +120,7 @@ export function roomAwayCharacters(metadata: Record<string, unknown> | null | un
 }
 
 /**
- * What the Game Master is told about a room's players in an MRPG game (owner 2026-11-06): the characters
+ * What the Game Master is told about a room's players in an MRPG game: the characters
  * who are away (see `roomAwayCharacters`), and the seated guests whose character has no MRPG class yet,
  * whom the GM onboards with `[mrpg_join]`: it always picks their sister tree, and their growths and stats
  * if it likes. Their level is its call only once the game is `underWay` (someone has levelled or earned

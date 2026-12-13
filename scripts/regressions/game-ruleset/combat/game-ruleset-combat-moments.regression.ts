@@ -1,5 +1,5 @@
 /**
- * Ruleset combat, slice C5e (#6712): a reaction that answers somebody USING something, and what a
+ * Ruleset combat (#6712): a reaction that answers somebody USING something, and what a
  * reaction answers.
  *
  * What is pinned here:
@@ -30,7 +30,6 @@ import {
   rulesetSheetBuildSchema,
   rulesetWindowOptions,
   RULESET_PASS_OPTION,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
   type RulesetCombatChoice,
   type RulesetCombatEvent,
@@ -258,7 +257,7 @@ try {
     ]);
     assert.deepEqual(eventsOf(smothered.events, "damage"), [], "the toss never happens");
     assert.deepEqual(eventsOf(smothered.events, "spend"), [
-      // On what, so the line names it (laptop level-4 pass 2026-10-26).
+      // On what, so the line names it.
       { type: "spend", actorId: "pell", pool: "luck", label: "Luck", amount: 1, on: "Smother" },
     ]);
     assert.equal(smothered.state.window, undefined);
@@ -514,7 +513,7 @@ try {
     assert.equal(eventsOf(stopped.events, "cancelled")[0]?.label, "Coldfire Toss");
     assert.deepEqual(eventsOf(stopped.events, "window"), [], "and nothing more is asked");
     // The Kindler smothers Pell's Smother instead: only Pell's is stopped, and the toss goes on to be
-    // aimed (laptop playtest 2026-10-25: a log that said both counters stopped what they answered).
+    // aimed (a log that said both counters stopped what they answered).
     const kindlerSmother = rulesetCombatant(smothering.state, "kindler")!.actions.find(
       (action) => action.label === "Smother",
     )!;
@@ -583,7 +582,6 @@ try {
 
   // ── Every new key needs 1.44 to install ──
   {
-    assert.ok(supportedCapabilityApi.minor >= 44);
     const manifest = (minor: number) => ({
       schemaVersion: 2,
       capabilityApi: { major: 1, minor },

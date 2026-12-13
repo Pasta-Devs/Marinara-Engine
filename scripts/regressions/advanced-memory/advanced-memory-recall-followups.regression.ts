@@ -1,14 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // #7184: scene participants survive name differences, receipts say why nothing was recalled,
 // older scenes get their participants checked after a reply, and swipes see newly saved scenes.
-const directory = mkdtempSync(join(tmpdir(), "marinara-recall-followups-"));
-process.env.DATA_DIR = directory;
-process.env.FILE_STORAGE_DIR = join(directory, "storage");
+const store = makeTempStore("recall-followups");
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = "silent";
 process.env.MARINARA_LITE = "true";
@@ -17,10 +13,8 @@ const FILLER = " They talked for a long while about small things, the weather an
 const participantChecks: string[] = [];
 let failNextParticipantCheck = false;
 let matrixAudience: unknown;
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw);
   response.setHeader("content-type", "application/json");
   if (request.url?.endsWith("/embeddings")) {
     response.end(
@@ -81,7 +75,8 @@ const provider = createServer(async (request, response) => {
 
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAdvancedMemoryService } = await import("../../../packages/server/src/services/advanced-memory.js");
 const { prepareAdvancedMemoryContext } =
   await import("../../../packages/server/src/services/generation/advanced-memory-context.js");
@@ -99,15 +94,12 @@ try {
     createdAt: "2026-01-01",
     updatedAt: "2026-01-01",
   });
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Follow-up fixture",
     provider: "custom",
     model: "fixture",
     apiKey: "fixture",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     maxContext: 65000,
     embeddingModel: "fixture",
   });
@@ -315,7 +307,7 @@ try {
     [["sister of Kaito Nakamura"], ["kaito"], [], true, "a description naming a character"],
     [[{ name: "Kaito Nakamura" }], ["kaito"], [], true, "an object is not a name"],
     [{ Kaito: false }, ["kaito"], [], true, "an unreadable answer is not a missing one"],
-    // Mari decided on 2026-10-07 (#7184): a group scene with no listed participants goes to every
+    // #7184: a group scene with no listed participants goes to every
     // character and is flagged, so the user removes anyone who wasn't there. It was narrator-only before.
     [undefined, ["kaito", "tanaka"], ["kaito", "tanaka"], true, "a group's missing audience goes to everyone"],
     [null, ["kaito", "tanaka"], ["kaito", "tanaka"], true, "a group's null audience goes to everyone"],
@@ -430,8 +422,7 @@ try {
 
   console.log("Advanced Memory scene participants, recall receipts, swipe refresh and older-scene checks passed.");
 } finally {
-  provider.closeAllConnections();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
+  await provider.close();
   await db._fileStore.close();
-  rmSync(directory, { recursive: true, force: true });
+  await store.remove();
 }

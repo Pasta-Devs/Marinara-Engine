@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: Character Gallery Images
-// ──────────────────────────────────────────────
 import { and, desc, eq, gte, isNull, lte } from "../../db/file-query.js";
 import type { ChatImageGenerationRecord, GalleryTagKind } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";

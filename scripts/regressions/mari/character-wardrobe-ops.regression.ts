@@ -304,7 +304,7 @@ try {
       (await items(personaId)).map((item) => item.id),
       ["cloak"],
     );
-    // 2026-12-09: DeepSeek 4.1 Flash sent persona.wardrobe.update four times with only personaId and reason. The
+    // DeepSeek 4.1 Flash sent persona.wardrobe.update four times with only personaId and reason. The
     // refusal names the action she called, the id key that goes with it, and one whole call she can copy.
     for (const [action, idKey] of [
       ["persona.wardrobe.update", "personaId"],

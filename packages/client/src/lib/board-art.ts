@@ -5,7 +5,7 @@ import { boardPackSchema } from "@marinara-engine/shared";
 import { api } from "./api-client";
 import type { BoardArt } from "./board-art-cells";
 
-export { boardCellArt, boardSliceStyle, type BoardArt, type BoardCellArt } from "./board-art-cells";
+export { boardCellArt, boardSliceStyle } from "./board-art-cells";
 
 const NONE: BoardArt = { board: null, props: null };
 

@@ -8,7 +8,7 @@
  *   unloads idle ones that share its memory before it warns.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import { linkSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -264,9 +264,20 @@ Pages purgeable:                           1000.`;
     assert.ok(unloads.includes("embedding:idle"), "unloaded once unused for the set time");
     assert.ok(localModelManager.slotStatus("embedding")?.unloadedForIdleAt, "the page can say why it stopped");
 
-    // Never: nothing is unloaded.
+    // Never: nothing is unloaded. The save replaces the file whole, so a link to the old file
+    // keeps the old setting (an in-place rewrite would change it too), and no temporary file is left.
     unloads.length = 0;
+    const settingsPath = join(root, "models", "local-models.json");
+    const oldSettings = join(root, "local-models.before.json");
+    linkSync(settingsPath, oldSettings);
     localModelManager.updateSettings({ idleUnloadMinutes: 0 });
+    assert.equal(JSON.parse(readFileSync(oldSettings, "utf8")).idleUnloadMinutes, 5, "the old file is never rewritten");
+    assert.equal(JSON.parse(readFileSync(settingsPath, "utf8")).idleUnloadMinutes, 0, "the new setting reads back");
+    assert.deepEqual(
+      readdirSync(join(root, "models")).filter((name) => name.endsWith(".tmp")),
+      [],
+      "no temporary file is left",
+    );
     loaded.set("embedding", true);
     localModelManager.noteLoaded("embedding");
     await sleep(150);

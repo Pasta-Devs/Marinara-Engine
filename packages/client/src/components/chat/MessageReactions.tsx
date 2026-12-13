@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Conversation message reactions — pill row.
 // Renders Discord-style reaction chips for a message. Clicking a chip toggles the
 // user's own reaction; hovering shows a styled tooltip (emoji + who reacted). The
 // add affordance lives in the hover toolbar (ReactionAddButton); this row renders
 // OUTSIDE the card-CSS message container so a character's bubble theme can't
 // restyle it. Conversation mode only.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { MessageReaction } from "@marinara-engine/shared";

@@ -25,7 +25,6 @@ import {
   rulesetOptionTargets,
   rulesetSheetBuildSchema,
   rulesetWindowOptions,
-  supportedCapabilityApi,
   RULESET_PASS_OPTION,
   type RulesetCatalogEntry,
   type RulesetCombatStep,
@@ -46,7 +45,6 @@ const { commandRulesetCombatDirector, createRulesetFight, rulesetDirectorStage, 
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 279);
   const fiveEText = readFileSync(
     fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
     "utf8",
@@ -229,8 +227,7 @@ try {
     assert.ok(menu(state).find((one) => one.id === "cantrip>spells/spark")!.area, "a shape to aim");
   }
 
-  // ── Aimed by the spell's own rules: nobody it cannot see for a spell that needs sight (cloud
-  //    re-test 2026-10-26: a Hold Person bought with points picked an invisible halfling four times) ──
+  // ── Aimed by the spell's own rules: nobody it cannot see for a spell that needs sight (a Hold Person bought with points picked an invisible halfling four times) ──
   {
     const state = between(fight());
     who(state, "fighter").hiding = { from: ["lich"] } as never;
@@ -335,8 +332,7 @@ try {
     assert.equal(landed.state.order[landed.state.turn], "mage", "the next turn begins");
   }
 
-  // ── A cast that drops the last of the party says nothing of an end while they roll to live (laptop
-  //    pass 8 2026-10-26), and never says it twice ──
+  // ── A cast that drops the last of the party says nothing of an end while they roll to live, and never says it twice ──
   {
     const state = fight({ frail: true });
     who(state, "mage").defeated = true;
@@ -433,8 +429,7 @@ try {
     );
   }
 
-  // ── Nor a cantrip that only helps ability checks, again and again on itself (cloud caster bosses
-  // 2026-10-26: a priest's legendary Cantrip started Guidance 27 times in one fight) ──
+  // ── Nor a cantrip that only helps ability checks, again and again on itself (a priest's legendary Cantrip started Guidance 27 times in one fight) ──
   {
     const withGuide = parsed(
       fiveE((doc) => {

@@ -1,5 +1,5 @@
 /**
- * The overworld's walks and clock (worldgen W8).
+ * The overworld's walks and clock.
  *
  *   - Each kind of ground has a look by the words in its id, else by its kind.
  *   - A walk goes along the world's ways by the cheapest route, from the settlement of the place in
@@ -132,7 +132,7 @@ try {
   for (const look of ["conifer_forest", "autumn_forest", "jungle"] as const)
     assert.equal(WORLD_GROUND_LOOK_FALLBACK[look], "forest", `${look}: a pack without it draws the forest`);
 
-  // ── Each family's tile pack (W9a): every tile the overworld and the towns draw, as the script draws it ──
+  // ── Each family's tile pack: every tile the overworld and the towns draw, as the script draws it ──
   const packOf = (root: string, family: string) =>
     parseTilePack(readFileSync(join(root, `packages/server/src/assets/overworld-tiles/${family}.json`), "utf8"));
   const repo = fileURLToPath(new URL("../../", import.meta.url));

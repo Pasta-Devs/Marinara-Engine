@@ -225,7 +225,7 @@ test("connections concept A reference renders without overflow", async ({ browse
       const spare = connection("c-standalone-2", "Second standalone", "custom", "local/fixture-2", null);
       await page.route("**/api/connections", (route) => route.fulfill({ json: [...connections, standalone, spare] }));
       await page.reload();
-      const search = panel.getByRole("textbox", { name: /^Search \d+ models?$/u });
+      const search = panel.getByRole("searchbox", { name: /^Search \d+ models?$/u });
       const row = panel.locator('[data-connection-id="c-standalone"]');
       // A search lists a Model with no account in place.
       await search.fill("Standalone fixture");
@@ -373,7 +373,7 @@ for (const [size, theme] of [
     expect(usageRequests).toBe(2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
     // The Jobs box is the same box every connection card is, and the rows sit on the panel's own paint: no blue tint
-    // and no navy app background (the maintainer's, 2026-11-10). Since #9053 that box has no fill of its own, only a
+    // and no navy app background. Since #9053 that box has no fill of its own, only a
     // thin accent edge (the chrome panel border), so the rows still read as one group. Since #10353 the Jobs box is
     // on its own tab, so each tab is read in turn.
     const readPaint = (element: Element) => {

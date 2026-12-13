@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // "If it fails": the Model a job (Prof. Mari, Quick answers, Impersonate, Image reading) switches to
 // when its own Model's call fails. Main, Agents, Images, Video and Voice keep their row flags.
-// ──────────────────────────────────────────────
 import { isChatProvider, type FeatureModelConnections } from "@marinara-engine/shared";
 import type { createConnectionsStorage } from "../storage/connections.storage.js";
 

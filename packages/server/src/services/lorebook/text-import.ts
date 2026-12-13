@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Lorebook import from Markdown / CSV text.
 // Parses with the shared parser (the same one the client previews with),
 // plans duplicates, resolves folder paths, then writes through the normal
 // entry create/update storage path.
-// ──────────────────────────────────────────────
 import {
   createLorebookEntrySchema,
   LOREBOOK_TEXT_MAX_CHARS,

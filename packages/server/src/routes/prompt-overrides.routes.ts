@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Routes: Prompt Overrides
 //
 // Lists registered overridable prompts, returns
 // canonical defaults, and accepts user templates
 // validated against each prompt's declared
 // variable schema.
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {

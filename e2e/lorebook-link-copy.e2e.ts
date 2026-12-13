@@ -5,7 +5,7 @@ import { clickTopbarPanel } from "./topbar-navigation.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
-test("lorebook links copy across editors, merge without duplicates, and save normally", async ({
+test("lorebook links copy across editors, merge without duplicates, and save normally @desktop-only", async ({
   page,
   request,
 }, info) => {
@@ -98,7 +98,7 @@ for (const kind of ["character", "persona"] as const) {
       await request.post("/api/lorebooks", { data: { name: "Empty links" }, failOnStatusCode: true })
     ).json();
     try {
-      // Both libraries are card lists in pages (#9114, #10015 D4b); `library=persona` tells them apart.
+      // Both libraries are card lists in pages (#9114, #10015); `library=persona` tells them apart.
       await page.route(
         (url) =>
           (url.pathname === "/api/characters" &&
@@ -152,7 +152,7 @@ test("the close button leaves every open surface for the chat without covering a
     // Hold the chat list until both editors are open: when it landed then, a first chat's help opened over them (#9997).
     let releaseChatList = () => {};
     const chatListHeld = new Promise<void>((resolve) => (releaseChatList = resolve));
-    await page.route("**/api/chats", async (route) => {
+    await page.route(/\/api\/chats(\?[^/]*)?$/, async (route) => {
       await chatListHeld;
       await route.continue();
     });

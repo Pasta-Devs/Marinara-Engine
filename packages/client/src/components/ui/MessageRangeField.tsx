@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // A message range as two numbers, from – to, with the look of the chat summary's range row (ChatSummaryPanel).
 // Either number may stay empty; the caller decides what an empty end means.
-// ──────────────────────────────────────────────
 import { cn } from "../../lib/utils";
 import { DraftNumberInput } from "./DraftNumberInput";
 

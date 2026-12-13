@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type { AgentContext, AgentTaskProgress } from "@marinara-engine/shared";
 import { extractLeadingThinkingBlocks } from "@marinara-engine/shared";
 import {
@@ -117,7 +116,7 @@ export async function completeAgentCall(
   if (!context.agentProgress && !sceneCheck) return complete(options);
   const startedAt = Date.now();
   const progress: AgentTaskProgress = {
-    callId: randomUUID(),
+    callId: crypto.randomUUID(),
     agents: [
       ...agents.map(({ id, type, name, phase }) => ({ id, type, name, phase })),
       ...(sceneCheck

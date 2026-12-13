@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// Small avatar embedding for standalone HTML exports
-// ──────────────────────────────────────────────
 import { readFile, stat } from "node:fs/promises";
 import { extname } from "node:path";
 import { resolveStoredAvatarFile } from "../image/avatar-file-lifecycle.js";
+import { bytesToBase64 } from "@marinara-engine/shared";
 
 /** Avatars larger than this are skipped so an exported story stays light. */
 export const MAX_EMBEDDED_AVATAR_BYTES = 96 * 1024;
@@ -31,7 +29,7 @@ export async function readSmallAvatarDataUri(
     const info = await stat(filePath);
     if (!info.isFile() || info.size === 0 || info.size > maxBytes) return null;
     const bytes = await readFile(filePath);
-    return `data:${mime};base64,${bytes.toString("base64")}`;
+    return `data:${mime};base64,${bytesToBase64(bytes)}`;
   } catch {
     return null;
   }

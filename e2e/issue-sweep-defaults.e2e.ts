@@ -5,7 +5,7 @@ import { seedUIState } from "./ui-state-fixture.js";
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 for (const mode of ["roleplay", "conversation"] as const) {
-  test(`${mode} card launch preserves its character when applying saved wizard defaults`, async ({
+  test(`${mode} card launch preserves its character when applying saved wizard defaults @desktop-only`, async ({
     page,
     request,
   }, testInfo) => {
@@ -81,7 +81,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
     }
   });
 
-  test(`${mode} wizard waits for saved defaults from another device`, async ({ page, request }) => {
+  test(`${mode} wizard waits for saved defaults from another device @desktop-only`, async ({ page, request }) => {
     await seedUIState(page, {
       hasCompletedOnboarding: true,
       sidebarOpen: false,

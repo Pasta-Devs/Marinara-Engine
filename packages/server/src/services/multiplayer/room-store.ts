@@ -271,7 +271,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
           };
           claimed = await closeRound(room, chats);
         } else if (action.type === "fight-command") {
-          // The fight itself checks the command once its receipt is kept (2026-10-27); a room that is not
+          // The fight itself checks the command once its receipt is kept; a room that is not
           // playing a Game has no fight to send it to.
           if (chat.mode !== "game" || room.status !== "active") throw new MultiplayerError("busy");
         } else if (action.type === "request-response") {
@@ -325,7 +325,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
         return closeRound(room, chats);
       });
     },
-    /** The room's fight is over (2026-10-27): its result is the host's turn, and the round closes on it,
+    /** The room's fight is over: its result is the host's turn, and the round closes on it,
      *  everybody yet to act passing, so the Game Master tells what came of it at once. */
     async fightResult(text: string) {
       return change(async (room, chats, chat) => {
@@ -343,7 +343,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
         if (!round.requiredParticipantIds.includes(host.id)) round.requiredParticipantIds.push(host.id);
         for (const id of round.requiredParticipantIds)
           round.submissions[id] ??= { operationId: newId(), revision: 0, text: "", pass: true };
-        // The guests played their part in the fight itself (laptop room playtest 2026-10-30).
+        // The guests played their part in the fight itself.
         return closeRound(room, chats, true);
       });
     },
@@ -418,7 +418,7 @@ export function createMultiplayerRoomStore(db: DB, chatId: string, roomId: strin
         return closeRound(room, chats);
       });
     },
-    /** The interrupted round again, its actions as they were (laptop 2026-10-30: a 503 mid-round lost
+    /** The interrupted round again, its actions as they were (a 503 mid-round lost
      *  both players' actions to Resume). Only while the Game Master wrote nothing of it, so nothing it
      *  did is done twice: its actions, or a pause notice after them, are still the newest messages. */
     async retry() {

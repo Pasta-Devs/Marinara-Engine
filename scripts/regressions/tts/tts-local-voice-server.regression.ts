@@ -93,7 +93,7 @@ try {
   await putConfig({ ...local, source: "pockettts", baseUrl: "" });
   assert.equal((await readConfig()).local, true, "PocketTTS is On this device");
 
-  // Maintainer decision, 2026-12-03: like PocketTTS, an OpenAI-compatible voice server on this machine or the LAN
+  // Like PocketTTS, an OpenAI-compatible voice server on this machine or the LAN
   // speaks and lists its voices with TTS_LOCAL_URLS_ENABLED off. An ElevenLabs-style address there still needs it.
   // fetch stands in for both servers, so nothing leaves this machine.
   const reached: string[] = [];

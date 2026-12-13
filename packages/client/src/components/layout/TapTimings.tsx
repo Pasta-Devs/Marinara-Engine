@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Tap timings (Settings > Advanced > Troubleshooting)
 //
 // A small box over the app that shows, for each tap or click, how long it took
 // until the screen showed something and until it was smooth again, and how much
 // of that was waiting on the server. For finding what feels slow on a phone or
-// tablet where browser dev tools aren't at hand (iPad, Nov 14). This device only.
-// ──────────────────────────────────────────────
+// tablet where browser dev tools aren't at hand (iPad). This device only.
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 

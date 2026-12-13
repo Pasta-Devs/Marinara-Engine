@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar import: mesh-avatar `.mavatar` archives (lane: 2D)
-// ──────────────────────────────────────────────
 // A `.mavatar` (npm "mesh-avatar" 0.1.1, MIT) is a ZIP of `avatar.json`, `rig.json` and the built layers
 // (docs/format.md in https://github.com/shinshin86/mesh-avatar-studio). The archive is read with the
 // Engine's strict ZIP reader (AVATAR_IMPORT_MAX_BYTES per entry and for all kept files together, no lower
@@ -8,7 +6,7 @@
 // validateRig, and its mesh must stay playable), and every PNG it names must be present and a real PNG no
 // larger than the rig's image. The stored copy is repacked with only the files the player reads, as stored
 // (uncompressed) entries, which is what the runtime opens.
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../../utils/sha256.js";
 import AdmZip from "adm-zip";
 import { z } from "zod";
 import {
@@ -62,8 +60,8 @@ function refuse(message: string, detail?: string): never {
   throw new AvatarImportError("invalid-file", message);
 }
 
-// ── rig.json: the runtime's version 1 rig rules (mesh-avatar validateRig), so a refused rig never reaches
-// the player ──
+// rig.json: the runtime's version 1 rig rules (mesh-avatar validateRig), so a refused rig never reaches
+// the player
 
 const finite = z.number().finite();
 const positive = finite.positive();
@@ -219,7 +217,7 @@ const rigSchema = z
   });
 type MeshAvatarRig = z.infer<typeof rigSchema>;
 
-// ── Archive ──
+// Archive
 
 export interface ValidatedMeshAvatar {
   /** Files the player reads, by archive path, in the order they are repacked. */
@@ -493,7 +491,7 @@ function readCheckedArchive(
   if (files.size > RUNTIME_MAX_ENTRIES || [...files.values()].some((file) => file.length > RUNTIME_MAX_ENTRY_BYTES)) {
     warnings.push("This avatar may be too large for the mesh avatar player to open.");
   }
-  return { files, sprites, hash: createHash("sha256").update(upload).digest("hex").slice(0, 10), warnings };
+  return { files, sprites, hash: sha256Hex(upload).slice(0, 10), warnings };
 }
 
 /** A `.mavatar` the runtime opens: stored (uncompressed) entries, `avatar.json` first. The generation lane

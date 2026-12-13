@@ -1,11 +1,9 @@
 #!/usr/bin/env node
-// ──────────────────────────────────────────────
-// Marinara local CLI
-// ──────────────────────────────────────────────
 import { CSRF_HEADER, CSRF_HEADER_VALUE } from "@marinara-engine/shared";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { isRecord } from "../utils/large-json.js";
 
 const HEX_256 = /^[a-f0-9]{64}$/iu;
 const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
@@ -47,10 +45,6 @@ function print(value: unknown, jsonl: boolean) {
 }
 
 type JsonRecord = Record<string, unknown>;
-
-function isRecord(value: unknown): value is JsonRecord {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 function truncate(value: string, max = 220) {
   return value.length > max ? `${value.slice(0, max - 1)}…` : value;

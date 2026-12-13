@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: Regex Scripts
-// ──────────────────────────────────────────────
 import { fileTable, text, integer } from "../file-schema.js";
 
 export const regexScripts = fileTable("regex_scripts", {

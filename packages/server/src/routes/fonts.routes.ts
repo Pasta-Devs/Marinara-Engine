@@ -1,18 +1,16 @@
-// ──────────────────────────────────────────────
-// Routes: Custom font file serving
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { logger } from "../lib/logger.js";
-import { existsSync, mkdirSync, createReadStream } from "fs";
-import { readdir, readFile, rename, unlink, writeFile } from "fs/promises";
-import { join, extname, basename } from "path";
+import { existsSync, mkdirSync, createReadStream } from "node:fs";
+import { readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { join, extname, basename } from "node:path";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
-import { openFolderInFileManager } from "../lib/open-folder-in-file-manager.js";
+import { openFolderInFileManager } from "../platform/open-folder-in-file-manager.js";
 import { notFound } from "../utils/not-found.js";
 import { writeFileAtomic } from "../utils/atomic-write.js";
 
-const FONTS_DIR = join(DATA_DIR, "fonts");
+const FONTS_DIR = dataPath(DATA_DIR, "fonts");
 const FONT_METADATA_FILE = join(FONTS_DIR, "font-metadata.json");
 
 const FONT_EXTS = new Set([".ttf", ".otf", ".woff", ".woff2"]);

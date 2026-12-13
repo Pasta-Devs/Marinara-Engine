@@ -1,8 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { roomHostIdentity } from "../multiplayer/generation-policy.js";
-// ──────────────────────────────────────────────
 // Game: one turn of a ruleset game's live sheet state
-// ──────────────────────────────────────────────
 // The Game Master records what happens to a character sheet with `[sheet: ...]` commands. The
 // Engine owns the arithmetic: every command is checked against the live state the turn started
 // with, applied or refused, and written back into the saved reply with its outcome. The live state
@@ -65,6 +63,7 @@ import { buildPartyNpcId, isPartyNpcId } from "../generation/game-party-utils.js
 import { loadRulesetCatalogEntries } from "./ruleset-catalog.service.js";
 import { loadRulesetRegistry, resolveGameRuleset, type ResolvedGameRuleset } from "./ruleset-registry.service.js";
 import { readPersonaFields } from "@marinara-engine/shared";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 /** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
@@ -88,18 +87,6 @@ export interface GameRulesetSheetContext {
   /** The game's clock as the turn began, in minutes: a rest of a kind with none of it passed since the
    *  last is refused. Absent where the game keeps none. */
   clock?: number;
-}
-
-function parseMetadata(raw: unknown): Record<string, unknown> {
-  if (typeof raw === "string") {
-    try {
-      const parsed = JSON.parse(raw) as unknown;
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
 }
 
 /** Every party card with the build its live state is measured against. A card with NO sheet gets
@@ -167,21 +154,20 @@ export function renderGameRulesetSheetBlocks(
       catalogs,
       itemsOf?.(card.name),
     );
-    // Said where it is read, so a potion or a rest is not spent on them in the story (laptop pass 6
-    // 2026-10-26: a Potion of Healing poured into a dead hero was used up, and the rest asked for with
+    // Said where it is read, so a potion or a rest is not spent on them in the story (a Potion of Healing poured into a dead hero was used up, and the rest asked for with
     // it never came).
     return rulesetSheetDead(definition, card.build, stored, itemsOf?.(card.name))
       ? `${block}${RULESET_SHEET_DEAD_MARK}; only what raises the dead brings them back. Say so in the story, and do not spend an item on them.`
       : block;
   });
-  // The player's own character dead (Alyssa 2026-10-26): while somebody of the party lives, the player
+  // The player's own character dead: while somebody of the party lives, the player
   // plays one of them and the Game Master offers a way back; with everybody dead, the player may go
   // back to a checkpoint, or the story says what follows.
   const dead = (card: SheetCommandCard) =>
     rulesetSheetDead(definition, card.build, live?.[normalizeCharacterLookupName(card.name)], itemsOf?.(card.name));
   const named = playerName ? normalizeCharacterLookupName(playerName) : null;
   // With no character of their own the player directs the whole party, so nobody is their own and only
-  // the whole party dead is said (laptop 2026-10-26: "no character of their own" beside "THE PLAYER'S
+  // the whole party dead is said ("no character of their own" beside "THE PLAYER'S
   // OWN CHARACTER, Rook Hallow, IS DEAD").
   const own = named !== null ? built.find((card) => normalizeCharacterLookupName(card.name) === named) : undefined;
   const lead = named !== null ? (own ?? built[0]) : built.find((card) => dead(card));
@@ -224,7 +210,7 @@ export function renderGameRulesetSheetBlocks(
 const sameCharacter = (a: string, b: string) => normalizeCharacterLookupName(a) === normalizeCharacterLookupName(b);
 
 /**
- * The party's state said as a whole once it has spent itself (Alyssa 2026-10-26): someone at a quarter
+ * The party's state said as a whole once it has spent itself: someone at a quarter
  * of their health or less, a third or less of someone's slots or energy left, or the party at half its
  * health. The encounter budget weighs a fight by the rules, never by what the party has left, so a
  * worn party walking into one is the Game Master's to warn in the story, the way a table's would ("Are
@@ -279,7 +265,7 @@ export async function loadGameRulesetSheetContext(
 ): Promise<GameRulesetSheetContext | null> {
   const chat = await createChatsStorage(db).getById(chatId);
   if (!chat) return null;
-  const meta = parseMetadata(chat.metadata);
+  const meta = parseJsonRecord(chat.metadata);
   if (meta.gameRuleset == null) return null;
   const pinned = resolved ?? resolveGameRuleset(meta, await loadRulesetRegistry());
   if (pinned.status !== "ok") {
@@ -382,7 +368,7 @@ export async function gameRulesetCardsAway(
 }
 
 /** The cards whose member was taken out of the party: a card stays when its member leaves, and a
- *  command to the whole party must not reach them (laptop pass 6, 2026-10-26: a party long rest
+ *  command to the whole party must not reach them (a party long rest
  *  rested two removed companions). Nobody is counted away unless every member of the stored party
  *  list could be named, so a list the Engine cannot read in full never drops anyone. The player's
  *  own card is the one a check finds, so the checks, the sheet commands and the fight brief count
@@ -442,7 +428,7 @@ export async function gamePartyRoster(
     if (!present.has(key)) present.set(key, id);
   }
   // A shared room's players' own heroes, played by them or by the Engine for a player who left or was
-  // removed: never on the party list, always in the party (laptop room playtest 2026-10-30: a party
+  // removed: never on the party list, always in the party (a party
   // long rest skipped a removed guest's hero).
   for (const card of Array.isArray(meta.gameCharacterCards) ? (meta.gameCharacterCards as unknown[]) : []) {
     const row = card && typeof card === "object" ? (card as Record<string, unknown>) : {};
@@ -482,7 +468,7 @@ function replyUsesCatalogEntry(content: string, definition: RulesetDefinition): 
     if (op?.op === "use" || op?.op === "prepare" || op?.op === "unprepare" || (op?.op === "rest" && op.use))
       return true;
     // So does a restore of anything but health: a pool only a rest gives back may come back through
-    // the feature that gives it back (laptop 2026-10-26: Arcane Recovery's slot, its use unspent).
+    // the feature that gives it back (Arcane Recovery's slot, its use unspent).
     if (
       op?.op === "restore" &&
       op.pool &&
@@ -496,7 +482,7 @@ function replyUsesCatalogEntry(content: string, definition: RulesetDefinition): 
 
 /** The catalogs what this reply uses outside a fight reads from, beyond the party's own rows: what
  *  a kept call calls (1.798), and the forms a kept shape takes (1.801), so the one named is checked
- *  against what it may take now. Without them any form at all was taken (cloud probes 2026-10-25: a
+ *  against what it may take now. Without them any form at all was taken (a
  *  5th-level druid's Brown Bear and Giant Eagle). */
 export function rulesetTurnCalledCatalogs(catalogs: RulesetCatalogEntriesById, content: string): string[] {
   const used = new Set(
@@ -734,7 +720,7 @@ function advancementProjection(
 ): Map<string, RulesetSheetEnvelope | null> {
   const state = new Map(advancementChanges(baseline).map((entry) => [entry.name, entry.after]));
   for (const message of messages) {
-    for (const entry of advancementChanges(parseMetadata(message.extra).rulesetAdvancement))
+    for (const entry of advancementChanges(parseJsonRecord(message.extra).rulesetAdvancement))
       state.set(entry.name, entry.after);
   }
   return state;
@@ -809,7 +795,7 @@ export async function saveGameRulesetAdvancement(
           throw new Error("Advancement reply is no longer active");
         const messages = await chats.listMessages(chatId);
         const index = messages.findIndex((entry) => entry.id === messageId);
-        const existing = advancementChanges(parseMetadata(message.extra).rulesetAdvancement);
+        const existing = advancementChanges(parseJsonRecord(message.extra).rulesetAdvancement);
         let snapshots: AdvancementChange[] = [];
         await chats.patchMetadata(
           chatId,
@@ -817,7 +803,7 @@ export async function saveGameRulesetAdvancement(
             if (definition.party) metadata = { ...metadata, gamePartySheet: metadata.gamePartySheet ?? null };
             const cards = advancementCards(metadata);
             const hasSnapshots = messages.some(
-              (entry) => advancementChanges(parseMetadata(entry.extra).rulesetAdvancement).length > 0,
+              (entry) => advancementChanges(parseJsonRecord(entry.extra).rulesetAdvancement).length > 0,
             );
             const baseline = hasSnapshots ? advancementChanges(metadata.gameRulesetAdvancementBase) : [];
             const known = new Set(baseline.map((entry) => entry.name));

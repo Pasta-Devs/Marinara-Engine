@@ -1,13 +1,11 @@
 import { withChatPersona, mergeCardsById } from "../../lib/chat-cards";
 import { useCardsByIds } from "../../hooks/use-chat-cards";
 import { ChatButtonLayoutSettings } from "./ChatButtonLayoutSettings";
-// ──────────────────────────────────────────────
-// Chat: Settings Drawer — per-chat configuration
-// ──────────────────────────────────────────────
 import { lazy, Suspense, useState, useRef, useEffect, useMemo, useCallback, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { ChatBranchesPanel } from "./ChatBranchesPanel";
 import { ChatMessageSearch } from "./ChatMessageSearch";
 import { ChatSettingsFind } from "./ChatSettingsFind";
@@ -40,6 +38,7 @@ import { changedId } from "../../components/characters/CharacterSelect";
 import { ChatSettingsSection as Section } from "./ChatSettingsSection";
 import { ActiveChatBackgroundPicker } from "../../components/panels/settings/BackgroundPicker";
 import { LocationBackgroundPins } from "./LocationBackgroundPins";
+import { ChatWeatherEffect } from "./ChatWeatherEffect";
 import { MakeBackgroundVersion } from "./MakeBackgroundVersion";
 import { AdvancedParametersSection } from "./sections/AdvancedParametersSection";
 import { CardFieldAlternativesSection } from "./sections/CardFieldAlternativesSection";
@@ -152,13 +151,9 @@ import { addSilentGreetingSwipes } from "../../lib/message-swipes";
 import { useUIStore } from "../../stores/ui.store";
 import { blurActiveChatFloatingUiControl } from "../../lib/chat-floating-ui-events";
 import { requestChatHelp } from "../../lib/chat-help-events";
-import {
-  CHAT_SETTINGS_WINDOW_ID,
-  PHONE_LAYOUT_QUERY,
-  useFloatingWindowStore,
-} from "../../stores/floating-window.store";
+import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
 import { getChatSettingsWindowProps, useTrackerPanelClearance } from "../../components/chat/chat-settings-window";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { useChatControlDockStore, useHostHasDetachedDrawers } from "../../components/ui/drawer-host";
 import { useDialogFocusScope } from "../../hooks/use-dialog-focus-scope";
 import type { ChatMode, ChatPreset, PromptPreset } from "@marinara-engine/shared";
@@ -184,7 +179,8 @@ import { MultiplayerPlayersSection, type MultiplayerGameStart } from "../multipl
 import { multiplayerGuestErrorLabelKey } from "../multiplayer/multiplayer-guest-labels";
 import { multiplayerActionError, useMultiplayerMutation } from "../../hooks/use-multiplayer";
 import { MemoryRecallMemoriesModal } from "./MemoryRecallMemoriesModal";
-import { getAgentSettingsMenuId, type AvailableAgent, useChatAgents } from "./agents/use-chat-agents";
+import { getAgentSettingsMenuId, useChatAgents } from "./agents/use-chat-agents";
+import { type AvailableAgent } from "./agents/agent-add-preview";
 import { AgentAddModal } from "./agents/AgentAddModal";
 import { Spinner } from "../../components/ui/Spinner";
 
@@ -432,7 +428,7 @@ export function ChatSettingsDrawer({
   const { data: allPersonas } = usePersonas();
   const { data: agentConfigs } = useAgentConfigs();
   const { data: allChats } = useChats({ refetchOnMount: false });
-  // The player card from either library (#10015, D5). Only a player in Personas reads as a persona with this chat's
+  // The player card from either library (#10015). Only a player in Personas reads as a persona with this chat's
   // field alternatives: a card moved to Characters must not come back into the Personas list.
   const playerId = chatPlayerCardId(chat);
   const personaPlayerId = playerId && allPersonas?.some((persona) => persona.id === playerId) ? playerId : null;
@@ -687,7 +683,7 @@ export function ChatSettingsDrawer({
     }
     return set;
   }, [activeTrackerAgents, manualTrackerAgentTypes, metadata.manualTrackers]);
-  // A missing choice is by side: every game before turn order was a choice played that way (combat C6c).
+  // A missing choice is by side: every game before turn order was a choice played that way.
   const effectiveTurnOrder: "side" | "initiative" =
     ((metadata.gameTacticalTurnOrder ?? metadata.gameSetupConfig?.tacticalTurnOrder) as string | undefined) ===
     "initiative"
@@ -733,7 +729,7 @@ export function ChatSettingsDrawer({
     [chat.id, updateMeta],
   );
 
-  // ── Helpers ──
+  // Helpers
   const characters = useMemo(() => (allCharacters ?? []) as CastCharacter[], [allCharacters]);
 
   const chatCharacters = useMemo(
@@ -856,7 +852,7 @@ export function ChatSettingsDrawer({
     );
   };
 
-  // ── First message confirm state ──
+  // First message confirm state
   type FirstMesConfirm = {
     charId: string;
     charName: string;
@@ -910,9 +906,7 @@ export function ChatSettingsDrawer({
       });
       messageId = msg?.id ?? null;
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"),
-      );
+      toastError(error, localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"));
       return;
     }
 
@@ -924,21 +918,17 @@ export function ChatSettingsDrawer({
         await addSilentGreetingSwipes(chat.id, messageId, remainingGreetings);
       }
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"),
-      );
+      toastError(error, localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"));
     }
     try {
       await qc.invalidateQueries({ queryKey: chatKeys.messages(chat.id) });
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"),
-      );
+      toastError(error, localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"));
     }
     setFirstMesConfirm((current) => (current === confirmation ? null : current));
   }, [firstMesConfirm, createMessage, chat.id, qc, localizeUi]);
 
-  // ── Mutations ──
+  // Mutations
   const syncGamePartyMetadata = (nextCharacterIds: string[]) => {
     if (!isGame) return;
     const storedPartyIds: unknown[] = Array.isArray(metadata.gamePartyCharacterIds)
@@ -1083,7 +1073,7 @@ export function ChatSettingsDrawer({
         ) &&
         (lorebook.isGlobal ||
           activeLorebookIds.includes(lorebook.id) ||
-          // Linked to the cast or the player by either link list, like the server's scope (#10015, D5).
+          // Linked to the cast or the player by either link list, like the server's scope (#10015).
           lorebookLinkedToCards(lorebook, [...chatCharIds, playerId]) ||
           (lorebook.chatId && lorebook.chatId === chat.id)),
     );
@@ -2238,6 +2228,7 @@ export function ChatSettingsDrawer({
               help={localizeUi("chat.settings.backgroundHelp")}
             >
               <ActiveChatBackgroundPicker game={isGame} />
+              {isRoleplayMode && <ChatWeatherEffect chatId={chat.id} />}
               {isRoleplayMode && typeof metadata.background === "string" && metadata.background.trim() && (
                 <MakeBackgroundVersion chatId={chat.id} background={metadata.background.trim()} />
               )}

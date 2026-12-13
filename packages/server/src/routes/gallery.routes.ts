@@ -1,15 +1,13 @@
-// ──────────────────────────────────────────────
-// Routes: Chat Gallery (upload, list, delete, serve)
-// ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { existsSync, mkdirSync, readFileSync, unlinkSync } from "fs";
-import { readFile, writeFile } from "fs/promises";
-import { basename, extname, join } from "path";
+import { existsSync, mkdirSync, readFileSync, unlinkSync } from "node:fs";
+import { readFile, writeFile } from "node:fs/promises";
+import { basename, extname, join } from "node:path";
 import { z } from "zod";
 import {
   buildChatImageGenerationRecord,
   findImageStyleProfile,
   imageEditValidationError,
+  mergeNegativePrompt,
   parseChatImageGenerationRecord,
   LOCAL_SIDECAR_CONNECTION_ID,
   normalizeImagePromptInstructions,
@@ -38,6 +36,7 @@ import { resolveGameVideoRuntime } from "../services/video/game-video-runtime.js
 import {
   NovelAiEditInputError,
   generateAndSaveGalleryImage,
+  imageConnectionTakesReferencePicture,
   readNovelAiPngSeed,
   removeSavedImageFromDisk,
 } from "../services/image/image-generation.js";
@@ -80,16 +79,22 @@ import { resolveImageConnectionFallback } from "../services/generation/media-con
 import { resolveIllustratorPromptRuntime } from "../services/generation/illustrator-prompt-runtime.js";
 import { normalizeAgentMaxTokens } from "../services/generation/generation-parameters.js";
 import { resolveAgentsDefaultConnectionId } from "../services/generation/agent-resolution.js";
-import { sidecarModelService } from "../services/sidecar/sidecar-model.service.js";
+import { localModels } from "../services/sidecar/local-models.js";
 import type { ChatMessage } from "../services/llm/base-provider.js";
 import { resolveIllustratorImageConnectionId } from "../services/generation/illustrator-background-generation.js";
 import {
   handleConversationSelfieCommand,
+  SELFIE_COMPANIONS_MAX,
   type SelfiePersonaSubject,
 } from "../services/generation/conversation-selfie-command-runtime.js";
 import { loadCharacterPromptInfo } from "../services/generation/character-prompt-context.js";
 import { appendImagePromptInstructions } from "../services/generation/image-prompt-instructions.js";
-import { imageConnectionTakesEntryPictures } from "../services/image/writer-reference-pictures.js";
+import {
+  imageConnectionTakesEntryPictures,
+  imageConnectionTakesReferences,
+  imageModelGetsReferencePictures,
+} from "../services/image/writer-reference-pictures.js";
+import { ComposerPictureWriterError, writeComposerPicturePrompt } from "../services/image/composer-picture-writer.js";
 import {
   readRecordedReferencePictures,
   resolveIllustratorCharacterReferences,
@@ -97,9 +102,11 @@ import {
 import { readSpatialLocationReferenceImageById } from "../services/image/spatial-location-reference.js";
 import {
   assembleReferencePictures,
+  recordedReferenceIds,
   referenceRoleOf,
   referencePictureRoom,
 } from "../services/image/reference-budget.js";
+import { resolveImageStyleGuidanceText } from "../services/image/image-prompt-compiler.js";
 import { resolveBaseUrl } from "./generate/generate-route-utils.js";
 import {
   MARI_PREVIEW_CHAT_ID,
@@ -143,6 +150,7 @@ import {
   readPreferredCharacterReferenceImage,
   readPreferredPersonaReferenceImage,
   recordedWardrobePathsFor,
+  suppressesReferencePromptLine,
 } from "../services/image/illustrator-references.js";
 import {
   attachVideoToMessage,
@@ -155,6 +163,7 @@ import {
 import { isDebugAgentsEnabled } from "../config/runtime-config.js";
 import { newId } from "../utils/id-generator.js";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { assertInsideDir, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
 import {
   sendValidatedMediaFile,
@@ -164,17 +173,17 @@ import {
 import { debugJson, logger, logDebugOverride } from "../lib/logger.js";
 import { tryParseJsonRecord } from "../lib/json-repair.js";
 import { notFound } from "../utils/not-found.js";
-import { parseJsonRecord, isRecord } from "../utils/large-json.js";
+import { parseJsonRecord, isRecord, trimmedStringOrNull } from "../utils/large-json.js";
 import { GALLERY_IMAGE_REGENERATE_RATE_LIMIT } from "../middleware/rate-limit.js";
-import { readPersonaFields } from "@marinara-engine/shared";
+import { isNativeNovelAiHost, readPersonaFields } from "@marinara-engine/shared";
 
 /** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
   row ? readPersonaFields(row) : null;
 
-const GALLERY_DIR = join(DATA_DIR, "gallery");
-const SPRITES_DIR = join(DATA_DIR, "sprites");
-const GAME_SCENE_VIDEOS_ROOT = join(DATA_DIR, "game-scene-videos");
+const GALLERY_DIR = dataPath(DATA_DIR, "gallery");
+const SPRITES_DIR = dataPath(DATA_DIR, "sprites");
+const GAME_SCENE_VIDEOS_ROOT = dataPath(DATA_DIR, "gameSceneVideos");
 const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 const GALLERY_UPLOAD_MAX_BYTES = 20 * 1024 * 1024;
 const SCENE_VIDEO_FILENAME_RE = /^[A-Za-z0-9_-]+\.mp4$/;
@@ -226,6 +235,10 @@ const generateConversationSelfieSchema = z
     characterId: z.string().min(1).optional(),
     /** A selfie of the chat's user (its persona, or the character played as the user), posted as their message. */
     persona: z.boolean().optional().default(false),
+    /** A group selfie: the other chat characters in it. Whoever takes it (above) is not listed. */
+    withCharacterIds: z.array(z.string().min(1)).max(50).optional(),
+    /** A group selfie: the chat's user is in it too (the one taking it is a character). */
+    withPersona: z.boolean().optional().default(false),
     context: z.string().max(2000).optional(),
     promptOverride: z.string().trim().min(1).max(200_000).optional(),
     negativePromptOverride: z.string().max(200_000).optional(),
@@ -287,6 +300,13 @@ function galleryPictureShapeSize(shape: GalleryPictureShape, size: { width: numb
   return shape === "wide" ? { width: long, height: short } : { width: short, height: long };
 }
 
+const galleryCharacterPromptSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  prompt: z.string().trim().min(1).max(20_000),
+  negativePrompt: z.string().max(20_000).optional(),
+  position: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).optional(),
+});
+
 const generateGalleryImageSchema = z.object({
   /**
    * `background` (default) frames the prompt as a location, for Maps artwork. `picture` is the composer's
@@ -305,14 +325,14 @@ const generateGalleryImageSchema = z.object({
   previewOnly: z.boolean().optional().default(false),
   /** `picture` only: run the request through the per-connection queue, as the selfie does. */
   queueImageGenerationRequests: z.boolean().optional().default(true),
+  /**
+   * `picture` only: the Prompt Model writes the image prompt (and NovelAI character captions) from the description.
+   * A `promptOverride` skips it, so a reviewed prompt is never written over.
+   */
+  writePrompt: z.boolean().optional().default(false),
+  /** `picture` only: the reviewed NovelAI character captions, sent back with `promptOverride`; `[]` clears them. */
+  characterPromptsOverride: z.array(galleryCharacterPromptSchema).max(NOVELAI_V5_MAX_CHARACTER_PROMPTS).optional(),
   debugMode: z.boolean().optional().default(false),
-});
-
-const galleryCharacterPromptSchema = z.object({
-  name: z.string().trim().min(1).max(200),
-  prompt: z.string().trim().min(1).max(20_000),
-  negativePrompt: z.string().max(20_000).optional(),
-  position: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).optional(),
 });
 
 const extractedGalleryCharacterPromptSchema = galleryCharacterPromptSchema
@@ -401,7 +421,7 @@ const previewGalleryImagesSchema = z.object({
 
 class GalleryImageRequestError extends Error {
   constructor(
-    readonly statusCode: 400 | 404,
+    readonly statusCode: 400 | 404 | 502,
     message: string,
   ) {
     super(message);
@@ -489,10 +509,6 @@ function getPersonaName(row: { name?: string | null } | null, fallback: string):
   return typeof row?.name === "string" && row.name.trim() ? row.name.trim() : fallback;
 }
 
-function readTrimmedString(value: unknown): string | null {
-  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
-}
-
 async function resolveGalleryImageConnection(
   app: FastifyInstance,
   chatMode: string,
@@ -507,7 +523,7 @@ async function resolveGalleryImageConnection(
   // Conversation has no Illustrator: its pictures use the chat's image connection, as `/selfie` does.
   const configuredId =
     chatMode === "conversation"
-      ? (readTrimmedString(metadata.imageGenConnectionId) ?? "")
+      ? (trimmedStringOrNull(metadata.imageGenConnectionId) ?? "")
       : resolveIllustratorImageConnectionId(
           chatMode,
           metadata,
@@ -575,7 +591,7 @@ export async function resolveRegenerationImageConnection(
   if (selectedId) return null;
 
   // Conversation selfies use the image connection configured for the chat.
-  const conversationId = chatMode === "conversation" ? readTrimmedString(metadata.imageGenConnectionId) : null;
+  const conversationId = chatMode === "conversation" ? trimmedStringOrNull(metadata.imageGenConnectionId) : null;
   const conversation = conversationId ? await connections.getWithKey(conversationId) : null;
   if (conversation?.provider === "image_generation") return conversation;
   return (await resolveGalleryImageConnection(app, chatMode, metadata)).connection;
@@ -629,10 +645,10 @@ function sourceGalleryImagePathForMetadata(image: ChatGalleryImageRow): string {
 // A shared helper reading it off a parameter is invisible to that sweep, which would let a package claim the key.
 function buildRoleplayVideoSettingLine(chat: ChatRow, meta: Record<string, unknown>, maxPartLength: number): string {
   const parts = [
-    readTrimmedString(meta.groupScenarioText),
-    readTrimmedString(meta.scenario),
-    readTrimmedString(meta.sceneInstructions),
-    readTrimmedString(meta.background),
+    trimmedStringOrNull(meta.groupScenarioText),
+    trimmedStringOrNull(meta.scenario),
+    trimmedStringOrNull(meta.sceneInstructions),
+    trimmedStringOrNull(meta.background),
     chat.name,
   ].filter((part): part is string => Boolean(part));
   const setting = Array.from(new Set(parts.map((part) => compactVideoPromptText(part, maxPartLength)).filter(Boolean)));
@@ -778,11 +794,11 @@ export async function reviseImagePromptDraft(
     const illustrator = await createAgentsStorage(app.db).getByType("illustrator");
     visibleMaxTokens = normalizeAgentMaxTokens(parseJsonRecord(illustrator?.settings).maxTokens);
     const promptConnectionId =
-      readTrimmedString(metadata.illustratorPromptConnectionId) ??
-      readTrimmedString(illustrator?.connectionId) ??
+      trimmedStringOrNull(metadata.illustratorPromptConnectionId) ??
+      trimmedStringOrNull(illustrator?.connectionId) ??
       resolveAgentsDefaultConnectionId({
-        useLocalSidecarAsAgentsDefault: sidecarModelService.getConfig().useAsAgentsDefault,
-        localSidecarAvailable: sidecarModelService.getConfiguredModelRef() !== null,
+        useLocalSidecarAsAgentsDefault: localModels.chat.getConfig().useAsAgentsDefault,
+        localSidecarAvailable: localModels.chat.getConfiguredModelRef() !== null,
         rowDefaultConnectionId: (await connections.getDefaultForAgents())?.id ?? null,
       }) ??
       chat.connectionId;
@@ -972,7 +988,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     if (chat.mode === "game" && metadata.enableSpriteGeneration !== true) {
       throw new GalleryImageRequestError(400, "Enable Game Illustrator in Chat Settings before creating map artwork.");
     }
-    if (chat.mode === "game" && !readTrimmedString(metadata.gameImageConnectionId)) {
+    if (chat.mode === "game" && !trimmedStringOrNull(metadata.gameImageConnectionId)) {
       throw new GalleryImageRequestError(400, "Choose the Game Illustrator image connection in Chat Settings first.");
     }
     const { connection: imageConnection, connections } = await resolveGalleryImageConnection(app, chat.mode, metadata);
@@ -991,16 +1007,16 @@ export async function galleryRoutes(app: FastifyInstance) {
     const imageDefaults = resolveConnectionImageDefaults(imageConnection);
     const setupConfig = parseJsonRecord(metadata.gameSetupConfig);
     const styleProfileId =
-      readTrimmedString(setupConfig.imageStyleProfileId) ??
-      readTrimmedString(metadata.imageStyleProfileId) ??
+      trimmedStringOrNull(setupConfig.imageStyleProfileId) ??
+      trimmedStringOrNull(metadata.imageStyleProfileId) ??
       imageDefaults?.styleProfileId ??
       imageSettings.styleProfiles.defaultProfileId;
     const styleProfile = findImageStyleProfile(imageSettings.styleProfiles, styleProfileId);
     const artStyle = resolveGameSetupArtStylePrompt(setupConfig);
-    const genre = readTrimmedString(setupConfig.genre);
-    const setting = readTrimmedString(setupConfig.setting);
-    const worldOverview = readTrimmedString(metadata.gameWorldOverview);
-    const imagePromptInstructions = readTrimmedString(metadata.gameImagePromptInstructions);
+    const genre = trimmedStringOrNull(setupConfig.genre);
+    const setting = trimmedStringOrNull(setupConfig.setting);
+    const worldOverview = trimmedStringOrNull(metadata.gameWorldOverview);
+    const imagePromptInstructions = trimmedStringOrNull(metadata.gameImagePromptInstructions);
     const imageTarget = resolveGalleryImageTarget(imageConnection);
     const imageFallback = await resolveImageConnectionFallback(connections, imageConnection.id);
 
@@ -1081,8 +1097,10 @@ export async function galleryRoutes(app: FastifyInstance) {
   }
 
   /**
-   * The composer's Generate a picture: the description as written (no location framing), the picked characters' and
-   * persona's looks as appearance notes, the chat's style profile, art style and image instructions, at the chosen shape.
+   * The composer's Generate a picture: the description (or what the Prompt Model writes from it), the picked
+   * characters' and persona's looks, the chat's style profile, art style and image instructions, at the chosen shape.
+   * On a NovelAI connection the looks given as image tags become the people's own captions; the chat's avatar-reference
+   * setting decides whether their pictures go along.
    */
   async function compileGalleryPictureRequest(
     context: Awaited<ReturnType<typeof resolveGalleryImageGenerationContext>>,
@@ -1093,7 +1111,11 @@ export async function galleryRoutes(app: FastifyInstance) {
       includePersona: boolean;
       promptOverride?: string;
       negativePromptOverride?: string;
+      writePrompt: boolean;
+      characterPromptsOverride?: z.infer<typeof galleryCharacterPromptSchema>[];
+      debugMode: boolean;
     },
+    signal: AbortSignal,
   ) {
     const chatCharacterIds = parseStringArray(context.chat.characterIds);
     const castIds = input.characterIds.filter((id, index, ids) => ids.indexOf(id) === index);
@@ -1105,41 +1127,98 @@ export async function galleryRoutes(app: FastifyInstance) {
       chatMode: context.chat.mode,
       chatId: context.chat.id,
     });
-    // Image tags (the card's "Use for image prompts") go on the end of the prompt as written; prose looks become
-    // "X's Appearance:" notes.
+    // Image tags (the card's "Use for image prompts") go on as written; prose looks become "X's Appearance:" notes.
     const people = cast.map((character) => ({
       name: character.name,
       imageTags: character.imageAppearanceOverride?.trim() ?? "",
       appearance: [character.appearance, character.outfit].filter(Boolean).join(" "),
     }));
+    const userIdentity = input.includePersona ? await resolveChatUserIdentity(characters, context.chat) : null;
     if (input.includePersona) {
-      const identity = await resolveChatUserIdentity(characters, context.chat);
-      if (!identity) throw new GalleryImageRequestError(400, "This chat has no persona to put in the picture.");
+      if (!userIdentity) throw new GalleryImageRequestError(400, "This chat has no persona to put in the picture.");
       people.push({
-        name: identity.name,
-        imageTags: identity.imageAppearanceOverride?.trim() ?? "",
-        appearance: [identity.appearance, identity.outfit].filter(Boolean).join(" "),
+        name: userIdentity.name,
+        imageTags: userIdentity.imageAppearanceOverride?.trim() ?? "",
+        appearance: [userIdentity.appearance, userIdentity.outfit].filter(Boolean).join(" "),
       });
     }
     const sizeKey = GALLERY_PICTURE_SHAPE_SIZE_KEY[input.shape];
     const shapeSize = galleryPictureShapeSize(input.shape, context.imageSettings[sizeKey]);
+    // Game keeps its image instructions on the chat; Conversation and Roleplay keep them on the image connection.
+    const imagePromptInstructions =
+      (context.chat.mode === "game"
+        ? context.imagePromptInstructions
+        : normalizeImagePromptInstructions(context.imageConnection.imagePromptInstructions)) ?? undefined;
+    const captionLimit = resolveGalleryCaptionLimit(context);
+    const metadata = parseChatMetadata(context.chat.metadata);
+
+    // A reviewed prompt is sent as the user left it, so the writer only runs without one.
+    let written: Awaited<ReturnType<typeof writeComposerPicturePrompt>> | null = null;
+    if (input.writePrompt && !input.promptOverride) {
+      try {
+        written = await writeComposerPicturePrompt({
+          db: app.db,
+          chat: context.chat,
+          metadata,
+          description: input.prompt.trim(),
+          people: people.map((person) => ({
+            name: person.name,
+            looks: person.imageTags || person.appearance.trim(),
+            hasImageTags: Boolean(person.imageTags),
+          })),
+          styleGuidance: resolveImageStyleGuidanceText(context.imageSettings.styleProfiles, context.styleProfileId),
+          artStyle: context.artStyle,
+          genre: context.genre,
+          setting: context.setting,
+          imagePromptInstructions,
+          captionLimit,
+          signal,
+          debugMode: input.debugMode,
+        });
+      } catch (err) {
+        if (err instanceof ComposerPictureWriterError) throw new GalleryImageRequestError(err.statusCode, err.message);
+        throw err;
+      }
+    }
+
+    // On a NovelAI connection a tagged person's tags are their own caption (past the model's limit, the end of the
+    // prompt keeps them). Without captions they end the prompt, as written.
+    const taggedPeople = people.filter((person) => person.imageTags);
+    const ownCaptions = taggedPeople
+      .slice(0, captionLimit)
+      .map((person) => ({ name: person.name, prompt: person.imageTags }));
+    const endTags = input.writePrompt ? [] : taggedPeople.slice(ownCaptions.length).map((person) => person.imageTags);
+    const characterPrompts =
+      captionLimit === 0
+        ? []
+        : (input.characterPromptsOverride ??
+          (written ? written.characterPrompts : input.writePrompt ? [] : ownCaptions));
+    const captionLimitError = galleryCaptionLimitError(captionLimit, characterPrompts.length);
+    if (captionLimitError) throw new GalleryImageRequestError(400, captionLimitError);
+    if (captionLimit === 0 && input.characterPromptsOverride?.length) {
+      throw new GalleryImageRequestError(
+        400,
+        "This picture's connection no longer takes character captions. Review the prompt again.",
+      );
+    }
+
+    // The writer has already used the looks and the instructions, so the prompt goes through once more only for the
+    // style profile.
     const compiled = await buildSceneIllustrationProviderPrompt({
       chatId: context.chat.id,
-      prompt: input.prompt.trim(),
+      prompt: written ? written.prompt : input.prompt.trim(),
       characters: people.map((person) => person.name),
-      characterDescriptions: people
-        .filter((person) => !person.imageTags && person.appearance.trim())
-        .map((person) => `${person.name}'s Appearance: ${person.appearance.trim()}`),
+      characterDescriptions: written
+        ? []
+        : people
+            .filter((person) => !person.imageTags && person.appearance.trim())
+            .map((person) => `${person.name}'s Appearance: ${person.appearance.trim()}`),
       ensureCharacterAppearance: true,
       useGamePromptTemplate: false,
       genre: context.genre ?? undefined,
       setting: context.setting ?? undefined,
       artStyle: context.artStyle ?? undefined,
-      // Game keeps its image instructions on the chat; Conversation and Roleplay keep them on the image connection.
-      imagePromptInstructions:
-        (context.chat.mode === "game"
-          ? context.imagePromptInstructions
-          : normalizeImagePromptInstructions(context.imageConnection.imagePromptInstructions)) ?? undefined,
+      imagePromptInstructions: written ? undefined : imagePromptInstructions,
       imgModel: context.imageModel,
       imgBaseUrl: context.imageBaseUrl,
       imgApiKey: context.imageConnection.apiKey || "",
@@ -1155,11 +1234,104 @@ export async function galleryRoutes(app: FastifyInstance) {
       size: shapeSize,
       preserveFullScenePrompt: true,
     });
-    const imageTags = people.map((person) => person.imageTags).filter(Boolean);
-    const generatedPrompt = imageTags.length ? `${compiled.prompt}\n${imageTags.join(", ")}` : compiled.prompt;
+
+    // The chat's avatar-reference setting decides (Roleplay and Conversation; Game has none for a picture yet), and
+    // only for the people picked. The pictures are recorded so Regenerate sends them again.
+    const referenceRoom = referencePictureRoom(context.imageDefaults);
+    let references: Awaited<ReturnType<typeof assembleReferencePictures>> | null = null;
+    let recordedReferences: ReturnType<typeof recordedReferenceIds> = {
+      referenceCharacterIds: [],
+      referencePersonaId: null,
+    };
+    if (await pictureAvatarReferencesOn(context, metadata)) {
+      const toReference = (character: {
+        id: string;
+        name: string;
+        avatarPath?: string | null;
+        appearance?: string | null;
+        imageAppearanceOverride?: string | null;
+      }) => ({
+        id: character.id,
+        name: character.name,
+        avatarPath: character.avatarPath ?? null,
+        appearance: character.appearance,
+        appearanceOverride: character.imageAppearanceOverride || null,
+      });
+      const chatCharacters = cast.map(toReference);
+      // A character played as the user is one of the cast; only a persona takes the persona's path.
+      if (userIdentity?.source === "character") chatCharacters.push(toReference(userIdentity));
+      const persona =
+        userIdentity?.source === "persona"
+          ? {
+              id: userIdentity.id,
+              name: userIdentity.name,
+              avatarPath: userIdentity.avatarPath,
+              appearance: userIdentity.appearance,
+              appearanceOverride: userIdentity.imageAppearanceOverride || null,
+              characterSheetImageId: userIdentity.characterSheetImageId,
+              useCharacterSheetAsReference: userIdentity.useCharacterSheetAsReference,
+              nameAliases: userIdentity.nameAliases ?? [],
+              wardrobeImages: userIdentity.wardrobeReferenceImages,
+            }
+          : null;
+      const resolution = await resolveIllustratorCharacterReferences({
+        charactersStore: characters,
+        chatScope:
+          context.chat.mode === "roleplay"
+            ? { chatId: context.chat.id, characterIds: chatCharacterIds, getById: characters.getById }
+            : undefined,
+        chatProjection: { chatId: context.chat.id, getById: characters.getById },
+        characterGallery,
+        personaGallery,
+        chatCharacters,
+        persona,
+        requestedNames: people.map((person) => person.name),
+        promptText: "",
+        fallbackToChatCharacters: false,
+        includeReferenceImages: true,
+        includePersonaWhenMentionedInPrompt: false,
+        includeWardrobeExtras: imageConnectionTakesEntryPictures(context.imageConnection),
+        maxReferences: 6,
+      });
+      const assembled = await assembleReferencePictures({
+        location: null,
+        cast: resolution.referencePictures,
+        readLorebook: null,
+        room: referenceRoom,
+      });
+      if (assembled.images.length > 0) {
+        references = assembled;
+        // The persona is recorded only when their picture went with the request, so Regenerate never adds one.
+        const personaPictureSent = resolution.referencePictures.some(
+          (picture) =>
+            picture.kind === "persona" || (!!resolution.personaId && picture.replacesId === resolution.personaId),
+        );
+        recordedReferences = recordedReferenceIds(
+          assembled,
+          { characterIds: resolution.characterIds, personaId: personaPictureSent ? resolution.personaId : null },
+          referenceRoom,
+        );
+      }
+    }
+
+    let generatedPrompt = [compiled.prompt, endTags.join(", ")].filter(Boolean).join("\n");
+    const suppressCastLine = suppressesReferencePromptLine(
+      {
+        model: context.imageConnection.model,
+        baseUrl: context.imageConnection.baseUrl,
+        imageService: context.imageConnection.imageService,
+        imageGenerationSource: context.imageConnection.imageGenerationSource,
+      },
+      context.imageFallback,
+    );
+    // Part of the prompt the review shows, so a reviewed prompt carries it back instead of getting it twice.
+    if (references?.castLine && !suppressCastLine) generatedPrompt += `\n\n${references.castLine}`;
+    const mergedNegative = written?.negativePrompt
+      ? mergeNegativePrompt(compiled.negativePrompt, written.negativePrompt)
+      : compiled.negativePrompt;
     const reviewed = resolveReviewedImagePromptSubmission({
       generatedPrompt,
-      generatedNegativePrompt: compiled.negativePrompt,
+      generatedNegativePrompt: mergedNegative,
       promptOverride: input.promptOverride,
       negativePromptOverride: input.negativePromptOverride,
     });
@@ -1171,7 +1343,45 @@ export async function galleryRoutes(app: FastifyInstance) {
       imageDefaults: context.imageDefaults,
       keepRequestedSize: true,
     });
-    return { ...compiled, ...reviewed, ...size };
+    return {
+      ...compiled,
+      ...reviewed,
+      ...size,
+      characterPrompts,
+      usesReferences: Boolean(references),
+      referenceImages: references?.images,
+      referenceRoles: references?.roles,
+      recordedReferences: {
+        ...recordedReferences,
+        wardrobeImagePaths: references?.wardrobeImagePaths,
+        wardrobeReplacedIds: references?.wardrobeReplacedIds,
+      },
+    };
+  }
+
+  /**
+   * Whether the picked people's avatar pictures go with the picture: the chat's own setting (Conversation's selfie one,
+   * Roleplay's Illustrator one, which the image connection may veto). Game has no such setting for a picture yet.
+   */
+  async function pictureAvatarReferencesOn(
+    context: Awaited<ReturnType<typeof resolveGalleryImageGenerationContext>>,
+    metadata: Record<string, unknown>,
+  ) {
+    // Conversation and Game also need an image model that takes reference pictures (Roleplay's check includes it).
+    if (context.chat.mode === "conversation") {
+      return metadata.selfieUseAvatarReferences === true && imageConnectionTakesReferences(context.imageConnection);
+    }
+    // Game's own setting, on unless turned off, as its scene pictures read it.
+    if (context.chat.mode === "game") {
+      return metadata.gameImageUseAvatarReferences !== false && imageConnectionTakesReferences(context.imageConnection);
+    }
+    if (context.chat.mode !== "roleplay") return false;
+    const agentSettings = parseJsonRecord((await createAgentsStorage(app.db).getByType("illustrator"))?.settings);
+    const on =
+      typeof metadata.illustratorUseAvatarReferences === "boolean"
+        ? metadata.illustratorUseAvatarReferences
+        : agentSettings.useAvatarReferences === true;
+    return on && imageModelGetsReferencePictures(metadata, agentSettings, context.imageConnection);
   }
 
   async function collectChatAssetParticipants(chat: {
@@ -1239,7 +1449,7 @@ export async function galleryRoutes(app: FastifyInstance) {
       const data = parseJsonRecord(row.data);
       chatCharacters.push({
         id,
-        name: readTrimmedString(data.name) ?? "",
+        name: trimmedStringOrNull(data.name) ?? "",
         avatarPath: row.avatarPath ?? null,
         appearance: getCharacterAppearance(data).appearance,
       });
@@ -1791,7 +2001,7 @@ export async function galleryRoutes(app: FastifyInstance) {
       const { appearance, imageAppearance } = getCharacterAppearance(data);
       charInfo.push({
         id,
-        name: readTrimmedString(data.name) ?? "character",
+        name: trimmedStringOrNull(data.name) ?? "character",
         avatarPath: row.avatarPath ?? null,
         appearance,
         imageAppearanceOverride: imageAppearance || null,
@@ -1967,7 +2177,7 @@ export async function galleryRoutes(app: FastifyInstance) {
           const row = await characters.getById(id, chat.id);
           if (!row) continue;
           candidates.push({
-            name: readTrimmedString(parseJsonRecord(row.data).name) ?? "",
+            name: trimmedStringOrNull(parseJsonRecord(row.data).name) ?? "",
             // A worn Form's picture starts the clip instead of the avatar (#10239).
             read: async () =>
               (await readWornFormVideoFrame(row.data)) ??
@@ -2095,9 +2305,30 @@ export async function galleryRoutes(app: FastifyInstance) {
     if (!input.persona && !chatCharacterIds.includes(input.characterId ?? "")) {
       return reply.status(400).send({ error: "Selected character is not in this conversation." });
     }
+    const withCharacterIds = Array.from(new Set(input.withCharacterIds ?? [])).filter((id) => id !== input.characterId);
+    if (withCharacterIds.some((id) => !chatCharacterIds.includes(id))) {
+      return reply.status(400).send({ error: "A person in the selfie is not in this conversation." });
+    }
+    if (input.withPersona && (input.persona || !identity)) {
+      return reply.status(400).send({ error: "This selfie has no persona to put in it." });
+    }
+    // The user, when a character played as them, is a character of the picture; only a persona takes the persona's path.
+    const withUserCharacterId = input.withPersona && identity?.source === "character" ? identity.id : null;
+    if (
+      withUserCharacterId &&
+      withUserCharacterId !== input.characterId &&
+      !withCharacterIds.includes(withUserCharacterId)
+    ) {
+      withCharacterIds.push(withUserCharacterId);
+    }
+    if (withCharacterIds.length + (input.withPersona && !withUserCharacterId ? 1 : 0) > SELFIE_COMPANIONS_MAX) {
+      return reply
+        .status(400)
+        .send({ error: `A selfie takes at most ${SELFIE_COMPANIONS_MAX} people besides the sender.` });
+    }
 
     const meta = parseChatMetadata(chat.metadata);
-    const imageConnectionId = readTrimmedString(meta.imageGenConnectionId);
+    const imageConnectionId = trimmedStringOrNull(meta.imageGenConnectionId);
     if (!imageConnectionId) {
       return reply.status(400).send({
         error: "No image generation connection configured for this chat. Set one in Conversation Chat Settings.",
@@ -2121,10 +2352,12 @@ export async function galleryRoutes(app: FastifyInstance) {
     const charInfo = await loadCharacterPromptInfo({
       chars: characters,
       // The user's own group selfie has the user in it too.
-      characterIds:
-        subjectCharacterId && !chatCharacterIds.includes(subjectCharacterId)
-          ? [...chatCharacterIds, subjectCharacterId]
-          : chatCharacterIds,
+      characterIds: [
+        ...chatCharacterIds,
+        ...[subjectCharacterId, ...withCharacterIds].filter(
+          (id, index, ids): id is string => !!id && !chatCharacterIds.includes(id) && ids.indexOf(id) === index,
+        ),
+      ],
       chatMode: "conversation",
       chatId,
     });
@@ -2132,24 +2365,29 @@ export async function galleryRoutes(app: FastifyInstance) {
       ? charInfo.find((character) => character.id === subjectCharacterId)
       : null;
     if (subjectCharacterId && !subjectCharacter) return notFound(reply, "Character not found");
+    const personaReference = (user: NonNullable<typeof identity>): SelfiePersonaSubject["reference"] | null =>
+      user.source === "persona"
+        ? {
+            id: user.id,
+            name: user.name,
+            avatarPath: user.avatarPath,
+            appearance: user.appearance,
+            appearanceOverride: user.imageAppearanceOverride || null,
+            characterSheetImageId: user.characterSheetImageId,
+            useCharacterSheetAsReference: user.useCharacterSheetAsReference,
+            nameAliases: user.nameAliases ?? [],
+            wardrobeImages: user.wardrobeReferenceImages,
+          }
+        : null;
     const personaSubject: SelfiePersonaSubject | null =
       userSubject?.source === "persona"
         ? {
-            reference: {
-              id: userSubject.id,
-              name: userSubject.name,
-              avatarPath: userSubject.avatarPath,
-              appearance: userSubject.appearance,
-              appearanceOverride: userSubject.imageAppearanceOverride || null,
-              characterSheetImageId: userSubject.characterSheetImageId,
-              useCharacterSheetAsReference: userSubject.useCharacterSheetAsReference,
-              nameAliases: userSubject.nameAliases ?? [],
-              wardrobeImages: userSubject.wardrobeReferenceImages,
-            },
+            reference: personaReference(userSubject)!,
             personality: userSubject.personality,
             imageNegativeTags: userSubject.imageNegativeTags,
           }
         : null;
+    const withPersonaReference = input.withPersona && identity ? personaReference(identity) : null;
     const subjectName = subjectCharacter?.name ?? userSubject?.name ?? "";
 
     // A selfie asked for by hand shows the latest moment of the conversation, as much of it as Illustrator reads.
@@ -2184,6 +2422,8 @@ export async function galleryRoutes(app: FastifyInstance) {
       charInfo,
       persona: null,
       personaSubject,
+      withCharacterIds,
+      withPersona: withPersonaReference,
       promptConnection: storedPromptConnectionId ? await connections.getWithKey(storedPromptConnectionId) : null,
       promptConnectionId,
       recentConversation,
@@ -2335,14 +2575,19 @@ export async function galleryRoutes(app: FastifyInstance) {
     if (!isValidChatId(chatId)) return reply.status(400).send({ error: "Invalid chatId" });
 
     const input = generateGalleryImageSchema.parse(req.body);
+    // One signal for the Prompt Model's writing and the drawing: a closed request stops both.
+    const signal = createResponseAbortSignal(reply, SCENE_VIDEO_GENERATION_TIMEOUT_MS, "Gallery image generation");
     let context: Awaited<ReturnType<typeof resolveGalleryImageGenerationContext>>;
     let compiledPrompt: Awaited<ReturnType<typeof compileGalleryImageRequest>>;
+    let picture: Awaited<ReturnType<typeof compileGalleryPictureRequest>> | null = null;
     try {
       context = await resolveGalleryImageGenerationContext(chatId, input.debugMode, input.kind);
-      compiledPrompt =
-        input.kind === "picture"
-          ? await compileGalleryPictureRequest(context, input)
-          : await compileGalleryImageRequest(context, input);
+      if (input.kind === "picture") {
+        picture = await compileGalleryPictureRequest(context, input, signal);
+        compiledPrompt = picture;
+      } else {
+        compiledPrompt = await compileGalleryImageRequest(context, input);
+      }
     } catch (err) {
       if (err instanceof GalleryImageRequestError) {
         return reply.status(err.statusCode).send({ error: err.message });
@@ -2352,7 +2597,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     }
 
     // The composer's prompt review: what would be sent, with nothing generated or saved.
-    if (input.kind === "picture" && input.previewOnly) {
+    if (picture && input.previewOnly) {
       return {
         items: [
           {
@@ -2363,12 +2608,24 @@ export async function galleryRoutes(app: FastifyInstance) {
             ...(compiledPrompt.negativePrompt ? { negativePrompt: compiledPrompt.negativePrompt } : {}),
             width: compiledPrompt.width,
             height: compiledPrompt.height,
+            // Clamped to what the confirming request accepts back unchanged.
+            ...(picture.characterPrompts.length > 0
+              ? {
+                  characterPrompts: picture.characterPrompts.map(
+                    (caption: z.infer<typeof galleryCharacterPromptSchema>) => ({
+                      ...caption,
+                      name: caption.name.slice(0, 200),
+                      prompt: caption.prompt.slice(0, 20_000),
+                      ...(caption.negativePrompt ? { negativePrompt: caption.negativePrompt.slice(0, 20_000) } : {}),
+                    }),
+                  ),
+                }
+              : {}),
+            usesReferences: picture.usesReferences,
           },
         ],
       };
     }
-
-    const signal = createResponseAbortSignal(reply, SCENE_VIDEO_GENERATION_TIMEOUT_MS, "Gallery image generation");
 
     context.debugLog("[debug/gallery/generate-image] prompt:\n%s", compiledPrompt.prompt);
     if (compiledPrompt.negativePrompt) {
@@ -2399,6 +2656,10 @@ export async function galleryRoutes(app: FastifyInstance) {
             sceneBackground: input.kind === "background",
             // A picked shape stays that shape, also on NovelAI with size-by-subject-count on.
             keepRequestedSize: input.kind === "picture",
+            ...(picture?.referenceImages
+              ? { referenceImages: picture.referenceImages, referenceRoles: picture.referenceRoles }
+              : {}),
+            ...(picture && picture.characterPrompts.length > 0 ? { characterPrompts: picture.characterPrompts } : {}),
             fallback: context.imageFallback,
           },
         );
@@ -2418,6 +2679,20 @@ export async function galleryRoutes(app: FastifyInstance) {
           : await drawImage();
       const { filePath } = generated;
       savedFilePath = filePath;
+      // A fallback connection that made the picture got the references only if it takes them, judged by the same
+      // source and service hint its request used. Native NovelAI also needs room in its reference budget (0 sends none);
+      // a NovelAI proxy sends them all through chat completions.
+      const fallbackMade = generated.effectiveConnection ? context.imageFallback : null;
+      const nativeNovelAiFallback =
+        !!fallbackMade &&
+        URL.canParse(fallbackMade.baseUrl) &&
+        isNativeNovelAiHost(new URL(fallbackMade.baseUrl).hostname);
+      const referencesReached =
+        picture?.usesReferences === true &&
+        (!generated.effectiveConnection ||
+          (!!fallbackMade &&
+            imageConnectionTakesReferencePicture(fallbackMade) &&
+            (!nativeNovelAiFallback || referencePictureRoom(fallbackMade.imageDefaults) !== 0)));
       const image = await storage.create({
         chatId,
         filePath,
@@ -2433,13 +2708,19 @@ export async function galleryRoutes(app: FastifyInstance) {
           keepRequestedSize: input.kind === "picture",
           connectionId: generated.effectiveConnection?.connectionId ?? context.imageConnection.id,
           negativePrompt: compiledPrompt.negativePrompt,
+          characterPrompts: picture?.characterPrompts,
+          ...(referencesReached ? picture?.recordedReferences : {}),
           seed: generated.seed,
         }),
       });
       if (!image) throw new Error("Generated Gallery image metadata could not be saved");
       metadataSaved = true;
       logger.info("[gallery/generate-image] Generated Gallery image for chat %s", chatId);
-      return { ...image, url: buildGalleryImageUrl(image, chatId) };
+      return {
+        ...image,
+        url: buildGalleryImageUrl(image, chatId),
+        ...(picture ? { usesReferences: referencesReached } : {}),
+      };
     } catch (err) {
       if (savedFilePath && !metadataSaved) {
         try {

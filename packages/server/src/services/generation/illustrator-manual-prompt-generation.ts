@@ -48,10 +48,11 @@ import { normalizeAgentMaxTokens, normalizeMaxContext } from "./generation-param
 import { appendImagePromptInstructions, formatOptionalVideoOffer } from "./image-prompt-instructions.js";
 import {
   readWriterReferenceNames,
+  WRITER_REFERENCE_NAMES_MEMORY_KEY,
   withWriterReferencePictures,
   writerVisionKey,
 } from "../image/writer-reference-pictures.js";
-import { isRecord } from "../../utils/large-json.js";
+import { isRecord, trimmedStringOrEmpty } from "../../utils/large-json.js";
 import { selectIllustratorNamedCast } from "../image/illustrator-references.js";
 
 const DEFAULT_MANUAL_ILLUSTRATION_MAX_TOKENS = 1_800;
@@ -94,10 +95,6 @@ export type ManualIllustratorPromptResult = {
   tokensUsed: number;
 };
 
-function readTrimmedString(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
 function parseRecord(value: unknown): Record<string, unknown> {
   if (isRecord(value)) return value;
   if (typeof value !== "string") return {};
@@ -121,7 +118,7 @@ function normalizeCharacterNames(value: unknown): string[] {
   return Array.from(
     new Set(
       value
-        .map(readTrimmedString)
+        .map(trimmedStringOrEmpty)
         .filter(Boolean)
         .map((name) => name.slice(0, 120)),
     ),
@@ -129,7 +126,7 @@ function normalizeCharacterNames(value: unknown): string[] {
 }
 
 function normalizeAspectRatio(value: unknown): ManualIllustratorPromptPlan["aspectRatio"] {
-  const normalized = readTrimmedString(value).toLowerCase();
+  const normalized = trimmedStringOrEmpty(value).toLowerCase();
   if (normalized === "portrait" || normalized === "landscape" || normalized === "square") {
     return normalized;
   }
@@ -138,20 +135,20 @@ function normalizeAspectRatio(value: unknown): ManualIllustratorPromptPlan["aspe
 
 export function parseManualIllustratorPromptPlan(value: unknown): ManualIllustratorPromptPlan | null {
   const record = parseRecord(value);
-  const prompt = readTrimmedString(record.prompt ?? record.imagePrompt ?? record.description);
+  const prompt = trimmedStringOrEmpty(record.prompt ?? record.imagePrompt ?? record.description);
   if (!prompt) return null;
   const characters = record.characters ?? record.visibleCharacters;
   return {
     prompt,
-    negativePrompt: readTrimmedString(record.negativePrompt ?? record.negative_prompt),
-    style: readTrimmedString(record.style ?? record.artStyle),
+    negativePrompt: trimmedStringOrEmpty(record.negativePrompt ?? record.negative_prompt),
+    style: trimmedStringOrEmpty(record.style ?? record.artStyle),
     ...(Array.isArray(characters) ? { characters: normalizeCharacterNames(characters) } : {}),
     aspectRatio: normalizeAspectRatio(record.aspectRatio ?? record.aspect_ratio),
-    reason: readTrimmedString(record.reason).slice(0, 500),
+    reason: trimmedStringOrEmpty(record.reason).slice(0, 500),
     characterPrompts: Array.isArray(record.characterPrompts) ? record.characterPrompts.slice(0, 32) : [],
     ...(record.generateVideo === true ? { generateVideo: true } : {}),
-    ...(readTrimmedString(record.videoPrompt)
-      ? { videoPrompt: readTrimmedString(record.videoPrompt).slice(0, 2_000) }
+    ...(trimmedStringOrEmpty(record.videoPrompt)
+      ? { videoPrompt: trimmedStringOrEmpty(record.videoPrompt).slice(0, 2_000) }
       : {}),
   };
 }
@@ -197,6 +194,61 @@ export function buildManualIllustratorCharacterPromptInstruction(
   const sources = buildIllustratorAppearanceSources(context, cast);
   if (!characterPromptInstruction) return buildCharacterNegativeTagsReferenceBlock(sources) || undefined;
   return [characterPromptInstruction, buildCharacterAppearanceReferenceBlock(sources)].filter(Boolean).join("\n");
+}
+
+/**
+ * The cast a manual illustration was asked for (`/illustrate characters="…"`): the writer's reference pictures,
+ * appearance reference and captions follow these names, as for `[illustrate: characters="…"]`. No names leaves the
+ * context as it is.
+ */
+export function withManualIllustratorCast(context: AgentContext, names: readonly string[] | undefined): AgentContext {
+  if (!names?.length) return context;
+  return { ...context, memory: { ...context.memory, [WRITER_REFERENCE_NAMES_MEMORY_KEY]: [...names] } };
+}
+
+/**
+ * The picked names as the cards spell them, so the picture's `characters` list matches what the writer's captions
+ * call each person ("Raven" is "Raven Blackwood"). A name no card or persona matches stays as typed.
+ */
+export function resolveManualIllustratorCastNames(
+  context: Pick<AgentContext, "characters" | "persona">,
+  names: readonly string[],
+): string[] {
+  const resolved: string[] = [];
+  for (const name of names) {
+    const cast = selectIllustratorNamedCast([name], context.characters, context.persona);
+    const matches = [
+      ...cast.characters.map((character) => character.name),
+      ...(cast.persona ? [context.persona!.name] : []),
+    ];
+    for (const match of matches.length > 0 ? matches : [name]) {
+      if (!resolved.some((existing) => existing.toLowerCase() === match.toLowerCase())) resolved.push(match);
+    }
+  }
+  return resolved;
+}
+
+/**
+ * The names the user picked, read back from a manual run's data. The picture's `characters` list holds the cards'
+ * spellings ("Alice Smith"), which the image step would re-resolve ("Smith" is the persona); the picks as typed keep
+ * it to exactly those people. Null when no cast was picked.
+ */
+export function readManualIllustratorPickedCast(data: Record<string, unknown>): string[] | null {
+  const picked = data.pickedCharacters;
+  if (!Array.isArray(picked)) return null;
+  const names = picked.filter((name): name is string => typeof name === "string" && name.trim().length > 0);
+  return names.length > 0 ? names : null;
+}
+
+/** The request the writer depicts, with the cast spelled out the way `[illustrate: characters="…"]` does. */
+export function withManualIllustratorCastRequest(
+  request: string | undefined,
+  names: readonly string[] | undefined,
+): string | undefined {
+  if (!names?.length) return request;
+  return [request, `Involved characters: ${names.join(", ")}. Depict only these participants.`]
+    .filter(Boolean)
+    .join("\n");
 }
 
 /**

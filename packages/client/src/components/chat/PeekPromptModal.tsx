@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Peek Prompt Modal — collapsible section viewer
-// ──────────────────────────────────────────────
 import { useState, useMemo, useEffect, useRef, useId, useDeferredValue } from "react";
 import { X, ChevronRight, ChevronDown, Copy, Search, ArrowUp, ArrowDown } from "lucide-react";
 import { toast } from "sonner";
@@ -93,9 +90,7 @@ function prettifyTag(tag: string): string {
   return tag.replace(/[_-]/g, " ").replace(/(?<![\p{L}\p{M}\p{N}])\p{L}/gu, (c) => c.toUpperCase());
 }
 
-// ═══════════════════════════════════════════════
-//  Section types for the final display list
-// ═══════════════════════════════════════════════
+// Section types for the final display list
 
 /** One piece of a message: its injected block's name, and whether it continues the message before it. */
 interface PeekPiece {
@@ -194,9 +189,7 @@ function conversationHistoryDisplayRole(role: string, content: string): string {
   return isConversationMembershipNotice({ role, content, inChatHistory: true }) ? "system" : role;
 }
 
-// ═══════════════════════════════════════════════
-//  Parsing: works on the WHOLE messages array
-// ═══════════════════════════════════════════════
+// Parsing: works on the WHOLE messages array
 
 /**
  * Parse XML sections from a single message's content.
@@ -478,9 +471,7 @@ function buildDisplaySections(messages: PeekPiece[], groupAllChatRoles = false):
   return result;
 }
 
-// ═══════════════════════════════════════════════
-//  UI Components
-// ═══════════════════════════════════════════════
+// UI Components
 
 function CollapsibleBlock({
   label,
@@ -664,9 +655,7 @@ function ChatHistoryMessage({ pieces, roleColor }: { pieces: ChatHistoryEntry[];
   );
 }
 
-// ═══════════════════════════════════════════════
-//  Main Modal
-// ═══════════════════════════════════════════════
+// Main Modal
 
 export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModalProps) {
   const { t: localizeUi } = useUiTranslation();

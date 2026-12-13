@@ -12,12 +12,14 @@
  * line answers both questions with no race.
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { SidecarDecisionModelInfo } from "@marinara-engine/shared";
 import { runWithRootLogContext } from "../../lib/log-context.js";
 import { logger } from "../../lib/logger.js";
+import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { assertInsideDir } from "../../utils/security.js";
 import { askNoulQuestions } from "../decision/system-one.client.js";
 import {
@@ -31,10 +33,11 @@ import { getMeasuredProcessBytes } from "./sidecar-footprint.js";
 import { localModelManager, type LocalModelPlacement } from "./local-model-manager.js";
 import { decisionServerInstall, type DecisionServerInstall } from "./decision-server-runtimes.js";
 import { DecisionSystemOneShim, type DecisionShimMode } from "./decision-systemone-shim.js";
-import { createServer } from "node:net";
 import { availableParallelism } from "node:os";
+import { sleep } from "../../utils/sleep.js";
+import { allocateLoopbackPort } from "../../platform/process.js";
 
-const LOG_PATH = join(getDataDir(), "sidecar-runtime", "decision", "server.log");
+const LOG_PATH = dataPath(getDataDir(), "decisionRuntime", "server.log");
 /** Loading 4.5 GB of weights and building the LoRA takes a while on a cold cache. */
 const READY_TIMEOUT_MS = 180_000;
 /** How long a failed start is remembered before another one is attempted. */
@@ -71,7 +74,7 @@ export interface DecisionProcessStatus {
  * can say how long a picture or a clip takes here, rather than quote a speed measured
  * somewhere else. A model never started here has none, and the panel then says nothing.
  */
-const SPEED_FILE = () => join(getDataDir(), "sidecar-runtime", "decision", "measured-speed.json");
+const SPEED_FILE = () => dataPath(getDataDir(), "decisionRuntime", "measured-speed.json");
 let speeds: Record<string, number> | null = null;
 
 function loadSpeeds(): Record<string, number> {
@@ -92,8 +95,8 @@ function rememberDecisionSpeed(modelId: string, msPerToken: number): void {
   const all = loadSpeeds();
   all[modelId] = Math.round(msPerToken * 1000) / 1000;
   try {
-    mkdirSync(join(getDataDir(), "sidecar-runtime", "decision"), { recursive: true });
-    writeFileSync(SPEED_FILE(), JSON.stringify(all));
+    mkdirSync(dataPath(getDataDir(), "decisionRuntime"), { recursive: true });
+    writeFileAtomicSync(SPEED_FILE(), JSON.stringify(all));
   } catch (error) {
     logger.debug(error, "[decision-sidecar] Could not save the measured speed");
   }
@@ -684,22 +687,6 @@ function valenOnnxThreads(): number {
   return Math.max(1, Math.min(8, availableParallelism() - 1));
 }
 
-async function allocateLoopbackPort(): Promise<number> {
-  return new Promise((resolvePort, reject) => {
-    const server = createServer();
-    server.on("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      if (!address || typeof address === "string") {
-        server.close(() => reject(new Error("Failed to allocate a localhost port")));
-        return;
-      }
-      const port = address.port;
-      server.close((error) => (error ? reject(error) : resolvePort(port)));
-    });
-  });
-}
-
 async function waitForHealth(baseUrl: string, alive: () => boolean, timeoutMs: number): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -710,7 +697,7 @@ async function waitForHealth(baseUrl: string, alive: () => boolean, timeoutMs: n
     } catch {
       // Still loading.
     }
-    await new Promise((wait) => setTimeout(wait, 500));
+    await sleep(500);
   }
   return false;
 }

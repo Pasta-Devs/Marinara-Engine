@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Access policy: the one pure place that decides who a request counts as
-// ──────────────────────────────────────────────
 // Takes plain facts about the request and the configuration (resolved by
 // getAccessPolicy in ip-allowlist.ts) and returns plain data. No Fastify types,
 // no env reads, no logging, so the same decision can be shown to the owner.

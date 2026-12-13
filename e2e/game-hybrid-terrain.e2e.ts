@@ -144,12 +144,12 @@ async function waitForSettledMutations(page: Page) {
 }
 
 /** The first board a mount shows waits on a cold start of the fight on the real local API, which ran
- *  past the 10 s default now and then (ship readiness 2026-10-26: a random test of this file failed
+ *  past the 10 s default now and then (a random test of this file failed
  *  most runs, waiting for "End Turn" or "Use generated terrain"). */
 const BOARD_READY_MS = 30_000;
 
 /** The first start of a mount asks for a random board, and some boards had no wall in reach or no clash
- *  between the brief's features (ship readiness 2026-10-26: seed 4069513167 laid the wall and the water
+ *  between the brief's features (seed 4069513167 laid the wall and the water
  *  side by side). Seed 1 has both, so a start that names no seed is sent with it; a restart keeps its
  *  own seed. */
 const PINNED_SEED = 1;
@@ -268,15 +268,14 @@ test("Hybrid battlefield preserves landmarks through a flying move, reload and r
       .find(
         (tile) =>
           tile.terrain === "wall" &&
-          // Off the shaped board a tile is drawn as nothing, with no button (ship readiness 2026-10-26:
-          // seed 341014229 put the first wall in reach off it).
+          // Off the shaped board a tile is drawn as nothing, with no button (seed 341014229 put the first wall in reach off it).
           !start.grid.outside?.[tile.y]?.[tile.x] &&
           Math.abs(tile.x - scout.x) + Math.abs(tile.y - scout.y) <= scout.movement &&
           !start.units.some((unit) => unit.x === tile.x && unit.y === tile.y),
       )!;
     expect(destination).toBeTruthy();
     await battle.getByRole("button", { name: /^Flying scout(?:,|$)/ }).click();
-    // A tile by a mountain stands raised and says so (combat C6b): "Wall, height 1, row …".
+    // A tile by a mountain stands raised and says so: "Wall, height 1, row …".
     await battle
       .getByRole("button", {
         name: new RegExp(`^Wall, (height \\d, )?row ${destination.y + 1}, column ${destination.x + 1}$`),

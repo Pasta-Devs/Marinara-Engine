@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
-// Names models reach for again and again (worldgen W2), the reason seeded names exist at all: invented
+// Names models reach for again and again, the reason seeded names exist at all: invented
 // fantasy favourites and a few stock full names. A world's name lists leave them out, so its people are
 // named from the culture's own data instead. Only invented names and stock pairings: never a real
 // person, and never a name common in a real culture on its own (a "Chen" or a "Marcus" is a real name;
 // "Marcus Chen" as everybody's go-to is the cliché).
-// ──────────────────────────────────────────────
 
 export const WORLD_OVERUSED_NAMES: readonly string[] = Object.freeze([
   "Elara",

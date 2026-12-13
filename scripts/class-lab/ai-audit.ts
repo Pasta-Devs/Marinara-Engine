@@ -1,5 +1,5 @@
 /**
- * AI audit (thread "Review Classic AI action weighing", 2026-11-02): what the Engine's combat AI does with
+ * AI audit (thread "Review Classic AI action weighing"): what the Engine's combat AI does with
  * its turns in Classic Marinara fights, and how many of those turns are wasted. Random parties of four
  * (any class of the level's tier), bestiary encounters for the party's level, the Engine's AI on both sides.
  *
@@ -35,7 +35,7 @@ import {
   validateTacticalUnitAction,
 } from "../../packages/shared/src/features/tactical-combat/index.js";
 // Tactical turns the AI spent walking (no blow, no guard): where they went and whether a blow was legal
-// from where the unit stood (the r38 playtest's approach checks).
+// from where the unit stood (a playtest's approach checks).
 const approach = new Map<string, number>();
 import { marinaraFightStart } from "../../packages/server/src/services/game/marinara-fight-start.service.js";
 import { MARINARA_CLASSES, marinaraRandom } from "../../packages/shared/src/features/marinara-classes.js";
@@ -591,7 +591,7 @@ function playFight(level: number, n: number) {
     }
     if (s.stage === "action" && s.actorId) {
       const unit = [...s.party, ...s.enemies].find((u) => u.id === s.actorId)!;
-      // The AI's reasons for every pick, as the director logs them with Debug on (Alyssa 2026-11-03: the
+      // The AI's reasons for every pick, as the director logs them with Debug on (the
       // reasons log is on for every playtest and fight run).
       const action = marinaraAiAction(s.marinara!, unit, s.round, "normal", false, undefined, (ranking) => {
         const text = marinaraPickReasons(s.marinara!, unit.id, ranking);

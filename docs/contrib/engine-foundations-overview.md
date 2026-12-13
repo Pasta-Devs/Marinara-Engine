@@ -138,11 +138,11 @@ Every behaviour change here is an environment setting that defaults to off (exce
 
 ### A4b. Windows boot
 
-**What exists today.** The writer lease identifies the OS boot with `readBootId()` in `file-backed-store.ts`, which runs PowerShell on every start (about 1.5 to 2 s on Windows), plus a `reg.exe` identity probe.
+**What exists today.** The writer lease identifies the OS boot with `readBootId()` in `platform/writer-lease.ts`, which runs PowerShell on every start (about 1.5 to 2 s on Windows), plus a `reg.exe` identity probe.
 
 **What this adds.**
 
-- `STORAGE_CACHE_WINDOWS_BOOT_ID`: the probe result is cached per OS boot, with its exact output, in `DATA_DIR/.writer-boot-id.json` (`db/writer-boot-id-cache.ts`). Nothing is written under `LOCALAPPDATA`.
+- `STORAGE_CACHE_WINDOWS_BOOT_ID`: the probe result is cached per OS boot, with its exact output, in `DATA_DIR/.writer-boot-id.json` (`platform/writer-boot-id-cache.ts`). Nothing is written under `LOCALAPPDATA`.
 - Always on: the `reg.exe` and PowerShell probes pass `windowsHide`, so a server started without a console no longer flashes a window. This has no other effect.
 
 **What stays exactly the same.** The lease logic and the probe itself; with the setting off the probe runs every start as today.
@@ -155,7 +155,7 @@ Every behaviour change here is an environment setting that defaults to off (exce
 
 **What exists today.** `packages/server/src/index.ts` handles SIGINT and SIGTERM (plus SIGHUP off Windows) with one `shutdown(signal)`, ignores repeats with a warn line, arms the 8 s `armShutdownDeadline`, and awaits every runtime stop before `closeDB()`. This careful ordering is kept.
 
-**What this adds.** `lib/shutdown-signals.ts` and `lib/shutdown-steps.ts`, used by `index.ts` and `app.ts`:
+**What this adds.** `platform/shutdown-signals.ts` and `lib/shutdown-steps.ts`, used by `index.ts` and `app.ts`:
 
 - `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS`: Ctrl+Break and closing the console run the same graceful shutdown, with deadlines that fit the roughly 5 s Windows allows.
 - `SHUTDOWN_FORCE_EXIT_ON_REPEAT`: a second Ctrl+C more than 1.5 s after the first forces exit.

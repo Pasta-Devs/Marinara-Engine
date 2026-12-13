@@ -9,11 +9,11 @@ import { cn } from "../../lib/utils";
  * `TranscriptRow`, controls use `.mari-chrome-control`, and a risky prompt
  * is a `MariCard`.
  *
- * Direction A (`docs/development/mockups/mari-v3/index.html`): text first,
- * chrome last. See `docs/development/omnibar-concept.md` R41-R48.
+ * Direction A: text first, chrome last. The R numbers below (R41-R48) are rules
+ * of the omnibar concept, which is not kept in the repository.
  */
 
-/** R43: one muted line. Colour is its only variation. */
+/** One muted line. Colour is its only variation. */
 export function MariNote({
   tone = "muted",
   children,
@@ -32,9 +32,9 @@ export function MariNote({
 }
 
 /**
- * R42: a risky prompt (delete, install, sensitive file). One neutral hairline; `media` is a small icon
+ * A risky prompt (delete, install, sensitive file). One neutral hairline; `media` is a small icon
  * tile, red-tinted only for `danger`. `actions` is a quiet `.mari-link` secondary, then one `.mari-btn`
- * primary. Slice 71: `needsYou` marks a card where nothing happens until you choose - an accent edge and
+ * primary. `needsYou` marks a card where nothing happens until you choose - an accent edge and
  * a "Needs you" kicker - and `then` says what each button does, beside them.
  */
 export function MariCard({
@@ -95,7 +95,7 @@ export function MariCard({
 }
 
 /**
- * R10 (cards v5, `docs/development/mockups/mari-v5`): rows that stack share ONE inset group: one
+ * Cards v5 (`docs/development/mockups/mari-v5`): rows that stack share ONE inset group: one
  * hairline, one radius, dividers inset to the text edge. `head` is a short sentence-case label above
  * it ("Needs your OK", "Changed", "Next"); `cols` sets two rows side by side once the group is 36rem
  * wide. An empty group draws nothing.
@@ -130,7 +130,7 @@ export function MariList({
 export type MariRowTrail = "open" | "ask";
 
 /**
- * R10: the one card anatomy, as a row of a `MariList`: slot · title · one muted fact · one trailing
+ * The one card anatomy, as a row of a `MariList`: slot · title · one muted fact · one trailing
  * thing. The fact never repeats what the slot already says (the type). A button when `onClick` is set.
  */
 export function MariRow({

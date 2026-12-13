@@ -1,4 +1,5 @@
 import {
+  isJsonRecord,
   CONNECTION_MAX_CONTEXT_SOURCES,
   DECISION_SOURCES,
   type ConnectionMaxContextSource,
@@ -265,13 +266,15 @@ export type ConnectionImportPlan = {
 };
 
 export function getConnectionImportPlan(value: unknown): ConnectionImportPlan {
-  const accounts = isRecord(value) && Array.isArray(value.accounts) ? value.accounts : [];
+  const accounts = isJsonRecord(value) && Array.isArray(value.accounts) ? value.accounts : [];
   return {
     accounts: accounts.map((entry) => {
-      const parsed = isRecord(entry) ? createConnectionAccountSchema.safeParse(serializeAccountForExport(entry)) : null;
+      const parsed = isJsonRecord(entry)
+        ? createConnectionAccountSchema.safeParse(serializeAccountForExport(entry))
+        : null;
       return {
         account: parsed?.success ? parsed.data : null,
-        models: (isRecord(entry) && Array.isArray(entry.models) ? entry.models : []).map(
+        models: (isJsonRecord(entry) && Array.isArray(entry.models) ? entry.models : []).map(
           normalizeImportedConnectionEntry,
         ),
       };
@@ -282,17 +285,17 @@ export function getConnectionImportPlan(value: unknown): ConnectionImportPlan {
 
 export function getConnectionImportEntries(value: unknown): unknown[] {
   if (Array.isArray(value)) return value;
-  if (!isRecord(value)) return [];
+  if (!isJsonRecord(value)) return [];
 
   if (Array.isArray(value.connections)) return value.connections;
   if (Array.isArray(value.items)) return value.items;
   if (Array.isArray(value.accounts)) return [];
-  if (isRecord(value.connection)) return [value.connection];
+  if (isJsonRecord(value.connection)) return [value.connection];
   return [value];
 }
 
 export function normalizeImportedConnectionEntry(value: unknown): ConnectionImportPayload | null {
-  if (!isRecord(value)) return null;
+  if (!isJsonRecord(value)) return null;
 
   const provider = asProvider(value.provider);
   const name = asString(value.name).trim();
@@ -501,11 +504,11 @@ function parseDefaultParameters(value: unknown): Record<string, unknown> | null 
   }
 
   const scrubbed = scrubTopLevelSecrets(value);
-  return isRecord(scrubbed) ? scrubbed : null;
+  return isJsonRecord(scrubbed) ? scrubbed : null;
 }
 
 function scrubTopLevelSecrets(value: unknown): unknown {
-  if (!isRecord(value)) return value;
+  if (!isJsonRecord(value)) return value;
 
   const next: Record<string, unknown> = {};
   for (const [key, entry] of Object.entries(value)) {
@@ -528,10 +531,6 @@ function isSecretFieldName(key: string) {
     "refreshtoken",
     "bearertoken",
   ].includes(normalized);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 function asProvider(value: unknown): APIProvider | null {

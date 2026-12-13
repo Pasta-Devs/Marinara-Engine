@@ -61,7 +61,9 @@ export type DecisionInputKind = "text" | "image" | "video";
 
 /** One OS and processor a runtime has a build for. */
 export interface DecisionPlatform {
-  os: NodeJS.Platform;
+  /** A `process.platform` value: Node's list, written out because shared code compiles without Node's types. */
+  os:
+    "aix" | "android" | "darwin" | "freebsd" | "haiku" | "linux" | "openbsd" | "sunos" | "win32" | "cygwin" | "netbsd";
   arch: string;
   /** `nvidia` means the runtime cannot start without an NVIDIA card. */
   gpuVendor: "nvidia" | "any";
@@ -236,7 +238,7 @@ const LLAMA_PLATFORMS: DecisionPlatform[] = [
 ];
 
 /**
- * Peak memory of the running server, measured on 2026-11-18 (Linux, CPU, the context
+ * Peak memory of the running server, measured (Linux, CPU, the context
  * in each entry, after a 20-question run). On a graphics card the weights move there
  * and the figure is close.
  */
@@ -248,7 +250,7 @@ const LLAMA_LETTERS_MEMORY = {
   valen_4b: 6_400_000_000,
 };
 
-/** Bytes of each Valen ONNX package's processor files at its pinned revision (2026-11-18). */
+/** Bytes of each Valen ONNX package's processor files at its pinned revision. */
 const VALEN_ONNX_BYTES = { b2: 6_364_010_541, b4: 11_766_313_941 };
 
 /**
@@ -292,7 +294,7 @@ export const SIDECAR_DECISION_MODELS: SidecarDecisionModelInfo[] = [
     maxLengthTokens: 8192,
     batchSize: 1,
     platforms: LLAMA_PLATFORMS,
-    // Measured on 20 roleplay turns through this readout (2026-11-18, CPU, Q4_K_M): yes
+    // Measured on 20 roleplay turns through this readout (CPU, Q4_K_M): yes
     // answered 0.50 to 0.89, no 0.015 to 0.26. 0.3 separates every one of them; 0.5 would
     // have missed one yes. The authors' own temperatures for this file are below.
     calibration: { defaultThreshold: 0.3, questionShape: "text" },
@@ -328,12 +330,12 @@ export const SIDECAR_DECISION_MODELS: SidecarDecisionModelInfo[] = [
     batchSize: 1,
     platforms: LLAMA_PLATFORMS,
     // Measured on the same 20 turns in English, Spanish, Japanese, German, Chinese,
-    // French, Korean and Russian (2026-11-18, CPU, Q4_K_M): yes 0.66 to 0.99, no 0.011 to
+    // French, Korean and Russian (CPU, Q4_K_M): yes 0.66 to 0.99, no 0.011 to
     // 0.063. All 20 correct at any threshold from 0.07 to 0.65.
     calibration: { defaultThreshold: 0.3, questionShape: "text" },
     languages: "16 languages, including Japanese, Chinese, Korean, German, Spanish and Russian",
     questionTypes: ["noul", "choice", "score"],
-    // Measured with the projector (2026-11-18, CPU): a picture scaled to 512 px costs about
+    // Measured with the projector (CPU): a picture scaled to 512 px costs about
     // 550 tokens; sea 0.94, snowy forest 0.017, time of day "sunset" on a beach at sunset.
     inputs: ["text", "image"],
     licenses: ["LFM Open License 1.0 (free under $10M yearly revenue)"],
@@ -395,13 +397,13 @@ export const SIDECAR_DECISION_MODELS: SidecarDecisionModelInfo[] = [
     batchSize: 1,
     platforms: [{ os: "linux", arch: "x64", gpuVendor: "any" }],
     requiredCpuFlags: ["avx2", "fma", "f16c", "bmi2"],
-    // Measured on the same 20 turns as the others, state sent as text (2026-11-18, CPU,
+    // Measured on the same 20 turns as the others, state sent as text (CPU,
     // Q8_0): yes 0.66 to 0.99, no 0 to 0.036, about 6.5 seconds a question on 4 cores.
     calibration: { defaultThreshold: 0.3, questionShape: "text" },
     languages: "8 languages checked (English, Spanish, Japanese, German, Chinese, French, Korean, Russian)",
     // Runtime 0.2.0 serves text and images (with its vision file) and boxes on images.
     // Video is in the full Valen-Decision release, listed separately. Measured with the
-    // vision file (2026-11-18, CPU): a 512 px beach at sunset read sea 0.996, snowy
+    // vision file (CPU): a 512 px beach at sunset read sea 0.996, snowy
     // forest 0.00002, "sunset"; the same question without the picture, 0.51.
     questionTypes: ["noul", "choice", "score", "bbox"],
     inputs: ["text", "image"],
@@ -446,7 +448,7 @@ export const SIDECAR_DECISION_MODELS: SidecarDecisionModelInfo[] = [
     downloadSizeBytes: VALEN_ONNX_BYTES.b2,
     // The weights plus FFmpeg for video (about 55 MB).
     diskBytes: VALEN_ONNX_BYTES.b2 + 60_000_000,
-    // Peak 5.7 GB while answering a picture and a clip together (2026-11-18, 4 threads).
+    // Peak 5.7 GB while answering a picture and a clip together (4 threads).
     vramBytes: 6_000_000_000,
     memory: "cpu",
     maxLengthTokens: 8192,
@@ -455,7 +457,7 @@ export const SIDECAR_DECISION_MODELS: SidecarDecisionModelInfo[] = [
     // Measured on the same 20 roleplay turns is still to do; the protocol's own 0.5 until then.
     calibration: { defaultThreshold: 0.5, questionShape: "text" },
     languages: "Not stated by its authors (the 4B GGUF was checked on 8)",
-    // Measured (2026-11-18, 4-core CPU): a beach-then-forest clip read beach 0.90, forest
+    // Measured (4-core CPU): a beach-then-forest clip read beach 0.90, forest
     // 0.66, snowy mountain 0.03, "sunset"; about 20 s with a 512 px picture beside it.
     questionTypes: ["noul", "choice", "score", "bbox"],
     inputs: ["text", "image", "video"],
@@ -541,7 +543,7 @@ export const SIDECAR_DECISION_MODELS: SidecarDecisionModelInfo[] = [
     requiredLibraries: ["libcudart.so.13", "libcublas.so.13", "libnccl.so.2"],
     // The published build's CPU code uses AVX-512 throughout: on a processor without it
     // the server dies with "Illegal instruction" before it reaches the card (seen on a
-    // Core Ultra 9 275HX with an RTX 5090, 2026-11-18).
+    // Core Ultra 9 275HX with an RTX 5090).
     requiredCpuFlags: ["avx512f"],
     // Not measured here: no machine that can run it was available. The protocol's own default.
     calibration: { defaultThreshold: 0.5, questionShape: "text" },
@@ -606,7 +608,7 @@ export const SIDECAR_DECISION_MODELS: SidecarDecisionModelInfo[] = [
     // 25,588,410 bytes of checkpoint plus 19,329,393,661 bytes of base weights, from
     // the pinned revisions.
     downloadSizeBytes: 19_354_982_071,
-    // Measured after a real install on 2026-09-23: weights plus the runtime
+    // Measured after a real install: weights plus the runtime
     // environment, with uv's cache already pruned (25,274,581,531 bytes).
     diskBytes: 25_300_000_000,
     // Measured at 22,492 MiB peak serving a full batch of eight near max-length 4096.

@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // CharacterSelect — picks characters or personas. One component for every screen, like
 // ConnectionSelect: a field (`picker`), a Settings label/value row (`menu`), or no trigger at
 // all (`controlled`, the caller's button opens it). The window is the shared PickerWindow
 // (popover on desktop, bottom sheet on a phone). Multiple picks apply on each tap.
-// ──────────────────────────────────────────────
 import { useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useEngineTranslation as useUiTranslation } from "../../localization/use-engine-translation";
@@ -14,13 +12,14 @@ import { parseCharacterDisplayData } from "../../lib/character-display";
 import type { CharacterIdentityChoice } from "../../lib/character-identity-groups";
 import { PickerWindow } from "../ui/PickerWindow";
 import { CharacterPickerList, type CharacterPickerListProps, type PickerDefaultChoice } from "./CharacterPickerList";
+import { FINE_POINTER_QUERY } from "../../hooks/use-match-media";
 
 /** A persona pick: a persona, a character played as the persona, or `null` for None. */
 export type PersonaChoice = { persona: string } | { character: string } | null;
 
 type CommonProps = Pick<
   CharacterPickerListProps,
-  "exclude" | "nonePicked" | "unavailable" | "badge" | "onCreate" | "withCharacters" | "busy" | "onPickGroup"
+  "exclude" | "nonePicked" | "unavailable" | "badge" | "onCreate" | "withCharacters" | "busy" | "onPickGroup" | "pinned"
 > & {
   /** `picker` (default): a field. `menu`: a Settings label/value row. `controlled`: no trigger. */
   variant?: "picker" | "menu" | "controlled";
@@ -246,6 +245,7 @@ export function CharacterSelect(props: CharacterSelectProps) {
       withCharacters={props.withCharacters}
       busy={props.busy}
       exclude={props.exclude}
+      pinned={props.pinned}
       nonePicked={props.nonePicked}
       defaultChoice={
         props.defaultChoice && !props.multiple
@@ -261,7 +261,7 @@ export function CharacterSelect(props: CharacterSelectProps) {
       unavailable={props.unavailable}
       badge={props.badge}
       onCreate={props.onCreate}
-      autoFocusSearch={typeof window !== "undefined" && !!window.matchMedia?.("(pointer: fine)").matches}
+      autoFocusSearch={typeof window !== "undefined" && !!window.matchMedia?.(FINE_POINTER_QUERY).matches}
     />
   );
   const trigger = {

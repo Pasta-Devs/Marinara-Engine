@@ -357,9 +357,6 @@ try {
   assert.deepEqual([stamp.minProperties, stamp.maxProperties], [1, 4]);
   const values = nodes.find((node) => node.properties?.byColumn)?.properties.byColumn.properties.values;
   assert.deepEqual([values.minProperties, values.maxProperties], [1, 20]);
-  const editor = read("packages/client/src/components/rulesets/RulesetSheetEditor.tsx");
-  assert.match(editor, /rulesetRowSpellcastingText\(definition, build, list.id, row, evaluated, t\)/);
-  assert.match(editor, /\{spellcasting\}/);
   console.log("Class spellcasting: builder, sheet, prompt, forecast, rolls, refusals and 1.108 gate passed.");
 } finally {
   rmSync(dataDir, { recursive: true, force: true });

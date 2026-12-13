@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: Global Gallery Images & Folders
-// ──────────────────────────────────────────────
 import { eq, desc, isNull } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { globalImages, galleryFolders } from "../../db/schema/index.js";
@@ -18,7 +15,7 @@ export interface CreateGlobalImageInput {
 
 export function createGlobalGalleryStorage(db: DB) {
   return {
-    // ── Images ──
+    // Images
 
     /** List images. Omit `folderId` for all images; pass `null` for unfiled (root). */
     async listImages(folderId?: string | null) {
@@ -75,7 +72,7 @@ export function createGlobalGalleryStorage(db: DB) {
       return this.getImageById(id);
     },
 
-    // ── Folders (flat) ──
+    // Folders (flat)
 
     async listFolders() {
       return db.select().from(galleryFolders).orderBy(galleryFolders.createdAt);

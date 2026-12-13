@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Regex Script Types (SillyTavern-compatible)
-// ──────────────────────────────────────────────
 
 export const CLEAN_HTML_ID = "default-clean-html";
 export const COLLAPSE_NEWLINES_ID = "default-collapse-newlines";

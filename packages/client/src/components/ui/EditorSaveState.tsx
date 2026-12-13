@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // The shared save-state pieces of a full-page editor: the header status, Revert and the failed-save banner.
 // They read the result of `useEditorSaveState`; Save itself is `EditorSaveButton` in EditorHeader.tsx.
-// ──────────────────────────────────────────────
 import { AlertCircle, Check, CircleDot, Loader2, Undo2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { EditorSaveState, EditorSaveStatus } from "../../hooks/use-editor-save-state";

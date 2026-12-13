@@ -1,13 +1,11 @@
-// ──────────────────────────────────────────────
 // Game: reading one catalog of a registered ruleset
-// ──────────────────────────────────────────────
 // A catalog's entries sit inline in `ruleset.json` or in a hash-pinned `catalogs/<id>.json` asset
 // beside it: a package's installed file, or, for a ruleset imported from a package file (RM), the file
 // kept with it in the store, under `local/<its id>`. Two callers need them: the route the sheet editor's picker reads, and the turn that
 // resolves a `use` command. Opening and reading are separate steps on purpose, so the route can
 // answer a browser that already holds the file before the megabyte is read and checked.
 
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import {
   communityRulesetId,
   experienceOverlayEntries,
@@ -116,7 +114,7 @@ async function openBorrowedCatalog(
   let file: { sha256: string; read: () => Promise<{ data: Buffer } | { issue: string }> };
   if (theirs.entries) {
     const data = Buffer.from(JSON.stringify({ schemaVersion: 1, catalog: theirs.id, entries: theirs.entries }), "utf8");
-    file = { sha256: createHash("sha256").update(data).digest("hex"), read: async () => ({ data }) };
+    file = { sha256: sha256Hex(data), read: async () => ({ data }) };
   } else {
     const source = lender.packageId
       ? await capabilityPackageManager.rulesetCatalogAsset(lender.packageId, theirs.id)
@@ -127,11 +125,9 @@ async function openBorrowedCatalog(
   }
   // The lender's file, its version, this catalog's own entries and the borrowing ruleset (whose sheet
   // decides which entries fit) name what the answer was read from.
-  const sha256 = createHash("sha256")
-    .update(
-      `${file.sha256}.${lender.definition.version}.${definition.id}.${definition.version}.${JSON.stringify(catalog.entries ?? [])}`,
-    )
-    .digest("hex");
+  const sha256 = sha256Hex(
+    `${file.sha256}.${lender.definition.version}.${definition.id}.${definition.version}.${JSON.stringify(catalog.entries ?? [])}`,
+  );
   return {
     kind: "asset",
     sha256,

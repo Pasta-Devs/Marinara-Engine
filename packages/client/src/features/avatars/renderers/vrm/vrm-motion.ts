@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // VRM avatars: expression easing, blinking, idle pose and camera framing (lane: 3D)
-// ──────────────────────────────────────────────
 // Plain maths with no three.js import, so it is cheap to test. vrm-renderer.ts applies the results to a
 // loaded model every frame the stage asks for.
 import type { AvatarExpressionMap, AvatarFrameInput, AvatarViseme } from "@marinara-engine/shared";
@@ -34,7 +32,7 @@ function ease(current: number, target: number, dtSeconds: number, seconds: numbe
   return current + (target - current) * (1 - Math.exp(-Math.max(0, dtSeconds) / seconds));
 }
 
-// ── Expressions ──
+// Expressions
 
 /** Current weight of each bound model expression, keyed by the model's expression name. */
 export type ExpressionWeights = Map<string, number>;
@@ -103,7 +101,7 @@ export function stepExpressionWeights(
   }
 }
 
-// ── Blinking ──
+// Blinking
 
 const BLINK_CLOSE_SECONDS = 0.06;
 const BLINK_HOLD_SECONDS = 0.03;
@@ -150,7 +148,7 @@ export function stepBlink(timer: BlinkTimer, dtSeconds: number, options: { enabl
   return 0;
 }
 
-// ── Body pose ──
+// Body pose
 
 export const POSE_BONES = [
   "hips",
@@ -249,7 +247,7 @@ export function computeBodyPose(
   return pose;
 }
 
-// ── Drawing size ──
+// Drawing size
 
 /** Largest drawing size per side, so a huge canvas cannot ask for an unbounded GPU buffer. */
 const MAX_PIXELS_PER_SIDE = 2048;
@@ -269,7 +267,7 @@ export function canvasPixels(
   return { width: Math.round(cssWidth * scale), height: Math.round(cssHeight * scale) };
 }
 
-// ── Camera framing ──
+// Camera framing
 
 /** World heights (metres) of the model's head and hips bones and its lowest foot, at rest. */
 export interface BodyHeights {

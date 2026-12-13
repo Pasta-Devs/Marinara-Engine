@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // GalleryCleanUpButton — in a gallery's select mode, runs the sticker / emoji
 // clean-up passes on the selected stickers and emoji and swaps the pictures in
 // place. Hidden when the selection has none. Beside it, "Undo clean up" puts
 // back the pictures they had before they were first cleaned up.
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { Sparkles, Undo2 } from "lucide-react";
 import { Spinner } from "./Spinner";

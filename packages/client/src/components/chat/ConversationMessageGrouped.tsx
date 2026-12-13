@@ -1,9 +1,8 @@
-// ──────────────────────────────────────────────
 // Grouped multi-speaker message layout (merged group chat / Name: text format)
-// ──────────────────────────────────────────────
 import { Fragment, type ReactNode, type RefObject } from "react";
 import { countReactableSpeakers, normalizeTextForMatch } from "@marinara-engine/shared";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { nameColorStyle } from "../../lib/inline-name-colors";
 import {
   HiddenFromAIConversationSummary,
   MessageContent,
@@ -11,7 +10,6 @@ import {
   ConversationMessageTranslation,
   ConversationMessageSwipes,
   IMAGE_URL_RE,
-  nameColorStyle,
   formatTimestamp,
   type MessageRenderContext,
 } from "./ConversationMessageShared";

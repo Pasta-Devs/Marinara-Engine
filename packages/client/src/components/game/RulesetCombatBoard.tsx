@@ -60,7 +60,7 @@ import { CreatureArtFigure, findCreatureArtIn, useCreatureFacings, useCreaturePa
 import { ArtIcon } from "./ArtIcon";
 import { cn } from "../../lib/utils";
 import { rulesetHealthTone } from "./RulesetTurnOrder";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { COARSE_POINTER_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 /** The tints lasting areas are drawn in, one for each kind (`rulesetZoneTint`), none of them the blue
  *  of water. */
@@ -101,7 +101,7 @@ export interface RulesetCombatBoardProps {
   menuRef: RefObject<HTMLDivElement | null>;
   /** Whose token the pointer or the keyboard is on, so the pane can open their details. */
   onHover?: (id: string | null) => void;
-  /** Before the first turn (2026-10-24): the squares the player may set their party down on, lit,
+  /** Before the first turn: the squares the player may set their party down on, lit,
    *  and every square clicked handed to `onPlace`. */
   placing?: Set<string>;
   onPlace?: (cell: { x: number; y: number }) => void;
@@ -172,7 +172,7 @@ export function RulesetCombatBoard({
   // A touch screen's first tap arms like every later one: before any pointer is seen, a coarse
   // pointer is taken for a finger.
   const lastPointer = useRef<string>(
-    typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches ? "touch" : "mouse",
+    typeof window !== "undefined" && window.matchMedia?.(COARSE_POINTER_QUERY).matches ? "touch" : "mouse",
   );
 
   // The keyboard starts on whoever is up, so a player who never touches the pointer is already
@@ -183,7 +183,7 @@ export function RulesetCombatBoard({
   useEffect(() => {
     if (typeof actor?.x === "number" && typeof actor?.y === "number") setCursor({ x: actor.x, y: actor.y });
   }, [actor?.x, actor?.y]);
-  // A board too big for its room scrolls (2026-10-24: a lair, a war's battlefield): its squares keep
+  // A board too big for its room scrolls (a lair, a war's battlefield): its squares keep
   // a size a finger can pick, and the room brings whoever is up into the middle of it.
   const scrolls = grid.width > 14 || grid.height > 10;
   const room = useRef<HTMLDivElement>(null);
@@ -200,8 +200,7 @@ export function RulesetCombatBoard({
       behavior: "smooth",
     });
   }, [scrolls, actor?.x, actor?.y]);
-  // Setting the party down, the room opens on the squares they may stand on (laptop playtest
-  // 2026-10-24: a 40 by 26 board opened at its top, the party's rows off below it): once, at the
+  // Setting the party down, the room opens on the squares they may stand on (a 40 by 26 board opened at its top, the party's rows off below it): once, at the
   // middle of them, and the player scrolls from there.
   const placed = useRef(false);
   useEffect(() => {
@@ -232,7 +231,7 @@ export function RulesetCombatBoard({
       top: box.scrollTop + at.top - frame.top - (box.clientHeight - at.height) / 2,
     });
   }, [scrolls, placing]);
-  // Opponents past the room's edge on a board that scrolls (re-test 2026-10-24: on a phone nothing
+  // Opponents past the room's edge on a board that scrolls (on a phone nothing
   // said where the rest of the fight was): a mark on that edge counts them, and takes the room to
   // the nearest.
   const foes = useMemo(
@@ -250,8 +249,7 @@ export function RulesetCombatBoard({
     up: [],
     down: [],
   });
-  // The part of the room that is actually on screen, where the marks sit (laptop playtest 2026-10-24:
-  // a "▶19" stood at the middle of the whole room, 311px above the window, when the room ran past
+  // The part of the room that is actually on screen, where the marks sit (a "▶19" stood at the middle of the whole room, 311px above the window, when the room ran past
   // what its column and the window show). Measured against the box the marks are laid out in.
   const stage = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
@@ -377,13 +375,13 @@ export function RulesetCombatBoard({
   const focusCell = (x: number, y: number) => {
     const clampedX = Math.max(0, Math.min(grid.width - 1, x));
     const clampedY = Math.max(0, Math.min(grid.height - 1, y));
-    // Off the map is no square to stand the cursor on (2026-10-24).
+    // Off the map is no square to stand the cursor on.
     if (byKey.get(rulesetCellKey({ x: clampedX, y: clampedY }))?.outside) return;
     setCursor({ x: clampedX, y: clampedY });
     tiles.current.get(rulesetCellKey({ x: clampedX, y: clampedY }))?.focus();
   };
 
-  const touch = useMatchMedia("(pointer: coarse)");
+  const touch = useMatchMedia(COARSE_POINTER_QUERY);
   /** What clicking or pressing Enter on this square does, which is only ever finishing a step the
    *  player opened. A square outside the step is inert: it is information, not a command. */
   const takeCell = (cell: RulesetBoardCell) => {
@@ -628,7 +626,7 @@ export function RulesetCombatBoard({
             >
               {cells.map((cell) => {
                 const key = rulesetCellKey(cell);
-                // Beyond the board's outline (2026-10-24): nothing, not even a square's frame.
+                // Beyond the board's outline: nothing, not even a square's frame.
                 if (cell.outside) return <div key={key} aria-hidden="true" className="pointer-events-none" />;
                 const icon = resolveTerrainIcon(environment, cell.terrain);
                 const onPath = path.has(key);
@@ -747,7 +745,7 @@ export function RulesetCombatBoard({
                         }}
                       />
                     )}
-                    {/* Raised ground (combat C6b): lighter a level, marked in the corner. */}
+                    {/* Raised ground: lighter a level, marked in the corner. */}
                     {cell.height > 0 && art?.rim && (
                       <span className="pointer-events-none absolute inset-0" style={boardSliceStyle(art.rim)} />
                     )}

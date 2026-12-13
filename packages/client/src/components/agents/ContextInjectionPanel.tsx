@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Editable cached agent prompt injections (message.extra.contextInjections)
 // Shown in the roleplay Agents menu — survives clearing thought bubbles.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, ChevronDown, RefreshCw, Save } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";

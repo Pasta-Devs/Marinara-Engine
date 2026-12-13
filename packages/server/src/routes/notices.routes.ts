@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Routes: Marinara notices published on the repo's `notices` branch
-// ──────────────────────────────────────────────
 // GET /api/notices — notices that match this version, for the owner only.
 // The file is remote content: validate it strictly and keep it plain text.
 import { Resolver } from "node:dns/promises";
@@ -11,13 +9,14 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { Dispatcher1Wrapper, type Dispatcher } from "undici";
 import { APP_VERSION } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
-import { isMarinaraNoticesEnabled } from "../config/runtime-config.js";
+import { getMarinaraNoticesUrlSetting, isMarinaraNoticesEnabled } from "../config/runtime-config.js";
 import { isAdminAuthorized } from "../middleware/privileged-gate.js";
 import { getRequestAccess } from "../middleware/ip-allowlist.js";
 import { isBasicAuthSatisfied } from "../middleware/basic-auth.js";
 import { compareVersions } from "./updates.routes.js";
 import { MARINARA_NOTICES_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { createDispatcher } from "../utils/security.js";
+import { sleep } from "../utils/sleep.js";
 
 const DEFAULT_NOTICES_URL = "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Engine/notices/notices.json";
 const REFRESH_MS = 60 * 60_000;
@@ -153,7 +152,7 @@ async function resolveNoticesHost(resolver: Resolver, hostname: string, family: 
   }
   // Some routers drop AAAA queries, and c-ares retries a dropped query for up to ~30 s, past the fetch timeout. Once
   // one family has answered, the other gets a short grace, as in Happy Eyeballs (RFC 8305).
-  await Promise.race([Promise.allSettled(queries), new Promise((done) => setTimeout(done, RESOLVE_GRACE_MS))]);
+  await Promise.race([Promise.allSettled(queries), sleep(RESOLVE_GRACE_MS)]);
   if (!addresses.length) throw new Error(`${name} has no addresses`);
   return [...addresses].sort((a, b) => a.family - b.family);
 }
@@ -193,7 +192,7 @@ export async function noticesRoutes(app: FastifyInstance) {
 
   const refresh = async () => {
     if (!isMarinaraNoticesEnabled()) return;
-    const url = process.env.MARINARA_NOTICES_URL?.trim() || DEFAULT_NOTICES_URL;
+    const url = getMarinaraNoticesUrlSetting() || DEFAULT_NOTICES_URL;
     let resolver: Resolver | undefined;
     let dispatcher: Dispatcher | undefined;
     try {

@@ -20,6 +20,7 @@ import { listSpriteCatalog } from "../sprites/sprite-catalog.js";
 import { readLorebookImageDataUrl } from "../lorebook/lorebook-images.js";
 import { createCapabilityPersistenceHost } from "./capability-persistence.service.js";
 import { buildWardrobeUpdate } from "../mari-db/character-wardrobe-ops.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 /** The package fields `addItem` and `updateItem` take (1.853), and the stored item key each one writes. */
 const ITEM_INPUT_KEYS = {
@@ -62,19 +63,6 @@ function itemFields(input: unknown, method: string): Record<string, unknown> {
     fields[stored] = key === "kind" ? (value === "form" ? "transformation" : "outfit") : value;
   }
   return fields;
-}
-
-/** The stored wardrobe object; a package may have stored it as JSON text (read the way list does). */
-function storedWardrobeObject(stored: unknown): Record<string, unknown> {
-  let value = stored;
-  if (typeof value === "string") {
-    try {
-      value = JSON.parse(value);
-    } catch {
-      value = undefined;
-    }
-  }
-  return (value && typeof value === "object" && !Array.isArray(value) ? value : {}) as Record<string, unknown>;
 }
 
 /**
@@ -135,7 +123,7 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
       const row = await characters.getById(ownerId);
       if (!row) throw new Error(`[capability] wardrobe.${method}: owner ${ownerId} was not found`);
       const extensions = { ...(parseCardData(row.data).extensions ?? {}) } as Record<string, unknown>;
-      const wardrobe = storedWardrobeObject(extensions.wardrobe);
+      const wardrobe = parseJsonRecord(extensions.wardrobe);
       const { ops, pick } = plan(normalizeWardrobeItems(wardrobe));
       let next: Record<string, unknown>;
       try {
@@ -237,7 +225,7 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
         // normalising it, so the other items and fields stay exactly as stored.
         // A package may have stored it as JSON text; read it the way list (normalizeWardrobeItems) does and write
         // it back as the object every other writer stores.
-        const wardrobe = storedWardrobeObject(extensions.wardrobe);
+        const wardrobe = parseJsonRecord(extensions.wardrobe);
         const items: unknown[] = Array.isArray(wardrobe.items) ? [...wardrobe.items] : [];
         // The first readable item with that id, the one normalizeWardrobeItems (and so list) shows.
         const index = items.findIndex((raw) => wardrobeItemSchema.safeParse(raw).data?.id === itemId);

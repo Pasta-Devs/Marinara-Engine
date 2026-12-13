@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Panel: Connections (concept A, the library). One header row (Search once there are enough Models, Add, ⋯ with
 // Import, Export, sort and the filters); then the Jobs summary, one folding block per Connection with its Models of
 // every kind, and the engines set up on this device. The Jobs page, a device or the other Models open as a second
 // column on a wide panel; a narrow one drills in. Search narrows the blocks in place: a Connection that matches
 // shows all its Models, and its fold still works. With no Connection yet the panel teaches the first step and shows
 // the Jobs summary.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import {
   Briefcase,
@@ -22,6 +20,7 @@ import {
   ListFilter,
 } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useTranslation } from "react-i18next";
 import {
   IMAGE_GENERATION_SOURCES,
@@ -835,9 +834,7 @@ export function ConnectionsPanel() {
             ? () =>
                 void chatPick
                   .apply({ connectionId: row.id })
-                  .catch((error: unknown) =>
-                    toast.error(error instanceof Error ? error.message : t("connections.row.useInChatFailed")),
-                  )
+                  .catch((error: unknown) => toastError(error, t("connections.row.useInChatFailed")))
             : undefined
         }
         moveTargets={[
@@ -861,7 +858,7 @@ export function ConnectionsPanel() {
     );
   };
 
-  // ── List rows ──
+  // List rows
   // In a folder a row names where it runs: its Connection, then the gateway route for a proxy Model.
   const folderRow = (row: ConnectionRowData, catalog?: CachedCatalogFacts) => {
     const account = row.accountId ? accountById.get(row.accountId) : undefined;

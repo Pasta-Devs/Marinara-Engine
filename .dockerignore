@@ -11,3 +11,5 @@ packages/server/data
 # Developer tools and their local state are not part of the image
 tools/
 .dev-mcp
+# README screenshots; the in-app docs viewer skips this folder
+docs/screenshots

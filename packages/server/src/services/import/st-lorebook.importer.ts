@@ -3,9 +3,6 @@ import {
   saveDecodedLorebookImages,
   discardImportedLorebookImages,
 } from "../lorebook/lorebook-images.js";
-// ──────────────────────────────────────────────
-// Importer: SillyTavern World Info / Lorebook
-// ──────────────────────────────────────────────
 import type { DB } from "../../db/connection.js";
 import { inArray } from "../../db/file-query.js";
 import { lorebookEntries } from "../../db/schema/index.js";
@@ -87,7 +84,7 @@ interface STWorldInfo {
   extensions?: Record<string, unknown>;
 }
 
-// ── Category auto-detection ──
+// Category auto-detection
 
 const CATEGORY_SIGNALS: Record<LorebookCategory, string[]> = {
   world: [

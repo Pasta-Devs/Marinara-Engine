@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Stored secrets: values the server keeps encrypted and never sends back
-// ──────────────────────────────────────────────
 
 /**
  * What the server sends instead of a saved secret (the same mask as connection API keys). Sending it back

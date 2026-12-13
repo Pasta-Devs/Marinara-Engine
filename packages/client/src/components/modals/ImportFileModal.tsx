@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Shared Modal: Drag-and-drop File Import
-// ──────────────────────────────────────────────
 import { useRef, useState, type DragEvent, type ReactNode } from "react";
 import { CheckCircle, Download, FileJson, XCircle, type LucideIcon } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";

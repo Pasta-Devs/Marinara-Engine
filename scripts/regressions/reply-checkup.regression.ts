@@ -1,4 +1,4 @@
-// One fixture per reply-checkup code (slice 61, R2): a saved reply's facts in, the expected finding
+// One fixture per reply-checkup code: a saved reply's facts in, the expected finding
 // codes out. diagnoseReply feeds the chat's quiet line, the omnibar Fix row and the Peek header.
 import assert from "node:assert/strict";
 import {
@@ -55,7 +55,7 @@ assert.match(empty[0]!.text, /whole output budget/);
 // A command-only anchor is empty on purpose.
 assert.deepEqual(codes(reply({ generationInfo: info(), commandOnly: true }, "")), []);
 
-// history_trimmed: slice 60's contextFit says older messages were dropped; the link is the connection.
+// history_trimmed: contextFit says older messages were dropped; the link is the connection.
 const trimmed = diagnoseReply({
   ...reply({
     generationInfo: info({
@@ -132,7 +132,7 @@ assert.deepEqual(
   [],
 );
 
-// A reply with several problems lists them all. F4: card_large leads when it co-occurs with
+// A reply with several problems lists them all. card_large leads when it co-occurs with
 // history_trimmed/reply_budget_cut, since the trim is the oversized card's symptom, not an
 // independent cause — "name one cause" (the Fix row, the panel, chat.diagnose) must point at the card.
 assert.deepEqual(
@@ -152,7 +152,7 @@ assert.deepEqual(
   ["card_large", "cut_off", "history_trimmed", "reply_budget_cut", "lore_budget_skipped"],
 );
 
-// F4: large card + trim only (T20's exact shape) — card_large still leads.
+// Large card + trim only (T20's exact shape) — card_large still leads.
 assert.deepEqual(
   codes({
     ...reply({ generationInfo: info({ contextFit: fit({ trimmed: true, droppedHistory: 6, inputBudget: 7000 }) }) }),

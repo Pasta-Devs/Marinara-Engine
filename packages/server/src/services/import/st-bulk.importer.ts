@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
-// Importer: SillyTavern Bulk Import (folder scan)
-// ──────────────────────────────────────────────
-import { readdir, readFile, lstat, stat, copyFile, mkdir, open, unlink } from "fs/promises";
-import { join, extname, basename, relative, resolve, sep } from "path";
-import { existsSync, readdirSync } from "fs";
-import { createHash, randomUUID } from "crypto";
-import { inflateSync } from "node:zlib";
+import { readdir, readFile, lstat, stat, copyFile, mkdir, open, unlink } from "node:fs/promises";
+import { join, extname, basename, relative, resolve, sep } from "node:path";
+import { existsSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
+import { extractCharaFromPng } from "../../utils/png-chunks.js";
 import type { DB } from "../../db/connection.js";
 import {
   convertStRegexScripts,
@@ -27,11 +25,12 @@ import { createRegexScriptsStorage } from "../storage/regex-scripts.storage.js";
 import { characters as charactersTable, chats as chatsTable } from "../../db/schema/index.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { logger } from "../../lib/logger.js";
 import { getFileTimestampOverrides, parseTrustedTimestamp } from "./import-timestamps.js";
-import { normalizeTextForMatch } from "@marinara-engine/shared";
+import { bytesToBase64, normalizeTextForMatch } from "@marinara-engine/shared";
 
-const BG_DIR = join(DATA_DIR, "backgrounds");
+const BG_DIR = dataPath(DATA_DIR, "backgrounds");
 /**
  * A bulk import writes thousands of chats and reads none of them back, yet each one it writes stays
  * in memory. A big SillyTavern library (3000 chats) ran a 2 GB Node heap out of memory, so every
@@ -41,91 +40,7 @@ const IMPORT_TRIM_EVERY_CHATS = 25;
 const IMPORT_RESIDENT_CHATS = 16;
 const BG_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 
-// ─── Helpers ───
-
-const CHARA_KEYWORDS = new Set(["ccv3", "chara"]);
-
-/** Read PNG tEXt/zTXt/iTXt chunks with keyword "ccv3" or "chara" → base64 JSON. Prefers ccv3 (V3). */
-function extractCharaFromPng(buf: Buffer): Record<string, unknown> | null {
-  // PNG signature: 8 bytes
-  if (buf.length < 8) return null;
-  const found = new Map<string, Record<string, unknown>>();
-  let offset = 8; // skip signature
-
-  while (offset < buf.length - 8) {
-    const length = buf.readUInt32BE(offset);
-    const type = buf.subarray(offset + 4, offset + 8).toString("ascii");
-    const payload = buf.subarray(offset + 8, offset + 8 + length);
-
-    if (type === "tEXt") {
-      const nullIdx = payload.indexOf(0);
-      if (nullIdx >= 0) {
-        const keyword = payload.subarray(0, nullIdx).toString("ascii");
-        if (CHARA_KEYWORDS.has(keyword) && !found.has(keyword)) {
-          const b64 = payload.subarray(nullIdx + 1).toString("ascii");
-          try {
-            const json = Buffer.from(b64, "base64").toString("utf-8");
-            found.set(keyword, JSON.parse(json));
-          } catch {
-            /* skip malformed */
-          }
-        }
-      }
-    } else if (type === "zTXt") {
-      // zTXt: keyword\0 compressionMethod(1 byte, 0 = zlib deflate) compressedText.
-      // Character Tavern cards store their chara/ccv3 payloads this way.
-      const nullIdx = payload.indexOf(0);
-      if (nullIdx >= 0) {
-        const keyword = payload.subarray(0, nullIdx).toString("ascii");
-        if (CHARA_KEYWORDS.has(keyword) && !found.has(keyword) && payload[nullIdx + 1] === 0) {
-          try {
-            const text = inflateSync(payload.subarray(nullIdx + 2), { maxOutputLength: 4 * 1024 * 1024 }).toString(
-              "utf-8",
-            );
-            try {
-              found.set(keyword, JSON.parse(text));
-            } catch {
-              found.set(keyword, JSON.parse(Buffer.from(text, "base64").toString("utf-8")));
-            }
-          } catch {
-            /* skip malformed */
-          }
-        }
-      }
-    } else if (type === "iTXt") {
-      const nullIdx = payload.indexOf(0);
-      if (nullIdx >= 0) {
-        const keyword = payload.subarray(0, nullIdx).toString("ascii");
-        if (CHARA_KEYWORDS.has(keyword) && !found.has(keyword)) {
-          const compressionFlag = payload[nullIdx + 1];
-          const langEnd = payload.indexOf(0, nullIdx + 3);
-          if (langEnd >= 0) {
-            const transEnd = payload.indexOf(0, langEnd + 1);
-            if (transEnd >= 0 && compressionFlag === 0) {
-              const text = payload.subarray(transEnd + 1).toString("utf-8");
-              try {
-                found.set(keyword, JSON.parse(text));
-              } catch {
-                try {
-                  const decoded = Buffer.from(text, "base64").toString("utf-8");
-                  found.set(keyword, JSON.parse(decoded));
-                } catch {
-                  /* skip */
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-
-    // Move past length(4) + type(4) + data(length) + crc(4)
-    offset += 12 + length;
-    if (type === "IEND") break;
-  }
-
-  return found.get("ccv3") ?? found.get("chara") ?? null;
-}
+// Helpers
 
 /** Try multiple possible ST data folder layouts */
 function resolveSTDataDir(rootPath: string): string | null {
@@ -206,7 +121,7 @@ function isConfidentBuiltinPreset(filePath: string) {
   ]).has(name);
 }
 
-// ─── Scan ───
+// Scan
 
 interface STBulkScanItemBase {
   id: string;
@@ -619,7 +534,7 @@ function readSettingsRegexScripts(settings: unknown): unknown[] {
   return Array.isArray(extensionSettings?.regex) ? extensionSettings.regex : [];
 }
 
-// ─── Bulk Import ───
+// Bulk Import
 
 export type STBulkImportSelection = boolean | string[];
 
@@ -749,11 +664,9 @@ function characterImportSignature(data: unknown): string | null {
   const name = normalizeTextForMatch(typeof inner.name === "string" ? inner.name : record.name);
   if (!name) return null;
   const text = (value: unknown) => (typeof value === "string" ? value.replace(/\r\n/g, "\n").trim() : "");
-  return createHash("sha256")
-    .update(
-      `${name}\u0001${text(inner.description ?? record.description)}\u0001${text(inner.first_mes ?? record.first_mes)}`,
-    )
-    .digest("hex");
+  return sha256Hex(
+    `${name}\u0001${text(inner.description ?? record.description)}\u0001${text(inner.first_mes ?? record.first_mes)}`,
+  );
 }
 
 /**
@@ -964,7 +877,7 @@ export async function runSTBulkImport(
             skipped.characters++;
           } else if (card) {
             // Attach avatar as data URL
-            const b64 = buf.toString("base64");
+            const b64 = bytesToBase64(buf);
             const dataUrl = `data:image/png;base64,${b64}`;
             (card as Record<string, unknown>)._avatarDataUrl = dataUrl;
             noteCharacterImport(
@@ -1047,7 +960,7 @@ export async function runSTBulkImport(
   const importedPersonaAvatars = new Map<string, string>();
   if (selectedPersonas.length > 0) {
     const storage = createCharactersStorage(db);
-    const AVATAR_DIR = join(DATA_DIR, "avatars");
+    const AVATAR_DIR = dataPath(DATA_DIR, "avatars");
     if (!existsSync(AVATAR_DIR)) {
       await mkdir(AVATAR_DIR, { recursive: true });
     }
@@ -1070,7 +983,7 @@ export async function runSTBulkImport(
       try {
         // Copy avatar image
         const ext = extname(p.path).toLowerCase();
-        const destName = `${randomUUID()}${ext}`;
+        const destName = `${crypto.randomUUID()}${ext}`;
         await copyFile(p.path, join(AVATAR_DIR, destName));
         const avatarPath = `/api/avatars/file/${destName}`;
         let persona: Awaited<ReturnType<typeof storage.createPersona>>;
@@ -1159,7 +1072,7 @@ export async function runSTBulkImport(
         const groupKey = normalizedFolderName || normalizedCharacterName;
         let groupId = charGroupIds.get(groupKey);
         if (!groupId) {
-          groupId = randomUUID();
+          groupId = crypto.randomUUID();
           charGroupIds.set(groupKey, groupId);
         }
 
@@ -1223,7 +1136,7 @@ export async function runSTBulkImport(
         }
         const groupKey = normalizeTextForMatch(gc.groupName);
         if (!gcGroupIds.has(groupKey)) {
-          gcGroupIds.set(groupKey, randomUUID());
+          gcGroupIds.set(groupKey, crypto.randomUUID());
         }
         const chatResult = await importSTChat(content, db, {
           personaLookup,
@@ -1312,7 +1225,7 @@ export async function runSTBulkImport(
       onProgress?.({ category: "Backgrounds", item: bg.name, current: idx, total, imported });
       try {
         const ext = extname(bg.name).toLowerCase();
-        const destName = `${randomUUID()}${ext}`;
+        const destName = `${crypto.randomUUID()}${ext}`;
         await copyFile(bg.path, join(BG_DIR, destName));
         imported.backgrounds++;
       } catch (err) {

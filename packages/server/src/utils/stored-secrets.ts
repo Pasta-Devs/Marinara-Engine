@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Utility: secrets kept in settings (chat metadata, settings profiles, translator defaults, connection headers)
-// ──────────────────────────────────────────────
 // Stored encrypted with the API-key helpers behind the `enc:v1:` prefix that custom-tool webhooks use. Values saved
 // by older versions are plain text: they are read as they are and encrypted the next time they are saved. Responses
 // carry STORED_SECRET_MASK instead of a value; a save that sends the mask (or leaves the field out) keeps the saved
@@ -15,10 +13,9 @@ import {
   type ChatMetadataSecretKey,
 } from "@marinara-engine/shared";
 import { decryptApiKey, encryptApiKey } from "./crypto.js";
+import { isRecord } from "./large-json.js";
 
 type Row = Record<string, unknown>;
-
-const isRecord = (value: unknown): value is Row => !!value && typeof value === "object" && !Array.isArray(value);
 
 export function isEncryptedStoredSecret(value: unknown): value is string {
   return typeof value === "string" && value.startsWith(STORED_SECRET_PREFIX);
@@ -42,7 +39,7 @@ export function maskStoredSecret(value: unknown): string {
   return typeof value === "string" && value ? STORED_SECRET_MASK : "";
 }
 
-// ── Chat metadata (chats, a settings profile's metadata, translator defaults) ──
+// Chat metadata (chats, a settings profile's metadata, translator defaults)
 
 /**
  * Encrypt every plain secret in a metadata object before it is written. A mask that reached a write (a response
@@ -124,7 +121,7 @@ export function resolveChatMetadataSecretPlaceholders(incoming: Row, ...sources:
   return incoming;
 }
 
-// ── Connection custom headers (in `defaultParameters`, and in its image and video defaults) ──
+// Connection custom headers (in `defaultParameters`, and in its image and video defaults)
 
 function mapHeaders(headers: unknown, map: (value: string, name: string) => string | undefined): unknown {
   if (!isRecord(headers)) return headers;
@@ -224,7 +221,7 @@ export function resolveConnectionHeaderPlaceholders(incoming: Row, stored: unkno
   });
 }
 
-// ── Anything else that shows stored rows (Professor Mari's database reads) ──
+// Anything else that shows stored rows (Professor Mari's database reads)
 
 const SECRET_KEY_SET = new Set<string>(CHAT_METADATA_SECRET_KEYS);
 const SECRET_KEY_PATTERN = new RegExp(`"(?:${[...CHAT_METADATA_SECRET_KEYS, "customHeaders"].join("|")})"`);

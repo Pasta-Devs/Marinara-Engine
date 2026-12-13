@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // The frame of a full-page editor with sections: the header, an optional banner, a searchable side panel of grouped
 // sections (a drawer behind a switcher on narrow editors) and the section on show. While Prof. Mari is docked beside
 // the editor and leaves no room for the whole panel, the stylesheet folds it to an icon rail (`data-mari-rail`).
-// ──────────────────────────────────────────────
 import {
   createContext,
   useContext,

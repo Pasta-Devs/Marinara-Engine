@@ -114,7 +114,7 @@ for (const selected of [null, "fixture-decision", undefined]) {
 }
 
 for (const bulk of [false, true]) {
-  test(`catalog ${bulk ? "bulk" : "single"} install forwards the installed package's decision notice`, async ({
+  test(`catalog ${bulk ? "bulk" : "single"} install forwards the installed package's decision notice @desktop-only`, async ({
     page,
   }) => {
     await prepare(page, null);

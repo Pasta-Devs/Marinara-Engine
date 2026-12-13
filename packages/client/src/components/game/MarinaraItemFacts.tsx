@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
-// Classic: what an item does, shown before it is worn (owner 2026-11-06: players should see an
+// Classic: what an item does, shown before it is worn (players should see an
 // item's effects from the inventory, not only by equipping it).
-// ──────────────────────────────────────────────
 import { useTranslation } from "react-i18next";
 import { marinaraItemFacts } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";

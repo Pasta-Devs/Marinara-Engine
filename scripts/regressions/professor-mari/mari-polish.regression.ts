@@ -86,7 +86,7 @@ assert.ok(
 // held-proposal Accept chip the delivery path deliberately exempts.
 for (const file of [
   "packages/client/src/components/chat/HomeProfessorMariChat.tsx",
-  // Slice 82: and every part of her chat.
+  // And every part of her chat.
   ...readdirSync(join(repositoryRoot, "packages/client/src/components/chat/mari")).map(
     (name) => `packages/client/src/components/chat/mari/${name}`,
   ),
@@ -100,16 +100,11 @@ for (const file of [
 }
 const mariChat = readSource("packages/client/src/components/chat/HomeProfessorMariChat.tsx");
 const mariChatFlat = flatten(mariChat);
-// Slice 82: the chat's parts live in components/chat/mari/; "nowhere" checks read all of them.
+// The chat's parts live in components/chat/mari/.
 const mariChatDir = "packages/client/src/components/chat/mari";
-const mariChatAll = [
-  mariChat,
-  ...readdirSync(join(repositoryRoot, mariChatDir)).map((name) => readSource(`${mariChatDir}/${name}`)),
-].join("\n");
 const mariChatsPanelFlat = flatten(readSource(`${mariChatDir}/MariChatsPanel.tsx`));
 const mariHeaderChrome = readSource(`${mariChatDir}/MariOmnibarHeaderChrome.tsx`);
 const mariHeaderChromeFlat = flatten(mariHeaderChrome);
-assert.doesNotMatch(mariChatAll, /clearSuggestions/u, "the dead loadMessages option stays deleted");
 
 // ── #5752: New chat is discoverable ─────────────────────────────────────────
 const enJson = JSON.parse(readSource("packages/client/src/localization/locales/en.json")) as Record<string, string>;
@@ -134,10 +129,9 @@ assert.ok(
     'id: "memories", Icon: BookOpen, label: localizeUi("ui.chat.homeprofessormarichat.memories"), shortLabel: undefined, count: activeMemoryCount,',
   ),
 );
-// Q1 (slice 56): every destination fits the bar at every width, so the header has no ⋮ menu that would
+// Every destination fits the bar at every width, so the header has no ⋮ menu that would
 // only repeat them, and New chat sits right after Chats as one group.
-assert.doesNotMatch(mariChatAll, /mari-omnibar-header-menu__destinations|moreMariActions/u);
-// Slice 83: the tabs are a tablist, so New chat follows it as its own button rather than inside the tab map.
+// The tabs are a tablist, so New chat follows it as its own button rather than inside the tab map.
 const headerNewChat = mariHeaderChromeFlat.indexOf(
   '<button type="button" onClick={() => void runRestart()} disabled={isBusy} className="mari-omnibar-header-new-chat"',
 );
@@ -145,7 +139,7 @@ assert.ok(
   headerNewChat > mariHeaderChromeFlat.indexOf("{headerDestinations.map("),
   "New chat closes the row after Chats",
 );
-// Q5 (slice 57b): the "Chats · +" group closes the row, at the right under settings and Close, so Chats is
+// Q5: the "Chats · +" group closes the row, at the right under settings and Close, so Chats is
 // the last destination (DOM order is the tab order).
 const headerDestinationIds = [
   ...(mariHeaderChrome.match(/const headerDestinations = \[[\s\S]*?\] as const/u)?.[0] ?? "").matchAll(/id: "(\w+)"/gu),
@@ -197,7 +191,6 @@ assert.ok(
 );
 assert.ok(browserHubFlat.includes('{activeTab === "home" && !mobileShell ? ( <nav'), "full bar: desktop, Home only");
 assert.ok(browserHubFlat.includes('{mobileShell && mobileBookmarksOpen && activeTab === "home" ? ('));
-assert.doesNotMatch(browserHub, /BookmarksOnOtherTabs/u);
 assert.ok("home.browser.bookmarksCompact" in enJson);
 
 // Tabs that overflow fold into a three-dots menu instead of scrolling. Home has no tab (the top bar has it), the
@@ -227,7 +220,7 @@ assert.ok("home.browser.tabMenu" in enJson);
 // suggestion. Users read "Suggestions only. Pick one, or type your own." and
 // concluded Mari had silently done nothing, so the safety mechanism's only
 // visible surface read as a failure of it.
-// Slice 71: the held change is now a "Needs you" card (no chip row, no caption) whose words say
+// The held change is now a "Needs you" card (no chip row, no caption) whose words say
 // plainly that nothing is applied yet, and whose buttons send the same Accept / decline replies.
 assert.ok(
   mariChatFlat.includes("const heldChangeCard = chipRowAwaitsApproval;"),

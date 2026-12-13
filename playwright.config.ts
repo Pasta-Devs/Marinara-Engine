@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { fileURLToPath } from "node:url";
+import { desktopOnlySpecs } from "./e2e/desktop-only-specs.js";
 import { forceColorValueEnablesColor } from "./e2e/playwright-color-environment.js";
 import { resolvePlaywrightPorts } from "./e2e/playwright-ports.mjs";
 
@@ -37,6 +38,12 @@ if (!process.env.GST_PLUGIN_FEATURE_RANK?.split(",").includes(fakeAudioSinkFirst
     .join(",");
 }
 const mobileBaseURL = process.env.PLAYWRIGHT_MOBILE_BASE_URL ?? `http://127.0.0.1:${mobileClientPort}`;
+// The mobile projects skip the specs listed in e2e/desktop-only-specs.ts and every test tagged @desktop-only:
+// those check nothing a phone changes, so desktop Chromium alone runs them.
+const skippedOnPhones = {
+  testIgnore: desktopOnlySpecs.map((spec) => `**/e2e/${spec}`),
+  grepInvert: /@desktop-only/,
+};
 
 export default defineConfig({
   testDir: "./e2e",
@@ -102,6 +109,7 @@ export default defineConfig({
     },
     {
       name: "mobile-chromium",
+      ...skippedOnPhones,
       use: {
         ...devices["Pixel 7"],
         baseURL: mobileBaseURL,
@@ -111,6 +119,7 @@ export default defineConfig({
     },
     {
       name: "mobile-webkit",
+      ...skippedOnPhones,
       use: { ...devices["iPhone 15 Pro"], baseURL: mobileBaseURL },
     },
   ],

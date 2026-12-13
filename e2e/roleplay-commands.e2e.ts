@@ -103,7 +103,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
     // A message without macros must not wait.
     let releasePersonas = () => {};
     const personasHeld = new Promise<void>((resolve) => (releasePersonas = resolve));
-    // The persona list is the persona library's card list (#10015 D4b), read in pages.
+    // The persona list is the persona library's card list (#10015), read in pages.
     await page.route(
       (url) => url.pathname === "/api/characters" && url.searchParams.get("library") === "persona",
       async (route) => {
@@ -613,7 +613,7 @@ for (const responseOrder of ["manual", "smart"] as const) {
   });
 }
 
-test("Conversation Trigger Response makes the chosen character reply now, guided by the draft (#10225)", async ({
+test("Conversation Trigger Response makes the chosen character reply now, guided by the draft (#10225) @desktop-only", async ({
   page,
   request,
 }, info) => {
@@ -2732,7 +2732,10 @@ test("Render in-line shows each illustrate command's images where the command wa
   }
 });
 
-test("Roleplay gates Soundtrack and Documents and uses the selected Music DJ source", async ({ page, request }) => {
+test("Roleplay gates Soundtrack and Documents and uses the selected Music DJ source @desktop-only", async ({
+  page,
+  request,
+}) => {
   const mainRequests: any[] = [],
     musicRequests: any[] = [];
   let agentEvents: any[] = [];

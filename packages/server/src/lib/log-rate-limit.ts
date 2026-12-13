@@ -1,11 +1,8 @@
-// ──────────────────────────────────────────────
 // Rate-limited logging for failures that repeat on a timer
-// ──────────────────────────────────────────────
 // A poller or per-turn hook that fails the same way every few seconds would
 // otherwise bury everything else in the log. logRateLimited writes the first
 // occurrence of a key, then at most one line per window, and that line says
 // how many repeats were skipped in between.
-// ──────────────────────────────────────────────
 import { logger } from "./logger.js";
 
 const DEFAULT_WINDOW_MS = 60_000;

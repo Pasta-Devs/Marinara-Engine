@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Strict ZIP reader for archives the Engine did not create
-// ──────────────────────────────────────────────
 // Agent packages, custom Agent repositories, .charx cards and .marinara packages are read through
 // this module. It accepts what common tools write (stored and deflated entries, data descriptors,
 // ZIP64 records, padding after the archive) and refuses an archive whose records disagree with each

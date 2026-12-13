@@ -1,4 +1,4 @@
-// Classic Marinara at a fight's start (combat overhaul, Alyssa 2026-10-31): every party member fights
+// Classic Marinara at a fight's start (combat overhaul): every party member fights
 // with the class progression kept on their game card, made the first time they fight from their card and
 // the temperament kept there; every opponent is read as a tier and an archetype, and the fight is kept
 // within the game's encounter budget unless the story wrote it.
@@ -139,7 +139,7 @@ export function marinaraFightStart(input: {
     ...(input.setting ? { setting: input.setting } : {}),
     ...(input.encounter ? { encounter: input.encounter } : {}),
   });
-  // A rare treasure foe (Alyssa 2026-11-01): about 1 chance encounter in 32, or when the story found one.
+  // A rare treasure foe: about 1 chance encounter in 32, or when the story found one.
   // Never in a story's own fight.
   if (input.setting && !input.storyFight && (input.chance || input.treasure)) {
     const levels = fighters.map((one) => one.level);
@@ -184,7 +184,7 @@ export function marinaraFightStart(input: {
     if (family && !extra.aiHints?.temperament) extra.aiHints = { ...extra.aiHints, ...family };
     return marinaraCombatant(fighter, extra);
   });
-  // Easy games soften bosses (Alyssa 2026-11-06): hits on them can't be walled off or dodged as often.
+  // Easy games soften bosses: hits on them can't be walled off or dodged as often.
   if (normalizeGameDifficulty(input.difficulty) === "casual")
     for (const fighter of foes.fighters) if (fighter.tier === "boss") fighter.easyFloors = true;
   fighters.push(...foes.fighters);
@@ -199,7 +199,7 @@ export function marinaraFightStart(input: {
 }
 
 /**
- * What a fight's end gives the party (decided 2026-11-01, for Alyssa's review): a won fight pays each
+ * What a fight's end gives the party: a won fight pays each
  * beaten foe's XP (its tier's), half shared evenly by everyone who fought and half by the share of
  * damage, healing and support each gave; each share is scaled by the foe's level against theirs, with
  * the catch-up for those below the party's average. A foe that surrendered or fled counts as beaten. A lost or fled fight pays nothing. Under
@@ -248,9 +248,7 @@ export function marinaraFightEnd(input: {
       0,
     );
     const fell = input.permadeath && fighter.hp <= 0 && input.outcome !== "defeat";
-    // A beast this fighter tamed joins their stable, or waits on a release when it is full (Tracker,
-    // Alyssa 23:31). Kept even when the fight is then lost: once Tame lands, the beast is theirs (Sonnet
-    // panel r6: every tester who lost one hated it; proposed for the owner's call, drop this to revert).
+    // A beast this fighter tamed joins their stable, or waits on a release when it is full (Tracker). Kept even when the fight is then lost: once Tame lands, the beast is theirs (every tester who lost one hated it; drop this to revert).
     const beast = [...(input.state.left ?? [])].reverse().find((one) => one.tamedBy === fighter.id && one.tameable);
     const companion = beast?.tameable
       ? {

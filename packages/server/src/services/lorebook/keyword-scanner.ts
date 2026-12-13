@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Lorebook: Keyword Scanner
 // Scans chat messages against lorebook entry keys
 // and returns activated entries respecting all
 // matching rules (regex, whole-word, case, selective).
-// ──────────────────────────────────────────────
 import type {
   ActivationCondition,
   LorebookActivationSource,
@@ -681,7 +679,7 @@ export function scanForActivatedEntries(
     activatedIds.add(entry.id);
   }
 
-  // ── Semantic matching: add vector matches that weren't already activated ──
+  // Semantic matching: add vector matches that weren't already activated
   if (
     (chatEmbedding && chatEmbedding.length > 0) ||
     Array.from(semanticEmbeddingsByLorebookId.values()).some((embedding) => embedding && embedding.length > 0)

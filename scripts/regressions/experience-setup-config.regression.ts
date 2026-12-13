@@ -123,7 +123,7 @@ try {
   assert.deepEqual(inlineMeta.gameSetupConfig.experienceConfig, { worldSeed: 42, generate: true });
   assert.deepEqual(inlineMeta.gameSetupConfig.activeLorebookEntryIds, ["selected-entry"]);
   assert.equal(inlineMeta.gameSetupConfig.playerGoals, "Find my lost friend");
-  // Every new game plays MRPG (owner 2026-11-06), Experiences too: a client asking for Legacy gets MRPG.
+  // Every new game plays MRPG, Experiences too: a client asking for Legacy gets MRPG.
   assert.equal(inlineMeta.gameSetupConfig.marinaraClasses, true);
   const legacyAsked = await app.inject({
     method: "POST",

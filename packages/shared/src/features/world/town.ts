@@ -1,18 +1,16 @@
-// ──────────────────────────────────────────────
-// The town (worldgen W8b): a settlement laid out as streets, a square and buildings, from the seed. The
+// The town: a settlement laid out as streets, a square and buildings, from the seed. The
 // places in it come first (the world's own places inside the settlement and those the story added), then
 // its landmark, then the workplaces of the people whose trade fits what the place is known for, then
 // homes for everyone. Each person has a home and, by day, a place to be. Lots are claimed nearest the
 // crossroads first, as Pixelforge lays its towns out. Pure: the same world gives the same town.
 //
-// A town can also be laid out by hand (W9h), in the world's hand edits: buildings moved between its lots
+// A town can also be laid out by hand, in the world's hand edits: buildings moved between its lots
 // (a lot faces a street, its door on it, so a moved building always does too), and its ground painted.
 // The hand layout is applied after the town is laid out, so its people and ids hold.
 //
-// The places the story adds come last of all, each on the next free lot, so a world's snapshot (W11)
+// The places the story adds come last of all, each on the next free lot, so a world's snapshot
 // keeps each town as laid out with its edits and the story's places are added on top of it, the same
 // as when the town is laid out whole.
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { worldStream, type WorldPlace } from "./compile.js";
 import { compileGameWorld } from "./game-world.js";
@@ -51,9 +49,8 @@ export interface WorldTownBuilding {
   role?: string;
   /** Who lives here (a home) or works here (anything else). */
   people: string[];
-  /** What its rooms are furnished as (worldgen W13), worked out once when the town is laid out (from
-   *  its place's tags, its trade and its name); none for a part of town, which has no rooms. A town kept
-   *  in a snapshot made before W13 has none, and it is worked out when asked for. */
+  /** What its rooms are furnished as, worked out once when the town is laid out (from
+   *  its place's tags, its trade and its name); none for a part of town, which has no rooms. A town kept in an older snapshot has none, and it is worked out when asked for. */
   use?: WorldInteriorUse;
 }
 
@@ -73,9 +70,9 @@ export interface WorldTown {
   people: WorldPerson[];
   /** Market stalls in the square, by cell. */
   stalls: Array<{ x: number; y: number }>;
-  /** Every lot a building can stand on (worldgen W9h): where a building may be moved by hand. */
+  /** Every lot a building can stand on: where a building may be moved by hand. */
   lots: WorldTownLot[];
-  /** Decorations laid by hand (map editor Phase 2): a pack's props, drawn only. */
+  /** Decorations laid by hand: a pack's props, drawn only. */
   deco?: Array<{ tile: (typeof WORLD_TOWN_PROPS)[number]; x: number; y: number }>;
 }
 
@@ -88,7 +85,7 @@ export interface WorldTownLot {
   door: { x: number; y: number };
 }
 
-/** A town laid out by hand (W9h). */
+/** A town laid out by hand. */
 export type WorldTownEdit = NonNullable<WorldEdits["towns"]>[number];
 
 /** Town cells across and down by size tier (a hamlet .. a city). */
@@ -146,7 +143,7 @@ export function worldTown(
 }
 
 /** A settlement's town as the world and its edits lay it out, with none of the story's places: what a
- *  world's snapshot keeps (W11). Null for a place that is not a settlement. */
+ *  world's snapshot keeps. Null for a place that is not a settlement. */
 export function worldTownBase(game: GameWorld, settlementId: string): WorldTown | null {
   const entry = game.edits?.towns?.find((each) => each.settlement === settlementId);
   return layOutTown(game, settlementId, entry)?.town ?? null;
@@ -220,7 +217,7 @@ function addStoryPlaces(town: WorldTown, places: ReadonlyArray<{ id: string; nam
  * The edits are a world's whole layer, as a world editor saves it.
  */
 export function worldTownEditIssues(game: GameWorld, edits: WorldEdits): string[] {
-  // The world these edits make, from its recipe: never a snapshot's people or towns (W11), which are
+  // The world these edits make, from its recipe: never a snapshot's people or towns, which are
   // the edits before these.
   const { frozen: _frozen, compiled: _compiled, ...recipe } = game;
   const next: GameWorld = { ...recipe, edits, world: compileGameWorld({ ...recipe, edits }) };
@@ -237,7 +234,7 @@ export function worldTownEditIssues(game: GameWorld, edits: WorldEdits): string[
     }
     for (const issue of laidOut.issues) issues.push(`${settlement!.name}: ${issue}`);
   }
-  // Buildings furnished by hand (W13b), against their rooms in the towns these edits lay out (each town
+  // Buildings furnished by hand, against their rooms in the towns these edits lay out (each town
   // laid out once).
   if (edits.interiors?.length) {
     const towns = new Map<string, WorldTown | null>();
@@ -247,7 +244,7 @@ export function worldTownEditIssues(game: GameWorld, edits: WorldEdits): string[
     };
     issues.push(...worldInteriorEditIssues(next, edits, townOf));
   }
-  // Maps made by hand for places (map editor Phase 3).
+  // Maps made by hand for places.
   if (edits.maps?.length) issues.push(...worldMapEditIssues(next, edits));
   // Sites locked or opened by hand.
   if (edits.sites?.length) issues.push(...worldSiteEditIssues(next, edits));
@@ -271,7 +268,7 @@ function layOutTown(
     if (x >= 0 && y >= 0 && x < width && y < height) cells[y * width + x] = c;
   };
 
-  // ── Streets and the square ──
+  // Streets and the square
   const cx = Math.floor(width / 2) + Math.floor(random() * 3) - 1;
   const cy = Math.floor(height / 2) + Math.floor(random() * 3) - 1;
   const across = [cy, ...(tier >= 2 ? [cy - 9, cy + 9] : [])].filter((y) => y > 2 && y < height - 3);
@@ -282,7 +279,7 @@ function layOutTown(
   const square = { x: cx - Math.floor(sw / 2), y: cy - Math.floor(sh / 2), w: sw, h: sh };
   for (let y = square.y; y < square.y + sh; y++) for (let x = square.x; x < square.x + sw; x++) set(x, y, "q");
 
-  // ── Lots facing the streets, nearest the crossroads first ──
+  // Lots facing the streets, nearest the crossroads first
   const taken = new Set<number>();
   const free = (x: number, y: number, w: number, h: number) => {
     if (x < 1 || y < 1 || x + w > width - 1 || y + h > height - 1) return false;
@@ -317,11 +314,11 @@ function layOutTown(
     return undefined;
   };
 
-  // ── Who is in town ──
+  // Who is in town
   // A site a few steps out of town (a cave, a ruin) is out on the overworld, never a building here.
   const within = world.places.filter((place) => place.parentId === settlementId && !worldIsSite(game, place.id));
   const inside = within.filter((place) => !place.byHand);
-  // Places added by hand (W9c) go last, so the town never moves; the story's go after them, on top.
+  // Places added by hand go last, so the town never moves; the story's go after them, on top.
   const added = within.filter((place) => place.byHand);
   const people = townPeople(game, settlementId);
   const buildings: WorldTownBuilding[] = [];
@@ -413,7 +410,7 @@ function layOutTown(
       workOf[person.id] = building.id;
     }
   }
-  // What each building is furnished as, once (W13): the schedule and the rooms both read it.
+  // What each building is furnished as, once: the schedule and the rooms both read it.
   for (const building of buildings) {
     const place = building.placeId ? world.places.find((each) => each.id === building.placeId) : undefined;
     if (worldBuildingHasRooms(game, building)) building.use = worldInteriorUse(building, place?.tags);
@@ -465,7 +462,7 @@ function layOutTown(
 /**
  * A town's hand layout applied to it as laid out: each move in turn (a building to a free lot, or the
  * two swapped when another stands on it; a building may move again later), then the buildings placed
- * anywhere free (map editor Phase 2; a placed building's move is dropped), then the painted ground, sparing
+ * anywhere free (a placed building's move is dropped), then the painted ground, sparing
  * every building and the cell before its door (which may be paved: street, square or path), the middle of
  * the square (its well, where walks to it end) and the market's stalls, then the decorations. What does not
  * fit is skipped, and said. A layout using Phase 2's placements, ground kinds or decorations must also leave
@@ -508,7 +505,7 @@ function layOutByHand(
     Object.assign(building, { x: lot.x, y: lot.y, w: lot.w, h: lot.h, door: { ...lot.door } });
     if (there) Object.assign(there, from);
   }
-  // ── Buildings placed anywhere free (Phase 2) ──
+  // Buildings placed anywhere free (Phase 2)
   const middle = { x: square.x + Math.floor(square.w / 2), y: square.y + Math.floor(square.h / 2) };
   const isStall = (x: number, y: number) => stalls.some((stall) => stall.x === x && stall.y === y);
   const seenPlace = new Set<string>();
@@ -552,7 +549,7 @@ function layOutByHand(
     }
     Object.assign(building, at);
   }
-  // ── The painted ground ──
+  // The painted ground
   const ground = entry.ground;
   if (ground) {
     if (ground.length !== cells.length) {
@@ -592,7 +589,7 @@ function layOutByHand(
         issues.push(`the bridge at ${where(x, y)} crosses no water.`);
     }
   }
-  // ── Decorations, drawn only ──
+  // Decorations, drawn only
   const decoCells = new Set<number>();
   for (const each of entry.deco ?? []) {
     const cell = each.y * width + each.x;
@@ -615,7 +612,7 @@ function layOutByHand(
       deco.push({ tile: each.tile, x: each.x, y: each.y });
     }
   }
-  // ── Every door reachable from the square (Phase 2 layouts) ──
+  // Every door reachable from the square (Phase 2 layouts)
   const free = entry.place?.length || entry.deco?.length || /[fp~bh]/.test(entry.ground ?? "");
   if (free) {
     const reached = worldTownReach({ width, height, ground: cells.join(""), buildings, stalls, square });
@@ -679,8 +676,7 @@ const usesOfTown = new WeakMap<WorldTown, { taverns: Set<string>; firstTavern: s
 function townUses(town: WorldTown) {
   let found = usesOfTown.get(town);
   if (!found) {
-    // A building's own use. A town from a snapshot made before W13 has none at all, so its trades and
-    // names say; in a W13 town a building with none is a part of town, never a tavern.
+    // A building's own use. A town from an older snapshot has none at all, so its trades and names say; in a newer town a building with none is a part of town, never a tavern.
     const legacy = !town.buildings.some((building) => building.use !== undefined);
     const taverns = town.buildings
       .filter(
@@ -696,7 +692,7 @@ function townUses(town: WorldTown) {
 /** Where a person is at an hour: at work by day (07-18); at dusk (18-21) in the square, at a tavern or
  *  home, a third of the town each (by who they are, so the same person each evening); home at night.
  *  Someone with no workplace spends the day in the square. A tavern's people keep it from 11 until
- *  midnight. A building id, or "square". (W13: before, everyone was in the square at dusk.) */
+ *  midnight. A building id, or "square". (before, everyone was in the square at dusk.) */
 export function worldTownWhere(town: WorldTown, personId: string, hour: number): string {
   const { taverns, firstTavern } = townUses(town);
   const workId = town.workOf[personId];
@@ -711,7 +707,7 @@ export function worldTownWhere(town: WorldTown, personId: string, hour: number):
   return town.homeOf[personId] ?? "square";
 }
 
-// ── A visit in town, told on the next turn ──
+// A visit in town, told on the next turn
 
 /** Town cells walked in a game minute. */
 export const WORLD_TOWN_CELLS_PER_MINUTE = 4;
@@ -764,8 +760,7 @@ export function worldTownDoor(town: WorldTown, at: string): { x: number; y: numb
   return town.buildings.find((building) => building.id === at)?.door ?? null;
 }
 
-/** Ground a walk across town takes first: streets, the square, ground kept clear, and (map editor
- *  Phase 2) paths and bridges. */
+/** Ground a walk across town takes first: streets, the square, ground kept clear, and paths and bridges. */
 const TOWN_WALK_FIRST = new Set(["s", "q", "o", "p", "b"]);
 /** Ground walked only when there is no way on the first: the rest of what the hand layout's checks call
  *  walkable (`WORLD_TOWN_WALKABLE`: open ground and fields too). Trees, wells, water, hedges and anything
@@ -824,8 +819,7 @@ function townPathOn(
   return path;
 }
 
-/** The way a walk across town takes, from one spot's door to another's, as the cells after the start
- *  (map editor Phase 2): the shortest four-way way on streets, the square and paths, else across open
+/** The way a walk across town takes, from one spot's door to another's, as the cells after the start: the shortest four-way way on streets, the square and paths, else across open
  *  ground too, never through a building, a tree, a well, water or a hedge. With no way at all (a
  *  hand layout boxed a door in) the old way: along the street the party is on, then the one it turns
  *  into. Null for a spot not in the town; empty when the two are the same. */
@@ -870,7 +864,7 @@ function spotWords(town: WorldTown, at: string): string {
   return residents.length ? `the home of ${residents.map((person) => person.name).join(" and ")}` : "a home";
 }
 
-/** What the Game Master is told of the visit its turn tells, with what is inside (W13, in words, from
+/** What the Game Master is told of the visit its turn tells, with what is inside (in words, from
  *  `worldInteriorWords`) and who is there at the hour. */
 export function worldTownVisitText(
   game: GameWorld,

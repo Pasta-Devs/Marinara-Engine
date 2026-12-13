@@ -1,5 +1,5 @@
 /**
- * A rest the player asks for by name is named in the turn's reminder (laptop playtest 2026-10-25: a
+ * A rest the player asks for by name is named in the turn's reminder (a
  * long rest the player asked for was told with no rest command, and nothing came back).
  *
  *   - `rulesetRestAskedFor` finds the rest by its label or its id, the longest name when several

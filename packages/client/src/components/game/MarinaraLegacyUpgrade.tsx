@@ -1,12 +1,11 @@
-// ──────────────────────────────────────────────
-// Journal: a Legacy game's way to Classic classes (owner 2026-11-06). Legacy sheets stay for as long as
+// Journal: a Legacy game's way to Classic classes. Legacy sheets stay for as long as
 // the players want them; this moves the party over when they choose to: one class each, the sister tree
 // from their temperament, starting at the top of that class. One-way.
-// ──────────────────────────────────────────────
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { Swords } from "lucide-react";
 import {
   MARINARA_ARCHETYPES,
@@ -68,7 +67,7 @@ export function MarinaraLegacyUpgrade({ chatId }: { chatId: string }) {
   );
   const offered = marinaraLegacyUpgradeOffered(meta);
   // What the upgrade offers: the starting tree a library card picked in its Game Mode section (before a
-  // guess from the class), and the MRPG piece for each Legacy weapon and armour (owner 2026-11-06).
+  // guess from the class), and the MRPG piece for each Legacy weapon and armour.
   const {
     data: preview,
     isError: previewFailed,
@@ -128,7 +127,7 @@ export function MarinaraLegacyUpgrade({ chatId }: { chatId: string }) {
       if (result.temperamentReadFailed) toast.warning(t("game.combat.marinara.legacy.readFailed"));
       setOpen(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("game.combat.marinara.legacy.failed"));
+      toastError(error, t("game.combat.marinara.legacy.failed"));
     } finally {
       setBusy(false);
     }

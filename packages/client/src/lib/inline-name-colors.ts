@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 /**
  * Whether the chat persona's names are colored: the chat's own persona switch when it is set,
  * otherwise whatever the character switch resolved to, so a chat with coloring off is unchanged.
@@ -14,7 +16,7 @@ export interface InlineNameCard {
   nameColor?: string | null;
 }
 
-function cardNameKeys(card: InlineNameCard): string[] {
+export function cardNameKeys(card: InlineNameCard): string[] {
   const keys: string[] = [];
   for (const name of [card.name, card.convoDisplayName, ...(card.nameAliases ?? [])]) {
     const key = typeof name === "string" ? name.trim().toLowerCase() : "";
@@ -62,4 +64,57 @@ export function buildInlineNameColorMap({
     }
   }
   return map.size > 0 ? map : null;
+}
+
+/** A card whose dialogue color paints its lines inside a merged group reply's `<speaker="…">` tags. */
+export interface SpeakerColorCard extends InlineNameCard {
+  dialogueColor?: string | null;
+}
+
+/**
+ * Lowercased name → dialogue color for `<speaker="…">` tags (#10593). A tag may use the card's name, its
+ * conversation display name or any of its other names (`nameAliases`), in any case, as inline name coloring matches
+ * them. A name two characters share takes the first color given for it. A character's name never takes the persona's
+ * color, even when that character has no dialogue color of its own.
+ */
+export function buildSpeakerColorMap(
+  characters: Iterable<SpeakerColorCard | null | undefined>,
+  persona?: SpeakerColorCard | null,
+): Map<string, string> | undefined {
+  const map = new Map<string, string>();
+  const characterKeys = new Set<string>();
+  for (const card of characters) {
+    if (!card) continue;
+    for (const key of cardNameKeys(card)) {
+      characterKeys.add(key);
+      if (card.dialogueColor && !map.has(key)) map.set(key, card.dialogueColor);
+    }
+  }
+  if (persona?.dialogueColor) {
+    for (const key of cardNameKeys(persona)) if (!characterKeys.has(key)) map.set(key, persona.dialogueColor);
+  }
+  return map.size > 0 ? map : undefined;
+}
+
+/** The dialogue color for a speaker tag's name, looked up the way buildSpeakerColorMap keys it. */
+export function speakerTagColor(map: ReadonlyMap<string, string> | undefined, name: string): string | undefined {
+  return map?.get(name.trim().toLowerCase());
+}
+
+/** Inline style for a name color that may be a plain color or a CSS gradient (painted through the text). */
+export function nameColorStyle(color?: string): CSSProperties | undefined {
+  if (!color) return undefined;
+  if (color.includes("gradient(")) {
+    return {
+      backgroundImage: color,
+      backgroundRepeat: "no-repeat",
+      backgroundSize: "100% 100%",
+      WebkitBackgroundClip: "text",
+      WebkitTextFillColor: "transparent",
+      backgroundClip: "text",
+      color: "transparent",
+      display: "inline-block",
+    };
+  }
+  return { color };
 }

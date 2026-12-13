@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Bookmarks and Trash lists shown inside the chat search panel
-// ──────────────────────────────────────────────
 import {
   MESSAGE_TRASH_RETENTION_DAYS,
   readMessageBookmark,

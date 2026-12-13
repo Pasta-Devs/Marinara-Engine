@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// View: File Browser (full-page overlay)
-// ──────────────────────────────────────────────
 import { useState, useMemo, useCallback, useRef, useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Check, Folder, Upload, Pencil, Info, FileText, Move, Copy, Minus, RotateCcw, Trash2, X } from "lucide-react";
@@ -23,6 +20,7 @@ import {
   type TreeNode,
 } from "../../hooks/use-game-assets";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
+import { Modal } from "../ui/Modal";
 import { cn } from "../../lib/utils";
 import { toast } from "sonner";
 
@@ -37,8 +35,10 @@ import { ActionDropdown } from "./ActionDropdown";
 import { DEFAULT_DESCRIPTIONS } from "./constants";
 import { isImage, isAudio, isEditableText, countItems } from "./utils";
 import { resolveGameAssetFileUrl } from "../../lib/game-asset-urls";
+import { saveExportUrl } from "../../lib/file-download";
 import { useUIStore } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
+import { useDismiss } from "../../hooks/use-dismiss";
 import { gameArtFamily } from "@marinara-engine/shared";
 import { useChat, useUpdateChatMetadata } from "../../hooks/use-chats";
 import { parseChatMetadata } from "../../lib/chat-display";
@@ -54,6 +54,18 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { Checkbox } from "../ui/Checkbox";
 
 const PROTECTED_PATHS = new Set(["", "music", "sfx", "ambient", "sprites", "backgrounds"]);
+
+// The dialogs' titles, except Delete's, which names a file or a folder. The bulk titles count the selected files.
+const MODAL_TITLE_KEYS = {
+  "create-folder": "ui.gameAssets.gameassetsbrowserview.createFolderTitle",
+  "new-text-file": "ui.gameAssets.gameassetsbrowserview.newTextFileTitle",
+  "new-markdown-file": "ui.gameAssets.gameassetsbrowserview.newMarkdownFileTitle",
+  rename: "ui.gameAssets.gameassetsbrowserview.renameTitle",
+  move: "ui.gameAssets.gameassetsbrowserview.moveToFolderTitle",
+  "bulk-move": "ui.gameAssets.gameassetsbrowserview.moveFilesTitle",
+  "bulk-copy": "ui.gameAssets.gameassetsbrowserview.copyFilesTitle",
+  "bulk-delete": "ui.gameAssets.gameassetsbrowserview.deleteFilesTitle",
+} as const;
 
 function AssetSelectionIcon({ status }: { status: GameAssetSelectionStatus }) {
   if (status === "included") return <Check size="0.75rem" />;
@@ -157,7 +169,7 @@ export function GameAssetsBrowserView({
     [activeChatMeta.gameAssetSelection],
   );
   const gameAssetExcludedFolders = optimisticAssetExcludedFolders ?? persistedGameAssetExcludedFolders;
-  // The open game's setting family (worldgen W6f): other families' folders are left out of it.
+  // The open game's setting family: other families' folders are left out of it.
   const gameArtFamilyName = useMemo(() => gameArtFamily(activeChatMeta), [activeChatMeta]);
   const folderSelectionMenuRef = useRef<HTMLDivElement>(null);
 
@@ -313,19 +325,11 @@ export function GameAssetsBrowserView({
 
   const isBrowserVisible = useUIStore((s) => s.gameAssetsBrowserOpen) || embedded;
 
-  // Modal Escape handler
-  useEffect(() => {
-    if (!modal) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setModal(null);
-        setModalValue("");
-        setDeleteRecursive(false);
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [modal]);
+  const closeModal = useCallback(() => {
+    setModal(null);
+    setModalValue("");
+    setDeleteRecursive(false);
+  }, []);
 
   // Keyboard shortcuts for selection (only when browser is visible, ignore inputs)
   useEffect(() => {
@@ -348,22 +352,15 @@ export function GameAssetsBrowserView({
     return () => window.removeEventListener("keydown", handler);
   }, [isBrowserVisible, handleSelectAll, handleClearSelection, selectedPaths.size]);
 
+  // A press outside the folder menu, or Escape, closes it. A press on the folder's mark closes it and the click opens
+  // it again, as before. It stays where the mark was, so a scroll closes it too.
+  useDismiss(folderSelectionMenuRef, !!folderSelectionMenu, () => setFolderSelectionMenu(null), { back: false });
   useEffect(() => {
     if (!folderSelectionMenu) return;
-    const handler = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (!folderSelectionMenuRef.current?.contains(target)) {
-        setFolderSelectionMenu(null);
-      }
-    };
     const onScroll = () => setFolderSelectionMenu(null);
-    const raf = requestAnimationFrame(() => {
-      document.addEventListener("mousedown", handler);
-      window.addEventListener("scroll", onScroll, true);
-    });
+    const raf = requestAnimationFrame(() => window.addEventListener("scroll", onScroll, true));
     return () => {
       cancelAnimationFrame(raf);
-      document.removeEventListener("mousedown", handler);
       window.removeEventListener("scroll", onScroll, true);
     };
   }, [folderSelectionMenu]);
@@ -464,12 +461,7 @@ export function GameAssetsBrowserView({
   const handleDownload = useCallback(async (node: TreeNode) => {
     const assetUrl = await resolveGameAssetFileUrl(node.path);
     if (!assetUrl) return;
-    const a = document.createElement("a");
-    a.href = assetUrl;
-    a.download = node.name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    await saveExportUrl(assetUrl, node.name);
   }, []);
 
   const getActionItems = useCallback(
@@ -705,6 +697,15 @@ export function GameAssetsBrowserView({
   }, [updateDescription, selectedPath, descriptionValue, localizeUi]);
 
   const closeAction = onClose ?? (showGameCloseButton ? closeGameAssetsBrowser : undefined);
+  const modalTitle = !modal
+    ? ""
+    : modal.type === "delete"
+      ? localizeUi(
+          modal.node.type === "folder"
+            ? "ui.gameAssets.gameassetsbrowserview.deleteFolderTitle"
+            : "ui.gameAssets.gameassetsbrowserview.deleteFileTitle",
+        )
+      : localizeUi(MODAL_TITLE_KEYS[modal.type], { count: selectedPaths.size });
 
   return (
     <div className={cn("flex h-full flex-col", embedded ? "bg-transparent" : "bg-[var(--background)]")}>
@@ -739,7 +740,10 @@ export function GameAssetsBrowserView({
             ? {
                 active: assetSelectionMode,
                 excludedCount: gameAssetExcludedFolders.length,
-                onToggle: () => setAssetSelectionMode((active) => !active),
+                onToggle: () => {
+                  setAssetSelectionMode((active) => !active);
+                  setFolderSelectionMenu(null);
+                },
               }
             : undefined
         }
@@ -1101,158 +1105,142 @@ export function GameAssetsBrowserView({
 
       {/* Modals */}
       {modal && (
-        <div
-          data-chat-floating-panel
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+        <Modal
+          open
+          onClose={closeModal}
+          title={modalTitle}
+          titleSlot={<h3 className="text-sm font-semibold text-[var(--foreground)]">{modalTitle}</h3>}
+          width="max-w-sm"
+          chatFloatingPanel
+          pullToClose={false}
         >
-          <div className="w-full max-w-sm rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 shadow-xl">
-            <h3 className="mb-3 text-sm font-semibold text-[var(--foreground)]">
-              {modal.type === "create-folder" && "Create Folder"}
-              {modal.type === "new-text-file" && "New Text File"}
-              {modal.type === "new-markdown-file" && "New Markdown File"}
-              {modal.type === "rename" && "Rename"}
-              {modal.type === "move" && "Move To Folder"}
-              {modal.type === "delete" && `Delete ${modal.node.type === "folder" ? "Folder" : "File"}?`}
-              {modal.type === "bulk-move" && `Move ${selectedPaths.size} file${selectedPaths.size !== 1 ? "s" : ""}`}
-              {modal.type === "bulk-copy" && `Copy ${selectedPaths.size} file${selectedPaths.size !== 1 ? "s" : ""}`}
-              {modal.type === "bulk-delete" &&
-                `Delete ${selectedPaths.size} file${selectedPaths.size !== 1 ? "s" : ""}?`}
-            </h3>
-
-            {modal.type === "delete" ? (
-              <div className="mb-4 text-sm text-[var(--muted-foreground)]">
-                <p>
-                  {localizeUi("ui.gameAssets.gameassetsbrowserview.areYouSureYouWantToDelete")}{" "}
-                  <strong className="text-[var(--foreground)]">{modal.node.name}</strong>?
-                </p>
-                {modal.node.type === "folder" && (
-                  <div className="mt-2">
-                    {(() => {
-                      const itemCount = countItems(modal.node);
-                      if (itemCount === 0) {
-                        return <p>{localizeUi("ui.gameAssets.gameassetsbrowserview.thisFolderIsEmpty")}</p>;
-                      }
-                      return (
-                        <>
-                          <p className="text-[var(--primary)]">
-                            {localizeUi("ui.gameAssets.gameassetsbrowserview.thisFolderContains")} {itemCount}{" "}
-                            {localizeUi("ui.gameAssets.gameassetsbrowserview.item")}
-                            {itemCount !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}.
+          {modal.type === "delete" ? (
+            <div className="mb-4 text-sm text-[var(--muted-foreground)]">
+              <p>
+                {localizeUi("ui.gameAssets.gameassetsbrowserview.areYouSureYouWantToDelete")}{" "}
+                <strong className="text-[var(--foreground)]">{modal.node.name}</strong>?
+              </p>
+              {modal.node.type === "folder" && (
+                <div className="mt-2">
+                  {(() => {
+                    const itemCount = countItems(modal.node);
+                    if (itemCount === 0) {
+                      return <p>{localizeUi("ui.gameAssets.gameassetsbrowserview.thisFolderIsEmpty")}</p>;
+                    }
+                    return (
+                      <>
+                        <p className="text-[var(--primary)]">
+                          {localizeUi("ui.gameAssets.gameassetsbrowserview.thisFolderContains")} {itemCount}{" "}
+                          {localizeUi("ui.gameAssets.gameassetsbrowserview.item")}
+                          {itemCount !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}.
+                        </p>
+                        <label className="mt-2 flex items-center gap-2">
+                          <Checkbox
+                            checked={deleteRecursive}
+                            onChange={(e) => setDeleteRecursive(e.target.checked)}
+                            className="rounded border-[var(--border)]"
+                          />
+                          <span className="text-xs">
+                            {localizeUi("ui.gameAssets.gameassetsbrowserview.deleteEverythingInside")}
+                          </span>
+                        </label>
+                        {!deleteRecursive && (
+                          <p className="mt-1 text-xs text-[var(--primary)]">
+                            {localizeUi("ui.gameAssets.gameassetsbrowserview.youMustCheckTheBoxToDeleteANon")}
                           </p>
-                          <label className="mt-2 flex items-center gap-2">
-                            <Checkbox
-                              checked={deleteRecursive}
-                              onChange={(e) => setDeleteRecursive(e.target.checked)}
-                              className="rounded border-[var(--border)]"
-                            />
-                            <span className="text-xs">
-                              {localizeUi("ui.gameAssets.gameassetsbrowserview.deleteEverythingInside")}
-                            </span>
-                          </label>
-                          {!deleteRecursive && (
-                            <p className="mt-1 text-xs text-[var(--primary)]">
-                              {localizeUi("ui.gameAssets.gameassetsbrowserview.youMustCheckTheBoxToDeleteANon")}
-                            </p>
-                          )}
-                        </>
-                      );
-                    })()}
-                  </div>
-                )}
-              </div>
-            ) : modal.type === "move" || modal.type === "bulk-move" || modal.type === "bulk-copy" ? (
-              <div className="mb-4 max-h-48 overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--background)]">
-                {moveTargetFolders.map((f) => (
-                  <button
-                    key={f.path}
-                    onClick={() => setModalValue(f.path)}
-                    className={cn(
-                      "flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors",
-                      modalValue === f.path
-                        ? "bg-[var(--foreground)]/10 text-[var(--foreground)]/80"
-                        : "text-[var(--foreground)] hover:bg-[var(--accent)]",
-                    )}
-                  >
-                    <Folder size="0.875rem" />
-                    {f.name || "Root"}
-                  </button>
-                ))}
-              </div>
-            ) : modal.type === "bulk-delete" ? (
-              <div className="mb-4 text-sm text-[var(--muted-foreground)]">
-                <p>
-                  {localizeUi("ui.gameAssets.gameassetsbrowserview.areYouSureYouWantToDelete")}{" "}
-                  <strong className="text-[var(--foreground)]">
-                    {selectedPaths.size} {localizeUi("ui.gameAssets.gameassetsbrowserview.file")}
-                    {selectedPaths.size !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}
-                  </strong>
-                  ?
-                </p>
-                <p className="mt-1 text-xs text-[var(--primary)]">
-                  {localizeUi("ui.gameAssets.gameassetsbrowserview.thisActionCannotBeUndone")}
-                </p>
-              </div>
-            ) : (
-              <input
-                autoFocus
-                type="text"
-                value={modalValue}
-                onChange={(e) => setModalValue(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && modalValue.trim() && handleModalConfirm()}
-                placeholder={
-                  modal.type === "create-folder"
-                    ? localizeUi("ui.gameAssets.gameassetsbrowserview.folderName")
-                    : localizeUi("ui.gameAssets.gameassetsbrowserview.newName")
-                }
-                className="mb-4 w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition-colors focus:border-[var(--foreground)]/30/50 focus:ring-1 focus:ring-[var(--foreground)]/20/20"
-              />
-            )}
-
-            <div className="flex justify-end gap-2">
-              <button
-                onClick={() => {
-                  setModal(null);
-                  setModalValue("");
-                  setDeleteRecursive(false);
-                }}
-                className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-4 py-2 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)]"
-              >
-                {localizeUi("chat.delete.dialog.cancel")}
-              </button>
-              <button
-                onClick={handleModalConfirm}
-                disabled={
-                  (modal.type === "delete" &&
-                    modal.node.type === "folder" &&
-                    countItems(modal.node) > 0 &&
-                    !deleteRecursive) ||
-                  ((modal.type === "create-folder" ||
-                    modal.type === "new-text-file" ||
-                    modal.type === "new-markdown-file") &&
-                    !modalValue.trim()) ||
-                  ((modal.type === "move" || modal.type === "bulk-move" || modal.type === "bulk-copy") && !modalValue)
-                }
-                className={cn(
-                  "rounded-lg px-4 py-2 text-xs font-medium transition-opacity hover:opacity-90",
-                  modal.type === "delete" || modal.type === "bulk-delete"
-                    ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
-                    : "bg-[var(--secondary)] text-[var(--foreground)] ring-1 ring-[var(--border)]",
-                  modal.type === "delete" &&
-                    modal.node.type === "folder" &&
-                    countItems(modal.node) > 0 &&
-                    !deleteRecursive &&
-                    "cursor-not-allowed opacity-50",
-                )}
-              >
-                {modal.type === "delete" || modal.type === "bulk-delete"
-                  ? localizeUi("lorebook.editor.batch.delete")
-                  : localizeUi("ui.gameAssets.gameassetsbrowserview.confirm")}
-              </button>
+                        )}
+                      </>
+                    );
+                  })()}
+                </div>
+              )}
             </div>
+          ) : modal.type === "move" || modal.type === "bulk-move" || modal.type === "bulk-copy" ? (
+            <div className="mb-4 max-h-48 overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--background)]">
+              {moveTargetFolders.map((f) => (
+                <button
+                  key={f.path}
+                  onClick={() => setModalValue(f.path)}
+                  className={cn(
+                    "flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors",
+                    modalValue === f.path
+                      ? "bg-[var(--foreground)]/10 text-[var(--foreground)]/80"
+                      : "text-[var(--foreground)] hover:bg-[var(--accent)]",
+                  )}
+                >
+                  <Folder size="0.875rem" />
+                  {f.name}
+                </button>
+              ))}
+            </div>
+          ) : modal.type === "bulk-delete" ? (
+            <div className="mb-4 text-sm text-[var(--muted-foreground)]">
+              <p>
+                {localizeUi("ui.gameAssets.gameassetsbrowserview.areYouSureYouWantToDelete")}{" "}
+                <strong className="text-[var(--foreground)]">
+                  {selectedPaths.size} {localizeUi("ui.gameAssets.gameassetsbrowserview.file")}
+                  {selectedPaths.size !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}
+                </strong>
+                ?
+              </p>
+              <p className="mt-1 text-xs text-[var(--primary)]">
+                {localizeUi("ui.gameAssets.gameassetsbrowserview.thisActionCannotBeUndone")}
+              </p>
+            </div>
+          ) : (
+            <input
+              autoFocus
+              type="text"
+              value={modalValue}
+              onChange={(e) => setModalValue(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && modalValue.trim() && handleModalConfirm()}
+              placeholder={
+                modal.type === "create-folder"
+                  ? localizeUi("ui.gameAssets.gameassetsbrowserview.folderName")
+                  : localizeUi("ui.gameAssets.gameassetsbrowserview.newName")
+              }
+              className="mb-4 w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition-colors focus:border-[var(--foreground)]/30/50 focus:ring-1 focus:ring-[var(--foreground)]/20/20"
+            />
+          )}
+
+          <div className="flex justify-end gap-2">
+            <button
+              onClick={closeModal}
+              className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-4 py-2 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)]"
+            >
+              {localizeUi("chat.delete.dialog.cancel")}
+            </button>
+            <button
+              onClick={handleModalConfirm}
+              disabled={
+                (modal.type === "delete" &&
+                  modal.node.type === "folder" &&
+                  countItems(modal.node) > 0 &&
+                  !deleteRecursive) ||
+                ((modal.type === "create-folder" ||
+                  modal.type === "new-text-file" ||
+                  modal.type === "new-markdown-file") &&
+                  !modalValue.trim()) ||
+                ((modal.type === "move" || modal.type === "bulk-move" || modal.type === "bulk-copy") && !modalValue)
+              }
+              className={cn(
+                "rounded-lg px-4 py-2 text-xs font-medium transition-opacity hover:opacity-90",
+                modal.type === "delete" || modal.type === "bulk-delete"
+                  ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
+                  : "bg-[var(--secondary)] text-[var(--foreground)] ring-1 ring-[var(--border)]",
+                modal.type === "delete" &&
+                  modal.node.type === "folder" &&
+                  countItems(modal.node) > 0 &&
+                  !deleteRecursive &&
+                  "cursor-not-allowed opacity-50",
+              )}
+            >
+              {modal.type === "delete" || modal.type === "bulk-delete"
+                ? localizeUi("lorebook.editor.batch.delete")
+                : localizeUi("ui.gameAssets.gameassetsbrowserview.confirm")}
+            </button>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

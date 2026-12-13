@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DoorOpen, Footprints } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   DUNGEON_EXIT_PROP,
   dungeonWayOutId,
@@ -110,7 +110,7 @@ export function DungeonMapView({
   const [walking, setWalking] = useState(false);
   const scale = Math.max(2, Math.min(4, Math.floor(Math.min(size.width / 360, size.height / 260))));
 
-  // ── The map, drawn once: ground, the liquid's edges, then the props from the back row to the front ──
+  // The map, drawn once: ground, the liquid's edges, then the props from the back row to the front
   const shownAt = scale * (typeof window === "undefined" ? 1 : window.devicePixelRatio || 1);
   const resolution = cells ? overworldBaseResolution(drawTile, cells.width * T * cells.height * T, shownAt) : 1;
   const base = useMemo(() => {
@@ -173,7 +173,7 @@ export function DungeonMapView({
   }, [cells, drawTile, resolution]);
   const mapSize = cells ? { width: cells.width * T, height: cells.height * T } : { width: 0, height: 0 };
 
-  // ── The party, and the view ──
+  // The party, and the view
   const partyRef = useRef<Point | null>(null);
   const facingRef = useRef<CharacterFacing>("down");
   if (!walkingRef.current) partyRef.current = kept ? centreOf(kept.at) : null;
@@ -208,7 +208,7 @@ export function DungeonMapView({
       ctx.imageSmoothingEnabled = drawTile.image && resolution > scale * dpr;
       ctx.drawImage(base, 0, 0, base.width / resolution, base.height / resolution);
       ctx.imageSmoothingEnabled = false;
-      // On a map made by hand, someone at each spot in use at the hour (map editor Phase 3).
+      // On a map made by hand, someone at each spot in use at the hour.
       for (const { at, person } of standing) {
         if (drawTile.character(ctx, { person: person.id }, at.x * T, at.y * T)) continue;
         const pick = ([...person.id].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7) % 100) / 100;
@@ -249,7 +249,7 @@ export function DungeonMapView({
     if (!walkingRef.current) draw(resting);
   }, [draw, resting.x, resting.y]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Walking ──
+  // Walking
   const frameRef = useRef<number | null>(null);
   const endWalkRef = useRef<(() => void) | null>(null);
   const mountedRef = useRef(true);
@@ -271,7 +271,7 @@ export function DungeonMapView({
         result = await walkMutation.mutateAsync({ chatId, map: kept.id, x: to.x, y: to.y });
       } catch (error) {
         walkingRef.current = false;
-        toast.error(error instanceof Error && error.message ? error.message : t("game.dungeon.walkFailed"));
+        toastError(error, t("game.dungeon.walkFailed"));
         return;
       }
       if (!mountedRef.current) {
@@ -344,7 +344,7 @@ export function DungeonMapView({
       await leaveMutation.mutateAsync({ chatId, map: kept.id });
       onLeft();
     } catch (error) {
-      toast.error(error instanceof Error && error.message ? error.message : t("game.dungeon.leaveFailed"));
+      toastError(error, t("game.dungeon.leaveFailed"));
     }
   };
 

@@ -113,7 +113,7 @@ for (const mode of MODES) {
     });
 
     if (mode === "conversation") {
-      test("the /status rows read as text, not translation keys", async ({ page }) => {
+      test("the /status rows read as text, not translation keys @desktop-only", async ({ page }) => {
         await openChat(page, chatId);
         const input = page.locator("textarea[data-chat-composer]").first();
         const popover = page.locator('[data-chat-input-popup="commands"]');

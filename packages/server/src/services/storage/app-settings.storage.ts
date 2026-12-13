@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: Synced App Settings (key/value)
-// ──────────────────────────────────────────────
 import { FEATURE_SETTINGS_KEY } from "@marinara-engine/shared";
 import { eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";

@@ -1,5 +1,5 @@
 // Professor Mari's chat: constants, stored connection, attachments, message extras and failure kinds.
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Sparkles, ClipboardList, FastForward, Hand, ShieldOff, type LucideIcon } from "lucide-react";
 import {
@@ -15,6 +15,7 @@ import { type LorebookPreviewModel } from "../../../lib/lorebook-preview";
 import { api, ApiError, getPrivilegedActionErrorMessage } from "../../../lib/api-client";
 import { isPersistentProfessorMariContext } from "../../../lib/professor-mari-presentation";
 import { type MariComposerReference, type MariPermissionsMode } from "@marinara-engine/shared";
+import { NARROW_PHONE_QUERY, useMatchMedia } from "../../../hooks/use-match-media";
 
 export const PROFESSOR_MARI_DRAFT_KEY = "__home_professor_mari__";
 export const PROFESSOR_MARI_ERROR_TOAST_DURATION_MS = 120_000;
@@ -84,7 +85,7 @@ export const MARI_PERMISSIONS_MODE_ICONS: Record<MariPermissionsMode, LucideIcon
   bypass: ShieldOff,
 };
 
-/** R11: the short fact under each mode in the composer's mode menu (Settings keeps the long text). */
+/** The short fact under each mode in the composer's mode menu (Settings keeps the long text). */
 export const MARI_PERMISSIONS_MODE_FACT_KEYS: Record<MariPermissionsMode, string> = {
   auto: "ui.chat.homeprofessormarichat.modeFact.auto",
   manual: "ui.chat.homeprofessormarichat.modeFact.manual",
@@ -128,14 +129,14 @@ const PROFESSOR_MARI_TEXT_ATTACHMENT_EXTENSIONS = new Set([
 ]);
 const PROFESSOR_MARI_PDF_ATTACHMENT_MIME_TYPE = "application/pdf";
 /**
- * R50: the panel slot. Beside the stream once there is room for both, and over
+ * The panel slot. Beside the stream once there is room for both, and over
  * it below that - the same component either way, so there is no second layout to
  * keep in step.
  */
 export const MARI_PANEL_SLOT_CLASS =
   "mari-workspace-canvas absolute inset-0 z-10 flex h-full min-h-0 min-w-0 flex-col sm:relative sm:inset-auto sm:z-auto sm:h-full sm:w-[24rem] sm:min-w-[24rem] sm:shrink-0 sm:border-l sm:border-[var(--mari-hairline)]";
 
-/** M7: the "Aware of" panel's group labels and rows, on the direction A `.mari-edit` group. */
+/** The "Aware of" panel's group labels and rows, on the direction A `.mari-edit` group. */
 export const SEES_KICKER_CLASS =
   "px-1 text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]";
 
@@ -158,24 +159,12 @@ export type ProfessorMariChatSummary = Chat & {
   messageCount?: number;
 };
 
-// R7: "Continue here" picks per context, so the same door does not ask again.
+// "Continue here" picks per context, so the same door does not ask again.
 // ponytail: page-session memory only; a reload asks once more. Persist it on the thread if that annoys.
 export const continuedThereByContext = new Map<string, string>();
 
-function isProfessorMariDesktopViewport() {
-  return typeof window !== "undefined" && window.matchMedia("(min-width: 640px)").matches;
-}
-
 export function ProfessorMariMobilePortal({ children, disabled = false }: { children: ReactNode; disabled?: boolean }) {
-  const [mobile, setMobile] = useState(() => !isProfessorMariDesktopViewport());
-
-  useEffect(() => {
-    const query = window.matchMedia("(max-width: 639px)");
-    const sync = () => setMobile(query.matches);
-    sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, []);
+  const mobile = useMatchMedia(NARROW_PHONE_QUERY);
 
   if (disabled) return children;
   return mobile ? createPortal(children, document.body) : children;
@@ -213,15 +202,6 @@ export function isSupportedProfessorMariAttachment(file: File): boolean {
     return true;
   }
   return PROFESSOR_MARI_TEXT_ATTACHMENT_EXTENSIONS.has(getProfessorMariFileExtension(file.name));
-}
-
-export function readProfessorMariFileAsDataUrl(file: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error ?? new Error("Failed to read file"));
-    reader.readAsDataURL(file);
-  });
 }
 
 export function isProfessorMariImageAttachment(attachment: ProfessorMariAttachment): boolean {

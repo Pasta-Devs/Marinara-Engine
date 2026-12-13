@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Zustand Store: Pinned Gallery Media
-// ──────────────────────────────────────────────
 import { create } from "zustand";
 import type { ChatImage } from "../hooks/use-gallery";
 import type { GeneratedSceneVideo } from "@marinara-engine/shared";

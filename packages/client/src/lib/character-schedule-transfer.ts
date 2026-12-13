@@ -1,9 +1,11 @@
 import {
+  isJsonRecord,
   CONVERSATION_SCHEDULE_DAYS,
   type ConversationMessageIntent,
   type ConversationPresenceStatus,
   type ScheduleBlock,
   type WeekSchedule,
+  withoutScheduleRunState,
 } from "@marinara-engine/shared";
 
 export const CHARACTER_SCHEDULE_EXPORT_KIND = "marinara.character-schedule";
@@ -50,7 +52,7 @@ export function parseCharacterScheduleImport(
   value: unknown,
   currentWeekStart = getCurrentMondayIso(),
 ): CharacterScheduleImportResult {
-  if (!isRecord(value)) return { ok: false, reason: "invalid" };
+  if (!isJsonRecord(value)) return { ok: false, reason: "invalid" };
 
   let format: "current" | "legacy" = "legacy";
   let source: unknown = value;
@@ -73,7 +75,7 @@ export function parseCharacterScheduleImport(
 }
 
 function normalizeSchedule(value: unknown, currentWeekStart: string): WeekSchedule | null {
-  if (!isRecord(value) || !isRecord(value.days)) return null;
+  if (!isJsonRecord(value) || !isJsonRecord(value.days)) return null;
   if (!isValidNumber(value.inactivityThresholdMinutes, 15, 360)) return null;
   if (!isValidNumber(value.talkativeness, 0, 100)) return null;
   if (!isOptionalNumber(value.idleResponseDelayMinutes, 0, 120)) return null;
@@ -122,7 +124,7 @@ function normalizeSchedule(value: unknown, currentWeekStart: string): WeekSchedu
 }
 
 function normalizeBlock(value: unknown): ScheduleBlock | null {
-  if (!isRecord(value) || typeof value.time !== "string" || typeof value.activity !== "string") return null;
+  if (!isJsonRecord(value) || typeof value.time !== "string" || typeof value.activity !== "string") return null;
   if (!PRESENCE_STATUSES.has(value.status as ConversationPresenceStatus)) return null;
   return { time: value.time, activity: value.activity, status: value.status as ConversationPresenceStatus };
 }
@@ -140,7 +142,7 @@ function normalizeMessageIntents(value: unknown): ConversationMessageIntent[] | 
 
 function cloneSchedule(schedule: WeekSchedule): WeekSchedule {
   return {
-    ...schedule,
+    ...withoutScheduleRunState(schedule),
     days: Object.fromEntries(
       CONVERSATION_SCHEDULE_DAYS.map((day) => [day, (schedule.days[day] ?? []).map((block) => ({ ...block }))]),
     ),
@@ -148,10 +150,6 @@ function cloneSchedule(schedule: WeekSchedule): WeekSchedule {
       ? { disabledAutonomousIntents: [...schedule.disabledAutonomousIntents] }
       : {}),
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 function isValidNumber(value: unknown, min: number, max: number): value is number {

@@ -360,7 +360,7 @@ export function isPromptPreviewMacro(input: string): boolean {
 }
 
 /**
- * The persona a chat speaks as: its player card, read as the library it lives in now (#10015, D5), so a card moved to
+ * The persona a chat speaks as: its player card, read as the library it lives in now (#10015), so a card moved to
  * the other library still fills {{user}}.
  */
 function selectChatPersona(

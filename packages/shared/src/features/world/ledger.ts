@@ -1,13 +1,11 @@
-// ──────────────────────────────────────────────
-// A world's ledger (worldgen W4): what the story does to the world. The Game Master writes a deed or a
+// A world's ledger: what the story does to the world. The Game Master writes a deed or a
 // fact as a `[world: ...]` tag in its reply, answered in place against the world and the kinds of change
 // it allows. The ledger is those answered tags in the visible replies, oldest first, so a swipe, a
 // regeneration, a deleted message, a branch and a checkpoint all take a world change back or keep it,
 // exactly as they do the place. Nothing is stored beside the replies. The present world is the compile,
 // then the history, then the ledger folded over them; the seed never overwrites what the story did.
-// In play (worldgen W5) the fold also steps the world as the Game Master says time passes, a week at a
+// In play the fold also steps the world as the Game Master says time passes, a week at a
 // time, with the party where the replies last put it, so its own business goes on around the story.
-// ──────────────────────────────────────────────
 import { WORLD_CHANGE_KINDS, type WorldChangeKind } from "../../schemas/world-kit.schema.js";
 import { lastGamePlace } from "../../utils/game-place-tag.js";
 import { readGmTagAttributes } from "../../utils/skill-check-tag.js";
@@ -60,7 +58,7 @@ export interface WorldLedgerEntry {
   kind?: string;
   seat?: string;
   note?: string;
-  /** Time passing (worldgen W5): how many days, 1 to 365. */
+  /** Time passing: how many days, 1 to 365. */
   days?: string;
   /** Something the Game Master narrates beyond the party, of a kind of change (`kind`). */
   event?: string;
@@ -70,11 +68,11 @@ export interface WorldLedgerEntry {
   release?: string;
   /** Where an answered place tag put the party, read from the replies, never written. */
   at?: string;
-  /** Only ever the first entry: the living world a session starts from (W11), folded on from. */
+  /** Only ever the first entry: the living world a session starts from, folded on from. */
   from?: WorldFold;
 }
 
-/** The living world as a game's earlier sessions left it (worldgen W11): the present, and the settlement
+/** The living world as a game's earlier sessions left it: the present, and the settlement
  *  the party was in. A session folds its own turns on from it, so a change to how the world steps never
  *  remakes the weeks earlier sessions played. */
 export interface WorldFold {
@@ -143,7 +141,7 @@ function serialize(entry: WorldLedgerEntry, answer: { result: "ok" } | { result:
 function known(game: GameWorld, present: WorldPresent) {
   const places = new Map<string, string>();
   for (const place of game.world.places) {
-    // A name a place went by before a hand edit renamed it (W9c) still reads as that place.
+    // A name a place went by before a hand edit renamed it still reads as that place.
     for (const alias of place.aliases ?? []) places.set(alias.toLowerCase(), place.name);
   }
   for (const place of game.world.places) places.set(place.name.toLowerCase(), place.name);
@@ -307,7 +305,7 @@ export interface WorldLedgerCarry {
   replies: number;
   tags: string;
   /** The tags of the session's last reply with anything in it: what the Game Master tripped there in a
-   *  story (worldgen W10) arrives at the start of the next session's first reply. */
+   *  story arrives at the start of the next session's first reply. */
   last?: string;
 }
 
@@ -322,7 +320,7 @@ export function worldLedgerCarry(value: unknown): WorldLedgerCarry | null {
 
 /** The carry into the next session: what this one carried in, then its own Game Master's replies. */
 export function carryWorldLedger(carried: WorldLedgerCarry | null, replies: readonly string[]): WorldLedgerCarry {
-  // The world's tags, and the story's (worldgen W10), which fold the same way, and the sites opened.
+  // The world's tags, and the story's, which fold the same way, and the sites opened.
   const tags = replies.flatMap((reply) => [...reply.matchAll(CARRIED_TAG)].map((match) => match[0]));
   const lastReply = [...replies].reverse().find((reply) => reply.trim());
   const last = lastReply ? [...lastReply.matchAll(CARRIED_TAG)].map((match) => match[0]).join("") : carried?.last;
@@ -333,7 +331,7 @@ export function carryWorldLedger(carried: WorldLedgerCarry | null, replies: read
   };
 }
 
-/** The ledger entries of the Engine's own walk and visit tags (worldgen W8), which go before a reply
+/** The ledger entries of the Engine's own walk and visit tags, which go before a reply
  *  unanswered and are answered with it: read as they will be, for what this turn already knows. */
 export function readToldLedger(tags: string): WorldLedgerEntry[] {
   return readWorldLedger([tags.replace(/\]/g, ' result="ok"]')]);
@@ -341,7 +339,7 @@ export function readToldLedger(tags: string): WorldLedgerEntry[] {
 
 // A few folds of each world, by their ledger, as the history keeps its runs: a turn folds the same replies
 // once for the prompt and again for each tag a reply writes. Keyed by the world itself, never its recipe:
-// a world read from its snapshot (W11) and one made now from the same recipe may differ.
+// a world read from its snapshot and one made now from the same recipe may differ.
 const presentCache = new WeakMap<object, Map<string, WorldPresent>>();
 const PRESENT_CACHE_SIZE = 16;
 
@@ -358,7 +356,7 @@ export function worldPresent(game: GameWorld, ledger: readonly WorldLedgerEntry[
   return structuredClone(present);
 }
 
-/** The living world after a ledger, to start the next session from (W11). */
+/** The living world after a ledger, to start the next session from. */
 export function worldFold(game: GameWorld, ledger: readonly WorldLedgerEntry[]): WorldFold {
   const { present, partyAt } = foldPresent(game, ledger);
   return { present, ...(partyAt ? { partyAt } : {}) };
@@ -575,7 +573,7 @@ export function worldLedgerInstructions(game: GameWorld): string {
   ].join("\n");
 }
 
-/** How widely the party is known, as bands the screen names in its own language (worldgen W7). */
+/** How widely the party is known, as bands the screen names in its own language. */
 export const WORLD_RENOWN_BANDS = Object.freeze(["famous", "regional", "local", "unknown"] as const);
 export type WorldRenownBand = (typeof WORLD_RENOWN_BANDS)[number];
 const RENOWN_WORDS: Array<[number, WorldRenownBand, string]> = [
@@ -649,7 +647,7 @@ export function worldBrewingNear(
   });
 }
 
-/** The party's standing with a group, as bands the screen names in its own language (worldgen W7). */
+/** The party's standing with a group, as bands the screen names in its own language. */
 export const WORLD_STANDING_BANDS = Object.freeze(["trusted", "good", "neither", "bad", "enemies"] as const);
 export type WorldStandingBand = (typeof WORLD_STANDING_BANDS)[number];
 const STANDING_WORDS: Array<[number, WorldStandingBand, string]> = [

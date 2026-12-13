@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// LLM Provider — Abstract Base
-// ──────────────────────────────────────────────
 import { logger } from "../../lib/logger.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 import {
@@ -16,6 +13,9 @@ import {
 } from "../../utils/security.js";
 import { estimateTextTokens, sliceTextToTokenBudget, type GenerationParameterSendKey } from "@marinara-engine/shared";
 import { embeddingVectorProblem } from "./embedding-vector.js";
+import { sanitizeApiError } from "./sanitize-api-error.js";
+
+export { sanitizeApiError };
 
 /** For models that reject assistant prefill but can continue an existing reply from history. */
 export const ASSISTANT_CONTINUATION_PROMPT =
@@ -802,33 +802,6 @@ export function fitMessagesToContext(
 }
 
 /**
- * Sanitise raw error response text for display.
- * Strips HTML (Cloudflare/proxy error pages), extracts the title, and truncates.
- */
-export function sanitizeApiError(raw: string, maxLen = 300): string {
-  // If it looks like HTML, pull out the <title> or strip all tags
-  if (raw.includes("<html") || raw.includes("<!DOCTYPE")) {
-    const titleMatch = raw.match(/<title[^>]*>(.*?)<\/title>/i);
-    if (titleMatch?.[1]) return titleMatch[1].trim().slice(0, maxLen);
-    // Strip tags and collapse whitespace
-    const stripped = raw
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-    return stripped.slice(0, maxLen) || "HTML error page (no details)";
-  }
-  // Try to parse as JSON and extract an error message
-  try {
-    const json = JSON.parse(raw);
-    const msg = json?.error?.message ?? json?.error ?? json?.message;
-    if (typeof msg === "string") return msg.slice(0, maxLen);
-  } catch {
-    // not JSON — return as-is
-  }
-  return raw.slice(0, maxLen);
-}
-
-/**
  * Abstract base for all LLM providers.
  * Every provider must implement the `chat` method as an async generator.
  */
@@ -992,6 +965,29 @@ export abstract class BaseLLMProvider {
     }
     const json = await res.json();
     return parseEmbeddingResponse(json);
+  }
+
+  /**
+   * Embed documents given as OpenAI-style content parts (text and `image_url`), one vector each, through the same
+   * /embeddings endpoint. Servers that run a model that reads pictures take it (llama.cpp's llama-server); others
+   * refuse it, which the caller handles.
+   */
+  async embedContent(documents: unknown[][], model: string, signal?: AbortSignal): Promise<number[][]> {
+    const timeoutMs = getEmbeddingRequestTimeoutMs();
+    const timeoutSignal = AbortSignal.timeout(timeoutMs);
+    const res = await llmFetch(resolveEmbeddingEndpointUrl(this.baseUrl), {
+      method: "POST",
+      headers: this.embeddingHeaders(),
+      body: JSON.stringify({ input: documents.map((content) => ({ content })), model }),
+      signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal,
+      agentOptions: { bodyTimeout: timeoutMs, headersTimeout: timeoutMs },
+      bufferResponse: true,
+    });
+    if (!res.ok) {
+      const body = await res.text();
+      throw llmHttpErrorFromResponse(`Embedding request failed (${res.status}): ${sanitizeApiError(body)}`, res);
+    }
+    return parseEmbeddingResponse(await res.json());
   }
 
   protected embeddingHeaders(): Record<string, string> {

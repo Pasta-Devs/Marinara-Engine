@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Resolve the custom stickers available in the active Conversation, with sources:
 // the GLOBAL pool + the active persona's gallery stickers + each chat character's
 // gallery stickers (gallery images tagged customKind="sticker"). Gallery-sourced
 // stickers override a global of the same name (owner-wins). Used by the message
 // renderer and the sticker selector.
-// ──────────────────────────────────────────────
 import { useCardsByIds } from "./use-chat-cards";
 import { useRef } from "react";
 import { useQueries } from "@tanstack/react-query";

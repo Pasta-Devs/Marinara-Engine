@@ -1,16 +1,14 @@
-// ──────────────────────────────────────────────
-// A world's edit layer (worldgen W9c): the hand edits kept with a world, applied after its seeded
+// A world's edit layer: the hand edits kept with a world, applied after its seeded
 // compile so every reader of the world (the Game Master's prompt, the World tab, the overworld, towns,
 // the atlas) sees the edited world. A world stays its seed, kit and brief plus this small layer: the
 // ground painted cell by cell, compiled places renamed or moved, places added, drawn people renamed,
-// people added, tactical boards painted for places (W9g), and towns laid out by hand (W9h). Nothing
+// people added, tactical boards painted for places, and towns laid out by hand. Nothing
 // compiled is removed.
 //
 // A layer is checked strictly when it is saved (an unknown place, a cell off the map, a name another
 // place has is refused with the reason), and again when its world is read: one that does not fit (written
 // around the editor's route) is not applied at all, so a stored layer never makes a world unreadable or
 // breaks what the check keeps (one name per place).
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import type { WorldKit } from "../../schemas/world-kit.schema.js";
 import { promptSafeText } from "../../schemas/ruleset.schema.js";
@@ -23,7 +21,7 @@ export const WORLD_EDITS_MAX_ADDED = 200;
 export const WORLD_EDITS_MAX_PEOPLE = 500;
 /** The most pieces of furniture a building's rooms hold by hand. */
 export const WORLD_INTERIOR_EDIT_PIECES = 256;
-/** Towns laid out freely (map editor Phase 2, `editsVersion` 3): what a cell of a town's painted ground may be
+/** Towns laid out freely (`editsVersion` 3): what a cell of a town's painted ground may be
  *  ("." as laid out, s street, q square, o open ground kept clear, t a tree, w a well, f a field, p a path,
  *  ~ water, b a bridge, h a hedge or fence), which of them a walk crosses, the sides a placed building's door
  *  opens on, and a town's decorations (a pack's eight props, drawn only: never in the way). */
@@ -41,7 +39,7 @@ export const WORLD_TOWN_PROPS = Object.freeze([
   "town_prop7",
 ] as const);
 export const WORLD_TOWN_DECO_MAX = 256;
-/** Maps made by hand for places (map editor Phase 3, `editsVersion` 3): a cell is "#" wall, "." floor or "~"
+/** Maps made by hand for places (`editsVersion` 3): a cell is "#" wall, "." floor or "~"
  *  liquid (a cave's water, a crypt's ooze, a station's coolant: the map's pack says), at most WORLD_MAP_MAX
  *  cells across and down; props are a dungeon pack's eight (`dn_prop5` the way out), drawn only. */
 export const WORLD_MAP_MAX = Object.freeze({ width: 64, height: 48 });
@@ -61,7 +59,7 @@ export const WORLD_MAP_PROPS_MAX = 256;
  *  overworld sites): hidden (off the map until the Game Master reveals it), sealed (shown, closed until
  *  revealed) or open (never locked, even when the story names it). */
 export const WORLD_SITE_LOCKS = Object.freeze(["hidden", "sealed", "open"] as const);
-/** Spots on a hand-made map where people stand, by the hour (map editor Phase 3, B3). */
+/** Spots on a hand-made map where people stand, by the hour. */
 export const WORLD_MAP_SPOTS_MAX = 32;
 export const WORLD_MAP_SPOT_PEOPLE_MAX = 8;
 /** The largest ground a world has (the world scale's 96 by 64 cells). */
@@ -85,9 +83,9 @@ const cell = z.object({ x: z.number().int().min(0).max(255), y: z.number().int()
 
 export const worldEditsSchema = z
   .object({
-    /** 3 when the layer lays towns out freely, holds maps of places (map editor Phases 2 and 3) or sites'
+    /** 3 when the layer lays towns out freely, holds maps of places or sites'
      *  locks, 2 when it
-     *  holds rooms drawn by hand (W13c), so an older Engine refuses it; 1 otherwise. */
+     *  holds rooms drawn by hand, so an older Engine refuses it; 1 otherwise. */
     editsVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
     /** The ground as painted: one character per cell, "." where it is as compiled, else the base-36
      *  index of a kit terrain class. */
@@ -140,9 +138,9 @@ export const worldEditsSchema = z
       )
       .max(WORLD_EDITS_MAX_PEOPLE)
       .optional(),
-    /** Tactical boards painted for places (worldgen W9g): `b<n>` ids. */
+    /** Tactical boards painted for places: `b<n>` ids. */
     battlefields: z.array(worldBattlefieldMapSchema).max(WORLD_BATTLEFIELDS_MAX).optional(),
-    /** Towns laid out by hand (worldgen W9h): buildings moved between the town's lots (a lot by its
+    /** Towns laid out by hand: buildings moved between the town's lots (a lot by its
      *  top-left corner and its width, as two lots can share a corner), in turn, and its ground painted: "." as laid out, else s street, q square, o open ground, t a
      *  tree, w a well. Checked against the town when saved (`worldTownEditIssues`). */
     towns: z
@@ -202,7 +200,7 @@ export const worldEditsSchema = z
       )
       .max(WORLD_EDITS_MAX_ADDED)
       .optional(),
-    /** Buildings' rooms furnished by hand (worldgen W13): a building's furniture in place of the pieces
+    /** Buildings' rooms furnished by hand: a building's furniture in place of the pieces
      *  its rooms were laid out with, for rooms of the size they were laid out at (the walls never move).
      *  Checked against the rooms when saved (`worldInteriorEditIssues`). */
     interiors: z
@@ -215,7 +213,7 @@ export const worldEditsSchema = z
             height: z.number().int().min(3).max(64),
             /** What the rooms were furnished as when furnished (a home, a tavern ...). */
             use: z.enum(WORLD_INTERIOR_USES).optional(),
-            /** Rooms drawn by hand (W13c, `editsVersion` 2): the walls, floor and doorways, one character per
+            /** Rooms drawn by hand (`editsVersion` 2): the walls, floor and doorways, one character per
              *  cell ("#" wall, "." floor, "d" a doorway between rooms, "D" the way out), in place of the
              *  laid-out rooms, at their own size (at most WORLD_HAND_ROOM_MAX each way). */
             ground: z
@@ -239,7 +237,7 @@ export const worldEditsSchema = z
       )
       .max(WORLD_EDITS_MAX_PEOPLE)
       .optional(),
-    /** Maps made by hand for places (map editor Phase 3): when a place has one, entering it opens this map
+    /** Maps made by hand for places: when a place has one, entering it opens this map
      *  instead of a generated one. Checked when saved (`worldMapEditIssues`). */
     maps: z
       .array(
@@ -279,7 +277,7 @@ export const worldEditsSchema = z
               )
               .max(WORLD_MAP_PROPS_MAX)
               .optional(),
-            /** Where people stand (B3): a named spot, who stands there, and the hours (from, up to but not
+            /** Where people stand: a named spot, who stands there, and the hours (from, up to but not
              *  including to; all day when left out). */
             spots: z
               .array(
@@ -320,7 +318,7 @@ export type WorldEditsInput = z.input<typeof worldEditsSchema>;
 export const worldPersonByHand = (id: string) => /-e\d+$/.test(id);
 
 /** A layer as saved: `editsVersion` 3 when it lays towns out freely (placed buildings, decorations, the new
- *  ground kinds) or holds maps of places or sites' locks, 2 when it holds rooms drawn by hand (W13c), so an older Engine refuses
+ *  ground kinds) or holds maps of places or sites' locks, 2 when it holds rooms drawn by hand, so an older Engine refuses
  *  it rather than misreading it; 1 otherwise, so a layer without them stays readable by older Engines. */
 export function worldEditsVersioned(edits: WorldEdits): WorldEdits {
   const freeTowns = edits.towns?.some(

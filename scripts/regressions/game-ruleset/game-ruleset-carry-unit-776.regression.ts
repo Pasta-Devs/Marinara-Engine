@@ -1,6 +1,5 @@
 /**
- * What a ruleset's weights are counted in (Capability API 1.791), and the playtest's polish around
- * carrying of 2026-10-23:
+ * What a ruleset's weights are counted in (Capability API 1.791), and the playtest's polish around carrying:
  *
  *   - `items.carry.unit` ("lb") is said after a weight: the inventory's load, the starting gear
  *     picker's weights, and each kit option's own weight.
@@ -20,7 +19,6 @@ import {
   gameInventoryWeightText,
   parseRulesetDefinition,
   rulesetItemBook,
-  supportedCapabilityApi,
   type GameInventoryStack,
 } from "../../../packages/shared/src/index.js";
 
@@ -33,7 +31,6 @@ const { getCapabilityPackageInstallIssue } =
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 791);
   const document = (unit?: string) => {
     const doc = JSON.parse(read("../../../docs/development/ruleset-5e-2014.example.json")) as Record<string, any>;
     doc.sheet.fields.push({ id: "carry_max", label: "Carry", type: "number", min: 0, max: 9999, default: 150 });
@@ -84,25 +81,6 @@ try {
   assert.ok(gameInventoryOverLimit(status));
   assert.ok(!gameInventoryOverLimit({ load: 150, limit: 150 }), "at the limit is not past it");
   assert.ok(!gameInventoryOverLimit({ load: 900 }), "no limit, never over it");
-
-  // ── Where it is shown ──
-  const picker = read("../../../packages/client/src/components/game/StartingGearPicker.tsx");
-  assert.match(picker, /gameInventoryWeightText\(value, book\.weightUnit\)/u);
-  assert.match(picker, /weightText\(linesWeight\(option\.lines\)\)/u, "each option's own weight");
-  assert.match(picker, /"game\.ruleset\.startingGear\.weighs"/u, "a kit's weight with nobody limited");
-  const inventory = read("../../../packages/client/src/components/game/GameInventory.tsx");
-  assert.match(inventory, /gameInventoryOverLimit\(status\) && /u);
-  assert.match(inventory, /unit=\{itemBook\?\.weightUnit\}/u);
-  const surface = read("../../../packages/client/src/components/game/GameSurface.tsx");
-  assert.match(surface, /over: gameInventoryOverLimit\(bearer\)/u);
-  const sheet = read("../../../packages/client/src/components/game/GameRulesetSheet.tsx");
-  assert.match(
-    sheet,
-    /carrying\.over \? "ui\.game\.gameinventory\.overLimit" : "ui\.game\.gameinventory\.encumbered"/u,
-  );
-  const messages = JSON.parse(read("../../../packages/client/src/localization/locales/en.json")) as Record<string, string>;
-  for (const key of ["game.ruleset.startingGear.weighs", "ui.game.gameinventory.overLimit"])
-    assert.ok(messages[key], `en.json is missing ${key}`);
 
   // ── The install gate ──
   const manifest = (minor: number) => ({

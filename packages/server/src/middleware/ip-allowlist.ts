@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Middleware: IP Allowlist
-// ──────────────────────────────────────────────
 // Set IP_ALLOWLIST env var to a comma-separated list of allowed IPs or CIDRs.
 // Examples:
 //   IP_ALLOWLIST=192.168.1.100
@@ -40,7 +38,7 @@ import {
 } from "./host-validation.js";
 import { recordRefusal } from "./refused-devices.js";
 
-// ── CIDR helpers ──
+// CIDR helpers
 
 interface CIDREntry {
   /** 4 bytes for IPv4, 16 bytes for IPv6 */
@@ -151,10 +149,10 @@ function matchesCIDR(ipBytes: number[], cidr: CIDREntry): boolean {
   return true;
 }
 
-// ── Loopback CIDRs (always allowed) ──
+// Loopback CIDRs (always allowed)
 const LOOPBACK_CIDRS: CIDREntry[] = [parseCIDR("127.0.0.0/8")!, parseCIDR("::1")!];
 
-// ── Specific interface CIDRs used by the Tailscale / Docker bypass ──
+// Specific interface CIDRs used by the Tailscale / Docker bypass
 // Tailscale assigns Tailnet peer IPs from the CGNAT block 100.64.0.0/10.
 // Docker's default bridge networks live within 172.16.0.0/12.
 const TAILSCALE_CIDR = parseCIDR("100.64.0.0/10")!;
@@ -314,7 +312,7 @@ function isDockerCompatibilityNetworkIp(
   return Boolean(bytes && parsedInterfaceCidrs.some((entry) => matchesCIDR(bytes, entry.cidr)));
 }
 
-// ── Private / non-routable network CIDRs ──
+// Private / non-routable network CIDRs
 // Used by the safe-by-default Basic Auth lockdown to avoid breaking
 // LAN, Docker bridge, Kubernetes pod, and Tailscale traffic when no
 // auth is configured. Public IPs are NOT in this list.
@@ -365,7 +363,7 @@ function getPrivateNetworkCidrs(): CIDREntry[] {
   return cachedPrivateNetworks.entries;
 }
 
-// ── Build allowlist on startup ──
+// Build allowlist on startup
 
 function buildAllowlist(raw: string | null): CIDREntry[] | null {
   if (!raw) return null; // no restriction
@@ -462,7 +460,7 @@ export function isTrustedAuthProxyIp(ip: string): boolean {
   return Boolean(bytes && getTrustedAuthProxies().some((entry) => matchesCIDR(bytes, entry)));
 }
 
-// ── Reusable predicates (shared with basic-auth) ──
+// Reusable predicates (shared with basic-auth)
 
 /** True if the given IP string is a loopback address. */
 /**
@@ -998,7 +996,7 @@ export function isTrustedInterfaceRequest(
   return policy.trustedInterface;
 }
 
-// ── Fastify onRequest hook ──
+// Fastify onRequest hook
 
 export function ipAllowlistHook(request: FastifyRequest, reply: FastifyReply, done: () => void) {
   const allowlist = getAllowlist();

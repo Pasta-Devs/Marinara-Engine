@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Service: Passive Perception Hints
 //
 // Deterministically generates environmental hints
@@ -6,7 +5,6 @@
 // the current game state. These are injected into
 // the GM context so the GM can weave them into
 // narration without an extra LLM call.
-// ──────────────────────────────────────────────
 
 export interface PerceptionContext {
   /** Player's Perception skill modifier (from playerStats.skills) */
@@ -25,7 +23,7 @@ export interface PerceptionContext {
   presentNpcNames: string[];
   /** Current danger level (0-1, higher = more dangerous area) */
   dangerLevel?: number;
-  /** The setting's own scenes (worldgen W6d): a place named like one of them reads as the battlefield it
+  /** The setting's own scenes: a place named like one of them reads as the battlefield it
    *  is like, so a "megablock corridor" is somewhere enclosed and a "neon street" somewhere crowded. */
   scenes?: ReadonlyArray<{ label: string; like: string }>;
 }
@@ -47,7 +45,7 @@ export interface PerceptionHint {
   category: "environmental" | "social" | "danger" | "hidden";
 }
 
-// ── Hint generation tables ──
+// Hint generation tables
 
 const ENVIRONMENTAL_HINTS: Array<{ trigger: (ctx: PerceptionContext) => boolean; dc: number; text: string }> = [
   {

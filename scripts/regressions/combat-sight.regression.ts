@@ -1,5 +1,5 @@
 /**
- * Line of sight on the combat board (combat C6a): one sight test for every fight.
+ * Line of sight on the combat board: one sight test for every fight.
  *
  *   - Symmetric on any board, and only a wall or a mountain blocks it: water, woods and ruins are seen
  *     across, and neighbours always see each other.

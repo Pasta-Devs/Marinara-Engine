@@ -1,13 +1,12 @@
-// ──────────────────────────────────────────────
 // DeviceDetail — the "On this device" engines in the Connections panel (decisions 32 + 33): Local Model, Text to
 // Speech and Speech to Text. A row in the list once set up, and a detail page with the same anatomy as a
 // Connection's: hero with state, labelled actions, one facts card, then the engine's own controls.
-// ──────────────────────────────────────────────
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { BrainCircuit, HardDriveDownload, Link, Power, PowerOff, RefreshCw, Settings2, Trash2 } from "lucide-react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   BUILTIN_TTS_SOURCE,
   LOCAL_SIDECAR_CONNECTION_ID,
@@ -230,11 +229,7 @@ export function useDeviceEngines(): DeviceEngine[] {
         fix: {
           label: t("connections.device.load"),
           run: () =>
-            void sidecar
-              .loadModel()
-              .catch((error: unknown) =>
-                toast.error(error instanceof Error ? error.message : t("connections.device.loadFailed")),
-              ),
+            void sidecar.loadModel().catch((error: unknown) => toastError(error, t("connections.device.loadFailed"))),
         },
       });
     } else {
@@ -403,7 +398,7 @@ function LocalModelDetail() {
 
       toast.success(localizeUi("connections.device.trackersAssigned"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("connections.device.trackersFailed"));
+      toastError(error, localizeUi("connections.device.trackersFailed"));
     } finally {
       setAssigningTrackers(false);
     }
@@ -421,7 +416,7 @@ function LocalModelDetail() {
         toast.success(localizeUi("connections.device.modelLoaded"));
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("connections.device.loadFailed"));
+      toastError(error, localizeUi("connections.device.loadFailed"));
     } finally {
       setChangingModelLoadState(false);
     }
@@ -433,7 +428,7 @@ function LocalModelDetail() {
     try {
       await restartRuntime();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("connections.device.retryFailed"));
+      toastError(error, localizeUi("connections.device.retryFailed"));
     } finally {
       setRetrying(false);
     }
@@ -681,7 +676,7 @@ export function LocalWhisper() {
       await deleteSpeechModel();
       toast.success(localizeUi("connections.device.whisper.deleted"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("connections.device.whisper.deleteFailed"));
+      toastError(error, localizeUi("connections.device.whisper.deleteFailed"));
     } finally {
       setDeletingSpeechModel(false);
     }

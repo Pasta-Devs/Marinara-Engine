@@ -26,7 +26,7 @@ References: [OpenAI agent instructions](https://learn.chatgpt.com/docs/agent-con
 ## Expected Completion and Authorization
 
 - Carry the requested work through implementation, appropriate validation, review fixes and the authorized publication steps. Do not stop at a plan, a clean local review, or a local commit when the user has asked for a PR.
-- Do not run CodeRabbit locally or upload branch changes to an outside review service. CodeRabbit's review on the pull request is the repository's review; Dottore reviews in its place while CodeRabbit is rate limited. Either sets the required **Dottore Review** status (see [CodeRabbit and Dottore](.github/dottore-review/README.md#coderabbit-and-dottore)).
+- CodeRabbit's review on the pull request is the repository's review; Dottore reviews in its place while CodeRabbit is rate limited. Either sets the required **Dottore Review** status (see [CodeRabbit and Dottore](.github/dottore-review/README.md#coderabbit-and-dottore)).
 - A request to publish or update a PR covers the necessary feature-branch commit/push, PR creation/update and transition to ready for review. Reuse that authorization across turns. Do not infer authorization to merge, promote to `main`, deploy or release.
 - Ask only for missing decisions that materially block the task or for actions outside its authorized scope. A previously agreed phase does not need another phase-approval question. Current maintainer instructions override default workflow or skill guidance within the platform's instruction hierarchy.
 - Report what was completed and verified, link the PR, and identify real remaining blockers. Do not imply that queued, skipped or pending checks passed.

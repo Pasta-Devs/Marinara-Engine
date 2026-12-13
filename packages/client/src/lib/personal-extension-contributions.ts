@@ -1,5 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 import {
+  isJsonRecord,
   PERSONAL_EXTENSION_CONTRIBUTION_KINDS,
   PERSONAL_EXTENSION_CONTRIBUTION_POSITIONS,
   PERSONAL_EXTENSION_CONTRIBUTION_SURFACES,
@@ -41,10 +42,6 @@ let activePanelKey: string | null = null;
 let nextOrder = 0;
 let snapshot: ContributionSnapshot = { contributions, activePanelKey };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
 function boundedString(value: unknown, maxLength: number, options: { required?: boolean; trim?: boolean } = {}) {
   if (value === undefined && !options.required) return undefined;
   if (typeof value !== "string") return null;
@@ -63,7 +60,7 @@ function finiteNumber(value: unknown) {
 }
 
 function normalizeUiElement(value: unknown): PersonalExtensionUiElement | null {
-  if (!isRecord(value) || typeof value.kind !== "string" || !uiElementKinds.has(value.kind)) return null;
+  if (!isJsonRecord(value) || typeof value.kind !== "string" || !uiElementKinds.has(value.kind)) return null;
   if (value.kind === "spacer") return { kind: "spacer" };
   if (value.kind === "heading" || value.kind === "text" || value.kind === "pre") {
     const text = boundedString(value.text, PERSONAL_EXTENSION_UI_LIMITS.textLength, { required: true });
@@ -85,7 +82,7 @@ function normalizeUiElement(value: unknown): PersonalExtensionUiElement | null {
     const options: Array<{ value: string; label: string }> = [];
     const optionValues = new Set<string>();
     for (const rawOption of value.options) {
-      if (!isRecord(rawOption)) return null;
+      if (!isJsonRecord(rawOption)) return null;
       const optionValue = boundedString(rawOption.value, PERSONAL_EXTENSION_UI_LIMITS.labelLength, {
         required: true,
       });
@@ -200,7 +197,7 @@ function uiElementTextLength(element: PersonalExtensionUiElement) {
 }
 
 export function normalizePersonalExtensionContribution(value: unknown): PersonalExtensionContributionDescriptor | null {
-  if (!isRecord(value)) return null;
+  if (!isJsonRecord(value)) return null;
   if (value.kind === "command") {
     const parsed = personalExtensionCommandContributionSchema.safeParse(value);
     return parsed.success ? parsed.data : null;

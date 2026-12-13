@@ -1,10 +1,7 @@
-// ──────────────────────────────────────────────
 // Pure storage-health banner state derivation (#10340)
-// ──────────────────────────────────────────────
 
-import type { StorageHealthStatus, StorageHealthSummary } from "@marinara-engine/shared";
+import type { StorageHealthSummary } from "@marinara-engine/shared";
 
-export type { StorageHealthStatus, StorageHealthSummary };
 export type StorageHealthInfo = StorageHealthSummary;
 
 export type StorageBannerState =

@@ -1,13 +1,11 @@
-// ──────────────────────────────────────────────
-// Routes: Global Gallery (profile-wide images + flat folders)
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
-import { existsSync, mkdirSync, unlinkSync } from "fs";
-import { writeFile } from "fs/promises";
-import { basename, join, extname } from "path";
+import { existsSync, mkdirSync, unlinkSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
+import { basename, join, extname } from "node:path";
 import { createGlobalGalleryStorage } from "../services/storage/global-gallery.storage.js";
 import { newId } from "../utils/id-generator.js";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { assertInsideDir, isAllowedImageBuffer } from "../utils/security.js";
 import { logger } from "../lib/logger.js";
 import { resolveFlatMediaFile, sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
@@ -20,7 +18,7 @@ import {
 } from "../services/image/gallery-file-lifecycle.js";
 import { notFound } from "../utils/not-found.js";
 
-const GLOBAL_GALLERY_ROOT = join(DATA_DIR, "gallery", "global");
+const GLOBAL_GALLERY_ROOT = dataPath(DATA_DIR, "globalGallery");
 const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 const GALLERY_UPLOAD_MAX_BYTES = 20 * 1024 * 1024;
 const CUSTOM_NAME_RE = /^[a-z0-9_]{1,32}$/;
@@ -51,7 +49,7 @@ function isValidCustomDimension(value: unknown, max: number): value is number {
 export async function globalGalleryRoutes(app: FastifyInstance) {
   const storage = createGlobalGalleryStorage(app.db);
 
-  // ── Folders ──
+  // Folders
 
   app.get("/folders", async () => {
     return storage.listFolders();
@@ -81,7 +79,7 @@ export async function globalGalleryRoutes(app: FastifyInstance) {
     return { success: true };
   });
 
-  // ── Images ──
+  // Images
 
   // ?folderId=<id> filters to a folder; ?folderId=root (or empty) filters to unfiled; omitted = all
   app.get<{ Querystring: { folderId?: string } }>("/", async (req) => {

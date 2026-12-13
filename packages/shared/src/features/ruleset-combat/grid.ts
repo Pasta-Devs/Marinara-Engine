@@ -236,7 +236,7 @@ export function rulesetCellCover(grid: TacticalGrid, cell: RulesetCombatCell): n
   return (terrain === undefined ? undefined : TERRAIN_DATA[terrain]?.defenseBonus) ?? 0;
 }
 
-/** What one step on foot from a cell into its neighbour costs (combat C6b): entering it, and one more to
+/** What one step on foot from a cell into its neighbour costs: entering it, and one more to
  *  climb a level; null for a step of two levels or more either way, which nobody walks. */
 export function rulesetStepCost(grid: TacticalGrid, from: RulesetCombatCell, to: RulesetCombatCell): number | null {
   const climb = climbCost(grid, from, to);
@@ -692,7 +692,7 @@ export function rulesetMoveStep(
   return best;
 }
 
-/** Whether one cell can see another: the Engine's one sight test (combat C6), which a wall or a mountain
+/** Whether one cell can see another: the Engine's one sight test, which a wall or a mountain
  *  blocks and water does not. Symmetric, so the two always see each other or never do. */
 export function rulesetLineOfSight(grid: TacticalGrid, a: RulesetCombatCell, b: RulesetCombatCell): boolean {
   return hasLineOfSight(grid, a, b);
@@ -1040,7 +1040,7 @@ function coneCells(
   return cells;
 }
 
-// ── Moving ──
+// Moving
 
 /** The best melee attack this combatant has: the one with the most damage behind it that reaches
  *  rather than carries. Something thrown counts, because a thrown weapon is still swung in hand.
@@ -1576,7 +1576,7 @@ export function rulesetPushPath(
     ) {
       break;
     }
-    // Height (combat C6b): nobody is shoved up a step of two levels or more, and somebody shoved off one
+    // Height: nobody is shoved up a step of two levels or more, and somebody shoved off one
     // falls, and lies where they land.
     const rise = elevationAt(grid, x, y) - elevationAt(grid, at.x, at.y);
     if (rise > 1) break;
@@ -1632,7 +1632,7 @@ export function rulesetWalkingDistances(
     for (const at of buckets[cost] ?? []) {
       if (best.get(`${at.x},${at.y}`) !== cost) continue;
       // Walked the other way: stepping from the neighbour INTO `at` costs what entering `at` does, and
-      // what climbing up to it does (combat C6b), which is not the same both ways.
+      // what climbing up to it does, which is not the same both ways.
       for (const [dx, dy] of STEPS) {
         const x = at.x + dx;
         const y = at.y + dy;

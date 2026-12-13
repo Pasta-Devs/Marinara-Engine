@@ -19,7 +19,7 @@ import { Sparkles, MessageCircle, Edit3, X, Play, UserMinus } from "lucide-react
 
 /**
  * The actions under an expanded row. The row already runs its Enter action, so the expansion offers
- * only the others (D3): an "Edit character" chip under a row whose Enter edits is the same door twice.
+ * only the others: an "Edit character" chip under a row whose Enter edits is the same door twice.
  */
 export function buildOmnibarPreviewActions(
   previewResult: RankedOmnibarResult,
@@ -125,7 +125,7 @@ export function buildOmnibarPreviewActions(
   if (previewResult.category === "lorebook") {
     const inActiveChat = Boolean(activeChat && attachedResultIds.has(previewResult.id));
     // Enter on the row itself attaches (or is a no-op) rather than
-    // editing (O4 item 1), so editing always stays a dedicated action here.
+    // editing, so editing always stays a dedicated action here.
     const editAction = {
       label: t("commandCenter.actions.editLorebook", "Edit lorebook"),
       icon: Edit3,

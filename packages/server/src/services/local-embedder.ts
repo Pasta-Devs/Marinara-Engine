@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Service: Local Embedder
-// ──────────────────────────────────────────────
 // Runs a small sentence-transformer model (all-MiniLM-L6-v2, ~23MB)
 // locally via ONNX Runtime for zero-cost, zero-config embeddings.
 //
@@ -11,16 +9,18 @@
 //
 // The model is downloaded once from HuggingFace Hub on first use
 // and cached in data/models/.
-import { existsSync } from "fs";
-import { createRequire } from "module";
-import { availableParallelism } from "os";
-import { dirname, join } from "path";
+import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
+import { availableParallelism } from "node:os";
+import { dirname, join } from "node:path";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { logger } from "../lib/logger.js";
+import { getHostCapabilities } from "../platform/host.js";
 
 const MODEL_ID = "Xenova/all-MiniLM-L6-v2";
-const CACHE_DIR = join(DATA_DIR, "models");
-const isLite = process.env.MARINARA_LITE === "true" || process.env.MARINARA_LITE === "1";
+const CACHE_DIR = dataPath(DATA_DIR, "models");
+const hasLocalModels = getHostCapabilities().localModels;
 const require = createRequire(import.meta.url);
 
 // Singleton state
@@ -60,7 +60,7 @@ function hasNativeOnnxRuntimeBinding(): boolean {
  */
 async function getPipeline(): Promise<any> {
   if (pipeline) return pipeline;
-  if (isLite) return null;
+  if (!hasLocalModels) return null;
   if (loadFailed) return null;
   if (!hasNativeOnnxRuntimeBinding()) {
     loadFailed = true;
@@ -148,7 +148,7 @@ export async function localEmbed(texts: string[], signal?: AbortSignal): Promise
  * Check if the local embedder is available (model loaded or loadable).
  */
 export function isLocalEmbedderAvailable(): boolean {
-  if (isLite) return false;
+  if (!hasLocalModels) return false;
   if (loadFailed) return false;
   return hasNativeOnnxRuntimeBinding();
 }

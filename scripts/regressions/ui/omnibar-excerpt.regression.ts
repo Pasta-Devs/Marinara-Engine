@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { omnibarExcerptAroundMatch } from "../../../packages/client/src/lib/omnibar-results.js";
 
-// Slice 86: the excerpt starts at most 24 characters before the first match, at a word boundary, with a leading ….
+// The excerpt starts at most 24 characters before the first match, at a word boundary, with a leading ….
 const long = "The cellar door stayed shut all night, and nothing in the old lighthouse moved until the rain came back.";
 const cut = omnibarExcerptAroundMatch(long, "rain");
 assert.ok(cut.startsWith("…"), "a cut excerpt starts with a leading ellipsis");

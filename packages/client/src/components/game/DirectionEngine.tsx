@@ -1,23 +1,14 @@
-// ──────────────────────────────────────────────
 // Game: Cinematic Direction Engine
 //
 // Renders visual overlays driven by [direction: ...] commands.
 // Each direction maps to a CSS-driven effect applied as a layer
 // over the game viewport.
-// ──────────────────────────────────────────────
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, type CSSProperties } from "react";
 import type { DirectionCommand } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { getBackgroundBlurStyle } from "../../lib/backgrounds";
 
 /** Cross-fading background layer — renders two stacked layers and transitions between them. */
-function getBackgroundBlurStyle(blurPx: number): Pick<CSSProperties, "filter" | "transform"> {
-  if (blurPx <= 0) return {};
-  return {
-    filter: `blur(${blurPx}px)`,
-    transform: `scale(${Math.min(1.08, 1 + blurPx * 0.0025)})`,
-  };
-}
-
 function CrossfadeBackground({ url, blurPx = 0 }: { url?: string; blurPx?: number }) {
   const [layers, setLayers] = useState<{ front: string | null; back: string | null; fading: boolean }>({
     front: url ?? null,
@@ -208,7 +199,7 @@ export function DirectionEngine({
   );
 }
 
-// ── Individual Effect Overlay ──
+// Individual Effect Overlay
 
 function EffectOverlay({ effect }: { effect: ActiveEffect }) {
   const { command } = effect;
@@ -295,7 +286,7 @@ function EffectOverlay({ effect }: { effect: ActiveEffect }) {
     }
 
     case "screen_shake":
-      // Handled via content style (buildContentStyle), not overlay
+      // Handled via content style (buildVisualStyle), not overlay
       return null;
 
     case "color_grade": {
@@ -419,7 +410,7 @@ function EffectOverlay({ effect }: { effect: ActiveEffect }) {
   }
 }
 
-// ── Helpers ──
+// Helpers
 
 const COLOR_GRADE_PRESETS: Record<string, string> = {
   warm: "sepia(0.3) saturate(1.2)",

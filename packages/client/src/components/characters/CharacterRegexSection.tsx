@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Character Regex Scripts — scoped-regex manager for the Advanced tab.
 // Lists, creates, edits, deletes, imports and exports the regex scripts that
 // target THIS character. These scripts are intentionally kept off the global
 // Presets → Regexes list; they apply only when a chat's "Scoped Regex Scripts"
 // mode includes this character.
-// ──────────────────────────────────────────────
 import { useCallback, useMemo, useState, type ChangeEvent } from "react";
 import { toast } from "sonner";
 import { Download, Pencil, Plus, Regex, Trash2, Upload } from "lucide-react";
@@ -19,176 +17,20 @@ import { useUIStore } from "../../stores/ui.store";
 import { hasEditorLeaveHandler } from "../../lib/editor-leave";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { downloadJsonFile } from "../../lib/download-json";
-import { getFolderImportEntries, isPatternSafe, type RegexApplyMode } from "@marinara-engine/shared";
-import { ApiError } from "../../lib/api-client";
+import { isPatternSafe } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
-import { regexImportSkipReason } from "../panels/PresetsPanel";
+import {
+  createRegexScriptExport,
+  describeImportError,
+  getNextRegexOrderBase,
+  getRegexImportEntries,
+  getUnsupportedStRegexPlacements,
+  normalizeRegexImportEntry,
+  parseStringArray,
+  regexImportSkipReason,
+} from "../../lib/regex-script-transfer";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
-
-// ── IO helpers (mirror the regex export/import format used by the Presets panel) ──
-function parseBooleanValue(value: unknown, fallback = true) {
-  if (typeof value === "boolean") return value;
-  if (typeof value === "string") return value === "true" || value === "1";
-  return fallback;
-}
-
-function parseStringArray(value: unknown): string[] {
-  const parsed = (() => {
-    if (Array.isArray(value)) return value;
-    if (typeof value !== "string") return [];
-    try {
-      const json = JSON.parse(value);
-      return Array.isArray(json) ? json : [];
-    } catch {
-      return [];
-    }
-  })();
-  return parsed.filter((item): item is string => typeof item === "string");
-}
-
-function parseNullableNumber(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && value.trim()) {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
-  }
-  return null;
-}
-
-function isRegexApplyMode(value: unknown): value is RegexApplyMode {
-  return value === "prompt" || value === "display" || value === "both";
-}
-
-function looksLikeSillyTavernRegex(entry: Record<string, unknown>): boolean {
-  return (
-    typeof entry.scriptName === "string" ||
-    (Array.isArray(entry.placement) && entry.placement.some((placement) => typeof placement === "number")) ||
-    "markdownOnly" in entry ||
-    "markdown_only" in entry ||
-    "onlyFormatDisplay" in entry
-  );
-}
-
-function readRegexApplyMode(entry: Record<string, unknown>): RegexApplyMode {
-  if (isRegexApplyMode(entry.applyMode)) return entry.applyMode;
-  const promptOnly =
-    parseBooleanValue(entry.promptOnly, false) ||
-    parseBooleanValue(entry.prompt_only, false) ||
-    parseBooleanValue(entry.onlyFormatPrompt, false);
-  const markdownOnly =
-    parseBooleanValue(entry.markdownOnly, false) ||
-    parseBooleanValue(entry.markdown_only, false) ||
-    parseBooleanValue(entry.onlyFormatDisplay, false);
-  if (promptOnly && !markdownOnly) return "prompt";
-  if (markdownOnly && !promptOnly) return "display";
-  if (looksLikeSillyTavernRegex(entry)) return "both";
-  return promptOnly ? "prompt" : "display";
-}
-
-function isJsonRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
-// Scoped exports omit targetCharacterIds — the importer re-scopes to the target character.
-function serializeRegexScript(script: RegexScriptRow) {
-  return {
-    name: script.name,
-    enabled: parseBooleanValue(script.enabled),
-    findRegex: script.findRegex,
-    replaceString: script.replaceString,
-    trimStrings: parseStringArray(script.trimStrings),
-    trimScope: script.trimScope === "match" ? ("match" as const) : ("result" as const),
-    placement: parseStringArray(script.placement),
-    flags: script.flags,
-    promptOnly: parseBooleanValue(script.promptOnly, false),
-    applyMode: isRegexApplyMode(script.applyMode)
-      ? script.applyMode
-      : readRegexApplyMode(script as unknown as Record<string, unknown>),
-    targetPromptPresetIds: parseStringArray(script.targetPromptPresetIds),
-    order: script.order,
-    minDepth: script.minDepth,
-    maxDepth: script.maxDepth,
-  };
-}
-
-function describeImportError(error: unknown): string {
-  if (error instanceof ApiError && isJsonRecord(error.payload)) {
-    const details = error.payload.details ?? error.payload.issues;
-    if (Array.isArray(details)) {
-      const messages = details
-        .map((issue) => {
-          if (!isJsonRecord(issue) || typeof issue.message !== "string") return null;
-          const path = Array.isArray(issue.path) ? issue.path.join(".") : "";
-          return path ? `${path}: ${issue.message}` : issue.message;
-        })
-        .filter((message): message is string => !!message);
-      if (messages.length > 0) return messages[0]!;
-    }
-  }
-  if (error instanceof Error && error.message) return error.message;
-  return "Failed to import";
-}
-
-function getNextRegexOrderBase(regexScripts: RegexScriptRow[] | undefined) {
-  return (regexScripts ?? []).reduce((maxOrder, script) => Math.max(maxOrder, script.order), -1) + 1;
-}
-
-function getUnsupportedStRegexPlacements(entry: unknown): number[] {
-  if (!isJsonRecord(entry) || !Array.isArray(entry.placement)) return [];
-  return entry.placement.filter(
-    (placement): placement is number =>
-      typeof placement === "number" && placement !== 0 && placement !== 1 && placement !== 2,
-  );
-}
-
-function normalizeRegexImportEntry(entry: unknown, fallbackOrder: number) {
-  if (!isJsonRecord(entry)) return null;
-  const name =
-    typeof entry.name === "string" ? entry.name : typeof entry.scriptName === "string" ? entry.scriptName : "";
-  let findRegex = typeof entry.findRegex === "string" ? entry.findRegex : "";
-  let flags = typeof entry.flags === "string" ? entry.flags : "gi";
-  const delimited = findRegex.match(/^\/(.+)\/([dgimsuy]*)$/s);
-  if (delimited) {
-    findRegex = delimited[1] ?? "";
-    flags = delimited[2] || "g";
-  }
-  if (!name || !findRegex) return null;
-
-  const stPlacementMap: Record<number, string> = { 0: "ai_output", 1: "user_input", 2: "ai_output" };
-  const rawPlacement = Array.isArray(entry.placement) ? entry.placement : [];
-  const mappedPlacement = rawPlacement
-    .map((placementValue) => (typeof placementValue === "number" ? stPlacementMap[placementValue] : placementValue))
-    .filter(
-      (placementValue): placementValue is string => placementValue === "ai_output" || placementValue === "user_input",
-    );
-  // A SillyTavern script that runs only on slash commands, World Info or reasoning has nothing to run on here.
-  if (rawPlacement.length > 0 && mappedPlacement.length === 0) return null;
-
-  // SillyTavern trims only the matched text; Marinara's own exports say which rule they use.
-  const trimScope =
-    entry.trimScope === "match" || entry.trimScope === "result"
-      ? entry.trimScope
-      : looksLikeSillyTavernRegex(entry) || !("promptOnly" in entry || "applyMode" in entry)
-        ? "match"
-        : "result";
-  return {
-    name,
-    enabled: parseBooleanValue(entry.enabled, entry.disabled === undefined ? true : !parseBooleanValue(entry.disabled)),
-    findRegex,
-    replaceString: typeof entry.replaceString === "string" ? entry.replaceString : "",
-    trimStrings: parseStringArray(entry.trimStrings),
-    trimScope,
-    placement: mappedPlacement.length > 0 ? mappedPlacement : ["ai_output"],
-    flags,
-    promptOnly: readRegexApplyMode(entry) === "prompt",
-    applyMode: readRegexApplyMode(entry),
-    targetPromptPresetIds: parseStringArray(entry.targetPromptPresetIds),
-    order: typeof entry.order === "number" ? fallbackOrder + entry.order : fallbackOrder,
-    minDepth: parseNullableNumber(entry.minDepth),
-    maxDepth: parseNullableNumber(entry.maxDepth),
-  };
-}
 
 export function CharacterRegexSection({
   characterId,
@@ -254,12 +96,7 @@ export function CharacterRegexSection({
         .replace(/[^a-z0-9_-]+/gi, "-")
         .toLowerCase() || "character";
     void downloadJsonFile(
-      {
-        kind: "marinara.regex-scripts",
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        regexScripts: scopedScripts.map(serializeRegexScript),
-      },
+      createRegexScriptExport(scopedScripts, { withCharacterIds: false }),
       `${safeName}-regexes.json`,
     ).then((saveStatus) => {
       if (saveStatus === "saved")
@@ -283,7 +120,7 @@ export function CharacterRegexSection({
       try {
         const text = await file.text();
         const parsed = JSON.parse(text);
-        const entries = getFolderImportEntries(parsed, ["regexScripts", "regexes", "scripts"]);
+        const entries = getRegexImportEntries(parsed);
         if (entries.length === 0) throw new Error("No regex scripts found in file");
 
         let imported = 0;

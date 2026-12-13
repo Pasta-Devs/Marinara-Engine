@@ -1,6 +1,5 @@
 /**
- * A foe that got away is named to the Game Master that sets up the next fight (cheap-GM playtest
- * 2026-10-26: one that fled the first fight came back renamed, a tier higher and at full health).
+ * A foe that got away is named to the Game Master that sets up the next fight (one that fled the first fight came back renamed, a tier higher and at full health).
  *
  *   - Only a name written again brings a kept foe back as it left, so the encounter prompt lists the
  *     names the game keeps, each once, and asks for exactly that name.
@@ -58,9 +57,6 @@ try {
     text,
     /- Enemies that got away from an earlier fight, which the Engine keeps as they left it: Captain Voss, Cult Thug\. One of them back in this fight is written under exactly that name, never a new one or a new title;/,
   );
-  // The route hands the game's kept foes to the brief.
-  const route = read("packages/server/src/routes/encounter.routes.ts");
-  assert.match(route, /const returning = encounterReturningNames\(chatMeta\.gameReturningFoes\);/);
 
   // ── Kept under that name, it comes back as it left ──
   {

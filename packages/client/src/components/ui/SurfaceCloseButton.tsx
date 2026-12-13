@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Close (✕) for full-page surfaces: leaves every open surface at once, straight to the chat or Home.
 // Shown when Back leads somewhere else first (another surface or the panel it was opened from), so a single surface
 // opened from the chat or Home keeps just the Back button.
-// ──────────────────────────────────────────────
 import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { requestCloseAllSurfaces } from "../../lib/back-layers";

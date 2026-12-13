@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Modal: Import Lorebook (JSON / Markdown / CSV / ZIP)
-// ──────────────────────────────────────────────
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { createDecisionImportTracker } from "../../lib/decision-import-notice";

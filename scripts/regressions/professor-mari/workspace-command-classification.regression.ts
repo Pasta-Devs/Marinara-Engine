@@ -23,7 +23,7 @@ assert.equal(
   }),
   true,
 );
-// F6: the direct-JSON compatibility recovery parser (isAppDataActionName) must recognize the
+// The direct-JSON compatibility recovery parser (isAppDataActionName) must recognize the
 // instruction.* family, or a small/custom model's bare {"action":"instruction.get",...} is dropped
 // instead of normalized to app_data. Pin the regex directly (isMutatingWorkspaceCommand bypasses
 // the recovery path, so it can't catch a regression at that anchor).

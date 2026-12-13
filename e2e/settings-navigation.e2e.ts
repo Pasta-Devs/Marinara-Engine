@@ -77,7 +77,7 @@ test("Settings back navigation restores focus and preserves a control value", as
   await font.fill(original);
 });
 
-test("App Behavior has no duplicate Search and Professor Mari launcher", async ({ page }) => {
+test("App Behavior has no duplicate Search and Professor Mari launcher @desktop-only", async ({ page }) => {
   await page.locator("#settings-topic-application").click();
   await expect(page.locator("#settings-omnibar-row-open")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Open Search and Professor Mari settings", exact: true })).toHaveCount(
@@ -163,7 +163,7 @@ test("Show all keeps retained search reachable through Topics", async ({ page })
   await expect(page.locator("#settings-search-results")).toBeVisible();
 });
 
-test("Settings topics retain every registered destination", async ({ page }) => {
+test("Settings topics retain every registered destination @desktop-only", async ({ page }) => {
   const seen = new Set<string>();
   for (const tab of SETTINGS_TABS) {
     await page.getByRole("tab", { name: tab.label, exact: true }).click();

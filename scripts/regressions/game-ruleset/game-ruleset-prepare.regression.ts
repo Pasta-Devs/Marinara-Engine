@@ -1,5 +1,5 @@
 /**
- * The Game Master's `prepare` sheet command (playtest 2026-10-26: a cleric "swapping Sanctuary for
+ * The Game Master's `prepare` sheet command (a cleric "swapping Sanctuary for
  * Detect Magic" after a long rest had no command to write, and the ritual Detect Magic was then
  * refused as unknown-entry).
  *

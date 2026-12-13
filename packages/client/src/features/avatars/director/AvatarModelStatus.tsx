@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar director: the local emotion model's download, on the avatar agents' pages (lane: director)
-// ──────────────────────────────────────────────
 // Shows whether the mood reader is downloaded, its download progress and a failed download. The download itself
 // starts on its own when a Roleplay chat with the agent on opens (avatar-director.ts), so there is nothing to click.
 import { useTranslation } from "react-i18next";

@@ -1,11 +1,10 @@
-// ──────────────────────────────────────────────
 // Selection bar extras for the Lorebooks panel:
 // "Enable" and "Disable" for the selected lorebooks,
 // with an Undo on the notice (like the folder switch).
-// ──────────────────────────────────────────────
 import { useCallback } from "react";
 import { Power, PowerOff } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../../lib/error-text";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useSetLorebooksEnabled } from "../../../hooks/use-lorebooks";
 
@@ -18,10 +17,7 @@ export function LorebookSelectionEnableActions({ selectedIds }: LorebookSelectio
   const setEnabled = useSetLorebooksEnabled();
 
   const showError = useCallback(
-    (error: unknown) =>
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.panels.lorebookspanel.couldNotSwitchLorebooks"),
-      ),
+    (error: unknown) => toastError(error, localizeUi("ui.panels.lorebookspanel.couldNotSwitchLorebooks")),
     [localizeUi],
   );
 

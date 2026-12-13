@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Runtime diagnostics snapshot (admin, read-only)
-// ──────────────────────────────────────────────
 // The privileged companion to the public /api/health reply. /api/health already
 // serves the version and build, the memory snapshot, each package's registry
 // status and, to callers who could open the app, the sidecars, so none of that
@@ -41,7 +39,6 @@ export function collectProcessDiagnostics() {
   };
 }
 
-export type { StorageHealthStatus, StorageHealthSummary };
 export type StorageHealthSection = StorageHealthSummary;
 
 /**

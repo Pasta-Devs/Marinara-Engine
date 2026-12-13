@@ -1,6 +1,8 @@
 import { randomBytes, createHash, scrypt, timingSafeEqual, X509Certificate } from "node:crypto";
 import { promisify } from "node:util";
 import {
+  base64ToBytes,
+  bytesToBase64Url,
   characterDataSchema,
   createChatSchema,
   multiplayerInviteSchema,
@@ -197,7 +199,7 @@ export class MultiplayerService {
   setFightBridge(bridge: RoomFightBridge) {
     this.fights = bridge;
   }
-  /** The room's players other than the host not connected now (2026-10-27): their characters fight on
+  /** The room's players other than the host not connected now: their characters fight on
    *  their own, as nobody is there to answer for them. Empty for any chat this Engine does not host. */
   fightAbsent(chatId: string): ReadonlySet<string> {
     const host = this.host;
@@ -522,9 +524,9 @@ export class MultiplayerService {
           })
         : null;
     this.live(host);
-    // A guest is shown the room's fight as theirs to play (2026-10-27); the host plays it on their own
+    // A guest is shown the room's fight as theirs to play; the host plays it on their own
     // screen, which this tells a fight is on. Read from the fight itself, not only the game's state, which
-    // may not say combat yet while the party is set down (laptop room playtest 2026-10-27).
+    // may not say combat yet while the party is set down.
     let fight = null;
     if (game && this.fights) {
       const viewer = forLocalHost ? { host: true } : { host: false, participantId };
@@ -751,8 +753,7 @@ export class MultiplayerService {
     if (action.type === "fight-command" && !this.fights) throw new MultiplayerError("unavailable");
     const result = await host.store.action(participantId, action, signal, isActive);
     if (action.type === "fight-command" && !result.duplicate) {
-      // The host's own Room screen commands as the host does on the game screen (laptop room playtest
-      // 2026-10-30: the host's End turn there, and taking over a removed guest's character, did nothing).
+      // The host's own Room screen commands as the host does on the game screen (the host's End turn there, and taking over a removed guest's character, did nothing).
       const { room } = await host.store.read();
       const isHost = room.participants.some((p) => p.isHost && p.id === participantId);
       const answered = await this.fights!.command(
@@ -816,7 +817,7 @@ export class MultiplayerService {
               await host.store.admit(session.participant);
             } catch (error) {
               // Its name is taken (a seat kept for one who left, or the game's own): the one waiting is
-              // told so instead of waiting on forever (laptop room playtest 2026-10-30).
+              // told so instead of waiting on forever.
               if (error instanceof MultiplayerError && error.code === "identity-conflict") {
                 session.status = "declined";
                 session.declinedFor = "identity-conflict";
@@ -1240,7 +1241,7 @@ export class MultiplayerService {
     // Return cached safe state; the pending long poll wakes the next local UI refresh.
     return { localChatId: guest.localChatId, state: guest.state };
   }
-  /** A joined Engine keeps its seat whether or not a tab shows the room (2026-10-27): the next poll goes
+  /** A joined Engine keeps its seat whether or not a tab shows the room: the next poll goes
    *  out as each one ends, so the host sees the player as here from the moment they join. */
   private keepPolling(guest: Guest) {
     if (this.guest !== guest || guest.abort.signal.aborted || guest.state.phase === "ended") return;
@@ -1320,14 +1321,14 @@ export class MultiplayerService {
 }
 
 export function encodeMultiplayerInvite(invitation: MultiplayerInvite) {
-  return `ME1.${Buffer.from(JSON.stringify(invitation)).toString("base64url")}`;
+  return `ME1.${bytesToBase64Url(new TextEncoder().encode(JSON.stringify(invitation)))}`;
 }
 export function decodeMultiplayerInvite(value: string): MultiplayerInvite {
   if (!/^ME1\.[A-Za-z0-9_-]{1,2048}$/u.test(value)) throw new MultiplayerError("invalid-invite");
   let result: MultiplayerInvite;
   try {
     result = parseMultiplayerJson(
-      new TextDecoder("utf-8", { fatal: true }).decode(Buffer.from(value.slice(4), "base64url")),
+      new TextDecoder("utf-8", { fatal: true }).decode(base64ToBytes(value.slice(4))),
       multiplayerInviteSchema,
       1536,
     );

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Atlas Cloud: model-specific video inputs
-// ──────────────────────────────────────────────
 import { useEffect, useState } from "react";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";

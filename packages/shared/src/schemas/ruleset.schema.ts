@@ -90,7 +90,7 @@ export const rulesetRefSchema = z
 
 export type RulesetRef = z.infer<typeof rulesetRefSchema>;
 
-// ── Text that reaches the GM prompt ──
+// Text that reaches the GM prompt
 
 /** Every label and guidance string can end up inside the GM prompt, so they all follow the
  *  gm-verbs description hygiene: one line, no control characters, no square brackets (the shape of
@@ -120,7 +120,7 @@ const SHEET_ID_PATTERN = /^[a-z][a-z0-9_]*$/;
 const sheetId = z.string().max(40).regex(SHEET_ID_PATTERN, SHEET_ID_MESSAGE);
 const label = promptSafeText(80);
 
-// ── Value references: the closed vocabulary a derived value, pool maximum or bonus can read ──
+// Value references: the closed vocabulary a derived value, pool maximum or bonus can read
 
 const VALUE_REF_KEYS = [
   "const",
@@ -321,7 +321,7 @@ export function rulesetHideWhenValues(hide: RulesetHideWhen): Array<string | num
   return one === undefined ? [] : [one];
 }
 
-// ── Resolution kinds ──
+// Resolution kinds
 
 /** How an ability SCORE becomes a modifier. `identity` is for systems whose score is the modifier. */
 const abilityModifierSchema = z.discriminatedUnion("op", [
@@ -1011,7 +1011,7 @@ export const RULESET_RESOLUTION_KINDS = Object.freeze([
   "symbol-pool",
 ] as const);
 
-// ── Sheet primitives ──
+// Sheet primitives
 
 const fieldBase = { id: sheetId, label, section: sheetId.optional(), hideWhen: hideWhenSchema.optional() };
 const numberFieldShape = {
@@ -1647,7 +1647,7 @@ const sheetMigrationSchema = z
   })
   .strict();
 
-// ── The guided builder (Capability API 1.86) ──
+// The guided builder (Capability API 1.86)
 
 /** How many steps one guided builder may have. */
 export const RULESET_BUILDER_STEPS_MAX = 32;
@@ -2213,7 +2213,7 @@ const builderStepSchema = z.discriminatedUnion("kind", [
       /** How many of the player's own rows the step wants, read off the sheet (Capability API 1.799):
        *  one hit point roll per level after 1st. The builder starts the step with that many rows, never
        *  above its max and never removing one, and the step waits on that many whole rows, as `min` does
-       *  (the larger of the two when both are given). 5e ship-readiness re-test 2026-10-24. */
+       *  (the larger of the two when both are given). */
       countFrom: (rulesetValueRefSchema as z.ZodType<RulesetValueRef, unknown>).optional(),
       /** Values a new row starts with, in place of the columns' own defaults. */
       defaults: z.record(sheetId, sheetScalar).optional(),
@@ -2567,7 +2567,7 @@ export const rulesetSheetSchema = z
   })
   .strict();
 
-// ── Rests ──
+// Rests
 
 const restAmountShape = {
   /** Set the value: the maximum, the minimum, or a number. */
@@ -2704,7 +2704,7 @@ const restSchema = z
   })
   .strict();
 
-// ── The GM surface ──
+// The GM surface
 
 const gmSchema = z
   .object({
@@ -2770,7 +2770,7 @@ const combatDiceSchema = z
   .object({ count: z.number().int().min(1).max(10), sides: z.number().int().min(2).max(1000) })
   .strict();
 
-// ── Catalogs: ready-made entries an author ships with the ruleset ──
+// Catalogs: ready-made entries an author ships with the ruleset
 
 /** The reserved key a picked row carries, recording `<catalogId>/<entryId>` so the picker can mark
  *  what a sheet already has. A column id starts with a letter, so this can never be one. */
@@ -5079,12 +5079,14 @@ export const RULESET_DAMAGE_MAX_PLUS = 3;
  *  source it came from rolls saves against. `onSuccess` says what a success leaves of THIS clause:
  *  nothing at all, or half of it. (The action's own `save` uses the same word for something else:
  *  there "none" means the save changes nothing. A clause is only ever rolled against to take
- *  something off it, so it has no third value.) */
+ *  something off it, so it has no third value.) `basic` (Capability API 1.855) lets the ruleset's
+ *  own outcome bands say what is left: nothing on a critical success, half on a success, all of it on
+ *  a failure, twice on a critical failure. Only where `combat.attackRoll.outcomes` is "resolution". */
 const catalogClauseSaveSchema = z
   .object({
     save: sheetId,
     difficulty: z.number().int().min(0).max(1000).optional(),
-    onSuccess: z.enum(["none", "half"]),
+    onSuccess: z.enum(["none", "half", "basic"]),
   })
   .strict();
 
@@ -7362,7 +7364,7 @@ const catalogMechanicsObject = z
     save: z
       .object({
         save: sheetId,
-        onSuccess: z.enum(["none", "half", "negates"]),
+        onSuccess: z.enum(["none", "half", "negates", "basic"]),
         ignoresCover: z.literal(true).optional(),
         ...saveExtrasShape,
         /** A failure by at least `atLeast` puts these on in place of its `applies` (Capability API
@@ -9043,7 +9045,7 @@ const catalogEntryRowSchema = z
   })
   .strict();
 
-// ── Creatures: the opponents a bestiary catalog ships ──
+// Creatures: the opponents a bestiary catalog ships
 //
 // A creature is written in exactly the numbers a fight reads, and every name in it is the ruleset's
 // own: the pool it is measured in, the saves it rolls, the conditions it shrugs off, the damage
@@ -9156,7 +9158,7 @@ const creatureSaveSchema = z
   .object({
     save: sheetId,
     difficulty: z.number().int().min(0).max(1000),
-    onSuccess: z.enum(["none", "half", "negates"]),
+    onSuccess: z.enum(["none", "half", "negates", "basic"]),
     /** The target gains nothing from cover on this save (Capability API 1.74). */
     ignoresCover: z.literal(true).optional(),
     ...saveExtrasShape,
@@ -10926,7 +10928,7 @@ const rulesetCreatureBaseSchema = z
 export type RulesetCreatureDeclaration = z.infer<typeof rulesetCreatureBaseSchema>;
 export const rulesetCreatureSchema: z.ZodType<RulesetCreatureDeclaration, unknown> = rulesetCreatureBaseSchema;
 
-// ── Items: the vocabulary every item of the ruleset is written in ──
+// Items: the vocabulary every item of the ruleset is written in
 
 /** A category, rarity or tag: a name the ruleset's items use, and what it is shown as. */
 const itemWordSchema = z.object({ id: sheetId, label }).strict();
@@ -11428,7 +11430,7 @@ const itemPlusClauseSchema: z.ZodType<RulesetItemPlusClause, unknown> = z
       .object({
         save: sheetId,
         difficulty: z.number().int().min(0).max(1000),
-        onSuccess: z.enum(["none", "half"]),
+        onSuccess: z.enum(["none", "half", "basic"]),
       })
       .strict()
       .optional(),
@@ -11460,7 +11462,7 @@ export interface RulesetItemPlusClause {
   dice?: string;
   flat?: number;
   type?: string;
-  save?: { save: string; difficulty: number; onSuccess: "none" | "half" };
+  save?: { save: string; difficulty: number; onSuccess: "none" | "half" | "basic" };
   targetIs?: RulesetTargetIs;
   not?: RulesetTargetIs;
   when?: "always" | "critical" | "toggled";
@@ -12934,7 +12936,7 @@ const catalogSchema = z
     }
   });
 
-// ── Battles: what a fight may read from the sheet ──
+// Battles: what a fight may read from the sheet
 
 /** One live pool, named. Its own object so the block reads the same wherever a pool is wanted. */
 const battlePoolSchema = z.object({ pool: sheetId }).strict();
@@ -13006,7 +13008,7 @@ const battleSchema = z
   })
   .strict();
 
-// ── Combat: the fight the ruleset's own numbers resolve ──
+// Combat: the fight the ruleset's own numbers resolve
 //
 // Where `battle` lends the Engine's own combat model a few of the sheet's numbers, this block says
 // how a fight is RESOLVED: what is rolled, against what, what a hit costs and what a turn may hold.
@@ -13938,7 +13940,7 @@ const combatSightSchema: z.ZodType<RulesetCombatSight, unknown> = z
   })
   .strict();
 
-/** What a condition leaves behind when it ends (combat C6d). */
+/** What a condition leaves behind when it ends. */
 export interface RulesetConditionOnEnd {
   applies?: RulesetCatalogApplies[];
   tracks?: Array<{ track: string; by: number }>;
@@ -15265,7 +15267,7 @@ const combatConditionSchema = z
      *  (Capability API 1.650): Cat's Grace. */
     fallsSafely: fallsSafelySchema.optional(),
     /**
-     * The action economy while it holds (Capability API 1.76, combat C6d), as Haste and Slow change it:
+     * The action economy while it holds (Capability API 1.76), as Haste and Slow change it:
      * - `budgets`: how many of a turn budget its holder gets, more or fewer, never below none;
      * - `grants`: what a budget (often one declared with a count of 0, which only this fills) may be
      *   spent on: the standard actions it names, an attack of one strike (`attacks`), an item's use
@@ -16457,12 +16459,20 @@ const combatObjectSchema = z
         /** Whether a fight may roll twice and keep one. */
         advantage: z.boolean().default(false),
         naturals: combatNaturalsSchema.prefault({}),
-        /** What a critical hit does to the damage: roll the dice twice, or add their highest faces. */
-        critical: z.enum(["double-dice", "max-dice", "none"]).default("none"),
+        /** What a critical hit does to the damage: roll the dice twice, or add their highest faces.
+         *  `double-total` (Capability API 1.855) deals twice what the blow rolled, dice and flat
+         *  together, for the first amount and every clause. */
+        critical: z.enum(["double-dice", "max-dice", "double-total", "none"]).default("none"),
         /** The lowest natural face of the attack die that is a critical, read off the attacker's sheet
          *  (Capability API 1.81): 19 for a 5e Champion. The die's highest face when left out, or when
          *  the sheet reads higher; never below 2. Needs `naturals.max: "critical"` and a single die. */
         criticalFrom: rulesetValueRefSchema.optional(),
+        /** `resolution` (Capability API 1.855): attacks and saves read the ruleset's own outcome bands
+         *  (`resolution.outcomes`, by margin) in place of a hit or a miss. A band that is a critical
+         *  success is a critical hit, a success is a hit, anything else a miss; a save's
+         *  `onSuccess: "basic"` reads them too. Needs a single die with no natural results
+         *  (`naturals` none and none) and no `criticalFrom`. Without it, attacks work as before. */
+        outcomes: z.literal("resolution").optional(),
       })
       .strict()
       .describe("Required when kind is attack-vs-defense, and refused when it is dice-pool.")
@@ -16596,7 +16606,7 @@ const combatObjectSchema = z
       .strict()
       .optional(),
     /**
-     * What this system makes of a board's height (Capability API 1.75, combat C6b). Height is always
+     * What this system makes of a board's height (Capability API 1.75). Height is always
      * walked and seen by, whatever this says: climbing a level costs one more cell, nobody walks a step
      * of two levels or more, and ground higher than both ends blocks sight. This says what the system
      * adds: how high one level is in its own distance (`levelHeight`), what striking down from higher
@@ -16937,7 +16947,7 @@ const combatObjectSchema = z
 type RulesetCombatDeclaration = z.output<typeof combatObjectSchema>;
 const combatSchema: z.ZodType<RulesetCombatDeclaration, unknown> = combatObjectSchema;
 
-// ── Layers: variants a ruleset ships inside its own file ──
+// Layers: variants a ruleset ships inside its own file
 
 /** How many layers one ruleset may declare. They are toggles under the ruleset in the setup
  *  wizard, so this is a ceiling on a list a player has to read before a game starts. */
@@ -17158,7 +17168,7 @@ const rulesetDefinitionBaseSchema = z
 
 type RulesetDefinitionBase = z.infer<typeof rulesetDefinitionBaseSchema>;
 
-// ── Cross-reference checks: everything a name points at must exist ──
+// Cross-reference checks: everything a name points at must exist
 
 /** Why `equals` is not a value this field or list column could hold, or null when it is. Shared by
  *  `hideWhen` and `battle.skills[].alwaysWhen`: a comparison that can never match is a typo. */
@@ -19943,6 +19953,12 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
     });
   }
 
+  // A basic save (1.855) reads the outcome bands an attack roll reads, so it is refused wherever the
+  // attack roll does not. (Inline catalogs are read entry by entry in rulesetCatalogEntryIssues.)
+  if (def.combat?.attackRoll?.outcomes !== "resolution") {
+    basicSaveIssues({ ...def, catalogs: undefined }, [], (path, message) => issue(path, message));
+  }
+
   // Combat. Everything the block names has to exist and be the right sort of thing, because a fight
   // runs on these numbers and a dangling name would be a missing attack bonus in the middle of a
   // turn rather than a message an author can act on.
@@ -20181,6 +20197,31 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
         issue(
           at("attackRoll", "criticalFrom"),
           'A critical range needs a single attack die whose highest face is a critical (naturals.max "critical")',
+        );
+      }
+    }
+    if (combat.attackRoll?.outcomes === "resolution") {
+      const outcomesAt = at("attackRoll", "outcomes");
+      if (!resolution.outcomes || resolution.outcomes.by !== "margin") {
+        issue(outcomesAt, 'Reading the outcome bands needs resolution.outcomes read by "margin"');
+      }
+      if (resolution.kind !== "dice-sum") {
+        issue(
+          outcomesAt,
+          'Reading the outcome bands needs a "dice-sum" resolution: only a summed roll has a margin over a defense',
+        );
+      }
+      if (combat.attackRoll.dice.count !== 1) issue(outcomesAt, "Reading the outcome bands needs a single attack die");
+      if (naturals?.max !== "none" || naturals.min !== "none") {
+        issue(
+          outcomesAt,
+          'Reading the outcome bands needs naturals "none" and "none": the bands say what a natural is',
+        );
+      }
+      if (combat.attackRoll.criticalFrom) {
+        issue(
+          outcomesAt,
+          "Reading the outcome bands leaves no critical range (criticalFrom): the bands say what a critical is",
         );
       }
     }
@@ -21880,7 +21921,7 @@ export function parseRulesetDefinition(input: unknown): RulesetParseResult {
   };
 }
 
-// ── Catalog helpers ──
+// Catalog helpers
 
 export type RulesetCatalogHeader = z.infer<typeof catalogSchema>;
 export type RulesetCatalogEntry = z.infer<typeof catalogEntrySchema>;
@@ -24629,6 +24670,9 @@ function plusClauseIssues(
 export function rulesetItemIssues(definition: RulesetDefinition, item: RulesetCatalogItem): string[] {
   const found: string[] = [];
   itemIssues(definition, item, [], (_path, message) => found.push(message));
+  // A basic save (1.855) is refused where the attack roll does not read the bands, as in a catalog.
+  if (definition.combat?.attackRoll?.outcomes !== "resolution")
+    basicSaveIssues(item, [], (_path, message) => found.push(message));
   return found;
 }
 
@@ -25211,6 +25255,50 @@ function shapeFormsIssues(
   }
 }
 
+/** Keys under which an author writes free data, never a save: a field's value labels, a value map
+ *  (a sheet row's values, a borrowed catalog's `from.sheet.values`) and a resolution override's
+ *  patch. Their keys are the author's own strings, so a map there may read `{ save, onSuccess }`. */
+const RULESET_FREE_DATA_KEYS = new Set(["valueLabels", "values", "set"]);
+
+/** Every basic save (Capability API 1.855) inside `value`. Each save that can be basic is the
+ *  object under a `save` key (an action's, a creature action's, a clause's, a damage part's), so
+ *  only those are read, and the free-data maps above are skipped. `visit` gets the path of its
+ *  `onSuccess`. The import check and the package gate both read saves by this, so they agree. */
+export function eachRulesetBasicSave(
+  value: unknown,
+  visit: (path: (string | number)[]) => void,
+  path: (string | number)[] = [],
+  depth = 0,
+): void {
+  if (depth > 40 || value === null || typeof value !== "object") return;
+  if (Array.isArray(value)) {
+    value.forEach((one, index) => eachRulesetBasicSave(one, visit, [...path, index], depth + 1));
+    return;
+  }
+  for (const [key, one] of Object.entries(value)) {
+    if (RULESET_FREE_DATA_KEYS.has(key)) continue;
+    if (key === "save" && one !== null && typeof one === "object" && !Array.isArray(one)) {
+      const save = one as Record<string, unknown>;
+      if (save.onSuccess === "basic" && typeof save.save === "string") visit([...path, key, "onSuccess"]);
+    }
+    eachRulesetBasicSave(one, visit, [...path, key], depth + 1);
+  }
+}
+
+/** Every basic save inside `value`, said once each: it needs the ruleset's
+ *  `combat.attackRoll.outcomes` to be "resolution", because the outcome bands are what it reads. */
+function basicSaveIssues(
+  value: unknown,
+  path: (string | number)[],
+  add: (path: (string | number)[], message: string) => void,
+): void {
+  eachRulesetBasicSave(
+    value,
+    (at) => add(at, 'A basic save reads the outcome bands, so it needs combat.attackRoll.outcomes "resolution"'),
+    path,
+  );
+}
+
 export function rulesetCatalogEntryIssues(
   definition: RulesetDefinition,
   catalog: RulesetCatalogHeader,
@@ -25220,6 +25308,7 @@ export function rulesetCatalogEntryIssues(
 ): RulesetCatalogEntryIssue[] {
   const issues: RulesetCatalogEntryIssue[] = [];
   const add = (path: (string | number)[], message: string) => issues.push({ path, message });
+  if (definition.combat?.attackRoll?.outcomes !== "resolution") basicSaveIssues(entries, [], add);
   if (catalog.asset)
     builderChoicesIssues(
       {
@@ -26583,7 +26672,7 @@ export function parseRulesetCatalogFile(
   return { ok: true, entries: parsed.data.entries };
 }
 
-// ── Stored sheets ──
+// Stored sheets
 
 /** A sheet as it is stored on a card, a persona or a game. Deliberately loose: it is read
  *  tolerantly against the ruleset's CURRENT schema (unknown keys kept, missing keys defaulted,
@@ -26610,7 +26699,7 @@ export type RulesetSheetEnvelope = z.infer<typeof rulesetSheetEnvelopeSchema>;
 export type RulesetSheetMigration = z.infer<typeof sheetMigrationSchema>;
 export type RulesetSheetMigrationStep = z.infer<typeof sheetMigrationStepSchema>;
 
-// ── Sheets as they travel on a character card or a persona ──
+// Sheets as they travel on a character card or a persona
 
 /** How many rulesets one card or persona may hold a sheet for. */
 export const RULESET_SHEETS_MAX = 32;

@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Game Mode rulesets: what changes a check outside a fight
 //
 // A character's active conditions, the levels their tracks have reached, and what their items do while
 // worn or while only carried, read for one check or save. Each says it in the condition vocabulary:
 // advantage or disadvantage, numbers added or taken, saves failed without a roll, narrowed to some
 // skills or saves. The check resolver rolls what comes out of here; a fight reads its own conditions.
-// ──────────────────────────────────────────────
 import type {
   RulesetConditionImmunityFrom,
   RulesetCatalogEntriesById,
@@ -166,7 +164,7 @@ export function rulesetCheckSources(
       if (label !== undefined) sources.push({ ...entry, name: label });
     }
     // Levels of one value that each add the same weapon dice on a critical are one line, their dice
-    // summed (ship readiness 2026-10-25: Brutal Critical read four "one more weapon die" lines).
+    // summed (Brutal Critical read four "one more weapon die" lines).
     const folded = new Map<string, RulesetCheckSource>();
     for (const level of combat.levels ?? []) {
       const value =
@@ -669,8 +667,7 @@ export function rulesetHideLines(
   return (["resist", "vulnerable", "immune", "conditionImmunities"] as const).flatMap((kind) => {
     const names = sources.flatMap((source) =>
       (source[kind] ?? []).map((entry) => {
-        // The tags a blow is let through by, by the ruleset's own words for them (ship readiness
-        // 2026-10-25: "fire except magic_weapon silvered").
+        // The tags a blow is let through by, by the ruleset's own words for them ("fire except magic_weapon silvered").
         if (typeof entry !== "string")
           return text("game.ruleset.hides.except", {
             type: entry.type,

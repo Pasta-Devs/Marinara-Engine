@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Chat Mode Agent Policy
-// ──────────────────────────────────────────────
 // Shared rules for which built-in agents can run in each chat mode.
 
 import type { ChatMode } from "../types/chat.js";

@@ -11,13 +11,11 @@ import { NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
 import { useFloatWindowDismiss } from "../ui/use-float-window-dismiss";
 import { floatRemPx, SnapFloatResizeHandles, useSnapFloat, type SnapFloatPlace } from "../ui/use-snap-float";
 
-// ──────────────────────────────────────────────
 // The connection editor's floating window (#10124)
 //
 // On a computer the editor floats like the panels: no backdrop, moved by its header, resized at its edges, docked at
 // a side or full screen. One place for every connection (ui.store connectionEditorFloat). Not a panel: no top-bar
 // button, no sidebar. The shared snap float (use-snap-float) does the moving; this is only its frame.
-// ──────────────────────────────────────────────
 
 export const CONNECTION_EDITOR_DOCK_ID = "connection-editor";
 
@@ -98,7 +96,7 @@ export function ConnectionEditorFloat({
   const sectionRef = useRef<HTMLElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
 
-  // Wide enough, its sections sit in two columns (Q2 of #10124), so a wide window scrolls less. Measured on its body,
+  // Wide enough, its sections sit in two columns (#10124), so a wide window scrolls less. Measured on its body,
   // so it follows a resize or a dock as it happens; another connection packs its own sections afresh.
   const [columns, setColumns] = useState(false);
   useLayoutEffect(() => {

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Conversation Auto-Summaries
-// ──────────────────────────────────────────────
 // Shared daily/weekly summary generation for conversation mode.
 
 import type { DaySummaryEntry, WeekSummaryEntry } from "@marinara-engine/shared";

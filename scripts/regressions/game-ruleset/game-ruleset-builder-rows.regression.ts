@@ -1,6 +1,6 @@
 /** Capability API 1.154: named rows the player adds, edits and removes in a guided builder step.
  *  Capability API 1.799: a rows step's `countFrom`, the rows it wants read off the sheet (5e's hit
- *  point rolls, one per level after 1st; 5e ship-readiness re-test 2026-10-24). */
+ *  point rolls, one per level after 1st). */
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -124,7 +124,7 @@ try {
   assert.equal(rulesetBuilderRemaining(definition, applied.build, applied.state, catalogs).retainers, 1);
 
   // A row whose required cell is empty is the one thing left to do, counted once: filling it in is
-  // the row the step waits on (laptop 2026-10-25: four unrolled rows read "8 choices left").
+  // the row the step waits on (four unrolled rows read "8 choices left").
   applied = applyRulesetBuilder(
     definition,
     withRows(applied.build, "retainers", [...rowsOf(applied.build, "retainers"), { name: "", role: "Hireling" }]),

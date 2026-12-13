@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Summaries Editor Modal — edit auto-generated day/week summaries
-// ──────────────────────────────────────────────
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Plus, Trash2, CalendarClock, ChevronRight, ChevronsDownUp, ChevronsUpDown, RefreshCw } from "lucide-react";
 import { cn } from "../../lib/utils";
@@ -55,7 +52,7 @@ interface SummariesEditorModalProps {
   onClose: () => void;
 }
 
-// ── Date helpers (mirror generate.routes.ts week-consolidation logic) ──
+// Date helpers (mirror generate.routes.ts week-consolidation logic)
 
 function parseDateKey(key: string): Date {
   const [dd, mm, yyyy] = key.split(".");
@@ -72,7 +69,7 @@ function weekRangeLabel(mondayKey: string): string {
   return `Week of ${mondayKey} – ${fmtDateKey(sunday)}`;
 }
 
-// ── Entry discriminator ──
+// Entry discriminator
 
 type EntryKind = "week" | "day";
 
@@ -82,7 +79,7 @@ interface EntryRef {
   label: string;
 }
 
-// ── Draft state ──
+// Draft state
 
 interface Drafts {
   daySummaries: Record<string, DaySummaryEntry>;

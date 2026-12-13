@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Lorebook Editor: full scanner test
 // Sends pasted text (or the current chat) to the server, which runs the same
 // scanner generation uses, recursion included, and reports why each entry
 // fired or which gate held it back.
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Play } from "lucide-react";

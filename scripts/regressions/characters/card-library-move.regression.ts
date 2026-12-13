@@ -1,4 +1,4 @@
-// Moving a card between the character and persona libraries (#10015, D4a). `POST /api/characters/:id/move`
+// Moving a card between the character and persona libraries (#10015). `POST /api/characters/:id/move`
 // refiles the card under the same id and takes the folders kept per library along (avatar models,
 // uploaded gallery videos). A start after a move that stopped between the folder rename and the library
 // write puts the folders back under the card's library.
@@ -24,7 +24,8 @@ try {
     { buildApp },
     { getDB },
     { createCharactersStorage },
-    { reconcileCardLibraryFolders, withCardLock, cardLockWaiting },
+    { withCardLock, cardLockWaiting },
+    { reconcileCardLibraryFolders },
     { characters },
     { eq },
   ] = await Promise.all([
@@ -32,6 +33,7 @@ try {
     import("../../../packages/server/src/db/connection.js"),
     import("../../../packages/server/src/services/storage/characters.storage.js"),
     import("../../../packages/server/src/services/storage/card-library-folders.js"),
+    import("../../../packages/server/src/platform/card-folder-moves.js"),
     import("../../../packages/server/src/db/schema/index.js"),
     import("../../../packages/server/src/db/file-query.js"),
   ]);
@@ -515,7 +517,7 @@ try {
     assert.equal(otherOwner.statusCode, 404, "another card's id doesn't reach the picture");
   }
 
-  // 17. D4c: a cast card moved to Personas stays one of its chats' cards on the server. `listIncluding` adds the
+  // 17. A cast card moved to Personas stays one of its chats' cards on the server. `listIncluding` adds the
   //     named ids from the other library; Game party removal finds the member; a conversation memory reaches it;
   //     the illustrator still knows its other names.
   {

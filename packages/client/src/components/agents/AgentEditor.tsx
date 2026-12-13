@@ -1,12 +1,11 @@
 import { ActivationQuestionFields } from "./ActivationQuestionFields";
 import { useDecisionCalibration, useDecisionReadsPictures, useHasDecisionModel } from "../../hooks/use-decision-model";
-// ──────────────────────────────────────────────
 // Full-Page Agent Editor
 // Click an agent → opens this editor
-// ──────────────────────────────────────────────
 import { lazy, Suspense, useState, useCallback, useEffect, useEffectEvent, useId, useMemo, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useUIStore } from "../../stores/ui.store";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
 import { rebaseAgentSettings } from "../../lib/agent-settings-rebase";
@@ -97,7 +96,7 @@ import {
   MIN_ECHO_CHAMBER_MESSAGE_DELAY_SECONDS,
   normalizeEchoChamberMessageDelaySeconds,
 } from "../../lib/echo-chamber-queue";
-import { HelpTooltip } from "../ui/HelpTooltip";
+import { FieldGroup } from "../ui/FieldGroup";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { CommandCenterSegmentedChoice } from "../command-center/CommandCenterSegmentedChoice";
 import { PickerChevron, useFieldWindow } from "../ui/PickerField";
@@ -288,9 +287,7 @@ function getDisplayedSpotifyRedirectUri(): string {
   return `http://127.0.0.1:${port || "7860"}/api/spotify/callback`;
 }
 
-// ═══════════════════════════════════════════════
-//  Phase metadata
-// ═══════════════════════════════════════════════
+// Phase metadata
 const PHASE_META: Record<AgentPhase, { label: string; color: string; icon: typeof Zap; description: string }> = {
   pre_generation: {
     label: "Pre-Generation",
@@ -743,9 +740,7 @@ function storyboardSettingsForStorage(settings: StoryboardAgentSettings): Record
   };
 }
 
-// ═══════════════════════════════════════════════
-//  Main Editor
-// ═══════════════════════════════════════════════
+// Main Editor
 /** A Secret Plot prompt worth saving: not blank and not an unedited copy of the built-in one. */
 function isCustomSecretPlotPrompt(value: string): boolean {
   const trimmed = value.trim();
@@ -1019,7 +1014,7 @@ export function AgentEditor() {
       ? getAgentRunIntervalMeta(isNewCustomAgent ? "__new__" : (dbConfig?.type ?? agentDetailId ?? ""), false)
       : null;
 
-  // ── Local editable state ──
+  // Local editable state
   const [localName, setLocalName] = useState("");
   const [localDescription, setLocalDescription] = useState("");
   const [localPhase, setLocalPhase] = useState<AgentPhase>("post_processing");
@@ -1102,6 +1097,7 @@ export function AgentEditor() {
   const [localTriggerLorebooksForAgentCalls, setLocalTriggerLorebooksForAgentCalls] = useState(false);
   const [localBatchWithOtherAgents, setLocalBatchWithOtherAgents] = useState(true);
   const [localSourceFileIds, setLocalSourceFileIds] = useState<string[]>([]);
+  const [localSearchFilesByPage, setLocalSearchFilesByPage] = useState(false);
   const [localAutoGenerateAvatars, setLocalAutoGenerateAvatars] = useState(false);
   const [localIncludeOutfitInAvatars, setLocalIncludeOutfitInAvatars] = useState(true);
   const [localUseCardReferenceInPortraits, setLocalUseCardReferenceInPortraits] = useState(false);
@@ -1358,6 +1354,7 @@ export function AgentEditor() {
       setLocalTriggerLorebooksForAgentCalls(settings.triggerLorebooksForAgentCalls === true);
       setLocalBatchWithOtherAgents(settings.batchWithOtherAgents !== false);
       setLocalSourceFileIds(normalizeStringArray(settings.sourceFileIds));
+      setLocalSearchFilesByPage(settings.searchFilesByPage === true);
       setLocalAutoGenerateAvatars(settings.autoGenerateAvatars === true);
       setLocalIncludeOutfitInAvatars(settings.includeOutfitInAvatars !== false);
       setLocalUseCardReferenceInPortraits(settings.useCardReferenceInPortraits === true);
@@ -1459,6 +1456,7 @@ export function AgentEditor() {
       setLocalTriggerLorebooksForAgentCalls(false);
       setLocalBatchWithOtherAgents(defaultSettings.batchWithOtherAgents !== false);
       setLocalSourceFileIds([]);
+      setLocalSearchFilesByPage(false);
       setLocalAutoGenerateAvatars(false);
       setLocalIncludeOutfitInAvatars(true);
       setLocalUseCardReferenceInPortraits(false);
@@ -1546,6 +1544,7 @@ export function AgentEditor() {
       setLocalTriggerLorebooksForAgentCalls(false);
       setLocalBatchWithOtherAgents(true);
       setLocalSourceFileIds([]);
+      setLocalSearchFilesByPage(false);
       setLocalAutoGenerateAvatars(false);
       setLocalIncludeOutfitInAvatars(true);
       setLocalUseCardReferenceInPortraits(false);
@@ -2010,6 +2009,7 @@ export function AgentEditor() {
         // Retrieval to Router would leave behind stale file IDs the user can no
         // longer see or remove via the UI.
         ...(isKnowledgeRetrievalAgent && localSourceFileIds.length > 0 ? { sourceFileIds: localSourceFileIds } : {}),
+        ...(isKnowledgeRetrievalAgent && localSearchFilesByPage ? { searchFilesByPage: true } : {}),
         ...(savedImageConnectionId ? { imageConnectionId: savedImageConnectionId } : {}),
         ...(localAutoGenerateAvatars ? { autoGenerateAvatars: true } : {}),
         ...(localIncludeOutfitInAvatars ? {} : { includeOutfitInAvatars: false }),
@@ -2119,6 +2119,7 @@ export function AgentEditor() {
     localBatchWithOtherAgents,
     localSourceLorebookIds,
     localSourceFileIds,
+    localSearchFilesByPage,
     localAutoGenerateAvatars,
     localIncludeOutfitInAvatars,
     localUseCardReferenceInPortraits,
@@ -2426,6 +2427,7 @@ export function AgentEditor() {
         ? { sourceLorebookIds: localSourceLorebookIds }
         : {}),
       ...(isKnowledgeRetrievalAgent && localSourceFileIds.length > 0 ? { sourceFileIds: localSourceFileIds } : {}),
+      ...(isKnowledgeRetrievalAgent && localSearchFilesByPage ? { searchFilesByPage: true } : {}),
       ...(agentType !== "background" && localImageConnectionId ? { imageConnectionId: localImageConnectionId } : {}),
       ...(localAutoGenerateAvatars ? { autoGenerateAvatars: true } : {}),
       ...(localIncludeOutfitInAvatars ? {} : { includeOutfitInAvatars: false }),
@@ -2672,9 +2674,7 @@ export function AgentEditor() {
       setDirty(true);
       toast.success(localizeUi("ui.agents.agenteditor.selectedCustomMusicFolder"));
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.agents.agenteditor.couldNotSelectACustomMusicFolder"),
-      );
+      toastError(error, localizeUi("ui.agents.agenteditor.couldNotSelectACustomMusicFolder"));
     }
   }, [localizeUi]);
 
@@ -2828,7 +2828,7 @@ export function AgentEditor() {
     prompt: localPortraitRewritePrompt,
   });
 
-  // ── Loading / not found ──
+  // Loading / not found
   if (!agentDetailId || (!builtIn && !dbConfig && agentDetailId !== "__new__")) {
     return (
       <div className="mari-editor-shell flex flex-1 items-center justify-center">
@@ -3055,7 +3055,7 @@ export function AgentEditor() {
               </div>
             )}
 
-            {/* ── Description ── */}
+            {/* Description */}
             <FieldGroup
               label={localizeUi("chat.settings.inlineEditor.fields.description")}
               icon={<Info size="0.875rem" className="text-[var(--primary)]" />}
@@ -3132,7 +3132,7 @@ export function AgentEditor() {
 
         {shown["avatars"] && (
           <EditorSection id="avatars">
-            {/* ── 2D and 3D Avatars: the avatar setup ── */}
+            {/* 2D and 3D Avatars: the avatar setup */}
             {isAvatarAgent && (
               <FieldGroup
                 label={localizeUi("avatars.setup.title")}
@@ -3187,7 +3187,7 @@ export function AgentEditor() {
               </FieldGroup>
             )}
 
-            {/* ── Triggers After (Chat Summary agent) ── */}
+            {/* Triggers After (Chat Summary agent) */}
             {(isCustomAgent || isNewCustomAgent) && customRunIntervalMeta && (
               <FieldGroup
                 label={customRunIntervalMeta.label}
@@ -3301,7 +3301,7 @@ export function AgentEditor() {
               </FieldGroup>
             )}
 
-            {/* ── Run Interval (Lorebook Keeper) ── */}
+            {/* Run Interval (Lorebook Keeper) */}
             {isLorebookKeeperAgent && (
               <FieldGroup
                 label={localizeUi("ui.agents.agenteditor.runInterval")}
@@ -3332,7 +3332,7 @@ export function AgentEditor() {
               </FieldGroup>
             )}
 
-            {/* ── Run Interval (Card Evolution Auditor) ── */}
+            {/* Run Interval (Card Evolution Auditor) */}
             {isCardEvolutionAuditorAgent && (
               <FieldGroup
                 label={localizeUi("ui.agents.agenteditor.runInterval")}
@@ -3363,7 +3363,7 @@ export function AgentEditor() {
               </FieldGroup>
             )}
 
-            {/* ── Run Interval (Illustrator) ── */}
+            {/* Run Interval (Illustrator) */}
             {isIllustratorAgent && (
               <FieldGroup
                 label={localizeUi("ui.agents.agenteditor.imageRunInterval")}
@@ -3653,7 +3653,7 @@ export function AgentEditor() {
 
         {shown["fields"] && (
           <EditorSection id="fields">
-            {/* ── Character fields (Character Tracker only, #10266) ── */}
+            {/* Character fields (Character Tracker only, #10266) */}
             {(agentDetailId === "character-tracker" || dbConfig?.type === "character-tracker") && (
               <FieldGroup
                 label={localizeUi("ui.agents.agenteditor.characterFields")}
@@ -3706,8 +3706,8 @@ export function AgentEditor() {
               </FieldGroup>
             )}
 
-            {/* ── Persona fields (#10479): the Character fields group for the persona. Every agent whose prompt the
-              field cut applies to gets the switches, custom agents with the Persona Stats result included. ── */}
+            {/* Persona fields (#10479): the Character fields group for the persona. Every agent whose prompt the
+              field cut applies to gets the switches, custom agents with the Persona Stats result included. */}
             {isWardrobePersonaAgent && (
               <FieldGroup
                 label={localizeUi("ui.agents.agenteditor.personaFields")}
@@ -3763,7 +3763,7 @@ export function AgentEditor() {
 
         {shown["knowledge"] && (
           <EditorSection id="knowledge">
-            {/* ── Knowledge Source Lorebooks (Knowledge Retrieval + Knowledge Router) ── */}
+            {/* Knowledge Source Lorebooks (Knowledge Retrieval + Knowledge Router) */}
             {(isKnowledgeRetrievalAgent ||
               isKnowledgeRouterAgent ||
               ((isCustomAgent || isNewCustomAgent) && localTriggerLorebooksForAgentCalls)) && (
@@ -3792,7 +3792,7 @@ export function AgentEditor() {
                     }}
                     description={localizeUi("ui.agents.agenteditor.whenNoFixedSourceIsSelectedBelowThisAgent")}
                   />
-                  {/* ── Lorebooks ── */}
+                  {/* Lorebooks */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
                       <p className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
@@ -3884,7 +3884,7 @@ export function AgentEditor() {
                     )}
                   </div>
 
-                  {/* ── Uploaded Files (Knowledge Retrieval only) ── */}
+                  {/* Uploaded Files (Knowledge Retrieval only) */}
                   {isKnowledgeRetrievalAgent && (
                     <div className="space-y-1.5">
                       <p className="text-[0.6875rem] font-medium text-white/60">
@@ -3993,6 +3993,15 @@ export function AgentEditor() {
                           </>
                         )}
                       </button>
+                      <EditorSwitchRow
+                        label={localizeUi("ui.chat.knowledgeagentsettingscard.searchFilesByPage")}
+                        checked={localSearchFilesByPage}
+                        onChange={() => {
+                          setLocalSearchFilesByPage((value) => !value);
+                          markDirty();
+                        }}
+                        description={localizeUi("ui.chat.knowledgeagentsettingscard.searchFilesByPageHint")}
+                      />
                     </div>
                   )}
 
@@ -4315,7 +4324,7 @@ export function AgentEditor() {
 
         {shown["prompt-section"] && (
           <EditorSection id="prompt-section">
-            {/* ── Inject as Prompt Section ── */}
+            {/* Inject as Prompt Section */}
             {!isAvatarAgent && (
               <FieldGroup
                 label={localizeUi("ui.agents.agenteditor.addAsPromptSection")}
@@ -4349,7 +4358,7 @@ export function AgentEditor() {
 
         {shown["prompt"] && (
           <EditorSection id="prompt">
-            {/* ── Prompt Template ── */}
+            {/* Prompt Template */}
             {!isStoryboardAgent && !isAvatarAgent ? (
               <FieldGroup
                 label={localizeUi("ui.agents.agenteditor.promptTemplate")}
@@ -4537,7 +4546,7 @@ export function AgentEditor() {
 
         {shown["tools"] && (
           <EditorSection id="tools">
-            {/* ── Available Tools (Function Calling) ── */}
+            {/* Available Tools (Function Calling) */}
             {!isAvatarAgent && (
               <FieldGroup
                 label={localizeUi("ui.agents.agenteditor.toolsFunctionCalling")}
@@ -4702,7 +4711,7 @@ export function AgentEditor() {
 
         {shown["connection"] && (
           <EditorSection id="connection">
-            {/* ── Connection Override (2D Avatars keeps it: the Mesh Avatar Layout reads it) ── */}
+            {/* Connection Override (2D Avatars keeps it: the Mesh Avatar Layout reads it) */}
             {currentAgentType !== AVATAR_3D_AGENT_ID && (
               <FieldGroup
                 label={localizeUi("ui.agents.agenteditor.connectionOverride")}
@@ -4773,7 +4782,7 @@ export function AgentEditor() {
 
         {shown["image-connection"] && (
           <EditorSection id="image-connection">
-            {/* ── Image Generation Connection ── */}
+            {/* Image Generation Connection */}
             {supportsImagePromptSettings && (
               <FieldGroup
                 label={localizeUi("ui.agents.agenteditor.imageGenerationConnectionOverride")}
@@ -5177,7 +5186,7 @@ export function AgentEditor() {
               </FieldGroup>
             )}
 
-            {/* ── Spotify Settings (only shown for Spotify agent) ── */}
+            {/* Spotify Settings (only shown for Spotify agent) */}
             {isMusicAgent && (
               <FieldGroup
                 label={localizeUi("ui.agents.agenteditor.spotifyConnection")}
@@ -5494,7 +5503,7 @@ export function AgentEditor() {
               </FieldGroup>
             )}
 
-            {/* ── YouTube Settings (shown for Music DJ and legacy YouTube agent) ── */}
+            {/* YouTube Settings (shown for Music DJ and legacy YouTube agent) */}
             {showsYoutubeSettings && (
               <FieldGroup
                 label={localizeUi("ui.agents.agenteditor.youtubeConnection")}
@@ -5746,7 +5755,7 @@ export function AgentEditor() {
               </FieldGroup>
             )}
 
-            {/* ── Wardrobe: trackers that change the chat's outfits (#10134), Persona Stats the persona's (#10465) ── */}
+            {/* Wardrobe: trackers that change the chat's outfits (#10134), Persona Stats the persona's (#10465) */}
             {isWardrobeAgent && (
               <FieldGroup
                 label={localizeUi("ui.agents.agenteditor.wardrobe")}
@@ -5823,7 +5832,7 @@ export function AgentEditor() {
               </FieldGroup>
             )}
 
-            {/* ── NPC Avatar Generation (Character Tracker only) ── */}
+            {/* NPC Avatar Generation (Character Tracker only) */}
             {(agentDetailId === "character-tracker" || dbConfig?.type === "character-tracker") && (
               <FieldGroup
                 label={localizeUi("ui.agents.agenteditor.autoGenerateNpcAvatars")}
@@ -6063,65 +6072,7 @@ export function AgentEditor() {
   );
 }
 
-// ═══════════════════════════════════════════════
-//  Shared Components
-// ═══════════════════════════════════════════════
-
-function FieldGroup({
-  label,
-  icon,
-  help,
-  collapsible = false,
-  expanded = true,
-  onExpandedChange,
-  summary,
-  children,
-}: {
-  label: string;
-  icon?: React.ReactNode;
-  help?: string;
-  collapsible?: boolean;
-  expanded?: boolean;
-  onExpandedChange?: (expanded: boolean) => void;
-  summary?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  const contentVisible = !collapsible || expanded;
-  return (
-    <div className="mari-editor-panel min-w-0 max-w-full space-y-2 overflow-hidden p-3">
-      <div className="flex items-center gap-1.5">
-        {collapsible ? (
-          <button
-            type="button"
-            onClick={() => onExpandedChange?.(!expanded)}
-            className="flex min-w-0 flex-1 items-center gap-1.5 rounded-lg py-1 text-left transition-colors hover:text-[var(--foreground)]"
-            aria-expanded={expanded}
-          >
-            {icon}
-            <h3 className="min-w-0 truncate text-xs font-semibold text-[var(--foreground)]">{label}</h3>
-            {summary && (
-              <span className="ml-auto rounded-full bg-[var(--secondary)] px-2 py-0.5 text-[0.625rem] text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
-                {summary}
-              </span>
-            )}
-            {expanded ? (
-              <ChevronUp size="0.8125rem" className="shrink-0 text-[var(--muted-foreground)]" />
-            ) : (
-              <ChevronDown size="0.8125rem" className="shrink-0 text-[var(--muted-foreground)]" />
-            )}
-          </button>
-        ) : (
-          <>
-            {icon}
-            <h3 className="min-w-0 truncate text-xs font-semibold text-[var(--foreground)]">{label}</h3>
-          </>
-        )}
-        {help && <HelpTooltip text={help} />}
-      </div>
-      {contentVisible && children}
-    </div>
-  );
-}
+// Shared Components
 
 function EditorSwitchRow({
   label,
@@ -6246,7 +6197,7 @@ function TrackerDataSourceRow({
           : "bg-[var(--primary)]/10 text-[var(--foreground)] ring-[var(--primary)]/40",
       )}
     >
-      {/* Same label and description styles as the Characters and Persona rows (AgentCardSourceRow). */}
+      {/* Same label and description styles as the Characters and Persona rows . */}
       <div className="flex flex-col">
         <span className="font-semibold">{label}</span>
         <span className="mt-0.5 block text-[0.625rem] leading-relaxed text-[var(--marinara-chat-chrome-panel-muted)]">

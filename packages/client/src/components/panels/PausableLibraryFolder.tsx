@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Panel: library folder with optional pause controls
-// ──────────────────────────────────────────────
 import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";

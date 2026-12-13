@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Shared floating window: move, resize, pin, lock, close
 //
 // Every chat window (Chat Settings, popped-out drawers, the Trackers window, the
@@ -8,7 +7,6 @@
 // place anywhere; on a phone it shows as its bubble and opens as a sheet. Custom
 // themes style the stable `mari-window…` classes, the data attributes and the
 // `--mari-window-*` variables documented in globals.css.
-// ──────────────────────────────────────────────
 import {
   useCallback,
   useEffect,
@@ -218,7 +216,7 @@ const KEEPS_ESCAPE_SELECTOR =
 
 const CENTER_CONTENT_SELECTOR = '[data-component="CenterContent"]';
 // A shared room's header sits above the host's Game screen, outside its chat mode, and keeps its
-// buttons clear of the bubbles too (room playtest 2026-10-27).
+// buttons clear of the bubbles too.
 const CHAT_WINDOW_TOP_OBSTACLE_SELECTOR =
   "[data-chat-mode] [data-chat-window-top-obstacle], [data-multiplayer-room-header][data-chat-window-top-obstacle]";
 

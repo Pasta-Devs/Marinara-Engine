@@ -11,10 +11,8 @@ import {
   getEditableGenerationParameters,
   pickEditableGenerationParameters,
 } from "../ui/GenerationParametersEditor";
-// ──────────────────────────────────────────────
 // Full-Page Preset Editor
 // Tabs: Overview · Sections · Prompts · Regex
-// ──────────────────────────────────────────────
 import {
   useState,
   useCallback,
@@ -29,6 +27,7 @@ import {
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { useUIStore } from "../../stores/ui.store";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { useChatStore } from "../../stores/chat.store";
 import { useChat } from "../../hooks/use-chats";
@@ -108,6 +107,7 @@ import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { getTouchReorderDropIndex } from "../../lib/touch-reorder";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { resolvePresetArtwork } from "../../lib/preset-artwork";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
 import { estimateEnabledStaticPresetTokens, estimatePresetSectionTokens } from "../../lib/preset-section-tokens";
 import { useRegexScripts } from "../../hooks/use-regex-scripts";
@@ -121,7 +121,7 @@ import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { GameStoryBoundariesFields } from "../game/GameStoryBoundariesFields";
 
-// ── Tab definitions ──
+// Tab definitions
 const TABS = [
   {
     id: "overview",
@@ -207,9 +207,7 @@ function readMarkerConfig(value: unknown) {
   }
 }
 
-// ═══════════════════════════════════════════════
-//  Main Editor
-// ═══════════════════════════════════════════════
+// Main Editor
 
 // The preset's own form fields as loaded, so a save sends only what the user changed.
 type PresetFormFields = {
@@ -1087,9 +1085,7 @@ export function QuickPresetSectionsEditor({
   );
 }
 
-// ═══════════════════════════════════════════════
-//  Overview Tab
-// ═══════════════════════════════════════════════
+// Overview Tab
 
 function OverviewTab({
   preset,
@@ -1230,24 +1226,17 @@ function PresetPictureField({ preset }: { preset: PromptPreset }) {
         return;
       }
 
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const image = typeof reader.result === "string" ? reader.result : "";
-        if (!image) {
-          toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
-          return;
-        }
-        try {
-          await uploadPresetImage.mutateAsync({ id: preset.id, image });
-          toast.success(localizeUi("ui.panels.presetspanel.presetPictureUpdated"));
-        } catch (error) {
-          toast.error(
-            error instanceof Error ? error.message : localizeUi("ui.panels.presetspanel.failedToUploadPresetPicture"),
-          );
-        }
-      };
-      reader.onerror = () => toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
-      reader.readAsDataURL(file);
+      void readBlobAsDataUrl(file).then(
+        async (image) => {
+          try {
+            await uploadPresetImage.mutateAsync({ id: preset.id, image });
+            toast.success(localizeUi("ui.panels.presetspanel.presetPictureUpdated"));
+          } catch (error) {
+            toastError(error, localizeUi("ui.panels.presetspanel.failedToUploadPresetPicture"));
+          }
+        },
+        () => toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage")),
+      );
     },
     [localizeUi, preset.id, uploadPresetImage],
   );
@@ -1284,9 +1273,7 @@ function PresetPictureField({ preset }: { preset: PromptPreset }) {
   );
 }
 
-// ═══════════════════════════════════════════════
-//  Prompts Tab
-// ═══════════════════════════════════════════════
+// Prompts Tab
 
 function PromptsTab({
   conversationPrompt,
@@ -1391,9 +1378,7 @@ function PromptsTab({
   );
 }
 
-// ═══════════════════════════════════════════════
-//  Sections Tab (with drag-reorder, groups management, choice editing)
-// ═══════════════════════════════════════════════
+// Sections Tab (with drag-reorder, groups management, choice editing)
 
 function SectionsTab({
   presetId,
@@ -1612,7 +1597,7 @@ function SectionsTab({
     onCreateGroup.mutate({ presetId, name: "New Group" });
   };
 
-  // ── Drag & Drop ──
+  // Drag & Drop
   // dropIdx represents the *gap* the item will be inserted at:
   //   0 = before first, 1 = between 0 and 1, N = after last, etc.
   const [dropIdx, setDropIdx] = useState<number | null>(null);
@@ -1751,15 +1736,13 @@ function SectionsTab({
       }
       toast.success(localizeUi("ui.presets.sectionstab.duplicatedValue1", { value1: section.name }));
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.presets.sectionstab.failedToDuplicatePromptBlock"),
-      );
+      toastError(error, localizeUi("ui.presets.sectionstab.failedToDuplicatePromptBlock"));
     }
   };
 
   return (
     <>
-      {/* ── Toolbar ── */}
+      {/* Toolbar */}
       <div
         className={cn(
           "mari-editor-toolbar flex flex-wrap items-center",
@@ -1863,7 +1846,7 @@ function SectionsTab({
         )}
       </div>
 
-      {/* ── Groups Management Panel ── */}
+      {/* Groups Management Panel */}
       {showGroupsPanel && (
         <div className="mari-editor-panel space-y-2 p-3">
           <div className="flex items-center justify-between">
@@ -1950,7 +1933,7 @@ function SectionsTab({
         </div>
       )}
 
-      {/* ── Section list with drag & drop ── */}
+      {/* Section list with drag & drop */}
       <div
         ref={containerRef}
         data-preset-section-root
@@ -2500,7 +2483,7 @@ function SectionsTab({
         </p>
       )}
 
-      {/* ── Preset Variables ── */}
+      {/* Preset Variables */}
       <PresetVariablesEditor
         variables={choiceBlocks}
         onCreate={() =>
@@ -2525,7 +2508,7 @@ function SectionsTab({
   );
 }
 
-// ── Locally-controlled section content textarea (commits on blur) ──
+// Locally-controlled section content textarea (commits on blur)
 function SectionContentTextarea({
   value,
   sectionName,
@@ -2613,7 +2596,7 @@ function SectionContentTextarea({
   );
 }
 
-// ── Locally-controlled section name input (commits on blur / Enter) ──
+// Locally-controlled section name input (commits on blur / Enter)
 function SectionNameInput({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
   const { t: localizeUi } = useUiTranslation();
   const [local, setLocal] = useState(value);
@@ -2647,9 +2630,7 @@ function SectionNameInput({ value, onCommit }: { value: string; onCommit: (v: st
   );
 }
 
-// ═══════════════════════════════════════════════
-//  Shared UI Components
-// ═══════════════════════════════════════════════
+// Shared UI Components
 
 function FieldGroup({
   label,

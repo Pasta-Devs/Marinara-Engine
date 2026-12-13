@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Tracker Panel: Agent activity, a collapsible section like the trackers above it
-// ──────────────────────────────────────────────
 import { Suspense, lazy } from "react";
 import { Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";

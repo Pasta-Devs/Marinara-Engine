@@ -1,8 +1,7 @@
-// ──────────────────────────────────────────────
 // State Editor — JSON helpers shared by the editor UI.
 // Pure functions so the regressions can pin them without a browser.
-// ──────────────────────────────────────────────
 import type { StateEditorChange, StateEditorPath, StateEditorSection } from "./state-editor.types";
+import { isJsonRecord } from "@marinara-engine/shared";
 
 export interface StateJsonLayout {
   /** Byte-for-byte the same text as JSON.stringify(value, null, 2). */
@@ -14,9 +13,6 @@ export interface StateJsonLayout {
 export function statePathKey(path: StateEditorPath): string {
   return JSON.stringify(path);
 }
-
-const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === "object" && !Array.isArray(value);
 
 // JSON.stringify leaves these keys out of objects and writes them as null inside arrays.
 const isOmittedJsonValue = (value: unknown) =>
@@ -48,7 +44,7 @@ export function layoutStateJson(value: unknown): StateJsonLayout {
       lines.push(`${pad}]${suffix}`);
       return;
     }
-    if (isPlainRecord(node)) {
+    if (isJsonRecord(node)) {
       const entries = Object.entries(node).filter(([, item]) => !isOmittedJsonValue(item));
       if (entries.length === 0) {
         lines.push(`${pad}${prefix}{}${suffix}`);
@@ -84,7 +80,7 @@ export function stateValuesEqual(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
-// ── Syntax colouring ──
+// Syntax colouring
 
 /** What a JSON token is drawn as. `punctuation` also covers the gaps between tokens. */
 export type StateJsonTokenKind = "key" | "string" | "number" | "literal" | "punctuation";
@@ -154,7 +150,7 @@ export function collectStateChanges(
   return { changes, invalidSectionIds };
 }
 
-// ── Search ──
+// Search
 
 export interface StateSearchResult {
   sectionId: string;
@@ -175,7 +171,7 @@ const NAME_FIELDS = ["name", "title", "label", "id"] as const;
 
 /** Names an array item by its own name/title/label/id when it has one, so trails read like the tracker. */
 export function describeArrayItem(item: unknown, index: number): string {
-  if (isPlainRecord(item)) {
+  if (isJsonRecord(item)) {
     for (const field of NAME_FIELDS) {
       const candidate = item[field];
       if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
@@ -188,7 +184,7 @@ const PREVIEW_MAX = 120;
 
 function previewValue(value: unknown): string {
   if (Array.isArray(value)) return `[${value.length}]`;
-  if (isPlainRecord(value)) return "{…}";
+  if (isJsonRecord(value)) return "{…}";
   const text = JSON.stringify(value) ?? "null";
   return text.length > PREVIEW_MAX ? `${text.slice(0, PREVIEW_MAX - 1)}…` : text;
 }
@@ -218,7 +214,7 @@ export function searchStateSections(
         const last = path[path.length - 1]!;
         const key = typeof last === "number" ? `#${last + 1}` : last;
         const keyMatches = typeof last === "string" && last.toLowerCase().includes(needle);
-        const isLeaf = !Array.isArray(node) && !isPlainRecord(node);
+        const isLeaf = !Array.isArray(node) && !isJsonRecord(node);
         const valueMatches = isLeaf && String(node).toLowerCase().includes(needle);
         if (keyMatches || valueMatches) {
           const preview = previewValue(node);
@@ -235,7 +231,7 @@ export function searchStateSections(
       }
       if (Array.isArray(node)) {
         node.forEach((item, index) => visit(item, [...path, index], [...trail, describeArrayItem(item, index)]));
-      } else if (isPlainRecord(node)) {
+      } else if (isJsonRecord(node)) {
         for (const [key, item] of Object.entries(node)) {
           if (isOmittedJsonValue(item)) continue;
           visit(item, [...path, key], [...trail, key]);
@@ -249,7 +245,7 @@ export function searchStateSections(
   return results;
 }
 
-// ── Fields view ──
+// Fields view
 
 /**
  * A copy of `root` with the value at `path` replaced. Only the containers on the path are copied, so
@@ -263,7 +259,7 @@ export function setStateValueAtPath(root: unknown, path: StateEditorPath, next: 
     copy[head] = setStateValueAtPath(root[head], rest, next);
     return copy;
   }
-  if (isPlainRecord(root) && typeof head === "string") {
+  if (isJsonRecord(root) && typeof head === "string") {
     return { ...root, [head]: setStateValueAtPath(root[head], rest, next) };
   }
   return root;
@@ -278,7 +274,7 @@ export function blankStateValueLike(value: unknown): unknown {
   if (Array.isArray(value)) return [];
   if (typeof value === "number") return 0;
   if (typeof value === "boolean") return false;
-  if (isPlainRecord(value)) {
+  if (isJsonRecord(value)) {
     const blank: Record<string, unknown> = {};
     for (const [key, item] of Object.entries(value)) blank[key] = blankStateValueLike(item);
     return blank;
@@ -341,7 +337,7 @@ export function blankStateArrayItem(items: readonly unknown[], key?: string, sec
     const blank = blankStateValueLike(items[items.length - 1]);
     // The save path rejects a quantity below 1 (`findInvalidInventoryTrackerRow`), so a cleared row can't
     // keep the 0 every other number clears to.
-    if (isPlainRecord(shape) && "qty" in shape && isPlainRecord(blank) && blank.qty === 0) blank.qty = 1;
+    if (isJsonRecord(shape) && "qty" in shape && isJsonRecord(blank) && blank.qty === 0) blank.qty = 1;
     return blank;
   }
   return shape === undefined ? {} : structuredClone(shape);
@@ -353,7 +349,7 @@ export function blankStateArrayItem(items: readonly unknown[], key?: string, sec
  * ("No value"), and nothing reaches the draft until one of those rows is edited.
  */
 export function shapeStateEntry(item: unknown, key?: string, sectionId?: string): unknown {
-  if (!key || !isPlainRecord(item)) return item;
+  if (!key || !isJsonRecord(item)) return item;
   const template = emptyStateEntry(key, sectionId);
   if (!template) return item;
   const missing: Record<string, null> = {};

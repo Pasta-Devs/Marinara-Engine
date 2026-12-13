@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Claude (Subscription) plan usage
-// ──────────────────────────────────────────────
 //
 // Reads the 5-hour and weekly rate-limit windows of the Claude plan that the
 // host's `claude login` belongs to, for the subscription usage widget. This is

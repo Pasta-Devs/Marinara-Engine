@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar generation: server calls and job state (lane: generation)
-// ──────────────────────────────────────────────
 // Generating returns drafts the browser holds; nothing is stored until the user keeps a result, so the
 // owner's avatar stays as it was. Draft shapes mirror packages/server/src/services/avatars/generation/.
 import { useCallback, useEffect, useRef, useState } from "react";

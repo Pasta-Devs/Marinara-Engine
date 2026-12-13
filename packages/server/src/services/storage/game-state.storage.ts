@@ -1,7 +1,4 @@
-// ──────────────────────────────────────────────
-// Storage: Game State Snapshots
-// ──────────────────────────────────────────────
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { eq, and, ne, asc, desc, inArray, lte } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { gameStateSnapshots } from "../../db/schema/index.js";
@@ -117,10 +114,7 @@ function serializeManualOverrides(manualOverrides: Record<string, string> | null
 }
 
 function fingerprintTrackerValue(value: unknown) {
-  return createHash("sha256")
-    .update(JSON.stringify(value ?? null))
-    .digest("hex")
-    .slice(0, 16);
+  return sha256Hex(JSON.stringify(value ?? null)).slice(0, 16);
 }
 
 function storedPlayerStats(row: ManualEditSource | null | undefined): Record<string, unknown> {

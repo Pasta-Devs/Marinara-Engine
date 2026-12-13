@@ -15,7 +15,11 @@ import {
   useGenerateCharacterConvoProfile,
   useUpdateCharacter,
 } from "../../hooks/use-characters";
-import { readScheduleLinkRoster, resolveRosterScheduleLinks } from "../../lib/character-schedule-links";
+import {
+  getLinkedCharacterNames,
+  getOutOfDateLinkPartners,
+  readScheduleLinkRoster,
+} from "../../lib/character-schedule-links";
 import { CharacterScheduleEditorModal } from "../chat/CharacterScheduleEditorModal";
 import { ConvoProfileFields, WeeklySchedulePanel } from "../characters/ConvoProfileFields";
 import { extensionsOf } from "./card-editor-fields";
@@ -93,12 +97,15 @@ export function CardConvoSection({
     (ext.conversationSchedule as WeekSchedule | undefined);
   const { data: characterRows } = useCharacters(!!characterId);
   const { data: personaCardRows } = usePersonaCardRows(!!characterId);
-  const sharedTimeNames = useMemo(() => {
-    if (!characterId) return [];
+  const { sharedTimeNames, outOfDateNames } = useMemo(() => {
+    if (!characterId) return { sharedTimeNames: [], outOfDateNames: [] };
     const roster = readScheduleLinkRoster(characterRows);
     for (const [id, entry] of readScheduleLinkRoster(personaCardRows)) if (!roster.has(id)) roster.set(id, entry);
-    return resolveRosterScheduleLinks(roster, characterId).map((link) => roster.get(link.characterId)?.name ?? "");
-  }, [characterId, characterRows, personaCardRows]);
+    return {
+      sharedTimeNames: getLinkedCharacterNames(roster, characterId),
+      outOfDateNames: getOutOfDateLinkPartners(roster, characterId, schedule).map((partner) => partner.name),
+    };
+  }, [characterId, characterRows, personaCardRows, schedule]);
   const fields = (
     // Key by the edited card so transient edit state resets on switch.
     <ConvoProfileFields
@@ -160,7 +167,12 @@ export function CardConvoSection({
       {fields}
       <div className="mari-editor-stack">
         {characterId && (
-          <WeeklySchedulePanel schedule={schedule} onEdit={() => setScheduleOpen(true)} sharedWith={sharedTimeNames} />
+          <WeeklySchedulePanel
+            schedule={schedule}
+            onEdit={() => setScheduleOpen(true)}
+            sharedWith={sharedTimeNames}
+            outOfDateWith={outOfDateNames}
+          />
         )}
       </div>
       {/* No chatId: the schedule belongs to the character, so the editor works

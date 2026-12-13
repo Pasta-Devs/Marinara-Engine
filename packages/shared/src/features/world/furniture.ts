@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// Furniture (worldgen W13): what a building's rooms are furnished with, by what each piece is, and what
+// Furniture: what a building's rooms are furnished with, by what each piece is, and what
 // a building is furnished as. A module of
 // its own (no imports), so the edit layer's schema can name the pieces without loading the rooms' layout.
-// ──────────────────────────────────────────────
 
 /** Furniture, by what it is; each setting family's tiles draw their own look of it. */
 export const WORLD_FURNITURE = Object.freeze([
@@ -27,7 +25,7 @@ export const WORLD_FURNITURE = Object.freeze([
 ] as const);
 export type WorldFurniture = (typeof WORLD_FURNITURE)[number];
 
-/** What a building's rooms are furnished as (worldgen W13). */
+/** What a building's rooms are furnished as. */
 export const WORLD_INTERIOR_USES = Object.freeze([
   "home",
   "hall",

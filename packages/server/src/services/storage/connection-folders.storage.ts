@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: API Connection Folders
-// ──────────────────────────────────────────────
 import { eq } from "../../db/file-query.js";
 import type { CreateConnectionFolderInput, UpdateFolderInput } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";

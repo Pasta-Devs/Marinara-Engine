@@ -1,9 +1,7 @@
 // A character's Voice section: text-to-speech voice and phonetic name.
-// ──────────────────────────────────────────────
 // Character Editor — Full-page detail view
 // Replaces the chat area when editing a character.
 // Sections: Metadata, Card, Convo, Lorebook, Sprites, Gallery, Colors, Voice, Stats, Advanced
-// ──────────────────────────────────────────────
 import { CharacterVoicePicker } from "./CharacterVoicePicker";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { type CharacterData } from "@marinara-engine/shared";

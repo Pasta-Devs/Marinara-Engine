@@ -304,7 +304,10 @@ for (const kind of ["character", "persona"] as const) {
   });
 }
 
-test("persona avatar removal preserves unsaved fields and survives reload", async ({ page, request }, info) => {
+test("persona avatar removal preserves unsaved fields and survives reload @desktop-only", async ({
+  page,
+  request,
+}, info) => {
   const id = await create(request, "persona", { name: "Removable persona", description: "Saved description" });
   try {
     const uploaded = await request.post(`${paths.persona}/${id}/avatar`, {
@@ -538,7 +541,10 @@ test("character picture band is locked while its avatar uploads, as for personas
   }
 });
 
-test("greeting image conversion reuses its saved mapping after reverting and saving", async ({ page, request }) => {
+test("greeting image conversion reuses its saved mapping after reverting and saving @desktop-only", async ({
+  page,
+  request,
+}) => {
   const url = "https://images.example/greeting.png";
   const file = "saved-greeting.png";
   const id = await create(request, "character", { data: { name: "Greeting toggle", first_mes: `![image](${url})` } });

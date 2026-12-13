@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Types: Haptic Feedback (Buttplug.io)
-// ──────────────────────────────────────────────
 
 /** Capability of a connected haptic device. */
 export type HapticCapability =

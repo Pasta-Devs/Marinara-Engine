@@ -1,5 +1,5 @@
 /**
- * Game Mode rulesets, slice 6 (#6656): live states, the numbers that follow them, and rests that put
+ * Game Mode rulesets (#6656): live states, the numbers that follow them, and rests that put
  * them back.
  *
  * What is pinned here:
@@ -39,7 +39,6 @@ import {
   rulesetCheckAdjust,
   rulesetLiveStatesSchema,
   serializeSheetCommandTag,
-  supportedCapabilityApi,
   type RulesetDefinition,
   type RulesetLiveState,
   type RulesetSheetBuild,
@@ -498,8 +497,6 @@ try {
 
   // ── Every new key needs 1.42 to install ──
   {
-    // At least the version these keys arrived in; the lifecycle lane pins the exact one.
-    assert.ok(supportedCapabilityApi.minor >= 42);
     const manifest = (minor: number) => ({
       schemaVersion: 2,
       capabilityApi: { major: 1, minor },

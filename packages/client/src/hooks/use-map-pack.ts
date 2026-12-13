@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { ExperienceMapPack } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
 
-/** An installed Experience's map pack (worldgen W9e), as the Engine read and checked it; null when it
+/** An installed Experience's map pack, as the Engine read and checked it; null when it
  *  ships none. An error carries why a declared pack does not read. */
 export function useExperienceMapPack(packageId: string | null) {
   return useQuery({

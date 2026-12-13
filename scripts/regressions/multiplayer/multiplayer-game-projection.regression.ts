@@ -215,7 +215,7 @@ assert.equal(
   multiplayerGameStateSchema.safeParse({ ...projected, rolls: [{ label: "roll", total: Infinity }] }).success,
   false,
 );
-// Each viewer's own checks and bag, and nobody else's (Alyssa 2026-10-30).
+// Each viewer's own checks and bag, and nobody else's.
 {
   const check = (who: string, skill: string, total: number, result: string) =>
     `[skill_check: skill="${skill}" dc="12" rolls="${total}" used="${total}" modifier="0" total="${total}" result="${result}" mode="normal" resolution="sum" dice="1d20"${who ? ` who="${who}"` : ""}]`;

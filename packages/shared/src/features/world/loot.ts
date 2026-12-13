@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// What a native win drops, in the setting's own words (worldgen W6a). A kit names its loot by rarity;
+// What a native win drops, in the setting's own words. A kit names its loot by rarity;
 // a game with no kit rolls the starter kit its setup genre names, and a genre no starter kit names gets
 // a short list that belongs to no setting. Never fantasy by default.
-// ──────────────────────────────────────────────
 import type { WorldKit, WorldLoot } from "../../schemas/world-kit.schema.js";
 import { WORLD_STARTER_KITS } from "./starter-kits.js";
 

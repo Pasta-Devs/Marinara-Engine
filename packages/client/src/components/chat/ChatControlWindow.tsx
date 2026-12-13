@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Chat control windows: the chat's top controls as minimizable windows
 //
 // Game's Session, Volume, Assets and Game controls, the connected chat, package
 // toolbars and Beholder each open in a small window that minimizes to a button (its
 // bubble). They start minimized, their bubbles in a row at the chat's top right where
 // the buttons (and a phone's menu button) used to be. On a phone each opens as a sheet.
-// ──────────────────────────────────────────────
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRightLeft, Undo2 } from "lucide-react";
@@ -20,7 +18,7 @@ import {
 import { Drawer } from "../ui/Drawer";
 import { useChatControlDockStore } from "../ui/drawer-host";
 import { NEUTRAL_PANEL_SCROLL_AREA, NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import {
   WINDOW_BUBBLE_SIZE_PX,
   getBubbleRowSlot,
@@ -131,7 +129,7 @@ export function ChatControlWindow({
   children,
 }: ChatControlWindowProps) {
   const { t } = useTranslation();
-  const phoneLayout = useMatchMedia("(max-width: 767px)");
+  const phoneLayout = useMatchMedia(PHONE_LAYOUT_QUERY);
   const savedLayout = useFloatingWindowStore((state) => state.layouts[id]);
   const dockHost = useChatControlDockStore((state) => state.element);
   const sectionOpen = useUIStore((state) => state.chatSettingsExpandedSections[id] !== false);

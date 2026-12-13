@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // AvatarCropWidget — square crop selector for circle avatars
-// ──────────────────────────────────────────────
 // The user drags a square selection over the source image to pick exactly which
 // region becomes the avatar. The crop is stored as a region of the SOURCE image
 // (normalized to source dimensions), so the original avatar file is never

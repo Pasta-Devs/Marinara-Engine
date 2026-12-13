@@ -1,10 +1,6 @@
-// ──────────────────────────────────────────────
-// Game Master planning written out as prose
-// ──────────────────────────────────────────────
-
 /**
  * The labels only a plan uses. A run of planning paragraphs is lifted only when one of its lines carries one. "Hidden:"
- * and "GM notes:" name what the player must not read yet (playtest 2026-10-26: a "Location / Stakes / Hidden" block
+ * and "GM notes:" name what the player must not read yet (a "Location / Stakes / Hidden" block
  * opened the scene and gave its secret away).
  */
 const PLAN_ONLY_LABEL =
@@ -53,7 +49,7 @@ const PLAN_MENTION = /\b(?:commands?|tags?|beats?)\b|\[\w+:|\(\d{1,2}\)/i;
 const MAX_PLAN_LINE = 400;
 
 /**
- * A plan written with labels of its own (cheap-GM playtest 2026-10-26: "Location: ... / Beats: (1)...
+ * A plan written with labels of its own ("Location: ... / Beats: (1)...
  * / Commands: place, branch nature check..." opened the narration). The leading run of paragraphs
  * whose every line is a short `Label: ...` line or a beat under one is lifted when it carries at
  * least three different labels and talks like a plan: numbered beats, or the reply's commands or
@@ -123,7 +119,7 @@ const GLUED_SENTENCE = /[\p{Ll}\d)][.!?](?=\p{Lu}\p{Ll})/u;
 const MAX_FIRST_PERSON_PLAN = 1200;
 
 /**
- * A first-person plan the Game Master wrote ahead of its scene (cheap-GM playtest 2026-10-26: "The combat report
+ * A first-person plan the Game Master wrote ahead of its scene ("The combat report
  * leaves the party standing ... I'm carrying that damage into the aftermath ... rather than inventing any further
  * combat actions.The last maintenance frame collapses ..."). Only the opening is read: its first paragraph, or the
  * part of it before a line break or before a sentence glued to the next with no space. That opening is lifted when
@@ -166,8 +162,7 @@ function extractFirstPersonPlan(text: string): LeadingPlanningExtraction {
 const RULE_LINE = /^[^\S\r\n]*(?:(?:-[^\S\r\n]*){3,}|(?:\*[^\S\r\n]*){3,}|(?:_[^\S\r\n]*){3,})\r?$/;
 
 /**
- * Drop the markdown rules (`---`, `***`, `___`) a Game Master writes between its notes and its scene (playtest
- * 2026-10-26: a stray `---` after an OOC note showed in the story). The narration screen has no rule to draw, so a
+ * Drop the markdown rules (`---`, `***`, `___`) a Game Master writes between its notes and its scene (a stray `---` after an OOC note showed in the story). The narration screen has no rule to draw, so a
  * rule line is never story; a rule inside a bracket tag, such as a `[Book: ...]` the player reads, is kept.
  */
 export function stripStrayRuleLines(text: string): string {

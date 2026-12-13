@@ -80,6 +80,7 @@ import {
 } from "./shared";
 import { Spinner } from "../../ui/Spinner";
 import { Checkbox } from "../../ui/Checkbox";
+import { FINE_POINTER_QUERY } from "../../../hooks/use-match-media";
 
 export interface CreateConnectionModalProps {
   open: boolean;
@@ -253,7 +254,7 @@ export function CreateConnectionModalContent({
       firstStep.current = false;
       return;
     }
-    const fine = window.matchMedia?.("(pointer: fine)").matches;
+    const fine = window.matchMedia?.(FINE_POINTER_QUERY).matches;
     if (step === 2 && fine && keyRef.current) keyRef.current.focus();
     else if (step !== 3 || !fine) headingRef.current?.focus();
   }, [step, provider, job]);
@@ -875,7 +876,7 @@ export function CreateConnectionModalContent({
   };
 
   // ── Step 1: the service list ──
-  // ── Step 2: access for the chosen service ──
+  // Step 2: access for the chosen service
   // Already connected: the user picks one of those connections or makes a new one before any field shows.
   const failure =
     tested && !tested.success && provider ? failureReason(provider, tested.message ?? "", tested.errorCode) : null;
@@ -884,7 +885,7 @@ export function CreateConnectionModalContent({
   const canContinueAnyway = !!failure && (!requiresAccessKey || !!apiKey.trim()) && (!isLocal || !!baseUrl.trim());
   const resetTest = () => setTested(null);
 
-  // ── Step 3: star models ──
+  // Step 3: star models
   const accountRows = (accountId: string) => allRows.filter((row) => row.accountId === accountId);
   const chat = modelsFor?.chat;
   const targetRows = target ? accountRows(target.accountId) : [];

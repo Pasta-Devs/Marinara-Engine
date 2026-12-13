@@ -1,5 +1,5 @@
-// codeql.yml's init step: the CodeQL bundle stays pinned (#9793), the scan keeps the default query suite so
-// overlay analysis stays on, and paths-ignore skips only the test suites.
+// codeql.yml's init step: the CodeQL bundle stays pinned (#9793), pull request and push scans leave exactly one
+// query to the weekly run, which runs the whole suite (#10605), and paths-ignore skips only the test suites.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
@@ -51,14 +51,19 @@ const cases: RegressionCase[] = [
     },
   },
   {
-    name: "the scan only ignores paths, so the default query suite and overlay analysis stay on",
+    name: "pull request and push scans leave out one query, and the weekly scan runs the whole default suite",
     run: () => {
-      // The action merges these inputs into the config, and any queries or packs turn overlay analysis off.
+      // The action merges these inputs into the config, so queries or packs here would change the suite too.
       assert.doesNotMatch(init, /^ {10}(?:queries|packs|config-file):/mu);
-      const keys = config
-        .filter((line) => !line.startsWith(" ") && !line.startsWith("#"))
-        .map((line) => line.split(":")[0]);
-      assert.deepEqual(keys, ["paths-ignore"]);
+      const topLevel = config.filter((line) => !line.startsWith(" ") && !line.startsWith("#"));
+      assert.deepEqual(topLevel, [
+        "paths-ignore:",
+        "${{ env.CODEQL_SCAN != 'weekly' && 'query-filters: [{ exclude: { id: js/prototype-polluting-assignment } }]' || '' }}",
+      ]);
+      assert.match(
+        workflow,
+        /^ {6}CODEQL_SCAN: \$\{\{ \(github\.event_name == 'schedule' \|\| inputs\.scan == 'weekly'\) && 'weekly' \|\| 'pull-request' \}\}$/mu,
+      );
     },
   },
   {

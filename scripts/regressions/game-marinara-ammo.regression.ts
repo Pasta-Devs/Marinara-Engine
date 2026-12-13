@@ -1,5 +1,5 @@
 /**
- * Classic Marinara ammunition (Alyssa 2026-11-01): no skill. Ammunition of every damage type is
+ * Classic Marinara ammunition: no skill. Ammunition of every damage type is
  * bought; a Marksman's bow or gun shoots the type loaded by hand, switched mid-fight among the types
  * the party owns; one the AI runs loads the best by itself. Nobody else can load it.
  */
@@ -123,7 +123,7 @@ function member(id: string, primary: "marksman" | "blade") {
   );
 }
 
-// A Marksman carrying Channel Element (Alyssa 2026-11-03): ammunition meets the channel by the five
+// A Marksman carrying Channel Element: ammunition meets the channel by the five
 // phases. Non-elemental arrows take the element; an elemental arrow the channel beats becomes it (fed:
 // empowered); one that beats the channel, shares its phase, or is light or dark keeps its own.
 {

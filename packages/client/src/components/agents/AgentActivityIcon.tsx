@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Agent activity's icon: a spinner while the chat's agents or a package work, and a dot after
 // one fails, until Agent activity has been on screen (#7322), or while a package signals an alert
 //
 // It wraps each surface's own icon (Chat Settings, the Trackers window, the
 // Tracker Panel), so the drawer, its popped-out window and its bubble all show
 // it. Themes style `.mari-agent-activity-icon`.
-// ──────────────────────────────────────────────
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";

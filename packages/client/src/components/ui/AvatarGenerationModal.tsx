@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Camera, IdCard, ImageIcon, ImagePlus, PencilLine, RotateCcw, Sticker, Wand2, X } from "lucide-react";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useConnections } from "../../hooks/use-connections";
 import { useUIStore } from "../../stores/ui.store";
 import { api } from "../../lib/api-client";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { cn } from "../../lib/utils";
 import { Modal } from "./Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from "./neutral-surface-styles";
@@ -89,14 +90,8 @@ async function imageUrlToDataUrl(src: string, errorMessage: string): Promise<str
   const response = await fetch(src);
   if (!response.ok) throw new Error(errorMessage);
   const blob = await response.blob();
-  return await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === "string") resolve(reader.result);
-      else reject(new Error(errorMessage));
-    };
-    reader.onerror = () => reject(new Error(errorMessage));
-    reader.readAsDataURL(blob);
+  return await readBlobAsDataUrl(blob).catch(() => {
+    throw new Error(errorMessage);
   });
 }
 
@@ -279,11 +274,7 @@ export function AvatarGenerationModal({
       if (!item) throw new Error();
       setFullPrompt(item);
     } catch (error) {
-      toast.error(
-        error instanceof Error && error.message
-          ? error.message
-          : localizeUi("ui.ui.avatargenerationmodal.fullPromptFailed"),
-      );
+      toastError(error, localizeUi("ui.ui.avatargenerationmodal.fullPromptFailed"));
     } finally {
       setFullPromptLoading(false);
     }
@@ -338,18 +329,17 @@ export function AvatarGenerationModal({
       setGeneratedMetadata(metadata);
       if (isStickerSheet) void sheetCells.cut(result.image, sheetGrid, sheetNames);
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi(
-              isCover
-                ? "ui.ui.avatargenerationmodal.coverGenerationFailed"
-                : isCharacterSheet
-                  ? "ui.ui.avatargenerationmodal.characterSheetGenerationFailed"
-                  : galleryCreate
-                    ? "ui.ui.avatargenerationmodal.galleryGenerationFailed"
-                    : "ui.ui.avatargenerationmodal.avatarGenerationFailed",
-            ),
+      toastError(
+        error,
+        localizeUi(
+          isCover
+            ? "ui.ui.avatargenerationmodal.coverGenerationFailed"
+            : isCharacterSheet
+              ? "ui.ui.avatargenerationmodal.characterSheetGenerationFailed"
+              : galleryCreate
+                ? "ui.ui.avatargenerationmodal.galleryGenerationFailed"
+                : "ui.ui.avatargenerationmodal.avatarGenerationFailed",
+        ),
       );
     } finally {
       setReviewSubmitting(false);
@@ -376,18 +366,17 @@ export function AvatarGenerationModal({
       }
       onClose();
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi(
-              isCover
-                ? "ui.ui.avatargenerationmodal.failedToSaveGeneratedCover"
-                : isCharacterSheet
-                  ? "ui.ui.avatargenerationmodal.failedToSaveGeneratedCharacterSheet"
-                  : galleryCreate
-                    ? "ui.ui.avatargenerationmodal.failedToSaveGalleryImages"
-                    : "ui.ui.avatargenerationmodal.failedToSaveGeneratedAvatar",
-            ),
+      toastError(
+        error,
+        localizeUi(
+          isCover
+            ? "ui.ui.avatargenerationmodal.failedToSaveGeneratedCover"
+            : isCharacterSheet
+              ? "ui.ui.avatargenerationmodal.failedToSaveGeneratedCharacterSheet"
+              : galleryCreate
+                ? "ui.ui.avatargenerationmodal.failedToSaveGalleryImages"
+                : "ui.ui.avatargenerationmodal.failedToSaveGeneratedAvatar",
+        ),
       );
     } finally {
       setSaving(false);

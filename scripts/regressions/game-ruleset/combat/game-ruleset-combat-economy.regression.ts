@@ -1,5 +1,5 @@
 /**
- * Ruleset combat, combat C6d: conditions that change the action economy, as Haste and Slow do.
+ * Ruleset combat: conditions that change the action economy, as Haste and Slow do.
  *
  *   - `budgets`: a turn's count of a budget, more or fewer, from the first turn on; a budget may be
  *     declared with a count of 0, for one only a condition fills.

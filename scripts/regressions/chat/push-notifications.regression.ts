@@ -1,28 +1,23 @@
 // Push notifications through ntfy (#9752): what a notice carries, when a saved reply sends one, and the
 // owner-only settings routes. A local HTTP server stands in for ntfy, as a self-hosted one on the LAN would.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer, type IncomingMessage } from "node:http";
-import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import {
   DEFAULT_PUSH_NOTIFICATION_SETTINGS,
   normalizePushHttpUrl,
   parsePushNotificationSettings,
   type PushNotificationSettings,
 } from "../../../packages/shared/src/index.js";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-push-notifications-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("push-notifications");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { appSettingsRoutes } = await import("../../../packages/server/src/routes/app-settings.routes.js");
 const push = await import("../../../packages/server/src/services/push-notifications.js");
 
@@ -39,20 +34,12 @@ const reply = { autonomous: false, clientDisconnected: false, regenerate: false,
 // A local HTTP server stands in for ntfy.
 const received: Array<Record<string, unknown>> = [];
 let answer: { status: number; body: string } = { status: 200, body: '{"id":"x"}' };
-const readBody = (req: IncomingMessage) =>
-  new Promise<string>((resolve) => {
-    const chunks: Buffer[] = [];
-    req.on("data", (chunk: Buffer) => chunks.push(chunk));
-    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
-  });
-const ntfy = createServer(async (req, res) => {
-  const body = await readBody(req);
+const ntfy = await startFakeProvider((req, res, body) => {
   received.push({ method: req.method, url: req.url, ...(JSON.parse(body) as Record<string, unknown>) });
   res.writeHead(answer.status, { "Content-Type": "application/json" });
   res.end(answer.body);
 });
-await new Promise<void>((resolve) => ntfy.listen(0, "127.0.0.1", resolve));
-const localServer = `http://127.0.0.1:${(ntfy.address() as AddressInfo).port}`;
+const localServer = ntfy.origin;
 const waitFor = async (count: number, ms = 2_000) => {
   for (let waited = 0; waited < ms && received.length < count; waited += 20) {
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -233,7 +220,6 @@ try {
   console.info("Push notification regressions passed.");
 } finally {
   await app.close();
-  await new Promise<void>((resolve) => ntfy.close(() => resolve()));
-  await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
+  await ntfy.close();
+  await store.remove();
 }

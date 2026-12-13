@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Roleplay played by a ruleset: the picker in Chat Settings and the members' sheets
 //
 // A Roleplay chat can pin one of the installed Game Mode rulesets. The server copies each member's
@@ -7,11 +6,11 @@
 // it: choosing the ruleset, the members and their sheets. Game Mode's character sheet that shows one
 // (a sheet nobody has built yet opens in the ruleset's sheet builder) is in RoleplayRulesetSheet.tsx,
 // so Chat Settings and the tracker panel, which import this file, do not load Game Mode's screen.
-// ──────────────────────────────────────────────
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Dices, Hammer, PencilRuler, Plus, ScrollText, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
   defaultRulesetSheetBuild,
@@ -87,7 +86,7 @@ function usePinRoleplayRuleset(chatId: string) {
       await queryClient.invalidateQueries({ queryKey: chatKeys.list() });
       if (rulesetId) toast.success(localizeUi("chat.settings.ruleset.pinned", { count: pinned.added }));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("chat.settings.ruleset.pinFailed"));
+      toastError(error, localizeUi("chat.settings.ruleset.pinFailed"));
     } finally {
       setBusy(false);
     }

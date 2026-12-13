@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Sites on the overworld (design-game-overworld-sites.md): a cave, a mine, a crypt, a ruin or any place
 // with a map made for it, out in the world rather than in a town. A site is worked out from the world,
 // never stored: a place with its own cell that is not a settlement, not in one and holds none, and is one
 // to go into, with a cell of its own out of its settlement's (a cave a few steps out of a village). Trips to
 // and from a site leave the world's ways on foot at its settlement (or, in none, the nearest).
-// ──────────────────────────────────────────────
 import { worldKitArtFamily } from "./art-family.js";
 import { WORLD_DAYS_PER_CELL, type WorldLink, type WorldPlace } from "./compile.js";
 import { dungeonSetForPlace, readGameDungeonTags } from "./dungeon-map.js";
@@ -115,8 +113,8 @@ export function worldOverworldSpot(
   return worldOverworldHere(game, present, name);
 }
 
-// ── Story locks (Alyssa, 2026-10-05: sites that matter to the storyline stay closed until the Game
-// Master opens them) ──
+// Story locks (sites that matter to the storyline stay closed until the Game
+// Master opens them)
 
 /** How a site is closed: shown but sealed (no trip, no going in), or hidden from the overworld. */
 export type WorldSiteLock = "sealed" | "hidden";

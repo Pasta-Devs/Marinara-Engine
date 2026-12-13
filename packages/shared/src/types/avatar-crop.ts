@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Avatar Crop Types
-// ──────────────────────────────────────────────
-
 /** Avatar crop — current source-rectangle format. A square region of the source
  *  image (`srcWidth * sourceW === srcHeight * sourceH` in editor-enforced data),
  *  expressed in coordinates normalized to the source's intrinsic dimensions.

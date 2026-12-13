@@ -1,22 +1,16 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const directory = mkdtempSync(join(tmpdir(), "marinara-memory-history-start-"));
-process.env.DATA_DIR = directory;
-process.env.FILE_STORAGE_DIR = join(directory, "storage");
+const store = makeTempStore("memory-history-start");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 
 const requests: Array<{ kind: string; text: string }> = [];
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw);
   response.setHeader("Content-Type", "application/json");
   if (request.url?.endsWith("/embeddings")) {
     const texts = Array.isArray(body.input) ? body.input : [body.input];
@@ -40,7 +34,8 @@ const requireServer = createRequire(new URL("../../../packages/server/package.js
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAdvancedMemoryService } = await import("../../../packages/server/src/services/advanced-memory.js");
 const { advancedMemoryRoutes } = await import("../../../packages/server/src/routes/advanced-memory.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
@@ -57,15 +52,12 @@ app.decorate("db", db);
 await app.register(advancedMemoryRoutes, { prefix: "/api/chats" });
 await app.register(chatsRoutes, { prefix: "/api/chats" });
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "History fixture",
     provider: "custom",
     model: "fixture",
     apiKey: "fixture",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     maxContext: 16_384,
     maxTokensOverride: 1024,
     embeddingModel: "fixture-embedding",
@@ -615,9 +607,7 @@ try {
     "removing the cutoff omits constants whose messages are live again",
   );
   assert(
-    JSON.parse((await chats.getById(chat.id))!.metadata).summaryEntries.every(
-      (entry: { enabled: boolean }) => entry.enabled,
-    ),
+    (await chats.getSummaryEntries(chat.id)).every((entry: { enabled: boolean }) => entry.enabled),
     "prompt omission does not disable the saved summaries",
   );
   await memory.reset(chat.id);
@@ -628,7 +618,6 @@ try {
 } finally {
   await app.close();
   await db._fileStore.close();
-  provider.closeAllConnections();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
-  rmSync(directory, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

@@ -12,19 +12,22 @@
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { sha256Hex } from "../../utils/sha256.js";
+import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { DecisionModelArtifact, SidecarDecisionModelInfo, SidecarDownloadProgress } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
+import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { assertInsideDir } from "../../utils/security.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
 import { isLoadableArtifactFile, listHubFiles } from "./decision-hub.js";
 import { DECISION_RUNTIME_MANIFEST, serializeDecisionRuntimeManifestStamp } from "./runtime-integrity-manifest.js";
 
-const RUNTIME_DIR = join(getDataDir(), "sidecar-runtime", "decision");
+const RUNTIME_DIR = dataPath(getDataDir(), "decisionRuntime");
 const UV_DIR = join(RUNTIME_DIR, "uv");
 const UV_CACHE_DIR = join(RUNTIME_DIR, "uv-cache");
 const PYTHON_INSTALL_DIR = join(RUNTIME_DIR, "python");
@@ -127,7 +130,7 @@ function expectedStamp(): string {
  * `uv pip sync`. Verified before every install rather than only on first write.
  */
 function verifyRequirementsLock(): void {
-  const actual = createHash("sha256").update(readFileSync(REQUIREMENTS_LOCK_PATH)).digest("hex");
+  const actual = sha256Hex(readFileSync(REQUIREMENTS_LOCK_PATH));
   if (actual !== DECISION_RUNTIME_MANIFEST.openJev.requirementsLockSha256) {
     throw new Error(
       "The bundled decision runtime dependency lock failed integrity verification. Reinstall Marinara Engine before retrying; do not bypass the runtime integrity check.",
@@ -171,7 +174,7 @@ function removeWritten(written: Array<{ snapshot: string; path: string; destinat
     const receipt = readReceipt(snapshot);
     if (!receipt) continue;
     for (const entry of written) if (entry.snapshot === snapshot) delete receipt[entry.path];
-    writeFileSync(join(snapshot, DOWNLOAD_RECEIPT), JSON.stringify(receipt), "utf-8");
+    writeFileAtomicSync(join(snapshot, DOWNLOAD_RECEIPT), JSON.stringify(receipt));
   }
 }
 
@@ -299,7 +302,7 @@ export class DecisionRuntimeService {
     }
 
     mkdirSync(RUNTIME_DIR, { recursive: true });
-    writeFileSync(STAMP_PATH, `${expectedStamp()}\n`, "utf-8");
+    writeFileAtomicSync(STAMP_PATH, `${expectedStamp()}\n`);
     // The wheel cache exists so a failed or interrupted install resumes instead of
     // starting over. Once the environment is built there is nothing left to resume,
     // and on a real install it measured 5.4 GB: a third of everything this feature
@@ -420,13 +423,12 @@ export class DecisionRuntimeService {
       // Written last, so its presence is the signal that this artifact completed.
       // Merged with what is already recorded: two GGUF entries can share one repository
       // revision (JevK5 2B and 4B), and the second install must not erase the first's files.
-      writeFileSync(
+      writeFileAtomicSync(
         join(snapshot, DOWNLOAD_RECEIPT),
         JSON.stringify({
           ...readReceipt(snapshot),
           ...Object.fromEntries(files.map((file) => [file.path, file.size])),
         }),
-        "utf-8",
       );
     }
   }

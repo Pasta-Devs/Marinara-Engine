@@ -2,24 +2,14 @@ import type { DB } from "../../db/connection.js";
 import { spatialContextSnapshots } from "../../db/schema/index.js";
 import { logger } from "../../lib/logger.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 const CONVERSATION_GAME_PACKAGES = ["uno", "chess", "poker", "eightball", "tic-tac-toe", "rock-paper-scissors"];
 const HIERARCHICAL_MAPS_ID = "hierarchical-maps";
 const HIERARCHICAL_MAPS_MIGRATED_MODES = new Set(["roleplay", "game"]);
 
-function parseMetadata(value: unknown): Record<string, unknown> {
-  if (value && typeof value === "object" && !Array.isArray(value)) return value as Record<string, unknown>;
-  if (typeof value !== "string") return {};
-  try {
-    const parsed = JSON.parse(value);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
-}
-
 export function buildLegacyChatCapabilityPatch(chat: { mode: string; metadata: unknown }) {
-  const metadata = parseMetadata(chat.metadata);
+  const metadata = parseJsonRecord(chat.metadata);
   const active = new Set(
     Array.isArray(metadata.activeAgentIds)
       ? metadata.activeAgentIds.filter((id): id is string => typeof id === "string")
@@ -45,7 +35,7 @@ export function buildHierarchicalMapsSelectionCorrectionPatch(
   hasSpatialSnapshots: boolean,
 ) {
   if (!HIERARCHICAL_MAPS_MIGRATED_MODES.has(chat.mode)) return null;
-  const metadata = parseMetadata(chat.metadata);
+  const metadata = parseJsonRecord(chat.metadata);
   const activeAgentIds = Array.isArray(metadata.activeAgentIds)
     ? metadata.activeAgentIds.filter((id): id is string => typeof id === "string")
     : [];

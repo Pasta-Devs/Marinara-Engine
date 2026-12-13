@@ -53,7 +53,7 @@ const { gameAssetsRoutes } = await import("../../packages/server/src/routes/game
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const { deleteAbandonedAvatarFiles, mutateAvatarReferencesAndCleanup, removeUnattachedAvatarFile } =
   await import("../../packages/server/src/services/image/avatar-file-lifecycle.js");
-const { seedDefaultGameAssets } = await import("../../packages/server/src/db/seed-game-assets.js");
+const { seedDefaultGameAssets } = await import("../../packages/server/src/platform/seed-game-assets.js");
 const { BUNDLED_GAME_ASSETS_DIR } = await import("../../packages/server/src/services/game/native-game-assets.js");
 const { logger } = await import("../../packages/server/src/lib/logger.js");
 const { resetRateLimitedLogs } = await import("../../packages/server/src/lib/log-rate-limit.js");

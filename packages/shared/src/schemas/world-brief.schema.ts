@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// A world's brief (worldgen W1): what exists, written once by the model at setup in the setting kit's
+// A world's brief: what exists, written once by the model at setup in the setting kit's
 // words, and read by the compile, which decides where everything is. Pixelforge's rule: the model says
 // what exists, code says where. Bounded lists and the kit's own ids; a reference the kit does not have
 // is dropped with a note rather than trusted.
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { promptSafeText } from "./ruleset.schema.js";
 import { WORLD_CHANGE_KINDS, type WorldKit } from "./world-kit.schema.js";
@@ -60,7 +58,7 @@ const briefGroup = z
   })
   .strict();
 
-/** A dated event of the world's past (worldgen W3): a fixed point its history is steered through. */
+/** A dated event of the world's past: a fixed point its history is steered through. */
 const briefEvent = z
   .object({
     yearsAgo: z.number().int().min(1).max(5000),
@@ -88,9 +86,9 @@ export const worldBriefSchema = z
       .refine((groups) => groups.reduce((sum, group) => sum + group.names.length, 0) <= WORLD_BRIEF_LIMITS.allNames, {
         message: `At most ${WORLD_BRIEF_LIMITS.allNames} place names in all`,
       }),
-    /** The dated events of the past the history must pass through (worldgen W3). */
+    /** The dated events of the past the history must pass through. */
     events: z.array(briefEvent).max(WORLD_BRIEF_LIMITS.events).default([]),
-    /** The groups that matter (worldgen W2): powers and the everyday groups the premise turns on. */
+    /** The groups that matter: powers and the everyday groups the premise turns on. */
     groups: z.array(briefGroup).max(WORLD_BRIEF_LIMITS.groups).default([]),
     /** Names for the people the compile draws, per culture, in that culture's own sound and order. */
     peopleNames: z
@@ -284,7 +282,7 @@ const textOf = (item: unknown) =>
   item && typeof item === "object" ? String((item as { text?: unknown }).text ?? "").toLowerCase() : "";
 
 /**
- * A brief with the lore's places and events put back (worldgen W1, W3): each replaces the brief's own
+ * A brief with the lore's places and events put back: each replaces the brief's own
  * of the same name or text and goes first, a place keeps the brief's choice to start the party there,
  * and what the brief adds is kept after them, within the brief's limits. Used on the model's reply and
  * when lore is read again after a brief was written, so the brief never drifts from the lore.

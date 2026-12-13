@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
-// A setting kit (worldgen W0): the words and scales one kind of setting is written in, so a world
+// A setting kit: the words and scales one kind of setting is written in, so a world
 // can be high fantasy, a wuxia empire, a modern town or a space sector without the Engine knowing
 // any of them. Data, not code: the player sees it at setup and can change any word, and a world
 // generated later is written only in its words. Every word can reach the Game Master's prompt, so
 // it follows the same hygiene as a ruleset's labels.
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { TACTICAL_ENVIRONMENTS, TACTICAL_TERRAINS } from "../features/tactical-combat/environments.js";
 import { promptSafeText } from "./ruleset.schema.js";
@@ -51,7 +49,7 @@ const terrain = z
   .object({ id: kitId, label: word, kind: z.enum(WORLD_TERRAIN_KINDS), share: z.number().int().min(1).max(100) })
   .strict();
 /** A way of travel. `crosses` and `speed` (multiples of walking pace) say where it goes and how fast;
- *  a kit written before worlds (W0) leaves them out, and the world reads open ground at walking pace. */
+ *  a kit written before worlds leaves them out, and the world reads open ground at walking pace. */
 const travelWay = z
   .object({
     id: kitId,
@@ -71,7 +69,7 @@ export const worldKitSchema = z
     label: word,
     /** One paragraph for the picker. */
     summary: promptSafeText(400),
-    /** Where its art and music live (worldgen W6f): the folders named for this family, beside the
+    /** Where its art and music live: the folders named for this family, beside the
      *  shared ones. Another family's are left out, so a cyberpunk game never plays fantasy music. Left
      *  out (a kit saved before families): its starter kit's family, or every folder. */
     family: kitId.optional(),
@@ -87,10 +85,10 @@ export const worldKitSchema = z
     groupKinds: z.array(named).min(1).max(24),
     placeTags: z.array(named).max(48).default([]),
     travel: z.array(travelWay).min(1).max(12),
-    /** The ground a generated world is laid out on (worldgen W1). A kit without one gets open
+    /** The ground a generated world is laid out on. A kit without one gets open
      *  ground named for its outermost layer. */
     terrain: z.array(terrain).min(1).max(16).optional(),
-    /** The words a world's people are drawn in (worldgen W2): the jobs its places need (by the place
+    /** The words a world's people are drawn in: the jobs its places need (by the place
      *  tags they are common at; none means anywhere, and a tag the kit no longer has simply never
      *  matches), and how people look, in the setting's own terms
      *  (beastfolk, androids or spirits described as themselves). What a kit leaves out is filled from
@@ -111,7 +109,7 @@ export const worldKitSchema = z
       })
       .strict()
       .optional(),
-    /** What a won fight drops in a game with no ruleset loot (worldgen W6a): item names by rarity, in
+    /** What a won fight drops in a game with no ruleset loot: item names by rarity, in
      *  the setting's own words. A kit without it rolls the starter kit its game's genre names, else loot
      *  that belongs to no setting (`worldLootWords`), never another setting's. */
     loot: z
@@ -127,7 +125,7 @@ export const worldKitSchema = z
         message: "Names at least one thing a fight can drop",
       })
       .optional(),
-    /** A setting's money, for a game with no ruleset (worldgen W6b): one family of coins, each worth so
+    /** A setting's money, for a game with no ruleset: one family of coins, each worth so
      *  many of the smallest, which is worth 1. */
     money: z
       .object({
@@ -139,7 +137,7 @@ export const worldKitSchema = z
       })
       .strict()
       .optional(),
-    /** Everyday things a game with no ruleset can buy (worldgen W6b): the price in the smallest coin, the
+    /** Everyday things a game with no ruleset can buy: the price in the smallest coin, the
      *  smallest place that sells it by its rank on the size ladder (0 is the smallest), and whether it
      *  is a service, bought but never carried. */
     shop: z
@@ -155,7 +153,7 @@ export const worldKitSchema = z
       )
       .max(60)
       .optional(),
-    /** What an elemental attack can be in this setting (worldgen W6c), how rain treats it (a hot one is
+    /** What an elemental attack can be in this setting, how rain treats it (a hot one is
      *  damped, a charged one fed) and which it beats in a tactical fight. An empty list: this setting has no elemental attacks.
      *  Left out: the classic six. */
     elements: z
@@ -192,7 +190,7 @@ export const worldKitSchema = z
       .max(24)
       .optional(),
     /** The kinds of place a fight happens in, in the setting's words, each laid out on the board like one
-     *  of the engine's battlefields (worldgen W6d). Left out: the engine's own sixteen. */
+     *  of the engine's battlefields. Left out: the engine's own sixteen. */
     scenes: z
       .array(z.object({ label: listedWord, like: z.enum(TACTICAL_ENVIRONMENTS) }).strict())
       .min(1)
@@ -315,7 +313,7 @@ export const worldKitSchema = z
     if (new Set(goods).size !== goods.length) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["shop"], message: "Two things in the shop share a name" });
     }
-    // A scene is picked by its name, so no two may share one (worldgen W6d).
+    // A scene is picked by its name, so no two may share one.
     const scenes = (kit.scenes ?? []).map((scene) => scene.label.trim().toLowerCase());
     if (new Set(scenes).size !== scenes.length) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["scenes"], message: "Two scenes share a name" });

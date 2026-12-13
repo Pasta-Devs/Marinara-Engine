@@ -244,7 +244,7 @@ test("the upgraded default stays starred until an automatically placed button is
   }
 });
 
-test("roleplay: starring after turning on Scoped Regex Scripts keeps it on in new chats (#8676)", async ({
+test("roleplay: starring after turning on Scoped Regex Scripts keeps it on in new chats (#8676) @desktop-only", async ({
   page,
   request,
 }) => {

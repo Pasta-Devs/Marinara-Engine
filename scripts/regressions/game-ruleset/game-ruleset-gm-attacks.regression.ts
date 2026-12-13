@@ -1,5 +1,5 @@
 /**
- * What the Game Master wrote for an invented opponent, kept (laptop playtest 2026-10-25: a duelist's
+ * What the Game Master wrote for an invented opponent, kept (a duelist's
  * Rapier and Dagger both read "Attack", and its "Parry" never fired).
  *
  *   - An opponent built off its tier strikes under the names of its attacks, a heal or a ward naming

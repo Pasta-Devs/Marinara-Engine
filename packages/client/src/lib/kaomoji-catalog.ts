@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Kaomoji catalog — curated Japanese emoticons for the composer picker.
 // Each entry pairs the kaomoji with lowercase search keywords so a fuzzy
 // query like "table man angry throw" surfaces the table-flip.
-// ──────────────────────────────────────────────
 
 export interface KaomojiEntry {
   value: string;

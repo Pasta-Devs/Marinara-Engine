@@ -57,13 +57,15 @@ import {
 } from "./live-state.js";
 import {
   resolveRulesetValueRef,
+  rulesetBasicSaveShare,
   rulesetCheckAdjust,
   rulesetCheckModifier,
+  rulesetOutcomeBand,
   rulesetSymbolPoolRatings,
   rollSymbolPoolCheck,
   rollDiceHighestCheck,
   rollDicePoolCheck,
-  rollDiceSumCheck,
+  rollDiceSumCheckKept,
 } from "./sheet-math.js";
 
 /** Why an item could not be used. */
@@ -177,7 +179,7 @@ type RulesetItemUseInput = {
  * `build` their sheet; `roll` throws one die of the given sides. Nothing is changed on a refusal. An
  * item drawn as it is used (1.808) is put on first, as a free swap that puts away the fewest other
  * such items holding its slots, and the use is made with it on; where nothing may be put away to make
- * room it is refused as `slots-full` (laptop v3 2026-10-26: a carried Longbow was never offered).
+ * room it is refused as `slots-full` (a carried Longbow was never offered).
  */
 export function useRulesetItemOutsideFight(input: RulesetItemUseInput): RulesetItemUseOutcome {
   const stack = input.stacks.find((each) => each.id === input.stackId);
@@ -221,7 +223,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     if (!rulesetItemNeedsMet(definition, user.build, bare, item.userNeeds, item.userNeedsAny))
       return { ok: false, reason: "needs-unmet" };
   }
-  // Nor by the dead, unless it brings them back (laptop pass 6 2026-10-26: a Potion of Healing stood
+  // Nor by the dead, unless it brings them back (a Potion of Healing stood
   // up a hero with every death save failed).
   if (
     !use.revives &&
@@ -427,13 +429,15 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     }
   }
 
-  // Harm on its user (2026-10-23 playtest): its save against its difficulty, then its damage (all of it,
+  // Harm on its user: its save against its difficulty, then its damage (all of it,
   // half or none on a made save, as its onSuccess says) and, failed, what it applies. A Potion of
   // Poison's 3d6 and DC 13.
   if (harmsUser) {
     const health = definition.combat?.health ?? definition.battle?.health;
     let saved = false;
     let saveSaid: string | undefined;
+    // Whether the save landed in a critical band of its result, for a basic save (1.855).
+    let savedCritical = false;
     if (use.save && use.saveDifficulty !== undefined) {
       const held = rulesetSheetItems({ itemOf: input.itemOf }, stacks, stack.holder);
       const evaluated = evaluateRulesetSheetLive(definition, user.build, live, held);
@@ -444,7 +448,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
       const modifier =
         Math.trunc(rulesetCheckModifier(evaluated, target)) +
         rulesetCheckAdjust(definition, user.build, evaluated, target);
-      const thrown = rollGateOutsideFight(
+      const thrown = throwGateOutsideFight(
         definition,
         { build: user.build, live },
         held,
@@ -458,21 +462,41 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
         },
         roll,
       );
-      saved = thrown.success;
+      // A basic save (1.855) reads only its band, as a fight's save does: by the margin and the kept
+      // die's natural, never the check's own natural success (a natural 20 short of the DC fails).
+      const { resolution } = definition;
+      const band =
+        use.save.onSuccess === "basic" &&
+        definition.combat?.attackRoll?.outcomes === "resolution" &&
+        resolution.kind === "dice-sum" &&
+        resolution.outcomes &&
+        thrown.face !== undefined
+          ? rulesetOutcomeBand(resolution.outcomes, {
+              face: thrown.face,
+              sides: resolution.dice.sides,
+              total: thrown.total,
+              against: thrown.difficulty,
+            })
+          : undefined;
+      saved = band ? band.success : thrown.success;
+      savedCritical = band ? band.critical : thrown.critical;
       const named = save?.label ?? use.save.save;
       saveSaid = `${/\bsave$/iu.test(named) ? named : `${named} save`} ${thrown.total} against ${thrown.difficulty}, ${saved ? "made" : "failed"}`;
     }
     const dealt = rolled(use.amount);
-    // As a fight reads a save (2026-10-23): "negates" takes nothing, "half" half, and "none" leaves the
+    // As a fight reads a save: "negates" takes nothing, "half" half, and "none" leaves the
     // damage as it is and only keeps off what it applies (a Potion of Poison's 3d6 always lands).
+    // A basic save (1.855) takes what its band leaves, as in a fight.
     const amount = dealt
-      ? saved
-        ? use.save?.onSuccess === "half"
-          ? Math.floor(dealt.total / 2)
-          : use.save?.onSuccess === "negates"
-            ? 0
-            : dealt.total
-        : dealt.total
+      ? use.save?.onSuccess === "basic"
+        ? Math.floor(dealt.total * rulesetBasicSaveShare(saved, savedCritical))
+        : saved
+          ? use.save?.onSuccess === "half"
+            ? Math.floor(dealt.total / 2)
+            : use.save?.onSuccess === "negates"
+              ? 0
+              : dealt.total
+          : dealt.total
       : 0;
     if (dealt && health && amount > 0) {
       const now =
@@ -610,7 +634,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     ok: true,
     stacks: spent.stacks,
     journal,
-    // A user with no live state yet, whom nothing changed, is still a state (a made save, 2026-10-23).
+    // A user with no live state yet, whom nothing changed, is still a state (a made save).
     live: (live ?? {}) as RulesetLiveState,
     said: {
       user: user.name,
@@ -629,8 +653,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
           : after !== undefined && max !== undefined
             ? { charges: after, max }
             : {
-                // Every stack of it in the bag, as the tag's count reads, not this stack alone (5e
-                // ship-readiness re-test 2026-10-24: "7 left" beside now="9").
+                // Every stack of it in the bag, as the tag's count reads, not this stack alone ("7 left" beside now="9").
                 count: spent.stacks.reduce(
                   (total, one) =>
                     total +
@@ -719,6 +742,17 @@ export const rollRulesetCheckOutsideFight = rollGateOutsideFight;
  *  user's wound penalty and what their conditions and items do to that check, and the lean they give
  *  it. A pool's difficulty is the successes it needs, never fewer than one nor more than it can count. */
 function rollGateOutsideFight(
+  ...args: Parameters<typeof throwGateOutsideFight>
+): Omit<NonNullable<RulesetItemUseSaid["gate"]>, "check"> {
+  const { critical: _critical, face: _face, ...thrown } = throwGateOutsideFight(...args);
+  return thrown;
+}
+
+/** `rollGateOutsideFight`, and whether the roll landed in a critical band of its result: a critical
+ *  success when it succeeded, a critical failure when it failed, read from the ruleset's own outcome
+ *  bands where a summed check has them (1.855), for a basic save. False for any other kind of check.
+ *  `face` is the single die a summed check kept, for a basic save to read its band by (1.855). */
+function throwGateOutsideFight(
   definition: RulesetDefinition,
   user: { build: RulesetSheetBuild; live: unknown },
   held: ReturnType<typeof rulesetSheetItems>,
@@ -726,7 +760,7 @@ function rollGateOutsideFight(
   roll: (sides: number) => number,
   /** A lean the check is made with besides what the sheet gives it (1.802): a tell's `advantageIf`. */
   lean?: "advantage" | "disadvantage",
-): Omit<NonNullable<RulesetItemUseSaid["gate"]>, "check"> {
+): Omit<NonNullable<RulesetItemUseSaid["gate"]>, "check"> & { critical: boolean; face?: number } {
   const resolution = definition.resolution;
   // The sheet as it stands, for what a change reads off it (1.429).
   const evaluated = evaluateRulesetSheetLive(definition, user.build, user.live, held);
@@ -749,12 +783,12 @@ function rollGateOutsideFight(
   if (resolution.kind === "dice-pool") {
     const required = Math.min(rulesetPoolMaxSuccesses(resolution), Math.max(1, ask.difficulty));
     const rolled = rollDicePoolCheck(definition, { modifier, required, isSave: false }, roll);
-    return { total: rolled.total, difficulty: required, success: rolled.success, rolls: rolled.rolls };
+    return { total: rolled.total, difficulty: required, success: rolled.success, rolls: rolled.rolls, critical: false };
   }
   if (resolution.kind === "dice-highest") {
     const dc = Math.min(resolution.keep * resolution.die.sides, Math.max(1, ask.difficulty));
     const rolled = rollDiceHighestCheck(definition, { modifier, dc, isSave: false }, roll);
-    return { total: rolled.total, difficulty: dc, success: rolled.success, rolls: rolled.rolls };
+    return { total: rolled.total, difficulty: dc, success: rolled.success, rolls: rolled.rolls, critical: false };
   }
   if (resolution.kind === "symbol-pool") {
     const ratings = rulesetSymbolPoolRatings(
@@ -773,10 +807,11 @@ function rollGateOutsideFight(
       },
       roll,
     );
-    return { total: rolled.total, difficulty, success: rolled.success, rolls: rolled.rolls };
+    return { total: rolled.total, difficulty, success: rolled.success, rolls: rolled.rolls, critical: false };
   }
   const mode = rulesetCheckRollMode(lean ? { [lean]: true } : {}, effects);
-  const rolled = rollDiceSumCheck(
+  // The single die it kept (1.855), for a basic save to read its band by.
+  const { roll: rolled, natural: face } = rollDiceSumCheckKept(
     definition,
     {
       modifier,
@@ -787,7 +822,14 @@ function rollGateOutsideFight(
     },
     roll,
   );
-  return { total: rolled.total, difficulty: ask.difficulty, success: rolled.success, rolls: rolled.rolls };
+  return {
+    total: rolled.total,
+    difficulty: ask.difficulty,
+    success: rolled.success,
+    rolls: rolled.rolls,
+    critical: rolled.success ? rolled.criticalSuccess : rolled.criticalFailure,
+    ...(face !== undefined ? { face } : {}),
+  };
 }
 
 /** What happened, in one line for the Game Master: "Juno uses Poultice: heals 4 (Grit 6/11). 1 left." */

@@ -254,7 +254,8 @@ assert.equal(
 {
   const { deflateSync, crc32: zlibCrc32 } = await import("node:zlib");
   const { parsePngCharacterCard } = await import("../../../packages/client/src/lib/png-parser.js");
-  const { extractCharaFromPng } = await import("../../../packages/server/src/routes/import.routes.js");
+  const { createMinimalPng, extractCharaFromPng, injectTextChunk } =
+    await import("../../../packages/server/src/utils/png-chunks.js");
 
   const pngChunk = (type: string, data: Buffer) => {
     const typeBytes = Buffer.from(type, "ascii");
@@ -336,13 +337,25 @@ assert.equal(
     "Client import must accept valid zTXt card metadata below the decompression limit",
   );
 
-  const { injectTextChunk } = await import("../../../packages/server/src/routes/characters.routes.js");
   const reExported = injectTextChunk(ztxtPng, "chara", Buffer.from(JSON.stringify({ fresh: true })).toString("base64"));
   assert.equal(
     reExported.includes(deflateSync(Buffer.from(base64Card, "ascii"))),
     false,
     "Export must strip stale zTXt chara chunks instead of shipping outdated data",
   );
+
+  // A card written into the blank export picture reads back whole, and every chunk written carries zlib's CRC.
+  const writtenPng = injectTextChunk(createMinimalPng(), "chara", base64Card);
+  assert.deepEqual(extractCharaFromPng(writtenPng), card, "A written chara chunk must read back as the same card");
+  for (let at = 8; at < writtenPng.length;) {
+    const length = writtenPng.readUInt32BE(at);
+    assert.equal(
+      writtenPng.readUInt32BE(at + 8 + length),
+      zlibCrc32(writtenPng.subarray(at + 4, at + 8 + length)),
+      `The written ${writtenPng.toString("ascii", at + 4, at + 8)} chunk must carry a valid CRC`,
+    );
+    at += 12 + length;
+  }
 
   // Issue #10438 — Batch ZIP exports (including binary PNG cards) round-trip through client ZIP unpacking,
   // while single .marinara packages (with data.json at root) are detected as packages rather than batch archives.

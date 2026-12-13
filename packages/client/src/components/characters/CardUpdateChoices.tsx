@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // "Already in your library": a card being imported that looks like a newer release of a character you have.
 // Each card gets one choice: update that character in place (it keeps its chats, memories, gallery, sprites and
 // folder; the old card goes to Version history), add it as a new character, or skip it. "Update another
 // character…" links a card to any character, for cards that came another way (a site, then SillyTavern).
 // Used by the Import Character window, the Card Browser and the editor's "Update from card file…".
-// ──────────────────────────────────────────────
 import { useMemo, useState } from "react";
 import { User } from "lucide-react";
 import { useTranslation } from "react-i18next";

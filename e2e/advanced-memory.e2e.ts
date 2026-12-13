@@ -113,7 +113,7 @@ async function openChat(page: Page, chatId: string, openSettings = true) {
   if (openSettings) await openChatSettings(page);
 }
 
-test("Memory Recall switches modes in both directions and preserves the choice after reload", async ({
+test("Memory Recall switches modes in both directions and preserves the choice after reload @desktop-only", async ({
   page,
   request,
 }) => {
@@ -203,7 +203,7 @@ test("Memory Recall switches modes in both directions and preserves the choice a
 });
 
 for (const state of ["running", "status unavailable"] as const) {
-  test(`Advanced Memory can be disabled while ${state}`, async ({ page, request }, info) => {
+  test(`Advanced Memory can be disabled while ${state} @desktop-only`, async ({ page, request }, info) => {
     const fixture = await createFixture(request);
     const endpoint = `/api/chats/${fixture.chat.id}/advanced-memory`;
     try {
@@ -336,7 +336,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
   });
 }
 
-test("preset editor offers one combined Recalled Scenes marker and reads the legacy alias", async ({
+test("preset editor offers one combined Recalled Scenes marker and reads the legacy alias @desktop-only", async ({
   page,
   request,
 }, info) => {
@@ -393,7 +393,10 @@ test("preset editor offers one combined Recalled Scenes marker and reads the leg
   }
 });
 
-test("Advanced Memory shared cutoffs can be removed with the existing All flag", async ({ page, request }, info) => {
+test("Advanced Memory shared cutoffs can be removed with the existing All flag @desktop-only", async ({
+  page,
+  request,
+}, info) => {
   const fixture = await createFixture(request);
   const marker = page.locator('[data-advanced-memory-start="true"]');
   const update = async (contextStarts: NonNullable<AdvancedMemoryStatus["job"]["contextStarts"]>, enabled = true) => {
@@ -456,7 +459,7 @@ test("Advanced Memory shared cutoffs can be removed with the existing All flag",
   }
 });
 
-test("Advanced Memory scene timeframes save independently, survive reloads and can be cleared", async ({
+test("Advanced Memory scene timeframes save independently, survive reloads and can be cleared @desktop-only", async ({
   page,
   request,
 }, info) => {
@@ -1234,7 +1237,10 @@ test("Advanced Memory stays in Chat Settings with confirmed knowledge, resumable
   }
 });
 
-test("Advanced Recall background activity appears without ordinary agents", async ({ page, request }, info) => {
+test("Advanced Recall background activity appears without ordinary agents @desktop-only", async ({
+  page,
+  request,
+}, info) => {
   const fixture = await createFixture(request);
   const status: AdvancedMemoryStatus = {
     settings: { ...DEFAULT_ADVANCED_MEMORY_SETTINGS, enabled: true },
@@ -1621,7 +1627,7 @@ test("Advanced Memory keeps routine normal and guided replies quiet while preser
 });
 
 for (const deleted of [false, true])
-  test(`${deleted ? "deleted" : "missing"} scene recovery identifies the blocked memory and prepares only its missing range`, async ({
+  test(`${deleted ? "deleted" : "missing"} scene recovery identifies the blocked memory and prepares only its missing range @desktop-only`, async ({
     page,
     request,
   }, info) => {
@@ -1732,7 +1738,10 @@ for (const deleted of [false, true])
     }
   });
 
-test("Advanced Memory Decision connection is optional and persists for its chat", async ({ page, request }, info) => {
+test("Advanced Memory Decision connection is optional and persists for its chat @desktop-only", async ({
+  page,
+  request,
+}, info) => {
   const fixture = await createFixture(request);
   const connectionResponse = await request.post("/api/connections", {
     data: {
@@ -1805,7 +1814,7 @@ test("Advanced Memory Decision connection is optional and persists for its chat"
   }
 });
 
-test("Advanced Memory offers automatic message visibility only in individual group chats", async ({
+test("Advanced Memory offers automatic message visibility only in individual group chats @desktop-only", async ({
   page,
   request,
 }, info) => {

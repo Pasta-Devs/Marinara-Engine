@@ -1,7 +1,7 @@
 import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 
-export type ListedItem = { id: string } & Record<string, unknown>;
+type ListedItem = { id: string } & Record<string, unknown>;
 
 /**
  * The shared test server keeps what earlier specs made. Hides the items `path` (such as "/api/connections") lists
@@ -46,7 +46,7 @@ export async function panelSearch(container: Locator) {
   if ((await accountsTab.count()) && (await accountsTab.getAttribute("aria-selected")) !== "true") {
     await accountsTab.click();
   }
-  const search = panel.getByRole("textbox", { name: /^Search \d+ models?$/u });
+  const search = panel.getByRole("searchbox", { name: /^Search \d+ models?$/u });
   await expect(search).toBeVisible();
   return search;
 }
@@ -115,7 +115,7 @@ export async function openDefaultsTile(page: Page, tile: "voice" | "stt") {
 }
 
 /** Shows a job's row (or chip) on the Jobs page without opening it. */
-export async function revealDefaultsTile(page: Page, tile: "voice" | "stt") {
+async function revealDefaultsTile(page: Page, tile: "voice" | "stt") {
   const jobsPage = await openJobsPage(page);
   const tileButton = jobsPage.locator(`[data-defaults-tile="${tile}"]`);
   await expect(tileButton).toBeVisible();

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createSystemCommandDefinitions } from "../../../packages/client/src/lib/command-center-system-commands.js";
 
-// Slice 85: the four Home navigator windows are omnibar commands now, so they must stay reachable without Home.
+// The four Home navigator windows are omnibar commands now, so they must stay reachable without Home.
 const commands = createSystemCommandDefinitions({});
 for (const [id, window] of [
   ["discord", "discord"],

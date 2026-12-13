@@ -1,6 +1,5 @@
 // Exercise ChatArea's actual layout callbacks with React's state commits held back, rather than mounting the chat.
-// Roleplay, Visual Novel and Game avatars and Chat Settings' Avatars drawer all save through them (maintainer
-// decision, 2026-10-19: avatars are arranged, sized and framed from the drawer, not from buttons on the stage).
+// Roleplay, Visual Novel and Game avatars and Chat Settings' Avatars drawer all save through them (avatars are arranged, sized and framed from the drawer, not from buttons on the stage).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import ts from "typescript";

@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { crc32 as zlibCrc32 } from "node:zlib";
+import { crc32 as clientCrc32 } from "../../../packages/client/src/lib/crc32.js";
 import { readTextFilesFromZip } from "../../../packages/client/src/lib/read-zip-text.js";
 
 function crc32(bytes: Uint8Array) {
@@ -125,5 +127,10 @@ await assert.rejects(
   /too large/u,
   "deflated entries must stop inflating when their real output exceeds the text-entry limit",
 );
+
+// One CRC-32 serves the client's ZIP reader, its ZIP writer and the bot browser's PNG cards; it must match zlib's.
+const crcSample = Uint8Array.from({ length: 1024 }, (_, index) => (index * 31) & 0xff);
+assert.equal(clientCrc32(new TextEncoder().encode("123456789")), 0xcbf43926, "the CRC-32 check value");
+assert.equal(clientCrc32(crcSample), zlibCrc32(crcSample) >>> 0, "the client's CRC-32 matches zlib's");
 
 console.info("Client ZIP security regressions passed.");

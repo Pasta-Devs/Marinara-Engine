@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Schema: Custom Stickers (global pool, managed in the sticker selector)
-// ──────────────────────────────────────────────
 import { fileTable, text, integer } from "../file-schema.js";
 
 export const customStickers = fileTable(

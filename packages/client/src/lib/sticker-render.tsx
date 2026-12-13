@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Render `sticker:name:` tokens as block images (own line, large) in message text.
 // Conversation-only: with an empty map this is a pass-through, so other surfaces
 // are unaffected. Stickers are ALWAYS block-level regardless of token position
 // (Discord-style). Sticker tokens are split out BEFORE the inline emoji pass so a
 // `sticker:kekw:` is never mistaken for the emoji `:kekw:`. Inline styles override
 // the `.mari-message-content img` rule without !important.
-// ──────────────────────────────────────────────
 import { type CSSProperties, type ReactNode } from "react";
 
 const STICKER_TOKEN_RE = /sticker:([a-z0-9_]+):/g;

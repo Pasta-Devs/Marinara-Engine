@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Noodle Prompt Instructions
-// ──────────────────────────────────────────────
 import {
   LIMITS,
   readNoodlePollFromMetadata,

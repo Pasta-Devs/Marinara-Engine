@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar agents: the client contract (no lane edits this file)
-// ──────────────────────────────────────────────
 // Renderers, setup panels and the generation panel load through dynamic import(), so three, @pixiv/three-vrm
 // and mesh-avatar stay out of the main bundle and load only when an avatar of that kind is set up or shown.
 // Import this file only for types and the loaders below; never import a renderer module statically.
@@ -17,7 +15,7 @@ import type {
   ChatMode,
 } from "@marinara-engine/shared";
 
-// ── Performance budget ──
+// Performance budget
 
 /** Hard limits for every renderer and the stage. "Phone" is a coarse pointer or a viewport below the md
  *  breakpoint. The stage owns the single frame loop: renderers never run their own requestAnimationFrame. */
@@ -31,7 +29,7 @@ export const AVATAR_RENDER_BUDGET = Object.freeze({
   webglContextsPerKind: 1,
 });
 
-// ── Renderers (lanes 2D and 3D) ──
+// Renderers (lanes 2D and 3D)
 
 /** How much of a 3D avatar its box shows: head and shoulders (the default), down to the hips, or head to feet.
  *  The box keeps its size; a taller framing shows more of the model in it. 2D avatars have no framing. */
@@ -85,7 +83,7 @@ export async function loadAvatarRenderer(kind: AvatarKind): Promise<AvatarRender
   return module.createAvatarRenderer();
 }
 
-// ── Director (lane director) and audio (lane TTS) ──
+// Director (lane director) and audio (lane TTS)
 
 export type AvatarDirectorMode = Extract<ChatMode, "roleplay" | "game">;
 
@@ -166,7 +164,7 @@ export interface AvatarDirector {
   dispose(): void;
 }
 
-// ── Setup UI (lanes base, 2D, 3D, generation) ──
+// Setup UI (lanes base, 2D, 3D, generation)
 
 /** Props of each kind's setup panel, shown on the matching agent's Agent editor page. */
 export interface AvatarKindSetupPanelProps {

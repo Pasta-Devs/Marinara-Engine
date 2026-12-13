@@ -1,12 +1,4 @@
-// ──────────────────────────────────────────────
-// Chat summary cache fingerprint helpers
-// ──────────────────────────────────────────────
-
-function normalizeChatSummaryFingerprint(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
-}
+import { trimmedStringOrNull } from "../../utils/large-json.js";
 
 export function fingerprintChatSummary(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -22,5 +14,5 @@ export function fingerprintChatSummary(value: unknown): string | null {
 
 export function chatSummaryFingerprintMatches(extra: Record<string, unknown>, current: string | null): boolean {
   if (!Object.prototype.hasOwnProperty.call(extra, "chatSummaryFingerprint")) return false;
-  return normalizeChatSummaryFingerprint(extra.chatSummaryFingerprint) === current;
+  return trimmedStringOrNull(extra.chatSummaryFingerprint) === current;
 }

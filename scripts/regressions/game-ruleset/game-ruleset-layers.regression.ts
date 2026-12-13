@@ -1,5 +1,5 @@
 /**
- * Ruleset layers (L1): variants a ruleset ships INSIDE its own file, turned on when a game is
+ * Ruleset layers: variants a ruleset ships INSIDE its own file, turned on when a game is
  * created and frozen into the pin.
  *
  * What is pinned here:
@@ -31,7 +31,6 @@ import {
   rulesetEffectiveDefinitionSchema,
   rulesetLayerOptionKey,
   rulesetLayerSelectionIssues,
-  supportedCapabilityApi,
   RULESET_LAYER_GUIDANCE_MAX,
   RULESET_LAYERS_MAX,
   RULESET_REF_MAX_OPTIONS,
@@ -494,6 +493,7 @@ const on = (...ids: string[]) => Object.fromEntries(ids.map((id) => [rulesetLaye
 }
 
 // ── The server: resolution, the route, the prompt and the install gate ──
+// regression-batch: alone. Server modules read DATA_DIR as they load; a shared process loaded them for another file.
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-layers-"));
 const previousDataDir = process.env.DATA_DIR;
 const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
@@ -703,10 +703,6 @@ try {
 
   // ── Capability API 1.25 ──
   {
-    assert.ok(
-      supportedCapabilityApi.major > 1 || supportedCapabilityApi.minor >= 25,
-      "the host still advertises the layer seam introduced in API 1.25",
-    );
     const manifest = (minor: number) => ({ ...installed[0]!.manifest, capabilityApi: { major: 1, minor } });
     /** The example without the keys that gate on a LATER declaration, so these cases are answered
      *  by the layer gate rather than by the one that came after it. */

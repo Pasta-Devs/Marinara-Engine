@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Service: RunPod Serverless ComfyUI
-// ──────────────────────────────────────────────
 // Communicates with RunPod serverless endpoints running ComfyUI workflows.
 // Uses the RunPod async job API:
 //   POST /v2/{endpoint_id}/run  →  receive { id }
@@ -15,7 +13,6 @@
 // so placeholder substitution (%prompt%, %seed%, etc.) must happen BEFORE sending.
 
 import type { ImageGenRequest, ImageGenResult } from "./image-generation.js";
-import { randomUUID } from "node:crypto";
 import {
   COMFYUI_PLACEHOLDER_REFERENCE_BASE64,
   buildComfyUiLoraWorkflowReplacements,
@@ -24,7 +21,11 @@ import {
   mergePromptPrefix,
   type ComfyUiDefaults,
   type ImageGenerationDefaultsProfile,
+  utf8ByteLength,
+  bytesToBase64,
+  base64ToBytes,
 } from "@marinara-engine/shared";
+import { GenerationTimeoutError } from "../../lib/app-error.js";
 import { logger } from "../../lib/logger.js";
 import { parseImageDataUrl, safeFetch } from "../../utils/security.js";
 import {
@@ -32,6 +33,7 @@ import {
   findMissingComfyReferenceSlots,
   numberedComfyReferencePlaceholder,
 } from "./comfyui-reference-placeholders.js";
+import { getComfyUiGenTimeoutSetting, getRunPodPollIntervalSetting } from "../../config/runtime-config.js";
 
 const DEFAULT_RUNPOD_POLL_INTERVAL_MS = 2_000;
 const DEFAULT_COMFYUI_GEN_TIMEOUT_SECONDS = 2_400;
@@ -42,7 +44,7 @@ export function resolveRunPodComfyUiTimeoutSeconds(rawValue: string | undefined)
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : DEFAULT_COMFYUI_GEN_TIMEOUT_SECONDS;
 }
 
-const COMFYUI_GEN_TIMEOUT_SECONDS = resolveRunPodComfyUiTimeoutSeconds(process.env.COMFYUI_GEN_TIMEOUT);
+const COMFYUI_GEN_TIMEOUT_SECONDS = resolveRunPodComfyUiTimeoutSeconds(getComfyUiGenTimeoutSetting());
 const RUNPOD_MAX_POLLS = Math.max(1, Math.ceil((COMFYUI_GEN_TIMEOUT_SECONDS * 1000) / DEFAULT_RUNPOD_POLL_INTERVAL_MS));
 const RUNPOD_MAX_RESPONSE_BYTES = 30 * 1024 * 1024;
 interface RunPodRunResponse {
@@ -91,7 +93,7 @@ export async function generateRunPodComfyUI(
     );
   }
 
-  // ── Substitute placeholders (%prompt%, %seed%, etc.) ──
+  // Substitute placeholders (%prompt%, %seed%, etc.)
   // The workflow JSON string contains placeholders like %prompt% and %seed%.
   // Replace them before parsing, matching the local ComfyUI handler behaviour.
   const defaults = resolveRunPodComfyUiDefaults(request);
@@ -131,7 +133,7 @@ export async function generateRunPodComfyUI(
     const namePlaceholder = numberedComfyReferencePlaceholder("reference_image_name", i);
     if (wfStr.includes(namePlaceholder) || (i === 0 && wfStr.includes("%reference_image_name%"))) {
       const extension = imageExtensionFromMimeType(detectKnownImageMimeType(referenceImageBase64) ?? "image/png");
-      const name = `marinara-reference-${randomUUID()}.${extension}`;
+      const name = `marinara-reference-${crypto.randomUUID()}.${extension}`;
       images.push({ name, image: referenceImageBase64 });
       wfStr = wfStr.replaceAll(namePlaceholder, name);
       if (i === 0) wfStr = wfStr.replaceAll("%reference_image_name%", name);
@@ -160,7 +162,7 @@ export async function generateRunPodComfyUI(
 
   // ── Step 1: Submit the job ──
   const body = JSON.stringify({ input: { workflow, ...(images.length > 0 ? { images } : {}) } });
-  if (Buffer.byteLength(body, "utf8") > 10 * 1024 * 1024) {
+  if (utf8ByteLength(body) > 10 * 1024 * 1024) {
     throw new Error(
       "RunPod's 10 MiB request limit was exceeded. Use smaller reference images or fewer reference slots.",
     );
@@ -182,7 +184,7 @@ export async function generateRunPodComfyUI(
     throw new Error("RunPod did not return a job ID");
   }
 
-  // ── Step 2: Poll for completion ──
+  // Step 2: Poll for completion
   for (let attempt = 0; attempt < RUNPOD_MAX_POLLS; attempt++) {
     await runPodSleep(runPodPollIntervalMs(), request.signal);
 
@@ -210,7 +212,10 @@ export async function generateRunPodComfyUI(
     }
   }
 
-  throw new Error(`RunPod generation timed out after ${COMFYUI_GEN_TIMEOUT_SECONDS} seconds`);
+  throw new GenerationTimeoutError("RunPod generation", COMFYUI_GEN_TIMEOUT_SECONDS * 1000, {
+    task: "image",
+    setting: "comfyui",
+  });
 }
 
 function collectRunPodReferenceImages(request: ImageGenRequest, defaults: ComfyUiDefaults): string[] {
@@ -307,7 +312,7 @@ function extractRunPodImage(status: RunPodStatusResponse, endpointId: string): I
   );
 }
 
-// ── Helpers ──
+// Helpers
 
 function sanitizeRunPodError(text: string): string {
   if (!text.includes("<")) return text.slice(0, 300);
@@ -339,7 +344,7 @@ function buildRunPodUrl(baseUrl: string, endpointId: string, ...pathSegments: st
 }
 
 function runPodPollIntervalMs(): number {
-  const interval = Number(process.env.RUNPOD_POLL_INTERVAL_MS ?? DEFAULT_RUNPOD_POLL_INTERVAL_MS);
+  const interval = Number(getRunPodPollIntervalSetting() ?? DEFAULT_RUNPOD_POLL_INTERVAL_MS);
   return Number.isFinite(interval) && interval >= 0 ? interval : DEFAULT_RUNPOD_POLL_INTERVAL_MS;
 }
 
@@ -401,7 +406,7 @@ function runPodSleep(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 function detectKnownImageMimeType(base64: string): string | null {
-  const bytes = Buffer.from(base64.slice(0, 64), "base64");
+  const bytes = base64ToBytes(base64.slice(0, 64));
   if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
   if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) return "image/gif";
@@ -418,7 +423,7 @@ function detectKnownImageMimeType(base64: string): string | null {
   ) {
     return "image/webp";
   }
-  const brand = bytes.subarray(8, 12).toString("ascii").toLowerCase();
+  const brand = String.fromCharCode(...bytes.subarray(8, 12)).toLowerCase();
   if (
     bytes[4] === 0x66 &&
     bytes[5] === 0x74 &&
@@ -437,10 +442,10 @@ function decodeRawRunPodImageBase64(raw: string): ImageGenResult | null {
   if (!unpadded || /[^A-Za-z0-9+/]/.test(unpadded) || unpadded.length % 4 === 1) return null;
 
   const padded = `${unpadded}${"=".repeat(unpadded.length % 4 === 0 ? 0 : 4 - (unpadded.length % 4))}`;
-  const buffer = Buffer.from(padded, "base64");
+  const buffer = base64ToBytes(padded);
   if (buffer.byteLength === 0) return null;
 
-  const base64 = buffer.toString("base64");
+  const base64 = bytesToBase64(buffer);
   const mimeType = detectKnownImageMimeType(base64);
   if (!mimeType) return null;
   return {

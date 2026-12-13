@@ -1,15 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // #7602 review follow-up: character recollections keep to what their owner can read now, never learn another
 // character's private part of a summary or card, are asked for once per summary, follow the constant summaries after
 // a reply, and fit the Helper's context.
-const directory = mkdtempSync(join(tmpdir(), "marinara-recollections-upkeep-"));
-process.env.DATA_DIR = directory;
-process.env.FILE_STORAGE_DIR = join(directory, "storage");
+const store = makeTempStore("recollections-upkeep");
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = "silent";
 process.env.MARINARA_LITE = "true";
@@ -41,10 +37,8 @@ const recollectionsFor = (names: string[], user: string) =>
       text: texts[`${name}:${sceneOf(user)}`] ?? `${name.toUpperCase()}_${sceneOf(user)} I remember the light.`,
     }));
 
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider(async (request, response, raw) => {
+  const body = JSON.parse(raw);
   response.setHeader("content-type", "application/json");
   if (request.url?.endsWith("/embeddings")) {
     const input: string[] = Array.isArray(body.input) ? body.input : [body.input];
@@ -97,7 +91,8 @@ const provider = createServer(async (request, response) => {
 
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAdvancedMemoryService } = await import("../../../packages/server/src/services/advanced-memory.js");
 const { characters } = await import("../../../packages/server/src/db/schema/characters.js");
 const db = await createFileNativeDB();
@@ -141,9 +136,6 @@ async function settle(chatId: string) {
 }
 
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const words = (count: number, word: string) => Array.from({ length: count }, () => word).join(" ");
   const card = (name: string, extra: Record<string, unknown> = {}) =>
     JSON.stringify({ name, description: `{{char}} keeps the lighthouse with {{user}}.`, ...extra });
@@ -167,7 +159,7 @@ try {
       name,
       provider: "custom",
       model: "fixture",
-      baseUrl: `http://127.0.0.1:${address.port}/v1`,
+      baseUrl: `${provider.origin}/v1`,
       apiKey: "fixture",
       maxContext,
       embeddingModel: "fixture",
@@ -416,8 +408,7 @@ try {
   ]);
   const constantsFirst: boolean[] = [];
   onRecollect = async () => {
-    const metadata = (await chats.getById(upkeep.id))!.metadata;
-    const saved = (typeof metadata === "string" ? JSON.parse(metadata) : metadata).summaryEntries ?? [];
+    const saved = (await chats.getSummaryEntries(upkeep.id)) as Array<{ content: string }>;
     constantsFirst.push(saved.some((entry: { content: string }) => entry.content.includes("CORRECTED SUMMARY_S")));
   };
   mark = calls.length;
@@ -512,6 +503,6 @@ try {
   plainSummary = null;
   console.log("advanced-memory-recollections-upkeep regression passed");
 } finally {
-  provider.close();
-  rmSync(directory, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

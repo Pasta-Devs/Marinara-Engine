@@ -1,11 +1,9 @@
 // A character's Onboarding section: the card's skeleton persona, the questions players answer and the preview.
 import { CardProseSectionHeader as SectionHeader, CardProseTextarea as TextareaTab } from "../cards/CardProse";
 import { VariableChip } from "../cards/VariableChip";
-// ──────────────────────────────────────────────
 // Character Editor — Full-page detail view
 // Replaces the chat area when editing a character.
 // Sections: Metadata, Card, Convo, Lorebook, Sprites, Gallery, Colors, Voice, Stats, Advanced
-// ──────────────────────────────────────────────
 import { useState, useEffect, useRef, useMemo } from "react";
 import { ONBOARDING_FIELD_COPY } from "./onboarding-field-copy";
 import { AlertTriangle, Sparkles } from "lucide-react";

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: Skill Check Result Display
-// ──────────────────────────────────────────────
 import { useEffect, useState } from "react";
 import type { SkillCheckResult } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";

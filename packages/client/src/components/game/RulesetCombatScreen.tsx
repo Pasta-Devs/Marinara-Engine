@@ -28,7 +28,7 @@ import type { RulesetMenuStep } from "../../lib/ruleset-combat-menu";
 import { rulesetFoeFates } from "../../lib/ruleset-combat-log";
 import { useRulesetText } from "../../lib/ruleset-text";
 import { useCombatScreenStore } from "../../stores/combat-screen.store";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { Tabs } from "../ui/Tabs";
 import { cn } from "../../lib/utils";
 
@@ -44,7 +44,7 @@ export interface RulesetCombatScreenProps {
   defenseLabel?: string;
   onChoose: RulesetCombatBoardProps["onChoose"];
   onFlee: () => void;
-  /** Giving the party up, offered while every foe standing would take it (combat AI T6). */
+  /** Giving the party up, offered while every foe standing would take it. */
   onYield?: () => void;
   onControl: (id: string, controller: CombatController) => void;
   /** Every companion at once, all but the player's own character. */
@@ -57,10 +57,10 @@ export interface RulesetCombatScreenProps {
   notice?: ReactNode;
   /** The fight is over: the pane holds only the notice (the caller's end of the fight), no turn. */
   ended?: boolean;
-  /** Before the first turn (2026-10-24): one of the party set down on a square, and the fight begun. */
+  /** Before the first turn: one of the party set down on a square, and the fight begun. */
   onDeploy?: (unitId: string, to: { x: number; y: number }) => void;
   onDeployed?: () => void;
-  /** A carried item taken in hand, and the stack a weapon shoots first (2026-10-26): the In hand row. */
+  /** A carried item taken in hand, and the stack a weapon shoots first: the In hand row. */
   onDraw?: (unitId: string, item: number) => void;
   onAmmo?: (unitId: string, weapon: number, stack: number) => void;
 }
@@ -143,10 +143,10 @@ export function RulesetCombatScreen({
   // carries the menu for it.
   const asked = window && view.options ? window : undefined;
   const answerer = asked ? byId.get(asked.actorId) : undefined;
-  // Before the first turn the player sets their own down (2026-10-24), and nobody acts until they begin.
+  // Before the first turn the player sets their own down, and nobody acts until they begin.
   const deploy = !ended && onDeploy ? view.deploy : undefined;
   const [deployPick, setDeployPick] = useState<string | null>(null);
-  // A tap that sets nobody down says why (re-test 2026-10-24: a bad tap did nothing at all).
+  // A tap that sets nobody down says why (a bad tap did nothing at all).
   const [deployNote, setDeployNote] = useState(false);
   const placingId = deploy ? (deploy.ids.find((id) => id === deployPick) ?? deploy.ids[0]) : undefined;
   const placing = useMemo(
@@ -174,12 +174,12 @@ export function RulesetCombatScreen({
     if (optionsBox.current) optionsBox.current.scrollTop = 0;
   }, [view.actorId, view.round, window?.id]);
 
-  // ── A phone ──
+  // A phone
   // The board, the pane, the turn order and the log are four tabs. A step finished on the board takes the phone to the board,
   // and it stays there once the step is sent or dropped so the player sees what it did. A new turn
   // or a new question chooses again: a question and the player's own turn go to the options,
   // somebody else's turn goes to the board. Nothing switches while a step is open.
-  const narrow = useMatchMedia("(max-width: 767px)");
+  const narrow = useMatchMedia(PHONE_LAYOUT_QUERY);
   const boardColumnRef = useRef<HTMLDivElement>(null);
   const floatClear = useTopFloatClearance(boardColumnRef, !narrow);
   const [phoneTab, setPhoneTab] = useState<"board" | "pane" | "order" | "log">("pane");
@@ -222,8 +222,7 @@ export function RulesetCombatScreen({
           type="button"
           disabled={busy}
           onClick={() => {
-            // Leaving ends the fight for everybody and sits right beside End turn, so it asks twice
-            // (laptop playtest 2026-10-24).
+            // Leaving ends the fight for everybody and sits right beside End turn, so it asks twice.
             if (!leaving) {
               setLeaving(true);
               return;
@@ -371,7 +370,7 @@ export function RulesetCombatScreen({
       ref={boardColumnRef}
       className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
       // Below the game's top-left float (the folded map pill and the portraits) on a wide screen, so
-      // it lies over none of the board's squares (playtest 2026-10-24).
+      // it lies over none of the board's squares.
       style={floatClear > 0 ? { paddingTop: floatClear } : undefined}
     >
       <RulesetCombatBoard
@@ -563,7 +562,7 @@ export function RulesetCombatScreen({
 }
 
 /** The budgets a combatant has, as pips: one per use the turn gives, filled while it is still there.
- *  A budget of no count is shown only while a condition gives some (combat C6d). */
+ *  A budget of no count is shown only while a condition gives some. */
 function BudgetPips({
   combatant,
   marks,
@@ -603,7 +602,7 @@ function BudgetPips({
   );
 }
 
-/** What the party's companions set up that the player can follow through on (Alyssa 2026-10-24): a
+/** What the party's companions set up that the player can follow through on: a
  *  held foe to strike from beside it, an open one to attack. Nothing when there is none. */
 function CalloutHints({
   view,
@@ -966,7 +965,7 @@ export function RulesetFightEnd({
   );
 }
 
-/** Setting the party down before the first turn (2026-10-24): who is being placed, the others to
+/** Setting the party down before the first turn: who is being placed, the others to
  *  pick from, and the way to begin. */
 function DeployPane({
   ids,

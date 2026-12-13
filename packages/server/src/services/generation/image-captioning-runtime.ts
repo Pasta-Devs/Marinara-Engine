@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { allowsDefaultChatModel } from "../llm/local-context-limit.js";
 import {
   DEFAULT_IMAGE_CAPTIONING_MAX_TOKENS,
@@ -333,7 +333,7 @@ export function captionRequestFor(filename: string): string {
 /** Changes when the prompt or request does, so a new one makes new captions. The built-in request adds nothing. */
 function captionPromptKey(prompt: string, request = DEFAULT_IMAGE_CAPTIONING_REQUEST): string {
   const source = request === DEFAULT_IMAGE_CAPTIONING_REQUEST ? prompt : `${prompt}\n\u0000${request}`;
-  return createHash("sha256").update(source).digest("hex").slice(0, 16);
+  return sha256Hex(source).slice(0, 16);
 }
 
 /** A tag that opens a model's inline thinking; one left open means the answer was cut off while thinking. */
@@ -777,6 +777,10 @@ ${block}`
 
     override embed(texts: string[], model: string, signal?: AbortSignal) {
       return provider.embed(texts, model, signal);
+    }
+
+    override embedContent(documents: unknown[][], model: string, signal?: AbortSignal) {
+      return provider.embedContent(documents, model, signal);
     }
   }
   return new ImageCaptionFallbackProvider();

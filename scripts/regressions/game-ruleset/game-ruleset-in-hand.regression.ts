@@ -1,5 +1,5 @@
 /**
- * The In hand row of a ruleset fight (owner-approved 2026-10-26): what a party member holds in hand,
+ * The In hand row of a ruleset fight: what a party member holds in hand,
  * taking a carried weapon or shield in hand on their own turn, and the ammunition a weapon shoots first.
  *
  *   - `draw` takes a carried weapon or shield in hand by its place in the fighter's items, as an item

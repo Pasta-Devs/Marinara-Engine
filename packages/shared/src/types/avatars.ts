@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar agents: the shared contract for 2D and 3D avatars
-// ──────────────────────────────────────────────
 // Two downloadable agents, "2D Avatars" and "3D Avatars", give Characters and Personas an animated
 // avatar. The packages in Pasta-Devs/Marinara-Agents stay thin (agent definitions, default prompts,
 // locales and the catalog entry). The Engine owns everything else: storage, import, the lazy-loaded
@@ -11,7 +9,7 @@
 import { normalizeSpriteExpressionKey, normalizeSpriteLookupToken } from "../utils/sprite-labels.js";
 import type { AvatarHumanoidBone } from "../utils/avatar-humanoid-bones.js";
 
-// ── Agents ──
+// Agents
 
 /** Package id and agent id of the 2D agent (PNGTuber sprites and mesh avatars). */
 export const AVATAR_2D_AGENT_ID = "2d-avatars";
@@ -24,7 +22,7 @@ export function isAvatarAgentId(value: unknown): value is AvatarAgentId {
   return value === AVATAR_2D_AGENT_ID || value === AVATAR_3D_AGENT_ID;
 }
 
-// ── Expression contract (shared by 2D and 3D) ──
+// Expression contract (shared by 2D and 3D)
 
 /** Emotions are the VRM 1.0 expression presets; mesh-avatar uses the same six names. */
 export const AVATAR_EMOTIONS = ["neutral", "happy", "angry", "sad", "relaxed", "surprised"] as const;
@@ -69,7 +67,7 @@ export const AVATAR_NEUTRAL_FRAME: Readonly<AvatarFrameInput> = Object.freeze({
   state: "idle",
 });
 
-// ── Sprite expression labels → emotions ──
+// Sprite expression labels → emotions
 
 /** Every label the Character and Persona sprite editors suggest, which is also every label the
  *  roleplay sprite fallback `detectExpression()` returns (packages/client/src/components/chat/SpriteOverlay.tsx).
@@ -102,7 +100,7 @@ export interface AvatarEmotionWeight {
   weight: number;
 }
 
-// ── Feelings: the 28 the emotion classifier detects ──
+// Feelings: the 28 the emotion classifier detects
 
 /** The GoEmotions labels the streaming emotion classifier scores, in the model's order. Each belongs to one of
  *  the six emotions (AVATAR_FEELING_EMOTIONS), which is all 3D and mesh avatars show. */
@@ -416,7 +414,7 @@ export function mapSpriteExpressionToAvatarFeeling(label: string | null | undefi
   return typeof label === "string" ? (matchSpriteFeeling(label)?.feeling ?? null) : null;
 }
 
-// ── Kinds and owners ──
+// Kinds and owners
 
 export const AVATAR_KINDS = ["pngtuber", "mesh-avatar", "vrm", "mmd", "glb-fbx"] as const;
 export type AvatarKind = (typeof AVATAR_KINDS)[number];
@@ -447,7 +445,7 @@ export interface AvatarOwnerRef {
   ownerId: string;
 }
 
-// ── Expression bindings (what the model calls each slot) ──
+// Expression bindings (what the model calls each slot)
 
 export const AVATAR_EXPRESSION_SLOTS = [...AVATAR_EMOTIONS, ...AVATAR_VISEMES, "blink"] as const;
 export type AvatarExpressionSlot = (typeof AVATAR_EXPRESSION_SLOTS)[number];
@@ -514,7 +512,7 @@ export function detectSpriteFeelingBindings(labels: readonly string[]): AvatarFe
   return map;
 }
 
-// ── Stored files ──
+// Stored files
 
 /** Name of the per-owner settings file. */
 export const AVATAR_CONFIG_FILENAME = "avatar.json";
@@ -733,7 +731,7 @@ export interface AvatarOwnerSummary {
   updatedAt: string;
 }
 
-// ── Import ──
+// Import
 
 /** File extensions each kind imports (lower case, with the dot). PNGTuber Plus saves are `.save`; VRM
  *  animations (`.vrma`) attach to an already imported VRM. Owner sprites need no import. */
@@ -805,7 +803,7 @@ export interface AvatarFormatImporter<K extends AvatarKind = AvatarKind, V = unk
   extract(validated: V, input: AvatarImportInput): Promise<AvatarExtractedImport<K>>;
 }
 
-// ── Classifier (Roleplay expression source while streaming) ──
+// Classifier (Roleplay expression source while streaming)
 
 /** `keywords`: the instant word list, always available. `local-model`: a small local emotion model the
  *  Engine server runs when it can load one. Neither calls an LLM or a Decision model. */
@@ -845,7 +843,7 @@ export interface AvatarClassifyResponse {
   latencyMs: number;
 }
 
-// ── Generation ──
+// Generation
 
 export const AVATAR_PNGTUBER_VARIANTS = ["eyes-closed", "mouth-open"] as const;
 export type AvatarPngtuberVariant = (typeof AVATAR_PNGTUBER_VARIANTS)[number];
@@ -908,7 +906,7 @@ export const AVATAR_PROMPT_TEMPLATE_VARIABLES: Readonly<Record<AvatarPromptTempl
     "avatar-mesh-rig-layout": ["characterName", "appearance", "imageWidth", "imageHeight", "layoutSchema"],
   });
 
-// ── Routes ──
+// Routes
 
 /** Route prefixes, relative to `/api` (the client's api helper adds it). */
 export const AVATAR_API_PREFIXES = Object.freeze({

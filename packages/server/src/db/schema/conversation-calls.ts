@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: Conversation Calls
-// ──────────────────────────────────────────────
 import { fileTable, text, integer } from "../file-schema.js";
 import { chats } from "./chats.js";
 

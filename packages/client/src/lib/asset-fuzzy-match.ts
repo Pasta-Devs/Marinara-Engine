@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Asset Fuzzy Matching
 //
 // Resolves descriptive asset tags from the GM model (e.g. "tense combat music") to real tags in the manifest. The
 // matching itself is shared with the server (Roleplay sound cues), in @marinara-engine/shared. With "Match assets by
 // meaning" on, the server ranks a request by meaning first; prefetchAssetMatches asks it before a turn's effects
 // apply, and resolveAssetTag uses the answer.
-// ──────────────────────────────────────────────
 import {
   assetTagNeedsMatch,
   resolveAssetTag as resolveSharedAssetTag,

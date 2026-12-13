@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Mandarin Chinese text to Kokoro phonemes
-// ──────────────────────────────────────────────
 // A port of misaki 0.7.4's ZHG2P (Apache-2.0, hexgrad), the pronunciation step Kokoro-82M v1.0's Chinese voices
 // were trained with, and of the pinyin-to-IPA tables it uses (pinyin-to-ipa, MIT, Stefan Taubert). Words come from
 // the runtime's own word breaker (Intl.Segmenter) instead of jieba, and their pinyin from pinyin-pro (MIT) instead
@@ -153,7 +151,7 @@ export function syllableToIpa(withTone: string): string {
     .replace(/̯/g, "");
 }
 
-// ── Numbers (cn2an an2cn) ──
+// Numbers (cn2an an2cn)
 
 const DIGITS = "零一二三四五六七八九";
 

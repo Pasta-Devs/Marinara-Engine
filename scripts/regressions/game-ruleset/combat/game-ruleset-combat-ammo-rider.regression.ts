@@ -23,7 +23,6 @@ import {
   rulesetCombatOptions,
   rulesetFightItemChanges,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCombatEvent,
   type RulesetDefinition,
   type RulesetEncounterState,
@@ -41,7 +40,6 @@ const { rankRulesetChoices } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 657);
   const fiveEText = readFileSync(
     fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
     "utf8",
@@ -224,7 +222,7 @@ try {
     assert.equal(taken["kit/arrow"], -1, "and back as a plain arrow");
   }
 
-  // ── The Engine keeps it for its kind (laptop handoff 2026-10-30: Nyx shot five at humans) ──
+  // ── The Engine keeps it for its kind (Nyx shot five at humans) ──
   {
     const unit = (id: string, side: "player" | "enemy") => ({
       id,

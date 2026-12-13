@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// Bubble message layout (Messenger-style)
-// ──────────────────────────────────────────────
 import { User } from "lucide-react";
 import { normalizeTextForMatch, splitGroupedSegmentDisplayLines } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
+import { nameColorStyle } from "../../lib/inline-name-colors";
 import { PendingTypingDots } from "./PendingTypingDots";
 import {
   MESSAGE_SELECTION_CHECKBOX_CLASS,
@@ -18,7 +16,6 @@ import {
   ConversationMessageTranslation,
   ConversationMessageName,
   diceRollReplacesMessageContent,
-  nameColorStyle,
   formatTimestamp,
   type MessageRenderContext,
 } from "./ConversationMessageShared";

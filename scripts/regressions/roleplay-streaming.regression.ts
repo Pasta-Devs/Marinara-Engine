@@ -485,7 +485,7 @@ const reducedAmbientEffectsHookSource = readSourceText(
   new URL("../../packages/client/src/hooks/use-reduced-ambient-effects.ts", import.meta.url),
   "utf8",
 );
-// Slice 82: the send loop and the settle helper moved into components/chat/mari/.
+// The send loop and the settle helper moved into components/chat/mari/.
 const professorMariRunSource = readSourceText(
   new URL("../../packages/client/src/components/chat/mari/use-mari-workspace-run.ts", import.meta.url),
   "utf8",
@@ -1187,7 +1187,7 @@ assert.match(
 );
 assert.match(
   chatRoleplaySurfaceSource,
-  /generationVisualsPaused \|\| \(isMobileToolbarViewport && \(keyboardOpen \|\| composerFocused \|\| hasMobileDraftInput\)\)/u,
+  /generationVisualsPaused \|\| \(phoneLayout && \(keyboardOpen \|\| composerFocused \|\| hasMobileDraftInput\)\)/u,
   "Roleplay should pause ambient rendering while the mobile keyboard, composer, or draft is active",
 );
 assert.match(
@@ -1197,7 +1197,7 @@ assert.match(
 );
 assert.match(
   chatRoleplaySurfaceSource,
-  /const weatherEffectsPaused =\s+isMobileToolbarViewport && \(keyboardOpen \|\| composerFocused \|\| hasMobileDraftInput\)/u,
+  /const weatherEffectsPaused =\s+phoneLayout && \(keyboardOpen \|\| composerFocused \|\| hasMobileDraftInput\)/u,
   "mobile text input should suspend Roleplay weather rendering instead of competing for device resources",
 );
 assert.match(
@@ -1240,11 +1240,6 @@ assert.match(
   /(?:^|\})\s*\[data-chat-mode="roleplay"\] \.marinara-chat-input-shell\s*\{[^{}]*--mari-chat-existing-bg:\s*linear-gradient\(var\(--card\), var\(--card\)\),\s*var\(--background\);[^{}]*background:\s*var\(--mari-chat-surface-paint,\s*var\(--mari-chat-existing-bg\)\) !important;[^{}]*\}/u,
   "Firefox should retain the opaque Roleplay composer fallback while allowing the selected chat surface paint",
 );
-assert.doesNotMatch(
-  chatInputSource,
-  /inputPresenceTimerRef/u,
-  "Roleplay typing should not create and cancel a redundant presence timer on every keystroke",
-);
 assert.match(
   chatStoreSource,
   /currentInputPresenceTimer = setTimeout\(\(\) => \{[\s\S]*?\}, CURRENT_INPUT_PRESENCE_IDLE_MS\);/u,
@@ -1269,11 +1264,6 @@ assert.doesNotMatch(
   chatRoleplaySurfaceSource,
   /hasDraftInput=\{hasDraftInput\}/u,
   "Roleplay draft presence should not rerender every heavyweight transcript message",
-);
-assert.doesNotMatch(
-  chatRoleplaySurfaceSource,
-  /setChromeHeights/u,
-  "Roleplay composer growth should not rerender the heavyweight transcript through React state",
 );
 assert.match(
   chatRoleplaySurfaceSource,

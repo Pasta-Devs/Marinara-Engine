@@ -1,5 +1,5 @@
 /**
- * Starting gear that puts on several of one item (laptop 2026-10-26: a ranger's "Two shortswords",
+ * Starting gear that puts on several of one item (a ranger's "Two shortswords",
  * `count: 2, equip: true`, became one stack of two with only one held, so the dual-wielder began with a
  * hand empty).
  *

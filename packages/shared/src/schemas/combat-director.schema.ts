@@ -7,8 +7,7 @@ import { MARINARA_DAMAGE_TYPES, MARINARA_ARCHETYPES, type MarinaraArchetype } fr
 /** How many events a session keeps. A screen prints the tail and asks for nothing older, so the
  *  ledger row stays small however long a fight runs.
  *  ponytail: a fixed window. A fight that needs its whole history on screen wants the events in
- *  their own paged store, which is the upgrade path. Enough for a long fight whole (laptop playtest
- *  2026-10-25: a ten-round fight kept only its last seven rounds at 200). */
+ *  their own paged store, which is the upgrade path. Enough for a long fight whole (a ten-round fight kept only its last seven rounds at 200). */
 export const RULESET_COMBAT_EVENT_LIMIT = 600;
 /** How many of the AI's reasons a session keeps beside them, newest first. */
 export const RULESET_COMBAT_REASON_LIMIT = 60;
@@ -43,7 +42,7 @@ export const combatDirectorSlotsSchema = z.record(z.string().regex(/^[1-9]$/), z
 export const combatDirectorSkillSchema = z.object({
   id: combatDirectorKeySchema,
   name: z.string().min(1).max(200),
-  // A word the Engine has none of is an attack, never a refused fight (laptop playtest 2026-10-25).
+  // A word the Engine has none of is an attack, never a refused fight.
   type: z.enum(["attack", "heal", "buff", "debuff"]).catch("attack"),
   mpCost: combatDirectorNumSchema,
   power: combatDirectorNumSchema.max(20),
@@ -58,11 +57,11 @@ export const combatDirectorDirectedCombatantFieldsSchema = z.object({
   id: combatDirectorKeySchema,
   name: z.string().min(1).max(200),
   side: z.enum(["player", "enemy"]),
-  /** Caught unaware as the fight begins: a ruleset fight reads it (1.237), and elsewhere an opponent caught so checks its morale first (combat AI E1). */
+  /** Caught unaware as the fight begins: a ruleset fight reads it (1.237), and elsewhere an opponent caught so checks its morale first. */
   surprised: z.boolean().optional(),
   /** Fights in its own lair (1.315): read by a ruleset fight only. */
   inLair: z.boolean().optional(),
-  /** Where the Game Master starts it on the board (2026-10-24): read by a ruleset fight only. */
+  /** Where the Game Master starts it on the board: read by a ruleset fight only. */
   start: z.enum(COMBAT_START_PLACES).optional().catch(undefined),
   /** What it set up before the fight, standing as it begins (1.462): read by a ruleset fight only. */
   standing: z
@@ -289,7 +288,7 @@ export const combatDirectorCommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("yield") }),
   z.object({ type: z.literal("control"), unitId: combatDirectorKeySchema, controller: z.enum(["manual", "ai"]) }),
   z.object({ type: z.literal("controlCompanions"), controller: z.enum(["manual", "ai"]) }),
-  /** A carried weapon or shield taken in hand, and the stack a weapon shoots first (2026-10-26), by
+  /** A carried weapon or shield taken in hand, and the stack a weapon shoots first, by
    *  places in the party member's items: checked against what they carry by the resolver. */
   z.object({ type: z.literal("draw"), unitId: combatDirectorKeySchema, item: z.number().int().min(0).max(10000) }),
   z.object({
@@ -323,7 +322,7 @@ export const combatDirectorStartSchema = z.object({
         description: z.string().max(3000),
         ownerName: z.string().max(200).optional(),
         // A trigger the Engine has none of ("charge") goes off as an attack does, never refusing the
-        // fight (laptop playtest 2026-10-25).
+        // fight.
         trigger: z.enum(["round_interval", "hp_threshold", "on_hit", "on_attack", "passive"]).catch("on_attack"),
         // 0 for a mechanic no interval drives (an hp_threshold one's `interval: 0` refused the
         // whole fight), which every reader takes as none.
@@ -365,7 +364,7 @@ export const combatDirectorMarinaraProgressionSchema = z.object({
   /** Their Classic row; null goes back to their class's own row. */
   row: z.enum(["front", "back"]).nullable().optional(),
   carried: z.array(z.string().max(80)).max(8).optional(),
-  /** Tracker companions (Alyssa 23:31): the one made active, or the one let go; outside fights only. */
+  /** Tracker companions: the one made active, or the one let go; outside fights only. */
   activeCompanion: z.string().min(1).max(200).optional(),
   releaseCompanion: z.string().min(1).max(200).optional(),
   /** What they wear (marinara-items.ts ids), from what the party's bags hold. */

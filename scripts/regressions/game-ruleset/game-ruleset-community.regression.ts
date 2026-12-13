@@ -61,6 +61,7 @@ const v20 = ruleset((doc) => {
 }
 
 // ── A really installed package shipping the BARE id `my-5e`, written before the server loads ──
+// regression-batch: alone. Server modules read DATA_DIR as they load; a shared process loaded them for another file.
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-community-"));
 const previousDataDir = process.env.DATA_DIR;
 const previousFileStorageDir = process.env.FILE_STORAGE_DIR;

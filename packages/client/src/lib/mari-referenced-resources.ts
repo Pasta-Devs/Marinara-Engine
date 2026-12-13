@@ -99,7 +99,7 @@ function agentState(record: Record<string, unknown>): MariReferencedResource["st
   return record.enabled === true || record.enabled === "true" ? "on" : "off";
 }
 
-/** Slice 72: how many records a list step returned ("3 entries"); null when the output is not a JSON list. */
+/** How many records a list step returned ("3 entries"); null when the output is not a JSON list. */
 export function countMariListOutput(output: string | null): number | null {
   const parsed = parseOutput(stdoutOf(output));
   if (parsed === null) return null;
@@ -128,7 +128,7 @@ export function mariBatchItems(input: unknown, cap = 2): { count: number; names:
   return { count, names: names.length > 0 && names.length < count ? [...names, "…"].join(", ") : names.join(", ") };
 }
 
-/** Slice 72: a read that found nothing (its stdout is `null`, or it says so). */
+/** A read that found nothing (its stdout is `null`, or it says so). */
 export function isMariNotFoundOutput(output: string | null): boolean {
   const stdout = stdoutOf(output).trim();
   return stdout === "null" || /not found|no such|does not exist/iu.test(output ?? "");
@@ -192,7 +192,7 @@ export function collectMariReferencedResources(tools: readonly MariToolCallLike[
       continue;
     }
     if (resource === "lorebook" && (verb === "entries" || verb === "getEntry")) {
-      // Slice 72: reading a lorebook's entries is reading that lorebook (its face, a link to it in her answer).
+      // Reading a lorebook's entries is reading that lorebook (its face, a link to it in her answer).
       if (verb === "entries") add("lorebook", input?.lorebookId ?? input?.id, null, false);
       const records = verb === "entries" ? listRecords(parsed) : [asRecord(parsed)].filter((r) => r !== null);
       for (const record of records) {
@@ -244,7 +244,7 @@ export function findMariSettingReferences(
   return [...found.values()];
 }
 
-/** Slice 72: a name shorter than this never links on its own (it is likely an ordinary word). */
+/** A name shorter than this never links on its own (it is likely an ordinary word). */
 const MIN_LINK_TERM = 4;
 
 export function escapeRegExp(text: string) {
@@ -252,7 +252,7 @@ export function escapeRegExp(text: string) {
 }
 
 /**
- * Slice 72: which names in her answer become links that open the record (no cards under the answer). A name
+ * Which names in her answer become links that open the record (no cards under the answer). A name
  * links when it is in bold; a record she read directly (not from a list or search) also links by its whole
  * name, or a character's or persona's first name ("Gandalf" for "Gandalf the Confused"), as whole words.
  * Never a substring: "the swamp" in her words is not the entry "The swamp" she only listed.
@@ -327,7 +327,7 @@ export function firstSentence(text: string | null | undefined): string | undefin
 type FactTranslate = (key: string, options?: Record<string, unknown>) => string;
 
 /**
- * R10: a reference row's one fact. The slot already says what the thing is, so the fact says something
+ * A reference row's one fact. The slot already says what the thing is, so the fact says something
  * about THIS thing (a state, a count, where it lives) and never the type ("Chat", "Agent") or a tag.
  * Undefined when nothing useful is known: the row then shows its name only.
  */

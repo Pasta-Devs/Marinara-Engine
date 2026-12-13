@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar audio: how loud a voice clip is over time
-// ──────────────────────────────────────────────
 // Each text-to-speech clip is decoded a second time, on the side, into a short loudness track. The avatar reads
 // that track at the playback element's current time. The decoder is an OfflineAudioContext: it plays nothing
 // and needs no user gesture. The voice itself never passes through Web Audio. On iOS, a media element routed

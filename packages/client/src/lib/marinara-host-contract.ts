@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // The client host namespace agent packages use (globalThis.__MARINARA_HOST__)
-// ──────────────────────────────────────────────
 // Package clients take the Engine's live stores, services and libraries from here instead of bundling copies of them
 // (docs/development/optional-agent-packages.md, "Host client namespace"). This module is the published contract:
 // types and constant lists only, with no runtime import, so a regression and package tooling can read it.

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: Chat Folders
-// ──────────────────────────────────────────────
 import { eq } from "../../db/file-query.js";
 import type { CreateChatFolderInput, UpdateFolderInput } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";

@@ -1,5 +1,5 @@
 /**
- * Local frecency for the omnibar (O2): which results you actually run, per
+ * Local frecency for the omnibar: which results you actually run, per
  * surface, kept only in `localStorage` — nothing here ever leaves the device.
  * One (resultId, surface, timestamp) tuple per activation, capped, scored with
  * a half-life decay so frequency and recency both matter, neither alone.
@@ -25,7 +25,7 @@ const FRECENCY_BOOST_SCALE = 6;
  * fuzzy hit, but 15 points can never cross a gap that size.
  */
 export const FRECENCY_BOOST_CAP = 15;
-/** Her row's position is a fixed rule (O2), never a ranking outcome: never recorded, scored, or bucketed by use. */
+/** Her row's position is a fixed rule, never a ranking outcome: never recorded, scored, or bucketed by use. */
 export const FRECENCY_EXCLUDED_RESULT_IDS: ReadonlySet<string> = new Set(["ask-professor-mari"]);
 
 interface FrecencyStorage {
@@ -34,7 +34,8 @@ interface FrecencyStorage {
   removeItem(key: string): void;
 }
 
-function getBrowserStorage(): FrecencyStorage | null {
+/** This browser's localStorage, or null where there is none or it is blocked; the command ranking uses it too. */
+export function getBrowserStorage(): FrecencyStorage | null {
   if (typeof window === "undefined") return null;
   try {
     return window.localStorage;
@@ -90,7 +91,7 @@ function writeOmnibarFrecencyEntries(
   }
 }
 
-/** Records one activation. A no-op for Mari's row (O2: never recorded). Returns the updated list to store in state. */
+/** Records one activation. A no-op for Mari's row (never recorded). Returns the updated list to store in state. */
 export function recordOmnibarFrecencyUse(
   resultId: string,
   surface: OmnibarSurface,

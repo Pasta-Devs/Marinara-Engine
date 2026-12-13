@@ -52,7 +52,7 @@ export function SettingsProfilesSection({
   const { t: localizeUi } = useUiTranslation();
   const { data: allChats } = useChats({ refetchOnMount: false });
 
-  // ── Chat settings profiles (legacy API/type names still use "chat preset") ──
+  // Chat settings profiles (legacy API/type names still use "chat preset")
   const presetMode = chatMode;
   const { data: chatPresets } = useChatPresets(presetMode);
   const saveChatPreset = useSaveChatPresetSettings();
@@ -175,7 +175,7 @@ export function SettingsProfilesSection({
         ? {
             ...snapshotCurrentPresetSettings(),
             // The chat's persona only: playing a character from a profile isn't a feature yet. A persona moved to
-            // Characters keeps its id here, and applying files it by its library (#10015, D5).
+            // Characters keeps its id here, and applying files it by its library (#10015).
             ...(chat.personaId ? { personaId: chat.personaId } : {}),
             ...(activeLorebookIds.length ? { lorebookIds: [...activeLorebookIds] } : {}),
           }

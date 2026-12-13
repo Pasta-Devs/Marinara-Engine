@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// @marinara-engine/shared — Public API
-// ──────────────────────────────────────────────
-
 // Types
 export * from "./types/multiplayer.js";
 export * from "./types/tts.js";
@@ -29,6 +25,8 @@ export * from "./types/connection-picker.js";
 export * from "./utils/openai-image.js";
 export * from "./utils/readable-json.js";
 export * from "./utils/shuffle-weights.js";
+export * from "./utils/bytes.js";
+export * from "./utils/json-record.js";
 export * from "./types/agent.js";
 export * from "./types/game-state.js";
 export * from "./types/combat-encounter.js";
@@ -36,6 +34,7 @@ export * from "./types/scene.js";
 export * from "./types/persona.js";
 export * from "./types/avatar-crop.js";
 export * from "./types/avatars.js";
+export * from "./types/app-errors.js";
 export * from "./types/regex.js";
 export * from "./types/export.js";
 export * from "./types/haptic.js";

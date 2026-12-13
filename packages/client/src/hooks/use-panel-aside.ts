@@ -1,14 +1,14 @@
 import { useCallback, useEffect } from "react";
 import { afterHeldEditorLeave, heldEditorLeaves } from "../lib/editor-leave";
 import { selectPanelAsideDone, selectPanelInSidebar, useUIStore, type AsidePanelId } from "../stores/ui.store";
+import { REDUCED_MOTION_QUERY } from "./use-match-media";
 
 /** Stepping aside, the list flies from its window into the sidebar this long. */
 const FLY_IN_MS = 300;
 /** Its editor closed, the list flies from the sidebar back into its window this long. */
 const FLY_OUT_MS = 300;
 
-const reducedMotion = () =>
-  typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reducedMotion = () => typeof window.matchMedia === "function" && window.matchMedia(REDUCED_MOTION_QUERY).matches;
 
 const sidebarPanel = () => document.querySelector<HTMLElement>('[data-component="SidebarSlotPanel"]');
 

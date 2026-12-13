@@ -5,7 +5,7 @@
  *   - every backend generateImage calls has an entry in the reference-picture table, matching its adapter;
  *   - the 2D Avatars generator knows before anything is paid for which connections can edit its sprite: one
  *     that can't is never asked for an edit, and draws a new face with its blink and talk pictures instead
- *     (maintainer request, 2026-10-19; avatar-variant-composite.regression.ts covers the set);
+ *     (avatar-variant-composite.regression.ts covers the set);
  *   - a fallback connection that would drop the picture is skipped for an edit, one that takes it is used;
  *   - SpicyAPI, whose model's input schema decides, refuses an edit before a task is created;
  *   - Stability v2 uploads a reference's own bytes and type, whether it arrives as a data URL or as bare base64;
@@ -13,14 +13,13 @@
  *     too: Draw Things answers a data URL with 422 "not valid Base64" (#9598).
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import {
   imageEditValidationError,
   resolveImageEditCapabilities,
 } from "../../../packages/shared/src/utils/image-edit.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // Canvas editing is narrower than reference-picture support, and the UI and server share this decision.
 {
@@ -59,9 +58,7 @@ import {
   assert.match(imageEditValidationError(target("openai"), { seedOverride: 123 })!, /seed/);
 }
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-image-edit-reference-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("image-edit-reference");
 process.env.IMAGE_LOCAL_URLS_ENABLED = "true";
 
 const { logger } = await import("../../../packages/server/src/lib/logger.js");
@@ -616,5 +613,5 @@ try {
 } finally {
   (logger as { warn: unknown }).warn = warn;
   await new Promise<void>((resolve) => server.close(() => resolve()));
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

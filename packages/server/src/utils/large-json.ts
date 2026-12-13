@@ -77,6 +77,16 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
+/** A string's trimmed text; anything that is not a string becomes `""`. */
+export function trimmedStringOrEmpty(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/** A string's trimmed text, or `null` when the value is not a string or holds only whitespace. */
+export function trimmedStringOrNull(value: unknown): string | null {
+  return trimmedStringOrEmpty(value) || null;
+}
+
 /** Reads a stored JSON object: an object passes through, JSON text is parsed, anything else becomes `{}`. */
 export function parseJsonRecord(value: unknown): Record<string, unknown> {
   if (typeof value !== "string") return isRecord(value) ? value : {};

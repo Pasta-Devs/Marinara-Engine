@@ -25,6 +25,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../../lib/error-text";
 import { BACKGROUND_CHOICE_NOTE_KEY, BACKGROUND_THUMBNAIL_WIDTH } from "@marinara-engine/shared";
 import { api } from "../../../lib/api-client";
 import { chatBackgroundMetadataToUrl } from "../../../lib/backgrounds";
@@ -677,13 +678,12 @@ export function BackgroundPicker({
         }
         if (failed > 0) {
           const rejected = uploads.find((result) => result.status === "rejected");
-          toast.error(
-            rejected?.status === "rejected" && rejected.reason instanceof Error
-              ? rejected.reason.message
-              : localizeUi("ui.panels.backgroundpicker.value1BackgroundImportValue2Failed", {
-                  value1: failed,
-                  value2: failed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-                }),
+          toastError(
+            rejected?.status === "rejected" ? rejected.reason : null,
+            localizeUi("ui.panels.backgroundpicker.value1BackgroundImportValue2Failed", {
+              value1: failed,
+              value2: failed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
+            }),
           );
         }
       } catch {

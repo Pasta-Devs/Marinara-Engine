@@ -1,5 +1,5 @@
 /**
- * Slice 3 of Game Mode rulesets: a ruleset sheet is a starting build stored on a character card
+ * Game Mode rulesets: a ruleset sheet is a starting build stored on a character card
  * (`data.extensions.rulesetSheets`) or a persona (`personaStats.rulesetSheets`), keyed by ruleset id.
  *
  * The rule is KEEP DORMANT, NEVER DROP. A sheet for a ruleset this install lacks rides every

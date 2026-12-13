@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Professor Mari: custom-skill prompt injection.
 //
 // Mirrors the memory injection (#4851): only a title + one-liner index is always in
@@ -8,8 +7,8 @@
 // Two kinds share the block: `builtin` skills ship with the app and hold Mari's own
 // task procedures (always on, never inlined, always first so the index cap cannot
 // drop the routing lines), and `user` skills are the user's own.
-// ──────────────────────────────────────────────
 import type { MariWorkspaceSkillDetail } from "@marinara-engine/shared";
+import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
 
 export interface RenderMariSkillsOptions {
   maxIndexEntries?: number;
@@ -26,10 +25,6 @@ const DEFAULT_MAX_INLINE_TOTAL_CHARS = 6_000;
 
 export function flattenLine(value: string): string {
   return value.replace(/\s+/g, " ").trim();
-}
-
-export function escapeXmlAttribute(value: string): string {
-  return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
 export function renderMariSkillsPrompt(

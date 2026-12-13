@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar agents: streaming emotion classifier (lane: director)
-// ──────────────────────────────────────────────
 // Roleplay's expression source while a reply streams. Two tiers (AVATAR_CLASSIFIER_TIERS):
 //   - keywords: the shared expression keyword list (classifyExpressionKeywords), instant and always there;
 //   - local-model: a small multilingual emotion model (classifier/local-emotion-model.ts), run in a worker thread.
@@ -31,6 +29,7 @@ import {
   type AvatarFeeling,
 } from "@marinara-engine/shared";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
+import { getHostCapabilities } from "../../platform/host.js";
 import { logDebugOverride, logger } from "../../lib/logger.js";
 import {
   AVATAR_EMOTION_MODEL_BYTES,
@@ -43,7 +42,7 @@ import {
   type AvatarEmotionModel,
 } from "./classifier/local-emotion-model.js";
 
-export { AVATAR_EMOTION_MODEL_ID, type AvatarEmotionModel };
+export { AVATAR_EMOTION_MODEL_ID };
 
 const IDLE_UNLOAD_MS = 10 * 60_000;
 const LOAD_RETRY_MS = 10 * 60_000;
@@ -138,7 +137,7 @@ async function downloadAndStartLocalModel(onProgress: (downloadedBytes: number) 
 
 function unsupportedReason(): AvatarEmotionModelStatus["unsupported"] {
   if (!testLoader) return localEmotionModelUnsupportedReason();
-  return process.env.MARINARA_LITE === "true" || process.env.MARINARA_LITE === "1" ? "lite" : null;
+  return getHostCapabilities().localModels ? null : "lite";
 }
 
 /** Whether this server can run the local model at all (it may still need downloading or loading). */

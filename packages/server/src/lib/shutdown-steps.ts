@@ -125,7 +125,7 @@ export async function runShutdownStepsWithin(
       }
     }),
   );
-  let timer: NodeJS.Timeout | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const budget = Number.isFinite(budgetMs)
     ? new Promise<void>((resolve) => {
         // Referenced on purpose: a hung step holding no handles must not let the

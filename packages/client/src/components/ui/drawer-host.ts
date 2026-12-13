@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Drawer hosts: the windows whose drawers can pop out
 //
 // A host window (Chat Settings, the Trackers window) provides this context, and
 // every <Drawer> with an id inside it gets a pop-out button and drag-out. The
 // popped-out window borrows the host's look from here.
-// ──────────────────────────────────────────────
 import { createContext, useContext } from "react";
 import { create } from "zustand";
 import type { FloatingWindowId } from "../../lib/floating-window-layout";

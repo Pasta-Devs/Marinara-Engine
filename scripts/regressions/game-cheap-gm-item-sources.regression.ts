@@ -1,5 +1,5 @@
 /**
- * Cheap-GM playtest 2026-10-26 (items from nowhere): a Game Master added a Potion of Healing "from the
+ * Cheap-GM playtest (items from nowhere): a Game Master added a Potion of Healing "from the
  * captain's belt" with a bare `[inventory: action="add"]`, and the Engine took it; it then healed.
  *
  * The rule: in a game whose ruleset sells its items or drops them from loot tables, an item of the

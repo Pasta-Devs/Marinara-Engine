@@ -1,11 +1,8 @@
-// ──────────────────────────────────────────────
 // Knowledge Retrieval Agent — Chunked RAG Pipeline
-// ──────────────────────────────────────────────
 // Scans lorebook entries (or other reference material) for information
 // relevant to the current conversation. If the material doesn't fit in
 // a single LLM context window, it splits it into chunks and runs
 // multiple extraction passes, then consolidates the results.
-// ──────────────────────────────────────────────
 import {
   estimateTextTokens,
   sliceTextToTokenBudget,
@@ -100,7 +97,7 @@ export async function executeKnowledgeRetrieval(
 
   const materialTokens = estimateTextTokens(sourceMaterial);
 
-  // ── Single-pass: material fits in one call ──
+  // Single-pass: material fits in one call
   if (materialTokens <= contextBudget) {
     const context: AgentContext = {
       ...baseContext,
@@ -112,7 +109,7 @@ export async function executeKnowledgeRetrieval(
     return executeAgent(config, context, provider, model);
   }
 
-  // ── Multi-pass: split into chunks ──
+  // Multi-pass: split into chunks
   const chunks = chunkText(sourceMaterial, contextBudget);
   const extractions: string[] = [];
   let consolidatedText: string | null = null;

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// React Query: Generation (streaming + agent pipeline)
-// ──────────────────────────────────────────────
 import { useCallback, useRef } from "react";
 import { audioManager } from "../lib/game-audio";
 import { normalizeEchoChamberMessages } from "../lib/echo-chamber-queue";
@@ -104,6 +101,8 @@ type RetryAgentsOptions = {
   illustratorMessageRange?: [string, string];
   /** Scene guidance from /illustrate template=…, for that Prompt Mode's prompt writer. */
   illustratorRequest?: string;
+  /** Who /illustrate characters="…" picked: the prompt writer depicts only these people. */
+  illustratorCharacterNames?: string[];
   /** Force image generation for the retried custom image agents' results (snapshot button, #4682). */
   forceImageGeneration?: boolean;
   /** The player's direction for a Guided CYOA re-roll. */
@@ -177,9 +176,9 @@ function setGenerateReplyError(formattedMessage: string, chatId: string, qc: Que
 }
 
 /**
- * L2: a failed agent run feeds the omnibar's "fix this" row too, pointing at the
+ * A failed agent run feeds the omnibar's "fix this" row too, pointing at the
  * agent editor instead of a connection. Never steps on a live "Generate reply"
- * error (K1) — that failure is the more actionable one to show first.
+ * error — that failure is the more actionable one to show first.
  */
 function setAgentFailureError(failures: AgentFailure[], force = false) {
   if (failures.length === 0) return;
@@ -713,7 +712,7 @@ import { useChatStore } from "../stores/chat.store";
 import { useAgentStore } from "../stores/agent.store";
 import { agentResultMatchesVisibleSwipe, shouldQueueAgentWriteApproval } from "../lib/agent-result-ownership";
 import { isDiceRollResult } from "../lib/dice-roll-result";
-import { useGameModeStore } from "../stores/game-mode.store";
+import { getMapId, useGameModeStore } from "../stores/game-mode.store";
 import { useGameStateStore } from "../stores/game-state.store";
 import { useUIStore } from "../stores/ui.store";
 import {
@@ -742,6 +741,7 @@ import {
 import { messageHasPendingPostProcessing, parseMessageExtraRecord } from "../lib/chat-message-extra";
 import { applyMessageTextRewrite } from "../lib/message-rewrite-versions";
 import type { APIConnection, Chat, GameMap, Message } from "@marinara-engine/shared";
+import { REDUCED_MOTION_QUERY } from "./use-match-media";
 
 function sortMessagesByCreatedAt(messages: Message[]): Message[] {
   return [...messages].sort((a, b) => {
@@ -1198,26 +1198,11 @@ async function refreshVisibleGameStateAfterGeneration(chatId: string) {
   return refreshPromise;
 }
 
-function slugifyGameMapId(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
-}
-
-function getGameMapId(map: GameMap | null | undefined, fallbackIndex = 0): string | null {
-  if (!map) return null;
-  const explicit = map.id?.trim();
-  if (explicit) return explicit;
-  return slugifyGameMapId(map.name || "") || `map-${fallbackIndex + 1}`;
-}
-
 function withGameMapCollection(metadata: Record<string, unknown>, map: GameMap): Record<string, unknown> {
-  const mapId = getGameMapId(map);
+  const mapId = getMapId(map);
   const existingMaps = Array.isArray(metadata.gameMaps) ? (metadata.gameMaps as GameMap[]) : [];
   const nextMaps = [...existingMaps];
-  const existingIndex = nextMaps.findIndex((entry, index) => getGameMapId(entry, index) === mapId);
+  const existingIndex = nextMaps.findIndex((entry, index) => getMapId(entry, index) === mapId);
 
   if (existingIndex >= 0) {
     nextMaps[existingIndex] = map;
@@ -1467,7 +1452,7 @@ export function useGenerate() {
         const cachedCharacters = qc.getQueryData<
           Array<{ id: string; data: string | Record<string, unknown>; avatarPath?: string | null }>
         >(characterKeys.list());
-        // The chat's player card, stamped as the library it lives in now, like the server's snapshot (#10015, D5).
+        // The chat's player card, stamped as the library it lives in now, like the server's snapshot (#10015).
         // No player, no snapshot.
         const player = findChatPlayerCard(activeChat, cachedCharacters, cachedPersonas);
         const snapshotPersona = player?.library === "persona" ? player.card : null;
@@ -1576,7 +1561,7 @@ export function useGenerate() {
         forgetRecentMessageContentEdit(params.chatId, params.regenerateMessageId);
       }
 
-      // ── SillyTavern-style smooth streaming ──
+      // SillyTavern-style smooth streaming
       // Tokens arrive in bursts from the server. Instead of dumping them
       // immediately, we feed them character-by-character from a queue
       // at a controlled rate so the text "types out" smoothly.
@@ -1614,7 +1599,7 @@ export function useGenerate() {
       let receivedThinking = false; // Whether provider-native thinking chunks were received
       let gameTurnLoadedSoundPlayed = false;
       let sawDoneEvent = false;
-      // Split from a single flag (L2 review finding): a reply failure and an agent failure are
+      // Split from a single flag: a reply failure and an agent failure are
       // tracked separately so a successful reply doesn't get masked by - or mask - an agent error.
       let replyErrorSeen = false;
       let agentFailuresThisRun: AgentFailure[] = [];
@@ -1753,7 +1738,7 @@ export function useGenerate() {
         if (visibleChunk) appendVisibleGeneratedChunk(visibleChunk);
       };
 
-      // ── Streaming think-tag filter ──
+      // Streaming think-tag filter
       // Inline reasoning tags are suppressed during streaming so raw markers
       // never flash in the message before the server sends final cleanup.
       const thinkingStreamFilter = createInlineThinkingStreamFilter(
@@ -1768,7 +1753,7 @@ export function useGenerate() {
       // Read per tick so slider and reduced-motion changes apply immediately.
       // Values 1–99 are literal visible characters per second; 100 is instant.
       const reducedMotionMedia =
-        typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+        typeof window.matchMedia === "function" ? window.matchMedia(REDUCED_MOTION_QUERY) : null;
       const typewriterPaintIntervalMs = getTypewriterPaintIntervalMs(
         navigator.userAgent,
         navigator.platform,
@@ -2176,7 +2161,7 @@ export function useGenerate() {
 
               let chunk = event.data as string;
 
-              // ── Think-tag streaming filter ──
+              // Think-tag streaming filter
               if (streamingEnabled) {
                 const filtered = thinkingStreamFilter.push(chunk);
                 if (filtered.thinking) appendThinkingBuffer(filtered.thinking, params.chatId);
@@ -3223,12 +3208,7 @@ export function useGenerate() {
             case "illustration": {
               recordClientRuntimeEvent("image-arrived");
               illustrationSettled = true;
-              const illData = event.data as {
-                messageId: string;
-                imageUrl: string;
-                reason?: string;
-              };
-              toast(illData.reason ? `🎨 ${illData.reason}` : "🎨 Scene illustration generated");
+              // #10595: no toast. The image appears on the message, and a large popup covered the reply on phones.
               // Roleplay can already have handed off to the durable row while other
               // agents still own this stream. Show its saved image immediately;
               // only defer when the live message presentation still owns the row.
@@ -3264,7 +3244,7 @@ export function useGenerate() {
               setFailedAgentFailures(mergeAgentFailures(existingFailures, [failure]), params.chatId);
               // An agent failure can still end in a "done" event (the main reply
               // succeeded), so this stream's completion must not wipe the "fix
-              // this" error it just set (L2) — tracked apart from replyErrorSeen so a
+              // this" error it just set — tracked apart from replyErrorSeen so a
               // successful completion can replace a stale "Generate reply" row with this.
               agentFailuresThisRun = mergeAgentFailures(agentFailuresThisRun, [failure]);
               showAgentFailuresError(
@@ -3489,7 +3469,7 @@ export function useGenerate() {
               clearMariPhaseForThisChat();
               replyErrorSeen = true;
               setGenerateReplyError(
-                // N1: conversation/roleplay now carry the failure as a persistent "Failed · Retry"
+                // conversation/roleplay now carry the failure as a persistent "Failed · Retry"
                 // line under the message, so the toast can be brief there. Game mode has no such
                 // line (its own retry UI), so it keeps the long-lived toast.
                 showError(
@@ -4101,6 +4081,9 @@ export function useGenerate() {
             ...(options?.illustratorStillOnly ? { illustratorStillOnly: true } : {}),
             ...(options?.illustratorMessageRange ? { illustratorMessageRange: options.illustratorMessageRange } : {}),
             ...(options?.illustratorRequest ? { illustratorRequest: options.illustratorRequest } : {}),
+            ...(options?.illustratorCharacterNames?.length
+              ? { illustratorCharacterNames: options.illustratorCharacterNames }
+              : {}),
             ...(options?.forceImageGeneration ? { forceImageGeneration: true } : {}),
             ...(options?.cyoaGuidance ? { cyoaGuidance: options.cyoaGuidance } : {}),
             musicPlayerEnabled: useUIStore.getState().musicPlayerEnabled,
@@ -4406,14 +4389,9 @@ export function useGenerate() {
             }
             case "illustration": {
               recordClientRuntimeEvent("image-arrived");
-              const illData = event.data as {
-                messageId: string;
-                imageUrl: string;
-                reason?: string;
-                galleryId?: unknown;
-              };
+              const illData = event.data as { galleryId?: unknown };
               if (typeof illData.galleryId === "string") options?.onIllustration?.(illData.galleryId);
-              toast(illData.reason ? `🎨 ${illData.reason}` : "🎨 Scene illustration generated");
+              // #10595: no toast, as in a chat's own generation.
               // Refresh messages so the illustration attachment appears
               if (isActiveChat()) {
                 qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
@@ -4503,7 +4481,7 @@ export function useGenerate() {
         if (!hasError) {
           // Only clear an "open-agent" error for one of the agent types THIS retry just
           // succeeded on - a live "Generate reply" or connection-test error from somewhere
-          // else must survive a successful agent retry (L2/review finding).
+          // else must survive a successful agent retry.
           const current = useUIStore.getState().lastAppError;
           if (current?.retry?.kind === "open-agent" && agentTypes.includes(current.retry.id)) {
             useUIStore.getState().setLastAppError(null);

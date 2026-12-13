@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
-// ConnectionAccountEditor — picture, name, address, key, models and shared limits for one Connection
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, ChevronRight, Trash2, Wifi } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   isChatProvider,
   isLocalServerAddress,
@@ -273,7 +271,7 @@ export function ConnectionAccountEditor({
       if (close) onClose();
       return true;
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("connections.accounts.editor.saveFailed"));
+      toastError(error, t("connections.accounts.editor.saveFailed"));
       return false;
     }
   };
@@ -311,7 +309,7 @@ export function ConnectionAccountEditor({
             [])
           : null;
       if (blocked) setBlockedBy(blocked);
-      else toast.error(error instanceof Error ? error.message : t("connections.accounts.editor.deleteFailed"));
+      else toastError(error, t("connections.accounts.editor.deleteFailed"));
     }
   };
 

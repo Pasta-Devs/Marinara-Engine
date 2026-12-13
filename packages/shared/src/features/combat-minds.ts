@@ -31,22 +31,22 @@ export const COMBAT_TEMPERAMENTS = [
   "patient",
   "methodical",
   "coordinated",
-  // Never dealt by chance: only where its data or the story names it (combat AI T2, 1.778).
+  // Never dealt by chance: only where its data or the story names it (1.778).
   "fanatical",
-  // Never dealt by chance: it holds back until the fight proves serious (combat AI T5, 1.780).
+  // Never dealt by chance: it holds back until the fight proves serious (1.780).
   "arrogant",
-  // Never dealt by chance: it keeps to its ground (combat AI T4, 1.781).
+  // Never dealt by chance: it keeps to its ground (1.781).
   "territorial",
-  // Never dealt by chance, and strikes the fallen only where the game allows it (combat AI T3, 1.782).
+  // Never dealt by chance, and strikes the fallen only where the game allows it (1.782).
   "cruel",
-  // Never dealt by chance: it fights fair, one on one, and spares the beaten (combat AI T6, 1.783).
+  // Never dealt by chance: it fights fair, one on one, and spares the beaten (1.783).
   "honourable",
-  // Never dealt by chance: a predator that takes one victim and drags it off (combat AI T8, 1.784).
+  // Never dealt by chance: a predator that takes one victim and drags it off (1.784).
   "hungry",
 ] as const;
 export type CombatTemperament = (typeof COMBAT_TEMPERAMENTS)[number];
 /** The temperaments a combatant has only where its data or the story names them, never dealt by
- *  chance: a fanatic never breaks (combat AI T2). */
+ *  chance: a fanatic never breaks. */
 export const COMBAT_NAMED_TEMPERAMENTS: readonly CombatTemperament[] = [
   "fanatical",
   "arrogant",
@@ -56,7 +56,7 @@ export const COMBAT_NAMED_TEMPERAMENTS: readonly CombatTemperament[] = [
   "hungry",
 ];
 
-/** What turns a combatant's temperament into another, once (combat AI T7): hurt below half its
+/** What turns a combatant's temperament into another, once: hurt below half its
  *  health, one of its side down, its leader down, or cornered (below a quarter, an opponent beside it
  *  and nowhere to run). */
 export const COMBAT_SHIFT_TRIGGERS = ["bloodied", "ally-down", "leader-down", "cornered"] as const;

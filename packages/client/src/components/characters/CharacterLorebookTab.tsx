@@ -1,11 +1,10 @@
 // A character's Lorebook section: the embedded character book and its entries.
-// ──────────────────────────────────────────────
 // Character Editor — Full-page detail view
 // Replaces the chat area when editing a character.
 // Sections: Metadata, Card, Convo, Lorebook, Sprites, Gallery, Colors, Voice, Stats, Advanced
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useQueryClient } from "@tanstack/react-query";
 import { characterKeys } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
@@ -103,9 +102,7 @@ export function LorebookTab({
             }),
       );
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.characters.lorebooktab.failedToImportEmbeddedLorebook"),
-      );
+      toastError(error, localizeUi("ui.characters.lorebooktab.failedToImportEmbeddedLorebook"));
     } finally {
       setImporting(false);
     }
@@ -138,9 +135,7 @@ export function LorebookTab({
       qc.invalidateQueries({ queryKey: lorebookKeys.all });
       toast.success(localizeUi("ui.characters.lorebooktab.removedTheEmbeddedLorebookFromTheCard"));
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.characters.lorebooktab.failedToRemoveEmbeddedLorebook"),
-      );
+      toastError(error, localizeUi("ui.characters.lorebooktab.failedToRemoveEmbeddedLorebook"));
     } finally {
       setRemoving(false);
     }
@@ -199,11 +194,7 @@ export function LorebookTab({
                       { id: linkedLorebookId, hiddenFromLibrary: !visible },
                       {
                         onError: (error) =>
-                          toast.error(
-                            error instanceof Error
-                              ? error.message
-                              : localizeUi("ui.characters.lorebooktab.failedToUpdateLorebookVisibility"),
-                          ),
+                          toastError(error, localizeUi("ui.characters.lorebooktab.failedToUpdateLorebookVisibility")),
                       },
                     );
                   }}

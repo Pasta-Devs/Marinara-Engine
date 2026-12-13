@@ -1,6 +1,5 @@
 import { pathToFileURL } from "node:url";
 import { existsSync } from "node:fs";
-import { randomUUID } from "node:crypto";
 import { chmod, lstat, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,6 +19,7 @@ import {
 import { getEnvFilePath, isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { parseGameJsonish } from "../game/jsonish.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import { capabilityPackageManager, normalizeArchivePath } from "./package-manager.service.js";
@@ -314,7 +314,7 @@ class CapabilityModuleRuntime {
   }
 
   async start(app: FastifyInstance): Promise<void> {
-    await sweepCapabilityRuntimeSnapshots(join(DATA_DIR, "capability-runtime-snapshots"));
+    await sweepCapabilityRuntimeSnapshots(dataPath(DATA_DIR, "capabilityRuntimeSnapshots"));
     // Bundled package modules execute before activate(context), so give their
     // shared Engine utilities the host's already-resolved data root up front.
     // Without this, a package can derive DATA_DIR from its nested server.mjs
@@ -329,12 +329,12 @@ class CapabilityModuleRuntime {
 
   private async ensureModuleResolution(): Promise<void> {
     try {
-      await linkCapabilityNativeDependencies(join(DATA_DIR, "capability-runtime-snapshots"));
+      await linkCapabilityNativeDependencies(dataPath(DATA_DIR, "capabilityRuntimeSnapshots"));
     } catch (error) {
       logger.warn(error, "Could not link native package runtime dependencies");
     }
     await linkCapabilityPackageDependencies(
-      join(DATA_DIR, "capability-packages"),
+      dataPath(DATA_DIR, "capabilityPackages"),
       resolve(dirname(fileURLToPath(import.meta.url)), "../../../node_modules"),
     );
   }
@@ -343,8 +343,8 @@ class CapabilityModuleRuntime {
     installed: InstalledCapabilityPackage,
     verified: Awaited<ReturnType<typeof capabilityPackageManager.verifiedRuntimeFiles>>,
   ) {
-    const snapshotsRoot = join(DATA_DIR, "capability-runtime-snapshots");
-    const root = join(snapshotsRoot, `${installed.id}-${installed.version}-${randomUUID()}`);
+    const snapshotsRoot = dataPath(DATA_DIR, "capabilityRuntimeSnapshots");
+    const root = join(snapshotsRoot, `${installed.id}-${installed.version}-${crypto.randomUUID()}`);
     const clientEntrypoint = installed.manifest.entrypoints.client
       ? normalizeArchivePath(installed.manifest.entrypoints.client)
       : null;

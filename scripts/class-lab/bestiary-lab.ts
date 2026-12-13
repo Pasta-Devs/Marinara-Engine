@@ -1,6 +1,5 @@
 /**
- * Bestiary lab: measures what each foe family is worth in an encounter budget (Alyssa 2026-10-31:
- * balanced encounters, as the SRD's CR does), in fights the combat director plays with the Engine's
+ * Bestiary lab: measures what each foe family is worth in an encounter budget (balanced encounters, as the SRD's CR does), in fights the combat director plays with the Engine's
  * own combat AI on both sides, against reference parties of four grown with real level-ups and
  * wearing standard gear.
  *
@@ -136,7 +135,7 @@ function emitTable(out: string, inputs: string[]) {
     for (const [family, tiers] of Object.entries(part)) table[family] = { ...(table[family] ?? {}), ...tiers };
   }
   // A sample far under both its neighbours is measurement noise more often than a real weak spot, and a
-  // low worth packs extra foes in (Engine playtest 2026-11-03: L8 sampled at half its neighbours, and L8
+  // low worth packs extra foes in (L8 sampled at half its neighbours, and L8
   // fights lost 7 points). Lift each inner sample to at least 80% of its neighbours' mean.
   for (const tiers of Object.values(table))
     for (const levels of Object.values(tiers)) {

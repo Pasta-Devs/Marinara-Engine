@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Connection Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import {
   DECISION_SOURCES,

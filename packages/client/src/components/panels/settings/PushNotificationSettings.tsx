@@ -14,12 +14,13 @@ import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { copyToClipboard } from "../../../lib/utils";
 import { HelpTooltip } from "../../ui/HelpTooltip";
 import { Spinner } from "../../ui/Spinner";
-import { SETTINGS_BUTTON_CLASS, ToggleSetting } from "./SettingControls";
-
-const LABEL_CLASS = "flex flex-col gap-1 text-[0.625rem] font-semibold text-[var(--muted-foreground)]";
-const INPUT_CLASS =
-  "w-full min-w-0 rounded-lg bg-[var(--background)] px-3 py-2 text-xs font-normal text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]";
-const HINT_CLASS = "text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]";
+import {
+  SETTINGS_BUTTON_CLASS,
+  SETTINGS_FIELD_INPUT_CLASS,
+  SETTINGS_FIELD_LABEL_CLASS,
+  SETTINGS_HINT_CLASS,
+  ToggleSetting,
+} from "./SettingControls";
 
 /** Server push through ntfy (#9752): reaches a phone while Marinara is closed. Owner only. */
 export function PushNotificationSettings() {
@@ -75,7 +76,7 @@ export function PushNotificationSettings() {
     return (
       <div className="mt-2 flex flex-col gap-2">
         {header}
-        <p className={HINT_CLASS}>
+        <p className={SETTINGS_HINT_CLASS}>
           {getPrivilegedActionErrorMessage(error, t("settings.notifications.push.toasts.loadFailed"))}
         </p>
       </div>
@@ -126,7 +127,7 @@ export function PushNotificationSettings() {
       />
       {settings.enabled && (
         <div className="flex flex-col gap-2.5 rounded-lg bg-[var(--secondary)]/35 p-2.5 ring-1 ring-[var(--border)]/70">
-          <div className={LABEL_CLASS}>
+          <div className={SETTINGS_FIELD_LABEL_CLASS}>
             <span className="inline-flex items-center gap-1.5">
               <label htmlFor="push-notifications-server">{t("settings.notifications.push.server.label")}</label>
               <HelpTooltip text={t("settings.notifications.push.server.hint")} />
@@ -143,10 +144,10 @@ export function PushNotificationSettings() {
               }}
               spellCheck={false}
               autoComplete="off"
-              className={INPUT_CLASS}
+              className={SETTINGS_FIELD_INPUT_CLASS}
             />
           </div>
-          <div className={LABEL_CLASS}>
+          <div className={SETTINGS_FIELD_LABEL_CLASS}>
             <span id="push-notification-topic-label">{t("settings.notifications.push.topic.label")}</span>
             <code
               aria-labelledby="push-notification-topic-label"
@@ -173,9 +174,9 @@ export function PushNotificationSettings() {
                 {t("settings.notifications.push.newTopic")}
               </button>
             </div>
-            <span className={`${HINT_CLASS} font-normal`}>{t("settings.notifications.push.topic.hint")}</span>
+            <span className={`${SETTINGS_HINT_CLASS} font-normal`}>{t("settings.notifications.push.topic.hint")}</span>
           </div>
-          <div className={LABEL_CLASS}>
+          <div className={SETTINGS_FIELD_LABEL_CLASS}>
             <span className="inline-flex items-center gap-1.5">
               <label htmlFor="push-notifications-clickUrl">{t("settings.notifications.push.clickUrl.label")}</label>
               <HelpTooltip text={t("settings.notifications.push.clickUrl.hint")} />
@@ -192,7 +193,7 @@ export function PushNotificationSettings() {
               }}
               spellCheck={false}
               autoComplete="off"
-              className={INPUT_CLASS}
+              className={SETTINGS_FIELD_INPUT_CLASS}
             />
           </div>
           <div className="flex flex-col">
@@ -225,7 +226,7 @@ export function PushNotificationSettings() {
             {test.isPending ? <Spinner size="sm" /> : <Send size="0.75rem" />}
             {t("settings.notifications.push.test")}
           </button>
-          <p className={HINT_CLASS}>{t("settings.notifications.push.privacy")}</p>
+          <p className={SETTINGS_HINT_CLASS}>{t("settings.notifications.push.privacy")}</p>
         </div>
       )}
     </div>

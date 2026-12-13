@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // ListFrame — the shell around a list of rows: the search field, the scroll area, its arrow keys
 // and the one status line (loading, empty, no match). The pickers, the switcher and the Move
 // dialog all draw it; ListHeading also stands alone where a list has its own shell. The search
 // field is ui/SearchInput.
-// ──────────────────────────────────────────────
 import { type HTMLAttributes, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { cn } from "../../lib/utils";
 import { findScrollParent } from "../../lib/panel-virtual-list";

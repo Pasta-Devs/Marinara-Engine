@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// A world for a maker (worldgen W9c, W9f, W10): what a world editor draws, a place's people, what a
+// A world for a maker: what a world editor draws, a place's people, what a
 // story can name, and whether hand edits leave a story whole. Shared by a game's world and a world in
 // the library, so a maker edits either the same way.
-// ──────────────────────────────────────────────
 import {
   STORY_EXPRESSIONS,
   WORLD_DEED_KINDS,
@@ -60,7 +58,7 @@ export function worldForEditor(game: GameWorld) {
   };
 }
 
-/** A settlement's town as a town editor lays it out (worldgen W9h): as the world lays it out, without its
+/** A settlement's town as a town editor lays it out: as the world lays it out, without its
  *  own hand layout (which the editor applies as it edits), with its lots; and that layout. Null for a
  *  place that is not a settlement. */
 export function worldTownForEditor(game: GameWorld, settlementId: string) {
@@ -70,7 +68,7 @@ export function worldTownForEditor(game: GameWorld, settlementId: string) {
   return { town: drawn, layout: game.edits?.towns?.find((each) => each.settlement === settlementId) ?? null };
 }
 
-/** A building's rooms for a room editor (worldgen W13b): as laid out (in the town as laid out by hand),
+/** A building's rooms for a room editor: as laid out (in the town as laid out by hand),
  *  before any furniture placed by hand, with the hand furnishing kept for it, if any. Null for no such
  *  building, or one that is a part of town. */
 export function worldInteriorForEditor(game: GameWorld, settlementId: string, buildingId: string) {

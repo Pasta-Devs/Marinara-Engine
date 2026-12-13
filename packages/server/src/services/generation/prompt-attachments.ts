@@ -1,3 +1,5 @@
+import { utf8ByteLength, base64ToBytes } from "@marinara-engine/shared";
+
 export type PromptAttachment = {
   type?: string | null;
   url?: string | null;
@@ -6,8 +8,16 @@ export type PromptAttachment = {
   name?: string | null;
   prompt?: string | null;
   galleryId?: string | null;
+  /** Generate a picture: "sent" (the user sent it) or "reference" (not part of the story). Absent: no note. */
+  pictureUse?: string | null;
+  /** What the user typed in Generate a picture. */
+  description?: string | null;
+  /** The gallery picture `description` was typed for; another version shown later falls back to its prompt. */
+  descriptionGalleryId?: string | null;
   /** Character who sent a Conversation selfie; older selfies lack it. */
   characterName?: string | null;
+  /** The other people in a group selfie, by display name; `characterName` is who took it. */
+  withNames?: string[] | null;
   /** What a selfie shows, in the sentence its prompt writer added; a vision caption still comes first. */
   selfieCaption?: string | null;
   imageCaption?: string | null;
@@ -19,7 +29,7 @@ export type PromptAttachment = {
   imageCaptionedAt?: string | null;
 };
 
-const IMAGE_ATTACHMENT_PROVIDER_BYTE_LIMIT = 6 * 1024 * 1024;
+export const IMAGE_ATTACHMENT_PROVIDER_BYTE_LIMIT = 6 * 1024 * 1024;
 const FILE_ATTACHMENT_PROVIDER_BYTE_LIMIT = 20 * 1024 * 1024;
 const READABLE_ATTACHMENT_PROMPT_BYTE_LIMIT = 20 * 1024 * 1024;
 const TEXT_ATTACHMENT_EXTENSIONS = new Set([
@@ -57,6 +67,12 @@ export function isSentSelfieAttachment(attachment: PromptAttachment): boolean {
   return (
     attachment.type === "image" && typeof attachment.filename === "string" && attachment.filename.startsWith("selfie_")
   );
+}
+
+/** Names as a sentence lists them: "A", "A and B", "A, B and C". */
+export function joinNamesNaturally(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
 export function getAttachmentFilename(attachment: PromptAttachment): string {
@@ -102,7 +118,7 @@ function normalizeDataUrlMimeType(dataUrl: string, mimeType: string): string | n
 
 function estimateDataUrlBytes(dataUrl: string): number {
   const commaIndex = dataUrl.indexOf(",");
-  if (!dataUrl.startsWith("data:") || commaIndex < 0) return Buffer.byteLength(dataUrl, "utf8");
+  if (!dataUrl.startsWith("data:") || commaIndex < 0) return utf8ByteLength(dataUrl);
 
   const meta = dataUrl.slice(0, commaIndex).toLowerCase();
   const payload = dataUrl.slice(commaIndex + 1);
@@ -110,10 +126,10 @@ function estimateDataUrlBytes(dataUrl: string): number {
     let bytes = 0;
     let segmentStart = 0;
     for (const match of payload.matchAll(/%[0-9a-f]{2}/gi)) {
-      bytes += Buffer.byteLength(payload.slice(segmentStart, match.index), "utf8") + 1;
+      bytes += utf8ByteLength(payload.slice(segmentStart, match.index)) + 1;
       segmentStart = match.index + match[0].length;
     }
-    return bytes + Buffer.byteLength(payload.slice(segmentStart), "utf8");
+    return bytes + utf8ByteLength(payload.slice(segmentStart));
   }
 
   const padding = payload.endsWith("==") ? 2 : payload.endsWith("=") ? 1 : 0;
@@ -146,7 +162,8 @@ function decodeDataUrlText(dataUrl: string): string | null {
   const payload = dataUrl.slice(commaIndex + 1);
   try {
     if (meta.includes(";base64")) {
-      return Buffer.from(payload, "base64").toString("utf8");
+      // ignoreBOM keeps a leading byte-order mark in the text, as Buffer's decoding did.
+      return new TextDecoder("utf-8", { ignoreBOM: true }).decode(base64ToBytes(payload));
     }
     return decodeURIComponent(payload);
   } catch {

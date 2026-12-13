@@ -9,8 +9,8 @@ import type { RulesetDefinition } from "@marinara-engine/shared";
 import { rulesetRulesSummary } from "../../lib/ruleset-resolution";
 import { Modal } from "../ui/Modal";
 
-/** One labelled row of the summary. */
-function ReviewRow({ label, children }: { label: string; children: ReactNode }) {
+/** One labelled row of the summary; the Experience file review uses it too. */
+export function ReviewRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
       <span className="shrink-0 text-xs font-medium text-[var(--foreground)] sm:w-36">{label}</span>

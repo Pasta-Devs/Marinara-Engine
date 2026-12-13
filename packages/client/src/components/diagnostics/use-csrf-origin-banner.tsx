@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Diagnostic: CSRF origin trust banner
-// ──────────────────────────────────────────────
 // Probes /api/csrf/origin-status on mount. If the current origin would be
 // rejected by the CSRF hook for unsafe mutations, returns a critical banner
 // so the user knows BEFORE they try to save and watch the change vanish.

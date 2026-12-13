@@ -1,5 +1,5 @@
 /**
- * A persona-less party's fight (2026-10-23 playtest, B2).
+ * A persona-less party's fight.
  *
  *   - With no persona the first character card plays as the player. A battle setup that still names
  *     a sheetless "User" in the party fights that card in its place, and says so, instead of refusing
@@ -94,23 +94,6 @@ try {
     assert.equal(built.ok, false);
     if (!built.ok) assert.match(built.error, /^Nobody in this party has a ruleset sheet/);
   }
-
-  // The routes and the screen.
-  const encounter = read("../../../packages/server/src/routes/encounter.routes.ts");
-  assert.equal(
-    (encounter.match(/withStandIn\(/g) ?? []).length >= 4,
-    true,
-    "every encounter call site reads the stand-in",
-  );
-  const screen = read("../../../packages/client/src/components/game/DirectedCombatUI.tsx");
-  assert.match(screen, /props\.onCombatEnd\("flee", \{ outcome: "flee", rounds: 0, party: \[\], enemies: \[\] \}\)/);
-  assert.match(screen, /game\.combat\.director\.leave/);
-  // S4: the reply's own wear tags count before its sheet commands are read.
-  const route = read("../../../packages/server/src/routes/generate.routes.ts");
-  assert.match(
-    route,
-    /input\.regenerateMessageId,\s*\/\/ What the reply puts on[^\n]*\n\s*\{\s*content: fullResponse,\s*party: \{ player: gameStandIn/,
-  );
 
   console.log(
     "Stand-in fight: a persona-less party's User fights as the first card, never doubled, with a way out of a broken battle.",

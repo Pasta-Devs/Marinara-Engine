@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Inventory tag — `[inventory: action="add" item="Rope" count="2" who="Bram"]`
 //
 // The Game Master says what the party gained, lost or handed over; the Engine owns whether it can
 // happen. So, as with sheet commands, the reader takes the REQUEST only: a `result`, `reason` or
 // `now` in the input is ignored, and the server rewrites each tag with what it actually did. A tag
 // naming several items becomes one tag per item, so every item carries its own outcome.
-// ──────────────────────────────────────────────
 
 import { GAME_INVENTORY_MAX_QUANTITY, type GameInventoryItemProposal } from "./game-inventory-stacks.js";
 import { readGmTagAttributes } from "./skill-check-tag.js";
@@ -250,7 +248,7 @@ export function parseInventoryTagBody(body: string): InventoryTagRequest | null 
 
   let countText = amount?.[1] ?? values.get("count") ?? values.get("quantity") ?? values.get("qty");
   // A count written into one item's name, with none beside it: "Arrows ×10", "Arrows x10", "10 Arrows"
-  // (cloud re-test 2026-10-25: each a new item at 1).
+  // (each a new item at 1).
   if (countText === undefined && items.length === 1) {
     const counted = inventoryNameCount(items[0]!);
     if (counted) {

@@ -106,10 +106,6 @@ export function unknownActionMessage(scope: string, received: string, valid: rea
   return `Unknown ${scope} action "${shown}".${hint} Valid actions: ${valid.join(", ")}.`;
 }
 
-export function unknownAction(scope: string, received: string, valid: readonly string[]): never {
-  throw new Error(unknownActionMessage(scope, received, valid));
-}
-
 /** An enum value is outside its set: it already names the field and the received value. */
 export function badEnum(field: string, allowed: readonly string[], received: unknown): never {
   throw new Error(`"${field}" must be one of ${allowed.join(", ")} (${describeReceived(received)}).`);

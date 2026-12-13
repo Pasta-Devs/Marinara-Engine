@@ -1,4 +1,5 @@
-import { isRecord } from "../../utils/large-json.js";
+import { isRecord, trimmedStringOrNull } from "../../utils/large-json.js";
+import { base64ByteLength, utf8ByteLength } from "@marinara-engine/shared";
 // SpicyAPI runs images as asynchronous tasks: POST /api/v1/jobs/createTask, then
 // GET /api/v1/jobs/recordInfo until data.state is terminal. Each model declares its
 // own input JSON Schema, so requests are fitted to the fields that model accepts.
@@ -17,10 +18,6 @@ export interface SpicyApiTask {
   /** True while a result is still being stored, even after the task succeeded. */
   pending: boolean;
   error: string | null;
-}
-
-function readString(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
 export function assertSpicyApiModelId(model: string): string {
@@ -133,7 +130,7 @@ export function buildSpicyApiImageInput(
 export function fitsSpicyApiInlineLimit(reference: string): boolean {
   if (!reference.startsWith("data:")) return true;
   const prefix = INLINE_IMAGE_PREFIX.exec(reference)?.[0];
-  return !!prefix && Buffer.byteLength(reference.slice(prefix.length), "base64") <= SPICYAPI_MAX_INLINE_IMAGE_BYTES;
+  return !!prefix && base64ByteLength(reference.slice(prefix.length)) <= SPICYAPI_MAX_INLINE_IMAGE_BYTES;
 }
 
 /** Drop trailing `image_urls` until the request fits SpicyAPI's body limit; returns how many were dropped. */
@@ -143,7 +140,7 @@ export function trimSpicyApiReferences(body: { input: Record<string, unknown> })
   while (
     Array.isArray(references) &&
     references.length > 1 &&
-    Buffer.byteLength(JSON.stringify(body), "utf8") > SPICYAPI_MAX_REQUEST_BYTES
+    utf8ByteLength(JSON.stringify(body)) > SPICYAPI_MAX_REQUEST_BYTES
   ) {
     references.pop();
     dropped++;
@@ -157,13 +154,16 @@ export function parseSpicyApiTask(value: unknown): SpicyApiTask {
   const output = isRecord(data.output) ? data.output : {};
   const assets = Array.isArray(output.assets) ? output.assets : [];
   const ready = assets.find(
-    (asset) => isRecord(asset) && readString(asset.url) && asset.pending !== true && asset.unavailable !== true,
+    (asset) =>
+      isRecord(asset) && trimmedStringOrNull(asset.url) && asset.pending !== true && asset.unavailable !== true,
   );
-  const error = [readString(data.errorCode), readString(data.errorMessage)].filter(Boolean).join(": ");
+  const error = [trimmedStringOrNull(data.errorCode), trimmedStringOrNull(data.errorMessage)]
+    .filter(Boolean)
+    .join(": ");
   return {
-    taskId: readString(data.taskId),
-    state: readString(data.state)?.toLowerCase() ?? null,
-    imageUrl: isRecord(ready) ? readString(ready.url) : null,
+    taskId: trimmedStringOrNull(data.taskId),
+    state: trimmedStringOrNull(data.state)?.toLowerCase() ?? null,
+    imageUrl: isRecord(ready) ? trimmedStringOrNull(ready.url) : null,
     pending: assets.some((asset) => isRecord(asset) && asset.pending === true),
     error: error ? error.slice(0, 500) : null,
   };
@@ -173,7 +173,7 @@ export function parseSpicyApiTask(value: unknown): SpicyApiTask {
 export function readSpicyApiMessage(text: string): string | null {
   try {
     const parsed = JSON.parse(text) as unknown;
-    return isRecord(parsed) ? readString(parsed.msg) : null;
+    return isRecord(parsed) ? trimmedStringOrNull(parsed.msg) : null;
   } catch {
     return null;
   }
@@ -185,9 +185,9 @@ export function normalizeSpicyApiImageModels(value: unknown): Array<{ id: string
   const items = Array.isArray(data.items) ? data.items : [];
   return items.flatMap((item) => {
     if (!isRecord(item) || item.enabled === false || item.available === false) return [];
-    const id = readString(item.model);
-    const task = Array.isArray(item.tasks) ? readString(item.tasks[0]) : null;
+    const id = trimmedStringOrNull(item.model);
+    const task = Array.isArray(item.tasks) ? trimmedStringOrNull(item.tasks[0]) : null;
     if (!id || (task !== "text-to-image" && task !== "image-to-image")) return [];
-    return [{ id, name: `${readString(item.displayName) ?? id} · ${task}` }];
+    return [{ id, name: `${trimmedStringOrNull(item.displayName) ?? id} · ${task}` }];
   });
 }

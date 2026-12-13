@@ -17,7 +17,7 @@ interface CombatStyleSectionProps {
   /** The styles this game's ruleset lets it play (`combat.styles`, 1.379), or null for every one. */
   allowedStyles?: readonly string[] | null;
   onCombatStyleChange: (style: GameCombatStyle) => void;
-  /** Who acts when in a Tactical battle (combat C6c). */
+  /** Who acts when in a Tactical battle. */
   turnOrder: "side" | "initiative";
   onTurnOrderChange: (order: "side" | "initiative") => void;
   /** How much of a battle is told in prose. */

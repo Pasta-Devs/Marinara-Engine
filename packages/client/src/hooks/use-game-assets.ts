@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hook: Game Assets Browser
-// ──────────────────────────────────────────────
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 import { encodeAssetPath } from "../components/game-assets/encode-asset-path";
@@ -300,7 +297,7 @@ export function useGameAssetFileInfo(path: string) {
   });
 }
 
-// ── Bulk operations ──
+// Bulk operations
 
 /**
  * Move multiple files to a target folder in a single request.

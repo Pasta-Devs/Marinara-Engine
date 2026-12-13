@@ -1,13 +1,12 @@
-// ──────────────────────────────────────────────
 // Model Download Modal
 //
 // Handles curated Gemma downloads plus BYO
 // HuggingFace model selection for the local
 // sidecar runtime.
-// ──────────────────────────────────────────────
 
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   AlertTriangle,
   Check,
@@ -42,19 +41,13 @@ import { EditorTabNavigation } from "../ui/EditorTabNavigation";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
 import { useLocalModels } from "../../hooks/use-local-models";
+import { formatBytes } from "../../lib/format";
 
 interface Props {
   open: boolean;
   onClose: () => void;
   /** Render the content in place (inside the Add window) instead of in its own dialog. */
   embedded?: boolean;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
 }
 
 function formatSpeed(bytesPerSec: number): string {
@@ -501,7 +494,7 @@ export function ModelDownloadModal({ open, onClose, embedded }: Props) {
       toast.success(localizeUi("ui.modals.modeldownloadmodal.localGgufSelected"));
       return true;
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("ui.modals.modeldownloadmodal.localGgufFailed"));
+      toastError(error, localizeUi("ui.modals.modeldownloadmodal.localGgufFailed"));
       return false;
     } finally {
       setSelectingLocalModel(false);

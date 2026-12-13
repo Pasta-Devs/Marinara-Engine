@@ -1,4 +1,19 @@
-export interface Attachment {
+/** Where a picture from the chat's gallery lives, so the sent message can regenerate it and show its prompt. */
+export interface GalleryLink {
+  galleryId: string;
+  url: string;
+  prompt: string;
+  /** Generate a picture: how the model reads it. Older pictures and plain uploads have none, so no note. */
+  pictureUse?: PictureUse;
+  /** What the user typed in Generate a picture; the text of the model's note. */
+  description?: string;
+  /** The picture version `description` was typed for, so a later version swap can tell it apart. */
+  descriptionGalleryId?: string;
+}
+
+export type PictureUse = "sent" | "reference";
+
+export interface Attachment extends Partial<GalleryLink> {
   type: string; // MIME type
   data: string; // base64 data URL
   name: string;

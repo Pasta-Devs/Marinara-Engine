@@ -103,7 +103,7 @@ export function SpeechToTextButton({ disabled, onTranscript, className, iconSize
       onClick={startListening}
       disabled={disabled}
       className={cn(
-        "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-all duration-200 active:scale-90 sm:h-8 sm:w-8",
+        "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all duration-200 active:scale-90",
         listening
           ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20"
           : supported

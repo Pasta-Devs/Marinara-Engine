@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // ConnectionGroup — a Connection card: a heading that folds the card (name, model count, host, one status
 // word), its ⋯ menu ("Edit connection" first) and its model well. What is left on the account shows on the
 // Connection's page; the card only warns when it is gone or nearly gone.
-// ──────────────────────────────────────────────
 import { useEffect, useState, type ComponentProps, type HTMLAttributes, type ReactNode } from "react";
 import { ConnectionModelList } from "./ConnectionModelList";
 import { ServiceRow } from "./ServiceRow";
@@ -23,6 +21,7 @@ import {
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   isChatProvider,
   isLocalAuthProvider,
@@ -285,7 +284,7 @@ export function ConnectionGroup({
       await deleteAccountModels(deletionRows);
       await removeAccount.mutateAsync(account.id);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("connections.accounts.editor.deleteFailed"));
+      toastError(error, t("connections.accounts.editor.deleteFailed"));
     }
   };
   // Leave card-level model selection when the panel enters toolbar Select mode so only one selection state is active.
