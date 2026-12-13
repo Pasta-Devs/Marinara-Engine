@@ -106,17 +106,24 @@ export function useApplyChatPreset() {
       chatId,
       connectionId,
       keepPersona,
+      keepModel,
+      keepPromptPreset,
     }: {
       presetId: string;
       chatId: string;
       connectionId?: string | null;
       /** The user picked a persona for this chat, so it stays instead of the profile's. */
       keepPersona?: boolean;
+      /** The chat keeps its own Model and prompt preset (bulk apply from the chats list). */
+      keepModel?: boolean;
+      keepPromptPreset?: boolean;
       initialSetupProfile?: ChatPreset;
     }) =>
       api.post<Chat>(`/chat-presets/${presetId}/apply/${chatId}`, {
         ...(connectionId !== undefined && { connectionId }),
         ...(keepPersona && { keepPersona }),
+        ...(keepModel && { keepModel }),
+        ...(keepPromptPreset && { keepPromptPreset }),
       }),
     onMutate: ({ chatId }) => ({ metadataVersion: captureChatMetadataVersion(chatId) }),
     onSuccess: (data, variables, context) => {

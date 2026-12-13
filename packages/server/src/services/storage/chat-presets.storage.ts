@@ -12,6 +12,9 @@ import { summaryHidingPatch } from "../../routes/generate/generate-route-utils.j
 import { parsePromptPresetChoices } from "../generation/conversation-context-utils.js";
 import {
   CHAT_FOLLOWS_MAIN_KEY,
+  CHAT_MODEL_DELETED_KEY,
+  CHAT_MODEL_OVERRIDE_KEY,
+  CHAT_RECENT_MODELS_KEY,
   CHAT_PRESET_EXCLUDED_METADATA_KEYS,
   CHAT_PRESET_EXCLUDED_PACKAGE_METADATA_KEYS,
   CHAT_PROFILE_FOLLOWER_SYNC_KEYS,
@@ -54,6 +57,13 @@ const CHAT_SETUP_AGENT_IDS = new Set(["knowledge-retrieval", "knowledge-router",
 /** `scene…` keys that are Chat Settings a profile carries, unlike the rest of a chat's scene state. */
 const PROFILE_SCENE_SETTING_KEYS = new Set(["sceneVideoConnectionId", "sceneVideoFirstFrame"]);
 const CONNECTION_SETTING_KEYS = new Set(["chatParameters", "imageCaptioningEnabled", "imageCaptioningConnectionId"]);
+/** The chat's own Model choice besides its connectionId: the catalog pick, recent picks, Main by choice, a deleted Model. */
+const CHAT_MODEL_PICK_KEYS = [
+  CHAT_MODEL_OVERRIDE_KEY,
+  CHAT_RECENT_MODELS_KEY,
+  CHAT_FOLLOWS_MAIN_KEY,
+  CHAT_MODEL_DELETED_KEY,
+];
 
 function isPresetExcludedMetadataKey(key: string) {
   return (
@@ -401,12 +411,16 @@ export function createChatPresetsStorage(db: DB) {
       /**
        * `keepPersona`: the user already picked who they play in this chat, so the profile's persona is skipped.
        * `promptPresetId`, like `connectionId`, replaces the profile's pick (a scene's own prompt preset).
+       * `keepModel` and `keepPromptPreset` keep the chat's own (bulk apply from the chats list, #10603): the Model
+       * with its catalog pick and the settings tied to it, the prompt preset with its variable choices.
        */
       options: {
         connectionId?: string | null;
         promptPresetId?: string | null;
         asFollower?: boolean;
         keepPersona?: boolean;
+        keepModel?: boolean;
+        keepPromptPreset?: boolean;
       } = {},
     ) {
       return withChatMetadataPatchQueue(chatId, async () => {
@@ -494,13 +508,25 @@ export function createChatPresetsStorage(db: DB) {
               (chatRow.connectionId ?? null) === (preset.settings.connectionId ?? null),
             )
           : appliedMetadata;
-        const nextPromptPresetId = options.asFollower
-          ? (chatRow.promptPresetId ?? null)
-          : options.promptPresetId !== undefined
-            ? options.promptPresetId
-            : (preset.settings.promptPresetId ?? null);
-        const presetChoices = chatPresetVariablesFor(preset.settings, nextPromptPresetId);
+        const nextPromptPresetId =
+          options.asFollower || options.keepPromptPreset
+            ? (chatRow.promptPresetId ?? null)
+            : options.promptPresetId !== undefined
+              ? options.promptPresetId
+              : (preset.settings.promptPresetId ?? null);
+        // A kept prompt preset keeps the chat's own variable choices (presetChoices is never taken from the chat).
+        const presetChoices = options.keepPromptPreset
+          ? null
+          : chatPresetVariablesFor(preset.settings, nextPromptPresetId);
         if (presetChoices) newMetadata.presetChoices = presetChoices;
+        if (!options.asFollower && options.keepModel) {
+          // Advanced Parameters and image captioning come from the profile only on the profile's Model, as for followers.
+          const onProfileConnection = (chatRow.connectionId ?? null) === (preset.settings.connectionId ?? null);
+          for (const key of [...CHAT_MODEL_PICK_KEYS, ...(onProfileConnection ? [] : CONNECTION_SETTING_KEYS)]) {
+            if (Object.prototype.hasOwnProperty.call(currentMetadata, key)) newMetadata[key] = currentMetadata[key];
+            else delete newMetadata[key];
+          }
+        }
         // Summary entries live in their own table (#10629); a row an older build wrote may still hold some.
         const chatsStorage = createChatsStorage(db);
         const leftSummaryEntries = takeSummaryEntries(newMetadata);
@@ -514,10 +540,13 @@ export function createChatPresetsStorage(db: DB) {
           hiddenSummaryEntries = takeSummaryEntries(hiding);
           Object.assign(newMetadata, hiding);
         }
-        const nextConnectionId =
-          options.connectionId !== undefined ? options.connectionId : (preset.settings.connectionId ?? null);
+        const nextConnectionId = options.keepModel
+          ? (chatRow.connectionId ?? null)
+          : options.connectionId !== undefined
+            ? options.connectionId
+            : (preset.settings.connectionId ?? null);
         // A profile without a Model puts the chat on Main by choice; without the flag generation reports a deleted Model.
-        if (!options.asFollower) newMetadata[CHAT_FOLLOWS_MAIN_KEY] = !nextConnectionId;
+        if (!options.asFollower && !options.keepModel) newMetadata[CHAT_FOLLOWS_MAIN_KEY] = !nextConnectionId;
 
         await chatsStorage.writeRowWithSummaryEntries(
           chatId,
