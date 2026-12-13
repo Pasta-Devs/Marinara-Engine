@@ -1,7 +1,6 @@
 // The web-standard part of the local models' downloads: telling an abort apart, reading JSON and retrying with a
 // growing delay. It imports no Node module itself; sidecar-download.ts writes downloads to disk and re-exports these.
-import { sleep } from "../../utils/sleep.js";
-import { sanitizeApiError } from "../llm/base-provider.js";
+import { sanitizeApiError } from "../llm/sanitize-api-error.js";
 
 export const USER_AGENT = "MarinaraEngine";
 
@@ -54,7 +53,7 @@ export async function retry<T>(
         throw error;
       }
       const delayMs = options.baseDelayMs * 2 ** (attempt - 1);
-      await sleep(delayMs);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
   }
 
