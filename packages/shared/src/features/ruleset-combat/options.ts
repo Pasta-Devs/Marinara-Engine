@@ -3303,16 +3303,18 @@ export function rulesetSequencePartAvailable(
 }
 
 /** A sequence with no part left that can happen would be paid for and do nothing. */
-export function rulesetSequenceCanHappen(actor: RulesetCombatant, action: RulesetCombatAction): boolean {
+export function rulesetSequenceCanHappen(
+  state: RulesetEncounterState,
+  actor: RulesetCombatant,
+  action: RulesetCombatAction,
+): boolean {
   if (!action.sequence) return true;
-  return action.sequence.some(
-    (step) =>
-      !step.skipped &&
-      rulesetSequencePartAvailable(
-        actor,
-        actor.actions.find((entry) => entry.id === step.actionId),
-      ),
-  );
+  return action.sequence.some((step) => {
+    const part = actor.actions.find((entry) => entry.id === step.actionId);
+    // Only up in the air (1.787): a wyvern's claws.
+    if (part?.whileFlying && !rulesetUpInTheAir(state, actor)) return false;
+    return !step.skipped && rulesetSequencePartAvailable(actor, part);
+  });
 }
 
 /** What an action is expected to do. A sequence forecasts the SUM of its parts and no single chance
@@ -3352,7 +3354,9 @@ function forecastFor(
         return sum;
       }
       const part = byId.get(step.actionId);
-      if (step.skipped || !rulesetSequencePartAvailable(actor, part) || spent.has(part.id)) {
+      // Nor one made only up in the air (1.787), from the ground.
+      const grounded = part?.whileFlying && !rulesetUpInTheAir(state, actor);
+      if (step.skipped || grounded || !rulesetSequencePartAvailable(actor, part) || spent.has(part.id)) {
         unmade.add(index);
         return sum;
       }
@@ -3983,7 +3987,7 @@ function optionFrom(
   // Chosen with what it changes, never on its own (1.253): Metamagic.
   if (action.alters) return null;
   // A sequence whose parts are all gone, or all spent, would spend a budget and do nothing.
-  if (!rulesetSequenceCanHappen(actor, action)) return null;
+  if (!rulesetSequenceCanHappen(state, actor, action)) return null;
   // Breaking free is only there while something holds on.
   if (action.contest?.from && !rulesetContestHolder(state, actor, action.contest)) return null;
   // Only for one who holds what it asks for (1.578): the Grappler feat's pin.
@@ -5641,7 +5645,7 @@ export function rulesetLentAttack(
 /**
  * The attack action given up for a called creature's (1.488): `first`, and `base`, what it is paid for as.
  * With no strike in hand it is paid for now, so where the first costs more than is left, another out of the
- * same budget that can be paid and chosen on this turn stands in for it (1.856).
+ * same budget that can be chosen and is paid for on this turn stands in for it (1.856).
  */
 export function rulesetLendingAttack(
   definition: RulesetDefinition,
@@ -5662,7 +5666,8 @@ export function rulesetLendingAttack(
       entry.budget === first.budget &&
       payable(entry) &&
       !!combat &&
-      optionFrom(definition, combat, state, actor, entry) !== null,
+      // On the menu and paid for: one that is free carries no budget.
+      optionFrom(definition, combat, state, actor, entry)?.budget === first.budget,
   );
   return { first, base };
 }
@@ -6201,7 +6206,8 @@ export function rulesetSignatureOptions(
   const options: RulesetCombatOption[] = [...lair];
   for (const action of actor.actions) {
     if (!action.signature || action.signature.cost > points) continue;
-    if (!rulesetActionAvailable(actor, action, state, definition) || !rulesetSequenceCanHappen(actor, action)) continue;
+    if (!rulesetActionAvailable(actor, action, state, definition) || !rulesetSequenceCanHappen(state, actor, action))
+      continue;
     // A cast (1.284) offers each spell its maker could cast on its own turn, aimed as it would be.
     if (action.casting) {
       options.push(...rulesetSignatureCasts(definition, state, actor, action, points));

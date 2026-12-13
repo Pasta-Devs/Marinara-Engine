@@ -918,6 +918,63 @@ try {
     assert.equal(worth(), Math.round(3.5 * chance(9, rolls[0]!.mode) * 100) / 100, "and the forecast reads it so");
   }
 
+  // Nor does one made only up in the air, by a creature on the ground; off it, the claws take their place.
+  // And a sequence of nothing else is not on the menu of one standing there.
+  for (const airborne of [false, true]) {
+    const state = ogreFight(rules, {
+      defense: 20,
+      ogre: {
+        actions: [
+          swing("claws", { whileFlying: true }),
+          {
+            id: "swoop",
+            name: "Swoop",
+            budget: "action",
+            sequence: [
+              { action: "claws", times: 1 },
+              { action: "sword", times: 1 },
+            ],
+          },
+          { id: "rake", name: "Rake", budget: "action", sequence: [{ action: "claws", times: 2 }] },
+        ],
+      },
+    });
+    if (airborne) who(state, "ogre").airborne = true;
+    const worth = rulesetSequenceForecastAgainst(rules, state, "ogre", "swoop", "dummy")?.averageDamage;
+    const step = play(
+      rules,
+      state,
+      { actorId: "ogre", optionId: "swoop", targetIds: ["dummy", "dummy"] },
+      ...(airborne ? [12, 12] : [12]),
+    );
+    const rolls = attacksIn(step.events);
+    const penalties = airborne ? [0, -5] : [0];
+    assert.deepEqual(
+      rolls.map(read),
+      penalties.map((value, index) => ({ total: 21 + value, bonuses: value ? [place(index + 1, value)] : [] })),
+      airborne ? "claws, then the sword second" : "the sword alone, at no penalty",
+    );
+    const lands = rolls.reduce(
+      (sum, event, index) =>
+        sum +
+        rulesetHitChance(
+          rules.combat!,
+          9 + penalties[index]!,
+          20,
+          event.mode,
+          undefined,
+          undefined,
+          rules.resolution.outcomes,
+        ),
+      0,
+    );
+    assert.equal(worth, Math.round(3.5 * lands * 100) / 100, "and the forecast reads it so");
+    assert.equal(
+      rulesetCombatOptions(rules, state, "ogre").some((one) => one.id === "rake"),
+      airborne,
+    );
+  }
+
   // One use at two targets is one attack: the same penalty on each roll.
   {
     const first = strikes(rules, ogreFight(rules), "sword", [12]);
@@ -1426,11 +1483,13 @@ try {
         12,
       );
       const made = attacksIn(step.events);
-      for (let asked = 0; asks && step.state.window?.trigger.kind === "hit"; asked++) {
+      let asked = 0;
+      for (; asks && step.state.window?.trigger.kind === "hit"; asked++) {
         assert.ok(asked < 3, `window ${step.state.window.id} is still open after three hits`);
         pass("hit");
         made.push(...attacksIn(step.events));
       }
+      assert.equal(asked, asks ? 3 : 0, "each of the three hits stops to ask, or none does");
       assert.deepEqual(
         made.map((event) => read(event).bonuses),
         [[], [place(2, -5)], [place(3, -10)]],
@@ -1798,12 +1857,14 @@ try {
     const choice = { actorId: "lich", optionId: "lair>lairmulti", targetIds: ["page"], window: state.window!.id };
     let step = play(rules, state, choice, 13);
     const made = attacksIn(step.events);
-    for (let asked = 0; step.state.window?.trigger.kind === "hit"; asked++) {
-      assert.ok(asked < 3, `window ${step.state.window.id} is still open after three hits`);
+    let paused = 0;
+    for (; step.state.window?.trigger.kind === "hit"; paused++) {
+      assert.ok(paused < 3, `window ${step.state.window.id} is still open after three hits`);
       const saved = JSON.parse(JSON.stringify(step.state)) as RulesetEncounterState;
       step = play(rules, saved, { actorId: "page", optionId: "pass", targetIds: [], window: saved.window!.id }, 13);
       made.push(...attacksIn(step.events));
     }
+    assert.equal(paused, 3, "each of the three hits stops to ask");
     assert.deepEqual(
       made.map(read),
       [13, 13, 13].map((face) => ({ total: face + 9, bonuses: [] })),
@@ -2808,7 +2869,9 @@ try {
       const state = costFight({ rule });
       assert.equal(called(state, "dash", "hero", rule), undefined);
       assert.equal(called(state, "disengage", "hero", rule)?.price, 3);
-      assert.equal(called(state, "dodge", "hero", rule)?.price, undefined);
+      const dodge = called(state, "dodge", "hero", rule);
+      assert.ok(dodge, "Dodge is still offered");
+      assert.equal(dodge.price, undefined);
       const step = applyRulesetCombatChoice(
         rule,
         state,
@@ -3089,6 +3152,11 @@ try {
       who(lair, "hero").actions.find((one) => one.label === "Jab")!.lair = true;
       assert.equal(lent(lair), undefined, "a lair attack pays for nothing on its holder's own turn");
       refuses(lair, "lend:pet:claw", "short-budget");
+      // Nor does one that costs nothing: taking it is no attack action given up.
+      const unpaid = structuredClone(cheaper);
+      who(unpaid, "hero").actions.find((one) => one.label === "Jab")!.free = true;
+      assert.equal(lent(unpaid), undefined, "a free attack pays for nothing");
+      refuses(unpaid, "lend:pet:claw", "short-budget");
       const jabbed = give(cheaper);
       assert.deepEqual([left(jabbed), who(jabbed, "hero").strikesLeft], [0, undefined], "its own price and strikes");
       // One out of another budget is no attack action, and does not stand in.

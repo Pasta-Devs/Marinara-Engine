@@ -11689,7 +11689,7 @@ function applySignature(
     points === undefined ||
     points < cost ||
     !rulesetActionAvailable(actor, action, state, definition) ||
-    !rulesetSequenceCanHappen(actor, action)
+    !rulesetSequenceCanHappen(state, actor, action)
   ) {
     return refusal(state, choice.actorId, "insufficient", action.id);
   }
