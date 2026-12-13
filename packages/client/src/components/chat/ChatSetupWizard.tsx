@@ -2403,10 +2403,13 @@ function RoleplaySetupWizard({
 
   const openAgentAddPreview = useCallback(
     (agent: AvailableAgent) => {
-      if (agentAddPreview && agentAddPreview.agent.id !== agent.id)
-        agentAddDraftsRef.current.set(agentAddPreview.agent.id, agentAddPreview);
+      // The agent already open keeps its edits as they are.
+      if (agentAddPreview?.agent.id === agent.id) return;
+      if (agentAddPreview) agentAddDraftsRef.current.set(agentAddPreview.agent.id, agentAddPreview);
       const draft = agentAddDraftsRef.current.get(agent.id);
       if (draft) {
+        // Only agents not on screen wait in the map, so an older copy never replaces newer edits.
+        agentAddDraftsRef.current.delete(agent.id);
         setAgentAddPreview(draft);
         return;
       }

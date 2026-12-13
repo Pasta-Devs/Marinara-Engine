@@ -245,11 +245,19 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
     return { failures, madeMedia };
   };
 
+  /** The empty row this Add flow made only held the place; a media row replaces it. Older empty rows stay. */
+  const dropPlaceholderFor = async (madeMedia: boolean) => {
+    const placeholder = target.placeholderId ? rows.find((row) => row.id === target.placeholderId) : undefined;
+    if (madeMedia && placeholder && !placeholder.model?.trim())
+      await deleteRow.mutateAsync(placeholder.id).catch(() => undefined);
+  };
+
   const skip = async () => {
     const keep = typedUnticked();
     if (!keep.length) return onFinish(false);
     setBusy(true);
-    const { failures } = await keepTyped(keep);
+    const { failures, madeMedia } = await keepTyped(keep);
+    await dropPlaceholderFor(madeMedia);
     setErrors(failures);
     setBusy(false);
     if (!Object.keys(failures).length) onFinish(false);
@@ -289,11 +297,7 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
     }
     const kept = await keepTyped(typedUnticked());
     Object.assign(failures, kept.failures);
-    if (kept.madeMedia) madeMedia = true;
-    // The empty row this Add flow made only held the place; a media row replaces it. Older empty rows stay.
-    const placeholder = target.placeholderId ? rows.find((row) => row.id === target.placeholderId) : undefined;
-    if (madeMedia && placeholder && !placeholder.model?.trim())
-      await deleteRow.mutateAsync(placeholder.id).catch(() => undefined);
+    await dropPlaceholderFor(madeMedia || kept.madeMedia);
     setErrors(failures);
     setBusy(false);
     if (jobs.length)
