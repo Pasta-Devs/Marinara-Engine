@@ -49,7 +49,11 @@ import { HoldForRewriteToggle } from "./HoldForRewriteToggle";
 import { KnowledgeAgentSettingsCard } from "./KnowledgeAgentSettingsCard";
 import { LorebookKeeperSettings } from "./LorebookKeeperSettings";
 import { Select } from "../../../components/ui/Select";
-import type { MusicProvider } from "../../../components/chat/AgentAddSetupFields";
+import {
+  DEFAULT_PROSE_GUARDIAN_AVOID,
+  DEFAULT_PROSE_GUARDIAN_BANNED_WORDS,
+  type MusicProvider,
+} from "../../../components/chat/AgentAddSetupFields";
 import { NeedsModelChip } from "../../../components/connections/NeedsModelChip";
 import { RoleplayCommandsSettings } from "./RoleplayCommandsSettings";
 import { PictureCheckFields } from "../PictureCheckFields";
@@ -64,13 +68,7 @@ import type { useConnections } from "../../../hooks/use-connections";
 import type { CharacterDisplayInfo } from "../../../lib/character-display";
 import type { CastCardLike } from "../sections/cast-shared";
 import { type AgentSettingsRenderers } from "./agent-settings-renderers";
-import {
-  type ChatAgents,
-  DEFAULT_PROSE_GUARDIAN_AVOID,
-  DEFAULT_PROSE_GUARDIAN_BANNED_WORDS,
-  getAgentSettingsMenuId,
-  type UseChatAgentsOptions,
-} from "./use-chat-agents";
+import { type ChatAgents, getAgentSettingsMenuId, type UseChatAgentsOptions } from "./use-chat-agents";
 import { Spinner } from "../../../components/ui/Spinner";
 import {
   AgentSuiteButton,

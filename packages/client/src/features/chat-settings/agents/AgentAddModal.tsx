@@ -10,7 +10,8 @@ import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../../../components/ui
 import { useLorebooks } from "../../../hooks/use-lorebooks";
 import { getCadenceInputValue, parseCadenceInputValue, stepCadenceValue } from "../../../lib/agent-cadence";
 import { useLocalizedUiText } from "../../../localization/use-localized-ui-text";
-import { normalizeAgentMaxTokens, type ChatAgents } from "./use-chat-agents";
+import { type ChatAgents } from "./use-chat-agents";
+import { normalizeAgentMaxTokens } from "./agent-add-preview";
 
 function normalizeAgentMaxTokensInputValue(value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return 1;
