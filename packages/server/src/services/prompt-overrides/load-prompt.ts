@@ -20,7 +20,10 @@ export async function loadPrompt<TCtx extends Record<string, string | number | u
 ): Promise<string> {
   try {
     const declared = def.variables.map((v) => v.name);
-    const render = (template: string) => renderSaved?.(template) ?? renderTemplate(template, ctx, declared);
+    const render = (template: string) => {
+      const text = renderSaved?.(template) ?? renderTemplate(template, ctx, declared);
+      return def.allowEmpty && !text.trim() ? "" : text;
+    };
     const row = await storage.get(def.key);
     if (row) {
       return row.enabled ? render(row.template) : def.defaultBuilder(ctx);

@@ -1,54 +1,57 @@
-// Guards the avatar "Generate with AI" lead prompt against tag-grammar profiles.
+// Guards the avatar and wardrobe outfit "Generate with AI" lead prompts.
 //
-// The avatar path has no prompt-writing LLM: its lead sentence is a fixed template that the
-// compiler keeps verbatim (avatar prompts are never compacted). With a Danbooru or tags profile
-// that sentence became a prose clause inside a tag prompt, which NovelAI and Illustrious-style
-// checkpoints treat as noise. The profile's avatar subject tags already say what the image is.
+// The avatar path has no prompt-writing LLM: its lead is a fixed template that the compiler keeps verbatim (avatar
+// prompts are never compacted). With a Danbooru or tags profile a prose sentence became a clause inside a tag prompt,
+// which NovelAI and Illustrious-style checkpoints treat as noise, so the built-in lead follows the prompt grammar.
+// Since #10752 both leads are Prompt Overrides: the built-in text is unchanged per grammar, a saved template is sent
+// as written, and a blank one sends no lead at all.
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { compileImagePrompt, DEFAULT_IMAGE_STYLE_PROFILES } from "../../../packages/shared/src/index.js";
 import {
-  buildAvatarPortraitLeadPrompt,
-  buildOutfitFullBodyLeadPrompt,
-} from "../../../packages/server/src/services/image/avatar-generation-prompt.js";
+  CHARACTERS_AVATAR_PORTRAIT,
+  CHARACTERS_OUTFIT_PICTURE,
+} from "../../../packages/server/src/services/prompt-overrides/index.js";
 
 const subjectTags = "solo, upper body, looking at viewer, centered composition";
+const avatarLead = (name: string, profileSubjectTags: string, promptMode: string) =>
+  CHARACTERS_AVATAR_PORTRAIT.defaultBuilder({ name, profileSubjectTags, promptMode });
+const outfitLead = (name: string, promptMode: string) =>
+  CHARACTERS_OUTFIT_PICTURE.defaultBuilder({ name, profileSubjectTags: subjectTags, promptMode });
 
-// Tag grammars: the subject tags carry the composition, so no sentence is emitted.
+// The built-in text, byte for byte as it was before the leads became overrides (captured from the old builders).
+const AVATAR_SENTENCE = "Create a polished character avatar portrait for Mira.";
+const AVATAR_SENTENCE_FULL =
+  "Create a polished character avatar portrait for Mira. Composition: centered face-and-shoulders portrait, readable expression, clear silhouette, suitable as a chat avatar.";
+const AVATAR_TAGS = "solo, portrait, upper body, looking at viewer, centered composition";
+const OUTFIT_SENTENCE =
+  "Create a polished full-body character illustration of Mira. Composition: the whole figure in view from head to feet, standing, clear silhouette, plain background, so the outfit reads completely.";
+const OUTFIT_TAGS = "solo, full body, standing, looking at viewer, simple background";
+for (const promptMode of ["natural", "hybrid"]) {
+  assert.equal(avatarLead("Mira", subjectTags, promptMode), AVATAR_SENTENCE, `${promptMode} avatar, subject tags`);
+  assert.equal(avatarLead("Mira", "", promptMode), AVATAR_SENTENCE_FULL, `${promptMode} avatar, no subject tags`);
+  assert.equal(outfitLead("Mira", promptMode), OUTFIT_SENTENCE, `${promptMode} outfit`);
+}
+for (const promptMode of ["tagged", "danbooru"]) {
+  // The subject tags carry the composition, so no lead; without them, the composition as tags, never the name.
+  assert.equal(avatarLead("Mira", subjectTags, promptMode), "", `${promptMode} avatar, subject tags`);
+  assert.equal(avatarLead("Mira", "", promptMode), AVATAR_TAGS, `${promptMode} avatar, no subject tags`);
+  assert.equal(outfitLead("Mira", promptMode), OUTFIT_TAGS, `${promptMode} outfit`);
+}
 assert.equal(
-  buildAvatarPortraitLeadPrompt({ name: "Delaney Rhodes", profileSubjectTags: subjectTags, promptMode: "danbooru" }),
-  "",
-  "Danbooru profiles with avatar subject tags get no prose lead",
-);
-assert.equal(
-  buildAvatarPortraitLeadPrompt({ name: "Delaney Rhodes", profileSubjectTags: subjectTags, promptMode: "tagged" }),
-  "",
-  "plain tag profiles behave the same way",
-);
-
-// Tag grammars without avatar subject tags still need a composition, expressed as tags.
-const taggedFallback = buildAvatarPortraitLeadPrompt({
-  name: "Delaney Rhodes",
-  profileSubjectTags: "",
-  promptMode: "danbooru",
-});
-assert.match(taggedFallback, /^solo, /, "fallback composition is written as tags");
-assert.doesNotMatch(taggedFallback, /Create a|portrait for/i, "no prose sneaks into the tag fallback");
-assert.doesNotMatch(taggedFallback, /Delaney/, "the character name is not a tag");
-
-// Prose grammars keep the existing sentences unchanged.
-assert.equal(
-  buildAvatarPortraitLeadPrompt({ name: "Delaney Rhodes", profileSubjectTags: subjectTags, promptMode: "natural" }),
-  "Create a polished character avatar portrait for Delaney Rhodes.",
-);
-assert.equal(
-  buildAvatarPortraitLeadPrompt({ name: "Delaney Rhodes", profileSubjectTags: "", promptMode: "hybrid" }),
-  "Create a polished character avatar portrait for Delaney Rhodes. Composition: centered face-and-shoulders portrait, readable expression, clear silhouette, suitable as a chat avatar.",
-);
-assert.equal(
-  buildAvatarPortraitLeadPrompt({ name: "   ", profileSubjectTags: subjectTags, promptMode: "natural" }),
+  avatarLead("   ", subjectTags, "natural"),
   "Create a polished character avatar portrait for Character.",
   "blank names fall back to the generic label",
 );
+// The settings editor starts from the default rendered with the example context: the full prose sentence.
+assert.equal(
+  CHARACTERS_AVATAR_PORTRAIT.defaultBuilder(CHARACTERS_AVATAR_PORTRAIT.exampleContext),
+  AVATAR_SENTENCE_FULL,
+);
+assert.equal(CHARACTERS_OUTFIT_PICTURE.defaultBuilder(CHARACTERS_OUTFIT_PICTURE.exampleContext), OUTFIT_SENTENCE);
 
 // #6074: LoRA syntax in either style field must leave the character appearance intact.
 const appearance = "silver-furred fox-woman, braided crown, persimmon kimono, embroidered moonflowers";
@@ -62,7 +65,7 @@ for (const promptMode of ["natural", "hybrid", "tagged", "danbooru"] as const) {
   };
   const compiled = compileImagePrompt({
     kind: "avatar",
-    prompt: buildAvatarPortraitLeadPrompt({ name: "Lyra", profileSubjectTags: subjectTags, promptMode }),
+    prompt: avatarLead("Lyra", subjectTags, promptMode),
     userPositive: appearance,
     styleProfiles: { defaultProfileId: profile.id, profiles: [profile] },
   });
@@ -71,20 +74,13 @@ for (const promptMode of ["natural", "hybrid", "tagged", "danbooru"] as const) {
   assert.ok(compiled.negativePrompt.includes("<lora:negative-style:1.2>"));
 }
 
-// #10462: a wardrobe item's picture shows the whole figure. Tag grammars get tags only, prose a full-body sentence,
-// and with the profile's avatar subject tags left out nothing crops it back to the upper body.
-const outfitTags = buildOutfitFullBodyLeadPrompt({ name: "Lyra", promptMode: "danbooru" });
-assert.match(outfitTags, /full body/u);
-assert.doesNotMatch(outfitTags, /Lyra|Create a/u, "no prose or name in the tag lead");
-assert.match(
-  buildOutfitFullBodyLeadPrompt({ name: "Lyra", promptMode: "natural" }),
-  /full-body .* of Lyra.*head to feet/u,
-);
+// #10462: a wardrobe item's picture shows the whole figure; with the profile's avatar subject tags left out, nothing
+// crops it back to the upper body.
 for (const promptMode of ["natural", "danbooru"] as const) {
   const profile = { ...DEFAULT_IMAGE_STYLE_PROFILES[0]!, promptMode, subjectTags: { avatar: subjectTags } };
   const compiled = compileImagePrompt({
     kind: "avatar",
-    prompt: buildOutfitFullBodyLeadPrompt({ name: "Lyra", promptMode }),
+    prompt: outfitLead("Lyra", promptMode),
     userPositive: appearance,
     styleProfiles: { defaultProfileId: profile.id, profiles: [profile] },
     omitProfileSubjectTags: true,
@@ -95,6 +91,114 @@ for (const promptMode of ["natural", "danbooru"] as const) {
     `${promptMode}: the outfit picture is not cropped to the upper body`,
   );
   assert.ok(compiled.prompt.includes(appearance), `${promptMode}: the outfit picture keeps the appearance`);
+}
+
+// #10752: through the routes, a saved override replaces the lead, a blank one sends none, and a paused one or a reset
+// brings the built-in text back. Keys that are not marked allowEmpty still refuse a blank template.
+const fixtureDir = mkdtempSync(join(tmpdir(), "marinara-avatar-lead-overrides-"));
+const previous = {
+  DATA_DIR: process.env.DATA_DIR,
+  FILE_STORAGE_DIR: process.env.FILE_STORAGE_DIR,
+  MARINARA_ENV_FILE: process.env.MARINARA_ENV_FILE,
+};
+process.env.DATA_DIR = fixtureDir;
+process.env.FILE_STORAGE_DIR = join(fixtureDir, "storage");
+process.env.MARINARA_ENV_FILE = join(fixtureDir, ".env");
+writeFileSync(process.env.MARINARA_ENV_FILE, "", "utf8");
+let closeApp: (() => Promise<void>) | null = null;
+let closeDb: (() => Promise<void>) | null = null;
+try {
+  const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
+  const Fastify = requireServer("fastify") as typeof import("fastify").default;
+  const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+  const { charactersRoutes } = await import("../../../packages/server/src/routes/characters.routes.js");
+  const { promptOverridesRoutes } = await import("../../../packages/server/src/routes/prompt-overrides.routes.js");
+  const { createConnectionsStorage } =
+    await import("../../../packages/server/src/services/storage/connections.storage.js");
+  const db = await getDB();
+  closeDb = closeDB;
+  const app = Fastify();
+  app.decorate("db", db);
+  await app.register(charactersRoutes, { prefix: "/api/characters" });
+  await app.register(promptOverridesRoutes, { prefix: "/api/prompt-overrides" });
+  closeApp = () => app.close();
+
+  const connection = await createConnectionsStorage(db).create({
+    name: "Lead override fixture",
+    provider: "image_generation",
+    baseUrl: "http://127.0.0.1:9/v1",
+    model: "dall-e-3",
+    imageService: "openai",
+    imageGenerationSource: "openai",
+    apiKey: "fixture",
+  });
+  assert.ok(connection?.id);
+
+  const previewPrompt = async (purpose: "avatar" | "outfit") => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/characters/avatar-generation/preview",
+      // A natural profile keeps the lead verbatim; hybrid ("auto") trims instruction words out of it.
+      payload: {
+        connectionId: connection.id,
+        name: "Mira",
+        appearance: "auburn braid, green coat",
+        purpose,
+        styleProfileId: "realistic",
+      },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    return response.json().items[0].prompt as string;
+  };
+  const save = async (key: string, template: string, enabled = true) =>
+    app.inject({ method: "PUT", url: `/api/prompt-overrides/${key}`, payload: { template, enabled } });
+
+  const list = (await app.inject({ method: "GET", url: "/api/prompt-overrides" })).json() as Array<{
+    key: string;
+    allowEmpty: boolean;
+  }>;
+  assert.equal(list.find((entry) => entry.key === "characters.avatarPortrait")?.allowEmpty, true);
+  assert.equal(list.find((entry) => entry.key === "characters.outfitPicture")?.allowEmpty, true);
+  assert.equal(list.find((entry) => entry.key === "characters.referenceSheet")?.allowEmpty, false);
+
+  for (const [purpose, key, builtIn] of [
+    ["avatar", "characters.avatarPortrait", "Create a polished character avatar portrait for Mira"],
+    ["outfit", "characters.outfitPicture", "Create a polished full-body character illustration of Mira"],
+  ] as const) {
+    const before = await previewPrompt(purpose);
+    assert.ok(before.includes(builtIn), `${purpose}: the built-in lead without an override: ${before}`);
+    assert.ok(before.includes("auburn braid, green coat"));
+
+    assert.equal((await save(key, "${name} on a plain white background")).statusCode, 200);
+    const custom = await previewPrompt(purpose);
+    assert.ok(custom.includes("Mira on a plain white background"), `${purpose}: the saved template is sent`);
+    assert.ok(!custom.includes(builtIn), `${purpose}: the saved template replaces the built-in lead`);
+
+    for (const blank of ["", "  \n "]) {
+      assert.equal((await save(key, blank)).statusCode, 200, `${purpose}: a blank template saves`);
+      const none = await previewPrompt(purpose);
+      assert.ok(!none.includes(builtIn) && !none.includes("plain white"), `${purpose}: a blank template sends no lead`);
+      assert.ok(none.includes("auburn braid, green coat"), `${purpose}: the appearance stays`);
+      assert.equal(none, none.trim(), `${purpose}: no stray whitespace from the blank lead`);
+    }
+
+    assert.equal((await save(key, "${name} on a plain white background", false)).statusCode, 200);
+    assert.ok((await previewPrompt(purpose)).includes(builtIn), `${purpose}: a paused template uses the built-in`);
+    await app.inject({ method: "DELETE", url: `/api/prompt-overrides/${key}` });
+    assert.equal(await previewPrompt(purpose), before, `${purpose}: reset brings back the exact built-in prompt`);
+  }
+
+  const refused = await save("characters.referenceSheet", "   ");
+  assert.equal(refused.statusCode, 400, "keys without allowEmpty still refuse a blank template");
+  assert.match(refused.json().error, /must not be empty/);
+} finally {
+  await closeApp?.();
+  await closeDb?.();
+  for (const [key, value] of Object.entries(previous)) {
+    if (value === undefined) delete process.env[key as keyof typeof previous];
+    else process.env[key as keyof typeof previous] = value;
+  }
+  rmSync(fixtureDir, { recursive: true, force: true });
 }
 
 console.log("Avatar lead prompt regression passed.");

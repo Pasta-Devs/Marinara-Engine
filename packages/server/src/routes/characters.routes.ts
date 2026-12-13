@@ -87,9 +87,11 @@ import { createLorebooksStorage } from "../services/storage/lorebooks.storage.js
 import { createNoodleStorage } from "../services/storage/noodle.storage.js";
 import { createPromptOverridesStorage } from "../services/storage/prompt-overrides.storage.js";
 import {
+  CHARACTERS_AVATAR_PORTRAIT,
   CHARACTERS_EMOJI_SHEET,
   CHARACTERS_GALLERY_BACKGROUND,
   CHARACTERS_LOREBOOK_COVER,
+  CHARACTERS_OUTFIT_PICTURE,
   CHARACTERS_REFERENCE_SHEET,
   CHARACTERS_STICKER_SHEET,
   loadPrompt,
@@ -108,10 +110,6 @@ import { compileImagePrompt } from "../services/image/image-prompt-compiler.js";
 import { readGalleryTagPayload } from "../services/image/gallery-tag-payload.js";
 import { resolveImagePromptReviewSize } from "../services/image/image-prompt-review.js";
 import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
-import {
-  buildAvatarPortraitLeadPrompt,
-  buildOutfitFullBodyLeadPrompt,
-} from "../services/image/avatar-generation-prompt.js";
 import {
   NOVELAI_V5_MAX_CHARACTER_PROMPTS,
   resolveNovelAiCharacterPromptLimit,
@@ -872,12 +870,15 @@ async function buildAvatarGenerationPrompt(
     );
     return seeThrough ? withGallerySheetTransparency(sheetPrompt, transparencyTags) : sheetPrompt;
   }
-  if (body.purpose === "outfit") return buildOutfitFullBodyLeadPrompt({ name, promptMode: profile.promptMode });
-  return buildAvatarPortraitLeadPrompt({
-    name,
-    profileSubjectTags: profile.subjectTags.avatar ?? "",
-    promptMode: profile.promptMode,
-  });
+  return loadPrompt(
+    promptOverridesStorage,
+    body.purpose === "outfit" ? CHARACTERS_OUTFIT_PICTURE : CHARACTERS_AVATAR_PORTRAIT,
+    {
+      name,
+      promptMode: profile.promptMode,
+      profileSubjectTags: profile.subjectTags.avatar ?? "",
+    },
+  );
 }
 
 async function resolveAvatarGenerationConnection(app: FastifyInstance, body: AvatarGenerationBody) {

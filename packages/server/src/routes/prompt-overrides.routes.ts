@@ -21,7 +21,7 @@ import {
 import { notFound } from "../utils/not-found.js";
 
 const upsertBodySchema = z.object({
-  template: z.string().min(1, "Template must not be empty"),
+  template: z.string(),
   enabled: z.boolean().optional().default(true),
 });
 
@@ -72,6 +72,7 @@ export async function promptOverridesRoutes(app: FastifyInstance) {
         key: def.key,
         label: def.label ?? null,
         description: def.description,
+        allowEmpty: def.allowEmpty === true,
         variables: def.variables,
         hasOverride: !!row,
         enabled: row?.enabled ?? false,
@@ -89,6 +90,7 @@ export async function promptOverridesRoutes(app: FastifyInstance) {
       key: def.key,
       label: def.label ?? null,
       description: def.description,
+      allowEmpty: def.allowEmpty === true,
       variables: def.variables,
       override: row ?? null,
     };
@@ -111,6 +113,9 @@ export async function promptOverridesRoutes(app: FastifyInstance) {
     const def = getPromptOverrideDef(req.params.key);
     if (!def) return notFound(reply, "Unknown prompt key");
     const input = upsertBodySchema.parse(req.body);
+    if (!def.allowEmpty && !input.template.trim()) {
+      return reply.status(400).send({ error: "Template must not be empty" });
+    }
     const declared = def.variables.map((v) => v.name);
     const validation = validateTemplate(input.template, declared);
     if (!validation.valid) {

@@ -11,6 +11,8 @@ export interface PromptOverrideSummary {
   key: string;
   label: string | null;
   description: string;
+  /** The template may be saved blank, which sends nothing in its place. */
+  allowEmpty?: boolean;
   variables: PromptOverrideVariable[];
   hasOverride: boolean;
   enabled: boolean;

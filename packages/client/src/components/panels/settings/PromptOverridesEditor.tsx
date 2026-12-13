@@ -219,7 +219,9 @@ function PromptOverridesEditorBody({
   const loadingPrompt = !!selectedKey && (detailQuery.isLoading || defaultQuery.isLoading);
   const status = promptOverrideStatus(selectedEntry);
   const isDirty = draft !== sourceTemplate || enabled !== sourceEnabled;
-  const canSave = !!selectedKey && draft.trim().length > 0 && isDirty && !saveOverride.isPending && !loadingPrompt;
+  const allowEmpty = selectedEntry?.allowEmpty === true;
+  const canSave =
+    !!selectedKey && (allowEmpty || draft.trim().length > 0) && isDirty && !saveOverride.isPending && !loadingPrompt;
   const canReset = !!selectedKey && (detail?.override || draft !== defaultTemplate) && !resetOverride.isPending;
   const renderedPreview = useMemo(
     () => renderTemplatePreview(draft, defaultQuery.data?.exampleContext, variables),
@@ -262,7 +264,7 @@ function PromptOverridesEditorBody({
 
   const handleSave = async () => {
     if (!selectedKey) return;
-    if (!draft.trim()) {
+    if (!allowEmpty && !draft.trim()) {
       setLastError("Template must not be empty.");
       return;
     }
