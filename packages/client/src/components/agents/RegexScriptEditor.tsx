@@ -913,17 +913,21 @@ export function RegexScriptEditor() {
               {localTrimStrings.length > 0 ? (
                 <label className="flex items-center gap-2 text-[0.6875rem] text-[var(--muted-foreground)]">
                   {localizeUi("ui.agents.regexscripteditor.trimFrom")}
-                  <select
+                  <Select
+                    label={localizeUi("ui.agents.regexscripteditor.trimFrom")}
                     value={localTrimScope}
-                    onChange={(e) => {
-                      setLocalTrimScope(e.target.value === "match" ? "match" : "result");
+                    fitLongestOption
+                    options={[
+                      { value: "match", label: localizeUi("ui.agents.regexscripteditor.trimFromMatch") },
+                      { value: "result", label: localizeUi("ui.agents.regexscripteditor.trimFromResult") },
+                    ]}
+                    onChange={(next) => {
+                      setLocalTrimScope(next);
                       markDirty();
                     }}
-                    className="rounded-lg bg-[var(--secondary)] px-2 py-1 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
-                  >
-                    <option value="match">{localizeUi("ui.agents.regexscripteditor.trimFromMatch")}</option>
-                    <option value="result">{localizeUi("ui.agents.regexscripteditor.trimFromResult")}</option>
-                  </select>
+                    // mari-editor-field keeps the editor border and corners this field had as a native select.
+                    className="mari-editor-field rounded-lg bg-[var(--secondary)] px-2 py-1 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                  />
                 </label>
               ) : null}
               {localTrimStrings.map((s, i) => (
