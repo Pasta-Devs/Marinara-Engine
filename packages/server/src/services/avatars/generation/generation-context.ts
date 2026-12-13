@@ -168,7 +168,7 @@ export async function readAvatarOwnerInfo(db: DB, owner: AvatarOwnerRef): Promis
 const SPRITES_ROOT = dataPath(DATA_DIR, "sprites");
 /** Raster sprites only: an SVG sprite can't be sent to an image model as a picture. */
 const SPRITE_SOURCE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp", ".avif", ".gif"]);
-/** Every sprite the sprite editor lists (SPRITE_FILE_RE in routes/sprites.routes.ts). */
+/** Every sprite the sprite editor lists (SPRITE_FILE_RE in services/sprites/sprite-files.ts). */
 const SPRITE_EXTENSIONS = new Set([...SPRITE_SOURCE_EXTENSIONS, ".svg"]);
 
 export interface AvatarSourceSprite {
@@ -304,7 +304,7 @@ export interface AvatarImageConnection {
   conn: NonNullable<Awaited<ReturnType<ReturnType<typeof createConnectionsStorage>["getWithKey"]>>>;
   fallback: Awaited<ReturnType<typeof resolveImageConnectionFallback>>;
   /** Whether the connection sends a picture to its model, so it can edit a sprite. One that can't draws a
-   *  new face with its blink and talk pictures instead (drawTalkingHeadSet in routes/sprites.routes.ts). */
+   *  new face with its blink and talk pictures instead (drawTalkingHeadSet in services/sprites/sprite-generation.ts). */
   canEdit: boolean;
 }
 

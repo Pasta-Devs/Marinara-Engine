@@ -1,7 +1,7 @@
 // Registered prompt-override keys: sprite generation
 //
 // Sprite-sheet generation is a 4-way switch in
-// sprites.routes.ts. Each branch is its own
+// services/sprites/sprite-prompts.ts. Each branch is its own
 // override key so users can customise them
 // independently.
 import type { PromptOverrideKeyDef } from "../types.js";
