@@ -184,7 +184,11 @@ try {
 
     assert.equal((await save(key, "${name} on a plain white background", false)).statusCode, 200);
     assert.ok((await previewPrompt(purpose)).includes(builtIn), `${purpose}: a paused template uses the built-in`);
-    await app.inject({ method: "DELETE", url: `/api/prompt-overrides/${key}` });
+    // Reset an active template, not only a paused one.
+    assert.equal((await save(key, "${name} on a plain white background")).statusCode, 200);
+    assert.ok((await previewPrompt(purpose)).includes("Mira on a plain white background"));
+    const reset = await app.inject({ method: "DELETE", url: `/api/prompt-overrides/${key}` });
+    assert.equal(reset.statusCode, 204, `${purpose}: reset succeeds`);
     assert.equal(await previewPrompt(purpose), before, `${purpose}: reset brings back the exact built-in prompt`);
   }
 
