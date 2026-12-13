@@ -133,6 +133,7 @@ import {
 import { isModalOverlayOpen } from "../../lib/layer-stack";
 import { useCardEditorLibraryRouting } from "../../hooks/use-card-editor-library-routing";
 import { DockRow } from "../ui/window-dock/WindowDock";
+import { useSidebarStepsAsideForChatSettings } from "../ui/window-dock/sidebar-step-aside";
 import { keepSideScrollAtZero } from "../../lib/keep-side-scroll";
 import { useShownDockLayout } from "../../stores/window-dock.store";
 
@@ -826,8 +827,10 @@ export function AppShell({
     clampWidth(Math.round(displayWidth / sidebarScale), SHARED_SIDEBAR_WIDTH_MIN, SHARED_SIDEBAR_WIDTH_MAX);
   const liveSidebarWidth = sidebarDragWidth ?? rightPanelDragWidth ?? scaledSidebarWidth;
   const liveRightPanelWidth = rightPanelDragWidth ?? sidebarDragWidth ?? scaledSidebarWidth;
-  // Docked Chat settings takes the one sidebar's place, so it takes its width too: swapping Library for Chat
-  // settings must not move the sidebar's edge or reflow the chat.
+  // Chat settings docks as a column beside the chat, next to the sidebar (window-dock). Only when there is no room for
+  // a column does it open in the one sidebar's place instead (OverhaulTopBar), and then it takes the sidebar's width
+  // too: swapping Library for Chat settings must not move the sidebar's edge or reflow the chat. A column that would
+  // leave the chat under 560 px makes the sidebar step aside instead (sidebar-step-aside.ts, QC panel 8 V-83).
   useLayoutEffect(() => {
     document.documentElement.style.setProperty("--mari-one-sidebar-width", `${liveRightPanelWidth}px`);
   }, [liveRightPanelWidth]);
@@ -2334,6 +2337,8 @@ export function AppShell({
   // Windows docked beside the chat (components/ui/window-dock): a computer layout of the new UI, one app per window.
   const chatHiddenByPage = botBrowserOpen || gameAssetsBrowserOpen || (!shellOverlayMode && hasDetailView);
   const dockEnabled = overhaulActive && !overhaulMobile && !SPLIT_PANE && !chatHiddenByPage;
+  // Docked Chat settings sits beside the sidebar; the sidebar steps aside only while the chat would be under 560 px.
+  useSidebarStepsAsideForChatSettings(dockEnabled, liveRightPanelWidth);
   const shownDock = useShownDockLayout();
   const dockWidth = (side: "left" | "right") =>
     shownDock.columns.filter((column) => column.side === side).reduce((sum, column) => sum + column.width, 0);

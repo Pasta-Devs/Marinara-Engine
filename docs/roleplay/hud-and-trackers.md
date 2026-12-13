@@ -106,7 +106,7 @@ While at least one tracker is manual, a refresh button appears: in the HUD row o
 
 ## The Trackers window
 
-On a computer, the trackers use the **Trackers** window when the Tracker panel is off. If there is room beside your messages, it opens on the left. Otherwise it starts as a small **Trackers** button at the top left of the chat. Click the button to open it. A chat with a saved layout keeps your arrangement.
+On a computer, the trackers use the **Trackers** window when the Tracker panel is off. When your messages still keep at least 560 pixels beside it, it opens docked in a column at the left of your messages, so it covers nothing (an iPad held sideways too). See [Docking windows beside the chat](../chats/chat-settings.md#docking-windows-beside-the-chat). With less room, such as with the sidebar and Chat settings both open on a small screen, it floats: on the left if it fits beside your messages, otherwise as a small **Trackers** button at the top left of the chat. Click the button to open it. Once you make it a window again (**Make it a window again**, or drag its tab away), it opens floating from then on, until you dock it again. A chat with a saved layout keeps your arrangement.
 
 Move the window by its title bar and resize it from its edges. Its title bar holds **⋯** and **Close**. **⋯** opens a menu with:
 

@@ -5767,7 +5767,8 @@ input.ov-edhead__title:focus {
 
 /* ─── Chat settings drawer, v1 frames 04-07 ─── */
 .ov-cs {
-  /* Docked, it is the one right sidebar, so it keeps that sidebar's width (set by the app shell). */
+  /* In its side pane (no room for a dock column beside the chat) it takes the one sidebar's place, so it keeps that
+     sidebar's width (set by the app shell). Usually it docks as a column beside the sidebar instead (window-dock). */
   --ov-cs-width: var(--mari-one-sidebar-width, 20rem);
 }
 .mari-window.ov-cs--docked {

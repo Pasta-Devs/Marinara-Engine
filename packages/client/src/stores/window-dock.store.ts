@@ -48,6 +48,8 @@ const HISTORY_LIMIT = 30;
 
 interface WindowDockState {
   layout: DockLayout;
+  /** Windows the person took out of the dock: they float when they open again, instead of docking by default. */
+  floated: string[];
   history: DockLayout[];
   /** Docking is on: a computer layout of the new UI with the chat showing. */
   available: boolean;
@@ -66,12 +68,15 @@ interface WindowDockState {
   registerWindow: (id: string, info: DockWindowInfo) => () => void;
   registerHost: (paneId: string, element: HTMLElement | null) => void;
   setDrag: (drag: DockDrag | null) => void;
+  /** Notes that the person floated (true) or docked (false) a window themselves. */
+  setFloated: (windowId: string, floated: boolean) => void;
 }
 
 export const useWindowDockStore = create<WindowDockState>()(
   persist(
     (set, get) => ({
       layout: EMPTY_DOCK_LAYOUT,
+      floated: [],
       history: [],
       available: false,
       mainWidth: 0,
@@ -117,15 +122,27 @@ export const useWindowDockStore = create<WindowDockState>()(
           return { hosts };
         }),
       setDrag: (drag) => set({ drag }),
+      setFloated: (windowId, floated) =>
+        set((state) => {
+          const has = state.floated.includes(windowId);
+          if (has === floated) return state;
+          return { floated: floated ? [...state.floated, windowId] : state.floated.filter((id) => id !== windowId) };
+        }),
     }),
     {
       name: "marinara-window-dock",
       version: 1,
-      partialize: (state) => ({ layout: state.layout }),
-      merge: (persisted, current) => ({
-        ...current,
-        layout: parseDockLayout((persisted as { layout?: unknown } | undefined)?.layout),
-      }),
+      partialize: (state) => ({ layout: state.layout, floated: state.floated }),
+      merge: (persisted, current) => {
+        const saved = persisted as { layout?: unknown; floated?: unknown } | undefined;
+        return {
+          ...current,
+          layout: parseDockLayout(saved?.layout),
+          floated: Array.isArray(saved?.floated)
+            ? saved.floated.filter((id): id is string => typeof id === "string")
+            : [],
+        };
+      },
     },
   ),
 );

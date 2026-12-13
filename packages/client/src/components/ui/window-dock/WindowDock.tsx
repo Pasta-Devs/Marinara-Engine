@@ -44,6 +44,7 @@ import {
 } from "../../../lib/window-dock-layout";
 import {
   readDockChatWidth,
+  selectShownDockLayout,
   useShownDockLayout,
   useWindowDockStore,
   type DockDropTarget,
@@ -176,6 +177,9 @@ function useDockUndoKey(enabled: boolean) {
 }
 
 /** A toast when columns had to fold together for now, once per change. */
+/** Longer than the sidebar's slide (SHELL_PANEL_SLIDE_MS in AppShell, 220 ms). */
+const FOLD_NOTICE_DELAY_MS = 400;
+
 function useFoldNotice(folded: string[]) {
   const { t } = useEngineTranslation();
   const last = useRef<string>("");
@@ -185,8 +189,15 @@ function useFoldNotice(folded: string[]) {
     const grew = folded.some((id) => !last.current.split("|").includes(id));
     last.current = key;
     if (!grew || !folded.length) return;
-    const names = folded.map((id) => dockWindowName(id)).join(", ");
-    toast(t("window.dock.folded", { names }), { id: "window-dock-fold" });
+    // Said only if it lasts: docked Chat settings can make the sidebar step aside a moment later (sidebar-step-aside),
+    // and then every column fits again.
+    const timer = window.setTimeout(() => {
+      const still = selectShownDockLayout(useWindowDockStore.getState()).folded.filter((id) => folded.includes(id));
+      if (!still.length) return;
+      const names = still.map((id) => dockWindowName(id)).join(", ");
+      toast(t("window.dock.folded", { names }), { id: "window-dock-fold" });
+    }, FOLD_NOTICE_DELAY_MS);
+    return () => window.clearTimeout(timer);
   }, [folded, t]);
 }
 
@@ -577,9 +588,7 @@ function DockTabRow({ pane }: { pane: DockPane }) {
       activate(id);
       requestAnimationFrame(() =>
         document
-          .querySelector<HTMLElement>(
-            `[data-dock-tabs="${pane.id}"] [data-dock-tab="${CSS.escape(id)}"] [role="tab"]`,
-          )
+          .querySelector<HTMLElement>(`[data-dock-tabs="${pane.id}"] [data-dock-tab="${CSS.escape(id)}"] [role="tab"]`)
           ?.focus(),
       );
       return;

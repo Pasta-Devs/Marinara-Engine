@@ -353,3 +353,46 @@ export function dockBySide(layout: DockLayout, windowId: string, side: DockSide,
     ? dockStacked(layout, windowId, room.fallback.paneId, "below")
     : dockAsTab(layout, windowId, room.fallback.paneId);
 }
+
+/**
+ * The width a window that docks by default (Trackers, QC panel 8 V-87) gets as a new column: its own width, or less
+ * down to the column minimum, as long as the chat keeps `chatMinWidth` beside it. Null when there is no such room.
+ */
+export function defaultDockColumnWidth(chatWidth: number, preferredWidth: number, chatMinWidth: number): number | null {
+  const width = Math.min(preferredWidth, DOCK_COLUMN_MAX_WIDTH, chatWidth - chatMinWidth);
+  return width >= DOCK_COLUMN_MIN_WIDTH ? Math.round(width) : null;
+}
+
+/** Room the chat must have beyond its minimum before the sidebar comes back, so a resize doesn't flip it to and fro. */
+const SIDEBAR_RETURN_SLACK = 16;
+
+export interface SidebarStepAsideInput {
+  /** Chat settings is open in a dock column beside the chat. */
+  chatSettingsDocked: boolean;
+  sidebarOpen: boolean;
+  /** The chat's width now, beside the docked columns as wanted (before any fold). */
+  chatWidth: number;
+  /** The sidebar's width, which the chat loses again when it comes back. */
+  sidebarWidth: number;
+  /** The sidebar is away because of this rule. */
+  steppedAside: boolean;
+  /** The person brought the sidebar back while Chat settings was docked: it stays until Chat settings closes. */
+  kept: boolean;
+  /** The app's chat minimum (560 px, OV_CHAT_MIN_WIDTH). */
+  chatMinWidth: number;
+}
+
+/**
+ * Docked Chat settings and the sidebar (QC panel 8, V-83): the sidebar steps aside only while the docked column would
+ * leave the chat under its minimum, and comes back when Chat settings closes or floats or the chat has room for it.
+ */
+export function sidebarStepAside(input: SidebarStepAsideInput): "hide" | "restore" | null {
+  const min = input.chatMinWidth;
+  if (input.steppedAside) {
+    if (input.sidebarOpen) return null;
+    if (!input.chatSettingsDocked) return "restore";
+    return input.chatWidth - input.sidebarWidth >= min + SIDEBAR_RETURN_SLACK ? "restore" : null;
+  }
+  if (input.chatSettingsDocked && input.sidebarOpen && !input.kept && input.chatWidth < min) return "hide";
+  return null;
+}

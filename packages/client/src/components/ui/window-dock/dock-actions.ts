@@ -7,9 +7,11 @@
 import { toast } from "sonner";
 import { translate } from "../../../localization/i18n";
 import {
+  defaultDockColumnWidth,
   dockAsTab,
   dockBySide,
   dockChatMinWidth,
+  dockInNewColumn,
   dockRoom,
   dockStacked,
   findDockPane,
@@ -26,6 +28,7 @@ import {
 } from "../../../stores/window-dock.store";
 import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../../../stores/floating-window.store";
 import { useOverhaulStore } from "../../../stores/overhaul.store";
+import { OV_CHAT_MIN_WIDTH } from "../../../hooks/use-chat-settings-reflow";
 
 /** Chat settings remembers docked vs floating in its own setting (Chat settings → Edit), which the dock follows. */
 function rememberChatSettingsPlace(windowId: string, floating: boolean) {
@@ -84,6 +87,7 @@ export function dockToSide(windowId: string, side: DockSide, options?: { quiet?:
   const name = dockWindowName(windowId);
   const fallbackName = room.fallback ? paneName(room.fallback.paneId) : "";
   state.setLayout(dockBySide(state.layout, windowId, side, room), { undoable: !options?.quiet });
+  state.setFloated(windowId, false);
   rememberChatSettingsPlace(windowId, false);
   if (options?.quiet) return;
   if (room.newColumnWidth !== null) announce(translate("window.dock.docked", { name }));
@@ -93,6 +97,7 @@ export function dockToSide(windowId: string, side: DockSide, options?: { quiet?:
 
 export function dropOnTarget(windowId: string, target: DockDropTarget) {
   rememberChatSettingsPlace(windowId, false);
+  useWindowDockStore.getState().setFloated(windowId, false);
   if (target.kind === "side") {
     dockToSide(windowId, target.side);
     return;
@@ -139,6 +144,7 @@ export function floatDockedWindow(windowId: string, point?: { x: number; y: numb
   const focusWasHere =
     active instanceof Element && active.closest(`[data-window="${CSS.escape(windowId)}"], [role="menu"]`) !== null;
   state.setLayout(removeDockedWindow(state.layout, windowId));
+  state.setFloated(windowId, true);
   rememberChatSettingsPlace(windowId, true);
   announce(translate("window.dock.floating", { name: dockWindowName(windowId) }));
   if (focusWasHere) keepFocusInWindow(windowId);
@@ -215,3 +221,36 @@ export function syncChatSettingsDock() {
 }
 
 type WindowDockStateLike = ReturnType<typeof useWindowDockStore.getState>;
+
+/**
+ * The width a window that docks by default (Trackers) would get as a new column on its side, or null when docking it
+ * would leave the chat under its 560 px minimum (OV_CHAT_MIN_WIDTH), the person floated it themselves, or docking is
+ * off. A column narrower than the dock's minimum doesn't count as room.
+ */
+export function defaultDockWidth(windowId: string, preferredWidth: number): number | null {
+  const state = useWindowDockStore.getState();
+  if (!state.available || state.floated.includes(windowId)) return null;
+  return defaultDockColumnWidth(readDockChatWidth(state), preferredWidth, OV_CHAT_MIN_WIDTH);
+}
+
+/**
+ * Docks a window that docks by default as it opens (QC panel 8, V-87): beside the chat on `side` while the chat still
+ * gets at least 560 px; otherwise it floats as before. A window already in the dock's layout keeps its place, and one
+ * the person floated stays floating. Returns whether the window is docked now.
+ */
+export function dockByDefault(windowId: string, side: DockSide, preferredWidth: number): boolean {
+  const state = useWindowDockStore.getState();
+  if (!state.available) return false;
+  if (findDockPlacement(state.layout, windowId)) return true;
+  const width = defaultDockWidth(windowId, preferredWidth);
+  if (width === null) return false;
+  state.setLayout(dockInNewColumn(state.layout, windowId, side, width), { undoable: false });
+  return true;
+}
+
+/** Whether a window that docks by default would open docked now: it has its place in the dock, or there is room. */
+export function opensDocked(windowId: string, preferredWidth: number): boolean {
+  const state = useWindowDockStore.getState();
+  if (!state.available) return false;
+  return findDockPlacement(state.layout, windowId) !== null || defaultDockWidth(windowId, preferredWidth) !== null;
+}

@@ -9,7 +9,7 @@
 // Beholder's launcher gets a control window of its own (a bubble), Tracker Panel or not.
 // ──────────────────────────────────────────────
 import { TrackerDrawerToolsHost } from "./tracker-drawer-tools";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import {
   BarChart3,
   Backpack,
@@ -49,6 +49,8 @@ import { cn } from "../../lib/utils";
 import { readChatWindowArea, readCssPixels } from "./chat-settings-window";
 import { CHAT_CONTROL_WINDOW_IDS, ChatControlWindow } from "./ChatControlWindow";
 import { AgentsRunningDot } from "../agents/AgentsRunningDot";
+import { useWindowDockStore } from "../../stores/window-dock.store";
+import { dockByDefault, opensDocked } from "../ui/window-dock/dock-actions";
 import {
   CombinedWorldPanel,
   CustomTrackerPanel,
@@ -84,7 +86,15 @@ const BUILT_IN_TRACKER_TYPES = [
 ];
 const DRAWER_MEMORY_PREFIX = "tracker-window:";
 
-/** Use the left gutter when it fits; otherwise begin as a button that leaves the transcript readable. */
+/** The Trackers window's width, as a floating window and as the column it docks in by default. */
+function trackerWindowWidth(): number {
+  return TRACKER_WINDOW_WIDTH_REM * (readCssPixels(document.documentElement, "font-size") || 16);
+}
+
+/**
+ * Open and docked beside the messages when the chat keeps at least 560 px beside it (QC panel 8, V-87); otherwise
+ * the left gutter when it fits, else a button that leaves the transcript readable.
+ */
 export function getTrackerWindowDefaultLayout(bounds: WindowBounds): WindowLayout {
   const remPx = readCssPixels(document.documentElement, "font-size") || 16;
   const area = readChatWindowArea(bounds);
@@ -100,7 +110,9 @@ export function getTrackerWindowDefaultLayout(bounds: WindowBounds): WindowLayou
       .filter((rect) => rect.width > 1 && rect.height > 1)
       .map((rect) => rect.left),
   );
-  const fitsBesideMessages = Number.isFinite(contentLeft) && area.left + width + 12 <= contentLeft;
+  const fitsBesideMessages =
+    (Number.isFinite(contentLeft) && area.left + width + 12 <= contentLeft) ||
+    opensDocked(TRACKER_WINDOW_ID, trackerWindowWidth());
   return {
     x: area.left,
     y: area.top,
@@ -333,6 +345,12 @@ function TrackerWindow({
 
   // FloatingWindow opens restored windows; leaving this host only clears its runtime state.
   useEffect(() => () => useFloatingWindowStore.getState().closeWindow(TRACKER_WINDOW_ID), []);
+  // On a computer it opens docked at the left of the messages while the chat keeps at least 560 px; with less room,
+  // or once the person has floated it, it floats as before. Decided as it opens (the dock lists it while it is open).
+  const offeredToDock = useWindowDockStore((s) => !!s.windows[TRACKER_WINDOW_ID]);
+  useLayoutEffect(() => {
+    if (offeredToDock) dockByDefault(TRACKER_WINDOW_ID, "left", trackerWindowWidth());
+  }, [offeredToDock]);
 
   const packageProps = (item: InstalledCapabilityPackage) => ({ item, chatId, onRerunSingleTracker, busy });
   const runTrackersLabel = busy ? t("ui.chat.roleplayhud.trackersRunning") : t("ui.chat.roleplayhud.runTrackers");
