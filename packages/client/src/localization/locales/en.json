@@ -3377,7 +3377,7 @@
   "connections.home.jobs": "Jobs",
   "connections.home.jobsIntro": "Which model does what. Most jobs use Main, so a job only needs its own model when it should use something else.",
   "connections.home.jobsSub": "Which model does what",
-  "connections.home.mainHelp": "Main is the model that writes the replies in your chats. Every other job (pictures, summaries, quick answers and more) uses it too, unless you give that job its own model under Jobs.",
+  "connections.home.mainHelp": "Main is the model that writes the replies in your chats. Every other text job (summaries, agents and more) uses it too, unless you give that job its own model under Jobs. Pictures and voice need their own service.",
   "connections.home.mainModel": "Main model",
   "connections.home.mainUnreachable": "Main can't be reached: {{reason}}",
   "connections.home.mainUnreachableFallback": "Until it answers, its If it fails model, {{model}}, writes the replies.",
