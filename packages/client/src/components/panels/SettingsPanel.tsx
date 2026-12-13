@@ -146,7 +146,12 @@ import type { TFunction } from "i18next";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
-import { resetModeWalkthroughs, useWalkthroughDevice } from "../../lib/walkthroughs";
+import {
+  rememberTourStartView,
+  resetModeWalkthroughs,
+  startDeviceWalkthroughReplay,
+  useWalkthroughDevice,
+} from "../../lib/walkthroughs";
 import {
   APP_VERSION,
   CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS,
@@ -1913,6 +1918,8 @@ function openCharacterSchedules() {
 function leaveSettingsForTour() {
   const overhaul = useOverhaulStore.getState();
   if (overhaul.enabled) {
+    // The tour puts this page back when it ends (QC panel 8, V-63).
+    rememberTourStartView({ libraryPage: overhaul.libraryPage, sidePane: overhaul.sidePane });
     // The sidebar stays as it was; only the Settings page closes.
     overhaul.setMobileSidePageOpen(false);
     goHome();
@@ -1956,6 +1963,7 @@ function WalkthroughSettings() {
             data-walkthrough-replay="device"
             onClick={() => {
               leaveSettingsForTour();
+              startDeviceWalkthroughReplay();
               useDeviceTourPutOff.setState({ putOff: false });
               useUIStore.getState().resetWalkthroughDevice(device);
             }}
@@ -1968,9 +1976,11 @@ function WalkthroughSettings() {
           className={SETTINGS_BUTTON_CLASS}
           data-walkthrough-replay="modes"
           onClick={() => {
+            // The one-time chat tips (a computer's Enter tip in Roleplay, a touch screen's "Hold a message" tip) and
+            // chat help's way in from Chat settings, if it was hidden. Chat help itself opens only when asked
+            // (QC panel 8, V-01).
             resetModeWalkthroughs(device);
             useUIStore.setState({ chatHelpSeenModes: [], chatHelpButtonHidden: false });
-            // On a computer the help opens by itself only in a chat you have not written in yet (QC panel 2, D1).
             toast.success(
               localizeUi(
                 device === "desktop" ? "settings.walkthroughs.modesResetDesktop" : "settings.walkthroughs.modesReset",
@@ -2271,10 +2281,15 @@ function GeneralSettings() {
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("hide-chat-help-button")}
             // Named for what on does (QC panel 7, p3-23): on shows the button; the stored setting still hides it.
+            // New layout: chat help has no "?" there; the switch shows or hides its menu item (QC panel 8, V-01).
             label={localizeUi("settings.controls.hideChatHelpButton.label")}
             checked={!chatHelpButtonHidden}
             onChange={(show) => setChatHelpButtonHidden(!show)}
-            help={localizeUi("settings.controls.hideChatHelpButton.help")}
+            help={localizeUi(
+              overhaulLook
+                ? "settings.controls.hideChatHelpButton.overhaulHelp"
+                : "settings.controls.hideChatHelpButton.help",
+            )}
           />
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("feature-tips")}

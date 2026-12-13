@@ -591,7 +591,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     id: "walkthroughs",
     name: "Replay the welcome tour",
     summary:
-      "Settings > General > Confirmations & Help > Walkthroughs replays the welcome tour, this device's walkthrough or a chat mode's help.",
+      "Settings > General > Confirmations & Help > Walkthroughs replays the welcome tour or this device's walkthrough, and resets the one-time chat tips.",
     sillyTavern: [],
     plain: [
       "replay tutorial",

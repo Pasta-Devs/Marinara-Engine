@@ -70,6 +70,7 @@ import {
   Search,
   Dices,
   Coins,
+  CircleHelp,
 } from "lucide-react";
 import {
   NEUTRAL_PANEL_SCROLL_AREA,
@@ -615,6 +616,8 @@ export function ChatSettingsDrawer({
   const openToolDetail = useUIStore((s) => s.openToolDetail);
   const showContextUsage = useUIStore((s) => s.showContextUsage);
   const chatHelpButtonHidden = useUIStore((s) => s.chatHelpButtonHidden ?? false);
+  // Only while the title bar folds its buttons into ⋯ (docking on): never a new icon in the title bar itself.
+  const windowMenuOn = useWindowDockStore((state) => state.available);
   const trackerPanelSide = useUIStore((s) => s.trackerPanelSide);
   // Phones show Chat Settings as a full-width sheet.
   const phoneLayout = useMatchMedia("(max-width: 767px)");
@@ -2916,6 +2919,29 @@ export function ChatSettingsDrawer({
       </span>
     ) : null;
 
+  // New layout: chat mode help has no "?" of its own. On a computer it is a choice in the window's ⋯ menu (named by
+  // its aria-label there); on phones and tablets it is the last row of All settings (QC panel 8, V-01).
+  const chatHelpAvailable = showHelpLayout && !chatHelpButtonHidden;
+  const openChatHelp = () => {
+    // A phone's sheet covers the chat, so it closes first and Help labels what is under it.
+    if (!phoneLayout && !overhaulMobile) requestChatHelp(chatMode);
+    else void requestClose().then((closed) => closed && requestChatHelp(chatMode));
+  };
+  const chatHelpLabel = localizeUi("chat.help.whatsOnScreen");
+  const chatHelpMenuItem =
+    chatHelpAvailable && overhaulDesktop && !overhaulMobile && windowMenuOn ? (
+      <button
+        type="button"
+        data-chat-settings-control="chat-help"
+        aria-label={chatHelpLabel}
+        title={chatHelpLabel}
+        className="mari-window__control"
+        onClick={openChatHelp}
+      >
+        <CircleHelp size="0.875rem" />
+      </button>
+    ) : null;
+
   const resetViewLabel = localizeUi("chat.settings.resetView");
   const trackerPanelLabel = localizeUi("ui.panels.trackerpanelappearancedrawer.trackerPanel");
   const handleResetView = async (button: HTMLButtonElement) => {
@@ -2997,6 +3023,7 @@ export function ChatSettingsDrawer({
         scopedRegexMode={inheritsScopedRegexMode ? null : scopedRegexMode}
       />
       {trackerPanelButton}
+      {chatHelpMenuItem}
     </>
   );
   const cardThemingControls =
@@ -3207,11 +3234,10 @@ export function ChatSettingsDrawer({
           ovDocked ? (
             // Edit swaps the Tracker panel dice for Reset View, so the title keeps its room on a tablet held
             // sideways (its 340 px pane cut it to "Chat se…" with both).
-            ovEditing ? (
-              resetViewButton
-            ) : (
-              trackerPanelButton
-            )
+            <>
+              {ovEditing ? resetViewButton : trackerPanelButton}
+              {chatHelpMenuItem}
+            </>
           ) : mobileHeaderTitle ? (
             <MobileChatSettingsPageActions />
           ) : (
@@ -3396,6 +3422,21 @@ export function ChatSettingsDrawer({
                     order={CHAT_SETTINGS_ORDER.search - 1}
                     label={localizeUi("chat.settings.groups.thisChat", { defaultValue: "This chat" })}
                   />
+                  {chatHelpAvailable ? (
+                    // The foot of All settings: the sheet's header has no room for a "?" of its own (V-01).
+                    <div
+                      className="mari-drawer ovm-cs-row"
+                      data-ovm-list="true"
+                      style={{ order: CHAT_SETTINGS_ORDER.chatBranches + 50 }}
+                    >
+                      <button type="button" className="ovm-cs-row__btn" onClick={openChatHelp}>
+                        <span className="ovm-cs-row__icon">
+                          <CircleHelp size="1rem" aria-hidden="true" />
+                        </span>
+                        <span className="ovm-cs-row__title">{chatHelpLabel}</span>
+                      </button>
+                    </div>
+                  ) : null}
                 </>
               )}
 

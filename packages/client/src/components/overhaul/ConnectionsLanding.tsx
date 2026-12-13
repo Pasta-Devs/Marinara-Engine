@@ -1196,7 +1196,8 @@ export function ConnectionsLanding() {
               openModal("create-connection", { anchor: "ov-add-account" }),
             ),
             anchor: "ov-add-account",
-            data: { "data-ov-add-account": "" },
+            // The welcome tour rings it on its Connections step (QC panel 8, V-10).
+            data: { "data-ov-add-account": "", "data-tour": "new-connection" },
           }}
         />
       </header>
@@ -1206,7 +1207,11 @@ export function ConnectionsLanding() {
         <LibraryToolbar
           search={
             showSearch ? (
-              <LibrarySearch value={search} onChange={setSearch} placeholder={localize("Search connections and models")} />
+              <LibrarySearch
+                value={search}
+                onChange={setSearch}
+                placeholder={localize("Search connections and models")}
+              />
             ) : null
           }
           kind={

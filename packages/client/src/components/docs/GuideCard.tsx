@@ -10,7 +10,8 @@
 // the content container on the document revision, so React remounts it instead of reconciling.
 // ──────────────────────────────────────────────
 import { scrollBehavior } from "../../lib/reduced-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { announce } from "../../lib/live-announcer";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Check, X } from "lucide-react";
@@ -174,6 +175,7 @@ function CardBody({ quest, onClose }: { quest: GuideQuest; onClose: () => void }
   const runStep = useRunFeatureStep();
   // A Main chat model, not just any account: that is what chatting (and Professor Mari) needs.
   const connected = useHasMainModel();
+  const cardRef = useRef<HTMLDivElement>(null);
   const basics = quest.set === "basics";
   // The setup stop ticks itself once a Main model exists, however it was set up.
   useEffect(() => {
@@ -201,8 +203,33 @@ function CardBody({ quest, onClose }: { quest: GuideQuest; onClose: () => void }
   // The Add connection window opens over the guide; when it closes, the card comes back (GuideCard store).
   const addConnection = () => addConnectionFromQuest(quest.id);
 
+  // Each stop takes focus and says where it is: focus sat on the guide's heading, 23-37 Tabs before Got it
+  // (QC panel 8, V-16). After the guide scrolls to the card (a frame), so focusing doesn't scroll it again.
+  const title = t(guideQuestKey(quest.id, "title"), quest.title);
+  const spoken = basics
+    ? t("guideQuests.card.basicsAnnounce", "AI basics, stop {{step}} of {{total}}: {{title}}", {
+        step,
+        total: AI_BASICS_QUESTS.length,
+        title,
+      })
+    : t("guideQuests.card.deepAnnounce", "Deep dive, {{group}}: {{title}}", {
+        group: group ? t(deepDiveGroupKey(group.id as DeepDiveGroupId), group.name) : "",
+        title,
+      });
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => cardRef.current?.focus({ preventScroll: true }));
+    });
+    announce(spoken);
+    return () => window.cancelAnimationFrame(frame);
+    // Once per stop: the text only changes with the stop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quest.id]);
+
   return (
     <div
+      ref={cardRef}
+      tabIndex={-1}
       className="mari-guide-card"
       role="region"
       aria-label={eyebrow}

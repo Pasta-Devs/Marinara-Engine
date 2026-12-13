@@ -2796,9 +2796,10 @@ assert.ok(!("mariDetailId" in mariSession));
       "chat-tool:advanced-parameters:chat-1",
       "chat-tool:memory-recall:chat-1",
       "chat-tool:peek-prompt:chat-1",
+      "chat-tool:chat-help:chat-1",
       "chat-tool:regenerate:chat-1",
     ],
-    "roleplay on the chat surface gets all seven tool rows, Summary, Peek prompt and the two settings rows included",
+    "roleplay on the chat surface gets all eight tool rows, Summary, Peek prompt, Chat help and the two settings rows included",
   );
   const summaryRow = roleplayOnChatSurface.find((row) => row.id === "chat-tool:summary:chat-1");
   assert.deepEqual(summaryRow?.action, { kind: "open-chat-tool", chatId: "chat-1", tool: "summary" });
@@ -2816,6 +2817,7 @@ assert.ok(!("mariDetailId" in mariSession));
       "chat-tool:advanced-parameters:chat-1",
       "chat-tool:memory-recall:chat-1",
       "chat-tool:peek-prompt:chat-1",
+      "chat-tool:chat-help:chat-1",
       "chat-tool:regenerate:chat-1",
     ],
     "conversation mode has no Summary feature, so no Summary row",
@@ -2832,8 +2834,8 @@ assert.ok(!("mariDetailId" in mariSession));
   });
   assert.deepEqual(
     toolIds(gameOnChatSurface),
-    ["chat-tool:lorebook:chat-1", "chat-tool:peek-prompt:chat-1"],
-    "game mode gets the lorebook and Peek prompt rows (the chat view behind a game answers Peek prompt), not search or regenerate",
+    ["chat-tool:lorebook:chat-1", "chat-tool:peek-prompt:chat-1", "chat-tool:chat-help:chat-1"],
+    "game mode gets the lorebook, Peek prompt and Chat help rows (the chat view behind a game answers Peek prompt, GameSurface answers Chat help), not search or regenerate",
   );
 
   // A reply finding puts "Fix: Check the last reply" first in the chat's rows; a

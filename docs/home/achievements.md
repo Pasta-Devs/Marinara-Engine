@@ -10,25 +10,25 @@ Achievements are cosmetic badges that unlock as you use Marinara Engine, for exa
 
 In the classic layout, Home also has an **Achievements** bookmark (trophy icon). On a phone, tap the bookmark button at the left of the tabs first.
 
-The **Achievements** window opens. At the top is a summary such as **12 of 24 achievements unlocked in this profile.** A profile is your saved set of Marinara data. Below it is a grid of cards.
+The **Achievements** window opens. At the top is a summary such as **12 of 52 achievements unlocked in this profile.** A profile is your saved set of Marinara data. Below it is a grid of cards.
 
 - A locked card shows **?????** and a lock icon. You cannot read it until you unlock it.
 - An unlocked card shows an **unlocked** tag.
 - A card with a target also shows a **Progress** row and bar.
 
-The **Achievements** widget shows a count like **12 of 24 unlocked**, your **Last obtained** achievement and your **Closest next** one. While it loads, it reads **Checking the collection...**. Click it to open the window. See [Home widgets](welcome.md#home-widgets).
+The **Achievements** widget shows a count like **12 of 52 unlocked**, your **Last obtained** achievement and your **Closest next** one. While it loads, it reads **Checking the collection...**. Click it to open the window. See [Home widgets](welcome.md#home-widgets).
 
 If it did not work: the bookmark, widget and window show only when the **Achievements** setting is on. See [Turn achievements on or off](#turn-achievements-on-or-off).
 
 Your progress is saved in the profile you use. A different profile or a fresh install starts with nothing unlocked. Unlocks are saved in a full backup.
 
-## The 24 achievements
+## The built-in achievements
 
-There are 24, in four categories: **Milestone**, **Community**, **Creation** and **Collection**. **Creation** and **Collection** achievements have three tiers, **I**, **II** and **III**, at 5, 25 and 100. A badge title can read **Hoarder II** once you reach the second tier.
+Marinara has 52 built-in achievements: 24 in the table below, in four categories (**Milestone**, **Community**, **Creation** and **Collection**; each **Creation** and **Collection** row counts once per tier), and 28 in the **Explorer** category (see [Explorer achievements](#explorer-achievements)). Achievements from installed agents come on top. **Creation** and **Collection** achievements have three tiers, **I**, **II** and **III**, at 5, 25 and 100. A badge title can read **Hoarder II** once you reach the second tier.
 
 | Achievement                 | Category   | How you unlock it                                                                    |
 | --------------------------- | ---------- | ------------------------------------------------------------------------------------ |
-| **Diligent Student**        | Milestone  | Finish or skip the first-time tutorial.                                              |
+| **Diligent Student**        | Milestone  | Finish the first-time tutorial with **Get started** (or its last card's **X**, or **Teach me the AI basics**). **Skip** does not count. See [The First-Time Tutorial](tutorial.md#skip-the-tutorial). |
 | **Hello World**             | Milestone  | Send your first message to Professor Mari.                                           |
 | **Please Handle With Care** | Milestone  | Drag Professor Mari's picture around the screen.                                     |
 | **One Of Us**               | Community  | Click the **Discord** bookmark, or the **Discord** link in the **Community** widget. |

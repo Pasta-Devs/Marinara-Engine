@@ -48,7 +48,7 @@ export const OMNIBAR_SETTINGS_TOGGLE_BINDINGS: Readonly<Record<string, OmnibarSe
     get: (state) => state.featureTipsEnabled,
     set: (value) => useUIStore.getState().setFeatureTipsEnabled(value),
   },
-  // Named for what on does ("Show the Help button in chats", QC panel 7 p3-23): on is the stored "hidden" off.
+  // Named for what on does ("Show chat help in Chat settings", QC panel 7 p3-23): on is the stored "hidden" off.
   "hide-chat-help-button": {
     get: (state) => !state.chatHelpButtonHidden,
     set: (value) => useUIStore.getState().setChatHelpButtonHidden(!value),

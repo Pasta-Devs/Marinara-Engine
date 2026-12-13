@@ -97,6 +97,10 @@ export function useOverlayFocus(ref: RefObject<HTMLElement | null>, options: Opt
       if (event.key !== "Tab" || !modal) return;
       const root = ref.current;
       if (!root) return;
+      // A menu or popover opened from this overlay (the tour's language list) keeps its own Tab (QC panel 8, V-50).
+      const tabTarget = event.target instanceof Element ? event.target : null;
+      const tabAbove = tabTarget?.closest('[role="menu"], [aria-modal="true"]');
+      if (tabAbove && !root.contains(tabAbove) && !tabAbove.contains(root)) return;
       const items = focusableIn(root);
       if (items.length === 0) {
         event.preventDefault();
