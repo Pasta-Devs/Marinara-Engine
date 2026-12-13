@@ -406,7 +406,7 @@ function runPodSleep(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 function detectKnownImageMimeType(base64: string): string | null {
-  const bytes = Buffer.from(base64.slice(0, 64), "base64");
+  const bytes = base64ToBytes(base64.slice(0, 64));
   if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
   if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) return "image/gif";
@@ -423,7 +423,7 @@ function detectKnownImageMimeType(base64: string): string | null {
   ) {
     return "image/webp";
   }
-  const brand = bytes.subarray(8, 12).toString("ascii").toLowerCase();
+  const brand = String.fromCharCode(...bytes.subarray(8, 12)).toLowerCase();
   if (
     bytes[4] === 0x66 &&
     bytes[5] === 0x74 &&

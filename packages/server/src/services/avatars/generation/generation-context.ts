@@ -23,6 +23,7 @@ import {
   supportsOpenAIImageCustomSize,
   type AvatarOwnerRef,
   type AvatarPromptTemplateId,
+  base64ToBytes,
   bytesToBase64,
 } from "@marinara-engine/shared";
 import { isDebugAgentsEnabled } from "../../../config/runtime-config.js";
@@ -465,11 +466,11 @@ export async function drawAvatarImageEdit(request: AvatarImageEditRequest): Prom
     signal: request.signal,
     debugMode: request.debug,
   });
-  return fitAvatarImageToSource(Buffer.from(result.base64, "base64"), request.source, size);
+  return fitAvatarImageToSource(base64ToBytes(result.base64), request.source, size);
 }
 
 /** Straight RGBA pixels of a picture (first frame). */
-export async function readRgbaPixels(picture: Buffer): Promise<RgbaPixels> {
+export async function readRgbaPixels(picture: Uint8Array): Promise<RgbaPixels> {
   const sharp = await getSharp();
   const { data, info } = await sharp(picture, { animated: false })
     .ensureAlpha()
@@ -527,7 +528,7 @@ export function avatarPictureFrames(
  *  the sprite's alpha. `canvas` is the size the picture was asked for; one that came back at another size or
  *  shape, padded, moved or scaled a little is found by its content. */
 export async function fitAvatarImageToSource(
-  drawn: Buffer,
+  drawn: Uint8Array,
   source: AvatarSourceSprite,
   canvas: { width: number; height: number } = source,
 ): Promise<Buffer> {

@@ -133,6 +133,7 @@ import {
   resolveInside,
   safeFetch,
 } from "../utils/security.js";
+import { parseImageUpload } from "../utils/image-sniffing.js";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { dataPath } from "../platform/data-layout.js";
 import { decryptApiKey } from "../utils/crypto.js";
@@ -588,19 +589,6 @@ export function localBackendDiscoveryHeaders(conn: {
     isRecord(rawProfile) ? decryptCustomHeaders(rawProfile.customHeaders as Record<string, string>) : undefined,
   );
   return resolveLocalBackendHeaders(conn.apiKey || "", customHeaders);
-}
-
-function parseImageUpload(image: string): { buffer: Buffer; hintedExt: string } {
-  let base64 = image;
-  let hintedExt = "png";
-  if (base64.startsWith("data:")) {
-    const match = base64.match(/^data:image\/([\w.+-]+);base64,/i);
-    if (match?.[1]) {
-      hintedExt = match[1].replace("+xml", "");
-      base64 = base64.slice(base64.indexOf(",") + 1);
-    }
-  }
-  return { buffer: Buffer.from(base64, "base64"), hintedExt };
 }
 
 function getSafeConnectionImagePath(filename: string): string | null {
