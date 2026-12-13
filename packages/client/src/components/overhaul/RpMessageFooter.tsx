@@ -31,6 +31,8 @@ import { chatKeys } from "../../hooks/use-chats";
 import { useChatStore } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
 import { cn } from "../../lib/utils";
+import { buttonShortcut } from "../../lib/keyboard-shortcuts";
+import { REGENERATE_KEYS } from "../../lib/message-keys";
 import { OvMarksMenuContext } from "./marks-menu-context";
 import { OvMenuChooserContext, type OvMenuChooserKind } from "./menu-chooser-context";
 import { DEFAULT_MESSAGE_BUTTONS, type MessageButtonId } from "./message-buttons";
@@ -371,7 +373,7 @@ export function OvRpMessageFooter({
     >
       {part === "generate" ? speak : null}
       {part === "generate" ? generateExtra : null}
-      {part === "generate" && regenerate ? <RegenerateButton onClick={onRegenerate} /> : null}
+      {part === "generate" && regenerate ? <RegenerateButton onClick={onRegenerate} latest={pinned} /> : null}
       {part !== "tools" && swipesOnBar ? (
         <span className="ov-rpf__swipes">
           <button
@@ -587,7 +589,7 @@ export function OvRpMessageFooter({
  * Regenerate, which says when the message box's draft will steer it ("Guide swipes/regens with chat input" on and
  * something typed), as the classic message's button does (QC panel 6, p5-03).
  */
-function RegenerateButton({ onClick }: { onClick?: () => void }) {
+function RegenerateButton({ onClick, latest }: { onClick?: () => void; latest?: boolean }) {
   const { t: localizeUi } = useUiTranslation();
   const hasDraft = useChatStore((state) => state.hasCurrentInput);
   const guideGenerations = useUIStore((state) => state.guideGenerations);
@@ -595,12 +597,15 @@ function RegenerateButton({ onClick }: { onClick?: () => void }) {
   const label = guided
     ? localizeUi("ui.chat.chatmessage.regenerateGuided")
     : localizeUi("ui.agents.secretplotpanel.regenerate");
+  // Alt+R regenerates the newest reply, so only that reply's button names it, as in Conversation (QC panel 8, p7-10).
+  const shortcut = latest ? buttonShortcut(REGENERATE_KEYS) : undefined;
   return (
     <button
       type="button"
       className={cn("ov-rpf__btn is-accent", guided && "is-guided")}
-      title={label}
+      title={shortcut ? localizeUi("shortcuts.withKeys", { label, keys: shortcut.label }) : label}
       aria-label={label}
+      aria-keyshortcuts={shortcut?.aria}
       onClick={onClick}
     >
       <RefreshCw size={14} />
