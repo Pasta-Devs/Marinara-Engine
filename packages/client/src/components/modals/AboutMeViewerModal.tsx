@@ -12,6 +12,7 @@ import type { Chat } from "@marinara-engine/shared";
 import { useChat, useUpdateChatMetadata } from "../../hooks/use-chats";
 import { useCharacter, usePersona, usePersonas } from "../../hooks/use-characters";
 import { useConversationCustomEmojis } from "../../hooks/use-conversation-custom-emojis";
+import { useDismiss } from "../../hooks/use-dismiss";
 import { useChatStore } from "../../stores/chat.store";
 import { BOTTOM_SHEET_CLASS } from "../ui/neutral-surface-styles";
 import type { AvatarCrop } from "@marinara-engine/shared";
@@ -187,17 +188,12 @@ export function AboutMeViewerModal({
     });
   };
 
-  // Close the emoji panel when clicking outside it (it's embedded in the card).
-  useEffect(() => {
-    if (!emojiOpen) return;
-    const onDown = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (emojiPanelRef.current?.contains(t) || emojiBtnRef.current?.contains(t)) return;
-      setEmojiOpen(false);
-    };
-    document.addEventListener("mousedown", onDown, true);
-    return () => document.removeEventListener("mousedown", onDown, true);
-  }, [emojiOpen]);
+  // Escape or a press outside closes the emoji panel (it's embedded in the card); its button toggles it.
+  useDismiss(emojiPanelRef, emojiOpen, () => setEmojiOpen(false), {
+    openerRef: emojiBtnRef,
+    openerInside: true,
+    back: false,
+  });
 
   // Escape: back out of the emoji panel, then edit mode, then close.
   useEffect(() => {

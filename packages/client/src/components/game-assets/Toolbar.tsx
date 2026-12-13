@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "../../lib/utils";
+import { useDismiss } from "../../hooks/use-dismiss";
 import { SearchInput } from "./SearchInput";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Checkbox } from "../ui/Checkbox";
@@ -102,30 +103,27 @@ export function Toolbar({
   const [newPos, setNewPos] = useState({ x: 0, y: 0 });
   const [colsPos, setColsPos] = useState({ x: 0, y: 0 });
 
-  // Close dropdowns when clicking outside (proper target check, no stopPropagation hack)
+  // A press outside a dropdown and its button, or Escape, closes it; each button toggles its own dropdown.
+  useDismiss(newDropdownRef, newOpen, () => setNewOpen(false), {
+    openerRef: newBtnRef,
+    openerInside: true,
+    back: false,
+  });
+  useDismiss(colsDropdownRef, colsOpen, () => setColsOpen(false), {
+    openerRef: colsBtnRef,
+    openerInside: true,
+    back: false,
+  });
+  // The dropdowns stay where their button was, so a scroll closes them.
   useEffect(() => {
     if (!newOpen && !colsOpen) return;
-    const handle = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (newOpen && !newBtnRef.current?.contains(t) && !newDropdownRef.current?.contains(t)) {
-        setNewOpen(false);
-      }
-      if (colsOpen && !colsBtnRef.current?.contains(t) && !colsDropdownRef.current?.contains(t)) {
-        setColsOpen(false);
-      }
-    };
     const onScroll = () => {
       setNewOpen(false);
       setColsOpen(false);
     };
-    // Defer registration to avoid the same click that opened the dropdown closing it.
-    const raf = requestAnimationFrame(() => {
-      document.addEventListener("mousedown", handle);
-      window.addEventListener("scroll", onScroll, true);
-    });
+    const raf = requestAnimationFrame(() => window.addEventListener("scroll", onScroll, true));
     return () => {
       cancelAnimationFrame(raf);
-      document.removeEventListener("mousedown", handle);
       window.removeEventListener("scroll", onScroll, true);
     };
   }, [newOpen, colsOpen]);
