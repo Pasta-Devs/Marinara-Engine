@@ -130,7 +130,7 @@ Marinara 会创建并打开这个聊天，并显示 **Imported N messages**。�
 
 ### 给多个聊天套用方案
 
-在 Conversation 和 Roleplay 选项卡上，**Profile**(设置方案) 会给每个选中的聊天套用一个[设置方案](settings-profiles.md)。选 **Default**(默认) 可以把它们恢复成默认设置，这会关闭自主消息。跨聊天感知默认是开启的，所以 **Default** 会让它保持开启。想一次性在多个聊天里把两者都关掉，就保存一个两者都关闭的方案，再套用那个方案。
+在 Conversation 和 Roleplay 选项卡上，**Profile**(设置方案) 会给每个选中的聊天套用一个[设置方案](settings-profiles.md)。选 **Default**(默认) 可以把它们恢复成默认设置，这会关闭自主消息。跨聊天感知默认是开启的，所以 Default 会让它保持开启。想一次性在多个聊天里把两者都关掉，就保存一个两者都关闭的方案，再套用那个方案。
 
 1. 选中聊天，然后点击 **Profile**。
 2. 从列表里选一个方案。
