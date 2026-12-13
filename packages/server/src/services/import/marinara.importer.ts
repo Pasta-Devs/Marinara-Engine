@@ -56,6 +56,7 @@ import { normalizeTimestampOverrides, type TimestampOverrides } from "./import-t
 import { resolveLorebookEntryRole } from "./lorebook-role.js";
 import { access, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { writeFileAtomic } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { extensionFromImageMime, isAllowedImageBuffer, resolveInside } from "../../utils/security.js";
 import { logger } from "../../lib/logger.js";
@@ -267,7 +268,8 @@ export async function restoreSprites(sprites: unknown, id: string, catalog?: unk
     usedNames.add(safeName);
     try {
       const filepath = resolveInside(dir, safeName);
-      await writeFile(filepath, decoded.buffer);
+      // An update re-imports into the card's own sprite folder, so this may replace a sprite it already shows.
+      await writeFileAtomic(filepath, decoded.buffer);
       restored.set(rawName.replace(/\.[^.]+$/, ""), safeName.replace(/\.[^.]+$/, ""));
     } catch (err) {
       logger.warn(err, "Failed to restore sprite %d for %s", index, id);
