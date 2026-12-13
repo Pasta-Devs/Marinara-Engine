@@ -93,22 +93,25 @@ try {
         const files = await peekShardFiles(table, options);
         if (table !== "messages") return files;
         files.sort((a, b) => Number(b.name === "c") - Number(a.name === "c"));
+        // The scanner may use either read; both pause the same way.
+        const pausing = (file, readRows) => async () => {
+          const rows = await readRows();
+          if (file.name === "c" && sampledC === undefined) {
+            sampledC = JSON.stringify(rows);
+            // The scanner has C's old rows. A real lazy read now moves the
+            // only avatar reference from A into C, then flush rewrites A.
+            await load(db, "a");
+            await db._fileStore.flush();
+            relocated = true;
+          } else if (file.name === "a" && relocated) {
+            sampledA = JSON.stringify(rows);
+          }
+          return rows;
+        };
         return files.map((file) => ({
           ...file,
-          read: async () => {
-            const rows = await file.read();
-            if (file.name === "c" && sampledC === undefined) {
-              sampledC = JSON.stringify(rows);
-              // The scanner has C's old rows. A real lazy read now moves the
-              // only avatar reference from A into C, then flush rewrites A.
-              await load(db, "a");
-              await db._fileStore.flush();
-              relocated = true;
-            } else if (file.name === "a" && relocated) {
-              sampledA = JSON.stringify(rows);
-            }
-            return rows;
-          },
+          read: pausing(file, file.read),
+          readInBackground: pausing(file, file.readInBackground),
         }));
       };
       let deleted;
