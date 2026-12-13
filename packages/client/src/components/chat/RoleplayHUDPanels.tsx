@@ -1,4 +1,9 @@
-import { TrackerHeadTools, TrackerLockInWindowHeader, useInTrackerDrawer } from "./tracker-drawer-tools";
+import {
+  TrackerHeadTools,
+  TrackerLockInWindowHeader,
+  useInTrackerDrawer,
+  useReportTrackerEditing,
+} from "./tracker-drawer-tools";
 import {
   useCallback,
   useContext,
@@ -115,6 +120,7 @@ export function RoleplayInventoryTrackerPanel({
   // Items read as compact chips; Edit shows every item's description and location fields, the add buttons and the
   // remove buttons (always on, they filled the window with empty "Description: Description" rows).
   const [editing, setEditing] = useState(false);
+  useReportTrackerEditing(editing);
   const editLabel = localizeUi(editing ? "ui.trackerPanel.header.done" : "ui.trackerPanel.header.edit");
   const action = (
     <span className="flex items-center gap-0.5">

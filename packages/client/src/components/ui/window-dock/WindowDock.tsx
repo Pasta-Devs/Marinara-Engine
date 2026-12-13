@@ -220,6 +220,7 @@ function DockColumnView({ column }: { column: DockColumn }) {
   const { t } = useEngineTranslation();
   const ref = useRef<HTMLDivElement | null>(null);
   const resize = useRef<{ x: number; width: number; pointerId: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
 
   const setWidth = (width: number, undoable: boolean) => {
     const state = useWindowDockStore.getState();
@@ -234,6 +235,7 @@ function DockColumnView({ column }: { column: DockColumn }) {
     event.currentTarget.setPointerCapture?.(event.pointerId);
     useWindowDockStore.getState().checkpoint();
     resize.current = { x: event.clientX, width: column.width, pointerId: event.pointerId };
+    setDragging(true);
   };
   const onGripMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const session = resize.current;
@@ -242,7 +244,9 @@ function DockColumnView({ column }: { column: DockColumn }) {
     setWidth(column.side === "left" ? session.width + dx : session.width - dx, false);
   };
   const onGripUp = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (resize.current?.pointerId === event.pointerId) resize.current = null;
+    if (resize.current?.pointerId !== event.pointerId) return;
+    resize.current = null;
+    setDragging(false);
   };
   const onGripKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const grow = column.side === "left" ? "ArrowRight" : "ArrowLeft";
@@ -273,7 +277,9 @@ function DockColumnView({ column }: { column: DockColumn }) {
         aria-valuemin={DOCK_COLUMN_MIN_WIDTH}
         aria-valuemax={DOCK_COLUMN_MAX_WIDTH}
         tabIndex={0}
-        className="mari-dock-column__grip"
+        // The Library sidebar's grip (globals.css .mari-sidebar-resize), so every width handle looks the same.
+        className="mari-dock-column__grip mari-sidebar-resize"
+        data-dragging={dragging ? "" : undefined}
         onPointerDown={onGripDown}
         onPointerMove={onGripMove}
         onPointerUp={onGripUp}
