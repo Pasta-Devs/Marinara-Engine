@@ -30,6 +30,7 @@ import {
 } from "@marinara-engine/shared";
 import { ApiError, getPrivilegedActionErrorMessage } from "../../../lib/api-client";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
+import { pickFiles } from "../../../lib/pick-files";
 import { cn } from "../../../lib/utils";
 import { useBackDismiss } from "../../../hooks/use-back-dismiss";
 import { selectSettingsShown, useUIStore } from "../../../stores/ui.store";
@@ -116,36 +117,6 @@ function extensionDraft(extension: PersonalExtensionListItem): EditorDraft {
     js: extension.js,
     serverJs: extension.serverJs,
   };
-}
-
-function triggerFilePicker(options: {
-  accept?: string;
-  multiple?: boolean;
-  webkitdirectory?: boolean;
-  onSelect: (files: FileList) => void;
-}) {
-  document.querySelectorAll(".marinara-personal-extension-picker").forEach((element) => element.remove());
-  const input = document.createElement("input");
-  input.type = "file";
-  input.className = "marinara-personal-extension-picker";
-  input.style.position = "fixed";
-  input.style.inset = "0 auto auto 0";
-  input.style.opacity = "0";
-  input.style.pointerEvents = "none";
-  if (options.accept) input.accept = options.accept;
-  if (options.multiple) input.multiple = true;
-  if (options.webkitdirectory) input.setAttribute("webkitdirectory", "");
-  input.addEventListener(
-    "change",
-    () => {
-      const files = input.files;
-      if (files?.length) options.onSelect(files);
-      input.remove();
-    },
-    { once: true },
-  );
-  document.body.appendChild(input);
-  input.click();
 }
 
 function validateDraft(draft: EditorDraft) {
@@ -1010,7 +981,7 @@ function ExtensionSettings({
               <button
                 type="button"
                 onClick={() =>
-                  triggerFilePicker({
+                  pickFiles({
                     accept:
                       ".zip,.json,.css,.js,.mjs,.cjs,.server.js,.server.mjs,.server.cjs,application/zip,application/json",
                     onSelect: (files) => {
@@ -1028,7 +999,7 @@ function ExtensionSettings({
               <button
                 type="button"
                 onClick={() =>
-                  triggerFilePicker({
+                  pickFiles({
                     multiple: true,
                     webkitdirectory: true,
                     onSelect: (files) => void importFolder(files),
