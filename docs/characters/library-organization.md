@@ -34,7 +34,7 @@ When the page itself is very wide (about 2560 pixels and up with the sidebar ope
 
 ### A card's actions
 
-Hover a card and click **⋯** in its top-left corner, or right-click the card. On a touch screen, press and hold the card. The menu has:
+Hover a card and click **⋯** in its top-left corner, or right-click the card. On a touch screen, tap **⋯** in the card's top-right corner, or press and hold the card. The menu has:
 
 - **Duplicate** makes a copy of the character.
 - **Move to folder** puts the character in a folder, or takes it out with **No folder**.

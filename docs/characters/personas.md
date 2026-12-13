@@ -73,7 +73,7 @@ The persona editor works like the [Character Editor](creating-and-editing-charac
 | **Colors**                           | Name, dialogue and message box colors. See [Character Colors and Roleplay Stats](colors-and-stats.md).                                                                                                                                                                                                                                                   |
 | **Roleplay stats** and **Game Mode** | Status bars, RPG attributes and Game Mode blocks. See [Roleplay stats and Game Mode](#roleplay-stats-and-game-mode) below.                                                                                                                                                                                                                               |
 
-**Details** (its section is titled **Metadata**) shows:
+**Details** shows:
 
 - **Persona ID**, with **Copy**.
 - The avatar crop.

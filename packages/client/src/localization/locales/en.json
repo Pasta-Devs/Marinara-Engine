@@ -7040,7 +7040,7 @@
   "guideQuests.dk1.more": "Give a character a coloured name in Creator's Notes and turn on Exclusive.",
   "guideQuests.dk1.note": "A style block in a card's Creator's Notes restyles that character's messages: name colour, bubble, font, even the background. It's off until you pick a Card theming mode in Chat settings, Characters (Party in Game): Exclusive (each character's CSS touches only their own messages, best for groups) or Chat (reaches the whole chat area, best for one-on-one). @chat-mode rules aim at one mode. Scripts and anything outside the chat are stripped.",
   "guideQuests.dk1.title": "Card CSS in Creator's Notes",
-  "guideQuests.dk2.more": "Add an alternate backstory and use it in one chat.",
+  "guideQuests.dk2.more": "Add an alternate backstory and use it in one chat. No Backstory yet? Click + Backstory at the end of the Card section first.",
   "guideQuests.dk2.note": "One card, a different description, backstory or look in chosen chats (a \"Young\" version, an AU). Better than copying the card, because fixes to the original reach every chat.",
   "guideQuests.dk2.title": "Card field alternates",
   "guideQuests.dk3.more": "Add a one-line Post-History Instruction to a character.",

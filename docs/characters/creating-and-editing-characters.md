@@ -50,7 +50,7 @@ Below them, **On this card** lists the parts the card uses: always **Card** (wit
 
 While you type a tag in **+ tag**, tags your library already uses and that match show under it: click one (or press <kbd>↓</kbd> and <kbd>Enter</kbd>) to add it as it is spelled. A tag typed in other letter case than an existing one takes the existing spelling.
 
-On a tablet or a narrow window, the picture is small and sits beside the comment, creator line and tags, with **Crop**, **Generate** and **Replace** under it. On a phone, tap the picture to show **Crop**, **Generate** and **Replace**; they are also in the **⋯** menu as **Crop picture**, **Generate picture** and **Replace picture**. The parts of the card are one row of buttons you can scroll sideways, and the **+** parts another, so the first field is near the top of the screen.
+On a tablet or a narrow window, the picture is small and sits beside the comment, creator line and tags, with **Crop**, **Generate** and **Replace** under it. On a phone, **Crop**, **Generate** and **Replace** are small icon buttons under the picture (point at or long-press one for its name); they are also in the **⋯** menu at the top right as **Crop picture**, **Generate picture** and **Replace picture**. The parts of the card are one row of buttons you can scroll sideways, and the **+** parts another, so the first field is near the top of the screen.
 
 ### The Inspector on a very wide window
 
@@ -90,7 +90,7 @@ A persona's **Images** has the same parts except **Selfie instructions**.
 
 ## Details
 
-**Details** (its section is titled **Metadata**) holds identity and organization details. They help you sort, share and track a card. Most are not sent to the AI.
+**Details** holds identity and organization details. They help you sort, share and track a card. Most are not sent to the AI.
 
 - **Character ID**. Read-only. It appears after the card is saved. Click **Copy** to copy it.
 - **Name**. The display name. It is `{{char}}` in prompts, a placeholder that Marinara replaces with the character's name.
@@ -107,7 +107,7 @@ The **Version history** panel is also here. See [Version history](#version-histo
 
 ## Card
 
-**Card** is the main writing workspace. **Description** and **Dialogue & greetings** are always shown. The other fields start as **+** buttons under them (**Summary**, **Personality**, **Backstory**, **Appearance**, **Scenario**, **Public summary** and **Example dialogue**); click one to add the field. Each field shows an estimated token count.
+**Card** is the main writing workspace. **Description** and **Dialogue & greetings** are always shown. The other fields start as **+** buttons in one row at the end of the **Card** section, below the last field: **+ Summary**, **+ Personality**, **+ Backstory**, **+ Appearance**, **+ Wardrobe**, **+ Scenario**, **+ Public summary** and **+ Example dialogue**. A field that already holds text shows as a field instead. Click one to add the field. Each field shows an estimated token count.
 
 | Field              | What to write                                                    | Sent to the AI                            |
 | ------------------ | ---------------------------------------------------------------- | ----------------------------------------- |
@@ -218,7 +218,7 @@ The **Regex Scripts** section holds find-and-replace scripts for this one charac
 
 ## Use an alternate field in selected chats
 
-An alternate field gives the same character a different description, appearance, backstory or other detail in chosen chats, while everyone else keeps the original. Each of the eight card fields has **Add alternate field** below it.
+An alternate field gives the same character a different description, appearance, backstory or other detail in chosen chats, while everyone else keeps the original. Each of the eight card fields has **Add alternate field** below it. A field you have not added yet has none: click its **+** button at the end of the **Card** section first (for example **+ Backstory**).
 
 1. Click **Add alternate field** under the field you want to vary. Marinara copies the field's text into a new alternate.
 2. Optional: click its title, such as **Backstory alternate 1**, and type a name such as `Young`. Names are up to 60 characters. Leave the name empty to keep the numbered title.
