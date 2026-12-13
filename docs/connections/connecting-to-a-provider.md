@@ -25,7 +25,7 @@ Most services ask you to sign up, and some ask you to add credit, before a key w
 1. Open **Library → Connections**. (Click **Library** at the top right, then **Connections**. Or press <kbd>Ctrl</kbd>+<kbd>K</kbd> and type `connections`. On a phone or tablet, tap the title in the top bar to search.)
 2. Click **New connection**. At the top, choose where the model runs:
    - **Online service**: a hosted service such as OpenAI, Anthropic, Google or OpenRouter, with its key. This guide follows this choice.
-   - **Proxy**: an OpenAI-compatible address, such as a proxy someone shared with you. See [Adding a proxy](#adding-a-proxy).
+   - **Proxy**: any OpenAI-compatible address (a custom URL), such as a proxy someone shared with you or a service that is not in the list. Your own OpenAI-compatible address goes here even if it is not really a proxy. See [Adding a proxy](#adding-a-proxy).
    - **On this computer**: a server you run, such as Ollama or LM Studio. See [Connecting a Local or Self-Hosted Model](local-self-hosted.md).
 
    Marinara remembers your choice on this device. The first time, it opens on **Proxy**, or on **Online service** if you have no chat connection yet.
@@ -50,7 +50,7 @@ If it did not work:
 
 ### Adding a proxy
 
-A proxy is a server that passes your requests on to a model, such as a reverse proxy a community runs. Most proxies accept the OpenAI request format.
+A proxy is a server that passes your requests on to a model, such as a reverse proxy a community runs. Most proxies accept the OpenAI request format. Use the **Proxy** tab for any OpenAI-compatible address, too: a gateway, a hosted service that is not in the list, or a custom URL someone gave you.
 
 1. In **Library → Connections**, click **New connection**, then **Proxy**.
 2. Type the proxy's address in **Server address**, such as `https://proxy.example.com/v1`.
@@ -63,12 +63,12 @@ A proxy that only speaks Claude's or Gemini's format is set up under **Online se
 
 ### Optional connection fields
 
-Click **More options** on the key step to see these fields. Leave them empty unless you need them.
+Leave these empty unless you need them. The name is the window's title on the key step: click it to change it. The rest are under **More options** on the key step.
 
-- **Name (optional)**: the name shown on the Connections page. Empty means the service's name, or for an OpenAI-compatible address under **Proxy**, the address itself (such as `127.0.0.1:5001`). A second connection for the same service gets the last 4 characters of its key, such as `OpenAI · …a1b2`.
-- **Address**: where Marinara sends requests. Marinara uses the service's own address when it is empty. Fill it in only for a proxy, a gateway, or a server you run. Services that sign in on your computer do not show it. For a service that uses the OpenAI chat format, a full address ending in `/chat/completions` also works. Marinara uses the part before it for every request.
+- **Name (optional)**: the name shown on the Connections page. It is the title at the top of the window; type over it. Empty means the service's name, or for an OpenAI-compatible address under **Proxy**, the address itself (such as `127.0.0.1:5001`). A second connection for the same service gets the last 4 characters of its key, such as `OpenAI · …a1b2`.
+- **Address**: where Marinara sends requests. Only a service picked under **Online service** has it under **More options**; under **Proxy** and **On this computer** it is the **Server address** field at the top. Marinara uses the service's own address when it is empty. Fill it in only for a proxy, a gateway, or a server you run. Services that sign in on your computer do not show it. For a service that uses the OpenAI chat format, a full address ending in `/chat/completions` also works. Marinara uses the part before it for every request.
 - **Requests per minute**: slows Marinara down on this connection. Empty means no limit. Allowed values are 1 to 600.
-- **Parallel jobs**: how many requests run at the same time. Empty means no limit, except for an OpenAI-compatible connection on your own computer or home network (or one marked self-hosted), where empty means two at a time. Allowed values are 1 to 16. In **Edit connection** the same setting is called **Parallel requests**. When requests wait for a slot, they go in task order: agents that run before the reply, then the reply, then agents beside or after it, then everything else. With two or more, the reply always finds a slot free.
+- **Parallel requests**: how many requests run at the same time. Empty means no limit, except for an OpenAI-compatible connection on your own computer or home network (or one marked self-hosted), where empty means two at a time. Allowed values are 1 to 16. When requests wait for a slot, they go in task order: agents that run before the reply, then the reply, then agents beside or after it, then everything else. With two or more, the reply always finds a slot free.
 
 Some services use a sign-in on your computer instead of a key. They show a **Sign in** tag and have no key field. See [Claude, ChatGPT, and Grok Subscription Connections](subscription-clis.md). For a server on your own computer, see [Connecting a Local or Self-Hosted Model](local-self-hosted.md). After a failed test, **Continue anyway** appears. It saves the connection without a passing test.
 
@@ -141,11 +141,11 @@ A feature that cannot work without a kind of model shows a **Needs an image mode
 
 ## Choosing a model for one chat
 
-A new chat uses your **Main** model. To give one chat a different model, click the model button in the chat input (the link icon, labeled with the current model), or use the **Model** field in **Chat settings → Connection**. Both open **Model for this chat**:
+A new chat uses your **Main** model. To give one chat a different model, click the model button in the chat input (the chip icon; point at it to see the current model), or use the **Model** field in **Chat settings → Connection**. Both open **Model for this chat**:
 
-- **Now** shows the model the chat uses. **This chat only** means the chat has its own pick. **same as Main** means it uses Main.
+- **Now** shows the model the chat uses. **Now · this chat only** means the chat has its own pick. **Now · same as Main** means it uses Main.
 - **Recent** and **Starred** list your models by connection.
-- **Search models or paste an ID…** searches every connection. **Browse** opens one connection's full list.
+- **Search all connections or paste a model ID…** searches every connection. **Browse** opens one connection's full list.
 - **Same as Main** clears the chat's own pick. **Shuffle** picks a different model each time.
 
 A pick changes only that chat. A model you pick from a connection's full list (**All models**) is not added to your models: the chat just uses it. Star it to add it to your models. The message after a pick offers **Make it my Main model** and **Undo**. To stop it, turn off **Settings → Chatting → Message info → Show model switch notice**. In Game Mode the field is labeled **Game Master model**.

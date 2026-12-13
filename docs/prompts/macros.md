@@ -65,7 +65,7 @@ The Phonetic name field has two jobs. It sets how the name is pronounced by text
 
 ### Reference another card by its ID
 
-To reference another character, copy that card's ID and place it directly inside double braces, such as `{{V1StGXR8_Z5jdHi6B-myT}}`. Do not include literal `<` or `>` characters. Marinara replaces the macro with the character's name. In Roleplay chats that use a prompt preset, it also adds the referenced card to the system prompt, at the preset's **ID Macro Cards** marker when it has one. In other chats the macro only becomes the name. This works in chat messages, prompt fields, and **Author's Notes**, and in Roleplay chats with a preset also in activated lorebook entries.
+To reference another character, copy that card's ID and place it directly inside double braces, such as `{{V1StGXR8_Z5jdHi6B-myT}}`. Do not include literal `<` or `>` characters. Marinara replaces the macro with the character's name. In Roleplay chats that use a prompt preset, it also adds the referenced card to the system prompt, at the preset's **ID macro cards** marker when it has one. In other chats the macro only becomes the name. This works in chat messages, prompt fields, and **Author's Notes**, and in Roleplay chats with a preset also in activated lorebook entries.
 
 Add a dot and a word after the ID to choose what the macro gives:
 
@@ -101,10 +101,10 @@ These four macros only work in Conversation Mode. In every other mode they alway
 
 | Macro | Resolves to |
 | --- | --- |
-| `{{convo_display}}` | The character's **Convo Display Name**, or the card name when it is empty. |
-| `{{char_about}}` | The character's current **About Me** (the per-chat override if set, else the card default). |
+| `{{convo_display}}` | The character's **Convo display name**, or the card name when it is empty. |
+| `{{char_about}}` | The character's current **About me** (the per-chat override if set, else the card default). |
 | `{{persona_about}}` | Your persona's current About Me. |
-| `{{convo_behavior}}` | The character's **Convo Behavior** text, but only when its insertion setting is set to place it at this macro. |
+| `{{convo_behavior}}` | The character's **Convo behavior** text, but only when its insertion setting is set to place it at this macro. |
 
 You edit these fields in the **Convo profile** part of the **Character Editor** and the **Persona Editor**. For the full setup, see [Conversation Mode Profiles](../conversation/profiles.md).
 
@@ -144,11 +144,11 @@ The value of `{{lastGenerationType}}` is a plain label. Example values seen in t
 
 `{{gameStoryboardKeyframeCount}}` is supplied to Game Mode GM prompts, including the built-in **Storyboard Game Prompt**. It is a narrative target, not a demand for exactly that many paragraphs. The storyboard planner still returns fewer shots when a turn does not contain enough distinct visual moments.
 
-The `{{agent::TYPE}}` macro inserts the saved output of an agent (a background helper that fills in things like a scene tracker). The easiest way to add it is inside the **Preset Editor**: click **Add Section**, open the **Agent Sections** group, and pick an agent. Marinara creates a section that already contains the right `{{agent::TYPE}}` tag. This macro is resolved last, so agent text cannot inject more macros into your prompt.
+The `{{agent::TYPE}}` macro inserts the saved output of an agent (a background helper that fills in things like a scene tracker). The easiest way to add it is inside the **Preset Editor**: click **Add section**, open the **Agent sections** group, and pick an agent. Marinara creates a section that already contains the right `{{agent::TYPE}}` tag. This macro is resolved last, so agent text cannot inject more macros into your prompt.
 
 In an agent's **Prompt Template**, `{{agent::TYPE}}` inserts the saved state of a tracker that is active in the chat: `world-state`, `character-tracker`, `persona-stats`, `quest`, `custom-tracker`, `inventory-tracker` or `beholder`. It is the same text that tracker's section adds to a preset, except that with a Markdown preset it leaves out the line telling the narrator not to re-describe the state. On a normal reply, the agent sees the state from before that reply. When you re-run a post-processing agent on a message, it sees the state saved on that message.
 
-An agent's own type inserts its last output only when **Previous output** is on under **Context Sources**. Other agent types insert nothing in an agent's prompt, and agents with the **Character Activity** result type do not read tracker state. Naming the agent's own type inside a decision statement is not supported: decisions are planned once for all agents, so that statement can go unanswered and read as no.
+An agent's own type inserts its last output only when **Previous output** is on under **Context Sources**. Other agent types insert nothing in an agent's prompt, and agents with the **Character activity** result type do not read tracker state. Naming the agent's own type inside a decision statement is not supported: decisions are planned once for all agents, so that statement can go unanswered and read as no.
 
 ## Lorebook Outlet macros
 

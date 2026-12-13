@@ -38,15 +38,17 @@ http://127.0.0.1:7860
 
 `127.0.0.1` means this device. `7860` is the default port, the number the app listens on. The launchers (the scripts that start Marinara) also let other devices on your network reach it, but they stay blocked until you set a login. A Docker or Podman install only answers on this device until you change its port line; see [Containers](installation/containers.md#open-marinara-from-another-device).
 
-## Open Marinara on your phone
+## Open Marinara on your phone (same Wi-Fi)
 
-1. Install and start Marinara on a computer, home server or Android phone.
-   With Docker or Podman, first follow [Open Marinara from another device](installation/containers.md#open-marinara-from-another-device).
-2. Set a login there. See [Remote Access](REMOTE_ACCESS.md#option-1-login-recommended).
-3. Find that device's IP address. The [FAQ](FAQ.md#how-do-i-access-marinara-engine-from-my-phone-or-another-device) shows how.
-4. On your phone, open `http://` followed by the IP address and `:7860`.
+This is the common case: Marinara runs on a computer at home, and you want it on a phone or tablet on the same Wi-Fi.
 
-For an iPhone, see [iOS and iPadOS](installation/ios-pwa.md).
+1. Start Marinara on the computer with its launcher: `start.bat`, `start.sh`, `start-termux.sh` or the Windows installer. The launchers let other devices connect. If you run `pnpm start` instead, first add `HOST=0.0.0.0` to the `.env` file. For Docker or Podman, first follow [Open Marinara from another device](installation/containers.md#open-marinara-from-another-device).
+2. Set a login. On the computer, open `http://localhost:7860`, go to **Settings → Advanced → Access** and set a username and password under **Remote login**. (Or open Marinara on the phone: the page that blocks it takes the one-time setup code from the server log.)
+3. Find the computer's local IP address. On Windows, run `ipconfig` and read **IPv4 Address**. On macOS or Linux, run `hostname -I`. It looks like `192.168.1.50`.
+4. On the phone, connected to the same Wi-Fi, open `http://192.168.1.50:7860` in a browser. Use your own address, and your `PORT` if you changed it.
+5. Sign in with your username and password. The browser stays signed in.
+
+Away from home, or on another network? Use Tailscale: see [Connect from anywhere with Tailscale](REMOTE_ACCESS.md#connect-from-anywhere-with-tailscale). For an iPhone, see [iOS and iPadOS](installation/ios-pwa.md). If the page does not load, see [Troubleshooting](TROUBLESHOOTING.md).
 
 ## After you install
 

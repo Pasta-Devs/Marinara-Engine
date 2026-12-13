@@ -4,7 +4,7 @@ The **Gallery**, part of the **Images** tab in the character and persona editors
 
 ## Find the Gallery
 
-Every character and persona has its own gallery. Open the character in the Character Editor or the persona in the Persona Editor, click the **Images** tab, then **Gallery** at the top of it. A character's gallery is titled **Character Gallery**, and a persona's is **Persona Gallery**. They work the same way.
+Every character and persona has its own gallery. Open the character in the Character Editor or the persona in the Persona Editor, click the **Images** tab, then **Gallery** at the top of it. A character's gallery is titled **Character gallery**, and a persona's is **Persona gallery**. They work the same way.
 
 The Gallery has two sub-tabs:
 
@@ -123,7 +123,7 @@ Any image in a character's Gallery can show inside chat text: a greeting, an exa
 
 It works in:
 
-- **First Message**, **Alternate Greetings** and **Example Dialogue** on the character card. The field's Markdown preview shows the image while you edit.
+- **First Message**, **Alternate greetings** and **Example Dialogue** on the character card. The field's Markdown preview shows the image while you edit.
 - Any message a character sends, in Roleplay and Conversation mode.
 - Group chats. In a multi-speaker reply, `self` resolves for each speaker. If the speaker's gallery lacks the file, Marinara checks the other characters in the chat, in chat order. If two characters have the same filename, the speaker's own image wins.
 
@@ -137,9 +137,9 @@ A full link holds the character's internal id, and ids are regenerated when a ch
 
 ### Save web images from greetings
 
-Many cards show images from other websites in their greetings, and those links can break. When **First Message** or **Alternate Greetings** show web images, **Dialogue & Greetings** has a **Save images locally** button.
+Many cards show images from other websites in their greetings, and those links can break. When **First Message** or **Alternate greetings** show web images, **Dialogue & greetings** has a **Save images locally** button.
 
-1. Open the **Card** tab and find **Dialogue & Greetings**.
+1. Open the **Card** tab and find **Dialogue & greetings**.
 2. Click **Save images locally**. Marinara downloads the images into the Gallery and swaps each link for a `card://self/gallery/...` reference.
 3. Click **Save** to keep the new links.
 

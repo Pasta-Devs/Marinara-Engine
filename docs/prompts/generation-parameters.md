@@ -7,7 +7,7 @@ Generation parameters are the settings that control how the model writes each re
 | What | Where |
 | --- | --- |
 | Starting values for a preset | **Presets**, open a preset, **Parameters** tab |
-| Values saved on a model | **Library → Connections**, open the model, **Default chat parameters** section, then turn on **Use custom defaults for this model** |
+| Values saved on a model | **Library → Connections**, open the model, **Default chat parameters** under **Parameters**, then turn on **Use custom defaults for this model** |
 | Overrides for one chat | **Chat settings**, **Advanced parameters** section |
 
 Presets do not set context or output token limits. Set the context window in **Connections**, and output limits in **Connections** or **Advanced parameters**. Older preset files still load, but their saved token limits are ignored. The built-in **Marinara's Universal Preset** contributes no generation parameters.
@@ -16,7 +16,7 @@ To override parameters for one chat:
 
 1. Open the chat.
 2. Open **Chat settings**.
-3. Find **Advanced parameters** and click it to expand it.
+3. Find **Advanced parameters** and click it to expand it. On a phone or tablet, tap **All settings**, then **Advanced parameters**, which opens as its own page.
 4. Find the parameter, for example **Temperature**, and type a new value.
 5. Check the small switch beside its name. If it is off, turn it on. A parameter whose switch is off is not sent, so your change does nothing (see [The Send switch](#the-send-switch)).
 
@@ -102,7 +102,7 @@ A value still shows in the box when its Send switch is off. It is not sent until
 
 **Assistant Reasoning Prefill** is optional hidden text added at the start of the AI's reasoning, before the visible reply. Use it only with models that support a separate reasoning prefill, such as Kimi K3. It can be used with **Assistant Prefill**.
 
-**Thinking Tags** tell Marinara how a model marks its hidden reasoning in plain text, so it can hide that reasoning behind **View model thoughts**. Write one wrapper per line, with a slot in the middle for the hidden text. Common wrappers such as think, thinking, thought, pipe, channel and bracket pairs are already recognized. You need this only for an unusual wrapper.
+**Thinking tags** tell Marinara how a model marks its hidden reasoning in plain text, so it can hide that reasoning behind **View model thoughts**. Write one wrapper per line, with a slot in the middle for the hidden text. Common wrappers such as think, thinking, thought, pipe, channel and bracket pairs are already recognized. You need this only for an unusual wrapper.
 
 ## Custom Parameters
 
@@ -124,7 +124,7 @@ A custom endpoint, and a server on your computer or network, also shows **Sample
 
 ## Service Tier
 
-**Service Tier** appears only when the chat's connection uses OpenRouter or NanoGPT. It picks how the service routes your request. **Default** sends no tier. **Flex** can be cheaper and slower. **Priority** can be faster and cost more.
+**Service tier** appears only when the chat's connection uses OpenRouter or NanoGPT. It picks how the service routes your request. **Default** sends no tier. **Flex** can be cheaper and slower. **Priority** can be faster and cost more.
 
 ## Context message limit
 
@@ -180,7 +180,7 @@ If it did not work: when captioning fails, because the captioning connection is 
 
 ## Save as connection default
 
-At the bottom of **Advanced parameters**, **Save as connection default** writes your current values onto the connection. New chats that use that connection then start from them. It appears only for a saved, normal connection. It is hidden for the random pool and the built-in model.
+At the bottom of **Advanced parameters**, **Save as connection default** writes your current values onto the connection. New chats that use that connection then start from them. It appears only when the chat has its own model on a saved, normal connection. It is hidden when the chat uses **Same as Main** (set the default on the Main model in **Connections** instead), for the random pool and for the built-in model.
 
 **Reset to defaults** clears every per-chat change and returns the chat to its inherited settings. Inherited Send switches follow the selected connection. A Send switch you changed yourself stays a chat override until you reset it.
 

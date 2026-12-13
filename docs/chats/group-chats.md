@@ -129,6 +129,6 @@ A hint under the setting tells you when something is missing: no Decision model 
 - **The narrator stays active.** The appointed Narrator is never turned off.
 - **No answer keeps the list.** In **Decision model** mode, if the model gives no answer, the Character Tracker's last scene is used when there is one. This also covers a model that thinks first, unless **Also gate agents that run before the reply** is on, and a cast too big for the Decision model's input. With no answer from either, the list stays as it is.
 - **Nobody active is ignored.** A result that would turn everyone off is not applied.
-- **A Character Activity agent wins.** A chat with a custom agent using the **Character Activity** result type keeps that agent in charge.
+- **A Character Activity agent wins.** A chat with a custom agent using the **Character activity** result type keeps that agent in charge.
 
-The Character Tracker writes its own name for each character. Marinara matches it to a card by card id, then name, then the **Other names** on the card's **Metadata** tab. A tracker list that names none of the chat's characters keeps the current list. Automation runs before every reply, swipe and regenerate, and skips **Continue** and impersonation. The setting is saved in chat setups. Pins stay with the one chat.
+The Character Tracker writes its own name for each character. Marinara matches it to a card by card id, then name, then the **Other names** in the card's **Details** section. A tracker list that names none of the chat's characters keeps the current list. Automation runs before every reply, swipe and regenerate, and skips **Continue** and impersonation. The setting is saved in chat setups. Pins stay with the one chat.

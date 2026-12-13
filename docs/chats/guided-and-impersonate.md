@@ -127,7 +127,7 @@ To go back to the default, type `/impersonate_prompt reset`. The alias is `/imp_
 
 Quick replies add one-click **Send** alternatives, so you do not need to type a slash command.
 
-Quick replies are on by default, with all three actions. To change them:
+Quick replies are on by default, with all three actions you can pick in Settings. In a Roleplay chat the menu shows four, because **Impersonate** brings its partner (**Impersonate as draft** or **Impersonate and post**). To change them:
 
 1. Open **Settings → Chatting → Message box**.
 2. Turn **Quick replies** off to hide the button, or expand it to pick which actions appear.

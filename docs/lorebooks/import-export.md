@@ -40,7 +40,7 @@ An imported lorebook works with keywords right away. If you use semantic search,
 
 1. In **Library → Lorebooks**, click a lorebook to open it.
 2. Click **Export** at the top of the lorebook page.
-3. In the **Export Lorebook** window, pick a format. Your browser downloads the file.
+3. In the **Export lorebook** window, pick a format. Your browser downloads the file.
 
 | Format | What you get | Use it for |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Lorebook Token Budgets and Recursion
 
-Budgets limit how much lorebook text reaches the AI, so lorebooks do not crowd out the chat. This guide covers each lorebook's **Token Budget** and **Entry Limit**, the chat's **Lorebook token budget**, how Marinara trims entries, and **Recursive** scanning.
+Budgets limit how much lorebook text reaches the AI, so lorebooks do not crowd out the chat. This guide covers each lorebook's **Token Budget** and **Entry limit**, the chat's **Lorebook token budget**, how Marinara trims entries, and **Recursive** scanning.
 
 Tokens are small pieces of text that models count. A model's context window is how much text it can read at once, counted in tokens. Lorebook text shares that window with the rest of the prompt.
 
@@ -20,9 +20,9 @@ Marinara applies two budgets every time it builds a prompt. An entry is skipped 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | **Token Budget** | 2048 | The most tokens this lorebook adds in one reply. 0 means unlimited. |
-| **Entry Limit** | 100 | The most entries this lorebook adds in one reply. Range 1 to 1000. |
+| **Entry limit** | 100 | The most entries this lorebook adds in one reply. Range 1 to 1000. |
 
-**Entry Limit** counts entries, not tokens. A lorebook stops adding entries when it reaches either limit.
+**Entry limit** counts entries, not tokens. A lorebook stops adding entries when it reaches either limit.
 
 For example, with a **Token Budget** of 2048, a single 3000-token entry can never be added. Lower a budget if a lorebook takes too much space. Raise it if important entries keep being skipped.
 
@@ -83,7 +83,7 @@ Each entry also has three switches under **Behavior** in its panel that decide h
 
 So with **Recursive** on, nothing chains until you turn **Prevent recursion** off on at least one entry. Entries imported from SillyTavern keep the recursion settings they had there. In the classic layout, each entry has one **Recursion** switch instead, off by default, which is the opposite of **Prevent recursion**. See [Lorebook Entries: Keys, Position, and Timing](entries.md#groups-filters-and-other-options).
 
-Recursion does not bypass budgets. Entries found by a recursive pass count against the **Token Budget**, the **Entry Limit** and the chat's **Lorebook token budget**.
+Recursion does not bypass budgets. Entries found by a recursive pass count against the **Token Budget**, the **Entry limit** and the chat's **Lorebook token budget**.
 
 ## Related guides
 

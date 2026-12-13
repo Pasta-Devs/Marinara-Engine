@@ -168,7 +168,7 @@ Professor Mari sends about 15,000 tokens (her instructions and tools) before you
 
 ### Thinking models
 
-Marinara hides a model's reasoning behind **View model thoughts** when it comes as `reasoning_content` or inside `<think>`, `<thinking>` or `<thought>` tags, or Gemma's channel markers. Add other wrappers under **Thinking Tags** in **Advanced parameters**. **Reasoning Effort: Off** sends `reasoning_effort: "none"` and `chat_template_kwargs: {"enable_thinking": false}`, which turns thinking off in Qwen 3 and similar chat templates. Other levels are not sent to a model on your own server, apart from a few families that take one wherever they run (such as Kimi K3 and OpenAI's GPT-5 and later), so **Advanced parameters** shows Reasoning Effort as not sent.
+Marinara hides a model's reasoning behind **View model thoughts** when it comes as `reasoning_content` or inside `<think>`, `<thinking>` or `<thought>` tags, or Gemma's channel markers. Add other wrappers under **Thinking tags** in **Advanced parameters**. **Reasoning Effort: Off** sends `reasoning_effort: "none"` and `chat_template_kwargs: {"enable_thinking": false}`, which turns thinking off in Qwen 3 and similar chat templates. Other levels are not sent to a model on your own server, apart from a few families that take one wherever they run (such as Kimi K3 and OpenAI's GPT-5 and later), so **Advanced parameters** shows Reasoning Effort as not sent.
 
 ### Marinara in Docker
 

@@ -2,7 +2,7 @@
 
 A preset is a saved blueprint for the prompt, the text Marinara sends to the model for each reply. It decides what goes in and in what order: your instructions, the character card, your persona, the chat history, lorebook entries and more. Use the **Preset Editor** to build one, then assign it to a chat.
 
-Presets build the prompt in **Roleplay** chats. **Conversation** and **Game** chats use a single prompt box instead (see [Conversation and Game chats](#conversation-and-game-chats)). Presets need no API key, but you still need a working connection to send the prompt. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
+Presets build the whole prompt from Sections in **Roleplay** chats. **Conversation** and **Game** chats use a preset too, but only for one prompt text: its Conversation prompt or Game prompt (the **Conversation Mode** and **Game Mode** boxes in the editor), plus its **Parameters**. That is the **Preset** you pick when you start a Conversation. See [Conversation and Game chats](#conversation-and-game-chats). Presets need no API key, but you still need a working connection to send the prompt. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
 ## Assign a preset to a chat
 
@@ -19,7 +19,7 @@ From **Chat settings**:
 1. Open the chat, then **Chat settings**.
 2. Find **Prompt preset** and pick a preset from the dropdown.
 
-If the preset has variables, the **Configure Preset Variables** window opens. See [Preset Variables](preset-variables.md). Switching presets clears earlier variable choices.
+If the preset has variables, the **Configure preset variables** window opens. See [Preset Variables](preset-variables.md). Switching presets clears earlier variable choices.
 
 ## Create a preset
 
@@ -88,7 +88,7 @@ The editor's left column lists the preset's pages under **Preset**, and below th
 
 - **Name** is the title in the **Presets** panel.
 - **Description** is a short summary.
-- **Wrap Format** controls how sections are formatted (see [Wrap formats](#wrap-formats)).
+- **Wrap format** controls how sections are formatted (see [Wrap formats](#wrap-formats)).
 - **Author** is an optional creator name, useful when you share a preset.
 - **Tags** sort presets for the **Tags** filter on the Presets page. Type a tag and press Enter, or click a tag's **×** to remove it.
 
@@ -156,13 +156,13 @@ Five rarer markers:
 - **Current Scene Summary** and **Recalled Scenes** place the summaries that Advanced Memory Recall makes. Without a **Recalled Scenes** marker, they appear before the chat history. See [Memory](../agents/memory.md).
 - **Others' Public summaries** places the other characters' Public summaries in a group Roleplay chat in Individual mode with **Others' Public summaries** on. Put it next to **Character Info** or **Persona** to keep the cast together. Without this marker, or with it hidden, they go right after the first system message. See [Group Chats](../chats/group-chats.md).
 - **Current Wardrobe** places the note on what this chat has everyone wear. Without this marker, it goes right after the chat history. Hide the marker to leave the note out. See [Creating and Editing Characters](../characters/creating-and-editing-characters.md).
-- **ID Macro Cards** places character cards that you pull into a prompt by typing a character's card ID in double braces. Without this marker, they go at the default place. See [Prompt Macros](macros.md).
+- **ID macro cards** places character cards that you pull into a prompt by typing a character's card ID in double braces. Without this marker, they go at the default place. See [Prompt Macros](macros.md).
 
 Without an enabled **Dialogue Examples** marker, non-empty example dialogue is added to **Character Info** after the scenario, in the preset's wrap format. Add the marker to choose the placement. Marinara never includes it twice.
 
 If your chat has active lorebooks but the preset has no lorebook marker, a warning says: "Add a lorebook marker when this preset should receive active lorebook entries." Add one so the entries reach the model. See [Lorebooks Overview](../lorebooks/overview.md).
 
-If you have custom agents with "inject as section" turned on, the add menu shows **Agent Sections**. Each inserts that agent's latest output, and you can add your own instructions around it.
+If you have custom agents with "inject as section" turned on, the add menu shows **Agent sections**. Each inserts that agent's latest output, and you can add your own instructions around it.
 
 ### Edit a section
 
@@ -197,7 +197,7 @@ Each section has a **Position** in its editor.
 
 ## Wrap formats
 
-**Wrap Format** on the **Overview** page sets how each section is wrapped.
+**Wrap format** on the **Overview** page sets how each section is wrapped.
 
 | Format | Result |
 | --- | --- |
@@ -211,7 +211,7 @@ To send one **Prompt Block** without its tag or heading, expand it and turn on *
 
 ## Conversation and Game chats
 
-These chats do not build a prompt from Sections. They use one mode prompt. In **Chat settings**, the **Prompt preset** section has a **Prompt source** dropdown with your presets. It starts on **Default conversation prompt** or **Default game prompt**, or says **No presets available** when you have none. In the **Presets** panel, the assign button shows "Prompt presets are not available in conversation mode."
+These chats do not build a prompt from Sections. They use one mode prompt, taken from the preset's **Conversation Mode** or **Game Mode** box, or the built-in prompt when that box is empty. The **Preset** picker on the New Conversation screen chooses it, and you can change it later in Chat settings. In **Chat settings**, the **Prompt preset** section has a **Prompt source** dropdown with your presets. It starts on **Default conversation prompt** or **Default game prompt**, or says **No presets available** when you have none. In the **Presets** panel, the assign button shows "Prompt presets are not available in conversation mode."
 
 Below the dropdown, a badge shows where the prompt comes from.
 

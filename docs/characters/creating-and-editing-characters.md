@@ -50,7 +50,7 @@ Below them, **On this card** lists the parts the card uses: always **Card** (wit
 
 While you type a tag in **+ tag**, tags your library already uses and that match show under it: click one (or press <kbd>↓</kbd> and <kbd>Enter</kbd>) to add it as it is spelled. A tag typed in other letter case than an existing one takes the existing spelling.
 
-On a tablet or a narrow window, the picture is small and sits beside the comment, creator line and tags, with **Crop**, **Generate** and **Replace** under it. On a phone, tap the picture to show **Crop**, **Generate** and **Replace**; they are also in the **⋯** menu as **Crop picture**, **Generate picture** and **Replace picture**. The parts of the card are one row of buttons you can scroll sideways, and the **+** parts another, so the first field is near the top of the screen.
+On a tablet or a narrow window, the picture is small and sits beside the comment, creator line and tags, with **Crop**, **Generate** and **Replace** under it. On a phone, **Crop**, **Generate** and **Replace** are small icon buttons under the picture (point at or long-press one for its name); they are also in the **⋯** menu at the top right as **Crop picture**, **Generate picture** and **Replace picture**. The parts of the card are one row of buttons you can scroll sideways, and the **+** parts another, so the first field is near the top of the screen.
 
 ### The Inspector on a very wide window
 
@@ -90,7 +90,7 @@ A persona's **Images** has the same parts except **Selfie instructions**.
 
 ## Details
 
-**Details** (its section is titled **Metadata**) holds identity and organization details. They help you sort, share and track a card. Most are not sent to the AI.
+**Details** holds identity and organization details. They help you sort, share and track a card. Most are not sent to the AI.
 
 - **Character ID**. Read-only. It appears after the card is saved. Click **Copy** to copy it.
 - **Name**. The display name. It is `{{char}}` in prompts, a placeholder that Marinara replaces with the character's name.
@@ -98,8 +98,8 @@ A persona's **Images** has the same parts except **Selfie instructions**.
 - **Creator**. Who made the card, for credit when you share it.
 - **Version**. The card's version number, such as `1.0`, which goes out with exported cards (Chub shows it). A new card starts at `1.0`. You can type a number yourself at any time. With the **Version history** switch on, the number goes up one step (1.0 → 1.1) only when you use **Save version** at the top of the editor. **Save** keeps the number. Nothing else changes it: not creating the card or setting its first picture, not edits saved from a chat's card editor, not agents, Professor Mari, imports or exports. Version history keeps earlier versions only while this switch is on. With the switch off, the number stays as it is and **Save version** is hidden.
 - **Talkativeness**. A slider from 0 to 100 percent. It sets how often this character speaks in group chats. The default is 50 percent.
-- **Tags**. Type tags in the add-tag field and press <kbd>Enter</kbd> or click **Add**. Separate several tags with commas. The field suggests tags your library already uses, most used first. Remove one tag with its X, or all of them with **Remove All**.
-- **Creator Notes**. Private notes that are never sent to the AI.
+- **Tags**. Type tags in the add-tag field and press <kbd>Enter</kbd> or click **Add**. Separate several tags with commas. The field suggests tags your library already uses, most used first. Remove one tag with its X, or all of them with **Remove all**.
+- **Creator notes**. Private notes that are never sent to the AI.
 
 **Split description into fields** is a button under **Version**. It moves labelled text (personality, appearance, backstory, scenario, rules, example dialogue) out of **Description** into their own fields. You see a short summary first, and applying it saves the card, with the unsplit card kept in version history. The button is off while **Description** is empty.
 
@@ -107,7 +107,7 @@ The **Version history** panel is also here. See [Version history](#version-histo
 
 ## Card
 
-**Card** is the main writing workspace. **Description** and **Dialogue & greetings** are always shown. The other fields start as **+** buttons under them (**Summary**, **Personality**, **Backstory**, **Appearance**, **Scenario**, **Public summary** and **Example dialogue**); click one to add the field. Each field shows an estimated token count.
+**Card** is the main writing workspace. **Description** and **Dialogue & greetings** are always shown. The other fields start as **+** buttons in one row at the end of the **Card** section, below the last field: **+ Summary**, **+ Personality**, **+ Backstory**, **+ Appearance**, **+ Wardrobe**, **+ Scenario**, **+ Public summary** and **+ Example dialogue**. A field that already holds text shows as a field instead. Click one to add the field. Each field shows an estimated token count.
 
 | Field              | What to write                                                    | Sent to the AI                            |
 | ------------------ | ---------------------------------------------------------------- | ----------------------------------------- |
@@ -208,17 +208,17 @@ If Text to Speech is off, or every character shares one voice, a short note repl
 
 ## Advanced
 
-**Advanced** holds prompt controls. Leave them empty for a normal character. They apply in Conversation, Roleplay and Game modes. A Conversation or Game preset changes the surrounding prompt but does not turn off the character's Post-History Instructions or Depth Prompt.
+**Advanced** holds prompt controls. Leave them empty for a normal character. They apply in Conversation, Roleplay and Game modes. In Conversation and Game, the preset supplies only the mode prompt (its Conversation or Game prompt). It does not turn off the character's Post-History Instructions or Depth Prompt.
 
 - **System Prompt**. Character-specific instructions added through the active preset's character block, Conversation character context, or Game character card. It does not replace the chat's main system prompt, except as in SillyTavern: in a one-character Roleplay chat, a System Prompt that holds `{{original}}` replaces the preset's **Main Prompt**, with `{{original}}` standing for the Main Prompt's text.
 - **Post-History Instructions**. Text placed after the chat history, right before the AI writes, such as "Stay in character".
 - **Depth Prompt**. Text injected into the chat history. **Depth** is how many messages back: 0 is right after the latest message. The default is 4. **Role** is **System**, **User** or **Assistant**. The default is System. With **Post-processing messages** on **Merge same-role messages** (the default), a System depth prompt is sent inside the message it lands after, yours or the AI's; see [Peek prompt](../chats/peek-prompt.md).
 
-The **Regex Scripts** section holds find-and-replace scripts for this one character. See [Regex Scripts](../extending/regex-scripts.md).
+The **Regex scripts** section holds find-and-replace scripts for this one character. See [Regex Scripts](../extending/regex-scripts.md).
 
 ## Use an alternate field in selected chats
 
-An alternate field gives the same character a different description, appearance, backstory or other detail in chosen chats, while everyone else keeps the original. Each of the eight card fields has **Add alternate field** below it.
+An alternate field gives the same character a different description, appearance, backstory or other detail in chosen chats, while everyone else keeps the original. Each of the eight card fields has **Add alternate field** below it. A field you have not added yet has none: click its **+** button at the end of the **Card** section first (for example **+ Backstory**).
 
 1. Click **Add alternate field** under the field you want to vary. Marinara copies the field's text into a new alternate.
 2. Optional: click its title, such as **Backstory alternate 1**, and type a name such as `Young`. Names are up to 60 characters. Leave the name empty to keep the numbered title.

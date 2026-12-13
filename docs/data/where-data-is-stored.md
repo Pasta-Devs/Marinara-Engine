@@ -10,7 +10,7 @@ Everything you create lives in one folder on the computer that runs the server. 
 
 - By default it is a folder named `data` next to the server files.
 - In the official Docker container it is `/app/data`.
-- To see the exact path, look at the window where you started Marinara (the terminal or console). When it starts, it prints a line that begins with `[storage] DATA_DIR=` followed by the path. If you cannot find that window, look for a folder named `data` inside the Marinara folder.
+- To see the exact path, look at the window where you started Marinara (the terminal or console). When it starts, it prints a line that begins with `[storage] DATA_DIR=` followed by the path. That line is an `info` log line, and the default log level (`warn`) hides it: set `LOG_LEVEL=info` and restart to see it (see [Logging levels](../CONFIGURATION.md#logging-levels)). If you cannot find that window, look for a folder named `data` inside the Marinara folder.
 
 To move the folder, set `DATA_DIR` and restart Marinara. See the [Server Configuration Reference](../CONFIGURATION.md).
 
@@ -61,7 +61,7 @@ Some setups give the key through the `ENCRYPTION_KEY` environment variable inste
 
 ## Copy your data from Android
 
-On Android, the data folder is in app storage that you cannot reach without root access, so you cannot copy it. Use **Settings → Data → Backup & restore → Download Backup**. The `.zip` includes the `.encryption-key` file when one exists. See [Backing Up and Restoring Marinara](backup-and-restore.md).
+On Android, the data folder is in app storage that you cannot reach without root access, so you cannot copy it. Use **Settings → Data → Backup & restore → Download backup**. The `.zip` includes the `.encryption-key` file when one exists. See [Backing Up and Restoring Marinara](backup-and-restore.md).
 
 Automatic backups are saved in the same app storage. Uninstalling or resetting the app can remove them with the live data, so keep a copy somewhere else.
 

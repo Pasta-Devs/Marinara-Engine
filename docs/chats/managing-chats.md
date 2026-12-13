@@ -64,7 +64,7 @@ See [Chat settings](chat-settings.md) for how to open the panel.
 ## Delete a chat
 
 1. Click the chat row's ⋯, or right-click the row, and choose **Delete**. On a touch screen, you can also swipe the row to the left, or press and hold it, and tap **Delete**.
-2. In the **Delete Chat** dialog, click **Delete**.
+2. In the **Delete chat** dialog, click **Delete**.
 
 The chat leaves the list at once, and a **Moved … to Recently deleted** message with **Undo** shows for a few seconds. **Undo** puts the chat back as it was (and opens it again if it was open). Once the message closes, you can still get the chat back for 30 days: see [Recently deleted](#recently-deleted). The delete also stops any reply still being written for that chat. To delete many at once, see [Selecting multiple chats](#selecting-multiple-chats); a delete of several chats has one **Undo** for all of them.
 

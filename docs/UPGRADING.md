@@ -22,6 +22,8 @@ Make a backup before any large jump, and always before you might go back to an o
 4. Click **Download backup**.
 5. Save the `.zip` file somewhere safe.
 
+On a phone or tablet: **Library → Settings → Data → Backup & restore**, then **Download backup**.
+
 The button shows **Creating backup…** while it works. When it finishes, your browser saves a `.zip` of your data. For restoring, see [Backing Up and Restoring Marinara](data/backup-and-restore.md).
 
 ## Upgrade by platform
@@ -37,7 +39,7 @@ The launcher updates Marinara when you start it.
 
 The launcher fetches the latest code, reinstalls what changed, rebuilds and starts the new version. If you changed the code yourself, it sets your changes aside and puts them back after the update. If it cannot, it keeps your current version and prints a note. It copies your data before it updates, and it skips an update that would land on a version older than your data (see [Downgrading to an older version](#downgrading-to-an-older-version)). The copy leaves out your automatic backups (the `marinara-automatic-backup` zip files in the `backups/` folder inside the data folder). Other backups in that folder are still copied.
 
-To skip the update once, run `start.bat --skip-update`. To keep your installed version across launches, set `AUTO_UPDATE_ENABLED=false` in the project `.env`. This turns off only automatic updates. Manual commands and **Settings → Advanced → Updates → Check for Updates** still work.
+To skip the update once, run `start.bat --skip-update`. To keep your installed version across launches, set `AUTO_UPDATE_ENABLED=false` in the project `.env`. This turns off only automatic updates. Manual commands and **Settings → Advanced → Updates → Check for updates** still work.
 
 If the launcher says Node.js is too old, install Node.js 24 LTS (Long Term Support, the recommended stable release), then start Marinara again. You can also download the newest installer from the GitHub Releases page and run it.
 
@@ -132,9 +134,9 @@ Marinara can check GitHub for a newer version. Some installs can also apply the 
 
 **Release channel** sets which builds you follow.
 
-- **Latest Stable:** tagged `vX.Y.Z` releases. This is the normal choice.
+- **Latest stable:** tagged `vX.Y.Z` releases. This is the normal choice.
 - **Staging/UAT:** pre-release tester builds, which may be unfinished. Choosing it shows the warning "Staging builds are pre-release tester builds. Back up your app data before applying them."
-- **ui/kolacheee (UI overhaul playtest):** the `ui/kolacheee` branch with the new layout, for playtesters. It follows staging. Back up your app data first: once it upgrades your data, **Latest Stable** may not be able to read it until the next release. Git installs (Windows, macOS, Linux and Termux) can switch to it here. Docker has no image for it, so in a container the channel only shows a hint.
+- **ui/kolacheee:** the UI overhaul playtest, the `ui/kolacheee` branch with the new layout, for playtesters. It follows staging. Back up your app data first: once it upgrades your data, **Latest stable** may not be able to read it until the next release. Git installs (Windows, macOS, Linux and Termux) can switch to it here. Docker has no image for it, so in a container the channel only shows a hint.
 
 When you pick a different channel in a browser on the server's own computer, the update button reads **Switch to** followed by the channel name. It works even when ordinary in-app updates are off, and shows **Switching…** while it runs. Remote devices cannot do this unless they meet the **Apply update** conditions below.
 
@@ -191,7 +193,7 @@ Use it when the app looks old or blank after the server already updated. The but
 Upgrading replaces the app code, not your data folder or the `marinara-data` volume. Your chats, characters, personas, lorebooks, presets, connections and settings stay in place. To see where the data lives, read [Backing Up and Restoring Marinara](data/backup-and-restore.md).
 
 - **Optional packages.** When you upgrade from a version that bundled first-party agents, maps, calls or Conversation games, the first start downloads their matching optional packages. Your selections, settings and history stay. Keep the server online for that first start. If the download source cannot be reached, Marinara tries again on the next start and does not delete anything.
-- **Guide language.** If you use a downloaded documentation language (**Settings → General → Language → Documentation Language**), the first start after an update refreshes it. If it cannot be reached, Marinara keeps your installed pack, shows missing guides in English and tries again on the next start.
+- **Guide language.** If you use a downloaded documentation language (**Settings → General → Language → Documentation language**), the first start after an update refreshes it. If it cannot be reached, Marinara keeps your installed pack, shows missing guides in English and tries again on the next start.
 - **Interface language.** UI language packs are a separate, manual download. On the first upgrade from bundled translations, the interface returns to English. Choose your language again in **Settings → General → Language**. Later updates keep downloaded packs. Use **Refresh language pack** for new translations. Missing translations show English.
 
 ## Updating from 2.5.0

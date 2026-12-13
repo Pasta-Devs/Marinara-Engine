@@ -57,8 +57,9 @@ export function createResourceCommandDefinitions(source: CommandCenterTitleSourc
       title: title.createConnection,
       kind: "action",
       icon: "connection",
-      aliases: ["new connection", "add provider"],
-      keywords: ["add api key", "connect model"],
+      // The Proxy tab takes any OpenAI-compatible address; these find it without the word "proxy" (QC panel 8, D-08).
+      aliases: ["new connection", "add provider", "openai compatible", "custom url"],
+      keywords: ["add api key", "connect model", "proxy", "custom endpoint", "openai-compatible"],
       availability: AVAILABLE,
       action: { kind: "modal", modal: "create-connection" },
     }),

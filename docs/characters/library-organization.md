@@ -14,7 +14,7 @@ Open **Library → Characters**. The page shows your characters as portrait card
 - **Favourites** and **Recently edited** narrow the cards. On a phone these are one **Filter** list.
 - The sort menu offers **A to Z**, **Z to A**, **Newest**, **Oldest** and **My order**.
 - The three size buttons make the cards small, medium or large.
-- **New folder** (the folder icon) and **Select** (the check icon) sit next to the page title. Deleted characters wait in [Recently deleted](../chats/managing-chats.md#recently-deleted) for 30 days.
+- **New folder** (the folder icon) and **Select** (the check icon) sit next to the page title. Deleted characters wait in [Recently deleted](../chats/managing-chats.md#recently-deleted) for 30 days. Open it with the bin icon at the top of the Chats list, or from **Settings → Data**.
 
 On every Library list page, **New** opens a new, unsaved item as a page. Nothing is saved until you click **Save**.
 
@@ -34,7 +34,7 @@ When the page itself is very wide (about 2560 pixels and up with the sidebar ope
 
 ### A card's actions
 
-Hover a card and click **⋯** in its top-left corner, or right-click the card. On a touch screen, press and hold the card. The menu has:
+Hover a card and click **⋯** in its top-left corner, or right-click the card. On a touch screen, tap **⋯** in the card's top-right corner, or press and hold the card. The menu has:
 
 - **Duplicate** makes a copy of the character.
 - **Move to folder** puts the character in a folder, or takes it out with **No folder**.
@@ -74,7 +74,7 @@ From the top of the panel you can:
 
 - Click **Download** to open the [Card Browser](bot-browser.md) and find characters on public sites.
 - Click **Open Library** to open a larger full-page grid of the same characters.
-- Click **New** (the plus icon) to open the **Create Character** window.
+- Click **New** (the plus icon) to open the **Create character** window.
 - Click **Import** (the download icon) to import a character file. See [Importing and Exporting Character Cards](import-export.md).
 - Click **Select** (the check icon) to turn on selection mode for bulk actions.
 

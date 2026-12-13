@@ -36,7 +36,7 @@ The classic **Personas** panel shows the same folders and order as a list. Click
 | **Download**     | Opens the [Card Browser](bot-browser.md), where you can also find personas on PlotLight.                                                              |
 | **Open Library** | Opens the full-page Persona Library, with the same grid and preview as the Character Library.                                                         |
 | **New**          | Creates a persona.                                                                                                                                    |
-| **Import**       | Opens the **Import Persona** window.                                                                                                                  |
+| **Import**       | Opens the **Import persona** window.                                                                                                                  |
 | **Select**       | Turns on selection mode for bulk delete and export.                                                                                                   |
 | Search box       | Placeholder **Search personas/tags**. It matches name, description, comment and tags. For tag searches, see [Search](library-organization.md#search). |
 | Sort dropdown    | **Manual order**, **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens** or **Fewest tokens** (estimated size, also shown on each row).            |
@@ -51,7 +51,7 @@ The Persona Editor opens as a page in its own tab. The path at the top reads **L
 
 - **Save**. It reads **Saved** when there is nothing to save, and **Unsaved changes** with a **Save** button after you change something. <kbd>Ctrl</kbd>+<kbd>S</kbd> (<kbd>Cmd</kbd>+<kbd>S</kbd> on a Mac) saves too. **Save** keeps the persona's version number.
 - **Save version**. The arrow beside **Save** opens **Save** and **Save version**, which raises the version number one step (1.0 → 1.1), as in the [Character Editor](creating-and-editing-characters.md). <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> (<kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>S</kbd> on a Mac) does the same.
-- The **⋯** (**More actions**) menu, with **Ask Professor Mari**, **Export persona**, **Move to Characters**, **Add persona as character**, **Duplicate persona** and **Delete persona**.
+- The **⋯** (**More actions**) menu, with **Ask Professor Mari**, **Export Persona**, **Move to Characters**, **Add persona as character**, **Duplicate persona** and **Delete persona**.
 
 On the left are the avatar (**Add a picture** and **Upload**; with an image-generation connection set up, a wand button generates one too), a title or comment field for a short label such as `Modern AU version`, tags, **Ask Professor Mari** and **Help me fill this**.
 
@@ -69,21 +69,21 @@ The persona editor works like the [Character Editor](creating-and-editing-charac
 | **Card**                             | See [Card](#card) below.                                                                                                                                                                                                                                                                                                                                 |
 | **Conversation profile**             | Fields used in Conversation mode only. See [Conversation Mode Profiles](../conversation/profiles.md).                                                                                                                                                                                                                                                    |
 | **Lorebook**                         | Attach lorebook entries that activate when this persona is in the chat. See [Lorebooks Overview](../lorebooks/overview.md).                                                                                                                                                                                                                              |
-| **Images**                           | **Character Sheet**, **Sprites** (standing art for Game and Roleplay, with **Facial Expressions**, **Full-body**, **Clips** and **Upload Folder**) and **Gallery** (reference images and videos, with **Upload persona images** and **Upload persona videos**). See [Character Sprites](sprites.md) and [Character and Persona Galleries](galleries.md). |
+| **Images**                           | **Character Sheet**, **Sprites** (standing art for Game and Roleplay, with **Facial Expressions**, **Full-body**, **Clips** and **Upload folder**) and **Gallery** (reference images and videos, with **Upload persona images** and **Upload persona videos**). See [Character Sprites](sprites.md) and [Character and Persona Galleries](galleries.md). |
 | **Colors**                           | Name, dialogue and message box colors. See [Character Colors and Roleplay Stats](colors-and-stats.md).                                                                                                                                                                                                                                                   |
 | **Roleplay stats** and **Game Mode** | Status bars, RPG attributes and Game Mode blocks. See [Roleplay stats and Game Mode](#roleplay-stats-and-game-mode) below.                                                                                                                                                                                                                               |
 
-**Details** (its section is titled **Metadata**) shows:
+**Details** shows:
 
 - **Persona ID**, with **Copy**.
 - The avatar crop.
 - **Name** and **Creator**.
 - **Other names**, nicknames, full names or titles the persona also goes by. Roleplay chats can paint them in the name color, see [Color your name in messages](choosing-your-persona.md#color-your-name-in-messages).
 - **Phonetic name**, used only when text-to-speech reads your name.
-- **Title / Comment**, a short label.
+- **Title / comment**, a short label.
 - **Version**, default `1.0`, with a **Version history** switch.
 - **Tags**.
-- **Creator Notes**, never sent to the AI.
+- **Creator notes**, never sent to the AI.
 
 ### Card
 
@@ -113,16 +113,16 @@ These features work the same as on characters, with the persona as the subject:
 
 **Roleplay stats** has two separate blocks. Both feed the HUD, the stat panel shown on screen during a chat.
 
-- **Enable Persona Stats** turns on status bars, meters for needs such as hunger and mood. A fresh one starts with Satiety, Energy, Hygiene and Mood, each at 100 of 100. The **Persona Stats** agent adjusts them as the story goes.
-- **Enable Roleplay Stats** turns on Pools (bars such as HP and MP) and Attributes (numbers such as strength). Both are explained in [Character Colors and Roleplay Stats](colors-and-stats.md). A fresh one starts with HP and MP at 100 of 100 and STR, DEX, CON, INT, WIS and CHA at 10. They are sent with the persona for combat and Game Mode, and for optional rolls. Agents do not update them.
+- **Enable Persona stats** turns on status bars, meters for needs such as hunger and mood. A fresh one starts with Satiety, Energy, Hygiene and Mood, each at 100 of 100. The **Persona Stats** agent adjusts them as the story goes.
+- **Enable Roleplay stats** turns on Pools (bars such as HP and MP) and Attributes (numbers such as strength). Both are explained in [Character Colors and Roleplay Stats](colors-and-stats.md). A fresh one starts with HP and MP at 100 of 100 and STR, DEX, CON, INT, WIS and CHA at 10. They are sent with the persona for combat and Game Mode, and for optional rolls. Agents do not update them.
 
-Under **Game Mode**, a **Game Mode Icon** block sets your token picture in a Game Mode fight. See [Game Mode Icon](colors-and-stats.md#game-mode-icon). When a Game Mode ruleset (a rule set for tabletop-style games) is installed, a **Ruleset sheets** block holds your starting build for it. See [Ruleset sheets](colors-and-stats.md#ruleset-sheets). The values you set are the starting defaults for new chats.
+Under **Game Mode**, a **Game Mode icon** block sets your token picture in a Game Mode fight. See [Game Mode Icon](colors-and-stats.md#game-mode-icon). When a Game Mode ruleset (a rule set for tabletop-style games) is installed, a **Ruleset sheets** block holds your starting build for it. See [Ruleset sheets](colors-and-stats.md#ruleset-sheets). The values you set are the starting defaults for new chats.
 
 ## Import and export personas
 
-To import, click **Import** on the **Personas** page. The **Import Persona** window takes `.marinara` and `.json` files, and several at once. A Marinara file restores full details, sprites and gallery structure. A generic JSON file from another tool is mapped field by field into a new persona. A name is required. Each file shows a success or failure mark.
+To import, click **Import** on the **Personas** page. The **Import persona** window takes `.marinara` and `.json` files, and several at once. A Marinara file restores full details, sprites and gallery structure. A generic JSON file from another tool is mapped field by field into a new persona. A name is required. Each file shows a success or failure mark.
 
-To export, click **⋯** then **Export persona** in the editor, or use **Export** in selection mode. The **Export Persona** window offers two formats:
+To export, click **⋯** then **Export Persona** in the editor, or use **Export** in selection mode. The **Export Persona** window offers two formats:
 
 | Format              | What you get                                                                                                      |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -135,7 +135,7 @@ A bulk export downloads one zip with one file per persona.
 
 To duplicate, click **Duplicate** on a row or **Duplicate persona** in the editor's **⋯** menu. The copy is named "{original name} (Copy)" and keeps all card fields, colors, stats and convo fields. No chat changes its persona.
 
-To delete, click **Delete** on a row or in the editor's **⋯** menu, then confirm. The persona moves to **Recently deleted**, and the message that confirms it has **Undo**. You can restore it from [Recently deleted](../chats/managing-chats.md#recently-deleted) for 30 days. The **Recently deleted** button next to the Personas title opens it showing personas. To delete many, click **Select**, tick the personas, and use **Delete** in the selection bar. If a deletion fails, those personas stay selected so you can try again.
+To delete, click **Delete** on a row or in the editor's **⋯** menu, then confirm. The persona moves to **Recently deleted**, and the message that confirms it has **Undo**. You can restore it from [Recently deleted](../chats/managing-chats.md#recently-deleted) for 30 days. To open it, click **Recently deleted** (the bin icon) at the top of the Chats list, or go to **Settings → Data → Backup & restore → Recently deleted**, then pick **Personas** in its **Show** menu. To delete many, click **Select**, tick the personas, and use **Delete** in the selection bar. If a deletion fails, those personas stay selected so you can try again.
 
 ## Move a card between Characters and Personas
 
