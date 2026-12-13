@@ -1159,6 +1159,11 @@ export function AgentEditor() {
   useEffect(() => {
     dirtyRef.current = dirty;
   }, [dirty]);
+  // Every edit moves the revision, so a save that finishes after it never marks the newer draft clean.
+  const markDirty = useCallback(() => {
+    editRevisionRef.current += 1;
+    setDirty(true);
+  }, []);
   // Prof. Mari's fields as the form last loaded them: a refetch while the form is dirty takes her
   // newer text only for fields the user left alone, and Save does not send them back unchanged.
   const loadedMariFieldsRef = useRef<{ id: string; name: string; description: string; promptTemplate: string } | null>(
@@ -1201,6 +1206,8 @@ export function AgentEditor() {
   useEffect(() => () => setActiveEditorField(null), [agentDetailId, setActiveEditorField]);
   const reportField = (id: string, label: string) => () => setActiveEditorField({ id, label });
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false);
+  // The leave warning is about unsaved edits: once a save or Revert leaves none, it goes.
+  if (showUnsavedWarning && !dirty) setShowUnsavedWarning(false);
   const [headerCompact, setHeaderCompact] = useState(false);
   const compact = hasBanner && headerCompact;
   const headerRef = useRef<HTMLDivElement>(null);
@@ -1211,15 +1218,26 @@ export function AgentEditor() {
   // Counts Reverts, so a taken-over restore still waiting on its refetch never brings back text the user reverted.
   const revertCountRef = useRef(0);
   // The visible music player is a global switch that follows the provider buttons at once. This holds what it was
-  // before the first change since the last save, so Revert can put it back.
-  const musicSourceBeforeEditRef = useRef<MusicProvider | null>(null);
+  // (source and on/off) before the first change since the last save, so Revert can put it back. It belongs to the
+  // agent open at the time and goes when another opens.
+  const musicPlayerBeforeEditRef = useRef<{ source: MusicProvider; enabled: boolean } | null>(null);
+  // Counts provider changes, so a save can tell whether one came in while it ran.
+  const musicChangeRef = useRef(0);
+  useEffect(() => {
+    musicPlayerBeforeEditRef.current = null;
+  }, [agentDetailId]);
+  // Field text Mari's change replaced, queued to come back once her refetch lands (see restoreTakenOver).
+  const pendingTakenRef = useRef<Record<string, string> | null>(null);
   const revertForm = useCallback(() => {
     revertCountRef.current += 1;
+    pendingTakenRef.current = null;
     dirtyRef.current = false;
-    if (musicSourceBeforeEditRef.current) setMusicPlayerSource(musicSourceBeforeEditRef.current);
-    musicSourceBeforeEditRef.current = null;
+    const before = musicPlayerBeforeEditRef.current;
+    musicPlayerBeforeEditRef.current = null;
+    // Not setMusicPlayerSource: it also turns the player on.
+    if (before) useUIStore.setState({ musicPlayerSource: before.source, musicPlayerEnabled: before.enabled });
     setReloadTick((tick) => tick + 1);
-  }, [setMusicPlayerSource]);
+  }, []);
 
   /** The record the last populate pass saw; a dirty refetch compares against it, not the load-time record. */
   const lastSeenConfigRef = useRef<typeof dbConfig>(undefined);
@@ -1447,6 +1465,9 @@ export function AgentEditor() {
       storedThresholdRef.current = false;
       setLocalActivationThreshold(decisionCalibrationRef.current.defaultThreshold);
       setLocalActivationMaxSkip("");
+      setLocalActivationPictures(0);
+      setLocalActivationClips(0);
+      setLocalActivationMediaWithin("");
       setLocalActivationScanDepth(DEFAULT_CUSTOM_AGENT_ACTIVATION_SCAN_DEPTH);
       setLocalInjectAsSection(defaultSettings.injectAsSection === true);
       setLocalEnabledTools(DEFAULT_AGENT_TOOLS[builtIn.id] ?? []);
@@ -1535,6 +1556,9 @@ export function AgentEditor() {
       storedThresholdRef.current = false;
       setLocalActivationThreshold(decisionCalibrationRef.current.defaultThreshold);
       setLocalActivationMaxSkip("");
+      setLocalActivationPictures(0);
+      setLocalActivationClips(0);
+      setLocalActivationMediaWithin("");
       setLocalActivationScanDepth(DEFAULT_CUSTOM_AGENT_ACTIVATION_SCAN_DEPTH);
       setLocalInjectAsSection(false);
       setLocalEnabledTools([]);
@@ -2192,6 +2216,8 @@ export function AgentEditor() {
     const savePortraitRewritePrompt = localPortraitRewritePrompt;
     const savePortraitRewritePromptRev = portraitRewritePromptRevRef.current;
     const saveEditRevision = editRevisionRef.current;
+    const saveMusicChange = musicChangeRef.current;
+    const { musicPlayerSource: saveMusicSource, musicPlayerEnabled: saveMusicEnabled } = useUIStore.getState();
 
     try {
       if (dbConfig) {
@@ -2224,7 +2250,9 @@ export function AgentEditor() {
             parseAgentSettingsRecord(dbConfig.settings),
           );
         }
-        await updateAgent.mutateAsync({ id: dbConfig.id, ...patch });
+        const updated = await updateAgent.mutateAsync({ id: dbConfig.id, ...patch });
+        // The PATCH answers null when the agent is gone (deleted in another tab): nothing was saved.
+        if (!updated) throw new Error(localizeUi("ui.agents.agenteditor.agentNotFound"));
         if (loaded?.id === dbConfig.id)
           loadedMariFieldsRef.current = {
             id: dbConfig.id,
@@ -2242,13 +2270,25 @@ export function AgentEditor() {
         })) as { id?: string } | undefined;
         // After creating a new custom agent, switch agentDetailId to its DB id
         if (!builtIn && created?.id) {
+          const editedSince = editRevisionRef.current !== saveEditRevision;
+          // Edits made while it was created stay unsaved on the new id: its load treats the saved text as loaded.
+          if (editedSince && activeAgentDetailIdRef.current === saveAgentDetailId)
+            loadedMariFieldsRef.current = {
+              id: created.id,
+              name: payload.name,
+              description: payload.description,
+              promptTemplate: payload.promptTemplate,
+            };
           openAgentDetail(created.id);
-          musicSourceBeforeEditRef.current = null;
           // The new id tells the save state which agent was saved: the form is already on it, so no longer this one.
-          return created.id;
+          // With later edits the draft is not saved yet, which is not a failure either: report nothing so it stays dirty.
+          return editedSince ? undefined : created.id;
         }
       }
-      musicSourceBeforeEditRef.current = null;
+      // A provider picked during the save is still unsaved: the player it replaced is now the saved one.
+      if (musicChangeRef.current === saveMusicChange) musicPlayerBeforeEditRef.current = null;
+      else if (activeAgentDetailIdRef.current === saveAgentDetailId)
+        musicPlayerBeforeEditRef.current = { source: saveMusicSource, enabled: saveMusicEnabled };
       const saveSnapshotCurrent =
         activeAgentDetailIdRef.current === saveAgentDetailId &&
         portraitRewritePromptRevRef.current === savePortraitRewritePromptRev &&
@@ -2286,6 +2326,7 @@ export function AgentEditor() {
     openAgentDetail,
     localPortraitRewritePrompt,
     setPortraitRewritePromptDraft,
+    localizeUi,
   ]);
 
   // The hook counts a `false` result as a failed save. `handleSave` also resolves `false` when the user kept typing
@@ -2300,6 +2341,8 @@ export function AgentEditor() {
     saving: updateAgent.isPending || createAgent.isPending,
     save: saveForState,
     revert: revertForm,
+    // A new agent can be created with its defaults; they are not unsaved edits.
+    saveWhenClean: isNewCustomAgent,
   });
 
   const handleExportAgent = () => {
@@ -2509,18 +2552,13 @@ export function AgentEditor() {
 
   const handleResetPrompt = useCallback(() => {
     setLocalPrompt("");
-    setDirty(true);
-  }, []);
+    markDirty();
+  }, [markDirty]);
 
   const handleLoadDefault = useCallback(() => {
     setLocalPrompt(defaultPrompt);
-    setDirty(true);
-  }, [defaultPrompt]);
-
-  const markDirty = useCallback(() => {
-    editRevisionRef.current += 1;
-    setDirty(true);
-  }, []);
+    markDirty();
+  }, [defaultPrompt, markDirty]);
 
   const [activeSection, setActiveSection] = useState<AgentSectionId>("basics");
   const agentFound = !!agentDetailId && (!!builtIn || !!dbConfig || agentDetailId === "__new__");
@@ -2562,7 +2600,6 @@ export function AgentEditor() {
   };
   // Fields the user took over with Edit get the user's text back after her change lands, unsaved.
   const takenOverRef = useRef<{ agentId: string; values: Record<string, string> } | null>(null);
-  const pendingTakenRef = useRef<Record<string, string> | null>(null);
   const [restoreTick, setRestoreTick] = useState(0);
   useEffect(() => {
     takenOverRef.current = null;
@@ -2640,16 +2677,18 @@ export function AgentEditor() {
   const handleMusicProviderChange = useCallback(
     (provider: MusicProvider) => {
       setLocalMusicProvider(provider);
-      musicSourceBeforeEditRef.current ??= useUIStore.getState().musicPlayerSource;
+      musicChangeRef.current += 1;
+      const { musicPlayerSource: source, musicPlayerEnabled: enabled } = useUIStore.getState();
+      musicPlayerBeforeEditRef.current ??= { source, enabled };
       setMusicPlayerSource(provider);
       if (provider === "spotify" && localEnabledTools.length === 0) {
         setLocalEnabledTools(DEFAULT_AGENT_TOOLS.spotify ?? []);
       } else if (provider !== "spotify" && localEnabledTools.length > 0) {
         setLocalEnabledTools([]);
       }
-      setDirty(true);
+      markDirty();
     },
-    [localEnabledTools.length, setMusicPlayerSource],
+    [localEnabledTools.length, setMusicPlayerSource, markDirty],
   );
 
   const handleOpenCustomMusicFolder = async () => {
@@ -2671,12 +2710,12 @@ export function AgentEditor() {
       if (data.success !== true || !data.path) throw new Error("No folder selected.");
       setLocalCustomMusicExternalFolder(data.path);
       setLocalCustomMusicSource("folder");
-      setDirty(true);
+      markDirty();
       toast.success(localizeUi("ui.agents.agenteditor.selectedCustomMusicFolder"));
     } catch (error) {
       toastError(error, localizeUi("ui.agents.agenteditor.couldNotSelectACustomMusicFolder"));
     }
-  }, [localizeUi]);
+  }, [localizeUi, markDirty]);
 
   const toggleCustomCapability = useCallback(
     (capability: CustomAgentCapability) => {
@@ -3848,15 +3887,15 @@ export function AgentEditor() {
                           setLocalSourceLorebookIds((prev) =>
                             prev.includes(id) ? prev.filter((other) => other !== id) : [...prev, id],
                           );
-                          setDirty(true);
+                          markDirty();
                         }}
                         onAdd={(ids) => {
                           setLocalSourceLorebookIds((prev) => [...prev, ...ids.filter((id) => !prev.includes(id))]);
-                          setDirty(true);
+                          markDirty();
                         }}
                         onApplySet={(ids) => {
                           setLocalSourceLorebookIds(ids);
-                          setDirty(true);
+                          markDirty();
                         }}
                         ariaLabel={localizeUi("ui.agents.agenteditor.fixedSourceOverride")}
                         triggerClassName="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
@@ -3911,7 +3950,7 @@ export function AgentEditor() {
                                     setLocalSourceFileIds((prev) =>
                                       selected ? prev.filter((id) => id !== src.id) : [...prev, src.id],
                                     );
-                                    setDirty(true);
+                                    markDirty();
                                   }}
                                   className="flex items-center gap-2.5 flex-1 min-w-0 text-left"
                                 >
@@ -3962,7 +4001,7 @@ export function AgentEditor() {
                           try {
                             const uploaded = await uploadSource.mutateAsync(file);
                             setLocalSourceFileIds((prev) => [...prev, uploaded.id]);
-                            setDirty(true);
+                            markDirty();
                           } catch {
                             /* error handled by mutation */
                           }
@@ -5204,7 +5243,7 @@ export function AgentEditor() {
                       value={localSpotifyClientId}
                       onChange={(e) => {
                         setLocalSpotifyClientId(e.target.value);
-                        setDirty(true);
+                        markDirty();
                       }}
                       placeholder={localizeUi("ui.agents.agenteditor.pasteYourSpotifyAppClientId")}
                       className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-white placeholder-white/30 outline-none focus:border-green-500/50 focus:ring-1 focus:ring-green-500/20 font-mono"
@@ -5651,7 +5690,7 @@ export function AgentEditor() {
                     checked={localCustomMusicSource === "game-assets"}
                     onChange={(checked) => {
                       setLocalCustomMusicSource(checked ? "game-assets" : "folder");
-                      setDirty(true);
+                      markDirty();
                     }}
                     description={
                       localCustomMusicSource === "game-assets"
@@ -5671,7 +5710,7 @@ export function AgentEditor() {
                           value={localCustomMusicFolder}
                           onChange={(event) => {
                             setLocalCustomMusicFolder(event.target.value);
-                            setDirty(true);
+                            markDirty();
                           }}
                           onBlur={() =>
                             setLocalCustomMusicFolder((current) => normalizeCustomMusicFolderInput(current))
@@ -5709,7 +5748,7 @@ export function AgentEditor() {
                           value={localCustomMusicExternalFolder}
                           onChange={(event) => {
                             setLocalCustomMusicExternalFolder(event.target.value);
-                            setDirty(true);
+                            markDirty();
                           }}
                           onBlur={() =>
                             setLocalCustomMusicExternalFolder((current) => normalizeExternalMusicFolderInput(current))

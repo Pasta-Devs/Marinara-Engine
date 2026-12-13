@@ -271,10 +271,11 @@ test("a new regex script opened from a preset keeps that preset scope after Reve
 
 // The Agent editor shows the same save state in its own header (the downloaded-agent banner header or the plain one).
 test("agent editor save states: clean, unsaved, reverted, failed and retried", async ({ page, request }) => {
+  const stamp = Date.now();
   const res = await request.post("/api/agents", {
     data: {
-      type: "world-state",
-      name: "World State",
+      type: `custom-save-state-${stamp}`,
+      name: `Save State Agent ${stamp}`,
       phase: "post_processing",
       promptTemplate: "Weather.",
       settings: {},
@@ -286,10 +287,10 @@ test("agent editor save states: clean, unsaved, reverted, failed and retried", a
   try {
     await seed(page);
     await page.goto("/");
-    await page.evaluate(async () => {
+    await page.evaluate(async (agentId) => {
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-      useUIStore.getState().openAgentDetail("world-state");
-    });
+      useUIStore.getState().openAgentDetail(agentId);
+    }, id);
 
     const header = page.locator(".mari-editor-header");
     const status = header.locator(".mari-editor-status");
@@ -300,6 +301,7 @@ test("agent editor save states: clean, unsaved, reverted, failed and retried", a
     // Several sections: the shell lists them.
     await expect(page.locator("[data-editor-section]").nth(1)).toBeAttached();
     const original = await name.inputValue();
+    expect(original).toBe(`Save State Agent ${stamp}`);
     await expect(status).toHaveAttribute("data-state", "clean");
     await expect(save).toBeDisabled();
 
@@ -307,15 +309,23 @@ test("agent editor save states: clean, unsaved, reverted, failed and retried", a
     await expect(status).toHaveAttribute("data-state", "dirty");
     await expect(save).toBeEnabled();
 
-    // The Revert confirmation owns the keyboard: Ctrl+S must not save behind it.
+    // The Revert confirmation owns the keyboard: Ctrl+S must not save behind it, nor reach the browser's "Save page".
     let patches = 0;
     page.on("request", (req) => {
       if (req.method() === "PATCH" && new URL(req.url()).pathname === path) patches += 1;
     });
+    // Registered after the editor's listener, so it sees whether the editor canceled the key.
+    await page.evaluate(() =>
+      window.addEventListener("keydown", (event) => {
+        if (event.ctrlKey && event.key === "s")
+          (window as { lastSavePrevented?: boolean }).lastSavePrevented = event.defaultPrevented;
+      }),
+    );
     await revert.click();
     const confirm = page.getByRole("dialog").filter({ hasText: "Discard your changes?" });
     await expect(confirm).toBeVisible();
     await page.keyboard.press("Control+s");
+    expect(await page.evaluate(() => (window as { lastSavePrevented?: boolean }).lastSavePrevented)).toBe(true);
     await confirm.getByRole("button", { name: "Discard changes", exact: true }).click();
     await expect(name).toHaveValue(original);
     await expect(status).toHaveAttribute("data-state", "clean");
@@ -343,6 +353,19 @@ test("agent editor save states: clean, unsaved, reverted, failed and retried", a
     await expect(banner).toHaveCount(0);
     await expect(save).toBeDisabled();
     expect((await (await request.get(path)).json()).name).toBe(final);
+
+    // Saving from the leave warning without closing takes the warning away: nothing is left unsaved.
+    await name.fill(final + " again");
+    await page
+      .locator(".mari-editor-header")
+      .getByRole("button", { name: /^Back to / })
+      .click();
+    const saveClose = page.getByRole("button", { name: "Save & close", exact: true });
+    await expect(saveClose).toBeVisible();
+    await page.keyboard.press("Control+s");
+    await expect(status).toHaveAttribute("data-state", "saved");
+    await expect(saveClose).toBeHidden();
+    await expect(name).toBeVisible();
   } finally {
     await request.delete(path).catch(() => {});
   }
@@ -369,5 +392,83 @@ test("a new custom agent shows saved after its first save", async ({ page, reque
   } finally {
     const agents = (await (await request.get("/api/agents")).json()) as { id: string; name: string }[];
     for (const agent of agents.filter((a) => a.name === agentName)) await request.delete(`/api/agents/${agent.id}`);
+  }
+});
+
+// A new agent is not saved yet, so Save works on its defaults without the form counting as unsaved.
+test("a new custom agent can be saved with its defaults", async ({ page, request }) => {
+  let createdId: string | undefined;
+  try {
+    await seed(page);
+    await page.goto("/");
+    await page.evaluate(async () => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openAgentDetail("__new__");
+    });
+    const header = page.locator(".mari-editor-header");
+    const status = header.locator(".mari-editor-status");
+    const save = header.getByRole("button", { name: "Save", exact: true });
+    await expect(page.locator(".mari-editor-title-input")).toBeVisible();
+    await expect(status).toHaveAttribute("data-state", "clean");
+    await expect(save).toBeEnabled();
+    const created = page.waitForResponse(
+      (response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/agents",
+    );
+    await save.click();
+    const response = await created;
+    expect(response.ok()).toBeTruthy();
+    createdId = (await response.json()).id;
+    await expect(status).toHaveAttribute("data-state", "saved");
+    await expect(save).toBeDisabled();
+  } finally {
+    if (createdId) await request.delete(`/api/agents/${createdId}`);
+  }
+});
+
+// Save & close on a new agent must not close when the name changed while it was being created.
+test("a new custom agent keeps edits made while Save & close creates it", async ({ page, request }) => {
+  const agentName = `Closing Agent ${Date.now()}`;
+  let createdId: string | undefined;
+  let releaseSave!: () => void;
+  const saveGate = new Promise<void>((resolve) => (releaseSave = resolve));
+  try {
+    await seed(page);
+    await page.route("**/api/agents", async (route) => {
+      if (route.request().method() === "POST") await saveGate;
+      await route.continue();
+    });
+    await page.goto("/");
+    await page.evaluate(async () => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openAgentDetail("__new__");
+    });
+    const status = page.locator(".mari-editor-header .mari-editor-status");
+    const name = page.locator(".mari-editor-title-input");
+    await name.fill(agentName);
+    await page
+      .locator(".mari-editor-header")
+      .getByRole("button", { name: /^Back to / })
+      .click();
+    const pendingSave = page.waitForRequest(
+      (req) => req.method() === "POST" && new URL(req.url()).pathname === "/api/agents",
+    );
+    const created = page.waitForResponse(
+      (response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/agents",
+    );
+    await page.getByRole("button", { name: "Save & close", exact: true }).click();
+    await pendingSave;
+    await name.fill(agentName + " edited");
+    releaseSave();
+    const response = await created;
+    expect(response.ok()).toBeTruthy();
+    createdId = (await response.json()).id;
+    await expect(status).toHaveAttribute("data-state", "dirty");
+    await expect(name).toHaveValue(agentName + " edited");
+    await page.keyboard.press("Control+s");
+    await expect(status).toHaveAttribute("data-state", "saved");
+    expect((await (await request.get(`/api/agents/${createdId}`)).json()).name).toBe(agentName + " edited");
+  } finally {
+    releaseSave();
+    if (createdId) await request.delete(`/api/agents/${createdId}`);
   }
 });

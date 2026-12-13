@@ -347,7 +347,10 @@ for (const theme of ["dark", "light"] as const) {
     const nameInput = page.getByPlaceholder("Agent name");
     await expect(nameInput).toHaveValue("Guide Agent");
     await nameInput.fill("Guide Agent Edited");
+    // The icon shows on every width; narrow layouts hide only the label.
+    const dirtyIcon = page.locator('.mari-editor-status[data-state="dirty"] > svg');
     await expect(page.locator(".mari-editor-status")).toHaveAttribute("data-state", "dirty");
+    await expect(dirtyIcon).toBeVisible();
     await page.screenshot({ path: info.outputPath(`agent-editor-header-${theme}.png`) });
 
     const helpButton = page.getByRole("button", { name: "Read how this agent works" });
@@ -359,6 +362,7 @@ for (const theme of ["dark", "light"] as const) {
     await activate(page, dialog.getByRole("button", { name: /^Close /u }));
     await expect(nameInput).toHaveValue("Guide Agent Edited");
     await expect(page.locator(".mari-editor-status")).toHaveAttribute("data-state", "dirty");
+    await expect(dirtyIcon).toBeVisible();
 
     if (page.viewportSize()!.width < 768) {
       await activate(page, page.getByRole("button", { name: /^Back/u }));

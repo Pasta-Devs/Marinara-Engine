@@ -17,6 +17,11 @@ interface EditorSaveStateOptions {
   revert?: () => void;
   /** Turns off Ctrl+S / Cmd+S, such as while another surface covers the editor. Default true. */
   enabled?: boolean;
+  /**
+   * Lets Save run with no edits, such as for a new item that was never stored. It does not make the form unsaved:
+   * Revert and the leave warning still follow `dirty`. Default false.
+   */
+  saveWhenClean?: boolean;
 }
 
 /**
@@ -24,14 +29,22 @@ interface EditorSaveStateOptions {
  * header, Ctrl+S / Cmd+S, a failure that stays visible until it is retried or dismissed, and a confirmed Revert. The
  * editor keeps its own save and its own error toasts; leaving an editor is still handled by `useEditorLeaveSave`.
  */
-export function useEditorSaveState({ itemId, dirty, saving, save, revert, enabled = true }: EditorSaveStateOptions) {
+export function useEditorSaveState({
+  itemId,
+  dirty,
+  saving,
+  save,
+  revert,
+  enabled = true,
+  saveWhenClean = false,
+}: EditorSaveStateOptions) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
   const [savedItem, setSavedItem] = useState<string | null>(null);
   const [seen, setSeen] = useState({ itemId, dirty });
-  const latest = useRef({ itemId, dirty, saving, save, revert, enabled, t });
+  const latest = useRef({ itemId, dirty, saving, save, revert, enabled, saveWhenClean, t });
   useLayoutEffect(() => {
-    latest.current = { itemId, dirty, saving, save, revert, enabled, t };
+    latest.current = { itemId, dirty, saving, save, revert, enabled, saveWhenClean, t };
   });
   const mounted = useRef(false);
   useEffect(() => {
@@ -43,8 +56,8 @@ export function useEditorSaveState({ itemId, dirty, saving, save, revert, enable
   const inFlight = useRef(false);
 
   // A failure belongs to the unsaved edits it came from: once nothing is unsaved (a switch to another item, a
-  // refetch that took the server's copy), it is gone.
-  if (failed && !dirty) setFailed(false);
+  // refetch that took the server's copy), it is gone. An item that can save while clean keeps it until it saves.
+  if (failed && !dirty && !saveWhenClean) setFailed(false);
 
   // "Saved" lasts until the next edit or the next item. Only the change to dirty counts: the form can still be dirty
   // for a moment when its save resolves.
@@ -56,7 +69,7 @@ export function useEditorSaveState({ itemId, dirty, saving, save, revert, enable
   /** Resolves `true` when it saved, `false` when the save failed and `undefined` when there was nothing to do. */
   const requestSave = useCallback(async (): Promise<boolean | undefined> => {
     const current = latest.current;
-    if (!current.dirty || current.saving || inFlight.current) return undefined;
+    if (!(current.dirty || current.saveWhenClean) || current.saving || inFlight.current) return undefined;
     inFlight.current = true;
     try {
       const result = await current.save();
@@ -108,10 +121,11 @@ export function useEditorSaveState({ itemId, dirty, saving, save, revert, enable
       ) {
         return;
       }
-      // A dialog over the editor owns the keyboard, the Revert confirmation included.
-      if (!latest.current.enabled || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
-      // Always keep the browser's "Save page" away from an open editor.
+      if (!latest.current.enabled) return;
+      // Always keep the browser's "Save page" away from an open editor, a dialog over it included.
       event.preventDefault();
+      // A dialog over the editor owns the keyboard, the Revert confirmation included.
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if (!event.repeat) void requestSave();
     };
     window.addEventListener("keydown", onKeyDown);
@@ -120,11 +134,11 @@ export function useEditorSaveState({ itemId, dirty, saving, save, revert, enable
 
   let status: EditorSaveStatus = "clean";
   if (saving) status = "saving";
-  else if (dirty) status = failed ? "failed" : "dirty";
+  else if (dirty || failed) status = failed ? "failed" : "dirty";
   else if (savedItem !== null && savedItem === itemId) status = "saved";
   return {
     status,
-    canSave: dirty && !saving,
+    canSave: (dirty || saveWhenClean) && !saving,
     canRevert: !!revert && dirty && !saving,
     requestSave,
     requestRevert,
