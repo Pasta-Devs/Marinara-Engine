@@ -344,8 +344,10 @@ export function SettingsProfilesSection({
             strokeWidth={selectedChatPreset?.isActive ? 1.5 : 2}
           />
         </button>
+        {/* shrink-0 keeps the ? whole at the row's end beside a long profile name. */}
         <HelpTooltip
           side="left"
+          className="shrink-0"
           text={
             isRoleplayMode
               ? localizeUi("chat.settingsProfile.description.roleplay")
@@ -363,9 +365,10 @@ export function SettingsProfilesSection({
               ? localizeUi("chat.settingsProfile.default.cannotSave")
               : localizeUi("chat.settingsProfile.action.saveInto")
           }
+          aria-label={localizeUi("chat.settingsProfile.action.saveInto")}
           className="flex-1 flex items-center justify-center rounded-md p-1.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <Save size="0.875rem" />
+          <Save size="0.875rem" aria-hidden />
         </button>
         <button
           onClick={handleStartRenamePreset}
@@ -375,25 +378,28 @@ export function SettingsProfilesSection({
               ? localizeUi("chat.settingsProfile.default.cannotRename")
               : localizeUi("chat.settingsProfile.action.rename")
           }
+          aria-label={localizeUi("chat.settingsProfile.action.rename")}
           className="flex-1 flex items-center justify-center rounded-md p-1.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <Pencil size="0.875rem" />
+          <Pencil size="0.875rem" aria-hidden />
         </button>
         <span className="mx-1 h-4 w-px shrink-0 bg-[var(--border)]" aria-hidden />
         <button
           onClick={handleImportClick}
           title={localizeUi("chat.settingsProfile.action.import")}
+          aria-label={localizeUi("chat.settingsProfile.action.import")}
           className="flex-1 flex items-center justify-center rounded-md p-1.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
         >
-          <Download size="0.875rem" />
+          <Download size="0.875rem" aria-hidden />
         </button>
         <button
           onClick={handleExportPreset}
           disabled={!selectedChatPreset}
           title={localizeUi("chat.settingsProfile.action.export")}
+          aria-label={localizeUi("chat.settingsProfile.action.export")}
           className="flex-1 flex items-center justify-center rounded-md p-1.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <Upload size="0.875rem" />
+          <Upload size="0.875rem" aria-hidden />
         </button>
         <button
           onClick={handleDeletePreset}
@@ -403,9 +409,10 @@ export function SettingsProfilesSection({
               ? localizeUi("chat.settingsProfile.default.cannotDelete")
               : localizeUi("chat.settingsProfile.action.delete")
           }
+          aria-label={localizeUi("chat.settingsProfile.action.delete")}
           className="flex-1 flex items-center justify-center rounded-md p-1.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--destructive)]/15 hover:text-[var(--destructive)] disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <Trash2 size="0.875rem" />
+          <Trash2 size="0.875rem" aria-hidden />
         </button>
       </div>
     </div>

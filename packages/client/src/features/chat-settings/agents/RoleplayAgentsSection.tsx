@@ -14,19 +14,7 @@ import {
   ROLEPLAY_DEFAULT_VIDEO_FIRST_FRAME,
   VIDEO_FIRST_FRAMES,
 } from "@marinara-engine/shared";
-import {
-  Activity,
-  AlertTriangle,
-  ChevronRight,
-  Feather,
-  Plus,
-  Puzzle,
-  Radar,
-  Settings2,
-  Sparkles,
-  Trash2,
-  X,
-} from "lucide-react";
+import { Activity, AlertTriangle, Feather, Plus, Puzzle, Radar, Settings2, Sparkles, Trash2, X } from "lucide-react";
 import {
   AgentCategorySection,
   AgentChoiceSelect,
@@ -287,7 +275,7 @@ export function RoleplayAgentsSection({
               className="rounded-lg bg-[var(--background)]/45 px-2.5 py-2 ring-1 ring-[var(--border)]"
             >
               <div className="mb-1.5 flex items-center gap-1.5 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-                <ChevronRight size="0.6875rem" className="shrink-0" />
+                {/* A plain heading with no chevron: the menus below are always shown, so nothing here expands. */}
                 <span>{localizeUi("ui.chat.chatsettingsdrawer.agentMenus")}</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
