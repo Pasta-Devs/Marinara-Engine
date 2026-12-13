@@ -334,7 +334,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "roleplay/hud-and-trackers.md",
       "Lock mode",
       "",
-      "Lock a tracker value that keeps drifting, and the next automatic run leaves it alone. The State Editor edits the whole state by hand.",
+      "Lock a tracker value that keeps drifting, and the next automatic run leaves it alone. On a phone or upright tablet, open the Tracker sheet and use Edit trackers › Lock. The State Editor edits the whole state by hand.",
       "Lock one HUD value in a Roleplay with trackers.",
     ],
     [

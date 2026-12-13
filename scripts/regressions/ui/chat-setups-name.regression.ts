@@ -43,7 +43,8 @@ assert.ok(featureKeys.length > 50);
 for (const key of featureKeys)
   assert.doesNotMatch(String(en[key]), /\bprofiles?\b/iu, `${key} still says profile: ${en[key]}`);
 for (const [key, value] of Object.entries(en)) {
-  if (typeof value !== "string" || key.startsWith("ui.modals.whatsnewmodal.")) continue; // Old release notes may name it.
+  // Old release notes may name it, and hidden search keywords keep the old name so it still finds the page.
+  if (typeof value !== "string" || key.startsWith("ui.modals.whatsnewmodal.") || key.includes(".keywords.")) continue;
   assert.doesNotMatch(value, /\bsettings profiles?\b/iu, `${key} still says settings profile`);
 }
 

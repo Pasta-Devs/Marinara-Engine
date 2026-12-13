@@ -411,7 +411,7 @@ assert.notEqual(deleteFinallyStart, -1, "Delete cleanup must exist");
 const deleteFinallyScope = deleteScope.slice(deleteFinallyStart);
 const deleteIdCapture = deleteScope.indexOf("const deletedPersonaId = personaId;");
 const deleteSessionCapture = deleteScope.indexOf("const session = editorSessionRef.current;");
-const deleteConfirmation = deleteScope.indexOf("await showConfirmDialog(");
+const deleteConfirmation = deleteScope.indexOf("await confirmSoftDelete(");
 const deleteRevalidation = deleteScope.indexOf(
   "if (!isCurrentEditorSession(session) || loadedPersonaIdRef.current !== deletedPersonaId) return;",
 );

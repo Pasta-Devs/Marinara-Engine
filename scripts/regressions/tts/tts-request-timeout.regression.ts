@@ -162,7 +162,7 @@ try {
   );
   await assert.rejects(
     ttsService.generateAudio("A long line", { audioConnectionId: "" }),
-    new Error("No audio after 60 s. To wait longer, raise Request timeout in Connections > Text to Speech."),
+    new Error("No audio after 60 s. To wait longer, raise Request timeout in Connections › Text to Speech."),
   );
 } finally {
   globalThis.fetch = realFetch;

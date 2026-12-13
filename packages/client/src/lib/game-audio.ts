@@ -115,6 +115,8 @@ class GameAudioManager {
   private destroyed = false;
 
   constructor() {
+    // Outside a browser (a module importing this one under Node) there is nothing to set up.
+    if (typeof window === "undefined" || typeof Audio === "undefined") return;
     setAmbientAudioSession();
     // Pre-create SFX pool
     for (let i = 0; i < SFX_POOL_SIZE; i++) {
@@ -721,7 +723,8 @@ class GameAudioManager {
     if (!tag) return;
     const generation = this.sfxGeneration;
     const url = this.resolveAssetUrl(tag, manifest);
-    const audio = this.sfxPool[this.sfxIndex % SFX_POOL_SIZE]!;
+    const audio = this.sfxPool[this.sfxIndex % SFX_POOL_SIZE];
+    if (!audio) return;
     this.sfxIndex++;
     let remainingPlays = Number.isFinite(loopCount) ? Math.max(1, Math.min(5, Math.floor(loopCount))) : 1;
     const playProceduralFallback = () => {

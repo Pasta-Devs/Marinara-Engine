@@ -10,7 +10,8 @@ for (const key of ["onboarding.device.gestures.body", "onboarding.device.gesture
   assert.match(en[key]!, /left edge/u, `${key}: the edge swipe back`);
   assert.match(en[key]!, /Long-press a message/u, `${key}: holding a message`);
   assert.match(en[key]!, /Swipe a chat/u, `${key}: the chat row swipe`);
-  assert.match(en[key]!, /Settings › Touch gestures/u, `${key}: where the full list is`);
+  // Phones list them in Settings › Touch gestures; tablets at the end of Settings › General.
+  assert.match(en[key]!, key.endsWith("wideBody") ? /Settings › General/u : /Settings › Touch gestures/u, `${key}: where the full list is`);
 }
 assert.match(en["onboarding.device.gestures.body"]!, /Swipe the title/u);
 for (const key of ["onboarding.overhaul.search.phoneBody", "onboarding.overhaul.search.phoneBodyKeyboard"]) {

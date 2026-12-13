@@ -116,7 +116,7 @@ assert.match(
 // The tour is modal: everything outside its layer goes inert, including a sheet it opens later, and the layer is a
 // top layer that such a sheet leaves live (QC panel 7, p6-01 / p10-01; inertOutside's behaviour is pinned in
 // ui/inert-outside-keep).
-assert.match(tour, /return inertOutsideLive\(layer\);/u, "the tour is modal");
+assert.match(tour, /return inertOutsideLive\(layer(?:, [A-Z_]+)?\);/u, "the tour is modal");
 assert.match(tour, /data-top-layer=\{blocking \? "" : undefined\}/u, "and stays live above the sheets it opens");
 assert.match(tour, /const paused = omnibarOpen \|\|/u, "a chat or Search opened pauses it");
 const en = JSON.parse(client("localization/locales/en.json")) as Record<string, string>;
