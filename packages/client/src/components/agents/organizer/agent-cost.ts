@@ -50,7 +50,10 @@ export function agentCostLine(
   }
   // An agent that draws makes two calls of different kinds: a text model writes the prompt, then the image
   // service draws it. Naming one model for both read as if the image service wrote the prompt (QC panel 8 V-72).
-  if (agentModelName && (agent.requiresConnection ?? (agent.id ? agentRequiredConnection(agent.id) : null)) === "image") {
+  if (
+    agentModelName &&
+    (agent.requiresConnection ?? (agent.id ? agentRequiredConnection(agent.id) : null)) === "image"
+  ) {
     return { key: "ui.agents.organizer.cost.image", params: { model: agentModelName } };
   }
   if (!agentModelName && agent.requiresConnection) return { key: "ui.agents.organizer.cost.generic", params: {} };
