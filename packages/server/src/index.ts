@@ -32,7 +32,7 @@ import { dockerTrustWarning, getPasswordlessPeers, isLoopbackBind } from "./midd
 import { enableLoginSetupCode } from "./config/login-credential.js";
 import { startEnvWatcher } from "./config/env-watcher.js";
 import { migrateTaskbarShortcuts } from "./services/setup/taskbar-shortcut-migration.js";
-import { sidecarProcessService } from "./services/sidecar/sidecar-process.service.js";
+import { localModels } from "./services/sidecar/local-models.js";
 import { startRuntimeMemoryMonitor } from "./utils/runtime-memory.js";
 import { startModelCatalogRefresh } from "./services/connections/model-catalog.js";
 
@@ -92,7 +92,7 @@ async function main() {
   let stopModelCatalogRefresh: () => void = () => undefined;
 
   const reapSidecar = () => {
-    sidecarProcessService.killCurrentChildForProcessExit();
+    localModels.killForProcessExit();
   };
 
   process.once("exit", reapSidecar);

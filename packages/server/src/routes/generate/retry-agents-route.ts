@@ -84,9 +84,7 @@ import type { BaseLLMProvider } from "../../services/llm/base-provider.js";
 import { getLocalSidecarProvider, LOCAL_SIDECAR_MODEL } from "../../services/llm/local-sidecar.js";
 import { createLLMProvider } from "../../services/llm/provider-registry.js";
 import { withConnectionFallbackProvider } from "../../services/llm/connection-fallback-provider.js";
-import { sidecarModelService } from "../../services/sidecar/sidecar-model.service.js";
-import { sidecarProcessService } from "../../services/sidecar/sidecar-process.service.js";
-import { utilitySidecarService } from "../../services/utility-sidecar/utility-sidecar.service.js";
+import { localModels } from "../../services/sidecar/local-models.js";
 import { buildUtilitySidecarEntry } from "../../services/utility-sidecar/utility-sidecar.provider.js";
 import {
   DECISION_PROMPT_QUESTION_LIMIT_SETTINGS_KEY,
@@ -2309,11 +2307,11 @@ export async function resolveRetryAgents(args: {
   const utilitySidecarAgents: string[] = [];
   // Explicit per-agent sidecar selection is valid independently of the global
   // tracker default; the provider starts the configured model on demand.
-  const localSidecarAvailableForTrackers = sidecarModelService.getConfiguredModelRef() !== null;
+  const localSidecarAvailableForTrackers = localModels.chat.getConfiguredModelRef() !== null;
   // Mirrors resolveAgentPipelineAgents: retries must honor the same agents
   // default as first runs, or a retried agent silently changes backend (#5539).
   const defaultAgentConnectionId = resolveAgentsDefaultConnectionId({
-    useLocalSidecarAsAgentsDefault: sidecarModelService.getConfig().useAsAgentsDefault,
+    useLocalSidecarAsAgentsDefault: localModels.chat.getConfig().useAsAgentsDefault,
     localSidecarAvailable: localSidecarAvailableForTrackers,
     rowDefaultConnectionId: (defaultAgentConn?.id as string | undefined) ?? null,
   });
@@ -2355,11 +2353,11 @@ export async function resolveRetryAgents(args: {
           provider: wrapRetryAgentProvider(primaryProvider, connectionId),
           model: LOCAL_SIDECAR_MODEL,
           customParameters: {},
-          temperature: sidecarModelService.getConfig().temperature,
+          temperature: localModels.chat.getConfig().temperature,
           enabledParameters: { temperature: true },
           suppressModelParameters: false,
           maxOutputTokens: null,
-          maxParallelJobs: sidecarProcessService.getEffectiveParallelJobs(),
+          maxParallelJobs: localModels.chatServer.getEffectiveParallelJobs(),
           enableCaching: false,
           anthropicExtendedCacheTtl: false,
           cachingAtDepth: 5,
@@ -2428,7 +2426,7 @@ export async function resolveRetryAgents(args: {
 
     // The utility slot outranks this skip: if it serves this agent it can answer even
     // though the main sidecar — the connection the agent asked for — is unavailable.
-    if (effectiveConnectionId === "skip-local-sidecar" && !utilitySidecarService.servesAgent(cfg.type as string)) {
+    if (effectiveConnectionId === "skip-local-sidecar" && !localModels.utility.servesAgent(cfg.type as string)) {
       skippedLocalSidecarAgents.push(cfg.name ?? cfg.type);
       logger.warn(
         "[retry-agents] Skipping agent %s because Local Model was requested but the sidecar is unavailable",
@@ -2456,7 +2454,7 @@ export async function resolveRetryAgents(args: {
     if (
       defaultAgentConn &&
       effectiveConnectionId === defaultAgentConn.id &&
-      !utilitySidecarService.servesAgent(cfg.type as string)
+      !localModels.utility.servesAgent(cfg.type as string)
     ) {
       defaultAgentConnectionAgents.push(cfg.name ?? cfg.type);
     }
@@ -2521,7 +2519,7 @@ export async function resolveRetryAgents(args: {
       localSidecarAvailable: localSidecarAvailableForTrackers,
     });
 
-    if (builtInConnectionId === "skip-local-sidecar" && !utilitySidecarService.servesAgent(builtIn.id)) {
+    if (builtInConnectionId === "skip-local-sidecar" && !localModels.utility.servesAgent(builtIn.id)) {
       skippedLocalSidecarAgents.push(builtIn.name);
       logger.warn(
         "[retry-agents] Skipping built-in agent %s because Local Model was requested but the sidecar is unavailable",
@@ -2546,11 +2544,7 @@ export async function resolveRetryAgents(args: {
       );
       continue;
     }
-    if (
-      defaultAgentConn &&
-      builtInConnectionId === defaultAgentConn.id &&
-      !utilitySidecarService.servesAgent(builtIn.id)
-    )
+    if (defaultAgentConn && builtInConnectionId === defaultAgentConn.id && !localModels.utility.servesAgent(builtIn.id))
       defaultAgentConnectionAgents.push(builtIn.name);
 
     const settings = resolveEffectiveAgentSettings({

@@ -35,7 +35,7 @@ import {
   type RoleplaySoundSource,
 } from "@marinara-engine/shared";
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
-import { builtinTtsService } from "../services/sidecar/builtin-tts.service.js";
+import { localModels } from "../services/sidecar/local-models.js";
 import { TTS_EMOTION_CUE_GUIDANCE } from "../services/tts-emotion-guidance.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { encryptApiKey, decryptApiKey } from "../utils/crypto.js";
@@ -515,7 +515,7 @@ export async function resolveAudioConfig(
   // speak now, such as the built-in model with nothing downloaded or a source with no key left, is unavailable.
   const ownSource = ttsSourceOfConnectionId(requestedConnectionId);
   if (ownSource) {
-    if (!ttsSourceSpeaksOnItsOwn(cfg, ownSource, builtinTtsService.isDownloaded())) {
+    if (!ttsSourceSpeaksOnItsOwn(cfg, ownSource, localModels.voices.isDownloaded())) {
       return { ...cfg, apiKey: "", connectionUnavailable: true };
     }
     const profile = ttsSourceProfileOf(cfg, ownSource);
@@ -659,7 +659,7 @@ function responseFromVoiceOptions(
 
 /** The built-in voice model in use: its voices and saved blends, with language and gender for the pickers. */
 function builtinVoices(): TTSVoicesResponse {
-  const status = builtinTtsService.getStatus();
+  const status = localModels.voices.getStatus();
   const model = status.activeModelId ?? "kokoro-82m";
   const language: Record<string, string> = {
     any: "Every language",
@@ -1654,9 +1654,9 @@ export async function ttsRoutes(app: FastifyInstance) {
     // The built-in voice model runs inside Marinara: no address, key or request to a server.
     if (cfg.source === "builtin") {
       try {
-        const audio = await builtinTtsService.speak(
+        const audio = await localModels.voices.speak(
           text,
-          requestVoice || BUILTIN_TTS_DEFAULT_VOICE[builtinTtsService.getActiveModel() ?? "kokoro-82m"],
+          requestVoice || BUILTIN_TTS_DEFAULT_VOICE[localModels.voices.getActiveModel() ?? "kokoro-82m"],
           cfg.speed,
         );
         reply.header("Content-Type", "audio/wav");

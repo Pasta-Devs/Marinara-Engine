@@ -91,7 +91,7 @@ import {
   resolveMemoryRecallEmbeddingSource,
   resolvePseudoEmbeddingSource,
 } from "../services/memory-recall-embedding.js";
-import { sidecarModelService } from "../services/sidecar/sidecar-model.service.js";
+import { localModels } from "../services/sidecar/local-models.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { uniqueExportName } from "../utils/export-stream.js";
@@ -1613,10 +1613,10 @@ export async function lorebooksRoutes(app: FastifyInstance) {
       : vectorizableEntries;
     if (!entries.length) return { vectorized: 0, total: allEntries.length, skipped: allEntries.length };
 
-    const sidecarProfileModel = sidecarModelService.getConfiguredModelRef() ?? LOCAL_SIDECAR_MODEL;
+    const sidecarProfileModel = localModels.chat.getConfiguredModelRef() ?? LOCAL_SIDECAR_MODEL;
     const embeddingSpaceId =
       remoteSource?.spaceId ??
-      createMemoryRecallEmbeddingSpaceId("sidecar", sidecarProfileModel, sidecarModelService.getResolvedBackend());
+      createMemoryRecallEmbeddingSpaceId("sidecar", sidecarProfileModel, localModels.chat.getResolvedBackend());
     const embedDocuments = async (batchTexts: string[]): Promise<number[][]> => {
       if (!remoteSource) {
         return getLocalSidecarProvider().embed(

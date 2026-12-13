@@ -36,12 +36,12 @@ import { buildLlamaArgs, buildLlamaStartupPlans } from "./sidecar-launch-plan.js
 import { decisionServerInstall, decisionServerRuntimeService } from "./decision-server-runtimes.js";
 import { downloadFileWithProgress, isAbortError } from "./sidecar-download.js";
 import { sidecarRuntimeService } from "./sidecar-runtime.service.js";
-import { isLiteBuild } from "../../config/runtime-config.js";
+import { getHostCapabilities } from "../../platform/host.js";
 import { sleep } from "../../utils/sleep.js";
 
 const EMBEDDING_DIR = join(getDataDir(), "models", "builtin-embedding");
 const CONFIG_PATH = join(EMBEDDING_DIR, "builtin-embedding-config.json");
-const isLite = isLiteBuild();
+const hasLocalModels = getHostCapabilities().localModels;
 const READY_TIMEOUT_MS = 120_000;
 const REQUEST_TIMEOUT_MS = 120_000;
 /** Room left for the special tokens llama.cpp adds around a text. */
@@ -181,7 +181,7 @@ export class BuiltinEmbeddingService {
   }
 
   isSupported(): boolean {
-    return !isLite;
+    return hasLocalModels;
   }
 
   /** The model embeddings use, when its file is on disk. */

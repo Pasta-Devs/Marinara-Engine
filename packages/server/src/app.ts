@@ -44,15 +44,10 @@ import {
   isAutoCreateDefaultConnectionDisabled,
   getFileStorageDir,
   getWakeLockStatus,
-  isLiteBuild,
 } from "./config/runtime-config.js";
 import { corsDelegate } from "./config/cors-config.js";
-import { decisionProcessService } from "./services/sidecar/decision-process.service.js";
-import { sidecarProcessService } from "./services/sidecar/sidecar-process.service.js";
-import { sidecarRuntimeService } from "./services/sidecar/sidecar-runtime.service.js";
-import { utilitySidecarService } from "./services/utility-sidecar/utility-sidecar.service.js";
-import { builtinEmbeddingService } from "./services/sidecar/builtin-embedding.service.js";
-import { builtinTtsService } from "./services/sidecar/builtin-tts.service.js";
+import { getHostCapabilities } from "./platform/host.js";
+import { localModels } from "./services/sidecar/local-models.js";
 import { startServerAutonomousScheduler } from "./services/conversation/server-autonomous-scheduler.service.js";
 import { createMultiplayerAutonomyAdapter, type MultiplayerAutonomyService } from "./services/multiplayer/autonomy.js";
 import { preparePersonalExtensionTrust } from "./services/setup/personal-extension-trust.js";
@@ -87,7 +82,7 @@ import { openCodeSessionHook } from "./utils/opencode-session.js";
 import { isApiRequest } from "./utils/api-request.js";
 import { startMessageTrashMaintenance, sweepExpiredMessageTrash } from "./services/storage/message-trash.storage.js";
 
-const isLite = isLiteBuild();
+const hasLocalModels = getHostCapabilities().localModels;
 const MAX_UPLOAD_BYTES = 256 * 1024 * 1024;
 
 function resolveServerOs(): string {
@@ -119,8 +114,8 @@ const SERVER_OS = resolveServerOs();
 export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   const hadUserStateBeforeStartup = existsSync(join(getFileStorageDir(), "manifest.json"));
   // Local models' runtime folder and the GPU probe their page shows, started as early as importing
-  // the service used to start them. Skipped in lite mode, which switches local models off.
-  if (!isLite) sidecarRuntimeService.start();
+  // the service used to start them. Skipped on a host without local models (the Lite build).
+  if (hasLocalModels) localModels.start();
   const logController = new RequestLogController({ disableRequestLogging: isRequestLoggingDisabled() });
   const app = Fastify({
     // Restart has its own bounded fallback; normal shutdown must not interrupt active generations.
@@ -178,13 +173,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
       const { failed, timedOut, records } = await runShutdownStepsWithin([
         { name: "capabilityModuleRuntime", run: () => capabilityModuleRuntime.stop() },
         { name: "personalExtensions", run: () => personalServerExtensionRuntime.stop() },
-        { name: "sidecar", run: () => sidecarProcessService.stop() },
-        // Separate processes with their own stops: shutting down the main sidecar does
-        // not end them, and a Python model loader left behind keeps its GPU memory.
-        { name: "decisionSidecar", run: () => decisionProcessService.stop() },
-        { name: "utilitySidecar", run: () => utilitySidecarService.stop() },
-        { name: "builtinEmbedding", run: () => builtinEmbeddingService.stop() },
-        { name: "builtinTts", run: () => builtinTtsService.unload() },
+        ...localModels.shutdownSteps(),
         { name: "lorebookActivationStats", run: () => flushLorebookActivationStats() },
       ]);
       for (const { name, reason, elapsedMs } of failed) {
@@ -438,13 +427,11 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   });
   stopMessageTrashMaintenance = messageTrashMaintenance.stop;
 
-  // Sidecar bootstrap (background, skipped in lite mode)
-  if (!isLite) {
-    void sidecarProcessService
-      .syncForCurrentConfig({ suppressKnownFailure: true, allowRuntimeInstall: false })
-      .catch((error) => {
-        app.log.warn({ err: error }, "sidecar bootstrap failed");
-      });
+  // Sidecar bootstrap (background, skipped on a host without local models)
+  if (hasLocalModels) {
+    void localModels.startChatModel().catch((error) => {
+      app.log.warn({ err: error }, "sidecar bootstrap failed");
+    });
   }
 
   // Serve client build in production

@@ -138,7 +138,7 @@ import { describeReceived, noteArgument } from "../mari-db/tool-error.js";
 import { isMariReviewVisibleInChat } from "./mari-session.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { getProfessorMariWorkspaceSkillsService } from "./workspace-skills.service.js";
-import { sidecarModelService } from "../sidecar/sidecar-model.service.js";
+import { localModels } from "../sidecar/local-models.js";
 import { getWorkspaceShellSandboxStatus } from "./workspace-shell-sandbox.js";
 import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
 import {
@@ -1683,7 +1683,7 @@ function resolveMariMaxOutputTokens(connection: WorkspaceConnection) {
   if (connection.maxTokensOverride && connection.maxTokensOverride > 0) {
     return Math.floor(connection.maxTokensOverride);
   }
-  if (isLocalSidecarConnection(connection)) return sidecarModelService.getConfig().maxTokens;
+  if (isLocalSidecarConnection(connection)) return localModels.chat.getConfig().maxTokens;
   const provider = normalizeCatalogProvider(connection.provider);
   const knownModel = provider ? findKnownModel(provider, connection.model.trim()) : undefined;
   if (knownModel?.maxOutput && knownModel.maxOutput > 0) return Math.floor(knownModel.maxOutput);
@@ -5943,8 +5943,8 @@ export class ProfessorMariWorkspaceService {
   }
 
   private buildLocalSidecarConnection(): WorkspaceConnection {
-    const config = sidecarModelService.getConfig();
-    const status = sidecarModelService.getStatus();
+    const config = localModels.chat.getConfig();
+    const status = localModels.chat.getStatus();
     return {
       id: LOCAL_SIDECAR_CONNECTION_ID,
       name: "Built-in model",
@@ -6020,7 +6020,7 @@ export class ProfessorMariWorkspaceService {
       const usable = await connections.getWithKey(row.id);
       if (usable) return used(usable, "main");
     }
-    return sidecarModelService.getConfiguredModelRef() ? used(this.buildLocalSidecarConnection(), "main") : null;
+    return localModels.chat.getConfiguredModelRef() ? used(this.buildLocalSidecarConnection(), "main") : null;
   }
 
   /** Report a blocked Model and the one that answers instead, through the request's fallback channel. */

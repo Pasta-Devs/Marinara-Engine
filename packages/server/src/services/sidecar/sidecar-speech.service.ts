@@ -15,6 +15,7 @@ import { logger } from "../../lib/logger.js";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { isLiteBuild } from "../../config/runtime-config.js";
+import { getHostCapabilities } from "../../platform/host.js";
 import { resolveOnnxRuntimeBindingPath } from "../local-embedder.js";
 
 const MODELS_DIR = join(DATA_DIR, "models");
@@ -33,6 +34,7 @@ const SILENCE_HALLUCINATION_PHRASES = new Set([
 ]);
 const require = createRequire(import.meta.url);
 const isLite = isLiteBuild();
+const hasLocalModels = getHostCapabilities().localModels;
 
 type AsrPipeline = (
   audio: Float32Array,
@@ -284,7 +286,7 @@ class SidecarSpeechService {
   }
 
   private isAvailable(): boolean {
-    return !isLite && hasNativeOnnxRuntimeBinding();
+    return hasLocalModels && hasNativeOnnxRuntimeBinding();
   }
 
   private getDownloadedModelId(): SidecarSpeechModelId | null {
