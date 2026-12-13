@@ -126,8 +126,8 @@ export function EditorSection({
 
 /**
  * One frame for the editors that have sections, so a layout change is made once. On it today: Character and Persona
- * (`CardEditor`), Lorebook, Preset, Tool, Regex script and Agent (which passes its own `header`). The Chat profile
- * and Connection editors are not on it yet and keep their own page or dialog. The editor keeps its own header
+ * (`CardEditor`), Lorebook, Preset, Tool, Regex script, Chat profile and Agent (which passes its own `header`). The
+ * Connection editor is not on it yet and keeps its own dialog. The editor keeps its own header
  * slots, its `useEditorSections` call and its sections (`data-editor-section`) as children. An editor with one
  * section (Tool, Regex script) gets the header, banner and content without a side panel.
  */
