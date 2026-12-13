@@ -457,9 +457,9 @@ export async function restoreSpriteCleanup(characterId: string, body: { backupId
     throw new SpriteRequestError(400, "Invalid backup ID");
   }
 
-  const dir = join(SPRITES_ROOT, characterId);
-  const backupDir = join(dir, ".cleanup-backups", body.backupId);
-  const manifestPath = join(backupDir, "manifest.json");
+  const dir = resolveInside(SPRITES_ROOT, characterId);
+  const backupDir = resolveInside(dir, ".cleanup-backups", body.backupId);
+  const manifestPath = resolveInside(backupDir, "manifest.json");
 
   if (!existsSync(manifestPath)) {
     throw new SpriteRequestError(404, "Cleanup backup was not found");
@@ -493,9 +493,9 @@ export async function restoreSpriteCleanup(characterId: string, body: { backupId
         throw new Error("Backup entry has an invalid filename");
       }
 
-      await copyFile(join(backupDir, entry.backupFilename), join(dir, entry.originalFilename));
+      await copyFile(resolveInside(backupDir, entry.backupFilename), resolveInside(dir, entry.originalFilename));
       if (entry.cleanedFilename !== entry.originalFilename) {
-        await unlink(join(dir, entry.cleanedFilename)).catch(() => undefined);
+        await unlink(resolveInside(dir, entry.cleanedFilename)).catch(() => undefined);
       }
       restored += 1;
     } catch (err) {

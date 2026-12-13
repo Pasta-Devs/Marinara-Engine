@@ -35,7 +35,12 @@ import {
   type VideoReferenceImage,
 } from "../video/video-generation.js";
 import { extractBase64ImageData, normalizeLocalImagePath, resolveReferenceImageBase64 } from "./sprite-files.js";
-import { withSpriteGenerationDeadline, type ConnectionsStorage, type StoredConnection } from "./sprite-generation.js";
+import {
+  failedExpressionMessage,
+  withSpriteGenerationDeadline,
+  type ConnectionsStorage,
+  type StoredConnection,
+} from "./sprite-generation.js";
 import {
   ANIMATED_EXPRESSION_ASPECT_RATIO,
   animatedSpritePromptReviewId,
@@ -353,9 +358,7 @@ export async function prepareAnimatedExpressions(
               mimeType: "image/gif",
             });
           } catch (expressionErr: any) {
-            const msg = String(expressionErr?.message || "Generation failed")
-              .replace(/<[^>]*>/g, "")
-              .slice(0, 300);
+            const msg = failedExpressionMessage(expressionErr);
             logger.warn(expressionErr, 'Animated expression "%s" generation failed; skipping', expression);
             failedExpressions.push({ expression, error: msg });
           }

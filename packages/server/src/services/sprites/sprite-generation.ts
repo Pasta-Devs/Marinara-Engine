@@ -105,6 +105,13 @@ export function withSpriteGenerationDeadline<T>(promise: Promise<T>): Promise<T>
   });
 }
 
+/** A failed expression's error for the response: the provider's message without HTML tags, cut to 300 characters. */
+export function failedExpressionMessage(err: unknown): string {
+  const text = String((err as { message?: unknown } | null)?.message || "Generation failed");
+  // One pass drops whole tags and any leftover angle bracket, so "<scr<script>ipt>" cannot leave a "<script" behind.
+  return text.replace(/<[^<]*>|[<>]/g, "").slice(0, 300);
+}
+
 /**
  * Fit a finished sprite into the requested size. A see-through picture is padded with see-through bars; a solid one
  * (left as drawn, or never cleaned) with its own corner color, so a later cleanup still sees one flat background.
@@ -667,9 +674,7 @@ export async function prepareSpriteSheetGeneration(
 
               cells.push({ expression, base64: bytesToBase64(spriteBuffer), ...(opaque ? { opaque } : {}) });
             } catch (expressionErr: any) {
-              const message = String(expressionErr?.message || "Generation failed")
-                .replace(/<[^>]*>/g, "")
-                .slice(0, 300);
+              const message = failedExpressionMessage(expressionErr);
               logger.warn(expressionErr, 'Full-body expression sprite "%s" generation failed; skipping', expression);
               failedExpressions.push({ expression, error: message });
             }
@@ -764,9 +769,7 @@ export async function prepareSpriteSheetGeneration(
                 ...(opaque ? { opaque } : {}),
               });
             } catch (expressionErr: any) {
-              const msg = String(expressionErr?.message || "Generation failed")
-                .replace(/<[^>]*>/g, "")
-                .slice(0, 300);
+              const msg = failedExpressionMessage(expressionErr);
               logger.warn(expressionErr, 'Expression sprite "%s" generation failed; skipping', expression);
               failedExpressions.push({ expression, error: msg });
             }
