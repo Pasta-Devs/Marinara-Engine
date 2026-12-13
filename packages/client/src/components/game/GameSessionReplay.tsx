@@ -578,7 +578,7 @@ export function GameSessionReplay({
 
   const choicesSlot =
     turnComplete && hasChoices && !replayComplete ? (
-      <div className="pointer-events-auto mb-2 flex max-h-[clamp(8rem,30svh,14rem)] min-h-0 w-full shrink justify-center overflow-hidden sm:max-h-[clamp(9rem,36svh,20rem)] md:max-h-[min(52dvh,32rem)]">
+      <div className="pointer-events-auto mb-2 flex max-h-[clamp(8rem,36svh,17rem)] min-h-0 w-full shrink justify-center overflow-hidden sm:max-h-[clamp(9rem,36svh,20rem)] md:max-h-[min(52dvh,32rem)]">
         <GameChoiceCards
           key={turn.message.id}
           choices={choiceLabels}
