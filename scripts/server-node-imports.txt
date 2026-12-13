@@ -6,7 +6,6 @@ packages/server/src/config/build-info.ts
 packages/server/src/config/client-static-config.ts
 packages/server/src/config/env-watcher.ts
 packages/server/src/config/login-credential.ts
-packages/server/src/config/runtime-config.ts
 packages/server/src/db/file-backed-store.ts
 packages/server/src/db/migration-free-space.ts
 packages/server/src/db/seed-backgrounds.ts
@@ -32,6 +31,7 @@ packages/server/src/middleware/ip-allowlist.ts
 packages/server/src/middleware/privileged-gate.ts
 packages/server/src/middleware/refused-devices.ts
 packages/server/src/platform/archive.ts
+packages/server/src/platform/env.ts
 packages/server/src/platform/http-client.ts
 packages/server/src/platform/process.ts
 packages/server/src/routes/admin.routes.ts
