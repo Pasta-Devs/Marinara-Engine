@@ -335,21 +335,28 @@ function phraseWords(text: string, keepFiller: boolean): string {
   return ` ${words.join(" ")} `;
 }
 
-/** The query's phrase read the same way as the text: "call foo()" is "call foo", "user _id" is "user id". */
+/**
+ * The query's phrase read the same way as the text: "call foo()" is "call foo", "user _id" is "user id". Empty when a
+ * word is only marks ("foo ()", "* *"): the words left would no longer be the query's phrase.
+ */
 function queryPhrase(needles: string[], keepFiller: boolean): string {
-  return phraseWords(needles.join(" "), keepFiller);
+  const words = needles.map((needle) => needle.replace(PHRASE_WORD_ENDS, ""));
+  if (words.some((word) => !word)) return "";
+  return phraseWords(words.join(" "), keepFiller);
 }
 
-function holdsPhrase(text: string, needles: string[], keepFiller: boolean): boolean {
-  return phraseWords(text, keepFiller).includes(queryPhrase(needles, keepFiller));
+export function holdsPhrase(text: string, needles: string[], keepFiller: boolean): boolean {
+  const phrase = queryPhrase(needles, keepFiller);
+  return phrase.trim() !== "" && phraseWords(text, keepFiller).includes(phrase);
 }
 
 /** Where the query's phrase starts in a line, so its snippet shows the phrase; else where its first word is. */
 export function docPhraseStart(line: string, needles: string[], keepFiller: boolean): number {
   const lower = line.toLowerCase();
   const first = needles[0] ?? "";
-  for (let at = lower.indexOf(first); first && at >= 0; at = lower.indexOf(first, at + 1)) {
-    if (phraseWords(line.slice(at), keepFiller).startsWith(queryPhrase(needles, keepFiller))) return at;
+  const phrase = queryPhrase(needles, keepFiller);
+  for (let at = lower.indexOf(first); first && phrase.trim() && at >= 0; at = lower.indexOf(first, at + 1)) {
+    if (phraseWords(line.slice(at), keepFiller).startsWith(phrase)) return at;
   }
   return Math.max(0, lower.indexOf(first));
 }

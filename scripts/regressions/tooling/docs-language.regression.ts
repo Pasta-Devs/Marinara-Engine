@@ -30,6 +30,7 @@ const { normalizeDocsLanguage, DEFAULT_DOCS_LANGUAGE, DOCS_LANGUAGE_LABELS, docs
 const {
   docPhraseStart,
   docSearchNeedles,
+  holdsPhrase,
   phraseText,
   isDeveloperOnlyDoc,
   rankDocSearchResults,
@@ -314,6 +315,10 @@ try {
     ["reference/user-id.md", "reference/fields.md"],
     "the title holding the phrase user _id ranks first",
   );
+  // A word that is only marks leaves no phrase: the rest alone is not the query's phrase.
+  assert.equal(holdsPhrase("foo bar", docSearchNeedles("foo ()"), false), false);
+  assert.equal(holdsPhrase("***", docSearchNeedles("* *"), false), false);
+  assert.equal(holdsPhrase("call foo() to start", docSearchNeedles("call foo()"), false), true);
   // A tag split by another leaves no fragment of either.
   assert.equal(phraseText("a <scr<script>ipt>alert(1)</script> b").includes("<"), false);
 }
