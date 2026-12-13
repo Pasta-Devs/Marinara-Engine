@@ -2113,7 +2113,6 @@ export function LorebookEditor() {
     leaveWithoutSaving(closeDetail);
   }, [closeDetail, deleteLorebook, lorebook?.name, lorebookId, localizeUi]);
 
-  // Loading
   if (isLoading || !lorebook) {
     return (
       <div className="flex flex-1 items-center justify-center">

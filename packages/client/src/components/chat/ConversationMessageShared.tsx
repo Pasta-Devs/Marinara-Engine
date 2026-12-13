@@ -119,7 +119,6 @@ export interface MessageRenderContext {
   groupedSegments: GroupedSegment[] | null;
   visibleSegments: number;
   streamingBubbleDraftContent: string | null;
-  // streaming
   isStreaming?: boolean;
   // edit state (owned by shell)
   editing: boolean;
@@ -128,7 +127,6 @@ export interface MessageRenderContext {
   onEditValueChange: (v: string) => void;
   onSaveEdit: () => void;
   onCancelEdit: () => void;
-  // hidden-from-AI
   isHiddenFromAI: boolean;
   isHiddenCollapsed: boolean;
   hiddenFromAIHeader: ReactNode;
@@ -156,10 +154,8 @@ export interface MessageRenderContext {
   translatedText?: string | null;
   isTranslating: boolean;
   showTranslationOnly: boolean;
-  // swipes
   hasSwipes: boolean;
   swipeCount: number;
-  // multi-select
   multiSelectMode?: boolean;
   isSelected?: boolean;
   onToggleSelect?: () => void;
@@ -193,7 +189,6 @@ export interface MessageRenderContext {
   onToggleReactionEntry: (reaction: MessageReaction) => void;
   /** Remove character membership from an existing reaction entry. */
   onRemoveCharacterReaction: (reaction: MessageReaction) => void;
-  // style
   messageTextStyle: CSSProperties;
   // bubble-specific (ignored by Line/Grouped)
   isBubbleStyle: boolean;
