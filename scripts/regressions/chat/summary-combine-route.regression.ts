@@ -2,7 +2,7 @@
 // ones as inactive history, a combine too big for the connection is refused before anything is sent to the model, and
 // a reorder saves the order the user chose. Drives the real chats routes on a fresh database in a temporary folder.
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
 const store = makeTempStore("summary-combine-route");
@@ -27,9 +27,8 @@ app.decorate("db", db);
 await app.register(chatsRoutes, { prefix: "/api/chats" });
 
 let providerRequests = 0;
-const provider = createServer((request, response) => {
+const provider = await startFakeProvider((_request, response) => {
   providerRequests += 1;
-  request.resume();
   response.setHeader("content-type", "application/json");
   response.end(
     JSON.stringify({
@@ -58,16 +57,13 @@ const entry = (id: string, content = `Summary ${id}.`) => ({
 });
 
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const createConnection = async (maxContext: number) => {
     const connection = await connections.create({
       name: `Summary fixture ${maxContext}`,
       provider: "custom",
       model: "fixture",
       apiKey: "fixture",
-      baseUrl: `http://127.0.0.1:${address.port}/v1`,
+      baseUrl: `${provider.origin}/v1`,
       maxContext,
     });
     assert(connection);
@@ -159,6 +155,6 @@ try {
   );
 } finally {
   await app.close();
-  await new Promise((resolve) => provider.close(resolve));
+  await provider.close();
   await store.remove();
 }

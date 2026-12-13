@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { AnthropicProvider } from "../../../packages/server/src/services/llm/providers/anthropic.provider.js";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
 const ev = (type: string, payload: object) => `event: ${type}\ndata: ${JSON.stringify({ type, ...payload })}\n\n`;
@@ -29,24 +29,20 @@ const errorStream = [ev("error", { error: { type: "overloaded_error", message: "
 
 /** Serves chunks as separate writes; splits the first payload mid-line and the "é" mid-character. */
 async function withServer(chunks: string[], run: (provider: AnthropicProvider) => Promise<void>, status = 200) {
-  const server = createServer((req, res) => {
-    req.resume();
-    res.writeHead(status, { "content-type": status === 200 ? "text/event-stream" : "application/json" });
-    if (status !== 200) return void res.end(JSON.stringify({ error: { message: "bad key" } }));
+  const server = await startFakeProvider((_request, response) => {
+    response.writeHead(status, { "content-type": status === 200 ? "text/event-stream" : "application/json" });
+    if (status !== 200) return void response.end(JSON.stringify({ error: { message: "bad key" } }));
     const bytes = Buffer.from(chunks.join(""));
     const e = bytes.indexOf(Buffer.from("é"));
     const cut = e < 0 ? 80 : e + 1;
-    res.write(bytes.subarray(0, 40));
-    res.write(bytes.subarray(40, cut));
-    res.end(bytes.subarray(cut));
+    response.write(bytes.subarray(0, 40));
+    response.write(bytes.subarray(40, cut));
+    response.end(bytes.subarray(cut));
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   try {
-    const address = server.address();
-    assert.ok(address && typeof address === "object");
-    await run(new AnthropicProvider(`http://127.0.0.1:${address.port}/v1`, "key"));
+    await run(new AnthropicProvider(`${server.origin}/v1`, "key"));
   } finally {
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await server.close();
   }
 }
 
