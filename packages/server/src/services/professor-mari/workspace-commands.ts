@@ -79,22 +79,24 @@ import {
   isMutatingWorkspaceCommand,
   isPreviewOnlyAppDataCommand,
   isReadOnlyWorkspaceCommand,
-  isWithin,
   normalizeSlashPath,
   numberArg,
   packageServiceInput,
-  parseDirectMariArgv,
   powershellQuote,
-  prependPathEntry,
   shellQuote,
   stringArg,
   stringifyOutput,
   upsertTraceTool,
-  windowsShellCompatibilityIssue,
   workspaceCommandValidationIssue,
-  workspaceMutationTargetForPath,
   readStoredMariSkillGate,
 } from "./workspace-agent.service.js";
+import {
+  isWithin,
+  parseDirectMariArgv,
+  prependPathEntry,
+  windowsShellCompatibilityIssue,
+  workspaceMutationTargetForPath,
+} from "./workspace-paths.js";
 import { isRecord } from "../../utils/large-json.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 

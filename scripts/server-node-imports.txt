@@ -179,9 +179,9 @@ packages/server/src/services/professor-mari/builtin-skills.ts
 packages/server/src/services/professor-mari/decision-authoring.ts
 packages/server/src/services/professor-mari/documentation-tools.ts
 packages/server/src/services/professor-mari/fandom-mediawiki/fandom-url.ts
-packages/server/src/services/professor-mari/workspace-agent.service.ts
 packages/server/src/services/professor-mari/workspace-change-review.service.ts
 packages/server/src/services/professor-mari/workspace-commands.ts
+packages/server/src/services/professor-mari/workspace-paths.ts
 packages/server/src/services/professor-mari/workspace-pending-store.ts
 packages/server/src/services/professor-mari/workspace-shell-sandbox.ts
 packages/server/src/services/professor-mari/workspace-skills.service.ts
