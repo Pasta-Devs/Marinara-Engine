@@ -2,7 +2,7 @@ import { formatImageStylePromptGuidance, type SceneIllustrationCharacterPrompt }
 import type { DB } from "../../db/connection.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";
 import { tryParseJsonRecord } from "../../lib/json-repair.js";
-import { parseJsonRecord } from "../../utils/large-json.js";
+import { parseJsonRecord, trimmedStringOrNull } from "../../utils/large-json.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { resolveAgentsDefaultConnectionId } from "../generation/agent-resolution.js";
 import { resolveBaseUrl } from "../generation/connection-base-url.js";
@@ -10,7 +10,7 @@ import { normalizeAgentMaxTokens } from "../generation/generation-parameters.js"
 import { appendImagePromptInstructions } from "../generation/image-prompt-instructions.js";
 import { resolveIllustratorPromptRuntime } from "../generation/illustrator-prompt-runtime.js";
 import type { ChatMessage } from "../llm/base-provider.js";
-import { sidecarModelService } from "../sidecar/sidecar-model.service.js";
+import { localModels } from "../sidecar/local-models.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { NOVELAI_CHARACTER_PROMPT_RULES, sanitizeCharacterPrompts } from "./character-prompts.js";
@@ -40,10 +40,6 @@ export type ComposerPictureWriterResult = {
 };
 
 const COMPOSER_PICTURE_WRITER_TIMEOUT_MESSAGE = "The Prompt Model request failed. Try again or check its connection.";
-
-function readString(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
 
 /**
  * The composer's "write the prompt for me": turns the description into the image prompt with the chat's Prompt Model.
@@ -77,10 +73,10 @@ export async function writeComposerPicturePrompt(args: {
     defaultConnectionId =
       args.chat.mode === "conversation"
         ? args.chat.connectionId
-        : (readString(illustrator?.connectionId) ??
+        : (trimmedStringOrNull(illustrator?.connectionId) ??
           resolveAgentsDefaultConnectionId({
-            useLocalSidecarAsAgentsDefault: sidecarModelService.getConfig().useAsAgentsDefault,
-            localSidecarAvailable: sidecarModelService.getConfiguredModelRef() !== null,
+            useLocalSidecarAsAgentsDefault: localModels.chat.getConfig().useAsAgentsDefault,
+            localSidecarAvailable: localModels.chat.getConfiguredModelRef() !== null,
             rowDefaultConnectionId: (await connections.getDefaultForAgents())?.id ?? null,
           }) ??
           args.chat.connectionId);
@@ -184,7 +180,7 @@ export async function writeComposerPicturePrompt(args: {
   const json = fenced.match(/\{[\s\S]*\}/)?.[0];
   const parsed = json ? tryParseJsonRecord(json) : null;
   if (!parsed) throw fail("The Prompt Model did not return a valid JSON object. Try again.");
-  const prompt = readString(parsed.prompt);
+  const prompt = trimmedStringOrNull(parsed.prompt);
   if (!prompt) throw fail("The Prompt Model returned no prompt. Try again.");
   const characterPrompts = captions
     ? sanitizeCharacterPrompts(
@@ -216,7 +212,7 @@ export async function writeComposerPicturePrompt(args: {
     : [];
   return {
     prompt: uncaptionedTags.length ? `${prompt}\n${uncaptionedTags.join(", ")}` : prompt,
-    negativePrompt: readString(parsed.negativePrompt) ?? "",
+    negativePrompt: trimmedStringOrNull(parsed.negativePrompt) ?? "",
     characterPrompts,
   };
 }

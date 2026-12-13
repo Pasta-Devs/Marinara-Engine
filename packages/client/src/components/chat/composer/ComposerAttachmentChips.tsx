@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Chat: the attachment chips above the composer (shared by ChatInput and ConversationInput)
-// ──────────────────────────────────────────────
 import { useMemo, useState } from "react";
 import { FileText, X } from "lucide-react";
 import { useTranslation } from "react-i18next";

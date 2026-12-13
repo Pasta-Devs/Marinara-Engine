@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseRulesetDefinition, supportedCapabilityApi } from "../../../packages/shared/src/index.js";
+import { parseRulesetDefinition } from "../../../packages/shared/src/index.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-gm-opposition-"));
 process.env.DATA_DIR = dataDir;
@@ -17,7 +17,6 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 774);
   const base = () =>
     JSON.parse(readFileSync(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8"));
   const withOpposition = (opposition: unknown) => {

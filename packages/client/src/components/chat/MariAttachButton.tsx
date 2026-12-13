@@ -71,7 +71,7 @@ export function MariAttachButton({
         type="button"
         onClick={() => setOpen((current) => !current)}
         disabled={disabled}
-        // R11: a quiet 34px circle (44px hit area on touch, globals.css); filled while open or in use.
+        // A quiet 34px circle (44px hit area on touch, globals.css); filled while open or in use.
         className="mari-composer-icon"
         data-active={attachedFileCount > 0 || attachedContextCount > 0 ? "true" : undefined}
         title={localizeUi("ui.chat.homeprofessormarichat.attachMenuLabel")}

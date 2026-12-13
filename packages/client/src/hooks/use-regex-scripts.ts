@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hooks: Regex Scripts (React Query)
-// ──────────────────────────────────────────────
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 import { libraryFolderKeys } from "../lib/library-folder-keys";

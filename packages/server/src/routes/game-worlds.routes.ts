@@ -1,12 +1,10 @@
-// ──────────────────────────────────────────────
-// Routes: the library of worlds (worldgen W9f)
+// Routes: the library of worlds
 //
 // Worlds made outside any game: from a kit and a seed, or a world file, edited by hand and given a
 // story in a maker, then picked in a new game's setup (which takes a copy) and shipped in map packs.
 // Each world has the same editor routes a game's world has (world/edit, world/edits, world/people,
 // world/file, story), so a maker edits either the same way. Writing to the library is an
 // administrative act behind `requirePrivilegedAccess`, as the tile-pack library's is.
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
@@ -30,6 +28,7 @@ import {
   WORLD_GROUNDINGS,
   type GameWorld,
   type StoryScript,
+  utf8ByteLength,
 } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
@@ -48,7 +47,7 @@ import { notFound } from "../utils/not-found.js";
 const nameSchema = z.string().trim().min(1).max(120);
 
 /** A library world as kept: its world (hand edits applied), story and name, read from its snapshot when
- *  another generator made it (W11); null when its file no longer reads. */
+ *  another generator made it; null when its file no longer reads. */
 function readRow(row: GameWorldRow): { game: GameWorld; story: StoryScript | null } | null {
   const read = readWorldFile(row.file);
   if (!read.ok) return null;
@@ -64,7 +63,7 @@ function readRow(row: GameWorldRow): { game: GameWorld; story: StoryScript | nul
   return { game: { ...inputs, world: compileGameWorld(inputs) }, story: read.story ?? null };
 }
 
-/** A world as its share file's text, with its snapshot (W11). */
+/** A world as its share file's text, with its snapshot. */
 function fileOf(name: string, game: GameWorld | Omit<GameWorld, "world">, story: StoryScript | null): string {
   const full: GameWorld = "world" in game ? game : { ...game, world: compileGameWorld(game) };
   return JSON.stringify(
@@ -88,12 +87,12 @@ function fileOf(name: string, game: GameWorld | Omit<GameWorld, "world">, story:
  *  longer read, and the world would be lost. */
 function kept(name: string, game: GameWorld | Omit<GameWorld, "world">, story: StoryScript | null) {
   const file = fileOf(name, game, story);
-  return Buffer.byteLength(file) > WORLD_SHARE_FILE_MAX_BYTES
+  return utf8ByteLength(file) > WORLD_SHARE_FILE_MAX_BYTES
     ? { refused: "This world would be larger than a world file can be, so it was not saved." }
     : { name, file };
 }
 
-/** Why a library world from an earlier generator cannot be edited (W11). */
+/** Why a library world from an earlier generator cannot be edited. */
 const OLD_GENERATOR_REFUSAL =
   "This world was made by an earlier version of the world generator. It plays on as it was made, but it can no longer be edited.";
 
@@ -124,12 +123,12 @@ export async function gameWorldsRoutes(app: FastifyInstance) {
     return { row, ...read };
   };
 
-  // ── GET /api/game-worlds ── the library.
+  // GET /api/game-worlds — the library.
   app.get("/", { config: { rateLimit: GAME_WORLDS_RATE_LIMIT } }, async () => ({
     worlds: (await store.list()).map(summary),
   }));
 
-  // ── POST /api/game-worlds {name, kit, seed?, grounding?} ── a world of the kit alone, its summary as the
+  // POST /api/game-worlds {name, kit, seed?, grounding?} — a world of the kit alone, its summary as the
   // premise, as a new game makes one with no brief written.
   app.post("/", { config: { rateLimit: GAME_WORLDS_RATE_LIMIT } }, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "World library save" })) return;
@@ -166,7 +165,7 @@ export async function gameWorldsRoutes(app: FastifyInstance) {
     return { world: summary(row) };
   });
 
-  // ── POST /api/game-worlds/import {text} ── a world file, read as a new game's setup reads one.
+  // POST /api/game-worlds/import {text} — a world file, read as a new game's setup reads one.
   // A share file's own cap, with room for the JSON escaping of its text, as the other imports allow.
   app.post(
     "/import",
@@ -180,7 +179,7 @@ export async function gameWorldsRoutes(app: FastifyInstance) {
         return reply
           .status(400)
           .send({ error: `The world file does not read: ${read.issues[0]}`, issues: read.issues });
-      // Another generator's world is kept as its snapshot has it (W11), never made again from the recipe.
+      // Another generator's world is kept as its snapshot has it, never made again from the recipe.
       const game = read.snapshot ? gameWorldFromSnapshot(read.snapshot) : { kit: read.kit, ...read.world };
       const file = kept(read.name, game, read.story ?? null);
       if ("refused" in file) return reply.status(400).send({ error: file.refused });
@@ -190,7 +189,7 @@ export async function gameWorldsRoutes(app: FastifyInstance) {
     },
   );
 
-  // ── PUT /api/game-worlds/:id {name} ──
+  // PUT /api/game-worlds/:id {name}
   app.put<{ Params: { id: string } }>("/:id", { config: { rateLimit: GAME_WORLDS_RATE_LIMIT } }, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "World library rename" })) return;
     const name = nameSchema.safeParse((req.body as { name?: unknown } | undefined)?.name);
@@ -205,7 +204,7 @@ export async function gameWorldsRoutes(app: FastifyInstance) {
     return { world: summary(updated.row) };
   });
 
-  // ── DELETE /api/game-worlds/:id ── games made from it keep their own copy.
+  // DELETE /api/game-worlds/:id — games made from it keep their own copy.
   app.delete<{ Params: { id: string } }>(
     "/:id",
     { config: { rateLimit: GAME_WORLDS_RATE_LIMIT } },
@@ -217,7 +216,7 @@ export async function gameWorldsRoutes(app: FastifyInstance) {
     },
   );
 
-  // ── The editor's routes, as a game's world has them ──
+  // The editor's routes, as a game's world has them
 
   app.get<{ Params: { id: string } }>(
     "/:id/world/file",
@@ -311,8 +310,8 @@ export async function gameWorldsRoutes(app: FastifyInstance) {
     },
   );
 
-  // ── Its story (worldgen W10): read, saved (checked against the world as it is when written), taken
-  // away. A library world is not played, so it has no state yet. ──
+  // Its story: read, saved (checked against the world as it is when written), taken
+  // away. A library world is not played, so it has no state yet.
 
   app.get<{ Params: { id: string } }>(
     "/:id/story",

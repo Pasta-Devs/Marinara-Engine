@@ -22,8 +22,8 @@
 // counted rather than ignored with the count pinned; and a metadata read that happens inside a
 // helper, off a parameter, which is why a curated Engine list is one of the sources.
 //
-// The rest drives the schema itself — the effect/metadataKey split, the D1 key-ownership rules,
-// the per-argument caps, and the per-verb degradation — plus the fact that PR1a is inert: nothing
+// The rest drives the schema itself — the effect/metadataKey split, the key-ownership rules,
+// the per-argument caps, and the per-verb degradation — plus the fact that it is inert: nothing
 // in the Engine imports this schema yet.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -722,8 +722,8 @@ for (const file of [...serverSourceFiles, ...sharedSourceFiles, ...clientSourceF
 // hierarchical-maps package's own client — code that lives in the Agents repository, not this one —
 // through the same metadata PATCH route the arm above sweeps, so no write site in this repository
 // names it in any shape, and the Engine reads it back off a `patchMetadata` updater's `current`
-// parameter handed to `hasUsableHierarchicalWorldMap()` (world-map-mode.ts) and off a file-local
-// `parseMetadata()` in the legacy capability chat migration. Both reads are interprocedural, so no
+// parameter handed to `hasUsableHierarchicalWorldMap()` (world-map-mode.ts) and off a
+// `parseJsonRecord()` read in the legacy capability chat migration. Both reads are interprocedural, so no
 // widening of the read arms above would have found it either.
 for (const key of CHAT_PRESET_EXCLUDED_METADATA_KEYS) engineMetadataKeys.add(key);
 
@@ -882,7 +882,7 @@ for (const floor of ["game", "conversation", "chat", "lorebook", "character", "p
   assert.ok(ownedPrefixes.has(floor), `"${floor}" must stay in the engine-owned denylist`);
 }
 
-// ── Key ownership (decision D1) ──────────────────────────────────────────────
+// ── Key ownership ──────────────────────────────────────────────
 
 assert.equal(camelCaseCapabilityPackageId("pixelforge"), "pixelforge");
 assert.equal(camelCaseCapabilityPackageId("hierarchical-maps"), "hierarchicalMaps");

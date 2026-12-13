@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Service: Party Morale System
 //
 // Tracks and adjusts party-wide morale based on
 // game events. Morale affects NPC interactions and
 // narrative flavoring (no dice effect is currently wired).
-// ──────────────────────────────────────────────
 
 export type MoraleTier = "inspired" | "high" | "steady" | "low" | "broken";
 
@@ -83,22 +81,6 @@ export function applyMoraleEvent(
   const tier = getMoraleTier(newValue);
 
   return { value: newValue, tier, change: modifier, previousTier };
-}
-
-/** Get dice roll bonus/penalty from current morale tier. */
-export function moraleDiceModifier(tier: MoraleTier): number {
-  switch (tier) {
-    case "inspired":
-      return 2;
-    case "high":
-      return 1;
-    case "steady":
-      return 0;
-    case "low":
-      return -1;
-    case "broken":
-      return -2;
-  }
 }
 
 /** Format morale for GM context injection. */

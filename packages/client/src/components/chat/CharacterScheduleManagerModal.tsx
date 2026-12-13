@@ -25,14 +25,17 @@ import {
 } from "../../lib/character-schedule-links";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { folderTree } from "../../lib/folder-tree";
+import { statusDotClass } from "../../lib/conversation-presence-status";
 import { Modal } from "../ui/Modal";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { CharacterScheduleEditorModal } from "./CharacterScheduleEditorModal";
 import { getAvatarCropStyle } from "../../lib/utils";
 import { Spinner } from "../ui/Spinner";
 import { ScheduleRunStatus } from "./ScheduleRunStatus";
 import { Checkbox } from "../ui/Checkbox";
+import { getChatCharacterIds } from "../../lib/chat-macros";
 
 type ManagerCharacter = {
   id: string;
@@ -95,16 +98,6 @@ function scheduleState(schedule: WeekSchedule | undefined, timeZone?: string, no
   return /^\d{4}-\d{2}-\d{2}$/.test(scheduleMondayKey) && currentMondayKey > scheduleMondayKey ? "due" : "current";
 }
 
-function statusDotClass(status: ConversationPresenceStatus) {
-  return status === "offline"
-    ? "bg-gray-400"
-    : status === "dnd"
-      ? "bg-red-500"
-      : status === "idle"
-        ? "bg-yellow-500"
-        : "bg-green-500";
-}
-
 interface Props {
   open: boolean;
   onClose: () => void;
@@ -148,6 +141,12 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
     [characters, linkRoster],
   );
   const activeConversationChat = chats?.find((chat) => chat.id === activeChatId && chat.mode === "conversation");
+  const activeChatCharacterIdsRaw = activeConversationChat?.characterIds;
+  // The open conversation's characters come first when linking.
+  const activeChatCharacterIds = useMemo(
+    () => getChatCharacterIds({ characterIds: activeChatCharacterIdsRaw }),
+    [activeChatCharacterIdsRaw],
+  );
   const scheduleRun = useScheduleRun({
     roster: linkRoster,
     chatId: activeConversationChat?.id,
@@ -245,7 +244,7 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
       setSelected(new Set());
       toast.success(localizeUi("ui.characters.schedulemanager.schedulesRemoved"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("ui.characters.schedulemanager.removalFailed"));
+      toastError(error, localizeUi("ui.characters.schedulemanager.removalFailed"));
     } finally {
       setWorking(null);
     }
@@ -439,6 +438,7 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
           onClose={() => setEditingCharacterId(null)}
           onOpenCharacter={setEditingCharacterId}
           canOpenCharacter={(id) => characters.some((character) => character.id === id)}
+          linkChatCharacterIds={activeChatCharacterIds}
           onSave={(characterId, schedule, links) =>
             updateCharacter.mutateAsync({
               id: characterId,

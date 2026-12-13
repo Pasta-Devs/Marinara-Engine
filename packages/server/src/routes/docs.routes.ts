@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Routes: In-app documentation (serves docs/*.md)
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import {
   DEFAULT_DOCS_LANGUAGE,
@@ -9,9 +7,9 @@ import {
   normalizeDocsLanguage,
 } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
-import { existsSync } from "fs";
-import { readdir, readFile, realpath, stat } from "fs/promises";
-import { join, resolve } from "path";
+import { existsSync } from "node:fs";
+import { readdir, readFile, realpath, stat } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import { getMonorepoRoot } from "../config/runtime-config.js";
 import { assertInsideDir, resolveInside } from "../utils/security.js";
 import { isExcludedDevelopmentDoc, USER_DEVELOPMENT_DOCS } from "../services/professor-mari/documentation-tools.js";
@@ -242,7 +240,7 @@ interface DocSearchResult extends DocSummary {
 }
 
 /**
- * F8 and UX-07: a title hit outranks a body hit ("Lorebooks Overview" for "lorebooks work"), and a title
+ * A title hit outranks a body hit ("Lorebooks Overview" for "lorebooks work"), and a title
  * that holds more of the query's words outranks one that holds fewer. Then the doc with more matches,
  * then the path.
  */
@@ -346,10 +344,8 @@ function docSortKey(doc: DocSummary): [number, number, string, number, string] {
   return [1, rankIn(DIR_ORDER, doc.dir), doc.dir, rankIn(DOC_ORDER[doc.dir], fileName), fileName];
 }
 
-// ──────────────────────────────────────────────
 // Documentation language (downloaded packs under DATA_DIR/doc-packs/<code>
 // overlay the English paths; English stays built-in under docs/)
-// ──────────────────────────────────────────────
 
 type AppSettingsStorage = ReturnType<typeof createAppSettingsStorage>;
 
@@ -600,7 +596,7 @@ export async function docsRoutes(app: FastifyInstance) {
 
     try {
       const language = await resolveRequestLanguage(lang, storage);
-      // F4 (O5): a question-phrased search ("how do lorebooks work?") arrives
+      // A question-phrased search ("how do lorebooks work?") arrives
       // here as its content words ("lorebooks work") — the whole phrase almost
       // never occurs verbatim in prose. Each word must occur somewhere in the
       // doc (AND across words); a single-word query behaves exactly as before.

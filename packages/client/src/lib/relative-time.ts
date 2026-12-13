@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Relative timestamp formatting
-// ──────────────────────────────────────────────
 import { i18n } from "../localization/i18n";
 
 /** One formatter per locale — constructing an Intl formatter is the expensive part. */

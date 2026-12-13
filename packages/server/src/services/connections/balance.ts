@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Connection balance: what is left on the account, for services with a balance endpoint
-// ──────────────────────────────────────────────
 //   LinkAPI     sk- key        GET https://api.linkapi.ai/api/usage/token/   (the key's own allowance)
 //               access token   GET https://api.linkapi.ai/api/user/self      (the account; needs `profile:read`)
 //   OpenRouter  API key        GET https://openrouter.ai/api/v1/key
@@ -21,11 +19,10 @@ import {
 import { safeFetch, type SafeFetchOptions } from "../../utils/security.js";
 import { isProviderLocalUrlsEnabled } from "../../config/runtime-config.js";
 import { LINKAPI_API_ORIGIN, readLinkApiStatus, type LinkApiStatus } from "./price-catalog.js";
+import { isRecord } from "../../utils/large-json.js";
 
 const BALANCE_TTL_MS = 5 * 60_000;
 
-type Json = Record<string, unknown>;
-const isRecord = (value: unknown): value is Json => !!value && typeof value === "object" && !Array.isArray(value);
 /** Providers send amounts as numbers or decimal strings. */
 const amount = (value: unknown) => {
   const parsed = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
@@ -43,7 +40,7 @@ export class BalanceError extends Error {
   }
 }
 
-// ── Parsers (pure) ──────────────────────────────
+// Parsers (pure)
 
 const checkedAt = () => new Date().toISOString();
 
@@ -182,7 +179,7 @@ export function parseBifrostQuota(json: unknown): ConnectionBalance | null {
   };
 }
 
-// ── Reads ───────────────────────────────────────
+// Reads
 
 export interface BalanceCredentials {
   provider: string;

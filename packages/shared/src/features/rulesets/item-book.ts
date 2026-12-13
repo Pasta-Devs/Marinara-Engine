@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Game Mode rulesets: the items a game's inventory can hold
 //
 // A ruleset lists its items in catalogs that hold items. The inventory reads them through one book:
 // which name is which item (a label, in any case), how many of one a stack holds, and what the
 // screen and the Game Master are shown about it. The server builds the book from the catalogs it
 // loads and the browser from the ones it fetches, so both read an item the same way.
-// ──────────────────────────────────────────────
 import { parseRulesetCombatDice, rulesetChargesStart, rulesetFoundStored } from "../ruleset-combat/dice.js";
 import {
   rulesetCoinAmount,
@@ -1208,16 +1206,14 @@ export function rulesetItemBook(
       } else if (byName.get(key)!.item !== read.item) sharedNames.add(key);
     }
   // And last, any of those names with its words in another order or counted many ("Heavy Crossbow",
-  // "Crossbows, heavy" for Crossbow, heavy: laptop playtest 2026-10-25). A loose name two items share
+  // "Crossbows, heavy" for Crossbow, heavy). A loose name two items share
   // finds neither.
   const byLoose = new Map<string, RulesetItemBookEntry | null>();
-  // And after that, without what a name says in brackets ("Arrows" for 5e's "Arrow (bow)": cloud
-  // re-test 2026-10-25), the same way.
+  // And after that, without what a name says in brackets ("Arrows" for 5e's "Arrow (bow)"), the same way.
   const byBare = new Map<string, RulesetItemBookEntry | null>();
   // A bracket that is only a number is a count ("Poultices (2)"), which its reader takes off itself.
   const bare = (name: string) => gameInventoryLooseNameKey(name.replace(/\((?!\s*\d+\s*\))[^)]*\)/g, " "));
-  // Of those a bare name finds, the plainest: "Arrow (bow)" for "Arrows", not "Arrow (+1)" (cloud
-  // re-test 2026-10-26). The one of the ruleset's first rarity, or of none, is it, where only one is.
+  // Of those a bare name finds, the plainest: "Arrow (bow)" for "Arrows", not "Arrow (+1)". The one of the ruleset's first rarity, or of none, is it, where only one is.
   const rarities = (definition.items?.rarities ?? []).map((one) => one.label);
   const rank = (read: RulesetItemBookEntry) => (read.facts.rarity ? rarities.indexOf(read.facts.rarity) : -1);
   const bareAll = new Map<string, RulesetItemBookEntry[]>();
@@ -1321,7 +1317,7 @@ export function rulesetItemBook(
       : undefined;
   };
   /** The ruleset's item a name's last words are, after a word or more in front of them that only say
-   *  what it is like: "Wooden Shield" is 5e's Shield (laptop 2026-10-26: the Game Master gave a
+   *  what it is like: "Wooden Shield" is 5e's Shield (the Game Master gave a
    *  "Wooden Shield", which was no item, so it stayed a plain one nobody could equip). The longest
    *  such run that is exactly one item's own or other name finds it; a name two items have finds
    *  neither. Only a name of plain words: one with a comma is a list, and a bracket or a "+1" says more
@@ -1334,7 +1330,7 @@ export function rulesetItemBook(
       const key = gameInventoryNameKey(words.slice(from).join(" "));
       if (sharedNames.has(key)) return undefined;
       // Past one word in front, only an item's own name: "Raw deer hide" is no Hide Armor, whose
-      // other name is "Hide" (laptop room playtest 2026-10-30).
+      // other name is "Hide".
       if (from > 1 && aliasOnly.has(key)) continue;
       const found = byName.get(key);
       if (found) return found;
@@ -1401,7 +1397,7 @@ export function rulesetItemBook(
     const text = rulesetInventedItemText(proposal);
     if (!text.name) return { refused: "unreadable" };
     const key = gameInventoryNameKey(text.name);
-    // Or by its words in another order or written another way (laptop playtest 2026-10-30: an
+    // Or by its words in another order or written another way (an
     // invented "Arrow +1" with "+1 attacks" carried added 1 to every attack, the Rapier's too, where
     // the ruleset's own Arrow (+1) rides only its own shots).
     const own = byName.get(key) ?? byLoose.get(gameInventoryLooseNameKey(text.name)) ?? undefined;
@@ -1649,7 +1645,7 @@ function promptSummary(summary: string): string {
 /** An item's facts as one line for the Game Master: category, rarity and tags, then the stats the
  *  ruleset shows it, such as "Weapon, Common, Thrown; Damage 1d6, Reach close". An item with no rules
  *  of its own (no attack, use, toggle or effects) also carries its description, so the Game Master
- *  reads what it is instead of making it up (playtest 2026-10-31: a family-named Arrow of Slaying
+ *  reads what it is instead of making it up (a family-named Arrow of Slaying
  *  became one for "wyverns"). */
 export function rulesetItemPromptFacts(facts: RulesetItemFacts, summary?: string): string {
   const kind = [facts.category, facts.rarity, ...facts.tags].filter(Boolean).join(", ");

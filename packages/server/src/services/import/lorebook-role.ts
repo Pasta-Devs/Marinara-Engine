@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Shared helper: clamp an imported lorebook entry role
-// ──────────────────────────────────────────────
 // Both the SillyTavern lorebook importer and the Marinara native importer
 // take an untrusted `role` from a user-supplied file. The manual
 // entry-create routes run it through `createLorebookEntrySchema.parse()`,

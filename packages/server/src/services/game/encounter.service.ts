@@ -1,11 +1,9 @@
 import { normalizeGameDifficulty } from "@marinara-engine/shared";
-// ──────────────────────────────────────────────
 // Game: Random Encounter Service
 //
 // Rolls encounter chances based on location, game
 // state, and difficulty. No LLM needed — just tells
 // the GM "an encounter happens now" with mechanics.
-// ──────────────────────────────────────────────
 
 import { rollDice } from "./dice.service.js";
 
@@ -22,7 +20,7 @@ export interface EncounterRoll {
   threshold: number;
 }
 
-// ── Encounter Chance Tables ──
+// Encounter Chance Tables
 
 /** Base encounter chance (out of 100) per action type. */
 const ENCOUNTER_CHANCES: Record<string, number> = {
@@ -63,7 +61,7 @@ const ENCOUNTER_TYPES: Array<{ type: EncounterType; weight: number }> = [
   { type: "event", weight: 10 },
 ];
 
-// ── Encounter Hints (deterministic suggestions for the GM) ──
+// Encounter Hints (deterministic suggestions for the GM)
 
 const HINTS: Record<EncounterType, string[]> = {
   combat: [
@@ -109,7 +107,7 @@ const HINTS: Record<EncounterType, string[]> = {
   ],
 };
 
-// ── Core Functions ──
+// Core Functions
 
 function pick<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)]!;

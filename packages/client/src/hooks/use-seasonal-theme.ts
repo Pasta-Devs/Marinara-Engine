@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hook: the seasonal theme worn now, and its greeting
-// ──────────────────────────────────────────────
 import { useCallback, useSyncExternalStore } from "react";
 import { seasonalThemeFor, seasonYear } from "../lib/seasonal-themes";
 import { useUIStore, type UIState } from "../stores/ui.store";

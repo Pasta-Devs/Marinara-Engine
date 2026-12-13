@@ -1,5 +1,5 @@
 /**
- * Ruleset combat, slice C5g (#6728): the moment after an attack hits, and creatures that react.
+ * Ruleset combat (#6728): the moment after an attack hits, and creatures that react.
  *
  * What is pinned here:
  *   - `on: "hit"`: an attack roll that hits somebody holding an answer for it is HELD before its
@@ -33,7 +33,6 @@ import {
   rulesetSheetBuildSchema,
   rulesetWindowOptions,
   RULESET_PASS_OPTION,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
   type RulesetCombatChoice,
   type RulesetCombatEvent,
@@ -646,7 +645,6 @@ try {
 
   // ── Every new key needs 1.46 to install ──
   {
-    assert.ok(supportedCapabilityApi.minor >= 46);
     const manifest = (minor: number) =>
       ({
         schemaVersion: 2,

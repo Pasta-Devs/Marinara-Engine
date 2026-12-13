@@ -9,7 +9,7 @@ import {
   promoteStagedProfileAssets,
   rollbackPromotedProfileAssets,
   stageProfileImportAssets,
-} from "../../../packages/server/src/services/import/profile-import-assets.js";
+} from "../../../packages/server/src/platform/profile-import-staging.js";
 
 const profileImportAssetRoot = mkdtempSync(join(tmpdir(), "marinara-profile-import-atomic-"));
 try {

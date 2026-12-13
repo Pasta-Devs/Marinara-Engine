@@ -1,5 +1,5 @@
 /**
- * Tile packs (worldgen W9a).
+ * Tile packs.
  *
  *   - A pack is a palette and every tile as sixteen rows of sixteen characters; a pixel outside the
  *     palette, a row the wrong length or a palette too big is refused; a tile the Engine does not draw

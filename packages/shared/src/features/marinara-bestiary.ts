@@ -1,7 +1,6 @@
-// ──────────────────────────────────────────────
 // Game: Classic Marinara's bestiary (the foes a game on Marinara's own rules fights)
 //
-// So the Game Master picks designed enemies instead of inventing them (Alyssa 2026-10-31): a western
+// So the Game Master picks designed enemies instead of inventing them: a western
 // take on the early console role-playing games, with the setting kits in mind. Pure data and math.
 //
 //   - A family is one kind of foe (a pack of hounds, a road bandit, a clay warder). It names the
@@ -16,9 +15,7 @@
 //     level the ability names, so a level 2 rat never puts the party to sleep.
 //   - Threat: what a foe is worth in an encounter budget, measured in the class lab (scripts/class-lab/
 //     bestiary-lab.ts) rather than guessed. A party's budget for a difficulty is its size times the
-//     difficulty's share; a GM-built fight is checked against it the same way (strict: Alyssa
-//     2026-10-30, dying to a bad roll is fine, dying to a badly built fight is not).
-// ──────────────────────────────────────────────
+//     difficulty's share; a GM-built fight is checked against it the same way (strict: dying to a bad roll is fine, dying to a badly built fight is not).
 
 import {
   MARINARA_LEVEL_CAP,
@@ -42,7 +39,7 @@ import {
 } from "./marinara-combat.js";
 import { MARINARA_BESTIARY_THREAT } from "./marinara-bestiary-threat.js";
 
-// ── Settings ──
+// Settings
 
 /** The settings the bestiary knows: the Engine's starter kits (packages/shared/src/features/world/
  *  starter-kits.ts). A game whose kit or genre names none of them gets the setting-free families only. */
@@ -93,13 +90,13 @@ export function marinaraBestiarySetting(
   return GENRE_SETTINGS.find(([pattern]) => pattern.test(genre))?.[1] ?? null;
 }
 
-// ── Tiers ──
+// Tiers
 
 /**
  * What a tier is worth in a budget compared with a standard foe of the same family and level
  * (measured in the bestiary lab against the Engine's MARINARA_ENEMY_TIERS sizes), and the lowest level
  * it may appear at. A boss below level 5 would be the "CR ½ with legendary actions" the 5e playtest
- * caught (Alyssa 2026-10-30).
+ * caught.
  */
 export const MARINARA_TIER_RULES: Record<MarinaraEnemyTier, { threat: number; minLevel: number; maxPerFight: number }> =
   {
@@ -134,7 +131,7 @@ export function marinaraFoeLevelScale(level: number): Partial<MarinaraStats> {
   };
 }
 
-// ── Abilities ──
+// Abilities
 
 export interface MarinaraEnemyAbility {
   id: string;
@@ -797,7 +794,7 @@ export function marinaraAbilityAllowed(abilityId: string, tier: MarinaraEnemyTie
   return level >= (def.minLevel ?? 1);
 }
 
-// ── Families ──
+// Families
 
 export type MarinaraEnemyKind =
   | "beast"
@@ -855,7 +852,7 @@ export interface MarinaraEnemyFamily {
   affinities?: MarinaraAffinities;
   /** Abilities it gains at a level (beasts, spirits, machines: bestiary abilities). */
   abilities: ReadonlyArray<{ id: string; from: number }>;
-  /** A humanoid's carried class skills, from a level (Alyssa 2026-11-02: humanoids fight with their
+  /** A humanoid's carried class skills, from a level (humanoids fight with their
    *  class kit plus real carried skills, never bestiary-only tricks). Promoted foes also carry their
    *  earlier classes' actives, as a player does. */
   carries?: ReadonlyArray<{ id: string; from: number }>;
@@ -887,7 +884,7 @@ const BONE: MarinaraAffinities = { blunt: "weak", pierce: "resist", light: "weak
 // Machines short out in water and shrug off splinters.
 const MACHINE: MarinaraAffinities = { lightning: "weak", water: "weak", poison: "immune", pierce: "resist" };
 /**
- * The wuxing wheel for foes (Alyssa 2026-11-02: wood foes are weak to fire, fire does little to water
+ * The wuxing wheel for foes (wood foes are weak to fire, fire does little to water
  * foes). Each phase is strong against the one it overcomes and the one that feeds it, and resisted by the
  * one that overcomes it and the one it feeds:
  *   fire beats metal and wood, water beats fire and metal, earth beats water and fire,
@@ -933,7 +930,7 @@ const GHOST: MarinaraAffinities = {
 };
 
 export const MARINARA_BESTIARY: readonly MarinaraEnemyFamily[] = [
-  // ── Vermin and beasts ──
+  // Vermin and beasts
   {
     id: "gnawer",
     kind: "vermin",
@@ -1130,7 +1127,7 @@ export const MARINARA_BESTIARY: readonly MarinaraEnemyFamily[] = [
       post_apocalyptic: n("Tunnel Lurker", "Pale Stalker@11", "Deep Hunter@21"),
     },
   },
-  // ── Plants and oozes ──
+  // Plants and oozes
   {
     id: "gel",
     kind: "ooze",
@@ -1187,7 +1184,7 @@ export const MARINARA_BESTIARY: readonly MarinaraEnemyFamily[] = [
       post_apocalyptic: n("Rot Cap", "Spore Shambler@11", "Bloom Mother@21"),
     },
   },
-  // ── The dead and the bodiless ──
+  // The dead and the bodiless
   {
     id: "bones",
     kind: "undead",
@@ -1344,7 +1341,7 @@ export const MARINARA_BESTIARY: readonly MarinaraEnemyFamily[] = [
       space_opera: n("Plasma Mote", "Ion Spirit@11", "Corona Colossus@21"),
     },
   },
-  // The wuxing four beside fire (Alyssa 2026-11-02). Each drinks its own element, falls to the one that
+  // The wuxing four beside fire. Each drinks its own element, falls to the one that
   // overcomes it (wood parts earth, earth dams water, water quenches fire, fire melts metal, metal fells wood)
   // and shrugs off the one it overcomes.
   {
@@ -1442,7 +1439,7 @@ export const MARINARA_BESTIARY: readonly MarinaraEnemyFamily[] = [
       post_apocalyptic: n("Rust Wisp", "Scrapstorm Spirit@11", "Junkyard Colossus@21"),
     },
   },
-  // Wind (Alyssa 2026-11-02), of wood's phase.
+  // Wind, of wood's phase.
   {
     id: "gale-spirit",
     kind: "elemental",
@@ -1552,7 +1549,7 @@ export const MARINARA_BESTIARY: readonly MarinaraEnemyFamily[] = [
       high_fantasy: n("Pale Thrall", "Blood Courtier@11", "Count of the Long Night@21"),
     },
   },
-  // ── People ──
+  // People
   {
     id: "cutpurse",
     kind: "humanoid",
@@ -1761,7 +1758,7 @@ export const MARINARA_BESTIARY: readonly MarinaraEnemyFamily[] = [
       cyberpunk: n("Pit Boxer", "Wired Fighter@11", "Reflex Champion@21"),
     },
   },
-  // ── Constructs and machines ──
+  // Constructs and machines
   {
     id: "warder",
     kind: "construct",
@@ -1830,7 +1827,7 @@ export const MARINARA_BESTIARY: readonly MarinaraEnemyFamily[] = [
       post_apocalyptic: n("Scrap Turret", "Bunker Gun@11", "Fortress Battery@21"),
     },
   },
-  // ── Treasure: the rare encounter worth a windfall (Alyssa, 11-01) ──
+  // Treasure: the rare encounter worth a windfall (11-01)
   // Tiny, slippery and quick to bolt: almost every blow glances off or misses, and it flees after a
   // few turns with all of it. Beaten, it pays many times a normal foe. Never in ordinary fights:
   // marinaraRollRareEncounter() puts one or a few in a random encounter now and then.
@@ -1966,11 +1963,11 @@ export function marinaraEnemyAbilities(family: MarinaraEnemyFamily, tier: Marina
     .map((each) => each.id);
 }
 
-// ── Building a foe ──
+// Building a foe
 
 /**
  * The combat AI's hints for a bestiary foe: its family's mind, and one of its family's temperaments
- * drawn with `random`, kept for the fight (Engine review 2026-11-06: the director drew its own, so a
+ * drawn with `random`, kept for the fight (the director drew its own, so a
  * sellsword could come out cowardly and run at full HP). `kept` makes the director use exactly it.
  */
 export function marinaraFoeAiHints(
@@ -2059,7 +2056,7 @@ export function marinaraEnemySpec(input: {
   };
 }
 
-// ── Threat and encounter budgets ──
+// Threat and encounter budgets
 
 /**
  * Difficulty as a share of the party's size in threat (a party of four's Normal budget is 4): the
@@ -2093,11 +2090,11 @@ export const MARINARA_BOSS_THREAT_PREMIUM = 1.3;
 export const MARINARA_THREAT_CALIBRATION = 1.2;
 /** How far a foe's level may stray from the party's: never more than 3 above (a boss 5), and foes
  *  more than 8 below aren't worth a fight. */
-// A boss stands no more than 3 levels under the party (Sonnet panel r3, 2026-11-02: a level 13 boss
+// A boss stands no more than 3 levels under the party (a level 13 boss
 // against a level 20 party died in a few rounds; past that it is no boss, so it comes as an elite).
 export const MARINARA_LEVEL_GAP = { above: 3, bossAbove: 5, below: 8, bossBelow: 3 } as const;
 
-/** A Brutal game breaks the level cap (Alyssa, 11-01): foes may stand this far above the party, and
+/** A Brutal game breaks the level cap (11-01): foes may stand this far above the party, and
  *  the builder lifts them up to `lift` levels on its own. Their worth still grows 1.12x a level, so
  *  the budget holds; the fight just has fewer, stronger foes. */
 export const MARINARA_LEVEL_GAP_BRUTAL = { above: 6, bossAbove: 8, below: 8, bossBelow: 3, lift: 3 } as const;
@@ -2120,7 +2117,7 @@ export const MARINARA_MAX_FOES = 6;
 export const MARINARA_ROLE_CAP: Partial<Record<MarinaraEnemyRole, number>> = { leader: 1, healer: 1 };
 
 /** Guard-tree foes taunt: one per fight, so two can't trade Provoke and keep the party locked on a wall
- *  every turn while the foes behind it work (taunt probe 2026-11-03: 2 shieldbearers, a shooter and a
+ *  every turn while the foes behind it work (2 shieldbearers, a shooter and a
  *  captain won 1 of 15 at L30 Hard). */
 export const MARINARA_TAUNTER_CAP = 1;
 function capGroup(family: MarinaraEnemyFamily): { group: string; cap: number } | null {
@@ -2130,7 +2127,7 @@ function capGroup(family: MarinaraEnemyFamily): { group: string; cap: number } |
   return null;
 }
 /**
- * Regenerating foes: room for two a fight, and a regenerating boss takes both (playtest r47, reasons
+ * Regenerating foes: room for two a fight, and a regenerating boss takes both (reasons
  * log on: after the 35-a-turn cap, boss fights with several regenerating escorts still ran 28 rounds
  * in Tactical against 12, and the stalls were a 1,500-2,000 HP boss with 2-6 regenerators healing
  * 600-1,000 HP between them).
@@ -2177,7 +2174,7 @@ function interpolate(levels: Record<number, number>, level: number): number | nu
 /**
  * Families worth more in a mixed fight than alone: a Guard-tree foe's Challenge, Provoke and Sworn Ward
  * pin the party on it while the foes behind it work, and a captain's orders lift its whole side. The
- * single-family measure misses that (verify 2026-11-03: Hard fights with shieldbearers won 80% against
+ * single-family measure misses that (Hard fights with shieldbearers won 80% against
  * 91% overall, one Hard fight of two shieldbearers, a shooter and a captain 0%).
  */
 export const MARINARA_ESCORT_PREMIUM: Partial<Record<string, number>> = {
@@ -2188,8 +2185,7 @@ export const MARINARA_ESCORT_PREMIUM: Partial<Record<string, number>> = {
 
 /**
  * Shooters behind a taunter are worth more: the taunt holds the party's single-target attacks on the
- * wall while the shooters fire freely, and a Farshot's Return Fire answers every forced hit (taunt probe
- * 2026-11-03: a shieldbearer, a shooter and a captain at L30 won 35% of Hard fights).
+ * wall while the shooters fire freely, and a Farshot's Return Fire answers every forced hit (a shieldbearer, a shooter and a captain at L30 won 35% of Hard fights).
  */
 export const MARINARA_COVER_PREMIUM = 1.4;
 
@@ -2273,7 +2269,7 @@ export interface MarinaraEncounterCheck {
 }
 
 /**
- * Checks a fight against the party, strictly (Alyssa 2026-10-30): every foe a family of the setting
+ * Checks a fight against the party, strictly: every foe a family of the setting
  * at a level it lives at, tiers at their minimum levels and counts, levels near the party's, at most
  * six foes with someone in front, and the total within Deadly. `allowed` caps the difficulty the GM
  * asked for; a fight over it is refused, not quietly run harder.
@@ -2428,7 +2424,7 @@ export function marinaraBuildEncounter(input: {
   };
   const cost = (foe: MarinaraEncounterFoe) => marinaraEncounterThreat([...foes, foe], level) - threat;
   if (input.boss && level >= MARINARA_TIER_RULES.boss.minLevel && lead.tiers.includes("boss")) {
-    // A boss asked for (playtest 2026-11-01: dropped when over budget, it came in 3 of 60 Normal fights
+    // A boss asked for (dropped when over budget, it came in 3 of 60 Normal fights
     // for a party of 4) comes a level or two lower when that fits, else as an elite of its family to
     // lead the fight; a lone boss rates Deadly for 4 by the bestiary's measure.
     const boss = { familyId: lead.id, tier: "boss" as const, level: foeLevel(lead) };
@@ -2634,7 +2630,7 @@ export function marinaraFitEncounter(input: {
   const order = ["trivial", "easy", "normal", "hard", "deadly", "beyond"] as const;
   const over = () => order.indexOf(marinaraEncounterRating(total(), party)) > order.indexOf(input.difficulty);
   for (let guard = 0; guard < 40 && foes.length && over(); guard++) {
-    // A boss the story asked for stays: those around it give way first (playtest 2026-11-01: the boss
+    // A boss the story asked for stays: those around it give way first (the boss
     // was the costliest foe, so it was the one cut, and only 5 of 16 boss fights had one).
     const escort = foes.filter((foe) => foe.tier !== "boss");
     const top = [...(escort.length ? escort : foes)].sort((a, b) => worth(b) - worth(a))[0]!;

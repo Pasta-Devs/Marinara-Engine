@@ -1,5 +1,5 @@
 /**
- * Channel Element is a Channeler tree trait (Alyssa 2026-11-02): every Channeler-tree class keeps it,
+ * Channel Element is a Channeler tree trait: every Channeler-tree class keeps it,
  * the Pure line (Astral Adept, Starweaver) has Greater Channel Element instead, and a character in
  * another tree can carry it in one of their four slots. It isn't offered beside Greater Channel.
  */
@@ -46,7 +46,7 @@ assert.ok(marinaraCarryRedundant(astral, "channel-element"), "and isn't offered 
 assert.throws(() => setMarinaraCarried(astral, ["channel-element"]), /Greater Channel/);
 
 // A Starweaver promoted from Astral Adept has its own Greater Channel: Astral Adept's isn't auto-carried
-// (playtest 2026-11-02: two Greater Channel buttons and a lost slot), nor can it be carried.
+// (two Greater Channel buttons and a lost slot), nor can it be carried.
 const astral20 = at("astral-adept", { channeler: 10, "astral-adept": 20 });
 const starweaver = setMarinaraClass(astral20, "starweaver");
 assert.ok(!starweaver.carried.includes("greater-channel-element"), "not auto-carried on promotion");
@@ -57,7 +57,7 @@ assert.equal(usable(starweaver).filter((id) => id.startsWith("greater-channel-el
 const staleCarry = { ...starweaver, carried: ["greater-channel-element"] };
 assert.equal(usable(staleCarry).filter((id) => id.startsWith("greater-channel-element")).length, 1);
 
-// Channel Element is learned at Channeler class level 5 (Alyssa 2026-11-04: a free one-level dip was
+// Channel Element is learned at Channeler class level 5 (a free one-level dip was
 // too strong); before that a Blade can't carry it.
 assert.throws(() => setMarinaraCarried(at("blade", { channeler: 4, blade: 5 }), ["channel-element"]));
 // A Blade who trained Channeler to 5 carries it, and channels.
@@ -69,7 +69,7 @@ assert.ok(!marinaraCanChannel(buildMarinaraPartyFighter({ id: "b", name: "b", pr
 
 console.log("game-marinara-channel-trait: ok");
 
-// The weapon in hand decides the basic attack's stat too (Alyssa 2026-11-02): a Blade with a focus casts,
+// The weapon in hand decides the basic attack's stat too: a Blade with a focus casts,
 // a Channeler with a sword swings, and armour alone leaves the class to decide.
 {
   const bladeOnly = at("blade", { blade: 5 });

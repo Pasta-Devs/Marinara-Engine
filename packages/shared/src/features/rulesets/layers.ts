@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game Mode rulesets: layers
 //
 // A layer is a variant the ruleset ships inside its own file (Low magic, Hard winter). The player
@@ -8,7 +7,6 @@
 //
 // Everything here is pure and nothing throws. A game must never lose its ruleset to a layer, so a
 // layer whose result the Engine could not read is skipped and the rest of the game goes on.
-// ──────────────────────────────────────────────
 import {
   rulesetEffectiveDefinitionSchema,
   type RulesetCatalogEntry,

@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Model family chips: "All 240", "Claude 12", "Qwen 30"… over a long model list. One family at a
 // time; pressing the chosen one again, or All, shows every model. The row wraps instead of
 // scrolling, so no chip hides off the edge of a phone.
-// ──────────────────────────────────────────────
 import { useTranslation } from "react-i18next";
 import { MODEL_FAMILY_LABELS, type ModelFamily, type ModelFamilyChip } from "../../lib/model-families";
 import { cn } from "../../lib/utils";

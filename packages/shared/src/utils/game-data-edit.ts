@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Game data edits (#7743): the chat-metadata keys a player may hand-edit in the
 // State Editor, and the request that saves them (PATCH /api/game/:chatId/data).
-// ──────────────────────────────────────────────
 import { z } from "zod";
 
 /**

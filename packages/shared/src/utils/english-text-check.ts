@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // English text check for Marinara's own search model
-// ──────────────────────────────────────────────
 // Marinara's own search (all-MiniLM-L6-v2, used when no Embeddings default is set) was trained on English.
 // This rough check says when the text someone vectorizes is mostly in another language, so the app can
 // suggest a multilingual model instead. It only decides whether to show a notice, so it errs toward silence.

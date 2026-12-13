@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Card character sheet: the reference image picked from the card's gallery, shared by both editors.
 // The editor owns the save: characters write it immediately, personas put it in the draft (onChange).
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Image, Pencil, Upload, Wand2, X } from "lucide-react";
 import type { CardLibrary } from "@marinara-engine/shared";
@@ -63,12 +61,10 @@ export function CardCharacterSheetSection({
         const image = uploaded[0];
         if (image && currentCardIdRef.current === startedFor) await onChange({ characterSheetImageId: image.id });
       } catch (error) {
-        toast.error(
-          error instanceof CardGalleryUploadError
-            ? localizeUi("ui.characters.charactersheet.uploadFailed")
-            : error instanceof Error
-              ? error.message
-              : localizeUi("ui.characters.charactersheet.uploadFailed"),
+        // A gallery upload error shows the sheet's own line.
+        toastError(
+          error instanceof CardGalleryUploadError ? null : error,
+          localizeUi("ui.characters.charactersheet.uploadFailed"),
         );
       }
     },
@@ -80,7 +76,7 @@ export function CardCharacterSheetSection({
       try {
         await onChange(patch);
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : localizeUi("ui.characters.charactersheet.saveFailed"));
+        toastError(error, localizeUi("ui.characters.charactersheet.saveFailed"));
       }
     },
     [localizeUi, onChange],

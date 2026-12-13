@@ -13,12 +13,10 @@ import {
   normalizeFloatRect,
   resizeFloatDock,
   resizeFloatRect,
-  SNAP_EDGE_PX,
   SNAP_GAP_PX,
   snapZoneAt,
   snapZoneRect,
   unsnapFloatRect,
-  type FloatDock,
   type FloatLimits,
   type FloatRect,
   type FloatView,
@@ -27,7 +25,6 @@ import {
 import type { ResizeEdge } from "./floating-window-layout";
 
 export type MariFloatZone = SnapZone;
-export type MariFloatDock = FloatDock;
 export type MariFloatRect = FloatRect;
 export type MariFloatView = FloatView;
 export type MariFloatEdge = ResizeEdge;
@@ -36,7 +33,6 @@ export type MariFloatEdge = ResizeEdge;
 export const MARI_DOCK_ID = "mari";
 
 export const MARI_FLOAT_GAP_PX = SNAP_GAP_PX;
-export const MARI_FLOAT_EDGE_PX = SNAP_EDGE_PX;
 /** Smallest window: her header, tabs and composer still fit. */
 export const MARI_FLOAT_MIN_WIDTH_PX = 352;
 export const MARI_FLOAT_MIN_HEIGHT_PX = 320;

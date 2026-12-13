@@ -90,7 +90,7 @@ export function weatherHitPenalty(weather: CombatWeather | undefined, traits: Co
   );
 }
 /** How the weather moves an element's hit: exposed rain and storms damp a hot element (fire) and feed a
- *  charged one (lightning), as the game's element set (worldgen W6c) says which they are. */
+ *  charged one (lightning), as the game's element set says which they are. */
 export function weatherDamageMultiplier(
   weather: CombatWeather | undefined,
   element?: string,

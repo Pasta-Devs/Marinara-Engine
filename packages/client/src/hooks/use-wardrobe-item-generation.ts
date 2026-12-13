@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type { WardrobeMode } from "@marinara-engine/shared";
 import { api, ApiError } from "../lib/api-client";
+import { toastError } from "../lib/error-text";
 import { useUIStore } from "../stores/ui.store";
 
 export type WardrobeItemGenerationTarget = "prose" | "imageTags";
@@ -78,13 +79,8 @@ export function useWardrobeItemGeneration(kind: "character" | "persona", id: str
     } catch (error) {
       if (!stillHere()) return;
       const code = error instanceof ApiError ? (error.payload as { code?: unknown } | undefined)?.code : undefined;
-      toast.error(
-        code === "outputLimit"
-          ? t("ui.cardFields.outputLimit")
-          : error instanceof Error
-            ? error.message
-            : t("ui.cards.wardrobe.generateFailed"),
-      );
+      if (code === "outputLimit") toast.error(t("ui.cardFields.outputLimit"));
+      else toastError(error, t("ui.cards.wardrobe.generateFailed"));
     } finally {
       if (active.current?.controller === controller) {
         active.current = null;

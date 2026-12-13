@@ -10,7 +10,7 @@ import {
 import { compactPresentCharactersForHiddenFields } from "../agents/agent-tracker-context.js";
 import { formatBeholderStateForPrompt, normalizeBeholderState } from "../agents/beholder-state.js";
 import { wrapContent } from "../prompt/format-engine.js";
-import { parseJsonOrNull } from "../../utils/large-json.js";
+import { parseJsonOrNull, trimmedStringOrNull } from "../../utils/large-json.js";
 
 type WrapFormat = "xml" | "markdown" | "none";
 
@@ -57,10 +57,6 @@ const CHARACTER_RESERVED_CUSTOM_FIELD_NAMES = new Set([
   "stats",
 ]);
 
-function asText(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
 function finiteNumberText(value: unknown): string | null {
   const numberValue =
     typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : Number.NaN;
@@ -79,13 +75,13 @@ function isNonEmptyLine(line: string | null): line is string {
 }
 
 function formatStatLine(stat: any): string | null {
-  const name = asText(stat?.name);
+  const name = trimmedStringOrNull(stat?.name);
   if (!name) return null;
   return `- ${name}: ${formatStatValue(stat?.value, stat?.max)}`;
 }
 
 function formatStatSummary(stat: any): string | null {
-  const name = asText(stat?.name);
+  const name = trimmedStringOrNull(stat?.name);
   if (!name) return null;
   return `${name}: ${formatStatValue(stat?.value, stat?.max)}`;
 }
@@ -97,18 +93,18 @@ function normalizeTrackerFieldName(value: string) {
 function formatNamedValueLine(field: unknown, reservedNames?: ReadonlySet<string>): string | null {
   if (!field || typeof field !== "object" || Array.isArray(field)) return null;
   const record = field as Record<string, unknown>;
-  const name = asText(record.name);
+  const name = trimmedStringOrNull(record.name);
   if (!name || reservedNames?.has(normalizeTrackerFieldName(name))) return null;
-  const value = asText(record.value);
+  const value = trimmedStringOrNull(record.value);
   return value ? `${name}: ${value}` : null;
 }
 
 function formatCharacterLine(character: any): string | null {
   if (typeof character === "string") {
-    const name = asText(character);
+    const name = trimmedStringOrNull(character);
     return name ? `- ${name}` : null;
   }
-  const name = asText(character?.name);
+  const name = trimmedStringOrNull(character?.name);
   if (!name) return null;
 
   const details: string[] = [];
@@ -127,18 +123,18 @@ function formatCharacterLine(character: any): string | null {
     if (statStr) details.push(`stats: ${statStr}`);
   }
 
-  const label = [asText(character.emoji), name].filter(Boolean).join(" ");
+  const label = [trimmedStringOrNull(character.emoji), name].filter(Boolean).join(" ");
   const detailStr = details.length > 0 ? ` (${details.join("; ")})` : "";
   return `- ${label}${detailStr}`;
 }
 
 function formatQuestLine(quest: any): string | null {
-  const name = asText(quest?.name);
+  const name = trimmedStringOrNull(quest?.name);
   if (!name) return null;
   const objectives = Array.isArray(quest.objectives)
     ? quest.objectives
         .map((objective: any) => {
-          const text = asText(objective?.text);
+          const text = trimmedStringOrNull(objective?.text);
           return text ? `  ${objective.completed ? "[x]" : "[ ]"} ${text}` : null;
         })
         .filter(isNonEmptyLine)
@@ -148,7 +144,7 @@ function formatQuestLine(quest: any): string | null {
 }
 
 function formatInventoryTrackerLine(item: any): string | null {
-  const name = asText(item?.name);
+  const name = trimmedStringOrNull(item?.name);
   if (!name) return null;
   const quantity = finiteNumberText(item?.qty);
   const details = [
@@ -248,8 +244,10 @@ export function buildCommittedTrackerContextBlock(args: {
         trackerParts.push(wrapContent(`Status: ${stats.status}`, "Status", args.wrapFormat));
       }
 
-      if (hasPersonaStats && personaFields.fieldsOn.includes("outfit") && asText(stats.personaOutfit)) {
-        trackerParts.push(wrapContent(`Outfit: ${asText(stats.personaOutfit)}`, "Persona Outfit", args.wrapFormat));
+      if (hasPersonaStats && personaFields.fieldsOn.includes("outfit") && trimmedStringOrNull(stats.personaOutfit)) {
+        trackerParts.push(
+          wrapContent(`Outfit: ${trimmedStringOrNull(stats.personaOutfit)}`, "Persona Outfit", args.wrapFormat),
+        );
       }
       if (
         hasPersonaStats &&

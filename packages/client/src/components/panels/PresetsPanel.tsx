@@ -3,9 +3,6 @@ import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { PanelVirtualList } from "./PanelVirtualList";
 import { usePanelListColumns } from "../layout/panel-layout";
 import { useLibraryOrder } from "../../hooks/use-library-order";
-// ──────────────────────────────────────────────
-// Panel: Presets (overhauled — search, assign, edit, duplicate)
-// ──────────────────────────────────────────────
 import {
   useState,
   useMemo,
@@ -17,6 +14,7 @@ import {
   type SetStateAction,
 } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   usePresets,
   useDeletePreset,
@@ -47,7 +45,7 @@ import {
 } from "../../hooks/use-custom-tools";
 import { useChatStore } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
-import { api, ApiError } from "../../lib/api-client";
+import { api } from "../../lib/api-client";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
 import {
   confirmNonEmptyFolderDelete,
@@ -57,10 +55,12 @@ import {
   promptNewSubfolderName,
   showConfirmDialog,
 } from "../../lib/app-dialogs";
-import { folderTree, MAX_FOLDER_DEPTH, nestFolders, withFolderDescendants } from "../../lib/folder-tree";
+import { folderTree, nestFolders, withFolderDescendants } from "../../lib/folder-tree";
 import { ChoiceSelectionModal } from "../presets/ChoiceSelectionModal";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { buildFolderCollapseActions, LibraryToolbar, SegmentedButtons, useFolderExpansion } from "../ui/LibraryToolbar";
+import { LibraryFolderHeader } from "../ui/LibraryFolderHeader";
+import { EmptyState } from "../ui/EmptyState";
 import {
   FileText,
   Trash2,
@@ -72,9 +72,7 @@ import {
   Regex,
   GripVertical,
   Pencil,
-  ChevronRight,
   FolderInput,
-  FolderPlus,
   Pause,
   Wrench,
   ShieldCheck,
@@ -102,7 +100,6 @@ import {
   isPatternSafe,
   isStockMarinaraUniversalPreset,
   isTokenSort,
-  type RegexApplyMode,
 } from "@marinara-engine/shared";
 import { BuiltInPresetBadge } from "./BuiltInPresetBadge";
 import {
@@ -112,6 +109,16 @@ import {
   serializeCustomToolForTransfer,
   type CustomToolImportReview,
 } from "../../lib/custom-tool-transfer";
+import {
+  createRegexScriptExport,
+  describeImportError,
+  getNextRegexOrderBase,
+  getRegexImportEntries,
+  getUnsupportedStRegexPlacements,
+  normalizeRegexImportEntry,
+  parseStringArray,
+  regexImportSkipReason,
+} from "../../lib/regex-script-transfer";
 import { collectFolderPackageEntries, type FolderPackageImportEntry } from "../../lib/folder-package-transfer";
 import { formatZipReadError, isZipFile, readFilesFromZip, readTextFilesFromZip } from "../../lib/read-zip-text";
 import { ImportFileModal, type ImportFileResult } from "../modals/ImportFileModal";
@@ -127,11 +134,6 @@ import {
   useUpdateLibraryFolder,
   type LibraryFolder,
 } from "../../hooks/use-library-folders";
-import {
-  handleFolderRenameInputKeyDown,
-  handleFolderRenameKeyDown,
-  useFolderRenameGesture,
-} from "../../hooks/use-folder-rename-gesture";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { getTouchReorderDropIndex } from "../../lib/touch-reorder";
@@ -139,6 +141,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
 import { ChatResourceActionButton } from "../chat/ChatResourceActionButton";
 import { resolvePresetArtwork } from "../../lib/preset-artwork";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { ProfilesSection } from "./ProfilesSection";
 import { Checkbox } from "../ui/Checkbox";
 
@@ -156,187 +159,6 @@ type PresetRow = {
   createdAt?: string;
   updatedAt?: string;
 };
-
-type JsonRecord = Record<string, unknown>;
-
-function isJsonRecord(value: unknown): value is JsonRecord {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
-function parseBooleanValue(value: unknown, fallback = true) {
-  if (typeof value === "boolean") return value;
-  if (typeof value === "string") return value === "true" || value === "1";
-  return fallback;
-}
-
-function parseStringArray(value: unknown): string[] {
-  const parsed = (() => {
-    if (Array.isArray(value)) return value;
-    if (typeof value !== "string") return [];
-    try {
-      const json = JSON.parse(value);
-      return Array.isArray(json) ? json : [];
-    } catch {
-      return [];
-    }
-  })();
-
-  return parsed.filter((item): item is string => typeof item === "string");
-}
-
-function parseNullableNumber(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && value.trim()) {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
-  }
-  return null;
-}
-
-function isRegexApplyMode(value: unknown): value is RegexApplyMode {
-  return value === "prompt" || value === "display" || value === "both";
-}
-
-function looksLikeSillyTavernRegex(entry: Record<string, unknown>): boolean {
-  return (
-    typeof entry.scriptName === "string" ||
-    (Array.isArray(entry.placement) && entry.placement.some((placement) => typeof placement === "number")) ||
-    "markdownOnly" in entry ||
-    "markdown_only" in entry ||
-    "onlyFormatDisplay" in entry
-  );
-}
-
-function readRegexApplyMode(entry: Record<string, unknown>): RegexApplyMode {
-  if (isRegexApplyMode(entry.applyMode)) return entry.applyMode;
-  const promptOnly =
-    parseBooleanValue(entry.promptOnly, false) ||
-    parseBooleanValue(entry.prompt_only, false) ||
-    parseBooleanValue(entry.onlyFormatPrompt, false);
-  const markdownOnly =
-    parseBooleanValue(entry.markdownOnly, false) ||
-    parseBooleanValue(entry.markdown_only, false) ||
-    parseBooleanValue(entry.onlyFormatDisplay, false);
-  if (promptOnly && !markdownOnly) return "prompt";
-  if (markdownOnly && !promptOnly) return "display";
-  if (looksLikeSillyTavernRegex(entry)) return "both";
-  return promptOnly ? "prompt" : "display";
-}
-
-function getImportEntries(parsed: unknown, envelopeKeys: string[]) {
-  return getFolderImportEntries(parsed, envelopeKeys);
-}
-
-function serializeRegexScript(script: RegexScriptRow) {
-  return {
-    name: script.name,
-    enabled: parseBooleanValue(script.enabled),
-    findRegex: script.findRegex,
-    replaceString: script.replaceString,
-    trimStrings: parseStringArray(script.trimStrings),
-    trimScope: script.trimScope === "match" ? ("match" as const) : ("result" as const),
-    placement: parseStringArray(script.placement),
-    flags: script.flags,
-    promptOnly: parseBooleanValue(script.promptOnly, false),
-    applyMode: isRegexApplyMode(script.applyMode)
-      ? script.applyMode
-      : readRegexApplyMode(script as unknown as Record<string, unknown>),
-    targetCharacterIds: parseStringArray(script.targetCharacterIds),
-    targetPromptPresetIds: parseStringArray(script.targetPromptPresetIds),
-    order: script.order,
-    minDepth: script.minDepth,
-    maxDepth: script.maxDepth,
-  };
-}
-
-function describeImportError(error: unknown): string {
-  if (error instanceof ApiError && isJsonRecord(error.payload)) {
-    const details = error.payload.details ?? error.payload.issues;
-    if (Array.isArray(details)) {
-      const messages = details
-        .map((issue) => {
-          if (!isJsonRecord(issue) || typeof issue.message !== "string") return null;
-          const path = Array.isArray(issue.path) ? issue.path.join(".") : "";
-          return path ? `${path}: ${issue.message}` : issue.message;
-        })
-        .filter((message): message is string => !!message);
-      if (messages.length > 0) return messages[0]!;
-    }
-  }
-  if (error instanceof Error && error.message) return error.message;
-  return "Failed to import";
-}
-
-function getNextRegexOrderBase(regexScripts: RegexScriptRow[] | undefined) {
-  return (regexScripts ?? []).reduce((maxOrder, script) => Math.max(maxOrder, script.order), -1) + 1;
-}
-
-/** Why a SillyTavern script can't be imported: it runs only where regex scripts here don't. */
-export function regexImportSkipReason(entry: unknown): string | null {
-  if (!isJsonRecord(entry) || !Array.isArray(entry.placement) || entry.placement.length === 0) return null;
-  const runsHere = entry.placement.some(
-    (placement) =>
-      placement === 0 || placement === 1 || placement === 2 || placement === "ai_output" || placement === "user_input",
-  );
-  return runsHere ? null : translate("ui.regex.importSkippedPlacement");
-}
-
-function getUnsupportedStRegexPlacements(entry: unknown): number[] {
-  if (!isJsonRecord(entry) || !Array.isArray(entry.placement)) return [];
-  return entry.placement.filter(
-    (placement): placement is number =>
-      typeof placement === "number" && placement !== 0 && placement !== 1 && placement !== 2,
-  );
-}
-
-function normalizeRegexImportEntry(entry: unknown, fallbackOrder: number) {
-  if (!isJsonRecord(entry)) return null;
-  const name =
-    typeof entry.name === "string" ? entry.name : typeof entry.scriptName === "string" ? entry.scriptName : "";
-  let findRegex = typeof entry.findRegex === "string" ? entry.findRegex : "";
-  let flags = typeof entry.flags === "string" ? entry.flags : "gi";
-  const delimited = findRegex.match(/^\/(.+)\/([dgimsuy]*)$/s);
-  if (delimited) {
-    findRegex = delimited[1] ?? "";
-    flags = delimited[2] || "g";
-  }
-  if (!name || !findRegex) return null;
-
-  const stPlacementMap: Record<number, string> = { 0: "ai_output", 1: "user_input", 2: "ai_output" };
-  const rawPlacement = Array.isArray(entry.placement) ? entry.placement : [];
-  const mappedPlacement = rawPlacement
-    .map((placementValue) => (typeof placementValue === "number" ? stPlacementMap[placementValue] : placementValue))
-    .filter(
-      (placementValue): placementValue is string => placementValue === "ai_output" || placementValue === "user_input",
-    );
-  // A SillyTavern script that runs only on slash commands, World Info or reasoning has nothing to run on here.
-  if (rawPlacement.length > 0 && mappedPlacement.length === 0) return null;
-
-  // SillyTavern trims only the matched text; Marinara's own exports say which rule they use.
-  const trimScope =
-    entry.trimScope === "match" || entry.trimScope === "result"
-      ? entry.trimScope
-      : looksLikeSillyTavernRegex(entry) || !("promptOnly" in entry || "applyMode" in entry)
-        ? "match"
-        : "result";
-  return {
-    name,
-    enabled: parseBooleanValue(entry.enabled, entry.disabled === undefined ? true : !parseBooleanValue(entry.disabled)),
-    findRegex,
-    replaceString: typeof entry.replaceString === "string" ? entry.replaceString : "",
-    trimStrings: parseStringArray(entry.trimStrings),
-    trimScope,
-    placement: mappedPlacement.length > 0 ? mappedPlacement : ["ai_output"],
-    flags,
-    promptOnly: readRegexApplyMode(entry) === "prompt",
-    applyMode: readRegexApplyMode(entry),
-    targetCharacterIds: parseStringArray(entry.targetCharacterIds),
-    targetPromptPresetIds: parseStringArray(entry.targetPromptPresetIds),
-    order: typeof entry.order === "number" ? fallbackOrder + entry.order : fallbackOrder,
-    minDepth: parseNullableNumber(entry.minDepth),
-    maxDepth: parseNullableNumber(entry.maxDepth),
-  };
-}
 
 // ponytail: rows are pinned only for the dragged id; ceiling = one dragged row
 function VirtualRows<T extends { id: string }>({
@@ -440,13 +262,10 @@ export function PresetsPanel() {
   const [functionDragReadyId, setFunctionDragReadyId] = useState<string | null>(null);
   const presetFolderIds = useMemo(() => presetFolders.map((folder) => folder.id), [presetFolders]);
   const presetFolderExpansion = useFolderExpansion(presetFolderIds);
-  const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
-  const [editFolderName, setEditFolderName] = useState("");
   const [draggedPresetId, setDraggedPresetId] = useState<string | null>(null);
   const presetImageInputRef = useRef<HTMLInputElement>(null);
   const imageTargetPresetIdRef = useRef<string | null>(null);
   const suppressPresetClickRef = useRef(false);
-  const handleFolderRenameGesture = useFolderRenameGesture();
 
   const canAssignToActiveChat = !!activeChat && activeChat.mode !== "conversation";
   const activePresetId = canAssignToActiveChat ? (activeChat?.promptPresetId ?? null) : null;
@@ -631,30 +450,22 @@ export function PresetsPanel() {
         return;
       }
 
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const image = typeof reader.result === "string" ? reader.result : "";
-        if (!image) {
-          toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
-          return;
-        }
-
-        try {
-          await uploadPresetImage.mutateAsync({ id: presetId, image });
-          toast.success(localizeUi("ui.panels.presetspanel.presetPictureUpdated"));
-        } catch (error) {
-          toast.error(
-            error instanceof Error ? error.message : localizeUi("ui.panels.presetspanel.failedToUploadPresetPicture"),
-          );
-        } finally {
+      void readBlobAsDataUrl(file).then(
+        async (image) => {
+          try {
+            await uploadPresetImage.mutateAsync({ id: presetId, image });
+            toast.success(localizeUi("ui.panels.presetspanel.presetPictureUpdated"));
+          } catch (error) {
+            toastError(error, localizeUi("ui.panels.presetspanel.failedToUploadPresetPicture"));
+          } finally {
+            imageTargetPresetIdRef.current = null;
+          }
+        },
+        () => {
           imageTargetPresetIdRef.current = null;
-        }
-      };
-      reader.onerror = () => {
-        imageTargetPresetIdRef.current = null;
-        toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
-      };
-      reader.readAsDataURL(file);
+          toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
+        },
+      );
     },
     [localizeUi, uploadPresetImage],
   );
@@ -704,15 +515,7 @@ export function PresetsPanel() {
         return;
       }
 
-      void downloadJsonFile(
-        {
-          kind: "marinara.regex-scripts",
-          version: 1,
-          exportedAt: new Date().toISOString(),
-          regexScripts: scripts.map(serializeRegexScript),
-        },
-        "marinara-regexes.json",
-      ).then((saveStatus) => {
+      void downloadJsonFile(createRegexScriptExport(scripts), "marinara-regexes.json").then((saveStatus) => {
         if (saveStatus === "saved")
           toast.success(
             localizeUi("ui.panels.presetspanel.exportedValue1RegexValue2", {
@@ -763,7 +566,7 @@ export function PresetsPanel() {
         try {
           const text = await file.text();
           const parsed = JSON.parse(text);
-          const entries = getImportEntries(parsed, ["regexScripts", "regexes", "scripts"]);
+          const entries = getRegexImportEntries(parsed);
           if (entries.length === 0) throw new Error(localizeUi("ui.panels.regexsection.noScriptsFound"));
 
           let imported = 0;
@@ -903,7 +706,7 @@ export function PresetsPanel() {
                 rootFilenames: ["marinara-functions.json"],
                 collectionKeys: ["functions", "customTools", "tools"],
               })
-            : getImportEntries(JSON.parse(await file.text()), ["functions", "customTools", "tools"]).map(
+            : getFolderImportEntries(JSON.parse(await file.text()), ["functions", "customTools", "tools"]).map(
                 (raw): FolderPackageImportEntry => ({
                   raw,
                   path: file.name,
@@ -1096,22 +899,12 @@ export function PresetsPanel() {
           exitSelectionMode();
         }
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : localizeUi("ui.folders.moveFailed"));
+        toastError(error, localizeUi("ui.folders.moveFailed"));
       }
     } finally {
       setMovingSelected(false);
     }
   }, [localizeUi, movePresetItem, movingSelected, presetFolders, selectedPresetIds]);
-
-  const handleRenameFolder = useCallback(
-    (folderId: string) => {
-      const name = editFolderName.trim();
-      if (name) updatePresetFolder.mutate({ id: folderId, name });
-      setEditingFolderId(null);
-      setEditFolderName("");
-    },
-    [editFolderName, updatePresetFolder],
-  );
 
   // Opens a folder and every folder above it, so a folder just put inside shows.
   const openPresetFolderPath = (id: string) => {
@@ -1529,7 +1322,6 @@ export function PresetsPanel() {
 
   // Nested folders (#10402): a folder's subfolders render inside it, above its presets.
   const renderPresetFolder = (folder: LibraryFolder): ReactNode => {
-    const isEditing = editingFolderId === folder.id;
     const folderItems = orderLibraryItems(
       sortPresetRows(folder.itemIds.map((id) => presetById.get(id)).filter((item): item is PresetRow => Boolean(item))),
     );
@@ -1557,128 +1349,18 @@ export function PresetsPanel() {
         }}
         className="flex flex-col rounded-lg transition-colors"
       >
-        <div
-          data-drag-surface
-          role="button"
-          tabIndex={0}
-          aria-expanded={isExpanded}
-          aria-label={localizeUi("ui.panels.agentspanel.value1FolderValue2DoubleTapOrPressF2To", {
-            value1: isExpanded
-              ? localizeUi("ui.panels.ttsconfigcard.collapse")
-              : localizeUi("ui.panels.ttsconfigcard.expand"),
-            value2: folder.name,
-          })}
-          title={localizeUi("ui.panels.backgroundpicker.doubleClickDoubleTapOrPressF2ToRename")}
-          className="group relative flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 transition-all hover:bg-[var(--sidebar-accent)]/40 max-md:pr-28 [@media(pointer:coarse)]:pr-28"
-          onClick={(event) =>
-            handleFolderRenameGesture(folder.id, event, {
-              onSingleClick: () => presetFolderExpansion.toggle(folder.id),
-              onRename: () => {
-                setEditingFolderId(folder.id);
-                setEditFolderName(folder.name);
-              },
-            })
-          }
-          onKeyDown={(event) => {
-            if (event.target !== event.currentTarget) return;
-            handleFolderRenameKeyDown(event, {
-              onSingleClick: () => presetFolderExpansion.toggle(folder.id),
-              onRename: () => {
-                setEditingFolderId(folder.id);
-                setEditFolderName(folder.name);
-              },
-            });
-          }}
-        >
-          <ChevronRight
-            size="0.75rem"
-            className={cn(
-              "mari-chrome-accent-icon mari-accent-animated shrink-0 transition-transform duration-200 ease-out",
-              isExpanded && "rotate-90",
-            )}
-          />
-          <div className="min-w-0 flex-1">
-            {isEditing ? (
-              <input
-                autoFocus
-                value={editFolderName}
-                onChange={(event) => setEditFolderName(event.target.value)}
-                onKeyDown={(event) =>
-                  handleFolderRenameInputKeyDown(event, () => {
-                    setEditingFolderId(null);
-                    setEditFolderName("");
-                  })
-                }
-                onClick={(event) => event.stopPropagation()}
-                onBlur={() => handleRenameFolder(folder.id)}
-                className="w-full rounded bg-transparent px-1 py-0.5 text-xs font-medium outline-none ring-1 ring-[var(--marinara-chat-chrome-input-border-focus)]"
-              />
-            ) : (
-              <>
-                <div className="mari-chrome-text truncate text-xs font-medium">{folder.name}</div>
-              </>
-            )}
-          </div>
-          {itemCount > 0 && (
-            <span
-              data-folder-item-count="inline"
-              className="shrink-0 text-[0.5625rem] text-[var(--muted-foreground)] max-md:hidden [@media(pointer:coarse)]:hidden"
-            >
-              {itemCount}
-            </span>
-          )}
-          <div
-            data-folder-actions
-            className="pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto"
-          >
-            {itemCount > 0 && (
-              <span
-                data-folder-item-count="actions"
-                className="hidden px-1 text-[0.5625rem] text-[var(--muted-foreground)] max-md:inline [@media(pointer:coarse)]:inline"
-              >
-                {itemCount}
-              </span>
-            )}
-            {presetFolderTree.depthOf(folder.id) < MAX_FOLDER_DEPTH - 1 && (
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  void handleCreatePresetSubfolder(folder);
-                }}
-                className="mari-chrome-control mari-chrome-control--small p-1"
-                title={localizeUi("ui.folders.newSubfolder")}
-                aria-label={localizeUi("ui.folders.newSubfolder")}
-              >
-                <FolderPlus size="0.6875rem" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                void handleMovePresetFolder(folder);
-              }}
-              className="mari-chrome-control mari-chrome-control--small p-1"
-              title={localizeUi("ui.folders.moveFolder")}
-              aria-label={localizeUi("ui.folders.moveFolder")}
-            >
-              <FolderInput size="0.6875rem" />
-            </button>
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                void handleDeletePresetFolder(folder);
-              }}
-              className="mari-chrome-control mari-chrome-control--small p-1"
-              title={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
-              aria-label={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
-            >
-              <Trash2 size="0.6875rem" />
-            </button>
-          </div>
-        </div>
+        <LibraryFolderHeader
+          tone="presets"
+          folder={folder}
+          expanded={isExpanded}
+          onToggle={() => presetFolderExpansion.toggle(folder.id)}
+          count={itemCount}
+          depth={presetFolderTree.depthOf(folder.id)}
+          onRename={(name) => updatePresetFolder.mutate({ id: folder.id, name })}
+          onCreateSubfolder={() => void handleCreatePresetSubfolder(folder)}
+          onMove={() => void handleMovePresetFolder(folder)}
+          onDelete={() => void handleDeletePresetFolder(folder)}
+        />
         <SmoothFolderContent
           open={isExpanded}
           className="ml-4 border-l border-[var(--border)]/20 pb-1 pl-1"
@@ -1799,16 +1481,15 @@ export function PresetsPanel() {
 
         {/* Empty state */}
         {!isLoading && filteredPresets.length === 0 && (
-          <div className="flex flex-col items-center gap-2 py-8 text-center">
-            <div className="mari-panel-gradient-surface mari-panel-gradient--presets animate-float flex h-12 w-12 items-center justify-center rounded-2xl">
-              <FileText size="1.25rem" />
-            </div>
-            <p className="mari-chrome-text-muted text-xs">
-              {search
+          <EmptyState
+            icon={<FileText size="1.25rem" />}
+            tileClassName="mari-panel-gradient-surface mari-panel-gradient--presets"
+            message={
+              search
                 ? localizeUi("ui.panels.presetspanel.noMatchingPresets")
-                : localizeUi("ui.panels.presetspanel.noPresetsYet")}
-            </p>
-          </div>
+                : localizeUi("ui.panels.presetspanel.noPresetsYet")
+            }
+          />
         )}
 
         {/* Preset list */}

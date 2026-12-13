@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Log context: fields every line in one unit of work should carry
-// ──────────────────────────────────────────────
 // The shared logger (lib/logger.ts) reads this through a Pino mixin, so a
 // plain `logger.warn(err, "...")` deep inside a service picks up the
 // requestId of the HTTP request that caused it without that id being
@@ -8,7 +6,6 @@
 //
 // This module deliberately imports only node built-ins so logger.ts can use
 // it without an import cycle.
-// ──────────────────────────────────────────────
 import { AsyncLocalStorage } from "node:async_hooks";
 
 /** Flat, primitive fields only: they are copied onto every log line. */

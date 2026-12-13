@@ -1,13 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 import type { DecisionBackend } from "../../../packages/server/src/services/decision/decision-default.js";
 
-const directory = mkdtempSync(join(tmpdir(), "marinara-memory-decisions-"));
-process.env.DATA_DIR = directory;
-process.env.FILE_STORAGE_DIR = join(directory, "storage");
+const store = makeTempStore("memory-decisions");
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = "silent";
 process.env.MARINARA_LITE = "true";
@@ -19,10 +15,8 @@ let stallNextDecision = false;
 let cutProbability = 0.3;
 let failSummaries = false;
 let beforeAnswer: (() => void) | undefined;
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw);
   response.setHeader("content-type", "application/json");
   if (request.url?.endsWith("/systemone")) {
     requests.push({ kind: "decision", body });
@@ -107,7 +101,8 @@ const provider = createServer(async (request, response) => {
 
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAdvancedMemoryService } = await import("../../../packages/server/src/services/advanced-memory.js");
 const { rankDecisionMemories, detectDecisionSceneStarts, finishMemoryDecisionDiagnostics } =
   await import("../../../packages/server/src/services/advanced-memory-decisions.js");
@@ -123,10 +118,7 @@ const memory = createAdvancedMemoryService(db);
 try {
   assert.equal(DEFAULT_ADVANCED_MEMORY_SETTINGS.decisionEnabled, false);
   assert.equal(normalizeAdvancedMemorySettings({ enabled: true }).decisionConnectionId, null);
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert(address && typeof address === "object");
-  const base = `http://127.0.0.1:${address.port}`;
+  const base = provider.origin;
   const helper = await connections.create({
     name: "Summary helper",
     provider: "custom",
@@ -269,7 +261,7 @@ try {
   const beforeConditional = requests.length;
   const conditional = await memory.prepare(input);
   assert.match(conditional.recalledScenes!, /TARGET_SCENE/);
-  // Mari's rule (#7269): a private recap section no longer withholds the excerpt, because the
+  // #7269: a private recap section no longer withholds the excerpt, because the
   // reader saw these messages in the chat. Messages hidden from the reader still stay out.
   assert.deepEqual(
     conditional.receipt.recalledMessageIds,
@@ -711,7 +703,6 @@ try {
 
   console.log("Advanced Memory Decision routing, visibility, fallback, boundaries, reuse and bounded requests passed.");
 } finally {
-  provider.closeAllConnections();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
-  rmSync(directory, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

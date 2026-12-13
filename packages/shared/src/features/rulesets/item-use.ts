@@ -179,7 +179,7 @@ type RulesetItemUseInput = {
  * `build` their sheet; `roll` throws one die of the given sides. Nothing is changed on a refusal. An
  * item drawn as it is used (1.808) is put on first, as a free swap that puts away the fewest other
  * such items holding its slots, and the use is made with it on; where nothing may be put away to make
- * room it is refused as `slots-full` (laptop v3 2026-10-26: a carried Longbow was never offered).
+ * room it is refused as `slots-full` (a carried Longbow was never offered).
  */
 export function useRulesetItemOutsideFight(input: RulesetItemUseInput): RulesetItemUseOutcome {
   const stack = input.stacks.find((each) => each.id === input.stackId);
@@ -223,7 +223,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     if (!rulesetItemNeedsMet(definition, user.build, bare, item.userNeeds, item.userNeedsAny))
       return { ok: false, reason: "needs-unmet" };
   }
-  // Nor by the dead, unless it brings them back (laptop pass 6 2026-10-26: a Potion of Healing stood
+  // Nor by the dead, unless it brings them back (a Potion of Healing stood
   // up a hero with every death save failed).
   if (
     !use.revives &&
@@ -429,7 +429,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     }
   }
 
-  // Harm on its user (2026-10-23 playtest): its save against its difficulty, then its damage (all of it,
+  // Harm on its user: its save against its difficulty, then its damage (all of it,
   // half or none on a made save, as its onSuccess says) and, failed, what it applies. A Potion of
   // Poison's 3d6 and DC 13.
   if (harmsUser) {
@@ -484,7 +484,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
       saveSaid = `${/\bsave$/iu.test(named) ? named : `${named} save`} ${thrown.total} against ${thrown.difficulty}, ${saved ? "made" : "failed"}`;
     }
     const dealt = rolled(use.amount);
-    // As a fight reads a save (2026-10-23): "negates" takes nothing, "half" half, and "none" leaves the
+    // As a fight reads a save: "negates" takes nothing, "half" half, and "none" leaves the
     // damage as it is and only keeps off what it applies (a Potion of Poison's 3d6 always lands).
     // A basic save (1.855) takes what its band leaves, as in a fight.
     const amount = dealt
@@ -634,7 +634,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     ok: true,
     stacks: spent.stacks,
     journal,
-    // A user with no live state yet, whom nothing changed, is still a state (a made save, 2026-10-23).
+    // A user with no live state yet, whom nothing changed, is still a state (a made save).
     live: (live ?? {}) as RulesetLiveState,
     said: {
       user: user.name,
@@ -653,8 +653,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
           : after !== undefined && max !== undefined
             ? { charges: after, max }
             : {
-                // Every stack of it in the bag, as the tag's count reads, not this stack alone (5e
-                // ship-readiness re-test 2026-10-24: "7 left" beside now="9").
+                // Every stack of it in the bag, as the tag's count reads, not this stack alone ("7 left" beside now="9").
                 count: spent.stacks.reduce(
                   (total, one) =>
                     total +

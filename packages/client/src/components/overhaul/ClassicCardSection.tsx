@@ -1,14 +1,12 @@
-// ──────────────────────────────────────────────
-// UI overhaul: the MRPG half of a card's Game Mode section (owner's pick 2026-11-05, mockup "Card B")
+// UI overhaul: the MRPG half of a card's Game Mode section (mockup "Card B")
 //
 // MRPG stats are rolled fresh for every game, so the card holds no numbers: only the starting tree
 // (or Auto, read from the card's text) and up to two stats the character is strong in and one they
 // are weak in, which lean the hidden growth. The story stats for games without MRPG come last.
 //
-// Owner 2026-11-07: set up as a guided builder like the ruleset one, one question a step. Once
+// Set up as a guided builder like the ruleset one, one question a step. Once
 // finished, the card shows the character as a new game starts them, with Edit to run the builder
 // again. Every pick saves as it is made, so leaving halfway loses nothing.
-// ──────────────────────────────────────────────
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {

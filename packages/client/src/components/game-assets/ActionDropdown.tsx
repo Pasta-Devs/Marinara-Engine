@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// File Browser — Action dropdown (3-dot menu)
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ContextMenuItem } from "../ui/ContextMenu";

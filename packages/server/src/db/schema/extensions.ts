@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Schema: Personal Extensions
-// ──────────────────────────────────────────────
 // Personal extensions are user-owned code. Approval is bound to contentHash;
 // any executable change clears approvedHash and disables the extension.
 import { fileTable, text } from "../file-schema.js";

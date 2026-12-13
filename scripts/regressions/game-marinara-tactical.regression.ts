@@ -1,5 +1,5 @@
 /**
- * Classic Marinara on a Tactical board (2026-11-01): the board moves units and says who is in reach,
+ * Classic Marinara on a Tactical board: the board moves units and says who is in reach,
  * the shared math resolves what they do, each fighter's turn ticks its own statuses and stamina, units
  * take their archetype's reach, and a fight plays out to an end.
  */
@@ -103,7 +103,7 @@ const again = playOut(fight(5));
 assert.equal(again.outcome, s.outcome, "the same seed plays the same fight");
 
 // A friend's skill aimed loosely (at a foe, or a guard at itself) lands on the friend who needs it
-// most, and never fails the turn (playtest 2026-11-01).
+// most, and never fails the turn.
 {
   const t = fight(7);
   const lines: string[] = [];
@@ -148,7 +148,7 @@ assert.equal(again.outcome, s.outcome, "the same seed plays the same fight");
 }
 
 // On a board the Marinara AI picks the action, so a Guard isn't stuck guarding and nobody spends
-// turns on what can't land (playtest 2026-11-01).
+// turns on what can't land.
 {
   const t = playOut(fight(13));
   const lines = t.log.map((line) => line.text);
@@ -157,7 +157,7 @@ assert.equal(again.outcome, s.outcome, "the same seed plays the same fight");
   assert.ok(actions > 0, "the board fight lands hits");
 }
 
-// Grand Strategy on a board (Command was reworked into Draw Fire, 2026-11-02): the commanded ally takes its extra action next and, if it hadn't had its own
+// Grand Strategy on a board (Command was reworked into Draw Fire): the commanded ally takes its extra action next and, if it hadn't had its own
 // turn this round, still gets it (by initiative too).
 for (const turnOrder of ["side", "initiative"] as const) {
   const herald = hero("hal", "herald", "coordinated", 12);

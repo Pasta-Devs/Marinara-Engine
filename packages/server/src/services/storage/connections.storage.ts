@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: API Connections
-// ──────────────────────────────────────────────
 import { eq, desc, and, ne } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { apiConnections, chats, connectionAccounts } from "../../db/schema/index.js";
@@ -44,7 +41,7 @@ import {
 } from "./connection-accounts.storage.js";
 import { clearConnectionRateLimit, setConnectionRateLimit } from "../llm/connection-rate-limit-registry.js";
 import { logger } from "../../lib/logger.js";
-import { sidecarModelService } from "../sidecar/sidecar-model.service.js";
+import { localModels } from "../sidecar/local-models.js";
 import { createLocalSidecarGenerationConnection } from "../generation/local-sidecar-generation-connection.js";
 import { LOCAL_SIDECAR_CONNECTION_ID } from "@marinara-engine/shared";
 
@@ -499,7 +496,7 @@ export function withoutSavedModels<T extends Record<string, unknown>>(row: T): O
 
 /** A connection row set as Main replaces the built-in model as Main. */
 function clearSidecarAsMain() {
-  if (sidecarModelService.getConfig().useAsMainDefault) sidecarModelService.updateConfig({ useAsMainDefault: false });
+  if (localModels.chat.getConfig().useAsMainDefault) localModels.chat.updateConfig({ useAsMainDefault: false });
 }
 
 /**
@@ -618,7 +615,7 @@ export function createConnectionsStorage(db: DB) {
 
     async getDefault() {
       // The built-in model is not a row: when it is Main, every Main fallback resolves to it.
-      if (sidecarModelService.getConfig().useAsMainDefault && sidecarModelService.getConfiguredModelRef() !== null) {
+      if (localModels.chat.getConfig().useAsMainDefault && localModels.chat.getConfiguredModelRef() !== null) {
         return createLocalSidecarGenerationConnection() as never;
       }
       const rows = await db
@@ -645,7 +642,7 @@ export function createConnectionsStorage(db: DB) {
     async getDefaultForAgents() {
       // The built-in model has no row to flag: while it is the agents default and has a model, it answers as one,
       // exactly as `getDefault()` does for Main and as agent runs resolve it (#5539). A stale row flag loses.
-      if (sidecarModelService.getConfig().useAsAgentsDefault && sidecarModelService.getConfiguredModelRef() !== null) {
+      if (localModels.chat.getConfig().useAsAgentsDefault && localModels.chat.getConfiguredModelRef() !== null) {
         return createLocalSidecarGenerationConnection() as never;
       }
       const rows = await db

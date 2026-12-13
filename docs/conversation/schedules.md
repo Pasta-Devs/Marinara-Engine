@@ -84,7 +84,7 @@ Open **Advanced timing** inside **Tuning** for three more controls.
 Link characters who share their days, such as roommates, a squad or a couple. **Schedule AI** then plans this character's week around theirs. A link never changes the other character's schedule.
 
 1. Open **Shared time** in the schedule editor.
-2. Click **Link characters** and pick one or more characters. Each one gets a row.
+2. Click **Link characters** and pick one or more characters. Each one gets a row. The characters of the open chat are listed first, under **In this chat**.
 3. Pick a **Link type** for each row (table below).
 4. Optional: describe what they share in **What they share**, for example `roommates; breakfast together at 7`.
 5. Click **Save schedule**. The links are saved with the schedule.

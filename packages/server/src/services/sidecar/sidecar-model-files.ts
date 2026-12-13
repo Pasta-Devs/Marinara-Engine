@@ -1,5 +1,5 @@
-import { basename, isAbsolute } from "path";
-import { closeSync, fstatSync, openSync, readSync, realpathSync, statSync } from "fs";
+import { basename, isAbsolute } from "node:path";
+import { closeSync, fstatSync, openSync, readSync, realpathSync, statSync } from "node:fs";
 
 export function validateLocalGgufPath(filePath: string): string {
   if (!isAbsolute(filePath) || !isSupportedLlamaCppModelFilename(filePath)) {

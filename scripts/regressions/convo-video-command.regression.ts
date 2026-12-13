@@ -29,8 +29,13 @@ const { createConnectionsStorage } = await import("../../packages/server/src/ser
 const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
 const { createGalleryStorage } = await import("../../packages/server/src/services/storage/gallery.storage.js");
 const { formatRecentVideoContext } = await import("../../packages/server/src/services/video/prompt-context.js");
-const { appendSentMediaNotes, appendSentSelfieNotes, formatSentVideoNotes } =
-  await import("../../packages/server/src/routes/generate/conversation-prompt-formatting.js");
+const {
+  appendSentMediaNotes,
+  appendSentSelfieNotes,
+  appendUserMediaNotes,
+  formatSentPictureNotes,
+  formatSentVideoNotes,
+} = await import("../../packages/server/src/routes/generate/conversation-prompt-formatting.js");
 const { characterDataSchema, LOCAL_SIDECAR_CONNECTION_ID } = await import("../../packages/shared/dist/index.js");
 const sharp = requireServer("sharp") as typeof import("sharp").default;
 
@@ -683,6 +688,52 @@ try {
       { type: "image", filename: "selfie_fel_1.png", prompt: "Fel in the rain", characterName: "Fel" },
     ]),
     "[Fel sent a selfie: Fel in the rain]",
+  );
+
+  // Generate a picture: the note follows the user's choice, and {{user}} stays literal for the history macro pass.
+  const pictureBase = { type: "image/png", data: "data:image/png;base64,AAAA", galleryId: "g1" };
+  assert.equal(
+    formatSentPictureNotes([{ ...pictureBase, pictureUse: "sent", description: "a cat on a sill" }]),
+    "\n[{{user}} sent a picture: a cat on a sill]",
+  );
+  assert.equal(
+    formatSentPictureNotes([{ ...pictureBase, pictureUse: "reference", description: "a cat on a sill" }]),
+    "\n[Reference picture from {{user}}, not part of the story: a cat on a sill]",
+  );
+  assert.equal(
+    formatSentPictureNotes([{ ...pictureBase, pictureUse: "sent", prompt: "First paragraph.\n\nAppearance notes." }]),
+    "\n[{{user}} sent a picture: First paragraph.]",
+    "no description: the prompt's first paragraph",
+  );
+  assert.equal(formatSentPictureNotes([{ ...pictureBase, description: "a cat" }]), "", "no pictureUse, no note");
+  assert.equal(
+    formatSentPictureNotes([{ type: "image/png", pictureUse: "sent", description: "a cat" }]),
+    "",
+    "no galleryId, no note",
+  );
+  assert.equal(
+    appendUserMediaNotes("Look", [{ ...pictureBase, pictureUse: "sent", description: "a cat" }]),
+    "Look\n[{{user}} sent a picture: a cat]",
+  );
+  assert.equal(
+    appendUserMediaNotes("", [{ ...pictureBase, pictureUse: "reference", description: "a cat" }]),
+    "[Reference picture from {{user}}, not part of the story: a cat]",
+    "a picture-only message starts the turn with its note",
+  );
+
+  // A message sent as another persona names that persona, not whoever {{user}} is now.
+  assert.equal(
+    appendUserMediaNotes("Look", [{ ...pictureBase, pictureUse: "sent", description: "a cat" }], " Fel "),
+    "Look\n[Fel sent a picture: a cat]",
+  );
+  assert.equal(
+    formatSentPictureNotes([{ ...pictureBase, pictureUse: "reference", description: "a cat" }], "Fel"),
+    "\n[Reference picture from Fel, not part of the story: a cat]",
+  );
+  assert.equal(
+    formatSentPictureNotes([{ ...pictureBase, pictureUse: "sent", description: "a cat" }], null),
+    "\n[{{user}} sent a picture: a cat]",
+    "no snapshot name, the macro still resolves it",
   );
 
   // Attaching reports whether the clip landed: a message deleted meanwhile gets nothing and reports false.

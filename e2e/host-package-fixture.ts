@@ -68,7 +68,7 @@ export async function waitForPackageClient(page: Page) {
     .toBe(1);
 }
 
-export interface StorageWrite {
+interface StorageWrite {
   area: "local" | "session";
   method: "setItem" | "removeItem";
   key: string;

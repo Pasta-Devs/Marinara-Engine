@@ -21,6 +21,7 @@ import { api, ApiError } from "../../lib/api-client";
 import type { AvatarCrop } from "@marinara-engine/shared";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useUIStore } from "../../stores/ui.store";
 import { ConversationTimeZoneSelect } from "./ConversationTimeZoneSelect";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -35,6 +36,8 @@ import { useConnections } from "../../hooks/use-connections";
 import { useChat } from "../../hooks/use-chats";
 import { useCharacter, useCharacters, usePersonaCardRows, useUpdateCharacter } from "../../hooks/use-characters";
 import { readScheduleLinkRoster, rosterScheduleLinkCards } from "../../lib/character-schedule-links";
+import { parseClock } from "../../lib/conversation-presence-status";
+import { getChatCharacterIds } from "../../lib/chat-macros";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { useScheduleRun } from "../../hooks/use-schedule-run";
 import { ScheduleRunStatus } from "./ScheduleRunStatus";
@@ -47,6 +50,7 @@ import {
   type ConnectionProviderLike,
 } from "../../lib/connection-filters";
 import { Select } from "../ui/Select";
+import { Slider } from "../ui/Slider";
 import { Spinner } from "../ui/Spinner";
 
 type CharacterScheduleEditorModalProps = {
@@ -62,6 +66,8 @@ type CharacterScheduleEditorModalProps = {
   onClose: () => void;
   /** Switches the host to another character's editor (a Shared time partner); hidden when absent. */
   onOpenCharacter?: (characterId: string) => void;
+  /** The characters listed first when linking; defaults to the characters of `chatId`. */
+  linkChatCharacterIds?: readonly string[];
   /** Which partners `onOpenCharacter` can open; the rest stay plain text. */
   canOpenCharacter?: (characterId: string) => boolean;
   /** `links` is set only when Shared time was changed; it replaces the links saved on the card. */
@@ -227,18 +233,6 @@ function parseOptionalCap(value: string): number | null {
   return Number.isInteger(parsed) && parsed >= 1 ? parsed : null;
 }
 
-function parseClock(value: string | undefined): number | null {
-  if (!value) return null;
-  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
-  if (!match) return null;
-  const hours = Number(match[1]);
-  const minutes = Number(match[2]);
-  if (!Number.isInteger(hours) || !Number.isInteger(minutes)) return null;
-  if (hours < 0 || hours > 24 || minutes < 0 || minutes > 59) return null;
-  if (hours === 24 && minutes !== 0) return null;
-  return hours * 60 + minutes;
-}
-
 function parseTimeRange(value: string): { start: number; end: number } | null {
   const [startRaw, endRaw] = value.split("-");
   const start = parseClock(startRaw);
@@ -381,12 +375,18 @@ export function CharacterScheduleEditorModal({
   initialDay,
   onClose,
   onOpenCharacter,
+  linkChatCharacterIds,
   canOpenCharacter,
   onSave,
 }: CharacterScheduleEditorModalProps) {
   const { t: localizeUi } = useUiTranslation();
   const { data: connections, isLoading: connectionsLoading } = useConnections();
   const { data: chat, isLoading: chatLoading } = useChat(chatId ?? null);
+  const chatCharacterIdsRaw = chat?.characterIds;
+  const linkPinnedIds = useMemo(
+    () => linkChatCharacterIds ?? (chatId ? getChatCharacterIds({ characterIds: chatCharacterIdsRaw }) : undefined),
+    [linkChatCharacterIds, chatId, chatCharacterIdsRaw],
+  );
   const [generationConnectionId, setGenerationConnectionId] = useState<string | null>(null);
   const [weekRequestMode, setWeekRequestMode] = useState("week");
   const [weekGenerationDay, setWeekGenerationDay] = useState<string | null>(null);
@@ -724,11 +724,7 @@ export function CharacterScheduleEditorModal({
         links = await commitLinkWritesRef.current();
       } catch (linkError) {
         // The summary stays in the draft; Save schedule retries the link writes with it.
-        toast.error(
-          linkError instanceof Error
-            ? linkError.message
-            : localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule"),
-        );
+        toastError(linkError, localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule"));
         return;
       }
       await onSave(characterId, draftToSchedule(nextDraft, schedule), links);
@@ -974,11 +970,7 @@ export function CharacterScheduleEditorModal({
         } else closeEditor();
       })
       .catch((error: unknown) =>
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule"),
-        ),
+        toastError(error, localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule")),
       )
       .finally(() => {
         savingRef.current = false;
@@ -1299,16 +1291,13 @@ export function CharacterScheduleEditorModal({
                 {localizeUi("ui.chat.characterscheduleeditormodal.chatTalkativeness")}
               </span>
               <div className="space-y-2">
-                <input
-                  type="range"
+                <Slider
                   min={0}
                   max={CHECK_IN_STYLES.length - 1}
                   step={1}
                   value={getNearestCheckInStyleIndex(draft.talkativeness)}
-                  onChange={(event) =>
-                    updateTalkativeness(String(CHECK_IN_STYLES[Number(event.target.value)]?.value ?? 50))
-                  }
-                  className="w-full accent-[var(--primary)]"
+                  onChange={(index) => updateTalkativeness(String(CHECK_IN_STYLES[index]?.value ?? 50))}
+                  className="w-full"
                   aria-label={localizeUi("ui.chat.characterscheduleeditormodal.chatTalkativeness")}
                 />
                 <div className="grid grid-cols-5 gap-1 text-center text-[0.5625rem] max-sm:text-[13px] leading-tight text-[var(--muted-foreground)]">
@@ -1461,6 +1450,7 @@ export function CharacterScheduleEditorModal({
           redraftSelfDisabled={generationBusy || generationUnavailable}
           redraftedIds={redraftedIds}
           onOpenCharacter={openCharacter}
+          chatCharacterIds={linkPinnedIds}
           canOpenCharacter={canOpenCharacter}
         />
 

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Hook: Regenerate a chat gallery image (#7767)
-// ──────────────────────────────────────────────
 // Kept out of use-gallery.ts on purpose: that file is reachable from the e2e type graph
 // (slash-commands -> gallery.store), and importing use-chats there pulls in half the client.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

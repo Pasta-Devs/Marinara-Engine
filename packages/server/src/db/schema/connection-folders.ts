@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: API Connection Folders
-// ──────────────────────────────────────────────
 import { fileTable, text, integer } from "../file-schema.js";
 
 export const apiConnectionFolders = fileTable("api_connection_folders", {

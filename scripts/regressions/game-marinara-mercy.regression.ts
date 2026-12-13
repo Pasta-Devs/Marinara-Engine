@@ -1,5 +1,5 @@
 /**
- * Classic Marinara mercy (Alyssa 2026-11-01): once only foes who yielded are left, the fight waits on
+ * Classic Marinara mercy: once only foes who yielded are left, the fight waits on
  * the party's word. Spared, they leave as surrendered; finished, they fall. Both end in victory.
  */
 import assert from "node:assert/strict";

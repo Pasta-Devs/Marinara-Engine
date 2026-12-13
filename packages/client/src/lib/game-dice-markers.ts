@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: inline markers for one-request dice numbers
 //
 // A `[[roll: 2d6+3]]` placeholder is substituted server-side, so what the transcript
@@ -26,7 +25,6 @@
 //
 // Nothing here invents a number, and nothing here changes the text it is given except
 // to wrap a number that is already in it.
-// ──────────────────────────────────────────────
 
 import type { GameDicePlaceholderRecord } from "@marinara-engine/shared";
 

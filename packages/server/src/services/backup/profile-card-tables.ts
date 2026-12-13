@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Profile backups: the persona tables keep their format-11 shape
 //
 // Since storage format 12 the persona library lives in the character tables (#10015). A profile is
@@ -7,11 +6,9 @@
 // `persona_images` and `persona_groups`, as format 11 wrote them, and the character tables carry the
 // character library only. Importing maps those tables back (`mapLegacyPersonaRow`), which is also
 // how every profile made before format 12 lands.
-// ──────────────────────────────────────────────
 import { personaVersionFromStored } from "../storage/characters.storage.js";
 
 type Row = Record<string, unknown>;
-type ProfileTables = Record<string, Row[] | undefined>;
 
 /** The tables a profile writes in the format-11 shape, and the character table each one is cut from. */
 export const PROFILE_PERSONA_TABLES = {
@@ -87,15 +84,4 @@ export function toProfileCardTables(stored: {
         updatedAt: row.updatedAt,
       })),
   };
-}
-
-/** Replace a profile snapshot's card tables with their profile shape. */
-export function withProfileCardTables(tables: ProfileTables): ProfileTables {
-  const split = toProfileCardTables({
-    characters: tables.characters ?? [],
-    character_card_versions: tables.character_card_versions ?? [],
-    character_images: tables.character_images ?? [],
-    character_groups: tables.character_groups ?? [],
-  });
-  return { ...tables, ...split };
 }

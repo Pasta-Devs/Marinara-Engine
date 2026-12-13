@@ -161,7 +161,7 @@ export function rulesetAmmoLeft(actor: RulesetCombatant, tag: string, plainOnly 
   return left;
 }
 
-/** The stack a weapon's holder chose for it to shoot first (2026-10-26), while it still has some of
+/** The stack a weapon's holder chose for it to shoot first, while it still has some of
  *  the weapon's ammunition left; else none, and it shoots in the bag's order. */
 export function rulesetAmmoFirst(actor: RulesetCombatant, action: RulesetCombatAction): number | undefined {
   const weapon = rulesetActionItemIndex(action);
@@ -175,7 +175,7 @@ export function rulesetAmmoFirst(actor: RulesetCombatant, action: RulesetCombatA
  * Which ammunition a shot takes first (1.657), lowest first: plain; then one whose clauses of its own
  * reach anybody (an Arrow +1); then one with a clause that reaches only some targets, kept for what
  * it is for (an Arrow of Undead Slaying). Pip, a companion, shot a slaying arrow at a humanoid with
- * four +1 arrows left (laptop 2026-10-26).
+ * four +1 arrows left.
  */
 export function rulesetAmmoRank(item: {
   ammoRider?: { plus: ReadonlyArray<{ targetIs?: unknown; not?: unknown; marked?: unknown }> };
@@ -200,7 +200,7 @@ export function rulesetNextShotStack(actor: RulesetCombatant, action: RulesetCom
     .sort((a, b) => rulesetAmmoRank(items[a]!.item) - rulesetAmmoRank(items[b]!.item))[0];
 }
 
-/** A shot as the ammunition it would be shot with makes it (2026-10-26, for a forecast): with the
+/** A shot as the ammunition it would be shot with makes it (for a forecast): with the
  *  clauses of that stack's own (1.657) on its damage, as the blow resolves with them. */
 export function rulesetShotAsLoaded(actor: RulesetCombatant, action: RulesetCombatAction): RulesetCombatAction {
   if (!action.ammo?.riders || !action.damage) return action;
@@ -279,7 +279,7 @@ export function rulesetShotsAvailable(actor: RulesetCombatant, action: RulesetCo
 /** Takes up to `count` of the items with this tag out of the fighter's bag, first stack first, and
  *  notes the share of them that comes back after a won fight. How many were taken. Ammunition goes in
  *  the order of `rulesetAmmoRank` (1.657), and `from` takes out of that stack alone. `first`
- *  is the stack its holder chose to shoot first (2026-10-26), before all the rest. */
+ *  is the stack its holder chose to shoot first, before all the rest. */
 function draw(
   actor: RulesetCombatant,
   tag: string,
@@ -352,7 +352,7 @@ export function spendRulesetShots(
   if (!action.ammo) return null;
   draw(actor, action.ammo.tag, per, action.ammo.recover, action.ammoFrom, rulesetAmmoFirst(actor, action));
   // What is left of the stack it was shot out of, where one was picked, as its label names it. A
-  // plain shot counts the plain ammunition only (laptop playtest 2026-10-30: "7 left" with 4 plain
+  // plain shot counts the plain ammunition only ("7 left" with 4 plain
   // arrows and 3 Arrows +1), and a magic stack once it shot one of those, the plain ones being out.
   const shotFrom = actor.lastShot !== undefined ? actor.sheet?.items?.[actor.lastShot] : undefined;
   return {

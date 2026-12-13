@@ -1,23 +1,17 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const directory = mkdtempSync(join(tmpdir(), "marinara-scene-audience-"));
-process.env.DATA_DIR = directory;
-process.env.FILE_STORAGE_DIR = join(directory, "storage");
+const store = makeTempStore("scene-audience");
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = "silent";
 process.env.MARINARA_LITE = "true";
 let summaries = 0;
 const classifiedIds = new Set<string>();
 const summaryInputs: string[] = [];
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw);
   response.setHeader("content-type", "application/json");
   if (request.url?.endsWith("/embeddings")) {
     response.end(
@@ -67,7 +61,8 @@ const provider = createServer(async (request, response) => {
 });
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAdvancedMemoryService, advancedMemorySourceFingerprint } =
   await import("../../../packages/server/src/services/advanced-memory.js");
 const { advancedMemoryRecords } = await import("../../../packages/server/src/db/schema/advanced-memory.js");
@@ -77,14 +72,11 @@ const db = await createFileNativeDB();
 const chats = createChatsStorage(db);
 const memory = createAdvancedMemoryService(db);
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Audience fixture",
     provider: "custom",
     model: "fixture",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     apiKey: "fixture",
     maxContext: 65000,
     embeddingModel: "fixture",
@@ -173,7 +165,7 @@ try {
   assert.equal(saved.length, 4, "one scene memory, regardless of the number of characters");
   const at = (index: number) => saved.find((record) => record.messageIds.includes(source[index]!.id))!;
   assert.deepEqual(at(0).audienceCharacterIds, ["maukie"], "discussing Pantalone does not grant Pantalone access");
-  // Mari decided on 2026-10-07 (#7184) that a group scene with no listed participants goes to every
+  // Per #7184, a group scene with no listed participants goes to every
   // character, flagged so the user removes anyone who wasn't there. It was narrator-only before.
   assert.deepEqual(
     at(2).audienceCharacterIds,
@@ -248,7 +240,7 @@ try {
       4,
       "narrator recalls assigned and unassigned scenes without copies",
     );
-    // Mari decided on 2026-10-07 (#7237) that a merged group recalls what any present character
+    // Per #7237, a merged group recalls what any present character
     // remembers, marked with who does. It needed every present character before. Individual is unchanged.
     assert.deepEqual(
       (await recall(["maukie", "pantalone", "narrator"])).receipt.recalledSceneIds,
@@ -856,7 +848,7 @@ try {
   // A summary whose sections all render empty for its reader adds nothing, not even its range header. The one
   // Cara reads covers only #1–#2, from before she joined, so it shows her no range or date of those (#7454).
   assert.equal(cara.chatSummary, "CONST_PLAIN The compass promise.", "no bare header for Cara");
-  const groupEntries = JSON.parse((await chats.getById(group.id))!.metadata).summaryEntries;
+  const groupEntries = await chats.getSummaryEntries(group.id);
   const narratorNote = createChatSummaryEntry({
     content: '{{#if char == "Narrator"}}NARRATOR_ONLY_NOTE{{/if}}',
     enabled: true,
@@ -923,7 +915,7 @@ try {
   const sharedView = (await groupRecall(["maukie", "pantalone", "narrator"])).chatSummary!;
   assert.match(sharedView, /\[Known only to Pantalone: PANTALONE_ONLY_NOTE\]/u);
   assert.doesNotMatch(sharedView, /LEFT_CHAT_NOTE|CONST_NARRATOR/u);
-  // A section on lines of its own for someone else leaves no empty line, in every reading (Mari, 2026-10-14).
+  // A section on lines of its own for someone else leaves no empty line, in every reading.
   const linesNote = createChatSummaryEntry({
     content:
       'LINES_OPEN\n\n{{#if char == "Maukie"}}\n{{char}} kept LINES_MAUKIE.\n{{/if}}\n\n{{#if char == "Pantalone"}}\nLINES_PANTALONE\n{{/if}}\n\nLINES_CLOSE',
@@ -1130,8 +1122,7 @@ try {
     "Advanced Memory unlisted-participant defaults, participant access, shared scenes, merged newcomers and legacy duplicate corrections passed.",
   );
 } finally {
-  provider.closeAllConnections();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
+  await provider.close();
   await db._fileStore.close();
-  rmSync(directory, { recursive: true, force: true });
+  await store.remove();
 }

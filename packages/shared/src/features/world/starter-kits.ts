@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
-// The starter setting kits (worldgen W0): broad families of setting, never franchises, that the
+// The starter setting kits: broad families of setting, never franchises, that the
 // model starts from when it writes a world's kit and that a game falls back on when no connection
-// can write one. The first set (approved 2026-10-01): high fantasy, wuxia and xianxia, modern day
+// can write one. The first set: high fantasy, wuxia and xianxia, modern day
 // (with slice of life), modern supernatural, the 1920s, cyberpunk, space opera, post-apocalyptic.
-// Names come later (worldgen W2); a culture here says only how its people are named.
-// ──────────────────────────────────────────────
+// Names come later; a culture here says only how its people are named.
 import type { WorldKitInput } from "../../schemas/world-kit.schema.js";
 
 const months = [

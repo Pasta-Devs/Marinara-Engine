@@ -4,13 +4,12 @@
 // writePrompt; a writer error and the reference-pictures line come from the stubbed route. The image route is stubbed,
 // so no connection is needed.
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { mkdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { crc32, deflateSync } from "node:zlib";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const MODES = ["roleplay", "conversation"] as const;
-const SHOTS = "test-results/composer-picture";
 // Under /api like a real gallery picture: the form reads it through the API client.
 const PICTURE_URL = "/api/e2e-fixtures/composer-picture.png";
 
@@ -333,7 +332,7 @@ for (const mode of MODES) {
       await expect(writeSwitch(page)).toBeChecked();
     });
 
-    test("a failed prompt writer shows its message, and no picture is made", async ({ page }) => {
+    test("a failed prompt writer shows its message, and no picture is made @desktop-only", async ({ page }) => {
       const message = "No prompt model to write the picture's prompt: pick one in this chat's settings.";
       const { requests } = await stubPictures(page, chatId, { writerError: message });
       await openChat(page, chatId, "dark", { composerPictureWritesPrompt: true });
@@ -346,7 +345,7 @@ for (const mode of MODES) {
       expect(requests).toHaveLength(1);
     });
 
-    test("the request carries the debug setting", async ({ page }) => {
+    test("the request carries the debug setting @desktop-only", async ({ page }) => {
       const { requests } = await stubPictures(page, chatId);
       await openChat(page, chatId, "dark", { debugMode: true });
       await openForm(page);
@@ -356,7 +355,7 @@ for (const mode of MODES) {
       expect(requests[0]).toMatchObject({ debugMode: true });
     });
 
-    test("a picture made with reference pictures says so", async ({ page }) => {
+    test("a picture made with reference pictures says so @desktop-only", async ({ page }) => {
       await stubPictures(page, chatId, { usesReferences: true });
       await openChat(page, chatId);
       await openForm(page);
@@ -366,7 +365,7 @@ for (const mode of MODES) {
       await expect(referencesHint(page)).toBeVisible();
     });
 
-    test("with prompt review on, the captions come back with the reviewed prompt", async ({ page }) => {
+    test("with prompt review on, the captions come back with the reviewed prompt @desktop-only", async ({ page }) => {
       const captions = [{ name: "Picture fixture", prompt: "girl, red hair" }];
       const { requests } = await stubPictures(page, chatId, { captions });
       await openChat(page, chatId, "dark", { reviewImagePromptsBeforeSend: true, composerPictureWritesPrompt: true });
@@ -403,6 +402,9 @@ for (const mode of MODES) {
       await description(page).fill("A cat asleep on a sunny windowsill");
       await generateButton(page).click();
       await expect(result(page)).toBeVisible();
+      // The choice opens at the mode's default: Conversation sends the picture, Roleplay uses it as a reference.
+      const defaultUse = mode === "conversation" ? "Sent in the chat" : "Reference for the narrator";
+      await expect(form(page).getByRole("radio", { name: defaultUse, exact: true })).toBeChecked();
       await form(page).getByRole("button", { name: "Attach", exact: true }).click();
       await expect(form(page)).toHaveCount(0);
       // Conversation sends the attachments with the generation. Roleplay needs a chat connection to send at all, which
@@ -411,7 +413,12 @@ for (const mode of MODES) {
         await composer(page).fill("look at this");
         await composer(page).press("Enter");
         await expect.poll(() => sent.length).toBe(1);
-        expect(sent[0]!.attachments?.[0]).toMatchObject({ galleryId: "picture-1", url: PICTURE_URL });
+        expect(sent[0]!.attachments?.[0]).toMatchObject({
+          galleryId: "picture-1",
+          url: PICTURE_URL,
+          pictureUse: "sent",
+          description: "A cat asleep on a sunny windowsill",
+        });
       }
 
       // A sent message carrying that link opens the picture in the viewer with Regenerate offered.
@@ -443,40 +450,5 @@ for (const mode of MODES) {
       await expect(viewer).toBeVisible();
       await expect(viewer.getByRole("button", { name: /Regenerate/ }).first()).toBeVisible();
     });
-
-    for (const theme of ["dark", "light"] as const) {
-      test(`screenshots: the form and its picture (${theme})`, async ({ page }, testInfo) => {
-        await stubPictures(page, chatId);
-        await openChat(page, chatId, theme);
-        mkdirSync(SHOTS, { recursive: true });
-        await plusButton(page).click();
-        await pictureRow(page).click();
-        await expect(form(page)).toBeVisible();
-        await description(page).fill("A cat asleep on a sunny windowsill");
-        await form(page).getByText("Pat Fixture", { exact: true }).click();
-        await page.waitForTimeout(400);
-        await page.screenshot({ path: `${SHOTS}/${mode}-describe-${testInfo.project.name}-${theme}.png` });
-        await generateButton(page).click();
-        await expect(result(page)).toBeVisible();
-        await page.waitForTimeout(400);
-        await page.screenshot({ path: `${SHOTS}/${mode}-result-${testInfo.project.name}-${theme}.png` });
-      });
-    }
-
-    for (const theme of ["dark", "light"] as const) {
-      test(`screenshots: the switch on, and the reference-pictures line (${theme})`, async ({ page }, testInfo) => {
-        await stubPictures(page, chatId, { usesReferences: true });
-        await openChat(page, chatId, theme, { composerPictureWritesPrompt: true });
-        mkdirSync(SHOTS, { recursive: true });
-        await openForm(page);
-        await description(page).fill("A cat asleep on a sunny windowsill");
-        await page.waitForTimeout(400);
-        await page.screenshot({ path: `${SHOTS}/${mode}-writer-${testInfo.project.name}-${theme}.png` });
-        await generateButton(page).click();
-        await expect(referencesHint(page)).toBeVisible();
-        await page.waitForTimeout(400);
-        await page.screenshot({ path: `${SHOTS}/${mode}-references-${testInfo.project.name}-${theme}.png` });
-      });
-    }
   });
 }

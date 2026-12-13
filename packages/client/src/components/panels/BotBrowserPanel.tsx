@@ -1,20 +1,18 @@
-// ──────────────────────────────────────────────
-// Panel: Browser (sidebar — shows imported characters)
-// ──────────────────────────────────────────────
 import { PanelVirtualList } from "./PanelVirtualList";
 import { useState, useMemo, useCallback } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useCharacters, useDeleteCharacter } from "../../hooks/use-characters";
 import { useStartChatFromCharacter } from "../../hooks/use-start-chat-from-character";
 import { useUIStore, type ResourcePanelSort } from "../../stores/ui.store";
-import { Search, User, Bot, Trash2, ArrowUpDown } from "lucide-react";
+import { User, Bot, Trash2, ArrowUpDown } from "lucide-react";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { sortBasicPanelItems } from "../../lib/panel-sort";
 import { librarySortOptions } from "../../lib/library-sort-options";
+import { SearchInput } from "../ui/SearchInput";
 import { Select } from "../ui/Select";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { showConfirmDialog } from "../../lib/app-dialogs";
-import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ChatModeIcon } from "../chat/ChatModeIcon";
 import { normalizeAvatarCrop, type AvatarCrop } from "@marinara-engine/shared";
@@ -23,7 +21,6 @@ type CharacterRow = { id: string; data: string; avatarPath: string | null; creat
 
 export function BotBrowserPanel() {
   const { t: localizeUi } = useUiTranslation();
-  const localize = useLocalizedUiText();
   const { data: characters, isLoading } = useCharacters();
   const deleteCharacter = useDeleteCharacter();
   const openCharacterDetail = useUIStore((s) => s.openCharacterDetail);
@@ -121,9 +118,7 @@ export function BotBrowserPanel() {
         if (characterDetailId === character.id) closeCharacterDetail();
         toast.success(localizeUi("ui.panels.botbrowserpanel.deletedValue1", { value1: character.name }));
       } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.panels.botbrowserpanel.failedToDeleteCharacter"),
-        );
+        toastError(error, localizeUi("ui.panels.botbrowserpanel.failedToDeleteCharacter"));
       } finally {
         setDeletingCharacterId(null);
       }
@@ -147,19 +142,14 @@ export function BotBrowserPanel() {
 
       {/* Search + Sort */}
       <div className="flex gap-1.5">
-        <div className="relative flex-1">
-          <Search
-            size="0.8125rem"
-            className="mari-chrome-field-icon pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
-          />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={localize("Search imported...")}
-            className="mari-chrome-field h-10 w-full py-0 pl-8 pr-3 text-xs md:h-9"
-          />
-        </div>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          label={localizeUi("search.panels.imported")}
+          placeholder={localizeUi("search.panels.imported")}
+          size="compact"
+          className="h-10 flex-1 md:h-9"
+        />
         <div className="relative">
           <Select
             value={sort}

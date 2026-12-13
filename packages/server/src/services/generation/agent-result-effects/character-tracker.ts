@@ -1,7 +1,7 @@
 // Character Tracker results: the characters present in the scene, saved on the message's game-state snapshot.
 //
 // Until #9508 only normal generation filled avatars, drew NPC portraits and wrote NPC encounters to the journal; the
-// retry route was split out (4d191fcdfd, 2026-04-02) four days before those were added (74e8a26aad), and nothing in
+// retry route was split out (4d191fcdfd) four days before those were added (74e8a26aad), and nothing in
 // the history says a re-run should skip them. Each extra is its own step below, switched per route in
 // CHARACTER_TRACKER_STEPS, so one can be turned off for re-runs again without unpicking the rest.
 import {
@@ -32,6 +32,7 @@ import {
   resolveTrackerGroupUpdate,
 } from "../../../routes/generate/generate-route-utils.js";
 import { DATA_DIR } from "../../../utils/data-dir.js";
+import { dataPath } from "../../../platform/data-layout.js";
 import { newId } from "../../../utils/id-generator.js";
 import { addNpcEntry } from "../../game/journal.service.js";
 import { npcAvatarSlug, sanitizeGameNpcAvatarUrls } from "../../game/npc-avatar-utils.js";
@@ -355,7 +356,7 @@ function fillAvatars(characters: TrackedCharacter[], cardCharacterIds: Set<strin
     const name = normalizeTextForMatch(npc.name);
     if (name && npc.avatarUrl) storedNpcAvatarByName.set(name, npc.avatarUrl);
   }
-  const npcAvatarDir = join(DATA_DIR, "avatars", "npc");
+  const npcAvatarDir = dataPath(DATA_DIR, "npcAvatars");
 
   for (const character of characters) {
     if (isManualTrackerCharacterId(character.characterId)) continue;

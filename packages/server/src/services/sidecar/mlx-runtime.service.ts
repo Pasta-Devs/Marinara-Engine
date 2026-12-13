@@ -1,15 +1,17 @@
-import { execFileSync, spawn, type ChildProcess } from "child_process";
-import { createHash } from "crypto";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "fs";
-import { join } from "path";
-import { fileURLToPath } from "url";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { sha256Hex } from "../../utils/sha256.js";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { SidecarDownloadProgress, SidecarRuntimeInfo } from "@marinara-engine/shared";
+import { extractArchive } from "../../platform/archive.js";
+import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
-import { resolveInside } from "../../utils/security.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
 import { MLX_RUNTIME_MANIFEST, serializeMlxRuntimeManifestStamp } from "./runtime-integrity-manifest.js";
 
-const MLX_RUNTIME_DIR = join(getDataDir(), "sidecar-runtime", "mlx");
+const MLX_RUNTIME_DIR = dataPath(getDataDir(), "sidecarRuntime", "mlx");
 const MLX_UV_DIR = join(MLX_RUNTIME_DIR, "uv");
 const MLX_UV_CACHE_DIR = join(MLX_RUNTIME_DIR, "uv-cache");
 const MLX_PYTHON_INSTALL_DIR = join(MLX_RUNTIME_DIR, "python");
@@ -111,11 +113,11 @@ function isInstalledPackageCurrent(): boolean {
 
 function writeInstalledPackageSpec(): void {
   mkdirSync(MLX_RUNTIME_DIR, { recursive: true });
-  writeFileSync(MLX_LM_PACKAGE_STAMP_PATH, `${serializeMlxRuntimeManifestStamp()}\n`, "utf-8");
+  writeFileAtomicSync(MLX_LM_PACKAGE_STAMP_PATH, `${serializeMlxRuntimeManifestStamp()}\n`);
 }
 
 function verifyRequirementsLock(): void {
-  const actualSha256 = createHash("sha256").update(readFileSync(MLX_REQUIREMENTS_LOCK_PATH)).digest("hex");
+  const actualSha256 = sha256Hex(readFileSync(MLX_REQUIREMENTS_LOCK_PATH));
   if (actualSha256 !== MLX_RUNTIME_MANIFEST.mlxLm.requirementsLockSha256) {
     throw new Error(
       "The bundled MLX dependency lock failed integrity verification. Update or reinstall Marinara Engine before retrying; do not bypass the runtime integrity check.",
@@ -405,18 +407,7 @@ class MlxRuntimeService {
       this.emitProgress(onProgress, "downloading", "Extracting uv dependency manager");
       rmSync(extractDirectory, { recursive: true, force: true });
       mkdirSync(extractDirectory, { recursive: true });
-      const entries = execFileSync("tar", ["-tzf", archivePath], {
-        encoding: "utf-8",
-        timeout: 120_000,
-      })
-        .split(/\r?\n/u)
-        .filter(Boolean);
-      for (const entry of entries) {
-        resolveInside(extractDirectory, entry);
-      }
-      execFileSync("tar", ["-xzf", archivePath, "-C", extractDirectory], {
-        timeout: 120_000,
-      });
+      await extractArchive(archivePath, extractDirectory, { timeoutMs: 120_000 });
       const extractedUv = findFileRecursive(extractDirectory, "uv");
       if (!extractedUv) {
         throw new Error(`The approved uv archive did not contain the uv executable.`);
@@ -425,7 +416,7 @@ class MlxRuntimeService {
       mkdirSync(MLX_UV_DIR, { recursive: true });
       copyFileSync(extractedUv, UV_BIN);
       chmodSync(UV_BIN, 0o755);
-      writeFileSync(MLX_UV_STAMP_PATH, `${uvManifestStamp()}\n`, "utf-8");
+      writeFileAtomicSync(MLX_UV_STAMP_PATH, `${uvManifestStamp()}\n`);
     } catch (error) {
       if (isAbortError(error) || this.cancelRequested) {
         throw new Error("Install aborted");

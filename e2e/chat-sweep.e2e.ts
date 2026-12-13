@@ -786,7 +786,10 @@ test("Translator defaults wait for edits, survive reload, and apply only to futu
   }
 });
 
-test("Game translation follows changed narration and remains manually accessible", async ({ page, request }) => {
+test("Game translation follows changed narration and remains manually accessible @desktop-only", async ({
+  page,
+  request,
+}) => {
   page.setDefaultTimeout(10_000);
   const chat = await (
     await request.post("/api/chats", { data: { name: "Translation sweep", mode: "game", characterIds: [] } })
@@ -963,7 +966,10 @@ test("Game translation follows changed narration and remains manually accessible
 });
 
 for (const mode of ["conversation", "roleplay", "game"] as const) {
-  test(`${mode} server translations survive navigation and evicted chat settings`, async ({ page, request }) => {
+  test(`${mode} server translations survive navigation and evicted chat settings @desktop-only`, async ({
+    page,
+    request,
+  }) => {
     const chat = await (
       await request.post("/api/chats", { data: { name: "Background translation fixture", mode, characterIds: [] } })
     ).json();

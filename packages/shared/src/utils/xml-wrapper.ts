@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// XML Wrapper Utility
-// ──────────────────────────────────────────────
-
 /**
  * Convert a display name to a valid XML tag slug.
  * "World Info (Before)" → "world_info_before"

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: Synced Custom Themes
-// ──────────────────────────────────────────────
 import { fileTable, text } from "../file-schema.js";
 
 export const customThemes = fileTable("custom_themes", {

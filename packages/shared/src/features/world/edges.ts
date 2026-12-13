@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Edge tiles (Pixelforge edges): water, roads and a town's streets drawn so they blend into the ground
 // around them. A dual grid: each piece sits on a corner where four cells meet, and which of the four are
 // the terrain (a 4-bit mask) picks one of a block's sixteen pieces, laid out four by four as SpriteCook's
@@ -6,12 +5,11 @@
 // carries a terrain's blocks as the tile `edge_<terrain>`, each variant a block four cells across and 4, 6 or
 // 30 down (WORLD_EDGE_BLOCK_ROWS): the sixteen pieces, then slanted corners (WORLD_EDGE_SLANT_PIECE_BY_MASK),
 // then curved runs (worldEdgePiece).
-// ──────────────────────────────────────────────
 
 /** The blending terrains, in the order they are drawn: water before roads, a town's streets before its
  *  square (the square drawn over the street where they meet). */
 export const WORLD_EDGE_TERRAINS = Object.freeze(["water", "road", "street", "square"] as const);
-/** Terrains that blend only on a place's own map (map editor Phase 3: caves, dungeons, stations): the
+/** Terrains that blend only on a place's own map (caves, dungeons, stations): the
  *  liquid of a dungeon set (water, lava, acid, coolant ...), drawn from the map's pack. The overworld and the
  *  towns never draw them. */
 export const WORLD_MAP_EDGE_TERRAINS = Object.freeze(["dn_liquid"] as const);
@@ -37,7 +35,7 @@ export function worldWholeEdgeBlocks<T>(blocks: ReadonlyArray<ReadonlyArray<T | 
   );
 }
 
-/** Slanted corners (user, 2026-10-05: "a soft slant edge" instead of every corner rounded): a corner where
+/** Slanted corners ("a soft slant edge" instead of every corner rounded): a corner where
  *  one cell is the terrain (an outer corner) or one is not (an inner corner) may be cut by a 45 degree line
  *  instead, crossing the piece's borders where the rounded piece does, so either fits beside any piece. A
  *  block four by six carries them on its last two rows: the outer corners, then the inner ones, each in the
@@ -79,7 +77,7 @@ export function worldEdgeSlanted(
 export const WORLD_EDGE_CURVE_OFFSETS: ReadonlyArray<readonly [number, number]> = Object.freeze(
   [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => [a, b] as const)).filter(([a, b]) => a || b),
 );
-/** Curved runs (user, 2026-10-05, for "things like ovals"): rows 7-14 of a 30-row block are the straight
+/** Curved runs (for "things like ovals"): rows 7-14 of a 30-row block are the straight
  *  pieces (masks 12, 3, 10, 5: the terrain below, above, right, left) whose crossings sit off the middle,
  *  eight each in WORLD_EDGE_CURVE_OFFSETS' order (the first crossing: the left one, or the top one); rows
  *  15-30 the corners (masks 1, 2, 4, 8, 14, 13, 11, 7), each a slant through its two crossings (the first:

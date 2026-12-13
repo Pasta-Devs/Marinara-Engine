@@ -10,7 +10,6 @@ import { api } from "../lib/api-client";
 import { libraryFolderKeys } from "../lib/library-folder-keys";
 import { commitFolderParent, withPendingParents, type PendingFolderMove } from "../lib/folder-tree";
 
-export type { LibraryFolderScope } from "@marinara-engine/shared";
 export { libraryFolderKeys } from "../lib/library-folder-keys";
 
 export type LibraryFolder = {

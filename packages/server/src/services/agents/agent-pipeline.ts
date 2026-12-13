@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Agent Pipeline — Phase Orchestration (Batched)
-// ──────────────────────────────────────────────
 // Coordinates the 3 agent phases around the main generation:
 //   1. pre_generation  → inject context before the LLM call
 //   2. parallel        → fire alongside the main generation (no mainResponse)
@@ -9,7 +7,6 @@
 // Agents that share the same provider+model are BATCHED into a
 // single LLM call to reduce total requests. Agents with different
 // connections are grouped separately and run in parallel.
-// ──────────────────────────────────────────────
 import type { AgentResult, AgentContext } from "@marinara-engine/shared";
 import type { BaseLLMProvider } from "../llm/base-provider.js";
 import {
@@ -56,9 +53,7 @@ export type AgentPhaseContextPreparer = (
 /** Callback fired whenever an agent produces a result. */
 export type AgentResultCallback = (result: AgentResult) => void;
 
-// ──────────────────────────────────────────────
 // Grouping — batch agents by (provider instance, model)
-// ──────────────────────────────────────────────
 
 interface AgentGroup {
   provider: BaseLLMProvider;
@@ -371,9 +366,7 @@ async function executePhase(
   return results;
 }
 
-// ──────────────────────────────────────────────
 // Phase Runners
-// ──────────────────────────────────────────────
 
 /**
  * Run pre-generation agents (batched per provider+model).
@@ -443,16 +436,7 @@ export async function runParallelAgents(
   return executePhase(agents, "parallel", context, onResult, resolveAgentContext);
 }
 
-// ──────────────────────────────────────────────
 // Full Pipeline (convenience wrapper)
-// ──────────────────────────────────────────────
-
-export interface AgentPipelineResult {
-  /** Text snippets injected before generation (from pre-gen agents) */
-  contextInjections: string[];
-  /** All agent results from every phase */
-  allResults: AgentResult[];
-}
 
 /**
  * Run ALL enabled agents across the full pipeline.

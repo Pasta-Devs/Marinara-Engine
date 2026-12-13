@@ -42,14 +42,14 @@ process.env.LOG_LEVEL = "silent";
 
 try {
   const { cachedBootId, BOOT_ID_CACHE_TOLERANCE_MS } =
-    await import("../../../packages/server/src/db/writer-boot-id-cache.js");
+    await import("../../../packages/server/src/platform/writer-boot-id-cache.js");
 
   // 0. Every Windows identity probe runs hidden, so a server started without a
   //    console never flashes a PowerShell or reg.exe window.
-  const storeSource = readFileSync(join(root, "packages/server/src/db/file-backed-store.ts"), "utf8");
+  const leaseSource = readFileSync(join(root, "packages/server/src/platform/writer-lease.ts"), "utf8");
   // The Windows probes call execFileSync(executable, ...): machine id (reg.exe), boot id and
   // lease owner start time (PowerShell).
-  const probeCalls = storeSource
+  const probeCalls = leaseSource
     .split("execFileSync(")
     .slice(1)
     .filter((rest) => rest.trimStart().startsWith("executable,"))

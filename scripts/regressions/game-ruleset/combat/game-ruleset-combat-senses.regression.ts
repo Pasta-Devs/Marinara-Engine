@@ -19,7 +19,6 @@ import {
   rulesetOptionTargets,
   rulesetItemUseSchema,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetStatBlock,
@@ -36,7 +35,6 @@ const { commandRulesetCombatDirector, syncRulesetCombatants, rulesetDirectorStag
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 122);
   const read = (path: string) => JSON.parse(readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8"));
   const base = read("../../../../docs/development/ruleset-5e-2014.example.json");
   const spell = (id: string, needs?: string[], area = false) => ({

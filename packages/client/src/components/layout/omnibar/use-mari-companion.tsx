@@ -8,7 +8,7 @@ import {
   type RefObject,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { useMatchMedia } from "../../../hooks/use-match-media";
+import { LG_UP_QUERY, REDUCED_MOTION_QUERY, useMatchMedia } from "../../../hooks/use-match-media";
 import { isMariEditorOpen } from "../../../hooks/use-mari-editor-fields";
 import {
   CHAT_VISUAL_VIEWPORT_CHANGE_EVENT,
@@ -96,7 +96,7 @@ export function mariCompanionDockRect(): { left: number; top: number; width: num
  * `available` shows the dock toggle; `active` is the companion layout itself.
  */
 export function useMariCompanion(mariSurface: boolean, panelRef: RefObject<HTMLElement | null>) {
-  const desktop = useMatchMedia("(min-width: 1024px)");
+  const desktop = useMatchMedia(LG_UP_QUERY);
   // An editor floating over the chat (#10447) moves and stacks as a window; her panel is placed from the page and
   // would stay behind, so she keeps her own window while it floats.
   const root = useUIStore((s) => (isEditorFloating(s, isMobileShellViewport()) ? null : s.mariCompanionRoot));
@@ -104,7 +104,7 @@ export function useMariCompanion(mariSurface: boolean, panelRef: RefObject<HTMLE
   const savedRem = useUIStore((s) => s.mariCompanionWidthRem);
   // Largest panel width the shell can draw; below the minimum the companion does not fit.
   const [maxRem, setMaxRem] = useState(MARI_COMPANION_WIDTH_MAX_REM);
-  // Slice 6: below 1024px the companion is a bottom sheet under the editor instead.
+  // Below 1024px the companion is a bottom sheet under the editor instead.
   const available = mariSurface && root !== null && (!desktop || maxRem >= MARI_COMPANION_WIDTH_MIN_REM);
   const active = available && docked;
   const shape: MariCompanionShape | null = active ? (desktop ? "panel" : "sheet") : null;
@@ -173,7 +173,7 @@ export function useMariCompanion(mariSurface: boolean, panelRef: RefObject<HTMLE
       sheetReleased ||
       Math.abs(to - from) < 2 ||
       document.documentElement.hasAttribute("data-mari-software-keyboard-open") ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.matchMedia(REDUCED_MOTION_QUERY).matches;
     sheetReleased = false;
     if (skip) return;
     const animation = panel.animate([{ height: `${from}px` }, { height: `${to}px` }], {

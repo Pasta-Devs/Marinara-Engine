@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Game: Scene Transition Manager
 //
 // Intercepts game state/location changes and plays
 // CSS transitions between scenes. VN-style cuts,
 // fades, flashes.
-// ──────────────────────────────────────────────
 import { useState, useEffect, useCallback, useRef, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import type { GameActiveState } from "@marinara-engine/shared";

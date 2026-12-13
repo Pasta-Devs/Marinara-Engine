@@ -1,5 +1,5 @@
 /**
- * Hand-made battlefields (worldgen W9g).
+ * Hand-made battlefields.
  *
  *   - A board painted for a world's place is checked as a board (its size, its deployment strips plains,
  *     every tile a fighter can stand on connected) and against the world (its place, its id), and is kept

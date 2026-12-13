@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Hooks: Custom Emojis (global pool, managed in the emoji picker)
-// ──────────────────────────────────────────────
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 

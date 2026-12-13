@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Chat: the form a composer menu row opens (shared by ChatInput and ConversationInput)
 //
 // The shell is ChatCharacterDropOptions' chat dialog: a Modal (a bottom sheet on phones) with the main action and
 // Cancel in its footer. The fields come from the command's spec (composer-command-forms.ts); the form shows the line
 // it will run and hands it to the composer, which runs it as if typed. Closing keeps what you entered, per chat and
 // command, until it runs: no "Discard changes?", and every way out behaves the same.
-// ──────────────────────────────────────────────
 import { useCallback, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { UserRound, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -21,12 +19,14 @@ import {
   buildComposerCommandLine,
   composerFormErrors,
   composerFormFields,
+  currentCast,
   currentWho,
   DEFAULT_DICE,
   DICE_PRESETS,
   getComposerFormSpec,
   initialComposerFormValues,
   ME,
+  meIsNamable,
   REMIND_PRESETS,
   unreachableCharacters,
   type UnreachableReason,
@@ -38,20 +38,24 @@ import {
 } from "./composer-command-forms";
 import type { ComposerMenuMode } from "./composer-menu-commands";
 import { CONVERSATION_STATUS_COMPLETIONS, type ConversationStatusChoice } from "./conversation-slash-completions";
+import { NARROW_TOUCH_PHONE_QUERY } from "../../../hooks/use-match-media";
 
 /** What each form held when it closed without running, by chat, mode and command, until the app reloads. */
 const savedForms = new Map<string, ComposerFormValues>();
 
-const LABEL = "mb-1.5 block text-xs font-medium text-[var(--foreground)]";
-const FIELD = "mari-chrome-field min-h-10 w-full rounded-lg px-3 py-2 text-xs max-sm:text-base";
-const HINT = "mt-1 text-[0.6875rem] leading-snug text-[var(--muted-foreground)] max-sm:text-[13px]";
+// The forms' field styles, which ComposerPictureForm uses too.
+export const COMPOSER_FORM_LABEL = "mb-1.5 block text-xs font-medium text-[var(--foreground)]";
+export const COMPOSER_FORM_FIELD = "mari-chrome-field min-h-10 w-full rounded-lg px-3 py-2 text-xs max-sm:text-base";
+export const COMPOSER_FORM_HINT =
+  "mt-1 text-[0.6875rem] leading-snug text-[var(--muted-foreground)] max-sm:text-[13px]";
 // Errors take the theme's accent held steady: --destructive follows --primary, which Accent Pulse animates.
-const ERROR = "mt-1 text-[0.6875rem] leading-snug text-[var(--marinara-app-accent-static)] max-sm:text-[13px]";
+export const COMPOSER_FORM_ERROR =
+  "mt-1 text-[0.6875rem] leading-snug text-[var(--marinara-app-accent-static)] max-sm:text-[13px]";
 // CharacterScheduleEditorModal's choice chips, with a thumb-sized height on phones.
-const CHIP =
+export const COMPOSER_FORM_CHIP =
   "rounded-md px-2.5 py-1.5 text-[0.6875rem] font-semibold ring-1 ring-[var(--border)] transition-colors max-sm:min-h-11 max-sm:text-[13px]";
-const CHIP_ON = "bg-[var(--primary)] text-[var(--primary-foreground)]";
-const CHIP_OFF =
+export const COMPOSER_FORM_CHIP_ON = "bg-[var(--primary)] text-[var(--primary-foreground)]";
+export const COMPOSER_FORM_CHIP_OFF =
   "bg-[var(--background)] text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]";
 // The presence names and colours of ConversationPresenceScheduleSection; "clear" hands the status back to the schedule.
 const STATUS_TITLE_KEYS: Record<ConversationStatusChoice, string> = {
@@ -84,8 +88,12 @@ interface ComposerCommandFormProps {
   characters?: readonly FormCharacter[];
   persona?: { name: string } | null;
   requiresGuideTarget?: boolean;
+  /** The chat's own impersonate prompt, if it has one: where the Impersonate prompt form starts. */
+  impersonatePrompt?: string;
   /** A reply is still coming: the form waits for it, as a typed command does. */
   busy?: boolean;
+  /** Files attached in the box are still being read, and this form's command takes them (Speak as): it waits too. */
+  readingFiles?: boolean;
   onRun: (commandLine: string) => void;
   onClose: () => void;
   /** Where focus goes when the form closes on a computer: the message box. A phone keeps its keyboard shut. */
@@ -122,7 +130,9 @@ function ComposerCommandFormDialog({
   characters = NO_CHARACTERS,
   persona = null,
   requiresGuideTarget = false,
+  impersonatePrompt,
   busy = false,
+  readingFiles = false,
   onRun,
   onClose,
   restoreFocusRef,
@@ -133,7 +143,7 @@ function ComposerCommandFormDialog({
 }) {
   const { t } = useTranslation();
   const formId = useId();
-  const context: ComposerFormContext = { mode, characters, persona, requiresGuideTarget };
+  const context: ComposerFormContext = { mode, characters, persona, requiresGuideTarget, impersonatePrompt };
   const [values, setValues] = useState<ComposerFormValues>(
     () => savedForms.get(savedKey) ?? initialComposerFormValues(spec, context),
   );
@@ -155,7 +165,7 @@ function ComposerCommandFormDialog({
   // A multi-line field takes Enter as the message box does, by the chat's Send on Enter setting.
   const enterToSend = useUIStore((state) => (mode === "roleplay" ? state.enterToSendRP : state.enterToSendConvo));
   // A touch phone, as ComposerMenu tells one: closing leaves focus off the message box, so the keyboard stays shut.
-  const [phone] = useState(() => window.matchMedia("(max-width: 639px) and (pointer: coarse)").matches);
+  const [phone] = useState(() => window.matchMedia(NARROW_TOUCH_PHONE_QUERY).matches);
 
   const fields = composerFormFields(spec, context);
   // The pick the picker shows is the one the line names.
@@ -169,7 +179,7 @@ function ComposerCommandFormDialog({
 
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
-    if (busy) return;
+    if (busy || readingFiles) return;
     const current = valuesRef.current;
     if (composerFormErrors(spec, current, context).length > 0) {
       setShowErrors(true);
@@ -194,21 +204,21 @@ function ComposerCommandFormDialog({
     return (
       <div key={name} data-composer-form-field={name}>
         {group ? (
-          <p id={`${id}-label`} className={LABEL}>
+          <p id={`${id}-label`} className={COMPOSER_FORM_LABEL}>
             {label}
           </p>
         ) : (
-          <label htmlFor={id} id={`${id}-label`} className={LABEL}>
+          <label htmlFor={id} id={`${id}-label`} className={COMPOSER_FORM_LABEL}>
             {label}
           </label>
         )}
         {control({ id, labelId: `${id}-label`, describedBy, invalid: error !== null })}
         {error ? (
-          <p id={`${id}-error`} className={ERROR}>
+          <p id={`${id}-error`} className={COMPOSER_FORM_ERROR}>
             {error}
           </p>
         ) : hint ? (
-          <p id={`${id}-hint`} className={HINT}>
+          <p id={`${id}-hint`} className={COMPOSER_FORM_HINT}>
             {hint}
           </p>
         ) : null}
@@ -264,7 +274,7 @@ function ComposerCommandFormDialog({
                   ariaLabel={t("chat.input.forms.remind.hours")}
                   ariaDescribedBy={describedBy}
                   ariaInvalid={invalid}
-                  className={cn(FIELD, "w-16 text-center tabular-nums")}
+                  className={cn(COMPOSER_FORM_FIELD, "w-16 text-center tabular-nums")}
                 />
                 <span aria-hidden="true">{t("chat.input.forms.remind.hoursShort")}</span>
                 <DraftNumberInput
@@ -276,7 +286,7 @@ function ComposerCommandFormDialog({
                   ariaLabel={t("chat.input.forms.remind.minutes")}
                   ariaDescribedBy={describedBy}
                   ariaInvalid={invalid}
-                  className={cn(FIELD, "w-16 text-center tabular-nums")}
+                  className={cn(COMPOSER_FORM_FIELD, "w-16 text-center tabular-nums")}
                 />
                 <span aria-hidden="true">{t("chat.input.forms.remind.minutesShort")}</span>
               </div>
@@ -289,7 +299,7 @@ function ComposerCommandFormDialog({
                       type="button"
                       aria-pressed={on}
                       onClick={() => update({ hours, minutes })}
-                      className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)}
+                      className={cn(COMPOSER_FORM_CHIP, on ? COMPOSER_FORM_CHIP_ON : COMPOSER_FORM_CHIP_OFF)}
                     >
                       {hours > 0
                         ? t("chat.input.forms.remind.presetHours", { hours })
@@ -302,10 +312,11 @@ function ComposerCommandFormDialog({
           ),
           { group: true },
         );
-      case "range":
+      case "range": {
+        const range = typeof spec.range === "object" ? spec.range : null;
         return field(
           "range",
-          t("chat.input.forms.illustrate.range"),
+          t(range?.labelKey ?? "chat.input.forms.illustrate.range"),
           ({ id, describedBy, invalid }) => (
             <MessageRangeField
               id={id}
@@ -317,13 +328,38 @@ function ComposerCommandFormDialog({
               invalid={invalid}
             />
           ),
-          { hint: t("chat.input.forms.illustrate.rangeHint") },
+          { hint: t(range?.hintKey ?? "chat.input.forms.illustrate.rangeHint") },
+        );
+      }
+      case "number":
+        return field(
+          "number",
+          t(spec.number!.labelKey),
+          ({ id, describedBy, invalid }) => (
+            <DraftNumberInput
+              id={id}
+              allowEmpty
+              commitOnValidChange
+              min={1}
+              value={values.number}
+              onCommit={(number) => update({ number })}
+              ariaLabel={t(spec.number!.labelKey)}
+              ariaDescribedBy={describedBy}
+              ariaInvalid={invalid}
+              className={cn(COMPOSER_FORM_FIELD, "w-28 text-center tabular-nums")}
+            />
+          ),
+          { hint: spec.number!.hintKey ? t(spec.number!.hintKey) : undefined },
         );
       case "who": {
         const who = spec.who!;
         const unreachable = unreachableCharacters(spec, context);
-        const meChoice = who.me && persona;
+        const meChoice = persona && (who.multi ? meIsNamable(spec, context) : who.me);
         const long = characters.length > 6;
+        // A multi-pick toggles people in and out of the cast; the single pick swaps the one.
+        const cast = who.multi ? currentCast(spec, values, context) : [];
+        const toggleCast = (id: string) =>
+          update({ cast: cast.includes(id) ? cast.filter((picked) => picked !== id) : [...cast, id] });
         return field(
           "who",
           t(who.labelKey),
@@ -341,8 +377,11 @@ function ComposerCommandFormDialog({
                 kind="character"
                 only={characters.map((character) => character.id)}
                 searchable={long}
-                characterIds={pickedWho && pickedWho !== ME ? [pickedWho] : []}
-                onPickCharacter={(id) => update({ who: id })}
+                multiple={who.multi}
+                characterIds={
+                  who.multi ? cast.filter((id) => id !== ME) : pickedWho && pickedWho !== ME ? [pickedWho] : []
+                }
+                onPickCharacter={(id) => (who.multi ? toggleCast(id) : update({ who: id }))}
                 unavailable={Object.fromEntries(
                   [...unreachable].map(([id, reason]) => [id, t(UNREACHABLE_KEYS[reason])]),
                 )}
@@ -352,13 +391,13 @@ function ComposerCommandFormDialog({
                         label: t("chat.input.forms.me"),
                         subtitle: persona.name,
                         icon: <UserRound size="0.8rem" />,
-                        picked: pickedWho === ME,
-                        onPick: () => update({ who: ME }),
+                        picked: who.multi ? cast.includes(ME) : pickedWho === ME,
+                        onPick: () => (who.multi ? toggleCast(ME) : update({ who: ME })),
                       }
                     : who.anyone
                       ? {
-                          label: t("chat.input.forms.anyone"),
-                          subtitle: t("chat.input.forms.anyoneHint"),
+                          label: t(who.anyoneKeys?.label ?? "chat.input.forms.anyone"),
+                          subtitle: t(who.anyoneKeys?.hint ?? "chat.input.forms.anyoneHint"),
                           icon: <Users size="0.8rem" />,
                           picked: pickedWho === null,
                           onPick: () => update({ who: null }),
@@ -368,7 +407,7 @@ function ComposerCommandFormDialog({
               />
             </div>
           ),
-          { group: true },
+          { group: true, hint: who.hintKey ? t(who.hintKey) : undefined },
         );
       }
       case "dice":
@@ -386,7 +425,7 @@ function ComposerCommandFormDialog({
                 autoComplete="off"
                 spellCheck={false}
                 placeholder={DEFAULT_DICE}
-                className={cn(FIELD, "font-mono")}
+                className={cn(COMPOSER_FORM_FIELD, "font-mono")}
               />
               <div className="flex flex-wrap gap-1.5">
                 {DICE_PRESETS.map((preset) => {
@@ -397,7 +436,7 @@ function ComposerCommandFormDialog({
                       type="button"
                       aria-pressed={on}
                       onClick={() => update({ dice: preset })}
-                      className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)}
+                      className={cn(COMPOSER_FORM_CHIP, on ? COMPOSER_FORM_CHIP_ON : COMPOSER_FORM_CHIP_OFF)}
                     >
                       {preset.slice(1)}
                     </button>
@@ -410,7 +449,7 @@ function ComposerCommandFormDialog({
         );
       case "text": {
         const text = spec.text!;
-        return field("text", t(text.labelKey), ({ id, describedBy, invalid }) =>
+        const control = ({ id, describedBy, invalid }: FieldIds) =>
           text.multiline ? (
             <textarea
               id={id}
@@ -425,7 +464,7 @@ function ComposerCommandFormDialog({
               aria-required={text.required || undefined}
               placeholder={t(text.placeholderKey)}
               rows={3}
-              className={cn(FIELD, "resize-y leading-relaxed")}
+              className={cn(COMPOSER_FORM_FIELD, "resize-y leading-relaxed")}
             />
           ) : (
             <input
@@ -438,9 +477,61 @@ function ComposerCommandFormDialog({
               aria-required={text.required || undefined}
               placeholder={t(text.placeholderKey)}
               autoComplete="off"
-              className={FIELD}
+              className={COMPOSER_FORM_FIELD}
             />
+          );
+        const quickButtons = [
+          ...(text.starters ?? []).map((starter) => ({
+            key: starter.labelKey,
+            label: t(starter.labelKey),
+            on: values.text === t(starter.textKey),
+            disabled: false,
+            onClick: () => update({ text: t(starter.textKey) }),
+          })),
+          ...(text.reset
+            ? [
+                {
+                  key: "reset",
+                  label: t(text.reset.labelKey),
+                  on: false,
+                  // It changes the chat as a command does, so it waits for a reply, as Run does.
+                  disabled: busy,
+                  onClick: () => {
+                    // It runs at once and leaves nothing to save, as Run does.
+                    ranRef.current = true;
+                    savedForms.delete(savedKey);
+                    onClose();
+                    onRun(text.reset!.line);
+                  },
+                },
+              ]
+            : []),
+        ];
+        return field(
+          "text",
+          t(text.labelKey),
+          (ids) => (
+            <div className="space-y-2">
+              {control(ids)}
+              {quickButtons.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {quickButtons.map((button) => (
+                    <button
+                      key={button.key}
+                      type="button"
+                      aria-pressed={text.starters ? button.on : undefined}
+                      onClick={button.onClick}
+                      disabled={button.disabled}
+                      className={cn(COMPOSER_FORM_CHIP, button.on ? COMPOSER_FORM_CHIP_ON : COMPOSER_FORM_CHIP_OFF)}
+                    >
+                      {button.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           ),
+          { hint: text.hintKey ? t(text.hintKey) : undefined },
         );
       }
     }
@@ -458,7 +549,7 @@ function ComposerCommandFormDialog({
       restoreFocusRef={phone ? undefined : restoreFocusRef}
       footer={
         <>
-          <button type="submit" form={formId} disabled={busy} className={SHEET_BUTTON_PRIMARY}>
+          <button type="submit" form={formId} disabled={busy || readingFiles} className={SHEET_BUTTON_PRIMARY}>
             {t(spec.actionKey)}
           </button>
           <button type="button" onClick={onClose} className={SHEET_BUTTON_QUIET}>
@@ -470,10 +561,16 @@ function ComposerCommandFormDialog({
       <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4" data-composer-form={spec.command}>
         {fields.map(renderField)}
         <div className="space-y-1">
-          {busy && (
+          {busy ? (
             <p role="status" className="text-xs font-medium text-[var(--foreground)]">
               {t("chat.input.menu.waitForReply")}
             </p>
+          ) : (
+            readingFiles && (
+              <p role="status" className="text-xs font-medium text-[var(--foreground)]">
+                {t("chat.input.forms.readingFiles")}
+              </p>
+            )
           )}
           <p className="min-w-0 text-[0.6875rem] text-[var(--muted-foreground)] [overflow-wrap:anywhere] max-sm:text-[13px]">
             {t("chat.input.forms.sameAsTyping")}{" "}

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Chat: sending from the composer (shared by ChatInput and ConversationInput)
-// ──────────────────────────────────────────────
 import type { Attachment, GalleryLink } from "./composer-attachments";
 
 /** An attachment as a saved message carries it in `extra.attachments`. */
@@ -19,7 +17,18 @@ export function toPersistedAttachments(attachments: readonly Attachment[]): Pers
     name: attachment.name,
     // A picture made in the chat's gallery keeps its link, so the message can regenerate it.
     ...(attachment.galleryId
-      ? { galleryId: attachment.galleryId, url: attachment.url, prompt: attachment.prompt }
+      ? {
+          galleryId: attachment.galleryId,
+          url: attachment.url,
+          prompt: attachment.prompt,
+          ...(attachment.pictureUse
+            ? {
+                pictureUse: attachment.pictureUse,
+                description: attachment.description,
+                descriptionGalleryId: attachment.galleryId,
+              }
+            : {}),
+        }
       : {}),
   }));
 }

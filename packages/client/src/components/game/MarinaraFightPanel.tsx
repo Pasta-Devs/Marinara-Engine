@@ -12,7 +12,7 @@ type Props = {
   loot?: ReadonlyArray<{ name: string; quantity?: number }>;
   /** The fight is over: nobody acts next. */
   over?: boolean;
-  /** Loads another ammunition type for a Marksman of the party (Alyssa 2026-11-01): a free action. */
+  /** Loads another ammunition type for a Marksman of the party: a free action. */
   onLoadAmmo?: (unitId: string, type: string) => void;
   onChannel?: (unitId: string, element: string) => void;
   busy?: boolean;
@@ -47,7 +47,7 @@ export function MarinaraFightPanel({
         </p>
       )}
       {/* What landed hits have shown of each foe so far, in sight without opening the fighter list
-          (overnight playtest 2026-11-06: testers kept their own notes of weak spots and resists). */}
+          (testers kept their own notes of weak spots and resists). */}
       {!over &&
         enemies
           .filter((unit) => unit.hp > 0 && Object.keys(unit.marinara?.affinities ?? {}).length > 0)
@@ -153,7 +153,7 @@ export function MarinaraFightPanel({
               </div>
             );
           })}
-      {/* Folded by default: open, it pushed the stage above it down to a sliver (playtest 2026-11-01). */}
+      {/* Folded by default: open, it pushed the stage above it down to a sliver. */}
       <details>
         <summary className="cursor-pointer text-[var(--muted-foreground)]">
           {t("game.combat.marinara.fighters", { count: units.length })}

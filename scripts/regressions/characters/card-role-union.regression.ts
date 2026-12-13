@@ -71,8 +71,17 @@ try {
     const shared = await ok("POST", "/api/lorebooks", { name: "Shared", personaIds: [pia], characterIds: [bo] });
     const onlyPia = await ok("POST", "/api/lorebooks", { name: "Pia's", personaIds: [pia] });
     const noodle = createNoodleStorage(db);
-    await noodle.upsertAccountFromProfile({ kind: "persona", entityId: pia, displayName: "Pia" });
-    await noodle.upsertAccountFromProfile({ kind: "character", entityId: pia, displayName: "Pia (moved)" });
+    for (const kind of ["persona", "character"]) {
+      await db.insert(schema.noodleAccounts).values({
+        id: `noodle-${kind}-pia`,
+        kind,
+        entityId: pia,
+        handle: `pia_${kind}`,
+        displayName: "Pia",
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      });
+    }
 
     await ok("DELETE", `/api/characters/personas/${pia}`);
     const links = await db

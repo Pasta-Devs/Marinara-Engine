@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Prompt Service — Public exports
-// ──────────────────────────────────────────────
 export {
   assemblePrompt,
   extractPresetOutletNames,

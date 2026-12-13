@@ -33,7 +33,7 @@ export function cleanGeneratedReply(
   let trimmedEnding = false;
   const { chatMode, targetCharId, charInfo } = o;
 
-  // ── Extract <ooc> tags from roleplay responses and post to connected conversation ──
+  // Extract <ooc> tags from roleplay responses and post to connected conversation
   const oocMessages: string[] = [];
   if (chatMode === "roleplay" && !o.impersonate && o.connectedChatId) {
     const OOC_RE = /<ooc>([\s\S]*?)<\/ooc>/gi;
@@ -50,7 +50,7 @@ export function cleanGeneratedReply(
     }
   }
 
-  // ── Strip character name prefix in individual group mode ──
+  // Strip character name prefix in individual group mode
   // LLMs often prefix the response with the character name even when told not to.
   // Also strip any leftover <speaker> tags from individual mode responses.
   if (o.isGroupChat && o.usesIndividualGroupGeneration && targetCharId) {
@@ -131,7 +131,7 @@ export function cleanGeneratedReply(
     }
   }
 
-  // ── Strip leaked timestamps/speaker envelopes from Conversation responses ──
+  // Strip leaked timestamps/speaker envelopes from Conversation responses
   // Models sometimes echo prompt-only metadata such as
   // `[11.07 15:53] Character: Hello!`. Keep merged group speaker
   // boundaries, but store single/individual replies as content only.

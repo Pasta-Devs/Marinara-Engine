@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Schema: Turn-Game Engine State Snapshots
-// ──────────────────────────────────────────────
 // Per-(message, swipe) snapshots of a deterministic turn-game's full state
 // (UNO, Chess, Poker, Eight Ball, and future games). Mirrors
 // game_state_snapshots so regenerate / branch / undo rewind the game

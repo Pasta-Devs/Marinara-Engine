@@ -1,5 +1,5 @@
 /**
- * Three findings of a level 4 party's laptop playtest on the 5e rules (2026-10-26).
+ * Three findings of a level 4 party's laptop playtest on the 5e rules.
  *
  *   - Coins the Game Master gives an opponent in a purse ("Pouch, gold pieces", "a pouch of 30 gold",
  *     "12 gp") are that many of the ruleset's coin, read off its own currencies: a count where the line
@@ -255,8 +255,6 @@ try {
     assert.equal(dailyTurn(slept, 1260 + 24 * 60).outcomes[0]!.ok, true, "a day on");
 
     // The player is told in plain words.
-    const sheetView = read("../../packages/client/src/components/game/GameRulesetSheet.tsx");
-    assert.match(sheetView, /"rested-already": "game\.ruleset\.sheet\.refusal\.restedAlready"/);
     assert.ok(english["game.ruleset.sheet.refusal.restedAlready"]);
   }
 

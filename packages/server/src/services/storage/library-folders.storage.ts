@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: Resource Library Folders
-// ──────────────────────────────────────────────
 import {
   withFolderDescendants,
   type CreateLibraryFolderInput,

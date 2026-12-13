@@ -9,6 +9,7 @@ import type {
   TrackerCardColorMode,
   TrackerCardPortraitStageBackground,
 } from "../types/persona.js";
+import { isJsonRecord } from "./json-record.js";
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -31,10 +32,6 @@ function clampedPortraitZoom(value: unknown): number | undefined {
   const numeric = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
   if (!Number.isFinite(numeric)) return undefined;
   return Math.round(Math.max(0.75, Math.min(2.35, numeric)) * 100) / 100;
-}
-
-function isRecord(value: unknown): value is UnknownRecord {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 /** Retain only string entries from an untrusted serialized or decoded array. */
@@ -63,7 +60,7 @@ export function normalizeNameAliases(value: unknown): string[] {
 /** Canonicalize serialized or decoded tracker configuration without UI presentation concerns. */
 export function normalizeTrackerCardColorConfig(value: unknown): TrackerCardColorConfig & UnknownRecord {
   const config = decodeJsonValue(value);
-  if (!isRecord(config)) return { mode: "chat" };
+  if (!isJsonRecord(config)) return { mode: "chat" };
   const mode: TrackerCardColorMode =
     config.mode === "default" || config.mode === "chat" || config.mode === "custom" ? config.mode : "chat";
   const result: UnknownRecord = { ...config, mode };
@@ -107,7 +104,7 @@ export function normalizeTrackerCardColorConfig(value: unknown): TrackerCardColo
   if (Array.isArray(config.statIcons)) {
     result.statIcons = config.statIcons.flatMap((assignment) => {
       if (
-        !isRecord(assignment) ||
+        !isJsonRecord(assignment) ||
         typeof assignment.name !== "string" ||
         typeof assignment.occurrence !== "number" ||
         !Number.isInteger(assignment.occurrence) ||
@@ -127,7 +124,7 @@ export function normalizeTrackerCardColorConfig(value: unknown): TrackerCardColo
 
 function normalizeStatBar(value: unknown): (PersonaStatBar & UnknownRecord) | null {
   if (
-    !isRecord(value) ||
+    !isJsonRecord(value) ||
     typeof value.name !== "string" ||
     !Number.isFinite(value.value) ||
     !Number.isFinite(value.max) ||
@@ -146,16 +143,16 @@ function normalizeRpgValueRange(value: number, max: number): { value: number; ma
 /** Tolerantly retain valid RPG subfields for stored-row projection. */
 function normalizeRpgStats(value: unknown): (RPGStatsConfig & UnknownRecord) | undefined {
   if (
-    !isRecord(value) ||
+    !isJsonRecord(value) ||
     typeof value.enabled !== "boolean" ||
     !Array.isArray(value.attributes) ||
-    !isRecord(value.hp) ||
+    !isJsonRecord(value.hp) ||
     !Number.isFinite(value.hp.value) ||
     !Number.isFinite(value.hp.max)
   )
     return undefined;
   const attributes = value.attributes.flatMap((attribute) =>
-    isRecord(attribute) && typeof attribute.name === "string" && Number.isFinite(attribute.value)
+    isJsonRecord(attribute) && typeof attribute.name === "string" && Number.isFinite(attribute.value)
       ? [{ ...attribute, name: attribute.name, value: attribute.value }]
       : [],
   );
@@ -186,7 +183,7 @@ function normalizeRpgStats(value: unknown): (RPGStatsConfig & UnknownRecord) | u
 /** Tolerantly retain valid Persona stat data for stored-row projection. */
 export function normalizePersonaStats(value: unknown): (PersonaStatsConfig & UnknownRecord) | undefined {
   const config = decodeJsonValue(value);
-  if (!isRecord(config) || Object.keys(config).length === 0) return undefined;
+  if (!isJsonRecord(config) || Object.keys(config).length === 0) return undefined;
   // Game data (ruleset sheets, MRPG picks, combat icon) can be written before the status bars ever
   // were, so a missing `enabled` / `bars` means "bars off", not "no stats". Wrong types still drop it.
   const enabled = config.enabled === undefined ? false : config.enabled;
@@ -211,7 +208,7 @@ export function normalizePersonaStats(value: unknown): (PersonaStatsConfig & Unk
 /** Apply the established Conversation insertion fallback while preserving extensions. */
 export function normalizeConvoBehavior(value: unknown): (ConvoBehaviorConfig & UnknownRecord) | undefined {
   const config = decodeJsonValue(value);
-  if (!isRecord(config) || typeof config.instruction !== "string") return undefined;
+  if (!isJsonRecord(config) || typeof config.instruction !== "string") return undefined;
   const parsedStrategy = config.insertionStrategy;
   const parsed = convoBehaviorInsertionStrategySchema.safeParse(parsedStrategy);
   const insertionStrategy = parsed.success ? parsed.data : "constant_after";

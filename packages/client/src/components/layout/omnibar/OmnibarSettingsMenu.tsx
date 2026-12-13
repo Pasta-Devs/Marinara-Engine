@@ -49,6 +49,7 @@ import { useLocalizedUiText } from "../../../localization/use-localized-ui-text"
 import { cn } from "../../../lib/utils";
 import { Switch } from "../../ui/Switch";
 import { Select } from "../../ui/Select";
+import { Slider } from "../../ui/Slider";
 import { clearOmnibarFrecencyHistory } from "../../../lib/omnibar-frecency";
 import { readCommandRankingState, writeCommandRankingState } from "../../../lib/command-center";
 
@@ -115,19 +116,18 @@ function WindowSizeSlider({
         </label>
         {action}
       </div>
-      <input
+      <Slider
         id={inputId}
-        type="range"
         aria-label={label}
         min={min}
         max={max}
         step={1}
         value={value}
         className={cn(
-          "min-h-11 w-full accent-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]",
+          "min-h-11 w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]",
           unset && "opacity-40",
         )}
-        onChange={(event) => onChange(Number(event.target.value))}
+        onChange={onChange}
       />
     </div>
   );
@@ -164,7 +164,7 @@ function SettingRow({
 }
 
 // #5725: Professor Mari's server-authoritative Permissions Mode, moved here from the Settings
-// panel (Q2). Fetched on mount and written through the dedicated validated PUT; a change applies
+// panel. Fetched on mount and written through the dedicated validated PUT; a change applies
 // to Mari's next run (an in-flight turn is never aborted by a mode switch).
 function PermissionsModeRow() {
   const { t } = useTranslation();
@@ -435,7 +435,7 @@ function RuntimeRow() {
  * the visible part of this view. The browser's own `loading="lazy"` margin is far larger than this
  * view, so it alone would fetch every preview the moment the view opens.
  *
- * R12: a pack with a play-time rule stays locked (a disabled radio, a lock instead of its preview, so
+ * A pack with a play-time rule stays locked (a disabled radio, a lock instead of its preview, so
  * none of its art loads) until Activity's play time reaches the rule. The checked card is the pack
  * that renders, so a stored locked pick shows Basic checked while the pick itself is kept.
  */
@@ -573,7 +573,7 @@ export function OmnibarSettingsSheet({
   focusControlId?: string | null;
   /** The connection Mari uses, which "Same as Mari" follows. Absent when she has none. */
   marisConnectionName?: string | null;
-  /** O2: forgets the local frecency history (which results you run most, per surface). */
+  /** Forgets the local frecency history (which results you run most, per surface). */
   onClearSearchHistory?: () => void;
   /** Opens the local model setup. Absent where no local model can run. */
   onSetUpLocalModel?: () => void;

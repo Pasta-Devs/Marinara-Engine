@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar stage: avatars in Roleplay and Game chats (lane: base)
-// ──────────────────────────────────────────────
 // Mounted lazily by the chat surfaces. Picks each participant's kind (AvatarConfig.activeKind, falling
 // back by AVATAR_KIND_AGENT to a saved kind whose agent is on), loads renderers with loadAvatarRenderer(),
 // creates one director once an avatar shows, and runs the single frame loop within AVATAR_RENDER_BUDGET

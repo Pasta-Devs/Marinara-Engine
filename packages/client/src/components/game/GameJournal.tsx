@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Game: Journal Viewer
 //
 // Browsable auto-journal panel showing
 // NPC notes, locations, inventory, and events —
 // all assembled from committed snapshots, no LLM.
-// ──────────────────────────────────────────────
 import { useState, useEffect, useRef, useCallback, useMemo, type ComponentProps, type ReactNode } from "react";
 import {
   X,
@@ -40,6 +38,7 @@ import type { GameNpc, WorldFile, WorldJournal } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { MarinaraLegacyUpgrade } from "./MarinaraLegacyUpgrade";
 import { Spinner } from "../ui/Spinner";
+import { isPhoneWindowLayout } from "../../stores/floating-window.store";
 
 interface JournalEntry {
   timestamp: string;
@@ -84,11 +83,11 @@ interface GameJournalProps {
   generatingNpcPortraitNames?: Set<string>;
   onNpcRemove?: (npcName: string) => Promise<void> | void;
   embedded?: boolean;
-  /** The game has a generated world (worldgen W7), so the journal has a World tab. */
+  /** The game has a generated world, so the journal has a World tab. */
   hasWorld?: boolean;
   /** The latest turn as shown (its swipe too), so the World tab reads the world again after it. */
   worldTurnKey?: string | null;
-  /** A game made without a world may be given one (worldgen W12), from the World tab, when the player asks;
+  /** A game made without a world may be given one, from the World tab, when the player asks;
    *  with what the model writes it for. */
   canMakeWorld?: boolean;
   worldRequest?: ComponentProps<typeof GameMakeWorld>["request"];
@@ -117,10 +116,6 @@ const TYPE_ICONS: Record<string, typeof ScrollText> = {
   event: ScrollText,
   note: ScrollText,
 };
-
-function isMobileGameViewport(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
-}
 
 function normalizeNpcName(value: string): string {
   return normalizeNpcAvatarName(value);
@@ -676,7 +671,7 @@ function NpcsView({
 
   const handleNpcPortraitAvatarClick = useCallback(
     (npcName: string) => {
-      if (isMobileGameViewport() && onNpcPortraitGenerate && npcPortraitGenerationEnabled === true) {
+      if (isPhoneWindowLayout() && onNpcPortraitGenerate && npcPortraitGenerationEnabled === true) {
         const normalizedName = normalizeNpcName(npcName);
         setMobilePortraitActionsNpc((current) => (current === normalizedName ? null : normalizedName));
         return;
@@ -805,12 +800,12 @@ function NpcsView({
   );
 }
 
-/** The world as the party knows it (worldgen W7): read from the replies when the tab opens and after
+/** The world as the party knows it: read from the replies when the tab opens and after
  *  each turn, and only ever for the game and turn it was asked for. */
 function WorldView({ chatId, turnKey }: { chatId: string; turnKey: string | null }) {
   const { t: localizeUi } = useUiTranslation();
   const world = useWorldJournal(chatId, turnKey);
-  // The game's world as a share file (worldgen W9d): its kit, and its world with its hand edits.
+  // The game's world as a share file: its kit, and its world with its hand edits.
   const downloadWorld = async () => {
     try {
       const file = await api.get<WorldFile>(`/game/${chatId}/world/file`);

@@ -1,4 +1,6 @@
 import { isRecord } from "../../utils/large-json.js";
+import { isAllowedImageBuffer } from "../../utils/image-sniffing.js";
+import { base64ToBytes, bytesToBase64 } from "@marinara-engine/shared";
 const VENICE_MAX_DIMENSION = 1280;
 const VENICE_MAX_IMAGE_BYTES = 30 * 1024 * 1024;
 
@@ -107,17 +109,10 @@ function normalizeBase64(value: string): string {
   return `${unpadded}${"=".repeat((4 - (unpadded.length % 4)) % 4)}`;
 }
 
-function detectImageType(buffer: Buffer): Pick<VeniceImageResult, "mimeType" | "ext"> | null {
-  if (buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
-    return { mimeType: "image/png", ext: "png" };
-  }
-  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
-    return { mimeType: "image/jpeg", ext: "jpg" };
-  }
-  if (buffer.subarray(0, 4).toString("ascii") === "RIFF" && buffer.subarray(8, 12).toString("ascii") === "WEBP") {
-    return { mimeType: "image/webp", ext: "webp" };
-  }
-  return null;
+/** PNG, JPEG or WebP by the bytes' signature; any other format is refused. */
+function detectImageType(buffer: Uint8Array): Pick<VeniceImageResult, "mimeType" | "ext"> | null {
+  const type = isAllowedImageBuffer(buffer);
+  return type && ["png", "jpg", "webp"].includes(type.ext) ? { mimeType: type.mimeType, ext: type.ext } : null;
 }
 
 export function parseVeniceImageResponse(value: unknown): VeniceImageResult {
@@ -126,14 +121,14 @@ export function parseVeniceImageResponse(value: unknown): VeniceImageResult {
     throw new Error("Venice response did not contain image data");
   }
 
-  const buffer = Buffer.from(normalizeBase64(encoded), "base64");
+  const buffer = base64ToBytes(normalizeBase64(encoded));
   if (buffer.byteLength === 0 || buffer.byteLength > VENICE_MAX_IMAGE_BYTES) {
     throw new Error("Venice returned an empty or oversized image");
   }
   const type = detectImageType(buffer);
   if (!type) throw new Error("Venice returned data that was not a supported image");
 
-  return { base64: buffer.toString("base64"), ...type };
+  return { base64: bytesToBase64(buffer), ...type };
 }
 
 export function normalizeVeniceImageModels(value: unknown): Array<{ id: string; name: string }> {

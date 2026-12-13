@@ -245,7 +245,7 @@ try {
   const folderMessages = await chats.listMessages(folderChat!.id);
   assert.equal(folderMessages[0]!.createdAt, local(2025, 2, 1, 12, 0), "folder imports keep ST's dates too");
 
-  // ── Round 2: hidden messages stay hidden, and keep their speaker ──
+  // ── Hidden messages stay hidden, and keep their speaker ──
   const hidden = await importSTChat(
     jsonl({ user_name: "Sam", character_name: "Alice" }, [
       { name: "Alice", is_user: false, mes: "Seen." },
@@ -269,7 +269,7 @@ try {
   assert.notEqual(extraOf(hiddenMessages[3]!).hiddenFromAI, true);
   assert.ok(hidden.importNotes?.some((note) => note.kind === "hiddenMessages" && note.count === 2));
 
-  // ── Round 2: the file's own mode wins; a plain log never becomes a game ──
+  // ── The file's own mode wins; a plain log never becomes a game ──
   const asGame = await importSTChat(jsonl({ character_name: "Alice" }, sampleMessages), db, { modeFallback: "game" });
   assert.equal("mode" in asGame && asGame.mode, "roleplay", "the Game tab can't make a game of a plain log");
   const asConversation = await importSTChat(jsonl({ character_name: "Alice" }, sampleMessages), db, {
@@ -283,7 +283,7 @@ try {
   );
   assert.equal("mode" in ownMode && ownMode.mode, "conversation", "a file that names its mode keeps it");
 
-  // ── Round 2: a SillyTavern group answers one member at a time: Individual, in ST's order ──
+  // ── A SillyTavern group answers one member at a time: Individual, in ST's order ──
   const group = await importSTChat(jsonl({ character_name: "Group" }, sampleMessages), db, {
     speakerMap: { Alice: "alice-id", Bob: "bob-id" },
     stGroupActivationStrategy: 1,
@@ -294,7 +294,7 @@ try {
   assert.equal(groupMeta.groupResponseOrder, "sequential", "ST's list order goes in turn");
   assert.ok(group.importNotes?.some((note) => note.kind === "groupIndividual"));
 
-  // ── Round 2: a SillyTavern preset keeps its shape and names what it can't keep ──
+  // ── A SillyTavern preset keeps its shape and names what it can't keep ──
   const shaped = await importSTPreset(
     {
       name: "Shaped",
@@ -336,7 +336,7 @@ try {
   assert.equal(postHistory?.role, "system", "Post-History keeps the file's role");
   assert.equal(postHistory?.injectionPosition, "depth");
 
-  // ── Round 2: World Info positions, recursion and tags ──
+  // ── World Info positions, recursion and tags ──
   const book = await importSTLorebook(
     {
       name: "Saltmarsh",
@@ -377,7 +377,7 @@ try {
   assert.equal(Boolean(entry("Lighthouse").preventRecursion), false, "absent recursion stays off, as in ST");
   assert.equal(Boolean(entry("Thieves' Guild").preventRecursion), true);
 
-  // ── Round 2: the folder brings global regex and names what has no counterpart ──
+  // ── The folder brings global regex and names what has no counterpart ──
   const dataDir2 = join(scratch, "ST2", "data", "default-user");
   await mkdir(join(dataDir2, "QuickReplies"), { recursive: true });
   await mkdir(join(dataDir2, "instruct"), { recursive: true });
@@ -402,7 +402,7 @@ try {
     }),
   );
 
-  // ── Round 3: World Info (before) and (after) keep their own places ──
+  // ── World Info (before) and (after) keep their own places ──
   const wiPrompts = [
     { identifier: "main", name: "Main Prompt", role: "system", content: "Main." },
     { identifier: "worldInfoBefore", name: "World Info (before)", marker: true },
@@ -478,7 +478,7 @@ try {
   const stripOoc = (await createRegexScriptsStorage(db).list()).find((script) => script.name === "Strip OOC");
   assert.ok(stripOoc, "the folder's global regex script came in");
 
-  // ── Round 3: a folder import after single imports doesn't copy what's already here ──
+  // ── A folder import after single imports doesn't copy what's already here ──
   const dir3 = join(scratch, "ST3", "data", "default-user");
   await mkdir(join(dir3, "chats", "Ilse Marrow"), { recursive: true });
   await mkdir(join(dir3, "User Avatars"), { recursive: true });

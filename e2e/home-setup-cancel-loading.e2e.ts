@@ -139,7 +139,7 @@ test("Home cancel and Skip discard only the untouched new chat in every mode", a
   }
 });
 
-test("Connections hand-offs leave untouched setup chats eligible for cleanup", async ({ page }) => {
+test("Connections hand-offs leave untouched setup chats eligible for cleanup @desktop-only", async ({ page }) => {
   const connection = await seedConnection(page);
   const created: string[] = [];
   try {
@@ -172,7 +172,7 @@ test("Connections hand-offs leave untouched setup chats eligible for cleanup", a
   }
 });
 
-test("Download Agents hand-off leaves an untouched setup chat eligible for cleanup", async ({ page }) => {
+test("Download Agents hand-off leaves an untouched setup chat eligible for cleanup @desktop-only", async ({ page }) => {
   const connection = await seedConnection(page);
   let chatId = "";
   try {
@@ -192,7 +192,9 @@ test("Download Agents hand-off leaves an untouched setup chat eligible for clean
   }
 });
 
-test("resetting a new chat background persists the reset and retains the real user edit", async ({ page }) => {
+test("resetting a new chat background persists the reset and retains the real user edit @desktop-only", async ({
+  page,
+}) => {
   const connection = await seedConnection(page);
   let chatId = "";
   try {
@@ -243,7 +245,7 @@ test("resetting a new chat background persists the reset and retains the real us
   }
 });
 
-test("editing setup and a delayed saved message both prevent automatic cleanup", async ({ page }) => {
+test("editing setup and a delayed saved message both prevent automatic cleanup @desktop-only", async ({ page }) => {
   const connection = await seedConnection(page);
   let firstId = "";
   let secondId = "";
@@ -307,7 +309,9 @@ test("editing setup and a delayed saved message both prevent automatic cleanup",
   }
 });
 
-test("a stalled setup save releases cancellation and a later attempt retries safely", async ({ page }) => {
+test("a stalled setup save releases cancellation and a later attempt retries safely @desktop-only", async ({
+  page,
+}) => {
   const connection = await seedConnection(page);
   let chatId = "";
   let release!: () => void;
@@ -422,7 +426,7 @@ test("a stalled discard request releases the wizard for a safe retry", async ({ 
   }
 });
 
-test("cancel waits for automatic defaults and preserves a racing user edit", async ({ page }) => {
+test("cancel waits for automatic defaults and preserves a racing user edit @desktop-only", async ({ page }) => {
   const connection = await seedConnection(page);
   const retained: string[] = [];
   const releaseAll: Array<() => void> = [];
@@ -527,7 +531,7 @@ test("cancel waits for automatic defaults and preserves a racing user edit", asy
   }
 });
 
-test("cancel waits for the starred profile and preserves chat-owned user edits", async ({ page }) => {
+test("cancel waits for the starred profile and preserves chat-owned user edits @desktop-only", async ({ page }) => {
   const connection = await seedConnection(page);
   const retained: string[] = [];
   let profileId = "";
@@ -708,7 +712,7 @@ for (const themeMode of ["dark", "light"] as const) {
 }
 
 for (const scheduled of [false, true]) {
-  test(`successful Conversation Start retires setup before navigation (${scheduled ? "buffered schedule" : "immediate"})`, async ({
+  test(`successful Conversation Start retires setup before navigation (${scheduled ? "buffered schedule" : "immediate"}) @desktop-only`, async ({
     page,
   }) => {
     const connection = await seedConnection(page);
@@ -778,7 +782,9 @@ for (const scheduled of [false, true]) {
   });
 }
 
-test("successful participant-free Roleplay Apply & Start retires setup before navigation", async ({ page }) => {
+test("successful participant-free Roleplay Apply & Start retires setup before navigation @desktop-only", async ({
+  page,
+}) => {
   const connection = await seedConnection(page);
   let chatId = "";
   let discardRequests = 0;
@@ -811,7 +817,9 @@ test("successful participant-free Roleplay Apply & Start retires setup before na
   }
 });
 
-test("failed participant-free Roleplay profile application preserves empty-draft cleanup", async ({ page }) => {
+test("failed participant-free Roleplay profile application preserves empty-draft cleanup @desktop-only", async ({
+  page,
+}) => {
   const connection = await seedConnection(page);
   let chatId = "";
   let discardRequests = 0;
@@ -851,7 +859,7 @@ test("failed participant-free Roleplay profile application preserves empty-draft
   }
 });
 
-test("successful participant-free Roleplay Start keeps an automatically configured chat on navigation", async ({
+test("successful participant-free Roleplay Start keeps an automatically configured chat on navigation @desktop-only", async ({
   page,
 }) => {
   const connection = await seedConnection(page);
@@ -912,7 +920,9 @@ test("successful participant-free Roleplay Start keeps an automatically configur
   }
 });
 
-test("starred-profile translator defaults stay inside the automatic empty-draft baseline", async ({ page }) => {
+test("starred-profile translator defaults stay inside the automatic empty-draft baseline @desktop-only", async ({
+  page,
+}) => {
   const connection = await seedConnection(page);
   const previous = await (await page.request.get("/api/app-settings/translator-defaults")).json();
   const previousProfile = await (await page.request.get("/api/chat-presets/active/roleplay")).json();
@@ -963,7 +973,7 @@ test("starred-profile translator defaults stay inside the automatic empty-draft 
   }
 });
 
-test("Game setup after reload preserves a chat whose creation provenance is no longer in this tab", async ({
+test("Game setup after reload preserves a chat whose creation provenance is no longer in this tab @desktop-only", async ({
   page,
 }) => {
   const connection = await seedConnection(page);

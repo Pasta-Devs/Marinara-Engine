@@ -1,15 +1,14 @@
-// ──────────────────────────────────────────────
 // Service: Image Generation
-// ──────────────────────────────────────────────
 // Calls image generation APIs (OpenAI DALL-E, Pollinations, Stability, etc.)
 // based on a user's configured image_generation connection.
 
 import { decryptCustomHeaders } from "../../utils/stored-secrets.js";
 import { sleep } from "../../utils/sleep.js";
-import { createHash, createHmac, randomBytes, randomUUID } from "crypto";
-import { existsSync, mkdirSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "fs";
-import { dirname } from "path";
-import { inflateRawSync, inflateSync } from "zlib";
+import { createHmac, randomBytes } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
+import { existsSync, mkdirSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { inflateRawSync, inflateSync } from "node:zlib";
 import { WebSocket } from "undici";
 import { newId } from "../../utils/id-generator.js";
 import {
@@ -39,13 +38,20 @@ import {
   type NovelAiDefaults,
   type SceneIllustrationCharacterPrompt,
   NOVELAI_TRANSPARENCY_TAGS,
+  base64ByteLength,
+  utf8ByteLength,
 } from "@marinara-engine/shared";
 import {
   isNativeNovelAiHost,
   resolveNovelAiCharacterPromptLimit,
   supportsNovelAiCharacterPrompts,
 } from "./character-prompts.js";
-import { isImageLocalUrlsEnabled } from "../../config/runtime-config.js";
+import {
+  getComfyUiGenTimeoutSetting,
+  getImageGenMaxResponseBytesSetting,
+  getImageGenTimeoutMs,
+  isImageLocalUrlsEnabled,
+} from "../../config/runtime-config.js";
 import {
   mediaProviderLaneGapMs,
   mediaProviderLaneKey,
@@ -98,12 +104,8 @@ import {
 } from "../media/atlas-cloud.js";
 import { generateToAPIsImage, isToAPIsMediaUrl, ToAPIsSubmittedTaskError } from "../media/toapis-media.js";
 import { formatGeneratedImageForStorage } from "./generated-image-format.js";
-import {
-  GALLERY_DIR,
-  galleryImageDestination,
-  withGeneratedImageFiles,
-  type SavedImageGenResult,
-} from "./generated-image-files.js";
+import { GALLERY_DIR, galleryImageDestination, type SavedImageGenResult } from "./generated-image-files.js";
+import { withGeneratedImageFiles } from "../../platform/generated-image-staging.js";
 import { findGeminiImageData, MAX_GEMINI_IMAGE_RESPONSE_BYTES, streamGeminiImage } from "./gemini-image-stream.js";
 import { requestedImageTier } from "./image-sizing.js";
 import {
@@ -278,8 +280,8 @@ export class ImageAnimationUnsupportedError extends Error {
 export { imageConnectionMakesAnimatedGif };
 
 /** Default 30-minute timeout for image generation API calls (overridable via env). */
-const IMAGE_GEN_TIMEOUT = Number(process.env.IMAGE_GEN_TIMEOUT_MS ?? 1_800_000);
-const COMFYUI_GEN_TIMEOUT_SECONDS = Number(process.env.COMFYUI_GEN_TIMEOUT ?? 2400);
+const IMAGE_GEN_TIMEOUT = getImageGenTimeoutMs();
+const COMFYUI_GEN_TIMEOUT_SECONDS = Number(getComfyUiGenTimeoutSetting() ?? 2400);
 export function resolveComfyUiImageGenerationTimeoutMs(
   imageTimeoutMs = IMAGE_GEN_TIMEOUT,
   comfyUiTimeoutSeconds = COMFYUI_GEN_TIMEOUT_SECONDS,
@@ -796,10 +798,10 @@ export function stageImageToDisk(chatId: string, base64: string, ext: string): S
   };
 }
 
-// ── Provider Implementations ──
+// Provider Implementations
 
 const DEFAULT_MAX_IMAGE_RESPONSE_BYTES = 30 * 1024 * 1024;
-const configuredMaxImageResponseBytes = Number(process.env.IMAGE_GEN_MAX_RESPONSE_BYTES);
+const configuredMaxImageResponseBytes = getImageGenMaxResponseBytesSetting();
 // A blank, zero, or malformed value must not disable the cap.
 const MAX_IMAGE_RESPONSE_BYTES =
   Number.isFinite(configuredMaxImageResponseBytes) && configuredMaxImageResponseBytes > 0
@@ -1810,7 +1812,7 @@ export async function generateChatGPTImage(
         "Content-Type": "application/json",
         Authorization: `Bearer ${auth.accessToken}`,
         ...buildOpenAIChatGPTHeaders(auth),
-        "x-codex-image-turn-id": randomUUID(),
+        "x-codex-image-turn-id": crypto.randomUUID(),
       },
       body: JSON.stringify(body),
       signal: imageRequestSignal(request),
@@ -1852,7 +1854,7 @@ function serializeNanoGPTImageRequest(
       ...customParameters,
     };
     const candidateSerialized = JSON.stringify(candidate);
-    if (Buffer.byteLength(candidateSerialized, "utf8") > NANOGPT_MAX_REQUEST_BYTES) continue;
+    if (utf8ByteLength(candidateSerialized) > NANOGPT_MAX_REQUEST_BYTES) continue;
     selected.push(dataUrl);
     serialized = candidateSerialized;
   }
@@ -1869,7 +1871,7 @@ function serializeNanoGPTImageRequest(
       selected.length,
     );
   }
-  if (Buffer.byteLength(serialized, "utf8") > NANOGPT_MAX_REQUEST_BYTES) {
+  if (utf8ByteLength(serialized) > NANOGPT_MAX_REQUEST_BYTES) {
     throw new Error("NanoGPT image request exceeds its 4 MB limit. Shorten the prompt or reduce image inputs.");
   }
   return serialized;
@@ -2178,7 +2180,7 @@ async function generateSpicyApi(baseUrl: string, apiKey: string, request: ImageG
     buildSpicyApiUrl(baseUrl, "jobs/createTask", { wait: "50" }),
     {
       method: "POST",
-      headers: { ...headers, "Content-Type": "application/json", "Idempotency-Key": randomUUID() },
+      headers: { ...headers, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
       body: JSON.stringify(body),
       signal,
     },
@@ -4456,7 +4458,7 @@ export function buildOpenRouterImagesRequest(request: ImageGenRequest): Record<s
     body.input_references = references.slice(0, maxReferences).flatMap((reference) => {
       const trimmed = reference.trim();
       const base64 = trimmed.startsWith("data:") ? trimmed.slice(trimmed.indexOf(",") + 1) : trimmed;
-      const decodedBytes = Buffer.byteLength(base64.replace(/\s+/g, ""), "base64");
+      const decodedBytes = base64ByteLength(base64.replace(/\s+/g, ""));
       if (referenceBytes + decodedBytes > maxReferenceBytes) return [];
       referenceBytes += decodedBytes;
       return [{ type: "image_url", image_url: { url: imageDataUrlFromReference(reference) } }];
@@ -4831,7 +4833,7 @@ async function generateViaChatCompletions(
   return downloadImageUrl(imageUrl, request.privateImageResultOrigin, request.signal);
 }
 
-// ── ComfyUI ──
+// ComfyUI
 
 /** Default minimal txt2img workflow for ComfyUI. */
 const DEFAULT_COMFYUI_WORKFLOW: Record<string, unknown> = {
@@ -5013,7 +5015,7 @@ async function uploadComfyReferenceImage(
 ): Promise<string> {
   const decoded = decodeReferenceImage(reference);
   const imageBytes = Buffer.from(decoded.base64, "base64");
-  const hash = createHash("sha256").update(imageBytes).digest("hex").slice(0, 16);
+  const hash = sha256Hex(imageBytes).slice(0, 16);
   const filename = `marinara-ref-${hash}.${decoded.ext}`;
 
   const formData = new FormData();
@@ -5220,7 +5222,7 @@ async function generateComfyUI(baseUrl: string, request: ImageGenRequest, apiKey
   throw new GenerationTimeoutError("ComfyUI generation", pollTimeoutMs, { task: "image", setting: "comfyui" });
 }
 
-// ── SwarmUI ──
+// SwarmUI
 
 function swarmUiHeaders(apiKey: string): Record<string, string> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -5445,7 +5447,7 @@ async function generateSwarmUiImageReference(
         finish(new Error("SwarmUI generation returned a non-text WebSocket message"));
         return;
       }
-      if (Buffer.byteLength(event.data) > MAX_IMAGE_RESPONSE_BYTES) {
+      if (utf8ByteLength(event.data) > MAX_IMAGE_RESPONSE_BYTES) {
         finish(new Error("SwarmUI generation returned an oversized WebSocket message"));
         return;
       }
@@ -5521,7 +5523,7 @@ async function generateSwarmUI(baseUrl: string, apiKey: string, request: ImageGe
   return imageResultFromDownload(response, imageUrl.toString());
 }
 
-// ── AUTOMATIC1111 / SD Web UI / Forge ──
+// AUTOMATIC1111 / SD Web UI / Forge
 
 async function generateAutomatic1111(
   baseUrl: string,

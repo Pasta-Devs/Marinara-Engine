@@ -1,5 +1,5 @@
 /**
- * Elements in the setting's own words (worldgen W6c).
+ * Elements in the setting's own words.
  *
  *   - A game with no kit, or a kit that names none, fights with the classic six exactly as before; a
  *     word another telling uses ("pyro") is read as the classic element, so the screen and the fight

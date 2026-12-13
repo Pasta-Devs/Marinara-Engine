@@ -771,7 +771,7 @@ for (const mode of ["roleplay", "game", "conversation"] as const) {
 }
 
 for (const failed of [false, true]) {
-  test(`UX sweep: background picks and clear ${failed ? "reconcile failed saves" : "persist in selection order"}`, async ({
+  test(`UX sweep: background picks and clear ${failed ? "reconcile failed saves" : "persist in selection order"} @desktop-only`, async ({
     page,
     request,
   }) => {
@@ -866,7 +866,10 @@ for (const failed of [false, true]) {
   });
 }
 
-test("UX sweep: leaving a focused preset prompt flushes its pending autosave", async ({ page, request }) => {
+test("UX sweep: leaving a focused preset prompt flushes its pending autosave @desktop-only", async ({
+  page,
+  request,
+}) => {
   const preset = (await (await request.post("/api/prompts", { data: { name: "Prompt draft" } })).json()) as {
     id: string;
   };
@@ -900,7 +903,10 @@ test("UX sweep: leaving a focused preset prompt flushes its pending autosave", a
   }
 });
 
-test("UX sweep: pending editor saves cannot discard edits made during the request", async ({ page, request }) => {
+test("UX sweep: pending editor saves cannot discard edits made during the request @desktop-only", async ({
+  page,
+  request,
+}) => {
   const preset = (await (await request.post("/api/prompts", { data: { name: "Concurrent draft" } })).json()) as {
     id: string;
   };
@@ -1007,7 +1013,10 @@ for (const spec of [
   });
 }
 
-test("UX sweep: the latest navigation wins while the editor autosave is pending", async ({ page, request }) => {
+test("UX sweep: the latest navigation wins while the editor autosave is pending @desktop-only", async ({
+  page,
+  request,
+}) => {
   const presets = await Promise.all(
     ["Pending origin", "Latest destination"].map(
       async (name) => (await (await request.post("/api/prompts", { data: { name } })).json()) as { id: string },

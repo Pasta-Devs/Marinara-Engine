@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: Marinara's own classes and growth (Classic Marinara)
 //
 // The rules a game on Marinara's own rules (no ruleset) grows its party by, in every combat mode
@@ -17,12 +16,11 @@
 //   - Only the active class's skills are used, plus up to four carried from classes trained in.
 //   - Skills cost MP (magic) or stamina (everything else). Damage has a type (slash, pierce, blunt,
 //     fire, ice, lightning, wood, earth, water, metal, wind, light, dark, arcane) that foes can be weak to, resist, be immune to or absorb.
-// ──────────────────────────────────────────────
 
 import { combatAiHash } from "./combat-ai.js";
 import type { CombatTemperament } from "./combat-minds.js";
 
-// ── Stats ──
+// Stats
 
 export const MARINARA_STATS = ["hp", "strength", "magic", "skill", "speed", "defense", "resistance", "luck"] as const;
 export type MarinaraStat = (typeof MARINARA_STATS)[number];
@@ -46,7 +44,7 @@ export const MARINARA_APTITUDE_TOTAL = 15;
 const statRecord = (fill: (stat: MarinaraStat) => number): MarinaraStats =>
   Object.fromEntries(MARINARA_STATS.map((stat) => [stat, fill(stat)])) as MarinaraStats;
 
-// ── Archetypes ──
+// Archetypes
 
 export const MARINARA_ARCHETYPES = [
   "blade",
@@ -74,19 +72,19 @@ const stats = (
 /** Each archetype's base class at level 1, and its growth rates in percent. */
 export const MARINARA_ARCHETYPE_BASES: Record<MarinaraArchetype, { start: MarinaraStats; growth: MarinaraStats }> = {
   blade: { start: stats(20, 7, 1, 6, 7, 5, 1, 4), growth: stats(75, 50, 5, 45, 50, 30, 10, 30) },
-  // Guard Skill 7/60% (was 4/35%): a Guard missed 34-44% of its hits and couldn't finish a fight (playtest 2026-11-01).
+  // Guard Skill 7/60% (was 4/35%): a Guard missed 34-44% of its hits and couldn't finish a fight.
   guard: { start: stats(24, 6, 0, 7, 3, 9, 3, 3), growth: stats(90, 40, 0, 60, 20, 55, 20, 25) },
   // Scout HP 20/70% and Defense 5/40% (were 18/60, 3/20): the line went down 25-36% of fights, most others 5-15%.
   scout: { start: stats(20, 5, 1, 7, 9, 5, 2, 7), growth: stats(70, 35, 10, 50, 60, 40, 20, 50) },
   marksman: { start: stats(18, 6, 1, 8, 6, 4, 2, 4), growth: stats(65, 45, 5, 60, 45, 25, 15, 30) },
   channeler: { start: stats(16, 1, 8, 5, 5, 2, 6, 3), growth: stats(50, 5, 60, 40, 40, 15, 40, 25) },
-  // Hexer HP 19 (was 17, balance pass 2026-11-01): the lowest base class early, down in half its fights.
+  // Hexer HP 19 (was 17): the lowest base class early, down in half its fights.
   hexer: { start: stats(19, 1, 7, 5, 4, 2, 7, 4), growth: stats(55, 5, 50, 40, 35, 15, 50, 35) },
   mender: { start: stats(17, 1, 7, 4, 4, 2, 8, 6), growth: stats(55, 5, 50, 35, 35, 15, 55, 45) },
   herald: { start: stats(18, 3, 4, 5, 6, 3, 4, 8), growth: stats(60, 25, 30, 40, 45, 20, 30, 60) },
 };
 
-// ── Temperaments ──
+// Temperaments
 
 /** The temperaments a party member may have: the ten dealt by chance, and three named ones. */
 export const MARINARA_PARTY_TEMPERAMENTS = [
@@ -129,7 +127,7 @@ export function isMarinaraPartyTemperament(value: unknown): value is MarinaraPar
 
 /**
  * The starting temperament that opens the sister (secondary) tree the Game Master chose for a room
- * guest (owner 2026-11-06). `sister` names a tree ("marksman") or a temperament ("cautious"); a
+ * guest. `sister` names a tree ("marksman") or a temperament ("cautious"); a
  * temperament the character already has that opens that tree is kept. Undefined when it names neither.
  */
 export function marinaraTemperamentForSister(
@@ -157,7 +155,7 @@ export function marinaraTrees(
   return secondary === primary ? { primary, secondary: null, pure: true } : { primary, secondary, pure: false };
 }
 
-// ── Damage types ──
+// Damage types
 
 export const MARINARA_DAMAGE_TYPES = [
   "slash",
@@ -166,7 +164,7 @@ export const MARINARA_DAMAGE_TYPES = [
   "fire",
   "ice",
   "lightning",
-  // The wuxing elements beside fire (Alyssa 2026-11-02).
+  // The wuxing elements beside fire.
   "wood",
   "earth",
   "water",
@@ -175,7 +173,7 @@ export const MARINARA_DAMAGE_TYPES = [
   "light",
   "dark",
   "poison",
-  // Raw, non-elemental magic: what a Channeler strikes with once they unchannel (Alyssa 2026-11-02).
+  // Raw, non-elemental magic: what a Channeler strikes with once they unchannel.
   // No foe has an affinity to it, and no ammunition shoots it.
   "arcane",
 ] as const;
@@ -205,7 +203,7 @@ export const MARINARA_GREATER_CHANNEL_CHOICES = [
   "arcane",
 ] as const satisfies readonly MarinaraDamageType[];
 /**
- * What a skill hits with: a fixed type, the user's equipped weapon (Alyssa 2026-10-31: a Blade with
+ * What a skill hits with: a fixed type, the user's equipped weapon (a Blade with
  * a mace hits blunt, and a carried Power Strike takes the type of whatever its user holds), the
  * caster's pick of element, or whichever physical type the target is weakest to.
  */
@@ -286,10 +284,10 @@ export function marinaraBestDamageType(
   return best;
 }
 
-// ── Weapon riders ──
+// Weapon riders
 
 /**
- * A rider is damage of another type carried on top of a weapon hit (Alyssa 2026-10-31): from an
+ * A rider is damage of another type carried on top of a weapon hit: from an
  * enchantment (Imbue Weapon) or a coating item the user dips the weapon in. It deals a share of
  * the hit's damage before affinities, in its own type, so the target's affinity to the rider's type
  * applies (more for an enchantment than a coating); a Poison rider poisons instead. It lands only when the hit does and the weapon's own
@@ -298,7 +296,7 @@ export function marinaraBestDamageType(
  */
 /** Rider damage as a share of the hit: an enchantment (a trained skill) carries more than a coating item. */
 export const MARINARA_RIDER_DAMAGE_PCT = { enchantment: 0.6, coating: 0.4 } as const;
-// Imbue Weapon is not a rider (Alyssa 2026-10-31): it turns the weapon's damage into the element.
+// Imbue Weapon is not a rider: it turns the weapon's damage into the element.
 export const MARINARA_POISON_RIDER = { pctOfMaxHp: 0.05, turns: 3 } as const;
 export const MARINARA_PIERCING_RIDERS = ["light", "dark"] as const satisfies readonly MarinaraDamageType[];
 
@@ -318,10 +316,10 @@ export const MARINARA_WEAPON_COATINGS = [
   { id: "grave-dust", label: "Grave Dust", rider: "dark" },
 ] as const satisfies ReadonlyArray<{ id: string; label: string; rider: MarinaraDamageType }>;
 
-// ── Fight HP ──
+// Fight HP
 
 /**
- * HP in a fight is the HP stat times a multiplier that grows with level (2026-10-31): attack stats
+ * HP in a fight is the HP stat times a multiplier that grows with level: attack stats
  * outgrow HP and defenses as levels rise, so without it a level 30 fight ends in half the hits of a
  * level 10 one. The same rule holds for party members and for humanoid foes built on these classes.
  */
@@ -343,7 +341,7 @@ export const MARINARA_MIN_HIT_CHANCE = 25;
  */
 export const MARINARA_BACK_ROW_MELEE_PCT = 0.5;
 
-// ── Resources ──
+// Resources
 
 /** Magic skills spend MP, which does not come back in a fight. Everything else spends stamina. */
 export type MarinaraResource = "mp" | "stamina";
@@ -367,7 +365,7 @@ export function marinaraMaxStamina(stats: Pick<MarinaraStats, "strength" | "spee
   );
 }
 
-// ── Classes and skills ──
+// Classes and skills
 
 export type MarinaraClassTier = "base" | "advanced" | "master";
 
@@ -487,7 +485,7 @@ const elementMasteryText = (lightDark: boolean) =>
     : "") +
   "Further hits renew the time instead of stacking.";
 
-/** Greater Channel Element (Alyssa 2026-11-02): the Astral line's Channel Element, light and dark too.
+/** Greater Channel Element: the Astral line's Channel Element, light and dark too.
  *  Skill ids are unique per class, so Starweaver's copy has its own id. */
 const greaterChannel = (id = "greater-channel-element") =>
   active(
@@ -732,7 +730,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
       from: "sentinel",
       role: "Living fortresses who shelter the whole party behind their shields.",
       leans: ["hp", "defense", "resistance"],
-      // Grows past the Sentinel it came from (Alyssa 2026-11-01: at level 30 it held fewer rounds than
+      // Grows past the Sentinel it came from (at level 30 it held fewer rounds than
       // a level 20 Sentinel).
       tune: { hp: 20, defense: 20, resistance: 10 },
       skills: [
@@ -754,7 +752,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
       from: "guard",
       role: "Oathbound knights sworn against sorcery, who turn spells aside for the whole party.",
       leans: ["resistance", "hp"],
-      // The magic tank (Alyssa 2026-11-01): out-grows any Hexer in Resistance.
+      // The magic tank: out-grows any Hexer in Resistance.
       tune: { resistance: 20 },
       skills: [
         active(
@@ -772,7 +770,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
           "While the user stands, allies take 35% less magic damage.",
           true,
         ),
-        // More anti-magic tanking at level 20 (Alyssa 2026-11-01).
+        // More anti-magic tanking at level 20.
         passive("old-oath", "Old Oath", 18, "Increases Resistance by 30% and reduces magic damage taken by 20%."),
       ],
     },
@@ -1004,7 +1002,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
       role: "Archers who switch ammunition to suit any target.",
       leans: ["skill", "strength"],
       skills: [
-        // Ammunition is no skill (Alyssa 2026-11-01): every Marksman's bow or gun loads whatever
+        // Ammunition is no skill: every Marksman's bow or gun loads whatever
         // ammunition the party owns (marinara-items.ts `ammo-*`), switched by hand mid-fight.
         passive(
           "exploit-weakness",
@@ -1113,7 +1111,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
       role: "Masters of the hunt who slow their prey and send the whole pack after it.",
       leans: ["skill", "speed", "luck"],
       // Its leans took nothing for its bow or its hide: at level 30 its shots did 3-4 to armour and it had
-      // 108 HP (Sonnet panel r6). Strength and HP as its master siblings have them.
+      // 108 HP. Strength and HP as its master siblings have them.
       tune: { strength: 15, hp: 15 },
       skills: [
         active("snare-field", "Snare Field", 20, "skill", 10, "Reduces all foes' Speed by 30% for 2 turns."),
@@ -1214,16 +1212,16 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
       skills: [
         {
           ...passive("element-mastery", "Element Mastery", 10, elementMasteryText(false)),
-          // Light and dark show only to a character who can channel them (Alyssa 2026-11-02).
+          // Light and dark show only to a character who can channel them.
           summaryWithLightDark: elementMasteryText(true),
         },
-        // Its own single-target spell (playtest 2026-11-02: "where are my spells?").
+        // Its own single-target spell ("where are my spells?").
         active(
           "elemental-lance",
           "Elemental Lance",
           12,
           "magic",
-          // 5 to 7 (Alyssa 2026-11-03, Sonnet panel r3).
+          // 5 to 7.
           7,
           "Deals damage to target foe in the channeled element.",
         ),
@@ -1253,7 +1251,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
       id: "rune-scholar",
       label: "Rune Scholar",
       from: "channeler",
-      // Party elemental support (Alyssa 2026-11-01): wards the party against the elements and lends
+      // Party elemental support: wards the party against the elements and lends
       // its weapons an edge of them. Not a durable class.
       role: "Rune-carvers who arm the party with elemental weapons and wards.",
       leans: ["magic", "speed"],
@@ -1372,7 +1370,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
         ),
       ],
     },
-    // The Hexer's front line (Alyssa 2026-11-01): it stands in front and lives on what it drains,
+    // The Hexer's front line: it stands in front and lives on what it drains,
     // holding a line without taunts or control. Leans HP and Defense; Grave Skin cuts what it takes
     // in front, Siphoning Rot turns its curses' ticks into healing, Carrion Feast drains one foe.
     {
@@ -1382,7 +1380,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
       role: "Hexers who spread rot from foe to foe and grow tougher in the thick of battle.",
       leans: ["magic", "hp", "defense"],
       row: "front",
-      // A little more Defense for the front line (Alyssa 2026-11-01).
+      // A little more Defense for the front line.
       tune: { defense: 10 },
       skills: [
         active(
@@ -1407,7 +1405,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
       label: "Carrion Lord",
       from: "witch",
       role: "Witches who feed on the battlefield, restoring HP from every foe they devour.",
-      // No Resistance lean (Alyssa 2026-11-01): the Hexer is the best magic tank at level 10, but the
+      // No Resistance lean: the Hexer is the best magic tank at level 10, but the
       // Warden line is the best one after.
       leans: ["magic", "hp", "defense"],
       row: "front",
@@ -1444,7 +1442,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
       from: "hexer",
       role: "Hexers who lull foes to sleep and slow the battle to a crawl.",
       leans: ["magic", "speed"],
-      // The Hexer lines' Resistance cut (Alyssa 2026-11-01): the Warden line is the magic tank.
+      // The Hexer lines' Resistance cut: the Warden line is the magic tank.
       skills: [
         active(
           "lull",
@@ -1513,7 +1511,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
       from: "nullifier",
       role: "Nullifiers who command the void itself and blanket the enemy in darkness.",
       leans: ["magic", "resistance", "luck", "hp"],
-      // Below the Elder Warden against casters (Alyssa 2026-11-01).
+      // Below the Elder Warden against casters.
       tune: { resistance: -25 },
       skills: [
         active(
@@ -1526,7 +1524,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
           true,
         ),
         passive("abyssal-will", "Abyssal Will", 22, "Increases spell damage by 20%."),
-        // Immunity is a master's gift (Alyssa 2026-11-01): Null moved here from the Nullifier.
+        // Immunity is a master's gift: Null moved here from the Nullifier.
         passive("null", "Null", 25, "Grants immunity to all debuffs.", true),
       ],
     },
@@ -1539,7 +1537,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
       leans: ["magic", "resistance"],
       skills: [
         active("mend", "Mend", 1, "magic", 3, "Restores HP to target ally based on the user's Magic.", true),
-        // Replaced Second Breath (Alyssa 2026-11-02): a smite, so a lone Mender isn't helpless.
+        // Replaced Second Breath: a smite, so a lone Mender isn't helpless.
         active("verdict", "Verdict", 5, "magic", 6, "Deals light damage to target foe with +15% accuracy.", true),
         active("purify", "Purify", 8, "magic", 3, "Removes all debuffs and status ailments from target ally.", true),
       ],
@@ -1551,7 +1549,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
       role: "Healers who mend the entire party at once.",
       leans: ["magic", "resistance"],
       skills: [
-        // Swapped with Saint's Revive (Alyssa 2026-11-02).
+        // Swapped with Saint's Revive.
         active(
           "sanctuary",
           "Sanctuary",
@@ -1560,7 +1558,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
           12,
           "Restores HP to all allies based on the user's Magic and removes one debuff from each. Reduces the user's Speed by 20% until their next turn.",
         ),
-        // From Lightbearer (via Saint), swapped with Grace (Alyssa 2026-11-02).
+        // From Lightbearer (via Saint), swapped with Grace.
         passive("sanctified", "Sanctified", 15, "The party takes 15% less magic damage.", true),
       ],
     },
@@ -1572,7 +1570,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
       leans: ["magic", "resistance", "luck"],
       skills: [
         active("revive", "Revive", 20, "magic", 10, "Revives target downed ally with 35% HP. Cooldown: 3 turns.", true),
-        // Swapped with Cleric's Sanctified (Alyssa 2026-11-02).
+        // Swapped with Cleric's Sanctified.
         passive("grace", "Grace", 24, "Healing has a 15% chance to be a critical heal."),
       ],
     },
@@ -1687,7 +1685,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
       from: "herald",
       role: "Battle singers whose songs stack verse upon verse.",
       leans: ["luck", "magic"],
-      // A little more of its own damage (Alyssa 2026-11-01), so it isn't helpless alone.
+      // A little more of its own damage, so it isn't helpless alone.
       tune: { strength: 15 },
       skills: [
         active(
@@ -1742,7 +1740,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
       role: "Officers who turn the enemy's attention onto the ally best able to take it.",
       leans: ["speed", "skill"],
       skills: [
-        // Reworked (Alyssa 2026-11-02): the party's way to tank with someone who has no taunt of their own.
+        // Reworked: the party's way to tank with someone who has no taunt of their own.
         active(
           "draw-fire",
           "Draw Fire",
@@ -1784,7 +1782,7 @@ export const MARINARA_CLASSES: readonly MarinaraClassDef[] = [
       label: "Standard-Bearer",
       from: "herald",
       role: "Flag-bearers whose banner keeps the party fighting.",
-      // Luck, Speed and Skill (Alyssa 2026-11-01: not HP and Defense): raises the banner first and
+      // Luck, Speed and Skill (not HP and Defense): raises the banner first and
       // carries it well, but isn't a wall.
       leans: ["luck", "speed", "skill"],
       tune: { hp: 15 },
@@ -1865,7 +1863,7 @@ export function marinaraPromotionBonus(def: MarinaraClassDef): MarinaraStats {
   );
 }
 
-// ── A character's progression ──
+// A character's progression
 
 export interface MarinaraProgression {
   primary: MarinaraArchetype;
@@ -1884,7 +1882,7 @@ export interface MarinaraProgression {
   /** Hidden: never shown as numbers. */
   aptitudes: MarinaraStats;
   /**
-   * Stats the Game Master gave a late joiner on top of their class body (owner 2026-11-06: a Donnel
+   * Stats the Game Master gave a late joiner on top of their class body (a Donnel
    * who is decent from the start). Kept apart because the body is recomputed on every read.
    */
   statBonus?: Partial<MarinaraStats>;
@@ -2011,7 +2009,7 @@ export function setMarinaraClass(progression: MarinaraProgression, classId: stri
     ...progression,
     activeClass: classId,
     classLevels: { ...progression.classLevels, [classId]: startLevel },
-    // A promotion keeps the parent class's progress toward its next level (playtest 2026-11-01: starting
+    // A promotion keeps the parent class's progress toward its next level (starting
     // at 0 left the class a level behind the character, and the next promotion was refused).
     classXp: { ...progression.classXp, [classId]: def.from ? (progression.classXp[def.from] ?? 0) : 0 },
   };
@@ -2022,7 +2020,7 @@ export function setMarinaraClass(progression: MarinaraProgression, classId: stri
 /**
  * On a promotion, empty carry slots take the actives of the classes promoted from, latest class and
  * designed carry picks first. A promoted class starts with one active of its own, so without this a
- * companion nobody kits out lost its whole kit at level 10 and 20 (engine balance 2026-11-01: level
+ * companion nobody kits out lost its whole kit at level 10 and 20 (level
  * 14 and 22 were the weakest bands). The player can change them on the class screen.
  */
 function promotionCarries(progression: MarinaraProgression, def: MarinaraClassDef): string[] {
@@ -2071,13 +2069,12 @@ export function marinaraLearnedSkills(progression: MarinaraProgression): Array<M
 }
 
 /**
- * Skills every class of an archetype's tree keeps once learned, without a carry slot. (The Hexer's
- * went away 2026-11-01: Grave Hunger is the Witch's, Grave Tithe the Carrion Lord's, Drain Touch a
+ * Skills every class of an archetype's tree keeps once learned, without a carry slot. (The Hexer's went away: Grave Hunger is the Witch's, Grave Tithe the Carrion Lord's, Drain Touch a
  * Hexer skill carried like any other.)
  */
 export const MARINARA_ARCHETYPE_TRAITS: Partial<Record<MarinaraArchetype, readonly string[]>> = {
   guard: ["hold-the-line", "cover"],
-  // Every Channeler-tree class channels (Alyssa 2026-11-02); the Pure line has Greater Channel instead.
+  // Every Channeler-tree class channels; the Pure line has Greater Channel instead.
   channeler: ["channel-element"],
 };
 
@@ -2090,7 +2087,7 @@ export function marinaraClassTraits(classId: string): readonly string[] {
 }
 
 /** Whether a skill can't be carried because what the character already fights with covers it: Channel
- *  Element beside Greater Channel Element (playtest 2026-11-02: the carry list still offered it). */
+ *  Element beside Greater Channel Element (the carry list still offered it). */
 export function marinaraCarryRedundant(progression: MarinaraProgression, skillId: string): boolean {
   const greater = (id: string) => id.startsWith("greater-channel-element");
   if (skillId !== "channel-element" && !greater(skillId)) return false;
@@ -2103,7 +2100,7 @@ export function marinaraCarryRedundant(progression: MarinaraProgression, skillId
   ];
   const others = progression.carried.filter((id) => id !== skillId);
   // Greater Channel covers Channel Element; one Greater Channel covers another (Astral Adept's on a
-  // Starweaver, playtest 2026-11-02).
+  // Starweaver).
   if (greater(skillId)) return own.some(greater) || others.some(greater);
   return own.some((id) => id === "channel-element" || greater(id)) || others.some(greater);
 }
@@ -2131,7 +2128,7 @@ export function marinaraUsableSkills(progression: MarinaraProgression): Array<Ma
 
 /**
  * The skills a character uses now that taking up `classId` would leave behind, unless carried: the
- * warning the class screen shows before a switch or promotion (Sonnet panel r4, 2026-11-03: 8 of 12
+ * warning the class screen shows before a switch or promotion (8 of 12
  * testers lost a class's kit at promotion without knowing).
  */
 export function marinaraSkillsLeftBehind(
@@ -2151,7 +2148,7 @@ export function marinaraSkillsLeftBehind(
 }
 
 /**
- * The stat a carried skill runs on (Alyssa 2026-10-31): the better of the character's own and what
+ * The stat a carried skill runs on: the better of the character's own and what
  * they would have in their best-trained class for that stat, as that class's expected stats at its
  * class level. A Blade who trained Channeler to 10 casts a carried Element Bolt with a Channeler's
  * Magic at level 10, not a Blade's.
@@ -2251,7 +2248,7 @@ function marinaraBodySeed(progression: MarinaraProgression): string {
 }
 
 /**
- * A class's body (Alyssa 2026-11-02: "they should have the body stat of whatever class they have
+ * A class's body ("they should have the body stat of whatever class they have
  * active"): its archetype's start, grown level by level to the class's own level, each level rolled
  * with the growth of the class in its line that holds it (base to 10, advanced to 20, master past it),
  * plus each promotion's bonus. Every level of every class rolls from its own seeded stream, so the same
@@ -2331,7 +2328,7 @@ export function awardMarinaraXp(
   xp: number,
   _random?: () => number,
 ): { progression: MarinaraProgression; levelUps: MarinaraLevelUp[] } {
-  // Class catch-up (Alyssa 2026-11-01, item 7): a class trained below half the character's level earns
+  // Class catch-up: a class trained below half the character's level earns
   // double class XP, so trying the secondary tree late isn't a grind from class level 1.
   const behind =
     (progression.classLevels[progression.activeClass] ?? 1) <
@@ -2404,7 +2401,7 @@ export function expectedMarinaraStats(archetype: MarinaraArchetype, level: numbe
 }
 
 /**
- * Carries from the secondary tree that suit a character's primary tree (Alyssa 2026-11-01, item 7):
+ * Carries from the secondary tree that suit a character's primary tree:
  * testers rarely trained their secondary tree because nothing said what it offered. Named pairs carry
  * their own reason; otherwise the secondary tree's carry picks from its base class, with their summary.
  */

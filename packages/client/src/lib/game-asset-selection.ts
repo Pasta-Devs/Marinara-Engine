@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Game asset selection helpers
-// ──────────────────────────────────────────────
-
 export type GameAssetSelectionStatus = "included" | "partial" | "excluded";
 
 export interface GameAssetSelectionMetadata {

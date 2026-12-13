@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Chat: Input — mode-aware styling
-// ──────────────────────────────────────────────
 import { useState, useRef, useCallback, useEffect, useMemo, memo, type FormEvent } from "react";
 import {
   Send,
@@ -15,6 +12,7 @@ import {
   Swords,
 } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { updateCurrentInputSnapshot, useChatStore } from "../../stores/chat.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
@@ -96,7 +94,7 @@ import { useTranslation, useTranslation as useUiTranslation } from "react-i18nex
 import { Spinner } from "../ui/Spinner";
 import { SlashCommandPopover } from "./composer/SlashCommandPopover";
 import { useComposerAttachments } from "./composer/use-composer-attachments";
-import { useIsMobileComposerViewport } from "./composer/use-mobile-composer-viewport";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 const EMPTY_RESPONSE_QUEUE: string[] = [];
 
@@ -138,7 +136,12 @@ interface ChatInputProps {
     options?: { immediate?: boolean },
   ) => void | Promise<void>;
   onPeekPrompt?: () => void;
-  onIllustrate?: (prompt?: string, messageRange?: [string, string], promptTemplateId?: string) => void | Promise<void>;
+  onIllustrate?: (
+    prompt?: string,
+    messageRange?: [string, string],
+    promptTemplateId?: string,
+    characterNames?: string[],
+  ) => void | Promise<void>;
   onHtml?: (prompt?: string) => void | Promise<void>;
   onRoleplayVideo?: (description?: string) => void | Promise<void>;
   combatAgentEnabled?: boolean;
@@ -169,7 +172,7 @@ export const ChatInput = memo(function ChatInput({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isTranslatingDraft, setIsTranslatingDraft] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
-  const isMobileComposerViewport = useIsMobileComposerViewport();
+  const isMobileComposerViewport = useMatchMedia(PHONE_LAYOUT_QUERY);
   // Push Story arms for the next response with an explicit mode picked from
   // the selector that opens on click; null means disarmed.
   const [pushStoryMode, setPushStoryMode] = useState<NarrativeDirectorMode | null>(null);
@@ -721,9 +724,11 @@ export const ChatInput = memo(function ChatInput({
         ? (characterId, expression) => onExpressionChange(characterId, expression, { immediate: true })
         : undefined,
       illustrate: onIllustrate,
+      persona: personaName ? { name: personaName } : null,
       html: onHtml,
       picture: openPictureForm,
       roleplayVideo: onRoleplayVideo,
+      peekPrompt: onPeekPrompt,
       availableCapabilityIds,
     };
   }, [
@@ -743,8 +748,10 @@ export const ChatInput = memo(function ChatInput({
     lastMessageRole,
     onExpressionChange,
     onIllustrate,
+    personaName,
     onHtml,
     onRoleplayVideo,
+    onPeekPrompt,
     availableCapabilityIds,
     pendingSpatialTransition,
     qc,
@@ -1093,11 +1100,20 @@ export const ChatInput = memo(function ChatInput({
       if (!match || !ctx) return;
       // A menu row runs a command of its own: what you typed stays in the box.
       if (options?.keepDraft) {
+        // An impersonate draft lands in the box over what is typed there, and Undo gives that text back.
+        slashSubmittedTextRef.current = textareaRef.current?.value ?? "";
+        // Speak as takes the files in the box with it, as typed /as does; a failure puts them back.
+        const takenFiles = match.command.takesComposerFiles ? attachments : null;
+        if (takenFiles?.length) replaceAttachments([]);
         try {
-          const result = await match.command.execute(match.args, ctx);
+          const result = await match.command.execute(
+            match.args,
+            takenFiles ? withComposerReplyAndAttachments(ctx, { replyTo: replyDraft, attachments: takenFiles }) : ctx,
+          );
           if (result.feedback) setFeedback(result.feedback);
         } catch (error) {
-          toast.error(error instanceof Error ? error.message : fallbackError);
+          if (takenFiles?.length) restoreAttachmentsAfterFailedSend(activeChatId, takenFiles);
+          toastError(error, fallbackError);
         }
         return;
       }
@@ -1148,7 +1164,19 @@ export const ChatInput = memo(function ChatInput({
         toast.error(msg);
       }
     },
-    [activeChatId, availableCapabilityIds, buildContext, completions, mode, setInputDraft, syncInputState],
+    [
+      activeChatId,
+      attachments,
+      availableCapabilityIds,
+      buildContext,
+      completions,
+      mode,
+      replaceAttachments,
+      replyDraft,
+      restoreAttachmentsAfterFailedSend,
+      setInputDraft,
+      syncInputState,
+    ],
   );
 
   // A menu row that needs details opens its form, which runs the line it builds as a typed command would, with what
@@ -1758,7 +1786,7 @@ export const ChatInput = memo(function ChatInput({
   );
 
   const ensureInputVisible = useCallback(() => {
-    if (typeof window === "undefined" || !window.matchMedia("(max-width: 767px)").matches) return;
+    if (typeof window === "undefined" || !window.matchMedia(PHONE_LAYOUT_QUERY).matches) return;
     if (isIosWebKitBrowser(navigator.userAgent, navigator.platform, navigator.maxTouchPoints)) return;
     const scroll = () => {
       const inputBar = inputBarRef.current;
@@ -1982,6 +2010,7 @@ export const ChatInput = memo(function ChatInput({
         {/* Attachment button */}
         <ComposerMenu
           fileInputRef={fileInputRef}
+          mode={mode}
           hasAttachments={attachments.length > 0}
           onFileChange={handleFileUpload}
           disabled={!activeChatId || isInputBusy}
@@ -2066,7 +2095,7 @@ export const ChatInput = memo(function ChatInput({
             onClick={() => void handleTranslateDraft()}
             disabled={!activeChatId || !hasInput || isInputBusy || isTranslatingDraft}
             className={cn(
-              "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-all duration-200 sm:h-8 sm:w-8",
+              "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all duration-200",
               hasInput && !isInputBusy && !isTranslatingDraft
                 ? "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70 active:scale-90"
                 : "text-foreground/25",
@@ -2124,7 +2153,7 @@ export const ChatInput = memo(function ChatInput({
                 : t("chat.input.send")
           }
           className={cn(
-            "mari-chat-send-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-all duration-200 sm:h-8 sm:w-8",
+            "mari-chat-send-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all duration-200",
             isInputBusy || showStopButton
               ? "text-foreground/75 hover:bg-foreground/10 hover:text-foreground/90"
               : (hasInput || attachments.length || canSubmitSpatialMove || canRetry || canContinue) &&
@@ -2150,8 +2179,18 @@ export const ChatInput = memo(function ChatInput({
         mode={mode}
         chatId={activeChatId}
         characters={activeChatCharacters}
+        persona={personaName ? { name: personaName } : null}
         requiresGuideTarget={requiresManualGuideTarget}
+        impersonatePrompt={
+          typeof chatMetadata.impersonatePrompt === "string" ? chatMetadata.impersonatePrompt : undefined
+        }
         busy={isInputBusy}
+        readingFiles={
+          isReadingAttachments &&
+          commandForm !== null &&
+          matchSlashCommand(`/${commandForm.command}`, { mode: mode, availableCapabilityIds })?.command
+            .takesComposerFiles === true
+        }
         onRun={runCommandFormLine}
         onClose={closeCommandForm}
         restoreFocusRef={textareaRef}

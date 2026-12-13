@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: Custom Function Tools
-// ──────────────────────────────────────────────
 import { integer, fileTable, text } from "../file-schema.js";
 
 export const customTools = fileTable("custom_tools", {

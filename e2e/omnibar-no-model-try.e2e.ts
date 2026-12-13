@@ -7,7 +7,7 @@ const APP_VERSION = (
 ).version;
 
 /**
- * Round 9 UX-05: with no model connected, the "How do I connect a model?" Try text must keep the
+ * With no model connected, the "How do I connect a model?" Try text must keep the
  * "No model connected yet" row first. Before, the docs search ranked Decision Models above the
  * connection guide and that row vanished as soon as the text was typed.
  */

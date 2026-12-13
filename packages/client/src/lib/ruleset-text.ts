@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // A ruleset's translation on screen (Capability API 1.811)
 //
 // A catalog ruleset may list a language pack per language, fetched in the Engine's language, and a
@@ -6,7 +5,6 @@
 // its display strings, each keyed by its English word for word. The rules read the English and the Game
 // Master is told the English; only what a player reads in a fight is swapped, here, as it is drawn.
 // Anything with no translation stays English.
-// ──────────────────────────────────────────────
 import { createContext, useContext } from "react";
 import type { DirectedRulesetView } from "@marinara-engine/shared";
 
@@ -47,8 +45,7 @@ export function rulesetTextLookup(strings: Readonly<Record<string, string>> | nu
         .map((part) => (part.includes(": ") ? lookup(part) : one(part)))
         .join(", ");
     }
-    // "<Spell> (<way>)": a way the fight named after the spell (True Polymorph (unwilling) (Frog),
-    // Spanish playtest 2026-10-27), each part read on its own; the spell's own name may hold brackets.
+    // "<Spell> (<way>)": a way the fight named after the spell (True Polymorph (unwilling) (Frog)), each part read on its own; the spell's own name may hold brackets.
     const bracketed = /^(.+) \(([^()]+)\)$/u.exec(english);
     if (bracketed && colon < 0) {
       const head = lookup(bracketed[1]!);

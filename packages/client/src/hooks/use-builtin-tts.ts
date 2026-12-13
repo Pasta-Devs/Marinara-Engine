@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // React Query: the built-in voice models (Kokoro-82M, Supertonic 3), run inside the Engine for the Voice job
-// ──────────────────────────────────────────────
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   BuiltinTtsModelId,

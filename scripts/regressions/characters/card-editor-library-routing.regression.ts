@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-// #10015 D4c: the open card editor follows the card's library. The store persists, which needs storage.
+// #10015: the open card editor follows the card's library. The store persists, which needs storage.
 Object.defineProperty(globalThis, "localStorage", {
   configurable: true,
   value: { getItem: () => null, setItem: () => {}, removeItem: () => {} },

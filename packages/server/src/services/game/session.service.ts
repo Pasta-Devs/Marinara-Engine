@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: Session Lifecycle Service
-// ──────────────────────────────────────────────
-
 import type { SessionSummary } from "@marinara-engine/shared";
 
 function normalizeRecapBeat(text: string | null | undefined): string {
@@ -13,54 +9,6 @@ function normalizeRecapBeat(text: string | null | undefined): string {
     .replace(/\*(.*?)\*/g, "$1")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-}
-
-function buildLatestSessionContinuity(summaries: SessionSummary[]): string[] {
-  const latest = summaries[summaries.length - 1];
-  if (!latest) return [];
-
-  return [
-    ...(latest.resumePoint ? [`Resume point: ${latest.resumePoint}`] : []),
-    ...(latest.partyDynamics ? [`Party dynamics: ${latest.partyDynamics}`] : []),
-    ...(latest.keyDiscoveries.length ? [`Key discoveries: ${latest.keyDiscoveries.join("; ")}`] : []),
-    ...(latest.characterMoments?.length ? [`Character moments: ${latest.characterMoments.join("; ")}`] : []),
-    ...(latest.littleDetails?.length ? [`Little details to recall: ${latest.littleDetails.join("; ")}`] : []),
-    ...(latest.npcUpdates?.length ? [`NPC updates: ${latest.npcUpdates.join("; ")}`] : []),
-    ...(latest.nextSessionRequest ? [`Player request for this session: ${latest.nextSessionRequest}`] : []),
-    ...(latest.statsSnapshot && Object.keys(latest.statsSnapshot).length > 0
-      ? [`Stats snapshot: ${JSON.stringify(latest.statsSnapshot)}`]
-      : []),
-  ];
-}
-
-/**
- * Build the context string that is injected into a new session's chat
- * so the GM and agents have continuity from prior sessions.
- */
-export function buildSessionCarryoverContext(summaries: SessionSummary[]): string {
-  if (summaries.length === 0) return "";
-
-  const sorted = [...summaries].sort((a, b) => a.sessionNumber - b.sessionNumber);
-  const latest = sorted[sorted.length - 1]!;
-
-  const sections: string[] = [
-    `<previous_session_summaries>`,
-    `The following are the full summaries of past sessions. Use them to maintain long-term continuity:`,
-  ];
-
-  for (const summary of sorted) {
-    sections.push(``, `--- Session ${summary.sessionNumber} ---`, summary.summary);
-  }
-
-  sections.push(`</previous_session_summaries>`);
-  sections.push(
-    `<latest_session_continuity>`,
-    `Only the most recently completed session contributes detailed carryover fields for the current session.`,
-    `Latest completed session: ${latest.sessionNumber}`,
-    ...buildLatestSessionContinuity(sorted),
-    `</latest_session_continuity>`,
-  );
-  return sections.join("\n");
 }
 
 /**

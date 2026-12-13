@@ -190,7 +190,7 @@ test("the Game Master buys at a market town: priced, paid with change, a service
   }
 });
 
-// Money and markets without a ruleset (worldgen W6b): the setting kit's money and shop, through the same
+// Money and markets without a ruleset: the setting kit's money and shop, through the same
 // buy, pay and earn the ruleset market uses.
 test("a game with no ruleset buys, pays and earns in its setting kit's money", async ({ page, request }, testInfo) => {
   test.setTimeout(120_000);

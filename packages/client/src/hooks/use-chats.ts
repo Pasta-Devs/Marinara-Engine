@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// React Query: Chat hooks
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import {
@@ -941,7 +938,8 @@ export function syncCachedChat(qc: QueryClient, chat: Chat) {
   }
   const chatStore = useChatStore.getState();
   if (chatStore.activeChatId === normalized.id || chatStore.activeChat?.id === normalized.id) {
-    chatStore.setActiveChat(normalized);
+    // The cached copy, which kept the summary entries a reply may leave out (#10629).
+    chatStore.setActiveChat(qc.getQueryData<Chat>(chatKeys.detail(normalized.id)) ?? normalized);
   }
 }
 
@@ -966,7 +964,7 @@ export function useCreateChat() {
       connectionId?: string | null;
       personaId?: string | null;
       personaCharacterId?: string | null;
-      /** The player card from either library; the server files it by the card's library (#10015, D5). */
+      /** The player card from either library; the server files it by the card's library (#10015). */
       playerCardId?: string | null;
       promptPresetId?: string | null;
     }) => api.post<Chat>("/chats", data),
@@ -1156,7 +1154,7 @@ export function useUpdateChat() {
       promptPresetId?: string | null;
       personaId?: string | null;
       personaCharacterId?: string | null;
-      /** The player card from either library; the server files it by the card's library (#10015, D5). */
+      /** The player card from either library; the server files it by the card's library (#10015). */
       playerCardId?: string | null;
       characterIds?: string[];
     }) => api.patch<Chat>(`/chats/${id}`, data),

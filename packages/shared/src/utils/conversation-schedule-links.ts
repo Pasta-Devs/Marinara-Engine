@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Conversation schedule links
-// ──────────────────────────────────────────────
 // Characters who share time (roommates, a squad, a couple) can link their
 // Conversation schedules. A link is stored only on the card where it was made
 // (`extensions.conversationScheduleLinks`); the other character sees it through
@@ -278,7 +276,7 @@ export function orderScheduleGeneration(characterIds: readonly string[], cards: 
   return order;
 }
 
-// ── Group plans and out-of-date stamps ──
+// Group plans and out-of-date stamps
 
 /**
  * Linked groups within one run: characters connected by Together or Follows links where both ends are

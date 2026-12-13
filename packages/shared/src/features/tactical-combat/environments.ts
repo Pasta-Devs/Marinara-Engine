@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // The battlefields a tactical board can be laid out as: each steers the generated terrain (grid-gen)
 // and the client's palette. Kept apart with no imports, so a setting kit's schema can name them
-// (worldgen W6d) without importing the tactical engine.
-// ──────────────────────────────────────────────
+// without importing the tactical engine.
 export const TACTICAL_ENVIRONMENTS = Object.freeze([
   "forest",
   "dungeon",

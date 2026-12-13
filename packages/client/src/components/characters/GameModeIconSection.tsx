@@ -2,7 +2,7 @@
 // shows on a fight board. The avatar by default, a picture from the card's own gallery (uploaded
 // here or already there), or the initials. A token with no picture always falls back to initials.
 import { useState } from "react";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { Upload } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { parseCombatIconChoice, resolveCombatIconUrl, type CombatIconChoice } from "@marinara-engine/shared";
@@ -158,7 +158,7 @@ function GameModeIconSection({
       const image = await onUpload(file);
       if (image) pickImage(image);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("ui.characters.combatIcon.uploadFailed"));
+      toastError(error, t("ui.characters.combatIcon.uploadFailed"));
     }
   };
 

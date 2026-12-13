@@ -264,22 +264,6 @@ export function getLorebookKeeperAutomaticTarget<T extends { id: string; role: s
   return assistants[assistants.length - readBehindMessages] ?? null;
 }
 
-export function getLorebookKeeperAutomaticPendingCount<T extends { id: string; role: string }>(
-  messages: T[],
-  readBehindMessages: number,
-  lastProcessedMessageId: string | null,
-): number {
-  const assistants = getAssistantMessages(messages);
-  const targetIndex = readBehindMessages <= 0 ? assistants.length : assistants.length - readBehindMessages;
-  if (targetIndex < 0) return 0;
-
-  const lastProcessedIndex = findMessageIndex(assistants, lastProcessedMessageId);
-  if (lastProcessedIndex >= 0) {
-    return Math.max(targetIndex - lastProcessedIndex, 0);
-  }
-  return targetIndex + 1;
-}
-
 export function getLorebookKeeperBackfillTargets<T extends { id: string; role: string }>(
   messages: T[],
   readBehindMessages: number,

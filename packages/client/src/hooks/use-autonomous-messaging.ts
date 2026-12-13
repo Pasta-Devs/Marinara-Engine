@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Hook: Autonomous Messaging
-// ──────────────────────────────────────────────
 // Polls the server to check if any character should send an
 // unprompted message based on user inactivity and character schedules.
 // Also handles busy delays and triggers generation.
@@ -88,7 +86,7 @@ export function useAutonomousMessaging(
     [chatId],
   );
 
-  // ── Polling logic ──
+  // Polling logic
   useEffect(() => {
     if (!chatId || !enabled) return;
 

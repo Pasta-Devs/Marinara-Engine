@@ -30,22 +30,22 @@ assert.deepEqual(migrateLegacyNoodleAccountRow({ id: "c" }), { id: "c", platform
 const migrated = { id: "d", platform: "noodler", noodleAccountId: "pub-2" };
 assert.equal(migrateLegacyNoodleAccountRow(migrated), migrated);
 
-assert.deepEqual(
-  migrateLegacyNoodlePostAccessRow({ id: "public", access: "public", ppvPrice: 5 }),
-  { id: "public", access: "public" },
-);
-assert.deepEqual(
-  migrateLegacyNoodlePostAccessRow({ id: "subscriber", access: "subscriber", ppvPrice: 5 }),
-  { id: "subscriber", access: "locked" },
-);
-assert.deepEqual(
-  migrateLegacyNoodlePostAccessRow({ id: "ppv", access: "ppv", ppv_price: 7 }),
-  { id: "ppv", access: "locked" },
-);
-assert.deepEqual(
-  migrateLegacyNoodlePostAccessRow({ id: "unknown", access: "corrupt" }),
-  { id: "unknown", access: "locked" },
-);
+assert.deepEqual(migrateLegacyNoodlePostAccessRow({ id: "public", access: "public", ppvPrice: 5 }), {
+  id: "public",
+  access: "public",
+});
+assert.deepEqual(migrateLegacyNoodlePostAccessRow({ id: "subscriber", access: "subscriber", ppvPrice: 5 }), {
+  id: "subscriber",
+  access: "locked",
+});
+assert.deepEqual(migrateLegacyNoodlePostAccessRow({ id: "ppv", access: "ppv", ppv_price: 7 }), {
+  id: "ppv",
+  access: "locked",
+});
+assert.deepEqual(migrateLegacyNoodlePostAccessRow({ id: "unknown", access: "corrupt" }), {
+  id: "unknown",
+  access: "locked",
+});
 
 // ── End to end through the file store ─────────────────────────────
 const storageDir = mkdtempSync(join(tmpdir(), "marinara-noodle-platform-"));
@@ -90,24 +90,25 @@ try {
   );
 
   const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
-  const { createNoodleStorage } = await import("../../../packages/server/src/services/storage/noodle.storage.js");
+  const { noodleAccounts } = await import("../../../packages/server/src/db/schema/noodle.js");
   const db = await createFileNativeDB();
   closeStore = () => db._fileStore.close();
-  const noodle = createNoodleStorage(db as never);
+  // Each stored account's platform and linked Noodle account, by id.
+  const storedPlatforms = async () =>
+    Object.fromEntries(
+      (await db.select().from(noodleAccounts)).map((row) => [row.id, [row.platform, row.noodleAccountId ?? null]]),
+    );
 
-  // The legacy private row must not appear as a Noodle account...
-  const noodleAccountIds = (await noodle.listAccounts()).map((account) => account.id);
-  assert.deepEqual(noodleAccountIds, ["acct-noodle"]);
-  // ...and must still resolve as the NoodleR profile linked to its Noodle account.
-  const stageProfile = await noodle.getNoodlerAccountForNoodleAccount("acct-noodle");
-  assert.equal(stageProfile?.id, "acct-noodler");
-  assert.equal(stageProfile?.platform, "noodler");
-  assert.equal(stageProfile?.noodleAccountId, "acct-noodle");
+  // The legacy private row must not load as a Noodle account, and must stay the NoodleR profile
+  // linked to its Noodle account.
+  assert.deepEqual(await storedPlatforms(), {
+    "acct-noodle": ["noodle", null],
+    "acct-noodler": ["noodler", "acct-noodle"],
+  });
 
   // Restore path: the backup importer inserts snapshot rows directly, bypassing the loader
   // migration. Without migrating there, a restored pre-rename NoodleR account picks up the
   // `platform: "noodle"` column default and lands on the Noodle timeline.
-  const { noodleAccounts } = await import("../../../packages/server/src/db/schema/noodle.js");
   const importedLegacyRow = {
     id: "acct-imported",
     kind: "persona",
@@ -129,9 +130,11 @@ try {
       target: noodleAccounts.id,
       set: migrateLegacyNoodleAccountRow(importedLegacyRow) as never,
     });
-  const idsAfterImport = (await noodle.listAccounts()).map((account) => account.id);
-  assert.deepEqual(idsAfterImport, ["acct-noodle"]);
-  assert.equal((await noodle.getNoodlerAccountById("acct-imported"))?.platform, "noodler");
+  assert.deepEqual(await storedPlatforms(), {
+    "acct-noodle": ["noodle", null],
+    "acct-noodler": ["noodler", "acct-noodle"],
+    "acct-imported": ["noodler", null],
+  });
 } finally {
   await closeStore?.();
   rmSync(storageDir, { recursive: true, force: true });

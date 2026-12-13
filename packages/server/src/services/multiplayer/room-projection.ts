@@ -8,6 +8,7 @@ import {
   type MultiplayerMessage,
   type MultiplayerSnapshot,
   type MultiplayerStoredRoom,
+  utf8ByteLength,
 } from "@marinara-engine/shared";
 import { RoleplayCommandStreamFilter } from "../generation/roleplay-commands.js";
 
@@ -60,8 +61,7 @@ export class MultiplayerSnapshotTooLargeError extends Error {
 
 /** The only shared transcript projection. No metadata, debug fields, assets or provider events cross this boundary. */
 /** A player's message as the room shows it: a fight's result keeps its words to the story and drops
- *  the recap written for the Game Master, rewards instruction and board counts included (laptop room
- *  playtest 2026-10-30). */
+ *  the recap written for the Game Master, rewards instruction and board counts included. */
 export function roomUserText(content: string): string {
   return content
     .replace(/\[combat_result\][\s\S]*?(?:\[\/combat_result\]|$)/giu, "")
@@ -76,7 +76,7 @@ export function projectRoomSnapshot(input: {
   connected: ReadonlySet<string>;
   messages: readonly MessageRow[];
   game?: import("@marinara-engine/shared").MultiplayerGameState | null;
-  /** The room's fight as this player sees it (2026-10-27). */
+  /** The room's fight as this player sees it. */
   fight?: import("@marinara-engine/shared").MultiplayerFight | null;
   /** Trusted local management must remain available to reduce an oversized shared update. */
   forLocalHost?: boolean;
@@ -197,12 +197,9 @@ export function projectRoomSnapshot(input: {
       : null,
   });
   // Retain the most recent complete messages; never truncate serialized JSON or remove its ownership fields.
-  while (
-    Buffer.byteLength(JSON.stringify(snapshot)) > MULTIPLAYER_LIMITS.snapshotBytes - 512 &&
-    snapshot.messages.length
-  )
+  while (utf8ByteLength(JSON.stringify(snapshot)) > MULTIPLAYER_LIMITS.snapshotBytes - 512 && snapshot.messages.length)
     snapshot.messages.shift();
-  if (!input.forLocalHost && Buffer.byteLength(JSON.stringify(snapshot)) > MULTIPLAYER_LIMITS.snapshotBytes - 512)
+  if (!input.forLocalHost && utf8ByteLength(JSON.stringify(snapshot)) > MULTIPLAYER_LIMITS.snapshotBytes - 512)
     throw new MultiplayerSnapshotTooLargeError();
   return snapshot;
 }

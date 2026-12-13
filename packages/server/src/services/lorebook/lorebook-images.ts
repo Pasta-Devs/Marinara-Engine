@@ -1,6 +1,5 @@
 import { constants } from "node:fs";
 import { lstat, mkdir, open, writeFile, unlink } from "node:fs/promises";
-import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import {
   avatarCropSchema,
@@ -12,10 +11,11 @@ import { logger } from "../../lib/logger.js";
 import { getDataDir } from "../../config/runtime-config.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
 import { realPathInRealFolder } from "../../utils/app-folder.js";
+import { dataPath } from "../../platform/data-layout.js";
 
 export const LOREBOOK_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const LOREBOOK_EXPORT_IMAGE_MAX_BYTES = 64 * 1024 * 1024;
-export const lorebookImagesDirectory = () => join(getDataDir(), "lorebooks", "images", "entries");
+export const lorebookImagesDirectory = () => dataPath(getDataDir(), "lorebookImages", "entries");
 
 export function lorebookImageInfo(buffer: Buffer) {
   const info = isAllowedImageBuffer(buffer);
@@ -25,7 +25,7 @@ export function lorebookImageInfo(buffer: Buffer) {
 export async function saveLorebookImage(buffer: Buffer): Promise<LorebookEntryImage> {
   const info = lorebookImageInfo(buffer);
   if (!info) throw new Error("Reference images must be PNG, JPEG, or WebP and no larger than 5 MB");
-  const filename = `${randomUUID()}.${info.ext}`;
+  const filename = `${crypto.randomUUID()}.${info.ext}`;
   await mkdir(lorebookImagesDirectory(), { recursive: true });
   await writeFile(join(lorebookImagesDirectory(), filename), buffer, { flag: "wx" });
   return { path: `/api/lorebooks/entry-images/${filename}`, caption: "" };

@@ -1,11 +1,5 @@
-// ──────────────────────────────────────────────
-// Music DJ Spotify prompt constraints
-// ──────────────────────────────────────────────
 import { normalizeSpotifySourceType } from "@marinara-engine/shared";
-
-function cleanString(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
+import { trimmedStringOrNull } from "../../utils/large-json.js";
 
 export function buildSpotifyDjConstraints(args: {
   chatMode: string;
@@ -17,9 +11,13 @@ export function buildSpotifyDjConstraints(args: {
   const sourceType = normalizeSpotifySourceType(
     isGame ? args.chatMeta.gameSpotifySourceType : args.chatMeta.spotifySourceType,
   );
-  const playlistId = cleanString(isGame ? args.chatMeta.gameSpotifyPlaylistId : args.chatMeta.spotifyPlaylistId);
-  const playlistName = cleanString(isGame ? args.chatMeta.gameSpotifyPlaylistName : args.chatMeta.spotifyPlaylistName);
-  const artist = cleanString(isGame ? args.chatMeta.gameSpotifyArtist : args.chatMeta.spotifyArtist);
+  const playlistId = trimmedStringOrNull(
+    isGame ? args.chatMeta.gameSpotifyPlaylistId : args.chatMeta.spotifyPlaylistId,
+  );
+  const playlistName = trimmedStringOrNull(
+    isGame ? args.chatMeta.gameSpotifyPlaylistName : args.chatMeta.spotifyPlaylistName,
+  );
+  const artist = trimmedStringOrNull(isGame ? args.chatMeta.gameSpotifyArtist : args.chatMeta.spotifyArtist);
   const constraints: Record<string, unknown> = {
     mode: isGame ? "game" : "roleplay",
     replaceBuiltInMusic: isGame && args.chatMeta.gameUseSpotifyMusic === true,

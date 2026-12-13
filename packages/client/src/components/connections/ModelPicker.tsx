@@ -37,6 +37,7 @@ import { ImageReadingSettingsWindow } from "./ImageReadingSettings";
 import { SlidersHorizontal } from "lucide-react";
 import { Tabs } from "../ui/Tabs";
 import { ProviderIcon } from "./ProviderIcon";
+import { FINE_POINTER_QUERY } from "../../hooks/use-match-media";
 
 type Extra = ConnectionExtraOption;
 
@@ -501,7 +502,7 @@ function ModelPickerSlot({
         onAdd={onAdd}
         listFooter={footer}
         firstAccountId={firstAccountId}
-        autoFocusSearch={typeof window !== "undefined" && !!window.matchMedia?.("(pointer: fine)").matches}
+        autoFocusSearch={typeof window !== "undefined" && !!window.matchMedia?.(FINE_POINTER_QUERY).matches}
         className="flex min-h-0 flex-1 flex-col"
       />
     </Modal>

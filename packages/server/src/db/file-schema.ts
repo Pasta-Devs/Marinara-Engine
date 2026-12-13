@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// File-Native Table Definitions
-// ──────────────────────────────────────────────
-
 export type FileColumn<TData = unknown, TNotNull extends boolean = boolean, THasDefault extends boolean = boolean> = {
   readonly kind: "file-column";
   key: string;
@@ -146,7 +142,7 @@ export function text<const TValues extends readonly string[] = readonly string[]
 
 /**
  * A text column holding a JSON-serialized float vector that the store may keep
- * in memory as a parsed Float64Array (#5592 Phase 1). On disk the value is a
+ * in memory as a parsed Float64Array (#5592). On disk the value is a
  * plain JSON string, identical to text(); only the resident representation
  * differs. Consumers must accept both shapes: unprojected selects return the
  * original string, projected selects return the packed Float64Array. Packed

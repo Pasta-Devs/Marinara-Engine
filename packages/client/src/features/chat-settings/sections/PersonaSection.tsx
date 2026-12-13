@@ -63,7 +63,7 @@ export function PersonaSection({
   const { t } = useTranslation();
   const updateMeta = useUpdateChatMetadata();
   const personaBtnRef = useRef<HTMLDivElement>(null);
-  // The player card from either library, read as the library it lives in now (#10015, D5). Until the lists load,
+  // The player card from either library, read as the library it lives in now (#10015). Until the lists load,
   // the field it is filed under says which.
   const playerId = chatPlayerCardId(chat);
   const player = findChatPlayerCard(chat, characters, personas);

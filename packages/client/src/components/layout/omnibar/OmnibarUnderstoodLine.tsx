@@ -36,7 +36,7 @@ function Chip({ rowId, label, context }: { rowId: string; label: string; context
 }
 
 /**
- * Slice 79b: one quiet line under the input that repeats what a verb sentence
+ * One quiet line under the input that repeats what a verb sentence
  * resolved to, with the records' faces: "Add [Eliza] to [Tavern Night]". The
  * field stays plain text. The live region is always mounted so a screen reader
  * hears the line when it appears; the line itself opens with a short height

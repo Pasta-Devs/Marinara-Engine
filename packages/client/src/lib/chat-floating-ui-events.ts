@@ -16,7 +16,7 @@ export function announceChatFloatingUiDismiss() {
   window.dispatchEvent(new Event(CHAT_FLOATING_UI_DISMISS_EVENT));
 }
 
-/** Opens Chat Settings at one section, for omnibar rows that name a setting inside it (UX-13). */
+/** Opens Chat Settings at one section, for omnibar rows that name a setting inside it. */
 export function requestChatSettingsSectionOpen(
   chatId: string,
   section: "advanced-parameters" | "memory-recall" | `agent:${string}`,
@@ -62,7 +62,7 @@ export function requestChatRegenerate(chatId: string) {
   window.dispatchEvent(new CustomEvent(CHAT_REGENERATE_REQUEST_EVENT, { detail: { chatId } }));
 }
 
-/** Retries the chat's last failed reply with a specific connection, one-off (O4 item 3). */
+/** Retries the chat's last failed reply with a specific connection, one-off. */
 export function requestChatRetryWithConnection(chatId: string, connectionId: string) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent(CHAT_RETRY_WITH_CONNECTION_REQUEST_EVENT, { detail: { chatId, connectionId } }));

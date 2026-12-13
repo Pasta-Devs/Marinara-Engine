@@ -1,5 +1,5 @@
 /**
- * What a companion fighter did with its turns against a lich (laptop 2026-10-26: Garrick, an AI
+ * What a companion fighter did with its turns against a lich (Garrick, an AI
  * fighter, made no attack in twelve rounds).
  *
  *   - A heal it cannot get back this fight (a potion, a use a day) is never given to a friend above

@@ -486,7 +486,7 @@ try {
         event.type === "condition" && event.condition === "rattled" ? [[event.active, event.reason]] : [],
       );
     };
-    // The grip ends the fight, and the fight's own timed conditions come off with it (combat C6d).
+    // The grip ends the fight, and the fight's own timed conditions come off with it.
     assert.deepEqual(gripped([]), [
       [true, "applied"],
       [false, "expired"],

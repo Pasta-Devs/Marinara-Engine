@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Storage: Persona Gallery Images
 //
 // Persona gallery rows live in `character_images` since storage format 12 (#10015), owned by the
 // persona's `characters` row. This is the persona library's view of them: rows carry `personaId`,
 // as the persona API always answered, and queries not scoped to one persona skip character images.
-// ──────────────────────────────────────────────
 import { and, desc, eq, gte, isNull, lte } from "../../db/file-query.js";
 import type { ChatImageGenerationRecord, GalleryTagKind } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";

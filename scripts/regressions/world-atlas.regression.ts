@@ -1,5 +1,5 @@
 /**
- * The atlas (worldgen W7): a game's world as the World Maps draft the maps package reviews and saves.
+ * The atlas: a game's world as the World Maps draft the maps package reviews and saves.
  *
  *   - Every world place is a location, in the world's tree and words, and a valid World Maps map: the
  *     schema reads it and the map's own checks find nothing wrong.

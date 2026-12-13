@@ -3,9 +3,6 @@ import { requestCloseAllSurfaces } from "../../lib/back-layers";
 import { librarySortOptions } from "../../lib/library-sort-options";
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
 import { useLibraryOrder } from "../../hooks/use-library-order";
-// ──────────────────────────────────────────────
-// Layout: Chat Sidebar (polished with rich buttons)
-// ──────────────────────────────────────────────
 import { hasEditorLeaveHandler } from "../../lib/editor-leave";
 import {
   MessageSquareText,
@@ -82,9 +79,11 @@ import { zapSidebarHome } from "../../lib/zap-home";
 import { PanelInWindowContext } from "./panel-layout";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { usePresenceClock } from "../../hooks/use-presence-clock";
+import { useDismiss } from "../../hooks/use-dismiss";
 import { usePanelKeyboardFocus } from "./use-panel-keyboard-focus";
 import { PanelVirtualList } from "../panels/PanelVirtualList";
 import { PanelErrorState, PanelListSkeleton } from "../ui/PanelStates";
+import { EmptyState } from "../ui/EmptyState";
 import { Select } from "../ui/Select";
 import { Tabs } from "../ui/Tabs";
 import { ACTION_BUTTON_LAYOUT, ActionContent, useActionIconsFit } from "../ui/LibraryToolbar";
@@ -479,7 +478,7 @@ export function ChatSidebar() {
     });
   }, [modeChats, searchQuery, hasTagFilter, includedTags, excludedTags, tagMode, charLookup]);
 
-  // ── Branch trees ──
+  // Branch trees
   // A group's branches already know their parents (metadata.branchParentChatId), so this only decides
   // which groups get a tree. A group with no recorded lineage keeps today's single row and count:
   // inventing a parent there would be a lie about the data.
@@ -513,7 +512,7 @@ export function ChatSidebar() {
     });
   }, []);
 
-  // ── Collapse chats that share a groupId into one entry ──
+  // Collapse chats that share a groupId into one entry
   const displayChats = useMemo(() => {
     if (!filtered) return [];
 
@@ -586,7 +585,7 @@ export function ChatSidebar() {
     setExpandedBranchGroups((previous) => (previous.has(groupId) ? previous : new Set(previous).add(groupId)));
   }, [activeChatId, activeChat?.groupId, branchTreesByGroup]);
 
-  // ── Folder grouping ──
+  // Folder grouping
   const modeFolders = useMemo(() => {
     const list = sortPanelFolders(
       (folders ?? []).filter((f) => f.mode === activeTab),
@@ -667,7 +666,7 @@ export function ChatSidebar() {
 
   // Unread counts and bubbles come from the server's list in AppShell (useChatUnreadHydration, #10065).
 
-  // ── Sync sidebar tab + folder with the currently active chat ──
+  // Sync sidebar tab + folder with the currently active chat
   // Covers: recent-chat clicks, page refresh, connected-chat switch,
   // scene navigation, notification bubbles, branch switch, import, etc.
   //
@@ -942,7 +941,7 @@ export function ChatSidebar() {
   );
   const activeModeHasChats = modeChats.length > 0;
 
-  // ── Folder handlers ──
+  // Folder handlers
   const handleCreateFolder = useCallback(async () => {
     const name = await promptNewFolderName(localizeUi);
     if (!name) return;
@@ -1102,7 +1101,7 @@ export function ChatSidebar() {
     onCancel: resetTouchDrag,
   });
 
-  // ── Batch actions ──
+  // Batch actions
   const handleBatchDelete = useCallback(async () => {
     if (selectedChatIds.size === 0) return;
     if (
@@ -1182,7 +1181,7 @@ export function ChatSidebar() {
     }
   }, [exitMultiSelect, localizeUi, modeFolders, moveChatMut, movingSelected, selectedChatIds]);
 
-  // ── Opening a chat — the row click and the nested branch rows share one path ──
+  // Opening a chat — the row click and the nested branch rows share one path
   const openChat = useCallback(
     async (chatId: string) => {
       if (hasAnyDetailOpen()) {
@@ -1210,8 +1209,8 @@ export function ChatSidebar() {
     [hasAnyDetailOpen, editorDirty, setActiveChatId, setSidebarOpen, localizeUi],
   );
 
-  // ── Chat row renderer (shared between unfiled + folder sections) ──
-  // ── Deleting one chat (a chat without branches, or a single branch row) ──
+  // Chat row renderer (shared between unfiled + folder sections)
+  // Deleting one chat (a chat without branches, or a single branch row)
   const confirmDeleteChat = async (chatId: string, name: string) => {
     if (
       await showConfirmDialog({
@@ -1226,7 +1225,7 @@ export function ChatSidebar() {
     }
   };
 
-  // ── Branch rows: one compact row per branch, each level hanging from its parent ──
+  // Branch rows: one compact row per branch, each level hanging from its parent
   // Rows arrive pre-order (a parent, then its whole subtree), so a row's subtree is the run of rows
   // after it that sit deeper. Nesting stops adding indent past MAX_BRANCH_NESTING so a long chain
   // still leaves the name readable on a phone.
@@ -1297,7 +1296,7 @@ export function ChatSidebar() {
       presenceNow,
     );
 
-    // ── Row liveness ──
+    // Row liveness
     // Exactly one subtitle, so rows never change height as these states come and go.
     // Precedence: typing > generating > notification > draft.
     // Reuses the list's existing 60s clock, so these tick without per-row timers.
@@ -2065,27 +2064,27 @@ export function ChatSidebar() {
         )}
 
         {displayChats.length === 0 && !isLoading && !chatsError && (
-          <div className="flex flex-col items-center gap-2 px-3 py-12 text-center">
-            <div className="mari-chrome-accent-soft-tile mari-accent-animated animate-float flex h-12 w-12 items-center justify-center rounded-2xl">
-              <ChatModeIcon mode={activeTab} size="1.25rem" />
-            </div>
-            <p className="mari-chrome-text-muted text-xs">
-              {t(
-                `navigation.chatSidebar.empty.${searchQuery.trim() || hasTagFilter ? "filtered" : "initial"}.${activeTab}`,
-              )}
-            </p>
-            <button
-              onClick={handleNewChatFromTab}
-              disabled={createChat.isPending}
-              className={cn(
-                "mari-chrome-control mari-chrome-control--compact mari-chat-mode-action mt-1",
-                activeModeConfig.logoModeClass,
-              )}
-            >
-              <span>+</span>
-              {t(`navigation.chatSidebar.new.${activeTab}`)}
-            </button>
-          </div>
+          <EmptyState
+            className="px-3 py-12"
+            icon={<ChatModeIcon mode={activeTab} size="1.25rem" />}
+            tileClassName="mari-chrome-accent-soft-tile mari-accent-animated"
+            message={t(
+              `navigation.chatSidebar.empty.${searchQuery.trim() || hasTagFilter ? "filtered" : "initial"}.${activeTab}`,
+            )}
+            action={
+              <button
+                onClick={handleNewChatFromTab}
+                disabled={createChat.isPending}
+                className={cn(
+                  "mari-chrome-control mari-chrome-control--compact mari-chat-mode-action mt-1",
+                  activeModeConfig.logoModeClass,
+                )}
+              >
+                <span>+</span>
+                {t(`navigation.chatSidebar.new.${activeTab}`)}
+              </button>
+            }
+          />
         )}
 
         <div className="stagger-children flex flex-col gap-0.5 px-1">
@@ -2142,7 +2141,7 @@ export function ChatSidebar() {
         </div>
       </div>
 
-      {/* ── Multi-select action bar ── */}
+      {/* Multi-select action bar */}
       {multiSelectMode && (
         <SelectionActionBar
           selectedCount={selectedChatIds.size}
@@ -2221,7 +2220,7 @@ export function ChatSidebar() {
         className="shrink-0 border-t border-[var(--border)]/40"
       />
 
-      {/* ── User Status Selector ── */}
+      {/* User Status Selector */}
       <UserStatusFooter
         showScheduleManager={activeTab === "conversation"}
         onOpenScheduleManager={() => setScheduleManagerOpen(true)}
@@ -2233,7 +2232,7 @@ export function ChatSidebar() {
         </Suspense>
       )}
 
-      {/* ── Delete Branch Modal ── */}
+      {/* Delete Branch Modal */}
       <Modal
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
@@ -2400,7 +2399,7 @@ function BranchRow({
   );
 }
 
-// ── FolderRow (self-contained state for menu/rename) ──
+// FolderRow (self-contained state for menu/rename)
 /** Whether a drag is over this folder itself rather than one of its subfolders. */
 function isInnermostFolder(event: { target: EventTarget; currentTarget: EventTarget }) {
   const node = event.target as Node;
@@ -2651,7 +2650,7 @@ function FolderRow({
   );
 }
 
-// ── Status config ──
+// Status config
 const STATUS_OPTIONS: Array<{
   value: UserStatus;
   label: string;
@@ -2709,15 +2708,9 @@ function UserStatusFooter({
   const ref = useRef<HTMLDivElement>(null);
   const activityInputRef = useRef<HTMLInputElement>(null);
 
-  // Close on click outside
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [open]);
+  // A press outside the footer, or Escape, closes the status menu. Escape closes it before the sidebar: with Escape off,
+  // the open menu would sit on top of the phone sheet's layer and the press would close nothing.
+  useDismiss(ref, open, () => setOpen(false), { back: false });
 
   const current = STATUS_OPTIONS.find((s) => s.value === userStatus) ?? STATUS_OPTIONS[0]!;
   const recentActivitySuggestions = useMemo(() => {

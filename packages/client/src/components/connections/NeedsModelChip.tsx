@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // NeedsModelChip — an agent or feature that cannot run without a kind of Model says so in one amber chip,
 // with "Set up" opening the job's "Model for" window: pick any catalog model there, or Add account. It hides
 // once the job has a Model, so every place that draws it (Agents panel, Chat Settings, Agent editor,
 // generation windows) clears together.
-// ──────────────────────────────────────────────
 import { lazy, Suspense, useState, type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { agentRequiredConnection, parseAgentSettingsRecord, type ConnectionPickerKind } from "@marinara-engine/shared";

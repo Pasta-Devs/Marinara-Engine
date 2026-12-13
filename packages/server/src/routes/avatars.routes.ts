@@ -1,14 +1,11 @@
-// ──────────────────────────────────────────────
-// Routes: Avatar file serving
-// ──────────────────────────────────────────────
-import { randomUUID } from "crypto";
 import type { FastifyInstance } from "fastify";
-import { existsSync, mkdirSync, writeFileSync } from "fs";
-import { basename, join } from "path";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import { z } from "zod";
 import { parseAgentSettingsRecord, readImageAppearanceOverride, readImageNegativeTags } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { parseJsonRecord } from "../utils/large-json.js";
 import { isAllowedImageBuffer, resolveInside } from "../utils/security.js";
 import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
@@ -44,7 +41,7 @@ const trackerPortraitRequestSchema = z.object({
   debugMode: z.boolean().optional(),
 });
 
-const AVATAR_DIR = join(DATA_DIR, "avatars");
+const AVATAR_DIR = dataPath(DATA_DIR, "avatars");
 const NPC_AVATAR_DIR = join(AVATAR_DIR, "npc");
 
 function ensureDir() {
@@ -175,7 +172,7 @@ export async function avatarsRoutes(app: FastifyInstance) {
     }
     const isScenePortrait = scenePortrait === true;
     const filename = isScenePortrait
-      ? `scene-${safeName}-${randomUUID().slice(0, 8)}.${image.ext}`
+      ? `scene-${safeName}-${crypto.randomUUID().slice(0, 8)}.${image.ext}`
       : `${safeName}.${image.ext}`;
     const filePath = resolveInside(npcDir, filename);
     writeFileSync(filePath, imageBuffer);

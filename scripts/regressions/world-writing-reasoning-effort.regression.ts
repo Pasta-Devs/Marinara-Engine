@@ -1,5 +1,5 @@
 /**
- * A world is written with the reasoning effort the game's setup chose (cheap-GM playtest 2026-10-26: the
+ * A world is written with the reasoning effort the game's setup chose (the
  * wizard was set to Medium, and the world was still asked for at the connection's maximum, which stalled
  * the game).
  *

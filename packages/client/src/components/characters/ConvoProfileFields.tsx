@@ -1,11 +1,10 @@
-// ──────────────────────────────────────────────
 // Conversation-mode profile fields — display name, "about me",
 // and behavior directive. Shared by the character and persona editors.
 // These fields only affect Conversation mode; they are never read in RP/VN/Game.
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CalendarClock, RotateCcw, Smile, Wand2 } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   type ConvoBehaviorConfig,
   type ConvoBehaviorInsertionStrategy,
@@ -179,9 +178,7 @@ export function ConvoProfileFields({
         onBehaviorChange({ instruction: text, insertionStrategy: behaviorStrategy });
       }
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.characters.convoprofilefields.generationFailed"),
-      );
+      toastError(error, localizeUi("ui.characters.convoprofilefields.generationFailed"));
     } finally {
       setGenerating(null);
     }

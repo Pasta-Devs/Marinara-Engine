@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Lorebook: Prompt Injector
 // Takes activated lorebook entries and injects
 // them into the prompt at the correct positions
 // (WORLD_INFO_BEFORE / WORLD_INFO_AFTER / depth).
-// ──────────────────────────────────────────────
 import { estimateTextTokens, nameToXmlTag, type LorebookRole, type WrapFormat } from "@marinara-engine/shared";
 import { wrapContent } from "../prompt/format-engine.js";
 import type { LorebookImageEntry } from "../generation/lorebook-image-prompt.js";

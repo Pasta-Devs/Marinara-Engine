@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Nested sidebar folders (#10402): the checks every folder storage runs before it saves a parent
 // (library folders, character and persona groups, chat folders, connection folders).
-// ──────────────────────────────────────────────
 import { canNestFolder, folderNestMessage, type FolderTreeItem } from "@marinara-engine/shared";
 
 /** A refused nesting: the route answers 400 with its message (middleware/error-handler reads statusCode). */

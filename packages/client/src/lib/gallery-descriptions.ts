@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Gallery picture descriptions: save one, or have the Image reading model describe
 // a selection (sent in parts, so a long selection shows progress and can be stopped).
-// ──────────────────────────────────────────────
 import { GALLERY_DESCRIBE_BATCH_MAX, type GalleryDescriptionScope } from "@marinara-engine/shared";
 import { api } from "./api-client";
 

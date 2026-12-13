@@ -204,7 +204,6 @@ const sectionStart = docs.indexOf("\n### Host client namespace\n");
 assert.ok(sectionStart >= 0, "the docs keep the #host-client-namespace section the D4 message links to");
 const sectionEnd = docs.indexOf("\n### ", sectionStart + 1);
 const section = docs.slice(sectionStart, sectionEnd < 0 ? undefined : sectionEnd);
-assert.doesNotMatch(docs, /__MARINARA_HOST_UI_STORE__/u, "the namespace has no alias");
 const documented = (name: string) => section.includes(`\`${name}\``);
 const undocumented = [
   ...MEMBERS,

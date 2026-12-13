@@ -1,19 +1,19 @@
-// ──────────────────────────────────────────────
 // Shared on-disk image thumbnailer (backgrounds, gallery + game asset images)
-// ──────────────────────────────────────────────
-import { existsSync, lstatSync, mkdirSync, renameSync, statSync, unlinkSync } from "fs";
-import { open, writeFile, type FileHandle } from "fs/promises";
-import { createHash, randomUUID } from "crypto";
-import { extname, join } from "path";
+import { lstatSync, mkdirSync, statSync } from "node:fs";
+import { open, type FileHandle } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { extname, join } from "node:path";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
+import { writeFileAtomic } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { logger } from "../../lib/logger.js";
 import { logRateLimited } from "../../lib/log-rate-limit.js";
 import { getSharp } from "./sharp-runtime.js";
 import { BACKGROUND_THUMBNAIL_WIDTH, CHAT_IMAGE_PREVIEW_WIDTH } from "@marinara-engine/shared";
 
 // Sibling of the image directories, never inside them: the background library listing walks its own dir.
-const THUMB_DIR = join(DATA_DIR, "backgrounds-thumbs");
+const THUMB_DIR = dataPath(DATA_DIR, "backgroundThumbnails");
 
 /**
  * Fixed bounds only, so `?w=` cannot create arbitrarily many copies of each image.
@@ -175,17 +175,11 @@ async function makePreview(
       .webp({ quality: 72 })
       .toBuffer();
     mkdirSync(thumbDir, { recursive: true });
-    const temporaryPath = `${thumbPath}.${process.pid}.${randomUUID()}.tmp`;
     try {
-      await writeFile(temporaryPath, buffer, { flag: "wx" });
-      try {
-        renameSync(temporaryPath, thumbPath);
-      } catch (error) {
-        // On Windows, a concurrent winner may make rename fail because the target now exists.
-        if (!lstatSync(thumbPath, { throwIfNoEntry: false })?.isFile()) throw error;
-      }
-    } finally {
-      if (existsSync(temporaryPath)) unlinkSync(temporaryPath);
+      await writeFileAtomic(thumbPath, buffer);
+    } catch (error) {
+      // Preview names are content-addressed: if another request already saved this one, use it.
+      if (!lstatSync(thumbPath, { throwIfNoEntry: false })?.isFile()) throw error;
     }
     return thumbPath;
   } catch (error) {

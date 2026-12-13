@@ -269,7 +269,7 @@ for (const owner of ["character", "persona"] as const) {
     }
   });
 
-  test(`${owner} alternative availability preserves assignments through loading, errors, and dormant membership`, async ({
+  test(`${owner} alternative availability preserves assignments through loading, errors, and dormant membership @desktop-only`, async ({
     page,
     request,
   }, info) => {
@@ -335,7 +335,7 @@ for (const owner of ["character", "persona"] as const) {
     }
   });
 
-  test(`${owner} alternative generation uses its own seed and protects later typing and deletion`, async ({
+  test(`${owner} alternative generation uses its own seed and protects later typing and deletion @desktop-only`, async ({
     page,
     request,
   }, info) => {

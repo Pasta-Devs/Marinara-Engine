@@ -1,5 +1,8 @@
-import { isRecord } from "../lib/is-record";
-import { type KnowledgeAgentSourceSettings, getDefaultBuiltInAgentSettings } from "@marinara-engine/shared";
+import {
+  isJsonRecord,
+  type KnowledgeAgentSourceSettings,
+  getDefaultBuiltInAgentSettings,
+} from "@marinara-engine/shared";
 
 export type KnowledgeAgentType = "knowledge-retrieval" | "knowledge-router";
 
@@ -29,9 +32,9 @@ function readKnowledgeAgentSourceOverride(
   sources: unknown,
   agentType: KnowledgeAgentType,
 ): Record<string, unknown> | null {
-  if (!isRecord(sources)) return null;
+  if (!isJsonRecord(sources)) return null;
   const entry = sources[agentType];
-  return isRecord(entry) ? entry : null;
+  return isJsonRecord(entry) ? entry : null;
 }
 
 export function normalizeKnowledgeAgentSourceSettings(
@@ -58,9 +61,14 @@ export function normalizeKnowledgeAgentSourceSettings(
         : normalizeStringArraySetting(baseSettings.sourceFileIds)
       : [];
 
+  const searchFilesByPage =
+    typeof override?.searchFilesByPage === "boolean"
+      ? override.searchFilesByPage
+      : baseSettings.searchFilesByPage === true;
+
   return {
     useChatActiveLorebooks,
     sourceLorebookIds,
-    ...(agentType === "knowledge-retrieval" ? { sourceFileIds } : {}),
+    ...(agentType === "knowledge-retrieval" ? { sourceFileIds, searchFilesByPage } : {}),
   };
 }

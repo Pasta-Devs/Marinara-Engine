@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// File Storage Connection
-// ──────────────────────────────────────────────
 import { logger } from "../lib/logger.js";
 import {
   createFileNativeDB,

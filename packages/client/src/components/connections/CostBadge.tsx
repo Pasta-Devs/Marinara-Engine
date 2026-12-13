@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // CostBadge — the one cost word on a model row: "Included", "2x", "Free", or "Paid" where a plan catalog
 // mixes paid models in. A pay-per-use model with a known price shows "$in · $out" per 1M tokens; without one it
 // shows nothing. RetiringHint is the quiet amber "Retiring <date>".
-// ──────────────────────────────────────────────
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { ConnectionModelCost, ModelCatalogPricing } from "@marinara-engine/shared";
@@ -100,7 +98,7 @@ export function CostBadge({
       className={cn(
         PILL,
         "tabular-nums",
-        // One accent family, so the pills follow the user's accent (Mari asked for UI colours, not green/red).
+        // One accent family, so the pills follow the user's accent (UI colours, not green/red).
         // A status, not an action: covered at the normal rate ("Plan", "Free") is grey text in a faint accent
         // outline, so a column of them stays quieter than the model names. A boosted rate ("Plan ×2") adds the
         // accent tint, text and a stronger border, since it draws more from the allowance. "Paid" stays neutral.

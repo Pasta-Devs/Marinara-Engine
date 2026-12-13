@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Weighted Shuffle (Settings > Advanced > Features)
-// ──────────────────────────────────────────────
 
 /** The smallest and largest weight a model in the Shuffle pool can have. */
 export const SHUFFLE_WEIGHT_MIN = 0.001;

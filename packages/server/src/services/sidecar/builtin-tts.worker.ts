@@ -1,15 +1,14 @@
-// ──────────────────────────────────────────────
 // The built-in voice model's worker thread (Kokoro-82M)
-// ──────────────────────────────────────────────
 // Speaking a sentence takes the processor for a second or more; on the server's main thread that would stall every
 // streaming reply. This worker loads the already-downloaded files only (no network: builtin-tts.service.ts checks
 // and pins the download) and answers { id, text, voice, speed } with { id, samples } (24 kHz mono) or { id, error }.
 // Terminating the worker frees the model.
 //
-// The text clean-up and phoneme fixes below are ported from kokoro-js 1.2.1 (Apache-2.0, hexgrad and Xenova),
-// which targets an older transformers.js than the one Marinara ships and reads English only. Phonemes come from
-// eSpeak NG (GPL-3.0, the Echogarden build with every language's data), as in Kokoro's own pipeline; Japanese and
-// Chinese use ports of misaki's readers instead (tts-g2p/), as Kokoro's Japanese and Chinese voices were trained.
+// The text clean-up (tts-g2p/kokoro-text.ts) and phoneme fixes (builtin-tts-text.ts) are ported from kokoro-js 1.2.1
+// (Apache-2.0, hexgrad and Xenova), which targets an older transformers.js than the one Marinara ships and reads
+// English only. Phonemes come from eSpeak NG (GPL-3.0, the Echogarden build with every language's data), as in
+// Kokoro's own pipeline; Japanese and Chinese use ports of misaki's readers instead (tts-g2p/), as Kokoro's Japanese
+// and Chinese voices were trained.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -19,6 +18,7 @@ import { BUILTIN_TTS_ESPEAK_LANGUAGE } from "@marinara-engine/shared";
 import { JapaneseG2P, type JaTokenizer } from "./tts-g2p/ja.js";
 import { ChineseG2P } from "./tts-g2p/zh.js";
 import { prepareKokoroText } from "./tts-g2p/kokoro-text.js";
+import { CHUNK_CHARS, CJK_CHUNK_CHARS, chunkText, toPhonemes, type Phonemize } from "./builtin-tts-text.js";
 
 interface BuiltinTtsWorkerData {
   /** transformers.js localModelPath: the folder that holds `modelId`. */
@@ -36,44 +36,6 @@ const STYLE_SIZE = 256;
 const MAX_TOKENS = 510;
 /** A short pause between sentences spoken separately. */
 const SENTENCE_GAP_SAMPLES = Math.round(24_000 * 0.08);
-/** Sentences are joined up to this length, so short ones share one pass and long texts stay under the token limit. */
-const CHUNK_CHARS = 280;
-/** A Japanese or Chinese character is several phonemes, so their pieces are shorter. */
-const CJK_CHUNK_CHARS = 90;
-
-const PUNCTUATION = ';:,.!?¡¿—…"«»“”(){}[]';
-const PUNCTUATION_RUN = new RegExp(`(\\s*[${PUNCTUATION.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}]+\\s*)+`, "g");
-
-/** Splits a text into sentence-sized pieces, each well under the model's token limit. */
-function chunkText(text: string, limit = CHUNK_CHARS): string[] {
-  const sentences = text
-    .split(/(?<=[.!?…])\s+|(?<=[。！？])|\n+/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-  const chunks: string[] = [];
-  let current = "";
-  for (const sentence of sentences) {
-    // A very long sentence is cut at commas, then at spaces.
-    const pieces =
-      sentence.length <= limit
-        ? [sentence]
-        : // Text without spaces (Japanese, Chinese) is cut at its commas, or at the limit.
-          (sentence.match(new RegExp(`.{1,${limit}}(?:[\\s、，]|$)|.{1,${limit}}`, "gu")) ?? []);
-    for (const piece of pieces.map((p) => p.trim()).filter(Boolean)) {
-      if (current && current.length + piece.length + 1 > limit) {
-        chunks.push(current);
-        current = piece;
-      } else {
-        current = current ? `${current} ${piece}` : piece;
-      }
-    }
-  }
-  if (current) chunks.push(current);
-  return chunks;
-}
-
-/** eSpeak NG turns words into phonemes: one line per clause, phonemes joined by "_". */
-type Phonemize = (text: string, language: string) => string;
 
 async function loadPhonemizer(): Promise<Phonemize> {
   type EspeakWorker = {
@@ -104,32 +66,6 @@ async function loadPhonemizer(): Promise<Phonemize> {
         .join(" ")
     );
   };
-}
-
-function toPhonemes(phonemize: Phonemize, text: string, language: string): string {
-  const american = language === "en-us";
-  const parts: Array<{ match: boolean; text: string }> = [];
-  let last = 0;
-  for (const found of text.matchAll(PUNCTUATION_RUN)) {
-    if (last < found.index) parts.push({ match: false, text: text.slice(last, found.index) });
-    if (found[0].length > 0) parts.push({ match: true, text: found[0] });
-    last = found.index + found[0].length;
-  }
-  if (last < text.length) parts.push({ match: false, text: text.slice(last) });
-  const spoken = parts.map((part) => (part.match ? part.text : phonemize(part.text, language))).join("");
-  // The other languages keep eSpeak's phonemes as they are: their trilled r and x are in the model's alphabet.
-  if (!language.startsWith("en")) return spoken.replace(/ʲ/g, "j").trim();
-  let phonemes = spoken
-    .replace(/kəkˈoːɹoʊ/g, "kˈoʊkəɹoʊ")
-    .replace(/kəkˈɔːɹəʊ/g, "kˈəʊkəɹəʊ")
-    .replace(/ʲ/g, "j")
-    .replace(/r/g, "ɹ")
-    .replace(/x/g, "k")
-    .replace(/ɬ/g, "l")
-    .replace(/(?<=[a-zɹː])(?=hˈʌndɹɪd)/g, " ")
-    .replace(/ z(?=[;:,.!?¡¿—…"«»“” ]|$)/g, "z");
-  if (american) phonemes = phonemes.replace(/(?<=nˈaɪn)ti(?!ː)/g, "di");
-  return phonemes.trim();
 }
 
 const voiceCache = new Map<string, Float32Array>();

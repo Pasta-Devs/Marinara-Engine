@@ -1,9 +1,7 @@
 // A character's Advanced section: prompt overrides, depth prompt and regex scripts.
-// ──────────────────────────────────────────────
 // Character Editor — Full-page detail view
 // Replaces the chat area when editing a character.
 // Sections: Metadata, Card, Convo, Lorebook, Sprites, Gallery, Colors, Voice, Stats, Advanced
-// ──────────────────────────────────────────────
 import { MariFieldReview } from "./MariFieldReview";
 import { CharacterRegexSection } from "./CharacterRegexSection";
 import { HelpTooltip } from "../ui/HelpTooltip";

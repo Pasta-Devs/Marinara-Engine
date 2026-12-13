@@ -1,12 +1,11 @@
-// ──────────────────────────────────────────────
 // GalleryDescribeButton — in a gallery's select mode, has the Image reading
 // model write descriptions for the selected pictures. Pictures that already
 // have one are kept unless the user chooses to replace them.
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { ScanText } from "lucide-react";
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "./Spinner";
 import { showChoiceDialog, showConfirmDialog } from "../../lib/app-dialogs";
@@ -99,7 +98,7 @@ export function GalleryDescribeButton({
         );
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("ui.gallery.describe.failed"));
+      toastError(error, localizeUi("ui.gallery.describe.failed"));
     } finally {
       const keys = (Array.isArray(queryKey[0]) ? queryKey : [queryKey]) as QueryKey[];
       await Promise.all(keys.map((key) => queryClient.invalidateQueries({ queryKey: key })));

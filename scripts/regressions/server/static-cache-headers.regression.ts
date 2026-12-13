@@ -8,7 +8,7 @@ import { precompressDirectory } from "../../../packages/client/scripts/precompre
 import {
   createClientNotFoundHandler,
   createClientStaticOptions,
-} from "../../../packages/server/src/config/client-static-config.js";
+} from "../../../packages/server/src/platform/client-static-config.js";
 import { securityHeadersHook } from "../../../packages/server/src/middleware/security-headers.js";
 
 const requireFromServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));

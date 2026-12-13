@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Adding a card to a running chat asks its character questions first, then
 // offers its greeting. The two add paths (Chat Settings and drag-and-drop) share
 // these two decisions so they cannot drift apart.
-// ──────────────────────────────────────────────
 import {
   getRelevantCardVariables,
   hasOnboardingContent,

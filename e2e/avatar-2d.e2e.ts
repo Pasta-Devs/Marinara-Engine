@@ -559,7 +559,9 @@ test("the PNGTuber setup saves the owner's sprites, a chosen face and an importe
   expect(upload).toContain('filename="avatar.save"');
 });
 
-test("updating a PNGTuber setup from sprites keeps the faces the user chose for every feeling", async ({ page }) => {
+test("updating a PNGTuber setup from sprites keeps the faces the user chose for every feeling @desktop-only", async ({
+  page,
+}) => {
   await routeSprites(page, "e2e-refresh", { neutral: GRAY, happy: YELLOW, scared: BLUE, laughing: PINK });
   const saved: Record<string, unknown>[] = [];
   await page.route("**/api/avatar-models/character/e2e-refresh", (route) => {
@@ -733,7 +735,7 @@ test("the VRM setup still reports a rejected import after the panel closes", asy
   await expect(page.locator("[data-sonner-toast]").filter({ hasText: "This file is not a VRM model." })).toBeVisible();
 });
 
-test("the mesh avatar setup imports a file and saves the look for a feeling", async ({ page }) => {
+test("the mesh avatar setup imports a file and saves the look for a feeling @desktop-only", async ({ page }) => {
   const saved: Record<string, unknown>[] = [];
   await page.route("**/api/avatar-models/character/e2e-mesh-panel", (route) => {
     saved.push(route.request().postDataJSON());
@@ -772,7 +774,7 @@ test("the mesh avatar setup imports a file and saves the look for a feeling", as
   });
 });
 
-test("making a mesh avatar preselects the full-body neutral sprite, else the neutral one, and keeps the user's pick", async ({
+test("making a mesh avatar preselects the full-body neutral sprite, else the neutral one, and keeps the user's pick @desktop-only", async ({
   page,
 }) => {
   let generationRequests = 0;

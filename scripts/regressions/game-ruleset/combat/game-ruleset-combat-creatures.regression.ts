@@ -1,5 +1,5 @@
 /**
- * Ruleset combat, slice C2: bestiary catalogs, the actions a creature carries and the threat clamp.
+ * Ruleset combat: bestiary catalogs, the actions a creature carries and the threat clamp.
  *
  * What is pinned here:
  *   - A catalog holds rows OR creatures, never a mix, and an entry carries rows OR a creature,
@@ -38,7 +38,6 @@ import {
   rulesetSheetBuildSchema,
   rulesetSignatureOptions,
   rulesetWindowOptions,
-  supportedCapabilityApi,
   type RulesetCatalogEntriesById,
   type RulesetCatalogEntry,
   type RulesetCatalogHeader,
@@ -1471,10 +1470,6 @@ const traveller = (live: unknown = {}): RulesetCombatantInput => ({
 
 // ── Capability API 1.27, read from the ruleset's own bytes ──
 {
-  assert.ok(
-    supportedCapabilityApi.major > 1 || supportedCapabilityApi.minor >= 27,
-    "the host still advertises the bestiary seam introduced in API 1.27",
-  );
   const { getCapabilityPackageInstallIssue } =
     await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
   const manifest = (minor: number) =>

@@ -1,4 +1,4 @@
-// Slice 74 / 87: what Professor Mari changed, as a card under her answer. Built only from the record on her
+// What Professor Mari changed, as a card under her answer. Built only from the record on her
 // message (`mariWorkspaceActionResults`), so it reads the same live, after Undo and after a reload: face and
 // name, what changed in words, the changed fields (folded: one key field; opened: every field), her reason,
 // and Undo while the undo copy lasts. No Keep: an applied change is already saved, and Undo is the way back.
@@ -245,7 +245,7 @@ function DiffRuns({
 }
 
 /**
- * Slice 74 follow-up: a text change you can read in full. "Changes" is the word diff with long unchanged
+ * A text change you can read in full. "Changes" is the word diff with long unchanged
  * stretches folded to their edges (a fold opens in place); "Full text" is the whole text, as one marked diff
  * for an edit or the old text struck over the new text for a rewrite. Folded on the card it is the
  * same view, clamped to a few lines, so the first lines show the first change, not the field's start.

@@ -1,4 +1,4 @@
-// Slice 78's empty omnibar: the one Now row, the Try examples, Continue, and the recent and frecent rows.
+// The empty omnibar: the one Now row, the Try examples, Continue, and the recent and frecent rows.
 import type { Chat } from "@marinara-engine/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -95,7 +95,7 @@ export function useOmnibarEmptyState({
         .slice(0, IDLE_RECENT_CHATS + 1)
     );
   }, [activeChatId, chats, searchableEntityResults]);
-  // O2: on an empty query, the top 3-5 rows this surface's user actually runs
+  // On an empty query, the top 3-5 rows this surface's user actually runs
   // most, ahead of the plain "last used anywhere" recents group below.
   const frecentIdleResults = useMemo<OmnibarResult[]>(() => {
     if (deferredQuery.trim()) return [];
@@ -106,7 +106,7 @@ export function useOmnibarEmptyState({
       // Already the thing you're on — showing "open it" again would be noise.
       if (id === `chat:${activeChatId}` || id === omnibarContext.openResource?.resultId) return [];
       const row = rowById.get(id);
-      // Slice 78: chats already lead Continue and Recent, so this group keeps the buried things.
+      // Chats already lead Continue and Recent, so this group keeps the buried things.
       return row && isNavigationOmnibarResult(row) && row.category !== "chat"
         ? [{ ...row, group: "frecent" as const }]
         : [];
@@ -119,7 +119,7 @@ export function useOmnibarEmptyState({
     omnibarContext.openResource,
     omnibarContext.surface,
   ]);
-  // Slice 78: Try examples until each kind was used once. Read once per open, so a row never
+  // Try examples until each kind was used once. Read once per open, so a row never
   // vanishes under the pointer; the open itself counts toward the stop rule.
   const [tryState, setTryState] = useState(() => readOmnibarTryState());
   const tryKinds = useMemo(
@@ -166,7 +166,7 @@ export function useOmnibarEmptyState({
     theme,
     tryKinds,
   ]);
-  // Slice 78: the one row that needs you now, from rows the omnibar already builds.
+  // The one row that needs you now, from rows the omnibar already builds.
   const setupRow = useMemo<OmnibarResult | null>(
     () =>
       mariHasModel
@@ -184,7 +184,7 @@ export function useOmnibarEmptyState({
           },
     [mariHasModel, t],
   );
-  // UX-05: the no-model Try text ("How do I connect a model?") searches the docs, and the top doc is not the
+  // The no-model Try text ("How do I connect a model?") searches the docs, and the top doc is not the
   // connection guide. Keep the Set up row first while that text is in the field.
   const setupTryRow =
     !mariHasModel &&
@@ -213,7 +213,7 @@ export function useOmnibarEmptyState({
     queryScope,
     setupRow,
   ]);
-  // Slice 78: where you left off - the last chat, Mari's last conversation, the record edited last.
+  // Where you left off - the last chat, Mari's last conversation, the record edited last.
   const continueResults = useMemo<OmnibarResult[]>(() => {
     if (deferredQuery.trim() || queryScope) return [];
     const rows: OmnibarResult[] = [];

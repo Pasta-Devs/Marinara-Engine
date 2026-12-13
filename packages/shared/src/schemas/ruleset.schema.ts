@@ -90,7 +90,7 @@ export const rulesetRefSchema = z
 
 export type RulesetRef = z.infer<typeof rulesetRefSchema>;
 
-// ── Text that reaches the GM prompt ──
+// Text that reaches the GM prompt
 
 /** Every label and guidance string can end up inside the GM prompt, so they all follow the
  *  gm-verbs description hygiene: one line, no control characters, no square brackets (the shape of
@@ -120,7 +120,7 @@ const SHEET_ID_PATTERN = /^[a-z][a-z0-9_]*$/;
 const sheetId = z.string().max(40).regex(SHEET_ID_PATTERN, SHEET_ID_MESSAGE);
 const label = promptSafeText(80);
 
-// ── Value references: the closed vocabulary a derived value, pool maximum or bonus can read ──
+// Value references: the closed vocabulary a derived value, pool maximum or bonus can read
 
 const VALUE_REF_KEYS = [
   "const",
@@ -321,7 +321,7 @@ export function rulesetHideWhenValues(hide: RulesetHideWhen): Array<string | num
   return one === undefined ? [] : [one];
 }
 
-// ── Resolution kinds ──
+// Resolution kinds
 
 /** How an ability SCORE becomes a modifier. `identity` is for systems whose score is the modifier. */
 const abilityModifierSchema = z.discriminatedUnion("op", [
@@ -1011,7 +1011,7 @@ export const RULESET_RESOLUTION_KINDS = Object.freeze([
   "symbol-pool",
 ] as const);
 
-// ── Sheet primitives ──
+// Sheet primitives
 
 const fieldBase = { id: sheetId, label, section: sheetId.optional(), hideWhen: hideWhenSchema.optional() };
 const numberFieldShape = {
@@ -1647,7 +1647,7 @@ const sheetMigrationSchema = z
   })
   .strict();
 
-// ── The guided builder (Capability API 1.86) ──
+// The guided builder (Capability API 1.86)
 
 /** How many steps one guided builder may have. */
 export const RULESET_BUILDER_STEPS_MAX = 32;
@@ -2213,7 +2213,7 @@ const builderStepSchema = z.discriminatedUnion("kind", [
       /** How many of the player's own rows the step wants, read off the sheet (Capability API 1.799):
        *  one hit point roll per level after 1st. The builder starts the step with that many rows, never
        *  above its max and never removing one, and the step waits on that many whole rows, as `min` does
-       *  (the larger of the two when both are given). 5e ship-readiness re-test 2026-10-24. */
+       *  (the larger of the two when both are given). */
       countFrom: (rulesetValueRefSchema as z.ZodType<RulesetValueRef, unknown>).optional(),
       /** Values a new row starts with, in place of the columns' own defaults. */
       defaults: z.record(sheetId, sheetScalar).optional(),
@@ -2567,7 +2567,7 @@ export const rulesetSheetSchema = z
   })
   .strict();
 
-// ── Rests ──
+// Rests
 
 const restAmountShape = {
   /** Set the value: the maximum, the minimum, or a number. */
@@ -2704,7 +2704,7 @@ const restSchema = z
   })
   .strict();
 
-// ── The GM surface ──
+// The GM surface
 
 const gmSchema = z
   .object({
@@ -2770,7 +2770,7 @@ const combatDiceSchema = z
   .object({ count: z.number().int().min(1).max(10), sides: z.number().int().min(2).max(1000) })
   .strict();
 
-// ── Catalogs: ready-made entries an author ships with the ruleset ──
+// Catalogs: ready-made entries an author ships with the ruleset
 
 /** The reserved key a picked row carries, recording `<catalogId>/<entryId>` so the picker can mark
  *  what a sheet already has. A column id starts with a letter, so this can never be one. */
@@ -9045,7 +9045,7 @@ const catalogEntryRowSchema = z
   })
   .strict();
 
-// ── Creatures: the opponents a bestiary catalog ships ──
+// Creatures: the opponents a bestiary catalog ships
 //
 // A creature is written in exactly the numbers a fight reads, and every name in it is the ruleset's
 // own: the pool it is measured in, the saves it rolls, the conditions it shrugs off, the damage
@@ -10928,7 +10928,7 @@ const rulesetCreatureBaseSchema = z
 export type RulesetCreatureDeclaration = z.infer<typeof rulesetCreatureBaseSchema>;
 export const rulesetCreatureSchema: z.ZodType<RulesetCreatureDeclaration, unknown> = rulesetCreatureBaseSchema;
 
-// ── Items: the vocabulary every item of the ruleset is written in ──
+// Items: the vocabulary every item of the ruleset is written in
 
 /** A category, rarity or tag: a name the ruleset's items use, and what it is shown as. */
 const itemWordSchema = z.object({ id: sheetId, label }).strict();
@@ -12936,7 +12936,7 @@ const catalogSchema = z
     }
   });
 
-// ── Battles: what a fight may read from the sheet ──
+// Battles: what a fight may read from the sheet
 
 /** One live pool, named. Its own object so the block reads the same wherever a pool is wanted. */
 const battlePoolSchema = z.object({ pool: sheetId }).strict();
@@ -13008,7 +13008,7 @@ const battleSchema = z
   })
   .strict();
 
-// ── Combat: the fight the ruleset's own numbers resolve ──
+// Combat: the fight the ruleset's own numbers resolve
 //
 // Where `battle` lends the Engine's own combat model a few of the sheet's numbers, this block says
 // how a fight is RESOLVED: what is rolled, against what, what a hit costs and what a turn may hold.
@@ -13940,7 +13940,7 @@ const combatSightSchema: z.ZodType<RulesetCombatSight, unknown> = z
   })
   .strict();
 
-/** What a condition leaves behind when it ends (combat C6d). */
+/** What a condition leaves behind when it ends. */
 export interface RulesetConditionOnEnd {
   applies?: RulesetCatalogApplies[];
   tracks?: Array<{ track: string; by: number }>;
@@ -15267,7 +15267,7 @@ const combatConditionSchema = z
      *  (Capability API 1.650): Cat's Grace. */
     fallsSafely: fallsSafelySchema.optional(),
     /**
-     * The action economy while it holds (Capability API 1.76, combat C6d), as Haste and Slow change it:
+     * The action economy while it holds (Capability API 1.76), as Haste and Slow change it:
      * - `budgets`: how many of a turn budget its holder gets, more or fewer, never below none;
      * - `grants`: what a budget (often one declared with a count of 0, which only this fills) may be
      *   spent on: the standard actions it names, an attack of one strike (`attacks`), an item's use
@@ -16606,7 +16606,7 @@ const combatObjectSchema = z
       .strict()
       .optional(),
     /**
-     * What this system makes of a board's height (Capability API 1.75, combat C6b). Height is always
+     * What this system makes of a board's height (Capability API 1.75). Height is always
      * walked and seen by, whatever this says: climbing a level costs one more cell, nobody walks a step
      * of two levels or more, and ground higher than both ends blocks sight. This says what the system
      * adds: how high one level is in its own distance (`levelHeight`), what striking down from higher
@@ -16947,7 +16947,7 @@ const combatObjectSchema = z
 type RulesetCombatDeclaration = z.output<typeof combatObjectSchema>;
 const combatSchema: z.ZodType<RulesetCombatDeclaration, unknown> = combatObjectSchema;
 
-// ── Layers: variants a ruleset ships inside its own file ──
+// Layers: variants a ruleset ships inside its own file
 
 /** How many layers one ruleset may declare. They are toggles under the ruleset in the setup
  *  wizard, so this is a ceiling on a list a player has to read before a game starts. */
@@ -17168,7 +17168,7 @@ const rulesetDefinitionBaseSchema = z
 
 type RulesetDefinitionBase = z.infer<typeof rulesetDefinitionBaseSchema>;
 
-// ── Cross-reference checks: everything a name points at must exist ──
+// Cross-reference checks: everything a name points at must exist
 
 /** Why `equals` is not a value this field or list column could hold, or null when it is. Shared by
  *  `hideWhen` and `battle.skills[].alwaysWhen`: a comparison that can never match is a typo. */
@@ -21921,7 +21921,7 @@ export function parseRulesetDefinition(input: unknown): RulesetParseResult {
   };
 }
 
-// ── Catalog helpers ──
+// Catalog helpers
 
 export type RulesetCatalogHeader = z.infer<typeof catalogSchema>;
 export type RulesetCatalogEntry = z.infer<typeof catalogEntrySchema>;
@@ -26672,7 +26672,7 @@ export function parseRulesetCatalogFile(
   return { ok: true, entries: parsed.data.entries };
 }
 
-// ── Stored sheets ──
+// Stored sheets
 
 /** A sheet as it is stored on a card, a persona or a game. Deliberately loose: it is read
  *  tolerantly against the ruleset's CURRENT schema (unknown keys kept, missing keys defaulted,
@@ -26699,7 +26699,7 @@ export type RulesetSheetEnvelope = z.infer<typeof rulesetSheetEnvelopeSchema>;
 export type RulesetSheetMigration = z.infer<typeof sheetMigrationSchema>;
 export type RulesetSheetMigrationStep = z.infer<typeof sheetMigrationStepSchema>;
 
-// ── Sheets as they travel on a character card or a persona ──
+// Sheets as they travel on a character card or a persona
 
 /** How many rulesets one card or persona may hold a sheet for. */
 export const RULESET_SHEETS_MAX = 32;

@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Floating windows: geometry math and the stored layout format
 //
 // Pure helpers shared by the floating-window store and component. Geometry is
 // kept in viewport pixels exactly as the user left it; callers clamp it to the
 // current viewport when they render, so a window returns to its place when the
 // viewport grows again.
-// ──────────────────────────────────────────────
 import { DRAWER_WINDOW_PREFIX } from "@marinara-engine/shared";
 import { BUBBLE_SNAP_GAP_PX, snapBubble, type BubbleRect, type SnapGuide } from "./window-bubble-snap";
 export { getDrawerWindowId } from "@marinara-engine/shared";

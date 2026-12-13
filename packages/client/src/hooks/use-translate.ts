@@ -1,10 +1,7 @@
-// ──────────────────────────────────────────────
-// Hook: Translation — multi-provider message translation
-// ──────────────────────────────────────────────
 import { useCallback } from "react";
 import { useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
 import type { Message } from "@marinara-engine/shared";
-import { toast } from "sonner";
+import { toastError } from "../lib/error-text";
 import { api } from "../lib/api-client";
 import { parseMessageExtraRecord } from "../lib/chat-message-extra";
 import { useTranslationStore, type TranslationConfig } from "../stores/translation.store";
@@ -127,7 +124,7 @@ export function translateMessage(
   return request;
 }
 
-// ── Hook ──
+// Hook
 export function useTranslate() {
   const queryClient = useQueryClient();
   const translations = useTranslationStore((s) => s.translations);
@@ -156,7 +153,7 @@ export function useTranslate() {
         await translateMessage(queryClient, messageId, text, store.config, chatId);
       } catch (err) {
         console.error("Translation failed:", err);
-        if (isCurrentChat()) toast.error(err instanceof Error ? err.message : "Translation failed");
+        if (isCurrentChat()) toastError(err, "Translation failed");
       }
     },
     [queryClient],

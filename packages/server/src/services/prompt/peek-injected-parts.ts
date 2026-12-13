@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Peek prompt: where injected blocks went
 //
 // Post-processing ("Apply", the default) turns a system block injected at a depth (the Author's Note,
 // World Info @depth) into part of the nearby user message. The model gets it there, so Peek prompt shows a
 // "You" message, but it should still say what that text is. These helpers find each injected block in the
 // final messages and keep its range for Peek only. Nothing here changes what is sent.
-// ──────────────────────────────────────────────
 import type { PeekPromptPart } from "@marinara-engine/shared";
 
 export type { PeekPromptPart };

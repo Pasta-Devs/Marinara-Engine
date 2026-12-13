@@ -1,7 +1,7 @@
 import type { TacticalEnvironment } from "./environments.js";
 
 /**
- * The outline a generated board is cut to (2026-10-24, Alyssa: why are all the maps rectangular?). A
+ * The outline a generated board is cut to (why are all the maps rectangular?). A
  * box is the whole rectangle, as every board was; the rest leave cells off the map, which nothing
  * moves into, sees through or stands on, as the board's own edge: a round tower or arena, a winding
  * cavern, a valley between its slopes, a ruin with its corners and walls fallen away.

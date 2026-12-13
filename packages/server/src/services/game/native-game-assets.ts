@@ -1,6 +1,6 @@
-import { existsSync, statSync } from "fs";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "path";
-import { fileURLToPath } from "url";
+import { existsSync, statSync } from "node:fs";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { GAME_ASSETS_DIR } from "./asset-manifest.service.js";
 
 const moduleDir = dirname(fileURLToPath(import.meta.url));

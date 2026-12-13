@@ -1,13 +1,9 @@
-// ──────────────────────────────────────────────
 // Request logging: one id per request, on every line it causes
-// ──────────────────────────────────────────────
 // Fastify gives req.log a request id, but lines written through the shared
 // `logger` from a service called by that request carried nothing. These hooks
 // put the id into the log context (log-context.ts) for the whole request, so
 // both kinds of line carry `requestId`, and echo it to the client as
 // `x-request-id` so a bug report can quote it.
-// ──────────────────────────────────────────────
-import { randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { LogController, type FastifyInstance, type FastifyRequest } from "fastify";
 import { runWithRootLogContext, type LogContext } from "./log-context.js";
@@ -29,7 +25,7 @@ export function sanitizeIncomingRequestId(value: unknown): string | undefined {
  * tracing, otherwise a UUID (the default "req-1" counter restarts every boot).
  */
 export function genRequestId(req: IncomingMessage): string {
-  return sanitizeIncomingRequestId(req.headers[REQUEST_ID_HEADER]) ?? randomUUID();
+  return sanitizeIncomingRequestId(req.headers[REQUEST_ID_HEADER]) ?? crypto.randomUUID();
 }
 
 /** The matched route pattern ("/api/chats/:id"), so ids and query strings stay out of log lines. */

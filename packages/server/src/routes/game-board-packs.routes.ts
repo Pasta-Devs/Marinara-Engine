@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Routes: board packs (fight-board art slots, Capability API 1.333)
 //
 // The art fights' boards are drawn with, made in Pixelforge or imported from a file, filed under
@@ -8,7 +7,6 @@
 // built-in `board/props`. Icons (1.338) and portraits (1.338) are packs of their own kind, read the same
 // way: the library's `icons` or `portraits` pack, else the built-in one. Saving, importing and removing are administrative acts behind
 // `requirePrivilegedAccess`.
-// ──────────────────────────────────────────────
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import type { FastifyInstance, FastifyReply } from "fastify";
@@ -30,22 +28,14 @@ import {
   type GameBoardPackRow,
 } from "../services/storage/game-board-packs.storage.js";
 import { notFound } from "../utils/not-found.js";
+import { localId, removalId } from "./game-tile-packs.routes.js";
 
 const BUILT_IN_DIR = fileURLToPath(new URL("../assets/board-packs/", import.meta.url));
-const LOCAL = "local/";
 /** A pack saved from the maker is no larger than a share file can be. */
 const SAVE_BODY_LIMIT = BOARD_PACK_MAX_BYTES + 16_384;
 /** A share file sent as text. */
 const IMPORT_BODY_LIMIT = BOARD_PACK_MAX_BYTES * 2 + 16_384;
 
-/** Where a saved pack is filed: under `local/` by its own name, whatever namespace it came with
- *  (`board/forest` edited in the maker is filed as `local/forest`), as a pack's id has one at most. */
-const localId = (id: string) => {
-  const filed = `${LOCAL}${id.slice(id.indexOf("/") + 1)}`;
-  return filed.length <= 80 ? filed : null;
-};
-/** The pack a removal names: an id without a namespace is a library one, as it was filed. */
-const removalId = (id: string) => (id.includes("/") ? id : `${LOCAL}${id}`);
 const packIdSchema = z.string().min(1).max(80);
 
 /** A stored row read back as a pack, under the id it is filed by. */
@@ -121,7 +111,7 @@ export async function gameBoardPacksRoutes(app: FastifyInstance) {
   const refuse = (reply: FastifyReply, issues: string[]) =>
     reply.status(400).send({ error: `The board pack is not usable: ${issues.slice(0, 5).join("; ")}` });
 
-  // ── GET /api/game-tile-packs/boards/for?pack=&environment= ── what a board is drawn with: its pack
+  // GET /api/game-tile-packs/boards/for?pack=&environment= — what a board is drawn with: its pack
   // (the one it names, else its environment's), and the props pack; either may be none.
   app.get("/for", async (req) => {
     const { pack, environment } = z
@@ -137,14 +127,14 @@ export async function gameBoardPacksRoutes(app: FastifyInstance) {
     return { board, props };
   });
 
-  // ── GET /api/game-tile-packs/boards/art?kind=icons|portraits ── the game's icons (1.338) or portraits
+  // GET /api/game-tile-packs/boards/art?kind=icons|portraits — the game's icons (1.338) or portraits
   // (1.338): the library's pack of that kind, else the built-in `board/<kind>`; none draws as today.
   app.get("/art", async (req) => {
     const { kind } = z.object({ kind: z.enum(ART_PACK_KINDS) }).parse(req.query);
     return { pack: await forEnvironment(kind) };
   });
 
-  // ── GET /api/game-tile-packs/boards/library ── the stored packs.
+  // GET /api/game-tile-packs/boards/library — the stored packs.
   app.get("/library", async () => ({
     packs: (await store.latest()).map((row) => ({
       id: row.packId,
@@ -154,7 +144,7 @@ export async function gameBoardPacksRoutes(app: FastifyInstance) {
     })),
   }));
 
-  // ── GET /api/game-tile-packs/boards/pack?id= ── a stored pack's latest version, or a built-in one.
+  // GET /api/game-tile-packs/boards/pack?id= — a stored pack's latest version, or a built-in one.
   app.get("/pack", async (req, reply) => {
     const { id } = z.object({ id: packIdSchema }).parse(req.query);
     const pack = await byId(id);
@@ -162,21 +152,21 @@ export async function gameBoardPacksRoutes(app: FastifyInstance) {
     return { pack };
   });
 
-  // ── POST /api/game-tile-packs/boards ── a pack saved from the maker.
+  // POST /api/game-tile-packs/boards — a pack saved from the maker.
   app.post("/", { bodyLimit: SAVE_BODY_LIMIT }, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Board pack save" })) return;
     const read = parseBoardPack(z.object({ pack: z.unknown().optional() }).parse(req.body).pack);
     return read.ok ? save(reply, read.pack, read.notes) : refuse(reply, read.issues);
   });
 
-  // ── POST /api/game-tile-packs/boards/import ── a share file.
+  // POST /api/game-tile-packs/boards/import — a share file.
   app.post("/import", { bodyLimit: IMPORT_BODY_LIMIT }, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Board pack import" })) return;
     const read = parseBoardPack(z.object({ definition: z.string().min(1) }).parse(req.body).definition);
     return read.ok ? save(reply, read.pack, read.notes) : refuse(reply, read.issues);
   });
 
-  // ── DELETE /api/game-tile-packs/boards?id= ── every version.
+  // DELETE /api/game-tile-packs/boards?id= — every version.
   app.delete("/", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Board pack removal" })) return;
     const { id } = z.object({ id: packIdSchema }).parse(req.query);

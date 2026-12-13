@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar agents: per-owner storage (lane: base)
-// ──────────────────────────────────────────────
 // Layout, one folder per character or persona:
 //   DATA_DIR/avatar-models/<ownerType>/<ownerId>/avatar.json      AvatarConfig v1 (avatarConfigSchema)
 //   DATA_DIR/avatar-models/<ownerType>/<ownerId>/pngtuber/*.png    PNGTuber layers (imported or generated)
@@ -12,7 +10,6 @@
 // Import routes and generation call only these functions, so every write goes through one per-owner
 // queue and every path through one containment check. Backups cover the folder (BACKUP_DIRS), and
 // deleting a character or persona removes its folder.
-import { randomUUID } from "node:crypto";
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -37,9 +34,10 @@ import {
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { resolveInside } from "../../utils/security.js";
 
-export const AVATAR_MODELS_DIR = join(DATA_DIR, "avatar-models");
+export const AVATAR_MODELS_DIR = dataPath(DATA_DIR, "avatarModels");
 
 /** The global upload cap (MAX_UPLOAD_BYTES in app.ts). Avatar imports add no lower limit: archive
  *  entries are read with this as their bound, and only dishonest archives are refused. */
@@ -79,7 +77,7 @@ export function resolveAvatarFile(owner: AvatarOwnerRef, path: AvatarFilePath): 
   return resolveInside(dir, kind, name);
 }
 
-// ── Per-owner queue ──
+// Per-owner queue
 
 const ownerQueues = new Map<string, Promise<unknown>>();
 
@@ -95,7 +93,7 @@ function withOwnerLock<T>(owner: AvatarOwnerRef, task: () => Promise<T>): Promis
   return run;
 }
 
-// ── Files ──
+// Files
 
 function isMissing(error: unknown): boolean {
   const code = (error as NodeJS.ErrnoException | null)?.code;
@@ -117,7 +115,7 @@ async function writeFilesAtomic(writes: readonly PendingWrite[]) {
   try {
     for (const { target, dir, name, bytes } of writes) {
       await mkdir(dir, { recursive: true });
-      const temporary = join(dir, `.${name}.${randomUUID()}.tmp`);
+      const temporary = join(dir, `.${name}.${crypto.randomUUID()}.tmp`);
       staged.push({ temporary, target });
       await writeFile(temporary, bytes);
     }
@@ -198,7 +196,7 @@ async function removeUnreferencedFiles(owner: AvatarOwnerRef, kind: AvatarKind, 
   }
 }
 
-// ── avatar.json ──
+// avatar.json
 
 function configPath(owner: AvatarOwnerRef): string {
   return join(avatarOwnerDir(owner), AVATAR_CONFIG_FILENAME);

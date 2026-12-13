@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Shared Modal: Unified Import / Export Choice + Folder-Aware Export Picker
-// ──────────────────────────────────────────────
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, Download, Upload, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";

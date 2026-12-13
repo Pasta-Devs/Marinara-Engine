@@ -5,20 +5,18 @@ import {
   type WorldLoot,
   type WorldLootRarity,
 } from "@marinara-engine/shared";
-// ──────────────────────────────────────────────
 // Game: native loot
 //
 // Weighted random loot, no model needed: the difficulty sets how rare a drop is, and the setting's own
-// loot words say what it is (worldgen W6a: the kit's, its genre's starter kit's, or words that belong
+// loot words say what it is (the kit's, its genre's starter kit's, or words that belong
 // to no setting; `worldLootWords`). Only names reach the bags.
-// ──────────────────────────────────────────────
 
 export interface LootDrop {
   item: { name: string; rarity: WorldLootRarity };
   quantity: number;
 }
 
-// ── Rarity Weights by Difficulty ──
+// Rarity Weights by Difficulty
 
 const RARITY_WEIGHTS: Record<string, Record<WorldLootRarity, number>> = {
   casual: { common: 50, uncommon: 30, rare: 15, epic: 4, legendary: 1 },

@@ -99,7 +99,7 @@ export function copyRulesetSheetForGame(definition: RulesetDefinition, stored: u
   };
 }
 
-// ── Migrations (Capability API 1.77) ──
+// Migrations (Capability API 1.77)
 //
 // A ruleset that moves a sheet's values to new ids says how in `sheet.migrations`, and every read of a
 // stored sheet applies them here: a pure function, so nothing is written by reading and a rewind, a
@@ -1020,7 +1020,7 @@ export function isRulesetTextHidden(
   return value === hide.equals;
 }
 
-// ── Checks ──
+// Checks
 
 /** A skill or save also carries the ability it normally rolls with, and the one a `with=` asked
  *  for instead, so the modifier can swap the first for the second without re-reading the sheet. */
@@ -1196,7 +1196,7 @@ export function matchRulesetCheckTarget(
   }
   const ability = sheet.abilities.find((entry) => names(entry).includes(base));
   // Nothing on the sheet by that name, but rolled with an ability: a tool or a kit, "Leatherworker's
-  // tools" with Dexterity, is that ability's check (laptop room playtest 2026-10-30: it rolled +0).
+  // tools" with Dexterity, is that ability's check (it rolled +0).
   if (!ability) return override ? { type: "ability", id: override, label: requested.trim().slice(0, 100) } : null;
   const resolution = definition.resolution;
   const pairs = resolution.kind === "dice-pool" && resolution.pool.abilityPlusAbility === true;

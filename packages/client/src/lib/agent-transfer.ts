@@ -1,4 +1,5 @@
 import {
+  isJsonRecord,
   BUILT_IN_AGENTS,
   DEFAULT_AGENT_TOOLS,
   getDefaultAgentPrompt,
@@ -124,10 +125,6 @@ export function sanitizeAgentSettingsForImport(settings: Record<string, unknown>
   const sanitized = sanitizeAgentSettingsForTransfer(settings);
   delete sanitized.enabledTools;
   return sanitized;
-}
-
-function isJsonRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 function parseAgentSettings(value: unknown): Record<string, unknown> {

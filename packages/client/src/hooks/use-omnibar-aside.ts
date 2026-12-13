@@ -26,7 +26,7 @@ export interface OmnibarAsideState {
   status: OmnibarAsideStatus;
   /** The answer so far. Streams. */
   answer: string;
-  /** Present only when status is "error". Plain, and never a toast (R24). */
+  /** Present only when status is "error". Plain, and never a toast. */
   error: string | null;
   /** The query this answer belongs to, so a stale answer is never shown. */
   query: string;
@@ -53,10 +53,10 @@ const IDLE: OmnibarAsideState = { status: "idle", answer: "", error: null, query
 /**
  * The cheap answer beside the omnibar list.
  *
- * It fires only when the deterministic list has already given up (R10) and the
- * input has been idle for the delay (R23), and it sends a payload built for an
- * unasked call - no memories, no field contents (R22). The list is never blocked
- * on it and never degraded by its failure (R2, R24).
+ * It fires only when the deterministic list has already given up and the
+ * input has been idle for the delay, and it sends a payload built for an
+ * unasked call - no memories, no field contents. The list is never blocked
+ * on it and never degraded by its failure (R2).
  */
 export function useOmnibarAside(params: {
   /** The connection that answers, already resolved (never the "same as Mari" sentinel). */
@@ -86,7 +86,7 @@ export function useOmnibarAside(params: {
   const localModelDownloaded = useSidecarStore((state) => state.modelDownloaded);
   const tier: OmnibarAsideState["tier"] = connectionId === LOCAL_SIDECAR_CONNECTION_ID ? "local" : "remote";
   // Without a downloaded local model every unasked call would only fail, so the
-  // aside offers the setup instead of calling (R24: never a failure per query).
+  // aside offers the setup instead of calling (never a failure per query).
   const available = tier === "remote" || localModelDownloaded;
   const ready = enabled && deadEnd && trimmed.length >= MIN_QUERY_LENGTH;
 

@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Music DJ: the folder on the server device that Custom mode plays from (#8901)
 //
 // Three places can hold it, and the first one set wins:
@@ -11,7 +10,6 @@
 // (chat metadata `customMusicGameAssetsFolder`), else the default (Music DJ settings `customMusicFolder`).
 // Older chats hold a `customMusicFolder` in their metadata that only copied the default and was never
 // used, so it is not read: those chats keep following the default.
-// ──────────────────────────────────────────────
 
 import { parseAgentSettingsRecord } from "../types/agent.js";
 

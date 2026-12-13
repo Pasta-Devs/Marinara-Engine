@@ -3,7 +3,7 @@ import { isImpassable } from "../tactical-combat/math.js";
 import type { TacticalGrid } from "../tactical-combat/types.js";
 
 /**
- * Where the Game Master starts somebody (2026-10-24, Alyssa): every opponent, and a party member only
+ * Where the Game Master starts somebody: every opponent, and a party member only
  * where the story put them (the wizard who walked into the cavern first stands at the front when the
  * goblins spring). Said from the combatant's own side:
  *
@@ -84,7 +84,7 @@ function nearestOpen(target: Cell, open: Set<string>, held: Set<string>): Cell |
 }
 
 /**
- * The placements with each opponent at home in water begun in it (laptop 2026-10-30: four reef sharks
+ * The placements with each opponent at home in water begun in it (four reef sharks
  * "in the deep water" stood on the plains and bit from there): one that swims at least as fast as it
  * walks and does not fly starts in the free water cell nearest where it was put, when the board has
  * one. The party, and everybody else, stays where they are.
@@ -98,7 +98,7 @@ export function rulesetWaterStarts(
   if (!grid.tiles.some((row, y) => row.some((_, x) => wet(x, y)))) return placements;
   const next = { ...placements };
   const spanOf = (id: string) => Math.max(1, Math.min(6, swimmers.find((one) => one.id === id)?.span ?? 1));
-  // Every cell somebody stands on, a large one's whole square (laptop 2026-10-30: Large crocodiles
+  // Every cell somebody stands on, a large one's whole square (Large crocodiles
   // were left on the shore).
   const footprint = (at: Cell, span: number) =>
     Array.from({ length: span * span }, (_, i) => ({ x: at.x + (i % span), y: at.y + Math.floor(i / span) }));
@@ -157,7 +157,7 @@ export function rulesetStartPlacements(
   const back = Math.max(3, Math.round(span * 0.15));
   const wide = Math.max(4, Math.round(span * 0.1));
   // A flank each kind keeps: the second kind takes the other one, the third the first again. The only
-  // kind sent to the flanks, more than one of it, is split between both (laptop pass 8 2026-10-26: four
+  // kind sent to the flanks, more than one of it, is split between both (four
   // zombies sent to the flanks bunched on one side), the first half on its own flank and the rest on the
   // other.
   const flanks = new Map<string, number>();
@@ -216,7 +216,7 @@ export function rulesetStartPlacements(
               ? { x: own.x + d.x * 5, y: own.y + d.y * 5 }
               : place === "flank"
                 ? // Off to its side, and held back as far toward its own side where the
-                  // sides stand apart (laptop interim 2026-10-26: on a defense board, flanking skeletons
+                  // sides stand apart (on a defense board, flanking skeletons
                   // began two cells from a hero); in an ambush's ring, straight out to the side.
                   {
                     x: other.x + side.x * wide * sign - (apart ? d.x * Math.max(back, wide) : 0),
@@ -227,12 +227,12 @@ export function rulesetStartPlacements(
                   : place === "among"
                     ? other
                     : null;
-      // One on a flank starts out of the other side's reach (laptop pass 8 2026-10-26: a zombie began
+      // One on a flank starts out of the other side's reach (a zombie began
       // beside a hero), well back where the sides stand apart and a step clear of it in a ring (laptop
       // 0706 Party B: bandits sent round both flanks began beside the party's line).
-      // So does one sent behind the other side, a step clear of its back (laptop e8bd 2026-10-26: a wolf
+      // So does one sent behind the other side, a step clear of its back (a wolf
       // sent "behind" a party standing in defense began beside two heroes, with no ambush in the scene), and
-      // one at its rear; one at its front is out of the other side's reach (laptop v3b 2026-10-26: a
+      // one at its rear; one at its front is out of the other side's reach (a
       // hero started "rear" in a skirmish began beside three husks, two of them started "front").
       if (target)
         move(
@@ -270,15 +270,14 @@ export function rulesetStartPlacements(
     if (!role || !from) continue;
     const ranged = role === "marksman" || role === "spellcaster" || role === "supporter" || role === "controller";
     const by = ranged ? -2 : role === "bruiser" || role === "bulwark" ? 1 : 0;
-    // One that fights from afar begins out of the other side's reach where the board leaves room (laptop
-    // level-4 pass 2026-10-26: two goblin archers began beside the wizard).
+    // One that fights from afar begins out of the other side's reach where the board leaves room (two goblin archers began beside the wizard).
     if (by !== 0) move(one, { x: from.x + d.x * by, y: from.y + d.y * by }, ranged ? 1 : 0);
   }
   return out;
 }
 
 /**
- * Where the player may set their own down before the fight begins (2026-10-24): an open cell the
+ * Where the player may set their own down before the fight begins: an open cell the
  * fight reaches within two of where their side lines up, and not within two of an opponent.
  */
 export function rulesetDeployCells(

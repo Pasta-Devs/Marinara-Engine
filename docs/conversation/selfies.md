@@ -47,6 +47,7 @@ Type `/selfie` in the message box, or click **Selfie** in the chat's **Gallery**
    - `/selfie at the beach`: the first character in the chat, at the beach.
    - `/selfie Emma at the beach`: the character Emma. A first name works when only one character has it. Otherwise, type the full name.
    - `/selfie me in the rain`: your persona. `myself` and your persona's name work too.
+   - `/selfie Emma with="James, me" at the beach`: a group selfie. Emma takes it, and James and you are in it. `with=` comes after the name and takes up to 6 people, written the way a name is: a full name, a first name only one character has, or `me`.
 2. Click **Send**, or press <kbd>Enter</kbd> if **Send on Enter** is on for your chat mode.
 3. If **Expose media prompts before sending** is on (**Settings → Generations → Overall Generations**), review or edit the prompt and click **Generate**. Canceling sends no request.
 
@@ -55,6 +56,10 @@ The selfie arrives as a new message from whoever is in it, and it is saved in th
 The model that writes the picture's prompt also adds one plain sentence about what the picture shows. Click the picture to read it above the prompt. Later replies read that sentence instead of the prompt. If **Image captioning** is on, they read the captioning model's description instead. A model that skips the sentence leaves the picture without one, and later replies read the start of the prompt.
 
 The model that writes the picture description reads the latest messages of the chat, as many as Illustrator reads for a picture (its **Agent Budget**). What you type after the name comes last, so it steers the picture. Ask for a group selfie, such as `/selfie me group selfie with everyone`, to have every character in it. Yours includes you.
+
+The **Selfie** row in the plus menu opens a form for the same thing. Under **Who's in it**, pick any number of characters and **Me**. The first one you pick sends the selfie, and the others are in it. The form shows the line it runs as `/selfie "Emma" with="James, me"`. A character whose name has a comma or a quote mark in it can send the selfie when picked first, but can't be one of the others, because the `with="..."` list couldn't write it; the form says so. Naming the sender again in `with=` adds no one.
+
+A group selfie is posted by the one who took it. The model that writes the picture is told who else is in it, and each of them is drawn from their own appearance and reference picture, as the **Send Avatar References** and **Attach Card Appearance** settings say. Their **Negative tags** are left out. Later replies see a note such as `[Emma sent a selfie with James and Fel: …]`.
 
 A name never matches by part of a word. In `/selfie a cozy morning`, the whole text describes the picture. To make sure a name is read as a name, put it in quotes: `/selfie "Emma Frost" waving`.
 
@@ -71,6 +76,8 @@ If it did not work: if the picture is made but cannot be posted, it stays in the
 ## How characters send selfies
 
 A character decides on its own when to send a selfie. You do not type anything. Marinara generates the picture and posts it, and later replies see a short note of what it showed.
+
+In a group chat with **Character Exchanges** on (**Chat Settings → Autonomous Messaging**), a character can also take a selfie together with other characters of the chat. They are named in the tag, and the picture shows all of them. With **Character Exchanges** off, or for a name that is no character of this chat, the selfie shows only the character who sent it, and so does a character's own request for a "group selfie with everyone"; that wording keeps meaning the whole chat when you ask by hand.
 
 If it did not work: when you see the literal text `[selfie...]` in a message, check that the chat is in Conversation Mode, **Commands** and **Selfies** are on, **Generated Selfies** is on and **Selfie model** is set. If generation starts but fails, read the error about the image account.
 
@@ -122,6 +129,12 @@ Characters ask for a selfie with a tag in their reply. You never type it. It loo
 ```
 
 `[selfie: "standing beside the river"]` and `[selfie: standing beside the river]` also work, in any letter case. Marinara removes the tag and posts the picture.
+
+With **Character Exchanges** on, a tag can name the others in it, with `context` before or after:
+
+```text
+[selfie: with="Starfire, Raven" context="the three of us on the rooftop"]
+```
 
 ## Related guides
 

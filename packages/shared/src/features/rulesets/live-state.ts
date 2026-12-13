@@ -121,11 +121,10 @@ export interface RulesetLiveState {
    *  in it until it ends: a druid's Wild Shape. */
   shaped?: RulesetLiveShaped;
   /** Down at no health and stable, by the ruleset's dying rule: stabilised in a fight, or in the story
-   *  by its dying successes. The next fight starts them stable rather than dying again (cheap-GM
-   *  playtest 2026-10-26: a hero stabilised in the story rolled death saves again in the next fight).
+   *  by its dying successes. The next fight starts them stable rather than dying again (a hero stabilised in the story rolled death saves again in the next fight).
    *  Read only while their health is at none. */
   stable?: true;
-  /** When each rest was last taken, by rest id (laptop playtest 2026-10-26: two long rests written in
+  /** When each rest was last taken, by rest id (two long rests written in
    *  back-to-back turns both gave everything back). A second of one kind is refused in that reply and
    *  the next, and with no time passed on the game's clock since. */
   rested?: Record<string, RulesetLiveRested>;
@@ -335,7 +334,7 @@ export const rulesetLiveStatesSchema = boundedRecord(
   }
 });
 
-// ── What a sheet's live pools are ──
+// What a sheet's live pools are
 
 export interface RulesetLivePoolSpec {
   key: string;
@@ -442,7 +441,7 @@ export function listRulesetLivePools(
   return pools;
 }
 
-// ── Reading stored state ──
+// Reading stored state
 
 /** A wound track as it stands. Present on a resolved track only when the definition gave it
  *  `levels` or `boxes`; a plain track has none of this and behaves exactly as it always has. */
@@ -501,7 +500,7 @@ export interface ResolvedRulesetLive {
   progress?: Readonly<Record<string, number>>;
 }
 
-// ── Wound tracks ──
+// Wound tracks
 //
 // The rules, written down here because a vague implementation produces the wrong track:
 //
@@ -1357,7 +1356,7 @@ function evaluateSheetLive(
   });
 }
 
-// ── Commands ──
+// Commands
 
 export type RulesetAdvanceOp =
   | { op: "advance"; field: string; to?: string | number; by?: number }
@@ -1492,7 +1491,7 @@ export type RulesetSheetRefusal =
   /** A heal its holder's conditions keep off (1.261): a diseased giant rat's bite. */
   | "cannot-heal"
   /** A pool only a rest gives back, restored by a bare command with no rest that gives it back
-   *  (laptop 2026-10-26: a cleric's spell slots back on a short rest that restores none). */
+   *  (a cleric's spell slots back on a short rest that restores none). */
   | "rest-only"
   /** A use as a ritual (1.807) of a row its list's `ritual` column does not tick. */
   | "not-ritual"
@@ -1500,11 +1499,10 @@ export type RulesetSheetRefusal =
   | `not-prepared: ${string}`
   /** A prepare past what the sheet's builder lets it hold prepared, and how many that is. */
   | `too-many-prepared: ${string}`
-  /** Dying failures written up by hand outside a fight: only a roll or a blow while down marks them
-   *  (cheap-GM playtest 2026-10-26). */
+  /** Dying failures written up by hand outside a fight: only a roll or a blow while down marks them. */
   | "dying-saves-rolled"
   /** A rest of a kind taken again in the reply that took it or the next, or with no time passed on
-   *  the game's clock since (laptop playtest 2026-10-26: two long rests in back-to-back turns). */
+   *  the game's clock since (two long rests in back-to-back turns). */
   | "rested-already"
   | "malformed";
 
@@ -1606,7 +1604,7 @@ function poolLevelName(text: string): { level: number; words: string[]; saysLeve
 
 /**
  * A numbered pool named by its number and a word of its family, however the words around them are
- * written (cheap-GM playtest 2026-10-26: `pool="spell_slots_2"` for the pool "2nd-level slots" was
+ * written (`pool="spell_slots_2"` for the pool "2nd-level slots" was
  * refused, so Invisibility and Pass without Trace cost nothing). A name that only says its level
  * ("level 2") finds it too. Used only where one pool alone fits.
  */
@@ -2157,8 +2155,7 @@ export function applyRulesetSheetOp(
     const shape = next.shaped;
     if (wanted && shape && (sameName(shape.entry, wanted) || sameName(shape.as, wanted))) {
       delete next.shaped;
-      // And what held them in it: a condition that is a shape, as a fight ends it (cloud probes
-      // 2026-10-25: Wild Shape stayed on the sheet after it was dismissed).
+      // And what held them in it: a condition that is a shape, as a fight ends it (Wild Shape stayed on the sheet after it was dismissed).
       const shapes = new Set(
         (definition.combat?.conditions ?? []).flatMap((entry) => (entry.shape ? [entry.condition] : [])),
       );
@@ -2606,7 +2603,7 @@ function definitionTrackDefault(definition: RulesetDefinition, id: string): numb
   return definition.sheet.live.tracks.find((track) => track.id === id)?.default;
 }
 
-// ── The `use` command ──
+// The `use` command
 //
 // What a character uses is a row they picked from a catalog, so what it costs is that entry's own
 // `mechanics.cost` plus one from every list-row pool the same entry wrote (a trick's uses, a class
@@ -2912,7 +2909,7 @@ export function rulesetUseKeptForm(
       : "";
     return { ok: false, reason: `bad-amount: name the form ${entry} takes, as as="Name"${listed}` };
   }
-  // Its kind said after it is not part of its name (laptop 2026-10-26: as="Reef Shark, Beast").
+  // Its kind said after it is not part of its name (as="Reef Shark, Beast").
   const bare = withoutTrailingKind(wanted);
   const match = (name: string) => sameName(name, wanted) || (!!bare && sameName(name, bare));
   const named = offered.find(match) ?? (known ? undefined : wanted);
@@ -2981,8 +2978,7 @@ export function rulesetRowIsRitual(definition: RulesetDefinition, build: Ruleset
  * A pool only a rest gives back, as one sheet holds it: its key and label, and the rests that give it
  * back. Null for health, which heals many ways, for a pool no rest gives back, and for one a rest
  * gives back only a fixed few of, which the story hands out too (a point of luck). A Game Master's
- * bare restore of such a pool is a rest or a feature's use told without its command (laptop
- * 2026-10-26: a cleric's spell slots back on a short rest that restores none of them, and a slot
+ * bare restore of such a pool is a rest or a feature's use told without its command (a cleric's spell slots back on a short rest that restores none of them, and a slot
  * Arcane Recovery gave back with its use left unspent).
  */
 export function rulesetRestOnlyPool(
@@ -3075,7 +3071,7 @@ export function planRulesetUse(
   if (!found.ok) return found;
   const { ref, entry } = found;
   // As a ritual (1.807): only a row its list's `ritual` column ticks, and then it pays none of its
-  // pools, slots or counters; a priced material it still needs (laptop 2026-10-26: a ritual Detect
+  // pools, slots or counters; a priced material it still needs (a ritual Detect
   // Magic spent a slot).
   if (op.ritual && !rulesetRowIsRitual(definition, build, ref)) return { ok: false, reason: "not-ritual" };
 
@@ -3100,7 +3096,7 @@ export function planRulesetUse(
   const terms = op.ritual ? [] : borrowed ? borrowed.cost : (entry.mechanics?.cost ?? []);
   let costs: Array<{ pool: string; amount: number }> = [...terms];
   // The entry's own counter named as its pool asks for nothing different: it is spent as it always is
-  // (laptop 2026-10-25: a Game Master's Wild Shape refused for naming its uses).
+  // (a Game Master's Wild Shape refused for naming its uses).
   const paidAnyway = (named: string) =>
     resolved.pools.some((pool) => !!pool.listId && sameName(pool.label, named) && sameName(pool.label, entry.label));
   if (op.pool !== undefined && !paidAnyway(op.pool.trim())) {
@@ -3495,7 +3491,7 @@ function rulesetSpendRestDice(
     left -= taken;
   }
   // What each healed pool lacks of its maximum: dice spent only while there is some, and no more of
-  // them than it takes to fill it (cheap-GM playtest 2026-10-26: a party short rest with two dice
+  // them than it takes to fill it (a party short rest with two dice
   // spent them on characters already at full health).
   const lacking = new Map<string, number>();
   for (const entry of entries) {

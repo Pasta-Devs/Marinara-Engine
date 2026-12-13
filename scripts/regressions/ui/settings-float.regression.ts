@@ -245,7 +245,7 @@ stored.set(
 await useUIStore.persist.rehydrate();
 assert.deepEqual(settings(), { presentation: "float", rect: null, zone: null, dockWidth: 300 });
 
-// #10065 (Ylli): a window put away on its top-bar button goes back to the sidebar presentation, closed, whatever it was
+// #10065: a window put away on its top-bar button goes back to the sidebar presentation, closed, whatever it was
 // before, and leaves the sidebar showing what it showed.
 {
   useUIStore.getState().setPanelFloatPlace("presets", { left: 900, top: 20, width: 600, height: 500 }, null);

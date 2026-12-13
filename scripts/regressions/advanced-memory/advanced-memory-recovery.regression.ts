@@ -1,14 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { test } from "node:test";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const directory = mkdtempSync(join(tmpdir(), "marinara-memory-recovery-"));
-process.env.DATA_DIR = directory;
-process.env.FILE_STORAGE_DIR = join(directory, "storage");
+const store = makeTempStore("memory-recovery");
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = "silent";
 process.env.MARINARA_LITE = "true";
@@ -17,10 +13,8 @@ const summaryRequests: string[] = [];
 let modelCalls = 0;
 let helperAudience: string[] | "all" = [" Maukie "];
 let helperFinishReason = "stop";
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw);
   response.setHeader("content-type", "application/json");
   if (request.url?.endsWith("/embeddings")) {
     response.end(
@@ -90,15 +84,12 @@ try {
     await db
       .insert(characters)
       .values({ id, data: JSON.stringify({ name }), createdAt: "2026-01-01", updatedAt: "2026-01-01" });
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Recovery fixture",
     provider: "custom",
     model: "fixture",
     apiKey: "fixture",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     maxContext: 65000,
     embeddingModel: "fixture",
   });
@@ -774,7 +765,11 @@ try {
   await test("deleting messages drops the summary entries a branch at the new end would drop", async () => {
     const metadata = async (chatId: string) => {
       const raw = (await chats.getById(chatId))!.metadata;
-      return (typeof raw === "string" ? JSON.parse(raw) : raw) as Record<string, any>;
+      // Summary entries live in their own table (#10629).
+      return {
+        ...(typeof raw === "string" ? JSON.parse(raw) : raw),
+        summaryEntries: await chats.getSummaryEntries(chatId),
+      } as Record<string, any>;
     };
     const entryIds = async (chatId: string) =>
       ((await metadata(chatId)).summaryEntries as { id: string }[]).map((entry) => entry.id);
@@ -839,10 +834,14 @@ try {
       sourceMode: "range",
       messageIds: messages.slice(from, to).map((message) => message.id),
     });
-    await chats.patchMetadata(rewound.id, (fresh) => ({
-      summaryEntries: [covering("first", 0, 2), covering("second", 2, 5)],
-      advancedMemoryState: { ...(fresh.advancedMemoryState as object), constantSummarySceneIds: handled },
-    }));
+    await chats.patchMetadata(
+      rewound.id,
+      (fresh) => ({
+        summaryEntries: [covering("first", 0, 2), covering("second", 2, 5)],
+        advancedMemoryState: { ...(fresh.advancedMemoryState as object), constantSummarySceneIds: handled },
+      }),
+      { withSummaryEntries: true },
+    );
     const cut = await app.inject({
       method: "POST",
       url: `/api/chats/${rewound.id}/messages/bulk-delete`,
@@ -1102,8 +1101,7 @@ try {
   });
 } finally {
   await app.close();
-  provider.closeAllConnections();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
+  await provider.close();
   await db._fileStore.close();
-  rmSync(directory, { recursive: true, force: true });
+  await store.remove();
 }

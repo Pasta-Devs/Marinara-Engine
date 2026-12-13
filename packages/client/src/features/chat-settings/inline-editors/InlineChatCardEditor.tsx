@@ -153,7 +153,7 @@ export function InlineChatCardEditor({
   onFlushChange,
 }: InlineChatCardEditorProps) {
   const { t } = useTranslation();
-  // The card's library decides how it is edited (#10015, D4c): a chat persona moved to Characters saves through the
+  // The card's library decides how it is edited (#10015): a chat persona moved to Characters saves through the
   // character routes, which the persona routes would refuse. Until the card loads, nothing is edited.
   const cardQuery = useCharacter(entityId);
   const cardLibrary = (cardQuery.data as { library?: unknown } | undefined)?.library;

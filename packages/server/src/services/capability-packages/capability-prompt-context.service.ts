@@ -1,11 +1,9 @@
 import { currentRoomGeneration } from "../multiplayer/generation-policy.js";
-// ──────────────────────────────────────────────
 // Capability prompt-context registry — gives the `prompt-context` permission its mechanism.
 //
 // A contributor is called ONCE per generation with a read-only view of the chat and returns the text to
 // append, or null for nothing this turn. It must not mutate anything, and a throw is swallowed by the
 // collector. It may also declare which built-in game systems it replaces; undeclared stays built-in.
-// ──────────────────────────────────────────────
 
 import { logRateLimited } from "../../lib/log-rate-limit.js";
 
@@ -147,7 +145,7 @@ export function resolveContributorTimeout(requested: unknown): number {
 export function withDeadline<T>(value: Promise<T> | T, label: string, timeoutMs = CONTRIBUTOR_TIMEOUT_MS): Promise<T> {
   const canDefer = value !== null && (typeof value === "object" || typeof value === "function");
   if (!canDefer) return Promise.resolve(value);
-  let timer: NodeJS.Timeout;
+  let timer: ReturnType<typeof setTimeout>;
   return Promise.race([
     Promise.resolve(value),
     new Promise<never>((_resolve, reject) => {

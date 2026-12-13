@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Message action bar: the pinned actions, then More
 //
 // A message hands over every action that applies to it, each under its id from `lib/message-action-pins.ts`. The
@@ -6,7 +5,6 @@
 // ones first, with a grip to reorder them, then the rest. A pin on each row keeps it on the bar or moves it back to
 // More, the way the Home tab menu pins apps (HomeBrowserHub). Each action keeps its own component, so a row opens the
 // same popup (marks, hide from AI, voice) its icon would.
-// ──────────────────────────────────────────────
 import {
   Fragment,
   useEffect,
@@ -232,7 +230,8 @@ function MessageMoreActions({
         zIndex={9998}
         role="dialog"
         aria-label={label}
-        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-[min(26rem,70dvh)] w-[min(19rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-1.5 text-[var(--foreground)]"
+        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-[min(26rem,70dvh)] w-[min(19rem,calc(100vw-1rem))] rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] text-[var(--foreground)]"
+        scrollClassName="overscroll-contain p-1.5"
       >
         <div ref={listRef} data-component="MessageActionBar.More" onClick={(event) => event.stopPropagation()}>
           <MessageActionRowContext.Provider value={row}>

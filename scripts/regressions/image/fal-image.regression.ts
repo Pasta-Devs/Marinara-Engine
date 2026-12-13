@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,6 +7,7 @@ import {
   IMAGE_GENERATION_SOURCES,
   inferImageSource,
 } from "../../../packages/shared/src/constants/model-lists.js";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
 import { connectionsRoutes } from "../../../packages/server/src/routes/connections.routes.js";
 import { createConnectionsStorage } from "../../../packages/server/src/services/storage/connections.storage.js";
@@ -20,10 +20,7 @@ const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
 const requests: { url: string; authorization?: string; body: Record<string, unknown> }[] = [];
 let baseUrl = "";
 let result = "url";
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const raw = Buffer.concat(chunks).toString();
+const provider = await startFakeProvider((request, response, raw) => {
   requests.push({ url: request.url!, authorization: request.headers.authorization, body: raw ? JSON.parse(raw) : {} });
   if (request.url === "/image.png") {
     response.writeHead(200, { "content-type": "image/png" });
@@ -51,10 +48,7 @@ let db:
   | Awaited<ReturnType<typeof import("../../../packages/server/src/db/file-backed-store.js").createFileNativeDB>>
   | undefined;
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
-  baseUrl = `http://127.0.0.1:${address.port}`;
+  baseUrl = provider.origin;
   assert.equal(buildFalImageUrl("https://fal.run"), "https://fal.run/fal-ai/flux/schnell");
   assert.equal(buildFalImageUrl("http://localhost:1234/proxy"), "http://127.0.0.1:1234/proxy/fal-ai/flux/schnell");
   assert.equal(buildFalImageUrl("http://[::1]:1234"), "http://[::1]:1234/fal-ai/flux/schnell");
@@ -149,8 +143,7 @@ try {
   assert.match(missingKey.json().message, /requires an API key/);
 } finally {
   await app.close();
-  provider.closeAllConnections();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
+  await provider.close();
   await db?._fileStore.close();
   if (previousDirectory === undefined) delete process.env.FILE_STORAGE_DIR;
   else process.env.FILE_STORAGE_DIR = previousDirectory;

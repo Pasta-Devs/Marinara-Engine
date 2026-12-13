@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Engine-wide Image reading prompt, request and limits (server app setting)
-// ──────────────────────────────────────────────
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toastError } from "../lib/error-text";
 import { IMAGE_READING_SETTINGS_KEY, type ImageReadingSettings } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
 import { translate } from "../localization/i18n";
@@ -28,7 +26,6 @@ export function useSetImageReadingSettings() {
       // Refetch too, so a read that started before the save can't put the old values back.
       return qc.invalidateQueries({ queryKey: KEY });
     },
-    onError: (error) =>
-      toast.error(error instanceof Error ? error.message : translate("connections.defaults.saveFailed")),
+    onError: (error) => toastError(error, translate("connections.defaults.saveFailed")),
   });
 }

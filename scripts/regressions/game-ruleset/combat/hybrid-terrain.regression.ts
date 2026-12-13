@@ -77,7 +77,7 @@ assert.equal(
   false,
   "barriers must be impassable landmark terrain",
 );
-// What is good of a bad brief is kept (laptop interim 2026-10-26: a forest barrier threw away a defense
+// What is good of a bad brief is kept (a forest barrier threw away a defense
 // board's whole brief): its size, outline and good features, a barrier of passable terrain a wall.
 assert.deepEqual(
   salvageTacticalBattlefieldBrief({

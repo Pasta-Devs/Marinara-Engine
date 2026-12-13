@@ -1,9 +1,13 @@
-// ──────────────────────────────────────────────
-// Zustand Store: UI Slice
-// ──────────────────────────────────────────────
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { generateClientId } from "../lib/utils";
+import {
+  DEFAULT_COMPOSER_MENU_PINS,
+  normalizeComposerMenuPins,
+  type ComposerMenuMode,
+  type ComposerMenuModePins,
+  type ComposerMenuPins,
+} from "../lib/composer-menu-pins";
 import {
   DEFAULT_MESSAGE_ACTION_PINS,
   normalizeMessageActionPins,
@@ -881,11 +885,11 @@ export interface UIState {
   /** Transient: the unsaved draft layered over `uiStyleOverrides` while editing. */
   uiStylePreview: { target: UiStyleTargetId; override: UiStyleOverride | null } | null;
   mariPanelSortMode: MariPanelSortMode;
-  /** The omnibar aside may answer a dead-end query without being asked (R3/R10). */
+  /** The omnibar aside may answer a dead-end query without being asked. */
   omnibarAsideEnabled: boolean;
-  /** False until the aside has answered once and explained itself in place (R19). */
+  /** False until the aside has answered once and explained itself in place. */
   omnibarAsideDisclosed: boolean;
-  /** Idle time after a dead-end query before the aside calls a model (R23). */
+  /** Idle time after a dead-end query before the aside calls a model. */
   omnibarAsideDelayMs: number;
   mariEditViewMode: MariEditViewMode;
   /** Desktop: Prof. Mari floats as a movable window with no backdrop instead of the centred one (#9818). */
@@ -951,7 +955,7 @@ export interface UIState {
   omnibarWindowHeightRem: number | null;
   /** One complete appearance, shared by every Professor Mari surface. */
   mariAppearancePackId: string;
-  /** R12: packs whose play-time rule was met once; the one-time "unlocked" toast has been shown for them. */
+  /** Packs whose play-time rule was met once; the one-time "unlocked" toast has been shown for them. */
   mariUnlockedPackIds: string[];
   /** `mariSeasonKey` of the dated pack window the user picked another pack in; "" follows the dated pack. */
   mariSeasonOptOut: string;
@@ -1145,7 +1149,7 @@ export interface UIState {
   /** Surfaces Back returns to, oldest first. In memory only: never persisted or synced. */
   mainSurfaceHistory: MainSurfaceSnapshot[];
 
-  // ── Settings (persisted) ──
+  // Settings (persisted)
   fontSize: FontSize;
   language: AppLanguage;
   /** Font size for chat messages (px) */
@@ -1329,7 +1333,7 @@ export interface UIState {
   /** A package thread the Home browser should open once: where a scene came from. Not persisted. */
   sceneOriginFocus: ScenePackageOrigin | null;
 
-  // ── Text Appearance ──
+  // Text Appearance
   /** Color for chat message text (empty = theme default) */
   chatFontColor: string;
   /** Default dialogue highlight color for cards without one (empty = theme default) */
@@ -1377,16 +1381,16 @@ export interface UIState {
   /** Text outline/stroke color */
   textStrokeColor: string;
 
-  // ── Visual Theme ──
+  // Visual Theme
   visualTheme: VisualTheme;
 
-  // ── Conversation Gradient (per color-scheme) ──
+  // Conversation Gradient (per color-scheme)
   convoGradient: {
     dark: { from: string; to: string };
     light: { from: string; to: string };
   };
 
-  // ── Sound ──
+  // Sound
   convoNotificationSound: boolean;
   rpNotificationSound: boolean;
   gameNotificationSound: boolean;
@@ -1399,11 +1403,11 @@ export interface UIState {
   generationMobileNotifications: boolean;
   notificationsWhenFocused: boolean;
 
-  // ── Custom Conversation Prompt ──
+  // Custom Conversation Prompt
   /** User's custom default system prompt for new conversations (null = built-in default). */
   customConversationPrompt: string | null;
 
-  // ── Schedule Generation Preferences ──
+  // Schedule Generation Preferences
   /** Free-form user guidance injected into the conversation-mode schedule generation prompt (empty = unset). */
   scheduleGenerationPreferences: string;
   /** IANA timezone used by every Conversation schedule. Defaults to the browser-detected timezone. */
@@ -1413,20 +1417,20 @@ export interface UIState {
   /**
    * Last submitted free-text Game setup fields, so a new game can start from this browser's previous setup. Kept in
    * this browser only: the synced settings are one copy for the whole server, and a New Game wizard opened with goals
-   * typed in another browser (playtest 2026-10-26).
+   * typed in another browser.
    */
   rememberedGameSetupText: GameSetupRememberedText;
 
-  // ── Input ──
+  // Input
   enterToSendRP: boolean;
   enterToSendConvo: boolean;
   enterToSendGame: boolean;
   enterToSendProfessorMari: boolean;
 
-  // ── Roleplay Effects ──
+  // Roleplay Effects
   weatherEffects: boolean;
 
-  // ── Legacy Custom Themes ──
+  // Legacy Custom Themes
   /** Legacy active custom theme id (null = built-in default). Migration only. */
   activeCustomTheme: string | null;
   /** Legacy browser-local custom themes. Migration only. */
@@ -1434,14 +1438,14 @@ export interface UIState {
   /** True once legacy browser-local themes have been migrated to the server. */
   hasMigratedCustomThemesToServer: boolean;
 
-  // ── Onboarding ──
+  // Onboarding
   hasCompletedOnboarding: boolean;
   /** Chat modes whose first-chat help overlay has already been dismissed. */
   chatHelpSeenModes: ChatModeShortcut[];
   /** Removes the chat Help button and suppresses automatic help overlays. */
   chatHelpButtonHidden: boolean;
 
-  // ── Dismissals ──
+  // Dismissals
   linkApiBannerDismissed: boolean;
   /** The one-time Connections upgrade note (accounts, per-chat picks, stars) was dismissed. */
   connectionsUpgradeNoteDismissed: boolean;
@@ -1453,6 +1457,8 @@ export interface UIState {
   starredModelOrder: string[];
   /** Message actions shown on the bar per chat mode, in order; the rest sit under More. Synced. */
   messageActionPins: MessageActionPins;
+  /** The plus menu's rows kept on its top level per chat mode, in order; the rest sit under More. Synced. */
+  composerMenuPins: ComposerMenuPins;
   /** The pane each model picker last showed on this device, by place (#10468): Starred, an account or a folder. */
   switcherPanes: Record<string, SwitcherPaneMemory>;
   /** Model rows show what a model costs ("Included", "2x", "Free"). */
@@ -1468,13 +1474,13 @@ export interface UIState {
   /** The once-only chat window introduction was dismissed across chats and devices. */
   chatWindowIntroDismissed: boolean;
 
-  // ── EchoChamber ──
+  // EchoChamber
   echoChamberOpen: boolean;
   echoChamberSide: EchoChamberSide;
   echoChamberSideByChatId: Record<string, EchoChamberSide>;
   echoChamberSizeByChatId: Record<string, EchoChamberSize>;
 
-  // ── User Status ──
+  // User Status
   /** The user's manually chosen status. Persisted. */
   userStatusManual: UserStatus;
   /** Effective status: matches manual, but auto-flips to "idle" on inactivity */
@@ -1484,7 +1490,7 @@ export interface UIState {
   /** Recent user activity strings shown under the chat sidebar status editor. */
   recentUserActivities: string[];
 
-  // ── Impersonate Settings ──
+  // Impersonate Settings
   /** Custom prompt template for /impersonate (empty = use server default). Persisted. */
   impersonatePromptTemplate: string;
   /** Saved template loaded into the working impersonate prompt, or null for the built-in default. Persisted. */
@@ -1508,11 +1514,11 @@ export interface UIState {
   chatModeShortcutRequest: { mode: ChatModeShortcut; token: number } | null;
   omnibarOpen: boolean;
   /**
-   * Transient (Q2): the omnibar's settings view is open; `controlId` names the setting to scroll
+   * Transient: the omnibar's settings view is open; `controlId` names the setting to scroll
    * to and focus. Main Settings, search rows and Mari's links open it through `openOmnibarSettings`.
    */
   omnibarSettings: { controlId: string | null; returnToSettings: boolean } | null;
-  /** Transient: Mari's pane in the omnibar is open and showing her, so her result counts as seen (P3). */
+  /** Transient: Mari's pane in the omnibar is open and showing her, so her result counts as seen. */
   mariPaneVisible: boolean;
 
   // Actions
@@ -1703,7 +1709,7 @@ export interface UIState {
   openPersonaDetail: (id: string, options?: { preservePersonaLibrary?: boolean; initialTab?: string }) => void;
   closePersonaDetail: () => void;
   /**
-   * The open card editor follows the card's library (#10015, D4c): a card filed in the other library swaps to that
+   * The open card editor follows the card's library (#10015): a card filed in the other library swaps to that
    * library's editor in place, with no history entry, so Back doesn't return to an editor that can't hold it.
    */
   routeCardEditorToLibrary: (id: string, library: "character" | "persona") => void;
@@ -1941,6 +1947,7 @@ export interface UIState {
   rememberModelPick: (pick: RecentModelPick) => void;
   setStarredModelOrder: (keys: string[]) => void;
   setMessageActionPins: (mode: MessageActionMode, ids: string[]) => void;
+  setComposerMenuPins: (mode: ComposerMenuMode, pins: ComposerMenuModePins) => void;
   rememberSwitcherPane: (place: string, memory: SwitcherPaneMemory) => void;
   setShowCostBadges: (v: boolean) => void;
   setConnectionsGroupBy: (v: "connection" | "folder") => void;
@@ -2368,6 +2375,7 @@ export function pickSyncedSettings(state: UIState) {
     connectionsCollapsed: state.connectionsCollapsed,
     starredModelOrder: state.starredModelOrder,
     messageActionPins: state.messageActionPins,
+    composerMenuPins: state.composerMenuPins,
     showCostBadges: state.showCostBadges,
     connectionsGroupBy: state.connectionsGroupBy,
     connectionsPanelTab: state.connectionsPanelTab,
@@ -2743,7 +2751,7 @@ function asideReturned(s: UIState): Partial<UIState> {
   if (!aside) return {};
   // Floated again meanwhile (its Float button or a pull): it is already a window.
   if (selectPanelFloat(s, aside.id).presentation !== "sidebar") return { panelAside: null };
-  // Still on the list, it comes back where you had it, open (Ylli, #10141: no closing it for you). Put away meanwhile
+  // Still on the list, it comes back where you had it, open (#10141: no closing it for you). Put away meanwhile
   // (another panel, Chats or a closed sidebar in its place), it stays a closed window: you put it away yourself.
   const inSidebar = selectPanelInSidebar(s, aside.id);
   const back = {
@@ -2752,7 +2760,7 @@ function asideReturned(s: UIState): Partial<UIState> {
     panelAside: null,
   };
   // The sidebar shows something else now: it stays as it is. Still on the list, even after a switch away and back,
-  // the sidebar is cleaned up: it shows what it showed before, or closes (Ylli, #10122).
+  // the sidebar is cleaned up: it shows what it showed before, or closes (#10122).
   if (!inSidebar) return back;
   const { before } = aside;
   // What it showed may float by now; then the sidebar closes instead of showing it twice.
@@ -3024,6 +3032,7 @@ export function pickPersistedUIState(current: UIState) {
     connectionsCollapsed: state.connectionsCollapsed,
     starredModelOrder: state.starredModelOrder,
     messageActionPins: state.messageActionPins,
+    composerMenuPins: state.composerMenuPins,
     // This device only: pickSyncedSettings leaves them out.
     recentModelPicks: state.recentModelPicks,
     switcherPanes: state.switcherPanes,
@@ -3446,6 +3455,7 @@ export const useUIStore = create<UIState>()(
         recentModelPicks: [],
         starredModelOrder: [],
         messageActionPins: normalizeMessageActionPins(DEFAULT_MESSAGE_ACTION_PINS),
+        composerMenuPins: normalizeComposerMenuPins(DEFAULT_COMPOSER_MENU_PINS),
         switcherPanes: {},
         showCostBadges: true,
         connectionsGroupBy: "connection",
@@ -3752,7 +3762,7 @@ export const useUIStore = create<UIState>()(
             const next = { ...s, ...returned };
             // Docked windows (left, right, full) are part of the layout, like the sidebar: Home keeps them, and the
             // library that was in the sidebar for the editor Home closed. Closing it under its flight back left a
-            // window drawn that took no clicks (Ylli).
+            // window drawn that took no clicks.
             const panelFloatOpen: UIState["panelFloatOpen"] = {};
             for (const id of FLOAT_PANEL_IDS) {
               const float = selectPanelFloat(next, id);
@@ -4180,7 +4190,7 @@ export const useUIStore = create<UIState>()(
             },
           })),
         setOmnibarOpen: (open) => {
-          // K6: mark the start of every real open (any trigger routes through
+          // Mark the start of every real open (any trigger routes through
           // here) so the first-result-paint effect can measure against it.
           if (open && !get().omnibarOpen && get().debugMode) markOmnibarOpenStart();
           set(open ? { omnibarOpen: true } : { omnibarOpen: false, omnibarSettings: null, mariFieldDraft: null });
@@ -4661,6 +4671,10 @@ export const useUIStore = create<UIState>()(
         setMessageActionPins: (mode, ids) =>
           set((state) => ({
             messageActionPins: normalizeMessageActionPins({ ...state.messageActionPins, [mode]: ids }),
+          })),
+        setComposerMenuPins: (mode, pins) =>
+          set((state) => ({
+            composerMenuPins: normalizeComposerMenuPins({ ...state.composerMenuPins, [mode]: pins }),
           })),
         rememberSwitcherPane: (place, memory) =>
           set((state) => ({ switcherPanes: { ...state.switcherPanes, [place]: memory } })),
@@ -5251,6 +5265,8 @@ export const useUIStore = create<UIState>()(
         if (version <= 104) {
           Object.assign(persisted, foldAppBackgroundColor(persisted.appBackgroundColor, persisted.uiStyleOverrides));
         }
+        // v105 -> v106: the plus menu's pins. A blob without them starts with every row pinned (the default is empty).
+        persisted.composerMenuPins = normalizeComposerMenuPins(persisted.composerMenuPins);
         if (typeof persisted.appAccentPulseMode !== "boolean") {
           persisted.appAccentPulseMode = persisted.appAccentRgbMode !== true && getDefaultAppAccentPulseMode();
         }
@@ -5456,6 +5472,7 @@ export const useUIStore = create<UIState>()(
             : [],
           starredModelOrder: normalizeStarredModelOrder(persisted.starredModelOrder),
           messageActionPins: normalizeMessageActionPins(persisted.messageActionPins),
+          composerMenuPins: normalizeComposerMenuPins(persisted.composerMenuPins),
           switcherPanes: normalizeSwitcherPanes(persisted.switcherPanes),
           connectionTestFailures:
             persisted.connectionTestFailures && typeof persisted.connectionTestFailures === "object"

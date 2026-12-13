@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Storage: dangling connection reference cleanup
-// ──────────────────────────────────────────────
 //
 // Deleting a connection currently leaves every stored reference to its id
 // untouched: chat.connectionId, agentConfig.connectionId,

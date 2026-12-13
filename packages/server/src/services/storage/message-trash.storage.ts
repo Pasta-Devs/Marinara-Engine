@@ -1,13 +1,9 @@
-// ──────────────────────────────────────────────
 // Storage: Message Trash
-// ──────────────────────────────────────────────
 // User deletes snapshot the exact message + swipe rows before the normal delete path runs,
 // so every delete side effect (interruption undo, game state, lore cascade, memory chunk
 // invalidation) stays in one place. Restore reinserts the rows under their original ids and
 // createdAt, which puts them back at their original position in the timeline. Agent lore the
 // delete removed or reverted is kept in the snapshot too and comes back with its messages.
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import {
   MAX_PINNED_CONTEXT_MESSAGES,
   MESSAGE_TRASH_RETENTION_DAYS,
@@ -15,7 +11,7 @@ import {
   type MessageTrashEntry,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
-import { encodeShardKey, isLazyUnitTable } from "../../db/file-backed-store.js";
+import { isLazyUnitTable } from "../../db/file-backed-store.js";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lte } from "../../db/file-query.js";
 import {
   chats,
@@ -473,10 +469,10 @@ export function createMessageTrashStorage(db: DB) {
 }
 
 /** True when a trash shard file holds at least one entry deleted before `cutoff`. Unreadable means yes. */
-function shardHasExpiredEntry(path: string, cutoff: string): boolean {
+async function shardHasExpiredEntry(readShard: () => Promise<unknown>, cutoff: string): Promise<boolean> {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(readFileSync(path, "utf8"));
+    parsed = await readShard();
   } catch {
     return true; // Let the store's own loader arbitrate a damaged shard.
   }
@@ -509,19 +505,13 @@ export async function sweepExpiredMessageTrash(
   const fileStore = db._fileStore;
   const resident = fileStore.getResidentChatUnits();
   const lazy = isLazyUnitTable("message_trash") && !fileStore.getFullyResidentLazyTables().has("message_trash");
-  const shardDir = join(fileStore.rootDir, "tables", "message_trash");
   let purged = 0;
   let touched = 0;
   for (const { id } of await db.select({ id: chats.id }).from(chats)) {
     if (lazy && !resident.has(id)) {
       if (touched >= maxChats) continue;
-      const shardPath = join(shardDir, `${encodeShardKey(id)}.json`);
-      const inspectionPath = existsSync(shardPath)
-        ? shardPath
-        : existsSync(`${shardPath}.bak`)
-          ? `${shardPath}.bak`
-          : null;
-      if (!inspectionPath || !shardHasExpiredEntry(inspectionPath, cutoff)) continue;
+      const [shard] = await fileStore.peekShardFiles("message_trash", { chatId: id });
+      if (!shard || !(await shardHasExpiredEntry(shard.read, cutoff))) continue;
       touched += 1;
     }
     purged += await store.purgeExpired(id, nowMs);

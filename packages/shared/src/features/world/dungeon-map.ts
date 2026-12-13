@@ -237,7 +237,7 @@ export interface DungeonMap {
   rooms: DungeonRoom[];
   /** Where the party comes in, on the way-out prop. */
   entrance: { x: number; y: number };
-  /** A map made by hand (map editor Phase 3): its props are drawn only and never block a walk. */
+  /** A map made by hand: its props are drawn only and never block a walk. */
   drawnProps?: true;
   /** A map made by hand's own words for the Game Master (1.357). */
   words?: WorldMapWords;
@@ -621,7 +621,7 @@ export function dungeonMapWords(map: DungeonMap): string {
   return `${set.label} (${set.floor}, ${set.wall}); ${rooms.join("; ")}. The way out is ${set.props[DUNGEON_EXIT_PROP]} in area 1.`;
 }
 
-// ── Stored on the chat ──
+// Stored on the chat
 
 /** One character per cell: rock, floor, wall, liquid. */
 const GROUND_CHARS: Record<DungeonGround, string> = { rock: "r", floor: ".", wall: "#", liquid: "~" };
@@ -639,11 +639,11 @@ export const gameDungeonMapSchema = z
     set: z.string().max(40),
     /** A hand-made map's own image pack, by its id (else the set's). */
     pack: z.string().max(120).optional(),
-    /** Made by hand (map editor Phase 3): props drawn only, and the way out is where the party came in. */
+    /** Made by hand: props drawn only, and the way out is where the party came in. */
     hand: z.literal(true).optional(),
     /** A map made by hand's own words for the Game Master (1.357). */
     words: worldMapWordsSchema.optional(),
-    /** Where people stand on a map made by hand, by the hour (map editor Phase 3, B3), with their names as
+    /** Where people stand on a map made by hand, by the hour, with their names as
      *  they were when the party went in. */
     spots: z
       .array(
@@ -663,7 +663,7 @@ export const gameDungeonMapSchema = z
       .max(32)
       .optional(),
     seed: z.number().int(),
-    // As small as a map made by hand may be (WORLD_MAP_MAX's floor, map editor Phase 3).
+    // As small as a map made by hand may be (WORLD_MAP_MAX's floor).
     width: z.number().int().min(4).max(64),
     height: z.number().int().min(4).max(48),
     ground: z
@@ -770,7 +770,7 @@ export function gameDungeonOnWayOut(map: GameDungeonMap): boolean {
   return map.props[map.at.y * map.width + map.at.x] === String(DUNGEON_EXIT_PROP);
 }
 
-/** A place's hand-made map (map editor Phase 3) as the map a game keeps: its cells, its props by slot
+/** A place's hand-made map as the map a game keeps: its cells, its props by slot
  *  (drawn only), in at its entry. */
 export function gameDungeonMapFromPlaceMap(
   map: WorldPlaceMap,
@@ -846,7 +846,7 @@ export function dungeonWayOutId(set: DungeonSet | undefined): DungeonWayOutId {
   return (DUNGEON_WAY_OUT_IDS as readonly string[]).includes(id) ? (id as DungeonWayOutId) : "way_out";
 }
 
-/** Words in a place's name that make it one to go down into (map editor Phase 3, generated maps for
+/** Words in a place's name that make it one to go down into (generated maps for
  *  places), and the look each gives. Only these: a "Frozen Flagon" or a "Gem Merchant" stays an inn and
  *  a shop. Station words only in a science fiction setting, and only for a station that is a ruin or a
  *  shelter: a research station or a maglev station in town is a building like any other. */

@@ -64,7 +64,7 @@ export function cardEntityBelongsToChat(chatValue: unknown, kind: "character" | 
   const chat = record(chatValue);
   const metadata = record(chat.metadata);
   const setup = record(metadata.gameSetupConfig);
-  // The chat's player belongs whichever library its card sits in now (#10015, D5).
+  // The chat's player belongs whichever library its card sits in now (#10015).
   const player = chatPlayerCardId(chat as { personaId?: string | null; personaCharacterId?: string | null });
   if (kind === "persona") return (player || (chat.mode === "game" ? setup.personaId : null)) === entityId;
   let characterIds = chat.characterIds;

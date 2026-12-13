@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createServer } from "node:http";
 import { normalizeImageGenerationProfile } from "../../../packages/shared/src/constants/image-generation-defaults.js";
 import { normalizeVideoGenerationProfile } from "../../../packages/shared/src/constants/video-generation-defaults.js";
 import { generateImage } from "../../../packages/server/src/services/image/image-generation.js";
 import { resolveConnectionImageDefaults } from "../../../packages/server/src/services/image/image-generation-defaults.js";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
@@ -53,10 +53,7 @@ assert.deepEqual(normalizedVideo.customHeaders, validHeaders);
 assert.equal(normalizeImageGenerationProfile({}, "comfyui").profile.customHeaders, undefined);
 
 const requests: Array<{ url: string; method: string; headers: Record<string, string | undefined> }> = [];
-const server = createServer(async (request, response) => {
-  for await (const _chunk of request) {
-    // Drain the body; only headers are under test.
-  }
+const server = await startFakeProvider((request, response) => {
   requests.push({
     url: request.url!,
     method: request.method!,
@@ -88,11 +85,8 @@ const server = createServer(async (request, response) => {
     response.end(JSON.stringify({ error: "unexpected request" }));
   }
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 try {
-  const address = server.address();
-  assert.ok(address && typeof address === "object");
-  const baseUrl = `http://127.0.0.1:${address.port}`;
+  const baseUrl = server.origin;
   const imageDefaults = resolveConnectionImageDefaults({
     imageService: "comfyui",
     defaultParameters: JSON.stringify({
@@ -132,7 +126,7 @@ try {
     assert.equal(headers["ngrok-skip-browser-warning"], "true", `${url} carries custom headers`);
   }
 } finally {
-  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  await server.close();
 }
 
 // #4237-#4240: an older ComfyUI video profile keeps the 16 FPS it always had, a set FPS is kept, and a local ComfyUI video's history is read with the size limit for large replies.

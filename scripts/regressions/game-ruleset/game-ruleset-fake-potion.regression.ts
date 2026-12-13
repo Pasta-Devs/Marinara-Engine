@@ -1,5 +1,5 @@
 /**
- * An item whose use harms its own user (2026-10-23 playtest): a fake Potion of Healing that is really
+ * An item whose use harms its own user: a fake Potion of Healing that is really
  * Poison. Drunk outside a fight, its save is rolled against its difficulty, a failed one costs its
  * damage and applies what it applies, and a made one costs nothing (or half, where it says so).
  */
@@ -217,8 +217,7 @@ const poisoned = (live: unknown) =>
   );
   assert.match(rulesetItemUseLine(openHard.said), /20 against 25, failed/u);
 }
-// A drinker with no live state yet who makes the save: still a state, never undefined (2026-10-23 retest:
-// the server read its keys and threw).
+// A drinker with no live state yet who makes the save: still a state, never undefined (the server read its keys and threw).
 {
   const stacks: GameInventoryStack[] = [{ id: "st", name: "Bottle", item: "gear/mild", quantity: 2 }];
   const used = useRulesetItemOutsideFight({
@@ -233,7 +232,7 @@ const poisoned = (live: unknown) =>
   assert.deepEqual(used.live, {});
 }
 
-// The dead drink nothing back to life (laptop pass 6 2026-10-26: a Potion of Healing healed a hero with
+// The dead drink nothing back to life (a Potion of Healing healed a hero with
 // every death save failed); the living still drink it.
 {
   const stacks: GameInventoryStack[] = [{ id: "st", name: "Bottle", item: "gear/heal", quantity: 1 }];

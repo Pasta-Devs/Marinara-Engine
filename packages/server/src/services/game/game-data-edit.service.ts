@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Game data edits (#7743): checks a State Editor hand edit of the game's own
 // chat-metadata keys before it is written. Each allow-listed key has its own
 // check; names can't change, because cards, NPCs, the party, live sheets and
 // bags all find each other by name.
-// ──────────────────────────────────────────────
 import { isDeepStrictEqual } from "node:util";
 import {
   normalizeCharacterLookupName,
@@ -14,6 +12,7 @@ import {
   type RulesetDefinition,
 } from "@marinara-engine/shared";
 import { buildPartyNpcId } from "../generation/game-party-utils.js";
+import { isRecord } from "../../utils/large-json.js";
 
 /** The largest value one key may save: generous for real games, small enough to refuse a paste accident. */
 export const GAME_DATA_EDIT_MAX_BYTES = 256 * 1024;
@@ -41,9 +40,6 @@ class Refusal extends Error {
 const refuse = (issue: Omit<GameDataEditIssue, "key">): never => {
   throw new Refusal(issue);
 };
-
-const isRecord = (value: unknown): value is UnknownRecord =>
-  value !== null && typeof value === "object" && !Array.isArray(value);
 
 function record(value: unknown, path: string): UnknownRecord {
   return isRecord(value) ? value : refuse({ reason: "shape", path });

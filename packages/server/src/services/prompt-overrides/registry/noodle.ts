@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Registered prompt-override keys: Noodle social feed
-// ──────────────────────────────────────────────
 import type { PromptOverrideKeyDef } from "../types.js";
 import { NOODLE_TIMELINE_BASE_DEFAULT_PROMPT, noodleTimelineVoiceDefaultText } from "../../noodle/noodle-prompt.js";
 

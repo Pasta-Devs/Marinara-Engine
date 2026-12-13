@@ -54,7 +54,7 @@ test("desktop shortcut opens a focused command palette with useful initial optio
   await expect(omnibar.getByRole("dialog", { name: "Search Marinara" })).toBeVisible();
   await expect(input).toBeFocused();
   await expect(input).toHaveValue("");
-  // Slice 78: a fresh client gets the first-use examples and the what-to-type line. Slice 79b: Mari's head
+  // A fresh client gets the first-use examples and the what-to-type line. Mari's head
   // in the search bar is her one door (the footer pill is gone), so exactly one "Ask Prof. Mari" button.
   await expect(omnibar.locator('[data-result-id="try:search"]')).toBeVisible();
   await expect(omnibar.getByText(/^Type a name, a setting/)).toBeVisible();

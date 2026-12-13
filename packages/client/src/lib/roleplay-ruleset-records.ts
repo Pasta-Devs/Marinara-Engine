@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Roleplay played by a ruleset: the Engine's records in a saved reply
 //
 // A Roleplay chat pinned to a ruleset saves its turns the way a game does: each check the narrator
@@ -7,7 +6,6 @@
 // Roleplay's. Sheet and clock commands are dropped from the text (the sheet shows their result, so
 // leaving them in would tell the bookkeeping twice), and each settled check is lifted out with its
 // place in what is left, so the message can show it as a dice card where it happened.
-// ──────────────────────────────────────────────
 import {
   createSkillCheckTagRegex,
   parseSkillCheckTagBody,

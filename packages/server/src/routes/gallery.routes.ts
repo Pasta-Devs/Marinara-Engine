@@ -1,10 +1,7 @@
-// ──────────────────────────────────────────────
-// Routes: Chat Gallery (upload, list, delete, serve)
-// ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { existsSync, mkdirSync, readFileSync, unlinkSync } from "fs";
-import { readFile, writeFile } from "fs/promises";
-import { basename, extname, join } from "path";
+import { existsSync, mkdirSync, readFileSync, unlinkSync } from "node:fs";
+import { readFile, writeFile } from "node:fs/promises";
+import { basename, extname, join } from "node:path";
 import { z } from "zod";
 import {
   buildChatImageGenerationRecord,
@@ -82,11 +79,12 @@ import { resolveImageConnectionFallback } from "../services/generation/media-con
 import { resolveIllustratorPromptRuntime } from "../services/generation/illustrator-prompt-runtime.js";
 import { normalizeAgentMaxTokens } from "../services/generation/generation-parameters.js";
 import { resolveAgentsDefaultConnectionId } from "../services/generation/agent-resolution.js";
-import { sidecarModelService } from "../services/sidecar/sidecar-model.service.js";
+import { localModels } from "../services/sidecar/local-models.js";
 import type { ChatMessage } from "../services/llm/base-provider.js";
 import { resolveIllustratorImageConnectionId } from "../services/generation/illustrator-background-generation.js";
 import {
   handleConversationSelfieCommand,
+  SELFIE_COMPANIONS_MAX,
   type SelfiePersonaSubject,
 } from "../services/generation/conversation-selfie-command-runtime.js";
 import { loadCharacterPromptInfo } from "../services/generation/character-prompt-context.js";
@@ -165,6 +163,7 @@ import {
 import { isDebugAgentsEnabled } from "../config/runtime-config.js";
 import { newId } from "../utils/id-generator.js";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { assertInsideDir, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
 import {
   sendValidatedMediaFile,
@@ -174,7 +173,7 @@ import {
 import { debugJson, logger, logDebugOverride } from "../lib/logger.js";
 import { tryParseJsonRecord } from "../lib/json-repair.js";
 import { notFound } from "../utils/not-found.js";
-import { parseJsonRecord, isRecord } from "../utils/large-json.js";
+import { parseJsonRecord, isRecord, trimmedStringOrNull } from "../utils/large-json.js";
 import { GALLERY_IMAGE_REGENERATE_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { isNativeNovelAiHost, readPersonaFields } from "@marinara-engine/shared";
 
@@ -182,9 +181,9 @@ import { isNativeNovelAiHost, readPersonaFields } from "@marinara-engine/shared"
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
   row ? readPersonaFields(row) : null;
 
-const GALLERY_DIR = join(DATA_DIR, "gallery");
-const SPRITES_DIR = join(DATA_DIR, "sprites");
-const GAME_SCENE_VIDEOS_ROOT = join(DATA_DIR, "game-scene-videos");
+const GALLERY_DIR = dataPath(DATA_DIR, "gallery");
+const SPRITES_DIR = dataPath(DATA_DIR, "sprites");
+const GAME_SCENE_VIDEOS_ROOT = dataPath(DATA_DIR, "gameSceneVideos");
 const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 const GALLERY_UPLOAD_MAX_BYTES = 20 * 1024 * 1024;
 const SCENE_VIDEO_FILENAME_RE = /^[A-Za-z0-9_-]+\.mp4$/;
@@ -236,6 +235,10 @@ const generateConversationSelfieSchema = z
     characterId: z.string().min(1).optional(),
     /** A selfie of the chat's user (its persona, or the character played as the user), posted as their message. */
     persona: z.boolean().optional().default(false),
+    /** A group selfie: the other chat characters in it. Whoever takes it (above) is not listed. */
+    withCharacterIds: z.array(z.string().min(1)).max(50).optional(),
+    /** A group selfie: the chat's user is in it too (the one taking it is a character). */
+    withPersona: z.boolean().optional().default(false),
     context: z.string().max(2000).optional(),
     promptOverride: z.string().trim().min(1).max(200_000).optional(),
     negativePromptOverride: z.string().max(200_000).optional(),
@@ -506,10 +509,6 @@ function getPersonaName(row: { name?: string | null } | null, fallback: string):
   return typeof row?.name === "string" && row.name.trim() ? row.name.trim() : fallback;
 }
 
-function readTrimmedString(value: unknown): string | null {
-  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
-}
-
 async function resolveGalleryImageConnection(
   app: FastifyInstance,
   chatMode: string,
@@ -524,7 +523,7 @@ async function resolveGalleryImageConnection(
   // Conversation has no Illustrator: its pictures use the chat's image connection, as `/selfie` does.
   const configuredId =
     chatMode === "conversation"
-      ? (readTrimmedString(metadata.imageGenConnectionId) ?? "")
+      ? (trimmedStringOrNull(metadata.imageGenConnectionId) ?? "")
       : resolveIllustratorImageConnectionId(
           chatMode,
           metadata,
@@ -592,7 +591,7 @@ export async function resolveRegenerationImageConnection(
   if (selectedId) return null;
 
   // Conversation selfies use the image connection configured for the chat.
-  const conversationId = chatMode === "conversation" ? readTrimmedString(metadata.imageGenConnectionId) : null;
+  const conversationId = chatMode === "conversation" ? trimmedStringOrNull(metadata.imageGenConnectionId) : null;
   const conversation = conversationId ? await connections.getWithKey(conversationId) : null;
   if (conversation?.provider === "image_generation") return conversation;
   return (await resolveGalleryImageConnection(app, chatMode, metadata)).connection;
@@ -646,10 +645,10 @@ function sourceGalleryImagePathForMetadata(image: ChatGalleryImageRow): string {
 // A shared helper reading it off a parameter is invisible to that sweep, which would let a package claim the key.
 function buildRoleplayVideoSettingLine(chat: ChatRow, meta: Record<string, unknown>, maxPartLength: number): string {
   const parts = [
-    readTrimmedString(meta.groupScenarioText),
-    readTrimmedString(meta.scenario),
-    readTrimmedString(meta.sceneInstructions),
-    readTrimmedString(meta.background),
+    trimmedStringOrNull(meta.groupScenarioText),
+    trimmedStringOrNull(meta.scenario),
+    trimmedStringOrNull(meta.sceneInstructions),
+    trimmedStringOrNull(meta.background),
     chat.name,
   ].filter((part): part is string => Boolean(part));
   const setting = Array.from(new Set(parts.map((part) => compactVideoPromptText(part, maxPartLength)).filter(Boolean)));
@@ -795,11 +794,11 @@ export async function reviseImagePromptDraft(
     const illustrator = await createAgentsStorage(app.db).getByType("illustrator");
     visibleMaxTokens = normalizeAgentMaxTokens(parseJsonRecord(illustrator?.settings).maxTokens);
     const promptConnectionId =
-      readTrimmedString(metadata.illustratorPromptConnectionId) ??
-      readTrimmedString(illustrator?.connectionId) ??
+      trimmedStringOrNull(metadata.illustratorPromptConnectionId) ??
+      trimmedStringOrNull(illustrator?.connectionId) ??
       resolveAgentsDefaultConnectionId({
-        useLocalSidecarAsAgentsDefault: sidecarModelService.getConfig().useAsAgentsDefault,
-        localSidecarAvailable: sidecarModelService.getConfiguredModelRef() !== null,
+        useLocalSidecarAsAgentsDefault: localModels.chat.getConfig().useAsAgentsDefault,
+        localSidecarAvailable: localModels.chat.getConfiguredModelRef() !== null,
         rowDefaultConnectionId: (await connections.getDefaultForAgents())?.id ?? null,
       }) ??
       chat.connectionId;
@@ -989,7 +988,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     if (chat.mode === "game" && metadata.enableSpriteGeneration !== true) {
       throw new GalleryImageRequestError(400, "Enable Game Illustrator in Chat Settings before creating map artwork.");
     }
-    if (chat.mode === "game" && !readTrimmedString(metadata.gameImageConnectionId)) {
+    if (chat.mode === "game" && !trimmedStringOrNull(metadata.gameImageConnectionId)) {
       throw new GalleryImageRequestError(400, "Choose the Game Illustrator image connection in Chat Settings first.");
     }
     const { connection: imageConnection, connections } = await resolveGalleryImageConnection(app, chat.mode, metadata);
@@ -1008,16 +1007,16 @@ export async function galleryRoutes(app: FastifyInstance) {
     const imageDefaults = resolveConnectionImageDefaults(imageConnection);
     const setupConfig = parseJsonRecord(metadata.gameSetupConfig);
     const styleProfileId =
-      readTrimmedString(setupConfig.imageStyleProfileId) ??
-      readTrimmedString(metadata.imageStyleProfileId) ??
+      trimmedStringOrNull(setupConfig.imageStyleProfileId) ??
+      trimmedStringOrNull(metadata.imageStyleProfileId) ??
       imageDefaults?.styleProfileId ??
       imageSettings.styleProfiles.defaultProfileId;
     const styleProfile = findImageStyleProfile(imageSettings.styleProfiles, styleProfileId);
     const artStyle = resolveGameSetupArtStylePrompt(setupConfig);
-    const genre = readTrimmedString(setupConfig.genre);
-    const setting = readTrimmedString(setupConfig.setting);
-    const worldOverview = readTrimmedString(metadata.gameWorldOverview);
-    const imagePromptInstructions = readTrimmedString(metadata.gameImagePromptInstructions);
+    const genre = trimmedStringOrNull(setupConfig.genre);
+    const setting = trimmedStringOrNull(setupConfig.setting);
+    const worldOverview = trimmedStringOrNull(metadata.gameWorldOverview);
+    const imagePromptInstructions = trimmedStringOrNull(metadata.gameImagePromptInstructions);
     const imageTarget = resolveGalleryImageTarget(imageConnection);
     const imageFallback = await resolveImageConnectionFallback(connections, imageConnection.id);
 
@@ -1450,7 +1449,7 @@ export async function galleryRoutes(app: FastifyInstance) {
       const data = parseJsonRecord(row.data);
       chatCharacters.push({
         id,
-        name: readTrimmedString(data.name) ?? "",
+        name: trimmedStringOrNull(data.name) ?? "",
         avatarPath: row.avatarPath ?? null,
         appearance: getCharacterAppearance(data).appearance,
       });
@@ -2002,7 +2001,7 @@ export async function galleryRoutes(app: FastifyInstance) {
       const { appearance, imageAppearance } = getCharacterAppearance(data);
       charInfo.push({
         id,
-        name: readTrimmedString(data.name) ?? "character",
+        name: trimmedStringOrNull(data.name) ?? "character",
         avatarPath: row.avatarPath ?? null,
         appearance,
         imageAppearanceOverride: imageAppearance || null,
@@ -2178,7 +2177,7 @@ export async function galleryRoutes(app: FastifyInstance) {
           const row = await characters.getById(id, chat.id);
           if (!row) continue;
           candidates.push({
-            name: readTrimmedString(parseJsonRecord(row.data).name) ?? "",
+            name: trimmedStringOrNull(parseJsonRecord(row.data).name) ?? "",
             // A worn Form's picture starts the clip instead of the avatar (#10239).
             read: async () =>
               (await readWornFormVideoFrame(row.data)) ??
@@ -2306,9 +2305,30 @@ export async function galleryRoutes(app: FastifyInstance) {
     if (!input.persona && !chatCharacterIds.includes(input.characterId ?? "")) {
       return reply.status(400).send({ error: "Selected character is not in this conversation." });
     }
+    const withCharacterIds = Array.from(new Set(input.withCharacterIds ?? [])).filter((id) => id !== input.characterId);
+    if (withCharacterIds.some((id) => !chatCharacterIds.includes(id))) {
+      return reply.status(400).send({ error: "A person in the selfie is not in this conversation." });
+    }
+    if (input.withPersona && (input.persona || !identity)) {
+      return reply.status(400).send({ error: "This selfie has no persona to put in it." });
+    }
+    // The user, when a character played as them, is a character of the picture; only a persona takes the persona's path.
+    const withUserCharacterId = input.withPersona && identity?.source === "character" ? identity.id : null;
+    if (
+      withUserCharacterId &&
+      withUserCharacterId !== input.characterId &&
+      !withCharacterIds.includes(withUserCharacterId)
+    ) {
+      withCharacterIds.push(withUserCharacterId);
+    }
+    if (withCharacterIds.length + (input.withPersona && !withUserCharacterId ? 1 : 0) > SELFIE_COMPANIONS_MAX) {
+      return reply
+        .status(400)
+        .send({ error: `A selfie takes at most ${SELFIE_COMPANIONS_MAX} people besides the sender.` });
+    }
 
     const meta = parseChatMetadata(chat.metadata);
-    const imageConnectionId = readTrimmedString(meta.imageGenConnectionId);
+    const imageConnectionId = trimmedStringOrNull(meta.imageGenConnectionId);
     if (!imageConnectionId) {
       return reply.status(400).send({
         error: "No image generation connection configured for this chat. Set one in Conversation Chat Settings.",
@@ -2332,10 +2352,12 @@ export async function galleryRoutes(app: FastifyInstance) {
     const charInfo = await loadCharacterPromptInfo({
       chars: characters,
       // The user's own group selfie has the user in it too.
-      characterIds:
-        subjectCharacterId && !chatCharacterIds.includes(subjectCharacterId)
-          ? [...chatCharacterIds, subjectCharacterId]
-          : chatCharacterIds,
+      characterIds: [
+        ...chatCharacterIds,
+        ...[subjectCharacterId, ...withCharacterIds].filter(
+          (id, index, ids): id is string => !!id && !chatCharacterIds.includes(id) && ids.indexOf(id) === index,
+        ),
+      ],
       chatMode: "conversation",
       chatId,
     });
@@ -2343,24 +2365,29 @@ export async function galleryRoutes(app: FastifyInstance) {
       ? charInfo.find((character) => character.id === subjectCharacterId)
       : null;
     if (subjectCharacterId && !subjectCharacter) return notFound(reply, "Character not found");
+    const personaReference = (user: NonNullable<typeof identity>): SelfiePersonaSubject["reference"] | null =>
+      user.source === "persona"
+        ? {
+            id: user.id,
+            name: user.name,
+            avatarPath: user.avatarPath,
+            appearance: user.appearance,
+            appearanceOverride: user.imageAppearanceOverride || null,
+            characterSheetImageId: user.characterSheetImageId,
+            useCharacterSheetAsReference: user.useCharacterSheetAsReference,
+            nameAliases: user.nameAliases ?? [],
+            wardrobeImages: user.wardrobeReferenceImages,
+          }
+        : null;
     const personaSubject: SelfiePersonaSubject | null =
       userSubject?.source === "persona"
         ? {
-            reference: {
-              id: userSubject.id,
-              name: userSubject.name,
-              avatarPath: userSubject.avatarPath,
-              appearance: userSubject.appearance,
-              appearanceOverride: userSubject.imageAppearanceOverride || null,
-              characterSheetImageId: userSubject.characterSheetImageId,
-              useCharacterSheetAsReference: userSubject.useCharacterSheetAsReference,
-              nameAliases: userSubject.nameAliases ?? [],
-              wardrobeImages: userSubject.wardrobeReferenceImages,
-            },
+            reference: personaReference(userSubject)!,
             personality: userSubject.personality,
             imageNegativeTags: userSubject.imageNegativeTags,
           }
         : null;
+    const withPersonaReference = input.withPersona && identity ? personaReference(identity) : null;
     const subjectName = subjectCharacter?.name ?? userSubject?.name ?? "";
 
     // A selfie asked for by hand shows the latest moment of the conversation, as much of it as Illustrator reads.
@@ -2395,6 +2422,8 @@ export async function galleryRoutes(app: FastifyInstance) {
       charInfo,
       persona: null,
       personaSubject,
+      withCharacterIds,
+      withPersona: withPersonaReference,
       promptConnection: storedPromptConnectionId ? await connections.getWithKey(storedPromptConnectionId) : null,
       promptConnectionId,
       recentConversation,

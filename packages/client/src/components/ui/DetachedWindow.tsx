@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Detached window: an app surface in its own OS window, beside the browser
 //
 // The Tracker panel (detach) and floating windows that opt in (pop out) render into a second window
@@ -7,7 +6,6 @@
 // a normal popup stands in where it is missing, or when a tab's one Picture-in-Picture window is
 // already taken. The browser's frame (the site's address, its close button) is browser chrome: no
 // page can style or hide it. The opener's stylesheets and <html> attributes (theme) are mirrored live.
-// ──────────────────────────────────────────────
 import { useEffect, useLayoutEffect } from "react";
 
 const DETACHED_STYLE_ATTRIBUTE = "data-mari-detached-style";

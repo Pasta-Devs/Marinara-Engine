@@ -25,7 +25,7 @@ import {
   CHECKPOINT_GAME_METADATA_KEYS,
   createCheckpointService,
 } from "../../packages/server/src/services/game/checkpoint.service.js";
-import { readMetadata } from "../../packages/server/src/services/game/game-inventory.service.js";
+import { parseJsonRecord } from "../../packages/server/src/utils/large-json.js";
 import { gameCheckpoints } from "../../packages/server/src/db/schema/index.js";
 import { eq } from "../../packages/server/src/db/file-query.js";
 
@@ -191,7 +191,7 @@ const loadCheckpoint = async (chatId: string, checkpointId: string) => {
   assert.equal(res.statusCode, 200, `checkpoint load should succeed: ${res.statusCode} ${res.body}`);
 };
 
-const metadataOf = async (chatId: string) => readMetadata((await chats.getById(chatId))!.metadata);
+const metadataOf = async (chatId: string) => parseJsonRecord((await chats.getById(chatId))!.metadata);
 
 try {
   // ── Part 2: create → change → load rewinds the game's metadata ──

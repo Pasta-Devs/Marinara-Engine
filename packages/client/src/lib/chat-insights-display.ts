@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Chat insights: pure display helpers (snippets, durations, heatmap grid)
-// ──────────────────────────────────────────────
 import type { ChatSearchHighlight } from "@marinara-engine/shared";
 
 export interface SnippetPart {

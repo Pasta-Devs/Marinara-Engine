@@ -4,6 +4,7 @@ import { LorebookListField } from "../ui/LibraryPickers";
 import { Check, FolderOpen, Upload } from "lucide-react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import {
+  isJsonRecord,
   DEFAULT_AGENT_PROMPT_TEMPLATE_ID,
   getDefaultBuiltInAgentSettings,
   musicDjFolderCharacterId,
@@ -21,7 +22,11 @@ import {
   type MusicDjFolderSource,
   type SpotifySourceType,
 } from "@marinara-engine/shared";
-import { useKnowledgeSources, useUploadKnowledgeSource } from "../../hooks/use-knowledge-sources";
+import {
+  useKnowledgePageStatus,
+  useKnowledgeSources,
+  useUploadKnowledgeSource,
+} from "../../hooks/use-knowledge-sources";
 import { api } from "../../lib/api-client";
 import { showAlertDialog } from "../../lib/app-dialogs";
 import { cn } from "../../lib/utils";
@@ -35,17 +40,21 @@ import {
   SPRITE_DISPLAY_SCALE_MIN,
   SPRITE_DISPLAY_SCALE_PERCENT_MAX,
   SPRITE_DISPLAY_SCALE_PERCENT_MIN,
-  hasSpriteDisplayMode,
   normalizeSpriteDisplayModes,
+  normalizeSpriteDisplayValue,
   type SpriteDisplayMode,
 } from "./sprite-display-modes";
 import { HAPTIC_SENSITIVITY_OPTIONS } from "./haptic-sensitivity-options";
-import { SettingsSwitch } from "../panels/settings/SettingControls";
+import { AgentSettingsToggle, SpriteRangeSlider } from "./AgentSettingsControls";
+import {
+  normalizeKnowledgeAgentSourceSettings,
+  type KnowledgeAgentType,
+} from "../../features/chat-settings/agents/knowledge-agent-settings";
+import { SpriteDisplayModeToggle } from "../../features/chat-settings/agents/ExpressionSpriteSettings";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
 
-export type KnowledgeAgentType = "knowledge-retrieval" | "knowledge-router";
 export type MusicProvider = "spotify" | "youtube" | "custom";
 export type CustomMusicSource = "game-assets" | "folder";
 
@@ -107,10 +116,6 @@ export type AgentAddSpriteSubject = {
 export const DEFAULT_PROSE_GUARDIAN_BANNED_WORDS = "ozone";
 export const DEFAULT_PROSE_GUARDIAN_AVOID =
   "no repetition of any phrases or sentence structure from the last messages, if the last output started with dialogue line, this one needs to start with narration, no purple prose";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 function hasOwn(source: Record<string, unknown>, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(source, key);
@@ -179,55 +184,12 @@ function normalizePositiveInteger(value: unknown, fallback: number, max: number)
   return Math.max(1, Math.min(max, Math.trunc(numeric)));
 }
 
-function normalizeSpriteDisplayValue(value: unknown, fallback: number, min: number, max: number): number {
-  const numeric = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(numeric)) return fallback;
-  return Math.max(min, Math.min(max, numeric));
-}
-
 function clampSpriteDisplayPercent(value: number): number {
   return Math.max(SPRITE_DISPLAY_SCALE_PERCENT_MIN, Math.min(SPRITE_DISPLAY_SCALE_PERCENT_MAX, value));
 }
 
 function clampSpriteOpacityPercent(value: number): number {
   return Math.max(SPRITE_DISPLAY_OPACITY_PERCENT_MIN, Math.min(SPRITE_DISPLAY_OPACITY_PERCENT_MAX, value));
-}
-
-function readKnowledgeOverride(sources: unknown, agentType: KnowledgeAgentType): Record<string, unknown> | null {
-  if (!isRecord(sources)) return null;
-  const entry = sources[agentType];
-  return isRecord(entry) ? entry : null;
-}
-
-function normalizeKnowledgeAgentSourceSettings(
-  agentType: KnowledgeAgentType,
-  baseSettings: Record<string, unknown>,
-  metadataSources: unknown,
-): KnowledgeAgentSourceSettings {
-  const defaultSettings = getDefaultBuiltInAgentSettings(agentType);
-  const override = readKnowledgeOverride(metadataSources, agentType);
-  const useChatActiveLorebooks =
-    typeof override?.useChatActiveLorebooks === "boolean"
-      ? override.useChatActiveLorebooks
-      : typeof baseSettings.useChatActiveLorebooks === "boolean"
-        ? baseSettings.useChatActiveLorebooks
-        : defaultSettings.useChatActiveLorebooks === true;
-  const sourceLorebookIds =
-    override && hasOwn(override, "sourceLorebookIds")
-      ? normalizeStringArray(override.sourceLorebookIds)
-      : normalizeStringArray(baseSettings.sourceLorebookIds);
-  const sourceFileIds =
-    agentType === "knowledge-retrieval"
-      ? override && hasOwn(override, "sourceFileIds")
-        ? normalizeStringArray(override.sourceFileIds)
-        : normalizeStringArray(baseSettings.sourceFileIds)
-      : [];
-
-  return {
-    useChatActiveLorebooks,
-    sourceLorebookIds,
-    ...(agentType === "knowledge-retrieval" ? { sourceFileIds } : {}),
-  };
 }
 
 function readPromptTemplateId(
@@ -399,8 +361,10 @@ export function applyAgentAddSetupToAgentSettings(
     next.sourceLorebookIds = setup.knowledgeSources[agentId]?.sourceLorebookIds ?? [];
     if (agentId === "knowledge-retrieval") {
       next.sourceFileIds = setup.knowledgeSources[agentId]?.sourceFileIds ?? [];
+      next.searchFilesByPage = setup.knowledgeSources[agentId]?.searchFilesByPage === true;
     } else {
       delete next.sourceFileIds;
+      delete next.searchFilesByPage;
     }
   }
   if (agentId === "spotify") {
@@ -474,7 +438,7 @@ export function buildAgentAddMetadataPatch(
   }
   if (agentId === "continuity" || agentId === "html") patch.proseGuardianHoldForRewrite = setup.holdForRewrite;
   if (agentId === "knowledge-retrieval" || agentId === "knowledge-router") {
-    const currentSources = isRecord(metadata.knowledgeAgentSources) ? metadata.knowledgeAgentSources : {};
+    const currentSources = isJsonRecord(metadata.knowledgeAgentSources) ? metadata.knowledgeAgentSources : {};
     patch.knowledgeAgentSources = {
       ...currentSources,
       [agentId]: setup.knowledgeSources[agentId],
@@ -695,38 +659,6 @@ function SetupTextarea({
   );
 }
 
-function SetupToggle({
-  label,
-  description,
-  enabled,
-  disabled,
-  onToggle,
-}: {
-  label: string;
-  description: string;
-  enabled: boolean;
-  disabled?: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <SettingsSwitch
-      label={label}
-      description={description}
-      checked={enabled}
-      onChange={onToggle}
-      disabled={disabled}
-      labelPosition="start"
-      className={cn(
-        "w-full justify-between rounded-md px-3 py-2.5 text-left",
-        enabled
-          ? "bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]/30"
-          : "bg-[var(--background)]/75 ring-1 ring-[var(--border)] hover:bg-[var(--accent)]",
-      )}
-      labelClassName="text-[0.6875rem] font-medium"
-    />
-  );
-}
-
 function PromptTemplateSelect({
   options,
   value,
@@ -783,10 +715,13 @@ function KnowledgeSourceFields({
   const sourceLorebookIds = settings.sourceLorebookIds ?? [];
   const sourceFileIds = settings.sourceFileIds ?? [];
   const isRetrieval = agentType === "knowledge-retrieval";
+  const searchByPage = isRetrieval && settings.searchFilesByPage === true;
+  // Asking for the status starts getting the chosen files ready, so they are searchable by the first reply.
+  const pageStatus = useKnowledgePageStatus(sourceFileIds, searchByPage);
 
   return (
     <div className="space-y-2.5 rounded-lg bg-[var(--background)]/65 px-3 py-2.5 ring-1 ring-[var(--border)]">
-      <SetupToggle
+      <AgentSettingsToggle
         label={localizeUi("ui.chat.knowledgesourcefields.useChatActiveLorebooks")}
         description={
           sourceLorebookIds.length > 0
@@ -924,103 +859,23 @@ function KnowledgeSourceFields({
               </>
             )}
           </button>
+          <AgentSettingsToggle
+            label={localizeUi("ui.chat.knowledgeagentsettingscard.searchFilesByPage")}
+            description={[
+              localizeUi("ui.chat.knowledgeagentsettingscard.searchFilesByPageHint"),
+              searchByPage && pageStatus.data?.readsPictures
+                ? localizeUi("ui.chat.knowledgeagentsettingscard.searchFilesByPagePictures")
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            enabled={searchByPage}
+            disabled={disabled}
+            onToggle={() => onChange({ searchFilesByPage: !searchByPage })}
+          />
         </div>
       )}
     </div>
-  );
-}
-
-function SpriteDisplayModeToggle({
-  modes,
-  disabled,
-  onToggle,
-}: {
-  modes: readonly SpriteDisplayMode[];
-  disabled?: boolean;
-  onToggle: (mode: SpriteDisplayMode) => void;
-}) {
-  const { t: localizeUi } = useUiTranslation();
-  const options: Array<{ id: SpriteDisplayMode; label: string }> = [
-    { id: "expressions", label: "Expressions" },
-    { id: "full-body", label: "Full-body" },
-  ];
-
-  return (
-    <div className="space-y-1.5 rounded-lg bg-[var(--background)]/75 px-3 py-2 ring-1 ring-[var(--border)]">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">
-          {localizeUi("ui.chat.spritedisplaymodetoggle.spriteSource")}
-        </span>
-        <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
-          {localizeUi("ui.chat.spritedisplaymodetoggle.chooseOneOrBoth")}
-        </span>
-      </div>
-      <div className="grid grid-cols-2 overflow-hidden rounded-md ring-1 ring-[var(--border)]">
-        {options.map((option, index) => {
-          const active = hasSpriteDisplayMode(modes, option.id);
-          const isLastActive = active && modes.length === 1;
-          return (
-            <button
-              key={option.id}
-              type="button"
-              onClick={() => onToggle(option.id)}
-              disabled={disabled || isLastActive}
-              className={cn(
-                "min-w-0 px-2.5 py-1.5 text-[0.625rem] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
-                index > 0 && "border-l border-[var(--border)]",
-                active
-                  ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
-                  : "text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]",
-              )}
-            >
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function SpriteRangeSlider({
-  label,
-  value,
-  min,
-  max,
-  step,
-  suffix,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  suffix: string;
-  disabled?: boolean;
-  onChange: (value: number) => void;
-}) {
-  return (
-    <label className="flex min-w-0 flex-col gap-1.5 rounded-lg bg-[var(--secondary)]/50 px-2.5 py-2 text-[0.625rem] text-[var(--muted-foreground)]">
-      <span className="flex items-center justify-between gap-2">
-        <span className="font-medium text-[var(--foreground)]">{label}</span>
-        <span className="rounded-full bg-[var(--background)] px-2 py-0.5 text-[0.5625rem] tabular-nums text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
-          {value}
-          {suffix}
-        </span>
-      </span>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        disabled={disabled}
-        onChange={(event) => onChange(Number(event.target.value))}
-        className="h-8 w-full cursor-pointer accent-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-60"
-      />
-    </label>
   );
 }
 
@@ -1069,8 +924,13 @@ function ExpressionSetupFields({
 
   return (
     <div className="space-y-2.5 rounded-lg bg-[var(--background)]/65 px-3 py-2.5 ring-1 ring-[var(--border)]">
-      <SpriteDisplayModeToggle modes={value.spriteDisplayModes} disabled={disabled} onToggle={toggleDisplayMode} />
-      <SetupToggle
+      <SpriteDisplayModeToggle
+        modes={value.spriteDisplayModes}
+        disabled={disabled}
+        variant="setup"
+        onToggle={toggleDisplayMode}
+      />
+      <AgentSettingsToggle
         label={localizeUi("ui.chat.expressionsetupfields.expressionAvatars")}
         description={localizeUi("ui.chat.expressionsetupfields.replaceMessageAvatarsWithTheSelectedExpressionSprite")}
         enabled={value.expressionAvatarsEnabled}
@@ -1481,7 +1341,7 @@ function HapticSetupFields({
   const { t: localizeUi } = useUiTranslation();
   return (
     <div className="space-y-2.5 rounded-lg bg-[var(--background)]/65 px-3 py-2.5 ring-1 ring-[var(--border)]">
-      <SetupToggle
+      <AgentSettingsToggle
         label={localizeUi("ui.chat.hapticsetupfields.hapticFeedback")}
         description={
           value.hapticFeedbackEnabled
@@ -1516,7 +1376,7 @@ function HapticSetupFields({
               ))}
             </div>
           </div>
-          <SetupToggle
+          <AgentSettingsToggle
             label={localizeUi("ui.chat.hapticsetupfields.incidentalContact")}
             description={localizeUi("ui.chat.hapticsetupfields.tinyTapsForAccidentalBrushesAndBumps")}
             enabled={value.hapticIncidentalContact}
@@ -1587,7 +1447,7 @@ export function AgentAddSetupFields({
 
       {agentId === "illustrator" && (
         <div className="space-y-2">
-          <SetupToggle
+          <AgentSettingsToggle
             label={localizeUi("ui.chat.agentaddsetupfields.attachCardAppearance")}
             description={localizeUi(
               "ui.chat.agentaddsetupfields.appendMatchedCharacterAppearanceLinesToImagePromptsUsing",
@@ -1596,7 +1456,7 @@ export function AgentAddSetupFields({
             disabled={disabled}
             onToggle={() => onChange({ includeCharacterAppearance: !value.includeCharacterAppearance })}
           />
-          <SetupToggle
+          <AgentSettingsToggle
             label={localizeUi("ui.chat.agentaddsetupfields.sendAvatarReferences")}
             description={localizeUi("ui.chat.agentaddsetupfields.sendMatchingCharacterAndPersonaAvatarsOrSpritesAs")}
             enabled={value.useAvatarReferences}
@@ -1612,7 +1472,7 @@ export function AgentAddSetupFields({
             {localizeUi("ui.chat.agentaddsetupfields.chooseBetweenANaturalOrRandomPushEachTime")}
           </p>
           {allowSecretPlotControls && (
-            <SetupToggle
+            <AgentSettingsToggle
               label={localizeUi("ui.agents.agenteditor.secretPlot")}
               description={localizeUi("ui.chat.agentaddsetupfields.maintainAHiddenLongTermArcForRoleplayPrompts")}
               enabled={value.secretPlotEnabled}
@@ -1682,7 +1542,7 @@ export function AgentAddSetupFields({
       )}
 
       {(agentId === "prose-guardian" || agentId === "continuity" || agentId === "html") && (
-        <SetupToggle
+        <AgentSettingsToggle
           label={localizeUi("ui.chat.agentaddsetupfields.holdMessageUntilRewrite")}
           description={
             value.holdForRewrite

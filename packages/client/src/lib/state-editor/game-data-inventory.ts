@@ -1,10 +1,9 @@
-// ──────────────────────────────────────────────
-// Game data inventory (#7743 slice 3): a State Editor edit of the game's item
+// Game data inventory (#7743): a State Editor edit of the game's item
 // stacks, turned into the ops POST /api/game/inventory applies (set, rename,
 // give, equip, …). There is no replace-all op, and the turn's tracker copy
 // (playerStats.inventory) is never written.
-// ──────────────────────────────────────────────
 import {
+  isJsonRecord,
   GAME_INVENTORY_MAX_OPS,
   GAME_INVENTORY_MAX_QUANTITY,
   type GameInventoryOp,
@@ -35,9 +34,6 @@ const FIXED_FIELDS = ["name", "item", "loaded", "charges", "truly"] as const;
 const EDITABLE_FIELDS = new Set(["id", "quantity", "nickname", "holder", "equipped", "bound", "on", ...FIXED_FIELDS]);
 /** What a new stack may say: the add op's fields. */
 const NEW_STACK_FIELDS = new Set(["name", "item", "quantity", "holder"]);
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === "object" && !Array.isArray(value);
 
 const shownName = (stack: { name?: unknown; nickname?: unknown }) =>
   String((typeof stack.nickname === "string" && stack.nickname) || stack.name || "");
@@ -71,7 +67,7 @@ export function buildGameInventoryOps(
   const seen = new Set<string>();
 
   for (const [index, item] of edited.entries()) {
-    if (!isRecord(item)) return { issue: { kind: "notStack", index } };
+    if (!isJsonRecord(item)) return { issue: { kind: "notStack", index } };
     const id = typeof item.id === "string" ? item.id : undefined;
 
     if (id === undefined) {

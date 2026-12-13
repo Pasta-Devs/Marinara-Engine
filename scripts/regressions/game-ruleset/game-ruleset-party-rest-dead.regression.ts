@@ -1,6 +1,5 @@
 /**
- * A command to the whole party passes by the dead and those taken out of the party (laptop pass 6,
- * 2026-10-26: a party long rest put two fallen companions back on their feet, death saves cleared,
+ * A command to the whole party passes by the dead and those taken out of the party (a party long rest put two fallen companions back on their feet, death saves cleared,
  * after they had died and left the party).
  *
  *   - `who="party"` skips a card dead by the ruleset's dying saves, and any card the sheet context
@@ -73,8 +72,7 @@ try {
     ["Mara"],
   );
 
-  // Named, one away is still found; the dead are not healed or rested back to life (laptop pass 6
-  // 2026-10-26: a restore of 1 hit point stood a dead hero up).
+  // Named, one away is still found; the dead are not healed or rested back to life (a restore of 1 hit point stood a dead hero up).
   const named = applyGameRulesetSheetTurn(
     context,
     `[sheet: who="Kesh" op="rest" rest="Long rest"] [sheet: who="Aldric" op="heal" pool="hp" amount="1"] [sheet: who="Aldric" op="rest" rest="Long rest"]`,
@@ -89,7 +87,7 @@ try {
       [false, "dead"],
     ],
   );
-  // Nor by health's other names, nor by taking a condition off them (laptop 2026-10-26: pool="hit_points"
+  // Nor by health's other names, nor by taking a condition off them (pool="hit_points"
   // restored a dead hero to 1 of 38, and her Unconscious and Prone came off).
   assert.deepEqual(
     applyGameRulesetSheetTurn(
@@ -102,7 +100,7 @@ try {
       [false, "dead"],
     ],
   );
-  // Nor are their dying saves wiped, by the track's label or its id (laptop 2026-10-26: "Death save
+  // Nor are their dying saves wiped, by the track's label or its id ("Death save
   // failures" set to 0 brought a dead hero back dying in the next fight).
   const failures = context.definition.combat!.dying!.failures!;
   const failuresLabel = context.definition.sheet.live.tracks.find((track) => track.id === failures)!.label;
@@ -153,7 +151,7 @@ try {
     true,
   );
 
-  // Nor does a fight take the dead: not on the board, not in the budget (laptop pass 6 2026-10-26: a
+  // Nor does a fight take the dead: not on the board, not in the budget (a
   // dead hero placed down, every blow on him a critical); a party of none but the dead is refused.
   const fight = (party: string[]) =>
     createRulesetFight({
@@ -174,11 +172,11 @@ try {
     ["Mara"],
   );
   assert.ok(both.fight.adjustments.includes("Aldric is dead and stays out of the fight."));
-  // The player's own character dead, the player plays the first one still standing (Alyssa 2026-10-26),
+  // The player's own character dead, the player plays the first one still standing,
   // whoever they gave the Engine before.
   assert.equal(both.standIn, "mara");
   assert.ok(both.fight.adjustments.includes("Aldric is dead, so the player plays Mara until Aldric lives again."));
-  // Left out of the party sent to the fight, dead, it is the same (laptop Party A 2026-10-26: nobody
+  // Left out of the party sent to the fight, dead, it is the same (nobody
   // was the player's, and the ambush played itself out).
   const without = fight(["Mara"]);
   assert.ok(without.ok, without.ok ? "" : without.error);
@@ -188,7 +186,7 @@ try {
   assert.equal(alone.ok, false);
   if (!alone.ok) assert.match(alone.error, /is dead, so there is nobody to fight it/);
 
-  // Companions fight on their own unless the player plays them (Alyssa 2026-10-26): the player's own
+  // Companions fight on their own unless the player plays them: the player's own
   // character is theirs, every other is the Engine's; with the lead dead, the one in its place is theirs.
   const onTheirOwn = (party: string[], liveNow: typeof live) =>
     createRulesetFight({
@@ -216,7 +214,7 @@ try {
   assert.deepEqual(leadDead.fight.controllers, { kesh: "ai" });
 
   // The Game Master reads who is dead on their sheet, so a potion or a rest is not spent on them in
-  // the story (laptop pass 6 2026-10-26: a potion poured into a dead hero was used up).
+  // the story (a potion poured into a dead hero was used up).
   const blocks = renderGameRulesetSheetBlocks(
     context.definition,
     ["Aldric", "Mara"].map((name) => ({ name, rulesetSheet: { v: 1, build: context.cards[0]!.build } })),
@@ -224,7 +222,7 @@ try {
   );
   assert.match(blocks[0]!, /^Aldric[\s\S]*\nDEAD: healing, rest and potions do nothing for them/);
   assert.doesNotMatch(blocks[1]!, /DEAD/);
-  // The player's own character dead (Alyssa 2026-10-26): the player plays one still living and not
+  // The player's own character dead: the player plays one still living and not
   // gone from the party, and the Game Master offers a way back; with everyone dead, a checkpoint or
   // the story.
   const three = ["Aldric", "Kesh", "Mara"].map((name) => ({
@@ -242,7 +240,7 @@ try {
   );
   assert.ok(!said.some((block) => /THE PLAYER'S OWN/.test(block) && /plays Kesh/.test(block)), "never one gone");
   // With no character of their own the player directs them all, so nobody dead is the player's own
-  // (laptop 2026-10-26: "no character of their own" beside "THE PLAYER'S OWN CHARACTER ... IS DEAD").
+  // ("no character of their own" beside "THE PLAYER'S OWN CHARACTER ... IS DEAD").
   const directed = renderGameRulesetSheetBlocks(context.definition, three, live, {}, undefined, undefined, null);
   assert.ok(!directed.some((block) => /THE PLAYER'S OWN|EVERYONE/.test(block)), directed.join("\n---\n"));
   const alive = renderGameRulesetSheetBlocks(
@@ -256,7 +254,7 @@ try {
   );
   assert.ok(!alive.some((block) => /IS DEAD|EVERYONE/.test(block)), "a living lead says nothing");
   // A party worn down is said as a whole, for the Game Master to warn them in the story before a fight
-  // and let the player choose (Alyssa 2026-10-26); a fresh one says nothing.
+  // and let the player choose; a fresh one says nothing.
   const spent = renderGameRulesetSheetBlocks(
     context.definition,
     three,

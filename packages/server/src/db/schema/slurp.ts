@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Schema: Slurp creator social media
 //
 // Engine registers these table shapes so the
 // downloadable Slurp package can use its own
 // file-native storage without touching NoodleR.
-// ──────────────────────────────────────────────
 import { fileTable, text } from "../file-schema.js";
 
 export const slurpAccounts = fileTable(

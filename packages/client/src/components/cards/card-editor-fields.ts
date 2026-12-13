@@ -1,4 +1,5 @@
 import type { CharacterData } from "@marinara-engine/shared";
+import { isJsonRecord } from "@marinara-engine/shared";
 
 /**
  * The card editor's fields, for both libraries (#10015 D4d-2a). The editor keeps one card-shaped draft; a field is
@@ -16,7 +17,6 @@ export interface CardDraft {
 }
 
 export type CardFieldKey = string;
-export type CardFieldView = Record<CardFieldKey, unknown>;
 
 export const CARD_COMMENT_FIELD = "comment";
 const DATA_PREFIX = "data.";
@@ -38,13 +38,9 @@ const NULL_CLEARED_EXTENSIONS = new Set([
   "convoBehavior",
 ]);
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 /** A card's extensions, or none: an older card may carry no `extensions` object. */
 export function extensionsOf(data: CharacterData | null | undefined): Record<string, unknown> {
-  return isRecord(data?.extensions) ? (data.extensions as Record<string, unknown>) : {};
+  return isJsonRecord(data?.extensions) ? (data.extensions as Record<string, unknown>) : {};
 }
 
 /** Tracker colours are JSON text on characters and an object on personas; the editor compares them decoded. */
@@ -53,12 +49,12 @@ function decodedTracker(value: unknown): Record<string, unknown> | undefined {
     if (!value.trim()) return undefined;
     try {
       const parsed = JSON.parse(value) as unknown;
-      return isRecord(parsed) ? parsed : undefined;
+      return isJsonRecord(parsed) ? parsed : undefined;
     } catch {
       return undefined;
     }
   }
-  return isRecord(value) ? value : undefined;
+  return isJsonRecord(value) ? value : undefined;
 }
 
 /** One field's value as stored in the draft (tracker sub-fields decoded). */
@@ -108,7 +104,7 @@ function comparableKey(value: unknown): string {
   return (
     JSON.stringify(value, (_key, raw: unknown) => {
       if (raw === "" || (Array.isArray(raw) && raw.length === 0)) return undefined;
-      if (!isRecord(raw)) return raw;
+      if (!isJsonRecord(raw)) return raw;
       return Object.fromEntries(
         Object.entries(raw).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)),
       );
@@ -163,7 +159,7 @@ export function withCardFieldValue(draft: CardDraft, key: CardFieldKey, value: u
     const next: Record<string, unknown> =
       key === TRACKER_PAINT_FIELD
         ? {
-            ...(isRecord(value) ? value : {}),
+            ...(isJsonRecord(value) ? value : {}),
             ...(current.statIcons !== undefined ? { statIcons: current.statIcons } : {}),
           }
         : { ...current };

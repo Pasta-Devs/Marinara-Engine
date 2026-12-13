@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Tactical Combat — class profiles + derivation
-// ──────────────────────────────────────────────
-// Round 3: every combatant resolves to a TacticalClass that fixes its basic-
+// Every combatant resolves to a TacticalClass that fixes its basic-
 // attack reach, a flat movement bonus, and a crit bonus. Derivation is pure
 // (string/stat logic, no RNG) so the same Combatant always yields the same
 // class — determinism is preserved. types.ts owns only the `TacticalClass`
@@ -67,8 +65,7 @@ const KEYWORDS: Array<{ cls: TacticalClass; re: RegExp }> = [
 ];
 
 /**
- * Resolve a Combatant to its tactical class. Pure. Precedence (per the Round 3
- * contract):
+ * Resolve a Combatant to its tactical class. Pure. Precedence:
  *   1. explicit `combatClass` (normalized) if valid
  *   2. any heal-type skill → healer
  *   3. name/skill keyword scan → archer/mage/rogue/knight

@@ -1,24 +1,21 @@
 // Advanced Memory decides who sees each new message in individual group chats (#7192).
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-auto-visibility-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("auto-visibility");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createAdvancedMemoryService } = await import("../../../packages/server/src/services/advanced-memory.js");
 const { roleplayHiddenWhisperMessageIds } =
@@ -59,10 +56,8 @@ function presence(task: {
   });
 }
 
-const provider = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((req, res, raw) => {
+  const body = JSON.parse(raw);
   res.writeHead(200, { "content-type": body.stream ? "text/event-stream" : "application/json" });
   if (req.url?.endsWith("/systemone")) {
     decisionRequests.push(body);
@@ -133,16 +128,13 @@ app.decorate("db", db);
 await app.register(generateRoutes, { prefix: "/api/generate" });
 await app.register(chatsRoutes, { prefix: "/api/chats" });
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
   const connections = createConnectionsStorage(db);
   const connection = await connections.create({
     name: "Visibility fixture",
     provider: "custom",
     model: "fixture",
     apiKey: "fixture",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     maxContext: 16_384,
     maxTokensOverride: 1024,
   });
@@ -150,7 +142,7 @@ try {
     name: "Visibility Jev",
     provider: "decision",
     decisionSource: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}`,
+    baseUrl: provider.origin,
     model: "jev-fixture",
     apiKey: "",
   });
@@ -588,7 +580,7 @@ try {
     name: "Small Jev",
     provider: "decision",
     decisionSource: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}`,
+    baseUrl: provider.origin,
     model: "jev-fixture",
     apiKey: "",
     maxStateTokens: 2000,
@@ -852,7 +844,6 @@ try {
   assert(!manyPartsMains[1]!.prompt.includes("MAUKIE_PART_1_ALONE"), "Pantalone never reads the earliest parts");
 } finally {
   await app.close();
-  provider.close();
-  closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Chat Settings search and Quick Access (#9955)
 //
 // Sections register their id, title and help while they are on screen, so search and Quick Access only offer what
 // this chat shows. A jump opens the section (and the agent card) with its own toggle, scrolls to the setting and
 // marks it for a moment. Searching and pinning never change a chat value.
-// ──────────────────────────────────────────────
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ArrowRight, Pin, X } from "lucide-react";
@@ -25,6 +23,7 @@ import {
   type ChatSettingsFindSection,
   type ChatSettingsMode,
 } from "./chat-settings-find-catalog";
+import { REDUCED_MOTION_QUERY } from "../../hooks/use-match-media";
 
 const useChatSettingsSectionRegistry = create<{
   sections: ChatSettingsFindSection[];
@@ -142,7 +141,7 @@ function openToggle(toggle: HTMLElement | null | undefined) {
  * in it (a select beside a plain label), else its window. Focus only moves while the user has not moved on.
  */
 function markFound(element: HTMLElement, focusTarget: HTMLElement | null, mayFocus: boolean) {
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduceMotion = window.matchMedia(REDUCED_MOTION_QUERY).matches;
   element.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
   if (mayFocus) {
     const target =

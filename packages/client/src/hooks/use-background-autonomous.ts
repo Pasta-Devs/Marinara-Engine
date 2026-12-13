@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Hook: Background Autonomous Polling
-// ──────────────────────────────────────────────
 // Polls for autonomous messages on inactive conversation chats.
 // Lives at the AppShell level so it persists across chat switches.
 // The active chat's autonomous messaging is handled by ConversationView.

@@ -32,6 +32,8 @@ type Props = {
   /** The edited schedule: its link stamps and group plans. */
   schedule?: Pick<WeekSchedule, "linkStamps" | "sharedPlans">;
   disabled?: boolean;
+  /** The chat's characters, listed first in the link picker. */
+  chatCharacterIds?: readonly string[];
   /** Redrafts a partner whose schedule was planned around an older one of this character. */
   onRedraftPartner?: (partnerId: string) => void;
   /** The partner a redraft is running for. */
@@ -111,6 +113,7 @@ export function ScheduleSharedTimeSection({
   links,
   onChange,
   roster,
+  chatCharacterIds,
   schedule,
   disabled,
   onRedraftPartner,
@@ -333,6 +336,11 @@ export function ScheduleSharedTimeSection({
             )
           }
           exclude={[characterId, PROFESSOR_MARI_ID]}
+          pinned={
+            chatCharacterIds?.length
+              ? { label: localizeUi("schedule.links.inThisChat"), ids: chatCharacterIds }
+              : undefined
+          }
           open={pickerOpen}
           onOpenChange={setPickerOpen}
           anchorRef={addButtonRef}

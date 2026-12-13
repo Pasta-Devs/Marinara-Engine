@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Expanded Textarea — Fullscreen editing overlay
-// ──────────────────────────────────────────────
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";

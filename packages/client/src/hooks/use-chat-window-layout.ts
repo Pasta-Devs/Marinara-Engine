@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Per-chat window layout
 //
 // Each chat keeps its own window layout (places, sizes, pinned and locked state,
 // popped-out drawers, phone bubble places) in `chat.metadata.windowLayout`, so chat settings profiles
 // save and apply it with the rest of the chat's settings. This hook loads the open
 // chat's layout into the window store and saves the user's changes back.
-// ──────────────────────────────────────────────
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { Chat } from "@marinara-engine/shared";
 import { readChatMetadata } from "../lib/chat-wizard-defaults";

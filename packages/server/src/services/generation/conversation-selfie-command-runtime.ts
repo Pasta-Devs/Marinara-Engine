@@ -12,6 +12,7 @@ import {
   findImageStyleProfile,
   extractLeadingThinkingBlocks,
   mergeNegativePrompt,
+  normalizeTextForMatch,
   readImageAppearanceOverride,
 } from "@marinara-engine/shared";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
@@ -37,6 +38,7 @@ import { generateIllustratorImageVariants } from "../image/illustrator-image-var
 import { resolveConversationSelfieSystemPrompt } from "../conversation/selfie-prompt.js";
 import { appendImagePromptInstructions } from "./image-prompt-instructions.js";
 import type { CharacterCommand, SelfieCommand } from "../conversation/character-commands.js";
+import { joinNamesNaturally } from "./prompt-attachments.js";
 import { createGalleryStorage } from "../storage/gallery.storage.js";
 import { createCharacterGalleryStorage } from "../storage/character-gallery.storage.js";
 import { createPersonaGalleryStorage } from "../storage/persona-gallery.storage.js";
@@ -174,19 +176,64 @@ export function loneSubjectNegativeTags(
   return characters.find((character) => character.id === ids[0])?.imageNegativeTags?.trim() ?? "";
 }
 
+/** The most people a group selfie adds to the one taking it. */
+export const SELFIE_COMPANIONS_MAX = 6;
+
+/**
+ * The other characters in a group selfie. `withCharacterIds` is a request the app made for the user (the selfie form
+ * or `/selfie with="…"`) and is taken as is. `withNames` is what a character wrote in its own `[selfie: with="…"]`: it
+ * counts only where Character Exchanges is on, and only for characters of the chat (matched by whole name, else by a
+ * first name only one has, in any letter case). The sender is never one of them.
+ */
+export function resolveSelfieCompanions<T extends { id: string; name: string }>(args: {
+  senderId: string | null;
+  chatCharacters: readonly T[];
+  withCharacterIds?: readonly string[];
+  withNames?: readonly string[];
+  characterExchanges: boolean;
+}): T[] {
+  const picked: T[] = [];
+  const add = (character: T | undefined) => {
+    if (character && character.id !== args.senderId && !picked.some((entry) => entry.id === character.id)) {
+      picked.push(character);
+    }
+  };
+  for (const id of args.withCharacterIds ?? []) add(args.chatCharacters.find((character) => character.id === id));
+  if (args.characterExchanges) {
+    for (const typed of args.withNames ?? []) {
+      const words = normalizeTextForMatch(typed);
+      if (!words) continue;
+      const whole = args.chatCharacters.filter((character) => normalizeTextForMatch(character.name) === words);
+      const first = args.chatCharacters.filter(
+        (character) => normalizeTextForMatch(character.name).split(" ")[0] === words,
+      );
+      add(whole.length === 1 ? whole[0] : whole.length === 0 && first.length === 1 ? first[0] : undefined);
+    }
+  }
+  return picked.slice(0, SELFIE_COMPANIONS_MAX);
+}
+
+/**
+ * Who a selfie shows from its wording. Group wording ("group selfie with everyone") means the whole chat, except in a
+ * selfie a character wrote itself (`characterWritten`) where Character Exchanges is off: a character reaches the
+ * others only through that setting, so it shows the sender alone. A selfie asked for by hand keeps the inference.
+ */
 export function resolveConversationSelfieRequestedNames(args: {
   speakerName: string;
   chatCharacters: ReadonlyArray<{ name: string }>;
   generationGuide?: string | null;
   commandContext?: string | null;
   imagePrompt?: string | null;
+  characterWritten?: boolean;
+  characterExchanges?: boolean;
 }): string[] {
   const requestText = [args.generationGuide, args.commandContext, args.imagePrompt]
     .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
     .join("\n");
-  const names = GROUP_SELFIE_REQUEST_RE.test(requestText)
-    ? args.chatCharacters.map((character) => character.name)
-    : [args.speakerName];
+  const names =
+    GROUP_SELFIE_REQUEST_RE.test(requestText) && !(args.characterWritten && !args.characterExchanges)
+      ? args.chatCharacters.map((character) => character.name)
+      : [args.speakerName];
   return Array.from(new Set(names.map((name) => name.trim()).filter(Boolean)));
 }
 
@@ -195,12 +242,18 @@ export async function handleConversationSelfieCommand(args: {
   characterId: string | null;
   chatId: string;
   messageId?: string | null;
+  /** A character's own [selfie] tag in its reply, not a selfie asked for by hand. */
+  characterWritten?: boolean;
   swipeIndex?: number | null;
   chatMeta: Record<string, unknown>;
   charInfo: PromptCharacter[];
   persona: PersonaReference;
   /** The persona takes the selfie instead of a character; `characterId` is then null. */
   personaSubject?: SelfiePersonaSubject | null;
+  /** A group selfie asked for by the user: the other characters in it, taken as is (they must be in `charInfo`). */
+  withCharacterIds?: string[];
+  /** A group selfie asked for by the user: the persona is in it too (the sender is a character). */
+  withPersona?: (IllustratorPersonaReference & { id: string }) | null;
   /** The chat's own connection; null when it has none stored, and the Prompt Model setting or Main writes instead. */
   promptConnection: IllustratorPromptConnection | null;
   promptConnectionId: string;
@@ -330,6 +383,21 @@ async function generateSelfie(
     resolveBaseUrl,
     onFallback: reportFallback,
   });
+  // A group selfie: the sender takes it and these people are in it.
+  const companions = resolveSelfieCompanions({
+    senderId: args.characterId,
+    chatCharacters: args.charInfo,
+    withCharacterIds: args.withCharacterIds,
+    withNames: args.command.withNames,
+    characterExchanges: !!args.chatMeta.characterExchanges,
+  });
+  const companionPersona = personaSubject ? null : (args.withPersona ?? null);
+  const companionNames = [
+    ...companions.map((character) => character.name),
+    ...(companionPersona ? [companionPersona.name] : []),
+  ];
+  const isGroupSelfie = companionNames.length > 0;
+  const subjectsLabel = joinNamesNaturally([args.charName, ...companionNames]);
   const imageDefaults = resolveConnectionImageDefaults(imgConnFull);
   const imageSettings = await loadImageGenerationUserSettings(args.db);
   const configuredStyleProfileId =
@@ -366,9 +434,12 @@ async function generateSelfie(
   // The request comes last, so it steers the moment the conversation sets.
   const userPrompt = [
     recentConversation ? `The latest moment of this conversation:\n${recentConversation}` : "",
+    isGroupSelfie
+      ? `This is a group selfie taken by ${args.charName}, with ${joinNamesNaturally(companionNames)} in it. Show ${subjectsLabel} together in the picture.`
+      : "",
     args.command.context
       ? `Context for the selfie: ${args.command.context}`
-      : `Generate a casual selfie of ${args.charName} based on the current conversation context.`,
+      : `Generate a casual ${isGroupSelfie ? "group " : ""}selfie of ${subjectsLabel} based on the current conversation context.`,
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -446,23 +517,40 @@ async function generateSelfie(
   let selfieReferenceCharacterIds: string[] = [];
   let selfieReferencePersonaId: string | null = null;
   let selfieCastPictures: ReferencePicture[] = [];
-  let selfieResolvedCharacterIds = args.characterId ? [args.characterId] : [];
+  let selfieResolvedCharacterIds = [...(args.characterId ? [args.characterId] : []), ...companions.map((c) => c.id)];
   // A persona's selfie goes to the persona's gallery, as a character's goes to theirs.
-  const selfieResolvedPersonaIds = personaSubject ? [personaSubject.reference.id] : [];
+  const selfieResolvedPersonaIds = personaSubject
+    ? [personaSubject.reference.id]
+    : companionPersona
+      ? [companionPersona.id]
+      : [];
   let selfieNegativeWithTags = selfieNegativePrompt;
+  // Who the history note lists besides the sender: the named companions, or the cast a "group selfie" expanded to.
+  let attachmentWithNames = companionNames;
   const selfieUseAvatarReferences = args.chatMeta.selfieUseAvatarReferences === true;
   const selfieIncludeCharacterAppearance = args.chatMeta.selfieIncludeCharacterAppearance === true;
   if (selfieUseAvatarReferences || selfieIncludeCharacterAppearance) {
-    const castNames = resolveConversationSelfieRequestedNames({
-      speakerName: args.charName,
-      chatCharacters: args.charInfo,
-      generationGuide: args.generationGuide,
-      commandContext: args.command.context,
-      // A writer that read the chat can echo "group selfie" from it: then only the request itself asks for a group.
-      imagePrompt: recentConversation ? null : imagePrompt,
-    });
+    // A named group is exactly who was named; otherwise a request for "everyone" asks for the whole cast.
+    const castNames = isGroupSelfie
+      ? [args.charName, ...companionNames]
+      : resolveConversationSelfieRequestedNames({
+          speakerName: args.charName,
+          chatCharacters: args.charInfo,
+          characterWritten: args.characterWritten === true,
+          characterExchanges: !!args.chatMeta.characterExchanges,
+          generationGuide: args.generationGuide,
+          commandContext: args.command.context,
+          // A writer that read the chat can echo "group selfie" from it: then only the request itself asks for a group.
+          imagePrompt: recentConversation ? null : imagePrompt,
+        });
     // The persona isn't one of the chat's characters, so the persona's own group selfie adds them to the cast.
     const requestedNames = personaSubject ? Array.from(new Set([...castNames, args.charName])) : castNames;
+    // Group wording expands the cast; record the others (not the sender, character or persona) for the history note.
+    if (!isGroupSelfie) {
+      attachmentWithNames = Array.from(new Set(castNames.filter((name) => name !== args.charName)));
+    }
+    // A character's selfie with Character Exchanges off shows only the sender, whatever the prompt names.
+    const senderOnly = args.characterWritten === true && !args.chatMeta.characterExchanges && !isGroupSelfie;
     const referenceResolution = await resolveIllustratorCharacterReferences({
       charactersStore: args.chars,
       chatProjection: { chatId: args.chatId, getById: args.chars.getById },
@@ -479,11 +567,16 @@ async function generateSelfie(
         appearanceOverride: character.imageAppearanceOverride ?? null,
       })),
       // A character's selfie leaves the user out, a group shot of everyone too.
-      persona: personaSubject?.reference ?? null,
+      persona: personaSubject?.reference ?? companionPersona,
       requestedNames,
       promptText: [args.charName, args.command.context ?? "", imagePrompt].join("\n"),
       fallbackToChatCharacters: false,
-      maxReferences: 6,
+      // A named group is exactly who was named, so a name in the prompt ("at Cora's house") adds no one; the budget
+      // covers the whole group (the sender and up to 6 more), so no one loses their appearance or picture.
+      ...(isGroupSelfie || senderOnly
+        ? { inferCharactersFromPrompt: false, includePersonaWhenMentionedInPrompt: false }
+        : {}),
+      maxReferences: Math.max(6, requestedNames.length),
       includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
       personaGallery: createPersonaGalleryStorage(args.db),
     });
@@ -492,7 +585,7 @@ async function generateSelfie(
     );
     // One subject: that card's negative tags join the negative. Several: a shared negative would hit everyone. The
     // persona counts as a subject too.
-    if (selfieIncludeCharacterAppearance) {
+    if (selfieIncludeCharacterAppearance && !isGroupSelfie) {
       const loneTags = loneSubjectNegativeTags(
         [
           ...referenceResolution.characterIds,
@@ -624,7 +717,7 @@ async function generateSelfie(
     const selfieCheckLines: PictureCheckLine[] = [
       ...(selfieReference ? [{ statement: `The second picture shows the same character as the first picture.` }] : []),
       {
-        statement: `${selfieReference ? "The second picture" : "The picture"} is a selfie of ${args.charName}: ${finalSelfiePrompt.trim().slice(0, 240)}`,
+        statement: `${selfieReference ? "The second picture" : "The picture"} is a ${isGroupSelfie ? "group " : ""}selfie of ${subjectsLabel}: ${finalSelfiePrompt.trim().slice(0, 240)}`,
       },
       ...parsePictureCheckLines(args.chatMeta.pictureCheckLines),
     ];
@@ -725,6 +818,7 @@ async function generateSelfie(
         // Names the sender in later prompt history; a merged group reply can hold several speakers.
         characterName: args.charName,
         ...(selfieCaption ? { selfieCaption } : {}),
+        ...(attachmentWithNames.length > 0 ? { withNames: attachmentWithNames } : {}),
       };
       if (args.messageId) {
         const generationSwipeIndex = Number.isInteger(args.swipeIndex) ? args.swipeIndex! : 0;

@@ -1,5 +1,5 @@
 /**
- * Slice 5 of Game Mode rulesets: the LIVE half of a character sheet.
+ * Game Mode rulesets: the LIVE half of a character sheet.
  *
  * Live state is sparse and tolerant — an untouched pool reads as its default, so a level-up carries
  * it — and every command the Game Master writes is checked against it before it is believed. None
@@ -539,7 +539,7 @@ const fighter = buildFor({ level: 1, hp_max: 12 });
   const forged = parseSheetCommandTagBody(`op="spend" pool="slots_1" amount="1" result="ok" now="99/99" reason="x"`);
   assert.deepEqual(forged.op, { op: "spend", pool: "slots_1", amount: 1 });
   assert.equal("result" in forged, false);
-  // Harm that names no pool is health's, filled in by the sheet pass (laptop 2026-10-25).
+  // Harm that names no pool is health's, filled in by the sheet pass.
   assert.deepEqual(parseSheetCommandTagBody(`op="damage" amount="1" result="ok" now="54/55"`).op, {
     op: "damage",
     pool: "",
@@ -557,7 +557,7 @@ const fighter = buildFor({ level: 1, hp_max: 12 });
   ]) {
     assert.equal(parseSheetCommandTagBody(body).op, null, body || "(empty)");
   }
-  // A cast that names only the slot it pays is that slot's spend (cheap-GM playtest 2026-10-26: a
+  // A cast that names only the slot it pays is that slot's spend (a
   // pool-only use was refused, so the spell cost nothing).
   assert.deepEqual(parseSheetCommandTagBody(`op="cast" pool="4th-level slots"`).op, {
     op: "spend",
@@ -591,7 +591,7 @@ const fighter = buildFor({ level: 1, hp_max: 12 });
   );
   assert.equal(hostile.match(/\[sheet:/g)!.length, 1, "no value can close the tag and open another");
   // A refusal's reason is kept whole, as a result's is: what it says to use instead comes last
-  // (cloud batch 2026-10-25: Vex's pointer to the Pact's Find Familiar was cut off at 120).
+  // (Vex's pointer to the Pact's Find Familiar was cut off at 120).
   const pointed = `bad-amount: Find Familiar cannot call "Imp"; it calls ${"Bat, Cat, Crab, Frog, Hawk, Lizard, Octopus, ".repeat(2)}...; use "Find Familiar (Pact of the Chain)" for that`;
   assert.match(
     serializeSheetCommandTag(
@@ -661,7 +661,7 @@ const fighter = buildFor({ level: 1, hp_max: 12 });
   assert.deepEqual(Object.keys(forOther.live), ["tam the bold"]);
   assert.match(forOther.content, /who="Tam the Bold" op="damage" pool="hp" amount="4" result="ok" now="8\/12"/);
   // A story injury the dice rewrite wrote with no pool, its quotes gone and the Engine's own fields
-  // filled in, is health's harm all the same (laptop 2026-10-25: refused as malformed, the widget
+  // filled in, is health's harm all the same (refused as malformed, the widget
   // and the sheet then disagreed).
   const injury = applySheetCommandTags(`[sheet: who=Tam the Bold op=damage amount=1 result=ok now=11/12]`, context);
   assert.match(injury.content, /who="Tam the Bold" op="damage" pool="hp" amount="1" result="ok" now="11\/12"/);
@@ -702,7 +702,7 @@ const fighter = buildFor({ level: 1, hp_max: 12 });
     party.content,
     /result="ok" now="Mira Long rest: Hit points 31\/31[^"]*Tam the Bold Long rest: Exhaustion 1"/,
   );
-  // Each keeps that they rested for the reply after (laptop playtest 2026-10-26), then nothing more: a
+  // Each keeps that they rested for the reply after, then nothing more: a
   // character back at every default drops out again.
   assert.deepEqual(party.live.mira, { rested: { long: { fresh: true } } });
   const after = applySheetCommandTags("They break camp.", { ...context, live: party.live });

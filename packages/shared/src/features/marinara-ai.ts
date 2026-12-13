@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Game: the Engine's combat AI for Classic Marinara fights
 //
 // What a fighter could do this turn, valued with Classic Marinara's own math (expected damage, heals,
 // what a debuff or a guard is worth), as candidates for the Engine's combat AI (combat-ai.ts), which
 // weighs them by the unit's temperament, mind and role. The same AI plays foes and the companions the
 // player hands over, so a fight's balance is judged with what plays it.
-// ──────────────────────────────────────────────
 
 import {
   rankCombatCandidates,
@@ -98,7 +96,7 @@ function bestShare(unit: MarinaraFighter, all: readonly MarinaraFighter[], tacti
  * Support, setup and protection here are worked out in the same HP terms as damage, but the Engine's
  * combat AI weighs them at a fraction of damage by default (support 0.35, setup 0.2, protection 0
  * unless protective), tuned for its other fights' rougher numbers. On those weights buffs, debuffs
- * and taunts lost to a free attack almost every turn (playtest 2026-11-01: Rally 7%, Challenge 0%,
+ * and taunts lost to a free attack almost every turn (Rally 7%, Challenge 0%,
  * Mass Confusion 0%). These bring a temperament-neutral unit back to even; temperaments still lean.
  * A buff or debuff already on doesn't repeat, so a leaning unit can't spam it.
  */
@@ -113,7 +111,7 @@ export function marinaraAiCandidates(
     /** It defended last turn. */
     noDefend?: boolean;
     /** On a board: whether a fighter could reach a foe with one more action (move and act). An action
-     *  handed to one who can't is wasted on a Defend (Sonnet panel r3: Hour of Heroes' four free
+     *  handed to one who can't is wasted on a Defend (Hour of Heroes' four free
      *  actions all went on Defend). */
     canStrike?: (unitId: string) => boolean;
     /** On a board: whether one fighter could reach another this round (a move and its reach). */
@@ -137,7 +135,7 @@ export function marinaraAiCandidates(
   const friendHp = sideHp(friends);
   const foeHp = sideHp(foes);
   // What a foe typically stands on: extra damage a buff or a debuff makes the party deal is weighed as a
-  // blow of that size would be, against this unit's own attack (Alyssa 2026-11-03: a buffer or debuffer
+  // blow of that size would be, against this unit's own attack (a buffer or debuffer
   // weighs whether the team does more damage with it than this unit would by attacking).
   const foeMeanHp = Math.max(1, foes.reduce((sum, foe) => sum + foe.maxHp, 0) / Math.max(1, foes.length));
   // Who the foes are going for: a friend under attack is worth standing up for.
@@ -155,7 +153,7 @@ export function marinaraAiCandidates(
   const incomingFrom = (foe: MarinaraFighter) =>
     friends.reduce((sum, unit) => sum + hit(foe, unit, marinaraBasicAttack(foe)), 0) / Math.max(1, friends.length);
   // What a foe's hardest hit does to the party on average, and whether it lands on Defense or
-  // Resistance: a guard buff is worth only the blows it stands in front of (review 2026-11-02: Spellguard
+  // Resistance: a guard buff is worth only the blows it stands in front of (Spellguard
   // was cast every other turn against gels and rats that only hit with their bodies).
   const hardestFrom = (foe: MarinaraFighter) => {
     let best = { damage: 0, magic: false };
@@ -176,10 +174,10 @@ export function marinaraAiCandidates(
       )
       .reduce((sum, foe) => sum + incomingFrom(foe), 0);
   // About how many rounds the fight has left: the foes' HP over what the party deals a round. A buff
-  // longer than that is partly wasted (Alyssa 2026-11-03: no buffs as the fight ends).
+  // longer than that is partly wasted (no buffs as the fight ends).
   const roundsLeft = Math.max(1, foes.reduce((sum, foe) => sum + foe.hp, 0) / partyDamage);
   // And how many this side has left: its HP over what the foes deal a round. A debuff that outlasts the
-  // side that cast it pays nothing for its last turns (r61 2026-11-06: human foes with carried skills cast
+  // side that cast it pays nothing for its last turns (human foes with carried skills cast
   // Weaken and Mark Prey in fights they had two rounds to live, and Classic L3-8 got 4 points easier).
   const ownRoundsLeft = Math.max(
     1,
@@ -190,7 +188,7 @@ export function marinaraAiCandidates(
       ),
   );
   // The damage a foe would deal the party over the next `turns` of its turns, as a share of a friend's
-  // HP: what killing it now, or holding it down, keeps off (Alyssa 2026-11-03: a dead foe deals none).
+  // HP: what killing it now, or holding it down, keeps off (a dead foe deals none).
   const threatOf = (foe: MarinaraFighter, turns: number) => (hardestFrom(foe).damage * Math.max(0, turns)) / friendHp;
   // What could land on a friend before its next turn: each foe's hardest blow, shared among the
   // friends it might pick (all of it when the friend draws the foes).
@@ -203,8 +201,7 @@ export function marinaraAiCandidates(
       return sum + most * (u.provoking > 0 ? 1 : 1 / Math.max(1, friends.length));
     }, 0);
   // Drawing every foe onto one friend: the blows that would have landed on the others, less what they
-  // do to the one who draws them, for the turns it lasts (Alyssa 2026-11-03, aggro control; Sonnet
-  // panel r4: Provoke and Draw Fire were weighed flat and filled tanks' turns).
+  // do to the one who draws them, for the turns it lasts (aggro control: Provoke and Draw Fire were weighed flat and filled tanks' turns).
   const drawnOff = (onto: MarinaraFighter, duration: number) =>
     foes.reduce((sum, foe) => {
       if (foe.dummy || (options.reaches && !options.reaches(foe.id, onto.id))) return sum;
@@ -221,7 +218,7 @@ export function marinaraAiCandidates(
       return sum + pulled * Math.max(1, Math.min(duration, lasts(foe)));
     }, 0);
   const out: CombatAiCandidate<MarinaraChoice>[] = [];
-  // A bonus action leaves the turn's action still to take (review 2026-11-02: songs, Mark Prey and
+  // A bonus action leaves the turn's action still to take (songs, Mark Prey and
   // Double Time were weighed against a whole attack, as if they cost the turn, and lost to it).
   const strikes = (unit: MarinaraFighter) => !options.canStrike || options.canStrike(unit.id);
   const stillActs = actor.commanded || !strikes(actor) ? 0 : bestShare(actor, all, tactical);
@@ -234,9 +231,9 @@ export function marinaraAiCandidates(
     const price = option.skill ? marinaraSkillCost(actor, option.skill) : null;
     const pool = price?.resource === "mp" ? actor.maxMp : actor.maxStamina;
     // MP never comes back in a fight; stamina does, so it is cheaper to spend. MP gets dearer as it
-    // runs low (playtest 2026-11-01: Menders and Maestros spent it all early on top-ups and buffs).
+    // runs low (Menders and Maestros spent it all early on top-ups and buffs).
     // Stamina too gets dearer as it runs low, so a skill that adds next to nothing over an attack isn't
-    // cast until the tank is dry (slice tester s2 2026-11-06: Last Cut on an armoured Walker for 3 damage
+    // cast until the tank is dry (Last Cut on an armoured Walker for 3 damage
     // a cast, stamina 42 to 2).
     const left = Math.max(1, price?.resource === "mp" ? actor.mp : actor.stamina);
     const cost = price
@@ -244,7 +241,7 @@ export function marinaraAiCandidates(
       : 0;
     const scale = (value: number | undefined) => (value === undefined ? undefined : value / weight);
     // A guard's worth also counts as support, so a Guard who isn't protective by temperament still
-    // covers and challenges (playtest 2026-11-01: Challenge was never picked).
+    // covers and challenges (Challenge was never picked).
     const guarded = parts.support === undefined ? (parts.protection ?? 0) * MARINARA_AI_NORM.protectionAsSupport : 0;
     const free = option.effect.bonusAction && !actor.commanded ? stillActs : 0;
     out.push({
@@ -288,15 +285,15 @@ export function marinaraAiCandidates(
           let finish = 0;
           let prevented = 0;
           // What striking back costs the user: a foe with Retaliate answers every blow it lives through and
-          // can reach back at (panel r7 2026-11-06: a Patriarch hit a covering Retaliate tank for 2 and took
+          // can reach back at (a Patriarch hit a covering Retaliate tank for 2 and took
           // 26 back, three rounds running).
           let struckBack = 0;
           // Decoys on the target's side (Thousand Shadows) take the next hits that land: a big blow into
-          // one is worth only the cheap one that would strip it as well (Sonnet panel r4: three 30-MP
+          // one is worth only the cheap one that would strip it as well (three 30-MP
           // Convergences charged into a Vault Gorger's decoys).
           let decoys = living(all.filter((u) => u.side === aim.side)).reduce((sum, u) => sum + (u.decoys ?? 0), 0);
           for (const aimed of struck) {
-            // A guard covering the target takes a single-target blow in its place (Sonnet panel r5: foes hit
+            // A guard covering the target takes a single-target blow in its place (foes hit
             // a covered healer for 1-4 off the Guard for 14 rounds while the Guard was what they struck).
             const coverer =
               effect.target === "enemy"
@@ -310,12 +307,11 @@ export function marinaraAiCandidates(
               ? Math.min(landed, Math.min(target.hp, hit(actor, target, marinaraBasicAttack(actor)))) * 0.5
               : landed;
             // Progress toward winning: the same blow is worth the same on any foe, over the foe side's mean
-            // HP (Sonnet panel r4: 68 on a 1,420-HP boss scored +0.02 over the boss's own HP, and Rally,
+            // HP (68 on a 1,420-HP boss scored +0.02 over the boss's own HP, and Rally,
             // Cover and Defend took the turns). Kill shots and focus carry the rest (finish, prevented).
             damage += expected / foeMeanHp;
             // A Wound (the skill's own, or a Serrated pierce shot) on one that heals itself: the healing it
-            // prevents over the turns the regen lasts, unless the foe falls before it acts again (Alyssa
-            // 2026-11-03; playtest r50: no one kept a Wound on regenerating bosses, whose healing ran
+            // prevents over the turns the regen lasts, unless the foe falls before it acts again (no one kept a Wound on regenerating bosses, whose healing ran
             // 500-880 HP a fight).
             if (
               expected > 0 &&
@@ -344,8 +340,7 @@ export function marinaraAiCandidates(
             }
           }
           // A charged skill lands a turn later.
-          // On a board it lands only if the target hasn't stepped out of reach by then (Alyssa 2026-11-06;
-          // r69: foes lost 66% of their readied blows to empty ground, valued as if they would land).
+          // On a board it lands only if the target hasn't stepped out of reach by then (foes lost 66% of their readied blows to empty ground, valued as if they would land).
           const later = effect.charge ? 0.5 * Math.max(0, Math.min(1, options.stays?.(option, aim) ?? 1)) : 1;
           // What it drinks back (Grave Tithe), as healing for the user.
           let drained = 0;
@@ -358,7 +353,7 @@ export function marinaraAiCandidates(
             finish: finish * later,
             ...(prevented > 0 ? { prevented: prevented * later } : {}),
             // At most a quarter of the blow's own worth (a cautious one weighs risk twice): it steers the blow onto a foe that won't strike back, and
-            // never makes bracing in place look better than swinging (r65 2026-11-06: weak foes facing a
+            // never makes bracing in place look better than swinging (weak foes facing a
             // Retaliate party defended on 2.9% of their turns, gaining nothing).
             ...(struckBack > 0 ? { risk: Math.min(struckBack / friendHp, damage * later * 0.25) } : {}),
             ...(drained > 0 && missing > 0
@@ -381,14 +376,14 @@ export function marinaraAiCandidates(
             : effect.cleanse === "one"
               ? marinaraDebuffBurden(u, all) * 0.6
               : 0;
-        // By threat, not by HP alone (Alyssa 2026-11-03): most for a friend who would go down before its
+        // By threat, not by HP alone: most for a friend who would go down before its
         // next turn, less for one low but out of harm's way.
         const urgency = (u: MarinaraFighter) => {
           if (threatened && incomingOn(u) >= u.hp) return 3;
           const share = u.hp / u.maxHp;
           return share < 0.4 ? 1.5 : share < 0.7 ? 0.8 : 0.15;
         };
-        // Nobody hurt and nothing to clean: no heal (Alyssa 2026-11-02).
+        // Nobody hurt and nothing to clean: no heal.
         const hurt = (u: MarinaraFighter) => u.hp < u.maxHp || cleaned(u) > 0;
         if (effect.target === "self" || effect.target === "party") {
           const who = effect.target === "self" ? [actor] : friends;
@@ -416,7 +411,7 @@ export function marinaraAiCandidates(
         }
         break;
       case "restore":
-        // Rekindle (Alyssa 2026-11-04): worth the turns of skills it gives back to a friend running dry.
+        // Rekindle: worth the turns of skills it gives back to a friend running dry.
         for (const target of pool) {
           const resource = marinaraMainResource(target);
           const max = resource === "mp" ? target.maxMp : target.maxStamina;
@@ -485,7 +480,7 @@ export function marinaraAiCandidates(
             }
         } else if (effect.stat === "imbue") {
           // The element the runes will carry: the caster channels, before casting, the one most foes are
-          // weakest to (review 2026-11-02: valued unchanneled, as arcane, Edge Runes were worth nothing and
+          // weakest to (valued unchanneled, as arcane, Edge Runes were worth nothing and
           // never cast).
           const score = (element: (typeof MARINARA_ELEMENTS)[number]) =>
             foes.reduce((sum, foe) => sum + marinaraBestDamageType([element], foe.affinities).multiplier, 0);
@@ -530,7 +525,7 @@ export function marinaraAiCandidates(
           let saved = 0;
           for (const foe of foes) {
             // Only blows that can land this round: a foe out of reach of everyone it covers adds nothing
-            // (Sonnet panel r5: Harden and Fortress cast ten tiles from the party).
+            // (Harden and Fortress cast ten tiles from the party).
             if (options.reaches && !who.some((u) => options.reaches!(foe.id, u.id))) continue;
             const blow = hardestFrom(foe);
             if (blow.damage <= 0) continue;
@@ -560,7 +555,7 @@ export function marinaraAiCandidates(
           }
         } else {
           // More Speed brings turns sooner by its share of the turn rate, which the speed floor dilutes:
-          // +20% Speed on a Speed-15 fighter is +12% turns, not +20% damage (slice tester s4 2026-11-06: a
+          // +20% Speed on a Speed-15 fighter is +12% turns, not +20% damage (a
           // foe's Fair Wind outscored a blow on a nearly beaten party).
           const rate = (u: MarinaraFighter) =>
             effect.stat === "speed" ? eff(u, "speed") / (eff(u, "speed") + MARINARA_TUNING.speedFloor) : 1;
@@ -576,20 +571,20 @@ export function marinaraAiCandidates(
         if (value <= 0 && extra <= 0) break;
         add(option, [actor], {
           ...(extra > 0 ? { damage: extra / foeMeanHp } : {}),
-          // HP kept off this side over this side's HP (Sonnet panel r5: over the other side's, a boss's Harden
+          // HP kept off this side over this side's HP (over the other side's, a boss's Harden
           // against a party of 150-HP fighters scored as if it saved a third of the boss).
           ...(value > 0 ? { support: value / (kept ? friendHp : foeHp) } : {}),
         });
         break;
       }
       case "debuff": {
-        // Not on a foe that can't be debuffed (review 2026-11-02).
+        // Not on a foe that can't be debuffed.
         const fresh = pool.filter(
           (u) =>
             !u.mods.some((m) => m.source === option.id) && !(u.side !== actor.side && marinaraShrugsOff(u, "debuff")),
         );
         if (!fresh.length) break;
-        // One mark at a time (lab 2026-11-01: Trackers marked every foe in turn, 231 of 314 actions, for
+        // One mark at a time (Trackers marked every foe in turn, 231 of 314 actions, for
         // 6-8% of the party's damage): the party focuses the one it marked.
         if (
           effect.stat === "damage-taken" &&
@@ -602,10 +597,10 @@ export function marinaraAiCandidates(
         // Lasts as long as its duration or the foe, whichever ends first.
         const turns = (foe: MarinaraFighter) => Math.max(1, Math.min(effect.duration ?? 1, lasts(foe), ownRoundsLeft));
         // A share of HP: for a damage cut, the damage it keeps off the party over the party's HP
-        // (playtest 2026-11-01: valued on raw Strength, Weaken beat every other Hexer skill and
+        // (valued on raw Strength, Weaken beat every other Hexer skill and
         // Wither was never cast); otherwise over the foes' HP, or the one target's.
         // Where the foe's blows go: onto the friend who challenged it or is provoking, when it can get at
-        // them (combo hunt 2026-11-05: a Blade carrying Weaken spent a third of its turns on it, valued on
+        // them (a Blade carrying Weaken spent a third of its turns on it, valued on
         // the foe's blow on anyone while Provoke sent that foe's 2-damage hits into the Guard).
         const blowsFrom = (foe: MarinaraFighter) => {
           const drawn = friends.find(
@@ -615,8 +610,7 @@ export function marinaraAiCandidates(
           );
           return drawn ? hit(foe, drawn, marinaraBasicAttack(foe)) : incomingFrom(foe);
         };
-        // A Speed cut takes that share of the foe's turns, so of its blows, while it lasts (combo hunt
-        // 2026-11-06: Snare Field was weighed on the foes' raw Strength over their HP and filled 18-26% of a
+        // A Speed cut takes that share of the foe's turns, so of its blows, while it lasts (Snare Field was weighed on the foes' raw Strength over their HP and filled 18-26% of a
         // Huntsmaster's turns).
         const speedOf = (u: MarinaraFighter) => eff(u, "speed") + MARINARA_TUNING.speedFloor;
         const friendSpeed = friends.reduce((sum, u) => sum + speedOf(u), 0) / Math.max(1, friends.length);
@@ -625,12 +619,12 @@ export function marinaraAiCandidates(
             ? (targets.reduce((sum, foe) => sum + blowsFrom(foe) * turns(foe), 0) * Math.abs(effect.pct ?? 0)) /
               friendHp
             : (effect.stat === "damage-taken"
-                ? // Only for the turns the target lasts once the party turns on it (lab 2026-11-01: Trackers spent
+                ? // Only for the turns the target lasts once the party turns on it (Trackers spent
                   // 54% of their turns marking).
                   // Its turns count down on the foe's own turns: a fast foe sheds it before the party has had
-                  // as many (slice tester s3, 2026-11-06: Mark Prey re-cast on a fast Vulture round after round).
+                  // as many (Mark Prey re-cast on a fast Vulture round after round).
                   friends.reduce((sum, u) => sum + bestDamage(u, all, tactical), 0) *
-                  // Pack Tactics adds its bonus on a marked foe (panel r7 2026-11-06: Snare Field beat Mark
+                  // Pack Tactics adds its bonus on a marked foe (Snare Field beat Mark
                   // Prey with Pack Tactics' +40% on the table).
                   ((effect.pct ?? 0) +
                     (option.id === "mark-prey"
@@ -665,10 +659,9 @@ export function marinaraAiCandidates(
         if (effect.status === "regen") {
           const mending = effect.target === "self" ? [actor] : friends;
           if (!threatened || mending.some((u) => u.statuses.some((s) => s.status === "regen"))) break;
-          // Only once someone it mends is actually hurt, never in advance at full HP (Alyssa 2026-11-06).
+          // Only once someone it mends is actually hurt, never in advance at full HP.
           if (!mending.some((u) => u.hp < u.maxHp)) break;
-          // What it can mend: HP already lost plus the blows due before it runs out, no more (Sonnet panel
-          // r5: Self-Repair at full HP, ten tiles from the party).
+          // What it can mend: HP already lost plus the blows due before it runs out, no more (Self-Repair at full HP, ten tiles from the party).
           const missing = mending.reduce(
             (s, u) =>
               s +
@@ -685,8 +678,7 @@ export function marinaraAiCandidates(
           add(option, [actor], { healing: (missing / friendHp) * 0.6 });
           break;
         }
-        // Not on one it can't take hold of: a boss shrugs off sleep, stun and confusion (review 2026-11-02:
-        // Rot and Lull were cast at bosses and immune foes).
+        // Not on one it can't take hold of: a boss shrugs off sleep, stun and confusion (Rot and Lull were cast at bosses and immune foes).
         const fresh = pool.filter(
           (u) => !u.statuses.some((s) => s.status === effect.status) && !marinaraShrugsOff(u, effect.status!),
         );
@@ -710,9 +702,8 @@ export function marinaraAiCandidates(
                 (effect.duration ?? 1) *
                 marinaraStatusLandChance(target, effect, all);
         // Holding a foe down (sleep, stun; confusion about half the time) is worth the blows it loses
-        // (Alyssa 2026-11-03: control removes a foe's whole turn).
-        // Slow (-30% Speed) takes about a third of a turn off each of the foe's turns it lasts (Sonnet panel
-        // r5: Shriek was valued on the party's raw Strength at setup +9.33 and re-cast for 14 rounds).
+        // (control removes a foe's whole turn).
+        // Slow (-30% Speed) takes about a third of a turn off each of the foe's turns it lasts (Shriek was valued on the party's raw Strength at setup +9.33 and re-cast for 14 rounds).
         const held =
           effect.status === "sleep" || effect.status === "stun"
             ? 1
@@ -748,14 +739,13 @@ export function marinaraAiCandidates(
       case "cover": {
         if (!threatened || actor.covering) break;
         // Worth what the foes' hardest blow would do to them over what it does to the Guard: little
-        // when the friend is as hard to hurt as the Guard, a lot for a soft one (playtest 2026-11-01:
-        // Guards covered every turn and never struck).
+        // when the friend is as hard to hurt as the Guard, a lot for a soft one (Guards covered every turn and never struck).
         // The blows likely to land on the friend before the Guard's next turn: each foe that can get at it
         // picks it about one time in as many friends as it could pick (all of them when the friend draws
-        // the foes), less what they would do to the Guard instead (Sonnet panel r4: Cover on a friend
+        // the foes), less what they would do to the Guard instead (Cover on a friend
         // nobody was hitting; tanks spent 60%+ of their turns guarding).
         // Each foe's pick follows its own weighing: the friend it hits hardest draws it most, and one its
-        // blow would finish draws it twice as hard (r53: 81-91% of the damage dealers who died with a
+        // blow would finish draws it twice as hard (81-91% of the damage dealers who died with a
         // Guard on the team fell while it covered a friend taking less; an even share made the evasive
         // scout look as threatened as the soft caster the foes were tearing into).
         const blow = (foe: MarinaraFighter, u: MarinaraFighter) => {
@@ -774,7 +764,7 @@ export function marinaraAiCandidates(
         // the Guard in its place.
         // A foe drawn to a friend (challenged by it, or provoked by it and able to get at it) sends its
         // single blows there already, so Cover on anyone else stops none of them; areas aren't Cover's to
-        // stop at all (slice tester s2 2026-11-06: a provoking Guard covered a friend the provoked foes
+        // stop at all (a provoking Guard covered a friend the provoked foes
         // weren't hitting, valued on their whole blows).
         const drawnTo = (foe: MarinaraFighter) =>
           friends.find(
@@ -814,18 +804,18 @@ export function marinaraAiCandidates(
         for (const target of pool) {
           if (target.id === actor.id || friends.some((f) => f.covering === target.id)) continue;
           const { on, guard } = blows(target);
-          // No more than the friend has left to lose (Sonnet panel r5: a 2-HP minion covered for 10 rounds).
+          // No more than the friend has left to lose (a 2-HP minion covered for 10 rounds).
           const kept = Math.min(Math.max(0, on - guard), target.hp);
           if (kept <= 0) continue;
           const danger = 1 - target.hp / target.maxHp;
-          // Who comes first (Alyssa 2026-11-03): a friend about to die, then a healer at risk of a sizable
+          // Who comes first: a friend about to die, then a healer at risk of a sizable
           // hit, then the damage dealers by their share of the side's damage. Risk is the expected blows
           // after the friend's own evasion and defences, so an evasive Scout ranks below a Blade unless
           // it is the one low on HP.
           const dying = on >= target.hp;
           const matters = mattersOf(target);
           // Not when the blows it takes in the friend's place would drop the Guard, unless it is the friend
-          // or the Guard and the friend matters more: a healer always does (Alyssa 2026-11-03).
+          // or the Guard and the friend matters more: a healer always does.
           if (guard >= actor.hp && !(dying && matters > mattersOf(actor) * 1.25)) continue;
           // Relative to the side's average, so the order changes and not how often the Guard covers.
           const worth = ((dying ? 2 : 1) * matters) / averageMatters;
@@ -841,8 +831,8 @@ export function marinaraAiCandidates(
           // Draw Fire: onto the sturdiest ally standing who isn't drawing them already.
           if (!threatened || friends.length < 2 || friends.some((f) => f.provoking > 0)) break;
           for (const target of pool) {
-            // Never onto a friend already low (Alyssa 2026-11-03), nor onto a healer, whose turns keep the
-            // others up (Sonnet panel r4: Draw Fire on the healer).
+            // Never onto a friend already low, nor onto a healer, whose turns keep the
+            // others up (Draw Fire on the healer).
             if (target.id === actor.id || target.hp <= 0 || target.hp < target.maxHp * 0.5) continue;
             if (marinaraUsable(target, all).some((o) => o.effect.kind === "heal" || o.effect.kind === "revive"))
               continue;
@@ -857,10 +847,9 @@ export function marinaraAiCandidates(
           }
           break;
         }
-        // Not while a friend already draws them (Draw Fire): two provokers draw no more blows than one (panel
-        // r7 2026-11-06: Garrick stacked Provoke and Challenge on a dragon Draw Fire was already pulling).
+        // Not while a friend already draws them (Draw Fire): two provokers draw no more blows than one (Garrick stacked Provoke and Challenge on a dragon Draw Fire was already pulling).
         if (!threatened || friends.some((f) => f.provoking > 0) || friends.length < 2) break;
-        // On a board a foe that can't get at the provoker ignores it (tactical defeats 2026-11-02: a Guard
+        // On a board a foe that can't get at the provoker ignores it (a Guard
         // provoked every turn while the boss tore into the back line).
         if (options.reaches && !foes.some((foe) => options.reaches!(foe.id, actor.id))) break;
         {
@@ -868,8 +857,7 @@ export function marinaraAiCandidates(
           let kept = drawnOff(actor, effect.duration ?? 1);
           if (kept <= 0) break;
           // Every foe that can get at the user hits it with its hardest single blow: not when a round of
-          // that would drop it, and worth no more than the turns it can stand (slice tester s7 2026-11-06:
-          // a Stonewall at 35 HP provoked into 44 wind damage a round and fell the turn after).
+          // that would drop it, and worth no more than the turns it can stand (a Stonewall at 35 HP provoked into 44 wind damage a round and fell the turn after).
           const drawn = foes.reduce((sum, foe) => {
             if (foe.dummy || (options.reaches && !options.reaches(foe.id, actor.id))) return sum;
             let most = hit(foe, actor, marinaraBasicAttack(foe));
@@ -889,7 +877,7 @@ export function marinaraAiCandidates(
       case "taunt": {
         if (!threatened || friends.length < 2) break;
         // Drawing a foe onto the user is worth less from the back row, where the user is the soft one
-        // (balance pass 2026-11-01: a Farshot carrying Challenge spent over half its turns on it).
+        // (a Farshot carrying Challenge spent over half its turns on it).
         const sturdy = actor.row === "front" ? 1 : 0.3;
         for (const target of pool) {
           if (target.tauntTurns > 0) continue;
@@ -914,7 +902,7 @@ export function marinaraAiCandidates(
       }
       case "ward": {
         if (!threatened || friends.length < 2 || actor.wardTurns > 0) break;
-        // Worth the strikes back it buys (Alyssa 2026-11-01, item 7: a Farshot warding the tank): one per
+        // Worth the strikes back it buys (a Farshot warding the tank): one per
         // foe attack the ward is likely to draw, so a ward on whoever draws the hits (a provoking or
         // covering tank, the front row) beats one on someone foes leave alone. A guard against nothing.
         const living = foes.filter((foe) => foe.hp > 0 && !foe.dummy);
@@ -953,7 +941,7 @@ export function marinaraAiCandidates(
   }
   // Defending: +30% Defense and Resistance until the unit's next turn, and a breather for stamina. Worth
   // the HP it keeps off the unit this round, from the foes that can get at it, over its max HP (as a
-  // blow is worth a share of the foe's): reasons audit 2026-11-03 found Defend winning on a flat
+  // blow is worth a share of the foe's): a reasons audit found Defend winning on a flat
   // "hurt" bonus or by default over chip damage on 6.6% of Classic party turns. Never twice running,
   // as the Engine's other fights hold it (two walls defending at each other end nothing).
   const hurt = actor.hp / actor.maxHp;
@@ -973,15 +961,13 @@ export function marinaraAiCandidates(
     actor.defending = true;
     const braced = attackers.reduce((sum, foe) => sum + hardestOnMe(foe), 0);
     actor.defending = was;
-    // Bracing buys time for the others to win; the last one standing only puts off the end (Sonnet
-    // panel r3: lone survivors and hurt foes defended for dozens of rounds).
+    // Bracing buys time for the others to win; the last one standing only puts off the end (lone survivors and hurt foes defended for dozens of rounds).
     const urgency = hurt < 0.4 ? 2 : hurt < 0.7 ? 1.3 : 1;
     const saved =
       friends.length > 1 ? (Math.min(actor.hp, Math.max(0, open - braced) * drawn) / actor.maxHp) * urgency : 0;
     const winded = actor.stamina < actor.maxStamina * 0.3 && marinaraUsable(actor, all).length <= 1 ? 0.05 : 0;
     // The fight is won by hitting: bracing is a choice only when this round's blows are a real danger to
-    // the unit (a quarter of what it has left), never a default over chip damage (Alyssa 2026-11-03:
-    // "is the objective of fights not to win?").
+    // the unit (a quarter of what it has left), never a default over chip damage ("is the objective of fights not to win?").
     const danger = open * drawn >= actor.hp * 0.25;
     const support = (danger ? saved * MARINARA_AI_NORM.support : 0) + winded;
     if (support > 0.005) out.push({ action: { optionId: "defend", targetIds: [] }, hold: true, support });
@@ -1023,7 +1009,7 @@ export function chooseMarinaraAction(
     stays?: (option: MarinaraOption, target: MarinaraFighter) => number;
     ranked?: (ranking: Array<RankedCombatCandidate<MarinaraChoice>>) => void;
     /** Told how the pick was weighed (best first; the first is the pick), without changing it: the
-     *  Debug log's reasons (Alyssa's rule: every playtest runs with the AI's reasons). */
+     *  Debug log's reasons (every playtest runs with the AI's reasons). */
     explain?: (ranking: Array<RankedCombatCandidate<MarinaraChoice>>) => void;
   } = {},
 ): MarinaraChoice {
@@ -1034,8 +1020,7 @@ export function chooseMarinaraAction(
     if (attack) return attack.action;
   }
   // A patient one waits for its moment in the Engine's other fights (a readied action); a Classic
-  // Marinara turn has no waiting, only Defend, so patience is not a reason to defend (review 2026-11-02:
-  // patient units defended 50% of their turns on both sides). Its own memory of defending still rules
+  // Marinara turn has no waiting, only Defend, so patience is not a reason to defend (patient units defended 50% of their turns on both sides). Its own memory of defending still rules
   // out a second Defend in a row.
   const patient = profile.tactics.adjective === "patient";
   const unit = {
@@ -1045,7 +1030,7 @@ export function chooseMarinaraAction(
     maxHp: actor.maxHp,
   };
   const diff = actor.side === "enemy" ? difficulty : "normal";
-  // Nothing worth its price once weighed (Sonnet panel r4: Starfall for +0.02 at -0.14 MP, Sanctuary
+  // Nothing worth its price once weighed (Starfall for +0.02 at -0.14 MP, Sanctuary
   // healing nobody, Warding Stance at a net loss, "no other choice"): letting the turn go beats spending
   // on it. In Classic that is a Defend; on a board, a walk in.
   const pass = (ranking: Array<RankedCombatCandidate<MarinaraChoice>>) =>

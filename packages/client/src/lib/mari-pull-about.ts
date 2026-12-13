@@ -28,7 +28,7 @@ function cachedRow(queryClient: QueryClient, queryKey: QueryKey, id: string) {
 
 /**
  * 45b: what Mari looks down at, read once when the pull starts: the same screen detection and arrival
- * builder as the Mari pane (M9), fed names from the cache only (R22). Null on Home with nothing open.
+ * builder as the Mari pane, fed names from the cache only. Null on Home with nothing open.
  */
 export function readMariPullAbout(queryClient: QueryClient, t: OmnibarTranslate) {
   const ui = useUIStore.getState();

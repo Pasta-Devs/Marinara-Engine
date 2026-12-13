@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Error text: what a failure toast says (#10587)
-// ──────────────────────────────────────────────
 // The server marks failures it can explain with `{ code, params }` (packages/shared/src/types/app-errors.ts).
 // This turns them into a localized sentence, offers the setting that fixes them, and never shows the bare
 // "Internal Server Error" of an unexpected failure: the caller's own fallback says more.
@@ -16,7 +14,13 @@ export type DescribedError = {
   openSetting?: () => void;
 };
 
-const GENERIC_SERVER_MESSAGES = new Set(["internal server error", "bad gateway", "service unavailable"]);
+// The status lines of a 5xx with nothing more to say; an empty 5xx's ApiError carries its status text.
+const GENERIC_SERVER_MESSAGES = new Set([
+  "internal server error",
+  "bad gateway",
+  "service unavailable",
+  "gateway timeout",
+]);
 
 function duration(seconds: number): string {
   // 1,800 seconds reads worse than 30 minutes; below two minutes seconds are clearer.
@@ -40,25 +44,32 @@ function describeAppError(info: AppErrorInfo): DescribedError {
 
 /** What to tell the user about `error`: a known server code, else the server's own text, else `fallback`. */
 export function describeError(error: unknown, fallback: string): DescribedError {
-  if (error instanceof ApiError) {
-    const info = readAppError(error.payload);
-    if (info) return describeAppError(info);
-    const message = error.message.trim();
-    if (error.status >= 500 && (!message || GENERIC_SERVER_MESSAGES.has(message.toLowerCase()))) {
-      return { message: fallback };
-    }
-    return { message: message || fallback };
-  }
-  if (error instanceof Error && error.message.trim()) return { message: error.message.trim() };
-  return { message: fallback };
+  const info = error instanceof ApiError ? readAppError(error.payload) : null;
+  if (info) return describeAppError(info);
+  // A bare status line says less than the fallback, also when a service turned the response into a plain Error.
+  const message = error instanceof Error ? error.message.trim() : "";
+  if (!message || GENERIC_SERVER_MESSAGES.has(message.toLowerCase())) return { message: fallback };
+  return { message };
 }
 
-/** `toast.error` with the described message, plus an "Open setting" action when a setting can fix it. */
-export function toastError(error: unknown, fallback: string): DescribedError {
+/**
+ * `toast.error` with the described message, plus an "Open setting" action when a setting can fix it.
+ * `beforeOpenSetting` runs first: a caller in a modal closes it there, so its focus trap doesn't hold the keyboard.
+ */
+export function toastError(error: unknown, fallback: string, beforeOpenSetting?: () => void): DescribedError {
   const described = describeError(error, fallback);
+  const { openSetting } = described;
   toast.error(described.message, {
-    ...(described.openSetting
-      ? { action: { label: i18n.t("errors.openSetting"), onClick: described.openSetting } }
+    ...(openSetting
+      ? {
+          action: {
+            label: i18n.t("errors.openSetting"),
+            onClick: () => {
+              beforeOpenSetting?.();
+              openSetting();
+            },
+          },
+        }
       : {}),
   });
   return described;

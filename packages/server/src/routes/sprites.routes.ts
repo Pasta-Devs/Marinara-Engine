@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Character Sprite Upload, List & Serving
-// ──────────────────────────────────────────────
 import { decryptCustomHeaders } from "../utils/stored-secrets.js";
 import type { FastifyInstance } from "fastify";
 import {
@@ -13,16 +10,17 @@ import {
   type AvatarExtraFeeling,
 } from "@marinara-engine/shared";
 import AdmZip from "adm-zip";
-import { execFile } from "child_process";
-import { existsSync, readdirSync, unlinkSync, statSync, readFileSync, lstatSync } from "fs";
-import { randomUUID } from "crypto";
-import { writeFile, mkdir, unlink, copyFile, rm, readFile, mkdtemp } from "fs/promises";
-import { tmpdir } from "os";
-import { basename, delimiter, dirname, extname, isAbsolute, join, relative, resolve } from "path";
-import { fileURLToPath } from "url";
-import { promisify } from "util";
+import { execFile } from "node:child_process";
+import { existsSync, readdirSync, unlinkSync, readFileSync, lstatSync } from "node:fs";
+import { writeFile, mkdir, unlink, copyFile, rm, readFile, mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { DATA_DIR } from "../utils/data-dir.js";
-import { getBackgroundRemoverStatus } from "../services/image/background-remover.service.js";
+import { dataPath } from "../platform/data-layout.js";
+import { findExecutableOnPath, getBackgroundRemoverStatus } from "../services/image/background-remover.service.js";
+import type { AvatarPromptOverride } from "../services/avatars/generation/pngtuber-variants.js";
 import {
   applySpriteBackgroundInstruction,
   hasSpriteTransparency,
@@ -51,6 +49,7 @@ import {
 } from "../services/sprites/sprite-catalog.js";
 import { notFound } from "../utils/not-found.js";
 import { resolveCharacterSprite } from "../services/sprites/sprite-reuse.js";
+import { parseJsonRecord } from "../utils/large-json.js";
 
 async function getSpriteCapabilities() {
   try {
@@ -120,10 +119,16 @@ import {
   validateImageAssetBuffer,
   validateImageAssetFile,
 } from "../utils/media-file-security.js";
+import {
+  getFfmpegCommandSetting,
+  getImageGenTimeoutMs,
+  getSpriteAnimatedFfmpegTimeoutMs,
+  getSpriteGenerationTimeoutSetting,
+} from "../config/runtime-config.js";
 
 const execFileAsync = promisify(execFile);
 
-const SPRITES_ROOT = join(DATA_DIR, "sprites");
+const SPRITES_ROOT = dataPath(DATA_DIR, "sprites");
 const ROUTE_DIR = dirname(fileURLToPath(import.meta.url));
 const CLIENT_PUBLIC_DIR = resolve(ROUTE_DIR, "../../../client/public");
 const CLIENT_DIST_DIR = resolve(ROUTE_DIR, "../../../client/dist");
@@ -136,7 +141,7 @@ const SPRITE_EXPORT_NAME_RE = /[^a-z0-9._ -]+/gi;
 const ANIMATED_EXPRESSION_ASPECT_RATIO = "9:16" as const;
 const ANIMATED_EXPRESSION_GIF_WIDTH = 512;
 const ANIMATED_EXPRESSION_GIF_FPS = 12;
-const ANIMATED_EXPRESSION_FFMPEG_TIMEOUT_MS = Number(process.env.SPRITE_ANIMATED_FFMPEG_TIMEOUT_MS ?? 180_000);
+const ANIMATED_EXPRESSION_FFMPEG_TIMEOUT_MS = getSpriteAnimatedFfmpegTimeoutMs();
 
 interface SpriteCleanupBackupEntry {
   expression: string;
@@ -152,12 +157,6 @@ interface SpriteCleanupBackupManifest {
 }
 
 type SpriteType = "expressions" | "full-body";
-
-type SpritePromptOverride = {
-  id: string;
-  prompt: string;
-  negativePrompt?: string;
-};
 
 type SpriteExpressionReference = {
   expression?: string;
@@ -184,7 +183,7 @@ type SpriteGenerateSheetBody = {
   nativeTransparentPng?: boolean;
   neutralFullBodyReference?: string;
   expressionReferences?: SpriteExpressionReference[];
-  promptOverrides?: SpritePromptOverride[];
+  promptOverrides?: AvatarPromptOverride[];
   /** Optional style-profile override for the bake (#5095); absent keeps the
    *  active-profile resolution unchanged. */
   styleProfileId?: string | null;
@@ -247,16 +246,14 @@ type SpritePromptPlan = {
   promptOverridesStorage: ReturnType<typeof createPromptOverridesStorage>;
 };
 
-const SPRITE_GENERATION_TIMEOUT_MS = Number(
-  process.env.SPRITE_GENERATION_TIMEOUT_MS ?? process.env.IMAGE_GEN_TIMEOUT_MS ?? 1_800_000,
-);
+const SPRITE_GENERATION_TIMEOUT_MS = Number(getSpriteGenerationTimeoutSetting() ?? getImageGenTimeoutMs());
 
 class SpriteGenerationTimeoutError extends GenerationTimeoutError {
   constructor(timeoutMs: number) {
     // The Image generation row only helps when no sprite-specific limit overrides it.
     super("Sprite generation", timeoutMs, {
       task: "sprite",
-      ...(process.env.SPRITE_GENERATION_TIMEOUT_MS ? {} : { setting: "images" as const }),
+      ...(getSpriteGenerationTimeoutSetting() ? {} : { setting: "images" as const }),
     });
     this.name = "SpriteGenerationTimeoutError";
   }
@@ -423,23 +420,8 @@ export function compileSpritePrompt(
   };
 }
 
-function parseDefaultParametersRoot(raw: unknown): Record<string, unknown> {
-  if (!raw) return {};
-  let parsed: unknown = raw;
-  if (typeof parsed === "string") {
-    try {
-      parsed = JSON.parse(parsed) as unknown;
-    } catch {
-      return {};
-    }
-  }
-  return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-    ? { ...(parsed as Record<string, unknown>) }
-    : {};
-}
-
 function getStoredVideoDefaults(raw: unknown) {
-  const root = parseDefaultParametersRoot(raw);
+  const root = parseJsonRecord(raw);
   return normalizeVideoGenerationProfile(root[VIDEO_DEFAULTS_STORAGE_KEY]).profile;
 }
 
@@ -533,37 +515,8 @@ function resolveVideoConnection(connection: VideoGenerationConnection) {
   };
 }
 
-function executableExists(path: string): boolean {
-  try {
-    const stat = statSync(path, { throwIfNoEntry: false });
-    return !!stat?.isFile();
-  } catch {
-    return false;
-  }
-}
-
-function pathExecutableNames(name: string): string[] {
-  if (process.platform !== "win32") return [name];
-  const extensions = (process.env.PATHEXT ?? ".EXE;.CMD;.BAT;.COM")
-    .split(";")
-    .map((ext) => ext.trim())
-    .filter(Boolean);
-  return extensions.map((ext) => `${name}${ext.toLowerCase()}`);
-}
-
-function findExecutableOnPath(name: string): string | null {
-  const pathEntries = (process.env.PATH ?? "").split(delimiter).filter(Boolean);
-  for (const entry of pathEntries) {
-    for (const executableName of pathExecutableNames(name)) {
-      const candidate = join(entry, executableName);
-      if (executableExists(candidate)) return candidate;
-    }
-  }
-  return null;
-}
-
 function resolveFfmpegCommand(): string {
-  const configured = process.env.FFMPEG_PATH?.trim() || process.env.FFMPEG_COMMAND?.trim();
+  const configured = getFfmpegCommandSetting();
   if (configured) return configured;
   const found = findExecutableOnPath("ffmpeg");
   if (found) return found;
@@ -1140,7 +1093,7 @@ function resolveReferenceImageBase64(input?: string): string | undefined {
     const filename = decodeURIComponent(filenameRaw);
     if (filename.includes("..") || filename.includes("/") || filename.includes("\\")) return undefined;
     try {
-      const diskPath = join(DATA_DIR, "avatars", filename);
+      const diskPath = dataPath(DATA_DIR, "avatars", filename);
       if (!existsSync(diskPath)) return undefined;
       return readFileSync(diskPath).toString("base64");
     } catch {
@@ -1164,7 +1117,7 @@ function resolveReferenceImageBase64(input?: string): string | undefined {
       return undefined;
     }
     try {
-      const diskPath = join(DATA_DIR, "avatars", "npc", chatId, filename);
+      const diskPath = dataPath(DATA_DIR, "npcAvatars", chatId, filename);
       if (!existsSync(diskPath)) return undefined;
       return readFileSync(diskPath).toString("base64");
     } catch {
@@ -1548,7 +1501,7 @@ export async function spritesRoutes(app: FastifyInstance) {
         )
       )
         return reply.code(409).send({ error: "A folder with that name already exists" });
-      catalog.folders.push({ id: randomUUID(), ...body.data, category: body.data.category ?? "expressions" });
+      catalog.folders.push({ id: crypto.randomUUID(), ...body.data, category: body.data.category ?? "expressions" });
       await writeSpriteCatalog(req.params.characterId, catalog);
       return listSpriteCatalog(req.params.characterId);
     });
@@ -1801,7 +1754,7 @@ export async function spritesRoutes(app: FastifyInstance) {
             });
           expression = matches[0]!.expression;
         } else if (current.some((sprite) => sprite.expression.toLowerCase() === expression.toLowerCase()))
-          expression = `${expression}_sprite_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
+          expression = `${expression}_sprite_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
       }
       const previous = current.find((sprite) => sprite.expression.toLowerCase() === expression.toLowerCase());
       if (previous) expression = previous.expression;
@@ -1910,7 +1863,7 @@ export async function spritesRoutes(app: FastifyInstance) {
       return notFound(reply, "No matching sprites found");
     }
 
-    const backupId = `${Date.now()}-${randomUUID()}`;
+    const backupId = `${Date.now()}-${crypto.randomUUID()}`;
     const backupDir = join(dir, ".cleanup-backups", backupId);
     const manifest: SpriteCleanupBackupManifest = {
       id: backupId,

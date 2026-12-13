@@ -1,5 +1,5 @@
 /**
- * Classic Marinara items and gear (2026-10-31): every weapon family fits the damage types its
+ * Classic Marinara items and gear: every weapon family fits the damage types its
  * archetypes may carry, every class can equip its tree's standard gear, gear stays inside the class
  * lab's power budget, every item has a name in every setting it belongs to, setting limits hold,
  * prices double by tier, and loot, steal and shop rolls are seeded, in place and in tier.
@@ -385,7 +385,7 @@ console.log("game-marinara-items (in a game) passed");
 }
 console.log("game-marinara-items (steal) passed");
 
-// ── Empty slots fall back to the standard kit (items playtest I1) ──
+// ── Empty slots fall back to the standard kit ──
 {
   const { marinaraWornEquipment, marinaraBelowStandard, marinaraStandardEquipment } =
     await import("../../packages/shared/src/index.js");
@@ -400,7 +400,7 @@ console.log("game-marinara-items (steal) passed");
   assert.ok(marinaraBelowStandard(standard.weapon!.replace("-t3", "-t2"), "weapon", "blade", 3));
   assert.ok(!marinaraBelowStandard(standard.weapon!, "weapon", "blade", 3));
   assert.ok(!marinaraBelowStandard(standard.armor!.replace("-t3", "-t4"), "armor", "blade", 3));
-  // A martial wearer gets nothing from a mace's spell power (browser check G1: a T2 mace next to a T3
+  // A martial wearer gets nothing from a mace's spell power (a T2 mace next to a T3
   // spear for a Guard), and a caster nothing from a blade's weapon power.
   const guard = marinaraStandardEquipment("guard", 3);
   assert.ok(marinaraBelowStandard("mace-t2", "weapon", "guard", 3, 14), `mace-t2 below ${guard.weapon}`);
@@ -519,7 +519,7 @@ console.log("game-marinara-items (equipping) passed");
 }
 console.log("game-marinara-items (shops) passed");
 
-// What an item does is shown before it is worn (owner 2026-11-06): every item has facts, a weapon's
+// What an item does is shown before it is worn: every item has facts, a weapon's
 // numbers are the ones wearing it gives, and an inventory stack's name finds its item again.
 {
   for (const id of marinaraAllItemIds()) {

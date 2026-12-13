@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// The header of a full-page editor: Back, icon tile, name, actions and Close.
-// ──────────────────────────────────────────────
 import { useState, type ReactNode } from "react";
 import { MoreHorizontal, PictureInPicture2, Save } from "lucide-react";
 import { useTranslation } from "react-i18next";

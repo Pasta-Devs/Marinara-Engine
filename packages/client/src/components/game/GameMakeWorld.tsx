@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// A world for a game made without one (worldgen W12): the setup wizard's own kit and world choices, in
+// A world for a game made without one: the setup wizard's own kit and world choices, in
 // the journal, saved to the game only when the player asks. The world starts now; the game's past turns,
 // map and people are left as they are.
-// ──────────────────────────────────────────────
 import { useMemo, useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";

@@ -189,7 +189,7 @@ test("Decision settings, test errors and custom-agent questions survive reload",
   }
 });
 
-test("generation gates post agents on the completed reply and fails open without calling keyword misses", async ({
+test("generation gates post agents on the completed reply and fails open without calling keyword misses @desktop-only", async ({
   request,
 }, testInfo) => {
   const decisionBatches: Array<Record<string, unknown>> = [];

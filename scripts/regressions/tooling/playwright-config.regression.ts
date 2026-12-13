@@ -1,11 +1,12 @@
 // The Playwright set-up: the web server keeps the shared build and starts e2e/start-servers.mjs, desktop and mobile
 // projects get their own servers, ports and data folders, and Chromium and WebKit get only their own audio and
-// launch settings.
+// launch settings. The mobile projects skip the desktop-only specs and tests, and every listed spec exists.
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { desktopOnlySpecs } from "../../../e2e/desktop-only-specs.js";
 import { resolvePlaywrightPorts } from "../../../e2e/playwright-ports.mjs";
 import playwrightConfig from "../../../playwright.config.js";
 
@@ -38,6 +39,33 @@ assert.ok(
   process.env.GST_PLUGIN_FEATURE_RANK?.split(",").includes("fakeaudiosink:MAX"),
   "WebKit e2e browsers play to GStreamer's fake audio sink",
 );
+// Desktop Chromium runs every spec. The two mobile projects skip the specs listed in e2e/desktop-only-specs.ts and
+// the tests tagged @desktop-only. A listed spec that was renamed or deleted fails here, so the list stays true.
+const phonePlaywrightProjects = (playwrightConfig.projects ?? []).filter(
+  (project) => project !== desktopPlaywrightProject,
+);
+assert.deepEqual(
+  phonePlaywrightProjects.map((project) => project.name),
+  ["mobile-chromium", "mobile-webkit"],
+);
+assert.ok(desktopOnlySpecs.length > 0);
+for (const spec of desktopOnlySpecs) {
+  assert.match(spec, /^[^/\\]+\.e2e\.ts$/u, `${spec} is a spec file name, without a folder`);
+  assert.ok(
+    existsSync(join(REPOSITORY_ROOT, "e2e", spec)),
+    `e2e/desktop-only-specs.ts lists ${spec}, which is not in e2e/`,
+  );
+}
+for (const project of phonePlaywrightProjects) {
+  assert.deepEqual(
+    project.testIgnore,
+    desktopOnlySpecs.map((spec) => `**/e2e/${spec}`),
+    `${project.name} skips the listed specs`,
+  );
+  assert.ok(project.grepInvert instanceof RegExp && project.grepInvert.test("a title @desktop-only"), project.name);
+}
+assert.equal(desktopPlaywrightProject.testIgnore, undefined, "desktop Chromium skips no spec");
+assert.equal(desktopPlaywrightProject.grepInvert, undefined, "desktop Chromium skips no tagged test");
 const playwrightServerSource = readFileSync(join(REPOSITORY_ROOT, "e2e/start-servers.mjs"), "utf8");
 assert.match(playwrightServerSource, /startProject\("mobile", mobileClientPort, mobileServerPort\)/u);
 assert.match(playwrightServerSource, /startProject\("desktop", desktopClientPort, desktopServerPort\)/u);

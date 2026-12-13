@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar stage: when avatars draw nothing (lane: base)
-// ──────────────────────────────────────────────
 // Avatars run at 0 fps while the tab is hidden, the window is unfocused or the Appearance settings are open
 // (the app's own "effects paused" state from App.tsx), while their stage is off screen, and while a panel or
 // editor covers the chat.

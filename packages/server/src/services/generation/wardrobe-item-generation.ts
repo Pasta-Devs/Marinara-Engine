@@ -17,7 +17,6 @@ import { parseGameJsonish } from "../game/jsonish.js";
 import { SHARED_DRAFT_RULES, completeCardGeneration } from "./card-field-generation.js";
 
 export const WARDROBE_ITEM_GENERATION_TARGETS = ["prose", "imageTags"] as const;
-export type WardrobeItemGenerationTarget = (typeof WARDROBE_ITEM_GENERATION_TARGETS)[number];
 
 export const wardrobeItemGenerationSchema = z.object({
   /** The item's open tab: Prose writes name, description and prose; Image tags writes its tag line. */

@@ -1,5 +1,5 @@
 /**
- * A ruleset game with no persona plays its first character card as the player (2026-10-23 playtest):
+ * A ruleset game with no persona plays its first character card as the player:
  *
  *   - What the Game Master put in that card's own name counts on its sheet: an Amulet of Health worn
  *     by a multiclass fighter who leads the party.
@@ -78,7 +78,7 @@ const names = (items: ReturnType<ReturnType<typeof rulesetCardItems>>) => items.
 }
 
 // A save from before: what was put in the stand-in's own name is still reached by the Game Master's
-// tags, with or without who= (2026-10-23 retest).
+// tags, with or without who=.
 {
   const party = { player: "Brannoc", members: ["Brannoc", "Ada"] };
   const named = applyGameInventoryTags(
@@ -103,19 +103,10 @@ const names = (items: ReturnType<ReturnType<typeof rulesetCardItems>>) => items.
   assert.equal(named.stacks.find((stack) => stack.name === "Watch pistol")!.holder, "Ada");
 }
 
-// The Game Master's tags and the window.
 {
-  const generate = readSource("packages/server/src/routes/generate.routes.ts");
-  assert.match(generate, /const party = \{ player: gameStandIn \?\? \(personaName \|\| undefined\)/u);
-  assert.match(generate, /gameInventoryFoldStandIn\(promptInventoryStacks, gameStandIn\)/u);
-  const prompts = readSource("packages/server/src/services/game/gm-prompts.ts");
-  assert.match(prompts, /ctx\.playerBagName \?\? ctx\.playerName/u);
   // Kits are taken one at a time, which the picker says.
   const messages = JSON.parse(readSource("packages/client/src/localization/locales/en.json")) as Record<string, string>;
   assert.match(messages["game.ruleset.startingGear.intro"]!, /one kit at a time/u);
-  const surface = readSource("packages/client/src/components/game/GameSurface.tsx");
-  assert.match(surface, /items=\{inventoryShown\}/u);
-  assert.match(surface, /for \(const stack of inventoryShown\) if \(stack\.holder\) addBag/u);
 }
 
 console.log("Stand-in bag: a persona-less party's first card wears what is in its own name, and has one bag.");

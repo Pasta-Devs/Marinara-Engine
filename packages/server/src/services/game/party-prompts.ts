@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: Party Player Prompt Building
-// ──────────────────────────────────────────────
-
 import type { PartyArc } from "@marinara-engine/shared";
 import type { CharacterSpriteInfo } from "./sprite.service.js";
 import { TTS_EMOTION_CUE_GUIDANCE } from "../tts-emotion-guidance.js";

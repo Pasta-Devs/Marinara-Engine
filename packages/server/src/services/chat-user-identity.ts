@@ -129,7 +129,7 @@ type PersonaCardRow = NonNullable<Awaited<ReturnType<CharactersStorage["getPerso
 type CardRow = NonNullable<Awaited<ReturnType<CharactersStorage["getById"]>>>;
 
 /**
- * The chat's player, read from its card (#10015, D5). One id names it (`chatPlayerCardId`), and the card's library
+ * The chat's player, read from its card (#10015). One id names it (`chatPlayerCardId`), and the card's library
  * decides how it reads: a Personas card as a persona, a Characters card as a played character. A card moved to the
  * other library keeps its id in the chat and reads as its new library. A missing card means no player, never a
  * global persona.

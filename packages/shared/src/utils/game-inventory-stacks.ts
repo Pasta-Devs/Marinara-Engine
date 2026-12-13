@@ -235,8 +235,7 @@ export interface GameInventoryItemRules {
   /** Whose change this is. The player's own leave a bound cursed item bound and where it is; the
    *  Game Master can end a curse in the story. */
   actor?: "player" | "game-master";
-  /** Whether the Game Master's bare `[inventory: add]` of this item is refused (cheap-GM playtest
-   *  2026-10-26: a potion added from nowhere healed twice): an item a use spends, in a game whose
+  /** Whether the Game Master's bare `[inventory: add]` of this item is refused (a potion added from nowhere healed twice): an item a use spends, in a game whose
    *  ruleset sells or drops its items, so it comes by a buy, a loot roll, a won fight or a give. */
   sourcedOnly?(item: string): boolean;
   /** The item a Game Master's proposal makes (or the one of that name it made before, while any of it
@@ -286,7 +285,7 @@ function oneOf(word: string): string {
 }
 
 /** A name's words in any order, each as one of it ("Crossbow, heavy" and "Heavy Crossbows"): what a
- *  name is matched by when nothing has it as written (laptop playtest 2026-10-25). */
+ *  name is matched by when nothing has it as written. */
 export function gameInventoryLooseNameKey(name: string): string {
   return (
     name
@@ -1630,7 +1629,7 @@ export function gameInventoryOverloads(
 /** What a ruleset's item asks of a stack before it may be used: worn where it takes slots, bound
  *  where it binds. The one rule the Use button, the fight menu and a fight's spends all read. An item
  *  drawn as it is used (1.808) is used while only carried, and the use puts it on; it is still bound
- *  where it binds (laptop v3 2026-10-26: a carried Longbow was never offered as an attack). */
+ *  where it binds (a carried Longbow was never offered as an attack). */
 export function gameInventoryWearNeeds(item: {
   slots?: Readonly<Record<string, number>>;
   binds?: unknown;

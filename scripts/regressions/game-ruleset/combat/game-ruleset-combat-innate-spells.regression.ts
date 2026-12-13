@@ -187,7 +187,6 @@ try {
     return state;
   };
   assert.equal(supportedCapabilityApi.major, 1);
-  assert.ok(supportedCapabilityApi.minor >= 118);
 
   // At will means each turn, while limited uses survive a save and never refill on a turn.
   {

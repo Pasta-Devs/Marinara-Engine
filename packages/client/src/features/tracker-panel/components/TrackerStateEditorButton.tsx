@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // The State Editor's door in the trackers: the control in a tracker window's title bar
 //
 // Shown in the Trackers window and in every tracker popped out into a window of its own, so the
 // editor is reachable from wherever the trackers are read. `mari-window__control` keeps it the same
 // size and colour as the window's other buttons (pin, lock, close).
-// ──────────────────────────────────────────────
 import { Braces } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { GameStateEditorSectionId } from "../../../lib/state-editor/game-state-editor-source";

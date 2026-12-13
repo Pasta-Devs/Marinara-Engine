@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Resolve a chat's Model: its per-chat catalog pick, and the fallback when its Model cannot answer
-// ──────────────────────────────────────────────
 import {
   readChatDeletedModel,
   readChatFollowsMain,
@@ -16,7 +14,7 @@ type ConnectionsStorage = ReturnType<typeof createConnectionsStorage>;
 type ChatConnectionStorage = Pick<ConnectionsStorage, "getWithKey"> &
   Partial<Pick<ConnectionsStorage, "getById" | "getFallbackForMain" | "getDefault" | "unavailableReason">>;
 
-export { readChatDeletedModel, readChatFollowsMain, readChatModelOverride, type ChatModelOverride };
+export { readChatDeletedModel, readChatFollowsMain, readChatModelOverride };
 
 /** The fields a per-chat pick sets; everything else a saved Model tunes goes back to its neutral default. */
 const NEUTRAL_TUNING = {

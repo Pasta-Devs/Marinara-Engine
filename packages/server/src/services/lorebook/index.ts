@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Lorebook Service: Orchestrator
 // Ties together storage, scanning, and injection.
-// ──────────────────────────────────────────────
 import type { DB } from "../../db/connection.js";
 import {
   LIMITS,
@@ -424,7 +422,7 @@ export function filterRelevantLorebooks(lorebooks: RelevantLorebook[], filters?:
     if (book.sourceAgentId && excludedSourceAgentIds.has(book.sourceAgentId)) return false;
     if (book.isGlobal) return true;
     if (activeLorebookMatchesFilters(book, filters)) return true;
-    // A book linked to the chat's cast or player, by either link list: a moved card keeps its books (#10015, D5).
+    // A book linked to the chat's cast or player, by either link list: a moved card keeps its books (#10015).
     if (lorebookLinkedToCards(book, [...(filters.characterIds ?? []), filters.personaId])) return true;
     if (book.chatId && book.chatId === filters.chatId) return true;
     return false;

@@ -11,7 +11,7 @@ import {
 import { openGame } from "./game-ruleset-fight-fixture.js";
 
 /**
- * A town laid out by hand (worldgen W9h), on screen: the hall moved to another lot stands there, a walk
+ * A town laid out by hand, on screen: the hall moved to another lot stands there, a walk
  * to it is timed from its new door, and the ground painted with a tree is drawn from the hand layout.
  */
 

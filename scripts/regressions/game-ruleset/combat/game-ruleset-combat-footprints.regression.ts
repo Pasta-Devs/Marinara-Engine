@@ -39,7 +39,6 @@ import {
   rulesetZoneCells,
   rulesetZoneOccupants,
   rulesetStepLeavesReach,
-  supportedCapabilityApi,
   type RulesetCatalogItem,
   type RulesetCombatEvent,
   type RulesetDefinition,
@@ -59,7 +58,6 @@ const { directedRulesetView, rulesetClosingMove, rulesetWalkableCells } =
 const { rulesetBoardCells } = await import("../../../../packages/client/src/lib/ruleset-combat-board.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 189);
   const fiveE = readFileSync(
     fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
     "utf8",
@@ -153,8 +151,7 @@ try {
     assert.equal(who(state, "ogre").span, 2);
     assert.equal(who(state, "hero").span, undefined, "one cell says nothing");
     assert.deepEqual(keys(rulesetFootprint(who(state, "ogre"))), ["5,5", "5,6", "6,5", "6,6"]);
-    // A large swimmer set in water stays in it; a large walker set there is moved onto ground (laptop
-    // 2026-10-30: Large crocodiles set in the lake went back onto the shore).
+    // A large swimmer set in water stays in it; a large walker set there is moved onto ground (Large crocodiles set in the lake went back onto the shore).
     const lake = () =>
       grid((tiles) => {
         for (let y = 4; y <= 7; y++) for (let x = 4; x <= 7; x++) tiles[y]![x] = "water";

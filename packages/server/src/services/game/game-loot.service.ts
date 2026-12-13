@@ -106,7 +106,7 @@ export async function planGameVictoryLoot(
   const chat = await createChatsStorage(db).getById(chatId);
   const metadata = readMetadata(chat?.metadata);
   if (await gameRulesetTurnsNativeItemsOff(db, metadata)) return null;
-  // In the setting's own words (worldgen W6a): the game's kit, else its genre's starter kit, else words
+  // In the setting's own words: the game's kit, else its genre's starter kit, else words
   // that belong to no setting.
   const setup = metadata.gameSetupConfig as { genre?: unknown } | undefined;
   const loot = worldLootWords(

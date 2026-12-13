@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Card sprites: expression and full-body sprites, folders, cleanup, generation, and the video-call clips.
 // One component for both libraries (sprites are stored per card id either way).
-// ──────────────────────────────────────────────
 import { CardProseSectionHeader as SectionHeader } from "./CardProse";
 import { CardCallClipsGallery } from "./CardGalleryTab";
 import { SpriteImageImport } from "../characters/SpriteImageImport";
@@ -15,6 +13,7 @@ import {
 } from "../characters/SpriteLibrary";
 import { useState, useEffect, useRef, useCallback, useId, useMemo } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useCharacterSprites,
@@ -35,6 +34,7 @@ import { SpriteGenerationModal } from "../ui/SpriteGenerationModal";
 import { Trash2, X, Image, Upload, Plus, Crop, ImageDown, Eraser, Wand2, RotateCcw, Pencil } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { downloadSpriteFile } from "../../lib/sprite-download";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_DESTRUCTIVE, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
 import { SpriteFrameEditor } from "../ui/SpriteFrameEditor";
@@ -244,27 +244,27 @@ export function CardSpritesTab({
     if (!expression) return;
 
     setUploading(true);
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        await uploadSprite.mutateAsync({
-          characterId: cardId,
-          expression,
-          image: reader.result as string,
-          ...(!pendingReplaceRef.current ? { folderId: null } : {}),
-        });
-        pendingExpressionRef.current = "";
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : String(error));
-      } finally {
+    void readBlobAsDataUrl(file).then(
+      async (image) => {
+        try {
+          await uploadSprite.mutateAsync({
+            characterId: cardId,
+            expression,
+            image,
+            ...(!pendingReplaceRef.current ? { folderId: null } : {}),
+          });
+          pendingExpressionRef.current = "";
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : String(error));
+        } finally {
+          setUploading(false);
+        }
+      },
+      () => {
+        toast.error(localizeUi("sprites.library.readFailed"));
         setUploading(false);
-      }
-    };
-    reader.onerror = () => {
-      toast.error(localizeUi("sprites.library.readFailed"));
-      setUploading(false);
-    };
-    reader.readAsDataURL(file);
+      },
+    );
     // Reset input so same file can be re-selected
     e.target.value = "";
   };
@@ -361,9 +361,7 @@ export function CardSpritesTab({
         });
         toast.success(localizeUi("ui.characters.spritestab.renamedSprite"));
       } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.characters.spritestab.failedToRenameSprite"),
-        );
+        toastError(error, localizeUi("ui.characters.spritestab.failedToRenameSprite"));
       }
     },
     [cardId, displayExpression, localizeUi, normalizeExpressionForCategory, renameSprite],
@@ -426,11 +424,7 @@ export function CardSpritesTab({
                 }),
           );
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.characters.spritestab.noSpritesWereExportedPleaseTryAgain"),
-        );
+        toastError(error, localizeUi("ui.characters.spritestab.noSpritesWereExportedPleaseTryAgain"));
       } finally {
         setExporting(false);
       }

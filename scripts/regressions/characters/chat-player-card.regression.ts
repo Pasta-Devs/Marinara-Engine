@@ -1,4 +1,4 @@
-// One player card per chat (#10015, D5). A chat names its player in `personaCharacterId` (a card played from
+// One player card per chat (#10015). A chat names its player in `personaCharacterId` (a card played from
 // Characters) or `personaId` (a card from Personas); `chatPlayerCardId` reads them as one id, and the card's own
 // library decides how the player reads. A card moved to the other library keeps its id in the chat and reads as its
 // new library, with the chat's own field alternatives.
@@ -32,7 +32,7 @@ assert.equal(
 assert.equal(cardEntityBelongsToChat({ personaId: "p", personaCharacterId: "c" }, "persona", "p"), false);
 assert.equal(cardEntityBelongsToChat({ personaId: "p", personaCharacterId: "c" }, "character", "p"), false);
 
-// Clients find the player in the list of the library it lives in now (#10015, D5, slice 5).
+// Clients find the player in the list of the library it lives in now (#10015).
 const charactersList = [{ id: "c" }, { id: "p" }];
 const personasList = [{ id: "q" }];
 assert.deepEqual(findChatPlayerCard({ personaId: "p" }, charactersList, personasList), {
@@ -56,7 +56,7 @@ assert.equal(
   "a stale list holding it twice: the field breaks the tie",
 );
 
-// A card keeps its lorebooks in either role: links match by id, whichever list holds it (#10015, D5, slice 3).
+// A card keeps its lorebooks in either role: links match by id, whichever list holds it (#10015).
 assert.equal(lorebookLinkedToCards({ personaIds: ["p"] }, ["c", "p"]), true, "a moved persona's books, as cast");
 assert.equal(lorebookLinkedToCards({ characterId: "c" }, [null, "c"]), true, "a moved character's book, as player");
 assert.equal(lorebookLinkedToCards({ personaId: "p", characterIds: ["c"] }, ["x", null]), false);
@@ -215,7 +215,7 @@ try {
   assert.equal((await identity(personaChat))?.description, "Pia in this chat");
   assert.equal((await identity({ personaId: persona.id }))?.description, "Pia on her own", "outside the chat");
 
-  // One write: playerCardId names the card from either library and is filed by its library (#10015, D5, slice 2).
+  // One write: playerCardId names the card from either library and is filed by its library (#10015).
   const send = (method: string, url: string, payload: object) => app!.inject({ method, url, payload });
   const fields = (chat: { personaId: string | null; personaCharacterId: string | null }) => [
     chat.personaId,

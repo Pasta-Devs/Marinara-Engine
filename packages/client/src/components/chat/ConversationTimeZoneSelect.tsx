@@ -1,7 +1,7 @@
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { Check, Clock3, LocateFixed } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { api } from "../../lib/api-client";
 import { conversationStatusKeys } from "../../hooks/use-chats";
 import {
@@ -56,11 +56,7 @@ export function ConversationTimeZoneSelect({
       } catch (error) {
         if (requestId === requestIdRef.current) {
           setConversationTimeZone(previousTimeZone);
-          toast.error(
-            error instanceof Error
-              ? error.message
-              : localizeUi("ui.chat.conversationtimezoneselect.failedToSaveTheConversationTimezone"),
-          );
+          toastError(error, localizeUi("ui.chat.conversationtimezoneselect.failedToSaveTheConversationTimezone"));
         }
       } finally {
         if (requestId === requestIdRef.current) setIsSaving(false);

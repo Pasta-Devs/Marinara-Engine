@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
-// Game: the overworld (worldgen W8)
+// Game: the overworld
 // The game's world drawn as a pixel overworld: its ground, ways and settlements, and the party, which
 // walks from settlement to settlement along the world's ways. It runs on the game's clock as Pixelforge's
 // world does: while it is in front and the game waits on the player, a game minute passes every five real
 // seconds, and a walk passes its days. The next turn tells the Game Master where the party walked.
-// ──────────────────────────────────────────────
 import {
   useCallback,
   useEffect,
@@ -16,7 +14,7 @@ import {
 } from "react";
 import { DoorOpen, Footprints, MapPin, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   WORLD_EDGE_PIECE_BY_MASK,
   worldGroundCells,
@@ -77,7 +75,7 @@ interface WorldOverworldProps {
   family?: string;
   /** The game's own tiles (an Experience's map pack), drawn before the setting family's. */
   tilePack?: TilePack | null | "loading";
-  /** Opens the town the party is in (worldgen W8b). */
+  /** Opens the town the party is in. */
   onEnterTown?: () => void;
   handleRef?: MutableRefObject<WorldOverworldHandle | null>;
 }
@@ -158,14 +156,14 @@ export function WorldOverworld({
       .sort((a, b) => a.days - b.days || a.place.name.localeCompare(b.place.name));
   }, [game, here, siteIds, world]);
 
-  // ── The clock (Pixelforge's): a game minute every five real seconds while the overworld waits ──
+  // The clock (Pixelforge's): a game minute every five real seconds while the overworld waits
   const { pendingMinutes, flush } = useOverworldClock(chatId, clockRunning, () => walkingRef.current, handleRef);
 
   const clockMinutes = time ? (time.day * 24 + time.hour) * 60 + time.minute + pendingMinutes : null;
   const darkness = clockMinutes === null ? 0 : overworldDarkness(Math.floor(clockMinutes / 60) % 24, clockMinutes % 60);
   const lit = darkness > 0.25;
 
-  // ── The family's tiles: drawn plain until (and unless) they load ──
+  // The family's tiles: drawn plain until (and unless) they load
   // Drawn in the season of the game's day (seasonal tiles, where the pack has them).
   const drawTile = useOverworldAtlas(family, tilePack, time ? worldSeason(time.day) : undefined);
   // The places the story holds at a season of their own (1.351): each cell drawn in its nearest place's.
@@ -175,7 +173,7 @@ export function WorldOverworld({
     [game, seasonsKey],
   );
 
-  // ── What is drawn once: the ground and its ways, then the settlements ──
+  // What is drawn once: the ground and its ways, then the settlements
   // In world units (16 a cell) at `resolution` canvas pixels a unit (an image pack's detail, as far as
   // the two canvases' size allows).
   const worldSize = { width: world.width * OVERWORLD_TILE, height: world.height * OVERWORLD_TILE };
@@ -374,7 +372,7 @@ export function WorldOverworld({
     return canvas;
   }, [drawTile, game, world]);
 
-  // ── The view: where it looks, kept inside the world ──
+  // The view: where it looks, kept inside the world
   const homeAt = here ? byId.get(here) : undefined;
   const partyRef = useRef<Point | null>(null);
   if (!walkingRef.current) partyRef.current = homeAt ? centre(homeAt) : null;
@@ -486,7 +484,7 @@ export function WorldOverworld({
     [byId],
   );
 
-  // ── Dragging the map to look around ──
+  // Dragging the map to look around
   const dragRef = useRef<{ x: number; y: number; from: Point; moved: boolean } | null>(null);
   const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     if (walkingRef.current) return;
@@ -510,7 +508,7 @@ export function WorldOverworld({
     if (drag && !drag.moved) setSelected(null);
   };
 
-  // ── Walking ──
+  // Walking
   const route = useMemo(
     () => (here && selected && selected !== here ? worldTrip(game, here, selected) : null),
     [game, here, selected],
@@ -526,7 +524,7 @@ export function WorldOverworld({
         result = await walkMutation.mutateAsync({ chatId, to });
       } catch (error) {
         walkingRef.current = false;
-        toast.error(error instanceof Error && error.message ? error.message : t("game.overworld.walkFailed"));
+        toastError(error, t("game.overworld.walkFailed"));
         return;
       }
       const points = result.route.path.flatMap((id) => {
@@ -719,10 +717,7 @@ export function WorldOverworld({
                         { chatId, place: chosen.id },
                         {
                           onSuccess: () => setSelected(null),
-                          onError: (error) =>
-                            toast.error(
-                              error instanceof Error && error.message ? error.message : t("game.overworld.enterFailed"),
-                            ),
+                          onError: (error) => toastError(error, t("game.overworld.enterFailed")),
                         },
                       )
                     }

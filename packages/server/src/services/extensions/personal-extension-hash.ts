@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import {
   normalizePersonalExtensionCapabilities,
   type PersonalExtensionCapability,
@@ -23,5 +23,5 @@ export function computePersonalExtensionHash(extension: PersonalExtensionExecuta
   // Requested capabilities extend the executable trust payload so any change
   // disables the extension and requires approval of a new exact hash.
   if (capabilities.length > 0) payload.push(capabilities);
-  return `sha256:${createHash("sha256").update(JSON.stringify(payload), "utf8").digest("hex")}`;
+  return `sha256:${sha256Hex(JSON.stringify(payload))}`;
 }

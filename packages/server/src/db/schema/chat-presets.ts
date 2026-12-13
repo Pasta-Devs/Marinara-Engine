@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Schema: chat settings profiles (legacy table name retained for compatibility)
-// ──────────────────────────────────────────────
 import { fileTable, text } from "../file-schema.js";
 
 /** Reusable bundles of chat settings used as defaults for new chats. */

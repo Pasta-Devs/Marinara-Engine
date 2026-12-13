@@ -1,7 +1,5 @@
 import { useCodeBlockCopy } from "../../hooks/use-code-block-copy";
-// ──────────────────────────────────────────────
 // DocsViewerModal: Browse the guides shipped in docs/
-// ──────────────────────────────────────────────
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, BookOpen, ExternalLink, FileText } from "lucide-react";
 import { SearchInput } from "../ui/SearchInput";

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Full-Page Custom Tool Editor
-// ──────────────────────────────────────────────
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useUIStore } from "../../stores/ui.store";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -17,7 +14,7 @@ import { cn } from "../../lib/utils";
 import { formatFirstApiValidationIssue } from "../../lib/api-client";
 import { buildCustomToolPatch, exportableWebhookUrl } from "../../lib/custom-tool-transfer";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
-import { HelpTooltip } from "../ui/HelpTooltip";
+import { FieldGroup } from "../ui/FieldGroup";
 import { Select } from "../ui/Select";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { createFolderEntry } from "@marinara-engine/shared";
@@ -38,9 +35,7 @@ const EXEC_TYPES = [
 const SECTIONS = [{ id: "tool", label: "Tool", icon: Wrench }] as const;
 const keepSection = () => {};
 
-// ═══════════════════════════════════════════════
-//  Main Editor
-// ═══════════════════════════════════════════════
+// Main Editor
 export function ToolEditor() {
   const { t: localizeUi } = useUiTranslation();
   const scriptToolsDisabledMessage = `${localizeUi("ui.agents.tooleditor.scriptToolsAreDisabledOnThisServer")} ${localizeUi("ui.agents.tooleditor.set")} ${localizeUi("ui.agents.tooleditor.customToolScriptEnabledTrue")} ${localizeUi("ui.agents.tooleditor.andRestartMarinaraOnlyForTrustedInProcessScript")}`;
@@ -61,7 +56,7 @@ export function ToolEditor() {
 
   const isNew = toolDetailId === "__new__";
 
-  // ── Local state ──
+  // Local state
   const [localName, setLocalName] = useState("");
   const [localDesc, setLocalDesc] = useState("");
   const [localExecType, setLocalExecType] = useState<"static" | "webhook" | "script">("static");
@@ -351,7 +346,7 @@ export function ToolEditor() {
     closeToolDetail();
   };
 
-  // ── Not found ──
+  // Not found
   if (!toolDetailId || (!dbTool && !isNew)) {
     return (
       <div className="mari-editor-shell flex flex-1 items-center justify-center">
@@ -444,17 +439,18 @@ export function ToolEditor() {
           </>
         }
       >
-        {/* ── Body ── */}
+        {/* Body */}
         <div data-editor-section="tool" className="mx-auto max-w-3xl space-y-6">
-          {/* ── Name hint ── */}
+          {/* Name hint */}
           <p className="text-[0.625rem] text-[var(--muted-foreground)]">
             {localizeUi("ui.agents.tooleditor.toolNameMustBeLowercaseSnakeCaseEG")}{" "}
             <code className="rounded bg-[var(--secondary)] px-1">{"check_weather"}</code>
             {localizeUi("ui.agents.tooleditor.thisIsTheIdentifierTheAiWillUseTo")}
           </p>
 
-          {/* ── Description ── */}
+          {/* Description */}
           <FieldGroup
+            clip={false}
             label={localizeUi("chat.settings.inlineEditor.fields.description")}
             icon={<Info size="0.875rem" className="text-[var(--primary)]" />}
             help={localizeUi("ui.agents.tooleditor.tellTheAiWhatThisToolDoesBeDescriptive")}
@@ -470,8 +466,9 @@ export function ToolEditor() {
             />
           </FieldGroup>
 
-          {/* ── Parameters ── */}
+          {/* Parameters */}
           <FieldGroup
+            clip={false}
             label={localizeUi("ui.agents.tooleditor.parameters")}
             icon={<Code2 size="0.875rem" className="text-[var(--primary)]" />}
             help={localizeUi("ui.agents.tooleditor.theInputArgumentsTheAiCanPassWhenCalling")}
@@ -564,8 +561,9 @@ export function ToolEditor() {
             </div>
           </FieldGroup>
 
-          {/* ── Execution Type ── */}
+          {/* Execution Type */}
           <FieldGroup
+            clip={false}
             label={localizeUi("ui.agents.tooleditor.executionType")}
             icon={<Wrench size="0.875rem" className="text-[var(--primary)]" />}
           >
@@ -619,6 +617,7 @@ export function ToolEditor() {
           </FieldGroup>
 
           <FieldGroup
+            clip={false}
             label={localizeUi("ui.agents.tooleditor.hiddenMarinaraContext")}
             icon={<KeyRound size="0.875rem" className="text-[var(--primary)]" />}
             help={localizeUi("ui.agents.tooleditor.addsASeparateServerProvidedContextObjectToWebhook")}
@@ -651,9 +650,10 @@ export function ToolEditor() {
             />
           </FieldGroup>
 
-          {/* ── Execution Config ── */}
+          {/* Execution Config */}
           {localExecType === "static" && (
             <FieldGroup
+              clip={false}
               label={localizeUi("ui.agents.tooleditor.staticResult")}
               icon={<FileText size="0.875rem" className="text-[var(--primary)]" />}
             >
@@ -675,6 +675,7 @@ export function ToolEditor() {
 
           {localExecType === "webhook" && (
             <FieldGroup
+              clip={false}
               label={localizeUi("ui.agents.tooleditor.webhookUrl")}
               icon={<Globe size="0.875rem" className="text-[var(--primary)]" />}
             >
@@ -697,6 +698,7 @@ export function ToolEditor() {
 
           {localExecType === "script" && (
             <FieldGroup
+              clip={false}
               label={localizeUi("ui.agents.tooleditor.scriptBody")}
               icon={<Code2 size="0.875rem" className="text-[var(--primary)]" />}
             >
@@ -729,9 +731,7 @@ export function ToolEditor() {
   );
 }
 
-// ═══════════════════════════════════════════════
-//  Shared Components
-// ═══════════════════════════════════════════════
+// Shared Components
 
 interface ParamDef {
   name: string;
@@ -739,27 +739,4 @@ interface ParamDef {
   description: string;
   required: boolean;
   raw?: Record<string, unknown>;
-}
-
-function FieldGroup({
-  label,
-  icon,
-  help,
-  children,
-}: {
-  label: string;
-  icon?: React.ReactNode;
-  help?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="mari-editor-panel space-y-2 p-3">
-      <div className="flex items-center gap-1.5">
-        {icon}
-        <h3 className="text-xs font-semibold text-[var(--foreground)]">{label}</h3>
-        {help && <HelpTooltip text={help} />}
-      </div>
-      {children}
-    </div>
-  );
 }

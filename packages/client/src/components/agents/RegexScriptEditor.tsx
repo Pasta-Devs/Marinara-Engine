@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Full-Page Regex Script Editor
-// ──────────────────────────────────────────────
 import { useState, useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useUIStore } from "../../stores/ui.store";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -22,6 +19,7 @@ import { CharacterSelect } from "../characters/CharacterSelect";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import {
+  isJsonRecord,
   applyRegexScriptReplacement,
   type RegexTrimScope,
   formatTextQuotes,
@@ -40,9 +38,7 @@ import { EditorRevertButton, EditorSaveFailedBanner, EditorSaveStatus } from "..
 import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { useEditorSections } from "../../hooks/use-editor-sections";
 
-// ═══════════════════════════════════════════════
-//  Placement metadata
-// ═══════════════════════════════════════════════
+// Placement metadata
 const PLACEMENT_META: Record<RegexPlacement, { label: string; description: string }> = {
   ai_output: {
     label: "ui.agents.regexscripteditor.placementAiOutput",
@@ -110,10 +106,6 @@ function resolveLiveTestMacros(value: string, context: MacroContext): string {
   return resolveMacros(value, context, { trimResult: false });
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function parseStringArray(value: unknown): string[] {
   if (Array.isArray(value)) return value.filter((entry): entry is string => typeof entry === "string" && entry !== "");
   if (typeof value !== "string") return [];
@@ -125,7 +117,7 @@ function parseStringArray(value: unknown): string[] {
 }
 
 function formatValidationIssue(issue: unknown): string | null {
-  if (!isRecord(issue)) return null;
+  if (!isJsonRecord(issue)) return null;
   const message = typeof issue.message === "string" ? issue.message : null;
   if (!message) return null;
   const path = Array.isArray(issue.path)
@@ -137,7 +129,7 @@ function formatValidationIssue(issue: unknown): string | null {
 }
 
 function describeRegexEditorError(error: unknown): string {
-  if (error instanceof ApiError && isRecord(error.payload)) {
+  if (error instanceof ApiError && isJsonRecord(error.payload)) {
     const details = error.payload.details ?? error.payload.issues;
     if (Array.isArray(details)) {
       const messages = details.map(formatValidationIssue).filter((message): message is string => !!message);
@@ -204,9 +196,7 @@ function ScopeTargetPicker({
 const SECTIONS = [{ id: "script", label: "Script", icon: Regex }] as const;
 const keepSection = () => {};
 
-// ═══════════════════════════════════════════════
-//  Main Editor
-// ═══════════════════════════════════════════════
+// Main Editor
 export function RegexScriptEditor() {
   const { t: localizeUi } = useUiTranslation();
   const regexDetailId = useUIStore((s) => s.regexDetailId);
@@ -231,7 +221,7 @@ export function RegexScriptEditor() {
     return (regexScripts as RegexScriptRow[]).find((r) => r.id === regexDetailId) ?? null;
   }, [regexDetailId, isNew, regexScripts]);
 
-  // ── Local editable state ──
+  // Local editable state
   const [localName, setLocalName] = useState("");
   const [localEnabled, setLocalEnabled] = useState(true);
   const [localFindRegex, setLocalFindRegex] = useState("");
@@ -261,7 +251,7 @@ export function RegexScriptEditor() {
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  // ── Test area ──
+  // Test area
   const [testInput, setTestInput] = useState("");
 
   const promptPresetOptions = useMemo(
@@ -586,7 +576,7 @@ export function RegexScriptEditor() {
     );
   };
 
-  // ── Loading / not found ──
+  // Loading / not found
   if (!regexDetailId || (!dbRow && !isNew)) {
     return (
       <div className="mari-editor-shell flex flex-1 items-center justify-center">
@@ -704,9 +694,9 @@ export function RegexScriptEditor() {
           </>
         }
       >
-        {/* ── Body ── */}
+        {/* Body */}
         <div data-editor-section="script" className="mx-auto max-w-3xl space-y-6">
-          {/* ── Find Regex ── */}
+          {/* Find Regex */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.findPatternRegex")}
             icon={<Regex size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
@@ -729,7 +719,7 @@ export function RegexScriptEditor() {
             </div>
           </FieldGroup>
 
-          {/* ── Replace String ── */}
+          {/* Replace String */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.replaceWith")}
             icon={<Info size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
@@ -746,7 +736,7 @@ export function RegexScriptEditor() {
             />
           </FieldGroup>
 
-          {/* ── Flags ── */}
+          {/* Flags */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.regexFlags")}
             icon={<Info size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
@@ -776,7 +766,7 @@ export function RegexScriptEditor() {
             </div>
           </FieldGroup>
 
-          {/* ── Placement ── */}
+          {/* Placement */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.applyTo")}
             icon={<Play size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
@@ -910,7 +900,7 @@ export function RegexScriptEditor() {
             </div>
           </FieldGroup>
 
-          {/* ── Trim Strings ── */}
+          {/* Trim Strings */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.trimStrings")}
             icon={<Minus size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
@@ -920,17 +910,21 @@ export function RegexScriptEditor() {
               {localTrimStrings.length > 0 ? (
                 <label className="flex items-center gap-2 text-[0.6875rem] text-[var(--muted-foreground)]">
                   {localizeUi("ui.agents.regexscripteditor.trimFrom")}
-                  <select
+                  <Select
+                    label={localizeUi("ui.agents.regexscripteditor.trimFrom")}
                     value={localTrimScope}
-                    onChange={(e) => {
-                      setLocalTrimScope(e.target.value === "match" ? "match" : "result");
+                    fitLongestOption
+                    options={[
+                      { value: "match", label: localizeUi("ui.agents.regexscripteditor.trimFromMatch") },
+                      { value: "result", label: localizeUi("ui.agents.regexscripteditor.trimFromResult") },
+                    ]}
+                    onChange={(next) => {
+                      setLocalTrimScope(next);
                       markDirty();
                     }}
-                    className="rounded-lg bg-[var(--secondary)] px-2 py-1 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
-                  >
-                    <option value="match">{localizeUi("ui.agents.regexscripteditor.trimFromMatch")}</option>
-                    <option value="result">{localizeUi("ui.agents.regexscripteditor.trimFromResult")}</option>
-                  </select>
+                    // mari-editor-field keeps the editor border and corners this field had as a native select.
+                    className="mari-editor-field rounded-lg bg-[var(--secondary)] px-2 py-1 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                  />
                 </label>
               ) : null}
               {localTrimStrings.map((s, i) => (
@@ -969,7 +963,7 @@ export function RegexScriptEditor() {
             </div>
           </FieldGroup>
 
-          {/* ── Advanced Options ── */}
+          {/* Advanced Options */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.advancedOptions")}
             icon={<Info size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
@@ -1072,7 +1066,7 @@ export function RegexScriptEditor() {
             </div>
           </FieldGroup>
 
-          {/* ── Live Test ── */}
+          {/* Live Test */}
           <FieldGroup
             label={localizeUi("ui.agents.regexscripteditor.liveTest")}
             icon={<Play size="0.875rem" className={REGEX_FIELD_ICON_CLASS} />}
@@ -1102,7 +1096,7 @@ export function RegexScriptEditor() {
             </div>
           </FieldGroup>
 
-          {/* ── Info Card ── */}
+          {/* Info Card */}
           <div className="rounded-xl bg-[var(--card)] p-4 ring-1 ring-[var(--border)]">
             <h3 className="mb-2 text-xs font-semibold text-[var(--foreground)]">
               {localizeUi("ui.agents.regexscripteditor.aboutRegexScripts")}
@@ -1159,9 +1153,7 @@ export function RegexScriptEditor() {
   );
 }
 
-// ═══════════════════════════════════════════════
-//  Field Group wrapper (same pattern as AgentEditor)
-// ═══════════════════════════════════════════════
+// Field Group wrapper (same pattern as AgentEditor)
 function FieldGroup({
   label,
   icon,

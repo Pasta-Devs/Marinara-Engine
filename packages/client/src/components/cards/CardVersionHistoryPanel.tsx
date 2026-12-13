@@ -1,9 +1,8 @@
-// ──────────────────────────────────────────────
 // Card version history: the saved versions under a card's metadata, with compare, rename, restore, delete and
 // reset. One panel for both libraries; each editor passes its own snapshot shape, compare fields and formatter.
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { History, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import type { CardLibrary, CharacterCardVersion } from "@marinara-engine/shared";
@@ -106,7 +105,7 @@ export function CardVersionHistoryPanel<TData>({
       );
       setSelectedVersion(null);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi(copy.restoreFailed));
+      toastError(error, localizeUi(copy.restoreFailed));
     }
   };
 
@@ -125,7 +124,7 @@ export function CardVersionHistoryPanel<TData>({
       );
       setSelectedVersion((current) => (current?.id === version.id ? null : current));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi(copy.deleteFailed));
+      toastError(error, localizeUi(copy.deleteFailed));
     }
   };
 
@@ -150,7 +149,7 @@ export function CardVersionHistoryPanel<TData>({
       );
       setSelectedVersion(null);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("ui.cardversionhistory.failedToRenameVersion"));
+      toastError(error, localizeUi("ui.cardversionhistory.failedToRenameVersion"));
     }
   };
 
@@ -167,7 +166,7 @@ export function CardVersionHistoryPanel<TData>({
       toast.success(localizeUi("ui.cardversionhistory.resetVersioningSuccess", { value1: displayName }));
       setSelectedVersion(null);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("ui.cardversionhistory.failedToResetVersioning"));
+      toastError(error, localizeUi("ui.cardversionhistory.failedToResetVersioning"));
     }
   };
 

@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
-// A world's snapshot (worldgen W11): the world as this Engine made it, kept as data, so a game plays on
+// A world's snapshot: the world as this Engine made it, kept as data, so a game plays on
 // in the same world after the generator changes. The recipe (seed, brief, edits) makes the world once,
 // when the game is made and whenever its edits are saved; every read after that is the snapshot's:
 // its compiled world, its history, the people of every place and every town as laid out, the story's
 // places added on top. A new Engine reads an old snapshot as it was, like a save state, and never
 // remakes it from the recipe.
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { WORLD_CHANGE_KINDS, parseWorldKit, type WorldKit } from "../../schemas/world-kit.schema.js";
 import { worldBriefSchema } from "../../schemas/world-brief.schema.js";
@@ -17,8 +15,8 @@ import { worldCast, type WorldPerson } from "./people.js";
 import { WORLD_TOWN_KINDS, worldTownBase, type WorldTown } from "./town.js";
 import { WORLD_INTERIOR_USES } from "./furniture.js";
 
-/** 3 (map editor Phases 2 and 3): towns may hold placed buildings, the new ground kinds and decorations
- *  (`editsVersion` 3); 2 (W13c): hand edits may hold rooms drawn by hand (`editsVersion` 2). Older snapshots
+/** 3: towns may hold placed buildings, the new ground kinds and decorations
+ *  (`editsVersion` 3); 2: hand edits may hold rooms drawn by hand (`editsVersion` 2). Older snapshots
  *  read as they are. An older Engine refuses a newer snapshot as made by a newer Marinara Engine. */
 export const WORLD_SNAPSHOT_VERSION = 3;
 
@@ -95,7 +93,7 @@ export function gameWorldFromSnapshot(snapshot: WorldSnapshot): GameWorld {
   };
 }
 
-// ── Reading one back ──
+// Reading one back
 //
 // A snapshot read from storage or from a file is checked whole, so a damaged or hand-made one is
 // refused rather than half-read. The limits are far above any world the generator makes.
@@ -299,8 +297,8 @@ const snapshotShape = z
  *  later format than this Engine knows is refused; an earlier one is brought up to this format first.
  *
  *  ponytail: the kit is checked by today's kit schema, so a kit field a later Engine drops would make an
- *  old snapshot unreadable; `migrateSnapshot` is where such a change is carried, a format version at a
- *  time, when one first happens. */
+ *  old snapshot unreadable; a migration step, written here when such a change first happens, would carry
+ *  it a format version at a time. */
 export function readWorldSnapshot(
   value: unknown,
 ): { ok: true; snapshot: WorldSnapshot } | { ok: false; issues: string[] } {

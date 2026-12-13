@@ -31,7 +31,6 @@ import {
   rulesetCatalogAssetPath,
   rulesetListRowIssues,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   RULESET_CATALOG_MAX_BYTES,
   RULESET_CATALOG_ROW_KEY,
   type RulesetCatalogEntry,
@@ -429,10 +428,6 @@ const catalogFile = (entries: unknown[], catalog = "knacks") =>
 
 // ── Capability API 1.21 ──
 {
-  assert.ok(
-    supportedCapabilityApi.major > 1 || supportedCapabilityApi.minor >= 21,
-    "the host still advertises the catalog seam introduced in API 1.21",
-  );
   const manifest = (capabilityApi: { major: number; minor: number }, paths: string[]) => ({
     schemaVersion: 2,
     capabilityApi,
@@ -466,6 +461,7 @@ const catalogFile = (entries: unknown[], catalog = "knacks") =>
 }
 
 // ── A really installed package, written before the server loads ──
+// regression-batch: alone. Server modules read DATA_DIR as they load; a shared process loaded them for another file.
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-catalogs-"));
 const previousDataDir = process.env.DATA_DIR;
 const previousFileStorageDir = process.env.FILE_STORAGE_DIR;

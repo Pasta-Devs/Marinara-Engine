@@ -6,6 +6,7 @@ import {
   type SettingsSectionId,
   type SettingsTabId,
 } from "./settings-registry";
+import { SM_UP_QUERY } from "../hooks/use-match-media";
 
 export type OmnibarSettingsDestination = {
   id: string;
@@ -15,7 +16,7 @@ export type OmnibarSettingsDestination = {
   titleKey?: string;
   descriptionKey?: string;
   aliases: readonly string[];
-  /** Looser synonyms, scored below the label/alias match (O3). Controls only. */
+  /** Looser synonyms, scored below the label/alias match. Controls only. */
   keywords?: readonly string[];
   tab: SettingsTabId;
   sectionLabel: string;
@@ -65,7 +66,7 @@ export function getOmnibarSettingsDestinations(): readonly OmnibarSettingsDestin
   // strings, which is the only part that varies. The phone filter depends on the
   // viewport, so it is applied on every read, not baked into the cache.
   cachedDestinations ??= buildDestinations();
-  const phone = typeof window !== "undefined" && !window.matchMedia("(min-width: 640px)").matches;
+  const phone = typeof window !== "undefined" && !window.matchMedia(SM_UP_QUERY).matches;
   return phone
     ? cachedDestinations.filter((destination) => !WINDOW_SIZE_CONTROL_IDS.has(destination.controlId ?? ""))
     : cachedDestinations;

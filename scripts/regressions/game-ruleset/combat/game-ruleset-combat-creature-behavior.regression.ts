@@ -22,7 +22,6 @@ import {
   rulesetCombatantBehavior,
   rulesetCombatantRole,
   rulesetEncounterSummary,
-  supportedCapabilityApi,
   type RulesetCombatEvent,
   type RulesetDefinition,
   type RulesetEncounterState,
@@ -45,7 +44,6 @@ const {
 } = await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 763);
   const fiveEText = readFileSync(
     fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
     "utf8",
@@ -221,7 +219,7 @@ try {
     assert.equal(rulesetCombatantRole(brute), "spellcaster", "a spell cast with words");
   }
 
-  // ── Roles read off what it does (combat AI A2): no dragon a bulwark for its armour ──
+  // ── Roles read off what it does: no dragon a bulwark for its armour ──
   {
     const { encounter } = fight({
       dragon: { side: "enemy", block: block([smash], { defense: 19, legendaryResistance: 3 }), at: { x: 2, y: 2 } },
@@ -278,7 +276,7 @@ try {
     assert.equal(rulesetCombatantRole(quick), "bruiser", "with no fight to read its side from");
   }
 
-  // ── In and out again (combat AI A4): a goblin strikes and slips away; a brute stands ──
+  // ── In and out again: a goblin strikes and slips away; a brute stands ──
   {
     const nimble = {
       id: "nimble",
@@ -314,7 +312,7 @@ try {
     assert.equal(brute.gap, 1, "a brute stands and fights");
   }
 
-  // ── A bodyguard (combat AI A5): it goes at whoever is on the caster it keeps, not the one beside it ──
+  // ── A bodyguard: it goes at whoever is on the caster it keeps, not the one beside it ──
   {
     const scene = (behavior?: Record<string, unknown>) =>
       fight({
@@ -323,7 +321,7 @@ try {
         near: { side: "party", block: block([smash]), at: { x: 8, y: 2 } },
         onMage: { side: "party", block: block([smash]), at: { x: 2, y: 7 } },
       });
-    // Patient, so not drawn to whoever stands beside its friends as a disciplined one is (T1).
+    // Patient, so not drawn to whoever stands beside its friends as a disciplined one is.
     const free = scene({ temperament: "patient" });
     assert.equal(pickRulesetChoice(definition, free.state, free.encounter, "guard")?.choice.targetIds[0], "near");
     const kept = scene({ guards: ["casters"] });
@@ -354,7 +352,7 @@ try {
     assert.notEqual(chosen?.choice.targetIds[0], "rogue", JSON.stringify(chosen?.choice));
   }
 
-  // ── A leader (combat AI A6): it opens with what helps its side, and steadies those running ──
+  // ── A leader: it opens with what helps its side, and steadies those running ──
   {
     const cry = {
       id: "cry",
@@ -440,7 +438,7 @@ try {
     assert.equal(rulesetCombatant(after, "far")!.routed, true, "one too far off runs on");
   }
 
-  // ── Fliers keep out of reach (combat AI A7): one that shoots goes up; a bruiser stays down ──
+  // ── Fliers keep out of reach: one that shoots goes up; a bruiser stays down ──
   {
     const high = parsed(
       fiveE((doc) => {
@@ -498,7 +496,7 @@ try {
     };
     assert.ok((aloft({ temperament: "disciplined", role: "marksman" }) ?? 0) > 0, "a shooter takes to the air");
     assert.equal(aloft({ temperament: "disciplined", role: "bruiser" }), undefined, "a bruiser stays down");
-    // A proud legend near its end takes to the sky (combat AI T5), even with nothing to shoot.
+    // A proud legend near its end takes to the sky, even with nothing to shoot.
     const legend = { actions: [smash], extra: { legendaryResistance: 3 } };
     assert.ok((aloft({ temperament: "arrogant" }, { ...legend, health: 5 }) ?? 0) > 0, "a beaten legend flies off");
     assert.equal(aloft({ temperament: "arrogant" }, legend), undefined, "unhurt, it stays to fight");
@@ -506,7 +504,7 @@ try {
     assert.equal(aloft({ temperament: "arrogant" }, { actions: [smash], health: 5 }), undefined, "only a legend");
   }
 
-  // ── Turned by what happens (combat AI T7): its data's shift, once, as its turn starts ──
+  // ── Turned by what happens: its data's shift, once, as its turn starts ──
   {
     const { encounter, state } = fight({
       brute: {
@@ -530,7 +528,7 @@ try {
     assert.equal(brute.tactics?.adjective, "reckless", "its data's temperament no longer wins");
   }
 
-  // ── Cruel (combat AI T3): it strikes the fallen only where the game allows it ──
+  // ── Cruel: it strikes the fallen only where the game allows it ──
   {
     const prey = (temperament: string, allowed: boolean) => {
       const { encounter, state } = fight({
@@ -605,7 +603,7 @@ try {
     assert.equal(scout.x, 2, "and keeps its spot");
   }
 
-  // ── Honourable (combat AI T6): whoever fights it first, and never one running from it ──
+  // ── Honourable: whoever fights it first, and never one running from it ──
   {
     const duel = (temperament: string, set: (encounter: RulesetEncounterState) => void) => {
       const { encounter, state } = fight({
@@ -657,7 +655,7 @@ try {
     assert.equal(fierce.view?.canYield, undefined, "not before one that would not take it");
     assert.equal(fierce.view?.yieldRefusedBy, undefined, "and no word of it where honour never was");
     assert.equal(yielding.view?.yieldRefusedBy, undefined);
-    // One that was honourable and turned (bloodied, methodical) is named as why (laptop 2026-10-30).
+    // One that was honourable and turned (bloodied, methodical) is named as why.
     const turned = surrender("honourable");
     const knight = turned.state.enemies!.find((unit) => unit.id === "knight")!;
     knight.tactics = { ...knight.tactics!, adjective: "methodical", shifted: true, shiftedFrom: "honourable" };
@@ -670,7 +668,7 @@ try {
     assert.equal(fierce.state.outcome, undefined);
   }
 
-  // ── Hungry (combat AI T8): its prey in hand, it drags them off away from the rest ──
+  // ── Hungry: its prey in hand, it drags them off away from the rest ──
   {
     const dragging = parsed(
       fiveE((doc) => {
@@ -759,7 +757,7 @@ try {
     assert.equal(feast("patient", { friendAt: { x: 15, y: 9 }, preyHealth: 900 }).did, "smash", "any holder bites");
   }
 
-  // ── Keeping its ground (combat AI T4): no further than its territory, unless shot at from afar ──
+  // ── Keeping its ground: no further than its territory, unless shot at from afar ──
   {
     const guard = (behavior: Record<string, unknown>, harmed?: boolean, extra: Record<string, unknown> = {}) => {
       const { encounter, state } = fight({

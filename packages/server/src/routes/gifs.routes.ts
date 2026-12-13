@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Routes: Giphy GIF proxy (keeps API key server-side)
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { getGifApiKey } from "../config/runtime-config.js";

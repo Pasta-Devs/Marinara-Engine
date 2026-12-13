@@ -1,5 +1,5 @@
 /**
- * Money and markets without a ruleset (worldgen W6b).
+ * Money and markets without a ruleset.
  *
  *   - A setting kit's money and shop become the same item book, market and checks a ruleset game uses:
  *     every starter kit's shop sells each thing from the place it names and not below, at its price,

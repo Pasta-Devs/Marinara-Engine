@@ -9,13 +9,13 @@ const APP_VERSION = (
 ).version;
 
 /**
- * R13 (slice 62g): "no cool (I'm doing / I've done this) checkmarks". A scripted fake model runs the
+ * "no cool (I'm doing / I've done this) checkmarks". A scripted fake model runs the
  * real workspace loop with read steps over two rounds, and holds each next round open long enough to
  * look at the screen mid-run: every finished step must show its green done mark in an OPEN phase
- * while she is still working (slice 36 folded them away), and an answer without steps still ends on a
+ * while she is still working (an earlier version folded them away), and an answer without steps still ends on a
  * small done check.
  */
-// F11: like the mari-arrival specs, this reads "the most recent Mari thread", so a thread left over
+// Like the mari-arrival specs, this reads "the most recent Mari thread", so a thread left over
 // from another spec changes which thread the run lands in. The lock keeps this file from running at
 // the same time as any other locked Mari-thread spec; the cleanup then starts from a clean slate.
 test.beforeEach(async ({ request }) => {
@@ -168,7 +168,7 @@ test("done marks show on each step while Mari is still working", async ({ page, 
     // R13.2: the prompt she really got no longer sends her on reads just to make a card show, lets a
     // question that needs it get a paragraph, and keeps chat.diagnose for real bad-reply complaints.
     const systemPrompt = prompts[0] ?? "";
-    // Slice 68 shortened these rules; the checks follow its wording, same intent.
+    // These rules were shortened; the checks follow the shorter wording, same intent.
     expect(systemPrompt).toContain("only for its contents or an unknown id");
     expect(systemPrompt).toContain("a short paragraph or steps if needed");
     expect(systemPrompt).toContain("never read just to fill `detail` or `action`");

@@ -1,5 +1,4 @@
-/** A party's health widget, updated by the Game Master by each member's bare name (laptop playtest
- *  2026-10-25): the row "Aldric HP" the setup wrote is the one "Aldric" updates, not a second row
+/** A party's health widget, updated by the Game Master by each member's bare name: the row "Aldric HP" the setup wrote is the one "Aldric" updates, not a second row
  *  beside it, and "44/44" keeps its maximum. A name that could be either of two rows is a new row. */
 import assert from "node:assert/strict";
 import { parseGmTags } from "../../packages/shared/src/utils/game-tag-parser.js";

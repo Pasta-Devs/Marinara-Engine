@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Card library sources: one adapter per library kind (characters, personas, lorebooks).
 // Each turns its resource rows into the shared LibraryCard shape the Library view renders,
 // so the view itself never branches on what it is showing.
-// ──────────────────────────────────────────────
 import { useMemo } from "react";
 import {
   estimatePersonaTokens,
@@ -73,7 +71,7 @@ function getText(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-// ── Characters ──
+// Characters
 
 type ParsedCharacterRow = Pick<
   CharacterCatalogEntry,
@@ -187,7 +185,7 @@ export function useCharacterLibrarySource({
   };
 }
 
-// ── Personas ──
+// Personas
 
 function toPersonaLibraryCard(persona: Persona): LibraryCard {
   return {
@@ -240,7 +238,7 @@ export function usePersonaLibrarySource({ enabled, search, sort }: SourceOptions
   };
 }
 
-// ── Lorebooks ──
+// Lorebooks
 
 function toLorebookLibraryCard(lorebook: LorebookListItem): LibraryCard {
   const description = getText(lorebook.description);

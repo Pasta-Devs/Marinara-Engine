@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Settings profile editor in the center surface, opened from the Presets
 // panel's Profiles tab. It hosts ChatProfileBuilder as a page; Chat Settings
 // keeps the builder as a dialog so editing there doesn't leave the chat.
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useState } from "react";
 import type { ChatPreset } from "@marinara-engine/shared";
 import { ChatProfileBuilder } from "../chat/ChatProfileBuilder";

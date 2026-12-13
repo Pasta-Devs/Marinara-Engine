@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { BookOpen, Check, Plus, Trash2 } from "lucide-react";
 import {
   type Chat,
@@ -55,7 +56,7 @@ function uniqueIds(values: string[]) {
   return Array.from(new Set(values.filter((value) => value.trim().length > 0)));
 }
 
-// A card moved to the other library keeps its book links in the list they were made in (#10015, D5).
+// A card moved to the other library keeps its book links in the list they were made in (#10015).
 function isLorebookAssignedToOwner(lorebook: Lorebook, ownerId: string | null) {
   if (!ownerId) return false;
   return lorebookLinkedToCards(lorebook, [ownerId]);
@@ -80,7 +81,7 @@ function getScopeLabel(scope: LorebookScope, chats: Chat[], ownerType: LorebookO
 
 function matchesOwnerChat(chat: Chat, ownerId: string | null) {
   if (!ownerId) return false;
-  // A book applies to its card as cast or as the player, by either link list (#10015, D5).
+  // A book applies to its card as cast or as the player, by either link list (#10015).
   return chat.characterIds.includes(ownerId) || chatPlayerCardId(chat) === ownerId;
 }
 
@@ -113,11 +114,7 @@ export function LorebookAssignmentSection({
           : localizeUi("ui.lorebooks.lorebookassignmentsection.embeddedValue1IntoTheCard", { value1: lorebook.name }),
       );
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.lorebooks.lorebookassignmentsection.failedToEmbedLorebook"),
-      );
+      toastError(error, localizeUi("ui.lorebooks.lorebookassignmentsection.failedToEmbedLorebook"));
     } finally {
       onEmbeddingChange?.(false);
     }
@@ -215,11 +212,7 @@ export function LorebookAssignmentSection({
       );
       setDraft(null);
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.lorebooks.lorebookassignmentsection.failedToAssignLorebook"),
-      );
+      toastError(error, localizeUi("ui.lorebooks.lorebookassignmentsection.failedToAssignLorebook"));
     }
   };
 
@@ -242,11 +235,7 @@ export function LorebookAssignmentSection({
           : localizeUi("ui.lorebooks.lorebookassignmentsection.removedValue1", { value1: lorebook.name }),
       );
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.lorebooks.lorebookassignmentsection.failedToRemoveLorebook"),
-      );
+      toastError(error, localizeUi("ui.lorebooks.lorebookassignmentsection.failedToRemoveLorebook"));
     }
   };
 

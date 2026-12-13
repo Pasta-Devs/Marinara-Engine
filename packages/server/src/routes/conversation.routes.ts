@@ -1,7 +1,5 @@
 import { resolveSceneBusyCharacterIds } from "../services/generation/scene-context-runtime.js";
-// ──────────────────────────────────────────────
 // Routes: Conversation Mode Services
-// ──────────────────────────────────────────────
 // Endpoints for schedule generation, status checking,
 // autonomous message polling, and busy-delay responses.
 
@@ -126,7 +124,7 @@ type AutonomousCandidateEvaluation =
 
 /**
  * Chats whose in-memory activity state has been seeded from the transcript
- * this process (#5592 PR-B). Latched even when the transcript could not seed
+ * this process (#5592). Latched even when the transcript could not seed
  * a state (e.g. no user messages yet) — live recordUserActivity covers those
  * from the first real message — so a repeat autonomous check NEVER re-reads
  * the transcript, keeping idle checks free of lazy-table queries.
@@ -1014,9 +1012,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     return reply.send({ sharedPlans, plannedIds });
   });
 
-  // ─────────────────────────────────────────────
   // POST /schedule/generate — Generate or refresh weekly schedules
-  // ─────────────────────────────────────────────
   app.post<{
     Body: {
       chatId?: string;
@@ -1312,9 +1308,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     return reply.send({ results, schedules: newSchedules });
   });
 
-  // ─────────────────────────────────────────────
   // GET /status/:chatId — Get current status for all characters in a chat
-  // ─────────────────────────────────────────────
   app.get<{
     Params: { chatId: string };
   }>("/status/:chatId", async (req, reply) => {
@@ -1394,9 +1388,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     });
   });
 
-  // ─────────────────────────────────────────────
   // POST /activity/user — Record user activity (called on message send)
-  // ─────────────────────────────────────────────
   app.post<{
     Body: { chatId: string; preserveGenerationInProgress?: boolean };
   }>("/activity/user", async (req, reply) => {
@@ -1406,9 +1398,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     return reply.send({ ok: true });
   });
 
-  // ─────────────────────────────────────────────
   // POST /activity/assistant — Record assistant activity
-  // ─────────────────────────────────────────────
   app.post<{
     Body: { chatId: string; characterId?: string };
   }>("/activity/assistant", async (req, reply) => {
@@ -1416,9 +1406,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     return reply.send({ ok: true });
   });
 
-  // ─────────────────────────────────────────────
   // POST /activity/presence — Record connected client autonomous-poller presence
-  // ─────────────────────────────────────────────
   app.post<{
     Body: { chatId: string; userStatus?: AutonomousUserStatus };
   }>("/activity/presence", async (req, reply) => {
@@ -1426,9 +1414,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     return reply.send({ ok: true });
   });
 
-  // ─────────────────────────────────────────────
   // POST /autonomous/check — Check if autonomous message should trigger
-  // ─────────────────────────────────────────────
   app.post<{
     Body: { chatId: string; userStatus?: AutonomousUserStatus; maxFollowups?: number; source?: "client" | "server" };
   }>("/autonomous/check", async (req, reply) => {
@@ -1481,7 +1467,7 @@ export async function conversationRoutes(app: FastifyInstance) {
 
     // Initialize activity state from DB once per process (handles server
     // restart / fresh load). Gated so REPEAT idle checks make NO lazy-table
-    // queries (#5592 PR-B): an unconditional transcript read here would load
+    // queries (#5592): an unconditional transcript read here would load
     // and LRU-touch every scheduled chat's whole storage unit on every 30s
     // poll, churning the Termux eviction cap and out-competing the chat the
     // user is actually looking at. After the seed, the in-memory activity
@@ -1538,7 +1524,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     // chat's single generation lock and 409 the next bot-turn request,
     // stalling the game. Checked LAZILY at the trigger points below instead
     // of on every idle tick — the gameEngineState read loads the chat's
-    // storage unit, and an idle check must stay storage-free (#5592 PR-B).
+    // storage unit, and an idle check must stay storage-free (#5592).
     // Only observable difference: an idle check during an active game now
     // reports the ordinary not-due reason instead of "turn_game_active".
     const turnGameBlocks = async () => Boolean(await getActiveTurnGame(app.db, chatId));
@@ -1603,7 +1589,7 @@ export async function conversationRoutes(app: FastifyInstance) {
       });
     }
 
-    // ── Offline catch-up: if any character is now online and last messages are from user ──
+    // Offline catch-up: if any character is now online and last messages are from user
     // This catches the case where user sent messages while character was offline.
     // Now that they're online, trigger a catch-up generation.
     if (hasRoutineSchedules) {
@@ -1624,7 +1610,7 @@ export async function conversationRoutes(app: FastifyInstance) {
       const onlineCharIds = catchUpCandidates.sort((a, b) => a.rank - b.rank).map(({ cid }) => cid);
 
       // The tracker's lastMessageRole substitutes for reading the transcript
-      // (#5592 PR-B): seeded from the last message once, then kept live by
+      // (#5592): seeded from the last message once, then kept live by
       // the send paths. A trailing narrator/system message recorded only in
       // the transcript can differ, but the catch-up reply is still sensible
       // in that corner and the idle path stays storage-free.
@@ -1662,9 +1648,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     return reply.send(result);
   });
 
-  // ─────────────────────────────────────────────
   // POST /autonomous/clear-in-progress — Clear a claimed autonomous generation marker
-  // ─────────────────────────────────────────────
   app.post<{
     Body: { chatId: string; startedAt?: number };
   }>("/autonomous/clear-in-progress", async (req, reply) => {
@@ -1674,9 +1658,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     return reply.send({ ok: true });
   });
 
-  // ─────────────────────────────────────────────
   // POST /busy-delay — Calculate response delay based on character status
-  // ─────────────────────────────────────────────
   app.post<{
     Body: { chatId: string; characterId: string };
   }>("/busy-delay", async (req, reply) => {
@@ -1707,9 +1689,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     return reply.send({ delayMs, status, activity });
   });
 
-  // ─────────────────────────────────────────────
   // POST /autonomous/exchange — Check if another character wants to reply in a group chat
-  // ─────────────────────────────────────────────
   app.post<{
     Body: { chatId: string; lastSpeakerCharId: string };
   }>("/autonomous/exchange", async (req, reply) => {

@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Game asset URL helpers
-// ──────────────────────────────────────────────
-
 export const GAME_ASSET_FILE_URL_PREFIX = "/api/game-assets/file/";
 
 export function encodeGameAssetPath(path: string): string {

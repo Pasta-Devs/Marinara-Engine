@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Card Editor — Full-page detail view
 // Replaces the chat area when editing a character or a persona. This file is the spine both libraries share: the one
 // card read, the draft session, the write lock, dirty state, the leave save, the save state and Prof. Mari's review.
 // What a library does (save rules, avatar, delete, menu, sections) lives in useCharacterCardActions and
 // usePersonaCardActions (#10015 D4d-2b).
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -116,7 +114,7 @@ export function CardEditorScreen({ library, id }: { library: CardLibrary; id: st
     setEditorDirty(dirty);
   }, [dirty, setEditorDirty]);
   // Reloading or closing the window with unsaved edits asks first, rather than dropping them without a word
-  // (2026-10-24, Alyssa: warn on leave). Leaving through the editor saves as before.
+  // (warn on leave). Leaving through the editor saves as before.
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => {

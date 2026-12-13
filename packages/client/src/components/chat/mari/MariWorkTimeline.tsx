@@ -94,12 +94,12 @@ function MariSprite({
 }: {
   scene: MariWorkAnimation;
   role: "working";
-  /** D1: suppressed while an appended arrival at the bottom of the transcript owns the marker instead. */
+  /** Suppressed while an appended arrival at the bottom of the transcript owns the marker instead. */
   pullTarget?: boolean;
 }) {
   const appearance = useMariAppearancePack();
   const sheet = useMariSpriteSource(scene.src);
-  // Slice 85: she can be held while she works; the run goes on and she lands back on this line.
+  // She can be held while she works; the run goes on and she lands back on this line.
   return (
     <MariHold heldSrc={appearance.portraits.drag} hopOnTap>
       <span
@@ -202,7 +202,7 @@ export function MariAnswer({
   children,
 }: {
   restStory: MariStoryState | null;
-  /** D1: suppressed while an appended arrival at the bottom of the transcript owns the marker instead. */
+  /** Suppressed while an appended arrival at the bottom of the transcript owns the marker instead. */
   pullTarget?: boolean;
   children: ReactNode;
 }) {
@@ -262,7 +262,7 @@ function MariDoneMark({ className }: { className?: string }) {
   );
 }
 
-/** R14 (item 3): the face of the record a step read directly (a character, a lorebook, an entry's lorebook…). */
+/** The face of the record a step read directly (a character, a lorebook, an entry's lorebook…). */
 function stepRecordFace(
   tool: WorkspaceToolCall,
   characterPreviews?: ReadonlyMap<string, CharacterPreviewModel>,
@@ -282,7 +282,7 @@ function stepRecordFace(
 const STEP_RECORD_SUFFIX = /\s+(?:character|persona|lorebook entries|lorebook entry|lorebook|chat|agent|preset)$/iu;
 
 /**
- * Slice 72: one step in words - "Read · [face] Shrek", "Read · [face] Swamp Lore · 3 entries", "Updated · Shrek ·
+ * One step in words - "Read · [face] Shrek", "Read · [face] Swamp Lore · 3 entries", "Updated · Shrek ·
  * scenario", a batch with its items ("Created lorebook · Harbor Town · 6 entries: The Docks, The Market, …"), or a
  * read she could not do ("Couldn't find · missing-donkey"), which she worked around.
  */
@@ -377,26 +377,26 @@ export function MariWorkTimeline({
   character?: CharacterPreviewModel | null;
   lorebook?: LorebookPreviewModel | null;
   active?: boolean;
-  /** R14: the run itself failed (a provider error, no answer), whatever its steps did. */
+  /** The run itself failed (a provider error, no answer), whatever its steps did. */
   runFailed?: boolean;
-  /** R14 (item 7): when you sent the message, so the timer and "Worked for" never restart on a step. */
+  /** When you sent the message, so the timer and "Worked for" never restart on a step. */
   startedAtMs?: number | null;
   /** When the run ended (her saved reply), for "Worked for". */
   endedAtMs?: number | null;
-  /** Faces for the records a step names (R14 item 3). */
+  /** Faces for the records a step names. */
   characterPreviews?: ReadonlyMap<string, CharacterPreviewModel>;
   lorebookPreviews?: ReadonlyMap<string, LorebookPreviewModel>;
-  /** Slice 72: what she changed, so its name in her answer links too. */
+  /** What she changed, so its name in her answer links too. */
   actionResults?: readonly MariWorkspaceActionResult[];
-  /** Slice 72: names in her finished answer open their record. */
+  /** Names in her finished answer open their record. */
   onOpenResource?: (resource: MariReferencedResource) => void;
-  /** D1: suppressed while an appended arrival at the bottom of the transcript owns the marker instead. */
+  /** Suppressed while an appended arrival at the bottom of the transcript owns the marker instead. */
   pullTarget?: boolean;
-  /** M5a: the request she reported acting on, as one muted line above the run. */
+  /** The request she reported acting on, as one muted line above the run. */
   goal?: ReactNode;
   /** On the newest finished turn, Mari stands on the "Worked for" line in this story. */
   restStory?: MariStoryState | null;
-  /** UX-25: the turn holds a change for you, so it does not end on "Done". */
+  /** The turn holds a change for you, so it does not end on "Done". */
   held?: boolean;
   /** What she made (tiles, references), between her answer and the "Worked for" line. */
   children?: ReactNode;
@@ -414,7 +414,7 @@ export function MariWorkTimeline({
   const elapsedSeconds = active
     ? liveElapsedSeconds
     : resolveRunSeconds(runTimings, { startMs: runAnchorMs, endMs: endedAtMs });
-  // R13: "Still on it" counts from her last visible change (a step, a thought), not from the run's start,
+  // "Still on it" counts from her last visible change (a step, a thought), not from the run's start,
   // so each new round first names what she just did instead of a generic waiting line.
   const lastChangeMs = runTimings.reduce(
     (latest, timing) => Math.max(latest, timing.updatedAt || timing.startedAt || 0),
@@ -423,14 +423,14 @@ export function MariWorkTimeline({
   const quietSeconds =
     active && lastChangeMs ? Math.max(0, Math.floor((Date.now() - lastChangeMs) / 1_000)) : elapsedSeconds;
   // A finished run that failed, or still holds a failed step, is not a success, whatever the last step was.
-  // Slice 72: a read she could not do and worked around is amber on its step; it does not fail the run.
+  // A read she could not do and worked around is amber on its step; it does not fail the run.
   const runTools = toolItems.map(({ tool }) => tool);
   const hardFailure = (tool: WorkspaceToolCall) => isHardStepFailure(tool, runTools.slice(runTools.indexOf(tool) + 1));
   const failed = !active && (runFailed || runTools.some(hardFailure));
   const missedTools = toolItems.filter(({ tool }) => tool.status === "error" && !hardFailure(tool));
   // The running step is the live line itself, so it is not also a row in the list.
   const shownItems = active ? items.filter((item) => item.type !== "tool" || item.tool.status !== "running") : items;
-  // M5a: what came before her first step, her steps as phases (all open while she runs, R13), then
+  // What came before her first step, her steps as phases (all open while she runs), then
   // her answer.
   const { intro, phases, tail } = groupRunPhases(shownItems, {
     active,
@@ -543,8 +543,8 @@ export function MariWorkTimeline({
             const { id, tool } = step;
             const described = describeStep(tool, t, characterPreviews, lorebookPreviews);
             return (
-              // M3: append-only - no layout animation (it fought MariSmoothGrow's height transition and
-              // produced a frame of overlapping/ghost rows). Still true here: no `layout` prop, no height
+              // Append-only - no layout animation (an earlier one fought the container's height transition
+              // and produced a frame of overlapping/ghost rows). Still true here: no `layout` prop, no height
               // animation, the row never moves. The key includes status so a step's running->done/error
               // transition remounts just that row (a "changed" plop); an unrelated re-render (duration
               // ticking, sibling update) keeps the same key and replays nothing.
@@ -559,7 +559,7 @@ export function MariWorkTimeline({
                   className="mari-live-work__step-details group"
                   summary={
                     <summary>
-                      {/* Slice 72: the row's state leads it - the green check, an amber or red warning. */}
+                      {/* The row's state leads it - the green check, an amber or red warning. */}
                       {tool.status === "error" ? (
                         <AlertTriangle className="mari-step__glyph" aria-hidden="true" />
                       ) : described.previewed ? (
@@ -619,7 +619,7 @@ export function MariWorkTimeline({
     <MariDoneMark />
   );
   const restStoryText =
-    // Slice 71 (N7): waiting on you has no words here; the "Needs you" card says what she waits for.
+    // Waiting on you has no words here; the "Needs you" card says what she waits for.
     restStory && restStory !== "idle" && restStory !== "success" && restStory !== "approval"
       ? t(`mari.stories.${restStory}`)
       : null;
@@ -668,7 +668,7 @@ export function MariWorkTimeline({
     );
     const only = phaseTools.length === 1 && !phase.live ? phaseTools[0]!.tool : null;
     if (only) {
-      // Slice 72: a phase of one step is that step on the phase line, not "Changed 1 thing" over one row.
+      // A phase of one step is that step on the phase line, not "Changed 1 thing" over one row.
       const rest = buildWorkTimelineBlocks<WorkspaceToolCall>(phase.items.filter((item) => item.type !== "tool"));
       return (
         <LazyDetails
@@ -764,7 +764,7 @@ export function MariWorkTimeline({
       )}
     </>
   );
-  // Slice 72: on a finished run "Worked for" sits on top and folds the work below it - open on the newest
+  // On a finished run "Worked for" sits on top and folds the work below it - open on the newest
   // turn (its green checks stay in view), folded on older ones.
   const restLine = Boolean(restStory && (!spriteBesideAnswer || restStoryText));
 
@@ -826,7 +826,7 @@ export function MariWorkTimeline({
           </div>
         ) : restLine || (toolItems.length === 0 && answerBlocks.length > 0) ? (
           // Done: on the newest turn she rests beside her reply; only a turn without words keeps her on this
-          // line, with her story. An answer without steps ends on a small done check (R13).
+          // line, with her story. An answer without steps ends on a small done check.
           <div className="mari-work-timeline__live" data-past={restStory && !spriteBesideAnswer ? undefined : "true"}>
             {restStory && !spriteBesideAnswer ? (
               <MariStorySprite

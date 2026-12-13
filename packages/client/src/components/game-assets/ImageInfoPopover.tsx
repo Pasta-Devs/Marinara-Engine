@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
-// File Browser — Image info popover (desktop card / mobile bottom sheet)
-// ──────────────────────────────────────────────
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { X } from "lucide-react";
 import type { TreeNode } from "../../hooks/use-game-assets";
 import { useGameAssetFileInfo } from "../../hooks/use-game-assets";
 import { formatBytes, formatDate } from "../../lib/format";
+import { useDismiss } from "../../hooks/use-dismiss";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 /**
@@ -21,23 +19,7 @@ export function ImageInfoPopover({ node, onClose }: { node: TreeNode; onClose: (
   const { data: info } = useGameAssetFileInfo(node.path);
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const handle = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
-    };
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    const raf = requestAnimationFrame(() => {
-      document.addEventListener("mousedown", handle);
-      document.addEventListener("keydown", handleKey);
-    });
-    return () => {
-      cancelAnimationFrame(raf);
-      document.removeEventListener("mousedown", handle);
-      document.removeEventListener("keydown", handleKey);
-    };
-  }, [onClose]);
+  useDismiss(ref, true, onClose, { back: false });
 
   return (
     <div

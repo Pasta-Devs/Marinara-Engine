@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hook: Global Roleplay Chat Summary prompt settings
-// ──────────────────────────────────────────────
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,

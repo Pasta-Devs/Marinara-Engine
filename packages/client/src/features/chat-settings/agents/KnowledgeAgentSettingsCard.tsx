@@ -2,7 +2,12 @@ import type { KnowledgeAgentType } from "./knowledge-agent-settings";
 import type { Lorebook, KnowledgeAgentSourceSettings } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useRef, useMemo } from "react";
-import { useKnowledgeSources, useUploadKnowledgeSource } from "../../../hooks/use-knowledge-sources";
+import {
+  useKnowledgePageStatus,
+  useKnowledgeSources,
+  useUploadKnowledgeSource,
+  type KnowledgePageStatus,
+} from "../../../hooks/use-knowledge-sources";
 import { useEntriesAcrossLorebooks } from "../../../hooks/use-lorebooks";
 import { AgentSettingsCard, AgentSettingsToggle } from "../../../components/chat/AgentSettingsControls";
 import { renderRoleplayAgentMenuIcon } from "./roleplay-agent-menu-icon";
@@ -42,6 +47,21 @@ export function KnowledgeAgentSettingsCard({
   const sourceLorebookIds = settings.sourceLorebookIds ?? [];
   const sourceFileIds = settings.sourceFileIds ?? [];
   const isRetrieval = agentType === "knowledge-retrieval";
+  const searchByPage = isRetrieval && settings.searchFilesByPage === true;
+  const pageStatus = useKnowledgePageStatus(sourceFileIds, searchByPage);
+  const pageStatusLabel = (status: KnowledgePageStatus | undefined) =>
+    !status || status.state === "none"
+      ? localizeUi("ui.chat.knowledgeagentsettingscard.pagesNotReady")
+      : status.state === "indexing"
+        ? status.total > 0
+          ? localizeUi("ui.chat.knowledgeagentsettingscard.pagesPreparing", { done: status.done, total: status.total })
+          : localizeUi("ui.chat.knowledgeagentsettingscard.pagesPreparingStart")
+        : localizeUi(
+            status.pictures
+              ? "ui.chat.knowledgeagentsettingscard.pagesReadyPictures"
+              : "ui.chat.knowledgeagentsettingscard.pagesReady",
+            { count: status.pages },
+          );
   const {
     entries: routerSourceEntries,
     isLoading: routerEntriesLoading,
@@ -185,7 +205,14 @@ export function KnowledgeAgentSettingsCard({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{source.originalName}</span>
                       <span className="block text-[0.625rem] text-[var(--muted-foreground)]">
-                        {(source.size / 1024).toFixed(1)} {localizeUi("ui.agents.agenteditor.kb")}
+                        {[
+                          `${(source.size / 1024).toFixed(1)} ${localizeUi("ui.agents.agenteditor.kb")}`,
+                          searchByPage && selected && pageStatus.data
+                            ? pageStatusLabel(pageStatus.data.files[source.id])
+                            : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </span>
                     </span>
                   </button>
@@ -241,6 +268,19 @@ export function KnowledgeAgentSettingsCard({
               </>
             )}
           </button>
+          <AgentSettingsToggle
+            label={localizeUi("ui.chat.knowledgeagentsettingscard.searchFilesByPage")}
+            description={[
+              localizeUi("ui.chat.knowledgeagentsettingscard.searchFilesByPageHint"),
+              searchByPage && pageStatus.data?.readsPictures
+                ? localizeUi("ui.chat.knowledgeagentsettingscard.searchFilesByPagePictures")
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            enabled={searchByPage}
+            onToggle={() => onChange({ searchFilesByPage: !searchByPage })}
+          />
         </div>
       )}
 

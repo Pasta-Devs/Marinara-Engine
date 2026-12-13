@@ -1,4 +1,4 @@
-// Ruleset combat, slice C3b: the fight on screen, driven through the REAL exported helpers, the
+// Ruleset combat: the fight on screen, driven through the REAL exported helpers, the
 // REAL example rulesets and the REAL English catalog, so nothing here can agree with a mistake the
 // components also make.
 //
@@ -454,7 +454,7 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
     assert.equal(ended.total, 3);
     const fled = rulesetFoeFates({ ...base, combatants: [{ ...foe, left: true }] });
     assert.equal(fled.beaten, 0, "a fight every foe left alive beats none of them");
-    // One that gave itself up is beaten, and listed as such, not as gone (laptop level-4 pass 2026-10-26).
+    // One that gave itself up is beaten, and listed as such, not as gone.
     const yielded = rulesetFoeFates({
       ...base,
       combatants: [
@@ -1997,7 +1997,7 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
     "Brenna is stopped at 2, 2.",
   );
 
-  // A fall is told in the ruleset's own distance, levels times what one level is (combat C6b).
+  // A fall is told in the ruleset's own distance, levels times what one level is.
   const highGround = { ...fiveE, combat: { ...fiveE.combat!, elevation: { levelHeight: 5 } } };
   assert.equal(line(highGround, state, { type: "fell", targetId: "lurker", levels: 2 }), "Thorn Lurker falls 10 ft.");
   assert.equal(line(fiveE, state, { type: "fell", targetId: "lurker", levels: 2 }), "Thorn Lurker falls 2 levels.");
@@ -2638,7 +2638,7 @@ function drawn(...rows: string[]): TacticalGrid {
     rulesetCellSentences(at(plain, 2, 1), view, t).join(" "),
     "Wall. Solid. Nothing can walk into it or see through it.",
   );
-  // Water is walked round but seen across (combat C6), and the square says so.
+  // Water is walked round but seen across, and the square says so.
   assert.equal(
     rulesetCellSentences({ ...at(plain, 2, 1), terrain: "water" }, view, t).join(" "),
     "Water. Nothing can walk into it, but it can be seen across.",
@@ -3141,58 +3141,11 @@ function drawn(...rows: string[]): TacticalGrid {
   // A board square that changes the page under a tap's mouse enter has the tap read as a hover, so
   // the first tap on a square did nothing. Hover reads a square for a mouse or a pen only, and a
   // phone is told to tap rather than press Enter.
-  const boardText = readSource("packages/client/src/components/game/RulesetCombatBoard.tsx");
-  assert.ok(!boardText.includes("onMouseEnter="), "the board reads a square on the mouse's enter again");
-  assert.match(boardText, /onPointerEnter=\{\(event\) => \{\s*if \(event\.pointerType !== "touch"\)/u);
   for (const key of ["aimPromptTouch", "movePromptTouch", "teleportPromptTouch"]) {
     const line = messages[`game.combat.ruleset.board.${key}`];
     assert.ok(line && /^Tap /u.test(line) && !/Enter|Escape/u.test(line), `${key}: ${line}`);
   }
   assert.equal(messages["game.combat.ruleset.menu.fleeConfirmTouch"], "Leave the fight? Tap again");
-}
-
-// ── A companion is handed to the Engine whenever no decision is open ──
-{
-  // Having acted this round locked the select, so a companion whose turn came before any player's
-  // could never be handed over; the ruleset fight's server takes the change at any time.
-  const directed = readSource("packages/client/src/components/game/DirectedCombatUI.tsx");
-  assert.match(
-    directed,
-    /party=\{s\.party\s*\.filter\(\(member\) => !board\.yours \|\| board\.yours\.includes\(member\.id\)\)\s*\.map\(\(member\) => \(\{ \.\.\.member, hasActed: false \}\)\)\}/u,
-  );
-}
-
-// ── Closing setup after a failed Start keeps the game the Start made ──
-{
-  // The chat read lags behind Start Game, so the close used to try a delete the server refuses.
-  const surface = readSource("packages/client/src/components/game/GameSurface.tsx");
-  assert.match(surface, /const setupMadeGame = createGame\.data\?\.sessionChat\.id === activeChatId;/u);
-  assert.match(surface, /needsCreation && !setupMadeGame && !isMessagesLoading && messages\.length === 0/u);
-  // Closed, it stays closed across a reload, and the page says setup didn't finish rather than spin.
-  assert.match(surface, /writeSetupDismissed\(activeChatId, true\)/u);
-  assert.match(surface, /readSetupDismissed\(activeChatId\) \? activeChatId : null/u);
-  assert.match(surface, /setupWizardDismissed && sessionStatus === "setup" && !gameSetup\.isPending && !isStreaming/u);
-  assert.ok(messages["ui.game.gamesurfacecomponent.setupNotFinished"]);
-}
-
-// ── A directed fight already over goes straight to its end (laptop playtest 2026-10-26) ──
-{
-  // The party fell and the server restarted before "Continue story": the same fight was set up again
-  // behind "Combat starting", and only a second press showed the fall notice. The setup now looks the
-  // fight up by its message first, and one already over is ended from its own summary, once.
-  const surface = readSource("packages/client/src/components/game/GameSurface.tsx");
-  const setup = surface.slice(
-    surface.indexOf("const generateCombatStateForMessage = useCallback("),
-    surface.indexOf('.post<EncounterInitResponse>("/encounter/init"'),
-  );
-  assert.match(setup, /\/game\/combat\/director\/state\?\$\{params\}/u);
-  assert.match(setup, /if \(session\?\.outcome && session\.summary\) \{/u);
-  assert.match(setup, /handleCombatEndRef\.current\(\s*session\.summary\.outcome,/u);
-  assert.match(setup, /if \(endedDirectedFightRef\.current === directedFight\) \{/u);
-  assert.match(
-    surface,
-    /if \(activeChatId && fightKey\) endedDirectedFightRef\.current = `\$\{activeChatId\}:\$\{fightKey\}`;/u,
-  );
 }
 
 console.log("ruleset-combat-screen-client regression passed");

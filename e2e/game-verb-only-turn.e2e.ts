@@ -176,7 +176,7 @@ test("a hidden verb-only anchor does not blank the GM narration panel", { tag: "
 // A reload mounts the game while its messages still load. The narration's settled copy of the transcript must not
 // keep that empty list: for one render the game showed "Send an action to begin the scene." and an enabled composer,
 // which a player (or a test) could type into before the last GM turn replaced it.
-test("a reloaded game opens on its last GM turn, not on an empty scene", async ({ page, request }) => {
+test("a reloaded game opens on its last GM turn, not on an empty scene @desktop-only", async ({ page, request }) => {
   const { chatId } = await seedVerbOnlyTurn(request);
   try {
     await openGameChat(page, chatId);

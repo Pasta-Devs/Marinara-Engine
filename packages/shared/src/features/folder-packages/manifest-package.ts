@@ -1,6 +1,6 @@
-// ──────────────────────────────────────────────
-// Folder-shaped import/export packages
-// ──────────────────────────────────────────────
+import { isJsonRecord } from "../../utils/json-record.js";
+
+export { isJsonRecord };
 
 export type MarinaraFolderKind =
   "marinara.agent-folder" | "marinara.function-folder" | "marinara.theme-folder" | "marinara.preset-folder";
@@ -25,10 +25,6 @@ export interface MarinaraFolderPackage<T = unknown> {
   functions?: MarinaraFolderEntry<T>[];
   themes?: MarinaraFolderEntry<T>[];
   presets?: MarinaraFolderEntry<T>[];
-}
-
-export function isJsonRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 export function sanitizeFolderSegment(value: string, fallback: string): string {
