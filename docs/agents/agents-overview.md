@@ -65,7 +65,9 @@ Each agent runs at one point around your reply, called its **pipeline phase**. E
 
 ## See which model each agent uses
 
-Each agent in the **Agents** panel shows the model its runs use, so you can check every agent without opening its editor. With a chat open, the **In this chat** group shows the agents in that chat.
+In the new layout, open an agent from **Library → Agents**. **Model override** in its editor shows the agent's own model. Left empty, the agent uses the model on the **Agents** job (**Library → Connections → Jobs ›**), or the chat's model. The **Agents** list itself does not show models.
+
+The classic layout's **Agents** panel shows the model on each agent's row, so you can check every agent without opening its editor. With a chat open, its **In this chat** group shows the agents in that chat. Each row has:
 
 - The tag before the model says where the model comes from. **Override** is the agent's own **Model override**. **Inherited** is the model with the **Agents** job in **Connections**, or the chat's model. **Chat override** is a model chosen for this agent in this chat's settings.
 - **If it fails** names the model set up to take over when the agent's model fails, or **none**. It shows what you set up, which can differ from the model that answered last time.

@@ -97,7 +97,7 @@ An agent with the **Image generation** ability gets two extra controls in **Chat
 
 By default an agent runs on its normal cadence (how often it runs). **Activation Keywords** skip the agent unless the scene is relevant, which saves tokens.
 
-1. In **Activation Keywords**, type one keyword or phrase per line, such as `tavern` or `secret door`.
+1. In **Activation Keywords**, type keywords or phrases separated by commas, such as `tavern, secret door`. One per line works too.
 2. Set **Scan Depth** to the number of recent messages to search. The default is 5 and the maximum is 200.
 
 The agent then runs only when a keyword appears in those messages. Leave the box empty to turn the filter off. Cadence and any activation question still apply.
