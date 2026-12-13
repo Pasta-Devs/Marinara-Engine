@@ -54,6 +54,21 @@ const cases = [
         ),
         ["text"],
       );
+      // Locals declared one per statement or in one list.
+      for (const locals of [
+        "  const text = value.trim();\n  const result = text || null;\n",
+        "  const text = value.trim(),\n    result = text || null;\n",
+      ]) {
+        assert.deepEqual(
+          copied(
+            "function readText(value: unknown): string | null {\n" +
+              '  if (typeof value !== "string") return null;\n' +
+              `${locals}  return result;\n}\n`,
+          ),
+          ["readText"],
+          locals,
+        );
+      }
       assert.deepEqual(
         copied("const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));\n"),
         ["wait"],

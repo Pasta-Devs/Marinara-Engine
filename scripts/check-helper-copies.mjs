@@ -142,10 +142,32 @@ function readsMember(body) {
 /** Whether every name `body` reads, outside string literals and after a dot, is the parameter, a local or a keyword. */
 function readsOnlyOwnNames(body, name) {
   const code = body.replace(STRING_LITERAL, '""');
-  const locals = new Set([...code.matchAll(/\b(?:const|let|var) ([\w$]+)/gu)].map(([, local]) => local));
+  const locals = declaredLocals(code);
   return [...code.matchAll(/(?<![\w$.])[A-Za-z_$][\w$]*/gu)].every(
     ([word]) => word === "$0" || word === name || locals.has(word) || OWN_WORDS.has(word),
   );
+}
+
+/** The names `code` declares with const, let or var, every declarator in a list included (`const a = 1, b = a`). */
+function declaredLocals(code) {
+  const locals = new Set();
+  for (const declaration of code.matchAll(/\b(?:const|let|var) /gu)) {
+    let depth = 0;
+    let next = true;
+    for (let index = declaration.index + declaration[0].length; index < code.length; index++) {
+      if (next) {
+        const local = /^[A-Za-z_$][\w$]*/u.exec(code.slice(index))?.[0];
+        if (local) locals.add(local);
+        next = false;
+      }
+      const character = code[index];
+      if ("([{".includes(character)) depth++;
+      else if (")]}".includes(character) && --depth < 0) break;
+      else if (depth === 0 && character === ";") break;
+      else if (depth === 0 && character === ",") next = true;
+    }
+  }
+  return locals;
 }
 
 /** Whether every call in `body` is to the function itself or to a callee `allowed` matches. */
