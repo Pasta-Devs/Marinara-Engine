@@ -366,6 +366,19 @@ test("agent editor save states: clean, unsaved, reverted, failed and retried", a
     await expect(status).toHaveAttribute("data-state", "saved");
     await expect(saveClose).toBeHidden();
     await expect(name).toBeVisible();
+
+    // A failure stays with its agent: a new agent opened in the same editor starts clean, though it can save clean.
+    fail = true;
+    await name.fill(final + " failed");
+    await page.keyboard.press("Control+s");
+    await expect(status).toHaveAttribute("data-state", "failed");
+    await page.evaluate(async () => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openAgentDetail("__new__");
+    });
+    await expect(name).toHaveValue("New Agent");
+    await expect(status).toHaveAttribute("data-state", "clean");
+    await expect(banner).toHaveCount(0);
   } finally {
     await request.delete(path).catch(() => {});
   }
@@ -470,5 +483,65 @@ test("a new custom agent keeps edits made while Save & close creates it", async 
   } finally {
     releaseSave();
     if (createdId) await request.delete(`/api/agents/${createdId}`);
+  }
+});
+
+// A built-in's first save creates its row; edits made meanwhile must survive that row's first load.
+test("a built-in agent keeps edits made while its first save creates its row", async ({ page, request }) => {
+  const type = `e2e-built-in-${Date.now()}`;
+  const rows = async () =>
+    ((await (await request.get("/api/agents")).json()) as { id: string; type: string }[]).filter(
+      (row) => row.type === type,
+    );
+  let releaseSave!: () => void;
+  const saveGate = new Promise<void>((resolve) => (releaseSave = resolve));
+  try {
+    await seed(page);
+    await page.route("**/api/capability-packages/agents", (route) =>
+      route.fulfill({
+        json: [
+          {
+            id: type,
+            name: "E2E Built-in",
+            description: "A built-in with no saved row",
+            author: "Pasta Devs",
+            phase: "post_processing",
+            enabledByDefault: false,
+            category: "trackers",
+            defaultPromptTemplate: "Update the weather.",
+          },
+        ],
+      }),
+    );
+    await page.route("**/api/agents", async (route) => {
+      if (route.request().method() === "POST") await saveGate;
+      await route.continue();
+    });
+    await page.goto("/");
+    await page.evaluate(async (agentType) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openAgentDetail(agentType);
+    }, type);
+    const status = page.locator(".mari-editor-header .mari-editor-status");
+    const maxTokens = page.locator('input[type="number"][placeholder="4096"]');
+    await maxTokens.fill("5000");
+    await expect(status).toHaveAttribute("data-state", "dirty");
+    const pendingSave = page.waitForRequest(
+      (req) => req.method() === "POST" && new URL(req.url()).pathname === "/api/agents",
+    );
+    const created = page.waitForResponse(
+      (response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/agents",
+    );
+    await page.keyboard.press("Control+s");
+    await pendingSave;
+    await maxTokens.fill("6000");
+    releaseSave();
+    expect((await created).ok()).toBeTruthy();
+    await expect.poll(async () => (await rows()).length).toBe(1);
+    await expect(status).toHaveAttribute("data-state", "dirty");
+    await expect(maxTokens).toHaveValue("6000");
+  } finally {
+    releaseSave();
+    for (const row of await rows()) await request.delete(`/api/agents/${row.id}`);
   }
 });

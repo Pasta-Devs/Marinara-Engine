@@ -64,6 +64,8 @@ export function useEditorSaveState({
   if (seen.itemId !== itemId || seen.dirty !== dirty) {
     setSeen({ itemId, dirty });
     if ((seen.itemId !== itemId && savedItem !== itemId) || dirty) setSavedItem(null);
+    // Another item opened: an earlier item's failure is not this one's, even for an item that can save while clean.
+    if (seen.itemId !== itemId) setFailed(false);
   }
 
   /** Resolves `true` when it saved, `false` when the save failed and `undefined` when there was nothing to do. */

@@ -2268,17 +2268,18 @@ export function AgentEditor() {
           ...payload,
           type: typeId,
         })) as { id?: string } | undefined;
+        const editedSince = editRevisionRef.current !== saveEditRevision;
+        // Edits made while the row was created stay unsaved: its first load treats the saved text as loaded and keeps
+        // the draft. A built-in keeps its id, so this is all it needs.
+        if (created?.id && editedSince && activeAgentDetailIdRef.current === saveAgentDetailId)
+          loadedMariFieldsRef.current = {
+            id: created.id,
+            name: payload.name,
+            description: payload.description,
+            promptTemplate: payload.promptTemplate,
+          };
         // After creating a new custom agent, switch agentDetailId to its DB id
         if (!builtIn && created?.id) {
-          const editedSince = editRevisionRef.current !== saveEditRevision;
-          // Edits made while it was created stay unsaved on the new id: its load treats the saved text as loaded.
-          if (editedSince && activeAgentDetailIdRef.current === saveAgentDetailId)
-            loadedMariFieldsRef.current = {
-              id: created.id,
-              name: payload.name,
-              description: payload.description,
-              promptTemplate: payload.promptTemplate,
-            };
           openAgentDetail(created.id);
           // The new id tells the save state which agent was saved: the form is already on it, so no longer this one.
           // With later edits the draft is not saved yet, which is not a failure either: report nothing so it stays dirty.
