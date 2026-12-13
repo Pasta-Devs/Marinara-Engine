@@ -3,6 +3,7 @@ import { existsSync, renameSync, writeFileSync } from "node:fs";
 import { mkdtemp, mkdir, readFile, readdir, rename, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
 import { z } from "../../../packages/server/node_modules/zod/index.js";
 
@@ -183,3 +184,91 @@ assert.equal(sha256Hex(new TextEncoder().encode("abc")), ABC_SHA256);
 assert.equal(sha256Hex("zażółć"), sha256Hex(new TextEncoder().encode("zażółć")));
 assert.equal(sha256Bytes("abc").toString("hex"), ABC_SHA256);
 assert.equal(sha256Base64Url("abc"), "ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0");
+
+// Byte helpers in packages/shared give what the Buffer calls they replace give, on the Node path (which hands the
+// work to Buffer) and on the plain path that runs without Node, forced here by hiding the global Buffer.
+const { base64ByteLength, base64ToBytes, bytesToBase64, bytesToBase64Url, utf8ByteLength } =
+  await import("../../../packages/shared/src/utils/bytes.js");
+
+let seed = 0x5eed;
+const random = () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let value = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value;
+  return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+};
+const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)]!;
+const randomBytes = (max: number) => Uint8Array.from({ length: Math.floor(random() * max) }, () => random() * 256);
+const randomUnit = () =>
+  pick([
+    () => random() * 0x80,
+    () => 0x80 + random() * 0x780,
+    () => 0x800 + random() * 0xf800,
+    () => 0xd800 + random() * 0x400,
+    () => 0xdc00 + random() * 0x400,
+    () => random() * 0x200,
+  ])();
+const randomText = (max: number) =>
+  String.fromCharCode(...Array.from({ length: Math.floor(random() * max) }, () => Math.floor(randomUnit())));
+
+const texts = [
+  ...["", "a", "zażółć", "\ud83d\ude00", "\ud800", "\udc00"],
+  ...["\ud800a", "\ud800\u00e9", "\udc00\ud800", "\ud800\ud800\udc00"],
+];
+const base64Texts = [
+  ...["", "QQ==", "QQ", "QQ=", "Q", "Q===", "====", "QUJD", "QUJDRA", "QUJD\nRA==", " Q U J D ", "QQ==QQ==", "QR=="],
+  ...["-_-_", "+/+/", "a!b@c#d$", "data:image/png;base64,iVBOR", "\u0141\u0141", "Q\u013dQ", "\u0100Q\u0151"],
+  ...["\ud83d\ude00QQ", "Q\u0080Q", "Q\u00ffQ"],
+];
+const byteArrays = [new Uint8Array(0), Uint8Array.of(0), Uint8Array.of(251, 255), Uint8Array.of(251, 255, 191)];
+for (let index = 0; index < 3000; index += 1) {
+  texts.push(randomText(40));
+  const bytes = randomBytes(64);
+  byteArrays.push(random() < 0.3 ? bytes.subarray(Math.floor(random() * 4)) : bytes);
+  let encoded = Buffer.from(bytes).toString(random() < 0.5 ? "base64" : "base64url");
+  for (let edit = Math.floor(random() * 4); edit > 0; edit -= 1) {
+    const at = Math.floor(random() * (encoded.length + 1));
+    const insert = pick([" ", "\n", "\t", "=", "-", "_", "+", "/", "!", String.fromCharCode(Math.floor(randomUnit()))]);
+    encoded = random() < 0.2 ? encoded.slice(0, at) : encoded.slice(0, at) + insert + encoded.slice(at);
+  }
+  base64Texts.push(encoded, randomText(24));
+}
+
+const helperResults = () => ({
+  utf8ByteLength: texts.map(utf8ByteLength),
+  base64ByteLength: base64Texts.map(base64ByteLength),
+  bytesToBase64: byteArrays.map(bytesToBase64),
+  bytesToBase64Url: byteArrays.map(bytesToBase64Url),
+  base64ToBytes: base64Texts.map((text) => Array.from(base64ToBytes(text))),
+});
+const nodeBuffer = Buffer;
+const bufferResults = {
+  utf8ByteLength: texts.map((text) => nodeBuffer.byteLength(text, "utf8")),
+  base64ByteLength: base64Texts.map((text) => nodeBuffer.byteLength(text, "base64")),
+  bytesToBase64: byteArrays.map((bytes) => nodeBuffer.from(bytes).toString("base64")),
+  bytesToBase64Url: byteArrays.map((bytes) => nodeBuffer.from(bytes).toString("base64url")),
+  base64ToBytes: base64Texts.map((text) => Array.from(nodeBuffer.from(text, "base64"))),
+};
+const inputsOf = { utf8ByteLength: texts, base64ByteLength: base64Texts, base64ToBytes: base64Texts };
+function assertSameAsBuffer(path: string, results: ReturnType<typeof helperResults>) {
+  for (const [name, values] of Object.entries(results) as [keyof typeof bufferResults, unknown[]][]) {
+    const index = values.findIndex((value, at) => !isDeepStrictEqual(value, bufferResults[name][at]));
+    if (index < 0) continue;
+    const input = name in inputsOf ? inputsOf[name as keyof typeof inputsOf][index] : byteArrays[index];
+    assert.deepEqual(values[index], bufferResults[name][index], `${path} ${name}(${JSON.stringify(input)})`);
+  }
+}
+
+assertSameAsBuffer("Node path", helperResults());
+const bufferDescriptor = Object.getOwnPropertyDescriptor(globalThis, "Buffer")!;
+Object.defineProperty(globalThis, "Buffer", { value: undefined, configurable: true, writable: true });
+let plainResults: ReturnType<typeof helperResults>;
+let plainDecodeType: unknown;
+try {
+  plainResults = helperResults();
+  plainDecodeType = Object.getPrototypeOf(base64ToBytes("QQ=="));
+} finally {
+  Object.defineProperty(globalThis, "Buffer", bufferDescriptor);
+}
+assert.equal(plainDecodeType, Uint8Array.prototype, "the plain path ran without Buffer");
+assertSameAsBuffer("plain path", plainResults);

@@ -461,6 +461,7 @@ const catalogFile = (entries: unknown[], catalog = "knacks") =>
 }
 
 // ── A really installed package, written before the server loads ──
+// regression-batch: alone. Server modules read DATA_DIR as they load; a shared process loaded them for another file.
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-catalogs-"));
 const previousDataDir = process.env.DATA_DIR;
 const previousFileStorageDir = process.env.FILE_STORAGE_DIR;

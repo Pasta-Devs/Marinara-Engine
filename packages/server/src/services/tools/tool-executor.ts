@@ -46,6 +46,7 @@ import {
   type SymbolDiceRollResult,
   skillCheckSymbolText,
   SPOTIFY_RECENT_TRACK_HISTORY_LIMIT,
+  utf8ByteLength,
 } from "@marinara-engine/shared";
 import { symbolDiceResolution } from "../game/dice.service.js";
 
@@ -709,10 +710,6 @@ function sanitizePersistedSummaryText(text: string): string {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
-}
-
-function utf8ByteLength(text: string): number {
-  return Buffer.byteLength(text, "utf8");
 }
 
 function trimToUtf8Bytes(text: string, maxBytes: number, fromStart = false): string {

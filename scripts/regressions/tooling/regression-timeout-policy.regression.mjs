@@ -4,7 +4,15 @@ import { mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { discoverRegressions, REGRESSION_TIMEOUTS_MS, regressionTimeoutMs } from "../../run-regressions.mjs";
+import {
+  discoverRegressions,
+  REGRESSION_TIMEOUTS_MS,
+  regressionMs,
+  regressionTimeoutMs,
+  shardOf,
+  TIMINGS_FILE,
+} from "../../run-regressions.mjs";
+import { medianSeconds, timesFromLog } from "../../update-regression-timings.mjs";
 
 assert.equal(regressionTimeoutMs("scripts/regressions/server/server-signal-shutdown.regression.ts"), 270_000);
 assert.equal(regressionTimeoutMs("scripts/regressions/launcher/restart-supervisor.regression.ts"), 90_000);
@@ -17,6 +25,26 @@ const discovered = new Set(discoverRegressions());
 for (const file of REGRESSION_TIMEOUTS_MS.keys()) {
   assert(discovered.has(file), `${file} has a time limit in run-regressions.mjs but names no regression`);
 }
+
+// Shards are dealt by the times in timings.json, read from CI logs: a file's first result line counts (a retry after
+// the pool runs it again), and the result lines a test of the runner prints do not. A file not timed yet counts as the
+// median file.
+const log = [
+  "2026-12-13T02:19:20.9152495Z [scripts/regressions/a.regression.ts] PASSED (2676ms)",
+  "2026-12-13T02:19:21.0000000Z [scripts/regressions/tooling/t.regression.mjs] stdout: [scripts/regressions/b.regression.ts] PASSED (5ms)",
+  "2026-12-13T02:19:22.0000000Z [scripts/regressions/c.regression.ts] PASSED (1249ms, shared process)",
+  "2026-12-13T02:19:23.0000000Z [scripts/regressions/a.regression.ts] PASSED (900ms)",
+].join("\r\n");
+assert.deepEqual(Object.fromEntries(timesFromLog(log)), {
+  "scripts/regressions/a.regression.ts": 2676,
+  "scripts/regressions/c.regression.ts": 1249,
+});
+const runs = [{ x: 1000 }, { x: 3000, y: 2000 }, { x: 2600, y: 2500 }].map((run) => new Map(Object.entries(run)));
+assert.deepEqual(medianSeconds(runs, ["x", "y", "z"]), { x: 2.6, y: 2.3 });
+const timed = Object.keys(JSON.parse(readFileSync(TIMINGS_FILE, "utf8")))
+  .map(regressionMs)
+  .sort((a, b) => a - b);
+assert.equal(regressionMs("scripts/regressions/not-timed-yet.regression.ts"), timed[timed.length >> 1]);
 
 // The shard action runs on Ubuntu; native Windows checks do not require Bash.
 if (process.platform !== "win32") {
@@ -97,6 +125,8 @@ try {
   }
   // Shards are disjoint, cover every file and each carry one of the slowest files.
   const everyFile = canonical.trim().split("\n");
+  const deal = (files, total) =>
+    Array.from({ length: total }, (_, offset) => shardOf(files, { index: offset + 1, total }));
   // The node-shards matrix in .github/workflows/playwright.yml.
   const shardCount = 8;
   const shards = Array.from({ length: shardCount }, (_, offset) => offset + 1).map((index) =>
@@ -109,9 +139,25 @@ try {
   );
   assert.deepEqual(shards.flat().sort(), everyFile);
   assert.equal(new Set(shards.flat()).size, everyFile.length, "a file must run in exactly one shard");
-  const slowest = [...everyFile].sort((a, b) => regressionTimeoutMs(b) - regressionTimeoutMs(a)).slice(0, shardCount);
+  assert.deepEqual(shards, deal(everyFile, shardCount), "each shard job deals as the runner does");
+  const slowest = [...everyFile].sort((a, b) => regressionMs(b) - regressionMs(a)).slice(0, shardCount);
   for (const [index, shard] of shards.entries()) {
     assert.equal(shard.filter((file) => slowest.includes(file)).length, 1, `shard ${index + 1} takes one of the slowest files`);
+  }
+  // At any shard count every file runs exactly once, the deal is the same whatever order the files were found in, and
+  // the longest shard is longer than the shortest by no more than the longest file.
+  const longestFile = Math.max(...everyFile.map(regressionMs));
+  for (const total of [1, 2, 3, 5, 8, 13]) {
+    const dealt = deal(everyFile, total);
+    assert.deepEqual(dealt.flat().sort(), everyFile, `${total} shards run every file exactly once`);
+    assert.deepEqual(deal([...everyFile].reverse(), total), dealt, `${total} shards are dealt the same from any order`);
+    const times = dealt.map((shard) => shard.reduce((sum, file) => sum + regressionMs(file), 0));
+    assert.ok(Math.max(...times) - Math.min(...times) <= longestFile, `${total} shards: ${times.join(", ")} ms`);
+  }
+  // Files measured at 0 ms still spread over the shards instead of all landing on the first.
+  const instant = everyFile.filter((file) => regressionMs(file) === 0);
+  for (const total of [2, 3].filter((count) => count <= instant.length)) {
+    assert.ok(deal(instant, total).every((shard) => shard.length > 0), `${total} shards each get a 0 ms file`);
   }
   for (const value of ["0/4", "5/4", "1", "a/b"]) {
     const rejected = spawnSync(process.execPath, [join(scripts, "run-regressions.mjs"), "--list", "--shard", value], {

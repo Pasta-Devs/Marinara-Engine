@@ -8,6 +8,7 @@ import {
   type MultiplayerMessage,
   type MultiplayerSnapshot,
   type MultiplayerStoredRoom,
+  utf8ByteLength,
 } from "@marinara-engine/shared";
 import { RoleplayCommandStreamFilter } from "../generation/roleplay-commands.js";
 
@@ -196,12 +197,9 @@ export function projectRoomSnapshot(input: {
       : null,
   });
   // Retain the most recent complete messages; never truncate serialized JSON or remove its ownership fields.
-  while (
-    Buffer.byteLength(JSON.stringify(snapshot)) > MULTIPLAYER_LIMITS.snapshotBytes - 512 &&
-    snapshot.messages.length
-  )
+  while (utf8ByteLength(JSON.stringify(snapshot)) > MULTIPLAYER_LIMITS.snapshotBytes - 512 && snapshot.messages.length)
     snapshot.messages.shift();
-  if (!input.forLocalHost && Buffer.byteLength(JSON.stringify(snapshot)) > MULTIPLAYER_LIMITS.snapshotBytes - 512)
+  if (!input.forLocalHost && utf8ByteLength(JSON.stringify(snapshot)) > MULTIPLAYER_LIMITS.snapshotBytes - 512)
     throw new MultiplayerSnapshotTooLargeError();
   return snapshot;
 }

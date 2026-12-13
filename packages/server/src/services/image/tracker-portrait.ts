@@ -7,6 +7,7 @@ import {
   readImageNegativeTags,
   resolveTrackerPortraitRewriteSettings,
   type ImageGenRequest,
+  base64ToBytes,
 } from "@marinara-engine/shared";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import type { DB } from "../../db/connection.js";
@@ -254,7 +255,7 @@ export async function generateTrackerPortrait(args: {
       );
     }
     if (!existsSync(npcDir)) mkdirSync(npcDir, { recursive: true });
-    writeFileAtomicSync(portraitFile, Buffer.from(image.base64, "base64"));
+    writeFileAtomicSync(portraitFile, base64ToBytes(image.base64));
     return `/api/avatars/npc/${args.chatId}/${filename}`;
   } finally {
     portraitsInProgress.delete(lockKey);

@@ -28,6 +28,7 @@ import {
   type SkillRecord,
   type SkillUpdate,
 } from "./workspace-skill-format.js";
+import { utf8ByteLength } from "@marinara-engine/shared";
 
 // One seed per process, so two first calls cannot both seed and the late one overwrite a user edit.
 let seeding: Promise<void> | null = null;
@@ -61,7 +62,7 @@ function summarizeRecord(record: SkillRecord, content: string): MariWorkspaceSki
     enabled: record.enabled,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
-    size: Buffer.byteLength(content, "utf8"),
+    size: utf8ByteLength(content),
     filePath: skillFilePath(record.id),
     origin: "user",
   };
@@ -97,7 +98,7 @@ export class ProfessorMariWorkspaceSkillsService {
         enabled: true,
         createdAt: builtinSkillTimestamp(),
         updatedAt: builtinSkillTimestamp(),
-        size: Buffer.byteLength(skill.content, "utf8"),
+        size: utf8ByteLength(skill.content),
         filePath: skill.filePath,
         origin: "builtin",
         content: skill.content,

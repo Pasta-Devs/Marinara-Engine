@@ -493,6 +493,7 @@ const on = (...ids: string[]) => Object.fromEntries(ids.map((id) => [rulesetLaye
 }
 
 // ── The server: resolution, the route, the prompt and the install gate ──
+// regression-batch: alone. Server modules read DATA_DIR as they load; a shared process loaded them for another file.
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-layers-"));
 const previousDataDir = process.env.DATA_DIR;
 const previousFileStorageDir = process.env.FILE_STORAGE_DIR;

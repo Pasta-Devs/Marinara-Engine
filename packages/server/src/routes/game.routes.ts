@@ -96,6 +96,7 @@ import {
   MAX_EXPERIENCE_STATE_CHARS,
   readPersonaFields,
   type PersonaFields,
+  bytesToBase64,
 } from "@marinara-engine/shared";
 import {
   gameCardTemperament,
@@ -2132,7 +2133,7 @@ async function addGeneratedIllustrationToGallery(opts: {
   try {
     const ext = extname(assetPath).toLowerCase().replace(/^\./, "") || "png";
     const assetBuffer = readFileSync(assetPath);
-    const filePath = saveImageToDisk(opts.chatId, assetBuffer.toString("base64"), ext);
+    const filePath = saveImageToDisk(opts.chatId, bytesToBase64(assetBuffer), ext);
     const fileSeed = opts.generation?.seed ?? readNovelAiPngSeed(assetBuffer) ?? undefined;
     const generation =
       opts.generation && opts.generation.seed === undefined && fileSeed !== undefined
@@ -2204,7 +2205,7 @@ function resolveGeneratedIllustrationAssetPath(tag: unknown): string | null {
 }
 
 async function readOmniReferenceImage(path: string, url?: string | null): Promise<VideoReferenceImage> {
-  return toVideoReferenceImage(readFileSync(path).toString("base64"), url);
+  return toVideoReferenceImage(bytesToBase64(readFileSync(path)), url);
 }
 
 function titleCaseSlug(value: string): string {

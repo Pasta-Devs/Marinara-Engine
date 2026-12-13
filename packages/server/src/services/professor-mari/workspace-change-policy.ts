@@ -3,6 +3,7 @@
 // and versions, the diff a review card shows, and what of a pending review the client sees. Nothing here reads a path
 // from the disk; workspace-change-review.service.ts does that and re-exports these.
 import type { MariDependencyInstallApproval, MariSensitiveFileApproval } from "@marinara-engine/shared";
+import { utf8ByteLength } from "@marinara-engine/shared";
 
 const MAX_REVIEW_DIFF_BYTES = 64_000;
 
@@ -255,7 +256,7 @@ export function filePreview(before: string | null, after: string) {
       .split(/\r?\n/u)
       .map((line) => `+ ${line}`)
       .join("\n");
-    if (Buffer.byteLength(preview, "utf8") > MAX_REVIEW_DIFF_BYTES) {
+    if (utf8ByteLength(preview) > MAX_REVIEW_DIFF_BYTES) {
       throw new Error("The proposed new sensitive file is too large for a complete in-chat review.");
     }
     return { preview, previewTruncated: false };
@@ -287,7 +288,7 @@ export function filePreview(before: string | null, after: string) {
     ...added,
     ...trailingContext,
   ].join("\n");
-  if (Buffer.byteLength(preview, "utf8") > MAX_REVIEW_DIFF_BYTES) {
+  if (utf8ByteLength(preview) > MAX_REVIEW_DIFF_BYTES) {
     throw new Error(
       "The sensitive file diff is too large for a complete in-chat review. Split it into smaller edits or use the dependency tool.",
     );

@@ -20,6 +20,7 @@ const parsedExample = parseRulesetDefinition(JSON.parse(exampleBytes.toString("u
 assert.ok(parsedExample.ok);
 const fiveE = parsedExample.definition;
 
+// regression-batch: alone. Server modules read DATA_DIR as they load; a shared process loaded them for another file.
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-live-"));
 const previousDataDir = process.env.DATA_DIR;
 const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
