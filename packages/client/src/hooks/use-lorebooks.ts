@@ -5,6 +5,7 @@ import {
   useQueries,
   useMutation,
   useQueryClient,
+  type QueryClient,
 } from "@tanstack/react-query";
 import { api, ApiError } from "../lib/api-client";
 import type {
@@ -370,6 +371,16 @@ export function useEntriesAcrossLorebooks(lorebookIds: string[]): {
   });
 }
 
+/**
+ * Refetches what shows a book's entry count (the Lorebooks list and its pages, the category lists and the book's own
+ * header), for every change that adds or removes entries.
+ */
+export function refreshEntryCounts(qc: QueryClient, lorebookId: string) {
+  void qc.invalidateQueries({ queryKey: lorebookKeys.list() });
+  void qc.invalidateQueries({ queryKey: lorebookKeys.categories() });
+  void qc.invalidateQueries({ queryKey: lorebookKeys.detail(lorebookId) });
+}
+
 export function useCreateLorebookEntry() {
   const qc = useQueryClient();
   return useMutation({
@@ -378,6 +389,7 @@ export function useCreateLorebookEntry() {
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      refreshEntryCounts(qc, variables.lorebookId);
     },
   });
 }
@@ -440,6 +452,7 @@ export function useBulkDeleteLorebookEntries() {
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      refreshEntryCounts(qc, variables.lorebookId);
     },
   });
 }
@@ -452,6 +465,7 @@ export function useDeleteLorebookEntry() {
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      refreshEntryCounts(qc, variables.lorebookId);
     },
   });
 }
@@ -472,6 +486,7 @@ export function useDuplicateLorebookEntry() {
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      refreshEntryCounts(qc, variables.lorebookId);
     },
   });
 }
@@ -506,6 +521,8 @@ export function useTransferLorebookEntries() {
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.sourceLorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.targetLorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      refreshEntryCounts(qc, variables.sourceLorebookId);
+      refreshEntryCounts(qc, variables.targetLorebookId);
     },
   });
 }
@@ -589,6 +606,8 @@ export function useDeleteLorebookFolder() {
       // Removing a folder reparents its entries to root, so the entry list shape changes.
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      // A cascade delete also removes the folder's entries.
+      if (variables.cascade) refreshEntryCounts(qc, variables.lorebookId);
     },
   });
 }
@@ -615,6 +634,7 @@ export function useCloneLorebookFolder() {
       qc.invalidateQueries({ queryKey: lorebookKeys.folders(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      refreshEntryCounts(qc, variables.lorebookId);
     },
   });
 }
