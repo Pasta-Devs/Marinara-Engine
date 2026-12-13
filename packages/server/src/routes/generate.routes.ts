@@ -640,6 +640,7 @@ import {
   matchLibraryBackgroundForPlace,
   readBackgroundLibrary,
 } from "../services/generation/illustrator-background-reuse.js";
+import { readBackgroundMeta } from "../services/background-library-meta.js";
 import {
   loadGalleryBackgroundPins,
   locationBackgroundPinsApply,
@@ -7473,7 +7474,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           agentContext.memory._currentBackground = currentBackground;
           let library: Array<{ filename: string; tags: string[] }> = [];
           try {
-            const { readdirSync, readFileSync, existsSync } = await import("node:fs");
+            const { readdirSync, existsSync } = await import("node:fs");
             const { join, extname } = await import("node:path");
             const bgDir = join(DATA_DIR, "backgrounds");
             if (existsSync(bgDir)) {
@@ -7481,15 +7482,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               const files = readdirSync(bgDir).filter((f: string) => exts.has(extname(f).toLowerCase()));
 
               // Load metadata (tags)
-              let meta: Record<string, { tags: string[] }> = {};
-              const metaPath = join(bgDir, "meta.json");
-              if (existsSync(metaPath)) {
-                try {
-                  meta = JSON.parse(readFileSync(metaPath, "utf-8"));
-                } catch {
-                  /* */
-                }
-              }
+              const meta = readBackgroundMeta(bgDir);
 
               library = files.map((f: string) => ({ filename: f, tags: meta[f]?.tags ?? [] }));
               if (currentBackground && isChatBackgroundWeatherVersion(currentBackground)) {

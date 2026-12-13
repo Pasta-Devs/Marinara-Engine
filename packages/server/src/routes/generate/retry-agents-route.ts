@@ -107,6 +107,7 @@ import {
 } from "../../services/prompt/index.js";
 import { cardPromptText } from "../../services/prompt/card-text.js";
 import { getAssetManifest } from "../../services/game/asset-manifest.service.js";
+import { readBackgroundMeta } from "../../services/background-library-meta.js";
 import { createAgentsStorage } from "../../services/storage/agents.storage.js";
 import { loadPriorBeholderState } from "../../services/agents/beholder-state.js";
 import { getCustomAgentImportPolicy } from "../../services/agents/custom-agent-import-policy.service.js";
@@ -1848,7 +1849,7 @@ async function buildRetryAgentContext(args: {
     )
   ) {
     try {
-      const { readdirSync, readFileSync, existsSync } = await import("node:fs");
+      const { readdirSync, existsSync } = await import("node:fs");
       const { join, extname } = await import("node:path");
       const availableBackgrounds: Array<{
         filename: string;
@@ -1859,15 +1860,7 @@ async function buildRetryAgentContext(args: {
       if (existsSync(bgDir)) {
         const exts = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
         const files = readdirSync(bgDir).filter((f: string) => exts.has(extname(f).toLowerCase()));
-        let meta: Record<string, { tags: string[] }> = {};
-        const metaPath = join(bgDir, "meta.json");
-        if (existsSync(metaPath)) {
-          try {
-            meta = JSON.parse(readFileSync(metaPath, "utf-8"));
-          } catch {
-            /* */
-          }
-        }
+        const meta = readBackgroundMeta(bgDir);
         availableBackgrounds.push(
           ...files.map((f: string) => ({
             filename: f,

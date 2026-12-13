@@ -4,10 +4,11 @@
 // Images sourced from Unsplash (https://unsplash.com/license — free for any use).
 // ──────────────────────────────────────────────
 import { logger } from "../lib/logger.js";
-import { existsSync, mkdirSync, readdirSync, copyFileSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, copyFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { updateBackgroundMeta } from "../services/background-library-meta.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ASSETS_DIR = join(__dirname, "..", "assets", "default-backgrounds");
@@ -75,21 +76,13 @@ export async function seedDefaultBackgrounds(backgroundDir = BG_DIR) {
   }
 
   // Build meta.json with tags
-  const metaPath = join(backgroundDir, "meta.json");
-  let meta: Record<string, { tags: string[] }> = {};
-  if (existsSync(metaPath)) {
-    try {
-      meta = JSON.parse(readFileSync(metaPath, "utf-8"));
-    } catch {
-      /* start fresh */
+  updateBackgroundMeta(backgroundDir, (meta) => {
+    for (const filename of [BLACK_BACKGROUND_FILENAME, ...assetFiles]) {
+      if (!meta[filename]) {
+        meta[filename] = { tags: BACKGROUND_TAGS[filename] ?? [] };
+      }
     }
-  }
-  for (const filename of [BLACK_BACKGROUND_FILENAME, ...assetFiles]) {
-    if (!meta[filename]) {
-      meta[filename] = { tags: BACKGROUND_TAGS[filename] ?? [] };
-    }
-  }
-  writeFileSync(metaPath, JSON.stringify(meta, null, 2), "utf-8");
+  });
 
   if (hasExistingCollection) {
     if (installedBlackBackground) logger.info("[seed] Restored default Black.jpg background");

@@ -1,14 +1,5 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  unlinkSync,
-  readFileSync,
-  writeFileSync,
-  renameSync,
-  statSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readdirSync, unlinkSync, renameSync, statSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { join, extname, basename, parse as parsePath } from "node:path";
 import { z } from "zod";
@@ -24,6 +15,7 @@ import {
   writeBackgroundLibraryOrganization,
   type BackgroundLibraryOrganization,
 } from "../services/background-library-organization.js";
+import { readBackgroundMeta, writeBackgroundMeta } from "../services/background-library-meta.js";
 import { assertInsideDir, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
 import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
 import { createAgentsStorage } from "../services/storage/agents.storage.js";
@@ -66,7 +58,6 @@ import { parseJsonRecord, trimmedStringOrNull } from "../utils/large-json.js";
 import { notFound } from "../utils/not-found.js";
 
 const BG_DIR = join(DATA_DIR, "backgrounds");
-const META_PATH = join(BG_DIR, "meta.json");
 
 // Ensure directory exists
 function ensureDir() {
@@ -95,18 +86,10 @@ export function normalizeBackgroundMeta(value: unknown): MetaMap {
 
 function readMeta(): MetaMap {
   ensureDir();
-  if (!existsSync(META_PATH)) return normalizeBackgroundMeta(undefined);
-  try {
-    return normalizeBackgroundMeta(JSON.parse(readFileSync(META_PATH, "utf-8")));
-  } catch {
-    return normalizeBackgroundMeta(undefined);
-  }
+  return normalizeBackgroundMeta(readBackgroundMeta(BG_DIR));
 }
 
-function writeMeta(meta: MetaMap) {
-  ensureDir();
-  writeFileSync(META_PATH, JSON.stringify(meta, null, 2), "utf-8");
-}
+const writeMeta = (meta: MetaMap) => writeBackgroundMeta(BG_DIR, meta);
 
 const readOrganization = () => readBackgroundLibraryOrganization(BG_DIR);
 const writeOrganization = (organization: BackgroundLibraryOrganization) =>
