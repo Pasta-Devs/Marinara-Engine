@@ -18,7 +18,7 @@ packages/client/src/lib/personal-extension-dice-formats.ts isRecord: same result
 packages/client/src/lib/state-editor/game-data-inventory.ts isRecord: same result as isJsonRecord, not replaced yet
 packages/client/src/lib/state-editor/state-editor-json.ts isPlainRecord: same result as isJsonRecord, not replaced yet
 packages/client/src/lib/ui-style-overrides.ts isRecord: same result as isJsonRecord, not replaced yet
-packages/server/src/db/file-backed-store.ts isRowRecord: same result as isRecord, not replaced yet
+packages/server/src/db/file-table-rows.ts isRowRecord: same result as isRecord, not replaced yet
 packages/server/src/routes/agents.routes.ts parseAgentSettings: differs: lets an array through, where parseJsonRecord returns {}
 packages/server/src/routes/backup.routes.ts isProfileRecord: same result as isRecord, not replaced yet
 packages/server/src/routes/chats.routes.ts parseChatMetadata: capability-gm-verbs.regression.ts lists the chat-metadata keys it finds in parseChatMetadata(…) calls

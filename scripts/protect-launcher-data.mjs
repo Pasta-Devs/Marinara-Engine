@@ -137,7 +137,7 @@ export async function checkTargetStorageFormat({
   return { compatible: targetFormat >= onDiskFormat, verified: true, onDiskFormat, targetFormat };
 }
 
-// Kept in sync with FILE_BACKED_TABLES in packages/server/src/db/file-backed-store.ts.
+// Kept in sync with FILE_BACKED_TABLES in packages/server/src/db/file-table-rows.ts.
 // Every file-backed table is sharded as of storage format 5.
 // (this script must run offline, so it cannot import server code).
 const SHARDED_TABLES = [
