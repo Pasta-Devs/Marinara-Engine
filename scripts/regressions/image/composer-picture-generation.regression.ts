@@ -1,26 +1,24 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { promises as dns } from "node:dns";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { mock } from "node:test";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // The composer's Generate a picture (#10570): `POST /gallery/:chatId/generate-image` with `kind: "picture"` works in
 // Conversation, takes the chat's image connection there, sends the description with the picked people's looks at the
 // chosen shape, saves to the gallery without posting a message, and refuses characters from outside the chat.
 
-const directory = mkdtempSync(join(tmpdir(), "marinara-composer-picture-"));
-process.env.DATA_DIR = directory;
-process.env.FILE_STORAGE_DIR = join(directory, "storage");
+const store = makeTempStore("composer-picture");
 process.env.LOG_LEVEL = "silent";
 process.env.IMAGE_LOCAL_URLS_ENABLED = "true";
 process.env.PROVIDER_LOCAL_URLS_ENABLED = "true";
 
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { galleryRoutes } = await import("../../../packages/server/src/routes/gallery.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
@@ -157,7 +155,7 @@ try {
     true,
     "the record says the shape was picked, so Try again keeps it",
   );
-  assert.ok(existsSync(join(directory, "gallery", picture.json().filePath)));
+  assert.ok(existsSync(join(store.dir, "gallery", picture.json().filePath)));
   assert.equal((await chats.listMessages(conversation.id)).length, 0, "no message is posted");
 
   // The prompt review: previewOnly answers with the compiled prompt and size, and draws and saves nothing.
@@ -559,8 +557,8 @@ try {
   assert.match(noCaptions.json().error, /no longer takes character captions/u);
 
   // Reference pictures follow the chat's avatar setting, are sent with the picture and recorded for Regenerate.
-  mkdirSync(join(directory, "avatars"), { recursive: true });
-  writeFileSync(join(directory, "avatars", "avi.png"), png);
+  mkdirSync(join(store.dir, "avatars"), { recursive: true });
+  writeFileSync(join(store.dir, "avatars", "avi.png"), png);
   const avi = await characters.create(
     characterDataSchema.parse({ name: "Avi", extensions: { appearance: "AVI_LOOK" } }),
     "/api/avatars/file/avi.png",
@@ -684,9 +682,8 @@ try {
   );
 } finally {
   await app.close();
-  await closeDB();
   await new Promise<void>((resolve) => provider.close(() => resolve()));
-  rmSync(directory, { recursive: true, force: true });
+  await store.remove();
 }
 
 console.info("Composer picture generation regression passed");

@@ -8,22 +8,19 @@
 // - the reply's activated lorebook entries send their pictures as references, an Outlet entry's only when a preset used
 //   its Outlet (#9698).
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-illustrator-reply-images-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("illustrator-reply-images");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.IMAGE_LOCAL_URLS_ENABLED = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
@@ -57,10 +54,8 @@ const nativeCanvases: unknown[] = [];
 let nativeImageWire = "";
 // Edit requests (they carry references): the prompt and the pictures, as raw base64.
 const edits: Array<{ prompt: string; pictures: string[] }> = [];
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString() || "{}");
+const provider = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw || "{}");
   if (request.url?.endsWith(":generateContent")) {
     nativeCanvases.push(body.generationConfig?.imageConfig);
     response.writeHead(200, { "content-type": "application/json" });
@@ -119,10 +114,7 @@ const app = Fastify();
 app.decorate("db", db);
 await app.register(generateRoutes, { prefix: "/api/generate" });
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
-  const origin = `http://127.0.0.1:${address.port}`;
+  const { origin } = provider;
   const connections = createConnectionsStorage(db);
   const text = await connections.create({
     name: "Text fixture",
@@ -497,15 +489,13 @@ try {
   assert.equal(nativeRows.length, 2, "reply and retry each store the image beyond the buffered response cap");
   for (const row of nativeRows) {
     assert.deepEqual([row.width, row.height], [5504, 3072]);
-    assert.deepEqual((await sharp(join(dir, "gallery", row.filePath)).metadata()).width, row.width);
+    assert.deepEqual((await sharp(join(store.dir, "gallery", row.filePath)).metadata()).width, row.width);
   }
   console.info(
     "Reply pictures follow their own agent, the latest user message, the mode's canvas size and the active entries.",
   );
 } finally {
-  provider.closeAllConnections();
   await app.close();
-  await new Promise<void>((done) => provider.close(() => done()));
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import {
   IMAGE_DEFAULTS_STORAGE_KEY,
   createDefaultImageGenerationProfile,
@@ -10,6 +9,7 @@ import {
   generateRunPodComfyUI,
   resolveRunPodComfyUiTimeoutSeconds,
 } from "../../../packages/server/src/services/image/runpod-comfyui.service.js";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 assert.equal(imageSourceToDefaultsService("runpod_comfyui"), "comfyui");
 assert.equal(imageSourceToDefaultsService("swarmui"), "comfyui");
@@ -37,12 +37,10 @@ assert.deepEqual(savedDefaults, defaults, "RunPod keeps the saved ComfyUI defaul
 let workflow: Record<string, string> | undefined;
 let uploads: Array<{ name: string; image: string }> = [];
 const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+XxY4WQAAAABJRU5ErkJggg==";
-const server = createServer(async (req, res) => {
+const server = await startFakeProvider((req, res, raw) => {
   res.setHeader("content-type", "application/json");
   if (req.method === "POST") {
-    const chunks: Buffer[] = [];
-    for await (const chunk of req) chunks.push(Buffer.from(chunk));
-    const { input } = JSON.parse(Buffer.concat(chunks).toString());
+    const { input } = JSON.parse(raw);
     workflow = input.workflow;
     uploads = input.images ?? [];
     res.end(JSON.stringify({ id: "fixture-job" }));
@@ -50,12 +48,9 @@ const server = createServer(async (req, res) => {
     res.end(JSON.stringify({ status: "COMPLETED", output: { images: [{ data: png }] } }));
   }
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert.ok(address && typeof address !== "string");
 process.env.RUNPOD_POLL_INTERVAL_MS = "1";
 try {
-  await generateRunPodComfyUI(`http://127.0.0.1:${address.port}/v2`, "endpoint", "fixture-key", {
+  await generateRunPodComfyUI(`${server.origin}/v2`, "endpoint", "fixture-key", {
     prompt: "a garden",
     negativePrompt: "noise",
     imageDefaults: savedDefaults,
@@ -104,7 +99,7 @@ try {
   assert.equal(uploads[1]!.name, workflow.missingReference);
   const previousWorkflow = workflow;
   await assert.rejects(
-    generateRunPodComfyUI(`http://127.0.0.1:${address.port}/v2`, "endpoint", "fixture-key", {
+    generateRunPodComfyUI(`${server.origin}/v2`, "endpoint", "fixture-key", {
       prompt: "",
       allowLocalUrls: true,
       comfyWorkflow: JSON.stringify({ prompt: "a".repeat(10 * 1024 * 1024) }),
@@ -114,7 +109,7 @@ try {
   assert.equal(workflow, previousWorkflow, "oversized requests never reach the endpoint");
   console.info("RunPod saved defaults, escaped LoRA values, and references reach the submitted workflow.");
 } finally {
-  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  await server.close();
 }
 
 assert.equal(resolveRunPodComfyUiTimeoutSeconds("120"), 120);
