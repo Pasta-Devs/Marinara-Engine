@@ -387,6 +387,8 @@ test("a failed default request keeps the saved profile, and a failed save on Bac
     await expect(status).toHaveAttribute("data-state", "failed");
     await expect(banner).toBeVisible();
     await expect(title).toHaveValue(`${name} C`);
+    // The settings save first, so their failure leaves the name unchanged too and a retry still renames.
+    expect((await listProfiles(request)).find((p) => p.id === profile.id)?.name).toBe(`${name} B`);
     failing.settings = false;
     await back.click();
     await expect(title).toBeHidden();

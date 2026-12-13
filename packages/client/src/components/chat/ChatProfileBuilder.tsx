@@ -416,8 +416,14 @@ function ChatProfileBuilderBody({
     const target = persistedRef.current ?? profile;
     let result: ChatPreset;
     if (target) {
-      if (trimmedName !== target.name) await renamePreset.mutateAsync({ id: target.id, name: trimmedName });
       result = await saveSettings.mutateAsync({ id: target.id, settings });
+      if (trimmedName !== target.name) {
+        // The settings are saved even if the rename then fails: keep them as saved, under the name the server still
+        // has, so a retry renames and Revert keeps the saved settings.
+        persistedRef.current = result;
+        savedSnapshot.current = JSON.stringify([target.name, mode, settings, variant === "page" ? false : makeDefault]);
+        result = await renamePreset.mutateAsync({ id: target.id, name: trimmedName });
+      }
     } else {
       // A new profile starts from the open chat's settings, so its masked secrets are that chat's.
       result = await createPreset.mutateAsync({
