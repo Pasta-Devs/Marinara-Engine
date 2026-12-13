@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import fsPromises from "node:fs/promises";
-import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -44,7 +42,7 @@ const message = (id: string, chatId: string, extra = "{}") => ({
 const shardPath = (table: string, id: string) => join(root, "storage", "tables", table, `${encodeShardKey(id)}.json`);
 const writeAvatar = (name: string) => writeFileSync(pathFor(name), name);
 async function duringColdRead<T>(operation: () => Promise<T>, during: () => Promise<unknown>): Promise<T> {
-  const readDirectory = fsPromises.readdir;
+  const peekShardFiles = db._fileStore.peekShardFiles;
   let release!: () => void;
   const released = new Promise<void>((resolve) => {
     release = resolve;
@@ -54,15 +52,15 @@ async function duringColdRead<T>(operation: () => Promise<T>, during: () => Prom
     reached = resolve;
   });
   let held = false;
-  fsPromises.readdir = (async (...args: Parameters<typeof readDirectory>) => {
-    if (!held && String(args[0]).endsWith(join("tables", "messages"))) {
+  // Cold history I/O starts with the store listing the cold messages shards.
+  db._fileStore.peekShardFiles = async (table, options) => {
+    if (!held && table === "messages") {
       held = true;
       reached();
       await released;
     }
-    return readDirectory(...args);
-  }) as typeof readDirectory;
-  syncBuiltinESMExports();
+    return peekShardFiles(table, options);
+  };
   const pending = operation();
   try {
     await Promise.race([
@@ -74,8 +72,7 @@ async function duringColdRead<T>(operation: () => Promise<T>, during: () => Prom
     await during();
   } finally {
     release();
-    fsPromises.readdir = readDirectory;
-    syncBuiltinESMExports();
+    db._fileStore.peekShardFiles = peekShardFiles;
     await pending;
   }
   return pending;
