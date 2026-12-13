@@ -400,6 +400,7 @@ async function buildIndividualFullBodyExpressionRequest({
   const fullBodyPrompt = withFullBodyCompositionContract(
     withSpriteBackgroundContract(reviewedPrompt.value, plan),
     "full-body",
+    plan.fullBodyFraming,
   );
 
   return {
@@ -531,6 +532,7 @@ export async function previewSpriteSheetPrompts(db: DB, body: SpriteGenerateShee
       plan,
     ),
     plan.spriteType,
+    plan.fullBodyFraming,
   );
   const previewSize = resolveImagePromptReviewSize({
     connection: conn,
@@ -602,6 +604,7 @@ export async function prepareSpriteSheetGeneration(
           plan,
         ),
         plan.spriteType,
+        plan.fullBodyFraming,
       );
 
   // Parse reference images to raw base64 (supports data URL, raw base64, or local avatar URL)

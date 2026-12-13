@@ -29,6 +29,7 @@ import {
   SPRITES_SINGLE_PORTRAIT,
   SPRITES_SINGLE_FULL_BODY,
   SPRITES_FULL_BODY_SHEET,
+  SPRITES_FULL_BODY_FRAMING,
 } from "../prompt-overrides/index.js";
 import { createPromptOverridesStorage } from "../storage/prompt-overrides.storage.js";
 
@@ -114,6 +115,8 @@ export type SpritePromptPlan = {
   cellHeight: number;
   promptOverrides: Map<string, SpriteCompiledPrompt>;
   promptOverridesStorage: ReturnType<typeof createPromptOverridesStorage>;
+  /** The Full-Body Sprite Framing text, loaded once per request; blank for portraits or when the user blanked it. */
+  fullBodyFraming: string;
 };
 
 export function spritePromptReviewId(
@@ -409,18 +412,16 @@ export function withTalkingHeadSetContract(prompt: SpriteCompiledPrompt, face: s
   };
 }
 
+/** Full-body framing: the Full-Body Sprite Framing text (blank adds nothing) and the framing negative tags. */
 export function withFullBodyCompositionContract(
   prompt: SpriteCompiledPrompt,
   spriteType: SpriteType | undefined,
+  framing: string,
 ): SpriteCompiledPrompt {
   if (spriteType !== "full-body") return prompt;
 
   return {
-    prompt: [
-      prompt.prompt,
-      `MANDATORY FULL-BODY COMPOSITION: use tall, pulled-back long shots. In every requested image or sheet cell, show the complete character continuously from the top of the hair through both shoes and the soles of both feet. Keep every silhouette inside its frame with generous empty matte above the head, beside the body, and below the feet. Each character may occupy at most 76% of its image or cell height. A waist-up, knees-up, bust, portrait, close-up, cropped-leg, or missing-feet result is invalid.`,
-      `Portrait reference images define identity and facial expression only. Never copy their camera distance, crop, canvas proportions, or missing lower body.`,
-    ].join("\n\n"),
+    prompt: framing.trim() ? `${prompt.prompt}\n\n${framing}` : prompt.prompt,
     negativePrompt: [
       prompt.negativePrompt,
       "waist-up, bust portrait, close-up, medium shot, cowboy shot, knees-up crop, cropped legs, cropped feet, missing feet, cut-off shoes, body outside frame, oversized character",
@@ -683,5 +684,7 @@ export async function buildSpritePromptPlan(
     cellHeight,
     promptOverrides: readSpritePromptOverrides(body.promptOverrides),
     promptOverridesStorage,
+    fullBodyFraming:
+      body.spriteType === "full-body" ? await loadPrompt(promptOverridesStorage, SPRITES_FULL_BODY_FRAMING, {}) : "",
   };
 }
