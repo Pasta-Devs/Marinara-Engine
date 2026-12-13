@@ -830,8 +830,10 @@ export function MariComposer({
             aria-activedescendant={pickerOpen ? referenceUi?.activeOptionId : undefined}
             rows={1}
             placeholder={
-              phone
-                ? t("home.professorMari.placeholderPhone")
+              // Touch: just her name, so the box keeps one line beside the Changes pill; @ and / are taught in
+              // the docs and the tutorial (QC panel 8, V-88).
+              phone || !hasKeyboard
+                ? t("home.professorMari.placeholderTouch")
                 : hasKeyboard && !enterToSend
                   ? t("home.professorMari.placeholderSendKey", { mod: isApplePlatform() ? "⌘" : "Ctrl" })
                   : t("home.professorMari.placeholder")

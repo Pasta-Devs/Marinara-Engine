@@ -917,9 +917,11 @@ function HomeWidgetShortcut({
 function FeedModule({
   eyebrow,
   title,
+  subtitle,
   description,
   accent = HOME_MODULE_ACCENTS.cyan,
   action,
+  footer,
   art,
   artClassName,
   className,
@@ -929,9 +931,13 @@ function FeedModule({
 }: {
   eyebrow: string;
   title: string;
+  /** A small line under the title (the version under What's new), so the title itself stays one line (QC panel 8, V-88). */
+  subtitle?: string;
   description?: string;
   accent?: string;
   action?: ReactNode;
+  /** Pinned under the content (Things to try's See all), where it no longer squeezes the title (QC panel 8, V-88). */
+  footer?: ReactNode;
   art?: string;
   artClassName?: string;
   className?: string;
@@ -994,6 +1000,14 @@ function FeedModule({
           >
             {title}
           </h2>
+          {subtitle ? (
+            <p
+              data-mari-part="home-widget-subtitle"
+              className="mt-0.5 text-[length:var(--mari-home-widget-text-size,0.75rem)] text-[var(--mari-home-widget-muted,var(--muted-foreground))]"
+            >
+              {subtitle}
+            </p>
+          ) : null}
           {description ? (
             <p
               data-mari-part="home-widget-text"
@@ -1013,6 +1027,16 @@ function FeedModule({
       >
         {children}
       </div>
+      {footer ? (
+        <div
+          className={cn(
+            "relative z-[1] mt-2 flex shrink-0 justify-end",
+            onOpen && "pointer-events-none [&_button]:pointer-events-auto [&_a]:pointer-events-auto",
+          )}
+        >
+          {footer}
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -2914,7 +2938,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                       <HomeWidgetFrame {...widgetFrameProps("whats-new")}>
                         <FeedModule
                           eyebrow={t("home.whatsNew.eyebrow")}
-                          title={t("home.whatsNew.title", { version: APP_VERSION })}
+                          title={t("home.whatsNew.title")}
+                          subtitle={t("home.whatsNew.version", { version: APP_VERSION })}
                           accent={HOME_MODULE_ACCENTS.orange}
                           art="/home/kitchen-orbit.webp"
                           artClassName={HOME_CARD_ART_CLASS}
@@ -3141,7 +3166,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                           title={t("home.widgets.learn")}
                           accent={HOME_MODULE_ACCENTS.cyan}
                           className="h-full"
-                          action={
+                          footer={
                             featureTipsEnabled ? (
                               <ThingsToTrySeeAll onOpen={() => setThingsToTryOpen(true)} />
                             ) : undefined

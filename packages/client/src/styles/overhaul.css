@@ -22789,3 +22789,15 @@ button.ov-conn-card__name:hover b {
   padding: 0 !important;
   border-radius: 0.75rem !important;
 }
+/* Phone: the picture card is the one way into the Background Library and carries the count, so the separate
+   Browse library button goes (QC panel 8, V-88). The drawer's button rules beat Tailwind's max-sm:hidden. */
+@media (max-width: 639.98px) {
+  button[data-background-browse-button]:not(#ov-x):not(#ov-y) {
+    display: none !important;
+  }
+}
+@media (min-width: 640px) {
+  [data-background-preview-browse]:not(#ov-x) {
+    display: none !important;
+  }
+}

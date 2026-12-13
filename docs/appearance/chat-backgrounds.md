@@ -12,7 +12,7 @@ In a Roleplay or Game chat, open **Chat settings → Background**. Its picker se
 
 You can also open **Settings → Appearance** and find the **Backgrounds** section. It starts with **Open chat's background** and ends with that picker. In between are **Background blur**, **Theme overlays**, **Conversation background image opacity**, **Chat background behind side panels** and **Chat list backgrounds**.
 
-The picker shows a preview of the open chat's background, or **Default background** when none is chosen. Under it, up to three **Recent** backgrounds are one tap away. **Browse library** opens the **Background Library** window. Its button shows how many backgrounds you have.
+The picker shows a preview of the open chat's background, or **Default background** when none is chosen. Under it, up to three **Recent** backgrounds are one tap away. **Browse library** opens the **Background Library** window. Its button shows how many backgrounds you have. On a phone there is no separate button: tap the picture, which reads **Browse library** and the count, to open the library.
 
 ## Pick a background for a chat
 
