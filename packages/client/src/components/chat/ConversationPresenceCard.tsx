@@ -43,7 +43,7 @@ import {
 } from "../ui/neutral-surface-styles";
 import { ConversationPresenceScheduleSection } from "./ConversationPresenceScheduleSection";
 import { formatRelativeContact } from "../../lib/relative-time";
-import { statusDotClass } from "../../lib/conversation-presence-status";
+import { statusDotClass, statusLabel } from "../../lib/conversation-presence-status";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 
@@ -81,10 +81,6 @@ const STATUS_OPTIONS: Array<{ status: ConversationPresenceStatus; label: string 
   { status: "dnd", label: "Busy" },
   { status: "offline", label: "Offline" },
 ];
-
-function statusLabel(status?: string) {
-  return status === "offline" ? "Offline" : status === "dnd" ? "Busy" : status === "idle" ? "Away" : "Online";
-}
 
 function asStatus(value: unknown): ConversationPresenceStatus {
   return value === "idle" || value === "dnd" || value === "offline" ? value : "online";
