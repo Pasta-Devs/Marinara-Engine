@@ -15,7 +15,7 @@
 //
 // Mirrors the ConnectionAdmissionProvider decorator shape and installs alongside it.
 import type { ChatCompletionResult, ChatMessage, ChatOptions, LLMUsage } from "./base-provider.js";
-import { BaseLLMProvider, LLMHttpError, isRateLimitError } from "./base-provider.js";
+import { BaseLLMProvider, LLMHttpError, isRateLimitError, waitInLlmQueue } from "./base-provider.js";
 import { acquireAccountSlot } from "./account-budget.js";
 import {
   getAccountScopeRateLimit,
@@ -300,10 +300,10 @@ export class RateLimitAwareProvider extends BaseLLMProvider {
       // starts the wrapped provider in the same microtask (keeping admission-slot acquisition
       // synchronous).
       let release = acquireAccountSlot(this.connectionId, options.signal, options.localPriority);
-      if (typeof release !== "function") release = await release;
+      if (typeof release !== "function") release = await waitInLlmQueue(release);
       try {
         const throttleWait = reservePacing(this.connectionId, options);
-        if (throttleWait) await throttleWait;
+        if (throttleWait) await waitInLlmQueue(throttleWait);
         let yieldedAny = false;
         const transient = this.transientRetryActive();
         const tracked = transient ? trackStreamedOutput(options) : { options, emitted: () => false };
@@ -342,10 +342,10 @@ export class RateLimitAwareProvider extends BaseLLMProvider {
     const counts: RetryCounts = { rate_limit: 0, transient: 0 };
     for (;;) {
       let release = acquireAccountSlot(this.connectionId, options.signal, options.localPriority);
-      if (typeof release !== "function") release = await release;
+      if (typeof release !== "function") release = await waitInLlmQueue(release);
       try {
         const throttleWait = reservePacing(this.connectionId, options);
-        if (throttleWait) await throttleWait;
+        if (throttleWait) await waitInLlmQueue(throttleWait);
         const transient = this.transientRetryActive();
         const tracked = transient ? trackStreamedOutput(options) : { options, emitted: () => false };
         try {
@@ -378,10 +378,10 @@ export class RateLimitAwareProvider extends BaseLLMProvider {
     const counts: RetryCounts = { rate_limit: 0, transient: 0 };
     for (;;) {
       let release = acquireAccountSlot(this.connectionId, signal);
-      if (typeof release !== "function") release = await release;
+      if (typeof release !== "function") release = await waitInLlmQueue(release);
       try {
         const throttleWait = reservePacing(this.connectionId, context);
-        if (throttleWait) await throttleWait;
+        if (throttleWait) await waitInLlmQueue(throttleWait);
         try {
           return await request();
         } catch (error) {

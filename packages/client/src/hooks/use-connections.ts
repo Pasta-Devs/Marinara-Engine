@@ -447,18 +447,35 @@ export function useTestConnection(accountId?: string) {
   });
 }
 
+/** Send test message. `signal` is the editor's Cancel: it stops the wait here and the request on the server. */
 export function useTestMessage() {
   return useMutation({
-    mutationFn: (id: string) =>
-      api.post<{ success: boolean; response: string; latencyMs: number; error?: string }>(
-        `/connections/${id}/test-message`,
-        { debugMode: useUIStore.getState().debugMode },
-      ),
-    onError: (error, id) => recordConnectionFailure(id, "Send test message", error),
-    onSuccess: (result, id) =>
+    mutationFn: ({ id, signal }: { id: string; signal?: AbortSignal }) =>
+      api.post<{
+        success: boolean;
+        response: string;
+        latencyMs: number;
+        error?: string;
+        /** "TIMEOUT": no answer within `timeoutMs`. */
+        errorCode?: string;
+        timeoutMs?: number;
+      }>(`/connections/${id}/test-message`, { debugMode: useUIStore.getState().debugMode }, { signal }),
+    onError: (error, { id, signal }) => {
+      if (!signal?.aborted) recordConnectionFailure(id, "Send test message", error);
+    },
+    onSuccess: (result, { id }) =>
       result.success
         ? useUIStore.getState().setLastAppError(null)
-        : recordConnectionFailure(id, "Send test message", result.error ?? "Unknown error"),
+        : recordConnectionFailure(
+            id,
+            "Send test message",
+            // The timeout is said in the app's language, as the editor says it.
+            result.errorCode === "TIMEOUT"
+              ? translate("ui.connections.connectioneditor.testMessageTimedOut", {
+                  seconds: Math.round((result.timeoutMs ?? 0) / 1000),
+                })
+              : (result.error ?? "Unknown error"),
+          ),
   });
 }
 

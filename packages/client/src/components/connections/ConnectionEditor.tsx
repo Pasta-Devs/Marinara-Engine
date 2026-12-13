@@ -637,6 +637,20 @@ export function ConnectionEditor({
     latencyMs: number;
     error?: string;
   } | null>(null);
+  // Send test message shows how long it has waited, and the button cancels it meanwhile.
+  const testMessageControllerRef = useRef<AbortController | null>(null);
+  const [testMessageStartedAt, setTestMessageStartedAt] = useState<number | null>(null);
+  const [testMessageElapsed, setTestMessageElapsed] = useState(0);
+  useEffect(() => {
+    if (testMessageStartedAt === null) return;
+    setTestMessageElapsed(0);
+    const timer = window.setInterval(
+      () => setTestMessageElapsed(Math.floor((Date.now() - testMessageStartedAt) / 1000)),
+      1000,
+    );
+    return () => window.clearInterval(timer);
+  }, [testMessageStartedAt]);
+  useEffect(() => () => testMessageControllerRef.current?.abort(), []);
   const [imgTestResult, setImgTestResult] = useState<{
     success: boolean;
     base64: string | null;
@@ -832,6 +846,10 @@ export function ConnectionEditor({
     setImgTestResult(null);
     setVidTestResult(null);
     setClaudeDiagResult(null);
+    // A test still running belongs to the connection it was sent for: its Cancel and timer do not carry over.
+    testMessageControllerRef.current?.abort();
+    testMessageControllerRef.current = null;
+    setTestMessageStartedAt(null);
     return () => audioTestControllerRef.current?.abort();
   }, [connectionDetailId, clearAudioTest]);
 
@@ -1717,22 +1735,52 @@ export function ConnectionEditor({
     }
     if (testScopeRef.current !== requestScope) return;
     setMsgResult(null);
-    testMessage.mutate(connectionDetailId, {
-      onSuccess: (data) => {
-        if (testScopeRef.current !== requestScope) return;
-        setMsgResult(data as { success: boolean; response: string; latencyMs: number; error?: string });
+    const controller = new AbortController();
+    testMessageControllerRef.current?.abort();
+    testMessageControllerRef.current = controller;
+    setTestMessageStartedAt(Date.now());
+    const settle = () => {
+      if (testMessageControllerRef.current !== controller) return;
+      testMessageControllerRef.current = null;
+      setTestMessageStartedAt(null);
+    };
+    testMessage.mutate(
+      { id: connectionDetailId, signal: controller.signal },
+      {
+        onSuccess: (data) => {
+          settle();
+          if (testScopeRef.current !== requestScope) return;
+          setMsgResult({
+            ...data,
+            // A test that ran out of time says so in plain words, in the app's language.
+            ...(data.errorCode === "TIMEOUT"
+              ? {
+                  error: localizeUi("ui.connections.connectioneditor.testMessageTimedOut", {
+                    seconds: Math.round((data.timeoutMs ?? 0) / 1000),
+                  }),
+                }
+              : {}),
+          });
+        },
+        onError: (err) => {
+          settle();
+          // Cancel is the user's own choice: nothing failed, so nothing is shown.
+          if (controller.signal.aborted || testScopeRef.current !== requestScope) return;
+          setMsgResult({
+            success: false,
+            response: "",
+            latencyMs: 0,
+            error: err instanceof Error ? err.message : "Failed",
+          });
+        },
       },
-      onError: (err) => {
-        if (testScopeRef.current !== requestScope) return;
-        setMsgResult({
-          success: false,
-          response: "",
-          latencyMs: 0,
-          error: err instanceof Error ? err.message : "Failed",
-        });
-      },
-    });
-  }, [connectionDetailId, dirty, handleSave, testMessage]);
+    );
+  }, [connectionDetailId, dirty, handleSave, testMessage, localizeUi]);
+  const cancelTestMessage = useCallback(() => {
+    testMessageControllerRef.current?.abort();
+    testMessageControllerRef.current = null;
+    setTestMessageStartedAt(null);
+  }, []);
 
   const handleDiagnoseClaudeSubscription = useCallback(async () => {
     if (!connectionDetailId) return;
@@ -2142,12 +2190,14 @@ export function ConnectionEditor({
         )}
         {!isMediaGenerationProvider && (
           <button
-            onClick={handleTestMessage}
-            disabled={testMessage.isPending || !canSendTestMessage}
+            onClick={testMessageStartedAt !== null ? cancelTestMessage : handleTestMessage}
+            disabled={testMessageStartedAt === null && (testMessage.isPending || !canSendTestMessage)}
             className="mari-chrome-control px-3"
           >
-            {testMessage.isPending ? <Spinner size="sm" /> : <MessageSquare size="0.8125rem" />}
-            {localizeUi("ui.connections.connectioneditor.sendTestMessage")}
+            {testMessageStartedAt !== null ? <Spinner size="sm" /> : <MessageSquare size="0.8125rem" />}
+            {testMessageStartedAt !== null
+              ? localizeUi("ui.connections.connectioneditor.cancelTestMessage", { seconds: testMessageElapsed })
+              : localizeUi("ui.connections.connectioneditor.sendTestMessage")}
           </button>
         )}
         {localProvider === "image_generation" && (

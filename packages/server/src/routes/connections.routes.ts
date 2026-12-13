@@ -581,6 +581,15 @@ export async function connectionsRoutes(app: FastifyInstance) {
   });
 
   app.post<{ Params: { id: string } }>("/:id/test-message", async (req, reply) => {
+    // Cancel in the editor closes the request: stop the model call with it. Listen from the start, so a Cancel during
+    // the setup below is not missed. A close after the reply was sent changes nothing, so the listener can stay.
+    const cancelled = new AbortController();
+    reply.raw.once("close", () => {
+      if (!reply.raw.writableEnded) cancelled.abort();
+    });
+    // A response already closed before the listener was added never sends close again. Only the response side tells:
+    // the request stream is destroyed as soon as its body has been read.
+    if (reply.raw.destroyed && !reply.raw.writableEnded) cancelled.abort();
     const conn = await storage.getWithKey(req.params.id);
     if (!conn) return unusableConnection(req.params.id, reply);
 
@@ -605,7 +614,8 @@ export async function connectionsRoutes(app: FastifyInstance) {
     if (!baseUrl && !isLocalAuthProvider(conn.provider)) {
       return reply.status(400).send({ error: "No base URL configured" });
     }
-    return testChatMessage(conn, baseUrl, readDebugMode(req.body));
+    if (cancelled.signal.aborted) return reply;
+    return testChatMessage(conn, baseUrl, readDebugMode(req.body), cancelled.signal);
   });
 }
 

@@ -215,12 +215,32 @@ export function splitConnectionAttemptAcrossFallback(mode: ConnectionAdmissionMo
   }
   const book = mode.beforeAttempt;
   let finalize: ConnectionAttemptFinalizer | undefined;
+  // Bookings still being made, oldest first. A chain can settle before its booking finishes (a fallback that took
+  // over from a primary still booking): that booking keeps the outcome and is closed out with it as it arrives.
+  // Each booking has its own entry, so a provider used again never hands one call's outcome to the next.
+  const booking: { outcome?: ConnectionAttemptOutcome }[] = [];
   const noopLegFinalizer: ConnectionAttemptFinalizer = () => undefined;
+  const runFinalizer = async (pending: ConnectionAttemptFinalizer | undefined, outcome: ConnectionAttemptOutcome) => {
+    try {
+      await pending?.(outcome);
+    } catch (error) {
+      logger.error(error, "[connection-admission] Attempt accounting failed after a fallback chain");
+    }
+  };
   return {
     primaryMode: {
       kind: "background",
       beforeAttempt: async () => {
-        finalize = (await book()) || undefined;
+        const entry: { outcome?: ConnectionAttemptOutcome } = {};
+        booking.push(entry);
+        let booked: ConnectionAttemptFinalizer | undefined;
+        try {
+          booked = (await book()) || undefined;
+        } finally {
+          booking.splice(booking.indexOf(entry), 1);
+        }
+        if (entry.outcome) await runFinalizer(booked, entry.outcome);
+        else finalize = booked;
         return noopLegFinalizer;
       },
     },
@@ -232,11 +252,9 @@ export function splitConnectionAttemptAcrossFallback(mode: ConnectionAdmissionMo
       // A rejected primary never booked anything, and settle must stay idempotent because a
       // stream can be closed more than once.
       finalize = undefined;
-      try {
-        await pending?.(outcome);
-      } catch (error) {
-        logger.error(error, "[connection-admission] Attempt accounting failed after a fallback chain");
-      }
+      if (pending) return runFinalizer(pending, outcome);
+      const unsettled = booking.find((entry) => !entry.outcome);
+      if (unsettled) unsettled.outcome = outcome;
     },
   };
 }

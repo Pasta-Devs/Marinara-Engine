@@ -16,6 +16,7 @@ let db:
   | undefined;
 const app = Fastify();
 const requests: Record<string, unknown>[] = [];
+let origin: string | undefined;
 const longTranslation = `${"Zażółć gęślą jaźń. ".repeat(3000)}KONIEC PEŁNEGO TŁUMACZENIA`;
 const provider = createServer(async (request, response) => {
   if (request.method === "GET" && request.url === "/v1/models" && request.headers.authorization === "Bearer old-key") {
@@ -67,6 +68,15 @@ try {
   db = await createFileNativeDB();
   const storage = createConnectionsStorage(db);
   app.decorate("db", db);
+  // A request the caller has already closed when the route starts, as a Cancel during the hooks before it.
+  app.addHook("preHandler", (request, reply, done) => {
+    // An ordinary request whose hooks take a while: its body is read by then, and it must still be sent.
+    if (request.headers["x-slow-hooks"]) return void setTimeout(done, 50);
+    if (!request.headers["x-closed-before-route"]) return done();
+    // Its close event has already gone by when the route starts.
+    reply.raw.once("close", () => done());
+    reply.raw.destroy();
+  });
   await app.register(connectionsRoutes, { prefix: "/api/connections" });
   await app.register(translateRoutes, { prefix: "/api/translate" });
   await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
@@ -128,6 +138,25 @@ try {
     assert.equal(created.statusCode, 200, created.body);
     const id = created.json().id;
     await storage.updateDefaultParameters(id, defaults);
+    const sentBefore = requests.length;
+    await app
+      .inject({ method: "POST", url: `/api/connections/${id}/test-message`, headers: { "x-closed-before-route": "1" } })
+      .catch(() => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(requests.length, sentBefore, "a test cancelled before the route starts never calls the model");
+    // Over real HTTP, so the request stream is destroyed once its body is read, as in the app.
+    origin ??= await app.listen({ port: 0, host: "127.0.0.1" });
+    const slow = await fetch(`${origin}/api/connections/${id}/test-message`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-slow-hooks": "1" },
+      body: JSON.stringify({ debugMode: false }),
+    });
+    const slowBody = await slow.text();
+    assert.equal(
+      JSON.parse(slowBody).success,
+      true,
+      `a test whose body was read before the route still runs: ${slowBody}`,
+    );
     const tested = await app.inject({ method: "POST", url: `/api/connections/${id}/test-message` });
     assert.equal(tested.json().success, true, tested.body);
     const sent = requests.at(-1)!;
@@ -344,5 +373,41 @@ try {
     else process.env.FILE_STORAGE_DIR = previousDirectory;
     if (directory) rmSync(directory, { recursive: true, force: true });
   }
+}
+// A test cancelled while its provider call is still pending closes that call once the step settles, so the
+// provider's cleanup (its connection slot) runs instead of staying held until a restart.
+{
+  const { testChatMessage } = await import("../../packages/server/src/services/connections/connection-tests.js");
+  let finishStep: () => void = () => undefined;
+  let cleanedUp = false;
+  const stuck = {
+    async *chat() {
+      try {
+        // Ignores its signal, as a CLI provider can.
+        await new Promise<void>((resolve) => {
+          finishStep = resolve;
+        });
+        yield "late";
+      } finally {
+        cleanedUp = true;
+      }
+    },
+  };
+  const cancel = new AbortController();
+  const result = testChatMessage(
+    { id: "stuck", provider: "custom", model: "m", apiKey: "" } as never,
+    "http://127.0.0.1:9",
+    false,
+    cancel.signal,
+    60_000,
+    (() => stuck) as never,
+  );
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  cancel.abort();
+  assert.equal((await result).success, false, "the cancelled test ends at once");
+  assert.equal(cleanedUp, false, "the provider is still on its pending step");
+  finishStep();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(cleanedUp, true, "the abandoned provider call is closed once its step settles");
 }
 console.log("Connection test-message parameter regressions passed.");
