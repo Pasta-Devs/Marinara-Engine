@@ -222,6 +222,47 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
     );
   };
 
+  /**
+   * A model ID typed into a row left unticked is still saved to the connection, without a job: typing it and
+   * pressing Done kept only the empty "Default" model. Decision is left out: its row is kept only after a test,
+   * and that test belongs to ticking it.
+   */
+  const typedUnticked = () =>
+    uses.filter((use) => use.typed && !!use.model && use.kind !== "decision" && !isTicked(use));
+
+  /** Saves typed model IDs that have no job; returns the failures by job. */
+  const keepTyped = async (keep: Use[]) => {
+    const failures: Partial<Record<JobKey, string>> = {};
+    let madeMedia = false;
+    for (const use of keep) {
+      try {
+        const id = await rowFor(use);
+        if (id && (use.kind === "image" || use.kind === "video")) madeMedia = true;
+      } catch (error) {
+        failures[use.job] = errorText(error);
+      }
+    }
+    return { failures, madeMedia };
+  };
+
+  /** The empty row this Add flow made only held the place; a media row replaces it. Older empty rows stay. */
+  const dropPlaceholderFor = async (madeMedia: boolean) => {
+    const placeholder = target.placeholderId ? rows.find((row) => row.id === target.placeholderId) : undefined;
+    if (madeMedia && placeholder && !placeholder.model?.trim())
+      await deleteRow.mutateAsync(placeholder.id).catch(() => undefined);
+  };
+
+  const skip = async () => {
+    const keep = typedUnticked();
+    if (!keep.length) return onFinish(false);
+    setBusy(true);
+    const { failures, madeMedia } = await keepTyped(keep);
+    await dropPlaceholderFor(madeMedia);
+    setErrors(failures);
+    setBusy(false);
+    if (!Object.keys(failures).length) onFinish(false);
+  };
+
   const done = async () => {
     setBusy(true);
     const undo: Array<() => void> = [];
@@ -254,10 +295,9 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
         failures[use.job] = errorText(error);
       }
     }
-    // The empty row this Add flow made only held the place; a media row replaces it. Older empty rows stay.
-    const placeholder = target.placeholderId ? rows.find((row) => row.id === target.placeholderId) : undefined;
-    if (madeMedia && placeholder && !placeholder.model?.trim())
-      await deleteRow.mutateAsync(placeholder.id).catch(() => undefined);
+    const kept = await keepTyped(typedUnticked());
+    Object.assign(failures, kept.failures);
+    await dropPlaceholderFor(madeMedia || kept.madeMedia);
     setErrors(failures);
     setBusy(false);
     if (jobs.length)
@@ -342,7 +382,7 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
         )}
       </div>
       <div className="flex shrink-0 items-center justify-end gap-2 border-t border-[var(--marinara-chat-chrome-panel-divider)] px-3 py-3">
-        <button type="button" className={SECONDARY_CLASS} disabled={busy} onClick={() => onFinish(false)}>
+        <button type="button" className={SECONDARY_CLASS} disabled={busy} onClick={() => void skip()}>
           {t("connections.add.skip")}
         </button>
         <button
