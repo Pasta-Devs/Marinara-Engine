@@ -18334,7 +18334,7 @@
   "ui.lorebooks.lorebookeditor.failedToSaveLorebook": "Failed to save lorebook",
   "ui.lorebooks.lorebookeditor.folder": "folder",
   "ui.lorebooks.lorebookeditor.folders": "folders",
-  "ui.lorebooks.lorebookeditor.folderViewPausedClearSearchAndSortByOrder": "Folder view paused (clear search and sort by Order)",
+  "ui.lorebooks.lorebookeditor.folderViewPausedClearSearchAndSortByOrder": "Folder view paused (clear search and sort by Prompt order)",
   "ui.lorebooks.lorebookeditor.global": "Global",
   "ui.lorebooks.lorebookeditor.howManyRecentMessagesToScanForKeywordMatches": "How many recent messages to scan for keyword matches. Higher = searches further back in chat history, but uses more processing.",
   "ui.lorebooks.lorebookeditor.ies": "ies",

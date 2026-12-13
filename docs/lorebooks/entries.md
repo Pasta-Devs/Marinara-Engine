@@ -79,7 +79,7 @@ If it did not work: a **Normal** entry with no keys has nothing to match. Add ke
 
 ## Position, Depth, and Order
 
-These controls decide where an activated entry lands in the prompt. They are at the top of the entry panel's side column (on a phone, or a tablet held upright, under **Placement**). In the entry list, each row shows where its entry lands, such as **Before**, **After** or **Depth 4**, followed by its **Order**. Sorted by **Prompt order**, a list that mixes spots puts a heading over each one, such as **Before character definitions** or **In the chat, deepest first**. In the classic layout, the controls are on the compact row (on a narrow screen, behind **Entry quick controls**), labelled **↑Char**, **↓Char** and **@Depth**.
+These controls decide where an activated entry lands in the prompt. They are near the top of the entry panel, in its side column when the window is wide enough (on a phone, or a tablet held upright, under **Placement**). In the entry list, each row shows where its entry lands, such as **Before**, **After** or **Depth 4**, followed by its **Order**. Sorted by **Prompt order**, a list that mixes spots puts a heading over each one, such as **Before character definitions** or **In the chat, deepest first**. In the classic layout, the controls are on the compact row (on a narrow screen, behind **Entry quick controls**), labelled **↑Char**, **↓Char** and **@Depth**.
 
 | Control | What it does |
 | --- | --- |
@@ -164,11 +164,12 @@ Without a model that reads pictures, these are greyed out, with an ⓘ that says
 
 ## Groups, filters and other options
 
-The entry panel holds more fields. **Group** and **Tag** are under **Group & tag**. The switches are under **Behavior**.
+The entry panel holds more fields. **Group**, **Weight** and **Tag** are under **Group & tag**. The switches are under **Behavior**.
 
 | Field | What it does |
 | --- | --- |
-| **Group** | Entries in the same group are mutually exclusive. Only one activates per reply. Use it for alternatives, such as three "weather today" entries. Pair it with a low **Probability** to keep rumors occasional. |
+| **Group** | Entries in the same group are mutually exclusive. Only one activates per reply. Use it for alternatives, such as three "weather today" entries. Pair it with a low **Probability** to keep rumors occasional. By default the winner is drawn again on every reply; to keep the same winner in a chat while the same entries match, turn on **Stable lorebook picks** in **Settings → Advanced → Lorebooks** (see [Stable lorebook picks](../configuration/features.md#stable-lorebook-picks)). |
+| **Weight** | How often this entry wins its group compared with the others. Empty means 100. An entry with weight 200 wins about twice as often as one with 100. |
 | **Tag** | A free-text label for your own sorting. It does not affect activation. |
 | **Locked** | Stops the **Lorebook Keeper** agent from changing this entry. See [Downloadable Agents Reference](../agents/built-in-agents.md). |
 | **Prevent recursion** | This entry's content can't trigger other entries. On for a new entry. |
@@ -220,10 +221,11 @@ With **Recursive** on in **Book settings**, Marinara re-scans the expanded conte
 
 ## The Keyword test tool
 
-The **Keyword test** panel checks your keys without a chat. Open it with **Keyword test** above the entry list (in the classic layout, at the top of the **Entries** tab).
+The **Keyword test** panel checks your keys without a chat. On a computer, click **Keyword test** under **Lorebook** at the top of the left column; the panel opens on the right. On a phone, or a tablet held upright, open **⋯** at the top of the lorebook and choose **Keyword test**; it opens as its own page. In the classic layout, it is at the top of the **Entries** tab.
 
 1. Expand **Keyword test**.
 2. Paste a sample paragraph or a few messages into the box.
+3. To test the way a real reply would, pick **Pasted text** or **Current chat** and click **Run scanner**. It lists the entries that would fire and why, and the ones that matched but were held back.
 
 Entries that would match get a green accent and a **Would activate** chip. **Constant** entries get an **Always active** chip. A count line shows how many enabled entries would activate. The **Include other lorebooks** switch also checks enabled entries in your other lorebooks.
 
@@ -240,7 +242,7 @@ Folders group entries inside one lorebook. They are separate from the library fo
 - **Clone folder** copies the folder with all its entries and sub-folders.
 - **Delete folder** removes only the folder. Its contents move up to the top level.
 
-Folders show as groups only when the list is sorted by **Prompt order** (the default) with no search. Otherwise you see a flat list and the note **Folder view paused (clear search and sort by Order)**.
+Folders show as groups only when the list is sorted by **Prompt order** (the default) with no search. Otherwise you see a flat list and the note **Folder view paused (clear search and sort by Prompt order)**.
 
 ## Troubleshooting
 
