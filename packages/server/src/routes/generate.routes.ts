@@ -694,6 +694,7 @@ import {
   resolveBackgroundAgentChoice,
   type BackgroundAgentCandidate,
 } from "../services/generation/background-agent-candidates.js";
+import { addPictureDescribedBackgrounds } from "../services/generation/background-picture-ranking.js";
 import {
   chatBackgroundPlainPicture,
   isChatBackgroundWeatherVersion,
@@ -7689,11 +7690,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   personaGallery,
                 }).catch(() => [])
               : [];
-          const { candidates, leftOut } = buildBackgroundAgentCandidates({
-            library,
-            gallery: galleryCandidates,
-            chatMetadata: chatMeta,
-          });
+          // Unlabelled library pictures come back described by what they show, when the Embeddings model reads pictures.
+          const { candidates, leftOut } = await addPictureDescribedBackgrounds(
+            app.db,
+            buildBackgroundAgentCandidates({ library, gallery: galleryCandidates, chatMetadata: chatMeta }),
+            agentSignal,
+          );
           agentContext.memory._availableBackgrounds = candidates;
           agentContext.memory._unlabelledBackgroundsLeftOut = leftOut.length;
           agentContext.memory._currentBackground = backgroundAgentHandleFor(

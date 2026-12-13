@@ -54,7 +54,7 @@ The backdrop now changes on its own as the story moves between places. The agent
 - **Gallery backgrounds** of the chat's characters and persona by the places they are labelled with (such as `dorm kitchen`) and their description.
 - **Pinned places** in this chat, as names of the picture they pin.
 
-A library picture whose file name is only random letters and numbers (such as `70c60b32-6b8c-….jpg`) and that has no tags is left out, because nothing says which place it shows. Give it a place tag or a clear name to make it pickable. When nothing listed shows the scene's place, the agent keeps the current picture instead of guessing.
+A library picture whose file name is only random letters and numbers (such as `70c60b32-6b8c-….jpg`) and that has no tags is left out, because nothing says which place it shows. Give it a place tag or a clear name to make it pickable. When your **Embeddings** model reads pictures, such as the built-in Nemotron-3.5-Embed-1B, up to 40 such pictures are listed after all, each with the two kinds of place it looks most like (for example "a castle, a tower"). A picture counts from the turn after Marinara has read it, which takes about 10 to 15 seconds a picture on a processor. When nothing listed shows the scene's place, the agent keeps the current picture instead of guessing.
 
 **Chat settings → Background** shows why the current picture was picked, under its preview. The line goes away when you pick a picture yourself.
 

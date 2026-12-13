@@ -10,8 +10,18 @@ import { runNamedCases } from "../fixtures/named-cases.js";
 
 const directory = mkdtempSync(join(tmpdir(), "marinara-background-ranking-"));
 Object.assign(process.env, { DATA_DIR: directory, MARINARA_ENV_FILE: join(directory, ".env"), LOG_LEVEL: "silent" });
-const { rankLibraryBackgroundsByPicture, settleBackgroundPictureRanking } =
-  await import("../../../packages/server/src/services/generation/background-picture-ranking.js");
+const {
+  addPictureDescribedBackgrounds,
+  describeLibraryBackgroundsByPicture,
+  libraryPictureSearchStatus,
+  SAME_PICTURE_SIMILARITY,
+  searchLibraryBackgroundsByPicture,
+  similarLibraryBackgrounds,
+  rankLibraryBackgroundsByPicture,
+  settleBackgroundPictureRanking,
+} = await import("../../../packages/server/src/services/generation/background-picture-ranking.js");
+const { buildBackgroundAgentCandidates } =
+  await import("../../../packages/server/src/services/generation/background-agent-candidates.js");
 
 // sharp is optional for the server; without it pictures are left alone and this file has nothing to check.
 const sharp = await (async () => {
@@ -268,6 +278,105 @@ try {
         delays.read();
         assert.equal(delays.state("too-large", 1), "waiting", "a file that could not be prepared keeps its wait");
         assert.equal(delays.state("turned-down", 1), "fresh", "a picture the provider turned down is tried again");
+      },
+    },
+    {
+      name: "the Background agent gets unlabelled backgrounds back, described by what their pictures show",
+      run: async () => {
+        if (!sharp) {
+          console.log("sharp is not installed here: nothing to check");
+          return;
+        }
+        const { embeddingPictureFromFile } =
+          await import("../../../packages/server/src/services/embedding-pictures.js");
+        writeFileSync(join(backgrounds, "IMG_2041.png"), await png(120, 120, 120));
+        writeFileSync(join(backgrounds, "7f3a9c2b1d4e5f60a1b2c3d4.png"), await png(10, 90, 200));
+        const castle = (await embeddingPictureFromFile(join(backgrounds, "IMG_2041.png")))!;
+        const ocean = (await embeddingPictureFromFile(join(backgrounds, "7f3a9c2b1d4e5f60a1b2c3d4.png")))!;
+        const describing = {
+          spaceId: "fixture:background-describe",
+          label: "Fixture",
+          async embed(texts: string[]) {
+            return texts.map((text) =>
+              /a castle$/u.test(text)
+                ? [1, 0, 0]
+                : /the ocean$/u.test(text)
+                  ? [0, 1, 0]
+                  : /a harbor$/u.test(text)
+                    ? [0, 0.9, 0.1]
+                    : [0, 0, 1],
+            );
+          },
+          async embedPictures(documents: Array<{ picture: string }>) {
+            return documents.map((document) =>
+              document.picture === castle ? [1, 0, 0] : document.picture === ocean ? [0, 1, 0] : [0, 0, 1],
+            );
+          },
+        };
+        const built = () =>
+          buildBackgroundAgentCandidates({
+            library: [
+              { filename: "IMG_2041.png", tags: [] },
+              { filename: "7f3a9c2b1d4e5f60a1b2c3d4.png", tags: [] },
+              { filename: "castle_gate.png", tags: [] },
+            ],
+          });
+        assert.deepEqual(built().leftOut.sort(), ["7f3a9c2b1d4e5f60a1b2c3d4.png", "IMG_2041.png"]);
+
+        const first = await addPictureDescribedBackgrounds(null as never, built(), undefined, describing);
+        assert.equal(first.leftOut.length, 2, "nothing is described before its picture is embedded");
+        await settleBackgroundPictureRanking();
+
+        const { candidates, leftOut } = await addPictureDescribedBackgrounds(
+          null as never,
+          built(),
+          undefined,
+          describing,
+        );
+        assert.deepEqual(leftOut, [], "both come back once their pictures are embedded");
+        const described = new Map(candidates.map((item) => [item.filename, item.description]));
+        assert.match(described.get("IMG_2041.png") ?? "", /^a castle, .* \(read from the picture\)$/u);
+        assert.equal(described.get("7f3a9c2b1d4e5f60a1b2c3d4.png"), "the ocean, a harbor (read from the picture)");
+        assert.equal(described.get("castle_gate.png"), undefined, "a readable name is listed as before");
+
+        // An Embeddings model that reads no pictures leaves the list as it was.
+        const textOnly = { ...describing, spaceId: "fixture:text-only", embedPictures: undefined };
+        assert.equal(
+          (await addPictureDescribedBackgrounds(null as never, built(), undefined, textOnly)).leftOut.length,
+          2,
+        );
+        assert.equal(
+          (await describeLibraryBackgroundsByPicture(null as never, ["IMG_2041.png"], undefined, null)).size,
+          0,
+          "no Embeddings model: nothing described",
+        );
+        await settleBackgroundPictureRanking();
+
+        // The Library's search finds a picture by what it shows, and "Find similar" puts a copy first.
+        writeFileSync(join(backgrounds, "IMG_2041 (2).png"), readFileSync(join(backgrounds, "IMG_2041.png")));
+        assert.equal((await libraryPictureSearchStatus(null as never, textOnly)).readsPictures, false);
+        await libraryPictureSearchStatus(null as never, describing);
+        await settleBackgroundPictureRanking();
+        const status = await libraryPictureSearchStatus(null as never, describing);
+        assert.equal(status.readsPictures, true);
+        assert.equal(status.read, status.total, "opening the page reads every picture");
+        const found = await searchLibraryBackgroundsByPicture(null as never, "the ocean", describing);
+        assert.equal(found[0]?.filename, "7f3a9c2b1d4e5f60a1b2c3d4.png");
+        assert.equal(found.length, 1, "only a picture that stands out from the library is listed");
+        assert.deepEqual(
+          await searchLibraryBackgroundsByPicture(null as never, "a dragon", describing),
+          [],
+          "words no picture shows find nothing",
+        );
+        const similar = await similarLibraryBackgrounds(null as never, "IMG_2041.png", 3, describing);
+        assert.equal(similar?.[0]?.filename, "IMG_2041 (2).png");
+        assert.ok(similar![0]!.score >= SAME_PICTURE_SIMILARITY, "a copy counts as the same picture");
+        assert.ok(!similar!.some((match) => match.filename === "IMG_2041.png"), "a picture is not like itself");
+        assert.equal(
+          await similarLibraryBackgrounds(null as never, "missing.png", 3, describing),
+          null,
+          "a picture with no vector yet",
+        );
       },
     },
   ]);

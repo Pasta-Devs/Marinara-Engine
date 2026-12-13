@@ -17,6 +17,8 @@ import { embeddingPictureFromFile, PictureRetryDelays } from "../embedding-pictu
 import { cosineSimilarity } from "../lorebook/embeddings.js";
 import { embedMemoryRecallTexts, type MemoryRecallEmbeddingSource } from "../memory-recall.js";
 import { resolveDefaultEmbeddingSource } from "../memory-recall-embedding.js";
+import { readBackgroundLibrary } from "./illustrator-background-reuse.js";
+import type { BackgroundAgentCandidate } from "./background-agent-candidates.js";
 
 const BACKGROUNDS_DIR = dataPath(DATA_DIR, "backgrounds");
 const VECTORS_FILE = join(BACKGROUNDS_DIR, ".picture-vectors.json");
@@ -122,6 +124,19 @@ export async function rankLibraryBackgroundsByPicture(
   signal?: AbortSignal,
   sourceOverride?: MemoryRecallEmbeddingSource | null,
 ): Promise<string[]> {
+  const scored = await scoreLibraryBackgroundsByPicture(db, place, library, limit, signal, sourceOverride);
+  return scored.map((entry) => entry.filename);
+}
+
+/** {@link rankLibraryBackgroundsByPicture} with each background's similarity to `place` (cosine). */
+export async function scoreLibraryBackgroundsByPicture(
+  db: DB,
+  place: string,
+  library: ReadonlyArray<{ filename: string }>,
+  limit: number,
+  signal?: AbortSignal,
+  sourceOverride?: MemoryRecallEmbeddingSource | null,
+): Promise<Array<{ filename: string; score: number }>> {
   if (!place.trim() || limit <= 0) return [];
   const source =
     sourceOverride === undefined ? await resolveDefaultEmbeddingSource(db).catch(() => null) : sourceOverride;
@@ -130,16 +145,7 @@ export async function rankLibraryBackgroundsByPicture(
   // readBackgroundLibrary already leaves weather and time of day versions out.
   const filenames = library.map((item) => item.filename);
   warm(source, space, filenames);
-  const store = load(space);
-  // Only vectors of the picture as it is now, copied before the wait with their stamps: a replaced picture waits for
-  // its new vector, and one removed meanwhile cannot break the ranking.
-  const embedded: Array<{ filename: string; stamp: string; vector: number[] }> = [];
-  for (const filename of filenames) {
-    const kept = store.vectors[filename];
-    if (kept && kept.stamp === backgroundFile(filename)?.stamp) {
-      embedded.push({ filename, stamp: kept.stamp, vector: kept.vector });
-    }
-  }
+  const embedded = currentVectors(space, filenames);
   if (embedded.length === 0) return [];
   const [query] = await embedMemoryRecallTexts([`A picture of ${place.trim()}`], {
     embeddingSource: source,
@@ -152,8 +158,255 @@ export async function rankLibraryBackgroundsByPicture(
     .filter(({ filename, stamp }) => backgroundFile(filename)?.stamp === stamp)
     .map(({ filename, vector }) => ({ filename, score: cosineSimilarity(query, vector) }))
     .sort((left, right) => right.score - left.score)
-    .slice(0, limit)
-    .map((entry) => entry.filename);
+    .slice(0, limit);
+}
+
+/**
+ * Only vectors of the pictures as they are now, copied with their stamps: a replaced picture waits for its new
+ * vector, and one removed meanwhile cannot break a ranking.
+ */
+function currentVectors(space: string, filenames: readonly string[]) {
+  const store = load(space);
+  const embedded: Array<{ filename: string; stamp: string; vector: number[] }> = [];
+  for (const filename of filenames) {
+    const kept = store.vectors[filename];
+    if (kept && kept.stamp === backgroundFile(filename)?.stamp) {
+      embedded.push({ filename, stamp: kept.stamp, vector: kept.vector });
+    }
+  }
+  return embedded;
+}
+
+/**
+ * Library backgrounds that show what `query` describes, for the Library's search: the pictures that stand out from the
+ * rest of the library, near the best score. Measured with Nemotron on 18 pictures: a picture that shows the words
+ * scored 0.15 to 0.26 above the library's median, while words no picture shows ("a dragon", "a hospital room") left
+ * the best at most 0.09 above it; the right picture was within 0.08 of the best for 15 of 16 scene descriptions.
+ */
+export async function searchLibraryBackgroundsByPicture(
+  db: DB,
+  query: string,
+  sourceOverride?: MemoryRecallEmbeddingSource | null,
+): Promise<Array<{ filename: string; score: number }>> {
+  const library = readBackgroundLibrary();
+  const scored = await scoreLibraryBackgroundsByPicture(db, query, library, library.length, undefined, sourceOverride);
+  if (scored.length === 0) return [];
+  const median = scored[Math.floor(scored.length / 2)]!.score;
+  const best = scored[0]!.score;
+  return scored
+    .filter((entry) => entry.score - median >= PICTURE_SEARCH_STANDS_OUT && entry.score >= best - PICTURE_SEARCH_SPREAD)
+    .slice(0, PICTURE_SEARCH_LIMIT);
+}
+
+const PICTURE_SEARCH_LIMIT = 12;
+const PICTURE_SEARCH_STANDS_OUT = 0.12;
+const PICTURE_SEARCH_SPREAD = 0.08;
+
+/** Above this, two library pictures are most likely the same picture (measured: copies 0.98-0.99, others below 0.93). */
+export const SAME_PICTURE_SIMILARITY = 0.96;
+
+/**
+ * Library backgrounds that look most like `filename`, best first (at most `limit`), or null when the Embeddings default
+ * does not read pictures or `filename` has no vector yet. Starts embedding what is missing.
+ */
+export async function similarLibraryBackgrounds(
+  db: DB,
+  filename: string,
+  limit: number,
+  sourceOverride?: MemoryRecallEmbeddingSource | null,
+): Promise<Array<{ filename: string; score: number }> | null> {
+  const source =
+    sourceOverride === undefined ? await resolveDefaultEmbeddingSource(db).catch(() => null) : sourceOverride;
+  if (!source?.embedPictures) return null;
+  const space = source.spaceId ?? `label:${source.label}`;
+  const filenames = readBackgroundLibrary().map((item) => item.filename);
+  warm(source, space, filenames);
+  const embedded = currentVectors(space, filenames);
+  const target = embedded.find((entry) => entry.filename === filename);
+  if (!target) return null;
+  return embedded
+    .filter((entry) => entry.filename !== filename)
+    .map((entry) => ({ filename: entry.filename, score: cosineSimilarity(target.vector, entry.vector) }))
+    .sort((left, right) => right.score - left.score)
+    .slice(0, Math.max(0, limit));
+}
+
+/**
+ * Whether library backgrounds can be found by what they show, and how many pictures are read so far. Starts reading
+ * the ones that are missing, so opening the Backgrounds page is enough to get them going.
+ */
+export async function libraryPictureSearchStatus(
+  db: DB,
+  sourceOverride?: MemoryRecallEmbeddingSource | null,
+): Promise<{ readsPictures: boolean; read: number; total: number }> {
+  const filenames = readBackgroundLibrary().map((item) => item.filename);
+  const source =
+    sourceOverride === undefined ? await resolveDefaultEmbeddingSource(db).catch(() => null) : sourceOverride;
+  if (!source?.embedPictures) return { readsPictures: false, read: 0, total: filenames.length };
+  const space = source.spaceId ?? `label:${source.label}`;
+  warm(source, space, filenames);
+  return { readsPictures: true, read: currentVectors(space, filenames).length, total: filenames.length };
+}
+
+/**
+ * Kinds of place a background is compared with to say in words what it shows. Measured with Nemotron on the starter
+ * backgrounds: the closest kind was right for all 13 (by the pictures; three file names are wrong), the second was a
+ * fair second word, and later ones were noise.
+ */
+export const PICTURE_PLACE_KINDS = [
+  "a library",
+  "a bedroom",
+  "a kitchen",
+  "a living room",
+  "a classroom",
+  "a school hallway",
+  "an office",
+  "a cafe",
+  "a bar or tavern",
+  "a restaurant",
+  "a shop",
+  "a market square",
+  "a castle",
+  "a throne room",
+  "a dungeon",
+  "a church",
+  "a temple",
+  "a hospital",
+  "a laboratory",
+  "a train station",
+  "a city street",
+  "a city at night",
+  "a rooftop",
+  "an alley",
+  "a park",
+  "a garden",
+  "a forest",
+  "a dark forest",
+  "a magical forest",
+  "a jungle",
+  "a meadow",
+  "a field of flowers",
+  "a farm",
+  "a village",
+  "a desert",
+  "a beach",
+  "the ocean",
+  "a harbor",
+  "a ship deck",
+  "a lake",
+  "a river",
+  "a waterfall",
+  "a cave",
+  "mountains",
+  "snowy mountains",
+  "a valley",
+  "a cliff",
+  "a swamp",
+  "a road",
+  "a bridge",
+  "a ruin",
+  "a graveyard",
+  "a battlefield",
+  "outer space",
+  "a spaceship",
+  "a sunset",
+  "a starry night sky",
+  "a foggy landscape",
+  "a rainy day",
+  "a snowy landscape",
+  "a moonlit night",
+  "an island",
+  "a tower",
+  "a palace ballroom",
+  "an arena",
+  "a bathroom",
+  "a pool",
+  "a stage or concert",
+  "a camp site",
+] as const;
+
+let placeKinds: { space: string; vectors: number[][] } | null = null;
+
+/**
+ * What library backgrounds show, in words read from their pictures ("a castle, a tower"), for the ones in `filenames`
+ * that have a vector of the picture as it is now. Empty when the Embeddings default does not read pictures; starts
+ * embedding the library's pictures that are missing, so the rest are described from a later turn.
+ */
+export async function describeLibraryBackgroundsByPicture(
+  db: DB,
+  filenames: readonly string[],
+  signal?: AbortSignal,
+  sourceOverride?: MemoryRecallEmbeddingSource | null,
+): Promise<Map<string, string>> {
+  const described = new Map<string, string>();
+  if (filenames.length === 0) return described;
+  const source =
+    sourceOverride === undefined ? await resolveDefaultEmbeddingSource(db).catch(() => null) : sourceOverride;
+  if (!source?.embedPictures) return described;
+  const space = source.spaceId ?? `label:${source.label}`;
+  warm(
+    source,
+    space,
+    readBackgroundLibrary().map((item) => item.filename),
+  );
+  const embedded = currentVectors(space, filenames);
+  if (embedded.length === 0) return described;
+  if (placeKinds?.space !== space) {
+    const vectors = await embedMemoryRecallTexts(
+      PICTURE_PLACE_KINDS.map((kind) => `A picture of ${kind}`),
+      { embeddingSource: source, inputType: "query", signal },
+    );
+    if (vectors.length !== PICTURE_PLACE_KINDS.length) return described;
+    placeKinds = { space, vectors };
+  }
+  const kinds = placeKinds.vectors;
+  for (const { filename, vector } of embedded) {
+    const closest = kinds
+      .map((kind, index) => ({ index, score: cosineSimilarity(kind, vector) }))
+      .sort((left, right) => right.score - left.score)
+      .slice(0, 2)
+      .map(({ index }) => PICTURE_PLACE_KINDS[index]);
+    described.set(filename, closest.join(", "));
+  }
+  return described;
+}
+
+/** At most this many unlabelled backgrounds are added to the Background agent's list, to keep its prompt short. */
+export const MAX_PICTURE_DESCRIBED_BACKGROUNDS = 40;
+
+/**
+ * The Background agent's list with the library backgrounds left out for having no tags and an unreadable name added
+ * back, described by what their pictures show, when the Embeddings default reads pictures.
+ */
+export async function addPictureDescribedBackgrounds(
+  db: DB,
+  built: { candidates: BackgroundAgentCandidate[]; leftOut: string[] },
+  signal?: AbortSignal,
+  sourceOverride?: MemoryRecallEmbeddingSource | null,
+): Promise<{ candidates: BackgroundAgentCandidate[]; leftOut: string[] }> {
+  if (built.leftOut.length === 0) return built;
+  // ponytail: the first 40 in file order, not the 40 closest to the scene; ranking by the reply would need its text.
+  const described = await describeLibraryBackgroundsByPicture(
+    db,
+    built.leftOut.slice(0, MAX_PICTURE_DESCRIBED_BACKGROUNDS),
+    signal,
+    sourceOverride,
+  ).catch((error: unknown) => {
+    if (signal?.aborted) throw error;
+    logger.warn(error, "[background-pictures] Could not describe unlabelled backgrounds");
+    return new Map<string, string>();
+  });
+  if (described.size === 0) return built;
+  const added: BackgroundAgentCandidate[] = [...described].map(([filename, looks]) => ({
+    filename,
+    tags: [],
+    source: "user",
+    description: `${looks} (read from the picture)`,
+  }));
+  return {
+    candidates: [...built.candidates, ...added],
+    leftOut: built.leftOut.filter((filename) => !described.has(filename)),
+  };
 }
 
 /** Wait for embedding in progress (regressions). */

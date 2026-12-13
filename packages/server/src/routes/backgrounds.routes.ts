@@ -24,6 +24,12 @@ import {
 import { assertInsideDir, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
 import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
 import { createAgentsStorage } from "../services/storage/agents.storage.js";
+import {
+  libraryPictureSearchStatus,
+  SAME_PICTURE_SIMILARITY,
+  searchLibraryBackgroundsByPicture,
+  similarLibraryBackgrounds,
+} from "../services/generation/background-picture-ranking.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { createGameStateStorage } from "../services/storage/game-state.storage.js";
@@ -397,6 +403,24 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       if (!entry.path.startsWith("__user_bg__/") && entry.subcategory) tagSet.add(entry.subcategory);
     }
     return [...tagSet].sort();
+  });
+
+  // Finding library backgrounds by what their pictures show (an Embeddings model that reads pictures, such as Nemotron).
+  app.get("/picture-search/status", async () => libraryPictureSearchStatus(app.db));
+
+  app.get("/picture-search", async (req) => {
+    const parsed = z.object({ q: z.string().trim().min(1).max(300) }).safeParse(req.query);
+    if (!parsed.success) return { matches: [] };
+    return { matches: await searchLibraryBackgroundsByPicture(app.db, parsed.data.q) };
+  });
+
+  app.get("/picture-search/similar/:filename", async (req, reply) => {
+    const filename = basename((req.params as { filename: string }).filename);
+    const matches = await similarLibraryBackgrounds(app.db, filename, 12);
+    if (!matches) return reply.status(409).send({ error: "This picture has not been read yet" });
+    return {
+      matches: matches.map((match) => ({ ...match, samePicture: match.score >= SAME_PICTURE_SIMILARITY })),
+    };
   });
 
   app.get("/folders", async () => readOrganization().folders);

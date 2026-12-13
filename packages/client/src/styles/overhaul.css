@@ -15178,6 +15178,10 @@ input.ov-edhead__title:not(#ov-x) {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+/* Backgrounds list view: the "Pictures that look like…" label sits between two tables */
+.ov-bglib[data-view="list"] .ov-kit-loose {
+  margin: 0.75rem 0 0.375rem;
+}
 
 /* ─── Split view (desktop): two pages side by side, browser style ─── */
 /* The tab on the second side is marked like the one on screen; with two pages up, both carry an accent rule. */

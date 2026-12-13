@@ -20,6 +20,7 @@ import {
 } from "../../services/generation/conversation-emoji-vision.js";
 import { cosineSimilarity } from "../../services/lorebook/embeddings.js";
 import { isLocalEmbedderAvailable, localEmbed } from "../../services/local-embedder.js";
+import { EmbeddingPictureStore } from "../../services/embedding-picture-store.js";
 import type { MemoryRecallEmbeddingSource } from "../../services/memory-recall.js";
 import { createLLMProvider } from "../../services/llm/provider-registry.js";
 import { withConnectionFallbackProvider } from "../../services/llm/connection-fallback-provider.js";
@@ -96,6 +97,7 @@ async function embedWithSource(
   source: MemoryRecallEmbeddingSource,
   query: string,
   texts: string[],
+  pictures: ReadonlyArray<string | undefined> = [],
 ): Promise<{ queryVector: number[]; vectors: number[][] } | null> {
   const space = source.cacheIdentity?.trim() || source.spaceId?.trim() || source.label;
   const keyOf = (text: string) => `${space}\u0000${text}`;
@@ -113,8 +115,35 @@ async function embedWithSource(
   });
   const vectors = texts.map((text) => assetVectorCache.get(keyOf(text)));
   if (vectors.some((vector) => !vector)) return null;
+  // A model that reads pictures ranks an emoji or sticker by its picture with its name and description, once read.
+  if (source.embedPictures) {
+    const unread: Array<{ path: string; text: string }> = [];
+    texts.forEach((text, index) => {
+      const path = pictures[index];
+      if (!path) return;
+      const vector = assetPictures.vectorFor(space, path, text);
+      if (vector) vectors[index] = vector;
+      else unread.push({ path, text });
+    });
+    if (unread.length > 0) assetPictures.warm(source, space, unread);
+  }
   return { queryVector: queryVectors[0], vectors: vectors as number[][] };
 }
+
+/** Emoji and sticker pictures read by an Embeddings model that reads pictures, kept across restarts. */
+const assetPictures = new EmbeddingPictureStore(
+  dataPath(DATA_DIR, "customStickers", ".picture-vectors.json"),
+  "custom-assets",
+);
+
+/** Wait for emoji and sticker pictures being read (regressions). */
+export function settleAssetPictures(): Promise<void> {
+  return assetPictures.settle();
+}
+
+/** The picture file of an emoji or sticker by name, when it has one. */
+export type AssetPictureFinder = (name: string) => string | undefined;
+const noPictures: AssetPictureFinder = () => undefined;
 
 /**
  * Order emoji names by semantic relevance to `query`: with the Embeddings default when one is set, else (or when it
@@ -126,13 +155,14 @@ async function rankEmojiNamesBySemantic(
   boosted: ReadonlySet<string> = new Set(),
   describe: AssetDescriber = noDescriptions,
   embeddingSource: MemoryRecallEmbeddingSource | null = null,
+  pictureOf: AssetPictureFinder = noPictures,
 ): Promise<string[] | null> {
   if (names.length <= 1 || !query.trim()) return null;
   const texts = names.map((name) => semanticAssetText(name, describe(name)));
   let embedded: { queryVector: number[]; vectors: number[][] } | null = null;
   if (embeddingSource) {
     try {
-      embedded = await embedWithSource(embeddingSource, query, texts);
+      embedded = await embedWithSource(embeddingSource, query, texts, names.map(pictureOf));
     } catch (err) {
       logger.debug(err, "[custom-emoji] Embeddings default failed; using the bundled embedder");
     }
@@ -171,10 +201,11 @@ export async function rankCombinedAssetNames(
   query: string,
   describe: AssetDescriber = noDescriptions,
   embeddingSource: MemoryRecallEmbeddingSource | null = null,
+  pictureOf: AssetPictureFinder = noPictures,
 ): Promise<string[] | null> {
   const pool = uniqueEmojiNames([...ownNames, ...sharedNames]);
   if (pool.length <= 1) return pool;
-  return rankEmojiNamesBySemantic(pool, query, new Set(ownNames), describe, embeddingSource);
+  return rankEmojiNamesBySemantic(pool, query, new Set(ownNames), describe, embeddingSource, pictureOf);
 }
 
 /** The names an advertisement offers, in its order (mirrors buildCustomEmojiAdvertisement's capping). */
@@ -215,11 +246,12 @@ export async function orderEmojiNames(
   query: string,
   describe: AssetDescriber = noDescriptions,
   embeddingSource: MemoryRecallEmbeddingSource | null = null,
+  pictureOf: AssetPictureFinder = noPictures,
 ): Promise<string[]> {
   if (names.length <= 1) return names;
   // Reached for random/semantic, and as the tool-call fallback path: rank semantically when possible.
   if (prefs.mode === "semantic" || prefs.mode === "tool-call") {
-    const ranked = await rankEmojiNamesBySemantic(names, query, new Set(), describe, embeddingSource);
+    const ranked = await rankEmojiNamesBySemantic(names, query, new Set(), describe, embeddingSource, pictureOf);
     if (ranked) return ranked;
   }
   return shuffleInPlace([...names]);
@@ -316,6 +348,7 @@ async function orderAdvertisedPools(
   query: string,
   describe: AssetDescriber,
   embeddingSource: MemoryRecallEmbeddingSource | null,
+  pictureOf: AssetPictureFinder,
 ): Promise<{ orderedShared: string[]; orderedOwnByChar: Map<string, string[]> }> {
   if (responders.length === 1 && (prefs.mode === "semantic" || prefs.mode === "tool-call")) {
     const charId = responders[0]!.charId;
@@ -325,13 +358,14 @@ async function orderAdvertisedPools(
       query,
       describe,
       embeddingSource,
+      pictureOf,
     );
     if (combined) return { orderedShared: [], orderedOwnByChar: new Map([[charId, combined]]) };
   }
-  const orderedShared = await orderEmojiNames(sharedNames, prefs, query, describe, embeddingSource);
+  const orderedShared = await orderEmojiNames(sharedNames, prefs, query, describe, embeddingSource, pictureOf);
   const orderedOwnByChar = new Map<string, string[]>();
   for (const [charId, names] of ownByChar) {
-    orderedOwnByChar.set(charId, await orderEmojiNames(names, prefs, query, describe, embeddingSource));
+    orderedOwnByChar.set(charId, await orderEmojiNames(names, prefs, query, describe, embeddingSource, pictureOf));
   }
   return { orderedShared, orderedOwnByChar };
 }
@@ -438,19 +472,20 @@ export async function appendConversationCustomAssetAdvertisements(args: {
   const ownEmojisByChar = new Map<string, string[]>();
   const ownStickersByChar = new Map<string, string[]>();
   const vision = args.visionCatalog;
+  // Every visible emoji's and sticker's file by name: for the vision sheet and for ranking by picture.
+  const emojiPaths = vision?.emojiPaths ?? new Map<string, string>();
+  const stickerPaths = vision?.stickerPaths ?? new Map<string, string>();
   const characterAssetRowsById = new Map<string, GalleryAssetRow[]>();
   for (const info of respondingConversationChars) {
     const images = await args.characterGallery.listByCharacterId(info.charId);
     characterAssetRowsById.set(info.charId, images);
-    if (vision) {
-      for (const img of images) {
-        if (!img.customName || (img.customKind !== "emoji" && img.customKind !== "sticker")) continue;
-        recordVisionAssetPath(
-          img.customKind === "emoji" ? vision.emojiPaths : vision.stickerPaths,
-          String(img.customName),
-          galleryAssetPath(img.filePath),
-        );
-      }
+    for (const img of images) {
+      if (!img.customName || (img.customKind !== "emoji" && img.customKind !== "sticker")) continue;
+      recordVisionAssetPath(
+        img.customKind === "emoji" ? emojiPaths : stickerPaths,
+        String(img.customName),
+        galleryAssetPath(img.filePath),
+      );
     }
     const emojiNames = uniqueEmojiNames(
       images.filter((img) => img.customKind === "emoji" && img.customName).map((img) => img.customName as string),
@@ -470,32 +505,26 @@ export async function appendConversationCustomAssetAdvertisements(args: {
     if (stickerNames.length > 0) ownStickersByChar.set(info.charId, stickerNames);
   }
 
-  if (vision) {
-    for (const img of personaAssetRows) {
-      if (!img.customName || (img.customKind !== "emoji" && img.customKind !== "sticker")) continue;
+  for (const img of personaAssetRows) {
+    if (!img.customName || (img.customKind !== "emoji" && img.customKind !== "sticker")) continue;
+    recordVisionAssetPath(
+      img.customKind === "emoji" ? emojiPaths : stickerPaths,
+      String(img.customName),
+      galleryAssetPath(img.filePath),
+    );
+  }
+  for (const emoji of globalEmojiRows) {
+    if (emoji.name) {
+      recordVisionAssetPath(emojiPaths, String(emoji.name), resolveFlatMediaFile(CUSTOM_EMOJIS_ROOT, emoji.filePath));
+    }
+  }
+  for (const sticker of globalStickerRows) {
+    if (sticker.name) {
       recordVisionAssetPath(
-        img.customKind === "emoji" ? vision.emojiPaths : vision.stickerPaths,
-        String(img.customName),
-        galleryAssetPath(img.filePath),
+        stickerPaths,
+        String(sticker.name),
+        resolveFlatMediaFile(CUSTOM_STICKERS_ROOT, sticker.filePath),
       );
-    }
-    for (const emoji of globalEmojiRows) {
-      if (emoji.name) {
-        recordVisionAssetPath(
-          vision.emojiPaths,
-          String(emoji.name),
-          resolveFlatMediaFile(CUSTOM_EMOJIS_ROOT, emoji.filePath),
-        );
-      }
-    }
-    for (const sticker of globalStickerRows) {
-      if (sticker.name) {
-        recordVisionAssetPath(
-          vision.stickerPaths,
-          String(sticker.name),
-          resolveFlatMediaFile(CUSTOM_STICKERS_ROOT, sticker.filePath),
-        );
-      }
     }
   }
 
@@ -611,6 +640,7 @@ export async function appendConversationCustomAssetAdvertisements(args: {
         assetQuery,
         describeEmoji,
         args.embeddingSource ?? null,
+        (name) => emojiPaths.get(name),
       );
       emojiAdvertisement = buildCustomEmojiAdvertisement(
         respondingConversationChars,
@@ -675,6 +705,7 @@ export async function appendConversationCustomAssetAdvertisements(args: {
         assetQuery,
         describeSticker,
         args.embeddingSource ?? null,
+        (name) => stickerPaths.get(name),
       );
       stickerAdvertisement = buildCustomStickerAdvertisement(
         respondingConversationChars,
