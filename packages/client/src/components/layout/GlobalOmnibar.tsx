@@ -1120,7 +1120,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   // name only. Completing the whole sentence ("add Eliza to this chat") duplicated the add and removal suggestion
   // rows, which say the same thing as a row you can press Enter on.
   const inlineSuffix = useMemo(
-    () => (mariSurface ? "" : omnibarGhostSuffix(query, results, activeResult)),
+    () => (mariSurface ? "" : omnibarGhostSuffix(query, activeResult)),
     [activeResult, mariSurface, query, results],
   );
   const sourceQueries: Array<{ isLoading: boolean; isError: boolean }> = [

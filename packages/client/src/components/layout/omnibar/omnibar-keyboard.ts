@@ -47,10 +47,10 @@ type OmnibarKeyHandlerInput = {
  */
 export function omnibarGhostSuffix<T extends Pick<RankedOmnibarResult, "id" | "category" | "title">>(
   query: string,
-  results: readonly T[],
-  activeResult?: T | null,
+  activeResult: T | null | undefined,
 ): string {
-  const row = activeResult ?? results[0];
+  // With no row selected, Enter asks Professor Mari, so no row's name is guessed.
+  const row = activeResult;
   if (!row || row.id === "ask-professor-mari" || row.category === "docs") return "";
   return completeInline(query, [row.title]);
 }

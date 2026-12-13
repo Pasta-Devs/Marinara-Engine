@@ -12,14 +12,17 @@ const wrenChat: Row = { id: "chat:wren", title: "Wren", category: "chat" };
 const wrenRun: Row = { id: "chat:wren-run", title: "Wren - smuggling run", category: "chat" };
 const guide: Row = { id: "docs:settings", title: "Settings Overview", category: "docs" };
 
-// The ghost follows the row Enter opens.
-assert.equal(omnibarGhostSuffix("wren", [wrenChat, wrenRun] as never), "", "Enter opens Wren: no guess past it");
-assert.equal(omnibarGhostSuffix("wr", [wrenChat, wrenRun] as never), "en");
-assert.equal(omnibarGhostSuffix("wren - s", [wrenRun, wrenChat] as never), "muggling run");
-assert.equal(omnibarGhostSuffix("wr", [wrenChat, wrenRun] as never, wrenRun as never), "en - smuggling run");
-assert.equal(omnibarGhostSuffix("set", [guide] as never), "", "a guide title is not a name");
-assert.equal(omnibarGhostSuffix("as", [mari] as never), "");
-assert.equal(omnibarGhostSuffix("wr", [mari, wrenChat] as never), "", "Enter asks Mari: no guess from a lower row");
+// The ghost follows the row Enter opens, and with no row selected (Enter asks Mari) it guesses nothing.
+const ghost = (query: string, rows: Row[], active: Row | null = rows[0] ?? null) =>
+  omnibarGhostSuffix(query, active as never);
+assert.equal(ghost("wren", [wrenChat, wrenRun]), "", "Enter opens Wren: no guess past it");
+assert.equal(ghost("wr", [wrenChat, wrenRun]), "en");
+assert.equal(ghost("wren - s", [wrenRun, wrenChat]), "muggling run");
+assert.equal(ghost("wr", [wrenChat, wrenRun], wrenRun), "en - smuggling run");
+assert.equal(ghost("set", [guide]), "", "a guide title is not a name");
+assert.equal(ghost("as", [mari]), "");
+assert.equal(ghost("wr", [mari, wrenChat]), "", "Enter asks Mari: no guess from a lower row");
+assert.equal(ghost("wr", [wrenChat, wrenRun], null), "", "no row selected: Enter asks Mari, so no guess");
 
 function press(options: { loading: boolean; rows: Row[]; active?: Row; picked?: boolean }) {
   const calls: string[] = [];
