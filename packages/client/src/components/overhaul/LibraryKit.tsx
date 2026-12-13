@@ -1663,9 +1663,9 @@ async function toggleTagNow(
   const done = changes.length - failed.length;
   if (done)
     toast.success(
-      translate(add ? "ui.overhaul.text.tagAddedNumber" : "ui.overhaul.text.tagRemovedNumber", { tag, number: done }),
+      translate(add ? "ui.overhaul.text.tagAddedItems" : "ui.overhaul.text.tagRemovedItems", { tag, count: done }),
     );
-  if (failed.length) toast.error(translate("ui.overhaul.text.couldntTagNumber", { number: failed.length }));
+  if (failed.length) toast.error(translate("ui.overhaul.text.couldntTagItems", { count: failed.length }));
 }
 
 /** Saves tag lists one item at a time with the page's own update call. */

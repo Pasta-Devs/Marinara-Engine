@@ -84,7 +84,7 @@ const BASICS: Row[] = [
     "Adding a connection",
     "get an API key from a service you want to use",
     "Pick a service, paste its key, and test it. No key yet? AI Horde needs no account, and OpenRouter has free models. Not ready? That's fine: choose Not now, and everything else still works except chatting.",
-    "Hiring your actor. You can do it now, or later from Library, Connections.",
+    "Hiring your actor. You can do it now, or later from Library › Connections.",
   ],
   [
     "AB3",
@@ -568,7 +568,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "Recursive scanning",
       "",
       "Lets one entry's text trigger related entries: a city pulls in its ruler. Off by default. A new entry has Prevent recursion on, so only entries you switch it off for can chain. It costs budget, so turn it on only for chains you want.",
-      "Open a lorebook, then Book settings > Scanning > Recursive. Turn off Prevent recursion (under Behavior) on the entry that should pull in others.",
+      "Open a lorebook, then Book settings › Scanning › Recursive. Turn off Prevent recursion (under Behavior) on the entry that should pull in others.",
       panel("lorebooks"),
     ],
     [

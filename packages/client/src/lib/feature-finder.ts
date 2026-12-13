@@ -124,7 +124,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     id: "presets",
     name: "Presets",
     summary:
-      "The prompt the AI gets, as sections in order, plus starting sampler settings such as temperature. Library > Presets.",
+      "The prompt the AI gets, as sections in order, plus starting sampler settings such as temperature. Library › Presets.",
     sillyTavern: ["chat completion preset", "ai response configuration", "prompt manager", "completion preset"],
     plain: ["prompt order", "prompt section"],
     guide: "prompts/presets.md",
@@ -368,7 +368,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     id: "sprites",
     name: "Character sprites",
     summary:
-      "Pictures of a character for each mood or pose, shown over Roleplay and Game chats. Open the character, then Images > Sprites.",
+      "Pictures of a character for each mood or pose, shown over Roleplay and Game chats. Open the character, then Images › Sprites.",
     sillyTavern: ["character expressions"],
     plain: ["sprites", "sprite"],
     guide: "characters/sprites.md",
@@ -389,7 +389,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     id: "replyLength",
     name: "Reply length",
     summary:
-      "In Roleplay, Chat settings > Prompt Preset > Story choices > Reply length sets how long replies are, from One Sentence to Chapter. Max Output Tokens only cuts a reply off.",
+      "In Roleplay, Chat settings › Prompt Preset › Story choices › Reply length sets how long replies are, from One Sentence to Chapter. Max Output Tokens only cuts a reply off.",
     sillyTavern: [],
     plain: [
       "reply length",
@@ -461,7 +461,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     id: "exportChat",
     name: "Export a chat",
     summary:
-      "A chat's ⋯ menu in the chat list has Export…, and so does Chat settings > Chat Branches: JSONL, Text, Markdown or Story. Export a range saves only some messages.",
+      "A chat's ⋯ menu in the chat list has Export…, and so does Chat settings › Chat Branches: JSONL, Text, Markdown or Story. Export a range saves only some messages.",
     sillyTavern: [],
     plain: ["export chat", "export a chat", "save chat", "download chat", "chat export"],
     guide: "chats/export-import.md#export-a-single-chat",
@@ -531,7 +531,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     id: "cardBrowser",
     name: "Browse online characters",
     summary:
-      "The Card browser finds and imports character cards from ChubAI, JannyAI, Pygmalion and more: Library > Characters > Browse online.",
+      "The Card browser finds and imports character cards from ChubAI, JannyAI, Pygmalion and more: Library › Characters › Browse online.",
     sillyTavern: [],
     plain: [
       "browse characters",
@@ -591,7 +591,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     id: "walkthroughs",
     name: "Replay the welcome tour",
     summary:
-      "Settings > General > Confirmations & Help > Walkthroughs replays the welcome tour, this device's walkthrough or a chat mode's help.",
+      "Settings › General › Confirmations & Help › Walkthroughs replays the welcome tour, this device's walkthrough or a chat mode's help.",
     sillyTavern: [],
     plain: [
       "replay tutorial",

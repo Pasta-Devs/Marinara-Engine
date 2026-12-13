@@ -146,7 +146,7 @@ export const HOME_FAQ_ITEMS: HomeFaqItem[] = [
     bullets: [
       "If you downloaded a ZIP, it does not contain the .git history the updater needs.",
       "Either reinstall from the supported path or initialize Git properly before trying to update in place.",
-      "You can also use Settings > Advanced > Check for Updates when your install already has Git metadata.",
+      "You can also use Settings › Advanced › Check for Updates when your install already has Git metadata.",
     ],
   },
   {
@@ -413,7 +413,7 @@ export const HOME_FAQ_ITEMS: HomeFaqItem[] = [
       "Choose an Illustrator prompt mode from that chat's agent menu, or edit the agent prompt from the Agents tab.",
     bullets: [
       "Background is the default mode. Illustration, Comic Page, Colored Manga, B&W Manga, and Selfie remain selectable per chat.",
-      "Pick a default style under Library > Chat setups > Image settings > Styles when you want a shared image style.",
+      "Pick a default style under Library › Chat setups › Image settings › Styles when you want a shared image style.",
     ],
   },
   {
@@ -519,9 +519,9 @@ export const HOME_FAQ_ITEMS: HomeFaqItem[] = [
     question: "How do I set up Conversation audio calls?",
     answer: "Enable TTS first, then turn on Calls for the chat and pick how your microphone should be transcribed.",
     bullets: [
-      "Open Connections > Text to Speech, enable a TTS provider, save it, and confirm the preview plays.",
-      "After installing Calls, open Connections > Speech to text (under On this device), choose Whisper Tiny (Multilingual) or Whisper Base (Multilingual) under Local speech model, then click Download Whisper. Uninstalling Calls removes the downloaded model.",
-      "In the Conversation chat, open Chat settings > Commands > Calls, enable Audio/Video Calls, then enable Call Audio Pipeline.",
+      "Open Connections › Text to Speech, enable a TTS provider, save it, and confirm the preview plays.",
+      "After installing Calls, open Connections › Speech to text (under On this device), choose Whisper Tiny (Multilingual) or Whisper Base (Multilingual) under Local speech model, then click Download Whisper. Uninstalling Calls removes the downloaded model.",
+      "In the Conversation chat, open Chat settings › Commands › Calls, enable Audio/Video Calls, then enable Call Audio Pipeline.",
       "Use Mic recording + Local Whisper for Firefox or reliable local speech capture. Browser speech recognition depends on browser support.",
       "The Calls command toggle only controls whether characters can ring you first; you can still call them when Audio/Video Calls is enabled.",
     ],

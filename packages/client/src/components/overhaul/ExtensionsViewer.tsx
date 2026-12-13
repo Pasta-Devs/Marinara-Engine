@@ -200,10 +200,10 @@ export function OvExtensionsViewer() {
       title: localize("Third-party imports are off"),
       message: policy?.externalExtensionsEnvEnabled
         ? localize(
-            "Extensions written by other people stay locked until you allow them. Turn on Allow third-party extension imports in Settings > Advanced > Security, then come back here to import.",
+            "Extensions written by other people stay locked until you allow them. Turn on Allow third-party extension imports in Settings › Advanced › Security, then come back here to import.",
           )
         : localize(
-            "Extensions written by other people stay locked until you allow them, in two steps. First, on the computer that runs Marinara, set ENABLE_EXTERNAL_EXTENSIONS=true in the .env file and restart Marinara. Then turn on Allow third-party extension imports in Settings > Advanced > Security.",
+            "Extensions written by other people stay locked until you allow them, in two steps. First, on the computer that runs Marinara, set ENABLE_EXTERNAL_EXTENSIONS=true in the .env file and restart Marinara. Then turn on Allow third-party extension imports in Settings › Advanced › Security.",
           ),
       confirmLabel: localize("Open Security settings"),
     });
@@ -232,7 +232,7 @@ export function OvExtensionsViewer() {
   const loadError =
     error instanceof ApiError && error.status === 403
       ? localize(
-          "Managing extensions needs this computer, or the admin secret saved under Settings > Advanced > Security.",
+          "Managing extensions needs this computer, or the admin secret saved under Settings › Advanced › Security.",
         )
       : error
         ? localize("Extensions could not be loaded.")

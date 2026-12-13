@@ -232,7 +232,7 @@ export function ThemeImportPreview({
       case "a11y":
         return t(
           "theming.import.issue.a11y",
-          "It tries to change your accessibility settings ({{what}}). Your choices in Appearance > Accessibility still win.",
+          "It tries to change your accessibility settings ({{what}}). Your choices in Appearance › Accessibility still win.",
           { what: issue.what.join(", ") },
         );
       case "has-html":

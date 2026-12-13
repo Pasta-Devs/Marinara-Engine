@@ -1058,7 +1058,7 @@ export function formatGameSetupShareText(source: GameSetupShareSource): string {
   const sections = buildGameSetupSummarySections(source);
   return [
     `${source.gameName} - Marinara Game Mode Setup`,
-    "Recreate this from Game > New Game. Local characters, personas, lorebooks, and connections are named but not included.",
+    "Recreate this from Game › New Game. Local characters, personas, lorebooks, and connections are named but not included.",
     "",
     ...sections.flatMap((section) => [section.title, ...section.rows.map((row) => `${row.label}: ${row.value}`), ""]),
   ]
