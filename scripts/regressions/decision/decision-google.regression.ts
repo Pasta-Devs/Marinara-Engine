@@ -8,7 +8,8 @@
  * a stand-in on 127.0.0.1 answers instead.
  */
 import assert from "node:assert/strict";
-import { createServer, type IncomingHttpHeaders } from "node:http";
+import type { IncomingHttpHeaders } from "node:http";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 import {
   resolveDecisionConnection,
   type DecisionConnectionRow,
@@ -17,10 +18,8 @@ import { askNoulQuestions } from "../../../packages/server/src/services/decision
 import { normalizeModelsResponse } from "../../../packages/server/src/routes/connections.routes.js";
 
 const requests: Array<{ path: string; headers: IncomingHttpHeaders; body: Record<string, unknown> }> = [];
-const server = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString() || "{}") as Record<string, unknown>;
+const server = await startFakeProvider((req, res, raw) => {
+  const body = JSON.parse(raw || "{}") as Record<string, unknown>;
   requests.push({ path: req.url ?? "", headers: req.headers, body });
   if (req.method !== "POST" || req.url !== "/v1beta/decisions" || "state" in body) {
     res.writeHead(400, { "content-type": "text/plain" });
@@ -54,10 +53,7 @@ const server = createServer(async (req, res) => {
     }),
   );
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert.ok(address && typeof address !== "string");
-const origin = `http://127.0.0.1:${address.port}`;
+const origin = server.origin;
 
 const row = (fields: Partial<DecisionConnectionRow>): DecisionConnectionRow => ({
   id: "gemini-decision",
@@ -177,5 +173,5 @@ try {
 
   console.log("decision-google: ok");
 } finally {
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  await server.close();
 }

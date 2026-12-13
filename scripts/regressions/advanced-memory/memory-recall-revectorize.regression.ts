@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { logger } from "../../../packages/server/src/lib/logger.js";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import type { AddressInfo } from "node:net";
 import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 import { eq } from "../../../packages/server/src/db/file-query.js";
 import { createFileNativeDB } from "../../../packages/server/src/db/file-backed-store.js";
 import { chats, memoryChunks, messages } from "../../../packages/server/src/db/schema/index.js";
@@ -437,10 +436,8 @@ try {
   // works from the first reply. The chunker then carries on after the last imported chunk.
   let embedderWorks = true;
   let failedEmbeddings = 0;
-  const embedder = createServer(async (request, response) => {
-    const body: Buffer[] = [];
-    for await (const part of request) body.push(Buffer.from(part));
-    const input = JSON.parse(Buffer.concat(body).toString()).input as string[];
+  const embedder = await startFakeProvider((_request, response, raw) => {
+    const input = JSON.parse(raw).input as string[];
     if (!embedderWorks) failedEmbeddings++;
     response.setHeader("content-type", "application/json");
     response.end(
@@ -451,7 +448,6 @@ try {
       }),
     );
   });
-  await new Promise<void>((resolve) => embedder.listen(0, "127.0.0.1", resolve));
   const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
   const app = requireServer("fastify")();
   try {
@@ -459,7 +455,7 @@ try {
       ...connectionDefaults,
       name: "Default with embeddings",
       provider: "custom",
-      baseUrl: `http://127.0.0.1:${(embedder.address() as AddressInfo).port}/v1`,
+      baseUrl: `${embedder.origin}/v1`,
       isDefault: true,
       useForRandom: false,
       embeddingModel: "fixture",
@@ -657,7 +653,7 @@ try {
     );
   } finally {
     await app.close();
-    await new Promise<void>((resolve) => embedder.close(() => resolve()));
+    await embedder.close();
   }
 } finally {
   await db._fileStore.close();

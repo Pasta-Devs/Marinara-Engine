@@ -7,10 +7,10 @@
  * which is what the report ran into; the chat-model source gets real answers.
  */
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 import type { TFunction } from "i18next";
 import {
   createConnectionSchema,
@@ -63,10 +63,7 @@ assert.equal(defaultDecisionStateTokens("openai_compatible"), 3500);
 const requests: Array<{ path: string; authorization?: string; body?: Record<string, unknown> }> = [];
 let inFlight = 0;
 let mostInFlight = 0;
-const server = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  const raw = Buffer.concat(chunks).toString();
+const server = await startFakeProvider(async (req, res, raw) => {
   if (req.method !== "POST" || req.url !== "/v1/chat/completions") {
     requests.push({ path: req.url ?? "" });
     res.writeHead(404, { "content-type": "text/plain" });
@@ -105,10 +102,7 @@ const server = createServer(async (req, res) => {
     }),
   );
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert.ok(address && typeof address !== "string");
-const origin = `http://127.0.0.1:${address.port}`;
+const origin = server.origin;
 
 const directory = mkdtempSync(join(tmpdir(), "marinara-decision-chat-connection-"));
 const previousDirectory = process.env.FILE_STORAGE_DIR;
@@ -171,12 +165,16 @@ try {
   assert.equal(chatConnection.maxStateTokens, 3500);
 
   // A Decision Model follows its owning Connection when the account address changes.
-  const account = await (await import("../../../packages/server/src/services/storage/connection-accounts.storage.js")).createConnectionAccountsStorage(db).create({
-    name: "Local chat account",
-    provider: "custom",
-    baseUrl: `${origin}/v1`,
-    apiKey: "sk-account",
-  });
+  const account = await (
+    await import("../../../packages/server/src/services/storage/connection-accounts.storage.js")
+  )
+    .createConnectionAccountsStorage(db)
+    .create({
+      name: "Local chat account",
+      provider: "custom",
+      baseUrl: `${origin}/v1`,
+      apiKey: "sk-account",
+    });
   const linkedDecision = await storage.create(
     createConnectionSchema.parse({
       name: "Linked decisions",
@@ -188,7 +186,11 @@ try {
     }),
   );
   assert.equal((await resolveRow(linkedDecision!.id)).connection!.endpoint, `${origin}/v1/chat/completions`);
-  await (await import("../../../packages/server/src/services/storage/connection-accounts.storage.js")).createConnectionAccountsStorage(db).update(account.id, { baseUrl: `${origin}/moved/v1` });
+  await (
+    await import("../../../packages/server/src/services/storage/connection-accounts.storage.js")
+  )
+    .createConnectionAccountsStorage(db)
+    .update(account.id, { baseUrl: `${origin}/moved/v1` });
   assert.equal((await storage.getById(linkedDecision!.id))!.baseUrl, `${origin}/moved/v1`);
   assert.equal(
     (await resolveRow(linkedDecision!.id)).connection!.endpoint,
@@ -354,8 +356,7 @@ try {
   assert.equal(lan.error, "private_address", "a private address needs PROVIDER_LOCAL_URLS_ENABLED");
   assert.equal(requests.length, 0);
 } finally {
-  server.closeAllConnections();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  await server.close();
   await app.close();
   await db._fileStore.close();
   if (previousDirectory === undefined) delete process.env.FILE_STORAGE_DIR;

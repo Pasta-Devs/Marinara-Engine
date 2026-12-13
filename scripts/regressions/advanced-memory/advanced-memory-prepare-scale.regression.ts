@@ -1,23 +1,17 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // #7702: preparing a reply checked every stored memory against a fresh scan of the whole chat, so at 800 scenes
 // it took seconds before the first token. Each message's details are now read a fixed number of times per reply,
 // however many scenes the archive holds.
-const directory = mkdtempSync(join(tmpdir(), "marinara-prepare-scale-"));
-process.env.DATA_DIR = directory;
-process.env.FILE_STORAGE_DIR = join(directory, "storage");
+const store = makeTempStore("prepare-scale");
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = "silent";
 process.env.MARINARA_LITE = "true";
 
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw);
   response.setHeader("content-type", "application/json");
   if (request.url === "/v1/systemone") {
     const answers = Object.fromEntries(
@@ -47,7 +41,8 @@ const provider = createServer(async (request, response) => {
 
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAdvancedMemoryService } = await import("../../../packages/server/src/services/advanced-memory.js");
 const db = await createFileNativeDB();
 const chats = createChatsStorage(db);
@@ -55,10 +50,7 @@ const connections = createConnectionsStorage(db);
 const memory = createAdvancedMemoryService(db);
 
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert(address && typeof address === "object");
-  const base = `http://127.0.0.1:${address.port}`;
+  const base = provider.origin;
   const helper = await connections.create({
     name: "Summary helper",
     provider: "custom",
@@ -201,6 +193,6 @@ try {
   assert.equal(visitParses[1], 2, "the least recently read chat's extras are evicted once a fifth chat is read");
   console.log("advanced memory prepare scale regression passed");
 } finally {
-  provider.close();
-  rmSync(directory, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }
