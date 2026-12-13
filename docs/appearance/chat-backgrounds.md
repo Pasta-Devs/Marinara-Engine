@@ -70,7 +70,7 @@ The **Find by picture** line under the toolbar shows how many pictures are read 
 
 - **Read new pictures automatically** (the default) reads every picture not read yet once something needs them. **Read pictures only when I ask** reads nothing on its own.
 - **Read all now** reads every picture not read yet. To read some of them, open a folder's **⋯** menu and choose **Read pictures in this folder**, or a picture's **⋯** menu and choose **Read this picture now**.
-- **Pause** stops after the picture being read. Nothing more is read until you choose **Read all now** or read a folder or picture.
+- **Pause** stops after the picture being read: the line reads "pausing after this picture" until it is done, then "paused". **Resume** goes on with the rest. Reading a folder or a picture from its **⋯** menu also goes on.
 
 While pictures are read, the top bar shows **Working**. Click it to see what is running and with which model. The same list shows other work the Engine does on its own; see [Finding your way around](../home/welcome.md#finding-your-way-around). It goes away when nothing runs.
 

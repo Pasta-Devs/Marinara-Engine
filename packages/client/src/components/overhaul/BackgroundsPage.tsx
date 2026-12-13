@@ -648,7 +648,12 @@ export function BackgroundsPage() {
           <span className="ov-bgread__text">
             <strong>{t("library.backgrounds.findByPicture")}</strong>{" "}
             {t("library.backgrounds.picturesReadShort", { read: pictureStatus.read, total: pictureStatus.total })}
-            {pictureStatus.reading ? (
+            {pictureStatus.reading && pictureStatus.paused ? (
+              <>
+                {" · "}
+                {t("library.backgrounds.pausingAfterThis")}
+              </>
+            ) : pictureStatus.reading ? (
               <>
                 {" · "}
                 {t("library.backgrounds.readingNow")}
@@ -671,13 +676,18 @@ export function BackgroundsPage() {
                 { value: "ask", label: t("library.backgrounds.readWhenAsked") },
               ]}
             />
-            {pictureStatus.reading ? (
+            {pictureStatus.reading && pictureStatus.paused ? (
+              // The picture being read is finished first; until then the button says so instead of doing nothing.
+              <button type="button" className="ov-btn" disabled>
+                {t("library.backgrounds.pausing")}
+              </button>
+            ) : pictureStatus.reading ? (
               <button type="button" className="ov-btn" onClick={() => void pictureReading.pause()}>
                 {t("ui.backgroundWork.pause")}
               </button>
             ) : pictureStatus.unread.length > 0 ? (
               <button type="button" className="ov-btn" onClick={() => void pictureReading.read(null)}>
-                {t("library.backgrounds.readAllPictures")}
+                {t(pictureStatus.paused ? "library.backgrounds.resumeReading" : "library.backgrounds.readAllPictures")}
               </button>
             ) : null}
           </span>
