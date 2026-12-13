@@ -30,6 +30,7 @@ import { fetchGrokCliModels } from "../llm/providers/grok-subscription.provider.
 import { fetchAtlasCloudModels } from "../media/atlas-cloud.js";
 import type { createConnectionsStorage } from "../storage/connections.storage.js";
 import { fetchNanoGptVideoModels } from "../video/video-generation.js";
+import { isNanoGptBaseUrl } from "../../utils/nano-gpt-host.js";
 import { normalizeModelsResponse } from "./model-catalog.js";
 import {
   DEFAULT_ATLAS_CLOUD_VIDEO_BASE_URL,
@@ -154,20 +155,6 @@ function knownNovelAiImageModels() {
   return MODEL_LISTS.image_generation
     .filter((model) => model.id.startsWith("nai-"))
     .map((model) => ({ id: model.id, name: model.name }));
-}
-
-/**
- * NanoGPT's own host, read from the URL the request is sent to, so a path or a lookalike host such as
- * `https://nano-gpt.com.example/` cannot select NanoGPT's image list. A base URL that does not parse never reaches
- * NanoGPT either, so it does not match.
- */
-function isNanoGptBaseUrl(baseUrl: string): boolean {
-  try {
-    const hostname = new URL(baseUrl).hostname.toLowerCase().replace(/\.$/, "");
-    return hostname === "nano-gpt.com" || hostname.endsWith(".nano-gpt.com");
-  } catch {
-    return false;
-  }
 }
 
 /**

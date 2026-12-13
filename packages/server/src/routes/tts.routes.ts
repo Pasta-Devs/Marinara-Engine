@@ -65,6 +65,7 @@ import { withAlwaysOnThinkingHeadroom } from "../services/generation/agent-gener
 import { AudioGenerationConfigurationError, generateAudioAsset } from "../services/audio/generative-audio.service.js";
 import { findLibraryAsset } from "../services/game/asset-meaning-match.service.js";
 import { pcm16ToWav } from "../utils/wav.js";
+import { isNanoGptBaseUrl } from "../utils/nano-gpt-host.js";
 
 // OpenAI built-in voices used as fallback when the provider has no /audio/voices endpoint
 const OPENAI_FALLBACK_VOICES = ["alloy", "ash", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer"];
@@ -778,15 +779,6 @@ function allowLocalTtsUrl(cfg: TTSConfig) {
 
 function elevenLabsApiRoot(baseUrl: string) {
   return baseUrl.replace(/\/v\d+$/, "");
-}
-
-function isNanoGptBaseUrl(baseUrl: string) {
-  try {
-    const hostname = new URL(baseUrl).hostname.toLowerCase();
-    return hostname === "nano-gpt.com" || hostname.endsWith(".nano-gpt.com");
-  } catch {
-    return baseUrl.toLowerCase().includes("nano-gpt.com");
-  }
 }
 
 function nanoGptApiRoot(baseUrl: string) {
