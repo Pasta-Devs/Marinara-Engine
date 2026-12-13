@@ -87,7 +87,7 @@ import {
   MIN_ECHO_CHAMBER_MESSAGE_DELAY_SECONDS,
   normalizeEchoChamberMessageDelaySeconds,
 } from "../../lib/echo-chamber-queue";
-import { HelpTooltip } from "../ui/HelpTooltip";
+import { FieldGroup } from "../ui/FieldGroup";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { CommandCenterSegmentedChoice } from "../command-center/CommandCenterSegmentedChoice";
 import { PickerChevron, useFieldWindow } from "../ui/PickerField";
@@ -5734,62 +5734,6 @@ export function AgentEditor() {
 }
 
 // Shared Components
-
-function FieldGroup({
-  label,
-  icon,
-  help,
-  collapsible = false,
-  expanded = true,
-  onExpandedChange,
-  summary,
-  children,
-}: {
-  label: string;
-  icon?: React.ReactNode;
-  help?: string;
-  collapsible?: boolean;
-  expanded?: boolean;
-  onExpandedChange?: (expanded: boolean) => void;
-  summary?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  const contentVisible = !collapsible || expanded;
-  return (
-    <div className="mari-editor-panel min-w-0 max-w-full space-y-2 overflow-hidden p-3">
-      <div className="flex items-center gap-1.5">
-        {collapsible ? (
-          <button
-            type="button"
-            onClick={() => onExpandedChange?.(!expanded)}
-            className="flex min-w-0 flex-1 items-center gap-1.5 rounded-lg py-1 text-left transition-colors hover:text-[var(--foreground)]"
-            aria-expanded={expanded}
-          >
-            {icon}
-            <h3 className="min-w-0 truncate text-xs font-semibold text-[var(--foreground)]">{label}</h3>
-            {summary && (
-              <span className="ml-auto rounded-full bg-[var(--secondary)] px-2 py-0.5 text-[0.625rem] text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
-                {summary}
-              </span>
-            )}
-            {expanded ? (
-              <ChevronUp size="0.8125rem" className="shrink-0 text-[var(--muted-foreground)]" />
-            ) : (
-              <ChevronDown size="0.8125rem" className="shrink-0 text-[var(--muted-foreground)]" />
-            )}
-          </button>
-        ) : (
-          <>
-            {icon}
-            <h3 className="min-w-0 truncate text-xs font-semibold text-[var(--foreground)]">{label}</h3>
-          </>
-        )}
-        {help && <HelpTooltip text={help} />}
-      </div>
-      {contentVisible && children}
-    </div>
-  );
-}
 
 function EditorSwitchRow({
   label,
