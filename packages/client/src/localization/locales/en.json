@@ -8838,7 +8838,7 @@
   "roleplay.commands.video.description": "Let characters request a short video clip for a key moment, within the Video Run Interval.",
   "roleplay.commands.video.label": "Video clips",
   "roleplay.commands.whisper.audience": "Who can whisper",
-  "roleplay.commands.whisper.description": "Hide part of a message from everyone but one character (and the narrator). Good for secrets, visions, and asides. Type it yourself as [whisper: character=\"name\" text=\"...\"]. The text can span several lines and keep its quotes, like text=\"\"I love you.\"\". Your persona can receive whispers too.",
+  "roleplay.commands.whisper.description": "Hide part of a message from everyone but one character (and the narrator). Good for secrets, visions, and asides. Type it yourself as [whisper: character=\"name\" text=\"...\"]. The text can span several lines, like text=\"I love you.\". Your persona can receive whispers too.",
   "roleplay.commands.whisper.edit": "Edit whisper",
   "roleplay.commands.whisper.emptyRemoves": "Leave this empty and save to remove the whisper.",
   "roleplay.commands.whisper.hide": "Hide the secret",
