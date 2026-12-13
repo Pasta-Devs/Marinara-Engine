@@ -28,12 +28,9 @@ export const HELPERS = [
     use: {
       client: "isJsonRecord from @marinara-engine/shared",
       server: `isRecord from ${LARGE_JSON}`,
-      shared: "isJsonRecord from features/folder-packages/manifest-package.ts",
+      shared: "isJsonRecord from utils/json-record.ts",
     },
-    originals: [
-      "packages/server/src/utils/large-json.ts",
-      "packages/shared/src/features/folder-packages/manifest-package.ts",
-    ],
+    originals: ["packages/server/src/utils/large-json.ts", "packages/shared/src/utils/json-record.ts"],
     // `value` is an object and not null or an array, and nothing else is checked.
     matches: ({ params, body }) => {
       const conjuncts = returned(body)?.split("&&") ?? [];

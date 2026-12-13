@@ -38,6 +38,15 @@ import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../../ui/neutral-surfa
 import { SettingsSwitch } from "../../panels/settings/SettingControls";
 import { ChatImageLightbox } from "../ChatImageLightbox";
 import type { GalleryLink, PictureUse } from "./composer-attachments";
+import {
+  COMPOSER_FORM_CHIP as CHIP,
+  COMPOSER_FORM_CHIP_OFF as CHIP_OFF,
+  COMPOSER_FORM_CHIP_ON as CHIP_ON,
+  COMPOSER_FORM_ERROR as ERROR,
+  COMPOSER_FORM_FIELD as FIELD,
+  COMPOSER_FORM_HINT as HINT,
+  COMPOSER_FORM_LABEL as LABEL,
+} from "./ComposerCommandForm";
 import type { FormCharacter } from "./composer-command-forms";
 import type { ComposerMenuMode } from "./composer-menu-commands";
 import { NARROW_TOUCH_PHONE_QUERY } from "../../../hooks/use-match-media";
@@ -45,17 +54,6 @@ import { NARROW_TOUCH_PHONE_QUERY } from "../../../hooks/use-match-media";
 export type ComposerPictureShape = "wide" | "square" | "tall";
 const SHAPES: readonly ComposerPictureShape[] = ["square", "wide", "tall"];
 const PICTURE_USES: readonly PictureUse[] = ["sent", "reference"];
-
-// ComposerCommandForm's field styles.
-const LABEL = "mb-1.5 block text-xs font-medium text-[var(--foreground)]";
-const FIELD = "mari-chrome-field min-h-10 w-full rounded-lg px-3 py-2 text-xs max-sm:text-base";
-const HINT = "mt-1 text-[0.6875rem] leading-snug text-[var(--muted-foreground)] max-sm:text-[13px]";
-const ERROR = "mt-1 text-[0.6875rem] leading-snug text-[var(--marinara-app-accent-static)] max-sm:text-[13px]";
-const CHIP =
-  "rounded-md px-2.5 py-1.5 text-[0.6875rem] font-semibold ring-1 ring-[var(--border)] transition-colors max-sm:min-h-11 max-sm:text-[13px]";
-const CHIP_ON = "bg-[var(--primary)] text-[var(--primary-foreground)]";
-const CHIP_OFF =
-  "bg-[var(--background)] text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]";
 
 const NO_CHARACTERS: readonly FormCharacter[] = [];
 

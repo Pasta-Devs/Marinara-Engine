@@ -37,11 +37,12 @@ const FRAME_CONTROLS: Array<{ key: SpriteFrameAdjustmentKey; label: string }> = 
 const MAX_SINGLE_EDGE_CROP = 80;
 const MAX_PAIR_CROP = 90;
 
-function percentToPixels(size: number, value: number): number {
+export function percentToPixels(size: number, value: number): number {
   return Math.round((size * value) / 100);
 }
 
-function clampPercent(value: number): number {
+/** A crop or gap in percent, held to 0–80; 0 for a value that is not a number. The sheet slicer uses it too. */
+export function clampPercent(value: number): number {
   return Math.max(0, Math.min(MAX_SINGLE_EDGE_CROP, Number.isFinite(value) ? value : 0));
 }
 

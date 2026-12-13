@@ -1,4 +1,5 @@
 import {
+  isJsonRecord,
   PERSONAL_EXTENSION_DICE_LIMITS,
   PERSONAL_EXTENSION_UI_LIMITS,
   isKeptDice,
@@ -53,10 +54,6 @@ const pending = new Map<string, PendingDiceRequest>();
 let formats: HostDiceFormat[] = [];
 let nextRequest = 0;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
 function boundedText(value: unknown, maxLength: number) {
   if (typeof value !== "string") return null;
   const text = value.trim();
@@ -73,7 +70,7 @@ function optionalText(value: unknown, maxLength: number) {
 }
 
 function normalizeFormat(value: unknown): PersonalExtensionDiceFormatDescriptor | null {
-  if (!isRecord(value)) return null;
+  if (!isJsonRecord(value)) return null;
   const id = boundedText(value.id, PERSONAL_EXTENSION_UI_LIMITS.idLength);
   const label = boundedText(value.label, PERSONAL_EXTENSION_UI_LIMITS.labelLength);
   if (!id || !FORMAT_ID_PATTERN.test(id) || !label) return null;

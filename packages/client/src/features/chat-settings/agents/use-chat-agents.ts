@@ -7,6 +7,7 @@ import { toastError } from "../../../lib/error-text";
 import { type CastCharacter } from "../sections/cast-shared";
 import { type ChatConnectionOption } from "../sections/ConnectionSection";
 import {
+  isJsonRecord,
   AVATAR_AGENT_IDS,
   BUILT_IN_AGENTS,
   estimateTextTokens,
@@ -96,7 +97,6 @@ import {
   type MusicProvider,
 } from "../../../components/chat/AgentAddSetupFields";
 import { CHAT_RESOURCE_AGENT_SETUP_EVENT, takePendingChatAgentSetupIds } from "../../../lib/chat-resource-drag";
-import { isRecord } from "../lib/is-record";
 import { type KnowledgeAgentType, normalizeKnowledgeAgentSourceSettings } from "./knowledge-agent-settings";
 import {
   buildAgentAddPreview,
@@ -1108,7 +1108,7 @@ export function useChatAgents({
   );
   const updateKnowledgeAgentSourceSettings = useCallback(
     (agentType: KnowledgeAgentType, patch: Partial<KnowledgeAgentSourceSettings>) => {
-      const currentSources = isRecord(metadata.knowledgeAgentSources) ? metadata.knowledgeAgentSources : {};
+      const currentSources = isJsonRecord(metadata.knowledgeAgentSources) ? metadata.knowledgeAgentSources : {};
       const nextEntry: KnowledgeAgentSourceSettings = {
         ...getKnowledgeAgentSourceSettings(agentType),
         ...patch,

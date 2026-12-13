@@ -213,13 +213,7 @@ export function createPackageDocumentationReader(deps: DocumentationDependencies
       const heading =
         reference?.heading ??
         (legacyFragment
-          ? listMarkdownHeadings(content).find(
-              (text) =>
-                text
-                  .toLowerCase()
-                  .replace(/[^\p{L}\p{N}_\-\s]/gu, "")
-                  .replace(/\s/gu, "-") === legacyFragment,
-            )
+          ? listMarkdownHeadings(content).find((text) => headingSlug(text) === legacyFragment)
           : undefined);
       if (legacyFragment && !heading) throw new Error("Legacy heading not found");
       if (heading) {

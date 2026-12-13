@@ -578,10 +578,6 @@ export function registerFileTableMetadata(candidate: AnyFileTable, name: string,
   SHARDED_TABLE_SET.add(name);
 }
 
-export function isRowRecord(value: unknown): value is Row {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
 function defaultForColumn(column: ColumnMeta) {
   if (column.hasDefault) return typeof column.defaultValue === "function" ? column.defaultValue() : column.defaultValue;
   return null;

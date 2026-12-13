@@ -19,6 +19,7 @@ import { CharacterSelect } from "../characters/CharacterSelect";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import {
+  isJsonRecord,
   applyRegexScriptReplacement,
   type RegexTrimScope,
   formatTextQuotes,
@@ -105,10 +106,6 @@ function resolveLiveTestMacros(value: string, context: MacroContext): string {
   return resolveMacros(value, context, { trimResult: false });
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function parseStringArray(value: unknown): string[] {
   if (Array.isArray(value)) return value.filter((entry): entry is string => typeof entry === "string" && entry !== "");
   if (typeof value !== "string") return [];
@@ -120,7 +117,7 @@ function parseStringArray(value: unknown): string[] {
 }
 
 function formatValidationIssue(issue: unknown): string | null {
-  if (!isRecord(issue)) return null;
+  if (!isJsonRecord(issue)) return null;
   const message = typeof issue.message === "string" ? issue.message : null;
   if (!message) return null;
   const path = Array.isArray(issue.path)
@@ -132,7 +129,7 @@ function formatValidationIssue(issue: unknown): string | null {
 }
 
 function describeRegexEditorError(error: unknown): string {
-  if (error instanceof ApiError && isRecord(error.payload)) {
+  if (error instanceof ApiError && isJsonRecord(error.payload)) {
     const details = error.payload.details ?? error.payload.issues;
     if (Array.isArray(details)) {
       const messages = details.map(formatValidationIssue).filter((message): message is string => !!message);

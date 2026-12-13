@@ -18,6 +18,7 @@ import {
 import { excludeInventoryTrackerCarriedDuplicates } from "./inventory-tracker-rows.js";
 import { isTrackerRowsUpdate, personaStatComparableName, resolveTrackerRowsUpdate } from "./tracker-updates.js";
 import { normalizeTextForMatch } from "./text-matching.js";
+import { isJsonRecord } from "./json-record.js";
 
 type WorldTrackerField = "date" | "time" | "location" | "weather" | "temperature";
 type TextCharacterField = "emoji" | "name" | "mood" | "appearance" | "outfit" | "thoughts";
@@ -39,10 +40,6 @@ const PLAYER_STATS_FALLBACK: PlayerStats = {
   activeQuests: [],
   status: "",
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 function encodeSegment(value: string | number | null | undefined) {
   const text = String(value ?? "").trim();
@@ -82,7 +79,7 @@ function replaceLockKey(locks: TrackerFieldLocks, legacyKey: string, stableKey: 
 }
 
 export function normalizeTrackerFieldLocks(value: unknown): TrackerFieldLocks {
-  if (!isRecord(value)) return {};
+  if (!isJsonRecord(value)) return {};
   const locks: TrackerFieldLocks = {};
   for (const [key, enabled] of Object.entries(value)) {
     if (!key || enabled !== true) continue;
@@ -92,7 +89,7 @@ export function normalizeTrackerFieldLocks(value: unknown): TrackerFieldLocks {
 }
 
 export function normalizeTrackerHiddenFields(value: unknown): TrackerHiddenFields {
-  if (!isRecord(value)) return {};
+  if (!isJsonRecord(value)) return {};
   const hiddenFields: TrackerHiddenFields = {};
   for (const [key, enabled] of Object.entries(value)) {
     if (!key || enabled !== true) continue;
@@ -1218,7 +1215,7 @@ export function applyTrackerFieldLocksToGameStatePatch<T extends Record<string, 
     }
   }
 
-  if (isRecord(next.playerStats)) {
+  if (isJsonRecord(next.playerStats)) {
     const currentPlayerStats = getPlayerStats(currentState);
     const playerStatsPatch = { ...next.playerStats } as Partial<PlayerStats>;
     if ("status" in playerStatsPatch && isTrackerFieldLocked(locks, personaStatusTrackerLockKey())) {
