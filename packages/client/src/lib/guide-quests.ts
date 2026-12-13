@@ -488,7 +488,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "Use an alternate field in selected chats",
       "",
       'One card, a different description, backstory or look in chosen chats (a "Young" version, an AU). Better than copying the card, because fixes to the original reach every chat.',
-      "Add an alternate backstory and use it in one chat.",
+      "Add an alternate backstory and use it in one chat. No Backstory yet? Click + Backstory at the end of the Card section first.",
       panel("characters"),
     ],
     [
@@ -740,7 +740,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "chats/messages.md",
       "Hide a message from the AI",
       "",
-      "In a Roleplay group, Hide from AI lets you pick which characters can't see a message (a crossed-eye marker). /hide does ranges.",
+      "In a Roleplay group, the item reads Choose who to hide this from: pick which characters can't see a message (a crossed-eye marker). /hide does ranges.",
       "Hide one message from one character.",
     ],
     [
