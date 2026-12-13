@@ -2,8 +2,7 @@
 //
 // Marinara stores user data as JSON table snapshots under DATA_DIR/storage.
 // This in-memory table store persists dirty tables back to those files.
-import { sleep } from "../utils/sleep.js";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { chmod, copyFile, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { sha256Hex } from "../utils/sha256.js";
@@ -67,30 +66,11 @@ import {
   type QuarantinedStorageTable,
 } from "../platform/durable-file.js";
 import {
-  CURRENT_BOOT_ID,
-  CURRENT_HOST_ID,
-  CURRENT_HOSTNAME,
-  CURRENT_PID_NAMESPACE,
-  invalidWriterLeaseError,
-  isTermuxPrivateHomeStorage,
-  parseWriterLease,
-  pidDefinitelyExited,
-  pidWasReused,
-  probeWriterLeaseLiveness,
-  startWriterLeaseLiveness,
-  stopWriterLeaseLiveness,
+  acquireWriterLease,
+  releaseWriterLease,
   StorageWriterLeaseError,
-  WRITER_LEASE_RETRY_DELAY_MS,
-  writerLeaseBelongsToCurrentHost,
-  writerLeaseBootIdsMatch,
-  writerLeaseOwnerPath,
-  writerLeasePath,
-  WriterLeasePendingError,
-  writerLeaseStorageIsMachineLocal,
-  writerLeaseWindowsStorageIsMachineLocal,
-  writerLeaseWrittenByWindowsHere,
   type ActiveStorageWriterLease,
-  type StorageWriterLeaseRecord,
+  type WriterLeaseTestHooks,
 } from "../platform/writer-lease.js";
 
 // The durable-file and writer-lease code lives in platform/ (#10605); these names stay importable from here.
@@ -324,7 +304,7 @@ export type FileNativeDB = {
   _fileStore: FileNativeStoreController;
 };
 
-export type FileNativeStoreTestHooks = {
+export type FileNativeStoreTestHooks = WriterLeaseTestHooks & {
   beforeTableWrite?: (table: string, serializedRows: string) => Promise<void> | void;
   /**
    * Called instead of a disk write when a flush finds the serialized content
@@ -332,23 +312,6 @@ export type FileNativeStoreTestHooks = {
    * `beforeTableWrite` still runs first, so failure-injection hooks keep firing.
    */
   onTableWriteSkipped?: (table: string) => void;
-  writerLeaseScopeId?: string;
-  writerLeaseBootId?: string;
-  /** Overrides this process's machine ID hash; null simulates a failed probe (#7801). */
-  writerLeaseHostId?: string | null;
-  /**
-   * Overrides the filesystem check behind writerLeaseStorageIsMachineLocal (#5744). When set, that
-   * proof also replaces the Windows proof on win32.
-   */
-  writerLeaseStorageIsMachineLocal?: boolean;
-  /** Overrides the platform whose storage proof applies; "win32" selects the Windows proof (#7801). */
-  writerLeasePlatform?: NodeJS.Platform;
-  /** Overrides fs.realpathSync.native in the Windows storage proof (#7801). */
-  writerLeaseRealpath?: (path: string) => string;
-  /** Overrides the Windows drive type probe; null simulates a failed or timed-out probe (#7801). */
-  writerLeaseDriveType?: (driveRoot: string) => string | null;
-  /** Overrides the PID namespace recorded in and compared against the lease (#5744). */
-  writerLeasePidNamespace?: string;
   /**
    * Regression seam (#5631): runs after a plain (non-transaction) write has
    * cleared the write gate, before its mutation applies. Lets a regression
@@ -2091,235 +2054,11 @@ class FileTableStore {
   }
 
   private async acquireWriterLease() {
-    const path = writerLeasePath(this.rootDir);
-    const writerBootId = this.testHooks?.writerLeaseBootId ?? CURRENT_BOOT_ID;
-    // Container PID reuse and Android's restricted process visibility can
-    // make PID ownership uncertain. Reuse the kernel-owned socket proof,
-    // scoped to this boot; Termux enables it only for its app-private HOME.
-    const useLiveness =
-      (process.platform === "linux" && process.env.MARINARA_DOCKER === "true") ||
-      isTermuxPrivateHomeStorage(this.rootDir);
-    const writerScopeId =
-      this.testHooks?.writerLeaseScopeId ??
-      (useLiveness && writerBootId ? sha256Hex(`marinara-writer-lease-boot\n${writerBootId}`) : null);
-    const writerPidNamespace = this.testHooks?.writerLeasePidNamespace ?? CURRENT_PID_NAMESPACE;
-    const writerHostId =
-      this.testHooks?.writerLeaseHostId !== undefined ? this.testHooks.writerLeaseHostId : CURRENT_HOST_ID;
-    const writerPlatform = this.testHooks?.writerLeasePlatform ?? process.platform;
-    for (let attempt = 0; attempt < 10; attempt++) {
-      const token = crypto.randomUUID();
-      let created = false;
-      try {
-        mkdirSync(path, { mode: PRIVATE_DIRECTORY_MODE });
-        created = true;
-      } catch (err) {
-        if ((err as NodeJS.ErrnoException).code !== "EEXIST") {
-          throw new StorageWriterLeaseError(`Could not acquire the storage writer lease at ${path}.`, {
-            cause: err,
-          });
-        }
-      }
-
-      if (created) {
-        const liveness = await startWriterLeaseLiveness(path, token, writerScopeId);
-        try {
-          const record: StorageWriterLeaseRecord = {
-            version: writerBootId ? 4 : liveness ? 3 : 2,
-            pid: process.pid,
-            hostId: writerHostId,
-            ...(liveness ? { scopeId: liveness.scopeId } : {}),
-            ...(writerBootId ? { bootId: writerBootId } : {}),
-            ...(writerPidNamespace ? { pidNamespace: writerPidNamespace } : {}),
-            hostname: CURRENT_HOSTNAME,
-            token,
-            acquiredAt: new Date().toISOString(),
-          };
-          writeFileSync(writerLeaseOwnerPath(path), JSON.stringify(record, null, 2), {
-            encoding: "utf8",
-            flag: "wx",
-            mode: PRIVATE_FILE_MODE,
-          });
-          this.writerLease = { path, token, liveness };
-          return;
-        } catch (err) {
-          try {
-            await stopWriterLeaseLiveness(liveness).catch(() => undefined);
-          } finally {
-            rmSync(path, { recursive: true, force: true });
-          }
-          throw new StorageWriterLeaseError(`Could not acquire the storage writer lease at ${path}.`, {
-            cause: err,
-          });
-        }
-      }
-
-      let existing: ReturnType<typeof parseWriterLease>;
-      try {
-        existing = parseWriterLease(path);
-      } catch (err) {
-        if (err instanceof WriterLeasePendingError) {
-          if (attempt < 9) {
-            await sleep(WRITER_LEASE_RETRY_DELAY_MS);
-            continue;
-          }
-          throw invalidWriterLeaseError(path, err);
-        }
-        throw err;
-      }
-
-      let staleReason: "boot" | "liveness" | "pid" | "pid-reused" | null = null;
-      let pidOwner: ReturnType<typeof pidWasReused> = null;
-      // Same-host proof, in order of strength: the recorded machine ID matches
-      // ours; the storage is Termux's app-private HOME; or one side could not
-      // identify its machine (the writer left hostId null, #5744, or this
-      // process could not read its own ID, #7801) and the lease sits on
-      // storage only this machine can mount. A lease that names a machine
-      // other than our known one never qualifies for the storage-based proof.
-      // On Windows that storage is a Fixed drive, and the lease must come from
-      // a native Windows writer with our machine name (#7801).
-      let hostProof: "host-id" | "termux-home" | "local-storage" | "windows-local-storage" | null = null;
-      if (writerLeaseBelongsToCurrentHost(existing.record, writerHostId)) hostProof = "host-id";
-      else if (isTermuxPrivateHomeStorage(this.rootDir)) hostProof = "termux-home";
-      else if (existing.record.hostId === null || writerHostId === null) {
-        const storageIsMachineLocal = this.testHooks?.writerLeaseStorageIsMachineLocal;
-        if (writerPlatform === "win32" && storageIsMachineLocal === undefined) {
-          if (
-            writerLeaseWrittenByWindowsHere(existing.record) &&
-            writerLeaseWindowsStorageIsMachineLocal(
-              this.rootDir,
-              this.testHooks?.writerLeaseRealpath,
-              this.testHooks?.writerLeaseDriveType,
-            )
-          ) {
-            hostProof = "windows-local-storage";
-          }
-        } else if (storageIsMachineLocal ?? writerLeaseStorageIsMachineLocal(this.rootDir)) {
-          hostProof = "local-storage";
-        }
-      }
-      const sameHost = hostProof !== null;
-      // A machine-ID or Termux proof comes from a native process, so it shares
-      // our PID namespace. The storage-based proof also covers sibling
-      // containers on this host, whose PIDs are invisible to each other, so
-      // the PID checks below additionally require the lease to record our own
-      // namespace; older or foreign-namespace records rely on the boot and
-      // liveness proofs alone (#5744). Windows has no PID namespaces, and its
-      // storage proof accepts only native Windows writers, so there the PID
-      // checks apply directly (#7801).
-      const pidProofUsable =
-        hostProof !== "local-storage" ||
-        (writerPidNamespace !== null && existing.record.pidNamespace === writerPidNamespace);
-      if (
-        existing.record.version === 4 &&
-        sameHost &&
-        writerBootId &&
-        !writerLeaseBootIdsMatch(existing.record.bootId, writerBootId, writerPlatform)
-      ) {
-        staleReason = "boot";
-      } else if (existing.record.version === 3 || (existing.record.version === 4 && existing.record.scopeId)) {
-        // A socket refusal is proof only within the same host kernel. Shared
-        // network storage may expose the socket path to a different machine.
-        if (
-          writerScopeId &&
-          existing.record.scopeId === writerScopeId &&
-          (await probeWriterLeaseLiveness(path, existing.record.token)) === "stale"
-        ) {
-          staleReason = "liveness";
-        }
-      } else if (sameHost && pidProofUsable) {
-        if (pidDefinitelyExited(existing.record.pid)) staleReason = "pid";
-        // On the Windows storage proof a live PID keeps the lease even if it
-        // may have been reused (#7801), unless it now runs a different program.
-        else {
-          pidOwner = pidWasReused(existing.record, { programOnly: hostProof === "windows-local-storage" });
-          if (pidOwner) staleReason = "pid-reused";
-        }
-      }
-      if (!staleReason) {
-        throw new StorageWriterLeaseError(
-          `Another Marinara Engine process (PID ${existing.record.pid}, host ${existing.record.hostname}) may be using ${this.rootDir}. ` +
-            `Close it before retrying. If it no longer exists, verify every process is stopped and remove only ${path}.`,
-        );
-      }
-
-      const stalePath = `${path}.stale-${token}`;
-      try {
-        renameSync(path, stalePath);
-      } catch (err) {
-        if ((err as NodeJS.ErrnoException).code === "ENOENT") continue;
-        throw new StorageWriterLeaseError(`Could not safely reclaim the exited writer's lease at ${path}.`, {
-          cause: err,
-        });
-      }
-      let moved: ReturnType<typeof parseWriterLease>;
-      try {
-        moved = parseWriterLease(stalePath);
-      } catch (err) {
-        if (!existsSync(path)) renameSync(stalePath, path);
-        throw err;
-      }
-      if (moved.raw !== existing.raw || moved.record.token !== existing.record.token) {
-        if (!existsSync(path)) renameSync(stalePath, path);
-        throw new StorageWriterLeaseError(`The storage writer lease at ${path} changed during stale recovery.`);
-      }
-      rmSync(stalePath, { recursive: true });
-      logger.warn(
-        { previousPid: existing.record.pid, path, staleReason, pidOwner, hostProof },
-        staleReason === "boot"
-          ? "[file-storage] Reclaimed the writer lease after detecting that the previous owner belonged to an earlier boot."
-          : staleReason === "liveness"
-            ? "[file-storage] Reclaimed the writer lease after confirming the previous owner was no longer listening."
-            : pidOwner === "newer"
-              ? "[file-storage] Reclaimed the writer lease after confirming its recorded PID belongs to a newer process."
-              : pidOwner === "other-program"
-                ? "[file-storage] Reclaimed the writer lease after confirming its recorded PID now runs a different program."
-                : "[file-storage] Reclaimed the writer lease after confirming its same-host PID exited.",
-      );
-    }
-    throw new StorageWriterLeaseError(`The storage writer lease at ${path} changed repeatedly; retry startup.`);
+    this.writerLease = await acquireWriterLease(this.rootDir, this.testHooks);
   }
 
   private async releaseWriterLease() {
-    const active = this.writerLease;
-    if (!active) return;
-    await stopWriterLeaseLiveness(active.liveness);
-    if (!existsSync(active.path)) {
-      logger.warn({ path: active.path }, "[file-storage] The writer lease was already removed.");
-      this.writerLease = null;
-      return;
-    }
-    let current: ReturnType<typeof parseWriterLease>;
-    try {
-      current = parseWriterLease(active.path);
-    } catch (err) {
-      if (err instanceof WriterLeasePendingError) throw invalidWriterLeaseError(active.path, err);
-      throw err;
-    }
-    if (current.record.token !== active.token) {
-      throw new StorageWriterLeaseError(`The storage writer lease at ${active.path} belongs to another process.`);
-    }
-    const releasedPath = `${active.path}.released-${active.token}`;
-    try {
-      renameSync(active.path, releasedPath);
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === "ENOENT") {
-        this.writerLease = null;
-        return;
-      }
-      throw err;
-    }
-    let moved: ReturnType<typeof parseWriterLease>;
-    try {
-      moved = parseWriterLease(releasedPath);
-    } catch (err) {
-      if (!existsSync(active.path)) renameSync(releasedPath, active.path);
-      throw err;
-    }
-    if (moved.record.token !== active.token) {
-      if (!existsSync(active.path)) renameSync(releasedPath, active.path);
-      throw new StorageWriterLeaseError(`The storage writer lease at ${active.path} changed during release.`);
-    }
-    rmSync(releasedPath, { recursive: true });
+    await releaseWriterLease(this.writerLease);
     this.writerLease = null;
   }
 
