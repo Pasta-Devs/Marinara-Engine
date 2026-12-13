@@ -83,6 +83,7 @@ import {
   type Persona,
 } from "@marinara-engine/shared";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { COARSE_POINTER_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 type PersonaGroupRow = {
@@ -227,16 +228,16 @@ export function PersonasPanel() {
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (!file || !avatarTargetId) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const dataUrl = reader.result as string;
-        uploadAvatar.mutate({
-          id: avatarTargetId,
-          avatar: dataUrl,
-          filename: `persona-${avatarTargetId}-${Date.now()}.${file.name.split(".").pop()}`,
-        });
-      };
-      reader.readAsDataURL(file);
+      // A file that can't be read uploads nothing.
+      void readBlobAsDataUrl(file).then(
+        (dataUrl) =>
+          uploadAvatar.mutate({
+            id: avatarTargetId,
+            avatar: dataUrl,
+            filename: `persona-${avatarTargetId}-${Date.now()}.${file.name.split(".").pop()}`,
+          }),
+        () => undefined,
+      );
       e.target.value = "";
     },
     [avatarTargetId, uploadAvatar],

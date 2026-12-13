@@ -4,6 +4,7 @@ import { toastError } from "../../lib/error-text";
 import { useConnections } from "../../hooks/use-connections";
 import { useUIStore } from "../../stores/ui.store";
 import { api } from "../../lib/api-client";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { cn } from "../../lib/utils";
 import { Modal } from "./Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from "./neutral-surface-styles";
@@ -89,14 +90,8 @@ async function imageUrlToDataUrl(src: string, errorMessage: string): Promise<str
   const response = await fetch(src);
   if (!response.ok) throw new Error(errorMessage);
   const blob = await response.blob();
-  return await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === "string") resolve(reader.result);
-      else reject(new Error(errorMessage));
-    };
-    reader.onerror = () => reject(new Error(errorMessage));
-    reader.readAsDataURL(blob);
+  return await readBlobAsDataUrl(blob).catch(() => {
+    throw new Error(errorMessage);
   });
 }
 

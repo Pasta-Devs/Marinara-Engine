@@ -12,6 +12,7 @@ import { useConnections } from "../../hooks/use-connections";
 import { useSpriteCapabilities, type SpriteInfo } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
 import { api } from "../../lib/api-client";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { ImagePromptReviewModal, type ImagePromptOverride, type ImagePromptReviewItem } from "./ImagePromptReviewModal";
 import {
   imageConnectionMakesTransparentPicture,
@@ -1032,12 +1033,12 @@ export function SpriteGenerationModal({
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () =>
-        setReferenceImages((prev) =>
-          prev.length < maxUploadedReferenceImages ? [...prev, reader.result as string] : prev,
-        );
-      reader.readAsDataURL(file);
+      // A file that can't be read adds no reference.
+      void readBlobAsDataUrl(file).then(
+        (dataUrl) =>
+          setReferenceImages((prev) => (prev.length < maxUploadedReferenceImages ? [...prev, dataUrl] : prev)),
+        () => undefined,
+      );
       e.target.value = "";
     },
     [maxUploadedReferenceImages],

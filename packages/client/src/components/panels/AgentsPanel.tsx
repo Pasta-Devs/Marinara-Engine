@@ -168,6 +168,7 @@ const STORE_SECTION_ICONS: Record<OrganizerSectionId, ReactNode> = {
 import { useChatStore } from "../../stores/chat.store";
 import { requestChatSettingsSectionOpen } from "../../lib/chat-floating-ui-events";
 import { confirmEditorLeave } from "../../lib/editor-leave";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { useUpdateChatMetadata } from "../../hooks/use-chats";
 import { useConnections } from "../../hooks/use-connections";
 import { useAsideOpener } from "../../hooks/use-panel-aside";
@@ -1578,28 +1579,22 @@ export function AgentsPanel() {
         return;
       }
 
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const image = typeof reader.result === "string" ? reader.result : "";
-        if (!image) {
-          toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
-          return;
-        }
-
-        try {
-          await uploadAgentImage.mutateAsync({ id: agentId, image });
-          toast.success(localizeUi("ui.panels.agentspanel.agentPictureUpdated"));
-        } catch (error) {
-          toastError(error, localizeUi("ui.panels.agentspanel.failedToUploadAgentPicture"));
-        } finally {
+      void readBlobAsDataUrl(file).then(
+        async (image) => {
+          try {
+            await uploadAgentImage.mutateAsync({ id: agentId, image });
+            toast.success(localizeUi("ui.panels.agentspanel.agentPictureUpdated"));
+          } catch (error) {
+            toastError(error, localizeUi("ui.panels.agentspanel.failedToUploadAgentPicture"));
+          } finally {
+            imageTargetAgentIdRef.current = null;
+          }
+        },
+        () => {
           imageTargetAgentIdRef.current = null;
-        }
-      };
-      reader.onerror = () => {
-        imageTargetAgentIdRef.current = null;
-        toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
-      };
-      reader.readAsDataURL(file);
+          toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
+        },
+      );
     },
     [uploadAgentImage, localizeUi],
   );

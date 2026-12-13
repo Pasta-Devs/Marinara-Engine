@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { api } from "../../lib/api-client";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import type { EntityEditableImage, EntityImageOwner } from "../../hooks/use-entity-image-edit";
 import { EntityImageLightbox } from "./EntityImageLightbox";
 
@@ -30,12 +31,7 @@ export function EntityAvatarLightbox({
       // Only server-owned gallery URLs are returned by the edit adapter.
       if (!selected.url.startsWith("/api/")) throw new Error(t("images.entity.openFailed"));
       const blob = await api.blob(selected.url.slice(4));
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(reader.error ?? new Error(t("images.entity.openFailed")));
-        reader.onload = () => resolve(String(reader.result));
-        reader.readAsDataURL(blob);
-      });
+      const dataUrl = await readBlobAsDataUrl(blob);
       if (!mounted.current) return false;
       await onUseAvatar(dataUrl, { sourceImageId: selected.id });
       return true;
