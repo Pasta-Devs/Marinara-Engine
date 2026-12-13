@@ -4016,6 +4016,7 @@
   "editor.save.saving": "Saving…",
   "editor.save.unsaved": "Unsaved changes",
   "editor.save.uploading": "Uploading…",
+  "editor.save.versionSaved": "Saved as a new version",
   "editor.tabs.card": "Card",
   "editor.tabs.colors": "Colors",
   "editor.tabs.convo": "Convo",
