@@ -20,16 +20,23 @@ const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.
 const { chatPresetsRoutes } = await import("../../../packages/server/src/routes/chat-presets.routes.js");
 const { chats } = await import("../../../packages/server/src/db/schema/chats.js");
 const { eq } = await import("../../../packages/server/src/db/file-query.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const db = await getDB();
 const app = Fastify();
 app.decorate("db", db);
 await app.register(chatsRoutes, { prefix: "/api/chats" });
 await app.register(chatPresetsRoutes, { prefix: "/api/chat-presets" });
 
-type Row = { id: string; connectionId: string | null; promptPresetId: string | null; metadata: string };
+type Row = {
+  id: string;
+  connectionId: string | null;
+  promptPresetId: string | null;
+  personaId: string | null;
+  metadata: string;
+};
 const readRow = async (id: string) => ((await db.select().from(chats).where(eq(chats.id, id))) as Row[])[0]!;
 const readMeta = async (id: string) => JSON.parse((await readRow(id)).metadata) as Record<string, unknown>;
-const inject = async (method: "GET" | "POST", url: string, payload?: unknown) => {
+const inject = async (method: "GET" | "POST" | "PATCH", url: string, payload?: unknown) => {
   const response = await app.inject({ method, url, ...(payload !== undefined && { payload }) });
   assert.ok(response.statusCode < 300, `${method} ${url}: ${response.statusCode} ${response.body}`);
   return response.json();
@@ -96,13 +103,18 @@ try {
   assert.equal(mainRow.connectionId, null, "a chat on Main stays on Main");
   assert.equal((await readMeta(onMain)).followsMainModel, true, "by choice, so no deleted-Model notice");
 
-  // A profile with its own Model and prompt preset: kept unless the user asks to switch them.
+  // A profile with its own Model, prompt preset and persona: kept unless the user asks to switch them.
+  const persona = async (name: string) =>
+    (await createCharactersStorage(db).createPersona({ persona: { name, description: "" } }))!.id;
+  const ownPersona = await persona("Own persona");
+  const profilePersona = await persona("Profile persona");
   const profile = await inject("POST", "/api/chat-presets", {
     name: "Quiet",
     mode: "conversation",
     settings: {
       connectionId: "conn-profile",
       promptPresetId: "prompt-profile",
+      personaId: profilePersona,
       metadata: { autonomousMessages: false, crossChatAwareness: false, chatParameters: { temperature: 1.1 } },
     },
   });
@@ -122,12 +134,14 @@ try {
       ...ownModel,
     },
   );
+  for (const id of [kept, switched]) await inject("PATCH", `/api/chats/${id}`, { personaId: ownPersona });
   await inject("POST", `/api/chat-presets/${profile.id}/apply/${kept}`, keep);
   await inject("POST", `/api/chat-presets/${profile.id}/apply/${switched}`, {});
 
   const keptRow = await readRow(kept);
   assert.equal(keptRow.connectionId, "conn-own");
   assert.equal(keptRow.promptPresetId, "prompt-own");
+  assert.equal(keptRow.personaId, ownPersona, "the chat keeps its persona");
   assert.equal((await readMeta(kept)).autonomousMessages, false, "the profile's settings still apply");
   assert.deepEqual((await readMeta(kept)).chatParameters, ownModel.chatParameters);
 
@@ -135,6 +149,7 @@ try {
   const switchedMeta = await readMeta(switched);
   assert.equal(switchedRow.connectionId, "conn-profile", "without keepModel the profile's Model applies");
   assert.equal(switchedRow.promptPresetId, "prompt-profile", "without keepPromptPreset the profile's preset applies");
+  assert.equal(switchedRow.personaId, profilePersona, "without keepPersona the profile's persona applies");
   assert.equal(switchedMeta.modelOverride, undefined, "the old catalog pick goes with the old Model");
   assert.deepEqual(switchedMeta.chatParameters, { temperature: 1.1 });
   assert.equal(switchedMeta.followsMainModel, false);
