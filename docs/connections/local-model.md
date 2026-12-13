@@ -87,7 +87,7 @@ You can also pick Sidecar as your Decision model. See [Decision Models](decision
 
 To chat with Sidecar:
 
-1. Open a chat and click the model button in the chat input (the link icon).
+1. Open a chat and click the model button in the chat input (the chip icon).
 2. In **Model for this chat**, pick **Sidecar (on device)**. It is at the bottom of the list, and shows once the model is downloaded.
 3. Send a message. A warning says the model is small, so replies can be slow, short, or low quality.
 

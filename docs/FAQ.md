@@ -40,9 +40,9 @@ Open a Conversation, then choose **Schedule timezone** in Chat settings. **Use d
 
 ## Does each Conversation chat have its own schedule?
 
-No. A schedule belongs to the character, so every Conversation chat with that character uses it. Edit it in **Character Editor → Convo → Weekly schedule**.
+No. A schedule belongs to the character, so every Conversation chat with that character uses it. Edit it in the character's editor, under **Conversation profile → Weekly schedule**.
 
-To get instant replies in one chat, turn **Conversation schedules** off in that chat's Chat settings. A manual status override such as **dnd** still applies, and it belongs to the character in every chat. Use **clear** to remove it.
+To get instant replies in one chat, turn **Schedules** off in that chat's **Chat settings → Autonomous messaging**. A manual status override such as `/status dnd` (**Busy**) still applies, and it belongs to the character in every chat. Use `/status clear` to remove it.
 
 ## Do I need an API key to use Marinara?
 
@@ -137,7 +137,7 @@ Click **Docs** in the top bar. On a phone, the Docs are at the bottom of the Lib
 - **Search all guides**, at the top of the Docs page, searches every guide and shows the matching line of each. In the guide you open, every hit is highlighted: press <kbd>Enter</kbd> or the arrows to step through them.
 - **On this page** lists the open guide's sections. Click one to jump there.
 - **All guides** lists every guide by topic. **Previous** and **Next** at the end of a guide go to its neighbours.
-- To read the guides in another language, pick it in **Settings → General → Language → Documentation Language**.
+- To read the guides in another language, pick it in **Settings → General → Language → Documentation language**.
 
 ## Can I go back to the old layout?
 

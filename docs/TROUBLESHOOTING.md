@@ -5,7 +5,7 @@ Find your symptom, then follow the fix. Most problems clear after you restart Ma
 ## First things to try
 
 1. Hard refresh the page: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> on Windows or Linux, <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> on a Mac.
-2. Look at the server console (the terminal window that runs Marinara) for red error lines. They usually name the real problem. If the server runs somewhere else (a NAS, a VPS, Docker), open **Settings → Advanced → Open Console** to read the same lines in the app.
+2. Look at the server console (the terminal window that runs Marinara) for red error lines. They usually name the real problem. If the server runs somewhere else (a NAS, a VPS, Docker), open **Settings → Advanced → Troubleshooting → Open console** to read the same lines in the app.
 3. To ask for help, turn on **Debug mode** first. See [Get more help](#get-more-help).
 
 ## My character does not reply
@@ -48,20 +48,20 @@ The first time you open a page it can take a moment, because the pictures and th
 
 1. Open **Settings → Advanced → Troubleshooting** and turn on **Show tap timings**. It is for this device only.
 2. Use the app as usual. A small dark box near the bottom left lists your last taps.
-3. Each line reads: what you tapped, then `shown · smooth · longest frame · server`, all in milliseconds (ms, thousandths of a second).
+3. Each line reads: what you tapped, then `shown · smooth · longest frame · loads`, all in milliseconds (ms, thousandths of a second).
 
 | Reading | What it means |
 | --- | --- |
 | **shown** | Until the screen first changed after the tap. |
 | **smooth** | Until the screen was done changing. Green means fine; over 400 it turns red, and you notice the wait. |
 | **longest frame** | The longest single stutter on the way. |
-| **server** | How many requests the tap made, and when the last one finished. A dash means none. |
+| **loads** | How many requests the tap made, and when the last one finished. A dash means none. |
 
 What to try:
 
-- If **server** is most of **smooth**, the wait is the server or the network, not the screen. A server on the same Wi-Fi is faster than one reached over the internet.
-- If **smooth** is high and **server** is a dash, the screen is the slow part. Turn the theme off for a moment (<kbd>Esc</kbd> three times, or `?safe` at the end of the address) and tap the same thing again. If it is much faster, the theme is the cause. Tell its author, or see [Keeping a theme fast](appearance/theme-author-guide.md#keeping-a-theme-fast).
-- **Settings → Appearance → Effects** has **Reduce Ambient Animations & Effects** and **Reduced paint effects**. Both make slower devices smoother.
+- If **loads** is most of **smooth**, the wait is the server or the network, not the screen. A server on the same Wi-Fi is faster than one reached over the internet.
+- If **smooth** is high and **loads** is a dash, the screen is the slow part. Turn the theme off for a moment (<kbd>Esc</kbd> three times, or `?safe` at the end of the address) and tap the same thing again. If it is much faster, the theme is the cause. Tell its author, or see [Keeping a theme fast](appearance/theme-author-guide.md#keeping-a-theme-fast).
+- **Settings → Appearance → Effects** has **Reduce ambient effects** and **Reduced paint effects**. Both make slower devices smoother.
 
 When you report a slow spot, include the tap timings line for it. Turn **Show tap timings** off again when you are done.
 
@@ -84,11 +84,17 @@ Generation errors show as a toast at the bottom of the screen. It names the reas
 | **No API connection configured for this chat**                                                        | The chat has no connection. Add one in **Connections**, then pick it for the chat. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).                                                                                                                                                                  |
 | The model does not accept a parameter                                                                 | Open **Chat settings → Advanced parameters** and turn off the switch next to the parameter the toast names.                                                                                                                                                                                                                   |
 | The model says a parameter is required                                                                | Turn that parameter's switch on.                                                                                                                                                                                                                                                                                              |
-| **This model's chat template needs user and assistant messages to take turns**                        | Some local models, such as Mistral-based models on llama.cpp, need alternating messages. Marinara merges back-to-back messages and retries once. If it persists, set **Post-Processing Messages** to **Single User Message** in **Chat settings → Advanced parameters**, or serve the model with a less strict chat template. |
+| **This model's chat template needs user and assistant messages to take turns**                        | Some local models, such as Mistral-based models on llama.cpp, need alternating messages. Marinara merges back-to-back messages and retries once. If it persists, set **Post-processing messages** to **Send history as one message** in **Chat settings → Advanced parameters**, or serve the model with a less strict chat template. |
 | **The AI returned an empty response. Try sending your message again.**                                | Send again. If it repeats, try another model or connection.                                                                                                                                                                                                                                                                      |
 | **The model declined this request**                                                                   | The model refused to write this reply. In Game Mode, see [The model declines a turn](game/getting-started.md#the-model-declines-a-turn). Elsewhere, retry, then try another model, preset or character card.                                                                                                                  |
 | **A generation is already in progress for this chat**                                                 | A reply is still streaming. Wait, or click **Stop**, then try again.                                                                                                                                                                                                                                                          |
 | **No connections are marked for the random pool**                                                     | Random routing is on but no connection is in the pool. Add one, or turn random routing off.                                                                                                                                                                                                                                      |
+| **... refused the connection. Is that server running?**, **The server refused the connection. It may be off.** | Nothing is listening at that address. Start the server (Ollama, LM Studio, KoboldCpp and so on) and check the port in the connection's address. See [Connecting a Local or Self-Hosted Model](connections/local-self-hosted.md#test-the-connection). |
+| **Couldn't reach ...**, **Marinara could not reach ...**, **No answer at this address. Is the server running?**, **Couldn't get a reply: your AI connection couldn't be reached.** | Marinara got no answer. Check the address for typos and your internet connection. For a server on another computer on your network, see [Reach a server on another computer](connections/local-self-hosted.md#reach-a-server-on-another-computer). If the address is a tunnel, it may have expired: paste its new address. |
+| **Couldn't reach the server. Check your connection, then use Retry on the reply.**, **Server unreachable** | Your browser lost Marinara itself, not the AI service. Check that Marinara is still running, then use **Retry** on the reply. On Android, see [Marinara stops responding until Termux is in the foreground](#marinara-stops-responding-until-termux-is-in-the-foreground). |
+| **Key not accepted (401). Check that you copied all of it.**, **Couldn't get a reply: your AI connection turned the request down. Check its key or account.** | The service did not accept the key (401 or 403). Paste the key again in the connection, with no spaces, and check that the account is active and has credit. |
+| **The server answered 404. Check the address.**, **Address not found.** | The address is reachable but wrong. An OpenAI-compatible address usually ends in `/v1` (for example `http://localhost:1234/v1`). Also check the model name. See [Addresses of common local servers](connections/local-self-hosted.md#addresses-of-common-local-servers). |
+| **One of Professor Mari's tools could not run.** | Professor Mari's connection may not accept tool calls, as some local servers and proxies do not. Pick another connection for her, or a model that supports tool calls. See [Pick a connection for her](home/professor-mari.md#pick-a-connection-for-her). |
 | Every message fails with a network error, and your computer reaches the internet only through a proxy | Tell Marinara about the proxy. See [Outbound HTTP proxy](CONFIGURATION.md#outbound-http-proxy).                                                                                                                                                                                                                               |
 
 ## After an update
@@ -285,7 +291,7 @@ Summaries need a working text connection.
 
 ## Card Browser problems
 
-The **Card Browser** searches public character sites. Open it with the **Download** button at the top of the **Characters** or **Personas** panel.
+The **Card Browser** searches public character sites. Open it with **Browse online** at the top of **Library → Characters** or **Library → Personas**. (In the classic layout, it is the **Download** button at the top of the **Characters** or **Personas** panel.)
 
 - **JannyAI shows a Cloudflare block.** Visit the JannyAI site once in the same browser to clear the challenge, then retry.
 - **Pygmalion login stops after a restart.** Expected. That login lives only in server memory. Open the login window and paste your token again.

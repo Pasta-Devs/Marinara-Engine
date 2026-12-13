@@ -191,7 +191,7 @@ Use it when the app looks old or blank after the server already updated. The but
 Upgrading replaces the app code, not your data folder or the `marinara-data` volume. Your chats, characters, personas, lorebooks, presets, connections and settings stay in place. To see where the data lives, read [Backing Up and Restoring Marinara](data/backup-and-restore.md).
 
 - **Optional packages.** When you upgrade from a version that bundled first-party agents, maps, calls or Conversation games, the first start downloads their matching optional packages. Your selections, settings and history stay. Keep the server online for that first start. If the download source cannot be reached, Marinara tries again on the next start and does not delete anything.
-- **Guide language.** If you use a downloaded documentation language (**Settings → General → Language → Documentation Language**), the first start after an update refreshes it. If it cannot be reached, Marinara keeps your installed pack, shows missing guides in English and tries again on the next start.
+- **Guide language.** If you use a downloaded documentation language (**Settings → General → Language → Documentation language**), the first start after an update refreshes it. If it cannot be reached, Marinara keeps your installed pack, shows missing guides in English and tries again on the next start.
 - **Interface language.** UI language packs are a separate, manual download. On the first upgrade from bundled translations, the interface returns to English. Choose your language again in **Settings → General → Language**. Later updates keep downloaded packs. Use **Refresh language pack** for new translations. Missing translations show English.
 
 ## Updating from 2.5.0
