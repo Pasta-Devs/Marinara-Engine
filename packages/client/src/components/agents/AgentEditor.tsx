@@ -3983,8 +3983,11 @@ export function AgentEditor() {
                                 <button
                                   type="button"
                                   onClick={() => {
+                                    // Revert keeps the deleted id in the draft, so only another agent opening skips this.
+                                    const agentId = activeAgentDetailIdRef.current;
                                     deleteSource.mutate(src.id, {
                                       onSuccess: () => {
+                                        if (activeAgentDetailIdRef.current !== agentId) return;
                                         setLocalSourceFileIds((prev) => prev.filter((id) => id !== src.id));
                                         // The server keeps the id in the agent's saved settings: dropping it is an edit.
                                         if (selected) markDirty();

@@ -805,6 +805,54 @@ test("deleting a selected knowledge file marks the agent unsaved", async ({ page
   }
 });
 
+// A delete that finishes after another agent opened leaves that agent alone.
+test("a knowledge file delete that finishes after another agent opens leaves that agent clean", async ({
+  page,
+  request,
+}) => {
+  const stamp = Date.now();
+  const file = `e2e-delete-switch-${stamp}.txt`;
+  const fileId = await uploadKnowledgeFile(request, file);
+  const id = await createAgent(request, "knowledge-retrieval", { sourceFileIds: [fileId] });
+  const otherType = `e2e-delete-switch-${stamp}`;
+  const otherId = await createAgent(request, otherType);
+  let releaseDelete!: () => void;
+  const deleteGate = new Promise<void>((resolve) => (releaseDelete = resolve));
+  try {
+    const { status } = await openAgent(page, id);
+    await expect(status).toHaveAttribute("data-state", "clean");
+    const path = `/api/knowledge-sources/${fileId}`;
+    await page.route(`**${path}`, async (route) => {
+      if (route.request().method() === "DELETE") await deleteGate;
+      await route.continue();
+    });
+    const pendingDelete = page.waitForRequest(
+      (req) => req.method() === "DELETE" && new URL(req.url()).pathname === path,
+    );
+    const deleted = page.waitForResponse(
+      (response) => response.request().method() === "DELETE" && new URL(response.url()).pathname === path,
+    );
+    await page.locator("button", { hasText: file }).locator("..").getByTitle("Delete file", { exact: true }).click();
+    await pendingDelete;
+    await page.evaluate(async (agentId) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openAgentDetail(agentId);
+    }, otherId);
+    await expect(page.locator(".mari-editor-title-input")).toHaveValue(new RegExp(otherType));
+    await expect(status).toHaveAttribute("data-state", "clean");
+    releaseDelete();
+    expect((await deleted).ok()).toBeTruthy();
+    // Nothing visible marks the dropped result, so give it a moment to (wrongly) land.
+    await page.waitForTimeout(500);
+    await expect(status).toHaveAttribute("data-state", "clean");
+  } finally {
+    releaseDelete();
+    await request.delete(`/api/agents/${id}`);
+    await request.delete(`/api/agents/${otherId}`);
+    await request.delete(`/api/knowledge-sources/${fileId}`);
+  }
+});
+
 // An upload that finishes after Revert stays in the library but does not select itself in the reverted draft.
 test("a knowledge file upload that finishes after Revert leaves the agent clean", async ({ page, request }) => {
   const stamp = Date.now();
