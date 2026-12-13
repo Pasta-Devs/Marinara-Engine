@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import AdmZip from "adm-zip";
 import { closeSync, mkdtempSync, openSync, readSync, writeSync } from "node:fs";
-import { copyFile, mkdtemp, mkdir, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
+import { chmod, copyFile, mkdtemp, mkdir, open, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -252,6 +252,42 @@ try {
     8_193,
     "profile archives must not fail at the former artificial 8,192-entry ceiling",
   );
+  // Windows has no owner-only file mode, so this applies to macOS, Linux and Termux.
+  if (process.platform !== "win32") {
+    const reusedArchive = join(zipFixtureRoot, "reused.zip");
+    await writeFile(reusedArchive, "an older archive");
+    await chmod(reusedArchive, 0o644);
+    await writeStoredBackupArchiveForRegression(reusedArchive, [
+      { entryName: "storage/entries/reused.json", filePath: manyEntriesSource, size: 0 },
+    ]);
+    assert.equal(
+      (await stat(reusedArchive)).mode & 0o777,
+      0o600,
+      "an archive written over an existing file is readable only by its owner",
+    );
+
+    // A drive that refuses file modes (exFAT, SMB, NFS) must not stop the backup.
+    const probe = await open(reusedArchive, "r");
+    const fileHandlePrototype = Object.getPrototypeOf(probe) as { chmod: (mode: number) => Promise<void> };
+    await probe.close();
+    const realChmod = fileHandlePrototype.chmod;
+    fileHandlePrototype.chmod = async () => {
+      throw Object.assign(new Error("EPERM: operation not permitted, fchmod"), { code: "EPERM" });
+    };
+    const refusedModeArchive = join(zipFixtureRoot, "refused-mode.zip");
+    try {
+      await writeStoredBackupArchiveForRegression(refusedModeArchive, [
+        { entryName: "storage/entries/refused-mode.json", filePath: manyEntriesSource, size: 0 },
+      ]);
+    } finally {
+      fileHandlePrototype.chmod = realChmod;
+    }
+    assert.equal(
+      (await inspectStoredBackupArchiveForRegression(refusedModeArchive)).entries.length,
+      1,
+      "an archive is still written when the drive refuses to change its file mode",
+    );
+  }
 
   const wideDirectoryArchive = join(zipFixtureRoot, "wide-directory.zip");
   const wideDirectorySources = [
@@ -513,6 +549,22 @@ try {
     /too large for profile ZIP import\/export/u,
     "a strict profile export must fail instead of emitting a non-media entry its importer rejects",
   );
+  // The 2 GiB archive and content limits are the ZIP writer's: profile import does not read them. The writer checks a
+  // declared size before it reads a byte, so a 2 GiB entry needs no 2 GiB file. The largest entry that fits is 2 GiB
+  // less its local header (30 bytes), central directory record (46), the end record (22) and its name twice.
+  const twoGiB = 2 * 1024 ** 3;
+  const mediaEntry = "marinara-automatic-backup/backgrounds/large.gif";
+  const largestEntry = twoGiB - (30 + 46 + 22 + 2 * Buffer.byteLength(mediaEntry));
+  await assert.rejects(
+    writeStoredBackupArchiveForRegression(join(zipFixtureRoot, "over-two-gib.zip"), [
+      { entryName: mediaEntry, filePath: sourcePath, size: largestEntry + 1 },
+    ]),
+    new RegExp(`\\(${largestEntry + 1} bytes, limit ${largestEntry} bytes\\)`, "u"),
+    "the profile ZIP writer refuses an archive over 2 GiB",
+  );
+  await writeStoredBackupArchiveForRegression(join(zipFixtureRoot, "under-two-gib.zip"), [
+    { entryName: mediaEntry, filePath: sourcePath, size: logicalSize },
+  ]);
 } finally {
   await rm(zipFixtureRoot, { recursive: true, force: true });
 }

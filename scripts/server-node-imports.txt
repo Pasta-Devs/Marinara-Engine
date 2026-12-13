@@ -96,6 +96,8 @@ packages/server/src/services/avatars/generation/mesh-layer-builder.ts
 packages/server/src/services/avatars/storage.ts
 packages/server/src/services/background-library-meta.ts
 packages/server/src/services/backup/automatic-backup-retention.ts
+packages/server/src/services/backup/profile-archive.ts
+packages/server/src/services/backup/stored-zip.ts
 packages/server/src/services/capability-packages/capability-achievement-registry.service.ts
 packages/server/src/services/capability-packages/capability-gallery-reference-image.ts
 packages/server/src/services/capability-packages/capability-integrations.service.ts

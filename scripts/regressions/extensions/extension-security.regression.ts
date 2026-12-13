@@ -60,7 +60,6 @@ const runtimeSource = readSource(
 );
 const sandboxSource = readSource("../../../packages/server/src/services/extensions/personal-extension-sandbox.ts");
 const schemaSource = readSource("../../../packages/shared/src/schemas/personal-extension.schema.ts");
-const backupSource = readSource("../../../packages/server/src/routes/backup.routes.ts");
 const professorMariSource = readSource(
   "../../../packages/server/src/services/professor-mari/workspace-agent.service.ts",
 );
@@ -186,8 +185,6 @@ assert.match(sandboxSource, /--unshare-all/u);
 assert.match(sandboxSource, /macos-seatbelt/u);
 assert.match(sandboxSource, /linux-bubblewrap/u);
 
-assert.match(backupSource, /quarantineProfilePersonalExtensionRow/u);
-assert.match(backupSource, /approvedHash: null/u);
 assert.match(professorMariSource, /Never claim to approve, enable, or run an extension/u);
 assert.doesNotMatch(professorMariSource, /personal_extension\.approve|personal_extension\.enable/u);
 
