@@ -304,15 +304,23 @@ export function isDeveloperOnlyDoc(path: string): boolean {
 }
 
 /** A line's words without Markdown emphasis, code and link marks, for phrase checks only (never shown). */
-function phraseText(line: string): string {
-  return line
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/<[^>]+>/g, "")
+export function phraseText(line: string): string {
+  let text = line.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+  // Tags come off until none is left, so a tag split by another ("<scr<b>ipt>") leaves no fragment, then any stray
+  // < or > goes too.
+  for (let previous = ""; previous !== text;) {
+    previous = text;
+    text = text.replace(/<[^<>]*>/g, "");
+  }
+  return text
     .replace(/[<>]/g, "")
     .replace(/\*\*|`/g, "")
     .replace(/\s+/g, " ")
     .toLowerCase();
 }
+
+/** Marks a phrase check takes off the ends of words, the text's and the query's alike. */
+const PHRASE_WORD_ENDS = /^[?!.,;:()"'*_]+|[?!.,;:()"'*_]+$/g;
 
 /**
  * A text's words as the query's are read: marks and sentence punctuation off, and the question's filler left out unless
@@ -322,13 +330,18 @@ function phraseText(line: string): string {
 function phraseWords(text: string, keepFiller: boolean): string {
   const words = phraseText(text)
     .split(" ")
-    .map((word) => word.replace(/^[?!.,;:()"'*_]+|[?!.,;:()"'*_]+$/g, ""))
+    .map((word) => word.replace(PHRASE_WORD_ENDS, ""))
     .filter((word) => word.length > 0 && (keepFiller || !SEARCH_STOP_WORDS.has(word)));
   return ` ${words.join(" ")} `;
 }
 
+/** The query's phrase read the same way as the text: "call foo()" is "call foo", "user _id" is "user id". */
+function queryPhrase(needles: string[], keepFiller: boolean): string {
+  return phraseWords(needles.join(" "), keepFiller);
+}
+
 function holdsPhrase(text: string, needles: string[], keepFiller: boolean): boolean {
-  return phraseWords(text, keepFiller).includes(` ${needles.join(" ")} `);
+  return phraseWords(text, keepFiller).includes(queryPhrase(needles, keepFiller));
 }
 
 /** Where the query's phrase starts in a line, so its snippet shows the phrase; else where its first word is. */
@@ -336,7 +349,7 @@ export function docPhraseStart(line: string, needles: string[], keepFiller: bool
   const lower = line.toLowerCase();
   const first = needles[0] ?? "";
   for (let at = lower.indexOf(first); first && at >= 0; at = lower.indexOf(first, at + 1)) {
-    if (phraseWords(line.slice(at), keepFiller).startsWith(` ${needles.join(" ")} `)) return at;
+    if (phraseWords(line.slice(at), keepFiller).startsWith(queryPhrase(needles, keepFiller))) return at;
   }
   return Math.max(0, lower.indexOf(first));
 }

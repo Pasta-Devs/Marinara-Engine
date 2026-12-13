@@ -30,6 +30,7 @@ const { normalizeDocsLanguage, DEFAULT_DOCS_LANGUAGE, DOCS_LANGUAGE_LABELS, docs
 const {
   docPhraseStart,
   docSearchNeedles,
+  phraseText,
   isDeveloperOnlyDoc,
   rankDocSearchResults,
   resolvePhysical,
@@ -302,6 +303,19 @@ try {
     line.indexOf("Log Out"),
     "the snippet starts at the phrase",
   );
+  // Words ending in marks the text's words lose are read the same way in the query.
+  const call = "Then call foo() to start.";
+  assert.equal(docPhraseStart(call, docSearchNeedles("call foo()"), false), call.indexOf("call foo()"));
+  assert.deepEqual(
+    rankDocSearchResults(
+      [doc("The _id of each user", "reference/fields.md", 9), doc("User _id", "reference/user-id.md", 2)],
+      docSearchNeedles("user _id"),
+    ).map((result) => result.path),
+    ["reference/user-id.md", "reference/fields.md"],
+    "the title holding the phrase user _id ranks first",
+  );
+  // A tag split by another leaves no fragment of either.
+  assert.equal(phraseText("a <scr<script>ipt>alert(1)</script> b").includes("<"), false);
 }
 
 // A question is searched on the words that carry its meaning.
