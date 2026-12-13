@@ -94,8 +94,8 @@ import { assertInsideDir, resolveInside, safeCompareString, toSafeExportName } f
 import { logger } from "../lib/logger.js";
 import { crc32Buffer, finishCrc32, updateCrc32State } from "../utils/crc32.js";
 import { ENCRYPTED_WEBHOOK_PREFIX, encryptCustomToolWebhookUrl } from "../utils/custom-tool-webhook.js";
+import { ProfileImportAssetValidationError } from "../services/import/profile-import-assets.js";
 import {
-  ProfileImportAssetValidationError,
   cleanupStagedProfileAssets,
   promoteStagedProfileAssets,
   rollbackPromotedProfileAssets,
@@ -103,7 +103,7 @@ import {
   type ProfileImportAssetInput,
   type ProfileImportAssetStream,
   type StagedProfileImportAssets,
-} from "../services/import/profile-import-assets.js";
+} from "../platform/profile-import-staging.js";
 import { ProfileImportRequestError } from "../services/import/profile-import-errors.js";
 import { planProfileNoodleImport, type ProfileNoodleImportWarning } from "../services/import/profile-import-noodle.js";
 import { getCapabilityService } from "../services/capability-packages/capability-service-registry.service.js";

@@ -104,12 +104,8 @@ import {
 } from "../media/atlas-cloud.js";
 import { generateToAPIsImage, isToAPIsMediaUrl, ToAPIsSubmittedTaskError } from "../media/toapis-media.js";
 import { formatGeneratedImageForStorage } from "./generated-image-format.js";
-import {
-  GALLERY_DIR,
-  galleryImageDestination,
-  withGeneratedImageFiles,
-  type SavedImageGenResult,
-} from "./generated-image-files.js";
+import { GALLERY_DIR, galleryImageDestination, type SavedImageGenResult } from "./generated-image-files.js";
+import { withGeneratedImageFiles } from "../../platform/generated-image-staging.js";
 import { findGeminiImageData, MAX_GEMINI_IMAGE_RESPONSE_BYTES, streamGeminiImage } from "./gemini-image-stream.js";
 import { requestedImageTier } from "./image-sizing.js";
 import {

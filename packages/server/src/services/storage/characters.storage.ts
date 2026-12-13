@@ -56,7 +56,8 @@ import {
 import { normalizeTimestampOverrides, type TimestampOverrides } from "../import/import-timestamps.js";
 import { toPaginatedList } from "../../utils/list-pagination.js";
 import { withAvatarFileLifecycleLock } from "../image/avatar-file-lifecycle.js";
-import { moveCardFolders, withCardLock } from "./card-library-folders.js";
+import { withCardLock } from "./card-library-folders.js";
+import { moveCardFolders } from "../../platform/card-folder-moves.js";
 import { assertFolderNesting, parentAfterRemoval } from "./folder-nesting.js";
 import { logger } from "../../lib/logger.js";
 import { takeRateLimitedSlot } from "../../lib/log-rate-limit.js";

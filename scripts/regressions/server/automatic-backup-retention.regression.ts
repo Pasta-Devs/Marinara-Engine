@@ -18,7 +18,7 @@ import {
   cleanupStagedProfileAssets,
   promoteStagedProfileAssets,
   stageProfileImportAssets,
-} from "../../../packages/server/src/services/import/profile-import-assets.js";
+} from "../../../packages/server/src/platform/profile-import-staging.js";
 import {
   AUTOMATIC_BACKUP_FILENAME,
   AUTOMATIC_BACKUP_FREE_SPACE_HEADROOM_BYTES,

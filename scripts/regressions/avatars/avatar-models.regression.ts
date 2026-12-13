@@ -465,8 +465,7 @@ try {
     false,
     "Clear media data empties it",
   );
-  const { stageProfileImportAssets } =
-    await import("../../../packages/server/src/services/import/profile-import-assets.js");
+  const { stageProfileImportAssets } = await import("../../../packages/server/src/platform/profile-import-staging.js");
   const restoreDir = mkdtempSync(join(tmpdir(), "marinara-avatar-restore-"));
   try {
     const staged = await stageProfileImportAssets(restoreDir, [
