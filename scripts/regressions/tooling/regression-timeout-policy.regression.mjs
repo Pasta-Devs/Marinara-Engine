@@ -72,7 +72,7 @@ if (process.platform !== "win32") {
         "-c",
         `
     date() { printf '%s\\n' "$FIXTURE_NOW"; }
-    node() { if [[ "\${FIXTURE_NODE_FAILS:-0}" == 1 ]]; then return 1; fi; printf '%s\\n' "e2e/fixture.e2e.ts"; }
+    node() { if [[ "\${FIXTURE_NODE_FAILS:-0}" == 1 ]]; then return 1; fi; if [[ "\${FIXTURE_NODE_EMPTY:-0}" == 1 ]]; then return 0; fi; printf '%s\\n' "e2e/fixture.e2e.ts"; }
     pnpm() { printf '%s\\n' "$@"; }
     ${shardScript}
   `,
@@ -99,12 +99,16 @@ if (process.platform !== "win32") {
     assert.match(result.stdout, new RegExp(`--global-timeout=${expectedMs}\\n`, "u"));
     assert.match(result.stdout, /e2e\/fixture\.e2e\.ts\n/u, "the dealt files must reach Playwright");
   }
-  // A listing failure costs only the balance: Playwright's own count split still runs the shard.
-  const fallback = runShard(40, 120, { FIXTURE_NODE_FAILS: "1" });
-  assert.equal(fallback.status, 0, fallback.stderr);
-  assert.match(fallback.stdout, /--shard=1\/16\n/u, "a failed listing falls back to --shard");
-  assert.match(fallback.stderr, /falling back to --shard/u);
-  assert.match(fallback.stdout, /--global-timeout=2280000\n/u);
+  // Every shard must run the same deal: a listing failure fails the job rather than falling back to --shard, which
+  // would skip the files the deal gave this shard and repeat files on another.
+  const failedListing = runShard(40, 120, { FIXTURE_NODE_FAILS: "1" });
+  assert.equal(failedListing.status, 1, "a failed listing must fail the shard");
+  assert.equal(failedListing.stdout, "", "Playwright is not started without the deal's file list");
+  // A deal with no files for this shard runs nothing; an empty selection would make Playwright run the whole project.
+  const emptyShard = runShard(40, 120, { FIXTURE_NODE_EMPTY: "1" });
+  assert.equal(emptyShard.status, 0, emptyShard.stderr);
+  assert.doesNotMatch(emptyShard.stdout, /--project=/u, "an empty deal runs nothing instead of everything");
+  assert.match(emptyShard.stdout + emptyShard.stderr, /no files; nothing to run/u);
   for (const elapsedSeconds of [2400, 2700]) {
     const result = runShard(40, elapsedSeconds);
     assert.equal(result.status, 1, "expired setup must fail, not turn Playwright timeout 0 into unlimited");

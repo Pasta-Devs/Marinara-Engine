@@ -82,8 +82,14 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     console.error("Usage: node scripts/e2e-shard.mjs --project=<name> --shard=<i> --total=<n>");
     process.exit(2);
   }
+  const files = listProjectFiles(project);
+  // An empty listing means the listing itself broke, not that the project has no specs: fail rather than run nothing.
+  if (files.length === 0) {
+    console.error(`e2e-shard.mjs found no spec files for ${project}.`);
+    process.exit(1);
+  }
   const timings = loadTimings()[project] ?? {};
-  for (const file of dealShardFiles(listProjectFiles(project), timings, total)[shard - 1]) {
+  for (const file of dealShardFiles(files, timings, total)[shard - 1]) {
     console.log(`e2e/${file}`);
   }
 }

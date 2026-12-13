@@ -76,24 +76,23 @@ runs:
       run: |
         # Deal spec files by measured time: --shard splits by test count in file order, so the slow game specs
         # land together. The listing names the project's current files, including ones with no time recorded yet.
-        selection=(--shard=${{ inputs.shard }}/${{ inputs.total-shards }})
+        selection=()
         if (( ${{ inputs.total-shards }} > 1 )); then
-          # A listing failure only costs the balance: Playwright's built-in split still fills every shard.
-          listed=0
-          if files=$(node scripts/e2e-shard.mjs \
+          # Every shard must run the same deal, so a listing failure fails the job: a per-job --shard fallback would
+          # run a different partition, silently skipping the files the deal gave this shard and repeating others.
+          files=$(node scripts/e2e-shard.mjs \
             --project=${{ inputs.project }} \
             --shard=${{ inputs.shard }} \
-            --total=${{ inputs.total-shards }}); then
-            selection=()
-            while IFS= read -r file; do
-              if [[ -n "$file" ]]; then selection+=("$file"); fi
-            done <<< "$files"
-            if [[ -n "${selection[0]}" ]]; then listed=1; fi
+            --total=${{ inputs.total-shards }})
+          while IFS= read -r file; do
+            if [[ -n "$file" ]]; then selection+=("$file"); fi
+          done <<< "$files"
+          if (( ${#selection[@]} == 0 )); then
+            echo "The deal gives ${{ inputs.project }} shard ${{ inputs.shard }}/${{ inputs.total-shards }} no files; nothing to run."
+            exit 0
           fi
-          if (( listed == 0 )); then
-            echo "::warning::e2e-shard.mjs could not name ${{ inputs.project }} shard ${{ inputs.shard }}'s files; falling back to --shard." >&2
-            selection=(--shard=${{ inputs.shard }}/${{ inputs.total-shards }})
-          fi
+        else
+          selection=(--shard=1/1)
         fi
         # Listing the files is part of the shard's work, so the budget is measured again right before Playwright runs.
         timeout_ms=0
