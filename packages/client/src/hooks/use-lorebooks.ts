@@ -5,6 +5,7 @@ import {
   useQueries,
   useMutation,
   useQueryClient,
+  type QueryClient,
 } from "@tanstack/react-query";
 import { api, ApiError } from "../lib/api-client";
 import type {
@@ -370,6 +371,16 @@ export function useEntriesAcrossLorebooks(lorebookIds: string[]): {
   });
 }
 
+/**
+ * An entry added or removed changes the book's entry count, which the Lorebooks list and the book's own header read:
+ * the list kept the old count after an entry was added or deleted.
+ */
+export function refreshEntryCounts(qc: QueryClient, lorebookId: string) {
+  void qc.invalidateQueries({ queryKey: lorebookKeys.list() });
+  void qc.invalidateQueries({ queryKey: lorebookKeys.categories() });
+  void qc.invalidateQueries({ queryKey: lorebookKeys.detail(lorebookId) });
+}
+
 export function useCreateLorebookEntry() {
   const qc = useQueryClient();
   return useMutation({
@@ -378,6 +389,7 @@ export function useCreateLorebookEntry() {
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      refreshEntryCounts(qc, variables.lorebookId);
     },
   });
 }
@@ -440,6 +452,7 @@ export function useBulkDeleteLorebookEntries() {
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      refreshEntryCounts(qc, variables.lorebookId);
     },
   });
 }
@@ -452,6 +465,7 @@ export function useDeleteLorebookEntry() {
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      refreshEntryCounts(qc, variables.lorebookId);
     },
   });
 }
@@ -472,6 +486,7 @@ export function useDuplicateLorebookEntry() {
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      refreshEntryCounts(qc, variables.lorebookId);
     },
   });
 }
