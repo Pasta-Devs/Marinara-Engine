@@ -2,7 +2,7 @@
 
 The **Appearance** tab changes how Marinara looks: colors, text size, spacing, backgrounds and the chat's buttons and windows. The **Conversation**, **Roleplay** and **Game** tabs next to it style each chat mode.
 
-Four pickers change the look, from the whole app down to one chat: **Visual style** (in **Theme**) sets the app's built-in style, a **CSS theme** replaces that with a complete look of its own, **Chat widget style** (in **Chat buttons & windows**) styles only the chat's movable buttons and windows, and **Theme** in a chat's **Chat settings** gives that one chat its own CSS theme.
+Four pickers change the look. The line under **Theme** says which does what: **Visual style** is the base look, a **CSS theme** restyles the whole app on top of it, **Chat widget style** (**Chat buttons & windows**) changes only the chat's buttons and windows, and a chat's own **Theme** in **Chat settings** wins for that chat. On a phone, tap **?** next to **Appearance** to read it.
 
 Looking for something else?
 

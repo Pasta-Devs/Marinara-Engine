@@ -4303,7 +4303,8 @@ function AppearanceSettings({
           </h2>
           <SettingsSection
             title={localizeUi("commandCenter.controls.theme")}
-            description={localizeUi("ui.panels.appearancesettings.visualStyleColorSchemeAndBackgroundAndAccentColors")}
+            // One sentence that says which of the four look pickers does what (QC panel 8, V-91).
+            description={localizeUi("settings.appearance.lookPickers")}
             icon={<Paintbrush size="0.875rem" />}
             {...getSettingsSectionAnchorProps("app-style")}
           >

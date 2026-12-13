@@ -6974,3 +6974,16 @@
     justify-content: center;
   }
 }
+
+/* QC panel 8, V-91: the "?" in a phone Settings page's title bar (Appearance: which look picker does what). */
+.ovm-drill-page__help:not(#ovm-x) {
+  justify-self: center;
+}
+.ovm-drill-page__help-button:not(#ovm-x) {
+  display: inline-flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  color: var(--ov-muted);
+}
