@@ -290,7 +290,8 @@ function CardBody({ quest, onClose }: { quest: GuideQuest; onClose: () => void }
           <>
             {connected ? (
               <button type="button" className="mari-guide-card__button is-primary" onClick={gotIt}>
-                {t("guideQuests.card.next", "Next")}
+                {/* Nothing left to set up here: the same Got it as every other stop (QC panel 8, V-17). */}
+                {t("guideQuests.card.gotIt", "Got it")}
               </button>
             ) : (
               <>

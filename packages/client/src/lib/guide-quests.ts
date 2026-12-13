@@ -73,8 +73,8 @@ const BASICS: Row[] = [
     "home/ai-basics.md",
     "What an AI model is",
     "learned to predict what comes next",
-    "An AI model is a program that has read a huge amount of text and writes by guessing what comes next, one small piece at a time. It doesn't look things up while it writes: it only knows what it read before, plus what Marinara sends it with your message.",
-    "Think of a very well-read improv partner. It doesn't check a book mid-scene; it keeps the scene going from what it already knows and what you just said.",
+    "In short: it guesses the next piece of text, again and again. It can't look anything up, so a character knows only its card, the chat and the lore Marinara sends with your message.",
+    "A very well-read improv partner. It doesn't check a book mid-scene; it keeps the scene going from what it already knows and what you just said.",
   ],
   [
     "AB2",
@@ -136,7 +136,7 @@ const BASICS: Row[] = [
     "lorebooks/semantic-search.md",
     "",
     "lists of numbers that capture the meaning of a text",
-    'An embedding model turns text into a list of numbers that stands for its meaning. Marinara uses it to find lore and memories by meaning, so "blade" can find an entry about a "sword". It never writes anything.',
+    'In short: it lets Marinara find lore and memories by meaning, so "blade" can find an entry about a "sword". An embedding model never writes anything.',
     'A map of meaning: "tavern", "inn" and "pub" land next to each other, so Marinara can look nearby instead of needing the exact word.',
   ],
   [
@@ -163,7 +163,7 @@ const BASICS: Row[] = [
     "prompts/generation-parameters.md",
     "Each parameter in plain language",
     "Lower is more focused and predictable",
-    "Temperature is how adventurous the model is. Low plays it safe and can repeat itself; high surprises you and sometimes goes off the rails. Most people never need the other dials; the defaults are fine.",
+    "Temperature is how adventurous the model is. Low plays it safe and can repeat itself; high surprises you and sometimes goes off the rails. Most people never need the other dials; the defaults are fine. In a chat, the dials are in Chat settings › Advanced parameters.",
     "A cook with the spice jar: low temperature sticks to the recipe, high tries something new every time, not always something good.",
   ],
   [
