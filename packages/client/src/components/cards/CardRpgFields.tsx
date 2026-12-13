@@ -8,6 +8,7 @@ import {
   type RPGStatPool,
 } from "@marinara-engine/shared";
 import { ColorField } from "../ui/ColorPicker";
+import { DraftNumberInput } from "../ui/DraftNumberInput";
 
 export const DEFAULT_RPG_STATS: RPGStatsConfig = {
   enabled: false,
@@ -195,16 +196,16 @@ export function CardRpgFields({
                   placeholder={labels.name}
                 />
               )}
-              <input
-                type="number"
+              <DraftNumberInput
                 value={pool.value}
                 // The card route refuses a value above the maximum.
-                onChange={(e) =>
-                  updatePool(i, { value: Math.min(pool.max, Math.max(0, parseInt(e.target.value) || 0)) })
-                }
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
                 min={0}
-                aria-label={labels.poolAria.value(pool.name || labels.poolFallback)}
+                max={pool.max}
+                allowEmpty
+                commitOnValidChange
+                onCommit={(next) => updatePool(i, { value: next ?? 0 })}
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
+                ariaLabel={labels.poolAria.value(pool.name || labels.poolFallback)}
               />
               <input
                 type="number"

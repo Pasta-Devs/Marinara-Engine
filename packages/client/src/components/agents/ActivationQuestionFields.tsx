@@ -6,6 +6,7 @@ import {
   MAX_DECISION_PICTURES,
 } from "@marinara-engine/shared";
 import { openAddConnection } from "../../lib/add-connection";
+import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { Select } from "../ui/Select";
 import { Slider } from "../ui/Slider";
 import { VisionDecisionHint } from "../ui/VisionDecisionHint";
@@ -127,21 +128,15 @@ export function ActivationQuestionFields({
             >
               {t("agents.activation.maxSkip")}
             </label>
-            <input
+            <DraftNumberInput
               id="agent-activation-max-skip"
-              type="number"
               min={1}
               max={100}
-              value={maxSkip}
+              value={maxSkip === "" ? null : maxSkip}
+              allowEmpty
+              commitOnValidChange
+              onCommit={(next) => onChange({ maxSkip: next ?? "" })}
               placeholder={t("agents.activation.noCeiling")}
-              onChange={(event) =>
-                onChange({
-                  maxSkip:
-                    event.target.value === ""
-                      ? ""
-                      : Math.min(100, Math.max(1, Math.trunc(Number(event.target.value)) || 1)),
-                })
-              }
               className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
             />
             <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">{t("agents.activation.maxSkipHelp")}</p>
