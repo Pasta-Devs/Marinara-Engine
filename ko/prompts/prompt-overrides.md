@@ -52,14 +52,14 @@ Prompt Overrides는 채팅 모델에 보내는 프롬프트를 바꾸지 않습�
 | --- | --- |
 | 아바타 → **Generate with AI** | **Character Avatar Portrait** |
 | **Wardrobe**(옷장) → 항목의 **Images**(이미지) → **Generate with AI** | **Wardrobe Outfit Picture** |
-| **Character Sheet**(캐릭터 시트) → **Generate with AI** 또는 **Gallery**(갤러리) → **Generate with AI** → **Character sheet**(캐릭터 시트) | **Character Reference Sheet** |
+| **Character Sheet**(캐릭터 시트) → **Generate with AI** 또는 **Gallery**(갤러리) → **Generate with AI** → **Character sheet** | **Character Reference Sheet** |
 | **Gallery** → **Generate with AI** → **Background**(배경) | **Character Gallery Background** |
 | **Gallery** → **Generate with AI** → **Sticker sheet** | **Character Sticker Sheet** |
 | **Gallery** → **Generate with AI** → **Emoji sheet** | **Character Emoji Sheet** |
 | 로어북 편집기 → 표지 → **Generate with AI** | **Lorebook Cover** |
 | **Sprites**(스프라이트) → **Full-body**(전신) → **Generate Sprites**(스프라이트 생성) | **Full-Body Sprite Framing**. 전신 스프라이트 템플릿 뒤에 덧붙습니다 |
 
-**Character Avatar Portrait**와 **Wardrobe Outfit Picture**는 스타일 프로필의 태그가 덧붙는 그림 프롬프트입니다. `${appearance}`는 **Generate with AI** 창에 입력한 외모입니다. 옷장 항목이라면 그 항목을 입은 캐릭터입니다. `${appearance}`는 템플릿에 `${appearance}`가 있는 곳에만 전달됩니다. 기본 제공 텍스트는 이미지 스타일 프로필의 **Prompt grammar**(프롬프트 문법)에 따라 달라집니다. **Natural language**나 **Hybrid**에서, 그리고 기본 제공 **Off**(꺼짐) 프로필에서는 문장이 됩니다. **Tags**(태그)나 **Danbooru tags**에서는 태그가 됩니다. 프로필에 이미 자체 아바타 태그가 있으면, 그 프로필에서 기본 제공 아바타 텍스트는 `${appearance}`뿐입니다. 직접 저장한 템플릿은 문법과 관계없이 쓴 그대로 전달됩니다. `upper body`처럼 스타일 프로필이 이미 덧붙이는 태그는 두 번 전달되지 않습니다. [이미지 스타일 프로필](../media/style-profiles.md)을 참고하세요.
+**Character Avatar Portrait**와 **Wardrobe Outfit Picture**는 스타일 프로필의 태그가 덧붙는 그림 프롬프트입니다. `${appearance}`는 **Generate with AI** 창에 입력한 외모입니다. 옷장 항목이라면 그 항목을 입은 캐릭터입니다. `${appearance}`는 템플릿에 `${appearance}`가 있는 곳에만 전달됩니다. 내장 텍스트는 이미지 스타일 프로필의 **Prompt grammar**(프롬프트 문법)에 따라 달라집니다. **Natural language**나 **Hybrid**에서, 그리고 **Off**(꺼짐) 스타일 프로필에서는 문장이 됩니다. **Tags**(태그)나 **Danbooru tags**에서는 태그가 됩니다. 프로필에 이미 자체 아바타 태그가 있으면, 그 프로필에서 내장 아바타 텍스트는 `${appearance}`뿐입니다. 직접 저장한 템플릿은 문법과 관계없이 쓴 그대로 전달됩니다. `upper body`처럼 스타일 프로필이 이미 덧붙이는 태그는 두 번 전달되지 않습니다. [이미지 스타일 프로필](../media/style-profiles.md)을 참고하세요.
 
 **Full-Body Sprite Framing**은 비워 둔 채 저장할 수 있습니다. 프레이밍이 비어 있으면 스프라이트 프롬프트 뒤에 아무것도 덧붙지 않습니다. `cropped legs` 같은 전신 부정 태그는 그대로 남습니다.
 
