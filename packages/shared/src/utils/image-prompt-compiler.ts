@@ -29,6 +29,11 @@ export interface CompileImagePromptInput {
   /** Apply the selected grammar to generated prose that is normally preserved for review/readability. */
   applyPromptModeToSourcePrompt?: boolean;
   /**
+   * Keep `prompt` as the user wrote it: split and de-duplicated like the rest, but never distilled down to the visual
+   * phrases the compiler recognises. For a lead the user saved as a Prompt Override (#10752).
+   */
+  preserveSourcePrompt?: boolean;
+  /**
    * Suppress appending the profile's raw styleText to the prompt. Used when the
    * style is already conveyed another way (e.g. fed to the prompt-building LLM
    * as guidance), so it is not duplicated verbatim into the final image prompt.
@@ -329,8 +334,9 @@ function resolveImagePromptCompilationMode(input: CompileImagePromptInput, profi
   const taggedPromptMode = promptMode === "tagged" || promptMode === "danbooru";
   const applyPromptModeToSourcePrompt = input.applyPromptModeToSourcePrompt === true;
   const preserveGeneratedPrompt =
-    !applyPromptModeToSourcePrompt &&
-    ["portrait", "sprite", "illustration", "background", "selfie"].includes(input.kind);
+    input.preserveSourcePrompt === true ||
+    (!applyPromptModeToSourcePrompt &&
+      ["portrait", "sprite", "illustration", "background", "selfie"].includes(input.kind));
   const compactTags =
     !applyPromptModeToSourcePrompt && !preserveGeneratedPrompt && taggedPromptMode && input.kind !== "avatar";
   const compactVisualPrompt =

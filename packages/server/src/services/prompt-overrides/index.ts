@@ -1,4 +1,4 @@
-export { loadPrompt } from "./load-prompt.js";
+export { loadPrompt, loadPromptWithSource } from "./load-prompt.js";
 export { renderTemplate, validateTemplate } from "./template.js";
 export type { TemplateValidationResult } from "./template.js";
 export {

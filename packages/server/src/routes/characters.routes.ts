@@ -95,6 +95,7 @@ import {
   CHARACTERS_REFERENCE_SHEET,
   CHARACTERS_STICKER_SHEET,
   loadPrompt,
+  loadPromptWithSource,
 } from "../services/prompt-overrides/index.js";
 import {
   generateImage,
@@ -847,17 +848,18 @@ async function buildAvatarGenerationPrompt(
   profile: Pick<ImageStyleProfile, "promptMode" | "subjectTags">,
   seeThrough = false,
   transparencyTags = false,
-): Promise<string> {
+): Promise<{ prompt: string; preserveSourcePrompt: boolean }> {
   const name = body.name?.trim() || (body.purpose === "cover" ? "Lorebook" : "Character");
   const appearance = body.appearance?.trim() || name;
+  const builtIn = (prompt: string) => ({ prompt, preserveSourcePrompt: false });
   if (body.purpose === "cover") {
-    return loadPrompt(promptOverridesStorage, CHARACTERS_LOREBOOK_COVER, { name, appearance });
+    return builtIn(await loadPrompt(promptOverridesStorage, CHARACTERS_LOREBOOK_COVER, { name, appearance }));
   }
   if (body.purpose === "character-sheet") {
-    return loadPrompt(promptOverridesStorage, CHARACTERS_REFERENCE_SHEET, { name, appearance });
+    return builtIn(await loadPrompt(promptOverridesStorage, CHARACTERS_REFERENCE_SHEET, { name, appearance }));
   }
   if (body.purpose === "background") {
-    return loadPrompt(promptOverridesStorage, CHARACTERS_GALLERY_BACKGROUND, { name, appearance });
+    return builtIn(await loadPrompt(promptOverridesStorage, CHARACTERS_GALLERY_BACKGROUND, { name, appearance }));
   }
   if (body.purpose === "sticker-sheet" || body.purpose === "emoji-sheet") {
     const parsed = parseGallerySheetNames(body.stickers);
@@ -868,9 +870,10 @@ async function buildAvatarGenerationPrompt(
       body.purpose === "emoji-sheet" ? CHARACTERS_EMOJI_SHEET : CHARACTERS_STICKER_SHEET,
       { name, appearance, count: stickers.length, cols, rows, expressions: stickers.join(", ") },
     );
-    return seeThrough ? withGallerySheetTransparency(sheetPrompt, transparencyTags) : sheetPrompt;
+    return builtIn(seeThrough ? withGallerySheetTransparency(sheetPrompt, transparencyTags) : sheetPrompt);
   }
-  return loadPrompt(
+  // A lead the user saved is kept as written; the built-in one is distilled per grammar, as before.
+  const lead = await loadPromptWithSource(
     promptOverridesStorage,
     body.purpose === "outfit" ? CHARACTERS_OUTFIT_PICTURE : CHARACTERS_AVATAR_PORTRAIT,
     {
@@ -879,6 +882,7 @@ async function buildAvatarGenerationPrompt(
       profileSubjectTags: profile.subjectTags.avatar ?? "",
     },
   );
+  return { prompt: lead.text, preserveSourcePrompt: lead.custom };
 }
 
 async function resolveAvatarGenerationConnection(app: FastifyInstance, body: AvatarGenerationBody) {
@@ -2289,13 +2293,13 @@ export async function charactersRoutes(app: FastifyInstance) {
     );
     const compiled = compileImagePrompt({
       kind: purposeInfo.kind,
-      prompt: await buildAvatarGenerationPrompt(
+      ...(await buildAvatarGenerationPrompt(
         promptOverridesStorage,
         body,
         avatarStyleProfile,
         gallerySheetWantsTransparency(body.purpose, resolved.conn),
         gallerySheetUsesTransparencyTags(resolved.conn),
-      ),
+      )),
       userPositive: purposeInfo.kind === "avatar" ? body.appearance : undefined,
       negativePrompt: avatarGenerationNegativeTags(body, purposeInfo.kind),
       styleProfiles: imageSettings.styleProfiles,
@@ -2390,13 +2394,13 @@ export async function charactersRoutes(app: FastifyInstance) {
         }
       : compileImagePrompt({
           kind: purposeInfo.kind,
-          prompt: await buildAvatarGenerationPrompt(
+          ...(await buildAvatarGenerationPrompt(
             promptOverridesStorage,
             body,
             avatarStyleProfile,
             seeThrough,
             seeThrough && gallerySheetUsesTransparencyTags(conn),
-          ),
+          )),
           userPositive: purposeInfo.kind === "avatar" ? body.appearance : undefined,
           negativePrompt: avatarGenerationNegativeTags(body, purposeInfo.kind),
           styleProfiles: imageSettings.styleProfiles,

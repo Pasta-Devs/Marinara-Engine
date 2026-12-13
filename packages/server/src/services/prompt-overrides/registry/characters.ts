@@ -23,15 +23,16 @@ export interface CharactersAvatarLeadCtx extends Record<string, string | number 
 const isTagGrammar = (promptMode: string) => promptMode === "danbooru" || promptMode === "tagged";
 
 /**
- * The opening line of an avatar picture. The avatar path has no prompt-writing LLM, so the compiler keeps this text
- * verbatim. Prose grammars get a sentence. Tag grammars get nothing when the profile's avatar subject tags already
- * carry the composition, and tags otherwise, so a prose clause never lands inside a tag prompt.
+ * The opening line of an avatar picture. The avatar path has no prompt-writing LLM, so this text goes straight to the
+ * image prompt compiler. Prose grammars get a sentence. Tag grammars get nothing when the profile's avatar subject tags
+ * already carry the composition, and tags otherwise, so a prose clause never lands inside a tag prompt. A saved
+ * template is compiled with `preserveSourcePrompt`, so the compiler keeps it as written instead of distilling it.
  */
 export const CHARACTERS_AVATAR_PORTRAIT: PromptOverrideKeyDef<CharactersAvatarLeadCtx> = {
   key: "characters.avatarPortrait",
   label: "Character Avatar Portrait",
   description:
-    "Character or Persona avatar → Generate with AI: the opening line before the appearance you write. The built-in text follows the image style profile's prompt grammar (a sentence for Natural language, Hybrid and Off, tags or nothing for Tags and Danbooru tags); a custom template is sent as written for every grammar. Save it blank to send no opening line.",
+    "Character or Persona avatar → Generate with AI: the opening line before the appearance you write. The built-in text follows the image style profile's prompt grammar (a sentence for Natural language, Hybrid and the Off profile, tags or nothing for Tags and Danbooru tags); a custom template is sent as written for every grammar, without tags the style profile already adds. Save it blank to send no opening line.",
   allowEmpty: true,
   variables: [{ name: "name", description: "Character or Persona name.", example: "Mira" }],
   defaultBuilder: (ctx) => {
@@ -54,7 +55,7 @@ export const CHARACTERS_OUTFIT_PICTURE: PromptOverrideKeyDef<CharactersAvatarLea
   key: "characters.outfitPicture",
   label: "Wardrobe Outfit Picture",
   description:
-    "Wardrobe → an item's Images → Generate with AI: the opening line before the appearance you write. The built-in text follows the image style profile's prompt grammar (a sentence for Natural language, Hybrid and Off, tags for Tags and Danbooru tags); a custom template is sent as written for every grammar. Save it blank to send no opening line.",
+    "Wardrobe → an item's Images → Generate with AI: the opening line before the appearance you write. The built-in text follows the image style profile's prompt grammar (a sentence for Natural language, Hybrid and the Off profile, tags for Tags and Danbooru tags); a custom template is sent as written for every grammar, without tags the style profile already adds. Save it blank to send no opening line.",
   allowEmpty: true,
   variables: [{ name: "name", description: "Character or Persona name.", example: "Mira" }],
   defaultBuilder: (ctx) => {

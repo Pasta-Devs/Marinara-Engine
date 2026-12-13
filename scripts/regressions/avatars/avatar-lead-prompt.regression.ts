@@ -1,10 +1,10 @@
 // Guards the avatar and wardrobe outfit "Generate with AI" lead prompts.
 //
-// The avatar path has no prompt-writing LLM: its lead is a fixed template that the compiler keeps verbatim (avatar
-// prompts are never compacted). With a Danbooru or tags profile a prose sentence became a clause inside a tag prompt,
-// which NovelAI and Illustrious-style checkpoints treat as noise, so the built-in lead follows the prompt grammar.
-// Since #10752 both leads are Prompt Overrides: the built-in text is unchanged per grammar, a saved template is sent
-// as written, and a blank one sends no lead at all.
+// The avatar path has no prompt-writing LLM: its lead goes straight to the image prompt compiler. With a Danbooru or
+// tags profile a prose sentence became a clause inside a tag prompt, which NovelAI and Illustrious-style checkpoints
+// treat as noise, so the built-in lead follows the prompt grammar. Since #10752 both leads are Prompt Overrides: the
+// built-in text and the compiled prompt are unchanged per grammar, a saved template reaches the prompt as written on
+// every grammar (the compiler no longer distills it), and a blank one sends no lead at all.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -134,17 +134,17 @@ try {
   });
   assert.ok(connection?.id);
 
-  const previewPrompt = async (purpose: "avatar" | "outfit") => {
+  // A Natural language profile sends the built-in lead whole; Hybrid ("auto") and tag profiles distill it.
+  const previewPrompt = async (purpose: "avatar" | "outfit", styleProfileId = "realistic") => {
     const response = await app.inject({
       method: "POST",
       url: "/api/characters/avatar-generation/preview",
-      // A natural profile keeps the lead verbatim; hybrid ("auto") trims instruction words out of it.
       payload: {
         connectionId: connection.id,
         name: "Mira",
         appearance: "auburn braid, green coat",
         purpose,
-        styleProfileId: "realistic",
+        styleProfileId,
       },
     });
     assert.equal(response.statusCode, 200, response.body);
@@ -190,6 +190,28 @@ try {
     const reset = await app.inject({ method: "DELETE", url: `/api/prompt-overrides/${key}` });
     assert.equal(reset.statusCode, 204, `${purpose}: reset succeeds`);
     assert.equal(await previewPrompt(purpose), before, `${purpose}: reset brings back the exact built-in prompt`);
+  }
+
+  // A saved lead reaches the prompt on every grammar. Before, Hybrid and tag profiles distilled it down to the visual
+  // phrases the compiler knows, so "Mira on a plain white background" vanished on the default Auto profile. With no
+  // override, every profile's prompt stays exactly what it was.
+  for (const styleProfileId of ["auto", "anime", "danbooru", "realistic", "off"]) {
+    for (const [purpose, key] of [
+      ["avatar", "characters.avatarPortrait"],
+      ["outfit", "characters.outfitPicture"],
+    ] as const) {
+      const label = `${styleProfileId} ${purpose}`;
+      const before = await previewPrompt(purpose, styleProfileId);
+      assert.equal((await save(key, "${name} on a plain white background, 1girl")).statusCode, 200);
+      const custom = await previewPrompt(purpose, styleProfileId);
+      assert.ok(custom.includes("Mira on a plain white background"), `${label}: the saved lead is sent: ${custom}`);
+      assert.ok(custom.includes("1girl"), `${label}: a tag in the saved lead is sent: ${custom}`);
+      assert.ok(custom.includes("auburn braid, green coat"), `${label}: the appearance stays`);
+      assert.equal((await save(key, "")).statusCode, 200);
+      assert.ok(!(await previewPrompt(purpose, styleProfileId)).includes("plain white"), `${label}: blank sends none`);
+      await app.inject({ method: "DELETE", url: `/api/prompt-overrides/${key}` });
+      assert.equal(await previewPrompt(purpose, styleProfileId), before, `${label}: no override, the same prompt`);
+    }
   }
 
   const refused = await save("characters.referenceSheet", "   ");

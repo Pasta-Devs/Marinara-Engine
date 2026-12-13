@@ -59,7 +59,7 @@ The **Generate with AI** buttons in the character, Persona, wardrobe, sprite and
 | Lorebook editor → cover → **Generate with AI** | **Lorebook Cover** |
 | **Sprites** → **Full-body** → **Generate Sprites** | **Full-Body Sprite Framing**, added after the full-body sprite template |
 
-**Character Avatar Portrait** and **Wardrobe Outfit Picture** are the opening line before the appearance you write. Their built-in text depends on the **Prompt grammar** of your image style profile. With **Natural language**, **Hybrid** or **Off**, it is a sentence. With **Tags** or **Danbooru tags**, it is tags. The avatar gets no built-in text there when the profile already has its own avatar tags. A template you save is sent as you wrote it, whatever the grammar. See [Image Style Profiles](../media/style-profiles.md).
+**Character Avatar Portrait** and **Wardrobe Outfit Picture** are the opening line before the appearance you write. Their built-in text depends on the **Prompt grammar** of your image style profile. With **Natural language** or **Hybrid**, and with the **Off** style profile, it is a sentence. With **Tags** or **Danbooru tags**, it is tags. The avatar gets no built-in text there when the profile already has its own avatar tags. A template you save is sent as you wrote it, whatever the grammar. Tags that your style profile already adds, such as `upper body`, are not sent twice. See [Image Style Profiles](../media/style-profiles.md).
 
 **Character Avatar Portrait**, **Wardrobe Outfit Picture** and **Full-Body Sprite Framing** can be saved blank. A blank template sends nothing in its place. The full-body negative tags, such as `cropped legs`, stay.
 
