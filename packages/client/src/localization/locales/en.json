@@ -7418,6 +7418,7 @@
   "home.widgets.accent.pink": "Pink",
   "home.widgets.accent.violet": "Violet",
   "home.widgets.achievements": "Achievements",
+  "home.widgets.achievementsToggle": "Achievements widget",
   "home.widgets.agentEmpty": "The agent has not published an update yet.",
   "home.widgets.agentLoading": "Loading widget…",
   "home.widgets.agentsGroup": "Agents",

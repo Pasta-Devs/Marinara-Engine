@@ -5,7 +5,7 @@ Achievements are cosmetic badges that unlock as you use Marinara Engine, for exa
 ## Open the Achievements window
 
 1. Go to the Home screen.
-2. Click **Widgets** and turn on the **Achievements** widget.
+2. Click **Widgets** and turn on **Achievements widget**.
 3. Click the widget.
 
 In the classic layout, Home also has an **Achievements** bookmark (trophy icon). On a phone, tap the bookmark button at the left of the tabs first.
