@@ -129,6 +129,53 @@ try {
   await server.close();
 }
 
+// Stop while ComfyUI holds its answer to /prompt (a render gate): the prompt carries our own id, so the queued
+// render is taken off ComfyUI's queue instead of running on after Stop.
+{
+  const seen: string[] = [];
+  let sentPromptId = "";
+  let promptArrived!: () => void;
+  const arrived = new Promise<void>((resolve) => (promptArrived = resolve));
+  const gate = await startFakeProvider((request, response, body) => {
+    seen.push(`${request.method} ${request.url} ${body}`.trim());
+    response.setHeader("content-type", "application/json");
+    if (request.url === "/prompt") {
+      sentPromptId = (JSON.parse(body) as { prompt_id: string }).prompt_id;
+      promptArrived();
+      return; // held, as a render gate holds it
+    }
+    if (request.url === "/queue" && request.method === "GET") {
+      response.end(JSON.stringify({ queue_running: [], queue_pending: [[0, sentPromptId, {}, {}, []]] }));
+      return;
+    }
+    response.end("{}");
+  });
+  try {
+    const stop = new AbortController();
+    const run = generateImage("comfyui", gate.origin, "", "comfyui", {
+      prompt: "a bowl of spaghetti",
+      width: 64,
+      height: 64,
+      comfyWorkflow: JSON.stringify({ 2: { class_type: "KSampler", inputs: { seed: "%seed%" } } }),
+      allowLocalUrls: true,
+      signal: stop.signal,
+    });
+    await arrived;
+    stop.abort();
+    await assert.rejects(run);
+    for (let wait = 0; wait < 50 && !seen.some((line) => line.startsWith("POST /queue")); wait++) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    assert.match(sentPromptId, /^[0-9a-f-]{36}$/u, "the prompt is sent with an id of our own");
+    assert.ok(
+      seen.includes(`POST /queue {"delete":["${sentPromptId}"]}`),
+      `the stopped prompt is taken off ComfyUI's queue: ${seen.join(" | ")}`,
+    );
+  } finally {
+    await gate.close();
+  }
+}
+
 // #4237-#4240: an older ComfyUI video profile keeps the 16 FPS it always had, a set FPS is kept, and a local ComfyUI video's history is read with the size limit for large replies.
 {
   assert.equal(

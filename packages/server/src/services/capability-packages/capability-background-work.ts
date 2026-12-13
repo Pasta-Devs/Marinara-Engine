@@ -23,7 +23,16 @@ export function reportAddOnStream<Args extends [unknown, ModelOptions, ...unknow
   return async function* listed(...args: Args) {
     const job = beginBackgroundWork({ kind: "addon", label: workLabel, using: args[1]?.model?.trim() || undefined });
     try {
-      return yield* call(...args);
+      // Each chunk counts as a report, so a stream longer than 15 minutes stays listed; one the add-on abandons
+      // without closing stops reporting and is forgotten.
+      const stream = call(...args);
+      const next = stream.next.bind(stream);
+      stream.next = async (...sent) => {
+        const result = await next(...sent);
+        job.update({});
+        return result;
+      };
+      return yield* stream;
     } finally {
       job.end();
     }

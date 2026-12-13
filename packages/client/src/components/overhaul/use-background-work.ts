@@ -94,15 +94,20 @@ export function useBackgroundWork(): BackgroundWorkItem[] {
   );
   const [, setTick] = useState(0);
   const now = Date.now();
-  for (const id of firstSeen.keys()) if (!items.some((item) => item.id === id)) firstSeen.delete(id);
-  for (const item of items) if (!firstSeen.has(item.id)) firstSeen.set(item.id, now);
-  const youngest = Math.max(0, ...items.map((item) => firstSeen.get(item.id)! + SHOW_AFTER_MS - now));
+  // Keyed with startedAt too: a keyed job (the built-in model) that ends and starts again between two answers is a
+  // new run and waits its own moment.
+  const runKey = (item: BackgroundWorkItem) => `${item.id}@${item.startedAt}`;
+  for (const key of firstSeen.keys()) if (!items.some((item) => runKey(item) === key)) firstSeen.delete(key);
+  for (const item of items) if (!firstSeen.has(runKey(item))) firstSeen.set(runKey(item), now);
+  // The next job to come out of hiding: the soonest one, so jobs that keep arriving cannot hold back older ones.
+  const remaining = items.map((item) => firstSeen.get(runKey(item))! + SHOW_AFTER_MS - now).filter((ms) => ms > 0);
+  const next = remaining.length > 0 ? Math.min(...remaining) : 0;
   useEffect(() => {
-    if (youngest <= 0) return;
-    const timer = window.setTimeout(() => setTick((tick) => tick + 1), youngest + 50);
+    if (next <= 0) return;
+    const timer = window.setTimeout(() => setTick((tick) => tick + 1), next + 50);
     return () => window.clearTimeout(timer);
-  }, [youngest, items]);
-  return items.filter((item) => now - firstSeen.get(item.id)! >= SHOW_AFTER_MS);
+  }, [next, items]);
+  return items.filter((item) => now - firstSeen.get(runKey(item))! >= SHOW_AFTER_MS);
 }
 
 export async function pauseBackgroundWork(id: string) {

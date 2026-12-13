@@ -54,8 +54,11 @@ export interface BackgroundWorkHandle {
   end(): void;
 }
 
-/** `owners`: runs sharing one key (two overlapping warm-ups of one library); the entry goes when the last one ends. */
-type Entry = { item: BackgroundWorkItem; onPause?: () => void; touched: number; owners: number };
+/**
+ * `owners`: runs sharing one key (two overlapping warm-ups of one library); the entry goes when the last one ends.
+ * `held`: one awaited call (runAsBackgroundWork) whose end always comes, so it is never forgotten while it runs.
+ */
+type Entry = { item: BackgroundWorkItem; onPause?: () => void; touched: number; owners: number; held?: boolean };
 
 /**
  * A job not heard from for this long is taken off the list: one whose run ended without saying so (a crash between
@@ -92,6 +95,7 @@ function changed(now = false) {
  */
 export function beginBackgroundWork(
   init: Omit<BackgroundWorkItem, "id" | "startedAt" | "canPause"> & { key?: string; onPause?: () => void },
+  held = false,
 ): BackgroundWorkHandle {
   const { key, onPause, ...fields } = init;
   const id = key ?? `${init.kind}:${++counter}`;
@@ -108,6 +112,7 @@ export function beginBackgroundWork(
       onPause,
       touched: Date.now(),
       owners: 1,
+      held,
     };
     jobs.set(id, entry);
   }
@@ -126,7 +131,8 @@ export function beginBackgroundWork(
         changed(true);
         return;
       }
-      if (jobs.get(id) === mine) changed();
+      // An empty patch only says the job is alive: nothing on the list changed.
+      if (jobs.get(id) === mine && Object.keys(patch).length > 0) changed();
     },
     end() {
       if (ended) return;
@@ -143,7 +149,7 @@ export function beginBackgroundWork(
 export function listBackgroundWork(): { version: number; items: BackgroundWorkItem[] } {
   const now = Date.now();
   for (const [id, entry] of jobs) {
-    if (now - entry.touched > FORGET_AFTER_MS) {
+    if (!entry.held && now - entry.touched > FORGET_AFTER_MS) {
       jobs.delete(id);
       version++;
     }
@@ -223,13 +229,17 @@ export async function runAsBackgroundWork<T>(
       unlink = () => outer.removeEventListener("abort", forward);
     }
   }
-  const job = beginBackgroundWork({
-    ...init,
-    stops: !!controller,
-    onPause: controller
-      ? () => controller!.abort(new DOMException("Stopped from the Working list", "AbortError"))
-      : undefined,
-  });
+  // Held: a backup, render or update install can run past FORGET_AFTER_MS without reporting, and its end is certain.
+  const job = beginBackgroundWork(
+    {
+      ...init,
+      stops: !!controller,
+      onPause: controller
+        ? () => controller!.abort(new DOMException("Stopped from the Working list", "AbortError"))
+        : undefined,
+    },
+    true,
+  );
   try {
     return await run(job, controller ? controller.signal : options.signal);
   } finally {
@@ -250,7 +260,14 @@ export function runAsMediaJob<T>(
   details: { using?: string; chatId?: string; signal?: AbortSignal },
   run: (signal: AbortSignal | undefined) => Promise<T>,
 ): Promise<T> {
-  if (mediaJob.getStore()) return run(details.signal);
+  const outer = mediaJob.getStore();
+  if (outer) {
+    // A fallback hop waits for its own turn again: the list says so until its provider call starts.
+    // A fallback hop names its own model.
+    const using = details.using?.trim();
+    outer.update(using ? { state: "waiting", using } : { state: "waiting" });
+    return run(details.signal);
+  }
   const context = workContext.getStore();
   return runAsBackgroundWork(
     {

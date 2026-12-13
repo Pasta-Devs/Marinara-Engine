@@ -26,6 +26,7 @@
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 import { markLlmRequestActivity } from "../llm/base-provider.js";
+import { logger } from "../../lib/logger.js";
 
 /** Waiting for a turn is not provider silence: keep the request's inactivity timer from running out. */
 const WAITING_KEEPALIVE_MS = 5_000;
@@ -77,7 +78,12 @@ export class LocalModelTurns {
   ) {}
 
   private changed(): void {
-    this.onChange?.(this.snapshot());
+    // Only reporting: a listener that throws must not leave a slot taken.
+    try {
+      this.onChange?.(this.snapshot());
+    } catch (error) {
+      logger.warn(error, "[local-model] Reporting the queue failed");
+    }
   }
 
   private slots(): number {

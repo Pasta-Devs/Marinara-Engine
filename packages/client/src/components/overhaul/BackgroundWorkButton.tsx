@@ -21,8 +21,7 @@ import { inertOutside } from "../../lib/inert-outside";
 import { openLibrarySection } from "./library-navigation";
 import { openChatAtMessage } from "../../lib/chat-insights";
 import { pauseBackgroundWork, useBackgroundWork, type BackgroundWorkItem } from "./use-background-work";
-import { useChatStore } from "../../stores/chat.store";
-import { useUIStore } from "../../stores/ui.store";
+import { useCurrentTab } from "./OverhaulTopBar";
 
 const KIND_KEY: Record<BackgroundWorkItem["kind"], string> = {
   "background-pictures": "ui.backgroundWork.kind.backgroundPictures",
@@ -223,11 +222,10 @@ function JobSheet({ groups, onClose }: { groups: JobGroup[]; onClose: () => void
 export function BackgroundWorkButton({ touch = false }: { touch?: boolean }) {
   const { t } = useTranslation();
   const allJobs = useBackgroundWork();
-  const activeChatId = useChatStore((state) => state.activeChatId);
-  const chatOnScreen = useUIStore((state) => !state.hasAnyDetailOpen());
-  const jobs = allJobs.filter(
-    (job) => !(chatOnScreen && job.chatId && job.chatId === activeChatId && SHOWN_IN_CHAT.has(job.kind)),
-  );
+  // The chat on screen: an editor, Library page, Docs, Mari or Schedules in front of it hides it.
+  const current = useCurrentTab();
+  const chatOnScreen = current?.kind === "chat" ? current.id : null;
+  const jobs = allJobs.filter((job) => !(job.chatId && job.chatId === chatOnScreen && SHOWN_IN_CHAT.has(job.kind)));
   const groups = groupJobs(jobs);
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLButtonElement | null>(null);

@@ -3,9 +3,10 @@
 // based on a user's configured image_generation connection.
 
 import { mediaJobStarted, runAsMediaJob } from "../background-work.js";
+import { cancelComfyUiPromptOnAbort, COMFYUI_SUBMIT_CANCEL_WAIT_MS } from "./comfyui-cancel.js";
 import { decryptCustomHeaders } from "../../utils/stored-secrets.js";
 import { sleep } from "../../utils/sleep.js";
-import { createHmac, randomBytes } from "node:crypto";
+import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { sha256Hex } from "../../utils/sha256.js";
 import { existsSync, mkdirSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
@@ -5209,24 +5210,30 @@ async function generateComfyUI(baseUrl: string, request: ImageGenRequest, apiKey
   }
   const resolvedWorkflow = replaceComfyUiPlaceholders(workflow, replacements);
 
-  // Queue the workflow
-  const queueResp = await localImageBackendFetch(
-    `${base}/prompt`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: resolvedWorkflow }),
-      signal: imageRequestSignal(request),
+  // Queue the workflow. The prompt's id is ours (ComfyUI 0.3.57 and later keep it), so Stop can cancel a prompt
+  // ComfyUI accepted before its answer arrived.
+  const sendToComfy = (url: string, init: RequestInit) => localImageBackendFetch(url, init, { headers: extraHeaders });
+  const ownPromptId = randomUUID();
+  const queueJson = await cancelComfyUiPromptOnAbort(
+    request.signal,
+    base,
+    ownPromptId,
+    sendToComfy,
+    async () => {
+      const response = await sendToComfy(`${base}/prompt`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: resolvedWorkflow, prompt_id: ownPromptId }),
+        signal: imageRequestSignal(request),
+      });
+      if (!response.ok) {
+        const errText = await response.text().catch(() => "Unknown error");
+        throw new Error(`ComfyUI queue failed (${response.status}): ${sanitizeErrorText(errText)}`);
+      }
+      return (await response.json().catch(() => null)) as Record<string, unknown> | null;
     },
-    { headers: extraHeaders },
+    { waitForQueueMs: COMFYUI_SUBMIT_CANCEL_WAIT_MS },
   );
-
-  if (!queueResp.ok) {
-    const errText = await queueResp.text().catch(() => "Unknown error");
-    throw new Error(`ComfyUI queue failed (${queueResp.status}): ${sanitizeErrorText(errText)}`);
-  }
-
-  const queueJson = (await queueResp.json().catch(() => null)) as Record<string, unknown> | null;
   const promptId = typeof queueJson?.prompt_id === "string" ? queueJson.prompt_id.trim() : "";
   if (!promptId) {
     const details = formatComfyUiError(queueJson);
@@ -5236,67 +5243,70 @@ async function generateComfyUI(baseUrl: string, request: ImageGenRequest, apiKey
   // Poll for completion. Default is longer than most image requests so slow/editing workflows can finish.
   const pollTimeoutMs = Math.max(1000, COMFYUI_GEN_TIMEOUT_SECONDS * 1000);
   const pollStartedAt = Date.now();
-  while (Date.now() - pollStartedAt < pollTimeoutMs) {
-    await sleepWithAbort(1000, request.signal);
+  // Stop cancels the render in ComfyUI too, not only this wait for it.
+  return cancelComfyUiPromptOnAbort(request.signal, base, promptId, sendToComfy, async () => {
+    while (Date.now() - pollStartedAt < pollTimeoutMs) {
+      await sleepWithAbort(1000, request.signal);
 
-    const historyResp = await localImageBackendFetch(
-      `${base}/history/${promptId}`,
-      {
-        signal: imageRequestSignal(request),
-      },
-      { headers: extraHeaders },
-    );
-    if (!historyResp.ok) continue;
+      const historyResp = await localImageBackendFetch(
+        `${base}/history/${promptId}`,
+        {
+          signal: imageRequestSignal(request),
+        },
+        { headers: extraHeaders },
+      );
+      if (!historyResp.ok) continue;
 
-    const history = (await historyResp.json()) as Record<string, ComfyUiHistoryEntry>;
+      const history = (await historyResp.json()) as Record<string, ComfyUiHistoryEntry>;
 
-    const entry = history[promptId];
-    const statusError = getComfyUiStatusError(entry?.status);
-    if (statusError) throw new Error(`ComfyUI workflow failed: ${statusError}`);
-    if (!entry?.outputs) {
-      if (isComfyUiStatusComplete(entry?.status)) {
-        throw new Error("ComfyUI workflow completed without image outputs.");
+      const entry = history[promptId];
+      const statusError = getComfyUiStatusError(entry?.status);
+      if (statusError) throw new Error(`ComfyUI workflow failed: ${statusError}`);
+      if (!entry?.outputs) {
+        if (isComfyUiStatusComplete(entry?.status)) {
+          throw new Error("ComfyUI workflow completed without image outputs.");
+        }
+        continue;
       }
-      continue;
-    }
 
-    // Video Helper Suite's Video Combine reports animated WebP files as "gifs".
-    for (const outputKey of COMFYUI_OUTPUT_FILE_KEYS) {
-      for (const nodeOutput of Object.values(entry.outputs)) {
-        const outputFiles = nodeOutput[outputKey];
-        if (outputFiles && outputFiles.length > 0) {
-          const img = outputFiles[0]!;
-          const params = new URLSearchParams({
-            filename: img.filename,
-            subfolder: img.subfolder || "",
-            type: img.type || "output",
-          });
+      // Video Helper Suite's Video Combine reports animated WebP files as "gifs".
+      for (const outputKey of COMFYUI_OUTPUT_FILE_KEYS) {
+        for (const nodeOutput of Object.values(entry.outputs)) {
+          const outputFiles = nodeOutput[outputKey];
+          if (outputFiles && outputFiles.length > 0) {
+            const img = outputFiles[0]!;
+            const params = new URLSearchParams({
+              filename: img.filename,
+              subfolder: img.subfolder || "",
+              type: img.type || "output",
+            });
 
-          const imgResp = await localImageBackendFetch(
-            `${base}/view?${params}`,
-            {
-              signal: imageRequestSignal(request),
-            },
-            { headers: extraHeaders },
-          );
-          if (!imgResp.ok) {
-            throw new Error(`ComfyUI image fetch failed (${imgResp.status})`);
+            const imgResp = await localImageBackendFetch(
+              `${base}/view?${params}`,
+              {
+                signal: imageRequestSignal(request),
+              },
+              { headers: extraHeaders },
+            );
+            if (!imgResp.ok) {
+              throw new Error(`ComfyUI image fetch failed (${imgResp.status})`);
+            }
+
+            const arrayBuffer = await imgResp.arrayBuffer();
+            const base64 = Buffer.from(arrayBuffer).toString("base64");
+            const { mimeType, ext } = imageResultMetadata(img.filename, imgResp.headers.get("content-type"), base64);
+            return { base64, mimeType, ext };
           }
-
-          const arrayBuffer = await imgResp.arrayBuffer();
-          const base64 = Buffer.from(arrayBuffer).toString("base64");
-          const { mimeType, ext } = imageResultMetadata(img.filename, imgResp.headers.get("content-type"), base64);
-          return { base64, mimeType, ext };
         }
       }
+
+      if (isComfyUiStatusComplete(entry.status)) {
+        throw new Error("ComfyUI workflow completed without image outputs.");
+      }
     }
 
-    if (isComfyUiStatusComplete(entry.status)) {
-      throw new Error("ComfyUI workflow completed without image outputs.");
-    }
-  }
-
-  throw new GenerationTimeoutError("ComfyUI generation", pollTimeoutMs, { task: "image", setting: "comfyui" });
+    throw new GenerationTimeoutError("ComfyUI generation", pollTimeoutMs, { task: "image", setting: "comfyui" });
+  });
 }
 
 // SwarmUI

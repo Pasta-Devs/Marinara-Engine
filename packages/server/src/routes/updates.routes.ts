@@ -1252,7 +1252,8 @@ export async function updatesRoutes(app: FastifyInstance) {
       // Step 2: pnpm install. Channel switches (stable <-> staging) force a
       // near-full dependency reinstall, so this step gets a generous budget.
       // Installing and building take minutes: the top bar's Working list shows them on every page.
-      const updateJob = beginBackgroundWork({ kind: "engine-update", done: 0, total: 2 });
+      // Held: the install step can pass 15 minutes without a report, and the finally below always ends it.
+      const updateJob = beginBackgroundWork({ kind: "engine-update", done: 0, total: 2 }, true);
       try {
         const installStep = getUpdateInstallStep(serverPlatform);
         await runPinnedPnpm(root, installStep.args, 300_000, installStep.env);
