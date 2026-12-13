@@ -7,10 +7,10 @@
  * server that behaves like the real one and fails the way the old code did.
  */
 import assert from "node:assert/strict";
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 const root = mkdtempSync(join(tmpdir(), "marinara-decision-limits-"));
 process.env.DATA_DIR = root;
@@ -34,27 +34,21 @@ async function withOneAtATimeServer(
   let chain: Promise<void> = Promise.resolve();
   let inFlight = 0;
   const stats = { peak: 0 };
-  const server = createServer((req: IncomingMessage, res: ServerResponse) => {
-    let raw = "";
-    req.on("data", (chunk) => (raw += chunk));
-    req.on("end", () => {
-      inFlight += 1;
-      stats.peak = Math.max(stats.peak, inFlight);
-      chain = chain.then(async () => {
-        await sleep(answerMs);
-        inFlight -= 1;
-        if (res.destroyed) return;
-        res.writeHead(200, { "Content-Type": "application/json" });
-        res.end(JSON.stringify(respond(JSON.parse(raw) as Record<string, unknown>)));
-      });
+  const server = await startFakeProvider((_req, res, raw) => {
+    inFlight += 1;
+    stats.peak = Math.max(stats.peak, inFlight);
+    chain = chain.then(async () => {
+      await sleep(answerMs);
+      inFlight -= 1;
+      if (res.destroyed) return;
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(respond(JSON.parse(raw) as Record<string, unknown>)));
     });
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   try {
-    await run(`http://127.0.0.1:${(server.address() as { port: number }).port}`, stats);
+    await run(server.origin, stats);
   } finally {
-    server.closeAllConnections();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await server.close();
   }
 }
 

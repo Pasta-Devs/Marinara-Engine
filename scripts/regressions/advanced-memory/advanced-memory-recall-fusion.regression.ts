@@ -1,16 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 import type { DecisionBackend } from "../../../packages/server/src/services/decision/decision-default.js";
 
 // #7699: the Decision shortlist ranks by words and meaning, adds the scene after a strong match, places each
 // judged scene in the story, keeps the answers of requests that worked, gets time sized to its backend, and
 // fills in vectors missing from Decision-mode archives after replies. Fake providers only: no network, no model.
-const directory = mkdtempSync(join(tmpdir(), "marinara-recall-fusion-"));
-process.env.DATA_DIR = directory;
-process.env.FILE_STORAGE_DIR = join(directory, "storage");
+const store = makeTempStore("recall-fusion");
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = "silent";
 process.env.MARINARA_LITE = "true";
@@ -28,10 +24,8 @@ const recallConversations: string[] = [];
 let embeddingsDown = false;
 let failFirstRecallBatch = false;
 let accepted = /locket|TARGET_SCENE/u;
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw);
   response.setHeader("content-type", "application/json");
   if (request.url === "/v1/systemone") {
     decisionBodies.push(JSON.stringify(body));
@@ -112,7 +106,8 @@ let sceneSummaries = summaries;
 
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAdvancedMemoryService, UNEMBEDDABLE_RETRY_MS } =
   await import("../../../packages/server/src/services/advanced-memory.js");
 const { rankDecisionMemories, memoryDecisionClock } =
@@ -128,10 +123,7 @@ const connections = createConnectionsStorage(db);
 const memory = createAdvancedMemoryService(db);
 
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert(address && typeof address === "object");
-  const base = `http://127.0.0.1:${address.port}`;
+  const base = provider.origin;
   const helper = await connections.create({
     name: "Summary helper",
     provider: "custom",
@@ -826,8 +818,7 @@ try {
 
   console.log("Advanced Memory recall fusion, neighbours, scene lines, partial passes, sizing and backfill passed.");
 } finally {
-  provider.closeAllConnections();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
+  await provider.close();
   await db._fileStore.close();
-  rmSync(directory, { recursive: true, force: true });
+  await store.remove();
 }

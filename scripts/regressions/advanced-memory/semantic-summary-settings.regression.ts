@@ -1,13 +1,9 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const scratch = mkdtempSync(join(tmpdir(), "marinara-summary-settings-"));
-process.env.DATA_DIR = scratch;
-process.env.FILE_STORAGE_DIR = join(scratch, "storage");
+const store = makeTempStore("summary-settings");
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = "silent";
 
@@ -16,7 +12,8 @@ const Fastify = serverRequire("fastify") as typeof import("fastify").default;
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createConnectionAccountsStorage } =
   await import("../../../packages/server/src/services/storage/connection-accounts.storage.js");
 const { resolveMemoryRecallEmbeddingSource } =
@@ -154,7 +151,7 @@ try {
   await app.close();
   await db._fileStore.close();
   await new Promise<void>((resolve) => embeddingServer.close(() => resolve()));
-  rmSync(scratch, { recursive: true, force: true });
+  await store.remove();
 }
 
 console.info("Semantic summary settings route and provider-cache regressions passed.");

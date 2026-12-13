@@ -1,15 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // #7182: a long chat must not hand the Decision model every scene and excerpt at once.
 // Ordinary relevance shortlists scenes, the model picks scenes, then their messages.
-const directory = mkdtempSync(join(tmpdir(), "marinara-recall-shortlist-"));
-process.env.DATA_DIR = directory;
-process.env.FILE_STORAGE_DIR = join(directory, "storage");
+const store = makeTempStore("recall-shortlist");
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = "silent";
 process.env.MARINARA_LITE = "true";
@@ -21,10 +17,8 @@ const messageIds = new Set<string>();
 let failRecall = false;
 let slowRecall = false;
 let rejectMessages = false;
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider(async (request, response, raw) => {
+  const body = JSON.parse(raw);
   response.setHeader("content-type", "application/json");
   if (request.url === "/v1/systemone") {
     const memories: Array<{ id: string; text: string }> | undefined = body.state.memories;
@@ -112,7 +106,8 @@ const summaries: string[] = Array.from({ length: 64 }, (_, index) =>
 
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAdvancedMemoryService } = await import("../../../packages/server/src/services/advanced-memory.js");
 const db = await createFileNativeDB();
 const chats = createChatsStorage(db);
@@ -120,10 +115,7 @@ const connections = createConnectionsStorage(db);
 const memory = createAdvancedMemoryService(db);
 
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert(address && typeof address === "object");
-  const base = `http://127.0.0.1:${address.port}`;
+  const base = provider.origin;
   const helper = await connections.create({
     name: "Summary helper",
     provider: "custom",
@@ -352,8 +344,7 @@ try {
 
   console.log("Advanced Memory recall shortlist, two Decision passes and the ordinary fallback passed.");
 } finally {
-  provider.closeAllConnections();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
+  await provider.close();
   await db._fileStore.close();
-  rmSync(directory, { recursive: true, force: true });
+  await store.remove();
 }

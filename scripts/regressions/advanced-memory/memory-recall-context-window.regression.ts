@@ -1,22 +1,18 @@
 // Memory Recall adds only messages the prompt no longer sends: nothing while the whole chat fits, and once older
 // history is left out to fit, only chunks none of whose messages are still sent.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider, writeEventStream } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-recall-window-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("recall-window");
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = "silent";
 delete process.env.MARINARA_LITE;
 
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { memoryChunks } = await import("../../../packages/server/src/db/schema/index.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
@@ -311,10 +307,8 @@ const unitCases = [
 
 const prompts: Array<Array<{ role: string; content: string }>> = [];
 const queryEmbeddings: string[] = [];
-const provider = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((req, res, raw) => {
+  const body = JSON.parse(raw);
   if (req.url?.endsWith("/embeddings")) {
     const texts: string[] = Array.isArray(body.input) ? body.input : [body.input];
     // The query is the newest user message alone; the chunk holding it also holds HISTORY_28.
@@ -327,10 +321,11 @@ const provider = createServer(async (req, res) => {
   prompts.push(body.messages);
   const content = "The character answers.";
   if (body.stream) {
-    res.writeHead(200, { "content-type": "text/event-stream" });
-    res.end(
-      `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\ndata: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
-    );
+    writeEventStream(res, [
+      { choices: [{ index: 0, delta: { content }, finish_reason: null }] },
+      { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+      "[DONE]",
+    ]);
   } else {
     res.writeHead(200, { "content-type": "application/json" });
     res.end(
@@ -342,14 +337,11 @@ const provider = createServer(async (req, res) => {
 const app = Fastify();
 app.decorate("db", db);
 await app.register(generateRoutes, { prefix: "/api/generate" });
-await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-const address = provider.address();
-assert.ok(address && typeof address === "object");
 const connections = createConnectionsStorage(db);
 const connection = await connections.create({
   name: "Recall window fixture",
   provider: "custom",
-  baseUrl: `http://127.0.0.1:${address.port}/v1`,
+  baseUrl: `${provider.origin}/v1`,
   model: "fixture",
   apiKey: "fixture",
   maxContext: 200_000,
@@ -465,9 +457,7 @@ const routeCases = [
 try {
   await runNamedCases([...unitCases, ...routeCases]);
 } finally {
-  provider.closeAllConnections();
-  await new Promise<void>((done) => provider.close(() => done()));
+  await provider.close();
   await app.close();
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await store.remove();
 }

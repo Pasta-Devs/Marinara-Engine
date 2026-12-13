@@ -1,13 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-user-private-memory-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("user-private-memory");
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = "silent";
 process.env.MARINARA_LITE = "false";
@@ -16,9 +12,11 @@ const { messages, memoryChunks } = await import("../../../packages/server/src/db
 const { advancedMemoryRecords } = await import("../../../packages/server/src/db/schema/advanced-memory.js");
 const { eq } = await import("../../../packages/server/src/db/file-query.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAdvancedMemoryService } = await import("../../../packages/server/src/services/advanced-memory.js");
-const { chunkAndEmbedMessages, recallMemories } = await import("../../../packages/server/src/services/memory-recall.js");
+const { chunkAndEmbedMessages, recallMemories } =
+  await import("../../../packages/server/src/services/memory-recall.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
@@ -28,10 +26,8 @@ const app = Fastify();
 app.decorate("db", db);
 await app.register(chatsRoutes, { prefix: "/api/chats" });
 const requests: Array<{ kind: string; text: string }> = [];
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw);
   response.setHeader("content-type", "application/json");
   if (request.url?.endsWith("/systemone")) {
     requests.push({ kind: "decision", text: JSON.stringify(body.state) });
@@ -68,16 +64,13 @@ const provider = createServer(async (request, response) => {
   }
 });
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Private memory proof",
     provider: "custom",
     model: "fixture",
     embeddingModel: "fixture",
     apiKey: "fixture",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     maxContext: 32768,
   });
   assert(connection);
@@ -85,7 +78,7 @@ try {
     name: "Memory decisions",
     provider: "decision",
     decisionSource: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}`,
+    baseUrl: provider.origin,
     model: "fixture",
     apiKey: "",
     maxStateTokens: 30000,
@@ -220,19 +213,17 @@ try {
     ["game", chatIds.get("game")!, true],
     ["missing", "deleted-source", false],
   ] as const) {
-    await db
-      .insert(memoryChunks)
-      .values({
-        id: `import-${label}`,
-        chatId: destination,
-        sourceChatId,
-        content: raw,
-        embedding: JSON.stringify([1, 0]),
-        embeddingSpaceId: `test:import-${label}`,
-        firstMessageAt: "2026-09-30T10:00:00.000Z",
-        lastMessageAt: "2026-09-30T10:00:04.000Z",
-        messageCount: 5,
-      });
+    await db.insert(memoryChunks).values({
+      id: `import-${label}`,
+      chatId: destination,
+      sourceChatId,
+      content: raw,
+      embedding: JSON.stringify([1, 0]),
+      embeddingSpaceId: `test:import-${label}`,
+      firstMessageAt: "2026-09-30T10:00:00.000Z",
+      lastMessageAt: "2026-09-30T10:00:04.000Z",
+      messageCount: 5,
+    });
     const recalled = await recallMemories(db, "Public", [destination], {
       embeddingSource: { spaceId: `test:import-${label}`, label, embed: async (texts) => texts.map(() => [1, 0]) },
     });
@@ -249,6 +240,6 @@ try {
 } finally {
   await app.close();
   await db._fileStore.close();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
-  rmSync(dir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

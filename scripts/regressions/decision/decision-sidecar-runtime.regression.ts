@@ -8,9 +8,9 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 // Everything here covers the managed sidecar, which runs only on Linux x64, and its lifecycle cases need the fake
 // nvidia-smi and Python below, /bin/sh scripts that Windows cannot run: there the real nvidia-smi answered instead,
@@ -91,29 +91,20 @@ const received: Array<{ path: string; body: Record<string, unknown> }> = [];
 let held: { respond: (status: number) => void } | null = null;
 let holdNext = false;
 let arrived: (() => void) | null = null;
-const fakeDecisionServer = createServer((req: IncomingMessage, res: ServerResponse) => {
-  let raw = "";
-  req.on("data", (chunk) => (raw += chunk));
-  req.on("end", () => {
-    received.push({ path: req.url ?? "", body: JSON.parse(raw || "{}") as Record<string, unknown> });
-    const respond = (status: number) => {
-      if (res.headersSent || res.destroyed) return;
-      res.writeHead(status, { "Content-Type": "application/json" });
-      res.end(
-        JSON.stringify(status === 200 ? { answers: { "warm-up": { type: "noul", noul: 0.9 } } } : { error: "x" }),
-      );
-    };
-    arrived?.();
-    if (holdNext) {
-      holdNext = false;
-      held = { respond };
-    } else respond(200);
-  });
+const fakeDecisionServer = await startFakeProvider((req, res, raw) => {
+  received.push({ path: req.url ?? "", body: JSON.parse(raw || "{}") as Record<string, unknown> });
+  const respond = (status: number) => {
+    if (res.headersSent || res.destroyed) return;
+    res.writeHead(status, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(status === 200 ? { answers: { "warm-up": { type: "noul", noul: 0.9 } } } : { error: "x" }));
+  };
+  arrived?.();
+  if (holdNext) {
+    holdNext = false;
+    held = { respond };
+  } else respond(200);
 });
-await new Promise<void>((resolve) => fakeDecisionServer.listen(0, "127.0.0.1", resolve));
-const fakeAddress = fakeDecisionServer.address();
-assert.ok(fakeAddress && typeof fakeAddress !== "string");
-const fakeUrl = `http://127.0.0.1:${fakeAddress.port}`;
+const fakeUrl = fakeDecisionServer.origin;
 const nextRequest = () =>
   new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("the start never sent a warm-up request")), 10_000);
@@ -619,7 +610,7 @@ exec sleep 30
   await decisionProcessService.stop().catch(() => null);
   Object.defineProperty(process, "platform", platformDescriptor);
   Object.defineProperty(process, "arch", archDescriptor);
-  fakeDecisionServer.close();
+  await fakeDecisionServer.close();
   rmSync(root, { recursive: true, force: true });
 }
 
