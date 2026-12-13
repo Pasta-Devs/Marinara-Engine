@@ -12,7 +12,6 @@
  * memory while semantic search is actually working. Unload stops it at once.
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { createServer } from "node:net";
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { delimiter, dirname, join, resolve, sep } from "node:path";
@@ -28,6 +27,7 @@ import {
 } from "@marinara-engine/shared";
 import { runWithRootLogContext } from "../../lib/log-context.js";
 import { logger } from "../../lib/logger.js";
+import { allocateLoopbackPort } from "../../platform/process.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { estimateSlotBytes, getMeasuredProcessBytes } from "./sidecar-footprint.js";
 import { localModelManager } from "./local-model-manager.js";
@@ -359,21 +359,8 @@ export class BuiltinEmbeddingService {
   }
 
   // process
-  private static allocatePort(): Promise<number> {
-    return new Promise((resolvePort, reject) => {
-      const server = createServer();
-      server.on("error", reject);
-      server.listen(0, "127.0.0.1", () => {
-        const address = server.address();
-        if (!address || typeof address === "string") {
-          server.close(() => reject(new Error("Failed to allocate a localhost port")));
-          return;
-        }
-        const port = address.port;
-        server.close((error) => (error ? reject(error) : resolvePort(port)));
-      });
-    });
-  }
+  /** Kept on the class so a regression can hold a start while its port is found. */
+  private static allocatePort = allocateLoopbackPort;
 
   /** Start the process for the active model unless it already runs; returns its base URL and that model. */
   async ensureRunning(): Promise<{ baseUrl: string; model: BuiltinEmbeddingModelInfo }> {
@@ -594,7 +581,7 @@ export class BuiltinEmbeddingService {
         child.once("error", () => done());
       });
       const waitFor = (ms: number) => {
-        let timer: NodeJS.Timeout;
+        let timer: ReturnType<typeof setTimeout>;
         const timeout = new Promise<"timeout">((done) => {
           timer = setTimeout(() => done("timeout"), ms);
         });

@@ -33,8 +33,8 @@ type ActiveExtension = {
   child: ChildProcess;
   sandbox: SandboxedPersonalExtensionProcess;
   expectedStop: boolean;
-  watchdog: NodeJS.Timeout | null;
-  outputPoller: NodeJS.Timeout | null;
+  watchdog: ReturnType<typeof setTimeout> | null;
+  outputPoller: ReturnType<typeof setTimeout> | null;
   inputQueue: Promise<void>;
   /** Lets send() flip the adaptive output poll back to the hot cadence. */
   onTraffic: (() => void) | null;

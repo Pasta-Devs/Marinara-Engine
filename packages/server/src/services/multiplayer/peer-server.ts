@@ -248,7 +248,7 @@ export async function startMultiplayerPeerServer(options: PeerServerOptions) {
               reply.once("close", resolve);
             });
       });
-      let flushTimer: NodeJS.Timeout | undefined;
+      let flushTimer: ReturnType<typeof setTimeout> | undefined;
       await Promise.race([
         Promise.all(answered),
         new Promise<void>((resolve) => {

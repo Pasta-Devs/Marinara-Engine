@@ -226,7 +226,7 @@ export function readUncleanExitHistory(value: unknown): UncleanExitRecord[] {
 
 let previousSession: PreviousSessionStatus = { status: "unknown", reason: "postmortem not started" };
 let uncleanExitHistory: UncleanExitRecord[] = [];
-let heartbeatTimer: NodeJS.Timeout | null = null;
+let heartbeatTimer: ReturnType<typeof setTimeout> | null = null;
 let sessionStartedAt = "";
 let sessionBootId: string | null = null;
 let sessionExitKind: SessionExitKind | null = null;

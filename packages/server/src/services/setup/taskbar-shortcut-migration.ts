@@ -37,8 +37,8 @@ function runChild(
     let timedOut = false;
     let stdout = "";
     let stderr = "";
-    let timeout: NodeJS.Timeout | undefined;
-    let killFallback: NodeJS.Timeout | undefined;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    let killFallback: ReturnType<typeof setTimeout> | undefined;
 
     const finish = (result: ChildRunResult) => {
       if (settled) return;

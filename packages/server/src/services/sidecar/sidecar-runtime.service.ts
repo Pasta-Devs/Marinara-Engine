@@ -1,4 +1,3 @@
-import AdmZip from "adm-zip";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import {
@@ -26,7 +25,7 @@ import type {
 } from "@marinara-engine/shared";
 import { getDataDir } from "../../utils/data-dir.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
-import { resolveInside } from "../../utils/security.js";
+import { extractArchive } from "../../platform/archive.js";
 import {
   LLAMA_CPP_RUNTIME_MANIFEST,
   getLlamaRuntimeManifestEntry,
@@ -644,27 +643,9 @@ class SidecarRuntimeService {
     throw lastError instanceof Error ? lastError : new Error(`Failed to extract ${options.asset.name}`);
   }
 
+  /** A method, so a regression can make one extraction fail. */
   private async extractArchive(archivePath: string, targetDir: string): Promise<void> {
-    if (archivePath.endsWith(".zip")) {
-      const zip = new AdmZip(archivePath);
-      for (const entry of zip.getEntries()) {
-        resolveInside(targetDir, entry.entryName);
-      }
-      zip.extractAllTo(targetDir, true);
-      return;
-    }
-
-    if (archivePath.endsWith(".tar.gz")) {
-      await execFileAsync("tar", ["-tzf", archivePath], { timeout: 120_000 }).then(({ stdout }) => {
-        for (const entry of stdout.split(/\r?\n/u).filter(Boolean)) {
-          resolveInside(targetDir, entry);
-        }
-      });
-      await execFileAsync("tar", ["-xzf", archivePath, "-C", targetDir], { timeout: 120_000 });
-      return;
-    }
-
-    throw new Error(`Unsupported runtime archive format: ${archivePath}`);
+    await extractArchive(archivePath, targetDir, { timeoutMs: 120_000 });
   }
 
   private async detectCapabilities(): Promise<RuntimeCapabilities> {

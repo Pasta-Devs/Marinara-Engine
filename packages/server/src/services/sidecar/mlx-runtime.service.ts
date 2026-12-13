@@ -13,8 +13,8 @@ import {
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SidecarDownloadProgress, SidecarRuntimeInfo } from "@marinara-engine/shared";
+import { extractArchive } from "../../platform/archive.js";
 import { getDataDir } from "../../utils/data-dir.js";
-import { resolveInside } from "../../utils/security.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
 import { MLX_RUNTIME_MANIFEST, serializeMlxRuntimeManifestStamp } from "./runtime-integrity-manifest.js";
 
@@ -414,18 +414,7 @@ class MlxRuntimeService {
       this.emitProgress(onProgress, "downloading", "Extracting uv dependency manager");
       rmSync(extractDirectory, { recursive: true, force: true });
       mkdirSync(extractDirectory, { recursive: true });
-      const entries = execFileSync("tar", ["-tzf", archivePath], {
-        encoding: "utf-8",
-        timeout: 120_000,
-      })
-        .split(/\r?\n/u)
-        .filter(Boolean);
-      for (const entry of entries) {
-        resolveInside(extractDirectory, entry);
-      }
-      execFileSync("tar", ["-xzf", archivePath, "-C", extractDirectory], {
-        timeout: 120_000,
-      });
+      await extractArchive(archivePath, extractDirectory, { timeoutMs: 120_000 });
       const extractedUv = findFileRecursive(extractDirectory, "uv");
       if (!extractedUv) {
         throw new Error(`The approved uv archive did not contain the uv executable.`);

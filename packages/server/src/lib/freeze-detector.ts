@@ -42,7 +42,7 @@ export function classifyTickGap(
   return gap - intervalMs;
 }
 
-let timer: NodeJS.Timeout | null = null;
+let timer: ReturnType<typeof setTimeout> | null = null;
 let lastTickAt = 0;
 let lastFreeze: FreezeRecord | null = null;
 

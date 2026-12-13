@@ -11,7 +11,6 @@
  * own subdirectory, and never stops or restarts the main process.
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { createServer } from "node:net";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import {
@@ -26,6 +25,7 @@ import {
 } from "@marinara-engine/shared";
 import { runWithRootLogContext } from "../../lib/log-context.js";
 import { logger } from "../../lib/logger.js";
+import { allocateLoopbackPort } from "../../platform/process.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { buildLlamaArgs, buildLlamaStartupPlans } from "../sidecar/sidecar-launch-plan.js";
 import { downloadFileWithProgress, fetchJson } from "../sidecar/sidecar-download.js";
@@ -412,22 +412,6 @@ export class UtilitySidecarService {
   }
 
   // process
-  private static async allocatePort(): Promise<number> {
-    return new Promise((resolvePort, reject) => {
-      const server = createServer();
-      server.on("error", reject);
-      server.listen(0, "127.0.0.1", () => {
-        const address = server.address();
-        if (!address || typeof address === "string") {
-          server.close(() => reject(new Error("Failed to allocate a localhost port")));
-          return;
-        }
-        const port = address.port;
-        server.close((error) => (error ? reject(error) : resolvePort(port)));
-      });
-    });
-  }
-
   /** Start the utility process if it is not already up. Never touches the main one. */
   /**
    * Start the utility process if what is running is not already the selected model.
@@ -503,7 +487,7 @@ export class UtilitySidecarService {
     });
 
     for (const [index, plan] of plans.entries()) {
-      const port = await UtilitySidecarService.allocatePort();
+      const port = await allocateLoopbackPort();
       const args = buildLlamaArgs({
         modelPath,
         gpuLayers: plan.gpuLayers,
@@ -609,7 +593,7 @@ export class UtilitySidecarService {
       // The timer is cleared when the process wins the race; an orphaned one keeps
       // the Node process alive for no reason.
       const waitFor = (ms: number) => {
-        let timer: NodeJS.Timeout;
+        let timer: ReturnType<typeof setTimeout>;
         const timeout = new Promise<"timeout">((done) => {
           timer = setTimeout(() => done("timeout"), ms);
         });

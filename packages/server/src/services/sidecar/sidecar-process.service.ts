@@ -2,8 +2,8 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { sleep } from "../../utils/sleep.js";
 import { logger } from "../../lib/logger.js";
 import { runWithRootLogContext } from "../../lib/log-context.js";
+import { allocateLoopbackPort } from "../../platform/process.js";
 import { createWriteStream, existsSync, readFileSync, writeFileSync, type WriteStream } from "node:fs";
-import { createServer } from "node:net";
 import { dirname, join } from "node:path";
 import type { SidecarBackend } from "@marinara-engine/shared";
 import { sidecarModelService } from "./sidecar-model.service.js";
@@ -19,25 +19,6 @@ import { getGpuProbe, resolveSharedDevice } from "./sidecar-footprint.js";
 import { localModelManager, type LocalModelPlacement } from "./local-model-manager.js";
 import { LocalModelTurns } from "./local-model-priority.js";
 import { kvCacheBytes, pickAutoParallel } from "./sidecar-parallel.js";
-
-async function getFreePort(): Promise<number> {
-  return await new Promise<number>((resolve, reject) => {
-    const server = createServer();
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      if (!address || typeof address === "string") {
-        server.close(() => reject(new Error("Failed to allocate a localhost port")));
-        return;
-      }
-      const port = address.port;
-      server.close((error) => {
-        if (error) reject(error);
-        else resolve(port);
-      });
-    });
-  });
-}
 
 type ManagedRuntimeInstall = SidecarRuntimeInstall | MlxRuntimeInstall;
 type SyncOptions = {
@@ -779,7 +760,7 @@ class SidecarProcessService {
       }
 
       const plan = startupPlans[attempt]!;
-      const port = await getFreePort();
+      const port = await allocateLoopbackPort();
       const args = this.buildLlamaArgs(modelPath, plan.gpuLayers, port, runtime);
       sidecarRuntimeService.setLaunchDiagnostics(`${runtime.serverPath} ${this.formatCommandArgs(args)}`, "llama_cpp");
 
@@ -831,7 +812,7 @@ class SidecarProcessService {
       throw new SidecarStartupCancelledError();
     }
 
-    const port = await getFreePort();
+    const port = await allocateLoopbackPort();
     const args = this.buildMlxArgs(modelRepo, port);
     const signature = this.buildRuntimeSignature("mlx", runtime, modelRepo);
     sidecarRuntimeService.setLaunchDiagnostics(`${runtime.pythonPath} ${this.formatCommandArgs(args)}`, "mlx");

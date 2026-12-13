@@ -3,7 +3,6 @@
 // Adapted from ToAPIs-2025/lower-cost-marinara-media-toapis (AGPL-3.0).
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
 import {
   isToAPIsMediaUrl,
   type ImageGenRequest,
@@ -14,6 +13,7 @@ import {
 import { getToApisPollIntervalMs, isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { safeFetch, resolveValidatedImage, validateOutboundUrl } from "../../utils/security.js";
+import { sleep } from "../../utils/sleep.js";
 import { logger, logDebugOverride, privateErrorLogFields } from "../../lib/logger.js";
 import { logRateLimited } from "../../lib/log-rate-limit.js";
 import { sanitizeApiError } from "../llm/base-provider.js";
@@ -226,7 +226,7 @@ async function runTask(
       }
       if (["failed", "cancelled", "canceled", "expired"].includes(task.status || ""))
         throw new Error(`ToAPIs task ${task.status}; no replacement task submitted`);
-      await delay(getToApisPollIntervalMs(), undefined, { signal });
+      await sleep(getToApisPollIntervalMs(), signal);
       try {
         task = await api(base, key, `${kind}/generations/${encodeURIComponent(receipt.taskId)}`, undefined, signal);
         transientPollFailures = 0;
