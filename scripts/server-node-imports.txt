@@ -32,6 +32,7 @@ packages/server/src/middleware/ip-allowlist.ts
 packages/server/src/middleware/privileged-gate.ts
 packages/server/src/middleware/refused-devices.ts
 packages/server/src/platform/archive.ts
+packages/server/src/platform/http-client.ts
 packages/server/src/platform/process.ts
 packages/server/src/routes/admin.routes.ts
 packages/server/src/routes/agents.routes.ts
