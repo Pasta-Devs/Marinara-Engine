@@ -1,13 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const directory = mkdtempSync(join(tmpdir(), "marinara-advanced-memory-core-"));
-process.env.DATA_DIR = directory;
-process.env.FILE_STORAGE_DIR = join(directory, "storage");
+const store = makeTempStore("advanced-memory-core");
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = "silent";
 process.env.MARINARA_LITE = "true";
@@ -16,10 +13,8 @@ const requests: Array<{ kind: string; text: string }> = [];
 let beforeSummary: (() => Promise<void>) | null = null;
 let beforeEmbedding: (() => Promise<void>) | null = null;
 let sceneFinishReason = "stop";
-const server = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString()) as {
+const server = await startFakeProvider(async (request, response, raw) => {
+  const body = JSON.parse(raw) as {
     input?: string | string[];
     messages?: Array<{ content: string }>;
   };
@@ -83,10 +78,7 @@ const server = createServer(async (request, response) => {
     }),
   );
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert(address && typeof address === "object");
-const baseUrl = `http://127.0.0.1:${address.port}/v1`;
+const baseUrl = `${server.origin}/v1`;
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } =
@@ -2597,6 +2589,6 @@ try {
 } finally {
   beforeSummary = null;
   await db._fileStore.close();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
-  rmSync(directory, { recursive: true, force: true });
+  await server.close();
+  await store.remove();
 }
