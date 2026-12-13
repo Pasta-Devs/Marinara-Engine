@@ -3676,8 +3676,10 @@
   background:
     linear-gradient(to right, var(--card) 30%, transparent) left center / 2rem 100% no-repeat local,
     linear-gradient(to left, var(--card) 30%, transparent) right center / 2rem 100% no-repeat local,
-    radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--ov-text) 22%, transparent), transparent) left center / 0.875rem 100% no-repeat scroll,
-    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--ov-text) 22%, transparent), transparent) right center / 0.875rem 100% no-repeat scroll;
+    radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--ov-text) 22%, transparent), transparent) left
+      center / 0.875rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--ov-text) 22%, transparent), transparent) right
+      center / 0.875rem 100% no-repeat scroll;
 }
 /* Key names stay whole: "Shift" never breaks as "Shi|ft". */
 .ov-docs .ov-docs__content kbd {
@@ -4101,6 +4103,9 @@
 }
 .ov-docs__results button {
   display: grid;
+  /* One full-width column: the list's space-between spread a short row's count to the middle (V-45). */
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
   gap: 0.125rem;
   padding-block: 0.4375rem;
 }
@@ -4108,6 +4113,28 @@
   display: flex;
   justify-content: space-between;
   gap: 0.5rem;
+}
+.ov-docs__result-head > span {
+  min-width: 0;
+}
+/* The count sits at the row's right edge on its first line, whatever the title's length (V-45). */
+.ov-docs__result-head > small {
+  flex: none;
+  margin-left: auto;
+  white-space: nowrap;
+  text-align: right;
+}
+[dir="rtl"] .ov-docs__result-head > small {
+  margin-right: auto;
+  margin-left: 0;
+  text-align: left;
+}
+.ov-docs__results .ov-docs__ask {
+  display: inline-flex;
+  width: auto;
+  margin-top: 0.25rem;
+  color: var(--ov-accent-text);
+  font-weight: 600;
 }
 .ov-docs__snippet {
   display: -webkit-box;

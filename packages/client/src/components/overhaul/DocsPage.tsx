@@ -44,6 +44,8 @@ import { GUIDE_QUEST_BY_ID } from "../../lib/guide-quests";
 import { keepPlaceWhileSettling, scrollTargetToTop } from "../../lib/settle-scroll";
 import { useGuideCardStore } from "../../stores/guide-card.store";
 import { claimTabScroll } from "./use-tab-scroll-memory";
+import { matchFeatures } from "../../lib/feature-finder";
+import { requestProfessorMariOpen } from "../../lib/professor-mari-open";
 
 const ELLIPSIS = "\u2026";
 
@@ -51,13 +53,16 @@ type OutlineItem = { id: string; text: string; level: 2 | 3 };
 
 /** A search snippet line without its Markdown marks, for the results list. */
 function plainSnippet(text: string) {
-  return text
-    .replace(/^(?:\.\.\.|\u2026)\S*\s+/, "\u2026")
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/<[^>]+>/g, "")
-    .replace(/^\s*(?:#+|[-*+]|\d+\.|>)\s*/, "")
-    .replace(/[*_`]+/g, "")
-    .trim();
+  return (
+    text
+      .replace(/^(?:\.\.\.|\u2026)\S*\s+/, "\u2026")
+      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/<[^>]+>/g, "")
+      .replace(/^\s*(?:#+|[-*+]|\d+\.|>)\s*/, "")
+      // Code keeps its underscores ("BASIC_AUTH_USER"): the server already dropped the emphasis marks (V-45).
+      .replace(/\*\*|`+/g, "")
+      .trim()
+  );
 }
 
 function Highlighted({ text, term }: { text: string; term: string }) {
@@ -396,14 +401,46 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [zoomed]);
 
-  // Guides for people using the app first; developer guides after them, as in the guide list (QC panel 7, p3-20).
+  // Ctrl+K's feature rows come first: "world info" names Lorebooks, "who am I" Personas (V-45). Like Ctrl+K, a
+  // second feature shows only when its word was named, not just started.
+  const features = useMemo(
+    () =>
+      searching
+        ? matchFeatures(term)
+            .filter((match, i) => i === 0 || match.score >= 260)
+            .slice(0, 2)
+        : [],
+    [searching, term],
+  );
+  // Guides for people using the app only: developer guides stay out of a user's search (V-45). A guide a feature
+  // row already opens isn't listed twice.
   const results = useMemo(() => {
-    const all = search?.results ?? [];
-    return [
-      ...all.filter((result) => !DEVELOPER_DOC_DIRS.has(result.dir.split("/")[0] ?? "")),
-      ...all.filter((result) => DEVELOPER_DOC_DIRS.has(result.dir.split("/")[0] ?? "")),
-    ];
-  }, [search?.results]);
+    const featureGuides = new Set(features.map((match) => match.feature.guide));
+    return (search?.results ?? []).filter(
+      (result) => !DEVELOPER_DOC_DIRS.has(result.dir.split("/")[0] ?? "") && !featureGuides.has(result.path),
+    );
+  }, [search?.results, features]);
+  const firstResultPath = features[0]?.feature.guide ?? results[0]?.path;
+  // ArrowDown from the search box goes into the results, and the arrows walk them; ArrowUp from the first goes back.
+  // The box and its list share a sheet (the page's header, or the phone's guide list).
+  const moveInResults = (event: React.KeyboardEvent<HTMLElement>, from: "input" | "list") => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    if (from === "input" && event.key === "ArrowUp") return;
+    const sheet = event.currentTarget.closest(".ov-docs__sheet");
+    const list = sheet?.querySelector(".ov-docs__results");
+    const buttons = list ? [...list.querySelectorAll<HTMLButtonElement>("button")] : [];
+    if (!buttons.length) return;
+    event.preventDefault();
+    const at = from === "input" ? -1 : buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const next = at + (event.key === "ArrowDown" ? 1 : -1);
+    if (next < 0) sheet?.querySelector<HTMLInputElement>("input[type=search]")?.focus();
+    else buttons[Math.min(next, buttons.length - 1)]?.focus();
+  };
+  const askMari = () =>
+    requestProfessorMariOpen({
+      draft: term,
+      context: { source: "faq", capability: "explain", query: term, action: `Docs search: ${term}` },
+    });
   const findPosition = [Math.max(find.current + 1, 0), find.count].join(" / ");
   // One search box and one results list, shown in the page's own header on a computer and in the guide list on a
   // phone (QC panel 3, F8: the guide list beside the page was a second right-hand column next to the sidebar).
@@ -415,13 +452,14 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         onKeyDown={(event) => {
+          moveInResults(event, "input");
           if (event.key !== "Enter") return;
           event.preventDefault();
           if (path && find.count) {
             if (event.shiftKey) find.previous();
             else find.next();
-          } else if (results[0]) {
-            select(results[0].path, true);
+          } else if (firstResultPath) {
+            select(firstResultPath, !features.length);
           }
         }}
         placeholder={localize("Search all guides")}
@@ -435,7 +473,18 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
     </label>
   );
   const resultsList = (
-    <ul className="ov-docs__list ov-docs__results">
+    <ul className="ov-docs__list ov-docs__results" onKeyDown={(event) => moveInResults(event, "list")}>
+      {features.map(({ feature, term: word, fromSillyTavern }) => (
+        <li key={`feature:${feature.id}`}>
+          <button type="button" className={cn(path === feature.guide && "is-on")} onClick={() => select(feature.guide)}>
+            <span className="ov-docs__result-head">
+              <span>{translate(feature.nameKey)}</span>
+              {fromSillyTavern ? <small>{translate("featureFinder.sillyTavernBadge", { term: word })}</small> : null}
+            </span>
+            <span className="ov-docs__snippet">{translate(feature.summaryKey)}</span>
+          </button>
+        </li>
+      ))}
       {results.map((result) => {
         // A first line that only repeats the guide's title says nothing new: show the next one (p3-20).
         const sameAsTitle = (text: string) =>
@@ -453,7 +502,7 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
               onClick={() => select(result.path, true)}
             >
               <span className="ov-docs__result-head">
-                {result.title}
+                <span>{result.title}</span>
                 {/* A labelled count, not a bare number (p3-20). */}
                 <small>{translate("ui.overhaul.docs.matchCount", { count: result.matches })}</small>
               </span>
@@ -466,7 +515,17 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
           </li>
         );
       })}
-      {search && results.length === 0 ? <li className="ov-docs__none">{localize("No matches")}</li> : null}
+      {search && results.length === 0 && features.length === 0 ? (
+        <>
+          <li className="ov-docs__none">{localize("No matches")}</li>
+          {/* Nothing in the guides: she can still answer it (V-45). */}
+          <li>
+            <button type="button" className="ov-docs__ask" onClick={askMari}>
+              {translate("omnibar.askProfessorMari")}
+            </button>
+          </li>
+        </>
+      ) : null}
     </ul>
   );
 
