@@ -10202,7 +10202,7 @@
   "settings.timeouts.secondsUnit": "s",
   "settings.timeouts.title": "Request timeouts",
   "settings.timeouts.video": "Video generation",
-  "settings.transfer.automaticBackup.location": "Stored on the device running Marinara in DATA_DIR/backups. The newest archive is marinara-automatic-backup.zip; retained older automatic archives are timestamped. The startup log shows the active DATA_DIR; Docker defaults to /app/data. On Android, app storage is usually inaccessible, so use Download Backup to save a copy you can reach.",
+  "settings.transfer.automaticBackup.location": "Stored on the device running Marinara in DATA_DIR/backups. The newest archive is marinara-automatic-backup.zip; retained older automatic archives are timestamped. With LOG_LEVEL=info, the startup log shows the active DATA_DIR; Docker defaults to /app/data. On Android, app storage is usually inaccessible, so use Download Backup to save a copy you can reach.",
   "settings.transfer.exportProfile.description": "Native creates a Marinara profile JSON for restoring your data in Marinara. If the JSON would be too large, Marinara will offer a profile ZIP instead.",
   "settings.transfer.exportProfile.title": "Export profile",
   "settings.transfer.fullBackup.help": "Download a full backup as a .zip archive (storage snapshots + avatars, sprites, backgrounds, gallery, fonts, knowledge sources). Import Profile can restore the zip directly. The raw folders are for manual recovery.",

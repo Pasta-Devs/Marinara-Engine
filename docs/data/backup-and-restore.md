@@ -88,7 +88,7 @@ If you import the same profile twice, Marinara updates your items and does not c
 
 ### Only add what's missing
 
-To get back something you deleted without losing changes you made since, turn on **Keep my current versions, only add what's missing** above **Import profile (JSON/ZIP)**, then import as above. Every item and file already in Marinara stays as it is, and only what Marinara doesn't have is added. That includes everything you deleted since the file was saved, such as single messages or lorebook entries, not only the item you wanted back. Long-term memory counts as one item: if Marinara already has some, the file's is not added.
+To get back something you deleted without losing changes you made since, turn on **Keep my current versions, only add what's missing** below **Import profile (JSON/ZIP)**, then import as above. Every item and file already in Marinara stays as it is, and only what Marinara doesn't have is added. That includes everything you deleted since the file was saved, such as single messages or lorebook entries, not only the item you wanted back. Long-term memory counts as one item: if Marinara already has some, the file's is not added.
 
 Nothing is replaced, so Marinara saves no safety copy, and **Undo last import** still undoes the import before this one.
 
@@ -107,7 +107,7 @@ Undo puts back your versions of the items and files the last import replaced. If
 Undo does not turn back on what the import switched off for safety. Turn these on again by hand:
 
 - your active theme;
-- Personal Extensions (review them again in **Settings → Addons**);
+- Personal Extensions (review them again in **Library → Extensions**);
 - custom tools that run a script or a webhook;
 - Professor Mari memories.
 

@@ -4,15 +4,16 @@ Permanently delete some or all of your data with **Delete data**, at **Settings 
 
 To delete one chat or one character, use its own delete button instead. See [Managing Chats](../chats/managing-chats.md) and [Creating and Editing Characters](../characters/creating-and-editing-characters.md).
 
-**Before you start:** make a backup. There is no trash or recycle bin. See [Backing Up and Restoring Marinara](backup-and-restore.md). If you use Marinara from another device, you also need the admin secret. See [Remote Access](../REMOTE_ACCESS.md).
+**Before you start:** make a backup. **Delete data** does not use [Recently deleted](../chats/managing-chats.md#recently-deleted): what it removes is gone for good. Recently deleted only keeps items you delete one at a time, for 30 days. The warning step has a **Save a backup first** box that copies everything to the `backups` folder before deleting. See [Backing Up and Restoring Marinara](backup-and-restore.md). If you use Marinara from another device, you also need the admin secret. See [Remote Access](../REMOTE_ACCESS.md).
 
 ## Clear some categories
 
 1. Open **Settings → Data** and go to **Delete data**.
-2. Check each category you want to delete. **Select All** checks every box. When all are checked, the same button reads **Clear Selection** and unchecks them.
+2. Check each category you want to delete. **Select all** checks every box. When all are checked, the same button reads **Clear selection** and unchecks them.
 3. Click **Clear selected data**. It stays disabled until you check a category.
 4. Read the warning. It shows how many categories you picked.
-5. Click **Confirm Delete**, or **Cancel** to stop. Nothing is deleted until you confirm.
+5. Optional: tick **Save a backup first**. It takes longer and needs free space about the size of your data. If the backup fails, nothing is deleted.
+6. Click **Confirm delete**, or **Cancel** to stop. Nothing is deleted until you confirm.
 
 When it works, a message says the selected data was cleared. If the request fails, an error message appears ("Failed to clear selected data."). Some data may already be cleared, so check what is left. Check that you have admin access.
 
@@ -20,7 +21,8 @@ When it works, a message says the selected data was cleared. If the request fail
 
 1. In **Delete data**, click **Clear all data**. You do not need to check any box.
 2. The warning asks: "Delete all supported data categories except Professor Mari? There is no undo."
-3. Click **Confirm Delete**, or **Cancel** to stop.
+3. Optional: tick **Save a backup first**.
+4. Click **Confirm delete**, or **Cancel** to stop.
 
 This does the same as checking all eight boxes.
 
