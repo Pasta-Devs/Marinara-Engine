@@ -1,9 +1,14 @@
-// Model catalogs: per-model metadata parse and the background refresh
+// Model catalogs: the provider model list parse, per-model metadata and the background refresh
 // A chat Connection keeps one catalog per row provider (`connection_accounts.model_catalogs`, or a standalone
 // Model's own `saved_models`). The parse reads only fields the existing list fetch already receives. The refresh
 // keeps the catalogs warm so the picker answers from cache; it never runs in regressions (only `index.ts` starts it)
 // and `MODEL_CATALOG_REFRESH=false` switches it off.
-import { isLocalAuthProvider, type ModelCatalogPricing } from "@marinara-engine/shared";
+import {
+  isLocalAuthProvider,
+  type GenerationParameterKey,
+  type ModelCatalogPricing,
+  type ModelParameterCapabilities,
+} from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { apiConnections, connectionAccounts } from "../../db/schema/index.js";
 import { logger } from "../../lib/logger.js";
@@ -16,6 +21,7 @@ import {
 } from "../storage/connection-accounts.storage.js";
 import { catalogOf, connectionSavesModelList } from "../storage/connections.storage.js";
 import { isModelCatalogRefreshDisabled } from "../../config/runtime-config.js";
+import { readNanoGptModelSubscriptionMetadata } from "../nanogpt/subscription-usage.js";
 
 // Metadata parse
 
@@ -115,6 +121,221 @@ export function readCatalogModelMetadata(provider: string, model: Record<string,
     ...(deprecated ? { deprecated: true as const } : {}),
     ...(retiresAt ? { retiresAt } : {}),
   };
+}
+
+// Normalize models response from different providers
+interface RemoteModel extends CatalogModelMetadata {
+  id: string;
+  name: string;
+  context?: number;
+  maxOutput?: number;
+  capabilities?: ModelParameterCapabilities;
+  /** Aggregator subscription metadata (NanoGPT `detailed=true`). */
+  subscriptionIncluded?: boolean;
+  /** How many input tokens this model consumes per token of quota. */
+  inputTokenMultiplier?: number;
+}
+
+/** OpenRouter names each model's accepted request fields; map the ones the parameter panel controls. */
+const OPENROUTER_PARAMETER_FIELDS: Record<string, GenerationParameterKey> = {
+  temperature: "temperature",
+  top_p: "topP",
+  top_k: "topK",
+  frequency_penalty: "frequencyPenalty",
+  presence_penalty: "presencePenalty",
+  max_tokens: "maxTokens",
+  max_completion_tokens: "maxTokens",
+  reasoning: "reasoningEffort",
+  reasoning_effort: "reasoningEffort",
+  verbosity: "verbosity",
+};
+
+export function readOpenRouterModelCapabilities(
+  model: Record<string, unknown>,
+): ModelParameterCapabilities | undefined {
+  const fields = Array.isArray(model.supported_parameters) ? model.supported_parameters : [];
+  const keys = new Set<GenerationParameterKey>();
+  for (const field of fields) {
+    const key = typeof field === "string" ? OPENROUTER_PARAMETER_FIELDS[field] : undefined;
+    if (key) keys.add(key);
+  }
+  // An empty or missing list says nothing; it must not hide every control.
+  // `logprobs` is no generation setting, so it is read from the same list on its own.
+  const logprobs = fields.includes("logprobs");
+  return keys.size > 0 || logprobs ? { supportedParameters: [...keys], ...(logprobs ? { logprobs } : {}) } : undefined;
+}
+
+/**
+ * Read NanoGPT's `subscription` block from a detailed model record.
+ * See `readNanoGptModelSubscriptionMetadata` for the parsing rules.
+ */
+function readSubscriptionMetadata(
+  model: Record<string, unknown>,
+): Pick<RemoteModel, "subscriptionIncluded" | "inputTokenMultiplier"> {
+  return readNanoGptModelSubscriptionMetadata(model);
+}
+
+function readPositiveInteger(value: unknown): number | undefined {
+  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : undefined;
+}
+
+function readOpenAICompatibleModelLimits(model: Record<string, unknown>): Pick<RemoteModel, "context" | "maxOutput"> {
+  const topProvider = record(model.top_provider);
+  const context =
+    readPositiveInteger(model.context_length) ??
+    readPositiveInteger(model.context_window) ??
+    readPositiveInteger(model.contextWindow) ??
+    readPositiveInteger(model.max_input_tokens) ??
+    readPositiveInteger(model.input_token_limit) ??
+    readPositiveInteger(model.inputTokenLimit) ??
+    readPositiveInteger(topProvider?.context_length) ??
+    // Mistral's /models
+    readPositiveInteger(model.max_context_length);
+  const maxOutput =
+    readPositiveInteger(topProvider?.max_completion_tokens) ??
+    readPositiveInteger(model.max_completion_tokens) ??
+    readPositiveInteger(model.max_output_tokens) ??
+    readPositiveInteger(model.max_tokens) ??
+    readPositiveInteger(model.maxOutputTokens) ??
+    readPositiveInteger(model.output_token_limit) ??
+    readPositiveInteger(model.outputTokenLimit);
+
+  return {
+    ...(context ? { context } : {}),
+    ...(maxOutput ? { maxOutput } : {}),
+  };
+}
+
+export function normalizeModelsResponse(provider: string, json: Record<string, unknown>): RemoteModel[] {
+  switch (provider) {
+    case "google": {
+      // Google returns { models: [{ name: "models/gemini-...", displayName: "..." }] }
+      const models = (json.models ?? []) as Array<{
+        name?: string;
+        displayName?: string;
+        supportedGenerationMethods?: string[];
+        inputTokenLimit?: number;
+        outputTokenLimit?: number;
+      }>;
+      // Gemini's own decision models (`createDecision`) are kept as decision models: output `decisions`, like
+      // NanoGPT's and OpenRouter's, so the Decision picker lists them and chat lists skip them.
+      const isDecision = (m: { supportedGenerationMethods?: string[] }) =>
+        !!m.supportedGenerationMethods?.includes("createDecision");
+      return models
+        .filter(
+          // Keep chat-capable models. Some catalog entries only advertise the
+          // streaming method, and a missing field should not hide a model.
+          (m) =>
+            !m.supportedGenerationMethods ||
+            isDecision(m) ||
+            m.supportedGenerationMethods.includes("generateContent") ||
+            m.supportedGenerationMethods.includes("streamGenerateContent"),
+        )
+        .map((m) => ({
+          id: (m.name ?? "").replace(/^models\//, ""),
+          name: m.displayName ?? (m.name ?? "").replace(/^models\//, ""),
+          ...readOpenAICompatibleModelLimits(m as Record<string, unknown>),
+          ...(isDecision(m) ? { outputModalities: ["decisions"] } : {}),
+        }))
+        .filter((m) => m.id);
+    }
+
+    case "google_vertex": {
+      // Vertex AI returns { publisherModels: [{ name: "publishers/google/models/gemini-...", ... }] }
+      const models = (json.publisherModels ?? []) as Array<{
+        name?: string;
+        displayName?: string;
+        supportedActions?: { viewRestApi?: unknown };
+        inputTokenLimit?: number;
+        outputTokenLimit?: number;
+      }>;
+      return models
+        .filter((m) => m.name?.includes("/models/"))
+        .map((m) => ({
+          id: (m.name ?? "").replace(/^.*\/models\//, ""),
+          name: m.displayName ?? (m.name ?? "").replace(/^.*\/models\//, ""),
+          ...readOpenAICompatibleModelLimits(m as Record<string, unknown>),
+        }))
+        .filter((m) => m.id);
+    }
+
+    case "anthropic": {
+      // Anthropic returns { data: [{ id: "claude-...", display_name: "..." }] }
+      const data = (json.data ?? []) as Array<{
+        id?: string;
+        display_name?: string;
+        type?: string;
+        context_window?: number;
+        max_output_tokens?: number;
+      }>;
+      return data
+        .filter((m) => m.type === "model" || m.id)
+        .map((m) => ({
+          id: m.id ?? "",
+          name: m.display_name ?? m.id ?? "",
+          ...readOpenAICompatibleModelLimits(m as Record<string, unknown>),
+          ...readCatalogModelMetadata(provider, m as Record<string, unknown>),
+        }))
+        .filter((m) => m.id);
+    }
+
+    case "cohere": {
+      // Cohere native v2 returns { models: [{ name: "command-r-plus", ... }] }.
+      // The OpenAI compatibility endpoint returns { data: [{ id: "command-r-plus", ... }] }.
+      const data = (json.data ?? []) as Array<{
+        id?: string;
+        name?: string;
+        context_length?: number;
+        max_output_tokens?: number;
+        max_completion_tokens?: number;
+      }>;
+      if (data.length > 0) {
+        return data
+          .map((m) => ({
+            id: m.id ?? "",
+            name: m.name ?? m.id ?? "",
+            ...readOpenAICompatibleModelLimits(m as Record<string, unknown>),
+          }))
+          .filter((m) => m.id);
+      }
+
+      const models = (json.models ?? []) as Array<{
+        name?: string;
+        endpoints?: string[];
+        context_length?: number;
+        max_output_tokens?: number;
+        max_completion_tokens?: number;
+      }>;
+      return models
+        .filter((m) => m.endpoints?.includes("chat"))
+        .map((m) => ({
+          id: m.name ?? "",
+          name: m.name ?? "",
+          ...readOpenAICompatibleModelLimits(m as Record<string, unknown>),
+        }))
+        .filter((m) => m.id);
+    }
+
+    default: {
+      // OpenAI-compatible: { data: [{ id: "gpt-4o", ... }] }
+      // This covers openai, mistral, openrouter, custom, nanogpt
+      const data = (json.data ?? []) as Array<Record<string, unknown> & { id?: string; name?: string }>;
+      return data
+        .map((m) => {
+          const capabilities = provider === "openrouter" ? readOpenRouterModelCapabilities(m) : undefined;
+          return {
+            id: m.id ?? "",
+            name: m.name ?? m.id ?? "",
+            ...readOpenAICompatibleModelLimits(m),
+            ...readSubscriptionMetadata(m),
+            ...readCatalogModelMetadata(provider, m),
+            ...(capabilities ? { capabilities } : {}),
+          };
+        })
+        .filter((m) => m.id);
+    }
+  }
 }
 
 // Background refresh

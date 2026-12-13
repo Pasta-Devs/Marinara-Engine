@@ -47,6 +47,7 @@ import {
   type SettingsSectionId,
   type SettingsTabId,
 } from "../../lib/settings-registry";
+import { pickFiles } from "../../lib/pick-files";
 import { cn, copyToClipboard } from "../../lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -5671,7 +5672,7 @@ function ThemesSettings() {
           <button
             type="button"
             onClick={() => {
-              triggerFilePicker({
+              pickFiles({
                 accept: ".css,.json",
                 onSelect: (files) => {
                   const file = files[0];
@@ -5924,48 +5925,6 @@ function parseThemeJsonWithControlCharFallback(text: string) {
       throw parseErr;
     }
   }
-}
-
-function triggerFilePicker(options: {
-  accept?: string;
-  multiple?: boolean;
-  webkitdirectory?: boolean;
-  onSelect: (files: FileList) => void;
-}) {
-  // Clean up any previously created/leaked inputs before spawning a new one.
-  const existing = document.querySelectorAll(".marinara-programmatic-picker");
-  existing.forEach((el) => el.parentNode?.removeChild(el));
-
-  const el = document.createElement("input");
-  el.type = "file";
-  el.className = "marinara-programmatic-picker";
-  el.style.position = "fixed";
-  el.style.top = "10px";
-  el.style.left = "10px";
-  el.style.zIndex = "99999";
-  el.style.opacity = "0";
-  if (options.accept) el.accept = options.accept;
-  if (options.multiple) el.multiple = true;
-  if (options.webkitdirectory) {
-    el.setAttribute("webkitdirectory", "");
-  }
-
-  el.addEventListener("change", (e) => {
-    const files = (e.target as HTMLInputElement).files;
-    if (files && files.length > 0) {
-      try {
-        options.onSelect(files);
-      } catch (err) {
-        console.error("[triggerFilePicker] Error in onSelect callback:", err);
-      }
-    }
-    if (el.parentNode === document.body) {
-      document.body.removeChild(el);
-    }
-  });
-
-  document.body.appendChild(el);
-  el.click();
 }
 
 type ProfileImportStats = {

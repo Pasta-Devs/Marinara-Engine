@@ -46,3 +46,17 @@ export function saveIntoProfileSettings(
     ...(chatLorebookIds.length ? { lorebookIds: [...chatLorebookIds] } : {}),
   };
 }
+
+/**
+ * The chats "Apply to existing chats" in the profile editor applies the saved profile to: the ticked chats of the
+ * profile's mode. None while the profile has unsaved changes or is not saved yet, so a draft is never applied.
+ */
+export function profileApplyTargets(
+  savedProfileId: string | null | undefined,
+  dirty: boolean,
+  checkedChatIds: Iterable<string>,
+  modeChatIds: readonly string[],
+): string[] {
+  if (!savedProfileId || dirty) return [];
+  return [...checkedChatIds].filter((id) => modeChatIds.includes(id));
+}

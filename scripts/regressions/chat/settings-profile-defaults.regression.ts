@@ -1,17 +1,28 @@
 // Default chat settings profiles: repairing duplicate built-ins leaves one active default, keeps chats' references
-// working and can run again, and legacy profile targets still apply. Runs on a fresh database in a temporary folder.
+// working and can run again, and legacy profile targets still apply. The profile editor's Apply to existing chats
+// acts only on the saved profile. Runs on a fresh database in a temporary folder.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chatPresets, chats } from "../../../packages/server/src/db/schema/index.js";
 import { eq } from "../../../packages/server/src/db/file-query.js";
+import { profileApplyTargets } from "../../../packages/client/src/lib/chat-preset-apply.js";
 import { createChatPresetsStorage } from "../../../packages/server/src/services/storage/chat-presets.storage.js";
 
 const storageRoot = mkdtempSync(join(tmpdir(), "marinara-settings-profile-defaults-"));
 const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
 process.env.FILE_STORAGE_DIR = storageRoot;
 let closeDb: (() => Promise<void>) | null = null;
+// "Apply to existing chats" applies the last saved profile to the ticked chats of its mode, never a draft.
+const modeChatIds = ["chat-a", "chat-b"];
+assert.deepEqual(profileApplyTargets("profile-1", false, ["chat-a", "other-mode-chat"], modeChatIds), ["chat-a"]);
+assert.deepEqual(
+  profileApplyTargets("profile-1", true, ["chat-a", "chat-b"], modeChatIds),
+  [],
+  "Apply must be refused while the profile has unsaved changes",
+);
+
 try {
   const { closeDB, getDB } = await import("../../../packages/server/src/db/connection.js");
   closeDb = closeDB;
