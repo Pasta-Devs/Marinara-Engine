@@ -29,6 +29,7 @@ import {
   type UiStyleTargetId,
 } from "../../lib/ui-style-overrides";
 import { ColorPicker } from "../ui/ColorPicker";
+import { Slider } from "../ui/Slider";
 import { cn } from "../../lib/utils";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import {
@@ -543,14 +544,13 @@ export function UiStyleEditorCard({
                 <span className={ROW_LABEL_CLASS} title={label}>
                   {label}
                 </span>
-                <input
-                  type="range"
+                <Slider
                   aria-label={label}
                   min={min}
                   max={max}
                   value={value ?? field.fallback}
-                  onChange={(event) => updateField(field.key, Number(event.target.value))}
-                  className="h-1.5 w-full min-w-0 cursor-pointer accent-[var(--primary)]"
+                  onChange={(next) => updateField(field.key, next)}
+                  className="h-1.5 w-full min-w-0 cursor-pointer"
                 />
                 <span className="justify-self-end font-mono text-[0.5625rem] tabular-nums text-[var(--muted-foreground)]">
                   {valueText}

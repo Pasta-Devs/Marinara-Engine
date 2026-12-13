@@ -49,6 +49,7 @@ import { useLocalizedUiText } from "../../../localization/use-localized-ui-text"
 import { cn } from "../../../lib/utils";
 import { Switch } from "../../ui/Switch";
 import { Select } from "../../ui/Select";
+import { Slider } from "../../ui/Slider";
 import { clearOmnibarFrecencyHistory } from "../../../lib/omnibar-frecency";
 import { readCommandRankingState, writeCommandRankingState } from "../../../lib/command-center";
 
@@ -115,19 +116,18 @@ function WindowSizeSlider({
         </label>
         {action}
       </div>
-      <input
+      <Slider
         id={inputId}
-        type="range"
         aria-label={label}
         min={min}
         max={max}
         step={1}
         value={value}
         className={cn(
-          "min-h-11 w-full accent-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]",
+          "min-h-11 w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]",
           unset && "opacity-40",
         )}
-        onChange={(event) => onChange(Number(event.target.value))}
+        onChange={onChange}
       />
     </div>
   );

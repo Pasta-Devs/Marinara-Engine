@@ -50,6 +50,7 @@ import {
   type ConnectionProviderLike,
 } from "../../lib/connection-filters";
 import { Select } from "../ui/Select";
+import { Slider } from "../ui/Slider";
 import { Spinner } from "../ui/Spinner";
 
 type CharacterScheduleEditorModalProps = {
@@ -1290,16 +1291,13 @@ export function CharacterScheduleEditorModal({
                 {localizeUi("ui.chat.characterscheduleeditormodal.chatTalkativeness")}
               </span>
               <div className="space-y-2">
-                <input
-                  type="range"
+                <Slider
                   min={0}
                   max={CHECK_IN_STYLES.length - 1}
                   step={1}
                   value={getNearestCheckInStyleIndex(draft.talkativeness)}
-                  onChange={(event) =>
-                    updateTalkativeness(String(CHECK_IN_STYLES[Number(event.target.value)]?.value ?? 50))
-                  }
-                  className="w-full accent-[var(--primary)]"
+                  onChange={(index) => updateTalkativeness(String(CHECK_IN_STYLES[index]?.value ?? 50))}
+                  className="w-full"
                   aria-label={localizeUi("ui.chat.characterscheduleeditormodal.chatTalkativeness")}
                 />
                 <div className="grid grid-cols-5 gap-1 text-center text-[0.5625rem] max-sm:text-[13px] leading-tight text-[var(--muted-foreground)]">

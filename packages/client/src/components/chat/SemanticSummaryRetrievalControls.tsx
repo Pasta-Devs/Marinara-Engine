@@ -1,3 +1,5 @@
+import { Slider } from "../ui/Slider";
+
 export type SemanticSummaryRetrievalControlField =
   "semanticSummaryRecentCount" | "semanticSummaryOlderCount" | "semanticSummaryMinSimilarity";
 
@@ -65,15 +67,14 @@ export function SemanticSummaryRetrievalControls({
               {control.field === "semanticSummaryMinSimilarity" ? control.value.toFixed(2) : control.value}
             </span>
           </span>
-          <input
-            type="range"
+          <Slider
             min={control.min}
             max={control.max}
             step={control.step}
             value={control.value}
             aria-label={control.label}
-            onChange={(event) => onChange(control.field, Number(event.target.value))}
-            className="h-8 w-full cursor-pointer accent-[var(--primary)]"
+            onChange={(value) => onChange(control.field, value)}
+            className="h-8 w-full cursor-pointer"
           />
         </label>
       ))}

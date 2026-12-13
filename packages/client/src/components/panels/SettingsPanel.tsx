@@ -30,6 +30,7 @@ import {
 import { UILanguageSetting } from "./settings/UILanguageSetting";
 import { LanguagePicker } from "../ui/LanguagePicker";
 import { Select } from "../ui/Select";
+import { Slider } from "../ui/Slider";
 import { Tabs } from "../ui/Tabs";
 import { MultiplayerSettings } from "../../features/multiplayer/MultiplayerSettings";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
@@ -2414,15 +2415,7 @@ function GeneralSettings() {
               <span className="text-xs tabular-nums text-[var(--muted-foreground)]">{streamingSpeed}</span>
               <HelpTooltip text={localizeUi("settings.help.streamingSpeed")} />
             </div>
-            <input
-              type="range"
-              min={1}
-              max={100}
-              step={1}
-              value={streamingSpeed}
-              onChange={(e) => setStreamingSpeed(Number(e.target.value))}
-              className="w-full accent-[var(--primary)]"
-            />
+            <Slider min={1} max={100} step={1} value={streamingSpeed} onChange={setStreamingSpeed} className="w-full" />
             <div className="flex justify-between text-[0.625rem] text-[var(--muted-foreground)]">
               <span>{localize("Slow")}</span>
               <span>{localize("Fast")}</span>
@@ -2629,15 +2622,14 @@ function OverallGenerationSettings() {
               <span className="text-xs tabular-nums text-[var(--muted-foreground)]">{generatedImageWebpQuality}</span>
               <HelpTooltip text={localizeUi("settings.controls.generatedImageWebpQuality.help")} />
             </div>
-            <input
-              type="range"
+            <Slider
               min={1}
               max={100}
               step={1}
               aria-label={localizeUi("settings.controls.generatedImageWebpQuality.label")}
               value={generatedImageWebpQuality}
-              onChange={(event) => setGeneratedImageWebpQuality(Number(event.target.value))}
-              className="w-full accent-[var(--primary)]"
+              onChange={setGeneratedImageWebpQuality}
+              className="w-full"
             />
           </label>
         )}
@@ -3720,19 +3712,17 @@ function AppearanceSettings() {
               <HelpTooltip text={localizeUi("settings.appearance.oneSidebarWidthHelp")} />
             </span>
             <span className="flex min-w-0 items-center gap-2">
-              <input
+              <Slider
                 id="desktop-sidebar-width"
-                type="range"
                 min={SHARED_SIDEBAR_WIDTH_MIN}
                 max={SHARED_SIDEBAR_WIDTH_MAX}
                 step={8}
                 value={sharedSidebarWidth}
-                onChange={(event) => {
-                  const width = Number(event.target.value);
+                onChange={(width) => {
                   setSidebarWidth(width);
                   setRightPanelWidth(width);
                 }}
-                className="min-w-0 flex-1 accent-[var(--primary)]"
+                className="min-w-0 flex-1"
               />
               <output className="shrink-0 text-xs tabular-nums">
                 {localizeUi("ui.panels.appearancesettings.value1Px", { value1: sharedSidebarWidth })}
@@ -4251,21 +4241,22 @@ function AppearanceSettings() {
               {localizeUi("ui.panels.appearancesettings.chatFontSize")}{" "}
               <HelpTooltip text={localizeUi("ui.panels.appearancesettings.adjustsTheFontSizeOfChatMessagesOnThis")} />
             </span>
-            <div className="flex items-center gap-3">
-              <input
-                type="range"
-                min={12}
-                max={72}
-                step={1}
-                value={chatFontSize}
-                onChange={(e) => setChatFontSize(Number(e.target.value))}
-                className="min-w-0 flex-1 accent-[var(--primary)]"
-              />
-              <span className="text-xs tabular-nums text-[var(--muted-foreground)] w-8 text-right">
-                {chatFontSize}
-                {localizeUi("ui.panels.appearancesettings.px")}
-              </span>
-            </div>
+            <Slider
+              min={12}
+              max={72}
+              step={1}
+              value={chatFontSize}
+              onChange={setChatFontSize}
+              className="min-w-0 flex-1"
+              rowClassName="gap-3"
+              readoutClassName="w-8"
+              readout={
+                <>
+                  {chatFontSize}
+                  {localizeUi("ui.panels.appearancesettings.px")}
+                </>
+              }
+            />
           </label>
 
           <SearchableSettingTarget controlId="chat-text-color">
@@ -4335,21 +4326,21 @@ function AppearanceSettings() {
               <span className="text-[0.625rem] text-[var(--muted-foreground)]">
                 {localizeUi("ui.panels.appearancesettings.width")}
               </span>
-              <div className="flex items-center gap-2">
-                <input
-                  type="range"
-                  min={0}
-                  max={5}
-                  step={0.5}
-                  value={textStrokeWidth}
-                  onChange={(e) => setTextStrokeWidth(Number(e.target.value))}
-                  className="flex-1 accent-[var(--primary)]"
-                />
-                <span className="w-10 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
-                  {textStrokeWidth}
-                  {localizeUi("ui.panels.appearancesettings.px")}
-                </span>
-              </div>
+              <Slider
+                min={0}
+                max={5}
+                step={0.5}
+                value={textStrokeWidth}
+                onChange={setTextStrokeWidth}
+                className="flex-1"
+                readoutClassName="w-10"
+                readout={
+                  <>
+                    {textStrokeWidth}
+                    {localizeUi("ui.panels.appearancesettings.px")}
+                  </>
+                }
+              />
             </label>
             <button
               type="button"
@@ -4444,22 +4435,20 @@ function AppearanceSettings() {
                   )}
                 />
               </span>
-              <div className="flex items-center gap-3">
-                <input
-                  type="range"
-                  min={0}
-                  max={24}
-                  step={1}
-                  value={chatBackgroundBlur}
-                  onChange={(e) => setChatBackgroundBlur(Number(e.target.value))}
-                  className="min-w-0 flex-1 accent-[var(--primary)]"
-                />
-                <span className="w-12 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
-                  {chatBackgroundBlur === 0
+              <Slider
+                min={0}
+                max={24}
+                step={1}
+                value={chatBackgroundBlur}
+                onChange={setChatBackgroundBlur}
+                className="min-w-0 flex-1"
+                rowClassName="gap-3"
+                readout={
+                  chatBackgroundBlur === 0
                     ? localizeUi("ui.panels.appearancesettings.off")
-                    : localizeUi("ui.panels.appearancesettings.value1Px", { value1: chatBackgroundBlur })}
-                </span>
-              </div>
+                    : localizeUi("ui.panels.appearancesettings.value1Px", { value1: chatBackgroundBlur })
+                }
+              />
             </label>
             <div className="flex items-center gap-2">
               <span className="inline-flex shrink-0 items-center gap-1 text-[0.6875rem] font-medium">
@@ -4588,15 +4577,14 @@ function AppearanceSettings() {
                   {localizeUi("settings.controls.conversationBubbleWidth.label")}
                 </label>
                 <div className="flex items-center gap-2">
-                  <input
+                  <Slider
                     id="conversation-bubble-width-percent"
-                    type="range"
                     min={40}
                     max={100}
                     step={1}
                     value={conversationBubbleWidthPercent}
-                    onChange={(event) => setConversationBubbleWidthPercent(Number(event.target.value))}
-                    className="min-w-0 flex-1 accent-[var(--primary)]"
+                    onChange={setConversationBubbleWidthPercent}
+                    className="min-w-0 flex-1"
                   />
                   <output
                     htmlFor="conversation-bubble-width-percent"
@@ -4622,15 +4610,14 @@ function AppearanceSettings() {
                   {localizeUi("settings.controls.conversationMessageBoxWidth.label")}
                 </label>
                 <div className="flex items-center gap-2">
-                  <input
+                  <Slider
                     id="conversation-message-box-width-percent"
-                    type="range"
                     min={40}
                     max={100}
                     step={1}
                     value={conversationMessageBoxWidthPercent}
-                    onChange={(event) => setConversationMessageBoxWidthPercent(Number(event.target.value))}
-                    className="min-w-0 flex-1 accent-[var(--primary)]"
+                    onChange={setConversationMessageBoxWidthPercent}
+                    className="min-w-0 flex-1"
                   />
                   <output
                     htmlFor="conversation-message-box-width-percent"
@@ -4688,21 +4675,17 @@ function AppearanceSettings() {
               {localizeUi("settings.controls.conversationBackgroundImageOpacity.label")}
               <HelpTooltip text={localizeUi("settings.controls.conversationBackgroundImageOpacity.help")} />
             </span>
-            <div className="flex items-center gap-3">
-              <input
-                type="range"
-                aria-label={localizeUi("settings.controls.conversationBackgroundImageOpacity.label")}
-                min={0}
-                max={100}
-                step={5}
-                value={conversationBackgroundImageOpacity}
-                onChange={(event) => setConversationBackgroundImageOpacity(Number(event.target.value))}
-                className="min-w-0 flex-1 accent-[var(--primary)]"
-              />
-              <span className="w-12 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
-                {conversationBackgroundImageOpacity}%
-              </span>
-            </div>
+            <Slider
+              aria-label={localizeUi("settings.controls.conversationBackgroundImageOpacity.label")}
+              min={0}
+              max={100}
+              step={5}
+              value={conversationBackgroundImageOpacity}
+              onChange={setConversationBackgroundImageOpacity}
+              className="min-w-0 flex-1"
+              rowClassName="gap-3"
+              readout={`${conversationBackgroundImageOpacity}%`}
+            />
           </label>
           <SearchableSettingTarget
             controlId="conversation-gradient"
@@ -4821,15 +4804,14 @@ function AppearanceSettings() {
                   {localizeUi("settings.controls.roleplayChatWidth.label")}
                 </label>
                 <div className="flex items-center gap-2">
-                  <input
+                  <Slider
                     id="roleplay-chat-width-percent"
-                    type="range"
                     min={40}
                     max={100}
                     step={1}
                     value={roleplayChatWidthPercent}
-                    onChange={(event) => setRoleplayChatWidthPercent(Number(event.target.value))}
-                    className="min-w-0 flex-1 accent-[var(--primary)]"
+                    onChange={setRoleplayChatWidthPercent}
+                    className="min-w-0 flex-1"
                   />
                   <output
                     htmlFor="roleplay-chat-width-percent"
@@ -4873,15 +4855,14 @@ function AppearanceSettings() {
               {localizeUi("settings.roleplayVn.autoPlayDelay")}{" "}
               {localizeUi("settings.units.secondsShort", { value: roleplayVnAutoPlayDelay / 1000 })}
             </span>
-            <input
-              type="range"
+            <Slider
               min={200}
               max={10000}
               step={100}
               value={roleplayVnAutoPlayDelay}
               disabled={!roleplayVnAutoPlay}
-              onChange={(event) => setRoleplayVnAutoPlayDelay(Number(event.target.value))}
-              className="w-full accent-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50"
+              onChange={setRoleplayVnAutoPlayDelay}
+              className="w-full disabled:cursor-not-allowed disabled:opacity-50"
             />
           </label>
           <div className="grid gap-3 rounded-lg border border-[var(--border)] p-3 sm:grid-cols-2">
@@ -4891,14 +4872,13 @@ function AppearanceSettings() {
             >
               <span>{localizeUi("ui.panels.appearancesettings.dialoguePortraitScale")}</span>
               <div className="flex min-h-11 items-center gap-2">
-                <input
-                  type="range"
+                <Slider
                   min={0.75}
                   max={1.75}
                   step={0.05}
                   value={roleplayVnPortraitScale}
-                  onChange={(event) => setRoleplayVnPortraitScale(Number(event.target.value))}
-                  className="min-w-0 flex-1 accent-[var(--primary)]"
+                  onChange={setRoleplayVnPortraitScale}
+                  className="min-w-0 flex-1"
                 />
                 <span className="w-10 text-right tabular-nums">{Math.round(roleplayVnPortraitScale * 100)}%</span>
               </div>
@@ -4909,14 +4889,13 @@ function AppearanceSettings() {
             >
               <span>{localizeUi("ui.panels.appearancesettings.fullBodySpriteScale")}</span>
               <div className="flex min-h-11 items-center gap-2">
-                <input
-                  type="range"
+                <Slider
                   min={0.75}
                   max={2.75}
                   step={0.05}
                   value={roleplayVnSpriteScale}
-                  onChange={(event) => setRoleplayVnSpriteScale(Number(event.target.value))}
-                  className="min-w-0 flex-1 accent-[var(--primary)]"
+                  onChange={setRoleplayVnSpriteScale}
+                  className="min-w-0 flex-1"
                 />
                 <span className="w-10 text-right tabular-nums">{Math.round(roleplayVnSpriteScale * 100)}%</span>
               </div>
@@ -4929,20 +4908,17 @@ function AppearanceSettings() {
             <span className="text-[0.6875rem] font-medium">
               {localizeUi("ui.panels.appearancesettings.roleplayMessagesBackgroundOpacity")}
             </span>
-            <div className="flex items-center gap-3">
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={5}
-                value={chatFontOpacity}
-                onChange={(e) => setChatFontOpacity(Number(e.target.value))}
-                className="flex-1 accent-[var(--primary)]"
-              />
-              <span className="text-xs tabular-nums text-[var(--muted-foreground)] w-8 text-right">
-                {chatFontOpacity}%
-              </span>
-            </div>
+            <Slider
+              min={0}
+              max={100}
+              step={5}
+              value={chatFontOpacity}
+              onChange={setChatFontOpacity}
+              className="flex-1"
+              rowClassName="gap-3"
+              readoutClassName="w-8"
+              readout={`${chatFontOpacity}%`}
+            />
             <button
               type="button"
               onClick={() => setChatFontOpacity(90)}
@@ -5118,20 +5094,15 @@ function AppearanceSettings() {
                     <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">
                       {localizeUi("ui.panels.appearancesettings.messageAvatarScale")}
                     </span>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="range"
-                        min={0.75}
-                        max={2.5}
-                        step={0.05}
-                        value={roleplayAvatarScale}
-                        onChange={(e) => setRoleplayAvatarScale(Number(e.target.value))}
-                        className="min-w-0 flex-1 accent-[var(--primary)]"
-                      />
-                      <span className="w-12 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
-                        {Math.round(roleplayAvatarScale * 100)}%
-                      </span>
-                    </div>
+                    <Slider
+                      min={0.75}
+                      max={2.5}
+                      step={0.05}
+                      value={roleplayAvatarScale}
+                      onChange={setRoleplayAvatarScale}
+                      className="min-w-0 flex-1"
+                      readout={`${Math.round(roleplayAvatarScale * 100)}%`}
+                    />
                   </label>
                   <div
                     id={getSettingsControlAnchorId("roleplay-sprite-scale")}
@@ -5143,21 +5114,16 @@ function AppearanceSettings() {
                       </label>
                       <HelpTooltip text={localizeUi("settings.controls.defaultSpriteScale.help")} />
                     </span>
-                    <div className="flex items-center gap-2">
-                      <input
-                        id="roleplay-sprite-scale"
-                        type="range"
-                        min={0.5}
-                        max={1.75}
-                        step={0.05}
-                        value={roleplaySpriteScale}
-                        onChange={(e) => setRoleplaySpriteScale(Number(e.target.value))}
-                        className="min-w-0 flex-1 accent-[var(--primary)]"
-                      />
-                      <span className="w-12 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
-                        {Math.round(roleplaySpriteScale * 100)}%
-                      </span>
-                    </div>
+                    <Slider
+                      id="roleplay-sprite-scale"
+                      min={0.5}
+                      max={1.75}
+                      step={0.05}
+                      value={roleplaySpriteScale}
+                      onChange={setRoleplaySpriteScale}
+                      className="min-w-0 flex-1"
+                      readout={`${Math.round(roleplaySpriteScale * 100)}%`}
+                    />
                   </div>
                 </div>
               </div>
@@ -5205,20 +5171,15 @@ function AppearanceSettings() {
                     <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">
                       {localizeUi("ui.panels.appearancesettings.dialoguePortraitScale")}
                     </span>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="range"
-                        min={0.75}
-                        max={1.75}
-                        step={0.05}
-                        value={gameAvatarScale}
-                        onChange={(e) => setGameAvatarScale(Number(e.target.value))}
-                        className="min-w-0 flex-1 accent-[var(--primary)]"
-                      />
-                      <span className="w-12 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
-                        {Math.round(gameAvatarScale * 100)}%
-                      </span>
-                    </div>
+                    <Slider
+                      min={0.75}
+                      max={1.75}
+                      step={0.05}
+                      value={gameAvatarScale}
+                      onChange={setGameAvatarScale}
+                      className="min-w-0 flex-1"
+                      readout={`${Math.round(gameAvatarScale * 100)}%`}
+                    />
                   </label>
                   <label
                     id={getSettingsControlAnchorId("game-full-body-sprite-scale")}
@@ -5227,20 +5188,15 @@ function AppearanceSettings() {
                     <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">
                       {localizeUi("ui.panels.appearancesettings.fullBodySpriteScale")}
                     </span>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="range"
-                        min={0.75}
-                        max={2.75}
-                        step={0.05}
-                        value={gameFullBodySpriteScale}
-                        onChange={(e) => setGameFullBodySpriteScale(Number(e.target.value))}
-                        className="min-w-0 flex-1 accent-[var(--primary)]"
-                      />
-                      <span className="w-12 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
-                        {Math.round(gameFullBodySpriteScale * 100)}%
-                      </span>
-                    </div>
+                    <Slider
+                      min={0.75}
+                      max={2.75}
+                      step={0.05}
+                      value={gameFullBodySpriteScale}
+                      onChange={setGameFullBodySpriteScale}
+                      className="min-w-0 flex-1"
+                      readout={`${Math.round(gameFullBodySpriteScale * 100)}%`}
+                    />
                   </label>
                 </div>
               </div>
@@ -5300,15 +5256,7 @@ function AppearanceSettings() {
                 <span className="text-xs tabular-nums text-[var(--muted-foreground)]">{gameTextSpeed}</span>
                 <HelpTooltip text={localizeUi("settings.help.gameNarrationSpeed")} />
               </div>
-              <input
-                type="range"
-                min={1}
-                max={100}
-                step={1}
-                value={gameTextSpeed}
-                onChange={(e) => setGameTextSpeed(Number(e.target.value))}
-                className="w-full accent-[var(--primary)]"
-              />
+              <Slider min={1} max={100} step={1} value={gameTextSpeed} onChange={setGameTextSpeed} className="w-full" />
               <div className="flex justify-between text-[0.625rem] text-[var(--muted-foreground)]">
                 <span>{localize("Slow")}</span>
                 <span>{localize("Fast")}</span>
@@ -5332,14 +5280,13 @@ function AppearanceSettings() {
               </span>
               <HelpTooltip text={localizeUi("settings.help.gameAutoPlaySegmentDelay")} />
             </div>
-            <input
-              type="range"
+            <Slider
               min={200}
               max={5000}
               step={100}
               value={gameAutoPlayDelay}
-              onChange={(e) => setGameAutoPlayDelay(Number(e.target.value))}
-              className="w-full accent-[var(--primary)]"
+              onChange={setGameAutoPlayDelay}
+              className="w-full"
             />
             <div className="flex justify-between text-[0.625rem] text-[var(--muted-foreground)]">
               <span>{localizeUi("settings.common.short")}</span>
