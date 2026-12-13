@@ -141,6 +141,11 @@ export class FirstOutputDeadline {
       reject = rejectExpired;
     });
     this.expired.catch(() => undefined);
+    // An unbounded deadline never fires: the call keeps only the ordinary timeouts.
+    if (!Number.isFinite(ms)) {
+      this.timer = null;
+      return;
+    }
     this.timer = setTimeout(() => {
       this.timer = null;
       this.timedOut = true;
@@ -357,15 +362,11 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
               },
             }
           : {}),
-        ...(options.onThinking
-          ? {
-              onThinking: (chunk: string) => {
-                // Reasoning is the model at work: a thinking model is not silent.
-                if (chunk.trim()) deadline.met();
-                options.onThinking?.(chunk);
-              },
-            }
-          : {}),
+        // Reasoning is the model at work: a thinking model is not silent, whether or not the caller shows it.
+        onThinking: (chunk: string) => {
+          if (chunk.trim()) deadline.met();
+          options.onThinking?.(chunk);
+        },
       };
       const generation = this.primary.chat(
         prepareAssistantReasoningPrefillMessages(messages, this.primarySupportsAssistantReasoningPrefill),
@@ -475,10 +476,13 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
     // reply would be appended after it, exactly as in chatChain. A keepalive-only onToken kept
     // nothing, so its caller still gets the fallback's reply.
     let emittedUsableOutput = false;
-    const deadline = new FirstOutputDeadline(options.signal);
-    // A caller that reads the reply token by token shows when the model speaks. One that waits for the whole
-    // reply only sees the provider's data arrive, so any data counts as an answer then.
+    // A caller that reads the reply token by token shows when the model speaks. One that asked for a streamed reply
+    // without reading tokens only sees the provider's data arrive, so any data counts as an answer then. A reply that
+    // is not streamed arrives all at once at the end, so a deadline would only cap its total time: it keeps the
+    // ordinary timeouts instead.
     const streamsTokens = !!options.onToken && !options.onTokenKeepaliveOnly;
+    const streamed = streamsTokens || options.stream === true;
+    const deadline = new FirstOutputDeadline(options.signal, streamed ? undefined : Number.POSITIVE_INFINITY);
     try {
       const primaryOptions: ChatOptions = {
         ...options,
@@ -494,14 +498,10 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
               },
             }
           : {}),
-        ...(options.onThinking
-          ? {
-              onThinking: (chunk: string) => {
-                if (chunk.trim()) deadline.met();
-                options.onThinking?.(chunk);
-              },
-            }
-          : {}),
+        onThinking: (chunk: string) => {
+          if (chunk.trim()) deadline.met();
+          options.onThinking?.(chunk);
+        },
       };
       const call = () =>
         this.primary.chatComplete(

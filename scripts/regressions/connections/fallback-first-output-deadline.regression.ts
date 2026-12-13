@@ -32,6 +32,11 @@ type ChatCompletionResult = import("../../../packages/server/src/services/llm/ba
   parent.abort();
   assert.equal(child.signal.aborted, true, "Stop still stops the primary");
   child.dispose();
+
+  const unbounded = new FirstOutputDeadline(undefined, Number.POSITIVE_INFINITY);
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  assert.equal(unbounded.timedOut, false, "an unbounded deadline never fires");
+  unbounded.dispose();
 }
 
 /** A server that accepted the request and never answers, and ignores the abort as well. */
@@ -54,6 +59,44 @@ const backup = {
   baseUrl: "http://127.0.0.1:9/v1",
   apiKey: "test",
   model: "backup-model",
+};
+
+/** A slow primary that answers after the deadline: it reasons first (chat), or sends a reply that is not streamed. */
+class SlowProvider extends BaseLLMProvider {
+  constructor() {
+    super("", "");
+  }
+  async *chat(_messages: ChatMessage[], options: ChatOptions): AsyncGenerator<string, void, unknown> {
+    options.onThinking?.("Let me think.");
+    await new Promise((resolve) => setTimeout(resolve, 11_000));
+    yield "Hello.";
+  }
+  override async chatComplete(_messages: ChatMessage[], _options: ChatOptions): Promise<ChatCompletionResult> {
+    await new Promise((resolve) => setTimeout(resolve, 11_000));
+    return { content: "Hello.", toolCalls: [], finishReason: "stop" } as unknown as ChatCompletionResult;
+  }
+}
+
+/** A primary still at work past the deadline keeps the turn: reasoning the caller does not show, or a reply not streamed. */
+const runSlow = async (kind: "chat" | "chatComplete") => {
+  const notices: GenerationFallbackNotice[] = [];
+  const provider = withConnectionFallbackProvider({
+    primary: new SlowProvider(),
+    primaryConnectionId: "primary",
+    primaryConnectionName: "Primary",
+    fallbackConnection: backup,
+    fallbackBaseUrl: backup.baseUrl,
+    category: "feature",
+    onFallback: async (notice) => {
+      notices.push(notice);
+    },
+  });
+  const messages: ChatMessage[] = [{ role: "user", content: "Hi" }];
+  let text = "";
+  if (kind === "chatComplete") text = (await provider.chatComplete(messages, { model: "m" })).content ?? "";
+  else for await (const chunk of provider.chat(messages, { model: "m" })) text += chunk;
+  assert.equal(text, "Hello.", `${kind}: the slow primary answered`);
+  assert.equal(notices.length, 0, `${kind}: no fallback for a primary at work`);
 };
 
 const run = async (kind: "chat" | "chatComplete") => {
@@ -93,7 +136,7 @@ const run = async (kind: "chat" | "chatComplete") => {
 };
 // The deadline's timer does not hold a server open, so this script holds itself open while it waits.
 const keepAlive = setInterval(() => undefined, 1_000);
-await Promise.all([run("chat"), run("chatComplete")]);
+await Promise.all([run("chat"), run("chatComplete"), runSlow("chat"), runSlow("chatComplete")]);
 clearInterval(keepAlive);
 
 console.info("Fallback first-output deadline: a silent primary gives way to its If it fails model.");
