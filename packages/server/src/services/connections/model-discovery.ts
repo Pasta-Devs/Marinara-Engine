@@ -157,6 +157,20 @@ function knownNovelAiImageModels() {
 }
 
 /**
+ * NanoGPT's own host, read from the URL the request is sent to, so a path or a lookalike host such as
+ * `https://nano-gpt.com.example/` cannot select NanoGPT's image list. A base URL that does not parse never reaches
+ * NanoGPT either, so it does not match.
+ */
+function isNanoGptBaseUrl(baseUrl: string): boolean {
+  try {
+    const hostname = new URL(baseUrl).hostname.toLowerCase().replace(/\.$/, "");
+    return hostname === "nano-gpt.com" || hostname.endsWith(".nano-gpt.com");
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Ask the provider for its model list. Returns the list, or the failure the route answers with.
  * `builtIn` marks a list answered without asking the provider, which is never saved.
  */
@@ -287,7 +301,6 @@ export async function discoverConnectionModels(
       return { models: [{ id: CODEX_IMAGE_MODEL, name: "GPT Image 2" }] };
     }
     baseUrl = normalizeConnectionTestBaseUrl(baseUrl, decisionVendor ?? conn.provider);
-    const lowerBase = baseUrl.toLowerCase();
     const sanitizeProviderBody = (body: string): string => {
       if (body.includes("<html") || body.includes("<!DOCTYPE")) {
         const hint =
@@ -472,7 +485,7 @@ export async function discoverConnectionModels(
       };
     }
 
-    if (conn.provider === "image_generation" && lowerBase.includes("nano-gpt.com")) {
+    if (conn.provider === "image_generation" && isNanoGptBaseUrl(baseUrl)) {
       const res = await safeFetch(`${baseUrl}/image-models`, {
         headers,
         policy: {

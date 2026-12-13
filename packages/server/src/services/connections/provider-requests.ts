@@ -10,7 +10,7 @@ import {
   normalizeCustomRequestHeaders,
 } from "@marinara-engine/shared";
 import { isImageLocalUrlsEnabled, isProviderLocalUrlsEnabled } from "../../config/runtime-config.js";
-import { openAiVoiceUrl } from "../../routes/tts.routes.js";
+import { openAiVoiceUrl } from "../../utils/openai-voice-url.js";
 import { isRecord, parseJsonRecord } from "../../utils/large-json.js";
 import { normalizeLoopbackUrl, safeFetch } from "../../utils/security.js";
 import { decryptCustomHeaders } from "../../utils/stored-secrets.js";

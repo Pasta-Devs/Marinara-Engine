@@ -22,7 +22,7 @@ import {
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logDebugOverride, logger } from "../../lib/logger.js";
-import { ttsCatalogHeaders } from "../../routes/tts.routes.js";
+import { ttsCatalogHeaders } from "../audio/tts-catalog-headers.js";
 import { decryptApiKey } from "../../utils/crypto.js";
 import { isRecord, parseJsonRecord } from "../../utils/large-json.js";
 import { requestHeadersWithDefaultUserAgent, safeFetch } from "../../utils/security.js";
