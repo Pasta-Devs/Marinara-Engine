@@ -268,6 +268,9 @@ try {
 // A question is searched on the words that carry its meaning.
 assert.deepEqual(docSearchNeedles("How do I add an API key?"), ["add", "api", "key"]);
 assert.deepEqual(docSearchNeedles("who am I"), ["who", "am", "i"], "only filler: the words as typed");
+assert.deepEqual(docSearchNeedles("What changed in 2.5.3?"), ["changed", "2.5.3"], "dots inside a word stay");
+assert.deepEqual(docSearchNeedles("config.json"), ["config.json"]);
+assert.deepEqual(docSearchNeedles("?"), ["?"], "punctuation alone is searched as typed");
 
 // Developer and contributor folders stay out of a user's search.
 assert.equal(isDeveloperOnlyDoc("development/architecture-map.md"), true);

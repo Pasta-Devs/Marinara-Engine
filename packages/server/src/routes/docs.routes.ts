@@ -276,11 +276,14 @@ const SEARCH_STOP_WORDS = new Set(
 
 /** The query's words, without the question's filler; the words as typed when nothing else is left. */
 export function docSearchNeedles(query: string): string[] {
+  // Sentence punctuation comes off the ends of words only: "v2.5.3" and "config.json" stay whole.
   const words = query
     .toLowerCase()
-    .replace(/[?!.,;:]/g, " ")
     .split(/\s+/)
+    .map((word) => word.replace(/^[?!.,;:]+|[?!.,;:]+$/g, ""))
     .filter((word) => word.length > 0);
+  // A query of punctuation alone is searched as typed.
+  if (!words.length) return query.trim() ? [query.trim().toLowerCase()] : [];
   const content = words.filter((word) => !SEARCH_STOP_WORDS.has(word));
   return content.length ? content : words;
 }
