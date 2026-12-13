@@ -48,7 +48,7 @@ type UpdateChannelInfo = {
 const UPDATE_CHANNELS: Record<UpdateChannel, UpdateChannelInfo> = {
   stable: {
     id: "stable",
-    label: "Latest Stable",
+    label: "Latest stable",
     branch: "main",
     targetRef: `${UPDATE_REMOTE}/main`,
     fetchRef: `+refs/heads/main:refs/remotes/${UPDATE_REMOTE}/main`,
@@ -70,7 +70,7 @@ const UPDATE_CHANNELS: Record<UpdateChannel, UpdateChannelInfo> = {
     targetRef: `${UPDATE_REMOTE}/${OVERHAUL_BRANCH}`,
     fetchRef: `+refs/heads/${OVERHAUL_BRANCH}:refs/remotes/${UPDATE_REMOTE}/${OVERHAUL_BRANCH}`,
     warning:
-      "ui/kolacheee is a playtest build that follows staging. Back up your app data first: once it upgrades your data, Latest Stable may not be able to read it until the next release.",
+      "ui/kolacheee is a playtest build that follows staging. Back up your app data first: once it upgrades your data, Latest stable may not be able to read it until the next release.",
   },
 };
 const DEFAULT_PNPM_DESCRIPTOR =

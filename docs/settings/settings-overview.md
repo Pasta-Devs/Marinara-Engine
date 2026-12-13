@@ -42,11 +42,11 @@ Settings has ten tabs. On a tablet with no keyboard it has nine: there is no **S
 | **General** | **Language**, **Home**, **Confirmations & help**, **Extras**, **Professor Mari**, **Notifications** |
 | **Chatting** | **Responses**, **Message box**, **Editing & swipes**, **Thinking**, **Text formatting**, **Message info**, **Message buttons** |
 | **Shortcuts** | **Keyboard shortcuts**, **Touch gestures**. See [Keyboard Shortcuts and Touch Gestures](../home/shortcuts-and-gestures.md). |
-| **Appearance** | **Theme**, **Fonts & text size**, **Accessibility**, **Text colors**, **Layout**, **Effects**, **Backgrounds**, **Chat buttons & windows**, **CSS themes**. See [Appearance Settings](../appearance/appearance-settings.md). |
-| **Conversation** | **Conversation layout**, **Conversation background** |
+| **Appearance** | **Theme**, **CSS themes**, **Fonts & text size**, **Accessibility**, **Text colors**, **Layout**, **Effects**, **Backgrounds**, **Chat buttons & windows**. See [Appearance Settings](../appearance/appearance-settings.md). |
+| **Conversation** | **Conversation layout**, **Schedules & time zone** (the time zone every character's schedule follows, and **Character schedules**), **Conversation background**. See [Schedules](../conversation/schedules.md). |
 | **Roleplay** | **Tracker panel**, **Roleplay messages**, **Avatars**, **Visual Novel** |
 | **Game** | **Game text**, **Game art**, **Game assets**. See [Game Assets](../game/game-assets.md). |
-| **Media** | **Generation defaults**, **Image generation**, **Video generation**, **Prompt overrides**. Picture sizes (canvases), styles and image prompt templates are in **Library → Chat setups → Image settings**; **Image generation** here shows what is set and opens it. Until you install the Illustrator agent, this tab only offers to download it. See [Style Profiles](../media/style-profiles.md) and [Prompt Overrides](../prompts/prompt-overrides.md). |
+| **Media** | **Generation defaults**, **Image generation**, **Video generation**, **Prompt overrides**. Picture sizes (canvases), styles and image prompt templates are in **Library → Chat setups → Image settings**; **Image generation** here shows what is set and opens it. Until you install the Illustrator agent, this tab shows only **Download Illustrator agent**: its other sections (generation defaults, the media queue, prompt overrides) appear once the agent is installed. Making pictures from a chat or a gallery works without it. See [Style Profiles](../media/style-profiles.md) and [Prompt Overrides](../prompts/prompt-overrides.md). |
 | **Data** | **SillyTavern import**, **Backup & restore**, **Chat exports**, **Storage cleanup**, **Delete data**. See [Backing Up and Restoring Marinara](../data/backup-and-restore.md) and [Clearing or Resetting Your Data](../data/clearing-data.md). |
 | **Advanced** | **Updates**, **Server**, **Timeouts & retries**, **Custom request parameters**, **Lorebooks**, **Security**, **Access**, **Multiplayer**, **Troubleshooting**. See [The Advanced tab](#the-advanced-tab). |
 
@@ -72,7 +72,7 @@ If you turned off **New layout** in **Settings → Appearance → Theme**, Setti
 | **Language** | The interface language and the language of these guides. See [Language](#language). |
 | **Home** | One switch per Home widget, under **Built-in**, **Agents** and **Personal**. **Widgets** on Home opens this section. See [Home widgets](../home/welcome.md#home-widgets). |
 | **Confirmations & help** | **Confirm before deleting**, **Show the Help button in chats**, **Feature tips** (with **Show tips again**) and **Walkthroughs**. |
-| **Extras** | **Achievements**, **Seasonal themes** and **Music Player**. |
+| **Extras** | **Achievements**, **Seasonal themes** and **Music player**. |
 | **Professor Mari** | Search, quick answers, the size of the Search and Professor Mari windows, her permissions and how she looks. See [Professor Mari](../home/professor-mari.md). |
 | **Notifications** | Where notices appear, notification sounds, browser and Android notifications, and push notifications through ntfy. See [Notifications](#notifications). |
 
@@ -96,7 +96,7 @@ For **Documentation language**, English is built in. Choose another language and
 | **Walkthroughs** | **Replay the welcome tour**, replay this device's walkthrough, or **Show chat mode tips again**. See [The First-Time Tutorial](../home/tutorial.md). |
 | **Achievements** | Tracks achievements, shows unlock notices and the Achievements widget. See [Achievements](../home/achievements.md). Default: on. |
 | **Seasonal themes** | Marinara's seasonal looks turn on by themselves at their time of year. Turn it off to keep your own look. Default: on. |
-| **Music Player** | Shows the compact Music Player. It needs the **Music DJ** agent from **Library → Agents**, and stays greyed out until you install it. See [Music](../media/music.md). Default: on. |
+| **Music player** | Shows the compact Music Player. It needs the **Music DJ** agent from **Library → Agents**, and stays greyed out until you install it. See [Music](../media/music.md). Default: on. |
 
 **Show Android status bar** and **Open Android launcher** are in **Settings → Appearance → Layout**, and only in the Android app.
 
