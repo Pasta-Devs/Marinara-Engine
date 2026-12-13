@@ -15,7 +15,7 @@ Go to **Settings → Images & Video → Prompt Overrides**. Click an editor titl
 | Editor | Templates it covers |
 | --- | --- |
 | **Video prompt templates** | Game and Gallery scene videos, Conversation video messages, Conversation Call character clips, animated Expression portraits. |
-| **Image prompt templates** | Conversation selfies, Game NPC portraits, scene art, storyboard prompts, the **Noodle Post Image** template, and other image builders. |
+| **Image prompt templates** | Conversation selfies, Game NPC portraits, scene art, storyboard prompts, the **Noodle Post Image** template, the editors' **Generate with AI** pictures, and other image builders. |
 
 ## Editing a template
 
@@ -43,6 +43,25 @@ Turn off **Use custom template** below the preview, then click **Save**. Marinar
 ## Go back to the built-in template
 
 Click **Reset to Default**. If an override is saved, Marinara asks you to confirm. The pill returns to **Default**.
+
+## Templates for the editors' Generate with AI buttons
+
+The **Generate with AI** buttons in the character, Persona, wardrobe, sprite and lorebook editors each use a template in **Image prompt templates**:
+
+| Button | Template |
+| --- | --- |
+| Avatar → **Generate with AI** | **Character Avatar Portrait** |
+| **Wardrobe** → an item's **Images** → **Generate with AI** | **Wardrobe Outfit Picture** |
+| **Character Sheet** → **Generate with AI**, or **Gallery** → **Generate with AI** → **Character sheet** | **Character Reference Sheet** |
+| **Gallery** → **Generate with AI** → **Background** | **Character Gallery Background** |
+| **Gallery** → **Generate with AI** → **Sticker sheet** | **Character Sticker Sheet** |
+| **Gallery** → **Generate with AI** → **Emoji sheet** | **Character Emoji Sheet** |
+| Lorebook editor → cover → **Generate with AI** | **Lorebook Cover** |
+| **Sprites** → **Full-body** → **Generate Sprites** | **Full-Body Sprite Framing**, added after the full-body sprite template |
+
+**Character Avatar Portrait** and **Wardrobe Outfit Picture** are the opening line before the appearance you write. Their built-in text depends on the prompt grammar of your image style profile: a sentence for **Natural language**, **Hybrid** and **Off**, and tags (or nothing) for **Tags** and **Danbooru tags**. A template you save is sent as you wrote it, whatever the grammar. See [Image Style Profiles](../media/style-profiles.md).
+
+**Character Avatar Portrait**, **Wardrobe Outfit Picture** and **Full-Body Sprite Framing** can be saved blank. A blank template sends nothing in its place. The full-body negative tags, such as `cropped legs`, stay.
 
 ## Related guides
 
