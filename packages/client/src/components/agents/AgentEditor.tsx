@@ -1232,6 +1232,12 @@ export function AgentEditor() {
     if (before) useUIStore.setState({ musicPlayerSource: before.source, musicPlayerEnabled: before.enabled });
     setReloadTick((tick) => tick + 1);
   }, []);
+  /** Snapshots the open draft for a slow result: the check fails once another agent opened or Revert ran. */
+  const snapshotDraft = useCallback(() => {
+    const agentId = activeAgentDetailIdRef.current;
+    const reverts = revertCountRef.current;
+    return () => activeAgentDetailIdRef.current === agentId && revertCountRef.current === reverts;
+  }, []);
 
   /** The record the last populate pass saw; a dirty refetch compares against it, not the load-time record. */
   const lastSeenConfigRef = useRef<typeof dbConfig>(undefined);
@@ -2254,6 +2260,13 @@ export function AgentEditor() {
             description: payload.description,
             promptTemplate: payload.promptTemplate,
           };
+        // The next save rebases over this one, not over the load: what it sent counts as loaded and stored, so a
+        // setting changed back during the save stays the user's, and one left alone still takes the server's value.
+        if (loadedSave?.config.id === dbConfig.id && loadedSaveRef.current === loadedSave)
+          loadedSaveRef.current = {
+            config: { ...loadedSave.config, settings: JSON.stringify(payload.settings) },
+            payload: { ...loadedSave.payload, settings: payload.settings },
+          };
       } else {
         // Built-ins are keyed by type. Custom agents need unique types so creating
         // another "New Agent" does not overwrite the existing custom agent.
@@ -2336,8 +2349,8 @@ export function AgentEditor() {
     saving: updateAgent.isPending || createAgent.isPending,
     save: saveForState,
     revert: revertForm,
-    // A new agent can be created with its defaults; they are not unsaved edits.
-    saveWhenClean: isNewCustomAgent,
+    // A new agent, or a built-in with no saved row yet, can be created with its defaults; they are not unsaved edits.
+    saveWhenClean: isNewCustomAgent || (!!builtIn && !dbConfig && agentConfigs !== undefined),
   });
 
   const handleExportAgent = () => {
@@ -2700,9 +2713,11 @@ export function AgentEditor() {
   };
 
   const handleSelectCustomMusicFolder = useCallback(async () => {
+    const sameDraft = snapshotDraft();
     try {
       const data = await api.post<{ success: boolean; path: string }>("/game-assets/pick-local-music-folder");
       if (data.success !== true || !data.path) throw new Error("No folder selected.");
+      if (!sameDraft()) return;
       setLocalCustomMusicExternalFolder(data.path);
       setLocalCustomMusicSource("folder");
       markDirty();
@@ -2710,7 +2725,7 @@ export function AgentEditor() {
     } catch (error) {
       toastError(error, localizeUi("ui.agents.agenteditor.couldNotSelectACustomMusicFolder"));
     }
-  }, [localizeUi, markDirty]);
+  }, [localizeUi, markDirty, snapshotDraft]);
 
   const toggleCustomCapability = useCallback(
     (capability: CustomAgentCapability) => {
@@ -3966,6 +3981,8 @@ export function AgentEditor() {
                                     deleteSource.mutate(src.id, {
                                       onSuccess: () => {
                                         setLocalSourceFileIds((prev) => prev.filter((id) => id !== src.id));
+                                        // The server keeps the id in the agent's saved settings: dropping it is an edit.
+                                        if (selected) markDirty();
                                       },
                                     });
                                   }}
@@ -3989,10 +4006,14 @@ export function AgentEditor() {
                         onChange={async (e) => {
                           const file = e.target.files?.[0];
                           if (!file) return;
+                          const sameDraft = snapshotDraft();
                           try {
                             const uploaded = await uploadSource.mutateAsync(file);
-                            setLocalSourceFileIds((prev) => [...prev, uploaded.id]);
-                            markDirty();
+                            // The file stays in the library either way; only the draft it was added from selects it.
+                            if (sameDraft()) {
+                              setLocalSourceFileIds((prev) => [...prev, uploaded.id]);
+                              markDirty();
+                            }
                           } catch {
                             /* error handled by mutation */
                           }

@@ -545,3 +545,295 @@ test("a built-in agent keeps edits made while its first save creates its row", a
     for (const row of await rows()) await request.delete(`/api/agents/${row.id}`);
   }
 });
+
+async function createAgent(request: APIRequestContext, type: string, settings: Record<string, unknown> = {}) {
+  const name = `E2E ${type} ${Date.now()}`;
+  // Leftover rows from an aborted run would make the server rename this type.
+  const rows = (await (await request.get("/api/agents")).json()) as { id: string; type: string; name: string }[];
+  for (const row of rows.filter((r) => r.type === type && r.name.startsWith("E2E "))) {
+    await request.delete(`/api/agents/${row.id}`);
+  }
+  const res = await request.post("/api/agents", {
+    data: { type, name, phase: "post_processing", promptTemplate: "Weather.", settings },
+  });
+  expect(res.ok(), await res.text()).toBeTruthy();
+  const row = (await res.json()) as { id: string; type: string };
+  expect(row.type).toBe(type);
+  return row.id;
+}
+
+async function openAgent(page: Page, id: string) {
+  await seed(page);
+  await page.goto("/");
+  await page.evaluate(async (agentId) => {
+    const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+    useUIStore.getState().openAgentDetail(agentId);
+  }, id);
+  const header = page.locator(".mari-editor-header");
+  await expect(page.locator(".mari-editor-title-input")).toBeVisible();
+  return {
+    status: header.locator(".mari-editor-status"),
+    save: header.getByRole("button", { name: "Save", exact: true }),
+    revert: async () => {
+      await header.getByRole("button", { name: "Revert", exact: true }).click();
+      await page
+        .getByRole("dialog")
+        .filter({ hasText: "Discard your changes?" })
+        .getByRole("button", { name: "Discard changes", exact: true })
+        .click();
+    },
+  };
+}
+
+async function uploadKnowledgeFile(request: APIRequestContext, name: string) {
+  const res = await request.post("/api/knowledge-sources/upload", {
+    multipart: { file: { name, mimeType: "text/plain", buffer: Buffer.from(`Notes for ${name}.`) } },
+  });
+  expect(res.ok(), await res.text()).toBeTruthy();
+  return ((await res.json()) as { id: string }).id;
+}
+
+const savedSettings = async (request: APIRequestContext, id: string) => {
+  const row = (await (await request.get(`/api/agents/${id}`)).json()) as { settings: unknown };
+  return (typeof row.settings === "string" ? JSON.parse(row.settings) : row.settings) as Record<string, unknown>;
+};
+
+// Revert between a save and its list refetch goes back to what was saved, not to the row loaded before it.
+test("agent Revert after a save, before the list refetch, keeps the saved values", async ({ page, request }) => {
+  const id = await createAgent(request, `e2e-revert-after-save-${Date.now()}`);
+  const path = `/api/agents/${id}`;
+  let releaseList!: () => void;
+  const listGate = new Promise<void>((resolve) => (releaseList = resolve));
+  try {
+    const { status, save, revert } = await openAgent(page, id);
+    const maxTokens = page.locator('input[placeholder="4096"]');
+    await maxTokens.fill("5000");
+    let releasePatch!: () => void;
+    const patchGate = new Promise<void>((resolve) => (releasePatch = resolve));
+    await page.route("**" + path, async (route) => {
+      if (route.request().method() === "PATCH") await patchGate;
+      await route.continue();
+    });
+    await page.route("**/api/agents", async (route) => {
+      if (route.request().method() === "GET") await listGate;
+      await route.continue();
+    });
+    const pendingSave = page.waitForRequest((req) => req.method() === "PATCH" && new URL(req.url()).pathname === path);
+    const saved = page.waitForResponse(
+      (response) => response.request().method() === "PATCH" && new URL(response.url()).pathname === path,
+    );
+    await save.click();
+    await pendingSave;
+    await maxTokens.fill("6000");
+    releasePatch();
+    await (await saved).finished();
+    await expect(status).toHaveAttribute("data-state", "dirty");
+    await revert();
+    await expect(maxTokens).toHaveValue("5000");
+    await expect(status).toHaveAttribute("data-state", "clean");
+    releaseList();
+    await expect(maxTokens).toHaveValue("5000");
+  } finally {
+    releaseList();
+    await request.delete(path);
+  }
+});
+
+// A built-in with no saved row can save its defaults: Save creates the row without an edit.
+test("a built-in agent with no saved row can be saved with its defaults", async ({ page, request }) => {
+  const type = `e2e-built-in-clean-${Date.now()}`;
+  const rows = async () =>
+    ((await (await request.get("/api/agents")).json()) as { id: string; type: string }[]).filter(
+      (row) => row.type === type,
+    );
+  try {
+    await seed(page);
+    await page.route("**/api/capability-packages/agents", (route) =>
+      route.fulfill({
+        json: [
+          {
+            id: type,
+            name: "E2E Built-in",
+            description: "A built-in with no saved row",
+            author: "Pasta Devs",
+            phase: "post_processing",
+            enabledByDefault: false,
+            category: "trackers",
+            defaultPromptTemplate: "Update the weather.",
+          },
+        ],
+      }),
+    );
+    await page.goto("/");
+    await page.evaluate(async (agentType) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openAgentDetail(agentType);
+    }, type);
+    const header = page.locator(".mari-editor-header");
+    const status = header.locator(".mari-editor-status");
+    const save = header.getByRole("button", { name: "Save", exact: true });
+    await expect(page.locator('input[placeholder="4096"]')).toBeVisible();
+    await expect(status).toHaveAttribute("data-state", "clean");
+    await expect(save).toBeEnabled();
+    await expect(header.getByRole("button", { name: "Revert", exact: true })).toBeDisabled();
+    await save.click();
+    await expect(status).toHaveAttribute("data-state", "saved");
+    await expect.poll(async () => (await rows()).length).toBe(1);
+    await expect(save).toBeDisabled();
+  } finally {
+    for (const row of await rows()) await request.delete(`/api/agents/${row.id}`);
+  }
+});
+
+// A file deselected while its selection was saving must be dropped by the next save.
+test("a knowledge file deselected during a save is dropped by the next save", async ({ page, request }) => {
+  const fileName = `e2e-deselect-${Date.now()}.txt`;
+  const fileId = await uploadKnowledgeFile(request, fileName);
+  const id = await createAgent(request, "knowledge-retrieval");
+  const path = `/api/agents/${id}`;
+  try {
+    const { status, save } = await openAgent(page, id);
+    const file = page.locator("button", { hasText: fileName });
+    await file.click();
+    await expect(status).toHaveAttribute("data-state", "dirty");
+    let releasePatch!: () => void;
+    const patchGate = new Promise<void>((resolve) => (releasePatch = resolve));
+    await page.route("**" + path, async (route) => {
+      if (route.request().method() === "PATCH") await patchGate;
+      await route.continue();
+    });
+    const pendingSave = page.waitForRequest((req) => req.method() === "PATCH" && new URL(req.url()).pathname === path);
+    const saved = page.waitForResponse(
+      (response) => response.request().method() === "PATCH" && new URL(response.url()).pathname === path,
+    );
+    const refreshed = page.waitForResponse(
+      (response) => response.request().method() === "GET" && new URL(response.url()).pathname === "/api/agents",
+    );
+    await save.click();
+    await pendingSave;
+    await file.click();
+    releasePatch();
+    await (await saved).finished();
+    await (await refreshed).finished();
+    await expect(status).toHaveAttribute("data-state", "dirty");
+    expect((await savedSettings(request, id)).sourceFileIds).toEqual([fileId]);
+    await page.keyboard.press("Control+s");
+    await expect(status).toHaveAttribute("data-state", "saved");
+    expect((await savedSettings(request, id)).sourceFileIds ?? []).toEqual([]);
+  } finally {
+    await request.delete(path);
+    await request.delete(`/api/knowledge-sources/${fileId}`);
+  }
+});
+
+// Deleting a selected file changes what the agent should save; deleting an unselected one does not.
+test("deleting a selected knowledge file marks the agent unsaved", async ({ page, request }) => {
+  const stamp = Date.now();
+  const kept = `e2e-delete-selected-${stamp}.txt`;
+  const other = `e2e-delete-other-${stamp}.txt`;
+  const keptId = await uploadKnowledgeFile(request, kept);
+  const otherId = await uploadKnowledgeFile(request, other);
+  const id = await createAgent(request, "knowledge-retrieval");
+  try {
+    const { status } = await openAgent(page, id);
+    await page.locator("button", { hasText: kept }).click();
+    await page.keyboard.press("Control+s");
+    await expect(status).toHaveAttribute("data-state", "saved");
+    expect((await savedSettings(request, id)).sourceFileIds).toEqual([keptId]);
+    const deleteFile = (name: string) =>
+      page.locator("button", { hasText: name }).locator("..").getByTitle("Delete file", { exact: true }).click();
+    await deleteFile(other);
+    await expect(page.locator("button", { hasText: other })).toHaveCount(0);
+    await expect(status).toHaveAttribute("data-state", "saved");
+    await deleteFile(kept);
+    await expect(page.locator("button", { hasText: kept })).toHaveCount(0);
+    await expect(status).toHaveAttribute("data-state", "dirty");
+    await page.keyboard.press("Control+s");
+    await expect(status).toHaveAttribute("data-state", "saved");
+    expect((await savedSettings(request, id)).sourceFileIds ?? []).toEqual([]);
+  } finally {
+    await request.delete(`/api/agents/${id}`);
+    await request.delete(`/api/knowledge-sources/${keptId}`);
+    await request.delete(`/api/knowledge-sources/${otherId}`);
+  }
+});
+
+// An upload that finishes after Revert stays in the library but does not select itself in the reverted draft.
+test("a knowledge file upload that finishes after Revert leaves the agent clean", async ({ page, request }) => {
+  const stamp = Date.now();
+  const existing = `e2e-upload-existing-${stamp}.txt`;
+  const existingId = await uploadKnowledgeFile(request, existing);
+  const id = await createAgent(request, "knowledge-retrieval");
+  let uploadedId: string | undefined;
+  let releaseUpload!: () => void;
+  const uploadGate = new Promise<void>((resolve) => (releaseUpload = resolve));
+  try {
+    const { status, revert } = await openAgent(page, id);
+    await page.locator("button", { hasText: existing }).click();
+    await expect(status).toHaveAttribute("data-state", "dirty");
+    await page.route("**/api/knowledge-sources/upload", async (route) => {
+      await uploadGate;
+      await route.continue();
+    });
+    const pendingUpload = page.waitForRequest((req) => new URL(req.url()).pathname === "/api/knowledge-sources/upload");
+    const uploaded = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === "/api/knowledge-sources/upload",
+    );
+    const fileName = `e2e-upload-late-${stamp}.txt`;
+    await page.locator('input[type="file"][accept*=".txt"]').setInputFiles({
+      name: fileName,
+      mimeType: "text/plain",
+      buffer: Buffer.from("Late notes."),
+    });
+    await pendingUpload;
+    await revert();
+    await expect(status).toHaveAttribute("data-state", "clean");
+    releaseUpload();
+    uploadedId = ((await (await uploaded).json()) as { id: string }).id;
+    await expect(page.locator("button", { hasText: fileName })).toBeVisible();
+    await expect(status).toHaveAttribute("data-state", "clean");
+  } finally {
+    releaseUpload();
+    await request.delete(`/api/agents/${id}`);
+    await request.delete(`/api/knowledge-sources/${existingId}`);
+    if (uploadedId) await request.delete(`/api/knowledge-sources/${uploadedId}`);
+  }
+});
+
+// A folder picked after Revert must not land in the reverted draft.
+test("a Music DJ folder picked after Revert leaves the agent clean", async ({ page, request }) => {
+  const id = await createAgent(request, "spotify");
+  let releasePick!: () => void;
+  const pickGate = new Promise<void>((resolve) => (releasePick = resolve));
+  try {
+    const { status, revert } = await openAgent(page, id);
+    const useGameAssets = page.getByRole("switch", { name: "Use Game Assets music folder" });
+    await expect(useGameAssets).toBeChecked();
+    await useGameAssets.click();
+    await expect(status).toHaveAttribute("data-state", "dirty");
+    await page.route("**/api/game-assets/pick-local-music-folder", async (route) => {
+      await pickGate;
+      await route.fulfill({ json: { success: true, path: "/tmp/e2e-music" } });
+    });
+    const pendingPick = page.waitForRequest(
+      (req) => new URL(req.url()).pathname === "/api/game-assets/pick-local-music-folder",
+    );
+    const picked = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === "/api/game-assets/pick-local-music-folder",
+    );
+    await page.getByRole("button", { name: "Select Folder", exact: true }).click();
+    await pendingPick;
+    await revert();
+    await expect(useGameAssets).toBeChecked();
+    await expect(status).toHaveAttribute("data-state", "clean");
+    releasePick();
+    await (await picked).finished();
+    // Nothing visible marks the dropped result, so give it a moment to (wrongly) land.
+    await page.waitForTimeout(500);
+    await expect(useGameAssets).toBeChecked();
+    await expect(status).toHaveAttribute("data-state", "clean");
+  } finally {
+    releasePick();
+    await request.delete(`/api/agents/${id}`);
+  }
+});
