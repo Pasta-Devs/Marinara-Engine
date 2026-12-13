@@ -10,16 +10,12 @@ Prompt Overrides – это редакторы шаблонов, по котор
 
 ## Где найти редакторы
 
-1. Откройте **Settings** (настройки).
-2. Нажмите вкладку **Generations** (генерации).
-3. Прокрутите до раздела **Prompt Overrides** ("Reusable image and video prompt templates").
-
-Там находятся два редактора. Нажмите на название, чтобы раскрыть редактор.
+Откройте **Settings → Images & Video → Prompt Overrides** (настройки → изображения и видео → Prompt Overrides). Нажмите на название редактора, чтобы раскрыть его.
 
 | Редактор | Какие шаблоны охватывает |
 | --- | --- |
-| **Video Generation Prompt Overrides** | Видео сцен в режиме Game и в галерее, видеосообщения в режиме Conversation, клипы персонажа во время звонка в режиме Conversation, анимированные портреты с выражением лица. |
-| **Image Generation Prompt Overrides** | Селфи в режиме Conversation, портреты персонажей NPC в режиме Game, изображения сцен, промпты раскадровки, шаблон **Noodle Post Image** и другие сборщики изображений. |
+| **Video prompt templates** (шаблоны промптов для видео) | Видео сцен в режиме Game и в галерее, видеосообщения в режиме Conversation, клипы персонажа во время звонка в режиме Conversation, анимированные портреты с выражением лица. |
+| **Image prompt templates** (шаблоны промптов для изображений) | Селфи в режиме Conversation, портреты персонажей NPC в режиме Game, изображения сцен, промпты раскадровки, шаблон **Noodle Post Image**, изображения, которые создают кнопки **Generate with AI** (сгенерировать с ИИ) в редакторах, и другие сборщики изображений. |
 
 ## Изменение шаблона
 
@@ -47,6 +43,25 @@ Prompt Overrides – это редакторы шаблонов, по котор
 ## Возврат к встроенному шаблону
 
 Нажмите **Reset to Default** (сбросить к значениям по умолчанию). Если переопределение сохранено, Marinara попросит подтвердить действие. Плашка возвращается к **Default**.
+
+## Шаблоны для кнопок Generate with AI в редакторах
+
+Кнопки **Generate with AI** в редакторах персонажа, персоны, гардероба, спрайтов и лорбука используют каждая свой шаблон из **Image prompt templates**:
+
+| Кнопка | Шаблон |
+| --- | --- |
+| Аватар → **Generate with AI** | **Character Avatar Portrait** |
+| **Wardrobe** (гардероб) → **Images** (изображения) предмета → **Generate with AI** | **Wardrobe Outfit Picture** |
+| **Character Sheet** (лист персонажа) → **Generate with AI** или **Gallery** (галерея) → **Generate with AI** → **Character sheet** (лист персонажа) | **Character Reference Sheet** |
+| **Gallery** → **Generate with AI** → **Background** (фон) | **Character Gallery Background** |
+| **Gallery** → **Generate with AI** → **Sticker sheet** (лист стикеров) | **Character Sticker Sheet** |
+| **Gallery** → **Generate with AI** → **Emoji sheet** (лист эмодзи) | **Character Emoji Sheet** |
+| Редактор лорбука → обложка → **Generate with AI** | **Lorebook Cover** |
+| **Sprites** (спрайты) → **Full-body** (во весь рост) → **Generate Sprites** | **Full-Body Sprite Framing**, который добавляется после шаблона спрайта во весь рост |
+
+**Character Avatar Portrait** и **Wardrobe Outfit Picture** – это промпт изображения, к которому добавляются теги вашего профиля стиля. `${appearance}` – это внешность из окна **Generate with AI**. Для предмета гардероба это персонаж, который носит этот предмет. Она передается только там, где в вашем шаблоне есть `${appearance}`. Встроенный текст зависит от **Prompt grammar** (грамматика промпта) вашего профиля стиля изображений. При **Natural language** или **Hybrid**, а также у профиля стиля **Выключено** это предложение. При **Tags** или **Danbooru tags** это теги. Если у профиля уже есть собственные теги аватара, встроенный текст аватара там – только `${appearance}`. Сохраненный вами шаблон отправляется так, как вы его написали, при любой грамматике. Теги, которые профиль стиля уже добавляет, например `upper body`, второй раз не отправляются. См. [Профили стиля изображений](../media/style-profiles.md).
+
+**Full-Body Sprite Framing** можно сохранить пустым. Пустой кадр ничего не добавляет после промпта спрайта. Негативные теги для кадра во весь рост, например `cropped legs`, остаются.
 
 ## Смежные руководства
 
