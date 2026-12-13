@@ -25,3 +25,11 @@ export async function startFakeProvider(handler: FakeProviderHandler) {
       }),
   };
 }
+
+/** Answers with an event stream, one `data:` event per item: text (such as "[DONE]") as it is, anything else as JSON. */
+export function writeEventStream(response: ServerResponse, events: unknown[]) {
+  response.writeHead(200, { "content-type": "text/event-stream" });
+  response.end(
+    events.map((event) => `data: ${typeof event === "string" ? event : JSON.stringify(event)}\n\n`).join(""),
+  );
+}

@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { promises as dns } from "node:dns";
 import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -28,6 +27,7 @@ import { createConnectionAccountsStorage } from "../../../packages/server/src/se
 import { connectionsRoutes } from "../../../packages/server/src/routes/connections.routes.js";
 import { quarantineProfileApiConnectionRow } from "../../../packages/server/src/routes/backup.routes.js";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 const settings = {
   activationQuestion: "Did the scene change?",
@@ -197,10 +197,8 @@ app.decorate("db", db);
 await app.register(connectionsRoutes, { prefix: "/connections" });
 const received: Array<{ url?: string; key?: string; body: Record<string, unknown> }> = [];
 let mode = "valid";
-const server = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const server = await startFakeProvider((req, res, raw) => {
+  const body = JSON.parse(raw);
   received.push({ url: req.url, key: req.headers.authorization, body });
   if (mode === "slow") return;
   if (mode === "redirect") {
@@ -223,10 +221,7 @@ const server = createServer(async (req, res) => {
     }),
   );
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert.ok(address && typeof address !== "string");
-const baseUrl = `http://127.0.0.1:${address.port}`;
+const baseUrl = server.origin;
 try {
   const create = (input: Record<string, unknown>) => storage.create(createConnectionSchema.parse(input));
   const chat = await create({
@@ -333,8 +328,7 @@ try {
   assert.equal(imported.connection.credentialsFromConnectionId, null);
   assert.equal(imported.connection.maxStateTokens, 3500);
 } finally {
-  server.closeAllConnections();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  await server.close();
   await app.close();
   await db._fileStore.close();
   if (previousDirectory === undefined) delete process.env.FILE_STORAGE_DIR;

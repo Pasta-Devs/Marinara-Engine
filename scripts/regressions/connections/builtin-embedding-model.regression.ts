@@ -8,15 +8,14 @@
  * Nemotron-3.5-Embed runs on the pinned newer llama.cpp build with its vision file, and embeds pictures.
  */
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-builtin-embedding-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("builtin-embedding");
+const dir = store.dir;
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = "silent";
 
@@ -60,7 +59,7 @@ chmodSync(fakeServer, 0o755);
 
 const serverRequire = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = serverRequire("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { sidecarRuntimeService } =
   await import("../../../packages/server/src/services/sidecar/sidecar-runtime.service.js");
 const { builtinEmbeddingService } =
@@ -460,26 +459,20 @@ try {
   // for good; a 400 that says pictures are not supported does.
   let pictureAnswers: Array<{ status: number; body: unknown }> = [];
   const pictureBodies: string[] = [];
-  const pictureServer = createServer((req, res) => {
-    let body = "";
-    req.on("data", (chunk) => (body += chunk));
-    req.on("end", () => {
-      pictureBodies.push(body);
-      const answer = pictureAnswers.shift() ?? { status: 200, body: { data: [{ embedding: [1, 0] }] } };
-      res.writeHead(answer.status, { "Content-Type": "application/json" });
-      res.end(JSON.stringify(answer.body));
-    });
+  const pictureServer = await startFakeProvider((_req, res, body) => {
+    pictureBodies.push(body);
+    const answer = pictureAnswers.shift() ?? { status: 200, body: { data: [{ embedding: [1, 0] }] } };
+    res.writeHead(answer.status, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(answer.body));
   });
-  await new Promise<void>((resolve) => pictureServer.listen(0, "127.0.0.1", resolve));
   try {
-    const port = (pictureServer.address() as { port: number }).port;
     const ownServer = await resolveConnectionTestEmbeddingSource(
       db,
       {
         id: "own-nemotron",
         name: "Own Nemotron",
         provider: "custom",
-        baseUrl: `http://127.0.0.1:${port}/v1`,
+        baseUrl: `${pictureServer.origin}/v1`,
         apiKey: "",
         embeddingModel: "Nemotron-3.5-Embed-1B-Q8_0",
         treatAsLocalEndpoint: "true",
@@ -512,13 +505,12 @@ try {
     assert.equal(await ownServer.embedPictures([{ picture }]), null, "a server without pictures is not asked again");
     assert.equal(pictureAnswers.length, 0);
   } finally {
-    pictureServer.close();
+    await pictureServer.close();
   }
 } finally {
   await builtinEmbeddingService.stop();
   await app.close();
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await store.remove();
 }
 
 console.log("builtin-embedding-model regression passed");

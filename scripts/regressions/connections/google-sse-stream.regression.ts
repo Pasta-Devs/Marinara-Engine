@@ -1,14 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
-import { createServer, type ServerResponse } from "node:http";
-import { tmpdir } from "node:os";
+import type { ServerResponse } from "node:http";
 import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const directory = await mkdtemp(join(tmpdir(), "marinara-google-sse-"));
-process.env.DATA_DIR = directory;
-process.env.FILE_STORAGE_DIR = join(directory, "storage");
-process.env.MARINARA_ENV_FILE = join(directory, ".env");
+const store = makeTempStore("google-sse");
+process.env.MARINARA_ENV_FILE = join(store.dir, ".env");
 process.env.LOG_LEVEL = "silent";
 
 const { GoogleProvider } = await import("../../../packages/server/src/services/llm/providers/google.provider.js");
@@ -21,17 +19,11 @@ const part = (parts: unknown[], extra: Record<string, unknown> = {}) => ({
 
 type Script = { status?: number; send: (res: ServerResponse) => void };
 let script: Script = { send: () => {} };
-const server = createServer((request, response) => {
-  request.resume();
-  request.on("end", () => {
-    response.writeHead(script.status ?? 200, { "Content-Type": "text/event-stream" });
-    script.send(response);
-  });
+const server = await startFakeProvider((_request, response) => {
+  response.writeHead(script.status ?? 200, { "Content-Type": "text/event-stream" });
+  script.send(response);
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert(address && typeof address === "object");
-const provider = new GoogleProvider(`http://127.0.0.1:${address.port}/google/v1beta`, "fixture", 8192, null, null);
+const provider = new GoogleProvider(`${server.origin}/google/v1beta`, "fixture", 8192, null, null);
 const messages = [{ role: "user" as const, content: "hi" }];
 const tools = [{ type: "function" as const, function: { name: "read", description: "", parameters: {} } }];
 
@@ -147,7 +139,6 @@ await runNamedCases([
     },
   },
 ]).finally(async () => {
-  server.closeAllConnections();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
-  await rm(directory, { recursive: true, force: true });
+  await server.close();
+  await store.remove();
 });
