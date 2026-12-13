@@ -88,6 +88,27 @@ const cases = [
       assert.match(checkNodeImports(both, [a, a, b])[0], /keep the lines sorted, one path each/u);
     },
   },
+
+  {
+    name: "only config/runtime-config.ts imports platform/env.ts, which loads .env when it is imported",
+    run: () => {
+      const env = { path: `${SERVER}platform/env.ts`, text: usesNode };
+      const importer = (path, from) => ({ path, text: `import { getEnvFilePath } from "${from}";\n` });
+      const allowed = importer(`${SERVER}config/runtime-config.ts`, "../platform/env.js");
+      assert.deepEqual(checkNodeImports([env, allowed], [env.path]), []);
+      for (const other of [
+        importer(`${SERVER}utils/thing.ts`, "../platform/env.js"),
+        importer(`${SERVER}platform/other.ts`, "./env"),
+        { path: `${SERVER}app.ts`, text: 'export { loadRuntimeEnv } from "./platform/env.ts";\n' },
+      ]) {
+        const problems = checkNodeImports([env, allowed, other], [env.path]);
+        assert.equal(problems.length, 1, other.path);
+        assert.match(problems[0], /: imports platform\/env\.ts\. Import the name from config\/runtime-config\.ts/u);
+      }
+      const unrelated = importer(`${SERVER}utils/thing.ts`, "../platform/env-values.js");
+      assert.deepEqual(checkNodeImports([env, allowed, unrelated], [env.path]), []);
+    },
+  },
 ];
 
 await runNamedCases(cases);

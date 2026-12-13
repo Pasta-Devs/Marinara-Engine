@@ -13,7 +13,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
 import { sha256Hex } from "../../utils/sha256.js";
-import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -302,7 +302,7 @@ export class DecisionRuntimeService {
     }
 
     mkdirSync(RUNTIME_DIR, { recursive: true });
-    writeFileSync(STAMP_PATH, `${expectedStamp()}\n`, "utf-8");
+    writeFileAtomicSync(STAMP_PATH, `${expectedStamp()}\n`);
     // The wheel cache exists so a failed or interrupted install resumes instead of
     // starting over. Once the environment is built there is nothing left to resume,
     // and on a real install it measured 5.4 GB: a third of everything this feature

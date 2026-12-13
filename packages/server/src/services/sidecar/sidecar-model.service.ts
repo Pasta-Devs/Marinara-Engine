@@ -1031,6 +1031,11 @@ class SidecarModelService {
     this.status = status;
   }
 
+  /** Whether the config has been read, which also created the model folders. */
+  isConfigLoaded(): boolean {
+    return this.loadedConfig !== null;
+  }
+
   emitExternalProgress(progress: SidecarDownloadProgress): void {
     this.emitProgress(progress);
   }

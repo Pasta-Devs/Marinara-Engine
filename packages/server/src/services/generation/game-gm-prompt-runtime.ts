@@ -30,7 +30,7 @@ import { buildGmSystemPrompt, type GmPromptContext } from "../game/gm-prompts.js
 import { listPartySprites } from "../game/sprite.service.js";
 import { generatePerceptionHints, formatPerceptionHints, type PerceptionContext } from "../game/perception.service.js";
 import { getMoraleTier, formatMoraleContext } from "../game/morale.service.js";
-import { sidecarModelService } from "../sidecar/sidecar-model.service.js";
+import { localModels } from "../sidecar/local-models.js";
 import { isInferenceAvailable as isSidecarInferenceAvailable } from "../sidecar/sidecar-inference.service.js";
 import { cardPromptText } from "../prompt/card-text.js";
 import { buildPartyNpcId, isPartyNpcId } from "./game-party-utils.js";
@@ -388,7 +388,7 @@ export async function injectGameGmPromptRuntime(args: {
   }
 
   const sceneConnectionId = (setupConfig?.sceneConnectionId as string) || null;
-  const sidecarCfg = sidecarModelService.getConfig();
+  const sidecarCfg = localModels.chat.getConfig();
   const sidecarHandlesScene = sidecarCfg.useForGameScene && (await isSidecarInferenceAvailable());
   const hasSceneModel = !!sceneConnectionId || sidecarHandlesScene;
   const gameTurnNumber = args.mappedMessages.filter((message) => message.role === "user").length + 1;

@@ -82,7 +82,8 @@ import { androidLocalAuthRoutes } from "../middleware/android-local-auth.js";
 import { loginRoutes } from "../middleware/basic-auth.js";
 import { multiplayerRoutes } from "./multiplayer.routes.js";
 import { MultiplayerService, type MultiplayerGameRuntime } from "../services/multiplayer/service.js";
-import { isLiteBuild, loadTlsOptions, multiplayerAvailable } from "../config/runtime-config.js";
+import { loadTlsOptions, multiplayerAvailable } from "../config/runtime-config.js";
+import { getHostCapabilities } from "../platform/host.js";
 
 export async function registerRoutes(app: FastifyInstance) {
   // Sibling routes must see the same in-flight generations as the generation plugin.
@@ -200,7 +201,7 @@ export async function registerRoutes(app: FastifyInstance) {
   await app.register(customAgentRepositoriesRoutes, { prefix: "/api/custom-agent-repositories" });
   await app.register(personalExtensionsRoutes, { prefix: "/api/personal-extensions" });
   await app.register(notificationSoundRoutes, { prefix: "/api/notification-sound" });
-  if (!isLiteBuild()) {
+  if (getHostCapabilities().localModels) {
     await app.register(sidecarRoutes, { prefix: "/api/sidecar" });
   }
 }

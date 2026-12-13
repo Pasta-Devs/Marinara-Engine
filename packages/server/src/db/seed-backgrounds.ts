@@ -4,12 +4,13 @@
 // Images sourced from Unsplash (https://unsplash.com/license — free for any use).
 // ──────────────────────────────────────────────
 import { logger } from "../lib/logger.js";
-import { existsSync, mkdirSync, readdirSync, copyFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, copyFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { dataPath } from "../platform/data-layout.js";
 import { updateBackgroundMeta } from "../services/background-library-meta.js";
+import { writeFileAtomicSync } from "../utils/atomic-write.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ASSETS_DIR = join(__dirname, "..", "assets", "default-backgrounds");
@@ -53,7 +54,7 @@ export async function seedDefaultBackgrounds(backgroundDir = BG_DIR) {
   const blackBackgroundPath = join(backgroundDir, BLACK_BACKGROUND_FILENAME);
   const installedBlackBackground = !existsSync(blackBackgroundPath);
   if (installedBlackBackground) {
-    writeFileSync(blackBackgroundPath, BLACK_BACKGROUND_JPEG);
+    writeFileAtomicSync(blackBackgroundPath, BLACK_BACKGROUND_JPEG);
   }
 
   // Existing collections only need the fallback; fresh installs also receive

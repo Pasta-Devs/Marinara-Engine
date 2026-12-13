@@ -4,7 +4,8 @@
  * live beside it in `<data>/sidecar-runtime`.
  *
  * Importing the local-model services does no disk or process work (#10605): the folders appear
- * when a call needs them, so a build without local models never creates them.
+ * when a call needs them, so a build without local models never creates them. In the Lite build,
+ * importing the app and running every local-model shutdown step creates nothing either.
  */
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -16,9 +17,20 @@ const dataDir = join(workDir, "data");
 process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(workDir, "storage");
 process.env.LOG_LEVEL = "silent";
+process.env.MARINARA_LITE = "true";
 mkdirSync(dataDir);
 
 try {
+  await import("../../../packages/server/src/app.js");
+  const { getHostCapabilities } = await import("../../../packages/server/src/platform/host.js");
+  const { localModels } = await import("../../../packages/server/src/services/sidecar/local-models.js");
+  const { runShutdownStepsWithin } = await import("../../../packages/server/src/lib/shutdown-steps.js");
+  assert.equal(getHostCapabilities().localModels, false, "the Lite build has no local models");
+  assert.deepEqual((await runShutdownStepsWithin(localModels.shutdownSteps())).failed, []);
+  assert.deepEqual(readdirSync(dataDir), [], "Lite's app import and local-model shutdown create nothing");
+  delete process.env.MARINARA_LITE;
+  assert.equal(getHostCapabilities().localModels, true, "the full build has local models");
+
   await import("../../../packages/server/src/services/sidecar/sidecar-model.service.js");
   await import("../../../packages/server/src/services/sidecar/sidecar-speech.service.js");
   await import("../../../packages/server/src/services/sidecar/builtin-tts.service.js");
