@@ -23,7 +23,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { ApiError, api, isRequestTimeoutError, requestTimeoutSignal } from "../lib/api-client";
 import { knowledgePageStatusKey } from "./use-knowledge-sources";
 import { useUIStore } from "../stores/ui.store";
@@ -764,15 +764,20 @@ export function useModelLists(ids: readonly string[]) {
 /** How many models a provider offers, read once right after it is added. */
 export function useCountConnectionModels() {
   const qc = useQueryClient();
-  return (id: string) =>
-    qc
-      .fetchQuery({
-        queryKey: connectionKeys.models(id),
-        queryFn: () => api.get<ConnectionModelList>(connectionModelsPath(id)),
-        staleTime: MODEL_LIST_TTL,
-      })
-      .then((list) => list.models.length)
-      .catch(() => null);
+  // One function for the client's life: the model pickers read every catalog in an effect that depends on it, and a
+  // new function each render re-ran that effect (and its fetches) on every render while a picker was open.
+  return useCallback(
+    (id: string) =>
+      qc
+        .fetchQuery({
+          queryKey: connectionKeys.models(id),
+          queryFn: () => api.get<ConnectionModelList>(connectionModelsPath(id)),
+          staleTime: MODEL_LIST_TTL,
+        })
+        .then((list) => list.models.length)
+        .catch(() => null),
+    [qc],
+  );
 }
 
 /** Fetch the provider's list again and replace the saved one. */

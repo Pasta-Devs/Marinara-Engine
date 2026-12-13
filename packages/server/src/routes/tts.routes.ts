@@ -1401,6 +1401,36 @@ export async function ttsRoutes(app: FastifyInstance) {
   });
 
   /**
+   * GET /api/tts/reachable
+   * Whether the voice server the user hosts answers at all (any HTTP status counts), so Connections can say
+   * "Unreachable" on its row instead of "In use". Built-in and cloud voices answer null.
+   */
+  app.get("/reachable", async () => {
+    const cfg = await resolveAudioConfig(storage, connections, LEGACY_TTS_CONFIG_SENTINEL);
+    if (cfg.connectionUnavailable || cfg.source === "builtin" || !ttsRunsLocally(cfg)) return { reachable: null };
+    try {
+      await safeFetch(configuredBaseUrl(cfg), {
+        headers: optionalBearerHeaders(cfg.apiKey),
+        signal: AbortSignal.timeout(3_000),
+        policy: {
+          allowLocal: allowLocalTtsUrl(cfg),
+          allowedProtocols: ["https:", "http:"],
+          flagName: "TTS_LOCAL_URLS_ENABLED",
+        },
+        maxResponseBytes: 64 * 1024,
+        // Only the answer matters: a large home page is cut short, not counted as a failure.
+        truncateResponseBody: true,
+      });
+      return { reachable: true };
+    } catch (error) {
+      // A policy refusal is no answer about the server: Preview names that one.
+      if (isRefusedFetch(error)) return { reachable: null };
+      logger.debug(error, "[tts] The voice server did not answer the reachability check");
+      return { reachable: false };
+    }
+  });
+
+  /**
    * GET /api/tts/models
    * Fetches text-to-speech-capable models from ElevenLabs.
    */

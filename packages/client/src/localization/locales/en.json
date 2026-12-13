@@ -2803,6 +2803,7 @@
   "connections.device.state.ready": "Ready",
   "connections.device.state.running": "Running",
   "connections.device.state.starting": "Starting…",
+  "connections.device.state.unreachable": "Unreachable",
   "connections.device.switchVariant": "Switch to {{variant}}?",
   "connections.device.switchVariantConfirm": "This downloads {{size}} and replaces the current model file.",
   "connections.device.trackersAssigned": "All built-in tracker agents now use the built-in model.",
