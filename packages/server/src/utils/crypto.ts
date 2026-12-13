@@ -1,7 +1,7 @@
 import { logger } from "../lib/logger.js";
 import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "node:crypto";
 import { execFile } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { userInfo } from "node:os";
 import { join } from "node:path";
 import { DATA_DIR } from "./data-dir.js";
@@ -53,30 +53,57 @@ function getEncryptionKey(): Buffer {
 
   // 2. Check for persisted key in data dir
   const keyPath = join(DATA_DIR, ".encryption-key");
-  if (existsSync(keyPath)) {
-    const stored = readFileSync(keyPath, "utf-8").trim();
-    if (stored) {
-      const decoded = decodeEncryptionKey(stored);
-      if (!decoded) {
-        throw new Error(
-          `Encryption key file at ${keyPath} is corrupt (expected 64 hexadecimal characters). ` +
-            `Restore it from a backup, or delete it to generate a new key — existing saved API keys will then need to be re-entered.`,
-        );
-      }
-      cachedKey = decoded;
-      restrictKeyFile(keyPath);
-      return cachedKey;
+  const stored = readKeyFile(keyPath);
+  if (stored) {
+    const decoded = decodeEncryptionKey(stored);
+    if (!decoded) {
+      throw new Error(
+        `Encryption key file at ${keyPath} is corrupt (expected 64 hexadecimal characters). ` +
+          `Restore it from a backup, or delete it to generate a new key — existing saved API keys will then need to be re-entered.`,
+      );
     }
+    cachedKey = decoded;
+    restrictKeyFile(keyPath);
+    return cachedKey;
   }
 
   // 3. Auto-generate and persist a new key
   const newKey = randomBytes(32);
   mkdirSync(DATA_DIR, { recursive: true });
-  writeFileSync(keyPath, newKey.toString("hex") + "\n", { mode: 0o600 });
+  // Another start saved a key after the check above: use that one.
+  if (!saveNewKeyFile(keyPath, newKey.toString("hex") + "\n")) return getEncryptionKey();
   restrictKeyFile(keyPath);
   logger.info("[CRYPTO] No ENCRYPTION_KEY found — generated and saved to %s", keyPath);
   cachedKey = newKey;
   return cachedKey;
+}
+
+/** The saved key's text, or "" when the file is missing or blank: either way no key is saved yet. */
+function readKeyFile(keyPath: string): string {
+  return existsSync(keyPath) ? readFileSync(keyPath, "utf-8").trim() : "";
+}
+
+/**
+ * Save a new key without ever leaving a short one, which the next start would refuse as corrupt. The key is written to
+ * a temporary file beside the final name with the same mode, and renamed into place only while no key is saved there,
+ * so a key another start saved meanwhile stays. Returns false in that case. A stop before the rename leaves at most a
+ * temporary file holding a key that was never used. A rename rather than a hard link: exFAT drives have no hard links,
+ * and a stop between link and unlink would leave a second name for the live key.
+ */
+function saveNewKeyFile(keyPath: string, contents: string): boolean {
+  const tempPath = `${keyPath}.${randomBytes(6).toString("hex")}.tmp`;
+  try {
+    writeFileSync(tempPath, contents, { flag: "wx", mode: 0o600 });
+    if (readKeyFile(keyPath)) return false;
+    renameSync(tempPath, keyPath);
+    return true;
+  } finally {
+    try {
+      rmSync(tempPath, { force: true });
+    } catch {
+      // Best effort: a failed cleanup must not hide the result or the error above.
+    }
+  }
 }
 
 /**
