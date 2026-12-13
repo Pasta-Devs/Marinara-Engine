@@ -726,7 +726,10 @@ export function GameAssetsBrowserView({
             ? {
                 active: assetSelectionMode,
                 excludedCount: gameAssetExcludedFolders.length,
-                onToggle: () => setAssetSelectionMode((active) => !active),
+                onToggle: () => {
+                  setAssetSelectionMode((active) => !active);
+                  setFolderSelectionMenu(null);
+                },
               }
             : undefined
         }
