@@ -4298,7 +4298,10 @@ function AppearanceSettings({
               </div>
               <div id={getSettingsControlAnchorId("visual-theme")} className="flex scroll-mt-3 flex-col gap-2">
                 <div className="flex items-center gap-1.5">
-                  <Paintbrush size="0.75rem" className="text-[var(--marinara-chat-chrome-button-text-active)]" />
+                  {/* The new layout's labels have no icon before them; this was the only one (QC panel 8, p9-13). */}
+                  {overhaulLook ? null : (
+                    <Paintbrush size="0.75rem" className="text-[var(--marinara-chat-chrome-button-text-active)]" />
+                  )}
                   <span className="text-xs font-medium">{localizeUi("ui.panels.appearancesettings.visualStyle")}</span>
                   <HelpTooltip
                     text={localizeUi("ui.panels.appearancesettings.chooseHowTheEntireAppLooksMarinaraUsesA")}
@@ -4772,7 +4775,7 @@ function AppearanceSettings({
               ) : null}
 
               <div id={getSettingsControlAnchorId("text-outline-width")} className="flex scroll-mt-3 flex-col gap-1.5">
-                <span className="text-[0.6875rem] font-medium inline-flex items-center gap-1">
+                <span className="text-xs font-medium inline-flex items-center gap-1">
                   {localizeUi("ui.panels.appearancesettings.textOutlineStroke")}
                   <HelpTooltip
                     text={localizeUi("ui.panels.appearancesettings.addsAnOutlineAroundChatTextForBetterReadability")}
@@ -4784,8 +4787,8 @@ function AppearanceSettings({
                   compact
                   label={localizeUi("settings.colors.textOutline") + schemeSuffix}
                   helpText="Controls the outline color used when text stroke width is above 0."
-                  clearLabel="Reset to default"
-                  clearValue={lightTextScheme ? "" : "#000000"}
+                  // One Reset for the outline, under it, puts back the color and the width (QC panel 8, p9-13).
+                  hideClear
                 />
                 <label className="flex flex-col gap-1">
                   <span className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -4811,10 +4814,11 @@ function AppearanceSettings({
                   type="button"
                   onClick={() => {
                     setTextStrokeWidth(0.5);
-                    setTextStrokeColor("#000000");
+                    setTextStrokeColor(lightTextScheme ? "" : "#000000");
                   }}
                   className={cn(SETTINGS_BUTTON_CLASS, "self-start")}
                 >
+                  <RotateCcw size="0.75rem" />
                   {localizeUi("ui.panels.appearancesettings.resetToDefault")}
                 </button>
               </div>
@@ -4874,29 +4878,20 @@ function AppearanceSettings({
               {/* The one sidebar (Chats and Library) docks right or left, its top bar button with it; on phones and upright
                   tablets the Library button and its slide-in page follow (owner, Dec 6). The new layout only: the
                   classic one keeps its own sidebars. */}
+              {/* The shared choice row, so its Left | Right sits at the row's end like every other choice (QC panel 8,
+                  p9-13: it wrapped under its text on the left). */}
               {overhaulLook ? (
-                <div
-                  className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5"
-                  id={getSettingsControlAnchorId("desktop-sidebar-side")}
-                >
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span id="desktop-sidebar-side-label" className="text-xs font-medium">
-                      {localizeUi("settings.controls.sidebarSide.label")}
-                    </span>
-                    <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                      {localizeUi("settings.controls.sidebarSide.help")}
-                    </span>
-                  </span>
-                  <OvSeg
-                    value={sidebarSide}
-                    onChange={setSidebarSide}
-                    labelledBy="desktop-sidebar-side-label"
-                    options={[
-                      { value: "left", label: localizeUi("settings.controls.roleplayChatPosition.left") },
-                      { value: "right", label: localizeUi("settings.controls.roleplayChatPosition.right") },
-                    ]}
-                  />
-                </div>
+                <SettingsChoiceRow
+                  anchorId={getSettingsControlAnchorId("desktop-sidebar-side")}
+                  label={localizeUi("settings.controls.sidebarSide.label")}
+                  hint={localizeUi("settings.controls.sidebarSide.help")}
+                  value={sidebarSide}
+                  onChange={setSidebarSide}
+                  options={[
+                    { value: "left", label: localizeUi("settings.controls.roleplayChatPosition.left") },
+                    { value: "right", label: localizeUi("settings.controls.roleplayChatPosition.right") },
+                  ]}
+                />
               ) : null}
               {/* What each chat list row shows at its end (owner, Dec 6): both on by default. */}
               <ToggleSetting

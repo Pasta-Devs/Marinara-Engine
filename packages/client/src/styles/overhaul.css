@@ -2626,6 +2626,12 @@
   .text-xs:is([class*="muted-foreground"], [class*="panel-muted"]):not(.mari-chrome-control) {
   font-size: 0.6875rem;
 }
+/* A color field's name is a row label like any other in Settings: it read at the muted helper size beside the
+   other labels (QC panel 8, p9-13: "Accent color (Dark)" and the Text colors at 13 beside 15). */
+[data-ov-settings-sections] section[id^="settings-section-"] [data-color-picker-label]:not(#ov-x) {
+  color: inherit;
+  font-size: 0.8125rem;
+}
 /* Action buttons in a Settings section sit on one line with a little room between them. */
 [data-ov-settings-sections]
   section[id^="settings-section-"]
