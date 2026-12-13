@@ -175,7 +175,7 @@ export function useUpdateTTSVoiceMode() {
 export function useLocalVoiceReachable(source: TTSSource | undefined, baseUrl: string | undefined, enabled: boolean) {
   return useQuery({
     queryKey: ["tts", "reachable", source ?? "", baseUrl ?? ""] as const,
-    queryFn: ({ signal }) => api.get<{ reachable: boolean | null; error?: string }>("/tts/reachable", { signal }),
+    queryFn: ({ signal }) => api.get<{ reachable: boolean | null }>("/tts/reachable", { signal }),
     enabled,
     staleTime: 30_000,
     retry: false,

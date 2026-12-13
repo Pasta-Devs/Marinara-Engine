@@ -1425,7 +1425,8 @@ export async function ttsRoutes(app: FastifyInstance) {
     } catch (error) {
       // A policy refusal is no answer about the server: Preview names that one.
       if (isRefusedFetch(error)) return { reachable: null };
-      return { reachable: false, error: error instanceof Error ? error.message : String(error) };
+      logger.debug(error, "[tts] The voice server did not answer the reachability check");
+      return { reachable: false };
     }
   });
 
