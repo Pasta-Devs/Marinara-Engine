@@ -57,7 +57,13 @@ import {
   useCapabilityCatalog,
   usePackageTurnGameCommands,
 } from "../../hooks/use-capability-packages";
-import { ORGANIZER_SECTIONS, sectionLabelKey, sectionOf } from "../agents/organizer/organizer-model";
+import {
+  ORGANIZER_SECTIONS,
+  sectionLabelKey,
+  sectionOf,
+  sectionOfAgentCategory,
+  type OrganizerSectionId,
+} from "../agents/organizer/organizer-model";
 import { getActiveAgentMenuDescription } from "../../features/chat-settings/agents/agent-menu-description";
 import {
   buildConversationCommandToggleOptions,
@@ -667,6 +673,7 @@ function PersonaPicker({
         </div>
       )}
       <CharacterSelect
+        windowClassName="ov-setup-picker"
         kind="persona"
         allowNone
         nonePicked={templateValue ? false : undefined}
@@ -1676,7 +1683,7 @@ function ConversationQuickSetup({
       aria-label={localizeUi("ui.chat.conversationquicksetup.connection")}
       onChange={setConnection}
       defaultLabel={followMainLabel(connectionOptions, localizeUi, sidecarUseAsMainDefault)}
-      extraOptions={[{ value: "random", label: localizeUi("ui.game.gamesurfacecomponent.random") }]}
+      extraOptions={[{ value: "random", label: localizeUi("connections.switcher.shuffle") }]}
     />
   );
 
@@ -1875,6 +1882,7 @@ function ConversationQuickSetup({
   const renderConversationCharacters = () => (
     <>
       <CharacterSelect
+        windowClassName="ov-setup-picker"
         kind="character"
         multiple
         value={chatCharIds}
@@ -2357,6 +2365,12 @@ function RoleplaySetupWizard({
     () => new Map((agentCatalog?.packages ?? []).map((entry) => [entry.manifest.id, sectionOf(entry)])),
     [agentCatalog],
   );
+  /** An agent's Agents page section: the catalog's, else the one its group maps to; the user's own are "custom". */
+  const agentGroupOf = (agent: AvailableAgent): OrganizerSectionId | "custom" =>
+    agent.category === "custom"
+      ? "custom"
+      : ((agent.packageId ? librarySectionByPackage.get(agent.packageId) : undefined) ??
+        sectionOfAgentCategory(agent.category));
 
   // Chat settings profiles for the shortcut view (legacy hooks/types still use "chat preset").
   const supportsNarrativeDirectorSecretPlot = (chat as unknown as { mode?: string }).mode === "roleplay";
@@ -2459,6 +2473,9 @@ function RoleplaySetupWizard({
   // Search state for the agent picker
   const [agentSearch, setAgentSearch] = useState("");
   const [agentAddPreview, setAgentAddPreview] = useState<AgentAddPreview | null>(null);
+  // An agent's settings opened here and left for another agent wait for it: picking another agent dropped the open
+  // one's edits without a word (QC panel 8 V-52). Opening it again shows them; adding or removing it clears them.
+  const agentAddDraftsRef = useRef(new Map<string, AgentAddPreview>());
 
   // Card questions, asked when leaving the Persona & Characters step (on the setup page: on Start).
   const finishWizardRef = useRef<(() => Promise<void>) | null>(null);
@@ -2945,6 +2962,13 @@ function RoleplaySetupWizard({
 
   const openAgentAddPreview = useCallback(
     (agent: AvailableAgent) => {
+      if (agentAddPreview && agentAddPreview.agent.id !== agent.id)
+        agentAddDraftsRef.current.set(agentAddPreview.agent.id, agentAddPreview);
+      const draft = agentAddDraftsRef.current.get(agent.id);
+      if (draft) {
+        setAgentAddPreview(draft);
+        return;
+      }
       const config = agentConfigsByType.get(agent.id) ?? null;
       const mergedSettings = mergeBuiltInAgentSettings(agent.id, config?.settings);
       const intervalMeta = getAgentRunIntervalMeta(agent.id, agent.builtIn);
@@ -2982,6 +3006,7 @@ function RoleplaySetupWizard({
       });
     },
     [
+      agentAddPreview,
       agentConfigsByType,
       charInfoMap,
       chatCharIds,
@@ -2999,6 +3024,7 @@ function RoleplaySetupWizard({
         id: chat.id,
         activeAgentIds: latestActiveAgentIds.filter((id) => id !== agentId),
       });
+      agentAddDraftsRef.current.delete(agentId);
       if (agentAddPreview?.agent.id === agentId) setAgentAddPreview(null);
     },
     [agentAddPreview?.agent.id, chat.id, readLatestActiveAgentIds, updateMeta],
@@ -3066,6 +3092,7 @@ function RoleplaySetupWizard({
       toast.success(
         localizeUi("ui.chat.chatsettingsdrawer.addedValue1YouCanAccessItsSettingsInAgents", { value1: agent.name }),
       );
+      agentAddDraftsRef.current.delete(agent.id);
       setAgentAddPreview(null);
     } catch (error) {
       toastError(error, localizeUi("ui.chat.roleplaysetupwizard.couldNotAddThisAgentToTheChat"));
@@ -3128,7 +3155,7 @@ function RoleplaySetupWizard({
         aria-label={localizeUi("ui.chat.conversationquicksetup.connection")}
         onChange={setConnection}
         defaultLabel={followMainLabel(connectionOptions, localizeUi, sidecarUseAsMainDefault)}
-        extraOptions={[{ value: "random", label: localizeUi("ui.game.gamesurfacecomponent.random") }]}
+        extraOptions={[{ value: "random", label: localizeUi("connections.switcher.shuffle") }]}
       />
     );
   }
@@ -3265,6 +3292,7 @@ function RoleplaySetupWizard({
     return (
       <div className="space-y-2">
         <CharacterSelect
+          windowClassName="ov-setup-picker"
           kind="character"
           multiple
           value={chatCharIds}
@@ -3348,12 +3376,6 @@ function RoleplaySetupWizard({
   }
 
   function renderAgents() {
-    const agentCategorySections = [
-      { category: "writer", title: "Writer Agents" },
-      { category: "tracker", title: "Tracker Agents" },
-      { category: "misc", title: "Misc Agents" },
-      { category: "custom", title: "Custom agents" },
-    ] as const;
     const filteredAgents = availableAgents.filter((agent) => {
       const query = agentSearch.toLowerCase();
       return (
@@ -3362,30 +3384,18 @@ function RoleplaySetupWizard({
         agent.category.toLowerCase().includes(query)
       );
     });
-    const knownAgentCategories = new Set<string>(agentCategorySections.map((section) => section.category));
-    const unknownAgentCategories = Array.from(
-      new Set(filteredAgents.map((agent) => agent.category).filter((category) => !knownAgentCategories.has(category))),
-    );
-    const librarySectionOf = (agent: AvailableAgent) =>
-      agent.packageId ? librarySectionByPackage.get(agent.packageId) : undefined;
-    const ungroupedAgents = filteredAgents.filter((agent) => !librarySectionOf(agent));
+    // The same groups and names as the Agents page; the user's own agents stay under Custom agents.
     const filteredAgentSections = [
       ...ORGANIZER_SECTIONS.map((id) => ({
         category: `library:${id}`,
         title: localizeUi(sectionLabelKey(id)),
-        agents: filteredAgents.filter((agent) => librarySectionOf(agent) === id),
+        agents: filteredAgents.filter((agent) => agentGroupOf(agent) === id),
       })),
-      ...agentCategorySections.map((section) => ({
-        ...section,
-        agents: ungroupedAgents.filter((agent) => agent.category === section.category),
-      })),
-      ...unknownAgentCategories.map((category) => ({
-        category,
-        title: category.trim()
-          ? `${category.replace(/[-_]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())} Agents`
-          : "Other Agents",
-        agents: ungroupedAgents.filter((agent) => agent.category === category),
-      })),
+      {
+        category: "custom",
+        title: localizeUi("ui.panels.agentspanel.customAgents"),
+        agents: filteredAgents.filter((agent) => agentGroupOf(agent) === "custom"),
+      },
     ].filter((section) => section.agents.length > 0);
     const agentAddIntervalMeta = agentAddPreview
       ? getAgentRunIntervalMeta(agentAddPreview.agent.id, agentAddPreview.agent.builtIn)
@@ -3403,7 +3413,7 @@ function RoleplaySetupWizard({
                   <p className="text-sm font-semibold text-[var(--foreground)]">{agentAddPreview.agent.name}</p>
                   <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[0.5625rem] uppercase tracking-wide text-[var(--muted-foreground)]">
                     {agentAddPreview.agent.builtIn
-                      ? agentAddPreview.agent.category
+                      ? localizeUi(sectionLabelKey(agentGroupOf(agentAddPreview.agent) as OrganizerSectionId))
                       : localizeUi("ui.agents.toolcard.custom")}
                   </span>
                 </div>
@@ -3518,7 +3528,11 @@ function RoleplaySetupWizard({
             <div className="flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setAgentAddPreview(null)}
+                onClick={() => {
+                  // Cancel drops this agent's edits; leaving it for another agent keeps them.
+                  agentAddDraftsRef.current.delete(agentAddPreview.agent.id);
+                  setAgentAddPreview(null);
+                }}
                 disabled={addingAgentToChat}
                 className={WIZARD_GHOST_BUTTON_CLASS}
               >

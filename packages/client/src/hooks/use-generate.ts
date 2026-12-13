@@ -172,13 +172,27 @@ function showReplyError(msg: string, mode: string | null | undefined, connection
   }
   const specific = isPrivilegedAccessError(msg) || isConcurrencyLimitError(msg);
   // A dead server, a refused key or an empty balance is fixed on the connection's page, so the toast leads there.
-  const connectionTrouble = !specific && (!!plainNetworkError(msg) || !!combatSetupFailureKind(msg));
+  // A model ID or address the server doesn't know, or a model that takes no tool calls, is fixed there too.
+  const cause = specific ? null : connectionErrorCause(msg);
+  // "Not found" alone may be Marinara's own (a deleted card): only the provider's 404 counts.
+  const causeSentence =
+    (cause === "notFound" && /\b404\b/.test(msg)) || cause === "toolCalls"
+      ? translate(CONNECTION_ERROR_CAUSE_KEY[cause])
+      : null;
+  const connectionTrouble = !specific && (!!plainNetworkError(msg) || !!combatSetupFailureKind(msg) || !!causeSentence);
   const action = connectionTrouble ? openConnectionToastAction(connectionId) : undefined;
+  // With Open connection on it, the toast stays until it is closed: it went before anyone could reach the action
+  // (QC panel 8 V-69).
   const options = {
-    ...(mode === "game" ? {} : { duration: action ? 10000 : 6000 }),
+    ...(action ? { duration: Infinity } : mode === "game" ? {} : { duration: 6000 }),
     ...(action ? { action } : {}),
   };
   const kind = plainNetworkError(msg) || specific ? null : combatSetupFailureKind(msg);
+  if (!kind && causeSentence && !plainNetworkError(msg)) {
+    console.error("[Generation]", msg);
+    toast.error(causeSentence, { duration: 15000, ...options });
+    return `${causeSentence} Provider message: ${msg}`;
+  }
   if (!kind) return showError(msg, options);
   const plain = translate(`generation.errors.plain.${kind}`);
   console.error("[Generation]", msg);
@@ -818,6 +832,7 @@ import { applyMessageTextRewrite } from "../lib/message-rewrite-versions";
 import type { APIConnection, Chat, GameMap, Message } from "@marinara-engine/shared";
 import { combatSetupFailureKind } from "../lib/combat-setup-failures";
 import { openConnectionToastAction } from "../lib/reply-error-toast";
+import { CONNECTION_ERROR_CAUSE_KEY, connectionErrorCause } from "../lib/connection-error-cause";
 import { agentRetryNotice } from "../lib/agent-retry-notice";
 
 function sortMessagesByCreatedAt(messages: Message[]): Message[] {

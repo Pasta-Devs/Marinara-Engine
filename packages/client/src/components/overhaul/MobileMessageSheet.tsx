@@ -367,7 +367,7 @@ function MessageSheet({
           </button>
           <button type="button" onClick={run(onBranch)} disabled={!onBranch}>
             <GitBranch size={22} />
-            {localize("Branch")}
+            {localize("Branch from here")}
           </button>
         </div>
         {showSwipes ? (

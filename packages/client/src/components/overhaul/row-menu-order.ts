@@ -1,8 +1,8 @@
 // ──────────────────────────────────────────────
-// UI overhaul: one order for every row ⋯ menu (QC panel 7, p2-08)
+// UI overhaul: one order for every row ⋯ menu (QC panel 7, p2-08; panel 8, p2-05)
 //
 // Library rows, cards, chat rows and editor ⋯ menus list the same actions in the same order and with the same
-// words: Open, Rename, Duplicate, Tags ›, Move to folder ›, Favorite, Export ›, the section's own actions, Select,
+// words: Open, Rename, Tags ›, Duplicate, Move to folder ›, Favorite, the section's own actions, Export ›, Select,
 // then Delete last. An action that doesn't apply is left out rather than renamed. The order goes by each action's
 // key, so a page can build its list in any order and still match the others.
 // ──────────────────────────────────────────────
@@ -12,9 +12,9 @@ const ROW_MENU_SLOTS: Record<string, number> = {
   open: 0,
   edit: 0,
   rename: 10,
+  tags: 15,
   dup: 20,
   duplicate: 20,
-  tags: 30,
   move: 40,
   "move-folder": 40,
   "new-subfolder": 41,

@@ -2623,6 +2623,8 @@ export async function connectionsRoutes(app: FastifyInstance) {
   });
 
   // Test message — sends "hi" to the model and returns the response
+  /** Send test message waits this long for the whole one-line answer: room for a local model to load first. */
+  const TEST_MESSAGE_TIMEOUT_MS = 120_000;
   app.post<{ Params: { id: string } }>("/:id/test-message", async (req, reply) => {
     const conn = await storage.getWithKey(req.params.id);
     if (!conn) return unusableConnection(req.params.id, reply);
@@ -2654,6 +2656,23 @@ export async function connectionsRoutes(app: FastifyInstance) {
     const debugLog = (message: string, ...args: any[]) => logDebugOverride(requestDebug, message, ...args);
     const model = conn.model ?? "";
     const targetUrl = describeTestMessageTarget(conn.provider, baseUrl, model);
+    // The test has a time limit, and Cancel in the editor (the page closing the request) stops it: it spun for
+    // 90 s and more on a stuck model with no way out (QC panel 8 V-06).
+    const cancelled = new AbortController();
+    const onClose = () => {
+      if (!reply.raw.writableEnded) cancelled.abort();
+    };
+    reply.raw.once("close", onClose);
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      cancelled.abort(new DOMException("The test message timed out.", "TimeoutError"));
+    }, TEST_MESSAGE_TIMEOUT_MS);
+    timer.unref();
+    const expired = new Promise<never>((_resolve, reject) => {
+      cancelled.signal.addEventListener("abort", () => reject(cancelled.signal.reason), { once: true });
+    });
+    expired.catch(() => undefined);
     try {
       debugLog("[connections/test-message] provider=%s model=%s url=%s", conn.provider, model, targetUrl);
       const provider = createLLMProvider(
@@ -2688,11 +2707,18 @@ export async function connectionsRoutes(app: FastifyInstance) {
         temperature: storedOptions.temperature ?? 0.7,
         maxTokens,
         stream: false,
+        signal: cancelled.signal,
       });
-      let step = await generation.next();
+      // A provider that does not stop on its signal still lets the test end on time.
+      const next = () => {
+        const pending = generation.next();
+        pending.catch(() => undefined);
+        return Promise.race([pending, expired]);
+      };
+      let step = await next();
       while (!step.done) {
         fullResponse += step.value;
-        step = await generation.next();
+        step = await next();
       }
       const usage = step.value || undefined;
       const response = fullResponse.trim()
@@ -2735,6 +2761,17 @@ export async function connectionsRoutes(app: FastifyInstance) {
         targetUrl,
         err instanceof Error ? err.message : "Unknown error",
       );
+      if (timedOut) {
+        return {
+          success: false,
+          response: "",
+          latencyMs: Date.now() - start,
+          error: `No answer within ${Math.round(TEST_MESSAGE_TIMEOUT_MS / 1000)} seconds. The model or its server may be busy or stuck.`,
+          errorCode: "TIMEOUT",
+          timeoutMs: TEST_MESSAGE_TIMEOUT_MS,
+          model: model || "Grok CLI default",
+        };
+      }
       return {
         success: false,
         response: "",
@@ -2743,6 +2780,9 @@ export async function connectionsRoutes(app: FastifyInstance) {
         error: connectionFailureMessage(err),
         model: model || "Grok CLI default",
       };
+    } finally {
+      clearTimeout(timer);
+      reply.raw.off("close", onClose);
     }
   });
 }

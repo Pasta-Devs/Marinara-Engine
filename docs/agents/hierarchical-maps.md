@@ -71,7 +71,7 @@ The World Maps page shows the installed version and readiness, the connection-wi
 
 1. Open the Roleplay chat and click **Chat settings**.
 2. Turn on **Enable agents**.
-3. Under **Tracker Agents**, enable **World Maps**.
+3. Under **Adventure tools**, enable **World Maps**.
 4. Open **Edit world map** or the **World map library**. On supported Engines, the globe in the desktop top bar opens the same library. On mobile, use the globe in the Chats drawer.
 
 The library behaves the same wherever you open it. Use **Add to chat** for an independent template copy, or **Link to chat** for a durable shared world.
@@ -456,7 +456,7 @@ Permanent deletion removes the location from the working draft and cleans up its
 
 ### World Maps is missing from Chat settings
 
-Install the package and restart Marinara. The chat must be Roleplay or Game. Turn on **Enable agents**, then enable **World Maps** under **Tracker Agents**.
+Install the package and restart Marinara. The chat must be Roleplay or Game. Turn on **Enable agents**, then enable **World Maps** under **Adventure tools**.
 
 ### Add to chat or Link to chat is missing from the world library
 

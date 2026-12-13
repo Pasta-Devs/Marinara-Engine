@@ -5,7 +5,7 @@
 // and keeping them tidy, so the new layout has what the classic panels had:
 //   • Select: checkboxes, then one bar at the bottom (Move to, Export, Delete…)
 //   • "⋯" on each row or card (and right-click / long-press): one shared order
-//     (row-menu-order.ts): Open, Rename, Duplicate, Tags, Move to folder, …, Delete
+//     (row-menu-order.ts): Open, Rename, Tags, Duplicate, Move to folder, …, Delete
 //   • Folders: collapsible groups above the loose items, + New folder
 //   • My order: drag rows into your own order (no grip handle: the whole row)
 // Folder data stays where the classic panels keep it, so both layouts agree.
@@ -1664,9 +1664,9 @@ async function toggleTagNow(
   const done = changes.length - failed.length;
   if (done)
     toast.success(
-      translate(add ? "ui.overhaul.text.tagAddedNumber" : "ui.overhaul.text.tagRemovedNumber", { tag, number: done }),
+      translate(add ? "ui.overhaul.text.tagAddedItems" : "ui.overhaul.text.tagRemovedItems", { tag, count: done }),
     );
-  if (failed.length) toast.error(translate("ui.overhaul.text.couldntTagNumber", { number: failed.length }));
+  if (failed.length) toast.error(translate("ui.overhaul.text.couldntTagItems", { count: failed.length }));
 }
 
 /** Saves tag lists one item at a time with the page's own update call. */

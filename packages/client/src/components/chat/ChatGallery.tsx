@@ -45,6 +45,7 @@ import { ContextMenu } from "../ui/ContextMenu";
 import { groupChatImageVariants, BACKGROUND_THUMBNAIL_WIDTH, type GeneratedSceneVideo } from "@marinara-engine/shared";
 import { ChatImageDeleteDialog } from "./ChatImageDeleteDialog";
 import { ChatImagePreview } from "./ChatImagePreview";
+import { GalleryJobProgress } from "./GalleryJobProgress";
 import { useGalleryStore } from "../../stores/gallery.store";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
@@ -873,19 +874,19 @@ export function ChatGallery({
         )}
 
         {(isIllustrating || isGeneratingVideo || isGeneratingBackground || isGeneratingStoryboard) && (
-          <div
-            className="rounded-xl border border-[var(--primary)]/25 bg-[var(--primary)]/10 px-3 py-2 text-xs text-[var(--primary)]"
-            role="status"
-            aria-live="polite"
-          >
-            {isGeneratingVideo
-              ? localizeUi("ui.chat.chatgallery.aiVideoGenerationIsRunningTheNewVideoWill")
-              : isGeneratingStoryboard
-                ? localizeUi("ui.chat.chatgallery.storyboardGenerationIsRunningKeyframesWillAppearInThe")
-                : isGeneratingBackground
-                  ? localizeUi("ui.chat.chatgallery.illustratorIsGeneratingABackgroundImageForThisScene")
-                  : localizeUi("ui.chat.chatgallery.aiImageGenerationIsRunningTheNewImageWill")}
-          </div>
+          <GalleryJobProgress
+            chatId={chatId}
+            agentRun={!isGeneratingVideo && !isGeneratingStoryboard}
+            message={
+              isGeneratingVideo
+                ? localizeUi("ui.chat.chatgallery.aiVideoGenerationIsRunningTheNewVideoWill")
+                : isGeneratingStoryboard
+                  ? localizeUi("ui.chat.chatgallery.storyboardGenerationIsRunningKeyframesWillAppearInThe")
+                  : isGeneratingBackground
+                    ? localizeUi("ui.chat.chatgallery.illustratorIsGeneratingABackgroundImageForThisScene")
+                    : localizeUi("ui.chat.chatgallery.aiImageGenerationIsRunningTheNewImageWill")
+            }
+          />
         )}
 
         {assetSearchActive && (

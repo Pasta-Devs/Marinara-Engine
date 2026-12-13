@@ -1166,6 +1166,19 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
     rowTitle: (book) => book.name,
     rowActions: (book) => [
       { key: "dup", label: "Duplicate", icon: <Copy size={14} />, onSelect: () => void duplicate(book) },
+      // Tags › like Characters: the page already filters by tag, so a book can be tagged from its row (p2-05).
+      ...bulkTagsAction(
+        tagCounts.tags.map((entry) => entry.tag),
+        [book.tags ?? []],
+        (tag, add) =>
+          void kitToggleTag(
+            [book.id],
+            tag,
+            add,
+            (id) => bookById.get(id)?.tags ?? [],
+            (changes) => saveTagsEach(changes, (id, tags) => updateLorebook.mutateAsync({ id, tags })),
+          ),
+      ),
       moveToFolderAction(folders, () => [book.id], folders.folderOf(book.id)),
       {
         key: "export",
@@ -1529,9 +1542,7 @@ export function PresetsLanding() {
   return (
     <ListPage
       title={localize("Presets")}
-      actions={[
-        importHeadAction(localize("Import"), () => openModal("import-preset", { inline: true })),
-      ]}
+      actions={[importHeadAction(localize("Import"), () => openModal("import-preset", { inline: true }))]}
       primary={newHeadPrimary(localize("New preset"), localize("New"), () => openModal("create-preset"))}
       searchPlaceholder={localize("Search presets")}
       search={search}

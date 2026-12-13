@@ -130,6 +130,11 @@ await runNamedCases([
         "context",
       );
       assert.equal(classifyProfessorMariFailure(new Error("Something odd happened")), "general");
+      // QC panel 8 V-69: an endpoint that turns down tool calls is not "one of her tools could not run".
+      assert.equal(
+        classifyProfessorMariFailure(new Error('400: "tool_choice" is not supported by this endpoint')),
+        "toolCalls",
+      );
     },
   },
   {

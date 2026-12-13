@@ -93,7 +93,7 @@ export function ChatThemeSection({ chat, style }: { chat: Chat; style?: CSSPrope
             ? t("theming.chat.sourceChat", "This chat's own pick.")
             : characterDefault !== undefined
               ? t("theming.chat.sourceCharacter", "From this character's default, used in their one-on-one chats.")
-              : t("theming.chat.sourceApp", "From the app's theme in Settings > Appearance.")}{" "}
+              : t("theming.chat.sourceApp", "From the app's theme in Settings › Appearance.")}{" "}
           {t("theming.chat.sourcePages", "Settings and the Library always use the app's theme.")}
         </p>
         {characterId && value !== FOLLOW ? (

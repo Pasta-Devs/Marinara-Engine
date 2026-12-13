@@ -13,7 +13,7 @@ A `.zip` is one file that holds many files. Both options, and restoring, are in 
 
 **Before you start:** on the computer that runs Marinara, these tools work right away. From a phone, a tablet or any other device, set the admin secret on the server and enter the same value in **Settings → Advanced → Security**. The admin secret is a password in the server's `.env` file, as the setting `ADMIN_SECRET`. See the "Privileged APIs (ADMIN_SECRET)" section of the [Server Configuration Reference](../CONFIGURATION.md) and [Remote Access](../REMOTE_ACCESS.md).
 
-## Download Backup
+## Download backup
 
 1. Open **Settings → Data**.
 2. In **Backup & restore**, click **Download backup**. The button shows **Creating backup…**.

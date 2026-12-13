@@ -304,8 +304,16 @@ export function UseForStep({
     return id;
   };
 
+  /**
+   * A model ID typed into a row left unticked is still saved to the connection, without a job: typing it and
+   * pressing Done kept only the empty "Default" model (QC panel 8 V-53). Decision is left out: its row is kept
+   * only after a test, and that test belongs to ticking it.
+   */
+  const typedUnticked = () =>
+    uses.filter((use) => use.typed && !!use.model && use.kind !== "decision" && !isTicked(use));
+
   /** Sets the given jobs; Done passes the ticked ones, closing passes Main alone when it is empty. */
-  const apply = async (chosen: Use[]) => {
+  const apply = async (chosen: Use[], keepOnly: Use[] = []) => {
     setBusy(true);
     const undo: Array<() => void> = [];
     const jobs: string[] = [];
@@ -337,6 +345,13 @@ export function UseForStep({
         failures[use.job] = errorText(error);
       }
     }
+    for (const use of keepOnly) {
+      try {
+        if (await rowFor(use)) madeModel = true;
+      } catch (error) {
+        failures[use.job] = errorText(error);
+      }
+    }
     // The empty row this Add flow made only held the place: a picked model replaces it, so the account does not
     // list a "Default" beside the model it really uses (one count everywhere). Older empty rows stay.
     const placeholder = target.placeholderId ? rows.find((row) => row.id === target.placeholderId) : undefined;
@@ -363,7 +378,7 @@ export function UseForStep({
       .mutateAsync({ id: placeholder.id, model: chatUse.model, name: chatUse.name || chatUse.model })
       .catch(() => undefined);
   };
-  const done = () => apply(uses.filter(isTicked));
+  const done = () => apply(uses.filter(isTicked), typedUnticked());
   // With no Main yet, leaving still sets the account's chat model as Main: a tested account with no Main left
   // "Main: Not set · needs attention" behind, and the first chat had no model.
   const mainUse = uses.find((use) => use.job === "main" && !!use.model);
@@ -371,7 +386,13 @@ export function UseForStep({
     if (busy) return;
     // A Main that failed here already shows why; leaving again just closes.
     // An account whose server did not answer is not made Main by leaving; the user ticks it to use it anyway.
-    if (mainUse && !currentOf(mainUse) && !loading && !errors.main && !unanswered) return apply([mainUse]);
+    const keep = typedUnticked();
+    if (mainUse && !currentOf(mainUse) && !loading && !errors.main && !unanswered)
+      return apply(
+        [mainUse],
+        keep.filter((use) => use !== mainUse),
+      );
+    if (keep.length) return apply([], keep);
     setBusy(true);
     await fillPlaceholder();
     setBusy(false);

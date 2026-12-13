@@ -1,4 +1,4 @@
-import type { BuiltInAgentManifest } from "@marinara-engine/shared";
+import { agentRequiredConnection, type BuiltInAgentManifest } from "@marinara-engine/shared";
 
 /** How many steps the How to list skips: an installed package needs no "Tap Get" (panel 4, #26). */
 export function howToSteps<T>(steps: readonly T[], installed: boolean): readonly T[] {
@@ -40,11 +40,21 @@ export type AgentCostLine = { key: string; params: Record<string, string | numbe
  * the when; one it runs another way, or one not installed yet, gets the plain sentence.
  */
 export function agentCostLine(
-  agent: Pick<BuiltInAgentManifest, "phase" | "runInterval" | "execution" | "requiresConnection"> | undefined,
+  agent:
+    | (Pick<BuiltInAgentManifest, "phase" | "runInterval" | "execution" | "requiresConnection"> & { id?: string })
+    | undefined,
   agentModelName: string | null,
 ): AgentCostLine {
   if (!agent || (agent.execution && agent.execution !== "pipeline")) {
     return { key: "ui.agents.organizer.cost.generic", params: {} };
+  }
+  // An agent that draws makes two calls of different kinds: a text model writes the prompt, then the image
+  // service draws it. Naming one model for both read as if the image service wrote the prompt (QC panel 8 V-72).
+  if (
+    agentModelName &&
+    (agent.requiresConnection ?? (agent.id ? agentRequiredConnection(agent.id) : null)) === "image"
+  ) {
+    return { key: "ui.agents.organizer.cost.image", params: { model: agentModelName } };
   }
   if (!agentModelName && agent.requiresConnection) return { key: "ui.agents.organizer.cost.generic", params: {} };
   const model = agentModelName ?? "";

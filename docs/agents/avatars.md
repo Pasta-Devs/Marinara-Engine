@@ -10,7 +10,7 @@ Both agents are in **Library → Agents**, on the **All** tab, for every install
 
 1. Open **Library → Agents** and install **2D Avatars**, **3D Avatars** or both. Neither needs a restart.
 2. Set up each avatar on the agent's page (see [Set up an avatar](#set-up-an-avatar)).
-3. In a Roleplay or Game chat, open **Chat settings → Agents → Misc Agents** and add the agent.
+3. In a Roleplay or Game chat, open **Chat settings → Agents → Characters come alive** and add the agent.
 
 An avatar shows in a Roleplay, Visual Novel or Game chat when agents are on and the matching agent is added. It works with or without the Expression Engine. The avatar does not hide the full-body sprite, so turn that off yourself if the avatar replaces it. Avatars stand where the full-body sprite would and share its size.
 
@@ -41,7 +41,7 @@ The layout is saved for that chat on this device. It does not sync to other devi
 
 ### Where avatar files live
 
-Imported files are checked before they are stored. The only size limit is the server's normal upload limit. Files live in the data folder under `avatar-models/<character or persona>/<id>/`, next to an `avatar.json` with the settings. Backups and profile exports include this folder. Deleting a character or persona deletes its avatar, and so does clearing all **Characters**, **Personas** or **Media & Assets** in **Settings → Data → Delete data**. Character card exports never include avatars.
+Imported files are checked before they are stored. The only size limit is the server's normal upload limit. Files live in the data folder under `avatar-models/<character or persona>/<id>/`, next to an `avatar.json` with the settings. Backups and profile exports include this folder. Deleting a character or persona deletes its avatar, and so does clearing all **Characters**, **Personas** or **Media & assets** in **Settings → Data → Delete data**. Character card exports never include avatars.
 
 ### Group chats
 

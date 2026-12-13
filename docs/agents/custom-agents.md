@@ -16,7 +16,7 @@ Before you start: read [Agents: AI Helpers for Your Chats](agents-overview.md). 
 8. Write its instructions under **Prompt Template**.
 9. Click **Save** at the top of the editor, or press <kbd>Ctrl</kbd>+<kbd>S</kbd>.
 
-The agent now appears under **Your agents** on the **Agents** page. To use it, open a chat, go to **Chat settings**, turn on **Enable agents** and add the agent from **Custom Agents**.
+The agent now appears under **Your agents** on the **Agents** page. To use it, open a chat, go to **Chat settings**, turn on **Enable agents** and add the agent from **Custom agents**.
 
 ## Pipeline Phase
 
@@ -88,7 +88,7 @@ Other types, each with its own ability:
 
 ### Controls for image agents in a chat
 
-An agent with the **Image generation** ability gets two extra controls in **Chat settings → Agents → Custom Agents**.
+An agent with the **Image generation** ability gets two extra controls in **Chat settings → Agents → Custom agents**.
 
 - **Image model**: overrides the image connection for this agent in this chat only. Leave it on **Agent default** to keep the agent's own setting. The chat's **Image style** also applies to custom-agent images.
 - **Camera button**: makes an image now, without waiting for activation keywords. If the agent's template declines to write a prompt, you get an error toast instead of an image.
@@ -151,7 +151,7 @@ This agent rewrites every reply into British English.
    ```
 
 5. Click **Save**.
-6. Open a Roleplay chat, turn on **Enable agents** in **Chat settings** and add the agent from **Custom Agents**.
+6. Open a Roleplay chat, turn on **Enable agents** in **Chat settings** and add the agent from **Custom agents**.
 
 After each reply the agent returns JSON like this:
 

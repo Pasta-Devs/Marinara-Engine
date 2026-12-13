@@ -2081,7 +2081,7 @@ export function useRollingSummaryBackfill() {
 
       console.warn(
         `[Backfill] Starting — ${batches.length} batch(es) covering ${totalMessageCount} messages` +
-          (debugMode ? "" : " (enable Advanced > Debug Mode for per-batch logs)"),
+          (debugMode ? "" : " (enable Advanced › Debug Mode for per-batch logs)"),
       );
 
       let failedBatches = 0;

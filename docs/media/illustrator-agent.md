@@ -28,7 +28,7 @@ Before you start: install **Illustrator** from **Library → Agents**. See [Agen
 1. Open the Roleplay chat you want to illustrate.
 2. Open **Chat settings** and find **Agents**.
 3. Turn on **Enable agents**.
-4. In the **Misc Agents** group, find **Illustrator** and add it with the plus button.
+4. In the **Pictures & sound** group, find **Illustrator** and add it with the plus button.
 
 An **Illustrator** card with its own options appears. Agents use extra tokens and can add model calls per turn. The token estimates cover only agent instructions.
 

@@ -52,6 +52,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useElapsedSeconds } from "../../hooks/use-elapsed-seconds";
 import { cn, generateClientId } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { useConnections } from "../../hooks/use-connections";
@@ -1067,7 +1068,14 @@ export function ChatSummaryPanel({
       {
         onSuccess: (data) => {
           if (data.entry?.id) {
-            setExpandedEntryIds((current) => new Set(current).add(data.entry!.id));
+            const newId = data.entry.id;
+            setExpandedEntryIds((current) => new Set(current).add(newId));
+            // The list sits below the prompt editor, so bring the new summary into view (QC panel 8, p11-22).
+            window.setTimeout(() => {
+              document
+                .querySelector<HTMLElement>(`[data-summary-entry-id="${CSS.escape(newId)}"]`)
+                ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+            }, 150);
           }
           setEditingEntryId(null);
           setDraftEntry(null);
@@ -1709,6 +1717,7 @@ export function ChatSummaryPanel({
   );
 
   const isGenerating = generateSummary.isPending || isBatchGenerating;
+  const generatingSeconds = useElapsedSeconds(generateSummary.isPending);
 
   return (
     <div data-chat-summary>
@@ -2346,7 +2355,7 @@ export function ChatSummaryPanel({
                     draggingEntryIndex !== entryIndex;
 
                   return (
-                    <div key={entry.id}>
+                    <div key={entry.id} data-summary-entry-id={entry.id}>
                       {showDropBefore && (
                         <div className="mari-chrome-accent-progress mari-accent-animated mx-2 mb-2 h-0.5 rounded-full" />
                       )}
@@ -2778,7 +2787,7 @@ export function ChatSummaryPanel({
             >
               {isGenerating ? <Spinner size="sm" /> : <Sparkles size="0.8125rem" />}
               {isGenerating
-                ? localizeUi("ui.chat.summarypopover.generating")
+                ? localizeUi("ui.chat.summarypopover.generatingElapsed", { seconds: generatingSeconds })
                 : localizeUi("ui.characters.characterclipcard.generate")}
             </button>
           )}

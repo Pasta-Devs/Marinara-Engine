@@ -19,6 +19,8 @@ import { cn } from "../../lib/utils";
 import { useMatchMedia } from "../../hooks/use-match-media";
 import { getDrawerWindowId } from "../../lib/floating-window-layout";
 import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
+import { useWindowDockStore } from "../../stores/window-dock.store";
+import { OvSeg } from "./LoreEntryParts";
 import { useOverhaulMobile, useOverhaulStore, type OverhaulChatSettingsLayout } from "../../stores/overhaul.store";
 import {
   SHARED_SIDEBAR_WIDTH_DEFAULT,
@@ -26,7 +28,6 @@ import {
   sidebarScaleForFontSize,
   useUIStore,
 } from "../../stores/ui.store";
-import { OvSeg } from "./LoreEntryParts";
 import {
   isQuickPinned,
   quickSectionSelector,
@@ -236,6 +237,7 @@ export function OvChatSettingsEditor({
   const quickCount = useQuickPinCount(mode);
   const floating = useOverhaulStore((state) => state.chatSettingsFloating);
   const setFloating = useOverhaulStore((state) => state.setChatSettingsFloating);
+  const dockAvailable = useWindowDockStore((state) => state.available);
   const overhaulMobile = useOverhaulMobile();
   const [sections, setSections] = useState<SectionInfo[]>(() => readSections(container));
   const [dragId, setDragId] = useState<string | null>(null);
@@ -282,19 +284,25 @@ export function OvChatSettingsEditor({
   return (
     <div className="ov-cs-edit">
       {/* On phones and tablets the drawer is always a bottom sheet, so docking,
-          floating and width don't apply. */}
+          floating and width don't apply. Where the window dock runs, docking is in the window's ⋯ menu (Dock on
+          the left / right, Make it a window again), so Edit only says how to move or size it (QC panel 8, p2-08).
+          Without the dock (split view) this switch is the only way to float it. */}
       {overhaulMobile ? null : (
         <div className="ov-cs-edit__panel">
-          <span>{localizeUi("ui.overhaul.ovchatsettingseditor.panel")}</span>
-          <OvSeg
-            label={localizeUi("ui.overhaul.ovchatsettingseditor.panelPlacement")}
-            value={floating ? "float" : "dock"}
-            options={[
-              { value: "dock", label: "Docked" },
-              { value: "float", label: "Floating" },
-            ]}
-            onChange={(next) => setFloating(next === "float")}
-          />
+          {dockAvailable ? null : (
+            <>
+              <span>{localizeUi("ui.overhaul.ovchatsettingseditor.panel")}</span>
+              <OvSeg
+                label={localizeUi("ui.overhaul.ovchatsettingseditor.panelPlacement")}
+                value={floating ? "float" : "dock"}
+                options={[
+                  { value: "dock", label: localizeUi("ui.overhaul.text.docked") },
+                  { value: "float", label: localizeUi("ui.overhaul.text.floating") },
+                ]}
+                onChange={(next) => setFloating(next === "float")}
+              />
+            </>
+          )}
           <small>
             {floating
               ? localizeUi("ui.overhaul.ovchatsettingseditor.dragTheTitleBarToMoveItAndAny")

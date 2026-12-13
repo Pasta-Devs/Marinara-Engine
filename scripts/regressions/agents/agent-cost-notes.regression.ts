@@ -45,6 +45,12 @@ assert.equal(
   "ui.agents.organizer.cost.generic",
   "an image agent never runs on the chat model",
 );
+// QC panel 8 V-72: an image agent names both calls, the text model's prompt and the image service's picture.
+assert.deepEqual(agentCostLine({ id: "illustrator", phase: "post_processing" }, "NovelAI (Agents job)"), {
+  key: "ui.agents.organizer.cost.image",
+  params: { model: "NovelAI (Agents job)" },
+});
+assert.match(en["ui.agents.organizer.cost.image"]!, /text-model call on \{\{model\}\}.*image service/u);
 for (const phase of ["pre_generation", "parallel", "post_processing"] as const) {
   for (const model of [null, "M"]) {
     const line = agentCostLine({ phase }, model);

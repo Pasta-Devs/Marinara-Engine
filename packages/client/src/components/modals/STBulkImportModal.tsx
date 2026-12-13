@@ -116,7 +116,7 @@ const TAG_IMPORT_OPTIONS: Array<{ value: TagImportMode; label: string; descripti
 
 const REGEX_SCOPE_OPTIONS: Array<{ value: "character" | "global"; label: string; description: string }> = [
   { value: "character", label: "Character only", description: "Scripts apply only to each bot." },
-  { value: "global", label: "Global", description: "Add to Presets → Regexes for every chat." },
+  { value: "global", label: "Global", description: "Add to Presets › Regexes for every chat." },
 ];
 
 type EmbeddedLorebookChoice = "all" | "hidden" | "none";

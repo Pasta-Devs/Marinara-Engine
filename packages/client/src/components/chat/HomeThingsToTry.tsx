@@ -311,11 +311,11 @@ export function ThingsToTrySeeAll({ onOpen }: { onOpen: () => void }) {
           Until the core trail is finished it counts only that ("9/127" was still a scary number, p1-14). */}
       {things.ready && things.doneCount > 0
         ? things.coreFinished
-          ? t("thingsToTry.seeAllCount", "See all ({{done}}/{{total}})", {
+          ? t("thingsToTry.seeAllCount", "See all ({{done}} of {{total}})", {
               done: things.doneCount,
               total: things.total,
             })
-          : t("thingsToTry.seeAllCore", "See all ({{done}}/{{total}} to start)", {
+          : t("thingsToTry.seeAllCore", "See all ({{done}} of {{total}} to start)", {
               done: things.coreDoneCount,
               total: things.coreTotal,
             })

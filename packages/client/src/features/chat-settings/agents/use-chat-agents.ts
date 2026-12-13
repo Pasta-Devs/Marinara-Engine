@@ -144,6 +144,8 @@ export type AvailableAgent = {
   builtIn: boolean;
   runtimeDisabled?: boolean;
   execution?: "pipeline" | "feature" | "host";
+  /** The installed package an official agent came from, for its Agents page section. */
+  packageId?: string;
 };
 
 type AgentAddPreview = {

@@ -16,6 +16,7 @@ import { api, ApiError, getPrivilegedActionErrorMessage } from "../../../lib/api
 import { isPersistentProfessorMariContext } from "../../../lib/professor-mari-presentation";
 import { type MariComposerReference, type MariPermissionsMode } from "@marinara-engine/shared";
 import { NARROW_PHONE_QUERY, useMatchMedia } from "../../../hooks/use-match-media";
+import { connectionErrorCause } from "../../../lib/connection-error-cause";
 
 export const PROFESSOR_MARI_DRAFT_KEY = "__home_professor_mari__";
 export const PROFESSOR_MARI_ERROR_TOAST_DURATION_MS = 120_000;
@@ -158,6 +159,8 @@ export type ProfessorMariConnectionOption = {
   model?: string | null;
   provider?: string;
   isDefault?: boolean;
+  /** `/connections` sends the flags as "true"/"false". */
+  defaultForAgents?: boolean | string | null;
 };
 
 export type ProfessorMariChatSummary = Chat & {
@@ -498,7 +501,7 @@ export type ProfessorMariRecovery = {
   context: ProfessorMariAskContext | null;
   /** What the message linked with `@`; a retry links it again. */
   references?: MariComposerReference[];
-  kind: "provider" | "tool" | "context" | "general";
+  kind: "provider" | "tool" | "toolCalls" | "context" | "general";
   /** What the provider or server said, shown under the error. */
   detail?: string;
   /** The optimistic bubble of the failed message, replaced when you retry. */
@@ -510,7 +513,7 @@ export type ProfessorMariRecovery = {
 };
 
 export function classifyProfessorMariFailure(error: unknown): ProfessorMariRecovery["kind"] {
-  const kinds = new Set<ProfessorMariRecovery["kind"]>(["provider", "tool", "context", "general"]);
+  const kinds = new Set<ProfessorMariRecovery["kind"]>(["provider", "tool", "toolCalls", "context", "general"]);
   const explicitKind = (value: unknown) => {
     if (!value || typeof value !== "object" || Array.isArray(value)) return null;
     const kind = (value as Record<string, unknown>).kind;
@@ -521,6 +524,9 @@ export function classifyProfessorMariFailure(error: unknown): ProfessorMariRecov
   const structuredKind = explicitKind(error) ?? (error instanceof ApiError ? explicitKind(error.payload) : null);
   if (structuredKind) return structuredKind;
   const message = getPrivilegedActionErrorMessage(error, "").toLowerCase();
+  // The model or its server turns down tool calls (tool_choice): her tools never ran, so "one of her tools could not
+  // run" sent people looking at the wrong thing (QC panel 8 V-69).
+  if (connectionErrorCause(message) === "toolCalls") return "toolCalls";
   // The provider refused the request (quota, billing, key, rate limit): checked first, since its words ("tokens per
   // minute", "limit") would otherwise read as a context problem.
   if (

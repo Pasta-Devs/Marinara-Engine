@@ -3012,7 +3012,13 @@ export function AgentEditor() {
               setLocalName(next);
               markDirty();
             }}
-            meta={builtIn ? "Built-in agent" : "Custom agent"}
+            meta={localizeUi(
+              !builtIn
+                ? "ui.overhaul.text.customAgent"
+                : capabilityCatalog.data?.provenance?.kind === "custom"
+                  ? "ui.overhaul.text.downloadedAgent"
+                  : "ui.overhaul.text.officialAgent",
+            )}
             save={{ dirty: dirty || isNewCustomAgent, saving: isPending, error: !!saveError, onSave: handleSave }}
             actions={
               <>

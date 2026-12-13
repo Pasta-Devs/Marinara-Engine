@@ -2153,6 +2153,15 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   overscroll-behavior: contain;
 }
 
+.mari-run-error__details {
+  padding-left: 1.2rem;
+  overflow-wrap: anywhere;
+}
+[dir="rtl"] .mari-run-error__details {
+  padding-left: 0;
+  padding-right: 1.2rem;
+}
+
 .mari-run-error__label {
   color: color-mix(in srgb, var(--destructive) 80%, var(--foreground));
 }

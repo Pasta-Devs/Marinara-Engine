@@ -1020,7 +1020,7 @@ export function OvConnectionsViewer({ children }: { children: ReactNode }) {
   return (
     <OvViewer
       title={localize("Connections")}
-      meta={`${accountCount} ${localize(accountCount === 1 ? "account" : "accounts")} · ${modelCount} ${localize(modelCount === 1 ? "model" : "models")}`}
+      meta={`${accountCount} ${localize(accountCount === 1 ? "connection" : "connections")} · ${modelCount} ${localize(modelCount === 1 ? "model" : "models")}`}
       parkedField="connectionDetailId"
       tools={[
         { label: localize("Import"), icon: Download, onClick: () => openModal("import-connection", { inline: true }) },

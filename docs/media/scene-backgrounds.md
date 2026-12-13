@@ -29,7 +29,7 @@ If it did not work: "Choose an image generation connection for the Illustrator a
 
 With this on, Illustrator paints a background when the story reaches a place that has none, saves it to your library and shows it.
 
-1. Add **Illustrator** to the chat: **Chat settings → Agents**, turn on **Enable agents**, then add **Illustrator** from **Misc Agents**.
+1. Add **Illustrator** to the chat: **Chat settings → Agents**, turn on **Enable agents**, then add **Illustrator** from **Pictures & sound**.
 2. On the **Illustrator** card, turn on **Generate scene backgrounds**.
 
 Illustrator looks at the scene on its **Image Run Interval** (every 5 messages unless you change it). To have it check every reply instead, use [Decision model checks](#check-every-reply-with-a-decision-model). In Game Mode, the **Game Illustrator** switch covers backgrounds too.
