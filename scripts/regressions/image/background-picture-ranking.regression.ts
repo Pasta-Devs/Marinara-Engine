@@ -2,7 +2,17 @@
 // as it is now counts, so a background replaced under the same name waits for its new vector instead of being ranked
 // by the old picture, and a background removed meanwhile drops out.
 import assert from "node:assert/strict";
-import { lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  unlinkSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,8 +20,12 @@ import { runNamedCases } from "../fixtures/named-cases.js";
 
 const directory = mkdtempSync(join(tmpdir(), "marinara-background-ranking-"));
 Object.assign(process.env, { DATA_DIR: directory, MARINARA_ENV_FILE: join(directory, ".env"), LOG_LEVEL: "silent" });
-const { rankLibraryBackgroundsByPicture, settleBackgroundPictureRanking } =
-  await import("../../../packages/server/src/services/generation/background-picture-ranking.js");
+const {
+  forgetBackgroundPictures,
+  moveBackgroundPictures,
+  rankLibraryBackgroundsByPicture,
+  settleBackgroundPictureRanking,
+} = await import("../../../packages/server/src/services/generation/background-picture-ranking.js");
 
 // sharp is optional for the server; without it pictures are left alone and this file has nothing to check.
 const sharp = await (async () => {
@@ -268,6 +282,54 @@ try {
         delays.read();
         assert.equal(delays.state("too-large", 1), "waiting", "a file that could not be prepared keeps its wait");
         assert.equal(delays.state("turned-down", 1), "fresh", "a picture the provider turned down is tried again");
+      },
+    },
+    {
+      name: "a deleted background's vector goes right away, a renamed one's moves with it",
+      run: async () => {
+        if (!sharp) return;
+        const vectorsFile = join(backgrounds, ".picture-vectors.json");
+        const kept = () =>
+          Object.keys((JSON.parse(readFileSync(vectorsFile, "utf-8")) as { vectors: object }).vectors).sort();
+        writeFileSync(join(backgrounds, "cleanup-keep.png"), await png(200, 200, 20));
+        writeFileSync(join(backgrounds, "cleanup-gone.png"), await png(20, 200, 200));
+        let reads = 0;
+        const fixture = {
+          spaceId: "fixture:cleanup",
+          label: "Fixture",
+          async embed(texts: string[]) {
+            return texts.map(() => [1, 0]);
+          },
+          async embedPictures(documents: Array<{ picture: string }>) {
+            reads += documents.length;
+            return documents.map(() => [0, 1]);
+          },
+        };
+        const pair = [{ filename: "cleanup-keep.png" }, { filename: "cleanup-gone.png" }];
+        await rankLibraryBackgroundsByPicture(null as never, "a place", pair, 2, undefined, fixture);
+        await settleBackgroundPictureRanking();
+        assert.ok(kept().includes("cleanup-keep.png") && kept().includes("cleanup-gone.png"), "both read");
+
+        renameSync(join(backgrounds, "cleanup-keep.png"), join(backgrounds, "cleanup-renamed.png"));
+        await moveBackgroundPictures([["cleanup-keep.png", "cleanup-renamed.png"]]);
+        unlinkSync(join(backgrounds, "cleanup-gone.png"));
+        await forgetBackgroundPictures(["cleanup-gone.png"]);
+        assert.equal(kept().includes("cleanup-gone.png"), false, "the deleted picture's vector is gone from the file");
+        assert.equal(kept().includes("cleanup-keep.png"), false, "the old name is gone");
+        assert.ok(kept().includes("cleanup-renamed.png"), "the vector moved to the new name");
+
+        const before = reads;
+        const ranked = await rankLibraryBackgroundsByPicture(
+          null as never,
+          "a place",
+          [{ filename: "cleanup-renamed.png" }],
+          1,
+          undefined,
+          fixture,
+        );
+        await settleBackgroundPictureRanking();
+        assert.equal(reads, before, "the renamed picture is not read again");
+        assert.deepEqual(ranked, ["cleanup-renamed.png"], "and is ranked right away");
       },
     },
   ]);

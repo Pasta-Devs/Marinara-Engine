@@ -44,6 +44,60 @@ function load(space: string): Kept {
   return (kept = { space, vectors: {} });
 }
 
+/**
+ * Change the kept vectors right away, in memory and in the file, instead of waiting for the next reading pass: a
+ * deleted picture leaves nothing behind, and a renamed one keeps its vector (renaming keeps its size and time).
+ */
+async function editKeptVectors(edit: (vectors: Kept["vectors"]) => boolean): Promise<void> {
+  const inMemory = kept ? edit(kept.vectors) : false;
+  let onDisk: Partial<Kept> | null = null;
+  try {
+    if (lstatSync(VECTORS_FILE, { throwIfNoEntry: false })?.isFile()) {
+      onDisk = JSON.parse(readFileSync(VECTORS_FILE, "utf-8")) as Partial<Kept>;
+    }
+  } catch {
+    onDisk = null;
+  }
+  if (!onDisk?.vectors || typeof onDisk.vectors !== "object") return;
+  if (kept && onDisk.space === kept.space) {
+    // The file holds this space: write what is in memory, which also has any vectors not written yet.
+    if (!inMemory && !edit(onDisk.vectors)) return;
+    await writeFileAtomic(VECTORS_FILE, JSON.stringify(kept));
+    unsaved = false;
+  } else if (edit(onDisk.vectors)) {
+    await writeFileAtomic(VECTORS_FILE, JSON.stringify(onDisk));
+  }
+}
+
+/** Drop the picture vectors of deleted backgrounds. */
+export async function forgetBackgroundPictures(filenames: readonly string[]): Promise<void> {
+  await editKeptVectors((vectors) => {
+    let changed = false;
+    for (const filename of filenames) {
+      if (filename in vectors) {
+        delete vectors[filename];
+        changed = true;
+      }
+    }
+    return changed;
+  }).catch((error: unknown) => logger.warn(error, "[background-pictures] Could not drop deleted pictures' vectors"));
+}
+
+/** Keep a renamed background's picture vector under its new name. */
+export async function moveBackgroundPictures(renamed: ReadonlyArray<readonly [string, string]>): Promise<void> {
+  await editKeptVectors((vectors) => {
+    let changed = false;
+    for (const [from, to] of renamed) {
+      const vector = vectors[from];
+      if (!vector) continue;
+      delete vectors[from];
+      vectors[to] = vector;
+      changed = true;
+    }
+    return changed;
+  }).catch((error: unknown) => logger.warn(error, "[background-pictures] Could not move renamed pictures' vectors"));
+}
+
 function backgroundFile(filename: string): { path: string; stamp: string } | null {
   try {
     const path = realPathInAppFolder(BACKGROUNDS_DIR, join(BACKGROUNDS_DIR, filename));
