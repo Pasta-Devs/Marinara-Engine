@@ -65,7 +65,7 @@ Escribe entre comillas los nombres que contienen espacios. Las formas anteriores
 | Comando | Qué hace |
 | --- | --- |
 | `/guided` | Guía la siguiente respuesta. También `/narrator`, `/narrate`, `/nar`. Formato: `/guided [direction]`. |
-| `/as` | Publica un mensaje como un personaje, o pide a ese personaje que responda. Los archivos adjuntos en el cuadro van con el mensaje del personaje. También `/respond`. Formato: `/as [name] [message (optional)]`. |
+| `/as` | Publica un mensaje como un personaje, o pide a ese personaje que responda. Los archivos adjuntos en el cuadro de mensaje van con el mensaje del personaje. También `/respond`. Formato: `/as [name] [message (optional)]`. |
 | `/emote` | Enumera o cambia una expresión del sprite. También `/emotion`, `/sprite`. Formato: `/emote [expression]`. |
 | `/roll` | Tira dados y publica el resultado. También `/r`, `/dice`. Formato: `/roll [dice (optional)]`. |
 | `/random` | Pide al modelo que añada un evento sorpresa. También `/rand`, `/event`. |
@@ -91,7 +91,7 @@ La mayoría funcionan mejor en Roleplay. `/scene` se ejecuta desde una Conversat
 
 ### Publicar como un personaje
 
-Omite el mensaje para que el modelo escriba la siguiente respuesta de ese personaje. Los archivos adjuntos en el cuadro se publican con el mensaje del personaje, como si ese personaje los hubiera enviado. Con archivos y sin mensaje, los archivos se publican solos. Si elegiste un mensaje al que responder, el mensaje del personaje le responde.
+Omite el mensaje para que el modelo escriba la siguiente respuesta de ese personaje. Los archivos adjuntos en el cuadro de mensaje se publican con el mensaje del personaje, como si ese personaje los hubiera enviado. Con archivos y sin mensaje, los archivos se publican solos. Si elegiste un mensaje al que responder, el mensaje del personaje le responde.
 
 ```text
 /as Dottore "The experiment begins."
