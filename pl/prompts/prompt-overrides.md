@@ -10,16 +10,12 @@ Zanim zaczniesz: Prompt Overrides mają znaczenie tylko dla funkcji, które gene
 
 ## Gdzie znaleźć edytory
 
-1. Otwórz panel **Settings** (Ustawienia).
-2. Kliknij zakładkę **Generations** (generowanie).
-3. Przewiń do sekcji **Prompt Overrides** ("Reusable image and video prompt templates").
-
-Są tam dwa edytory. Kliknij tytuł, żeby go rozwinąć.
+Otwórz **Settings → Images & Video → Prompt Overrides** (ustawienia, obrazy i wideo, nadpisania promptów). Kliknij tytuł edytora, żeby go rozwinąć.
 
 | Edytor | Obsługiwane szablony |
 | --- | --- |
-| **Video Generation Prompt Overrides** | Wideo ze scen w trybie Game Mode i w galerii, wiadomości wideo w trybie Conversation, klipy postaci z rozmów w trybie Conversation, animowane portrety z wyrazem twarzy. |
-| **Image Generation Prompt Overrides** | Selfie z trybu Conversation, portrety postaci NPC w trybie Game Mode, grafiki scen, prompty do storyboardów, szablon **Noodle Post Image** i inne generatory obrazów. |
+| **Video prompt templates** (szablony promptów wideo) | Wideo ze scen w trybie Game Mode i w galerii, wiadomości wideo w trybie Conversation, klipy postaci z rozmów w trybie Conversation, animowane portrety z wyrazem twarzy. |
+| **Image prompt templates** (szablony promptów obrazów) | Selfie z trybu Conversation, portrety postaci NPC w trybie Game Mode, grafiki scen, prompty do storyboardów, szablon **Noodle Post Image**, obrazy z przycisków **Generate with AI** (wygeneruj z AI) w edytorach i inne generatory obrazów. |
 
 ## Edytowanie szablonu
 
@@ -47,6 +43,25 @@ Wyłącz przełącznik **Apply this override** (stosowanie tego nadpisania) pod 
 ## Powrót do wbudowanego szablonu
 
 Kliknij przycisk **Reset to Default** (przywrócenie domyślnego). Jeśli zapisano nadpisanie, Marinara poprosi o potwierdzenie. Kafelek stanu wraca do **Default**.
+
+## Szablony dla przycisków Generate with AI w edytorach
+
+Każdy z przycisków **Generate with AI** w edytorach postaci, persony, garderoby, sprite'ów i lorebooków korzysta z jednego szablonu z edytora **Image prompt templates**:
+
+| Przycisk | Szablon |
+| --- | --- |
+| Avatar → **Generate with AI** | **Character Avatar Portrait** |
+| **Wardrobe** (garderoba) → **Images** (obrazy) elementu → **Generate with AI** | **Wardrobe Outfit Picture** |
+| **Character Sheet** (arkusz postaci) → **Generate with AI** albo **Gallery** (galeria) → **Generate with AI** → **Character sheet** | **Character Reference Sheet** |
+| **Gallery** → **Generate with AI** → **Background** (tło) | **Character Gallery Background** |
+| **Gallery** → **Generate with AI** → **Sticker sheet** (arkusz naklejek) | **Character Sticker Sheet** |
+| **Gallery** → **Generate with AI** → **Emoji sheet** (arkusz emoji) | **Character Emoji Sheet** |
+| Edytor lorebooka → okładka → **Generate with AI** | **Lorebook Cover** |
+| **Sprites** (sprite'y) → **Full-body** (całe sylwetki) → **Generate Sprites** | **Full-Body Sprite Framing**, dodawany po szablonie sprite'a całej sylwetki |
+
+Szablony **Character Avatar Portrait** i **Wardrobe Outfit Picture** to prompt obrazu, do którego dodawane są tagi twojego profilu stylu. `${appearance}` to wygląd z okna **Generate with AI**. W przypadku elementu garderoby jest to postać ubrana w ten element. Wygląd jest wysyłany tylko tam, gdzie twój szablon zawiera `${appearance}`. Wbudowany tekst zależy od ustawienia **Prompt grammar** twojego profilu stylu obrazów. Dla **Natural language** lub **Hybrid** oraz dla profilu stylu **Off** (wyłączone) jest to zdanie. Dla **Tags** lub **Danbooru tags** są to tagi. Gdy profil ma już własne tagi awatara, wbudowany tekst awatara to wyłącznie `${appearance}`. Zapisany szablon jest wysyłany tak, jak go zapisano, niezależnie od gramatyki. Tagi, które profil stylu i tak dodaje, na przykład `upper body`, nie są wysyłane dwa razy. Zobacz [Profile stylu obrazów](../media/style-profiles.md).
+
+Szablon **Full-Body Sprite Framing** można zapisać jako pusty. Puste kadrowanie nie dodaje niczego po prompcie sprite'a. Negatywne tagi dla całej sylwetki, takie jak `cropped legs`, zostają.
 
 ## Powiązane przewodniki
 

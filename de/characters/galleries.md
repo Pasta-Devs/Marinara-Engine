@@ -31,7 +31,7 @@ Unterstützt werden MP4, WebM und MOV. Die neuesten Videos stehen oben. Welche S
 
 ## Bilder mit KI erstellen
 
-Über **Mit KI erstellen** in der Galerie erstellst du über deine Verbindung zur Bildgenerierung neue Bilder für diesen Charakter oder diese Persona. Wähl unter **Typ**, was du erstellen möchtest:
+Über **Mit KI generieren** in der Galerie erstellst du über deine Verbindung zur Bildgenerierung neue Bilder für diesen Charakter oder diese Persona. Wähl unter **Typ**, was du erstellen möchtest:
 
 | Typ                | Was du bekommst                                                                                                                             |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -42,7 +42,7 @@ Unterstützt werden MP4, WebM und MOV. Die neuesten Videos stehen oben. Welche S
 
 Bevor du anfängst: Füge eine Verbindung zur Bildgenerierung hinzu.
 
-1. Öffne **Bilder → Galerie** und klick auf **Mit KI erstellen**.
+1. Öffne **Bilder → Galerie** und klick auf **Mit KI generieren**.
 2. Wähle einen **Typ** und bearbeite den Prompt, wenn du ein anderes Aussehen oder einen anderen Ort möchtest.
 3. Gib für einen Sticker- oder Emoji-Bogen die Namen unter **Stickers to draw** oder **Emoji to draw** ein, durch Kommas getrennt. Auf einen Bogen passen bis zu 16.
 4. Klick auf **Generieren**.

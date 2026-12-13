@@ -31,7 +31,7 @@ Os tipos compatíveis são MP4, WebM e MOV. Os vídeos mais recentes aparecem pr
 
 ## Criar imagens com IA
 
-**Criar com IA** na Galeria cria novas imagens para este personagem ou esta persona com a sua conexão de geração de imagens. Escolha o que criar em **Tipo**:
+**Gerar com IA** na Galeria cria novas imagens para este personagem ou esta persona com a sua conexão de geração de imagens. Escolha o que criar em **Tipo**:
 
 | Tipo                                  | O que você recebe                                                                                                               |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -42,7 +42,7 @@ Os tipos compatíveis são MP4, WebM e MOV. Os vídeos mais recentes aparecem pr
 
 Antes de começar: adicione uma conexão de geração de imagens.
 
-1. Abra **Imagens → Galeria** e clique em **Criar com IA**.
+1. Abra **Imagens → Galeria** e clique em **Gerar com IA**.
 2. Escolha um **Tipo** e edite o prompt se quiser uma aparência ou um lugar diferente.
 3. Para uma folha de stickers ou emojis, liste os nomes em **Stickers to draw** (stickers para desenhar) ou **Emoji to draw** (emojis para desenhar), separados por vírgulas. Cabem até 16 em uma folha.
 4. Clique em **Gerar**.

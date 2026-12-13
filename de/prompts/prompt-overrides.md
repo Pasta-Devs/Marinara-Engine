@@ -10,16 +10,12 @@ Bevor du anfängst: Prompt Overrides spielen nur für Funktionen eine Rolle, die
 
 ## Die Editoren finden
 
-1. Öffne **Settings** (Einstellungen).
-2. Klick auf den Tab **Generations**.
-3. Scroll zum Bereich **Prompt Overrides** (Prompt-Überschreibungen), der als „Reusable image and video prompt templates“ beschrieben ist.
-
-Dort gibt es zwei Editoren. Klick auf einen Titel, um ihn aufzuklappen.
+Öffne **Settings → Images & Video → Prompt Overrides** (Einstellungen → Bilder und Video → Prompt-Überschreibungen). Klick auf einen Editortitel, um ihn aufzuklappen.
 
 | Editor | Vorlagen, die er abdeckt |
 | --- | --- |
-| **Video Generation Prompt Overrides** | Szenenvideos in Game und Galerie, Videonachrichten in Conversation, Charakter-Clips in Conversation-Anrufen, animierte Ausdrucksporträts. |
-| **Image Generation Prompt Overrides** | Selfies in Conversation, NPC-Porträts im Game Mode, Szenenkunst, Storyboard-Prompts, die Vorlage **Noodle Post Image** und weitere Bild-Builder. |
+| **Video prompt templates** (Video-Prompt-Vorlagen) | Szenenvideos in Game und Galerie, Videonachrichten in Conversation, Charakter-Clips in Conversation-Anrufen, animierte Ausdrucksporträts. |
+| **Image prompt templates** (Bild-Prompt-Vorlagen) | Selfies in Conversation, NPC-Porträts im Game Mode, Szenenkunst, Storyboard-Prompts, die Vorlage **Noodle Post Image**, die Bilder der Schaltflächen **Generate with AI** (Mit KI generieren) in den Editoren und weitere Bild-Builder. |
 
 ## Eine Vorlage bearbeiten
 
@@ -47,6 +43,25 @@ Schalte **Apply this override** (diese Überschreibung anwenden) unter der Vorsc
 ## Zurück zur eingebauten Vorlage
 
 Klick auf **Reset to Default** (auf Standard zurücksetzen). Ist eine Überschreibung gespeichert, bittet Marinara dich um Bestätigung. Die Plakette steht danach wieder auf **Default**.
+
+## Vorlagen für die Schaltflächen „Generate with AI“ der Editoren
+
+Die Schaltflächen **Generate with AI** in den Editoren für Charaktere, Personas, Garderobe, Sprites und Lorebooks nutzen jeweils eine Vorlage unter **Image prompt templates**:
+
+| Schaltfläche | Vorlage |
+| --- | --- |
+| Avatar → **Generate with AI** | **Character Avatar Portrait** |
+| **Wardrobe** (Garderobe) → **Images** (Bilder) eines Garderobenteils → **Generate with AI** | **Wardrobe Outfit Picture** |
+| **Character Sheet** (Charakterbogen) → **Generate with AI**, oder **Gallery** (Galerie) → **Generate with AI** → **Character sheet** | **Character Reference Sheet** |
+| **Gallery** → **Generate with AI** → **Background** (Hintergrund) | **Character Gallery Background** |
+| **Gallery** → **Generate with AI** → **Sticker sheet** (Sticker-Bogen) | **Character Sticker Sheet** |
+| **Gallery** → **Generate with AI** → **Emoji sheet** (Emoji-Bogen) | **Character Emoji Sheet** |
+| Lorebook-Editor → Titelbild → **Generate with AI** | **Lorebook Cover** |
+| **Sprites** → **Full-body** (Ganzkörper) → **Generate Sprites** | **Full-Body Sprite Framing**, hinter der Vorlage für Ganzkörper-Sprites eingefügt |
+
+**Character Avatar Portrait** und **Wardrobe Outfit Picture** sind der Bild-Prompt, an den die Tags deines Stilprofils angehängt werden. `${appearance}` ist das Erscheinungsbild aus dem Dialog **Generate with AI**. Bei einem Garderobenteil ist das der Charakter, der das Teil trägt. Das Erscheinungsbild wird nur dort gesendet, wo deine Vorlage `${appearance}` enthält. Der eingebaute Text hängt von der **Prompt grammar** (Prompt-Grammatik) deines Bild-Stilprofils ab. Bei **Natural language** oder **Hybrid** und beim Stilprofil **Off** (aus) ist es ein Satz. Bei **Tags** oder **Danbooru tags** sind es Tags. Hat das Profil schon eigene Avatar-Tags, besteht der eingebaute Avatar-Text dort nur aus `${appearance}`. Eine Vorlage, die du speicherst, wird so gesendet, wie du sie geschrieben hast, egal bei welcher Grammatik. Tags, die dein Stilprofil ohnehin hinzufügt, etwa `upper body`, werden nicht doppelt gesendet. Siehe [Bild-Stilprofile](../media/style-profiles.md).
+
+**Full-Body Sprite Framing** kann leer gespeichert werden. Ein leerer Ausschnitt fügt nach dem Sprite-Prompt nichts hinzu. Die negativen Tags für Ganzkörper, etwa `cropped legs`, bleiben erhalten.
 
 ## Verwandte Anleitungen
 

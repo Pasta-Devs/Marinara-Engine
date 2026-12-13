@@ -31,7 +31,7 @@ Les formats pris en charge sont MP4, WebM et MOV. Les vidéos les plus récentes
 
 ## Créer des images avec l'IA
 
-Le bouton **Créer avec l'IA** de la galerie crée de nouvelles images pour ce personnage ou ce persona avec ta connexion de génération d'images. Choisis ce que tu veux créer dans **Type** :
+Le bouton **Générer avec l'IA** de la galerie crée de nouvelles images pour ce personnage ou ce persona avec ta connexion de génération d'images. Choisis ce que tu veux créer dans **Type** :
 
 | Type                                    | Ce que tu obtiens                                                                                                                                |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -42,7 +42,7 @@ Le bouton **Créer avec l'IA** de la galerie crée de nouvelles images pour ce p
 
 Avant de commencer : ajoute une connexion de génération d'images.
 
-1. Ouvre **Images → Galerie** et clique sur **Créer avec l'IA**.
+1. Ouvre **Images → Galerie** et clique sur **Générer avec l'IA**.
 2. Choisis un **Type** et modifie le prompt si tu veux une autre apparence ou un autre lieu.
 3. Pour une planche de stickers ou d'emojis, indique les noms dans **Stickers to draw** (stickers à dessiner) ou **Emoji to draw** (emojis à dessiner), séparés par des virgules. Une planche peut en contenir jusqu'à 16.
 4. Clique sur **Générer**.

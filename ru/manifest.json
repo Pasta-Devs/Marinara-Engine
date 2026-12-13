@@ -129,8 +129,8 @@
     },
     {
       "path": "characters/galleries.md",
-      "sha256": "370fccde191a16f13b8266b1841e48d7fa6fe80245a42e866a967090ba171aca",
-      "bytes": 22870
+      "sha256": "33087391323c1cc272d9825b10f21eab02cb22f9374f00b02562860ee1c9ff6f",
+      "bytes": 22894
     },
     {
       "path": "characters/import-export.md",
@@ -719,8 +719,8 @@
     },
     {
       "path": "prompts/prompt-overrides.md",
-      "sha256": "54eeecf8ce0b8c96e61610d944281a107677a6c6e1913a9bd8d376ce952978b5",
-      "bytes": 5876
+      "sha256": "79e4777473c28e01a7ee516ef74af5cffc33bc2a4cdee9c206134361898a11bc",
+      "bytes": 9262
     },
     {
       "path": "roleplay/backgrounds.md",

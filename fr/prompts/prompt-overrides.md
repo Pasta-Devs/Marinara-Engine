@@ -10,16 +10,12 @@ Avant de commencer : les Prompt Overrides ne comptent que pour les fonctionnalit
 
 ## Trouver les éditeurs
 
-1. Ouvre **Settings** (Paramètres).
-2. Clique sur l'onglet **Generations** (générations).
-3. Descends jusqu'à **Prompt Overrides** ("Reusable image and video prompt templates").
-
-Deux éditeurs s'y trouvent. Clique sur un titre pour le déplier.
+Ouvre **Settings → Images & Video → Prompt Overrides** (Paramètres → Images et vidéo → Remplacements de prompt). Clique sur le titre d'un éditeur pour le déplier.
 
 | Éditeur | Gabarits concernés |
 | --- | --- |
-| **Video Generation Prompt Overrides** | Vidéos de scène de Game Mode et de la galerie, messages vidéo en mode Conversation, clips de personnage des appels en mode Conversation, portraits d'expression animés. |
-| **Image Generation Prompt Overrides** | Selfies en mode Conversation, portraits de PNJ (personnages non-joueurs) de Game Mode, illustrations de scène, prompts de storyboard, le gabarit **Noodle Post Image**, et d'autres générateurs d'images. |
+| **Video prompt templates** (gabarits de prompt vidéo) | Vidéos de scène de Game Mode et de la galerie, messages vidéo en mode Conversation, clips de personnage des appels en mode Conversation, portraits d'expression animés. |
+| **Image prompt templates** (gabarits de prompt d'image) | Selfies en mode Conversation, portraits de PNJ (personnages non-joueurs) de Game Mode, illustrations de scène, prompts de storyboard, le gabarit **Noodle Post Image**, les images des boutons **Generate with AI** (générer avec l'IA) des éditeurs, et d'autres générateurs d'images. |
 
 ## Modifier un gabarit
 
@@ -47,6 +43,25 @@ Désactive **Apply this override** (appliquer ce remplacement), sous l'aperçu. 
 ## Revenir au gabarit intégré
 
 Clique sur **Reset to Default** (rétablir la valeur par défaut). Si un remplacement est enregistré, Marinara te demande de confirmer. La pastille revient à **Default**.
+
+## Gabarits des boutons Generate with AI des éditeurs
+
+Les boutons **Generate with AI** des éditeurs de personnage, de persona, de garde-robe, de sprites et de lorebook utilisent chacun un gabarit de l'éditeur **Image prompt templates** :
+
+| Bouton | Gabarit |
+| --- | --- |
+| Avatar → **Generate with AI** | **Character Avatar Portrait** |
+| **Wardrobe** (garde-robe) → **Images** (images) d'un élément → **Generate with AI** | **Wardrobe Outfit Picture** |
+| **Character Sheet** (fiche de référence) → **Generate with AI**, ou **Gallery** (galerie) → **Generate with AI** → **Character sheet** | **Character Reference Sheet** |
+| **Gallery** → **Generate with AI** → **Background** (arrière-plan) | **Character Gallery Background** |
+| **Gallery** → **Generate with AI** → **Sticker sheet** (planche de stickers) | **Character Sticker Sheet** |
+| **Gallery** → **Generate with AI** → **Emoji sheet** (planche d'emojis) | **Character Emoji Sheet** |
+| Éditeur de lorebook → couverture → **Generate with AI** | **Lorebook Cover** |
+| **Sprites** → **Full-body** (corps entier) → **Generate Sprites** | **Full-Body Sprite Framing**, ajouté après le gabarit du sprite de corps entier |
+
+**Character Avatar Portrait** et **Wardrobe Outfit Picture** sont le prompt d'image auquel s'ajoutent les tags de ton profil de style. `${appearance}` est l'apparence saisie dans la fenêtre **Generate with AI**. Pour un élément de garde-robe, c'est le personnage qui porte cet élément. L'apparence n'est envoyée que là où ton gabarit contient `${appearance}`. Le texte intégré dépend de la **Prompt grammar** (grammaire du prompt) de ton profil de style d'image. Avec **Natural language** ou **Hybrid**, et avec le profil de style **Off** (désactivé), c'est une phrase. Avec **Tags** ou **Danbooru tags**, ce sont des tags. Quand le profil a déjà ses propres tags d'avatar, le texte d'avatar intégré se réduit à `${appearance}`. Un gabarit que tu enregistres est envoyé tel que tu l'as écrit, quelle que soit la grammaire. Les tags que ton profil de style ajoute déjà, comme `upper body`, ne sont pas envoyés deux fois. Voir [Profils de style d'image](../media/style-profiles.md).
+
+**Full-Body Sprite Framing** peut être enregistré vide. Un cadrage vide n'ajoute rien après le prompt du sprite. Les tags négatifs de corps entier, comme `cropped legs`, restent.
 
 ## Guides associés
 
