@@ -976,6 +976,7 @@
   "chat.input.forms.impersonatePrompt.reset": "Reset to default",
   "chat.input.forms.impersonatePrompt.text": "Prompt",
   "chat.input.forms.me": "Me",
+  "chat.input.forms.readingFiles": "Still reading the attached files",
   "chat.input.forms.remind.action": "Set reminder",
   "chat.input.forms.remind.hours": "Hours",
   "chat.input.forms.remind.hoursShort": "h",

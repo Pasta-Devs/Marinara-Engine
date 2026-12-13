@@ -89,6 +89,8 @@ interface ComposerCommandFormProps {
   impersonatePrompt?: string;
   /** A reply is still coming: the form waits for it, as a typed command does. */
   busy?: boolean;
+  /** Files attached in the box are still being read, and this form's command takes them (Speak as): it waits too. */
+  readingFiles?: boolean;
   onRun: (commandLine: string) => void;
   onClose: () => void;
   /** Where focus goes when the form closes on a computer: the message box. A phone keeps its keyboard shut. */
@@ -127,6 +129,7 @@ function ComposerCommandFormDialog({
   requiresGuideTarget = false,
   impersonatePrompt,
   busy = false,
+  readingFiles = false,
   onRun,
   onClose,
   restoreFocusRef,
@@ -173,7 +176,7 @@ function ComposerCommandFormDialog({
 
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
-    if (busy) return;
+    if (busy || readingFiles) return;
     const current = valuesRef.current;
     if (composerFormErrors(spec, current, context).length > 0) {
       setShowErrors(true);
@@ -543,7 +546,7 @@ function ComposerCommandFormDialog({
       restoreFocusRef={phone ? undefined : restoreFocusRef}
       footer={
         <>
-          <button type="submit" form={formId} disabled={busy} className={SHEET_BUTTON_PRIMARY}>
+          <button type="submit" form={formId} disabled={busy || readingFiles} className={SHEET_BUTTON_PRIMARY}>
             {t(spec.actionKey)}
           </button>
           <button type="button" onClick={onClose} className={SHEET_BUTTON_QUIET}>
@@ -555,10 +558,16 @@ function ComposerCommandFormDialog({
       <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4" data-composer-form={spec.command}>
         {fields.map(renderField)}
         <div className="space-y-1">
-          {busy && (
+          {busy ? (
             <p role="status" className="text-xs font-medium text-[var(--foreground)]">
               {t("chat.input.menu.waitForReply")}
             </p>
+          ) : (
+            readingFiles && (
+              <p role="status" className="text-xs font-medium text-[var(--foreground)]">
+                {t("chat.input.forms.readingFiles")}
+              </p>
+            )
           )}
           <p className="min-w-0 text-[0.6875rem] text-[var(--muted-foreground)] [overflow-wrap:anywhere] max-sm:text-[13px]">
             {t("chat.input.forms.sameAsTyping")}{" "}

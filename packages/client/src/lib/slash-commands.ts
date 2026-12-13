@@ -39,6 +39,11 @@ export interface SlashCommand {
   local?: boolean;
   /** Leaves the files attached in the composer where they are (`/photo` adds its picture to them). */
   keepsAttachments?: boolean;
+  /**
+   * Run from a menu form, it still takes the files attached in the box and the reply target, as typing it does
+   * (Speak as runs `/as`). Other menu rows leave the box alone.
+   */
+  takesComposerFiles?: boolean;
   /** Execute the command. Returns a string result, or null if it dispatches an action elsewhere. */
   execute: (args: string, ctx: SlashCommandContext) => Promise<SlashCommandResult>;
 }
@@ -75,10 +80,12 @@ export interface SlashCommandContext {
     content: string;
     characterId?: string | null;
     extra?: Record<string, unknown>;
+    /** Takes the composer's files and reply target, as a user message always does (`/as` posting as a character). */
+    fromComposer?: boolean;
   }) => void | Promise<void>;
   /** Prepare typed text as a normal send would store it: user-input regex, input translation and macros. */
   prepareUserMessage: (text: string) => Promise<string>;
-  /** Whether the composer had files attached, which a posted user message carries (/send). */
+  /** Whether the composer had files attached, which a posted user message carries (/send, and /as). */
   hasComposerAttachments?: boolean;
   /** Invalidate chat queries to refresh the UI */
   invalidate: () => void;
@@ -133,8 +140,9 @@ export interface SlashCommandContext {
 }
 
 /**
- * A typed command runs after the composer is cleared. The user message it posts (/send) takes the
- * composer's attachments and reply target with it, as Send does. Other messages are unchanged.
+ * A typed command runs after the composer is cleared. The user message it posts (/send), or a message marked
+ * `fromComposer` (/as), takes the composer's attachments and reply target with it, as Send does. Other messages are
+ * unchanged.
  */
 export function withComposerReplyAndAttachments(
   ctx: SlashCommandContext,
@@ -148,8 +156,8 @@ export function withComposerReplyAndAttachments(
   return {
     ...ctx,
     hasComposerAttachments: attachments.length > 0,
-    createMessage: async (data) => {
-      if (data.role !== "user") return ctx.createMessage(data);
+    createMessage: async ({ fromComposer, ...data }) => {
+      if (data.role !== "user" && !fromComposer) return ctx.createMessage(data);
       // A reply picked while the command was preparing its text stays for the next message.
       if (replyTo && useChatStore.getState().replyDrafts.get(ctx.chatId) === replyTo) {
         useChatStore.getState().setReplyDraft(ctx.chatId, null);
@@ -976,6 +984,7 @@ const COMMANDS: SlashCommand[] = [
   {
     name: "as",
     aliases: ["respond"],
+    takesComposerFiles: true,
     description: "Post a message as a character, or generate that character's next response",
     usage: "/as [name] [message (optional)]",
     async execute(args, ctx) {
@@ -996,18 +1005,19 @@ const COMMANDS: SlashCommand[] = [
         };
       }
 
-      if (message) {
+      // Files attached in the box go with the character's message; with no text they post on their own, as /send does.
+      if (message || ctx.hasComposerAttachments) {
         if (!target.id) {
           return {
             handled: true,
             feedback: `Character metadata for "${target.name}" is still loading. Try again in a moment.`,
           };
         }
-        await ctx.createMessage({ role: "assistant", characterId: target.id, content: message });
+        await ctx.createMessage({ role: "assistant", characterId: target.id, content: message, fromComposer: true });
         return { handled: true };
       }
 
-      // No explicit text: preserve the existing shortcut that asks the model to
+      // No text and no files: preserve the existing shortcut that asks the model to
       // continue as the named character.
       await ctx.generate({
         chatId: ctx.chatId,
