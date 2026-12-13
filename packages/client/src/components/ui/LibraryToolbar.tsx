@@ -19,12 +19,12 @@ import {
   FolderPlus,
   MoreHorizontal,
   Plus,
-  Search,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { librarySortOptions } from "../../lib/library-sort-options";
 import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
+import { SearchInput } from "./SearchInput";
 import { Select } from "./Select";
 
 /** Which panel's gradient the create button uses (`mari-panel-gradient--<tone>`). */
@@ -485,20 +485,14 @@ export function LibraryToolbar({
       </div>
 
       <div className="flex gap-1.5">
-        <div className="relative min-w-0 flex-1">
-          <Search
-            size="0.8125rem"
-            className="mari-chrome-field-icon pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
-          />
-          <input
-            type="text"
-            placeholder={search.placeholder}
-            aria-label={search.placeholder}
-            value={search.value}
-            onChange={(event) => search.onChange(event.target.value)}
-            className="mari-chrome-field h-10 w-full py-0 pl-8 pr-3 text-xs md:h-9"
-          />
-        </div>
+        <SearchInput
+          value={search.value}
+          onChange={search.onChange}
+          label={search.placeholder}
+          placeholder={search.placeholder}
+          size="compact"
+          className="h-10 flex-1 md:h-9"
+        />
         {sort && (
           <div className="relative" title={localizeUi("ui.panels.agentspanel.sortOrder")}>
             {/* The sort icon below stands in for the Select's own chevron, so that one is hidden. */}

@@ -5,10 +5,11 @@ import { toastError } from "../../lib/error-text";
 import { useCharacters, useDeleteCharacter } from "../../hooks/use-characters";
 import { useStartChatFromCharacter } from "../../hooks/use-start-chat-from-character";
 import { useUIStore, type ResourcePanelSort } from "../../stores/ui.store";
-import { Search, User, Bot, Trash2, ArrowUpDown } from "lucide-react";
+import { User, Bot, Trash2, ArrowUpDown } from "lucide-react";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { sortBasicPanelItems } from "../../lib/panel-sort";
 import { librarySortOptions } from "../../lib/library-sort-options";
+import { SearchInput } from "../ui/SearchInput";
 import { Select } from "../ui/Select";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -143,19 +144,14 @@ export function BotBrowserPanel() {
 
       {/* Search + Sort */}
       <div className="flex gap-1.5">
-        <div className="relative flex-1">
-          <Search
-            size="0.8125rem"
-            className="mari-chrome-field-icon pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
-          />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={localize("Search imported...")}
-            className="mari-chrome-field h-10 w-full py-0 pl-8 pr-3 text-xs md:h-9"
-          />
-        </div>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          label={localize("Search imported...")}
+          placeholder={localize("Search imported...")}
+          size="compact"
+          className="h-10 flex-1 md:h-9"
+        />
         <div className="relative">
           <Select
             value={sort}
