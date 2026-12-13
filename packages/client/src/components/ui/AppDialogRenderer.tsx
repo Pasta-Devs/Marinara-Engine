@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "./Modal";
+import { Checkbox } from "./Checkbox";
 import { dismissActiveDialog, resolveActiveDialog } from "../../lib/app-dialogs";
 import { useDialogStore } from "../../stores/dialog.store";
 import { getAvatarCropStyle } from "../../lib/utils";
@@ -21,6 +22,12 @@ export function AppDialogRenderer() {
   const dialog = useDialogStore((state) => state.dialog);
   const [promptValue, setPromptValue] = useState("");
   const promptInputRef = useRef<HTMLInputElement>(null);
+  const [optionChecked, setOptionChecked] = useState(false);
+
+  // Every new dialog starts with its option unticked.
+  useEffect(() => {
+    setOptionChecked(false);
+  }, [dialog]);
 
   useEffect(() => {
     if (dialog?.kind !== "prompt") {
@@ -120,10 +127,16 @@ export function AppDialogRenderer() {
 
         {shown.kind === "confirm" && (
           <div className="space-y-4">
+            {shown.option && (
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-[var(--foreground)] sm:min-h-7">
+                <Checkbox checked={optionChecked} onChange={(event) => setOptionChecked(event.target.checked)} />
+                <span className="min-w-0 flex-1">{shown.option.label}</span>
+              </label>
+            )}
             <div className="flex flex-row-reverse items-center justify-start gap-2 max-sm:flex-col max-sm:items-stretch">
               <button
                 type="button"
-                onClick={() => resolveActiveDialog(true)}
+                onClick={() => resolveActiveDialog(shown.option ? { option: optionChecked } : true)}
                 className={`rounded-lg px-3 py-2 max-sm:py-3 text-sm font-medium transition-colors ${confirmToneClass} ${chatControlClass}`}
               >
                 {shown.confirmLabel ?? "Confirm"}

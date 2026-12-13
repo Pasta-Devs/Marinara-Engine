@@ -8,8 +8,9 @@ import { chatPresetKeys } from "../lib/chat-keys";
 import { captureChatMetadataVersion, chatKeys, guardServerChatSnapshot, syncCachedChat } from "./use-chats";
 import type { Chat, ChatMode, ChatPreset, ChatPresetSettings } from "@marinara-engine/shared";
 
-export function useChatPresets(mode?: ChatMode | null) {
+export function useChatPresets(mode?: ChatMode | null, options?: { enabled?: boolean }) {
   return useQuery({
+    enabled: options?.enabled ?? true,
     queryKey: chatPresetKeys.list(mode ?? null),
     queryFn: () => api.get<ChatPreset[]>(mode ? `/chat-presets?mode=${encodeURIComponent(mode)}` : "/chat-presets"),
     staleTime: 60_000,
