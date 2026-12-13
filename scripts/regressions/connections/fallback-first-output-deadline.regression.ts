@@ -100,6 +100,54 @@ class QueuedSilentProvider extends BaseLLMProvider {
   }
 }
 
+/** Ignores its signal and sends its text and reasoning after the deadline has passed. */
+class LateCallbackProvider extends BaseLLMProvider {
+  constructor() {
+    super("", "");
+  }
+  async *chat(_messages: ChatMessage[], options: ChatOptions): AsyncGenerator<string, void, unknown> {
+    await new Promise((resolve) => setTimeout(resolve, 11_000));
+    await options.onToken?.("late primary text");
+    options.onThinking?.("late primary reasoning");
+  }
+  override async chatComplete(_messages: ChatMessage[], options: ChatOptions): Promise<ChatCompletionResult> {
+    await new Promise((resolve) => setTimeout(resolve, 11_000));
+    await options.onToken?.("late primary text");
+    options.onThinking?.("late primary reasoning");
+    return { content: "late primary text", toolCalls: [], finishReason: "stop" } as unknown as ChatCompletionResult;
+  }
+}
+
+/** Once the primary is given up on, nothing it sends later reaches the caller. */
+const runLate = async (kind: "chat" | "chatComplete") => {
+  const controller = new AbortController();
+  const heard: string[] = [];
+  const provider = withConnectionFallbackProvider({
+    primary: new LateCallbackProvider(),
+    primaryConnectionId: "primary",
+    primaryConnectionName: "Primary",
+    fallbackConnection: backup,
+    fallbackBaseUrl: backup.baseUrl,
+    category: "feature",
+    onFallback: async () => {
+      controller.abort();
+    },
+  });
+  const messages: ChatMessage[] = [{ role: "user", content: "Hi" }];
+  const options: ChatOptions = {
+    model: "m",
+    signal: controller.signal,
+    onToken: (chunk) => void heard.push(chunk),
+    onThinking: (chunk) => void heard.push(chunk),
+  };
+  await assert.rejects(async () => {
+    if (kind === "chatComplete") await provider.chatComplete(messages, options);
+    else for await (const _chunk of provider.chat(messages, options)) heard.push("yielded");
+  });
+  await new Promise((resolve) => setTimeout(resolve, 1_500));
+  assert.deepEqual(heard, [], `${kind}: nothing from the primary reaches the caller after the fallback took over`);
+};
+
 /** A primary that waits its account's turn past the deadline (another request holds the only slot), then answers. */
 class QueuedProvider extends BaseLLMProvider {
   constructor() {
@@ -223,6 +271,8 @@ await Promise.all([
   run("chatComplete"),
   run("keepaliveOnly"),
   run("queuedSilent"),
+  runLate("chat"),
+  runLate("chatComplete"),
   runSlow("chat"),
   runSlow("chatNotStreamed"),
   runSlow("chatComplete"),

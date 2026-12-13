@@ -398,6 +398,8 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
         ...(options.onToken
           ? {
               onToken: async (chunk: string) => {
+                // Given up on: a late or already-buffered primary callback must not reach the caller after the fallback.
+                if (deadline.timedOut) return;
                 emittedUsableOutput ||= chunk.trim().length > 0;
                 if (chunk.trim().length > 0) {
                   deadline.met();
@@ -409,6 +411,7 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
           : {}),
         // Reasoning is the model at work: a thinking model is not silent, whether or not the caller shows it.
         onThinking: (chunk: string) => {
+          if (deadline.timedOut) return;
           if (chunk.trim()) deadline.met();
           options.onThinking?.(chunk);
         },
@@ -535,6 +538,8 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
         ...(options.onToken
           ? {
               onToken: async (chunk: string) => {
+                // Given up on: a late or already-buffered primary callback must not reach the caller after the fallback.
+                if (deadline.timedOut) return;
                 if (chunk.trim().length > 0) {
                   deadline.met();
                   if (!options.onTokenKeepaliveOnly) emittedUsableOutput = true;
@@ -544,6 +549,7 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
             }
           : {}),
         onThinking: (chunk: string) => {
+          if (deadline.timedOut) return;
           if (chunk.trim()) deadline.met();
           options.onThinking?.(chunk);
         },
