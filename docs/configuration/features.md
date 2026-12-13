@@ -12,16 +12,31 @@ A change applies straight away. You do not need to restart the server or reload 
 
 ## Overview
 
-| Switch                            | Setting key                | Default | Environment variable              |
-| --------------------------------- | -------------------------- | ------- | --------------------------------- |
-| **Stable lorebook picks**         | `stableLorebookGroupPicks` | Off     | `LOREBOOK_STABLE_GROUP_WINNERS`   |
-| **Retry failed provider calls**   | `providerRetry`            | Off     | `PROVIDER_RETRY_TRANSIENT_ERRORS` |
-| **Lorebook activation stats**     | `usageAndActivationStats`  | Off     | none                              |
-| **Recover deleted chat messages** | `messageTrash`             | On      | none                              |
-| **Vectors on for new lorebooks**  | `newLorebookVectors`       | Off     | `LOREBOOK_NEW_BOOK_VECTORS`       |
-| **Weighted Shuffle**              | `weightedShuffle`          | Off     | none                              |
+This is the one list of switches. Other guides link here.
 
-Searching settings for a switch's name takes you to it.
+| Switch                            | Default | Where in Settings                           | Environment variable              | Restart needed |
+| --------------------------------- | ------- | ------------------------------------------- | --------------------------------- | -------------- |
+| **Stable lorebook picks**         | Off     | **Settings → Advanced → Lorebooks**         | `LOREBOOK_STABLE_GROUP_WINNERS`   | No             |
+| **Retry failed provider calls**   | Off     | **Settings → Advanced → Timeouts & retries** | `PROVIDER_RETRY_TRANSIENT_ERRORS` | No             |
+| **Lorebook activation stats**     | Off     | **Settings → Advanced → Lorebooks**         | none                              | No             |
+| **Recover deleted chat messages** | On      | **Settings → Data → Backup & restore**      | none                              | No             |
+| **Vectors on for new lorebooks**  | Off     | **Settings → Advanced → Lorebooks**         | `LOREBOOK_NEW_BOOK_VECTORS`       | No             |
+| **Weighted Shuffle**              | Off     | **Settings → Advanced → Timeouts & retries** | none                              | No             |
+
+"Restart needed" covers both the switch and its variable: a change in Settings applies at once, and a change to the variable in `.env` applies as soon as Marinara reads the file (see [Restart or hot reload](../CONFIGURATION.md#restart-or-hot-reload)). The setting keys are listed under [Switches](#switches).
+
+## Server switches in .env
+
+These are not feature switches, but they turn on code from other people or a server feature, so they are often asked about with them. Each is off by default and is set only in `.env`.
+
+| Variable                     | What it unlocks                                                                                                                               | Restart needed |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `CUSTOM_TOOL_SCRIPT_ENABLED` | The **Script** type in the Custom tools editor. See [Custom Tools](../extending/custom-tools.md#script).                                      | No             |
+| `ENABLE_EXTERNAL_EXTENSIONS` | The **Allow third-party extension imports** switch in **Settings → Advanced → Security**. See [Personal Extensions](../extending/personal-extensions.md#allow-third-party-imports). | No             |
+| `ENABLE_CUSTOM_AGENT_REPOS`  | GitHub agent repositories under **Library → Agents → Custom Sources**, with **Allow custom Agent imports** on.                               | No             |
+| `MULTIPLAYER_ENABLED`        | Multiplayer rooms. See [Optional multiplayer](../CONFIGURATION.md#optional-multiplayer).                                                       | Yes            |
+
+"No" means Marinara picks up the `.env` change by itself. Reload the page afterwards so the app sees it. If the `.env` watcher is off (`MARINARA_ENV_WATCH=0`), restart instead.
 
 ## Where the settings are stored
 
@@ -86,7 +101,7 @@ Off: every model in the pool has the same chance, as before. Saved weights are k
 ## Precedence
 
 1. **Environment variable.** When the switch's variable is set, it wins over the saved switch, both on and off, and Settings shows the switch locked with the variable's name. A blank variable counts as unset.
-2. **Saved switch.** The value saved in Settings > Advanced > Lorebooks.
+2. **Saved switch.** The value saved in Settings, in the place the [Overview](#overview) table lists.
 3. **Default.** Off, except **Recover deleted chat messages**, which is on.
 
 | Variable                          | Controls                     | Values                                                               |

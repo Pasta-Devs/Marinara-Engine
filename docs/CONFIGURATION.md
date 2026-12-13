@@ -192,7 +192,7 @@ To connect a local or self-hosted model, see [Connecting a Local or Self-Hosted 
 
 ## Feature switches
 
-Optional server behaviors, such as retrying failed provider calls (**Settings → Advanced → Timeouts & retries**) or keeping lorebook group picks stable (**Settings → Advanced → Lorebooks**), are switches in Settings. All are off by default. A few have a variable that wins over the switch when set. See [Feature Switches](configuration/features.md).
+Optional server behaviors, such as retrying failed provider calls (**Settings → Advanced → Timeouts & retries**) or keeping lorebook group picks stable (**Settings → Advanced → Lorebooks**), are switches in Settings. All start off except **Recover deleted chat messages**, which starts on. A few have a variable that wins over the switch when set. [Feature Switches](configuration/features.md#overview) has the one table of every switch: its default, where it is in Settings, its variable and whether a change needs a restart. It also lists the `.env`-only switches for scripts, third-party extensions, agent repositories and multiplayer.
 
 ## Marinara notices
 
