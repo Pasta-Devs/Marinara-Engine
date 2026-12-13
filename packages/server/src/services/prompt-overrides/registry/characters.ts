@@ -31,7 +31,7 @@ export const CHARACTERS_AVATAR_PORTRAIT: PromptOverrideKeyDef<CharactersAvatarLe
   key: "characters.avatarPortrait",
   label: "Character Avatar Portrait",
   description:
-    "Character or Persona avatar → Generate with AI: the opening line before the appearance. The built-in text follows the image style profile's prompt grammar (a sentence for natural and hybrid, tags or nothing for tags and Danbooru); a custom template is sent as written for every grammar. Save it blank to send no opening line.",
+    "Character or Persona avatar → Generate with AI: the opening line before the appearance you write. The built-in text follows the image style profile's prompt grammar (a sentence for Natural language, Hybrid and Off, tags or nothing for Tags and Danbooru tags); a custom template is sent as written for every grammar. Save it blank to send no opening line.",
   allowEmpty: true,
   variables: [{ name: "name", description: "Character or Persona name.", example: "Mira" }],
   defaultBuilder: (ctx) => {
@@ -54,7 +54,7 @@ export const CHARACTERS_OUTFIT_PICTURE: PromptOverrideKeyDef<CharactersAvatarLea
   key: "characters.outfitPicture",
   label: "Wardrobe Outfit Picture",
   description:
-    "Wardrobe → an outfit or Form → Generate with AI: the opening line before the appearance. The built-in text follows the image style profile's prompt grammar (a sentence for natural and hybrid, tags for tags and Danbooru); a custom template is sent as written for every grammar. Save it blank to send no opening line.",
+    "Wardrobe → an item's Images → Generate with AI: the opening line before the appearance you write. The built-in text follows the image style profile's prompt grammar (a sentence for Natural language, Hybrid and Off, tags for Tags and Danbooru tags); a custom template is sent as written for every grammar. Save it blank to send no opening line.",
   allowEmpty: true,
   variables: [{ name: "name", description: "Character or Persona name.", example: "Mira" }],
   defaultBuilder: (ctx) => {
@@ -68,7 +68,7 @@ export const CHARACTERS_OUTFIT_PICTURE: PromptOverrideKeyDef<CharactersAvatarLea
 export const CHARACTERS_LOREBOOK_COVER: PromptOverrideKeyDef<CharactersLorebookCoverCtx> = {
   key: "characters.lorebookCover",
   label: "Lorebook Cover",
-  description: "Cover illustration used by lorebook cover generation.",
+  description: "Lorebook editor → cover → Generate with AI: the lorebook's cover illustration.",
   variables: [
     { name: "name", description: "Lorebook title.", example: "The Ashen Marches" },
     {
@@ -92,7 +92,8 @@ export const CHARACTERS_LOREBOOK_COVER: PromptOverrideKeyDef<CharactersLorebookC
 export const CHARACTERS_REFERENCE_SHEET: PromptOverrideKeyDef<CharactersReferenceSheetCtx> = {
   key: "characters.referenceSheet",
   label: "Character Reference Sheet",
-  description: "Production character reference sheet used by character and Persona gallery generation.",
+  description:
+    "Character or Persona Character Sheet → Generate with AI, and Gallery → Generate with AI → Character sheet: a reference sheet with several views of the character.",
   variables: [
     { name: "name", description: "Character or Persona name.", example: "Mira" },
     {
@@ -133,7 +134,8 @@ export interface CharactersStickerSheetCtx extends Record<string, string | numbe
 export const CHARACTERS_GALLERY_BACKGROUND: PromptOverrideKeyDef<CharactersGalleryBackgroundCtx> = {
   key: "characters.galleryBackground",
   label: "Character Gallery Background",
-  description: "Chat background generated from a character or Persona gallery's Create with AI.",
+  description:
+    "Character or Persona Gallery → Generate with AI → Background: a chat background of a place from their story.",
   variables: [
     { name: "name", description: "Character or Persona the background belongs to.", example: "Mira" },
     {
@@ -164,8 +166,7 @@ function stickerGridLine(ctx: CharactersStickerSheetCtx): string {
 export const CHARACTERS_STICKER_SHEET: PromptOverrideKeyDef<CharactersStickerSheetCtx> = {
   key: "characters.stickerSheet",
   label: "Character Sticker Sheet",
-  description:
-    "Sticker sheet generated from a character or Persona gallery's Create with AI; each cell becomes its own sticker.",
+  description: "Character or Persona Gallery → Generate with AI → Sticker sheet: each cell becomes its own sticker.",
   variables: [
     { name: "name", description: "Character or Persona name.", example: "Mira" },
     { name: "appearance", description: "Canonical appearance description.", example: "long brown hair, amber eyes" },
@@ -201,8 +202,7 @@ export const CHARACTERS_STICKER_SHEET: PromptOverrideKeyDef<CharactersStickerShe
 export const CHARACTERS_EMOJI_SHEET: PromptOverrideKeyDef<CharactersStickerSheetCtx> = {
   key: "characters.emojiSheet",
   label: "Character Emoji Sheet",
-  description:
-    "Emoji sheet generated from a character or Persona gallery's Create with AI; each cell becomes its own custom emoji.",
+  description: "Character or Persona Gallery → Generate with AI → Emoji sheet: each cell becomes its own custom emoji.",
   variables: CHARACTERS_STICKER_SHEET.variables,
   defaultBuilder: (ctx) =>
     [
