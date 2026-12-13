@@ -33,6 +33,9 @@ import {
   RULESET_PACKAGE_FILE_FORMAT,
   RULESET_PACKAGE_FILE_VERSION,
   type RulesetDefinition,
+  utf8ByteLength,
+  bytesToBase64,
+  base64ToBytes,
 } from "@marinara-engine/shared";
 import { isRecord } from "../../utils/large-json.js";
 
@@ -157,10 +160,10 @@ function readPackage(value: unknown): RulesetPackageRead {
 
   // Each file, decoded, as UTF-8
   const decoder = new TextDecoder("utf-8", { fatal: true });
-  const texts = new Map<string, { text: string; data: Buffer }>();
+  const texts = new Map<string, { text: string; data: Uint8Array }>();
   for (const name of names) {
-    const data = Buffer.from(encoded[name] as string, "base64");
-    if (data.toString("base64") !== encoded[name]) return refused(`"${name}" is not base64`);
+    const data = base64ToBytes(encoded[name] as string);
+    if (bytesToBase64(data) !== encoded[name]) return refused(`"${name}" is not base64`);
     try {
       texts.set(name, { text: decoder.decode(data), data });
     } catch {
@@ -172,7 +175,7 @@ function readPackage(value: unknown): RulesetPackageRead {
   const manifestShape = rulesetShapeIssue(value.manifest);
   if (manifestShape) return refused(`manifest ${manifestShape}`);
   const manifestText = JSON.stringify(value.manifest ?? null);
-  if (Buffer.byteLength(manifestText) > MANIFEST_MAX_BYTES) {
+  if (utf8ByteLength(manifestText) > MANIFEST_MAX_BYTES) {
     return refused(`The manifest is over its ${MANIFEST_MAX_BYTES}-byte limit`);
   }
 

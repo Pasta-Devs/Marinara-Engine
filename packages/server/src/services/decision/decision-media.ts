@@ -20,6 +20,8 @@ import {
   MAX_DECISION_PICTURES,
   type DecisionInputKind,
   type DecisionRuntimeKind,
+  bytesToBase64,
+  base64ToBytes,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
@@ -170,7 +172,7 @@ const IMAGE_MIME: Record<string, string> = {
 async function readAsDataUrl(path: string, mime: string, limit: number): Promise<string | null> {
   try {
     if ((await stat(path)).size > limit) return null;
-    return `data:${mime};base64,${(await readFile(path)).toString("base64")}`;
+    return `data:${mime};base64,${bytesToBase64(await readFile(path))}`;
   } catch {
     return null;
   }
@@ -227,7 +229,7 @@ async function scaleImage(dataUrl: string): Promise<string | null> {
   const comma = dataUrl.indexOf(",");
   if (comma < 0 || !dataUrl.slice(0, comma).endsWith(";base64")) return null;
   try {
-    const input = Buffer.from(dataUrl.slice(comma + 1), "base64");
+    const input = base64ToBytes(dataUrl.slice(comma + 1));
     if (input.byteLength > DECISION_MEDIA_LIMITS.imageBytes) return null;
     return resizeDecisionPicture(input);
   } catch {
@@ -236,7 +238,10 @@ async function scaleImage(dataUrl: string): Promise<string | null> {
 }
 
 /** For an already validated image file, load just a decision-sized preview into JS. */
-export async function resizeDecisionPicture(input: Buffer | string, limitInputPixels?: number): Promise<string | null> {
+export async function resizeDecisionPicture(
+  input: Uint8Array | string,
+  limitInputPixels?: number,
+): Promise<string | null> {
   try {
     const sharp = await getSharp();
     if (!sharp) return null;
@@ -247,7 +252,7 @@ export async function resizeDecisionPicture(input: Buffer | string, limitInputPi
       .flatten({ background: "#ffffff" })
       .jpeg({ quality: 85 })
       .toBuffer();
-    return `data:image/jpeg;base64,${output.toString("base64")}`;
+    return `data:image/jpeg;base64,${bytesToBase64(output)}`;
   } catch {
     return null;
   }

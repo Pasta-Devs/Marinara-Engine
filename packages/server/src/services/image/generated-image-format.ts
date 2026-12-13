@@ -2,6 +2,7 @@ import { open } from "node:fs/promises";
 import type { ImageGenResult } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { getSharp } from "./sharp-runtime.js";
+import { bytesToBase64 } from "@marinara-engine/shared";
 
 let saveAsWebp = false;
 let webpQuality = 95;
@@ -42,7 +43,7 @@ export async function formatGeneratedImageForStorage(result: ImageGenResult): Pr
     const sharp = await getSharp();
     const image = sharp(input);
     const buffer = await image.keepMetadata().webp({ quality: webpQuality, alphaQuality: 100 }).toBuffer();
-    return { ...result, base64: buffer.toString("base64"), mimeType: "image/webp", ext: "webp" };
+    return { ...result, base64: bytesToBase64(buffer), mimeType: "image/webp", ext: "webp" };
   } catch (error) {
     // A local encoding problem must never discard a paid result or trigger another provider generation.
     logger.warn(error, "[image-gen] WebP conversion unavailable; keeping the original generated image");

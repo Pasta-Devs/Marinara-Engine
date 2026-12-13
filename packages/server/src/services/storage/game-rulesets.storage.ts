@@ -33,6 +33,7 @@ import {
   rulesetLocaleOfAssetPath,
   rulesetLocaleAssetPath,
   rulesetSourceUrlSchema,
+  utf8ByteLength,
 } from "@marinara-engine/shared";
 import { and, eq, inArray } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
@@ -110,7 +111,7 @@ export function gameRulesetRowId(rulesetId: string, version: number): string {
 /** The size sentence, or null when the file fits. Exported so the import route can refuse an
  *  oversized file before it parses it, and still say exactly what this write path would say. */
 export function rulesetSizeIssue(definition: string): string | null {
-  const bytes = Buffer.byteLength(definition, "utf8");
+  const bytes = utf8ByteLength(definition);
   return bytes > RULESET_MAX_BYTES
     ? `The ruleset file is ${bytes} bytes, over the ${RULESET_MAX_BYTES}-byte limit`
     : null;
@@ -180,7 +181,7 @@ function assertStorableRuleset(input: PutGameRulesetInput): void {
     if (!parsed.definition.catalogs?.some((catalog) => catalog.id === id && catalog.asset)) {
       throw new RulesetRefusedError(`The package has a file for "${id}", which is not a catalog file of this ruleset`);
     }
-    const bytes = Buffer.byteLength(text, "utf8");
+    const bytes = utf8ByteLength(text);
     if (bytes > RULESET_CATALOG_MAX_BYTES) {
       throw new RulesetRefusedError(
         `The catalog "${id}" is ${bytes} bytes, over the ${RULESET_CATALOG_MAX_BYTES}-byte limit`,
@@ -207,7 +208,7 @@ function assertStorableRuleset(input: PutGameRulesetInput): void {
     if (rulesetLocaleOfAssetPath(rulesetLocaleAssetPath(language)) !== language)
       throw new RulesetRefusedError(`"${language}" is not a language a translation is named by`);
     const text = input.locales![language]!;
-    if (Buffer.byteLength(text, "utf8") > RULESET_LOCALE_MAX_BYTES)
+    if (utf8ByteLength(text) > RULESET_LOCALE_MAX_BYTES)
       throw new RulesetRefusedError(
         `The translation into "${language}" is over the ${RULESET_LOCALE_MAX_BYTES}-byte limit`,
       );

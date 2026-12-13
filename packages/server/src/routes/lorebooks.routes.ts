@@ -46,6 +46,7 @@ import {
   type Lorebook,
   type LorebookEntry,
   type LorebookFolder,
+  base64ToBytes,
 } from "@marinara-engine/shared";
 import type { ExportEnvelope } from "@marinara-engine/shared";
 import { setLorebooksEnabledSchema, type SetLorebooksEnabledResult } from "@marinara-engine/shared";
@@ -480,7 +481,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
       .header("Content-Type", data.slice(5, data.indexOf(";")))
       .header("Cache-Control", "private, max-age=31536000, immutable")
       .header("X-Content-Type-Options", "nosniff")
-      .send(Buffer.from(data.slice(separator + 1), "base64"));
+      .send(base64ToBytes(data.slice(separator + 1)));
   });
 
   // A reference picture that belongs to no lorebook entry: wardrobe items store the returned path in their card

@@ -1,4 +1,5 @@
 import { isRecord, trimmedStringOrNull } from "../../utils/large-json.js";
+import { base64ByteLength, utf8ByteLength } from "@marinara-engine/shared";
 // SpicyAPI runs images as asynchronous tasks: POST /api/v1/jobs/createTask, then
 // GET /api/v1/jobs/recordInfo until data.state is terminal. Each model declares its
 // own input JSON Schema, so requests are fitted to the fields that model accepts.
@@ -129,7 +130,7 @@ export function buildSpicyApiImageInput(
 export function fitsSpicyApiInlineLimit(reference: string): boolean {
   if (!reference.startsWith("data:")) return true;
   const prefix = INLINE_IMAGE_PREFIX.exec(reference)?.[0];
-  return !!prefix && Buffer.byteLength(reference.slice(prefix.length), "base64") <= SPICYAPI_MAX_INLINE_IMAGE_BYTES;
+  return !!prefix && base64ByteLength(reference.slice(prefix.length)) <= SPICYAPI_MAX_INLINE_IMAGE_BYTES;
 }
 
 /** Drop trailing `image_urls` until the request fits SpicyAPI's body limit; returns how many were dropped. */
@@ -139,7 +140,7 @@ export function trimSpicyApiReferences(body: { input: Record<string, unknown> })
   while (
     Array.isArray(references) &&
     references.length > 1 &&
-    Buffer.byteLength(JSON.stringify(body), "utf8") > SPICYAPI_MAX_REQUEST_BYTES
+    utf8ByteLength(JSON.stringify(body)) > SPICYAPI_MAX_REQUEST_BYTES
   ) {
     references.pop();
     dropped++;

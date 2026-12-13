@@ -19,6 +19,7 @@ import {
   type CapabilitySpriteRequest,
   type CapabilitySpriteResolution,
   type CapabilitySpriteKind,
+  bytesToBase64,
 } from "@marinara-engine/shared";
 import { hasSpriteTransparency } from "../image/sprite-background.service.js";
 import { listSpriteCatalog, spriteDirectory } from "./sprite-catalog.js";
@@ -178,7 +179,7 @@ export async function readCharacterSprite(
   try {
     const bytes = await readFile(join(spriteDirectory(ownerId), filename));
     return {
-      base64: bytes.toString("base64"),
+      base64: bytesToBase64(bytes),
       mimeType: record.mimeType,
       transparent: await hasSpriteTransparency(bytes).catch(() => false),
     };

@@ -19,6 +19,7 @@ import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { DECISION_SETTINGS_KEYS, resolveDecisionBackend, type DecisionBackend } from "./decision-default.js";
 import { attachDecisionPictures, decisionMediaForMessage } from "./decision-media.js";
+import { bytesToBase64 } from "@marinara-engine/shared";
 
 /** True when the backend is Marinara's own decision model and it reads pictures. */
 export function backendReadsPictures(backend: DecisionBackend | null | undefined): backend is DecisionBackend {
@@ -86,7 +87,7 @@ export function sniffedPictureDataUrl(base64: string | null | undefined): string
 export async function pictureFileDataUrl(path: string, maxBytes = 24 * 1024 * 1024): Promise<string | null> {
   try {
     if ((await stat(path)).size > maxBytes) return null;
-    return pictureDataUrl((await readFile(path)).toString("base64"), extname(path));
+    return pictureDataUrl(bytesToBase64(await readFile(path)), extname(path));
   } catch {
     return null;
   }

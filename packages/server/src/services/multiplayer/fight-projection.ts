@@ -6,6 +6,7 @@ import {
   type DirectedRulesetOption,
   type DirectedRulesetView,
   type MultiplayerFight,
+  utf8ByteLength,
 } from "@marinara-engine/shared";
 
 /** The most a fight may take of a guest's snapshot, so the room's messages still fit beside it. */
@@ -170,11 +171,11 @@ export function projectMultiplayerFight(anchor: string, view: DirectedCombatView
   const parsed = multiplayerFightSchema.safeParse(projected);
   if (!parsed.success) return null;
   // A board too big to send leaves its cells out; the fight still reads as a list.
-  if (Buffer.byteLength(JSON.stringify(parsed.data)) <= MULTIPLAYER_FIGHT_BYTES) return parsed.data;
+  if (utf8ByteLength(JSON.stringify(parsed.data)) <= MULTIPLAYER_FIGHT_BYTES) return parsed.data;
   const listed = {
     ...parsed.data,
     grid: null,
     options: parsed.data.options.filter((option) => option.pick !== "cell"),
   };
-  return Buffer.byteLength(JSON.stringify(listed)) <= MULTIPLAYER_FIGHT_BYTES ? listed : null;
+  return utf8ByteLength(JSON.stringify(listed)) <= MULTIPLAYER_FIGHT_BYTES ? listed : null;
 }

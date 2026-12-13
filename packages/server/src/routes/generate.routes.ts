@@ -28,6 +28,8 @@ import {
   AUDIO_MIME_MAP,
   getRoleplaySoundSource,
   resolvePersonaStatsFieldSettings,
+  utf8ByteLength,
+  bytesToBase64,
 } from "@marinara-engine/shared";
 import {
   GAME_STARTING_GEAR_TAKEN_KEY,
@@ -2844,7 +2846,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         if (!filePath) return null;
         const mimeType = SENT_SELFIE_MIME_TYPES[extname(filePath).slice(1).toLowerCase()];
         if (!mimeType) return null;
-        return `data:${mimeType};base64,${(await readFile(filePath)).toString("base64")}`;
+        return `data:${mimeType};base64,${bytesToBase64(await readFile(filePath))}`;
       };
       // ponytail: only the newest selfie messages are captioned, so a long chat (or a changed caption
       // model) never queues a caption call per old selfie before the reply; older selfies keep a saved
@@ -10237,7 +10239,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 : requestCount === 1
                   ? tokensLastRequestInput
                   : addedToLostPrompt
-                    ? tokensLastRequestInput - Buffer.byteLength(JSON.stringify(addedToLostPrompt))
+                    ? tokensLastRequestInput - utf8ByteLength(JSON.stringify(addedToLostPrompt))
                     : null;
             if (outgoingInput !== null)
               maxMainRequestInputTokens = Math.max(maxMainRequestInputTokens ?? 0, outgoingInput);

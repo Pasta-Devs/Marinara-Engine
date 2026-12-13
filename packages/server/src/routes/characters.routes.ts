@@ -47,6 +47,7 @@ import {
   mergeNegativePrompt,
   chatPlayerCardId,
   withoutScheduleRunState,
+  base64ByteLength,
 } from "@marinara-engine/shared";
 import type {
   CardLibrary,
@@ -1211,7 +1212,7 @@ async function readSpritesForId(
     if (dataUrl) {
       if (enforcePortableLimits) {
         if (sprites.length >= MAX_EMBEDDED_SPRITE_COUNT) return null;
-        const byteLength = Buffer.byteLength(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64");
+        const byteLength = base64ByteLength(dataUrl.slice(dataUrl.indexOf(",") + 1));
         if (!embeddedSpriteSizesAreWithinLimits([...byteLengths, byteLength])) return null;
         byteLengths.push(byteLength);
         totalBytes += byteLength;

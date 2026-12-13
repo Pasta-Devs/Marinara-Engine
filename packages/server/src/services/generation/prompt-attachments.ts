@@ -1,3 +1,5 @@
+import { utf8ByteLength, base64ToBytes } from "@marinara-engine/shared";
+
 export type PromptAttachment = {
   type?: string | null;
   url?: string | null;
@@ -116,7 +118,7 @@ function normalizeDataUrlMimeType(dataUrl: string, mimeType: string): string | n
 
 function estimateDataUrlBytes(dataUrl: string): number {
   const commaIndex = dataUrl.indexOf(",");
-  if (!dataUrl.startsWith("data:") || commaIndex < 0) return Buffer.byteLength(dataUrl, "utf8");
+  if (!dataUrl.startsWith("data:") || commaIndex < 0) return utf8ByteLength(dataUrl);
 
   const meta = dataUrl.slice(0, commaIndex).toLowerCase();
   const payload = dataUrl.slice(commaIndex + 1);
@@ -124,10 +126,10 @@ function estimateDataUrlBytes(dataUrl: string): number {
     let bytes = 0;
     let segmentStart = 0;
     for (const match of payload.matchAll(/%[0-9a-f]{2}/gi)) {
-      bytes += Buffer.byteLength(payload.slice(segmentStart, match.index), "utf8") + 1;
+      bytes += utf8ByteLength(payload.slice(segmentStart, match.index)) + 1;
       segmentStart = match.index + match[0].length;
     }
-    return bytes + Buffer.byteLength(payload.slice(segmentStart), "utf8");
+    return bytes + utf8ByteLength(payload.slice(segmentStart));
   }
 
   const padding = payload.endsWith("==") ? 2 : payload.endsWith("=") ? 1 : 0;
@@ -160,7 +162,8 @@ function decodeDataUrlText(dataUrl: string): string | null {
   const payload = dataUrl.slice(commaIndex + 1);
   try {
     if (meta.includes(";base64")) {
-      return Buffer.from(payload, "base64").toString("utf8");
+      // ignoreBOM keeps a leading byte-order mark in the text, as Buffer's decoding did.
+      return new TextDecoder("utf-8", { ignoreBOM: true }).decode(base64ToBytes(payload));
     }
     return decodeURIComponent(payload);
   } catch {

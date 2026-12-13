@@ -28,6 +28,7 @@ import {
   updateCustomEmojiSchema,
   updateCustomStickerSchema,
   normalizeGalleryDescription,
+  bytesToBase64,
 } from "@marinara-engine/shared";
 import { notFound } from "../utils/not-found.js";
 
@@ -258,7 +259,7 @@ function registerCustomImageRoutes(app: FastifyInstance, kind: CustomImageKind) 
           width: row.width,
           height: row.height,
           ...(row.description ? { description: row.description } : {}),
-          dataUrl: `data:${mime};base64,${buf.toString("base64")}`,
+          dataUrl: `data:${mime};base64,${bytesToBase64(buf)}`,
         });
       } catch (err) {
         logger.warn(err, "Skipping custom %s %s during export (file unreadable)", noun, row.name);

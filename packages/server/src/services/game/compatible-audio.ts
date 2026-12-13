@@ -1,4 +1,5 @@
 import { safeFetch } from "../../utils/security.js";
+import { base64ToBytes } from "@marinara-engine/shared";
 
 /** Explicit, bounded contracts for user-configured endpoints; never follows provider result URLs. */
 export async function generateCompatibleGameAudio(input: {
@@ -61,7 +62,7 @@ export async function generateCompatibleGameAudio(input: {
   if (!encoded || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded) || encoded.length > Math.ceil((input.maxBytes * 4) / 3)) {
     throw new Error("Audio generation endpoint returned no supported inline audio");
   }
-  const bytes = new Uint8Array(Buffer.from(encoded, "base64"));
+  const bytes = new Uint8Array(base64ToBytes(encoded));
   if (!bytes.length || bytes.length > input.maxBytes) throw new Error("Generated audio exceeds the size limit");
   return bytes;
 }
