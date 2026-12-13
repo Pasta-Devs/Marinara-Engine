@@ -28,6 +28,7 @@ import {
 } from "@marinara-engine/shared";
 
 import { isExperienceSeed } from "./game-experience-setup";
+import { chosenGameSetting } from "./game-setting";
 import { translate } from "../localization/i18n";
 import { generationLevelLabel } from "./generation-level-label";
 
@@ -909,6 +910,8 @@ export function buildGameSetupSummarySections(source: GameSetupShareSource): Gam
         .join(", ") || `${config.activeLorebookIds.length} locally selected lorebooks`
     : "None";
 
+  const chosenSetting = chosenGameSetting(config);
+
   return [
     {
       title: "Adventure",
@@ -929,7 +932,8 @@ export function buildGameSetupSummarySections(source: GameSetupShareSource): Gam
             ]
           : []),
         { label: "Genre", value: config.genre },
-        { label: "Setting", value: config.setting },
+        // The empty Setting box's stand-in ("A fantasy world") is not the player's setting.
+        ...(chosenSetting ? [{ label: "Setting", value: chosenSetting }] : []),
         { label: "Tone", value: config.tone },
         ...(config.worldKit ? [{ label: translate("game.worldKit.setup.label"), value: config.worldKit.label }] : []),
         ...(config.world
