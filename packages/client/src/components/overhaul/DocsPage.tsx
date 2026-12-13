@@ -114,13 +114,16 @@ function parsePackageDocPath(path: string | null): { id: string; guide: string }
 /** The guide each Docs tab showed last, so a different guide opens at its own top. */
 const lastDocsPath = new Map<string, string | null>();
 
-/** Folders written for developers and contributors rather than people using the app. */
+/** Folders written for developers and contributors rather than people using the app: not in the guide list or
+ * search (O-05, V-45). A link from a guide still opens them. */
 const DEVELOPER_DOC_DIRS = new Set(["development", "contrib", "evidence", "pr-evidence"]);
+const isDeveloperDir = (dir: string) => DEVELOPER_DOC_DIRS.has(dir.split("/")[0] ?? "");
 
-/** True for the first developer group, which the "For developers" heading goes above. */
-function startsDeveloperGroups(groups: readonly { dir: string }[], index: number) {
-  return DEVELOPER_DOC_DIRS.has(groups[index]!.dir) && (index === 0 || !DEVELOPER_DOC_DIRS.has(groups[index - 1]!.dir));
-}
+/** The top-level guides (FAQ, install, upgrade, remote access) read as "Install & help", the FAQ and
+ * Troubleshooting first (O-05). */
+const ROOT_DOCS_FIRST = ["FAQ.md", "TROUBLESHOOTING.md"];
+
+type DocGroup = { dir: string; docs: DocSummary[]; label?: string; dirs: string[] };
 
 export function OverhaulDocsPage({ tabId }: { tabId: string }) {
   const localize = useLocalizedUiText();
@@ -177,7 +180,7 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
   const docsLanguage = index?.language ?? "en";
 
   const groups = useMemo(() => {
-    const out: { dir: string; docs: DocSummary[]; label?: string }[] = [];
+    const out: DocGroup[] = [];
     if (pkg) {
       const topics = packageOverview.data?.topics ?? [];
       out.push({
@@ -188,16 +191,55 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
           dir: `pkg:${pkg.id}`,
           title: topic.id === "overview" ? localize("Overview") : topic.title,
         })) as DocSummary[],
+        dirs: [`pkg:${pkg.id}`],
       });
     }
+    const folders: DocGroup[] = [];
     for (const entry of index?.docs ?? []) {
-      const group = out.find((g) => g.dir === entry.dir);
+      if (isDeveloperDir(entry.dir)) continue;
+      const group = folders.find((g) => g.dir === entry.dir);
       if (group) group.docs.push(entry);
-      else out.push({ dir: entry.dir, docs: [entry] });
+      else folders.push({ dir: entry.dir, docs: [entry], dirs: [entry.dir] });
     }
-    // Guides for people who build on Marinara go last, under "For developers".
-    return [...out.filter((g) => !DEVELOPER_DOC_DIRS.has(g.dir)), ...out.filter((g) => DEVELOPER_DOC_DIRS.has(g.dir))];
+    const root = folders.find((g) => g.dir === "");
+    if (root) {
+      const rank = (entry: DocSummary) => {
+        const at = ROOT_DOCS_FIRST.indexOf(entry.path);
+        return at < 0 ? ROOT_DOCS_FIRST.length : at;
+      };
+      root.docs = root.docs
+        .map((entry, i) => ({ entry, i }))
+        .sort((a, b) => rank(a.entry) - rank(b.entry) || a.i - b.i)
+        .map(({ entry }) => entry);
+    }
+    // No group is a single line (O-05): folders of one guide next to each other become one group under the
+    // first one's name (Settings and Feature switches), and a lone one joins the group before it.
+    const single = (group: DocGroup | undefined) => !!group && group.docs.length === 1 && group.dir !== "";
+    let run: DocGroup | null = null;
+    folders.forEach((group, i) => {
+      const previous = out[out.length - 1];
+      if (!single(group)) {
+        run = null;
+        out.push(group);
+      } else if (run) {
+        run.docs.push(...group.docs);
+        run.dirs.push(group.dir);
+      } else if (single(folders[i + 1]) || !previous || previous.dir.startsWith("pkg:")) {
+        run = group;
+        out.push(group);
+      } else {
+        previous.docs.push(...group.docs);
+        previous.dirs.push(group.dir);
+      }
+    });
+    return out;
   }, [index, pkg?.id, packageOverview.data, localize]);
+  // The folder a guide is listed under, after single-guide folders joined their neighbour.
+  const groupDirOf = (dir: string) => groups.find((group) => group.dirs.includes(dir))?.dir ?? dir;
+  const groupLabel = (dir: string) =>
+    dir === ""
+      ? translate("ui.overhaul.docs.group.installHelp")
+      : dirLabel(dir, docsLanguage) || localize("Start here");
 
   // The guide's title renders on its own, so the "On this page" outline can sit right under it (QC panel 3, F8).
   const [renderedTitle, rendered] = useMemo(() => {
@@ -329,15 +371,18 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
   }, [find.count, findFirst]);
 
   const current = index?.docs.find((entry) => entry.path === path);
-  const flat = index?.docs ?? [];
+  // Previous and next follow the guide list.
+  const flat = groups.filter((group) => !group.dir.startsWith("pkg:")).flatMap((group) => group.docs);
   const at = current ? flat.indexOf(current) : -1;
   const previous = at > 0 ? flat[at - 1] : undefined;
   const next = at >= 0 && at < flat.length - 1 ? flat[at + 1] : undefined;
 
   // The open guide's folder stays unfolded in the list.
   useEffect(() => {
-    if (current) setOpenGroups((prev) => (prev.has(current.dir) ? prev : new Set(prev).add(current.dir)));
-  }, [current]);
+    const dir = current ? groupDirOf(current.dir) : null;
+    if (dir !== null) setOpenGroups((prev) => (prev.has(dir) ? prev : new Set(prev).add(dir)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current, groups]);
   const pkgDir = pkg ? `pkg:${pkg.id}` : null;
   useEffect(() => {
     if (pkgDir) setOpenGroups((prev) => (prev.has(pkgDir) ? prev : new Set(prev).add(pkgDir)));
@@ -563,14 +608,9 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
             <div className="ov-docs__head">{searchField}</div>
             {searching ? <div className="ov-docs__head-results">{resultsList}</div> : null}
             <div className="ov-docs__landing" hidden={searching || undefined}>
-              {groups.map((group, groupIndex) => (
+              {groups.map((group) => (
                 <div key={group.dir || "root"}>
-                  {startsDeveloperGroups(groups, groupIndex) ? (
-                    <p className="ov-docs__devhead">{localize("For developers")}</p>
-                  ) : null}
-                  <p className="ov-docs__eyebrow">
-                    {group.label ?? (dirLabel(group.dir, docsLanguage) || localize("Start here"))}
-                  </p>
+                  <p className="ov-docs__eyebrow">{group.label ?? groupLabel(group.dir)}</p>
                   <ul>
                     {group.docs.map((entry) => (
                       <li key={entry.path}>
@@ -604,7 +644,7 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
               <span className="ov-docs__back-label">{localize("All guides")}</span>
             </button>
             <p className="ov-docs__meta">
-              {current ? <span>{dirLabel(current.dir, docsLanguage) || localize("Start here")}</span> : null}
+              {current ? <span>{groupLabel(groupDirOf(current.dir))}</span> : null}
               <span className="ov-docs__meta-time">
                 <Clock size={12} aria-hidden="true" />
                 {minutes} {localize("min read")}
@@ -700,13 +740,10 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
                 {path !== null && outline.length > 1 ? (
                   <p className="ov-docs__eyebrow">{localize("All guides")}</p>
                 ) : null}
-                {groups.map((group, groupIndex) => {
+                {groups.map((group) => {
                   const open = openGroups.has(group.dir);
                   return (
                     <div key={group.dir || "root"} className="ov-docs__group" data-open={open ? "true" : undefined}>
-                      {startsDeveloperGroups(groups, groupIndex) ? (
-                        <p className="ov-docs__devhead">{localize("For developers")}</p>
-                      ) : null}
                       <button
                         type="button"
                         className="ov-docs__group-head"
@@ -714,7 +751,7 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
                         onClick={() => toggleGroup(group.dir)}
                       >
                         <ChevronRight size={13} aria-hidden="true" />
-                        <span>{group.label ?? (dirLabel(group.dir, docsLanguage) || localize("Start here"))}</span>
+                        <span>{group.label ?? groupLabel(group.dir)}</span>
                         <small>{group.docs.length}</small>
                       </button>
                       {open ? (
