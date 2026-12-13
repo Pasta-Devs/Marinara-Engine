@@ -275,7 +275,7 @@ export function RoleplayAgentsSection({
               className="rounded-lg bg-[var(--background)]/45 px-2.5 py-2 ring-1 ring-[var(--border)]"
             >
               <div className="mb-1.5 flex items-center gap-1.5 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-                {/* A plain heading: a chevron here read as an expander that did nothing. */}
+                {/* A plain heading with no chevron: the menus below are always shown, so nothing here expands. */}
                 <span>{localizeUi("ui.chat.chatsettingsdrawer.agentMenus")}</span>
               </div>
               <div className="flex flex-wrap gap-1.5">

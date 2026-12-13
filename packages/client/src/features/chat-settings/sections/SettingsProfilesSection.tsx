@@ -344,7 +344,7 @@ export function SettingsProfilesSection({
             strokeWidth={selectedChatPreset?.isActive ? 1.5 : 2}
           />
         </button>
-        {/* Never squeezed by a long profile name: it was cut in half at the row's end. */}
+        {/* shrink-0 keeps the ? whole at the row's end beside a long profile name. */}
         <HelpTooltip
           side="left"
           className="shrink-0"
