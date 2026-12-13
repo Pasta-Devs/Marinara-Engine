@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readdirSync, copyFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DATA_DIR } from "../utils/data-dir.js";
-import { dataPath } from "../platform/data-layout.js";
+import { dataPath } from "./data-layout.js";
 import { updateBackgroundMeta } from "../services/background-library-meta.js";
 import { writeFileAtomicSync } from "../utils/atomic-write.js";
 

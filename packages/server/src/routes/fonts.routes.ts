@@ -6,7 +6,7 @@ import { join, extname, basename } from "node:path";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { dataPath } from "../platform/data-layout.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
-import { openFolderInFileManager } from "../lib/open-folder-in-file-manager.js";
+import { openFolderInFileManager } from "../platform/open-folder-in-file-manager.js";
 import { notFound } from "../utils/not-found.js";
 import { writeFileAtomic } from "../utils/atomic-write.js";
 

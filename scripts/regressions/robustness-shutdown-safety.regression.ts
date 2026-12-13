@@ -20,9 +20,9 @@ process.env.LOG_LEVEL = "silent";
 process.env.DISABLE_REQUEST_LOGGING = "true";
 process.env.AUTO_CREATE_DEFAULT_CONNECTION = "false";
 
-const signals = await import("../../packages/server/src/lib/shutdown-signals.js");
+const signals = await import("../../packages/server/src/platform/shutdown-signals.js");
 const steps = await import("../../packages/server/src/lib/shutdown-steps.js");
-const deadline = await import("../../packages/server/src/lib/shutdown-deadline.js");
+const deadline = await import("../../packages/server/src/platform/shutdown-deadline.js");
 
 for (const name of [
   "SHUTDOWN_WINDOWS_CONSOLE_SIGNALS",

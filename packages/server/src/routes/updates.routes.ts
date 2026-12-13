@@ -17,8 +17,8 @@ import { getFileStorageDir } from "../config/runtime-config.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { isLoopbackRequest } from "../middleware/ip-allowlist.js";
 import { UPDATE_CHANNEL_RATE_LIMIT } from "../middleware/rate-limit.js";
-import { noteSessionExitKind } from "../lib/session-postmortem.js";
-import { armShutdownDeadline } from "../lib/shutdown-deadline.js";
+import { noteSessionExitKind } from "../platform/session-postmortem.js";
+import { armShutdownDeadline } from "../platform/shutdown-deadline.js";
 import {
   isChannelCheckoutBranch,
   isGitUpdateApplyAllowed,

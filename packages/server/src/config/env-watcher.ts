@@ -82,7 +82,7 @@ const RESTART_REQUIRED_KEYS = new Set<string>([
   "MARINARA_ENV_WATCH",
   // Robustness settings read once at startup: the boot id cache flag is read at
   // module load (platform/writer-lease.ts), and the two shutdown flags when the
-  // signal handlers are installed (lib/shutdown-signals.ts).
+  // signal handlers are installed (platform/shutdown-signals.ts).
   "STORAGE_CACHE_WINDOWS_BOOT_ID",
   "SHUTDOWN_WINDOWS_CONSOLE_SIGNALS",
   "SHUTDOWN_FORCE_EXIT_ON_REPEAT",

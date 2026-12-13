@@ -32,7 +32,7 @@ try {
     processIsAlive,
     readUncleanExitHistory,
     startSessionPostmortem,
-  } = await import("../../../packages/server/src/lib/session-postmortem.js");
+  } = await import("../../../packages/server/src/platform/session-postmortem.js");
 
   // The history file is parsed from disk: anything that is not an array of
   // plausible records reads as empty rather than throwing on spread.
@@ -153,7 +153,7 @@ try {
 }
 
 // ── Source pins ─────────────────────────────────────────────────────────────
-const postmortemSource = readSource("packages/server/src/lib/session-postmortem.ts");
+const postmortemSource = readSource("packages/server/src/platform/session-postmortem.ts");
 const postmortemFlat = flatten(postmortemSource);
 // Console-silent at runtime: the ONLY console call in the whole module is the
 // single startup warn plus the unavailable-warn, both inside

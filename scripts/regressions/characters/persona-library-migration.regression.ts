@@ -70,7 +70,7 @@ try {
   const { createFileNativeDB, encodeShardKey } = await import("../../../packages/server/src/db/file-backed-store.js");
   const { StorageMigrationCollisionError } =
     await import("../../../packages/server/src/db/persona-library-migration.js");
-  const { storageBlockedReason } = await import("../../../packages/server/src/lib/storage-blocked-server.js");
+  const { storageBlockedReason } = await import("../../../packages/server/src/platform/storage-blocked-server.js");
   const { createCharactersStorage } =
     await import("../../../packages/server/src/services/storage/characters.storage.js");
 

@@ -1,7 +1,7 @@
-import { logger } from "./logger.js";
+import { logger } from "../lib/logger.js";
 import { noteSessionExitKind } from "./session-postmortem.js";
 import type { ShutdownDeadlineOptions } from "./shutdown-deadline.js";
-import { UNBOUNDED_RUNTIME_STOP_BUDGET_MS } from "./shutdown-steps.js";
+import { UNBOUNDED_RUNTIME_STOP_BUDGET_MS } from "../lib/shutdown-steps.js";
 import {
   getShutdownRuntimeStopBudgetMs,
   isShutdownForceExitOnRepeatEnabled,

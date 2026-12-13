@@ -6,7 +6,7 @@ import { X509Certificate } from "node:crypto";
 import { sha256Hex } from "../utils/sha256.js";
 import { createRequire } from "node:module";
 import type { DetailedPeerCertificate, PeerCertificate } from "node:tls";
-import { logger } from "./logger.js";
+import { logger } from "../lib/logger.js";
 
 /** SHA-256 of each compromised intermediate's public key (SPKI). Its Sectigo cross-sign uses the same key. */
 const COMPROMISED_KEYS = new Map([

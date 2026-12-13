@@ -49,7 +49,7 @@ import {
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { createAgentsStorage } from "../services/storage/agents.storage.js";
 import { getSharp } from "../utils/sharp.js";
-import { openFolderInFileManager } from "../lib/open-folder-in-file-manager.js";
+import { openFolderInFileManager } from "../platform/open-folder-in-file-manager.js";
 import { parseThumbnailWidth, resolveThumbPath } from "../services/image/image-thumbnail.js";
 import {
   isCanonicalMediaPathInsideRoot,

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { seedDefaultBackgrounds } from "../../../packages/server/src/db/seed-backgrounds.js";
+import { seedDefaultBackgrounds } from "../../../packages/server/src/platform/seed-backgrounds.js";
 import { normalizeBackgroundMeta } from "../../../packages/server/src/routes/backgrounds.routes.js";
 import {
   readBackgroundMeta,
