@@ -18,7 +18,7 @@ Chat widgets have a separate **Font** choice under **Chat buttons & windows**. T
 
 Before you start: fonts go in a folder on the server. The server is the computer that runs Marinara. If you run Marinara on your own computer, that is the server, and the data folder is where Marinara keeps your data.
 
-1. Click **Open Fonts folder**, next to the **Font** dropdown, to open `data/fonts/` on the server. Or find the `data/fonts/` folder in Marinara's data folder yourself.
+1. Click **Open Fonts folder**, below the **Font** dropdown, to open `data/fonts/` on the server. Or find the `data/fonts/` folder in Marinara's data folder yourself.
 2. Copy your font file into it.
 3. Go to **Settings → Appearance → Fonts & text size**.
 4. Open the **Font** dropdown. Your font is in the list.
@@ -48,7 +48,7 @@ If it did not work, read the error message.
 
 ## Open Fonts Folder
 
-The **Open Fonts folder** button next to the **Font** dropdown opens `data/fonts/` in the file explorer on the server computer, not on the device you are using. If you run Marinara on your own computer, it opens the folder for you. From a phone or a second computer, copy your font files into the server's `data/fonts/` folder yourself.
+The **Open Fonts folder** button below the **Font** dropdown opens `data/fonts/` in the file explorer on the server computer, not on the device you are using. If you run Marinara on your own computer, it opens the folder for you. From a phone or a second computer, copy your font files into the server's `data/fonts/` folder yourself.
 
 While the default font is selected, the preset editor's prompt fields and a character's Example Dialogue use a monospace font. Any other font applies to them too. Other prompt fields, such as an agent's prompt template, stay monospace.
 

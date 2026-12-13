@@ -8,15 +8,17 @@ A chat background shows in all chat modes. In Conversation chats, the gradient f
 
 ## Where to find it
 
-Open **Settings → Appearance** and find the **Backgrounds** section. It has the **Chat Background** picker, the **Background blur** slider, and the **Conversation background image opacity** and **Chat list backgrounds** controls.
+In a Roleplay or Game chat, open **Chat settings → Background**. Its picker sets that chat's background, on a phone too.
 
-The picker shows a preview of the current background, or **Default background** when none is chosen. Under it, up to three **Recent** backgrounds are one tap away. **Browse library** opens the **Background Library** window. In a chat, **Chat settings → Background** opens the same library for that chat.
+You can also open **Settings → Appearance** and find the **Backgrounds** section. It starts with **Open chat's background** and ends with that picker. In between are **Background blur**, **Theme overlays**, **Conversation background image opacity**, **Chat background behind side panels** and **Chat list backgrounds**.
+
+The picker shows a preview of the open chat's background, or **Default background** when none is chosen. Under it, up to three **Recent** backgrounds are one tap away. **Browse library** opens the **Background Library** window. Its button shows how many backgrounds you have.
 
 ## Pick a background for a chat
 
 Before you start: open the chat you want to change. The picture you pick applies to that chat only.
 
-1. Open **Settings → Appearance → Backgrounds** and click **Browse library**.
+1. Open **Chat settings → Background**, or click **Browse library** in **Settings → Appearance → Backgrounds**.
 2. Click a picture. A check mark appears, it becomes this chat's background, and the window closes.
 3. To go back to the default, click the selected picture again, or click the X (**Clear selection**) on the preview.
 
@@ -123,7 +125,7 @@ At 0 it reads **Off**, and backgrounds stay sharp. The default is 0.
 
 | Setting | Saved |
 | --- | --- |
-| The **Chat Background** for a chat | With that chat on the server. It follows the chat to any device. |
+| A chat's background | With that chat on the server. It follows the chat to any device. |
 | Folders and their assignments | On the server, with the library. |
 | The default Roleplay background and **Background blur** | Per device. They do not sync between browsers or devices. |
 
