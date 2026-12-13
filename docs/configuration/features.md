@@ -3,10 +3,10 @@
 Some server behaviours are optional. Every switch starts off except **Recover deleted chat messages**, which starts on so a deleted message can be brought back with **Undo**. They sit in different places in **Settings**:
 
 - **Stable lorebook picks**, **Lorebook activation stats** and **Vectors on for new lorebooks**: **Settings → Advanced → Lorebooks**.
-- **Retry failed provider calls**: **Settings → Advanced → Timeouts & retries**.
+- **Retry failed provider calls** and **Weighted Shuffle**: **Settings → Advanced → Timeouts & retries**.
 - **Recover deleted chat messages**: **Settings → Data → Backup & restore**.
 
-In the classic layout, search Settings for the switch's name.
+Or search Settings for the switch's name: each switch has its own result.
 
 A change applies straight away. You do not need to restart the server or reload the page.
 

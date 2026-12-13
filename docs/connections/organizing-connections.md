@@ -85,7 +85,7 @@ Each reply then picks a random model from your Shuffle pool.
 
 Every model in the pool has the same chance unless you give the models weights. Use weights when one model should write most replies and the others should add variety.
 
-1. Open **Settings → Advanced → Features** and turn on **Weighted Shuffle**.
+1. Open **Settings → Advanced → Timeouts & retries** and turn on **Weighted Shuffle**. You can also search Settings for `weighted`.
 2. In a chat, open **Model for this chat** and choose **Shuffle**.
 3. Type a weight in the box next to each model in the pool, then press <kbd>Enter</kbd> or click outside the box.
 
