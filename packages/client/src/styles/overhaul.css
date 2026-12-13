@@ -2280,11 +2280,6 @@
   color: var(--ov-muted);
   font-size: 0.875rem;
 }
-/* Tablets: the Touch gestures button beside the title. */
-.ov-settings__head > .ov-settings__gestures {
-  flex: none;
-  align-self: center;
-}
 .ov-settings__tabs {
   display: flex;
   align-items: center;
