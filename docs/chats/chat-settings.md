@@ -6,7 +6,7 @@
 
 Open a chat, then click **Chat settings** at the top right. On a phone, or a tablet held upright, tap the sliders icon at the top right. How the sections open depends on the screen:
 
-- **Computer, or a tablet turned sideways**: Chat settings opens as a panel on the right of the chat, next to the sidebar. Click a section's title to open it, and click it again to fold it away. **Edit** at the top lets you reorder, hide or pop out sections, choose **Docked** or **Floating** for the panel, and pick a chat setup. Click **Done** when you finish. **X** closes the panel.
+- **Computer, or a tablet turned sideways**: Chat settings opens as a panel on the right of the chat, next to the sidebar. Click a section's title to open it, and click it again to fold it away. **Edit** at the top lets you reorder, hide or pop out sections, and pick a chat setup. Click **Done** when you finish. **X** closes the panel.
 - **Phone, or a tablet held upright**: a sheet opens (from the bottom on a phone; on a tablet, a full-height sheet on the right that keeps its size as you move between pages) with the most used rows (**Connection**, **Prompt preset**, **Persona**, **Lorebooks**), switches for **Agents**, **Trackers** and **Translate**, and **All settings**. **All settings** lists every section in groups: **Model**, **People**, **Memory**, **Agents and tools**, **Appearance**, **Writing** and **This chat**. Tap a row to open that section as its own page, and tap the back arrow to return.
 
 Chat settings does not open by itself when you create a chat. After the first reply in your first chat, once you have stopped typing and tapping for a few seconds, a small tip points at **Chat settings**; click **Got it**. If you open Chat settings first, the tip never shows. The **?** Help button in the chat opens a help overlay that numbers the parts of the chat and explains the icons under messages. Click or tap anywhere to close it. **Hide Help button permanently**, at the bottom of the overlay, removes the Help button from your chats.
@@ -125,7 +125,7 @@ A chat setup is a saved bundle of chat settings you can apply to other chats. On
 
 ## Moving, pinning and locking the window
 
-On a computer, Chat settings starts **Docked** on the right. To make it a window that floats over the chat, click **Edit** and choose **Floating**. A docked panel gets wider or narrower when you drag the grip on its left edge, like the Library's. It shares the Library's width. Double-click the grip, or click **Default width** under **Edit**, to reset it. A floating window's contents rearrange to fit its size, and it opens at its saved position.
+On a computer, Chat settings starts **Docked** on the right. To make it a window that floats over the chat, click **⋯** in its title bar, then **Make it a window again**. **Dock on the left** or **Dock on the right** in the same menu docks it again. In split view that menu has no dock items, so click **Edit** and choose **Floating** or **Docked** instead. A docked panel gets wider or narrower when you drag the grip on its left edge, like the Library's. It shares the Library's width. Double-click the grip, or click **Default width** under **Edit**, to reset it. A floating window's contents rearrange to fit its size, and it opens at its saved position.
 
 - Move it: Drag its title bar. Or focus the title bar and use the arrow keys, with <kbd>Shift</kbd> for larger steps.
 - Resize it: Drag an edge or corner. Or focus the bottom-right handle and use the arrow keys.
