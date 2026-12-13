@@ -18,7 +18,7 @@ For a first try, pick **Static Result**: it needs nothing else.
 2. Type a name in lowercase snake_case, such as `check_weather`. This is the exact name the AI calls. It starts with a lowercase letter, then uses lowercase letters, numbers and underscores.
 3. Fill in **Description**. Write it as an instruction to the AI, because the AI reads it to decide when to call the tool. Example: `Get the current weather for a city the user names.`
 4. Add any parameters the tool needs (see [Add parameters](#add-parameters)).
-5. Pick an **Execution Type**: **Static Result**, **Webhook** or **Script**.
+5. Pick a type in the **Execution Type** dropdown: **Static Result**, **Webhook** or **Script**. The type's description shows under the dropdown.
 6. Fill in the field for that type (see [Choose an execution type](#choose-an-execution-type)).
 7. Click **Save**. A green **Saved** flash appears near the button.
 
@@ -37,7 +37,7 @@ On the **Custom tools** page, each tool in the list shows its name, its type and
 - **⋯** on a tool (or right-click it) has **Export**, **Select** and **Delete**.
 - **Select** above the list lets you pick several tools, then **Export** or **Delete** them from the bar under the list.
 
-In the classic layout, the **Functions** header has **Create function**, **Import functions from ZIP or JSON** and **Export functions to ZIP**, and each row has **Edit function** and **Delete Function**.
+In the classic layout, the **Tools** header has **Create tool**, **Import tools from ZIP or JSON** and **Export tools to ZIP**, and each row has **Edit tool** and **Delete tool**.
 
 ## Add parameters
 
@@ -57,7 +57,7 @@ If the AI never seems to call an imported tool, its parameters may be invalid, a
 
 ### Static Result
 
-A **Static Result** tool returns the same text every time. It needs no outside service. Its card reads **Returns a fixed string when called.**
+A **Static Result** tool returns the same text every time. It needs no outside service. Its description reads **Returns a fixed string when called.**
 
 The one field is **Static Result**, a multi-line box. If you leave it empty, the tool returns `OK`.
 
@@ -71,7 +71,7 @@ When the AI calls `store_hours`, it receives that text with the tool name and an
 
 ### Webhook
 
-A **Webhook** tool sends the call to a web address and returns that service's reply to the AI. A webhook is an address that accepts data and sends data back. Its card reads **Sends a POST request to an external URL.**
+A **Webhook** tool sends the call to a web address and returns that service's reply to the AI. A webhook is an address that accepts data and sends data back. Its description reads **Sends a POST request to an external URL.**
 
 The one field is **Webhook URL**. The app sends a POST request, which is a way to send data to a web service. The body is JSON, a plain-text format for structured data, shaped like this:
 
@@ -102,9 +102,9 @@ If it did not work: check the address starts with `https://` and is reachable. A
 
 ### Script
 
-A **Script** tool runs a short piece of JavaScript on the server and returns the result. JavaScript is a common programming language. Its card reads **Runs a JavaScript expression server-side.**
+A **Script** tool runs a short piece of JavaScript on the server and returns the result. JavaScript is a common programming language. Its description reads **Runs a JavaScript expression server-side.**
 
-Script tools are off by default. If your server has not turned them on, the **Script** card is greyed out and an amber **Script disabled** pill shows. To turn them on, the server admin adds this line to the server's `.env` file and restarts Marinara:
+Script tools are off by default. If your server has not turned them on, **Script** is greyed out in the **Execution Type** dropdown, and an amber banner says **Script tools are disabled on this server.** To turn them on, the server admin adds this line to the server's `.env` file. Marinara picks the change up by itself, so a restart is not needed (see [Feature Switches](../configuration/features.md#server-switches-in-env)); reload the page afterwards.
 
 ```text
 CUSTOM_TOOL_SCRIPT_ENABLED=true
@@ -129,7 +129,7 @@ A script runs real code on your server, inside a sandbox (a walled-off area that
 
 The sandbox is not full operating-system isolation. Someone who can create tools could still write a script that wastes CPU or memory. Turn script tools on only for servers you trust, and be careful with scripts written by other people.
 
-If it did not work: when the **Script** card is greyed out, ask the admin to set `CUSTOM_TOOL_SCRIPT_ENABLED=true` and restart.
+If it did not work: when **Script** is greyed out, ask the admin to set `CUSTOM_TOOL_SCRIPT_ENABLED=true`, then reload the page.
 
 ### Include hidden chat context
 
@@ -161,7 +161,7 @@ To limit a chat to a chosen set:
 2. Check the tools you want. The list mixes built-in and custom tools.
 3. Click **Add selected**.
 
-Once you add any tools, only those tools work in that chat. **New custom function** in the picker jumps to the tool editor.
+Once you add any tools, only those tools work in that chat. **New custom function**, the button under **Add functions**, opens the tool editor for a new tool.
 
 Game chats can use a separate connection for tool planning. See [Optional tool planning and lore searches](../game/getting-started.md#optional-tool-planning-and-lore-searches) for its cost and behavior.
 
@@ -179,9 +179,11 @@ You still turn on **Let the model use tools** in the chat's **Function calling**
 
 ## Export and import tools
 
-- To export one tool, open it and click **Export tool**. This saves a `.json` file.
-- To export every tool, click **Export tools to ZIP**.
-- To import, click **Import tools from ZIP or JSON** and pick a `.json` or `.zip` file. A message reports how many tools imported.
+- To export one tool, open it and click **Export** at the top of the editor, or pick **Export** in the tool's **⋯** menu. This saves a `.json` file.
+- To export every tool, click **Export all** above the list.
+- To import, click **Import** above the list and pick a `.json` or `.zip` file. A message reports how many tools imported.
+
+In the classic layout these are **Export tool**, **Export tools to ZIP** and **Import tools from ZIP or JSON**.
 
 An export leaves out each saved **Webhook URL**. After you import a webhook tool, enter its address again.
 

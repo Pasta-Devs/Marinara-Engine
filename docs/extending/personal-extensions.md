@@ -14,22 +14,22 @@ A Personal Extension is a small piece of code that adds a button, panel or helpe
 
 ## Install an extension someone shared
 
-Before you start, do the two steps in [Allow third-party imports](#allow-third-party-imports). Without them the import buttons are hidden.
+Before you start, do the two steps in [Allow third-party imports](#allow-third-party-imports). Until both are done, **Import** on the Extensions page explains them instead of opening a file picker.
 
-1. Open **Library → Extensions**. Under **External Extensions**, choose **Import Extension File** for a `.zip`, `.json`, `.css` or `.js` file, or **Import Extension Folder** for a folder.
+1. Open **Library → Extensions**. Click **Import** for a `.zip`, `.json`, `.css` or `.js` file, or **Import folder** for a folder. In the classic layout these are **Import extension file** and **Import extension folder** under **External Extensions**.
 2. Open the new draft. It is disabled and shows its code and a hash, a short fingerprint of that exact code (Marinara uses SHA-256).
 3. Read the code and the **Requested access** list.
 4. Choose **Review and Run** only if you accept that exact version. The extension then shows as enabled.
 
-If it did not work: if the import buttons are missing, one of the two steps is not done. Remember to restart Marinara after you change `.env`.
+If it did not work: if **Import** opens **Third-party imports are off** instead of a file picker, one of the two steps is not done. Its **Open Security settings** button takes you to the second step. After you change `.env`, reload the page. See [Feature Switches](../configuration/features.md#server-switches-in-env) for when a restart is needed.
 
 ## Review an extension from Professor Mari
 
 Before you start, ask [Professor Mari](../home/professor-mari.md) to create an extension. She can save the code, but she cannot approve or enable it. This section has no New Draft button and no import control.
 
-1. Open **Library → Extensions**. With no drafts it reads: "Ask Professor Mari to create an extension for you. Nothing runs until you enable it and approve the exact code hash."
-2. Open the draft and read the code. Check the hash and the **Requested access** list.
-3. Choose **Review and Run** only if you accept that exact version.
+1. Open **Library → Extensions**. With no extensions it reads: "Ask Professor Mari to write one for you. Nothing runs until you turn it on and approve its exact code."
+2. Open the draft and read the code. Check the hash and the **Access** list (**Requested access** in the classic layout).
+3. Turn on **On** at the top of the extension only if you accept that exact version. You approve it in the review that opens. In the classic layout the button is **Review and run**.
 
 Every draft starts disabled. Any code edit, permission change or restored revision disables the extension and needs a fresh approval.
 
@@ -73,10 +73,10 @@ On Windows and Android there is no supported process sandbox, so Server Extensio
 
 Third-party imports are locked and hidden by default, because they run code written by other people. Two steps open them:
 
-1. On the computer that runs Marinara, set `ENABLE_EXTERNAL_EXTENSIONS=true` in the `.env` file, then restart Marinara. See the [Server Configuration Reference](../CONFIGURATION.md).
+1. On the computer that runs Marinara, set `ENABLE_EXTERNAL_EXTENSIONS=true` in the `.env` file. Marinara picks the change up by itself; reload the page. See [Feature Switches](../configuration/features.md#server-switches-in-env).
 2. Open **Settings → Advanced → Security**, read the warning and turn on **Allow third-party extension imports**.
 
-**Library → Extensions** then shows **External Extensions** with file and folder import controls. Supported formats:
+**Import** and **Import folder** on **Library → Extensions** then open a file or folder picker. Supported formats:
 
 - `.personal-extension.zip` and compatible `.zip` packages
 - `.json` manifests
@@ -95,15 +95,15 @@ Legacy, profile-imported, manually stored and unknown-source records are also tr
 
 Turning either step off disables all imported extensions. Turning it back on does not run them again. Reload the page if a full page extension left changes behind.
 
-If it did not work: if the import controls do not appear, check that both steps are done and that you are on the server computer or have saved the admin secret under **Settings → Advanced → Security**.
+If it did not work: if **Import** still opens **Third-party imports are off**, check that both steps are done and that you are on the server computer or have saved the admin secret under **Settings → Advanced → Security**.
 
 ## Export, revisions and recovery
 
 Use an extension's export action to download a portable package. Exported and restored packages stay disabled. Restoring a revision also returns it to a disabled draft.
 
-**Library → Extensions → Extension revision history** sets how many previous code versions are kept for every Personal and External Extension. The default is **10**. Choose **0** to **10**, where **0** turns history off. Reducing the limit asks for confirmation before it permanently removes older revisions. Current code, approvals, enabled state and saved extension data are kept. Edits made through Professor Mari follow the same limit.
+Each extension's page lists its saved versions under **Revisions**, each with **Restore**. In the classic layout, **Settings → Addons → Extension revision history** sets how many previous code versions are kept for every Personal and External Extension; the new layout has no control for this limit, and the one set there (10 by default) still applies. The default is **10**. Choose **0** to **10**, where **0** turns history off. Reducing the limit asks for confirmation before it permanently removes older revisions. Current code, approvals, enabled state and saved extension data are kept. Edits made through Professor Mari follow the same limit.
 
-If an extension misbehaves, choose **Disable**. If the interface is unavailable, stop Marinara and set the `enabled` value of the matching `installed_extensions` record to `"false"`. Never set `approvedHash` by hand.
+If an extension misbehaves, turn off its **On** switch (**Disable** in the classic layout). If the interface is unavailable, stop Marinara and set the `enabled` value of the matching `installed_extensions` record to `"false"`. Never set `approvedHash` by hand.
 
 ## Related guides
 
