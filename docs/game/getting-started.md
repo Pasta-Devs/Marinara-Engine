@@ -167,6 +167,22 @@ On a phone, or a tablet held upright, they are one **Actions** button. It opens 
 
 ## The Game's controls
 
+A game keeps its controls in two places.
+
+**The game pane** sits on the right of the game. Its tabs are **Party**, **Inventory**, **Journal**, **Map** and **Sessions**. The game controller button in the top bar shows or hides it (**Show game pane**, **Hide game pane**). When the window is too narrow for the pane beside the scene, it opens over the scene. **Party** shows each member's card, with **Open sheet ›** for their full sheet. **Sessions** holds the session history and the current session's buttons (see [Game Mode: Sessions and Saves](sessions-and-saves.md)).
+
+**Chat settings** holds the tools you need less often, in three sections at the top. On a phone, or a tablet held upright, open Chat settings, then **All settings**.
+
+| Section | What it holds |
+| --- | --- |
+| **Session** | The session number and status. **Checkpoints** returns to an earlier moment (see [How your game saves](sessions-and-saves.md#how-your-game-saves)). **End Session**, or **New Session** once the session is over. For a storyboard background, also replay, play/pause and mute. With a map open, **Show the map** or **Show the overworld** switches the view. |
+| **Volume** | **Master**, **Music**, **Sound Effects**, **TTS** and **Ambient** volume. |
+| **Game tools** | **Game Assets** (scene media and the Asset Browser, see [Game Assets](game-assets.md)), **Edit game data** (see [Editing game data by hand](sessions-and-saves.md#editing-game-data-by-hand)) and **Narration & playback settings**, which opens **Settings → Game**. Then **Retry turn**, **Retry scene analysis**, **Retry Music DJ** (when Music DJ plays the music) and **Retry asset images**. |
+
+When the game is linked to a Conversation, a **Connected chat** control switches between them. See [Connected Chats](../chats/connected-chats.md#switching-between-connected-chats).
+
+### In the classic layout
+
 On a computer, the controls open from buttons near the top right of the chat. On a phone, find them in the movable **Chat tools** three-dot menu. A tablet follows how you hold it: turned sideways it uses the computer layout and its buttons, and held upright it uses the phone layout and the **Chat tools** menu.
 
 | Control | What it holds |

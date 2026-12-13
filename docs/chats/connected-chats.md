@@ -50,7 +50,7 @@ Saved `<note>` facts appear in a **Conversation notes** section in the story cha
 
 ## Switching between connected chats
 
-With a link in place, a **Connected chat** button (a double-arrow icon) appears on both chats. On a computer it starts at the top right, and you can drag it. On a phone, open the **Chat tools** three-dot menu, open **Connected chat**, and choose **Switch to** and the other chat's name.
+With a link in place, a **Connected chat** button (a double-arrow icon) appears on both chats. On a computer it starts at the top right, and you can drag it. In the classic layout on a phone, open the **Chat tools** three-dot menu, open **Connected chat**, and choose **Switch to** and the other chat's name.
 
 To keep the control inside Chat settings, choose **Put back in Chat settings**. It then appears as its own **Connected chat** section. Use that section's pop-out button to make it a separate window again.
 

@@ -158,7 +158,7 @@ Pop out a section to give it its own window.
 
 **X** shrinks the section to a small button with its icon. Drag the button where you want it and click it to reopen the window. Trackers pop out of the Trackers window the same way, and their return button is **Put back in Trackers**.
 
-On a phone, popping out closes Chat settings and adds the section to the **Chat tools** three-dot menu. Tap the dots, then the section's round icon. Tap **Put back in Chat settings** to return it.
+In the classic layout on a phone, popping out closes Chat settings and adds the section to the **Chat tools** three-dot menu. Tap the dots, then the section's round icon. Tap **Put back in Chat settings** to return it.
 
 ## Docking windows beside the chat
 
@@ -179,15 +179,15 @@ Docked Chat settings gets its own column on the right when there is room for it 
 
 ## The phone's Chat tools menu
 
-The movable three-dot button holds the tools you took out of Chat settings. Tap it to roll out round icon buttons, then tap a tool. Tap the dots again to fold them away. Tracker buttons, the Game Map button and Character Profiles stay separate.
+This menu is part of the classic layout. The movable three-dot button holds the tools you took out of Chat settings. Tap it to roll out round icon buttons, then tap a tool. Tap the dots again to fold them away. Tracker buttons, the Game Map button and Character Profiles stay separate.
 
 Drag the three-dot button to move the menu. Open it and use the lock at the top to fix it in place. While unlocked, drag a tool up or down to reorder it, or focus it and use the arrow keys. Locking stops both moving and reordering. The menu follows your chat widget style.
 
 ## Control windows and their buttons
 
-Some tools open their own small windows: a Game's **Game controls**, **Session**, **Volume** and **Game Assets**, **Connected chat**, and controls from installed packages.
+Some tools open their own small windows: **Connected chat** and controls from installed packages. In a Game, the new layout keeps its tools in the **Session**, **Volume** and **Game tools** sections of Chat settings (see [The Game's controls](../game/getting-started.md#the-games-controls)). In the classic layout, a Game's **Game controls**, **Session**, **Volume** and **Game Assets** are control windows too.
 
-On a computer, these buttons start near the top right of the chat. Click one to open its window. Closing the window brings the button back. On a phone, they are in the **Chat tools** menu and open as full-width panels.
+On a computer, these buttons start near the top right of the chat. Click one to open its window. Closing the window brings the button back. In the classic layout on a phone, they are in the **Chat tools** menu and open as full-width panels.
 
 To keep one inside Chat settings, open its window and choose **Put back in Chat settings**. Use the section's pop-out button to separate it again. **Reset view** restores the starting arrangement.
 

@@ -16,22 +16,23 @@ For going back to an earlier moment, see [How your game saves](#how-your-game-sa
 
 ## Opening Session
 
-**Session** is where you end sessions, start new ones and read your history.
+The game pane's **Sessions** tab is where you end sessions, start new ones and read your history.
 
 1. Open a Game Mode chat.
-2. Click or tap the **Session** button (the feather icon) near the top right of the chat. You can drag it elsewhere (see [Control windows and their buttons](../chats/chat-settings.md#control-windows-and-their-buttons)).
-3. **Session** opens as a window on a computer or a full-width panel on a phone. Its first line shows the current session number and status.
-4. It has two tabs: **Session History** and **Journal**. Stay on **Session History** for session controls.
+2. If the game pane is hidden, click or tap the game controller button in the top bar (**Show game pane**).
+3. Open the **Sessions** tab. The current session is at the top, labeled **Session N (Current)**, with its buttons. Concluded sessions follow.
 
-If you used **Put back in Chat settings** to move this window, open the **Session** section in Chat settings instead.
+The **Session** section of **Chat settings** shows the session number and status, with **End Session** (or **New Session**) and **Checkpoints**. The journal is the game pane's **Journal** tab.
+
+In the classic layout, click or tap the **Session** button (the feather icon) near the top right of the chat; on a phone it is in the **Chat tools** menu. It opens as a window with two tabs, **Session History** and **Journal**. Stay on **Session History** for the steps below.
 
 ## End a session
 
 End a session when you want to wrap up a chapter and let the GM summarize it.
 
-1. Open **Session** and stay on **Session History**.
+1. Open the game pane's **Sessions** tab (in the classic layout, **Session History**).
 2. Find the current session at the top, labeled **Session N (Current)**.
-3. In that row, click the **End Session** button (the small square icon). The row has several small icon buttons, so hover to read their tooltips. A dialog titled **End Session** asks you to confirm.
+3. In that row, click the **End Session** button (the small square icon). The row has several small icon buttons, so hover to read their tooltips. **End Session** in the **Session** section of **Chat settings** does the same. A dialog titled **End Session** asks you to confirm.
 4. Optional: type a note in **What do you want to happen in the next session (optional)?** (up to 5,000 characters). Leave it empty to let the GM steer.
 5. Click **End Session** in the dialog. Click **Cancel** to back out.
 
@@ -43,7 +44,7 @@ If it did not work, check that your GM model is reachable. The summary is a mode
 
 After a session is concluded, the same button in its row changes to **New Session**.
 
-1. Open **Session** and go to **Session History**.
+1. Open the game pane's **Sessions** tab (in the classic layout, **Session History**).
 2. In the current session row, click **New Session** (the play icon).
 
 The GM resumes the story from the last summary and any note you wrote when you ended the session.
@@ -95,8 +96,8 @@ Two more buttons appear on an expanded session:
 
 Game Mode keeps a snapshot of the setup used to create each new campaign. Play first, then share the combination if it works well.
 
-1. Open the campaign and open **Session**.
-2. On **Session History**, expand **Initial Game Setup**.
+1. Open the campaign and open the game pane's **Sessions** tab (in the classic layout, **Session History**).
+2. Expand **Initial Game Setup**.
 3. Review the saved adventure, cast, model, prompt, generation parameters, visual, storyboard and world-tool settings.
 4. Click **Copy setup** to copy the text, or **Download setup** to save a text file.
 
@@ -108,7 +109,7 @@ Character cards, personas, lorebooks, models and connections are named but not b
 
 **Show Spoilers** (the eye icon in the current session row) reveals the GM's private notes for the current session. Reading them can spoil plot twists.
 
-1. Open **Session** and go to **Session History**.
+1. Open the game pane's **Sessions** tab (in the classic layout, **Session History**).
 2. In the current session row, click **Show Spoilers** (the eye icon).
 
 The view can show **World Overview**, **Story Arc**, **Plot Twists**, **Party Arcs**, and the saved **Maps**, **NPCs** and **Character Cards**. Click the same button, now **Hide Spoilers**, to hide them.
@@ -119,7 +120,7 @@ To change these notes, click **Edit Spoilers**, edit the text and click **Save S
 
 When the GM gets something wrong, such as an NPC's reputation or a quest that stays open, you can fix the saved data yourself.
 
-1. Open **Game controls** and choose **Edit game data**. On a phone, **Game controls** is in the three-dot **Chat tools** menu.
+1. Open **Chat settings → Game tools** and choose **Edit game data**. In the classic layout it is in **Game controls**, which a phone keeps in the three-dot **Chat tools** menu.
 2. The **Game Data** window opens. A warning reads: "Hand edits can break a game. Every change is checked before it saves, and names can't change here."
 3. Pick a section from the list (a row of chips on a phone). The search box finds a value in every section at once.
 4. Change values in **Fields**, or switch to **JSON** for the raw data.
@@ -149,12 +150,12 @@ Marinara also records automatic checkpoints at session start, session end, when 
 
 To go back:
 
-1. Open **Game controls → Checkpoints**. They are listed newest first.
+1. Open **Chat settings → Session** and click **Checkpoints** (in the classic layout, **Game controls → Checkpoints**). They are listed newest first.
 2. Click **Load** on the moment you want.
 
 **Load** takes the game back to that moment. The tracker, map, **World Edits**, story, party cards and sheets, NPCs, journal, your notes, inventory, session summaries, the GM's story plans, HUD widgets, time, weather and morale all go back. A system message marks where the game was set back. Your settings stay as they are. **Delete** removes a checkpoint for good.
 
-To undo only one bad turn, use **Retry turn** in **Game controls**, or swipe to another version of the reply.
+To undo only one bad turn, use **Retry turn** in **Chat settings → Game tools** (**Game controls** in the classic layout), or swipe to another version of the reply.
 
 To keep your own copy of your data, see [Backup and Restore](../data/backup-and-restore.md).
 

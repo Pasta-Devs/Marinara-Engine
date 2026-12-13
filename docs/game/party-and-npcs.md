@@ -11,6 +11,8 @@ Details for both follow.
 
 ## Character Profiles
 
+In the new layout, the game pane's **Party** tab shows who travels with you: pick a member to see their card, and **Open sheet ›** opens their full sheet. The rest of this section describes the classic layout.
+
 **Character Profiles** is a portrait button that shows who travels with you. It stays outside the **Chat tools** menu (see [The Game's controls](getting-started.md#the-games-controls)). With several party members, it cycles through their portraits and shows a count badge. Before the story adds anyone, the party is only your persona.
 
 1. Click or tap the **Character Profiles** button.

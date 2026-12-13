@@ -90,7 +90,7 @@ The planner chooses and orders the story beats. The illustration prompt is a for
 - **Floating viewer** is a draggable, resizable panel above the game. It follows the reader's position in the narration and shows the matching frame. A video plays when ready and otherwise shows the frame image. Closing it hides it for the current turn. Use **Gallery → View storyboard** to reopen it.
 - **Game background** puts the active frame behind the rest of the screen. It replaces the generated scene background while on, so **Generate background** is unavailable. Background clips play once and stay on their final frame.
 
-For replay, play/pause and mute, open **Game controls** (the game controller button, near the top right of the chat). It opens as a window on a computer or a panel on a phone. If you moved it into Chat settings, open the **Game controls** section there.
+For replay, play/pause and mute, open the **Session** section of **Chat settings**. In the classic layout, open **Game controls** (the game controller button, near the top right of the chat). It opens as a window on a computer or a panel on a phone. If you moved it into Chat settings, open the **Game controls** section there.
 
 ### Storyboard Optimized is not the agent switch
 
