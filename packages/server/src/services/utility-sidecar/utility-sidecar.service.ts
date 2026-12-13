@@ -11,7 +11,7 @@
  * own subdirectory, and never stops or restarts the main process.
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import {
   UTILITY_SIDECAR_DEFAULT_CONFIG,
@@ -26,6 +26,7 @@ import {
 import { runWithRootLogContext } from "../../lib/log-context.js";
 import { logger } from "../../lib/logger.js";
 import { allocateLoopbackPort } from "../../platform/process.js";
+import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { buildLlamaArgs, buildLlamaStartupPlans } from "../sidecar/sidecar-launch-plan.js";
 import { downloadFileWithProgress, fetchJson } from "../sidecar/sidecar-download.js";
@@ -166,7 +167,7 @@ export class UtilitySidecarService {
 
   private writeConfig(): void {
     mkdirSync(UTILITY_DIR, { recursive: true });
-    writeFileSync(CONFIG_PATH, `${JSON.stringify(this.config, null, 2)}\n`, "utf8");
+    writeFileAtomicSync(CONFIG_PATH, `${JSON.stringify(this.config, null, 2)}\n`);
   }
 
   getConfig(): UtilitySidecarConfig {

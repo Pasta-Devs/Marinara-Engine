@@ -19,6 +19,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { DecisionModelArtifact, SidecarDecisionModelInfo, SidecarDownloadProgress } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
+import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { assertInsideDir } from "../../utils/security.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
@@ -172,7 +173,7 @@ function removeWritten(written: Array<{ snapshot: string; path: string; destinat
     const receipt = readReceipt(snapshot);
     if (!receipt) continue;
     for (const entry of written) if (entry.snapshot === snapshot) delete receipt[entry.path];
-    writeFileSync(join(snapshot, DOWNLOAD_RECEIPT), JSON.stringify(receipt), "utf-8");
+    writeFileAtomicSync(join(snapshot, DOWNLOAD_RECEIPT), JSON.stringify(receipt));
   }
 }
 
@@ -421,13 +422,12 @@ export class DecisionRuntimeService {
       // Written last, so its presence is the signal that this artifact completed.
       // Merged with what is already recorded: two GGUF entries can share one repository
       // revision (JevK5 2B and 4B), and the second install must not erase the first's files.
-      writeFileSync(
+      writeFileAtomicSync(
         join(snapshot, DOWNLOAD_RECEIPT),
         JSON.stringify({
           ...readReceipt(snapshot),
           ...Object.fromEntries(files.map((file) => [file.path, file.size])),
         }),
-        "utf-8",
       );
     }
   }

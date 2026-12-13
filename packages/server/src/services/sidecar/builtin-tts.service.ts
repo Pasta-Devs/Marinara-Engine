@@ -6,7 +6,7 @@
  * first line it speaks and unloads after 15 minutes unused. The model in use, saved voice blends and Supertonic's
  * reading language live in its own small settings file.
  */
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { Worker } from "node:worker_threads";
 import {
@@ -23,6 +23,7 @@ import {
   type BuiltinTtsStatus,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
+import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { pcm16ToWav } from "../../utils/wav.js";
 import { resolveOnnxRuntimeBindingPath } from "../local-embedder.js";
@@ -480,7 +481,7 @@ class BuiltinTtsService {
 
   private writeSettings(): void {
     mkdirSync(ROOT_DIR, { recursive: true });
-    writeFileSync(SETTINGS_PATH, JSON.stringify(this.stored, null, 2), "utf-8");
+    writeFileAtomicSync(SETTINGS_PATH, JSON.stringify(this.stored, null, 2));
   }
 }
 

@@ -12,11 +12,12 @@
  * line answers both questions with no race.
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { SidecarDecisionModelInfo } from "@marinara-engine/shared";
 import { runWithRootLogContext } from "../../lib/log-context.js";
 import { logger } from "../../lib/logger.js";
+import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { assertInsideDir } from "../../utils/security.js";
 import { askNoulQuestions } from "../decision/system-one.client.js";
@@ -94,7 +95,7 @@ function rememberDecisionSpeed(modelId: string, msPerToken: number): void {
   all[modelId] = Math.round(msPerToken * 1000) / 1000;
   try {
     mkdirSync(join(getDataDir(), "sidecar-runtime", "decision"), { recursive: true });
-    writeFileSync(SPEED_FILE(), JSON.stringify(all));
+    writeFileAtomicSync(SPEED_FILE(), JSON.stringify(all));
   } catch (error) {
     logger.debug(error, "[decision-sidecar] Could not save the measured speed");
   }

@@ -4,9 +4,10 @@
 // the request is sent again without it (AI Horde names one per refusal, so this repeats), and once a request goes
 // through, the settings are remembered for that service and model: later requests leave them out, and Advanced
 // Parameters hides them like any other unsupported setting.
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { capabilityModelId, type GenerationParameterKey } from "@marinara-engine/shared";
+import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { logger } from "../../lib/logger.js";
 
@@ -113,9 +114,7 @@ function save(entries: Map<string, Entry>): void {
   try {
     const path = storePath();
     mkdirSync(dirname(path), { recursive: true });
-    const temp = `${path}.tmp`;
-    writeFileSync(temp, JSON.stringify(Object.fromEntries(entries), null, 2));
-    renameSync(temp, path);
+    writeFileAtomicSync(path, JSON.stringify(Object.fromEntries(entries), null, 2));
   } catch (error) {
     logger.warn(error, "[parameter-refusals] Could not save the refusals");
   }
