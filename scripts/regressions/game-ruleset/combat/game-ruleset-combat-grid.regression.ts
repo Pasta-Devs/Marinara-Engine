@@ -68,6 +68,7 @@ import {
   type TacticalGrid,
   type TacticalTerrain,
 } from "../../../../packages/shared/src/index.js";
+import { fiveEText as fiveEBaseText } from "../../fixtures/ruleset-harness.js";
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 /** Both examples less 1.43's contests and the checks they read: this lane is about the board, and a
@@ -79,7 +80,7 @@ const withoutContests = (text: string): string => {
   for (const catalog of doc.catalogs ?? []) for (const entry of catalog.entries ?? []) delete entry.creature?.checks;
   return JSON.stringify(doc);
 };
-const fiveEText = withoutContests(read("../../../../docs/development/ruleset-5e-2014.example.json"));
+const fiveEText = withoutContests(fiveEBaseText);
 const emberText = withoutContests(read("../../../../docs/examples/rulesets/ember-roads.json"));
 const variant = (text: string, edit: (doc: Record<string, any>) => void = () => {}): Record<string, any> => {
   const doc = JSON.parse(text) as Record<string, any>;

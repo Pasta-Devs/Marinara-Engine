@@ -9,10 +9,9 @@
  *   - Refused shapes, and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -28,6 +27,7 @@ import {
   type RulesetDefinition,
   type RulesetEncounterState,
 } from "../../../../packages/shared/src/index.js";
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-lair-list-"));
 process.env.DATA_DIR = dataDir;
@@ -35,15 +35,12 @@ process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
 process.env.LOG_LEVEL = "silent";
 const { getCapabilityPackageInstallIssue } =
   await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
-const { createCombatDirector } = await import("../../../../packages/server/src/services/game/combat-director.service.js");
+const { createCombatDirector } =
+  await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { commandRulesetCombatDirector, createRulesetFight, rulesetDirectorStage, syncRulesetCombatants } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   // The north shelf leans hard onto one; the south one lightly onto everybody near it.
   const lean = (id: string, name: string, shelf: string, flat: number) => ({
     id,

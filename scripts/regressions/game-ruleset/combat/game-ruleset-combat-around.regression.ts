@@ -12,10 +12,10 @@
  *   - Import refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -36,20 +36,18 @@ import {
 import { rulesetZoneCells } from "../../../../packages/shared/src/features/ruleset-combat/grid.js";
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
 
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-around-"));
 process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
 const { getCapabilityPackageInstallIssue } =
   await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
-const { createCombatDirector } = await import("../../../../packages/server/src/services/game/combat-director.service.js");
+const { createCombatDirector } =
+  await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { commandRulesetCombatDirector, createRulesetFight, rulesetDirectorStage, syncRulesetCombatants } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const fiveE = (edit: (doc: Record<string, any>) => void = () => {}): Record<string, any> => {
     const doc = JSON.parse(fiveEText) as Record<string, any>;
     doc.sheet.live.conditions.push({ id: "unhealing", label: "Negative energy" });

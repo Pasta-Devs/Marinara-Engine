@@ -7,8 +7,8 @@
  *   - One of a cell still comes to the nearest open cell.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -21,10 +21,6 @@ import {
   type RulesetEncounterState,
 } from "../../../../packages/shared/src/index.js";
 
-const fiveEText = readFileSync(
-  fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-  "utf8",
-);
 const slam = { id: "slam", name: "Slam", budget: "action", toHit: 5, reach: 5, damage: { flat: 3 } };
 const creature = (actions: unknown[], size?: string) => ({
   health: 20,

@@ -32,6 +32,7 @@ import {
   type RulesetEncounterState,
   type RulesetTrackedCondition,
 } from "../../../../packages/shared/src/index.js";
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-disease-progress-"));
 process.env.DATA_DIR = dataDir;
@@ -40,10 +41,6 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const mummyRot = { rests: ["long"], lowersMax: { dice: "3d6" }, lasting: true };
   const bolt = {
     id: "bolt",
@@ -283,7 +280,10 @@ try {
     );
     // Gravewatch throws pools, and keeps its health on a track.
     const gravewatch = JSON.parse(
-      readFileSync(fileURLToPath(new URL("../../../../docs/examples/rulesets/gravewatch.json", import.meta.url)), "utf8"),
+      readFileSync(
+        fileURLToPath(new URL("../../../../docs/examples/rulesets/gravewatch.json", import.meta.url)),
+        "utf8",
+      ),
     );
     gravewatch.combat.conditions[0].onRest = {
       rests: ["vigil"],

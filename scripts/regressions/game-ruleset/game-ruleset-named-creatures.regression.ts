@@ -11,11 +11,11 @@
  *     a name from being found; the blueprint and the Game Master's turn are told.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 import {
   defaultRulesetSheetBuild,
   findRulesetCreature,
@@ -37,17 +37,13 @@ process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
 const { createRulesetFight } =
   await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
-const { encounterRulesetBrief, buildInitPrompt } = await import("../../../packages/server/src/routes/encounter.routes.js");
+const { encounterRulesetBrief, buildInitPrompt } =
+  await import("../../../packages/server/src/routes/encounter.routes.js");
 const { buildGmSceneState, buildGmFormatReminder } =
   await import("../../../packages/server/src/services/game/gm-prompts.js");
 
 try {
-  const doc = JSON.parse(
-    readFileSync(
-      fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-      "utf8",
-    ),
-  ) as Record<string, any>;
+  const doc = JSON.parse(fiveEText) as Record<string, any>;
   doc.combat.creatureTypes = {
     types: ["beast", "humanoid", "undead"].map((id) => ({ id, label: id[0]!.toUpperCase() + id.slice(1) })),
     default: "humanoid",

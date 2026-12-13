@@ -51,6 +51,7 @@ import {
   type SkillCheckResult,
 } from "../../../packages/shared/src/index.js";
 import type { SkillCheckModifierContext } from "../../../packages/server/src/services/game/skill-check-resolution.service.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 
 // Server modules read DATA_DIR once at load, so they are imported only after it points at scratch.
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-check-effects-"));
@@ -84,7 +85,6 @@ try {
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
   const emberText = read("../../../docs/examples/rulesets/ember-roads.json");
   const gravewatchText = read("../../../docs/examples/rulesets/gravewatch.json");
-  const fiveEText = read("../../../docs/development/ruleset-5e-2014.example.json");
 
   const variant = (text: string, edit: (doc: Record<string, any>) => void = () => {}): Record<string, any> => {
     const doc = JSON.parse(text) as Record<string, any>;

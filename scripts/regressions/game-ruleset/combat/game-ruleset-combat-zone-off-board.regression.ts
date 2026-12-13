@@ -6,8 +6,8 @@
  *     somebody still works.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -18,9 +18,7 @@ import {
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
 
-const doc = JSON.parse(
-  readFileSync(fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)), "utf8"),
-) as Record<string, any>;
+const doc = JSON.parse(fiveEText) as Record<string, any>;
 doc.items = { categories: [{ id: "gear", label: "Gear" }] };
 doc.catalogs.push({
   id: "kit",

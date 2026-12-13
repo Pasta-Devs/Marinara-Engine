@@ -1,9 +1,10 @@
 /** Capability API 1.211: a score choice that gives a partial increase to a score already at a mark,
  *  two partials making one whole increase (Pathfinder 2e's boost to a +4 modifier). */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 import {
   applyRulesetBuilder,
   defaultRulesetSheetBuild,
@@ -22,7 +23,7 @@ process.env.MARINARA_DATA_DIR = dataDir;
 const { getCapabilityPackageInstallIssue } =
   await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
-const baseText = readFileSync(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8");
+const baseText = fiveEText;
 const boost = (id: string) => ({
   id,
   label: id,

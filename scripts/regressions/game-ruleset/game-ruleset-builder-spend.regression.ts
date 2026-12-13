@@ -1,8 +1,9 @@
 /** Capability API 1.153: separate formula budgets, original prices and reversible paid deltas. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 import {
   applyRulesetBuilder,
   defaultRulesetSheetBuild,
@@ -21,8 +22,7 @@ process.env.DATA_DIR = dataDir;
 process.env.MARINARA_DATA_DIR = dataDir;
 const { getCapabilityPackageInstallIssue } =
   await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
-const base = () =>
-  JSON.parse(readFileSync(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8"));
+const base = () => JSON.parse(fiveEText);
 const parse = (doc: unknown) => {
   const parsed = parseRulesetDefinition(doc);
   assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));

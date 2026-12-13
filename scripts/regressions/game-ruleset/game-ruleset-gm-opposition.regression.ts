@@ -5,11 +5,12 @@
  *   - The install gate. What it does in a fight is checked by the director route lane.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseRulesetDefinition } from "../../../packages/shared/src/index.js";
 
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-gm-opposition-"));
 process.env.DATA_DIR = dataDir;
 process.env.MARINARA_DATA_DIR = dataDir;
@@ -17,8 +18,7 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
-  const base = () =>
-    JSON.parse(readFileSync(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8"));
+  const base = () => JSON.parse(fiveEText);
   const withOpposition = (opposition: unknown) => {
     const doc = base();
     doc.gm.opposition = opposition;

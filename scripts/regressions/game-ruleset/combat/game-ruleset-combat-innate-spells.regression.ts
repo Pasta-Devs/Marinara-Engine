@@ -28,6 +28,7 @@ import {
   type RulesetDefinition,
   type RulesetEncounterState,
 } from "../../../../packages/shared/src/index.js";
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-innate-spells-"));
 process.env.DATA_DIR = dataDir;
@@ -36,10 +37,6 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const spell = (id: string, mechanics: Record<string, unknown> = {}) => ({
     id,
     label: id,
@@ -265,7 +262,10 @@ try {
   // A pool fight forecasts the scaled dice as successes, with soak taken only once.
   {
     const doc = JSON.parse(
-      readFileSync(fileURLToPath(new URL("../../../../docs/examples/rulesets/gravewatch.json", import.meta.url)), "utf8"),
+      readFileSync(
+        fileURLToPath(new URL("../../../../docs/examples/rulesets/gravewatch.json", import.meta.url)),
+        "utf8",
+      ),
     );
     doc.catalogs.push({
       id: "innate",
@@ -745,7 +745,8 @@ try {
 
   // Both import boundaries read references after every catalog file has been checked.
   {
-    const { readRulesetPackageFile } = await import("../../../../packages/server/src/services/game/ruleset-package-file.js");
+    const { readRulesetPackageFile } =
+      await import("../../../../packages/server/src/services/game/ruleset-package-file.js");
     const { createGameRulesetsStorage } =
       await import("../../../../packages/server/src/services/storage/game-rulesets.storage.js");
     const { getDB, closeDB } = await import("../../../../packages/server/src/db/connection.js");

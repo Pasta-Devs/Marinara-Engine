@@ -63,6 +63,7 @@ import {
   type RulesetFightOpponent,
 } from "../../../packages/server/src/services/game/ruleset-combat-director.service.js";
 import type { Combatant } from "../../../packages/shared/src/types/game.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 const variant = (text: string, edit: (doc: Record<string, any>) => void = () => {}): Record<string, any> => {
@@ -75,7 +76,6 @@ const parsedOrThrow = (document: unknown, what: string): RulesetDefinition => {
   assert.ok(parsed.ok, `${what} must import cleanly: ${parsed.ok ? "" : parsed.issues.join("; ")}`);
   return parsed.definition;
 };
-const fiveEText = read("../../../docs/development/ruleset-5e-2014.example.json");
 const emberText = read("../../../docs/examples/rulesets/ember-roads.json");
 const fiveE = parsedOrThrow(variant(fiveEText), "the 5e example");
 const ember = parsedOrThrow(variant(emberText), "the 2d6 example");

@@ -7,11 +7,11 @@
  * one ability, and a list that declares no choices, are read as before.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 import {
   createRulesetEncounter,
   parseRulesetDefinition,
@@ -21,10 +21,7 @@ import {
   type RulesetDefinition,
 } from "../../../../packages/shared/src/index.js";
 
-const text = readFileSync(
-  fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-  "utf8",
-);
+const text = fiveEText;
 const variant = (edit: (doc: Record<string, any>) => void = () => {}) => {
   const doc = JSON.parse(text) as Record<string, any>;
   edit(doc);
