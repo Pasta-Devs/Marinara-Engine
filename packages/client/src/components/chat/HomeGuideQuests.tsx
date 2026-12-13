@@ -127,15 +127,19 @@ function QuestRow({
           </button>
         ) : (
           <>
-            <button
-              type="button"
-              className={iconButton}
-              onClick={() => markGuideQuestDone(quest.id)}
-              aria-label={t("thingsToTry.markDoneNamed", "Mark done: {{task}}", { task: title(quest) })}
-              title={t("thingsToTry.markDone", "Mark done")}
-            >
-              <Check size="0.9rem" aria-hidden="true" />
-            </button>
+            {/* A deep dive is ticked by Got it on its card, not by a tap in the list: the tick beside Open caught
+                taps meant for the title (QC panel 8, V-22). */}
+            {quest.set === "basics" ? (
+              <button
+                type="button"
+                className={iconButton}
+                onClick={() => markGuideQuestDone(quest.id)}
+                aria-label={t("thingsToTry.markDoneNamed", "Mark done: {{task}}", { task: title(quest) })}
+                title={t("thingsToTry.markDone", "Mark done")}
+              >
+                <Check size="0.9rem" aria-hidden="true" />
+              </button>
+            ) : null}
             {quest.set === "deep" ? (
               skipped ? (
                 <button
@@ -169,7 +173,7 @@ function QuestRow({
 /** See all, AI basics tab: the quests in order, with Start (or Continue). */
 export function AiBasicsList({ onClose }: { onClose: () => void }) {
   const { t } = useGuideQuestText();
-  const quests = useGuideQuests();
+  const quests = useGuideQuests({ reuse: true });
   const next = AI_BASICS_QUESTS.find((quest) => !quests.done.has(quest.id));
   const doneCount = AI_BASICS_QUESTS.filter((quest) => quests.done.has(quest.id)).length;
   const open = (quest: GuideQuest) => {
@@ -219,15 +223,20 @@ export function AiBasicsList({ onClose }: { onClose: () => void }) {
 /** See all, Deep dives tab: every group, most relevant first; the top two start unfolded. */
 export function DeepDiveList({ onClose }: { onClose: () => void }) {
   const { t, group: groupName } = useGuideQuestText();
-  const quests = useGuideQuests();
+  const quests = useGuideQuests({ reuse: true });
   const [openGroups, setOpenGroups] = useState<Set<DeepDiveGroupId>>(() => new Set(quests.groups.slice(0, 2)));
-  const toggle = (id: DeepDiveGroupId) =>
+  // The groups keep their places while any is open: a Got it re-ranked them, and the open group jumped (V-22).
+  const [frozenOrder, setFrozenOrder] = useState(quests.groups);
+  const groups = openGroups.size ? frozenOrder : quests.groups;
+  const toggle = (id: DeepDiveGroupId) => {
+    if (!openGroups.size) setFrozenOrder(quests.groups);
     setOpenGroups((current) => {
       const next = new Set(current);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
+  };
   const open = (quest: GuideQuest) => {
     onClose();
     startGuideQuest(quest.id);
@@ -237,10 +246,10 @@ export function DeepDiveList({ onClose }: { onClose: () => void }) {
       <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">
         {t(
           "guideQuests.deepIntro",
-          "For when you know the basics: settings where the choice isn't obvious, and features almost nobody finds. Nothing here is needed for anything else. They join Things to try on Home once you finish its Core trail, favouring what you use most.",
+          "For when you know the basics: settings where the choice isn't obvious, and features almost nobody finds. Nothing here is needed for anything else. A deep dive is ticked when you press Got it on its card. They join Things to try on Home once you finish its Core trail, favouring what you use most.",
         )}
       </p>
-      {quests.groups.map((id) => {
+      {groups.map((id) => {
         const list = DEEP_DIVES.filter((quest) => quest.group === id);
         const doneHere = list.filter((quest) => quests.done.has(quest.id)).length;
         const Icon = DEEP_DIVE_GROUP_ICONS[id];

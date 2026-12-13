@@ -193,15 +193,20 @@ export function ThingsToTryWidget({ fallback }: { fallback: ReactNode }) {
                   </span>
                 </span>
               </button>
-              <button
-                type="button"
-                className={iconButton}
-                onClick={() => markGuideQuestDone(quest.id)}
-                aria-label={t("thingsToTry.markDoneNamed", "Mark done: {{task}}", { task: label })}
-                title={t("thingsToTry.markDone", "Mark done")}
-              >
-                <Check size="0.9rem" aria-hidden="true" />
-              </button>
+              {/* A deep dive is ticked by Got it on its card (V-22); its row keeps Skip, in the same place. */}
+              {basics ? (
+                <button
+                  type="button"
+                  className={iconButton}
+                  onClick={() => markGuideQuestDone(quest.id)}
+                  aria-label={t("thingsToTry.markDoneNamed", "Mark done: {{task}}", { task: label })}
+                  title={t("thingsToTry.markDone", "Mark done")}
+                >
+                  <Check size="0.9rem" aria-hidden="true" />
+                </button>
+              ) : (
+                <span aria-hidden="true" className="h-7 w-7 shrink-0 pointer-coarse:h-9 pointer-coarse:w-9" />
+              )}
               {basics ? (
                 <span aria-hidden="true" className="h-7 w-7 shrink-0 pointer-coarse:h-9 pointer-coarse:w-9" />
               ) : (
@@ -474,7 +479,7 @@ export function ThingsToTryList({ onClose, links }: { onClose: () => void; links
 /** Things to try tab: every trail with its tasks, Engine trails first, then the ones only this layout has. */
 function ThingsToTryTrails({ onClose, links }: { onClose: () => void; links: ReactNode }) {
   const { t, trail } = useTaskText();
-  const things = useThingsToTry();
+  const things = useThingsToTry(true, { reuse: true });
   const showTask = useShowTask(onClose);
   // Trails start folded, except the ones the widget is suggesting from, so the list opens quickly.
   const [openTrails, setOpenTrails] = useState<Set<DiscoveryTrailId>>(
@@ -512,9 +517,7 @@ function ThingsToTryTrails({ onClose, links }: { onClose: () => void; links: Rea
             // of the total, and a Core task no longer needed counts as settled.
             const counted = tasks.filter((task) => !task.optional);
             const doneHere =
-              entry.id === "core"
-                ? things.coreDoneCount
-                : counted.filter((task) => things.done.has(task.id)).length;
+              entry.id === "core" ? things.coreDoneCount : counted.filter((task) => things.done.has(task.id)).length;
             const totalHere = entry.id === "core" ? things.coreTotal : counted.length;
             const Icon = THINGS_TO_TRY_TRAIL_ICONS[entry.id];
             const expanded = openTrails.has(entry.id);

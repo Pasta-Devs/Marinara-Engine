@@ -7019,7 +7019,7 @@
   "guideQuests.de3.more": "Read which entities the integration adds.",
   "guideQuests.de3.note": "Characters can trigger smart-home actions, and your automations can send a message or start a reply. A chat can also mirror to Discord, and the Haptic Feedback agent drives a device.",
   "guideQuests.de3.title": "Home Assistant automations",
-  "guideQuests.deepIntro": "For when you know the basics: settings where the choice isn't obvious, and features almost nobody finds. Nothing here is needed for anything else. They join Things to try on Home once you finish its Core trail, favouring what you use most.",
+  "guideQuests.deepIntro": "For when you know the basics: settings where the choice isn't obvious, and features almost nobody finds. Nothing here is needed for anything else. A deep dive is ticked when you press Got it on its card. They join Things to try on Home once you finish its Core trail, favouring what you use most.",
   "guideQuests.dg1.more": "Start a game and read the Story style field in the World section closely.",
   "guideQuests.dg1.note": "What each setup field changes in how the game master tells the story, and how to change them mid-game.",
   "guideQuests.dg1.title": "Story style, rating and boundaries",

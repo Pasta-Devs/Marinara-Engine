@@ -61,7 +61,12 @@ function subscribe(onChange: () => void) {
   };
 }
 
-export function useThingsToTry(enabled = true) {
+/**
+ * `reuse`: read what Home already loaded instead of asking the server again. The See all window's lists pass it:
+ * the progress check reads the whole library, and running it again on every tab switch made the Deep dives tab
+ * and its groups take seconds on a big library (QC panel 8, V-80). Saves still refresh it (refreshAfterSaves).
+ */
+export function useThingsToTry(enabled = true, { reuse = false }: { reuse?: boolean } = {}) {
   const queryClient = useQueryClient();
   refreshAfterSaves(queryClient);
   const query = useQuery({
@@ -69,6 +74,7 @@ export function useThingsToTry(enabled = true) {
     queryFn: () => api.get<DiscoveryProgressResponse>("/discovery/progress"),
     enabled,
     staleTime: 30_000,
+    ...(reuse ? { refetchOnMount: false, refetchOnWindowFocus: false } : {}),
   });
   const state = useSyncExternalStore(subscribe, readSnapshot, () => readThingsToTry());
 
