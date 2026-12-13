@@ -69,10 +69,11 @@ import {
   useUIStore,
   type UserStatus,
 } from "../../stores/ui.store";
-import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { cn } from "../../lib/utils";
 import { chatBackgroundMetadataToUrl } from "../../lib/backgrounds";
 import { formatRelativeContact } from "../../lib/relative-time";
 import { ChatRowPeek } from "./ChatRowPeek";
+import { Avatar } from "../ui/Avatar";
 import { Fragment, lazy, Suspense, useState, useCallback, useContext, useMemo, useRef, useEffect } from "react";
 import { floatFromSidebar, sidebarPullFor, usePanelFloatAvailable } from "./PanelFloatHost";
 import { zapSidebarHome } from "../../lib/zap-home";
@@ -1514,23 +1515,18 @@ export function ChatSidebar() {
 
               if (avatars.length === 1) {
                 const a = avatars[0]!;
-                return a.avatarUrl ? (
+                return (
                   <div className="relative h-7 w-7 flex-shrink-0 transition-transform group-active:scale-90">
-                    <span className="relative block h-7 w-7 overflow-hidden rounded-lg">
-                      <img
-                        src={avatarPreviewSrc(a.avatarUrl)}
-                        alt={a.name}
-                        className="h-full w-full object-cover"
-                        style={getAvatarCropStyle(a.avatarCrop)}
-                      />
-                    </span>
-                    {statusDot(a.conversationStatus)}
-                  </div>
-                ) : (
-                  <div className="relative h-7 w-7 flex-shrink-0 transition-transform group-active:scale-90">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--secondary)] text-[0.625rem] font-bold text-[var(--muted-foreground)]">
-                      {a.name[0]}
-                    </div>
+                    <Avatar
+                      src={a.avatarUrl ? avatarPreviewSrc(a.avatarUrl) : null}
+                      alt={a.name}
+                      crop={a.avatarCrop}
+                      shape="rounded"
+                      className="h-7 w-7"
+                      fallbackFrameClassName="bg-[var(--secondary)]"
+                      fallbackClassName="text-[0.625rem] font-bold text-[var(--muted-foreground)]"
+                      fallback={a.name[0]}
+                    />
                     {statusDot(a.conversationStatus)}
                   </div>
                 );
@@ -1539,34 +1535,22 @@ export function ChatSidebar() {
               // Multiple characters — stacked avatars
               return (
                 <div className="relative h-7 w-7 flex-shrink-0 transition-transform group-active:scale-90">
-                  {avatars.slice(0, 2).map((a, i) =>
-                    a.avatarUrl ? (
-                      <span
-                        key={i}
-                        className={cn(
-                          "absolute h-5 w-5 overflow-hidden rounded-md ring-2 ring-[var(--sidebar-background)]",
-                          i === 0 ? "top-0 left-0 z-10" : "bottom-0 right-0",
-                        )}
-                      >
-                        <img
-                          src={avatarPreviewSrc(a.avatarUrl)}
-                          alt={a.name}
-                          className="h-full w-full object-cover"
-                          style={getAvatarCropStyle(a.avatarCrop)}
-                        />
-                      </span>
-                    ) : (
-                      <div
-                        key={i}
-                        className={cn(
-                          "absolute flex h-5 w-5 items-center justify-center rounded-md bg-[var(--secondary)] text-[0.5rem] font-bold text-[var(--muted-foreground)] ring-2 ring-[var(--sidebar-background)]",
-                          i === 0 ? "top-0 left-0 z-10" : "bottom-0 right-0",
-                        )}
-                      >
-                        {a.name[0]}
-                      </div>
-                    ),
-                  )}
+                  {avatars.slice(0, 2).map((a, i) => (
+                    <Avatar
+                      key={i}
+                      src={a.avatarUrl ? avatarPreviewSrc(a.avatarUrl) : null}
+                      alt={a.name}
+                      crop={a.avatarCrop}
+                      size="xs"
+                      className={cn(
+                        "absolute rounded-md ring-2 ring-[var(--sidebar-background)]",
+                        i === 0 ? "top-0 left-0 z-10" : "bottom-0 right-0",
+                      )}
+                      fallbackFrameClassName="bg-[var(--secondary)]"
+                      fallbackClassName="text-[0.5rem] font-bold text-[var(--muted-foreground)]"
+                      fallback={a.name[0]}
+                    />
+                  ))}
                   {statusDot(multiAvatarStatus)}
                 </div>
               );

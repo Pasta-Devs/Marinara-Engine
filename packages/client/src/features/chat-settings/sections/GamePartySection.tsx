@@ -12,8 +12,8 @@ import { useRef, Fragment } from "react";
 import { Shield, Pencil, X, Plus, Trash2 } from "lucide-react";
 import { PersonaHistoryReassignDropdown } from "./PersonaHistoryReassignDropdown";
 import { CharacterSelect } from "../../../components/characters/CharacterSelect";
+import { Avatar } from "../../../components/ui/Avatar";
 import { useUIStore } from "../../../stores/ui.store";
-import { getAvatarCropStyle } from "../../../lib/utils";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 import type { CharacterDisplayInfo } from "../../../lib/character-display";
 
@@ -103,18 +103,13 @@ export function GamePartySection({
                     const character = player.card;
                     return (
                       <>
-                        <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--accent)] text-xs font-semibold">
-                          {character.avatarPath ? (
-                            <img
-                              src={character.avatarPath}
-                              alt=""
-                              className="h-full w-full object-cover"
-                              style={getAvatarCropStyle(getCharacterInfo(character).avatarCrop)}
-                            />
-                          ) : (
-                            charName(character)[0]
-                          )}
-                        </div>
+                        <Avatar
+                          src={character.avatarPath}
+                          crop={getCharacterInfo(character).avatarCrop}
+                          size="lg"
+                          className="bg-[var(--accent)] text-xs font-semibold"
+                          fallback={charName(character)[0]}
+                        />
                         <div className="min-w-0 flex-1">
                           <span className="block truncate text-xs">{charName(character)}</span>
                           <span className="block truncate text-[0.625rem] text-[var(--muted-foreground)]">
@@ -239,21 +234,15 @@ export function GamePartySection({
                       className="flex min-w-0 flex-1 items-center gap-2.5 text-left transition-colors hover:opacity-80"
                       title={localizeUi("ui.chat.chatsettingsdrawer.openCharacterCard")}
                     >
-                      {c.avatarPath ? (
-                        <span className="relative block h-7 w-7 shrink-0 overflow-hidden rounded-full">
-                          <img
-                            src={c.avatarPath}
-                            alt={name}
-                            loading="lazy"
-                            className="h-full w-full object-cover"
-                            style={getAvatarCropStyle(getCharacterInfo(c).avatarCrop)}
-                          />
-                        </span>
-                      ) : (
-                        <div className="mari-avatar-placeholder mari-avatar-placeholder--character flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[0.625rem] font-bold">
-                          {name[0]}
-                        </div>
-                      )}
+                      <Avatar
+                        src={c.avatarPath}
+                        alt={name}
+                        crop={getCharacterInfo(c).avatarCrop}
+                        loading="lazy"
+                        fallbackFrameClassName="mari-avatar-placeholder mari-avatar-placeholder--character"
+                        fallbackClassName="text-[0.625rem] font-bold"
+                        fallback={name[0]}
+                      />
                       <div className="min-w-0 flex-1">
                         <span className="block truncate text-xs">{name}</span>
                         {title && (

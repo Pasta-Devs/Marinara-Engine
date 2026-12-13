@@ -1,5 +1,5 @@
 import { LorebookEntryImages } from "./LorebookEntryImages";
-import { estimateTextTokens } from "@marinara-engine/shared";
+import { estimateTextTokens, type AvatarCrop } from "@marinara-engine/shared";
 import { appendLorebookActivationKeys } from "../../lib/lorebook-keys";
 // Lorebook Entry Row
 // Compact one-line row with inline controls + expandable drawer.
@@ -41,7 +41,7 @@ import {
   Square,
   Trash2,
 } from "lucide-react";
-import { cn, copyToClipboard, getAvatarCropStyle } from "../../lib/utils";
+import { cn, copyToClipboard } from "../../lib/utils";
 import { formatCharacterNameWithTitle, parseCharacterDisplayData } from "../../lib/character-display";
 import type { CharacterIdentityChoice } from "../../lib/character-identity-groups";
 import { useCharacterListRows } from "../../hooks/use-characters";
@@ -49,6 +49,7 @@ import { showConfirmDialog } from "../../lib/app-dialogs";
 import { CharacterSelect } from "../characters/CharacterSelect";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { HelpTooltip } from "../ui/HelpTooltip";
+import { Avatar } from "../ui/Avatar";
 import { PickerListField } from "../ui/PickerField";
 import {
   lorebookKeys,
@@ -1348,23 +1349,8 @@ function FilterModeSelect({
 }
 
 /** A picked character's picture in the filter's rows, like the character picker's trigger avatars. */
-function FilterCharacterAvatar({ src, crop }: { src?: string | null; crop?: unknown }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="relative flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-foreground/15"
-    >
-      {src && (
-        <img
-          src={src}
-          alt=""
-          loading="lazy"
-          className="h-full w-full object-cover"
-          style={getAvatarCropStyle(crop as Parameters<typeof getAvatarCropStyle>[0])}
-        />
-      )}
-    </span>
-  );
+function FilterCharacterAvatar({ src, crop }: { src?: string | null; crop?: AvatarCrop | null }) {
+  return <Avatar src={src} crop={crop} size="xs" loading="lazy" className="bg-foreground/15" />;
 }
 
 /** One context filter: its name, the Off / Only / Except select, a line saying what the mode does, and

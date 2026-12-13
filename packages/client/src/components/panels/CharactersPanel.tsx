@@ -67,7 +67,7 @@ import {
   normalizeAvatarCrop,
 } from "@marinara-engine/shared";
 import type { CharacterCatalogSummaryEntry } from "@marinara-engine/shared";
-import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { cn } from "../../lib/utils";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
 import { CharacterExportPicker, ImportExportModal } from "../modals/ImportExportModal";
@@ -75,6 +75,7 @@ import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
 import { LibraryFolderHeader } from "../ui/LibraryFolderHeader";
+import { Avatar } from "../ui/Avatar";
 import { PanelListSkeleton } from "../ui/PanelStates";
 import { EmptyState } from "../ui/EmptyState";
 import { PanelVirtualList } from "./PanelVirtualList";
@@ -1117,21 +1118,15 @@ export function CharactersPanel() {
                   )}
 
                   <div className="mari-avatar-placeholder mari-avatar-placeholder--character relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg">
-                    <div className="absolute inset-0 overflow-hidden rounded-lg">
-                      {member.avatarPath ? (
-                        <img
-                          src={avatarPreviewSrc(member.avatarPath)}
-                          alt={memberName}
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                          style={getAvatarCropStyle(memberAvatarCrop)}
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center">
-                          <User size="0.75rem" />
-                        </div>
-                      )}
-                    </div>
+                    <Avatar
+                      src={member.avatarPath ? avatarPreviewSrc(member.avatarPath) : null}
+                      alt={memberName}
+                      crop={memberAvatarCrop}
+                      loading="lazy"
+                      shape="rounded"
+                      className="h-full w-full"
+                      fallback={<User size="0.75rem" />}
+                    />
                     {fullMember?.hasOnboarding && (
                       <OnboardingMarker small label={localizeUi("ui.characters.onboarding.hasOnboarding")} />
                     )}
@@ -1602,18 +1597,15 @@ export function CharactersPanel() {
 
               {/* Avatar */}
               <div className="mari-avatar-placeholder mari-avatar-placeholder--character relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-sm">
-                {avatarUrl ? (
-                  <div className="absolute inset-0 overflow-hidden rounded-xl">
-                    <img
-                      src={avatarPreviewSrc(avatarUrl)}
-                      alt={charName}
-                      className="h-full w-full object-cover"
-                      style={getAvatarCropStyle(normalizeAvatarCrop(char.parsed.extensions?.avatarCrop))}
-                    />
-                  </div>
-                ) : (
-                  <User size="1rem" />
-                )}
+                <Avatar
+                  src={avatarUrl ? avatarPreviewSrc(avatarUrl) : null}
+                  alt={charName}
+                  crop={normalizeAvatarCrop(char.parsed.extensions?.avatarCrop)}
+                  size="2xl"
+                  shape="rounded"
+                  className="h-full w-full rounded-xl"
+                  fallback={<User size="1rem" />}
+                />
                 {char.hasOnboarding && (
                   <OnboardingMarker label={localizeUi("ui.characters.onboarding.hasOnboarding")} />
                 )}

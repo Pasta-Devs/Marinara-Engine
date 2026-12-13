@@ -197,6 +197,7 @@ import { RoleplayStoryboardMessageMedia } from "./RoleplayStoryboardMessageMedia
 import { RoleplayRulesetCheckCard } from "./RoleplayRulesetCheckCard";
 import { extractRoleplayRulesetRecords } from "../../lib/roleplay-ruleset-records";
 import { Spinner } from "../ui/Spinner";
+import { Avatar } from "../ui/Avatar";
 import { Popover } from "../ui/Popover";
 
 const TTSScriptModal = lazy(() => import("./TTSScriptModal").then((m) => ({ default: m.TTSScriptModal })));
@@ -344,31 +345,15 @@ type ToggleConversationStart = (
 type ToggleHiddenFromAI = (messageId: string, hiddenFromAll: boolean, hiddenFromAICharacterIds?: string[]) => void;
 
 function AIVisibilityAvatar({ character, className }: { character: AIVisibilityCharacter; className: string }) {
-  return character.avatarUrl ? (
-    <span
-      className={cn(
-        "relative isolate block overflow-hidden rounded-full bg-[var(--marinara-chat-chrome-panel-bg)]",
-        className,
-      )}
-    >
-      <img
-        src={character.avatarUrl}
-        alt=""
-        aria-hidden="true"
-        className="h-full w-full object-cover"
-        style={getAvatarCropStyle(character.avatarCrop)}
-      />
-    </span>
-  ) : (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "flex items-center justify-center rounded-full bg-[var(--marinara-chat-chrome-highlight-bg)] font-semibold text-[var(--marinara-chat-chrome-highlight-text)]",
-        className,
-      )}
-    >
-      {character.name.trim().charAt(0).toUpperCase() || "?"}
-    </span>
+  return (
+    <Avatar
+      src={character.avatarUrl}
+      crop={character.avatarCrop}
+      className={cn("isolate bg-[var(--marinara-chat-chrome-panel-bg)]", className)}
+      fallbackFrameClassName="bg-[var(--marinara-chat-chrome-highlight-bg)]"
+      fallbackClassName="font-semibold text-[var(--marinara-chat-chrome-highlight-text)]"
+      fallback={character.name.trim().charAt(0).toUpperCase() || "?"}
+    />
   );
 }
 
