@@ -196,6 +196,25 @@ try {
   assert.equal(clipBody.slow_workers, true);
   assert.equal(clipBody.clip_skip, undefined, "clip_skip must not sit at the request root");
 
+  // Horde reads extra_source_images beside prompt, and extra_texts only inside params.
+  requests.length = 0;
+  await generateImage("horde", baseUrl, "fixture-key", "horde", {
+    prompt: "default prompt",
+    imageDefaults: defaults("horde", {
+      extra_source_images: [{ image: png, strength: 0.6 }],
+      extra_texts: [{ text: "caption", reference: "ref" }],
+    }),
+    allowLocalUrls: true,
+  });
+  const jobBody = requests[0]!.body;
+  assert.deepEqual(
+    jobBody.extra_source_images,
+    [{ image: png, strength: 0.6 }],
+    "extra_source_images stays a job field",
+  );
+  assert.equal(jobBody.extra_texts, undefined, "extra_texts is a sampling field");
+  assert.deepEqual((jobBody.params as Record<string, unknown>).extra_texts, [{ text: "caption", reference: "ref" }]);
+
   // A nested params object merges into the job params rather than replacing them.
   requests.length = 0;
   await generateImage("horde", baseUrl, "fixture-key", "horde", {

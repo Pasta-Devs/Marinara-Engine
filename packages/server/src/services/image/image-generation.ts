@@ -1579,6 +1579,9 @@ function withImageCustomParameters(
  * runs the model at default settings, which paints noise for checkpoints that require clip_skip 2.
  * Only the job-level fields Horde genuinely reads stay at the top; everything else is nested.
  */
+// GenerationInputStable in Horde's own schema: these are the job fields it reads at the root. Everything else a user
+// writes in Custom Parameters is a sampling setting, and Horde reads those only inside `params` (extra_texts is one
+// of them). allow_unsafe_ipaddr left the schema but stays here so an older Horde still receives it where it looks.
 const HORDE_BODY_KEYS = new Set([
   "prompt",
   "params",
@@ -1593,20 +1596,22 @@ const HORDE_BODY_KEYS = new Set([
   "source_processing",
   "source_image",
   "source_mask",
+  "extra_source_images",
   "r2",
   "shared",
   "disable_batching",
   "allow_unsafe_ipaddr",
+  "allow_downgrade",
+  "validated_backends",
+  "proxied_account",
+  "style",
+  "template_fields",
   "webhook",
   "dry_run",
   "replacement_filter",
-  "extra_texts",
 ]);
 
-function withHordeCustomParameters(
-  request: ImageGenRequest,
-  body: Record<string, unknown>,
-): Record<string, unknown> {
+function withHordeCustomParameters(request: ImageGenRequest, body: Record<string, unknown>): Record<string, unknown> {
   const custom = request.imageDefaults?.customParameters;
   if (!custom || !Object.keys(custom).length) return body;
 
