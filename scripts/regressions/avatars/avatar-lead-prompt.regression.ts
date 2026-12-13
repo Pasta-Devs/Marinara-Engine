@@ -207,8 +207,26 @@ try {
       assert.ok(custom.includes("Mira on a plain white background"), `${label}: the saved lead is sent: ${custom}`);
       assert.ok(custom.includes("1girl"), `${label}: a tag in the saved lead is sent: ${custom}`);
       assert.ok(custom.includes("auburn braid, green coat"), `${label}: the appearance stays`);
+      const tagProfileAvatar = purpose === "avatar" && (styleProfileId === "anime" || styleProfileId === "danbooru");
+      if (tagProfileAvatar) {
+        // The profile's own avatar tags still come along, once each, even when the saved lead repeats one.
+        assert.equal(custom.match(/centered composition/g)?.length, 1, `${label}: profile subject tags are added`);
+        assert.equal((await save(key, "${name} on a plain white background, upper body")).statusCode, 200);
+        const repeated = await previewPrompt(purpose, styleProfileId);
+        assert.ok(repeated.includes("Mira on a plain white background"), `${label}: the lead with a profile tag`);
+        assert.equal(
+          repeated.match(/upper body/g)?.length,
+          1,
+          `${label}: a profile tag is not sent twice: ${repeated}`,
+        );
+      }
       assert.equal((await save(key, "")).statusCode, 200);
-      assert.ok(!(await previewPrompt(purpose, styleProfileId)).includes("plain white"), `${label}: blank sends none`);
+      const blank = await previewPrompt(purpose, styleProfileId);
+      assert.ok(!blank.includes("plain white"), `${label}: blank sends none`);
+      if (tagProfileAvatar) {
+        // The built-in lead is already empty here (the profile has avatar tags), so a blank template changes nothing.
+        assert.equal(blank, before, `${label}: a blank template is the same as the empty built-in lead`);
+      }
       await app.inject({ method: "DELETE", url: `/api/prompt-overrides/${key}` });
       assert.equal(await previewPrompt(purpose, styleProfileId), before, `${label}: no override, the same prompt`);
     }
