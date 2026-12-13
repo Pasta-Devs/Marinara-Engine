@@ -649,7 +649,6 @@ export function scanForActivatedEntries(
       activatedIds.add(entry.id);
     };
 
-    // Test primary keys
     const { matched, matchedKeys } = testPrimaryKeys(entry.keys, entryScanText, matchOptions);
     if (!matched) {
       tryDecisionTrigger();
@@ -787,7 +786,6 @@ export function scanForActivatedEntries(
     }
   }
 
-  // Apply group selection
   const afterGroups = applyGroupSelection(activated, random, options.groupSeed);
 
   // Sort by injection order (lower = higher priority)

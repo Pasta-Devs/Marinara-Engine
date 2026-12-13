@@ -11175,7 +11175,6 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     }
   });
 
-  // GET /game/:gameId/sessions
   app.get<{ Params: { gameId: string } }>("/:gameId/sessions", async (req) => {
     const chats = createChatsStorage(app.db);
     const sessions = await chats.listByGroup(req.params.gameId);

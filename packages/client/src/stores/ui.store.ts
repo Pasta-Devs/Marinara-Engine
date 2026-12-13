@@ -1381,7 +1381,6 @@ export interface UIState {
   /** Text outline/stroke color */
   textStrokeColor: string;
 
-  // Visual Theme
   visualTheme: VisualTheme;
 
   // Conversation Gradient (per color-scheme)

@@ -494,7 +494,6 @@ export function resolveAttack(
     if (isCritical) rawDamage = Math.floor(rawDamage * 1.5);
   }
 
-  // Mitigation from defense
   const mitigation = Math.floor(defender.defense * 0.4);
   const mitigated = Math.min(rawDamage, mitigation);
   let finalDamage = Math.max(0, rawDamage - mitigated);

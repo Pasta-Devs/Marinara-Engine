@@ -357,7 +357,6 @@ export function RegexScriptEditor() {
       ? "Minimum depth cannot be greater than maximum depth."
       : null;
 
-  // Test result
   const testResult = useMemo(() => {
     if (!testInput || !localFindRegex || regexError) return testInput;
     try {

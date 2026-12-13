@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "./Modal";
+import { Avatar } from "./Avatar";
 import { Checkbox } from "./Checkbox";
 import { dismissActiveDialog, resolveActiveDialog } from "../../lib/app-dialogs";
 import { useDialogStore } from "../../stores/dialog.store";
-import { getAvatarCropStyle } from "../../lib/utils";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 function getDialogTitle(
@@ -176,24 +176,15 @@ export function AppDialogRenderer() {
                     onClick={() => resolveActiveDialog(choice.key)}
                     className="flex w-full items-center gap-3 rounded-lg border border-[var(--border)] px-3 py-2 text-left text-[var(--foreground)] transition-colors hover:bg-[var(--accent)]"
                   >
-                    {choice.avatar.url ? (
-                      <span className="relative block h-9 w-9 shrink-0 overflow-hidden rounded-full">
-                        <img
-                          src={choice.avatar.url}
-                          alt=""
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                          style={getAvatarCropStyle(choice.avatar.crop)}
-                        />
-                      </span>
-                    ) : (
-                      <span
-                        aria-hidden="true"
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-xs font-bold"
-                      >
-                        {choice.label[0]}
-                      </span>
-                    )}
+                    <Avatar
+                      src={choice.avatar.url}
+                      crop={choice.avatar.crop}
+                      size="xl"
+                      loading="lazy"
+                      fallbackFrameClassName="bg-[var(--accent)]"
+                      fallbackClassName="text-xs font-bold"
+                      fallback={choice.label[0]}
+                    />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{choice.label}</span>
                       {choice.description && (

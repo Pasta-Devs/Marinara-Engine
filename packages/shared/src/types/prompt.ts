@@ -200,7 +200,6 @@ export interface PromptSection {
   /** Configuration for marker sections (null for regular sections) */
   markerConfig: MarkerConfig | null;
 
-  // Injection
   injectionPosition: InjectionPosition;
   /** Depth from the bottom of chat (0 = after last message) */
   injectionDepth: number;

@@ -1,17 +1,13 @@
-import { embedLorebookImages, LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../services/lorebook/lorebook-images.js";
-import { embedCardReferenceImages, embedExportedWardrobeImages } from "../services/lorebook/wardrobe-images.js";
 import { personaWriteFromEncoded } from "../services/personas/persona-card-storage.js";
-import { flatPersonaRow } from "../services/storage/characters.storage.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { Transform } from "node:stream";
 import { join } from "node:path";
 import { createReadStream, createWriteStream, existsSync, readdirSync, statSync } from "node:fs";
-import { chmod, cp, mkdir, readdir, writeFile, stat, statfs, mkdtemp, rm, rename } from "node:fs/promises";
+import { cp, mkdir, writeFile, stat, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { pipeline } from "node:stream/promises";
 import { randomBytes } from "node:crypto";
-import AdmZip from "adm-zip";
-import { FILE_BACKED_TABLES, STORAGE_WRITER_LEASE_FILENAME, isLazyUnitTable } from "../db/file-backed-store.js";
+import { FILE_BACKED_TABLES, STORAGE_WRITER_LEASE_FILENAME } from "../db/file-backed-store.js";
 import { migrateLegacyNoodleAccountRow } from "../db/noodle-platform-migration.js";
 import { migrateLegacyPersonaRow } from "../db/persona-card-migration.js";
 import { LEGACY_PERSONA_TABLE_NAMES, type LegacyPersonaTableName } from "../db/legacy-persona-tables.js";
@@ -21,7 +17,6 @@ import { migrateLegacyNoodlePostAccessRow } from "../db/noodle-access-migration.
 import * as schema from "../db/schema/index.js";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
 import { createLorebooksStorage } from "../services/storage/lorebooks.storage.js";
-import { stPosition, stSelectiveLogic } from "../services/lorebook/character-book-sync.js";
 import { createPromptsStorage } from "../services/storage/prompts.storage.js";
 import { createAgentsStorage } from "../services/storage/agents.storage.js";
 import { createThemesStorage } from "../services/storage/themes.storage.js";
@@ -32,21 +27,17 @@ import {
   canReparentFolder,
   isStockMarinaraUniversalPreset,
   type ExportEnvelope,
-  parseLorebookDecisionActivation,
-  restoreBakedGreetingImages,
   normalizeNameAliases,
 } from "@marinara-engine/shared";
 import { writeFileAtomic } from "../utils/atomic-write.js";
 import { getDataDir } from "../utils/data-dir.js";
 import { DATA_FOLDERS, dataPath } from "../platform/data-layout.js";
-import { uniqueExportName } from "../utils/export-stream.js";
-import { getProfileExportJsonLimitSetting } from "../config/runtime-config.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
 import { flushDB, type DB } from "../db/connection.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { BACKUP_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { startSseKeepalive } from "./generate/sse.js";
-import { assertInsideDir, resolveInside, safeCompareString, toSafeExportName } from "../utils/security.js";
+import { assertInsideDir, resolveInside, safeCompareString } from "../utils/security.js";
 import { logger } from "../lib/logger.js";
 import { ProfileImportAssetValidationError } from "../services/import/profile-import-assets.js";
 import {
@@ -62,14 +53,39 @@ import { planProfileNoodleImport } from "../services/import/profile-import-noodl
 import { getCapabilityService } from "../services/capability-packages/capability-service-registry.service.js";
 import { personalServerExtensionRuntime } from "../services/extensions/personal-server-extension-runtime.js";
 import {
-  AUTOMATIC_BACKUP_FILENAME,
-  automaticBackupArchiveFilename,
   automaticBackupExists,
-  automaticBackupFreeSpaceError,
-  normalizeAutomaticBackupRetentionCount,
   parseAutomaticBackupRetentionCount,
   pruneAutomaticBackupFiles,
 } from "../services/backup/automatic-backup-retention.js";
+import {
+  createAutomaticBackupService,
+  normalizeAutomaticBackupSettings,
+  withAutomaticBackupLifecycleLock,
+} from "../services/backup/automatic-backups.js";
+import {
+  getBackupErrorMessage,
+  getBackupsRoot,
+  hardenPrivateBackupTree,
+  PRIVATE_DIRECTORY_MODE,
+} from "../services/backup/backups-folder.js";
+import {
+  buildCompatibleProfileZip,
+  buildProfileExportEnvelope,
+  estimateJsonStringLength,
+  getProfileJsonExportLimitBytes,
+  isJsonStringSizeError,
+} from "../services/backup/profile-export.js";
+import {
+  listPreImportBackups,
+  onlyRowsAndFilesWritten,
+  parseUndoRecord,
+  readUndoRecord,
+  removeAllPreImportBackups,
+  removePreImportBackup,
+  withoutWhatAlreadyExists,
+  writePreImportBackup,
+  type ProfileImportWrites,
+} from "../services/backup/safety-copies.js";
 import { notFound } from "../utils/not-found.js";
 import {
   buildProfileUpdateSet,
@@ -84,25 +100,21 @@ import {
   quarantineProfileMariInstructionRow,
   quarantineProfilePersonalExtensionRow,
   quarantineProfileThemeRow,
-  redactAgentSecrets,
   schemaPrimaryKeyColumn,
   withProfileLocalDestinations,
   type ProfileApiConnectionImportPlan,
-  type ProfileTableSnapshots,
 } from "../services/backup/profile-rows.js";
 import { PRIVATE_FILE_MODE, ProfileArchiveTooLargeError } from "../services/backup/stored-zip.js";
 import {
   addProfileImportWarning,
   BACKUP_DIRS,
   buildBackupRestoreNotes,
-  buildProfileStorageSnapshot,
   copyPersistedEncryptionKey,
   getProfileAssetManifestSize,
   isProfileStorageSnapshot,
   normalizeProfileAssetPath,
   PROFILE_IMPORT_BODY_LIMIT_BYTES,
   ProfileJsonTooLargeError,
-  readInlineBase64File,
   readProfileImportArchive,
   resolveBackupDir,
   writeFullBackupArchive,
@@ -137,49 +149,13 @@ export {
   writeStoredBackupArchiveForRegression,
 } from "../services/backup/profile-archive.js";
 
-const PRIVATE_DIRECTORY_MODE = 0o700;
-
-async function hardenPrivateBackupTree(rootPath: string): Promise<void> {
-  if (process.platform === "win32" || !existsSync(rootPath)) return;
-  try {
-    await chmod(rootPath, PRIVATE_DIRECTORY_MODE);
-    const entries = await readdir(rootPath, { withFileTypes: true });
-    for (const entry of entries) {
-      const path = join(rootPath, entry.name);
-      if (entry.isDirectory()) await hardenPrivateBackupTree(path);
-      else if (entry.isFile()) await chmod(path, PRIVATE_FILE_MODE);
-    }
-  } catch (err) {
-    logger.warn(err, "[backup] Could not apply private permissions to %s", rootPath);
-  }
-}
-
 const PROFILE_EXPORT_JSON_TOO_LARGE_CODE = "PROFILE_EXPORT_JSON_TOO_LARGE";
-const AUTOMATIC_BACKUP_SETTINGS_KEY = "automatic_backup";
 /**
  * Safety copies are named `marinara-before-import-<time>-<id>.zip`, so a new copy never replaces the
  * one the Undo record names. The time sorts by name, newest last.
  */
-const PRE_IMPORT_BACKUP_PATTERN = /^marinara-before-import-[0-9TZ-]+-[0-9a-f]{8}\.zip$/u;
-
-/** Root folder inside the safety copy; it must match the `marinara-backup-*` shape the backup reader accepts. */
-const PRE_IMPORT_BACKUP_ROOT = "marinara-backup-before-import";
-const AUTOMATIC_BACKUP_CHECK_INTERVAL_MS = 60 * 60 * 1000;
-const AUTOMATIC_BACKUP_OMISSION_HISTORY_LIMIT = 1_000;
-const AUTOMATIC_BACKUP_OMISSION_HISTORY_BYTES = 256 * 1024;
 
 let profileImportLifecycleTail = Promise.resolve();
-let automaticBackupLifecycleTail = Promise.resolve();
-
-type AutomaticBackupFrequency = "daily" | "weekly" | "monthly";
-type AutomaticBackupSettings = {
-  enabled: boolean;
-  frequency: AutomaticBackupFrequency;
-  retentionCount: number;
-  lastBackupAt: string | null;
-  lastError: string | null;
-  lastOmittedEntries: string[];
-};
 
 /** Optional private boundary of the active Long-Term Memory package's runtime service. */
 type LongTermMemoryVaultRuntime = {
@@ -192,49 +168,6 @@ export function buildPreparedBackupDownloadUrl(jobId: string, token: string): st
 
 export function isPreparedBackupDownloadTokenValid(expected: string, provided: unknown): boolean {
   return typeof provided === "string" && provided.length > 0 && safeCompareString(provided, expected);
-}
-
-export function limitAutomaticBackupOmissionHistory(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  const entries: string[] = [];
-  let bytes = 0;
-  for (const entry of value) {
-    if (typeof entry !== "string") continue;
-    const entryBytes = Buffer.byteLength(entry, "utf8");
-    if (bytes + entryBytes > AUTOMATIC_BACKUP_OMISSION_HISTORY_BYTES) break;
-    entries.push(entry);
-    bytes += entryBytes;
-    if (entries.length >= AUTOMATIC_BACKUP_OMISSION_HISTORY_LIMIT) break;
-  }
-  return entries;
-}
-
-function normalizeAutomaticBackupSettings(value: unknown): AutomaticBackupSettings {
-  const candidate = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
-  const frequency: AutomaticBackupFrequency =
-    candidate.frequency === "weekly" || candidate.frequency === "monthly" ? candidate.frequency : "daily";
-  return {
-    enabled: candidate.enabled === true,
-    frequency,
-    retentionCount: normalizeAutomaticBackupRetentionCount(candidate.retentionCount),
-    lastBackupAt: typeof candidate.lastBackupAt === "string" ? candidate.lastBackupAt : null,
-    lastError: typeof candidate.lastError === "string" ? candidate.lastError : null,
-    lastOmittedEntries: limitAutomaticBackupOmissionHistory(candidate.lastOmittedEntries),
-  };
-}
-
-function automaticBackupPeriodMs(frequency: AutomaticBackupFrequency) {
-  if (frequency === "weekly") return 7 * 24 * 60 * 60 * 1000;
-  if (frequency === "monthly") return 30 * 24 * 60 * 60 * 1000;
-  return 24 * 60 * 60 * 1000;
-}
-
-function automaticBackupNextAt(settings: AutomaticBackupSettings) {
-  if (!settings.enabled) return null;
-  const lastBackupMs = settings.lastBackupAt ? Date.parse(settings.lastBackupAt) : Number.NaN;
-  return new Date(
-    Number.isFinite(lastBackupMs) ? lastBackupMs + automaticBackupPeriodMs(settings.frequency) : Date.now(),
-  ).toISOString();
 }
 
 /** Serialize database replacement, asset promotion, and failure recovery as one import lifecycle. */
@@ -252,26 +185,6 @@ async function withProfileImportLifecycleLock<T>(task: () => Promise<T>): Promis
   }
 }
 
-/** Serialize automatic backup rotation and retention pruning against the same archive directory. */
-async function withAutomaticBackupLifecycleLock<T>(task: () => Promise<T>): Promise<T> {
-  const predecessor = automaticBackupLifecycleTail;
-  let release: () => void = () => undefined;
-  automaticBackupLifecycleTail = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await predecessor;
-  try {
-    return await task();
-  } finally {
-    release();
-  }
-}
-
-/** Resolve the directory shared by automatic archives and user-created backup folders. */
-function getBackupsRoot(): string {
-  return dataPath(getDataDir(), "backups");
-}
-
 function normalizeLorebookScope(value: unknown): { mode: "all" | "disabled" | "specific"; chatIds: string[] } {
   if (!value || typeof value !== "object") return { mode: "all", chatIds: [] };
   const raw = value as Record<string, unknown>;
@@ -285,15 +198,6 @@ function normalizeLorebookScope(value: unknown): { mode: "all" | "disabled" | "s
 type ExportFormat = "native" | "compatible" | "zip";
 
 /** What one import wrote: row keys by table, and file paths. Undo restores only these from the safety copy. */
-type ProfileImportWrites = { rows: Record<string, string[]>; files: string[] };
-type ProfileImportUndoRecord = ProfileImportWrites & { copy: string };
-
-type ProfileExportEnvelopeOptions = {
-  includeFileStorage?: boolean;
-  inlineFileData?: boolean;
-  includeLegacyAvatarBase64?: boolean;
-  inlineJsonBudget?: ProfileInlineJsonBudget;
-};
 
 type ProfileImportStats = {
   characters: number;
@@ -325,169 +229,11 @@ function sendProfileImportRequestError(reply: FastifyReply, err: ProfileImportRe
   return reply.status(400).send({ error: "Invalid profile export", message });
 }
 
-function asStringArray(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map(String).filter(Boolean);
-  if (typeof value === "string" && value.trim()) {
-    try {
-      const parsed = JSON.parse(value);
-      if (Array.isArray(parsed)) return parsed.map(String).filter(Boolean);
-    } catch {
-      return value
-        .split(",")
-        .map((part) => part.trim())
-        .filter(Boolean);
-    }
-  }
-  return [];
-}
-
-function stRole(value: unknown): number {
-  return value === "user" ? 1 : value === "assistant" ? 2 : 0;
-}
-
-function buildCompatibleLorebookExport(lb: Record<string, any>) {
-  const entries: Record<string, Record<string, unknown>> = {};
-  (Array.isArray(lb.entries) ? lb.entries : []).forEach((entry: Record<string, unknown>, index: number) => {
-    entries[String(index)] = {
-      uid: index,
-      key: asStringArray(entry.keys),
-      keysecondary: asStringArray(entry.secondaryKeys),
-      comment: String(entry.name ?? `Entry ${index + 1}`),
-      content: String(entry.content ?? ""),
-      disable: entry.enabled === false,
-      constant: entry.constant === true,
-      selective: entry.selective === true,
-      selectiveLogic: stSelectiveLogic(entry.selectiveLogic),
-      order: Number(entry.order ?? 100),
-      position: stPosition(entry.position),
-      outletName: String(entry.outletName ?? ""),
-      depth: Number(entry.depth ?? 4),
-      probability: entry.probability ?? null,
-      scanDepth: entry.scanDepth ?? null,
-      matchWholeWords: entry.matchWholeWords === true,
-      caseSensitive: entry.caseSensitive === true,
-      role: stRole(entry.role),
-      group: String(entry.group ?? ""),
-      groupWeight: entry.groupWeight ?? null,
-      sticky: entry.sticky ?? null,
-      cooldown: entry.cooldown ?? null,
-      delay: entry.delay ?? null,
-      useRegex: entry.useRegex === true,
-      preventRecursion: entry.preventRecursion === true,
-      excludeRecursion: entry.excludeRecursion === true,
-      delayUntilRecursion: entry.delayUntilRecursion === true,
-      extensions: { marinaraImages: entry.images ?? [] },
-      ...parseLorebookDecisionActivation(entry),
-    };
-  });
-
-  return {
-    name: String(lb.name ?? "Lorebook"),
-    characterId: lb.characterId ?? null,
-    personaId: lb.personaId ?? null,
-    chatId: lb.chatId ?? null,
-    extensions: {
-      marinara: {
-        exportedAt: new Date().toISOString(),
-        source: "Marinara Engine compatibility export",
-      },
-    },
-    entries,
-  };
-}
-
-async function buildCompatibleProfileZip(app: FastifyInstance) {
-  const envelope = await buildProfileExportEnvelope(app, {
-    includeFileStorage: false,
-    includeLegacyAvatarBase64: false,
-  });
-  const data = envelope.data as Record<string, any>;
-  const zip = new AdmZip();
-  // Folder prefixes differ, so one set keeps every name in the archive unique.
-  const usedNames = new Set<string>();
-  const exportBudget = { remainingBytes: LOREBOOK_EXPORT_IMAGE_MAX_BYTES };
-
-  for (const [index, character] of (Array.isArray(data.characters) ? data.characters : []).entries()) {
-    // The embedded lorebook's pictures and the wardrobe's (#10239), as a single card export carries them.
-    const embedded = await embedCardReferenceImages(
-      typeof character.data === "string" ? JSON.parse(character.data) : character.data,
-      exportBudget,
-    );
-    // Compatible cards carry no gallery, so baked greeting images go back to their web links (#7221).
-    const charData = embedded ? restoreBakedGreetingImages(embedded) : embedded;
-    if (charData?.extensions && typeof charData.extensions === "object") delete charData.extensions.bakedGreetingImages;
-    zip.addFile(
-      uniqueExportName(
-        usedNames,
-        `characters/${toSafeExportName(String(charData?.name ?? "character"), `character-${index + 1}`)}`,
-        "json",
-      ),
-      Buffer.from(JSON.stringify({ spec: "chara_card_v2", spec_version: "2.0", data: charData }, null, 2), "utf8"),
-    );
-  }
-
-  for (const [index, persona] of (Array.isArray(data.personas) ? data.personas : []).entries()) {
-    const {
-      id: _id,
-      createdAt: _createdAt,
-      updatedAt: _updatedAt,
-      avatarPath: _avatarPath,
-      avatarBase64: _avatarBase64,
-      isActive: _isActive,
-      ...flatPersona
-    } = persona as Record<string, unknown>;
-    // The wardrobe as an object with its pictures embedded, like a persona's own export (#10239).
-    const personaData = await embedExportedWardrobeImages(flatPersona, exportBudget);
-    zip.addFile(
-      uniqueExportName(
-        usedNames,
-        `personas/${toSafeExportName(String(personaData.name ?? "persona"), `persona-${index + 1}`)}`,
-        "json",
-      ),
-      Buffer.from(JSON.stringify(personaData, null, 2), "utf8"),
-    );
-  }
-
-  for (const [index, lorebook] of (Array.isArray(data.lorebooks) ? data.lorebooks : []).entries()) {
-    zip.addFile(
-      uniqueExportName(
-        usedNames,
-        `lorebooks/${toSafeExportName(String(lorebook.name ?? "lorebook"), `lorebook-${index + 1}`)}`,
-        "json",
-      ),
-      Buffer.from(
-        JSON.stringify(
-          buildCompatibleLorebookExport({
-            ...lorebook,
-            entries: await embedLorebookImages(lorebook.entries ?? [], exportBudget),
-          }),
-          null,
-          2,
-        ),
-        "utf8",
-      ),
-    );
-  }
-
-  return zip;
-}
-
 function resolveAvatarWritePath(dataDir: string, avatarPath: unknown) {
   if (typeof avatarPath !== "string" || !avatarPath.trim()) return null;
   const filename = avatarPath.split("?")[0]?.split("/").filter(Boolean).pop();
   if (!filename) return null;
   return assertInsideDir(dataPath(dataDir, "avatars"), dataPath(dataDir, "avatars", filename));
-}
-
-function resolveProfileExportFilePath(dataDir: string, filePath: unknown) {
-  if (typeof filePath !== "string" || !filePath.trim()) return null;
-  const cleanPath = filePath.split("?")[0];
-  if (!cleanPath) return null;
-  try {
-    return resolveInside(dataDir, cleanPath);
-  } catch {
-    return null;
-  }
 }
 
 function buildProfileImportStats(tableCounts: Record<string, number>, files: number) {
@@ -1040,87 +786,6 @@ async function importProfileStorageSnapshot(
   );
 }
 
-async function buildProfileExportEnvelope(
-  app: FastifyInstance,
-  options: ProfileExportEnvelopeOptions = {},
-): Promise<ExportEnvelope> {
-  const includeFileStorage = options.includeFileStorage ?? true;
-  const inlineFileData = options.inlineFileData ?? true;
-  const includeLegacyAvatarBase64 = options.includeLegacyAvatarBase64 ?? true;
-  const inlineJsonBudget = options.inlineJsonBudget;
-  const chars = createCharactersStorage(app.db);
-  const lbs = createLorebooksStorage(app.db);
-  const presets = createPromptsStorage(app.db);
-  const agents = createAgentsStorage(app.db);
-  const themes = createThemesStorage(app.db);
-  const dataDir = getDataDir();
-
-  const allChars = await chars.list();
-  const characterExports = await Promise.all(
-    allChars.map(async (c: any) => {
-      let avatarBase64: string | null = null;
-      const avatarPath = resolveProfileExportFilePath(dataDir, c.avatarPath);
-      if (includeLegacyAvatarBase64 && avatarPath && existsSync(avatarPath)) {
-        avatarBase64 = await readInlineBase64File(avatarPath, inlineJsonBudget);
-      }
-      return { ...c, avatarBase64 };
-    }),
-  );
-
-  // Profile exports keep the flat persona row (legacy readers import it).
-  const allPersonaRows = (await chars.listPersonas()).map(flatPersonaRow);
-  const allPersonas = await Promise.all(
-    (allPersonaRows as any[]).map(async (p: any) => {
-      let avatarBase64: string | null = null;
-      const avatarPath = resolveProfileExportFilePath(dataDir, p.avatarPath);
-      if (includeLegacyAvatarBase64 && avatarPath && existsSync(avatarPath)) {
-        avatarBase64 = await readInlineBase64File(avatarPath, inlineJsonBudget);
-      }
-      return { ...p, avatarBase64 };
-    }),
-  );
-
-  const allLorebooks = await lbs.list();
-  const lorebookExports = await Promise.all(
-    (allLorebooks as any[]).map(async (lb: any) => {
-      const folders = await lbs.listFolders(lb.id);
-      const entries = await lbs.listEntries(lb.id);
-      return { ...lb, folders, entries };
-    }),
-  );
-
-  const allPresets = await presets.list();
-  const presetExports = await Promise.all(
-    (allPresets as any[]).map(async (p: any) => {
-      const groups = await presets.listGroups(p.id);
-      const sections = await presets.listSections(p.id);
-      const choices = await presets.listChoiceBlocksForPreset(p.id);
-      return { ...p, groups, sections, choices };
-    }),
-  );
-
-  const allAgents = (await agents.list()).map(redactAgentSecrets);
-  const allThemes = await themes.list();
-  const data: Record<string, unknown> = {
-    characters: characterExports,
-    personas: allPersonas,
-    lorebooks: lorebookExports,
-    presets: presetExports,
-    agents: allAgents,
-    themes: allThemes,
-  };
-  if (includeFileStorage) {
-    data.fileStorage = await buildProfileStorageSnapshot(app.db, { inlineFileData, inlineJsonBudget });
-  }
-
-  return {
-    type: "marinara_profile",
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    data,
-  };
-}
-
 function cleanupTempDirAfterReply(reply: FastifyReply, dirPath: string) {
   let cleaned = false;
   const cleanup = () => {
@@ -1152,40 +817,6 @@ async function sendNativeProfileZipExport(app: FastifyInstance, reply: FastifyRe
   }
 }
 
-function getProfileJsonExportLimitBytes() {
-  const configured = getProfileExportJsonLimitSetting();
-  return Number.isFinite(configured) && configured > 0 ? configured : PROFILE_IMPORT_BODY_LIMIT_BYTES;
-}
-
-function estimateJsonStringLength(value: unknown, seen = new WeakSet<object>()): number {
-  if (value === null || value === undefined) return 4;
-  if (typeof value === "string") return value.length + 2;
-  if (typeof value === "number" || typeof value === "boolean") return String(value).length;
-  if (typeof value !== "object") return 2;
-
-  if (seen.has(value)) return 2;
-  seen.add(value);
-
-  if (Array.isArray(value)) {
-    return 2 + value.reduce((total, item) => total + estimateJsonStringLength(item, seen) + 1, 0);
-  }
-
-  return (
-    2 +
-    Object.entries(value).reduce(
-      (total, [key, item]) => total + key.length + 3 + estimateJsonStringLength(item, seen) + 1,
-      0,
-    )
-  );
-}
-
-function isJsonStringSizeError(err: unknown) {
-  return (
-    err instanceof RangeError &&
-    /invalid string length|cannot create a string longer than|failed to allocate string/i.test(err.message)
-  );
-}
-
 function sendProfileJsonTooLarge(reply: FastifyReply, estimatedBytes: number, limitBytes: number) {
   return reply.status(413).send({
     error: "Profile export is too large for JSON",
@@ -1202,7 +833,7 @@ async function sendNativeProfileJsonExport(app: FastifyInstance, reply: FastifyR
   const inlineJsonBudget: ProfileInlineJsonBudget = { limitBytes, estimatedBytes: 0 };
   let envelope: ExportEnvelope;
   try {
-    envelope = await buildProfileExportEnvelope(app, {
+    envelope = await buildProfileExportEnvelope(app.db, {
       inlineFileData: true,
       includeLegacyAvatarBase64: true,
       inlineJsonBudget,
@@ -1286,209 +917,24 @@ async function readProfileImportRequest(req: FastifyRequest): Promise<ProfileImp
 }
 
 /** Throw the Settings-panel message when the backups disk cannot hold an archive of this size. */
-async function assertBackupFits(backupsRoot: string, archiveBytes: number, backupLabel: string) {
-  const freeBytes = await statfs(backupsRoot)
-    .then((fsStat) => Number(fsStat.bavail) * Number(fsStat.bsize))
-    .catch((error) => {
-      const logError = error instanceof Error ? error : new Error(String(error));
-      logger.warn(logError, "[backup] Could not read free disk space; writing %s unchecked", backupLabel);
-      return null;
-    });
-  const error = freeBytes === null ? null : automaticBackupFreeSpaceError(freeBytes, archiveBytes, backupLabel);
-  if (error) throw new Error(error);
-}
-
 /** The finished safety copies in `backups/`, oldest first. */
-async function listPreImportBackups(): Promise<string[]> {
-  const names = await readdir(getBackupsRoot()).catch(() => [] as string[]);
-  return names.filter((name) => PRE_IMPORT_BACKUP_PATTERN.test(name)).sort();
-}
-
 /** The record is data anyone with database access could change, so only a well-formed one counts. */
-function parseUndoRecord(value: string | null | undefined): ProfileImportUndoRecord | null {
-  try {
-    const parsed = JSON.parse(value ?? "") as Partial<ProfileImportUndoRecord>;
-    return typeof parsed.copy === "string" &&
-      PRE_IMPORT_BACKUP_PATTERN.test(parsed.copy) &&
-      typeof parsed.rows === "object" &&
-      parsed.rows !== null &&
-      Array.isArray(parsed.files)
-      ? (parsed as ProfileImportUndoRecord)
-      : null;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * The record Undo Last Import can run from: its copy must be the newest. A newer copy means an import
  * stopped before it finished saving, so this record no longer describes the last import.
  */
-async function readUndoRecord(db: DB): Promise<ProfileImportUndoRecord | null> {
-  const record = parseUndoRecord(await createAppSettingsStorage(db).get(PROFILE_IMPORT_UNDO_SETTING));
-  return record && (await listPreImportBackups()).at(-1) === record.copy ? record : null;
-}
-
-async function removePreImportBackup(copy: string) {
-  await rm(join(getBackupsRoot(), copy), { force: true }).catch((error: unknown) =>
-    logger.warn(error, "[backup] Could not remove the safety copy %s", copy),
-  );
-}
-
 /** Delete Safety Copy: the record, then every copy and half-written copy, so nothing is left taking space. */
-async function removeAllPreImportBackups(db: DB) {
-  await createAppSettingsStorage(db).remove(PROFILE_IMPORT_UNDO_SETTING);
-  const names = await readdir(getBackupsRoot()).catch(() => [] as string[]);
-  let firstError: unknown;
-  for (const name of names.filter((name) => PRE_IMPORT_BACKUP_PATTERN.test(name.replace(/\.pending$/u, "")))) {
-    await rm(join(getBackupsRoot(), name), { force: true }).catch((error: unknown) => {
-      firstError ??= error;
-    });
-  }
-  if (firstError) throw firstError;
-}
-
 /** Keep only the rows and files the last import wrote, so Undo leaves everything else as it is now. */
-function onlyRowsAndFilesWritten(
-  snapshot: ProfileStorageSnapshot,
-  writes: ProfileImportWrites,
-): ProfileStorageSnapshot {
-  const tables: ProfileTableSnapshots = {};
-  for (const [tableName, keys] of Object.entries(writes.rows)) {
-    const table = profileTableObjects.get(tableName);
-    const keyColumn = table ? schemaPrimaryKeyColumn(table)?.key : undefined;
-    const rows = snapshot.tables[tableName];
-    if (!keyColumn || !Array.isArray(rows) || !Array.isArray(keys)) continue;
-    const written = new Set(keys);
-    tables[tableName] = rows.filter((row) => written.has(String(row[keyColumn])));
-  }
-  const files = new Set(writes.files);
-  return {
-    ...snapshot,
-    tables,
-    files: snapshot.files.filter((file) => files.has(normalizeProfileAssetPath(file?.path) ?? "")),
-  };
-}
-
 /**
  * For "Keep my current versions": drop the rows and files this install already has, so the preview,
  * its warnings and the import only see what is missing. Lazily loaded tables (messages and the
  * like) are left for the import's `onConflictDoNothing`, which checks them without loading every
  * chat; the preview leaves their message count out for that reason.
  */
-async function withoutWhatAlreadyExists(db: DB, snapshot: ProfileStorageSnapshot): Promise<ProfileStorageSnapshot> {
-  const tables: ProfileTableSnapshots = { ...snapshot.tables };
-  for (const [tableName, rows] of Object.entries(snapshot.tables)) {
-    const table = profileTableObjects.get(tableName);
-    const keyColumn = table ? schemaPrimaryKeyColumn(table)?.key : undefined;
-    if (!table || !keyColumn || !Array.isArray(rows) || isLazyUnitTable(tableName)) continue;
-    const existing = new Set(
-      ((await db.select().from(table as any)) as Array<Record<string, unknown>>).map((row) => String(row[keyColumn])),
-    );
-    // A malformed row stays in, so the import's own validation rejects the file as usual.
-    tables[tableName] = rows.filter((row) => !existing.has(String(row?.[keyColumn])));
-  }
-  const dataDir = getDataDir();
-  // The long-term memory vault is one set of files: keep the current one whole, or add the file's whole.
-  const hasMemoryVault = existsSync(dataPath(dataDir, "longTermMemory"))
-    ? readdirSync(dataPath(dataDir, "longTermMemory")).length > 0
-    : false;
-  const files = (Array.isArray(snapshot.files) ? snapshot.files : []).filter((file) => {
-    const path = normalizeProfileAssetPath(file?.path);
-    if (!path) return true;
-    if (hasMemoryVault && path.startsWith("long-term-memory/")) return false;
-    return !existsSync(join(dataDir, path));
-  });
-  return { ...snapshot, tables, files };
-}
-
 /**
  * Full backup written just before Import Profile overwrites rows, so the import can be undone from
  * Settings. Returns its file name. The previous copy stays until this import's record replaces its own.
  */
-async function writePreImportBackup(app: FastifyInstance): Promise<string> {
-  const backupsRoot = getBackupsRoot();
-  const copy = `marinara-before-import-${new Date().toISOString().replace(/[:.]/gu, "-")}-${randomBytes(4).toString("hex")}.zip`;
-  const finalPath = join(backupsRoot, copy);
-  const pendingPath = `${finalPath}.pending`;
-  const workingDir = await mkdtemp(join(tmpdir(), "marinara-pre-import-backup-"));
-  try {
-    await mkdir(backupsRoot, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
-    await hardenPrivateBackupTree(backupsRoot);
-    // Callers hold the backup lock, so a half-written copy found now was left by a stop mid-write.
-    for (const name of await readdir(backupsRoot)) {
-      if (name.endsWith(".pending") && PRE_IMPORT_BACKUP_PATTERN.test(name.replace(/\.pending$/u, ""))) {
-        await rm(join(backupsRoot, name), { force: true });
-      }
-    }
-    await writeFullBackupArchive(app.db, pendingPath, PRE_IMPORT_BACKUP_ROOT, workingDir, (archiveBytes) =>
-      assertBackupFits(backupsRoot, archiveBytes, "a safety copy"),
-    );
-    await rename(pendingPath, finalPath);
-    return copy;
-  } finally {
-    await rm(pendingPath, { force: true }).catch(() => {});
-    await rm(workingDir, { recursive: true, force: true }).catch(() => {});
-  }
-}
-
-async function writeAutomaticBackup(app: FastifyInstance, retentionCount: number) {
-  const backupsRoot = getBackupsRoot();
-  const workingDir = await mkdtemp(join(tmpdir(), "marinara-automatic-backup-"));
-  const pendingPath = join(backupsRoot, `${AUTOMATIC_BACKUP_FILENAME}.pending`);
-  const finalPath = join(backupsRoot, AUTOMATIC_BACKUP_FILENAME);
-  const legacyPreviousPath = join(backupsRoot, `${AUTOMATIC_BACKUP_FILENAME}.previous`);
-  let archivedPreviousPath: string | null = null;
-  try {
-    await mkdir(backupsRoot, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
-    await hardenPrivateBackupTree(backupsRoot);
-    await rm(pendingPath, { force: true });
-    if (!existsSync(finalPath) && existsSync(legacyPreviousPath)) {
-      await rename(legacyPreviousPath, finalPath);
-    } else {
-      await rm(legacyPreviousPath, { force: true });
-    }
-    const { omittedEntries } = await writeFullBackupArchive(
-      app.db,
-      pendingPath,
-      "marinara-automatic-backup",
-      workingDir,
-      // A run that cannot fit would fail with ENOSPC and be retried in full every hour; refuse it up front (#6087).
-      (archiveBytes) => assertBackupFits(backupsRoot, archiveBytes, "the automatic backup"),
-    );
-    const hadPreviousBackup = existsSync(finalPath);
-    try {
-      if (hadPreviousBackup) {
-        const previousStat = await stat(finalPath);
-        archivedPreviousPath = join(
-          backupsRoot,
-          automaticBackupArchiveFilename(previousStat.mtime, crypto.randomUUID().slice(0, 8)),
-        );
-        await rename(finalPath, archivedPreviousPath);
-      }
-      await rename(pendingPath, finalPath);
-    } catch (error) {
-      if (hadPreviousBackup && archivedPreviousPath && !existsSync(finalPath) && existsSync(archivedPreviousPath)) {
-        await rename(archivedPreviousPath, finalPath).catch(() => {});
-      }
-      throw error;
-    }
-    return {
-      removedBackups: await pruneAutomaticBackupFiles(backupsRoot, retentionCount),
-      omittedEntries,
-    };
-  } finally {
-    await rm(pendingPath, { force: true }).catch(() => {});
-    await rm(workingDir, { recursive: true, force: true }).catch(() => {});
-  }
-}
-
-function getBackupErrorMessage(err: unknown, fallback: string) {
-  if (err instanceof Error && err.message.trim()) return err.message;
-  if (typeof err === "string" && err.trim()) return err;
-  return fallback;
-}
-
 function sendBackupRouteError(reply: FastifyReply, err: unknown, operation: string) {
   const message = getBackupErrorMessage(err, `${operation} failed. Check the server logs for details.`);
   const logError = err instanceof Error ? err : new Error(message);
@@ -1503,8 +949,6 @@ function sendBackupRouteError(reply: FastifyReply, err: unknown, operation: stri
 
 export async function backupRoutes(app: FastifyInstance) {
   await hardenPrivateBackupTree(getBackupsRoot());
-  const automaticBackupStorage = createAppSettingsStorage(app.db);
-  let automaticBackupRunning = false;
   type BackupDownloadJob = {
     status: "preparing" | "ready" | "failed";
     backupName: string;
@@ -1574,75 +1018,12 @@ export async function backupRoutes(app: FastifyInstance) {
     await Promise.all([...profileImportPreviews.keys()].map(discardProfileImportPreview));
   });
 
-  const loadAutomaticBackupSettings = async () => {
-    const raw = await automaticBackupStorage.get(AUTOMATIC_BACKUP_SETTINGS_KEY);
-    if (!raw) return normalizeAutomaticBackupSettings(null);
-    try {
-      return normalizeAutomaticBackupSettings(JSON.parse(raw));
-    } catch {
-      return normalizeAutomaticBackupSettings(null);
-    }
-  };
-  const saveAutomaticBackupSettings = (settings: AutomaticBackupSettings) =>
-    automaticBackupStorage.set(
-      AUTOMATIC_BACKUP_SETTINGS_KEY,
-      JSON.stringify({
-        ...settings,
-        lastOmittedEntries: limitAutomaticBackupOmissionHistory(settings.lastOmittedEntries),
-      }),
-    );
-  const automaticBackupResponse = async (settings: AutomaticBackupSettings) => ({
-    ...settings,
-    nextBackupAt: automaticBackupNextAt(settings),
-    backupExists: await automaticBackupExists(getBackupsRoot()),
-  });
-  const runAutomaticBackupIfDue = async (force = false) => {
-    if (automaticBackupRunning) return;
-    automaticBackupRunning = true;
-    try {
-      const settings = await loadAutomaticBackupSettings();
-      if (!settings.enabled) return;
-      const lastBackupMs = settings.lastBackupAt ? Date.parse(settings.lastBackupAt) : Number.NaN;
-      const due =
-        force ||
-        !Number.isFinite(lastBackupMs) ||
-        Date.now() - lastBackupMs >= automaticBackupPeriodMs(settings.frequency);
-      if (!due) return;
-
-      const { removedBackups, omittedEntries } = await withAutomaticBackupLifecycleLock(() =>
-        writeAutomaticBackup(app, settings.retentionCount),
-      );
-      const current = await loadAutomaticBackupSettings();
-      await saveAutomaticBackupSettings({
-        ...current,
-        lastBackupAt: new Date().toISOString(),
-        lastError: null,
-        lastOmittedEntries: omittedEntries,
-      });
-      if (omittedEntries.length > 0) {
-        logger.warn(
-          "[backup] Automatic backup completed with %d omitted file(s); see RESTORE.txt in the archive",
-          omittedEntries.length,
-        );
-      }
-      logger.info("[backup] Automatic backup completed; pruned %d expired automatic archive(s)", removedBackups.length);
-    } catch (error) {
-      const message = getBackupErrorMessage(error, "Automatic backup failed");
-      try {
-        const current = await loadAutomaticBackupSettings();
-        await saveAutomaticBackupSettings({ ...current, lastError: message });
-      } catch (settingsError) {
-        logger.error(settingsError, "[backup] Could not persist the automatic backup failure state");
-      }
-      logger.error(error, "[backup] Automatic backup failed");
-    } finally {
-      automaticBackupRunning = false;
-    }
-  };
+  const automaticBackups = createAutomaticBackupService(app.db);
+  app.addHook("onClose", async () => automaticBackups.stop());
 
   app.get("/automatic", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Automatic backup settings" })) return;
-    return automaticBackupResponse(await loadAutomaticBackupSettings());
+    return automaticBackups.status(await automaticBackups.loadSettings());
   });
 
   app.put<{
@@ -1658,7 +1039,7 @@ export async function backupRoutes(app: FastifyInstance) {
     ) {
       return reply.status(400).send({ error: "Invalid automatic backup settings" });
     }
-    const current = await loadAutomaticBackupSettings();
+    const current = await automaticBackups.loadSettings();
     const next = normalizeAutomaticBackupSettings({
       ...current,
       enabled: req.body.enabled,
@@ -1667,7 +1048,7 @@ export async function backupRoutes(app: FastifyInstance) {
       lastError: null,
       lastOmittedEntries: [],
     });
-    await saveAutomaticBackupSettings(next);
+    await automaticBackups.saveSettings(next);
     const backupsRoot = getBackupsRoot();
     const removedBackups = await withAutomaticBackupLifecycleLock(() =>
       pruneAutomaticBackupFiles(backupsRoot, next.retentionCount),
@@ -1680,17 +1061,12 @@ export async function backupRoutes(app: FastifyInstance) {
     }
     if (next.enabled) {
       const hasAutomaticBackup = await automaticBackupExists(backupsRoot);
-      queueMicrotask(() => void runAutomaticBackupIfDue(!current.enabled || !hasAutomaticBackup));
+      queueMicrotask(() => void automaticBackups.runIfDue(!current.enabled || !hasAutomaticBackup));
     }
-    return automaticBackupResponse(next);
+    return automaticBackups.status(next);
   });
 
-  const automaticBackupTimer = setInterval(() => void runAutomaticBackupIfDue(), AUTOMATIC_BACKUP_CHECK_INTERVAL_MS);
-  automaticBackupTimer.unref();
-  queueMicrotask(() => void runAutomaticBackupIfDue());
-  app.addHook("onClose", async () => {
-    clearInterval(automaticBackupTimer);
-  });
+  automaticBackups.start();
 
   // Create a full backup folder
   app.post("/", async (req, reply) => {
@@ -1911,7 +1287,7 @@ export async function backupRoutes(app: FastifyInstance) {
 
     try {
       if (req.query.format === "compatible") {
-        const zip = await buildCompatibleProfileZip(app);
+        const zip = await buildCompatibleProfileZip(app.db);
         const buffer = zip.toBuffer();
         return reply
           .header("Content-Type", "application/zip")
@@ -2104,7 +1480,7 @@ export async function backupRoutes(app: FastifyInstance) {
               imported: { characters: 0, personas: 0, lorebooks: 0, presets: 0, agents: 0, themes: 0 },
             });
             try {
-              safetyCopy = await withAutomaticBackupLifecycleLock(() => writePreImportBackup(app));
+              safetyCopy = await withAutomaticBackupLifecycleLock(() => writePreImportBackup(app.db));
             } catch (err) {
               const reason = getBackupErrorMessage(err, "The safety copy could not be written.");
               throw new Error(`Nothing was imported, because a safety copy could not be saved first. ${reason}`);

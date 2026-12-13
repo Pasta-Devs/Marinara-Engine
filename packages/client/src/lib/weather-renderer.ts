@@ -639,7 +639,6 @@ export function drawWeatherSun(
     ctx.fillRect(0, 0, w, h);
   }
 
-  // Outer glow
   const outerGlow = ctx.createRadialGradient(x, y, radius * 0.5, x, y, radius * 4);
   outerGlow.addColorStop(0, sunsetGlow ? "rgba(255,120,40,0.15)" : "rgba(255,240,180,0.12)");
   outerGlow.addColorStop(0.5, sunsetGlow ? "rgba(255,80,20,0.05)" : "rgba(255,240,180,0.04)");

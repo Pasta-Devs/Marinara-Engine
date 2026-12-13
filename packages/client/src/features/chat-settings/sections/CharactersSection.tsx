@@ -12,9 +12,10 @@ import { useState, useRef } from "react";
 import { useTouchFolderDrag } from "../../../hooks/use-touch-folder-drag";
 import { insertLibraryItems } from "../../../lib/library-order";
 import { Users, Pin, EyeOff, Eye, UserPlus, Pencil, Trash2, Plus } from "lucide-react";
-import { cn, getAvatarCropStyle } from "../../../lib/utils";
+import { cn } from "../../../lib/utils";
 import { useUIStore } from "../../../stores/ui.store";
 import { CharacterSelect } from "../../../components/characters/CharacterSelect";
+import { Avatar } from "../../../components/ui/Avatar";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 import type { CharacterDisplayInfo } from "../../../lib/character-display";
 
@@ -181,21 +182,15 @@ export function CharactersSection({
                     className="flex items-center gap-2.5 min-w-0 flex-1 text-left transition-colors hover:opacity-80"
                     title={localizeUi("ui.chat.chatsettingsdrawer.openCharacterCard")}
                   >
-                    {c.avatarPath ? (
-                      <span className="relative block h-7 w-7 shrink-0 overflow-hidden rounded-full">
-                        <img
-                          src={c.avatarPath}
-                          alt={name}
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                          style={getAvatarCropStyle(getCharacterInfo(c).avatarCrop)}
-                        />
-                      </span>
-                    ) : (
-                      <div className="mari-avatar-placeholder mari-avatar-placeholder--character flex h-7 w-7 items-center justify-center rounded-full text-[0.625rem] font-bold">
-                        {name[0]}
-                      </div>
-                    )}
+                    <Avatar
+                      src={c.avatarPath}
+                      alt={name}
+                      crop={getCharacterInfo(c).avatarCrop}
+                      loading="lazy"
+                      fallbackFrameClassName="mari-avatar-placeholder mari-avatar-placeholder--character"
+                      fallbackClassName="text-[0.625rem] font-bold"
+                      fallback={name[0]}
+                    />
                     <div className="min-w-0 flex-1">
                       <span className="block truncate text-xs">{name}</span>
                       {title && (

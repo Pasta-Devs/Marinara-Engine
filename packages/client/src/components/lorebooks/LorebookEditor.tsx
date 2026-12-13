@@ -93,6 +93,7 @@ import {
   ArrowDown,
 } from "lucide-react";
 import { cn, copyToClipboard, getAvatarCropStyle } from "../../lib/utils";
+import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { CharacterSelect } from "../characters/CharacterSelect";
 import { appendNewTags } from "../cards/CardTagsField";
@@ -2112,7 +2113,6 @@ export function LorebookEditor() {
     leaveWithoutSaving(closeDetail);
   }, [closeDetail, deleteLorebook, lorebook?.name, lorebookId, localizeUi]);
 
-  // Loading
   if (isLoading || !lorebook) {
     return (
       <div className="flex flex-1 items-center justify-center">
@@ -2909,15 +2909,16 @@ export function LorebookEditor() {
                           text={localizeUi("ui.lorebooks.lorebookeditor.howManyRecentMessagesToScanForKeywordMatches")}
                         />
                       </label>
-                      <input
+                      <DraftNumberInput
                         id="lorebook-editor-scan-depth"
-                        type="number"
+                        min={0}
                         value={formScanDepth}
-                        onChange={(e) => {
-                          setFormScanDepth(parseInt(e.target.value) || 0);
+                        allowEmpty
+                        commitOnValidChange
+                        onCommit={(next) => {
+                          setFormScanDepth(next ?? 0);
                           markLorebookDirty();
                         }}
-                        min={0}
                         className="mari-editor-field h-10 w-full px-3 py-2.5 text-sm"
                       />
                     </div>
@@ -2931,15 +2932,16 @@ export function LorebookEditor() {
                           text={localizeUi("ui.lorebooks.lorebookeditor.maximumNumberOfTokensThisLorebookCanInjectPer")}
                         />
                       </label>
-                      <input
+                      <DraftNumberInput
                         id="lorebook-editor-token-budget"
-                        type="number"
+                        min={0}
                         value={formTokenBudget}
-                        onChange={(e) => {
-                          setFormTokenBudget(parseInt(e.target.value) || 0);
+                        allowEmpty
+                        commitOnValidChange
+                        onCommit={(next) => {
+                          setFormTokenBudget(next ?? 0);
                           markLorebookDirty();
                         }}
-                        min={0}
                         className="mari-editor-field h-10 w-full px-3 py-2.5 text-sm"
                       />
                     </div>
@@ -2955,23 +2957,17 @@ export function LorebookEditor() {
                           )}
                         />
                       </label>
-                      <input
+                      <DraftNumberInput
                         id="lorebook-editor-entry-limit"
-                        type="number"
-                        value={formEntryLimit}
-                        onChange={(e) => {
-                          const next = Math.max(
-                            LIMITS.LOREBOOK_ENTRY_LIMIT_MIN,
-                            Math.min(
-                              LIMITS.LOREBOOK_ENTRY_LIMIT_MAX,
-                              parseInt(e.target.value) || LIMITS.LOREBOOK_ENTRY_LIMIT_DEFAULT,
-                            ),
-                          );
-                          setFormEntryLimit(next);
-                          markLorebookDirty();
-                        }}
                         min={LIMITS.LOREBOOK_ENTRY_LIMIT_MIN}
                         max={LIMITS.LOREBOOK_ENTRY_LIMIT_MAX}
+                        value={formEntryLimit}
+                        allowEmpty
+                        commitOnValidChange
+                        onCommit={(next) => {
+                          setFormEntryLimit(next ?? LIMITS.LOREBOOK_ENTRY_LIMIT_DEFAULT);
+                          markLorebookDirty();
+                        }}
                         className="mari-editor-field h-10 w-full px-3 py-2.5 text-sm"
                       />
                     </div>
@@ -3029,16 +3025,17 @@ export function LorebookEditor() {
                             )}
                           />
                         </label>
-                        <input
+                        <DraftNumberInput
                           id="lorebook-editor-max-depth"
-                          type="number"
-                          value={formMaxRecursionDepth}
-                          onChange={(e) => {
-                            setFormMaxRecursionDepth(Math.max(1, Math.min(10, parseInt(e.target.value) || 3)));
-                            markLorebookDirty();
-                          }}
                           min={1}
                           max={10}
+                          value={formMaxRecursionDepth}
+                          allowEmpty
+                          commitOnValidChange
+                          onCommit={(next) => {
+                            setFormMaxRecursionDepth(next ?? 3);
+                            markLorebookDirty();
+                          }}
                           className="mari-editor-field h-10 w-full px-3 py-2.5 text-sm"
                         />
                       </div>
@@ -4048,16 +4045,13 @@ function VectorizeSection({
               text={localizeUi("ui.lorebooks.vectorizesection.howManyRecentChatMessagesToEmbedWhenSearching")}
             />
           </span>
-          <input
-            type="number"
-            value={vectorQueryDepth}
-            onChange={(e) =>
-              onVectorQueryDepthChange(
-                Math.max(0, Math.min(LIMITS.LOREBOOK_VECTOR_QUERY_DEPTH_MAX, Number.parseInt(e.target.value, 10) || 0)),
-              )
-            }
+          <DraftNumberInput
             min={0}
             max={LIMITS.LOREBOOK_VECTOR_QUERY_DEPTH_MAX}
+            value={vectorQueryDepth}
+            allowEmpty
+            commitOnValidChange
+            onCommit={(next) => onVectorQueryDepthChange(next ?? 0)}
             className="mari-editor-field h-9 w-full px-2.5 py-1.5 text-xs"
           />
         </label>
@@ -4089,19 +4083,13 @@ function VectorizeSection({
               text={localizeUi("ui.lorebooks.vectorizesection.maximumNumberOfSemanticVectorEntriesThisLorebookCan")}
             />
           </span>
-          <input
-            type="number"
-            value={vectorMaxResults}
-            onChange={(e) =>
-              onVectorMaxResultsChange(
-                Math.max(
-                  LIMITS.LOREBOOK_VECTOR_MAX_RESULTS_MIN,
-                  Math.min(LIMITS.LOREBOOK_VECTOR_MAX_RESULTS_MAX, Number.parseInt(e.target.value, 10) || 0),
-                ),
-              )
-            }
+          <DraftNumberInput
             min={LIMITS.LOREBOOK_VECTOR_MAX_RESULTS_MIN}
             max={LIMITS.LOREBOOK_VECTOR_MAX_RESULTS_MAX}
+            value={vectorMaxResults}
+            allowEmpty
+            commitOnValidChange
+            onCommit={(next) => onVectorMaxResultsChange(next ?? LIMITS.LOREBOOK_VECTOR_MAX_RESULTS_MIN)}
             className="mari-editor-field h-9 w-full px-2.5 py-1.5 text-xs"
           />
         </label>

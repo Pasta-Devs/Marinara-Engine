@@ -71,6 +71,7 @@ import {
   useDeleteKnowledgeSource,
 } from "../../hooks/use-knowledge-sources";
 import { cn } from "../../lib/utils";
+import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { Select } from "../ui/Select";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
@@ -299,13 +300,6 @@ const PHASE_META: Record<AgentPhase, { label: string; color: string; icon: typeo
     description: "Runs after the main AI response. Can analyze and extract data from it.",
   },
 };
-
-function normalizeAgentMaxTokensInput(value: string): number | "" {
-  if (value === "") return "";
-  const parsed = parseInt(value, 10);
-  if (!Number.isFinite(parsed)) return "";
-  return Math.max(1, parsed);
-}
 
 function clampAgentMaxTokens(value: number): number {
   return Math.max(MIN_AGENT_MAX_TOKENS, Math.trunc(value));
@@ -3386,15 +3380,15 @@ export function AgentEditor() {
                   <span className="font-medium text-[var(--foreground)]">
                     {localizeUi("ui.chat.agentaddsetupfields.readBehind")}
                   </span>
-                  <input
-                    type="number"
+                  <DraftNumberInput
                     min={0}
                     max={MAX_LOREBOOK_READ_BEHIND_MESSAGES}
-                    step={1}
                     value={localLorebookReadBehindMessages}
+                    allowEmpty
+                    commitOnValidChange
                     disabled={!canConfigureLorebookReadBehind}
-                    onChange={(event) => {
-                      setLocalLorebookReadBehindMessages(normalizeLorebookReadBehindMessages(event.target.value));
+                    onCommit={(next) => {
+                      setLocalLorebookReadBehindMessages(next ?? 0);
                       markDirty();
                     }}
                     className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--foreground)] ring-1 ring-[var(--border)] disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
@@ -3420,15 +3414,15 @@ export function AgentEditor() {
                   <span className="font-medium text-[var(--foreground)]">
                     {localizeUi("ui.agents.agenteditor.backfillChunkSize")}
                   </span>
-                  <input
-                    type="number"
+                  <DraftNumberInput
                     min={1}
                     max={MAX_LOREBOOK_BACKFILL_CHUNK_SIZE}
-                    step={1}
                     value={localLorebookBackfillChunkSize}
+                    allowEmpty
+                    commitOnValidChange
                     disabled={!canConfigureLorebookReadBehind || !localLorebookBackfillEnabled}
-                    onChange={(event) => {
-                      setLocalLorebookBackfillChunkSize(normalizeLorebookBackfillChunkSize(event.target.value));
+                    onCommit={(next) => {
+                      setLocalLorebookBackfillChunkSize(normalizeLorebookBackfillChunkSize(next ?? ""));
                       markDirty();
                     }}
                     className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--foreground)] ring-1 ring-[var(--border)] disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
@@ -3997,15 +3991,13 @@ export function AgentEditor() {
                     {localizeUi("ui.agents.agenteditor.contextSize")}
                   </label>
                   <div className="flex items-center gap-3">
-                    <input
-                      type="number"
+                    <DraftNumberInput
                       min={1}
-                      value={localContextSize}
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        setLocalContextSize(
-                          v === "" ? "" : Math.min(Number.MAX_SAFE_INTEGER, Math.max(1, parseInt(v) || 1)),
-                        );
+                      value={localContextSize === "" ? null : localContextSize}
+                      allowEmpty
+                      commitOnValidChange
+                      onCommit={(next) => {
+                        setLocalContextSize(next === null ? "" : next);
                         markDirty();
                       }}
                       placeholder={String(DEFAULT_AGENT_CONTEXT_SIZE)}
@@ -4021,18 +4013,14 @@ export function AgentEditor() {
                     {localizeUi("ui.agents.agenteditor.maxOutputTokens")}
                   </label>
                   <div className="flex items-center gap-3">
-                    <input
-                      type="number"
+                    <DraftNumberInput
                       min={MIN_AGENT_MAX_TOKENS}
-                      value={localMaxTokens}
-                      onChange={(e) => {
-                        setLocalMaxTokens(normalizeAgentMaxTokensInput(e.target.value));
+                      value={localMaxTokens === "" ? null : clampAgentMaxTokens(localMaxTokens)}
+                      allowEmpty
+                      commitOnValidChange
+                      onCommit={(next) => {
+                        setLocalMaxTokens(next === null ? "" : next);
                         markDirty();
-                      }}
-                      onBlur={() => {
-                        if (localMaxTokens !== "") {
-                          setLocalMaxTokens(clampAgentMaxTokens(localMaxTokens));
-                        }
                       }}
                       placeholder={String(DEFAULT_AGENT_MAX_TOKENS)}
                       className="w-32 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
@@ -4269,18 +4257,14 @@ export function AgentEditor() {
                     {localizeUi("ui.agents.agenteditor.scanDepth")}
                   </label>
                   <div className="flex items-center gap-3">
-                    <input
-                      type="number"
+                    <DraftNumberInput
                       min={1}
                       max={MAX_CUSTOM_AGENT_ACTIVATION_SCAN_DEPTH}
-                      value={localActivationScanDepth}
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        setLocalActivationScanDepth(
-                          v === ""
-                            ? ""
-                            : Math.max(1, Math.min(MAX_CUSTOM_AGENT_ACTIVATION_SCAN_DEPTH, parseInt(v, 10) || 1)),
-                        );
+                      value={localActivationScanDepth === "" ? null : localActivationScanDepth}
+                      allowEmpty
+                      commitOnValidChange
+                      onCommit={(next) => {
+                        setLocalActivationScanDepth(next === null ? "" : next);
                         markDirty();
                       }}
                       placeholder={String(DEFAULT_CUSTOM_AGENT_ACTIVATION_SCAN_DEPTH)}
@@ -4328,14 +4312,15 @@ export function AgentEditor() {
               help={localizeUi("ui.agents.agenteditor.howLongEchoChamberWaitsBetweenMessages")}
             >
               <div className="flex items-center gap-3">
-                <input
-                  type="number"
-                  aria-label={localizeUi("ui.agents.agenteditor.messageDelay")}
+                <DraftNumberInput
+                  ariaLabel={localizeUi("ui.agents.agenteditor.messageDelay")}
                   min={MIN_ECHO_CHAMBER_MESSAGE_DELAY_SECONDS}
                   max={MAX_ECHO_CHAMBER_MESSAGE_DELAY_SECONDS}
                   value={localEchoMessageDelaySeconds}
-                  onChange={(event) => {
-                    setLocalEchoMessageDelaySeconds(normalizeEchoChamberMessageDelaySeconds(event.target.value));
+                  allowEmpty
+                  commitOnValidChange
+                  onCommit={(next) => {
+                    setLocalEchoMessageDelaySeconds(next ?? DEFAULT_ECHO_CHAMBER_MESSAGE_DELAY_SECONDS);
                     markDirty();
                   }}
                   className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
@@ -4358,14 +4343,14 @@ export function AgentEditor() {
               help={localizeUi("ui.agents.agenteditor.howManyAssistantMessagesBetweenEachLorebookKeeperRun")}
             >
               <div className="flex items-center gap-3">
-                <input
-                  type="number"
+                <DraftNumberInput
                   min={1}
                   max={100}
-                  value={localRunInterval}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    setLocalRunInterval(v === "" ? "" : Math.max(1, Math.min(100, parseInt(v) || 1)));
+                  value={localRunInterval === "" ? null : localRunInterval}
+                  allowEmpty
+                  commitOnValidChange
+                  onCommit={(next) => {
+                    setLocalRunInterval(next === null ? "" : next);
                     markDirty();
                   }}
                   placeholder="8"
@@ -4389,14 +4374,14 @@ export function AgentEditor() {
               help={localizeUi("ui.agents.agenteditor.howManyAssistantMessagesBetweenCardEvolutionAuditorChecks")}
             >
               <div className="flex items-center gap-3">
-                <input
-                  type="number"
+                <DraftNumberInput
                   min={1}
                   max={100}
-                  value={localRunInterval}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    setLocalRunInterval(v === "" ? "" : Math.max(1, Math.min(100, parseInt(v) || 1)));
+                  value={localRunInterval === "" ? null : localRunInterval}
+                  allowEmpty
+                  commitOnValidChange
+                  onCommit={(next) => {
+                    setLocalRunInterval(next === null ? "" : next);
                     markDirty();
                   }}
                   placeholder="8"
@@ -4433,15 +4418,13 @@ export function AgentEditor() {
                     {localizeUi("ui.agents.agenteditor.runInterval")}
                   </label>
                   <div className="flex items-center gap-3">
-                    <input
-                      type="number"
+                    <DraftNumberInput
                       min={1}
                       max={100}
                       value={localSecretPlotRunInterval}
-                      onChange={(event) => {
-                        setLocalSecretPlotRunInterval(
-                          normalizePositiveInteger(event.target.value, localSecretPlotRunInterval, 100),
-                        );
+                      commitOnValidChange
+                      onCommit={(next) => {
+                        setLocalSecretPlotRunInterval(next);
                         markDirty();
                       }}
                       className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
@@ -4514,15 +4497,15 @@ export function AgentEditor() {
               )}
             >
               <div className="flex items-center gap-3">
-                <input
-                  type="number"
+                <DraftNumberInput
                   min={0}
                   max={100}
-                  value={localRunInterval}
-                  aria-label={localizeUi("ui.agents.agenteditor.imageRunInterval")}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    setLocalRunInterval(v === "" ? "" : Math.max(0, Math.min(100, parseInt(v) || 0)));
+                  value={localRunInterval === "" ? null : localRunInterval}
+                  ariaLabel={localizeUi("ui.agents.agenteditor.imageRunInterval")}
+                  allowEmpty
+                  commitOnValidChange
+                  onCommit={(next) => {
+                    setLocalRunInterval(next === null ? "" : next);
                     markDirty();
                   }}
                   placeholder="5"
@@ -4550,16 +4533,15 @@ export function AgentEditor() {
               help={localizeUi("agents.illustrator.videoRunIntervalHelp")}
             >
               <div className="flex items-center gap-3">
-                <input
-                  type="number"
+                <DraftNumberInput
                   min={0}
                   max={MAX_ILLUSTRATOR_RUN_INTERVAL}
-                  value={localVideoRunInterval}
-                  aria-label={localizeUi("ui.agents.agenteditor.videoRunInterval")}
-                  onChange={(e) => {
-                    setLocalVideoRunInterval(
-                      e.target.value === "" ? "" : (normalizeIllustratorRunInterval(e.target.value) ?? ""),
-                    );
+                  value={localVideoRunInterval === "" ? null : localVideoRunInterval}
+                  ariaLabel={localizeUi("ui.agents.agenteditor.videoRunInterval")}
+                  allowEmpty
+                  commitOnValidChange
+                  onCommit={(next) => {
+                    setLocalVideoRunInterval(next === null ? "" : next);
                     markDirty();
                   }}
                   placeholder="5"

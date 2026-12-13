@@ -23,8 +23,9 @@ import {
   Dices,
   UserPlus,
 } from "lucide-react";
-import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { cn } from "../../lib/utils";
 import { LorebookListField, PresetPickerField, type LibraryLorebook, type LibraryPreset } from "../ui/LibraryPickers";
+import { Avatar } from "../ui/Avatar";
 import { ProfilePickerField } from "./ProfilePickerField";
 import { advanceChatSetupDraft } from "../../lib/chat-setup-draft";
 import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
@@ -89,10 +90,8 @@ import {
   type ChatPreset,
   type ConversationCommandKey,
   type ConversationCommandToggles,
-  type AvatarCrop,
   type Lorebook,
   type Message,
-  type Persona,
   isConversationCommandToggleOn,
   findChatPlayerCard,
   chatPlayerCardId,
@@ -427,43 +426,6 @@ function SetupWizardShell({
   );
 }
 
-function CroppedAvatarImage({
-  src,
-  alt,
-  className,
-  crop,
-}: {
-  src: string;
-  alt: string;
-  className: string;
-  crop: AvatarCrop | null;
-}) {
-  return (
-    <span className={cn("relative block shrink-0 overflow-hidden", className)}>
-      <img src={src} alt={alt} loading="lazy" className="h-full w-full object-cover" style={getAvatarCropStyle(crop)} />
-    </span>
-  );
-}
-
-function PersonaAvatar({ persona }: { persona: Persona | null }) {
-  if (persona?.avatarPath) {
-    return (
-      <CroppedAvatarImage
-        src={persona.avatarPath}
-        alt={persona.name}
-        className="h-7 w-7 rounded-full"
-        crop={persona.avatarCrop ?? null}
-      />
-    );
-  }
-
-  return (
-    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--accent)] text-[0.625rem] font-bold text-[var(--muted-foreground)]">
-      {persona?.name ? persona.name[0] : <UserRound size="0.875rem" />}
-    </div>
-  );
-}
-
 function PersonaPicker({
   value,
   characterValue = null,
@@ -501,16 +463,14 @@ function PersonaPicker({
                   isSelected && "bg-[var(--primary)]/10 ring-1 ring-inset ring-[var(--primary)]/25",
                 )}
               >
-                {character.avatarPath ? (
-                  <CroppedAvatarImage
-                    src={character.avatarPath}
-                    alt=""
-                    className="h-7 w-7 rounded-full"
-                    crop={characterData.avatarCrop ?? null}
-                  />
-                ) : (
-                  <PersonaAvatar persona={null} />
-                )}
+                <Avatar
+                  src={character.avatarPath}
+                  crop={characterData.avatarCrop ?? null}
+                  loading="lazy"
+                  fallbackFrameClassName="bg-[var(--accent)]"
+                  fallbackClassName="text-[0.625rem] font-bold text-[var(--muted-foreground)]"
+                  fallback={<UserRound size="0.875rem" />}
+                />
                 <div className="min-w-0 flex-1">
                   <span className="flex items-center gap-1 truncate text-xs font-medium">
                     <UserPlus size="0.75rem" className="shrink-0 text-[var(--primary)]" />

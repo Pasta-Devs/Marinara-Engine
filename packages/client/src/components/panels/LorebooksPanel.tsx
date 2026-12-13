@@ -55,7 +55,7 @@ import {
   showConfirmDialog,
 } from "../../lib/app-dialogs";
 import { folderTree, nestFolders, withFolderDescendants } from "../../lib/folder-tree";
-import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { cn } from "../../lib/utils";
 import { api } from "../../lib/api-client";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
 import { getChatCharacterIds } from "../../lib/chat-macros";
@@ -74,6 +74,7 @@ import { Select } from "../ui/Select";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
 import { ImportExportModal } from "../modals/ImportExportModal";
 import { LIBRARY_ROW_ART, LibraryArt } from "../ui/LibraryPickers";
+import { Avatar } from "../ui/Avatar";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
@@ -1359,16 +1360,15 @@ function LorebookRow({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const gradient = CATEGORY_COLORS[lorebook.category] ?? CATEGORY_COLORS.uncategorized;
-  const imageContent = lorebook.imagePath ? (
-    <img
+  const imageContent = (
+    <Avatar
       src={lorebook.imagePath}
-      alt=""
-      className="h-full w-full object-cover"
-      style={getAvatarCropStyle(lorebook.imageCrop)}
-      draggable={false}
+      crop={lorebook.imageCrop}
+      size="2xl"
+      shape="square"
+      className="h-full w-full"
+      fallback={<BookOpen size="1rem" />}
     />
-  ) : (
-    <BookOpen size="1rem" />
   );
   const imageClasses = cn(
     "relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl text-white shadow-sm",

@@ -10,7 +10,8 @@ import { useTranslation as useUiTranslation, useTranslation } from "react-i18nex
 import { useUpdateChat, useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { useRef } from "react";
 import { VenetianMask, Pencil, X, Plus, UserPlus } from "lucide-react";
-import { getAvatarCropStyle, cn } from "../../../lib/utils";
+import { cn } from "../../../lib/utils";
+import { Avatar } from "../../../components/ui/Avatar";
 import { CharacterSelect } from "../../../components/characters/CharacterSelect";
 import { PersonaHistoryReassignDropdown } from "./PersonaHistoryReassignDropdown";
 import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
@@ -93,18 +94,13 @@ export function PersonaSection({
                   if (character) {
                     return (
                       <>
-                        <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--accent)] text-xs font-semibold">
-                          {character.avatarPath ? (
-                            <img
-                              src={character.avatarPath}
-                              alt=""
-                              className="h-full w-full object-cover"
-                              style={getAvatarCropStyle(getCharacterInfo(character).avatarCrop)}
-                            />
-                          ) : (
-                            charName(character)[0]
-                          )}
-                        </div>
+                        <Avatar
+                          src={character.avatarPath}
+                          crop={getCharacterInfo(character).avatarCrop}
+                          size="lg"
+                          className="bg-[var(--accent)] text-xs font-semibold"
+                          fallback={charName(character)[0]}
+                        />
                         <div className="min-w-0 flex-1">
                           <span className="block truncate text-xs">{charName(character)}</span>
                           <span className="block truncate text-[0.625rem] text-[var(--muted-foreground)]">
@@ -215,21 +211,15 @@ export function PersonaSection({
                     }}
                     className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left transition-all hover:bg-[var(--accent)]"
                   >
-                    {character.avatarPath ? (
-                      <span className="relative block h-6 w-6 shrink-0 overflow-hidden rounded-full">
-                        <img
-                          src={character.avatarPath}
-                          alt=""
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                          style={getAvatarCropStyle(getCharacterInfo(character).avatarCrop)}
-                        />
-                      </span>
-                    ) : (
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[0.625rem] font-semibold">
-                        {name[0]}
-                      </span>
-                    )}
+                    <Avatar
+                      src={character.avatarPath}
+                      crop={getCharacterInfo(character).avatarCrop}
+                      size="sm"
+                      loading="lazy"
+                      fallbackFrameClassName="bg-[var(--accent)]"
+                      fallbackClassName="text-[0.625rem] font-semibold"
+                      fallback={name[0]}
+                    />
                     <div className="min-w-0 flex-1">
                       <span className="flex items-center gap-1 truncate text-xs font-medium">
                         <UserPlus size="0.625rem" className="shrink-0 text-[var(--primary)]" />
