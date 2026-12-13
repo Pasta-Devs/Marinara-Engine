@@ -1,6 +1,6 @@
 {
   "language": "ja",
-  "sourceCommit": "dc277156b6b64fac20db8ee140d1c1b6c6f39545",
+  "sourceCommit": "48de661f54220d580617eac51cb9df2bac21643d",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -129,8 +129,8 @@
     },
     {
       "path": "characters/galleries.md",
-      "sha256": "53ed4c011b44d1a5747cb8621abefd6a75d7f5fc5d1b878f7ce468dcf6634bf0",
-      "bytes": 17901
+      "sha256": "61e85286024487b3acdd685583d608c29269508e7e6236e7a4d1966c6d3178a2",
+      "bytes": 17905
     },
     {
       "path": "characters/import-export.md",
@@ -719,8 +719,8 @@
     },
     {
       "path": "prompts/prompt-overrides.md",
-      "sha256": "1ff21d59b5169777c6012ceb39ca01e0774eaacf50353bcb7073e862b2e26f52",
-      "bytes": 4700
+      "sha256": "7151026b8b03197ae4e61a7645f1da1a15fe965cf907399f969b612a80d4bc5b",
+      "bytes": 7679
     },
     {
       "path": "roleplay/backgrounds.md",
