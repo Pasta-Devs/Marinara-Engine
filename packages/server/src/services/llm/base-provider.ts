@@ -71,6 +71,28 @@ export function markLlmRequestActivity(): void {
   llmRequestTimeout.getStore()?.onActivity?.();
 }
 
+const llmQueueListener = new AsyncLocalStorage<(waiting: boolean) => void>();
+
+/**
+ * Hears when a provider call made inside `operation` waits for its account's turn (the shared account queue or its
+ * pacing) before its request is sent. The fallback chain stops the first-output clock meanwhile: a primary still in
+ * the queue has not been asked anything yet.
+ */
+export function withLlmQueueListener<T>(onQueue: (waiting: boolean) => void, operation: () => T): T {
+  return llmQueueListener.run(onQueue, operation);
+}
+
+/** Wait for the account's turn, telling a listening fallback chain that the request is not sent yet. */
+export async function waitInLlmQueue<T>(wait: Promise<T>): Promise<T> {
+  const listener = llmQueueListener.getStore();
+  listener?.(true);
+  try {
+    return await wait;
+  } finally {
+    listener?.(false);
+  }
+}
+
 /** Bound silence before and during a generation, while preserving the caller's cancellation. */
 export async function withLlmInactivityTimeout<T>(
   timeoutMs: number,

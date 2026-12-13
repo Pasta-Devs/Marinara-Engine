@@ -1,6 +1,12 @@
 import { allowsDefaultChatModel } from "./local-context-limit.js";
 import type { ChatCompletionResult, ChatMessage, ChatOptions, LLMUsage } from "./base-provider.js";
-import { BaseLLMProvider, LLMHttpError, isRateLimitError, withLlmRequestActivityListener } from "./base-provider.js";
+import {
+  BaseLLMProvider,
+  LLMHttpError,
+  isRateLimitError,
+  withLlmQueueListener,
+  withLlmRequestActivityListener,
+} from "./base-provider.js";
 import { getFallbackFirstOutputTimeoutMs } from "../../config/runtime-config.js";
 import { createLLMProvider } from "./provider-registry.js";
 import { RateLimitAwareProvider, withRateLimitAwareProvider } from "./rate-limit-aware-provider.js";
@@ -129,7 +135,11 @@ export class FirstOutputDeadline {
   /** Rejects when the deadline passes; a race against it frees a call that does not stop on its signal. */
   readonly expired: Promise<never>;
   timedOut = false;
-  private timer: ReturnType<typeof setTimeout> | null;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private fire: () => void = () => undefined;
+  private endsAt = 0;
+  /** Time left while the clock is stopped (the primary waits for its account's turn); null while it runs. */
+  private remaining: number | null = null;
 
   constructor(
     parent: AbortSignal | undefined,
@@ -146,18 +156,46 @@ export class FirstOutputDeadline {
       this.timer = null;
       return;
     }
-    this.timer = setTimeout(() => {
+    this.fire = () => {
       this.timer = null;
       this.timedOut = true;
       const reason = new DOMException(`The model said nothing for ${Math.round(ms / 1000)} s.`, "TimeoutError");
       this.controller.abort(reason);
       reject(reason);
-    }, ms);
+    };
+    this.start(ms);
+  }
+
+  private start(ms: number): void {
+    this.endsAt = Date.now() + ms;
+    this.timer = setTimeout(this.fire, ms);
     this.timer.unref?.();
+  }
+
+  /** The primary waits for its account's turn: its request is not sent yet, so the clock stops. */
+  pause(): void {
+    if (!this.timer) return;
+    clearTimeout(this.timer);
+    this.timer = null;
+    this.remaining = Math.max(0, this.endsAt - Date.now());
+  }
+
+  /** The primary's request goes out: the clock runs on from where it stopped. */
+  resume(): void {
+    if (this.remaining === null) return;
+    const left = this.remaining;
+    this.remaining = null;
+    this.start(left);
+  }
+
+  /** Stops and starts the clock while a call made in `operation` waits in its account's queue. */
+  outsideQueue<T>(operation: () => T): T {
+    return withLlmQueueListener((waiting) => (waiting ? this.pause() : this.resume()), operation);
   }
 
   /** The primary said something: from here on only the ordinary timeouts apply. */
   met(): void {
+    this.remaining = null;
     if (!this.timer) return;
     clearTimeout(this.timer);
     this.timer = null;
@@ -379,7 +417,7 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
       );
       try {
         const next = () => {
-          const step = generation.next();
+          const step = deadline.outsideQueue(() => generation.next());
           // A step still running when the deadline passed may fail later: that failure is no one's to report.
           step.catch(() => undefined);
           return Promise.race([step, deadline.expired]);
@@ -509,9 +547,11 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
         },
       };
       const call = () =>
-        this.primary.chatComplete(
-          prepareAssistantReasoningPrefillMessages(messages, this.primarySupportsAssistantReasoningPrefill),
-          primaryOptions,
+        deadline.outsideQueue(() =>
+          this.primary.chatComplete(
+            prepareAssistantReasoningPrefillMessages(messages, this.primarySupportsAssistantReasoningPrefill),
+            primaryOptions,
+          ),
         );
       // A caller with onToken hears the model's own text (shown or not), so the deadline waits for that: raw bytes
       // such as SSE keepalive comments are not output. Without onToken, any data from the model counts.

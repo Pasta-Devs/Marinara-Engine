@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import type { GenerationFallbackNotice } from "@marinara-engine/shared";
 
 process.env.FALLBACK_FIRST_OUTPUT_TIMEOUT_MS = "10000";
-const { BaseLLMProvider, markLlmRequestActivity } =
+const { BaseLLMProvider, markLlmRequestActivity, waitInLlmQueue } =
   await import("../../../packages/server/src/services/llm/base-provider.js");
 const { FirstOutputDeadline, withConnectionFallbackProvider } =
   await import("../../../packages/server/src/services/llm/connection-fallback-provider.js");
@@ -83,6 +83,46 @@ class SlowProvider extends BaseLLMProvider {
     return { content: "Hello.", toolCalls: [], finishReason: "stop" } as unknown as ChatCompletionResult;
   }
 }
+
+/** A primary that waits its account's turn past the deadline (another request holds the only slot), then answers. */
+class QueuedProvider extends BaseLLMProvider {
+  constructor() {
+    super("", "");
+  }
+  async *chat(_messages: ChatMessage[], _options: ChatOptions): AsyncGenerator<string, void, unknown> {
+    await waitInLlmQueue(new Promise((resolve) => setTimeout(resolve, 11_000)));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    yield "Hello.";
+  }
+  override async chatComplete(_messages: ChatMessage[], _options: ChatOptions): Promise<ChatCompletionResult> {
+    await waitInLlmQueue(new Promise((resolve) => setTimeout(resolve, 11_000)));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    return { content: "Hello.", toolCalls: [], finishReason: "stop" } as unknown as ChatCompletionResult;
+  }
+}
+
+/** Time in the account's queue is not silence: the primary has not been asked anything yet. */
+const runQueued = async (kind: "chat" | "chatComplete") => {
+  const notices: GenerationFallbackNotice[] = [];
+  const provider = withConnectionFallbackProvider({
+    primary: new QueuedProvider(),
+    primaryConnectionId: "primary",
+    primaryConnectionName: "Primary",
+    fallbackConnection: backup,
+    fallbackBaseUrl: backup.baseUrl,
+    category: "feature",
+    onFallback: async (notice) => {
+      notices.push(notice);
+    },
+  });
+  const messages: ChatMessage[] = [{ role: "user", content: "Hi" }];
+  let text = "";
+  if (kind === "chatComplete")
+    text = (await provider.chatComplete(messages, { model: "m", onToken: () => undefined })).content ?? "";
+  else for await (const chunk of provider.chat(messages, { model: "m" })) text += chunk;
+  assert.equal(text, "Hello.", `${kind}: the queued primary answered`);
+  assert.equal(notices.length, 0, `${kind}: no fallback while the primary waited for its turn`);
+};
 
 /** A primary still at work past the deadline keeps the turn: reasoning the caller does not show, or a reply not streamed. */
 const runSlow = async (kind: "chat" | "chatNotStreamed" | "chatComplete" | "chatCompleteNotStreamed") => {
@@ -165,6 +205,8 @@ await Promise.all([
   runSlow("chatNotStreamed"),
   runSlow("chatComplete"),
   runSlow("chatCompleteNotStreamed"),
+  runQueued("chat"),
+  runQueued("chatComplete"),
 ]);
 clearInterval(keepAlive);
 

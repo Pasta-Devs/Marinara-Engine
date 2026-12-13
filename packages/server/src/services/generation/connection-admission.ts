@@ -215,12 +215,24 @@ export function splitConnectionAttemptAcrossFallback(mode: ConnectionAdmissionMo
   }
   const book = mode.beforeAttempt;
   let finalize: ConnectionAttemptFinalizer | undefined;
+  // The chain's outcome, once settled. A booking can finish after that (a fallback that took over from a primary
+  // still booking): it is closed out with this outcome as soon as it arrives, so it is never left open.
+  let settled: ConnectionAttemptOutcome | undefined;
   const noopLegFinalizer: ConnectionAttemptFinalizer = () => undefined;
+  const runFinalizer = async (pending: ConnectionAttemptFinalizer | undefined, outcome: ConnectionAttemptOutcome) => {
+    try {
+      await pending?.(outcome);
+    } catch (error) {
+      logger.error(error, "[connection-admission] Attempt accounting failed after a fallback chain");
+    }
+  };
   return {
     primaryMode: {
       kind: "background",
       beforeAttempt: async () => {
-        finalize = (await book()) || undefined;
+        const booked = (await book()) || undefined;
+        if (settled) await runFinalizer(booked, settled);
+        else finalize = booked;
         return noopLegFinalizer;
       },
     },
@@ -228,15 +240,13 @@ export function splitConnectionAttemptAcrossFallback(mode: ConnectionAdmissionMo
     // the primary already booked.
     fallbackMode: { kind: "background" },
     settle: async (outcome) => {
-      const pending = finalize;
       // A rejected primary never booked anything, and settle must stay idempotent because a
-      // stream can be closed more than once.
+      // stream can be closed more than once: the first outcome stands.
+      if (settled) return;
+      settled = outcome;
+      const pending = finalize;
       finalize = undefined;
-      try {
-        await pending?.(outcome);
-      } catch (error) {
-        logger.error(error, "[connection-admission] Attempt accounting failed after a fallback chain");
-      }
+      await runFinalizer(pending, outcome);
     },
   };
 }
