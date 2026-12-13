@@ -10,7 +10,7 @@ Bevor du anfängst: Prompt Overrides spielen nur für Funktionen eine Rolle, die
 
 ## Die Editoren finden
 
-Öffne **Settings → Images & Video → Prompt Overrides** (Einstellungen → Bilder & Video → Prompt-Überschreibungen). Klick auf einen Editortitel, um ihn aufzuklappen.
+Öffne **Settings → Images & Video → Prompt Overrides** (Einstellungen → Bilder und Video → Prompt-Überschreibungen). Klick auf einen Editortitel, um ihn aufzuklappen.
 
 | Editor | Vorlagen, die er abdeckt |
 | --- | --- |
