@@ -502,6 +502,23 @@
   outline: 2px solid var(--ov-accent);
   outline-offset: -2px;
 }
+/* Under a custom theme the picked view also gets a short bar in its own text colour. A theme that paints both
+   segments alike (Dewglass's gel pills) still shows which one is on; the bar has no fill of its own to override
+   (QC panel 8 V-101). */
+:root[data-custom-theme] .ov-sideswitch__btn {
+  position: relative;
+}
+:root[data-custom-theme] .ov-sideswitch__btn.is-on::before {
+  content: "";
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  bottom: 0.1875rem;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  pointer-events: none;
+}
 /* The switch already names each view: the Chats header keeps only its buttons, the Library list its sections. */
 :root[data-overhaul] .ov-sidepane [data-component="ChatSidebar"] .mari-sidebar-header > .gap-2\.5 {
   display: none;
