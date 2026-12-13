@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Personal Extension Types
-// ──────────────────────────────────────────────
-
 import { MAX_DICE_COUNT, MAX_DICE_SIDES } from "../utils/dice-notation.js";
 
 export type PersonalExtensionRuntime = "client" | "server";

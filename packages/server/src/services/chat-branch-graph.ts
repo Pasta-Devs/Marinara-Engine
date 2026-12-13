@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Branch graph: where each chat in a group forked, and the shape of its own messages
 //
 // Branches copy their history up to the fork, so the graph only needs each chat's own part.
 // Roles go over the wire for every message; text only for the fork and the latest message.
-// ──────────────────────────────────────────────
 import type { ChatBranchGraphEntry, ChatBranchGraphMessage, MessageRole } from "@marinara-engine/shared";
 import type { createChatsStorage } from "./storage/chats.storage.js";
 

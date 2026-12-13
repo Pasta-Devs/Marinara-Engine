@@ -1,8 +1,8 @@
 // #6842: Professor Mari's Keep/Restore cards piled up in every chat and some could not be
 // cleared. Drives the real MariDbService against a file-native store and asserts that:
-//   - (slice 71 F3) a sensitive file or install review belongs to its chat too, and the status filters it,
-//   - (slice 71 F1) a delete waits on the user like an install or a file; an applied edit does not,
-//   - (slice 71 N3) a held change is saved as what it would change, and read back in plain words,
+//   - a sensitive file or install review belongs to its chat too, and the status filters it,
+//   - a delete waits on the user like an install or a file; an applied edit does not,
+//   - a held change is saved as what it would change, and read back in plain words,
 //   - Mari's own built-in card cannot be edited or deleted, by action or raw db command,
 //   - a write that changes nothing is not applied and makes no card,
 //   - a card belongs to the chat that made it, and deleting that chat keeps its reviews,
@@ -238,7 +238,7 @@ try {
     await restarted.keepAppliedReview(ordinaryId);
   }
 
-  // ── Slice 71 F3: a file or install review stays in the chat that made it ──
+  // ── A file or install review stays in the chat that made it ──
   {
     const workspace = mkdtempSync(join(tmpdir(), "marinara-mari-review-file-"));
     try {
@@ -262,7 +262,7 @@ try {
     }
   }
 
-  // ── Slice 71 F1: what waits on the user ──
+  // ── What waits on the user ──
   {
     const row = (action: string, table = "lorebook_entries") => ({ table, id: `${table}-1`, action });
     const deleteReview = { kind: "applied_review", affectedRows: 2, diffPreview: [row("delete"), row("delete")] };
@@ -282,7 +282,7 @@ try {
     );
   }
 
-  // ── Slice 71 N3: a held change in plain words ──
+  // ── A held change in plain words ──
   {
     const held = describeHeldCommands([
       {

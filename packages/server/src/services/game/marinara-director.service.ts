@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: Classic Marinara fights, as the combat director runs them
 //
 // A fight of a game on Marinara's own classes (no ruleset) keeps every combatant's Classic Marinara
@@ -7,7 +6,6 @@
 // Turns come off the timeline one at a time (faster fighters act more often), each resolved by the
 // shared math, and every unit the player doesn't command is played by the Engine's combat AI
 // (marinara-ai.ts) with its own temperament.
-// ──────────────────────────────────────────────
 
 import { logRateLimited } from "../../lib/log-rate-limit.js";
 import {
@@ -88,7 +86,7 @@ export interface MarinaraDirectorState {
   lootSeed?: string;
   /**
    * Why the Engine's AI picked each action, newest last: ALWAYS kept, whoever asked for the pick
-   * (Alyssa 2026-11-03: the AI reasons log MUST be on for ALL playtesting, sims and balance runs; a
+   * (the AI reasons log MUST be on for ALL playtesting, sims and balance runs; a
    * harness can't forget it). The director also writes them to its log as "marinara:reasoning".
    */
   aiReasons?: Array<{ unitId: string; round: number; text: string }>;
@@ -138,15 +136,10 @@ export function marinaraFighter(state: MarinaraDirectorState, id: string): Marin
   return state.fighters.find((f) => f.id === id);
 }
 
-/** Whether a skill is aimed at the user's own side (heals, buffs, guards). */
-function alliedAim(aims: string | undefined): boolean {
-  return aims === "ally" || aims === "self" || aims === "party" || aims === "downed-ally";
-}
-
 /** The skills a fighter shows on its menu: every active it has, usable now or not. */
 /**
  * Casters' skills reach 3 tiles on a board (their basic attack stays at 2). With 2 they spent a third
- * to half of their turns guarding behind their own front line, out of reach (playtest 2026-11-01).
+ * to half of their turns guarding behind their own front line, out of reach.
  */
 export const MARINARA_BOARD_SPELL_RANGE: Partial<Record<string, number>> = { channeler: 3, hexer: 3, mender: 3 };
 
@@ -168,8 +161,7 @@ export function marinaraCombatSkills(
     if (skill.kind !== "active") continue;
     const effect = marinaraSkillEffect(fighter, skill);
     if (!effect) {
-      // Sic without a tamed companion is shown, greyed, so the player knows what it waits on (Sonnet
-      // panel r4, 2026-11-03: it simply wasn't there).
+      // Sic without a tamed companion is shown, greyed, so the player knows what it waits on (it simply wasn't there).
       const base = MARINARA_SKILL_EFFECTS[skill.id];
       if (base?.companion && !fighter.companion) {
         const { resource, cost } = marinaraSkillCost(fighter, skill);
@@ -346,7 +338,7 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
         : event.affinity === "immune"
           ? ", immune"
           : "";
-  // The rules a hit went through, said out loud (Alyssa 2026-11-02: hidden rules made the back row "feel fake").
+  // The rules a hit went through, said out loud (hidden rules made the back row "feel fake").
   const rules = [
     event.halved ? "halved, melee into the back row" : "",
     event.shielded
@@ -404,7 +396,7 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
     .join("");
   switch (event.kind) {
     case "hit":
-      // Sic: the beast is the one striking, so the line names it (playtest 2026-11-05: testers couldn't
+      // Sic: the beast is the one striking, so the line names it (testers couldn't
       // tell Sic did anything).
       if (event.skillId === "sic") {
         const beast = marinaraFighter(state, event.actorId)?.companion?.name;
@@ -459,7 +451,7 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
             ? `${target} ${STATUS_WORDS[event.status]} (${skill ?? actor}).`
             : `${actor} uses ${skill ?? "a hex"} on ${target}.`;
     case "cleanse":
-      // What it cleared, by name (Sonnet panel r6); an empty list means there was nothing to clear.
+      // What it cleared, by name; an empty list means there was nothing to clear.
       return event.notes
         ? event.notes.length
           ? `${skill ?? actor} clears ${target}'s ${event.notes.join(", ")}.`
@@ -554,7 +546,7 @@ export function marinaraEventText(state: MarinaraDirectorState, event: MarinaraE
 /**
  * Says when a side's back row becomes its front (its last front-liner fell) and when it steps behind
  * again (one is brought back): every row rule follows marinaraRowOf, and players had no way to tell
- * (Haiku panel 2026-11-01: Grave Tithe "front only" used from the back row).
+ * (Grave Tithe "front only" used from the back row).
  */
 function rowNotices(state: MarinaraDirectorState, events: readonly MarinaraEvent[], log: MarinaraLog) {
   const told = new Set<string>();
@@ -576,7 +568,7 @@ function rowNotices(state: MarinaraDirectorState, events: readonly MarinaraEvent
 }
 
 /** Logs a step's events and credits who helped, for XP. */
-/** Steal: decides what was taken as it happens, so the log can name it (Alyssa 2026-11-02). */
+/** Steal: decides what was taken as it happens, so the log can name it. */
 function resolveSteal(state: MarinaraDirectorState, event: MarinaraEvent) {
   if (event.kind !== "steal" || event.status === "empty" || !state.place || !state.lootSeed) return;
   const foe = event.targetId ? marinaraFighter(state, event.targetId) : undefined;
@@ -593,7 +585,7 @@ function resolveSteal(state: MarinaraDirectorState, event: MarinaraEvent) {
 }
 
 /** A boon on several of one side at once (Rally, War Cry, Fortress) reads as one line, not one per
- *  friend (Sonnet panel 2026-11-02: "Rally -> Dagny" read as a single target). */
+ *  friend ("Rally -> Dagny" read as a single target). */
 function boonGroupText(state: MarinaraDirectorState, group: readonly MarinaraEvent[]): string {
   const first = group[0]!;
   const actor = nameOf(state, first.actorId);
@@ -746,11 +738,11 @@ function aimedAt(
   if (!pool.includes(target)) {
     if (actor.tauntTurns > 0 && actor.tauntedBy && effect.target === "enemy")
       return `${nameOf(state, actor.tauntedBy)} has challenged ${actor.name}: it must be the target.`;
-    // A provoker draws the blows (slice tester s8: an attack on another foe came out as Defend).
+    // A provoker draws the blows (an attack on another foe came out as Defend).
     const provokers = pool.filter((one) => one.provoking > 0);
     if (effect.target === "enemy" && provokers.length && provokers.length === pool.length)
       return `${provokers.map((one) => one.name).join(" or ")} draws ${actor.name}'s blows: strike ${provokers.length > 1 ? "one of them" : "it"} instead.`;
-    // Said, not a wasted turn (slice tester s5, 2026-11-06: Tame on a whole beast came out as Defend).
+    // Said, not a wasted turn (Tame on a whole beast came out as Defend).
     if (effect.kind === "tame")
       return target.tameable
         ? `${target.name} is too strong to tame: only below ${Math.round(MARINARA_TAME.belowHp * 100)}% HP.`
@@ -835,9 +827,9 @@ export function marinaraTacticalTurnStart(
   const start = beginMarinaraTurn(actor, state.fighters, ctx);
   const release = start.release;
   if (release && board) {
-    // A telegraphed blow lands only where its target still is (owner 2026-11-06). A single-target one
+    // A telegraphed blow lands only where its target still is. A single-target one
     // misses a target that walked out of reach; an area one goes off at the tile it was aimed at and
-    // lands on every foe still standing in it (playtest r69: a Quake hit nobody once its mark moved).
+    // lands on every foe still standing in it (a Quake hit nobody once its mark moved).
     const area = marinaraChargeIsArea(actor, release.skillId);
     const aimed = marinaraFighter(state, release.targetId);
     const inArea = area
@@ -876,8 +868,7 @@ export function marinaraTacticalTurnStart(
 
 /**
  * A Tactical action on Classic Marinara math. The board has already said who is in reach; an area
- * lands on the one aimed at and every foe of theirs within `areaRadius` tiles of them (decided
- * 2026-11-01: the board's area, not the whole side as in Classic). A skill that can't be used now
+ * lands on the one aimed at and every foe of theirs within `areaRadius` tiles of them (the board's area, not the whole side as in Classic). A skill that can't be used now
  * becomes a basic attack on the same target.
  */
 export function performMarinaraTacticalAction(
@@ -905,7 +896,7 @@ export function performMarinaraTacticalAction(
         fighter.spellFoes = state.fighters
           .filter((foe) => foe.side !== fighter.side && apart(fighter.id, foe.id) <= MARINARA_BOARD_SPELL_RANGE.hexer!)
           .map((foe) => foe.id);
-      // Return Fire answers only an attacker its own shots reach on the board (panel r7: across the map).
+      // Return Fire answers only an attacker its own shots reach on the board (across the map).
       if (apart && rangeOf && fighter.skills.some((skill) => skill.id === "return-fire"))
         fighter.shotFoes = state.fighters
           .filter((foe) => foe.side !== fighter.side && apart(fighter.id, foe.id) <= rangeOf(fighter.id))
@@ -921,7 +912,7 @@ export function performMarinaraTacticalAction(
     const picked = action.targetId ? marinaraFighter(state, action.targetId) : undefined;
     // A skill for a friend aimed somewhere it can't land (a foe, the user itself for a guard, a
     // living one for a revive) goes to the friend who needs it most; with no such friend it becomes
-    // a basic attack on a foe in reach, or a guard if there is none (playtest 2026-11-01: the board
+    // a basic attack on a foe in reach, or a guard if there is none (the board
     // AI aims these loosely, and a turn must never fail).
     if (option.effect.target === "ally" || option.effect.target === "downed-ally") {
       const friends = marinaraTargetsFor(actor, option.effect, state.fighters);
@@ -972,7 +963,7 @@ export function performMarinaraTacticalAction(
         effect.target === "all-enemies" || effect.target === "front-row"
           ? [aim, ...pool.filter((one) => one !== aim && near(aim.id).includes(one.id))]
           : [aim];
-      // Every redirect is said (Sonnet panel r5, 2026-11-03: a Lull aimed at the boss landed on
+      // Every redirect is said (a Lull aimed at the boss landed on
       // another foe with no word why).
       if (picked && picked !== aim && picked.side !== actor.side && effect.target === "enemy") {
         const what = option.skill?.label ?? "attack";
@@ -1038,8 +1029,7 @@ export function marinaraChoiceAction(actor: MarinaraFighter, choice: MarinaraCho
 }
 
 /**
- * The AI plays this turn, so it channels and loads ammunition as an AI-run fighter does (review
- * 2026-11-02: a companion handed to the AI mid-fight, or any Tactical companion, kept the player's
+ * The AI plays this turn, so it channels and loads ammunition as an AI-run fighter does (a companion handed to the AI mid-fight, or any Tactical companion, kept the player's
  * by-hand setting and never channeled; every harness run played its casters unchanneled too).
  */
 function aiRuns(actor: MarinaraFighter): void {
@@ -1078,7 +1068,7 @@ export function marinaraAiAction(
 /**
  * What the Engine's Marinara AI does on a board, standing at `from` (where the board AI would move
  * it): the same ranking as Classic, with foes narrowed to those in reach from there (a basic attack
- * reaches the unit's attack range, a skill at least 2 tiles; a friend 2 tiles). The board AI keeps the moving (playtest 2026-11-01: the generic board AI
+ * reaches the unit's attack range, a skill at least 2 tiles; a friend 2 tiles). The board AI keeps the moving (the generic board AI
  * played Marinara kits badly: Steal spam, buffs first, casters idle).
  */
 export function marinaraBoardAiAction(
@@ -1106,7 +1096,7 @@ export function marinaraBoardAiAction(
   aiRuns(actor);
   // Friends within the board's support range (2 tiles, a caster's 3); the user itself, a whole side and the
   // fallen (whom the board can't aim at; resolution finds them) anywhere.
-  // With the board's check, also sight and minimum range (reasons audit 2026-11-03: 2% of Tactical
+  // With the board's check, also sight and minimum range (2% of Tactical
   // turns fell back on the board AI's own move, mostly marksmen aiming past cover or too close).
   const reach = (option: MarinaraOption, target: MarinaraFighter) =>
     target.id === actor.id ||
@@ -1120,11 +1110,11 @@ export function marinaraBoardAiAction(
       (!fits || fits(option.id, target.id)));
   // A challenge or a provoker forces the pick only when it can be reached (the board's resolution,
   // performMarinaraTacticalAction): one out of reach doesn't lock out the foes next to the unit
-  // (Sonnet panel r3, 2026-11-02: casters beside a foe defended for rounds while a distant Warding
+  // (casters beside a foe defended for rounds while a distant Warding
   // Stance foe was the only target they were offered).
   // Whether anything the unit can do lands on this foe from where it will stand. A lock on a foe it
   // can't strike (two tiles off a melee unit, past a wall or out of sight) leaves it nothing to do, and
-  // resolution lets the blow go to a foe in reach instead (playtest r38: 0.19% of party turns were
+  // resolution lets the blow go to a foe in reach instead (0.19% of party turns were
   // "nothing to strike" beside a foe while a Provoker stood just out of reach).
   const options = marinaraUsable(actor, state.fighters).filter(
     (option) =>
@@ -1164,7 +1154,7 @@ export function marinaraBoardAiAction(
   try {
     let { choice, ranked } = pick();
     // A lock that still leaves nothing but Defend (a provoker the board accepts but the AI can't take
-    // as a target, playtest r39: Pell beside Kingpin while a Vanished Ghost Fixer drew fire): the
+    // as a target: Pell beside Kingpin while a Vanished Ghost Fixer drew fire): the
     // lock doesn't hold, as above.
     const locked = state.fighters.some((foe) => foe.side !== actor.side && foe.provoking > 0) || actor.tauntTurns > 0;
     if (!bind && locked && ranked.every((one) => one.candidate.action.optionId === "defend")) {
@@ -1218,7 +1208,7 @@ function marinaraChoiceLabel(state: MarinaraDirectorState, actor: MarinaraFighte
 }
 
 /**
- * Why the Engine's AI picked what it did (Debug log; Alyssa's rule from the 5e playtests: every
+ * Why the Engine's AI picked what it did (Debug log; a rule from the 5e playtests: every
  * playtest runs with the AI's reasons): the pick and its score, its two or three largest score parts
  * with their numbers, and the runner-up with its score. Read back from its own scoring, never a model.
  */
@@ -1231,7 +1221,7 @@ export function marinaraPickReasons(
   const pick = ranking[0];
   if (!actor || !pick) return undefined;
   // Every factor of the score, the weighed parts and what temperament, orders and wavering added, so the
-  // line adds up to the score (reasons audit 2026-11-03: unnamed bonuses of up to 0.8).
+  // line adds up to the score (unnamed bonuses of up to 0.8).
   const parts = (Object.entries({ ...pick.parts, ...pick.extras }) as Array<[string, number]>)
     .filter(([, part]) => Math.abs(part) >= MARINARA_REASON_FLOOR)
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
@@ -1287,14 +1277,6 @@ export function marinaraActionChoices(
   return out;
 }
 
-/** Whether a classic skill id of this fighter's aims at its own side. */
-export function marinaraAimsAllied(state: MarinaraDirectorState, unitId: string, skillId: string): boolean {
-  const actor = marinaraFighter(state, unitId);
-  const skill = actor?.skills.find((s) => s.id === skillId);
-  const effect = skill ? MARINARA_SKILL_EFFECTS[skill.id] : undefined;
-  return alliedAim(effect?.target);
-}
-
 /** The director's unit for a fighter: the shell a fight's screens, morale and AI profile read. */
 export function marinaraCombatant(fighter: MarinaraFighter, extra: Partial<Combatant> = {}): Combatant {
   const unit: Combatant = {
@@ -1327,6 +1309,6 @@ const MARINARA_BOARD_CLASSES: Record<NonNullable<MarinaraFighter["archetype"]>, 
   channeler: "mage",
   hexer: "mage",
   mender: "healer",
-  // A Herald lifts the party from behind it, as in its Classic back row: reach 1-2 (playtest 2026-11-01).
+  // A Herald lifts the party from behind it, as in its Classic back row: reach 1-2.
   herald: "mage",
 };

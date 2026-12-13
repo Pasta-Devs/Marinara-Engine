@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Exposure saves (Capability API 1.364): an exposure with a `save` bites each of the party only when they
 // fail it. The story's turn says what bit and how often; the saves are rolled here, off each member's own
 // sheet, with what the save is made against, so an item's modifier narrowed to it (a straw hat against
 // `noon_light`) counts out of a fight as it does in one. What the failures cost goes onto the turn's own
 // sheet commands, and what was rolled into its tells.
-// ──────────────────────────────────────────────
 import {
   normalizeCharacterLookupName,
   rulesetItemsShedShade,

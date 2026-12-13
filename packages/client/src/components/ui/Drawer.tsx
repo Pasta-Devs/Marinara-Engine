@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Shared collapsible drawer (the Chat Settings section look)
 //
 // Custom themes style the stable `mari-drawer…` classes, `data-drawer` /
@@ -6,7 +5,6 @@
 // Inside a drawer host (drawer-host.ts) a drawer with an id can pop out into its
 // own window, with its button or by dragging its header out of the host. On a phone
 // it pops out into a bubble the user places anywhere, which opens it as a sheet.
-// ──────────────────────────────────────────────
 import {
   useEffect,
   useId,
@@ -30,8 +28,8 @@ import {
   type WindowGeometry,
   type WindowLayout,
 } from "../../lib/floating-window-layout";
-import { isPhoneWindowLayout, PHONE_LAYOUT_QUERY, useFloatingWindowStore } from "../../stores/floating-window.store";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { isPhoneWindowLayout, useFloatingWindowStore } from "../../stores/floating-window.store";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import {
   FloatingWindow,
   focusWindowOpener,

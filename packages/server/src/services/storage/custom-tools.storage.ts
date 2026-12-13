@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: Custom Tools
-// ──────────────────────────────────────────────
 import { and, asc, desc, eq, inArray } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { agentConfigs, customTools } from "../../db/schema/index.js";

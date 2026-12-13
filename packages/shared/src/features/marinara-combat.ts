@@ -1,7 +1,6 @@
-// ──────────────────────────────────────────────
 // Game: Classic Marinara fight math
 //
-// Fire Emblem-style math for Marinara's own classes (Alyssa 2026-10-31), shared by the Engine's fights
+// Fire Emblem-style math for Marinara's own classes, shared by the Engine's fights
 // (Classic menu battles and Tactical boards, run by the combat director) and the headless class lab.
 // Pure data and math: nothing here reads storage or calls a model, and every roll comes from the
 // caller's random stream, so a fight replays from its seed.
@@ -13,10 +12,9 @@
 //   absorb heals); a skill with a choice of types uses the best one against the target.
 //   Magic skills cost MP (no regeneration); the rest cost stamina, which comes back each turn.
 //   Turn order is a timeline: each action pushes the actor's next turn back by
-//   weight × TIMELINE / (Speed + SPEED_FLOOR), so fast characters act more often.
+//   weight × timeline / (Speed + speedFloor) (both in MARINARA_TUNING), so fast characters act more often.
 //
 // A fighter is plain JSON, so a fight's state can be saved between steps.
-// ──────────────────────────────────────────────
 
 import {
   MARINARA_ARCHETYPE_ATTACKS,
@@ -59,7 +57,7 @@ import {
 } from "./marinara-classes.js";
 
 /**
- * The most a foe's regeneration heals in one turn (playtest r45: bosses knitting 50-60 HP a turn
+ * The most a foe's regeneration heals in one turn (bosses knitting 50-60 HP a turn
  * dragged fights to 19 rounds in Classic and 29 in Tactical). The party's regeneration is not capped.
  */
 export const MARINARA_FOE_REGEN_CAP = 35;
@@ -73,7 +71,7 @@ export const MARINARA_TUNING = {
   defendDefensePct: 0.5,
   minDamage: 1,
   /** A hit that lands always deals at least this share of its attack and power, so two walls
-   *  never trade 1s forever (Engine balance 2026-11-01). */
+   *  never trade 1s forever. */
   minDamagePct: 0.1,
   /** Weapon and spell power grow with level, as better gear would: added to every hit's power. */
   powerPerLevel: 0.2,
@@ -94,7 +92,7 @@ export const MARINARA_TUNING = {
 /** A round, for logs and the Game Master: one turn of a Speed 15 character. */
 export const MARINARA_ROUND_TIME = MARINARA_TUNING.timeline / (15 + MARINARA_TUNING.speedFloor);
 
-// ── Effects ──
+// Effects
 
 export type MarinaraEffectTarget = "enemy" | "all-enemies" | "front-row" | "self" | "ally" | "party" | "downed-ally";
 export type MarinaraStatusId =
@@ -215,7 +213,7 @@ export interface MarinaraEffect {
   drain?: number;
   /** Timeline weight of the action: 1 normal, more for heavy actions. */
   weight?: number;
-  /** The user's Speed changes by this share until its next turn (Alyssa 2026-11-02: heavy skills
+  /** The user's Speed changes by this share until its next turn (heavy skills
    *  say "Reduces the user's Speed by 25% until its next turn", not "delays its next turn"). */
   speedUntilNext?: number;
   /** Takes a turn of charging before it lands. */
@@ -252,7 +250,7 @@ export interface MarinaraEffect {
   /** Restore: gives the target back this share of its main resource (MP or stamina). */
   restorePct?: number;
   /** Damage counted from another stat; "guard" is Defense or Resistance, whichever is higher
-   *  (Landslide; Alyssa 2026-11-02). */
+   *  (Landslide). */
   from?: MarinaraStat | "guard";
   /** Extra damage below this share of the target's HP (finishers). */
   finisher?: { below: number; bonus: number };
@@ -276,7 +274,7 @@ export const MARINARA_STEAL: { base: number; perSpeed: number; rank: Record<Mari
 };
 
 /**
- * Tame (Tracker, Alyssa 2026-11-01): a wild beast or vermin below `belowHp` of its HP, never a boss or
+ * Tame (Tracker): a wild beast or vermin below `belowHp` of its HP, never a boss or
  * treasure foe. The odds are `base`, plus up to `skillLuck` as the user's Skill and Luck outweigh the
  * beast's, plus `perHpMissing` for each share of HP under the line it has lost, less `perLevel` for
  * every level the beast stands above the user, less `elite` for an elite (23:36); never below `min` or
@@ -293,7 +291,7 @@ export const MARINARA_TAME = {
   max: 0.9,
 } as const;
 /** A companion raises its keeper's matching stat while a Tracker-tree class is active, by `base` plus
- *  `perLevel` for each level it was tamed at, times its rank's factor (Alyssa 23:36: stronger catches
+ *  `perLevel` for each level it was tamed at, times its rank's factor (stronger catches
  *  pay); Bond multiplies that by `bond`, and the rest of the party gets `shared` of the result. */
 export const MARINARA_COMPANION = {
   base: 0.04,
@@ -323,13 +321,13 @@ export const MARINARA_SKILL_EFFECTS: Record<string, MarinaraEffect> = {
   "power-strike": dmg("strength", 9, { speedUntilNext: -0.25 }),
   flurry: dmg("strength", 4, { hits: 2 }),
   "last-cut": dmg("strength", 10, { critBonus: 30, finisher: { below: 0.5, bonus: 0.5 } }),
-  // Balance pass (2026-11-01): it missed evasive foes too often, and opens a Wound (the party's anti-heal).
+  // Balance pass: it missed evasive foes too often, and opens a Wound (the party's anti-heal).
   "reckless-swing": dmg("strength", 13, {
     hitBonus: 15,
     selfDebuff: { stat: "defense", pct: -0.2, duration: 2 },
     applies: { status: "wound", duration: 3 },
   }),
-  // Every foe (playtest 2026-11-02): melee, so the back row takes half, as for any melee hit.
+  // Every foe: melee, so the back row takes half, as for any melee hit.
   "sweeping-ruin": dmg("strength", 13, {
     target: "all-enemies",
     speedUntilNext: -0.2,
@@ -354,13 +352,13 @@ export const MARINARA_SKILL_EFFECTS: Record<string, MarinaraEffect> = {
   },
   spellguard: { kind: "buff", target: "party", stat: "resistance", pct: 0.3, duration: 2 },
   landslide: dmg("magic", 6, { from: "guard" }),
-  // Balance pass (2026-11-01): the Pure Guard line's taunt; its tank held fewer fights than a Sentinel's.
+  // Balance pass: the Pure Guard line's taunt; its tank held fewer fights than a Sentinel's.
   "warding-stance": { kind: "buff", target: "self", stat: "resistance", pct: 0.5, duration: 2, provokes: 2 },
   // Oath of Iron: nobody of the party drops below 1 HP until their next turn.
   "oath-of-iron": { kind: "buff", target: "party", stat: "deathless", pct: 1, duration: 1, oncePerFight: true },
   // Scout
   steal: { kind: "steal", target: "enemy" },
-  // Opens a Wound (Alyssa 2026-11-03: the Rogue tree's anti-heal, for regenerating walls).
+  // Opens a Wound (the Rogue tree's anti-heal, for regenerating walls).
   backstab: dmg("strength", 10, { critBonus: 15, flankPct: 0.5, applies: { status: "wound", duration: 3 } }),
   vanish: {
     kind: "buff",
@@ -372,7 +370,7 @@ export const MARINARA_SKILL_EFFECTS: Record<string, MarinaraEffect> = {
     hide: true,
     critNext: true,
     exposeNext: 0.2,
-    // A bonus action (Alyssa 2026-11-01): the Phantom vanishes and strikes in the same turn.
+    // A bonus action: the Phantom vanishes and strikes in the same turn.
     bonusAction: true,
     cooldown: 2,
   },
@@ -381,7 +379,7 @@ export const MARINARA_SKILL_EFFECTS: Record<string, MarinaraEffect> = {
   "double-time": { kind: "extra-turn", target: "self", cooldown: 3, bonusAction: true },
   shadowstep: dmg("strength", 9, { ranged: true, critBonus: 10 }),
   // Thousand Shadows: three decoys take the next three hits on the party; they last until used
-  // (Alyssa 2026-11-02: no time limit). The buff is only the "shadows" marker.
+  // (no time limit). The buff is only the "shadows" marker.
   "thousand-shadows": {
     kind: "buff",
     target: "self",
@@ -395,15 +393,15 @@ export const MARINARA_SKILL_EFFECTS: Record<string, MarinaraEffect> = {
   "aimed-shot": dmg("strength", 8, { ranged: true, hitBonus: 30, speedUntilNext: -0.2 }),
   pierce: dmg("strength", 7, { ranged: true, pierce: 0.5 }),
   headshot: dmg("strength", 20, { ranged: true, charge: true, critBonus: 25 }),
-  // A bonus action (lab 2026-11-01: marking ate 54-73% of a Tracker's turns for 6% of party damage).
+  // A bonus action (marking ate 54-73% of a Tracker's turns for 6% of party damage).
   "mark-prey": { kind: "debuff", target: "enemy", stat: "damage-taken", pct: 0.35, duration: 3, bonusAction: true },
   "snare-field": { kind: "debuff", target: "all-enemies", stat: "speed", pct: -0.3, duration: 2 },
-  // Tame (Alyssa 2026-11-01): a weakened wild beast becomes the user's companion; Sic sends it in.
+  // Tame: a weakened wild beast becomes the user's companion; Sic sends it in.
   tame: { kind: "tame", target: "enemy" },
   sic: dmg("strength", 7, { ranged: true, bonusAction: true, cooldown: 2, companion: true }),
   // Volley: a basic attack's power, at the usual 60% area share per foe.
   volley: dmg("strength", MARINARA_TUNING.basicPower, { ranged: true, target: "all-enemies", cooldown: 2 }),
-  // Balance pass (2026-11-01): power 9 -> 13 (Volley did as much for 6 stamina).
+  // Balance pass: power 9 -> 13 (Volley did as much for 6 stamina).
   "ruinous-barrage": dmg("strength", 13, {
     ranged: true,
     target: "all-enemies",
@@ -416,14 +414,14 @@ export const MARINARA_SKILL_EFFECTS: Record<string, MarinaraEffect> = {
   "channel-element": { kind: "none", target: "self" },
   "greater-channel-element": { kind: "none", target: "self" },
   "greater-channel-element-starweaver": { kind: "none", target: "self" },
-  // More power (Alyssa 2026-11-01): was 6.
+  // More power: was 6.
   // Hits every foe nearly as hard as one (85% each, not the usual 60%), at a normal turn's weight: the
-  // AI cast it 1% of the time against the old Twin Cast's 80% (lab, 2026-11-01).
-  // 11 to 16 (playtest A/B 2026-11-06: at 11 Unravel was strictly better and Lance under 1% of picks).
+  // AI cast it 1% of the time against the old Twin Cast's 80%.
+  // 11 to 16 (at 11 Unravel was strictly better and Lance under 1% of picks).
   "elemental-lance": dmg("magic", 16, { ranged: true }),
   tempest: dmg("magic", 9, { ranged: true, target: "all-enemies", cooldown: 3, areaPct: 0.7, loneFull: true }),
-  // Rune Scholar line (Alyssa 2026-11-01): party elemental support. The party's weapon attacks and
-  // skills strike in the caster's channeled element (Alyssa 2026-11-02).
+  // Rune Scholar line: party elemental support. The party's weapon attacks and
+  // skills strike in the caster's channeled element.
   "edge-runes": { kind: "buff", target: "party", stat: "imbue", pct: 1, duration: 3, cooldown: 2 },
   "grand-inscription": {
     kind: "buff",
@@ -432,30 +430,30 @@ export const MARINARA_SKILL_EFFECTS: Record<string, MarinaraEffect> = {
     pct: 1,
     duration: 3,
     cooldown: 3,
-    // Ward cut (Alyssa 2026-11-02): it overlapped Living Runes.
+    // Ward cut: it overlapped Living Runes.
     alsoMods: [{ stat: "damage", pct: 0.2 }],
   },
-  // Balance pass (2026-11-01): ignores half of Resistance (was all of it) and every elemental resistance.
+  // Balance pass: ignores half of Resistance (was all of it) and every elemental resistance.
   starfall: dmg("magic", 8, { ranged: true, pierce: 0.5 }),
-  // A sure hit on its charged turn (playtest 2026-11-02), paid for with a very high MP cost.
-  // Power 24 to 60 (Alyssa 2026-11-03): at 24 it lagged Starfall on damage per MP.
+  // A sure hit on its charged turn, paid for with a very high MP cost.
+  // Power 24 to 60: at 24 it lagged Starfall on damage per MP.
   convergence: dmg("magic", 60, { ranged: true, charge: true, sureHit: true }),
   // Hexer
   // Weaken: the foe's Strength or Magic, whichever it hits with.
   weaken: { kind: "debuff", target: "enemy", stat: "best-attack", pct: -0.25, duration: 3, sapsToUser: true },
-  // Unravel (Alyssa 2026-11-04): the Channeler's first spell, a single-target bolt a little stronger than
+  // Unravel: the Channeler's first spell, a single-target bolt a little stronger than
   // its basic spell, each hit loosening the target's Resistance a little more (5% a stack, up to 3).
   unravel: dmg("magic", MARINARA_TUNING.basicPower + 5, {
     ranged: true,
     type: "element",
     onHit: { stat: "resistance", pct: -0.05, duration: 3, stacks: 3 },
   }),
-  // Rekindle (Alyssa 2026-11-04): the Herald gives an ally (or themselves) back a quarter of their MP or
+  // Rekindle: the Herald gives an ally (or themselves) back a quarter of their MP or
   // stamina, whichever their class runs on.
   rekindle: { kind: "restore", target: "ally", restorePct: 0.25, cooldown: 3 },
-  // Balance pass (2026-11-01): 8% -> 6% a turn; a share of max HP grew too big on bosses.
+  // Balance pass: 8% -> 6% a turn; a share of max HP grew too big on bosses.
   rot: { kind: "status", target: "enemy", status: "poison", chance: 0.9, duration: 4, power: 0.06 },
-  // Wither also wounds (healing halved): the party's anti-heal (Alyssa 2026-11-01, item 8).
+  // Wither also wounds (healing halved): the party's anti-heal.
   wither: {
     kind: "status",
     target: "enemy",
@@ -469,14 +467,13 @@ export const MARINARA_SKILL_EFFECTS: Record<string, MarinaraEffect> = {
   // Carrion Lord (the Hexer's front-line master): a heavy drain on one foe, all of it back.
   "carrion-feast": dmg("magic", 14, { ranged: true, drain: 1, cooldown: 2 }),
   lull: { kind: "status", target: "enemy", status: "sleep", chance: 0.75, duration: 3 },
-  // Cooldown (Alyssa 2026-11-02): Confusion is strong (half of single-target attacks go at allies).
+  // Cooldown: Confusion is strong (half of single-target attacks go at allies).
   "mass-confusion": { kind: "status", target: "all-enemies", status: "confuse", chance: 0.7, duration: 2, cooldown: 3 },
   siphon: dmg("magic", 8, { ranged: true, pierce: 0.5, siphon: { mpPct: 0.15 } }),
-  // Every foe, and the Hexer drinks half of it back: a Hexer can hold the front against a swarm
-  // (Alyssa 2026-11-01).
-  // Front row only (Alyssa 2026-11-01): the Hexer's front-line drain.
+  // Every foe, and the Hexer drinks half of it back: a Hexer can hold the front against a swarm.
+  // Front row only: the Hexer's front-line drain.
   "grave-tithe": dmg("magic", 5, { target: "all-enemies", ranged: true, drain: 0.5, cooldown: 2, frontOnly: true }),
-  // Void Sovereign (reworked 2026-11-01): it hurts every foe as well as weakening them.
+  // Void Sovereign: it hurts every foe as well as weakening them.
   "total-eclipse": dmg("magic", 7, {
     target: "all-enemies",
     ranged: true,
@@ -492,11 +489,11 @@ export const MARINARA_SKILL_EFFECTS: Record<string, MarinaraEffect> = {
   "elixir-rain": { kind: "status", target: "party", status: "regen", chance: 1, duration: 3, power: 0.07 },
   barrier: { kind: "shield", target: "ally", scales: "magic", power: 8 },
   "undying-light": { kind: "revive", target: "downed-ally", power: 0.5, oncePerFight: true, allDowned: true },
-  // A smite (Alyssa 2026-11-02): replaces Second Breath so a Mender on their own can still hurt a foe.
+  // A smite: replaces Second Breath so a Mender on their own can still hurt a foe.
   verdict: dmg("magic", 9, { ranged: true, hitBonus: 15 }),
   // Herald
   rally: { kind: "buff", target: "party", stat: "damage", pct: 0.2, duration: 2 },
-  // Cantor's songs stack by verse (Alyssa 2026-11-01): each re-cast while one lasts adds 10%, up to 3.
+  // Cantor's songs stack by verse: each re-cast while one lasts adds 10%, up to 3.
   "battle-hymn": {
     kind: "buff",
     target: "party",
@@ -504,7 +501,7 @@ export const MARINARA_SKILL_EFFECTS: Record<string, MarinaraEffect> = {
     pct: 0.25,
     duration: 3,
     verses: { pct: 0.1, most: 3 },
-    // A bonus action (Alyssa 2026-11-01): the Cantor sings and still acts.
+    // A bonus action: the Cantor sings and still acts.
     bonusAction: true,
   },
   "swift-refrain": {
@@ -514,7 +511,7 @@ export const MARINARA_SKILL_EFFECTS: Record<string, MarinaraEffect> = {
     pct: 0.15,
     duration: 3,
     verses: { pct: 0.1, most: 3 },
-    // A bonus action (Alyssa 2026-11-01): the Cantor sings and still acts.
+    // A bonus action: the Cantor sings and still acts.
     bonusAction: true,
   },
   "guarding-refrain": {
@@ -525,14 +522,14 @@ export const MARINARA_SKILL_EFFECTS: Record<string, MarinaraEffect> = {
     duration: 3,
     alsoMods: [{ stat: "resistance", pct: 0.15 }],
     verses: { pct: 0.1, most: 3 },
-    // A bonus action (Alyssa 2026-11-01): the Cantor sings and still acts.
+    // A bonus action: the Cantor sings and still acts.
     bonusAction: true,
   },
   // Crescendo: every buff the party carries counts twice for a round.
   crescendo: { kind: "buff", target: "party", stat: "crescendo", pct: 0, duration: 1, cooldown: 3, doubles: true },
-  // Field Captain (reworked 2026-11-02, Alyssa): turns the foes onto an ally who can take it.
+  // Field Captain: turns the foes onto an ally who can take it.
   "draw-fire": { kind: "provoke", target: "ally", duration: 2 },
-  // Reworked (Alyssa 2026-11-02): the old Command as a bonus action; the whole-party order is Hour of Heroes.
+  // Reworked: the old Command as a bonus action; the whole-party order is Hour of Heroes.
   "grand-strategy": { kind: "command", target: "ally", cooldown: 3, bonusAction: true },
   "raise-the-banner": { kind: "buff", target: "party", stat: "damage", pct: 0.25, duration: 3, steadies: true },
   "hour-of-heroes": { kind: "command", target: "party", cooldown: 4 },
@@ -603,11 +600,11 @@ const HARMFUL = new Set<MarinaraStatusId>([
   "slow",
 ]);
 
-// ── Passives ──
+// Passives
 
 /** Passive hooks the resolver reads. */
 /**
- * Grave Hunger (Alyssa 2026-11-01): every enemy within a Hexer's spell reach gives up a share of its
+ * Grave Hunger: every enemy within a Hexer's spell reach gives up a share of its
  * Defense and Resistance to the Hexer while it lives and stays in reach, a bigger share while the
  * Hexer stands in the front line (`frontPct`), so a Hexer stands up better
  * the more foes crowd the field. In Classic a Hexer's curses reach every foe; on a board, foes within
@@ -642,13 +639,13 @@ export interface MarinaraPassiveHooks {
   armorPenPct?: number;
   /** Counter a melee attack: always, or only one that missed. */
   counter?: "always" | "on-miss";
-  /** Counters at most once a round (balance pass 2026-11-01). */
+  /** Counters at most once a round. */
   counterOncePerRound?: boolean;
   /** Return Fire: once between its own turns, shoots the first foe to attack it or any ally, if it
-   *  can reach that foe (Alyssa 2026-11-01: a taunting ally mustn't make it useless). */
+   *  can reach that foe (a taunting ally mustn't make it useless). */
   coverFire?: boolean;
   /** Counters add this share of the user's Defense or Resistance, whichever is higher, to their power
-   *  (Retaliate; Alyssa 2026-11-02: Res too, so Warden and Witch builds use it). */
+   *  (Retaliate: Res too, so Warden and Witch builds use it). */
   counterDefensePct?: number;
   healOnKillPct?: number;
   damageBelowHalfPct?: number;
@@ -746,7 +743,7 @@ export const MARINARA_PASSIVES: Record<string, MarinaraPassiveHooks> = {
   riposte: { counter: "on-miss" },
   "keen-edge": { critBonus: 10 },
   "follow-through": { actOnKill: true },
-  // Bloodsworn (Alyssa 2026-11-01): the lower its HP, the harder it hits, and it drinks from every hit.
+  // Bloodsworn: the lower its HP, the harder it hits, and it drinks from every hit.
   bloodrage: { damagePerMissingPct: 0.6 },
   bloodlust: { lifestealPct: 0.15 },
   unstoppable: { stunImmune: "below-half", takenBelowHalfPct: -0.15 },
@@ -774,14 +771,14 @@ export const MARINARA_PASSIVES: Record<string, MarinaraPassiveHooks> = {
   "old-oath": { statPct: { resistance: 0.3 }, magicTakenPct: -0.2 },
   "read-the-signs": { critBonus: 5, bonusVsMarked: 0.2 },
   "pack-tactics": { partyBonusVsMarked: 0.4 },
-  // Heavy Draw: a bigger draw, a slower user: plain Speed down (Alyssa 2026-11-02).
+  // Heavy Draw: a bigger draw, a slower user: plain Speed down.
   "heavy-draw": { heavyDraw: true, statPct: { speed: -0.15 } },
-  // Resonance (Alyssa 2026-11-02, in Imbue Weapon's place): the channeled element bites harder on a weakness.
+  // Resonance (in Imbue Weapon's place): the channeled element bites harder on a weakness.
   resonance: { elementWeakPct: 0.2 },
-  // Element Mastery (Alyssa 2026-11-02, the Elementalist in the Fusionist's place).
+  // Element Mastery (the Elementalist in the Fusionist's place).
   "element-mastery": { elementMastery: true },
   sundering: { hitsLowerDefense: 0.1 },
-  // Attunement (Alyssa 2026-11-02): damage in the channeled element, not all spells.
+  // Attunement: damage in the channeled element, not all spells.
   attunement: { channeledDamagePct: 0.15 },
   overcharge: { critBonus: 10 },
   "warding-runes": { partyElementTakenPct: -0.25 },
@@ -792,7 +789,7 @@ export const MARINARA_PASSIVES: Record<string, MarinaraPassiveHooks> = {
   "ill-omen": { enemyCritToMissChance: 0.5 },
   "grave-skin": { frontTakenPct: -0.2 },
   "siphoning-rot": { curseFeedPct: 0.5 },
-  // Slow Time (Alyssa 2026-11-02, worded as Speed): -20% Speed until the foe's next turn (was "25% longer").
+  // Slow Time (worded as Speed): -20% Speed until the foe's next turn (was "25% longer").
   "slow-time": { slowDebuffed: 0.2 },
   nightmare: { nightmare: true },
   null: { debuffImmune: true },
@@ -807,12 +804,12 @@ export const MARINARA_PASSIVES: Record<string, MarinaraPassiveHooks> = {
   tempo: { tempoPct: 0.15 },
   "hold-fast": { partyProvokerTakenPct: -0.25 },
   "kill-zone": { partyDamageWhileProvoked: 0.25 },
-  // Replaced Inspire, then Defiance (Alyssa 2026-11-02): useful in any party, no healing needed.
+  // Replaced Inspire, then Defiance: useful in any party, no healing needed.
   morale: { partyStatusResistPct: 0.3 },
   "fortunes-favour": { partyCritBonus: 10 },
 };
 
-// ── Fighters ──
+// Fighters
 
 /** One combatant of a Classic Marinara fight: everything the math reads, as plain JSON. */
 export interface MarinaraFighter {
@@ -830,12 +827,11 @@ export interface MarinaraFighter {
   stamina: number;
   affinities?: MarinaraAffinities;
   /** The affinities a landed hit has shown so far this fight ("a weak spot", "resisted", ...): what the
-   *  fight screen shows of a foe (overnight playtest 2026-11-06: testers kept their own notes). */
+   *  fight screen shows of a foe (testers kept their own notes). */
   revealed?: MarinaraAffinities;
   /** On a board: the foes next to it, as the director last saw them (Sworn Ward). */
   nearFoes?: string[];
-  /** Put to sleep and not yet given a turn awake since: it can't be slept again until it has (panel r7:
-   *  Lull kept a lone foe asleep from 540 HP to 41). */
+  /** Put to sleep and not yet given a turn awake since: it can't be slept again until it has (Lull kept a lone foe asleep from 540 HP to 41). */
   slept?: boolean;
   /** On a board: the foes a Return Fire shooter's own shots reach as it stands now. */
   shotFoes?: string[];
@@ -849,7 +845,7 @@ export interface MarinaraFighter {
   /** A coating on the weapon: a rider type carried on weapon hits, for `coatingTurns` more turns. */
   coating?: MarinaraDamageType;
   coatingTurns?: number;
-  /** The ammunition types the party owns, for a Marksman's bow or gun (Alyssa 2026-11-01). */
+  /** The ammunition types the party owns, for a Marksman's bow or gun. */
   ammoOwned?: MarinaraDamageType[];
   /** The ammunition loaded by hand; absent, the weapon's own. */
   ammoLoaded?: MarinaraDamageType;
@@ -857,8 +853,8 @@ export interface MarinaraFighter {
   ammoWounds?: boolean;
   /** Run by the AI: loads whichever owned ammunition hurts the target most, shot by shot. */
   ammoAuto?: boolean;
-  /** Channel Element (Alyssa 2026-11-02): the element a Channeler-tree caster has channeled; their
-   *  basic attacks and Channeler-tree element spells strike with it. Absent, raw (arcane) magic: nothing is channeled until they channel (Alyssa 2026-11-02). */
+  /** Channel Element: the element a Channeler-tree caster has channeled; their
+   *  basic attacks and Channeler-tree element spells strike with it. Absent, raw (arcane) magic: nothing is channeled until they channel. */
   channeled?: MarinaraDamageType;
   /** Channel Element is a bonus action: once between the user's own turns. */
   channeledThisTurn?: boolean;
@@ -929,7 +925,7 @@ export interface MarinaraFighter {
   covering?: string;
   provoking: number;
   /** Draw Fire: whose turns count this unit's `provoking` down (the caster's), so it lasts as long as a
-   *  self-cast Provoke whoever acts first (slice tester s4, 2026-11-06: it held one foe phase). */
+   *  self-cast Provoke whoever acts first (it held one foe phase). */
   provokeClock?: string;
   /** Taunted: must target this unit while `tauntTurns` lasts. */
   tauntedBy?: string;
@@ -942,7 +938,7 @@ export interface MarinaraFighter {
   used: string[];
   /** A readied blow: what, at whom, and on a board the tile it was aimed at (an area goes off there). */
   charging?: { skillId: string; targetId: string; at?: { x: number; y: number } };
-  /** Slept or stunned while readying a blow: it is lost (Alyssa 2026-11-06). */
+  /** Slept or stunned while readying a blow: it is lost. */
   chargeBroken?: string;
   lastStandUsed?: boolean;
   /** Hold the Line's early first turn has been said in the log. */
@@ -1065,7 +1061,7 @@ export const MARINARA_ARCHETYPE_ROWS: Record<MarinaraArchetype, MarinaraFighter[
   channeler: "back",
   hexer: "back",
   mender: "back",
-  // A Herald lifts the party from behind it (was front row: 41-48% downed, 1-4% of damage; playtest 2026-11-01).
+  // A Herald lifts the party from behind it (was front row: 41-48% downed, 1-4% of damage).
   herald: "back",
 };
 
@@ -1107,7 +1103,7 @@ export function buildMarinaraPartyFighter(input: {
     classId: progression.activeClass,
     level: progression.level,
     rangedBasic: input.rangedWeapon ?? RANGED_ARCHETYPES.has(archetype),
-    // The weapon in hand decides Strength or Magic for the basic attack too (Alyssa 2026-11-02): a focus
+    // The weapon in hand decides Strength or Magic for the basic attack too: a focus
     // (more spell power than weapon power) casts, any other weapon swings. Unarmed, the class decides.
     magicBasic: input.gear?.weaponType ? input.gear.spellPower > input.gear.power : CASTER_ARCHETYPES.has(archetype),
     carriedIds,
@@ -1118,7 +1114,7 @@ export function buildMarinaraPartyFighter(input: {
   });
 }
 
-// ── Foes ──
+// Foes
 
 export type MarinaraEnemyTier = "minion" | "standard" | "elite" | "boss";
 export const MARINARA_ENEMY_TIERS_LIST = ["minion", "standard", "elite", "boss"] as const;
@@ -1144,7 +1140,7 @@ export interface MarinaraEnemySpec {
   affinities?: MarinaraAffinities;
   attackType?: MarinaraDamageType;
   enemySkills?: string[];
-  /** Class skills a humanoid foe carries from other classes, as a player can (Alyssa 2026-11-02: a foe
+  /** Class skills a humanoid foe carries from other classes, as a player can (a foe
    *  labelled with a class fights with that class's kit plus real carried skills). A promoted foe also
    *  carries the actives of the classes it promoted from; at most MARINARA_CARRY_SLOTS in all. */
   carriedSkills?: string[];
@@ -1293,7 +1289,7 @@ export function fitMarinaraEncounter(
   return { tiers: out, dropped, changed };
 }
 
-// ── Passive lookup ──
+// Passive lookup
 
 export function marinaraPassiveHooks(skills: readonly MarinaraSkillDef[]): MarinaraPassiveHooks {
   const out: MarinaraPassiveHooks = {};
@@ -1324,7 +1320,7 @@ function hooksOf(unit: MarinaraFighter): MarinaraPassiveHooks {
   return hooks;
 }
 
-// ── A fight's context ──
+// A fight's context
 
 export type MarinaraEventKind =
   | "hit"
@@ -1434,7 +1430,7 @@ const slowTimeOn = (unit: MarinaraFighter, all: readonly MarinaraFighter[]) =>
   );
 
 /**
- * Slow Time (Alyssa 2026-11-02): a debuff or status ailment that lands slows at once. Each fighter
+ * Slow Time: a debuff or status ailment that lands slows at once. Each fighter
  * not debuffed before the action and debuffed after it has the rest of its wait stretched, once per wait.
  */
 function slowNewlyDebuffed(
@@ -1450,7 +1446,7 @@ function slowNewlyDebuffed(
     const left = Math.max(0, unit.next - now);
     unit.next = now + left / (1 - slowing);
     unit.waitSlowed = true;
-    // Shown in the log (playtest 2026-11-02: "a passive with no visible effect").
+    // Shown in the log ("a passive with no visible effect").
     const by = living(all.filter((other) => other.side !== unit.side)).find((other) => hooksOf(other).slowDebuffed);
     if (by && ctx)
       ctx.events.push({
@@ -1479,7 +1475,7 @@ function withSlowTime(
 }
 
 /** Whether a stat change hurts its bearer: less of a stat, or more damage taken (Mark Prey). A
- *  Fortress's lowered damage taken is a buff (slice tester s11: Purify cleared it). */
+ *  Fortress's lowered damage taken is a buff (Purify cleared it). */
 export function marinaraHarmfulMod(mod: { stat: string; pct: number; source?: string }): boolean {
   return (mod.stat === "damage-taken" ? mod.pct > 0 : mod.pct < 0) && mod.source !== "probe";
 }
@@ -1536,7 +1532,7 @@ export function marinaraEffectiveStat(
 /**
  * Whether a Sworn Ward's keeper can strike back at an attacker: a ranged keeper always can; a melee
  * one only an attacker next to it on a board, or in Classic one in the front row (or with no front
- * row left to hide behind). Ranged foes were struck from across the field (playtest 2026-11-01).
+ * row left to hide behind). Ranged foes were struck from across the field.
  */
 export function marinaraWarderReaches(
   warder: MarinaraFighter,
@@ -1550,7 +1546,7 @@ export function marinaraWarderReaches(
 
 /**
  * The row a fighter fights in now: with nobody left standing in its side's front row, the back row
- * is the front (Alyssa 2026-11-01), for every rule — melee damage, front-row hooks, sweeps, reach.
+ * is the front, for every rule — melee damage, front-row hooks, sweeps, reach.
  */
 export function marinaraRowOf(unit: MarinaraFighter, all: readonly MarinaraFighter[]): MarinaraFighter["row"] {
   if (unit.row === "front") return "front";
@@ -1587,7 +1583,7 @@ function powerStat(unit: MarinaraFighter, stat: MarinaraStat, effect: MarinaraEf
 }
 
 /**
- * Heals and shields grow with the caster's level as fight HP does (Alyssa 2026-11-02): max HP is
+ * Heals and shields grow with the caster's level as fight HP does: max HP is
  * multiplied by marinaraFightHpMultiplier, so a flat Magic-based heal fell from about a third of an
  * ally's max HP at level 1 to under a fifth at level 30.
  */
@@ -1603,7 +1599,7 @@ function magicHeal(actor: MarinaraFighter, effect: MarinaraEffect, all: readonly
 
 /** The damage types this effect can hit with; an imbued weapon adds the elements. */
 function damageOptions(actor: MarinaraFighter, effect: MarinaraEffect): readonly MarinaraDamageType[] {
-  // Sic: the beast strikes with its own natural attack (playtest 2026-11-05: a wolf's bite came out as the
+  // Sic: the beast strikes with its own natural attack (a wolf's bite came out as the
   // keeper's loaded fire arrows).
   if (effect.companion) return [actor.companion?.attackType ?? MARINARA_COMPANION_ATTACK_TYPE];
   if (!actor.classId) {
@@ -1613,16 +1609,16 @@ function damageOptions(actor: MarinaraFighter, effect: MarinaraEffect): readonly
   }
   const type = effect.type ?? "weapon";
   // Channel Element: a Channeler-tree caster's element hits are the channeled element.
-  // Channel Element: element hits are the channeled element only (Alyssa 2026-11-02). One the AI runs
+  // Channel Element: element hits are the channeled element only. One the AI runs
   // that hasn't channeled yet this turn can still pick any, so it weighs them all.
   if (type === "element" && marinaraCanChannel(actor))
     return !actor.channelManual && !actor.channeledThisTurn
       ? marinaraChannelChoices(actor)
       : [marinaraChanneled(actor)];
-  // Channel Element carried by a non-caster (Alyssa 2026-11-03): their weapon hits, basic attacks and
+  // Channel Element carried by a non-caster: their weapon hits, basic attacks and
   // skills alike, strike in the channeled element; unchanneled, the weapon's own type. One the AI runs
   // that hasn't channeled yet this turn weighs every element too.
-  // A Hexer's or Mender's staff hits and spells convert the same way (Sonnet panel r4, 2026-11-03: Channel
+  // A Hexer's or Mender's staff hits and spells convert the same way (Channel
   // Element carried onto them did nothing).
   if (marinaraChannelsWeapon(actor) && channelConverts(type)) {
     const element = marinaraChanneled(actor);
@@ -1655,7 +1651,7 @@ function damageOptions(actor: MarinaraFighter, effect: MarinaraEffect): readonly
         : options;
     return runes.length ? runes : shots;
   }
-  // A rune turns the hit to its element, as its text says (Sonnet panel r5, 2026-11-03: taking the
+  // A rune turns the hit to its element, as its text says (taking the
   // better of the two left weapon hits slash and pierce on neutral foes, so the rune looked dead).
   return runes.length ? runes : options;
 }
@@ -1672,7 +1668,7 @@ export function marinaraShotFeedsChannel(ammo: MarinaraDamageType, channel: Mari
 }
 
 /**
- * What a channeled Marksman's shot strikes as (Alyssa 2026-11-03). A non-elemental arrow (slash,
+ * What a channeled Marksman's shot strikes as. A non-elemental arrow (slash,
  * pierce, blunt, Serrated) takes the channeled element and keeps its riders. An elemental arrow the
  * channel beats becomes the channeled element: one that feeds it (Wood into Fire) is empowered by
  * MARINARA_WUXING_FEED_PCT, one it overcomes (Metal under Fire) is plain. An arrow that beats the
@@ -1731,7 +1727,7 @@ export function marinaraChannelsWeapon(actor: MarinaraFighter): boolean {
 
 /**
  * The elements rune buffs lend this fighter's weapon attacks and skills: each caster's channeled one.
- * A caster who was unchanneled lends none (Alyssa 2026-11-02); Grand Inscription's damage still counts.
+ * A caster who was unchanneled lends none; Grand Inscription's damage still counts.
  */
 function imbueElements(actor: MarinaraFighter, type: string): MarinaraDamageType[] {
   if (!isWeaponHit(type as MarinaraSkillDamage)) return [];
@@ -1743,7 +1739,7 @@ function imbueElements(actor: MarinaraFighter, type: string): MarinaraDamageType
 }
 
 /**
- * What a Marksman can load (Alyssa 2026-11-01: not a skill, an inherent quality of their bows and
+ * What a Marksman can load (not a skill, an inherent quality of their bows and
  * guns): the weapon's own type and every ammunition type the party owns. Empty for anyone else, or
  * for a Marksman whose party owns no ammunition.
  */
@@ -1782,7 +1778,7 @@ export function marinaraChanneled(actor: MarinaraFighter): MarinaraDamageType {
 }
 
 /**
- * Channel Element, a bonus action (Alyssa 2026-11-02): sets the element a Channeler-tree caster's
+ * Channel Element, a bonus action: sets the element a Channeler-tree caster's
  * basic attacks and element spells strike with, until they channel another. Once between their turns.
  */
 export function marinaraChannelElement(actor: MarinaraFighter, element: MarinaraDamageType): boolean {
@@ -1826,7 +1822,7 @@ function modTotal(unit: MarinaraFighter, stat: string): number {
 /**
  * Stats that only count on the holder's own actions. Effects count down at the start of the holder's
  * turn, before it acts, so these get one more tick: "for 2 rounds" is two of the holder's own turns
- * (Alyssa 2026-11-02: Rally "for 2 rounds" boosted each ally's next action only, then fell off and
+ * (Rally "for 2 rounds" boosted each ally's next action only, then fell off and
  * was recast every other turn). Guard stats work during the foes' turns and keep their count.
  */
 const OWN_ACTION_STATS: ReadonlySet<string> = new Set(["damage", "strength", "magic", "skill", "speed", "imbue"]);
@@ -1848,7 +1844,7 @@ function holdOn(unit: MarinaraFighter, ctx: MarinaraFightContext) {
   ctx.events.push({ kind: "oath", actorId: unit.id });
 }
 
-/** What a drain takes in MP or stamina, as a share of the HP it drained (Alyssa 2026-11-04). */
+/** What a drain takes in MP or stamina, as a share of the HP it drained. */
 export const MARINARA_DRAIN_RESOURCE_PCT = 0.2;
 
 /**
@@ -1939,7 +1935,7 @@ export function marinaraStealChance(
 
 /** A fighter's basic attack. */
 export function marinaraBasicAttack(unit: MarinaraFighter): MarinaraEffect {
-  // Balance pass (2026-11-01): the Herald tree swings with the better of Strength and Magic, and the
+  // Balance pass: the Herald tree swings with the better of Strength and Magic, and the
   // Apothecary line with the better of Magic and Skill (they did 4-5 a hit at level 25-30).
   const from =
     unit.archetype === "herald" && unit.stats.magic > unit.stats.strength
@@ -1947,7 +1943,7 @@ export function marinaraBasicAttack(unit: MarinaraFighter): MarinaraEffect {
       : (unit.classId === "apothecary" || unit.classId === "panacean") && unit.stats.skill > unit.stats.magic
         ? ("skill" as const)
         : undefined;
-  // Channeler-tree classes cast a stronger basic spell (playtest 2026-11-02: they lagged on one big foe).
+  // Channeler-tree classes cast a stronger basic spell (they lagged on one big foe).
   const power =
     MARINARA_TUNING.basicPower +
     (unit.classId && unit.archetype === "channeler" && unit.magicBasic ? MARINARA_CHANNELER_BASIC_BONUS : 0);
@@ -1979,8 +1975,7 @@ export function marinaraSkillEffect(unit: MarinaraFighter, skill: MarinaraSkillD
   // guarding stat or HP).
   if (base.companion && !unit.companion) return null;
   const sicFrom = base.companion && unit.companion ? companionAttackStat(unit.companion.stat) : undefined;
-  // Every skill that runs on Strength or Magic uses the one the user's weapon calls for (Alyssa
-  // 2026-11-02): a focus (more spell power than weapon power) means Magic and magic damage against
+  // Every skill that runs on Strength or Magic uses the one the user's weapon calls for: a focus (more spell power than weapon power) means Magic and magic damage against
   // Resistance, any other weapon Strength against Defense. Unarmed, the class's standard weapon
   // decides. Skills on another stat (Speed, Skill, a guard stat, Sic's companion) are unchanged.
   const powered = !base.from && (base.scales === "strength" || base.scales === "magic");
@@ -2076,7 +2071,7 @@ export function marinaraUsable(unit: MarinaraFighter, all?: readonly MarinaraFig
     if ((effect.kind === "command" || effect.kind === "extra-turn") && unit.commanded) continue;
     if (effect.frontOnly && !front) continue;
     // Steal takes from a foe's loot; the party carries none to take, so a foe never spends a turn on it
-    // (bestiary 2026-11-02: human foes now fight with their class kit).
+    // (human foes now fight with their class kit).
     if (effect.kind === "steal" && unit.side !== "party") continue;
     if (marinaraRuneNeedsChannel(unit, effect)) continue;
     if (all && effect.kind === "status" && effect.target !== "self" && effect.target !== "party") {
@@ -2094,8 +2089,7 @@ export function marinaraUsable(unit: MarinaraFighter, all?: readonly MarinaraFig
 }
 
 /**
- * A rune buff cast by hand while its caster is unchanneled would lend no element (Sonnet panel r5,
- * 2026-11-03: Edge Runes "did nothing"): it waits until the caster channels one. The AI channels first.
+ * A rune buff cast by hand while its caster is unchanneled would lend no element (Edge Runes "did nothing"): it waits until the caster channels one. The AI channels first.
  */
 export function marinaraRuneNeedsChannel(unit: MarinaraFighter, effect: MarinaraEffect): boolean {
   return effect.stat === "imbue" && !!unit.channelManual && marinaraChanneled(unit) === "arcane";
@@ -2111,8 +2105,7 @@ export function marinaraOption(
 }
 
 /** Element Mastery's ailments, 2 turns each: Burn 4% max HP a turn, Freeze -15% Speed, Shock +10 critical
- *  chance (flat, added to the attacker's own) on every attack against the target; the wuxing elements
- *  (Alyssa 2026-11-02): Entangle -15 hit chance, Crumble -15% Defense, Soak -15% Resistance, Rend -15%
+ *  chance (flat, added to the attacker's own) on every attack against the target; the wuxing elements: Entangle -15 hit chance, Crumble -15% Defense, Soak -15% Resistance, Rend -15%
  *  damage dealt. */
 export const MARINARA_ELEMENT_MASTERY = {
   turns: 2,
@@ -2129,7 +2122,7 @@ export const MARINARA_ELEMENT_MASTERY = {
 
 /** The ailment Element Mastery leaves for each element. */
 /**
- * The wuxing cycles (Alyssa 2026-11-02). Overcoming: each element beats the next (wood parts earth,
+ * The wuxing cycles. Overcoming: each element beats the next (wood parts earth,
  * earth dams water, water quenches fire, fire melts metal, metal cuts wood); the bestiary sets foe
  * weaknesses and resistances by it. Generating: each element feeds the next (wood feeds fire, fire
  * makes earth, earth bears metal, metal gathers water, water nourishes wood); a hit deals
@@ -2153,7 +2146,7 @@ export const MARINARA_WUXING_FED_BY = {
 } as const satisfies Partial<Record<MarinaraDamageType, MarinaraDamageType>>;
 export const MARINARA_WUXING_FEED_PCT = 0.15;
 /**
- * The phase each element takes in both cycles (Alyssa 2026-11-02): ice counts as water, lightning and
+ * The phase each element takes in both cycles: ice counts as water, lightning and
  * wind as wood (both wood trigrams). Light and dark stay outside the phases, yang and yin, weak only
  * to each other.
  */
@@ -2185,18 +2178,18 @@ export const MARINARA_ELEMENT_AILMENTS: Record<
   dark: "wound",
 };
 
-/** Vanish's evasion bonus until the user's next turn (Alyssa 2026-11-02: auto-evade was too strong). */
+/** Vanish's evasion bonus until the user's next turn (auto-evade was too strong). */
 export const MARINARA_VANISH_EVADE = 40;
-/** Added to a Channeler-tree class's basic attack power (playtest 2026-11-02). */
+/** Added to a Channeler-tree class's basic attack power. */
 export const MARINARA_CHANNELER_BASIC_BONUS = 2;
-/** The most a hit on a weakness is multiplied by, every weakness bonus included (Alyssa 2026-11-03). */
+/** The most a hit on a weakness is multiplied by, every weakness bonus included. */
 export const MARINARA_WEAKNESS_CAP = 2;
 
 /** Retaliate's Defense/Resistance share adds at most this much to a counter, over a basic attack's
- *  power (Alyssa 2026-11-03, Sonnet panel r3: counters of 72-119). */
+ *  power (counters of 72-119). */
 export const MARINARA_COUNTER_BONUS_CAP = 0.25;
 
-/** Perfect Evasion's most (playtest 2026-11-02: 30 to 40). */
+/** Perfect Evasion's most (30 to 40). */
 export const MARINARA_PERFECT_EVASION_CAP = 40;
 
 /**
@@ -2211,7 +2204,7 @@ export function marinaraTargetsFor(
   const everyFoe = living(all.filter((unit) => unit.side !== actor.side));
   const foes = everyFoe;
   // One that threw down its arms is out of the fight for its own side too: no heals, boons or cover
-  // (Sonnet panel 2026-11-02: an enemy War Priest healed a surrendered foe).
+  // (an enemy War Priest healed a surrendered foe).
   const friends = living(all.filter((unit) => unit.side === actor.side && (!unit.yielded || unit === actor)));
   if (effect.target === "self") return [actor];
   if (effect.target === "party") return friends;
@@ -2224,7 +2217,7 @@ export function marinaraTargetsFor(
   // Tame looks past taunts: only a beast it can take.
   if (effect.kind === "tame") return everyFoe.filter(marinaraTameable);
   const taunter = actor.tauntTurns > 0 ? foes.find((unit) => unit.id === actor.tauntedBy) : undefined;
-  // An ailment isn't aimed at a foe it can't take hold on (Sonnet panel 2026-11-02: Rot offered at
+  // An ailment isn't aimed at a foe it can't take hold on (Rot offered at
   // Rot-immune elites, Mass Confusion spent on an immune boss).
   const takes = (list: MarinaraFighter[]) => list.filter((unit) => !marinaraStatusImmune(unit, effect));
   if (taunter && (effect.target === "enemy" || effect.target === "front-row")) return takes([taunter]);
@@ -2232,9 +2225,8 @@ export function marinaraTargetsFor(
   if (effect.target === "enemy" && provokers.length) return takes(provokers);
   // A front-row sweep while someone provokes only when a provoker stands in that row, and then it sweeps
   // the row as ever; an area blow still lands on every foe, and on the board it is aimed at the provoker
-  // (slice tester s3, 2026-11-06: "Tail Sweep on Quenna" with Bryony provoking read as Provoke failing;
-  // Alyssa 2026-11-03: a provoked foe strikes the tank). Locking the whole area to the provoker cut a
-  // provoked foe's Tempest to one target and its basic blow had no foe to fall back on (slice s8).
+  // ("Tail Sweep on Quenna" with Bryony provoking read as Provoke failing: a provoked foe strikes the tank). Locking the whole area to the provoker cut a
+  // provoked foe's Tempest to one target and its basic blow had no foe to fall back on.
   if (
     provokers.length &&
     effect.target === "front-row" &&
@@ -2329,7 +2321,7 @@ export function marinaraHitNumbers(
     guard;
   let pct = modTotal(actor, "damage") + modTotal(target, "damage-taken");
   const notes = new Set<string>();
-  // Passives said in the log when they change a hit (Sonnet panel r4, 2026-11-03: a long list worked
+  // Passives said in the log when they change a hit (a long list worked
   // with no visible sign).
   if (living(all.filter((unit) => unit.side === target.side)).some((ally) => owns(ally, "shield-line")))
     notes.add("Shield Line");
@@ -2407,7 +2399,7 @@ export function marinaraHitNumbers(
     const allyHooks = hooksOf(ally);
     if (magic && allyHooks.partyMagicTakenPct) {
       pct += allyHooks.partyMagicTakenPct;
-      // Said in the log (Sonnet panel 2026-11-02: Sanctified was invisible).
+      // Said in the log (Sanctified was invisible).
       for (const id of ["sanctified", "aura-of-warding"])
         if (ally.skills.some((skill) => skill.id === id))
           notes.add(id === "sanctified" ? "Sanctified" : "Aura of Warding");
@@ -2428,7 +2420,7 @@ export function marinaraHitNumbers(
   let best = marinaraBestDamageType(damageOptions(actor, effect), target.affinities);
   // Serrated ammunition on a target that heals itself: an AI-loaded pierce shot opens a Wound when the
   // healing it denies (half the target's healing for the Wound's 3 turns) outweighs the damage the
-  // better element would have added (playtest r50: Marksmen loaded the weakness element into
+  // better element would have added (Marksmen loaded the weakness element into
   // regenerating bosses that healed 500-880 HP a fight, and nobody kept a Wound on them).
   if (
     actor.ammoAuto &&
@@ -2444,8 +2436,7 @@ export function marinaraHitNumbers(
     if (denied > 0 && raw * best.multiplier < target.hp && raw * (best.multiplier - pierce.multiplier) < denied)
       best = pierce;
   }
-  // A rune-lent element that won out over the weapon's own type is said in the log (Sonnet panel
-  // 2026-11-02: Edge Runes "converted inconsistently"; it takes whichever hits harder).
+  // A rune-lent element that won out over the weapon's own type is said in the log (Edge Runes "converted inconsistently"; it takes whichever hits harder).
   if (imbueElements(actor, effect.type ?? "weapon").includes(best.type as MarinaraDamageType)) notes.add("rune");
   // Grand Inscription's +20% (and any party damage boon) is said when it counts.
   if (actor.mods.some((mod) => mod.stat === "damage" && mod.source === "grand-inscription" && mod.pct > 0))
@@ -2479,7 +2470,7 @@ export function marinaraHitNumbers(
     ((MARINARA_ELEMENTS as readonly string[]).includes(best.type) || channeledHit)
   ) {
     multiplier *= 1 + hooks.elementWeakPct;
-    // Named in the log (Sonnet panel r6: testers never saw it).
+    // Named in the log (testers never saw it).
     if (owns(actor, "resonance")) notes.add("Resonance");
   }
   // Wuxing generating cycle: an element of the phase that feeds this one has left its ailment on the target.
@@ -2495,7 +2486,7 @@ export function marinaraHitNumbers(
     )
   )
     multiplier *= 1 + MARINARA_WUXING_FEED_PCT;
-  // A Marksman's arrow that feeds the channeled element (Wood into Fire) is empowered (Alyssa 2026-11-03).
+  // A Marksman's arrow that feeds the channeled element (Wood into Fire) is empowered.
   if (
     multiplier > 0 &&
     isWeaponHit(effect.type ?? "weapon") &&
@@ -2509,7 +2500,7 @@ export function marinaraHitNumbers(
     multiplier *= 1 + hooks.channeledDamagePct;
     if (owns(actor, "attunement")) notes.add("Attunement");
   }
-  // Weakness stacking is capped (Alyssa 2026-11-03, Sonnet panel r3: channel, Resonance, Exploit
+  // Weakness stacking is capped (channel, Resonance, Exploit
   // Weakness and Dead Eye together gave basic attacks of 72-126): a weakness hit at most doubles.
   if (best.multiplier > 1 && multiplier > MARINARA_WEAKNESS_CAP) {
     multiplier = MARINARA_WEAKNESS_CAP;
@@ -2581,12 +2572,12 @@ export function marinaraHitNumbers(
     ),
   );
   // Shock (Element Mastery's lightning): a flat +10 on top of whatever the attacker has, never eaten by
-  // the target's Luck (Alyssa 2026-11-02).
+  // the target's Luck.
   const critChance = Math.min(
     100,
     baseCrit + (target.statuses.some((st) => st.status === "shock") ? MARINARA_ELEMENT_MASTERY.shockCrit : 0),
   );
-  // Hard crowd control (Alyssa 2026-11-02): a stunned or sleeping target can't dodge, on either side.
+  // Hard crowd control: a stunned or sleeping target can't dodge, on either side.
   return {
     damage,
     hitChance: marinaraHelpless(target) || effect.sureHit ? 100 : hitChance,
@@ -2699,12 +2690,12 @@ export function marinaraDebuffBurden(unit: MarinaraFighter, all: readonly Marina
         status.turns *
         (status.status === "poison" ? marinaraAffinityMultiplier(unit.affinities, "poison") : 1);
     // A Wound costs half of the healing it meets: about one heal's worth (a quarter of max HP) while it
-    // lasts, no more than the HP missing (Sonnet panel r6: Purify on a wound took 13% of healers' turns).
+    // lasts, no more than the HP missing (Purify on a wound took 13% of healers' turns).
     else if (status.status === "wound") value += Math.min(unit.maxHp - unit.hp, unit.maxHp * 0.25) * 0.5;
     else if (status.status === "doom") value += Math.min(unit.hp, doomToll(unit));
     else
       // A lost turn (sleep, stun) is the unit's blows; confusion about half of them; the rest (slow, the
-      // element marks) take a share of a turn (Sonnet panel r6: Sanctuary and Purify were cast for a slow
+      // element marks) take a share of a turn (Sanctuary and Purify were cast for a slow
       // as if it cost whole turns, "healing 0" with support +0.2 to +1.2).
       value +=
         marinaraEffectiveStat(unit, unit.magicBasic ? "magic" : "strength", all) *
@@ -2751,23 +2742,21 @@ function cleanse(unit: MarinaraFighter, how: "all" | "one", all: readonly Marina
 }
 
 /**
- * What only a boss has (Alyssa's strict rule: nothing legendary below a boss): it shrugs off the
+ * What only a boss has (nothing legendary below a boss): it shrugs off the
  * statuses that would take whole turns from it, and once below half its HP it hits harder for the
  * rest of the fight.
  */
 /**
- * No boss walls a hit off (overnight playtest 2026-11-06, panel r7: a deadly Cinder Hulk took 3 from
+ * No boss walls a hit off (a deadly Cinder Hulk took 3 from
  * arrows and Last Cut, "four of five characters can't hurt it"; a ghost boss took 0 from slash skills
- * and 3 from magic): in an Easy game only (Alyssa 2026-11-06: on Normal and up bosses stay walls, and
+ * and 3 from magic): in an Easy game only (on Normal and up bosses stay walls, and
  * players answer them with a mixed party), every hit on a boss counts immune and absorb as resist,
  * and its Defense or Resistance takes away at most 70% of the hit's attack and power.
  */
 export const MARINARA_BOSS_DAMAGE_FLOOR = { minDamagePct: 0.3 };
 
 /**
- * In an Easy game, a hit on a boss lands at least this often, however quick the boss (panel r7:
- * boss fights ran 28-37 rounds at 25-41% to hit). Normal and up keep the general floor (Alyssa
- * 2026-11-06).
+ * In an Easy game, a hit on a boss lands at least this often, however quick the boss (boss fights ran 28-37 rounds at 25-41% to hit). Normal and up keep the general floor.
  */
 export const MARINARA_BOSS_HIT_FLOOR = 60;
 
@@ -2775,7 +2764,7 @@ export const MARINARA_BOSS_RULES = {
   ignores: ["sleep", "stun", "confuse"] as readonly MarinaraStatusId[],
   enrageBelow: 0.5,
   enrageDamagePct: 0.2,
-  /** A boss takes this share of Poison and Wither ticks (balance pass 2026-11-01): a share of max HP
+  /** A boss takes this share of Poison and Wither ticks: a share of max HP
    *  a turn grew too big on a boss's HP. */
   dotPct: 0.5,
   /** An elite shakes off confusion this share of the time a non-boss would not. */
@@ -2806,7 +2795,7 @@ function shrugsOff(target: MarinaraFighter, status: string): boolean {
 /**
  * HP a fighter restores to itself a turn that a Wound would halve: a running regeneration, or one it can
  * cast (Regenerate, Self-Repair: 3% of max HP a turn). Zero for one that doesn't heal itself, or that is
- * already wounded for more than this turn (playtest r50: Marksmen auto-loaded the weakness element into
+ * already wounded for more than this turn (Marksmen auto-loaded the weakness element into
  * regenerating bosses that healed 500-880 HP, and nobody kept a Wound on them).
  */
 export function marinaraSelfHealRate(unit: MarinaraFighter): number {
@@ -2825,7 +2814,7 @@ export function marinaraSelfHealRate(unit: MarinaraFighter): number {
 }
 
 /**
- * Healing a Wound opened now would deny over the next `turns` turns (Alyssa 2026-11-03: Wound comes first
+ * Healing a Wound opened now would deny over the next `turns` turns (Wound comes first
  * on a regenerating foe, by the healing it prevents over the turns the regen lasts): half of a running
  * regen for the turns it has left, or half of the regen it casts on and off.
  */
@@ -2854,7 +2843,7 @@ export function marinaraOpensWound(
 }
 
 /** The chance a status skill takes hold on this target, before immunities: the skill's own chance, an
- *  elite's confusion resistance, and the target side's best morale (Sonnet panel r4: the AI weighed Lull
+ *  elite's confusion resistance, and the target side's best morale (the AI weighed Lull
  *  on its listed chance and cast it seven turns running at a foe whose side shrugged most of it off). */
 export function marinaraStatusLandChance(
   target: MarinaraFighter,
@@ -2873,7 +2862,7 @@ export function marinaraStatusLandChance(
 }
 
 /**
- * Morale (Standard-Bearer, Alyssa 2026-11-02): while a holder stands, their side resists each harmful
+ * Morale (Standard-Bearer): while a holder stands, their side resists each harmful
  * status ailment some of the time.
  */
 function moraleHolds(
@@ -2914,7 +2903,7 @@ function addStatus(
   return true;
 }
 
-// ── The clock ──
+// The clock
 
 /** Sets everyone's first turn on the timeline: faster fighters sooner, Vanguard (a Guard) first. */
 export function startMarinaraClock(all: MarinaraFighter[], random: () => number): void {
@@ -2927,7 +2916,7 @@ export function marinaraFrontOnly(skillId: string): boolean {
 }
 
 /** Follow Through's extra action: sooner on the Classic timeline; on a board, a bonus action, as only
- *  those come round there (panel r7, 2026-11-06: on the board it gave nothing). */
+ *  those come round there (on the board it gave nothing). */
 function followThrough(actor: MarinaraFighter, all: readonly MarinaraFighter[], ctx: MarinaraFightContext): void {
   if (ctx.tactical) marinaraGrantBonus(actor, all);
   else actor.next -= turnLength(actor, all);
@@ -3111,7 +3100,7 @@ export function beginMarinaraTurn(
   actor.covering = undefined; // Cover lasts until the coverer's next turn.
   if (actor.wardTurns > 0) actor.wardTurns--;
   for (const id of Object.keys(actor.cooldowns)) actor.cooldowns[id] = Math.max(0, actor.cooldowns[id]! - 1);
-  // Hard CC breaks a readied blow (Alyssa 2026-11-06): slept or stunned before it went off, it's lost.
+  // Hard CC breaks a readied blow: slept or stunned before it went off, it's lost.
   if (actor.charging && (skips || actor.chargeBroken)) {
     ctx.events.push({
       kind: "charge-lost",
@@ -3275,7 +3264,7 @@ function performMarinaraOptionNow(
     } else actor.stamina -= cost;
     if (option.effect.cooldown) actor.cooldowns[option.skill.id] = option.effect.cooldown;
     // A side-wide guard (Fortress): the whole side waits out its cooldown, so several casters can't
-    // take turns keeping it up (playtest 2026-11-01: three Stonewall foes held the party at half damage).
+    // take turns keeping it up (three Stonewall foes held the party at half damage).
     if (option.effect.cooldown && option.effect.sideCooldown)
       for (const ally of all)
         if (ally.side === actor.side && ally !== actor)
@@ -3316,7 +3305,7 @@ function performMarinaraOptionNow(
   }
 }
 
-/** Entrench: a defending Guard braces and hits back harder (Strength for counters; Alyssa 2026-11-02). */
+/** Entrench: a defending Guard braces and hits back harder (Strength for counters). */
 function entrench(unit: MarinaraFighter) {
   addMod(unit, "defense", 0.3, 1, "entrench");
   addMod(unit, "resistance", 0.3, 1, "entrench");
@@ -3355,7 +3344,7 @@ function act(
   const skillId = skill?.id ?? optionId;
   const hooks = hooksOf(actor);
   // A second bonus-action skill in one turn takes the action itself: said, so it doesn't read as a bug
-  // (Sonnet panel r5, 2026-11-03: Guarding Refrain after Battle Hymn "consumed the action").
+  // (Guarding Refrain after Battle Hymn "consumed the action").
   if (effect.bonusAction && actor.commanded && effect.kind !== "extra-turn" && skill)
     ctx.events.push({ kind: "passive", actorId: actor.id, skillId, status: "bonus-spent" });
   const durationBonus =
@@ -3366,9 +3355,9 @@ function act(
         : 0;
   switch (effect.kind) {
     case "damage": {
-      // An area attack always deals its per-foe share, even on a lone foe (Alyssa 2026-11-02: a
+      // An area attack always deals its per-foe share, even on a lone foe (a
       // single target is what single-target skills are for).
-      // Tempest (playtest 2026-11-02) is the exception: full damage when only one foe is left.
+      // Tempest is the exception: full damage when only one foe is left.
       if (
         (effect.target === "all-enemies" || effect.target === "front-row") &&
         !(effect.loneFull && targets.length === 1)
@@ -3385,7 +3374,7 @@ function act(
         }
         if (actor.hp <= 0) break;
         for (let i = 0; i < (effect.hits ?? 1); i++) {
-          // A counter that drops the attacker ends its flurry (slice tester s8: a fallen Brood bit again).
+          // A counter that drops the attacker ends its flurry (a fallen Brood bit again).
           if (target.hp <= 0 || actor.hp <= 0) break;
           strike(actor, target, effect, all, ctx, true, skillId);
         }
@@ -3416,7 +3405,7 @@ function act(
           amount: target.hp - before,
           crit,
         });
-        // What it cleared is said (panel r6: "heals X for 0" read as a wasted cast).
+        // What it cleared is said ("heals X for 0" read as a wasted cast).
         if (cleared.length)
           ctx.events.push({ kind: "cleanse", actorId: actor.id, targetId: target.id, skillId, notes: cleared });
       }
@@ -3462,7 +3451,7 @@ function act(
     case "shield": {
       for (const target of targets) {
         const amount = Math.round((powerStat(actor, "magic", effect, all) + (effect.power ?? 0)) * healScale(actor));
-        // Cheaper than a heal (2 MP; Alyssa 2026-11-02), so it doesn't stack: the stronger shield holds.
+        // Cheaper than a heal (2 MP), so it doesn't stack: the stronger shield holds.
         target.shield = Math.max(target.shield, amount);
         ctx.events.push({ kind: "shield", actorId: actor.id, targetId: target.id, skillId, amount });
       }
@@ -3540,7 +3529,7 @@ function act(
             : effect.stat!;
         addMod(target, stat, effect.pct ?? 0, (effect.duration ?? 1) + durationBonus, skillId ?? "debuff", actor.id);
         if (skill?.id === "mark-prey") target.marked = (effect.duration ?? 3) + durationBonus;
-        // Weaken saps (Alyssa 2026-11-02): the user gains the very stat the foe loses.
+        // Weaken saps: the user gains the very stat the foe loses.
         if (effect.stat === "best-attack" && effect.sapsToUser)
           addMod(actor, stat, -(effect.pct ?? 0), (effect.duration ?? 1) + durationBonus, `${skillId ?? "debuff"}:sap`);
         ctx.events.push({
@@ -3576,7 +3565,7 @@ function act(
         const chance =
           (effect.chance ?? 1) *
           (effect.status === "confuse" && target.tier === "elite" ? 1 - MARINARA_BOSS_RULES.eliteConfuseResist : 1);
-        // Why it didn't take, for the log (Alyssa 2026-11-02: an immunity says so).
+        // Why it didn't take, for the log (an immunity says so).
         const why =
           effect.status === "regen"
             ? undefined
@@ -3872,7 +3861,7 @@ function strikeOnce(
     ctx.events.push({ kind: "decoy", actorId: actor.id, targetId: target.id, skillId, amount: shadow.decoys });
     return;
   }
-  // Vanish: the first hit to land after it gets +40 crit chance (playtest A/B 2026-11-06: a sure crit
+  // Vanish: the first hit to land after it gets +40 crit chance (a sure crit
   // made the Phantom's Vanish + Backstab chain, and foes' one-shots on healers, too strong).
   const vanished = !!actor.critNext;
   if (vanished) actor.critNext = undefined;
@@ -3964,7 +3953,7 @@ function strikeOnce(
   }
 
   if (effect.siphon && target.hp > 0) siphon(actor, target, effect.siphon.mpPct, ctx, skillId);
-  // The Hexer line's HP drains also take MP or stamina (Alyssa 2026-11-04): Carrion Feast, Grave Tithe,
+  // The Hexer line's HP drains also take MP or stamina: Carrion Feast, Grave Tithe,
   // Drain Touch.
   const hexDrain =
     (effect.drain ?? 0) + (owns(actor, "drain-touch") ? (MARINARA_PASSIVES["drain-touch"]?.lifestealPct ?? 0) : 0);
@@ -3974,7 +3963,7 @@ function strikeOnce(
   if (lifesteal) {
     const before = actor.hp;
     actor.hp = Math.round(Math.min(actor.maxHp, actor.hp + dealt * lifesteal * healFactor(actor)));
-    // A passive's or gear's drain is logged (Sonnet panel 2026-11-02: Bloodlust's heal was invisible);
+    // A passive's or gear's drain is logged (Bloodlust's heal was invisible);
     // a drain skill's own heal reads with the hit.
     const source = effect.drain
       ? undefined
@@ -4016,7 +4005,7 @@ function strikeOnce(
     addStatus(target, effect.applies, 0, undefined, all, random)
   )
     ctx.events.push({ kind: "status", actorId: actor.id, targetId: target.id, skillId, status: effect.applies.status });
-  // Serrated ammunition (Alyssa 2026-11-03): a Marksman's pierce shot opens a Wound.
+  // Serrated ammunition: a Marksman's pierce shot opens a Wound.
   if (
     actor.ammoWounds &&
     (type === "pierce" || channeledShotSources(actor, type).includes("pierce")) &&
@@ -4046,8 +4035,8 @@ function strikeOnce(
   }
   if (target.statuses.some((s) => s.status === "sleep"))
     target.statuses = target.statuses.filter((s) => s.status !== "sleep");
-  // Follow Through (playtest 2026-11-02): a critical hit counts as well as a kill, once per turn; not a
-  // crit the target resisted or shrugged off (slice tester s2, 2026-11-06: a resisted 1-3 damage crit
+  // Follow Through: a critical hit counts as well as a kill, once per turn; not a
+  // crit the target resisted or shrugged off (a resisted 1-3 damage crit
   // bought a whole action).
   if (
     crit &&
@@ -4099,7 +4088,7 @@ const MARINARA_SHARED_FOE_COOLDOWNS: Record<string, string> = {
   "enemy:self-repair": "enemy:harden",
 };
 
-/** Whether a fighter may counter now: some counter once a round (balance pass 2026-11-01). */
+/** Whether a fighter may counter now: some counter once a round. */
 function mayCounter(unit: MarinaraFighter, hooks: MarinaraPassiveHooks): boolean {
   if (!hooks.counterOncePerRound) return true;
   if (unit.counteredThisRound) return false;
@@ -4118,7 +4107,7 @@ function counterAttack(unit: MarinaraFighter, hooks: MarinaraPassiveHooks, all: 
   if (!hooks.counterDefensePct) return basic;
   const guard = Math.max(marinaraEffectiveStat(unit, "defense", all), marinaraEffectiveStat(unit, "resistance", all));
   const power = basic.power ?? MARINARA_TUNING.basicPower;
-  // Capped (Alyssa 2026-11-03): at most 25% over the basic attack's own stat and power.
+  // Capped: at most 25% over the basic attack's own stat and power.
   const stat = basic.from && basic.from !== "guard" ? basic.from : basic.damage === "magic" ? "magic" : "strength";
   const swing = marinaraEffectiveStat(unit, stat, all) + power;
   const extra = Math.min(guard * hooks.counterDefensePct, swing * MARINARA_COUNTER_BONUS_CAP);
@@ -4143,7 +4132,7 @@ export function marinaraHasHoldTheLine(unit: MarinaraFighter): boolean {
   return !!hooksOf(unit).holdTheLine;
 }
 
-// ── XP ──
+// XP
 
 /** XP a foe is worth to a party member who helped beat it, before scaling by level. */
 export function marinaraFoeXp(foe: Pick<MarinaraFighter, "tier">): number {
@@ -4155,7 +4144,7 @@ export function marinaraArchetypeStart(archetype: MarinaraArchetype): MarinaraSt
   return { ...MARINARA_ARCHETYPE_BASES[archetype].start };
 }
 
-// ── What a screen shows ──
+// What a screen shows
 
 /** A Classic Marinara fighter as a fight screen shows it. */
 export interface MarinaraCombatantView {
@@ -4265,7 +4254,7 @@ export function marinaraActionWeight(effect: MarinaraEffect): number {
   return (effect.weight ?? 1) / (1 + (effect.speedUntilNext ?? 0));
 }
 
-// ── What the party has learned of foe kinds (owner 2026-11-06) ──
+// What the party has learned of foe kinds
 // A weakness or resistance a landed hit showed is kept for the game, by the foe's kind: its bestiary
 // family, or for a foe outside the bestiary its name without a fight's letter or number ("Bandit B").
 // Meeting that kind again, the fight screen shows it from the first turn.

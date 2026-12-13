@@ -1,20 +1,18 @@
-// ──────────────────────────────────────────────
 // Server console window: the server's recent log lines, read-only, inside the app
 //
 // Opened from Settings → Advanced → Open Console on every platform, so installs without a terminal at
 // hand (NAS, VPS, Docker, a phone) can still see what the server logs. A window on a computer, a sheet
 // on a phone. It reads the server's in-memory buffer only while it is open (use-server-console-logs).
-// ──────────────────────────────────────────────
 import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, Check, Copy, Download, Eraser, ExternalLink, Terminal, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { FloatingWindow, PHONE_FULL_SHEET_CLASS, PHONE_SHEET_CLASS } from "../ui/FloatingWindow";
 import { NEUTRAL_PANEL_SCROLL_AREA, NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
-import { ToggleSetting } from "../panels/settings/SettingControls";
+import { SETTINGS_BUTTON_CLASS, ToggleSetting } from "../panels/settings/SettingControls";
 import { readCssPixels } from "../chat/chat-settings-window";
 import { useServerConsoleLogs } from "../../hooks/use-server-console-logs";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { getPrivilegedActionErrorMessage } from "../../lib/api-client";
 import {
   ANDROID_BRIDGE_READY_EVENT,
@@ -31,11 +29,7 @@ import {
   type LevelFilter,
 } from "../../lib/server-console";
 import { copyToClipboard, cn } from "../../lib/utils";
-import {
-  PHONE_LAYOUT_QUERY,
-  SERVER_CONSOLE_WINDOW_ID,
-  useFloatingWindowStore,
-} from "../../stores/floating-window.store";
+import { SERVER_CONSOLE_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
 import { useUIStore } from "../../stores/ui.store";
 import { SearchInput } from "../ui/SearchInput";
 import { Select } from "../ui/Select";
@@ -111,12 +105,10 @@ function formatFilenameStamp(date: Date): string {
 
 // Phone sizing follows the app's phone layout, not this window's width: popped out into a narrow
 // browser window, the console is still a desktop window.
-const TOOLBAR_BUTTON_CLASS = "mari-chrome-control mari-chrome-control--small text-[0.6875rem]";
-
 export function ServerConsoleWindow() {
   const { t } = useTranslation();
   const phoneLayout = useMatchMedia(PHONE_LAYOUT_QUERY);
-  const toolbarButtonClass = cn(TOOLBAR_BUTTON_CLASS, phoneLayout && "min-h-11!");
+  const toolbarButtonClass = cn(SETTINGS_BUTTON_CLASS, phoneLayout && "min-h-11!");
   const debugMode = useUIStore((s) => s.debugMode);
   const setDebugMode = useUIStore((s) => s.setDebugMode);
   const { rows, logLevel, error, loaded, clear } = useServerConsoleLogs(true);

@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // ConnectionSelect — picks a Model, grouped by Connection: a field (or a Settings label/value row) that opens
 // the searchable ConnectionPicker.
-// ──────────────────────────────────────────────
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";

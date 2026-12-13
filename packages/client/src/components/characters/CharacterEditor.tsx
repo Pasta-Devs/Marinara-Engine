@@ -94,12 +94,17 @@ import {
   useUpdateCardGalleryClipTrim,
   useUploadCardGalleryClip,
   useUploadCardGalleryVideo,
+  usePersonaCardRows,
 } from "../../hooks/use-characters";
 import { ConvoProfileFields } from "./ConvoProfileFields";
 import { CharacterGreetingWand } from "./CharacterGreetingWand";
 import { ONBOARDING_FIELD_COPY } from "./onboarding-field-copy";
 import { CharacterScheduleEditorModal } from "../chat/CharacterScheduleEditorModal";
-import { readScheduleLinkRoster, resolveRosterScheduleLinks } from "../../lib/character-schedule-links";
+import {
+  getLinkedCharacterNames,
+  getOutOfDateLinkPartners,
+  readScheduleLinkRoster,
+} from "../../lib/character-schedule-links";
 import { useUIStore } from "../../stores/ui.store";
 import { lorebookKeys, useLorebook, useUpdateLorebook } from "../../hooks/use-lorebooks";
 import { useConnections } from "../../hooks/use-connections";
@@ -3265,11 +3270,17 @@ function ConvoTab({
     (ext.conversationSchedule as WeekSchedule | undefined);
   // Shared time: the characters this schedule is linked with, named on the schedule card.
   const { data: characterRows } = useCharacters(kind === "character" && !!characterId);
-  const sharedTimeNames = useMemo(() => {
-    if (kind !== "character" || !characterId) return [];
+  const { data: personaCardRows } = usePersonaCardRows(kind === "character" && !!characterId);
+  // And the linked ones whose schedule changed since this one was planned around it.
+  const { sharedTimeNames, outOfDateNames } = useMemo(() => {
+    if (kind !== "character" || !characterId) return { sharedTimeNames: [], outOfDateNames: [] };
     const roster = readScheduleLinkRoster(characterRows);
-    return resolveRosterScheduleLinks(roster, characterId).map((link) => roster.get(link.characterId)?.name ?? "");
-  }, [characterId, characterRows, kind]);
+    for (const [id, entry] of readScheduleLinkRoster(personaCardRows)) if (!roster.has(id)) roster.set(id, entry);
+    return {
+      sharedTimeNames: getLinkedCharacterNames(roster, characterId),
+      outOfDateNames: getOutOfDateLinkPartners(roster, characterId, schedule).map((partner) => partner.name),
+    };
+  }, [characterId, characterRows, personaCardRows, kind, schedule]);
   return (
     // Key by the edited character so transient edit state resets on switch. The
     // editor reuses this component instance while moving between characters.
@@ -3326,6 +3337,7 @@ function ConvoTab({
         }
         schedule={schedule}
         scheduleSharedWith={sharedTimeNames}
+        scheduleOutOfDateWith={outOfDateNames}
         onEditSchedule={
           kind === "character" && characterId
             ? () =>

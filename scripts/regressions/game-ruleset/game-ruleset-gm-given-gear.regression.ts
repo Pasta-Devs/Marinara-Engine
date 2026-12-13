@@ -1,6 +1,5 @@
 /**
- * Gear the Game Master hands out by its own words, and starting gear taken after it (laptop
- * 2026-10-26: a "Wooden Shield" given and then put on was refused as not wearable, being no item of
+ * Gear the Game Master hands out by its own words, and starting gear taken after it (a "Wooden Shield" given and then put on was refused as not wearable, being no item of
  * 5e's, whose shield is "Shield"; and heroes given a shield, a quarterstaff and a shortbow before
  * taking their kits carried two of each after).
  *
@@ -74,7 +73,7 @@ const book = rulesetItemBook(ember, entriesOf(ember), { actor: "game-master" });
   assert.equal(sharedBook.itemNamed("Patched Coat"), undefined, "a name two items have finds neither");
 }
 
-// ── Past one word in front, only an item's own name (laptop room playtest 2026-10-30: "Raw deer hide"
+// ── Past one word in front, only an item's own name ("Raw deer hide"
 // became Hide Armor by its other name "Hide") ──
 {
   const aliased = definitionOf((doc) => {
@@ -87,8 +86,7 @@ const book = rulesetItemBook(ember, entriesOf(ember), { actor: "game-master" });
   assert.equal(aliasBook.itemNamed("Old oiled leather coat")?.item, "outfitter/leather-coat", "but of its own name");
 }
 
-// ── A name the ruleset has, written another way, is that item, not a new one (laptop playtest
-// 2026-10-30: an invented "Arrow +1" carried +1 on every attack) ──
+// ── A name the ruleset has, written another way, is that item, not a new one (an invented "Arrow +1" carried +1 on every attack) ──
 {
   const made = book.invent!({ name: "coat, leather", carried: "+1 attacks" } as never, []);
   assert.ok("item" in made && made.item === "outfitter/leather-coat", JSON.stringify(made));

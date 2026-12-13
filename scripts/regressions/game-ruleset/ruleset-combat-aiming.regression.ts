@@ -1,5 +1,5 @@
 /**
- * Aiming a shape on the board, as the 5e playtest asked (aoe-spells F1, F4, F5, F6, F7, F8).
+ * Aiming a shape on the board, as the 5e playtest asked.
  *
  *   - A one-cell line runs at any angle it is aimed, not only the eight ways a grid runs.
  *   - A sphere is not centred inside solid rock; a lasting sphere held on its caster is aimed only

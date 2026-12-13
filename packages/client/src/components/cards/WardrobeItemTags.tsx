@@ -1,6 +1,6 @@
 /**
  * A wardrobe item's tags (#10142): labels for the user and for packages, never sent to a model.
- * Precedent: the character Metadata tab's Tags field (CharacterEditor `MetadataTab`): chips with a remove button,
+ * Precedent: the card editor's Tags field (`CardTagsField` in `CardMetadataSection`): chips with a remove button,
  * comma-separated entry, and a suggestion list filtered by what is typed. Suggestions here come from the card's
  * other wardrobe items only.
  * On an outfit a tag can also be a keyword (#10176): clicking the chip toggles it, and a keyword chip takes the selected

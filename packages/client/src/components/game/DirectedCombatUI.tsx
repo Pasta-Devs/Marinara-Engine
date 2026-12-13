@@ -32,10 +32,10 @@ type Props = ComponentProps<typeof GameCombatUI> & {
   anchor: string;
   style: "classic" | "tactical" | "ruleset";
   environment?: string;
-  /** The battlefield the scene is laid out like (worldgen W6d), for the board's colours; the server is
+  /** The battlefield the scene is laid out like, for the board's colours; the server is
    *  sent the scene's own word and lays it out itself. */
   environmentLike?: string;
-  /** The setting's own words for the board's tiles (worldgen W6d). */
+  /** The setting's own words for the board's tiles. */
   tileWords?: Partial<Record<TacticalTerrain, string>>;
   formation?: string;
   battlefield?: TacticalBattlefieldBrief;
@@ -153,7 +153,7 @@ export function DirectedCombatUI(props: Props) {
             {t("game.combat.director.retry")}
           </button>
         )}
-        {/* A battle that cannot be read is no dead end (2026-10-23 playtest): the party walks out of
+        {/* A battle that cannot be read is no dead end: the party walks out of
             it, nothing changed, and the story goes on. */}
         {error && (
           <button
@@ -203,7 +203,7 @@ export function DirectedCombatUI(props: Props) {
   // is exactly when the server sends its view. Without either, the shell is the Classic one.
   const fight = s.style === "ruleset" && definition ? shown : undefined;
   // The screen decides from the VIEW, never from what was asked for: a grid on it is a fight with
-  // positions, and a fight without one keeps the Classic stage it has had since C3.
+  // positions, and a fight without one keeps the Classic stage it has had.
   const board = fight?.grid ? fight : undefined;
   /** One ruleset choice, with the two cells only a positioned fight ever carries. */
   const choose = (
@@ -277,7 +277,7 @@ export function DirectedCombatUI(props: Props) {
               <CombatAiControls
                 // A ruleset fight takes a companion's controller at any time but a decision (the
                 // server refuses that one), so having acted this round locks nothing here. In a shared
-                // room only the viewer's own are offered (2026-10-26).
+                // room only the viewer's own are offered.
                 party={s.party
                   .filter((member) => !board.yours || board.yours.includes(member.id))
                   .map((member) => ({ ...member, hasActed: false }))}

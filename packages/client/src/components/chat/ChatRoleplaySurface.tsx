@@ -5,7 +5,7 @@ import { useReportChatArt } from "../../hooks/use-chat-theme";
 import { useStagedTranscriptCap } from "../../hooks/use-staged-transcript";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { normalizeSemanticSummaryRetrievalSettings } from "@marinara-engine/shared";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   Suspense,
   lazy,
@@ -114,6 +114,7 @@ import {
 } from "../../hooks/use-game-storyboards";
 import { Spinner } from "../ui/Spinner";
 import { ReplyWritingStatus } from "./ReplyWritingStatus";
+import { getBackgroundBlurStyle } from "../../lib/backgrounds";
 import { ChatJumpToLatest } from "./ChatJumpToLatest";
 import { useChatStickToBottom } from "../../hooks/use-chat-stick-to-bottom";
 
@@ -271,23 +272,6 @@ const roleplayNotificationSeenKeys = new Set<string>();
 const MAX_ROLEPLAY_NOTIFICATION_SEEN_KEYS = 5_000;
 const BACKGROUND_CROSSFADE_MS = 700;
 
-function useIsMobileToolbarViewport() {
-  const [isMobileViewport, setIsMobileViewport] = useState(() =>
-    typeof window === "undefined" ? false : window.matchMedia("(max-width: 767px)").matches,
-  );
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const media = window.matchMedia("(max-width: 767px)");
-    const update = () => setIsMobileViewport(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
-
-  return isMobileViewport;
-}
-
 function WeatherEffectsConnected({ paused, backgroundBlurPx }: { paused: boolean; backgroundBlurPx: number }) {
   const weather = useGameStateStore((s) => s.current?.weather ?? null);
   const timeOfDay = useGameStateStore((s) => s.current?.time ?? null);
@@ -321,17 +305,6 @@ function WeatherEffectsConnected({ paused, backgroundBlurPx }: { paused: boolean
       />
     </Suspense>
   );
-}
-
-function getBackgroundBlurStyle(blurPx: number): CSSProperties {
-  if (blurPx <= 0) return {};
-  return {
-    filter: `blur(${blurPx}px)`,
-    // Theme overlays Off clears a theme's filter on the picture but keeps this blur
-    // (styles/chat-background-overlays.css).
-    "--mari-backdrop-blur": `blur(${blurPx}px)`,
-    transform: `scale(${Math.min(1.08, 1 + blurPx * 0.0025)})`,
-  } as CSSProperties;
 }
 
 function CrossfadeBackground({
@@ -928,11 +901,11 @@ type RoleplaySurfaceProps = {
   onDelete: (messageId: string) => void;
   onRegenerate: (messageId: string) => void;
   onEdit: (messageId: string, content: string) => void | Promise<void>;
-  /** N1: the user message whose reply failed, if any — drives the "Failed · Retry" line. */
+  /** The user message whose reply failed, if any — drives the "Failed · Retry" line. */
   failedReplyMessageId?: string | null;
   failedReplyReason?: string;
   onRetryFailedReply?: () => void;
-  /** R2: the reply that gets the checkup's quiet line, and the line itself. */
+  /** The reply that gets the checkup's quiet line, and the line itself. */
   replyCheckupMessageId?: string | null;
   replyCheckup?: ReactNode;
   onSetActiveSwipe: (messageId: string, index: number) => void | Promise<boolean | undefined>;
@@ -956,7 +929,12 @@ type RoleplaySurfaceProps = {
   isForkingScene?: boolean;
   onOpenScheduleEditor?: ComponentProps<typeof ChatCommonOverlays>["onOpenScheduleEditor"];
   onCloseSettings: (options?: { force?: boolean }) => void;
-  onIllustrate?: (prompt?: string, messageRange?: [string, string], promptTemplateId?: string) => void;
+  onIllustrate?: (
+    prompt?: string,
+    messageRange?: [string, string],
+    promptTemplateId?: string,
+    characterNames?: string[],
+  ) => void;
   onHtml?: (prompt?: string) => void | Promise<void>;
   onRoleplayVideo?: (description?: string) => void | Promise<void>;
   onIllustrateWithAgent?: (agentType: string) => void | Promise<void>;
@@ -1181,9 +1159,8 @@ export function ChatRoleplaySurface({
     (chatMeta.enableAgents === true || chatMeta.advancedMemory?.enabled === true);
   const phoneSlotOffset = phoneLayout && showTrackerPanelBubble && !overhaulMobile ? 1 : 0;
   useRenderTimer("rp-surface"); // [#3104 diagnostic]
-  const isMobileToolbarViewport = useIsMobileToolbarViewport();
   const streamedMessageId = useChatStore((s) => s.streamedMessageIds.get(activeChatId) ?? null);
-  const hasMobileDraftInput = useChatStore((s) => isMobileToolbarViewport && s.hasCurrentInput);
+  const hasMobileDraftInput = useChatStore((s) => phoneLayout && s.hasCurrentInput);
   const hasLiveStream = isStreaming;
   const linkedChatName = chat?.connectedChatId
     ? getConnectedChatDisplayName(allChats?.find((c) => c.id === chat.connectedChatId))
@@ -1506,10 +1483,10 @@ export function ChatRoleplaySurface({
     modalOpen,
     pageActive,
   ]);
-  const mobileComposerActive = isMobileToolbarViewport && composerFocused;
+  const mobileComposerActive = phoneLayout && composerFocused;
   const ambientVisualsPaused =
-    generationVisualsPaused || (isMobileToolbarViewport && (keyboardOpen || composerFocused || hasMobileDraftInput));
-  const weatherEffectsPaused = isMobileToolbarViewport && (keyboardOpen || composerFocused || hasMobileDraftInput);
+    generationVisualsPaused || (phoneLayout && (keyboardOpen || composerFocused || hasMobileDraftInput));
+  const weatherEffectsPaused = phoneLayout && (keyboardOpen || composerFocused || hasMobileDraftInput);
   const hideEchoChamberOnMobile = settingsOpen || wizardOpen;
   const showSpriteOverlay = expressionAgentEnabled && spriteCharacterIds.length > 0 && spriteDisplayModes.length > 0;
   // Avatars show independently of the Expression Engine; the user hides the full-body sprite by hand.
@@ -1961,9 +1938,7 @@ export function ChatRoleplaySurface({
       });
       if ("storyboard" in result) storeGeneratedStoryboard(result.storyboard);
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatgallery.storyboardGenerationFailed"),
-      );
+      toastError(error, localizeUi("ui.chat.chatgallery.storyboardGenerationFailed"));
     }
   }, [activeChatId, generateRoleplayStoryboard, latestStoryboardMessage, localizeUi, storeGeneratedStoryboard]);
 

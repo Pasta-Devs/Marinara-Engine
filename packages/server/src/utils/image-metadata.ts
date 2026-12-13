@@ -1,4 +1,4 @@
-import { readFile } from "fs/promises";
+import { readFile } from "node:fs/promises";
 import { logger } from "../lib/logger.js";
 // sharp can fail to load on Android/Termux (no native prebuild); getSharp then returns null and the
 // lightweight header parsing below reads the common formats instead.

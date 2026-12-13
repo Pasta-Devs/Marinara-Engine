@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Sidecar Local Model Types
 //
 // Types for the built-in Gemma E2B sidecar that
 // handles tracker agents, scene analysis, and
 // game mechanics locally.
-// ──────────────────────────────────────────────
 
 import type { DirectionCommand } from "./game.js";
 import type { LocationKind, MusicGenre, MusicIntensity } from "../utils/music-score.js";
@@ -180,7 +178,7 @@ export interface SidecarStatusResponse {
   runtimeDiagnostics?: SidecarRuntimeDiagnostics;
 }
 
-// ── Scene Analysis Output ──
+// Scene Analysis Output
 
 /** A single segment-tied effect batch. Applied when the user reaches this segment. */
 export interface SceneSegmentEffect {
@@ -309,7 +307,7 @@ export interface SceneReputationChange {
   action: string;
 }
 
-// ── Model Metadata ──
+// Model Metadata
 
 /** Info about available sidecar models for download. */
 export interface SidecarModelInfo {

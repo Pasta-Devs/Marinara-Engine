@@ -19,8 +19,8 @@ import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 import { chooseOption, pickerLabels } from "./select-field.js";
 
 /**
- * Kit and world share files (worldgen W9d), on screen: a world file is imported into a new game's setup
- * with its setting kit, hand edits and story (W10), the edits and story stay while they fit and are left out once the seed
+ * Kit and world share files, on screen: a world file is imported into a new game's setup
+ * with its setting kit, hand edits and story, the edits and story stay while they fit and are left out once the seed
  * changes, the world and the kit download again, a file that does not read is refused, and a game's
  * world downloads from its World tab.
  */
@@ -43,7 +43,7 @@ const world = {
 };
 const ashford = compileGameWorld({ kit, ...world }).places.find((place) => place.name === "Ashford")!;
 const edits = { editsVersion: 1 as const, places: [{ id: ashford.id, name: "Newhaven" }] };
-// Its story (worldgen W10): it names Ashford by id, so it is the world's own.
+// Its story: it names Ashford by id, so it is the world's own.
 const checkedStory = checkStoryScript(
   { kit, ...world, edits, world: compileGameWorld({ kit, ...world, edits }) },
   {
@@ -209,7 +209,7 @@ test("a world from the library comes into a new game's setup with its kit, hand 
   request,
 }, testInfo) => {
   test.setTimeout(120_000);
-  // A world kept outside any game (worldgen W9f).
+  // A world kept outside any game.
   const kept = await request.post("/api/game-worlds/import", {
     data: { text: JSON.stringify(worldFile("Library Riverlands", kit, { ...world, edits }, story)) },
   });

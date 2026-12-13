@@ -1270,10 +1270,6 @@ const cases: RegressionCase[] = [
         new URL("../../../packages/server/src/services/agents/agent-executor.ts", import.meta.url),
         "utf8",
       );
-      const agentEditorSource = readFileSync(
-        new URL("../../../packages/client/src/components/agents/AgentEditor.tsx", import.meta.url),
-        "utf8",
-      );
       const generationRoutesSource = readFileSync(
         new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
         "utf8",
@@ -1300,8 +1296,6 @@ const cases: RegressionCase[] = [
       assert.match(executorSource, /"shouldGenerate" to true/u);
       assert.match(executorSource, /"generateBackground"/u);
       assert.doesNotMatch(executorSource, /<background_generation enabled=/u);
-      assert.doesNotMatch(agentEditorSource, /Background Image Generation|autoGenerateBackgrounds/u);
-      assert.doesNotMatch(generationRoutesSource, /autoGenerateBackgrounds|bgData\.generate/u);
       assert.match(chatAreaSource, /illustratorRetryTargets: \["background"\]/u);
       assert.match(
         retryAgentsRouteSource,

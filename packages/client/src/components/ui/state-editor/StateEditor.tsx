@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // State Editor — a reusable editor for structured state.
 // Sections list, search across every section, a JSON draft per section, and a
 // review diff before saving. Each section shows as Fields (simple values as
 // inputs) or JSON; both write the same draft. It knows nothing about where the state comes from:
 // the caller passes sections and a save function (see lib/state-editor).
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, ArrowLeft, ArrowRight, Braces, ChevronRight, Lock, RotateCcw, Wand2 } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";

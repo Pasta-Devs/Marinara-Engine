@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Layout: Top Bar (polished, with hover glow)
-// ──────────────────────────────────────────────
 import {
   MessageSquareText,
   Home,
@@ -29,6 +26,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { LG_UP_QUERY } from "../../hooks/use-match-media";
 import { createPortal } from "react-dom";
 import { preloadRightPanel } from "./right-panel-panels";
 import { useTranslation } from "react-i18next";
@@ -40,6 +38,7 @@ import { YouTubePlayer } from "../chat/YouTubePlayer";
 import { LocalMusicPlayer } from "../chat/LocalMusicPlayer";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { usePullToOpenOmnibar } from "../../hooks/use-pull-to-open-omnibar";
+import { useDismiss } from "../../hooks/use-dismiss";
 import { useMariEdgeGlow } from "../../hooks/use-mari-presence";
 import type { MariEdgeGlow } from "../../lib/mari-presence-seen";
 import type { PullTarget } from "../../lib/pull-to-open";
@@ -248,7 +247,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     (target: PullTarget) => {
       if (target === "search") return handleOmnibarClick();
       // The same door as Home's "Ask Professor Mari": the omnibar, straight in Mari's pane. The open editor
-      // stays open, because she arrives with what is on screen (M9).
+      // stays open, because she arrives with what is on screen.
       requestProfessorMariOpen();
     },
     [handleOmnibarClick],
@@ -362,7 +361,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
       const headerWidth = header.getBoundingClientRect().width;
       const leftControlsWidth = leftControls.getBoundingClientRect().width;
       const rightNavWidth = rightNav.getBoundingClientRect().width;
-      const minPlayerWidth = window.matchMedia("(min-width: 1024px)").matches
+      const minPlayerWidth = window.matchMedia(LG_UP_QUERY).matches
         ? SPOTIFY_TOPBAR_MIN_WIDTH_WITH_VOLUME
         : SPOTIFY_TOPBAR_MIN_WIDTH;
 
@@ -493,7 +492,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     >
       {/* Subtle bottom border only */}
       <div className="absolute inset-x-0 bottom-0 h-px bg-[var(--marinara-topbar-border)]" />
-      {/* Mari is busy or has a result you have not seen: a thin line in her state colour (P2). */}
+      {/* Mari is busy or has a result you have not seen: a thin line in her state colour. */}
       {mariEdgeGlow ? (
         <span
           aria-hidden="true"
@@ -640,7 +639,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
       <span aria-live="polite" className="sr-only">
         {mariEdgeGlow ? localize(MARI_EDGE_GLOW_LABEL[mariEdgeGlow]) : ""}
       </span>
-      {/* Phones pull with a finger, desktop drags with the mouse from empty bar space (M18). */}
+      {/* Phones pull with a finger, desktop drags with the mouse from empty bar space. */}
       <OmnibarPullDrop visuals={pull.visuals} edgeGlow={mariEdgeGlow} />
     </>
   );
@@ -691,11 +690,6 @@ function TopbarMoreMenu({
   const menuId = useId();
   const label = t("navigation.topbar.more");
 
-  const close = useCallback((restoreFocus: boolean) => {
-    setOpen(false);
-    if (restoreFocus) requestAnimationFrame(() => triggerRef.current?.focus());
-  }, []);
-
   const openMenu = (focus: "first" | "last" | null) => {
     setMenuTop(Math.round(headerRef.current?.getBoundingClientRect().bottom ?? 48));
     initialFocusRef.current = focus;
@@ -714,20 +708,23 @@ function TopbarMoreMenu({
     const activeRow = rows.find((row) => row.dataset.active === "true");
     (target === "last" ? rows.at(-1) : target === "first" ? rows[0] : (activeRow ?? rows[0]))?.focus();
 
-    const closeOnOutsidePress = (event: PointerEvent) => {
-      const node = event.target;
-      if (!(node instanceof Node)) return;
-      if (triggerRef.current?.contains(node) || menuRef.current?.contains(node)) return;
-      setOpen(false);
-    };
     const closeOnViewportChange = () => setOpen(false);
-    document.addEventListener("pointerdown", closeOnOutsidePress);
     window.addEventListener("orientationchange", closeOnViewportChange);
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutsidePress);
-      window.removeEventListener("orientationchange", closeOnViewportChange);
-    };
+    return () => window.removeEventListener("orientationchange", closeOnViewportChange);
   }, [open]);
+  // Escape and a press outside close it; focus that was in the menu goes back to More. More toggles the menu itself.
+  useDismiss(
+    menuRef,
+    open,
+    () => {
+      const active = menuRef.current?.ownerDocument.activeElement;
+      setOpen(false);
+      if (!active || active === active.ownerDocument.body || menuRef.current?.contains(active)) {
+        triggerRef.current?.focus();
+      }
+    },
+    { openerRef: triggerRef, openerInside: true, back: false },
+  );
 
   const handleTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
@@ -756,23 +753,17 @@ function TopbarMoreMenu({
         event.preventDefault();
         focusAt(rows.length - 1);
         break;
-      case "Escape":
-        if (event.nativeEvent.isComposing) return;
-        event.preventDefault();
-        event.stopPropagation();
-        close(true);
-        break;
       case "Tab":
         // Let native traversal continue from the trigger after the portal closes.
         triggerRef.current?.focus();
-        close(false);
+        setOpen(false);
         break;
     }
   };
 
   const select = (item: TopbarOverflowItem) => {
     if (!item.key.startsWith("extension:")) triggerRef.current?.focus({ preventScroll: true });
-    close(false);
+    setOpen(false);
     item.onSelect();
     requestAnimationFrame(() => {
       if (document.activeElement === document.body) triggerRef.current?.focus({ preventScroll: true });
@@ -836,7 +827,7 @@ function TopbarMoreMenu({
         ref={triggerRef}
         type="button"
         data-topbar-more=""
-        onClick={() => (open ? close(false) : openMenu(null))}
+        onClick={() => (open ? setOpen(false) : openMenu(null))}
         onKeyDown={handleTriggerKeyDown}
         aria-haspopup="menu"
         aria-expanded={open}

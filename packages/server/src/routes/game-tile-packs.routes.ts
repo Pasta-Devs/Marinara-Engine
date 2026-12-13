@@ -1,5 +1,4 @@
-// ──────────────────────────────────────────────
-// Routes: tile packs (worldgen W9a)
+// Routes: tile packs
 //
 // The Engine's own packs, one per setting family (read only, shipped in src/assets/overworld-tiles),
 // and the packs made in Pixelforge or imported from a file, filed under `local/<id>` so none can take a
@@ -55,12 +54,12 @@ const IMPORT_BODY_LIMIT = TILE_PACK_IMAGE_FILE_MAX_BYTES * 6 + 16_384;
  *  it short could file two packs as one). */
 /** Where a saved pack is filed: under `local/` by its own name, whatever namespace it came with
  *  (`board/forest` edited in the maker is filed as `local/forest`), as a pack's id has one at most. */
-const localId = (id: string) => {
+export const localId = (id: string) => {
   const filed = `${LOCAL}${id.slice(id.indexOf("/") + 1)}`;
   return filed.length <= 80 ? filed : null;
 };
 /** The pack a removal names: an id without a namespace is a library one, as it was filed. */
-const removalId = (id: string) => (id.includes("/") ? id : `${LOCAL}${id}`);
+export const removalId = (id: string) => (id.includes("/") ? id : `${LOCAL}${id}`);
 const familySchema = z.string().trim().min(1).max(40);
 
 /** A stored row read back as a pack, under the id it is filed by. */
@@ -108,7 +107,7 @@ export async function gameTilePacksRoutes(app: FastifyInstance) {
     }
   };
 
-  // ── GET /api/game-tile-packs ── the stored packs, the families with built-in packs, and the choices.
+  // GET /api/game-tile-packs — the stored packs, the families with built-in packs, and the choices.
   app.get("/", { config: { rateLimit: GAME_TILE_PACKS_RATE_LIMIT } }, async () => ({
     packs: (await store.latest()).map((row) => ({
       id: row.packId,
@@ -161,7 +160,7 @@ export async function gameTilePacksRoutes(app: FastifyInstance) {
     },
   );
 
-  // ── GET /api/game-tile-packs/pack?id= ── a stored pack's latest version.
+  // GET /api/game-tile-packs/pack?id= — a stored pack's latest version.
   app.get("/pack", { config: { rateLimit: GAME_TILE_PACKS_RATE_LIMIT } }, async (req, reply) => {
     const { id } = z.object({ id: z.string().min(1).max(80) }).parse(req.query);
     const row = await store.latestOf(id);
@@ -170,7 +169,7 @@ export async function gameTilePacksRoutes(app: FastifyInstance) {
     return { pack };
   });
 
-  // ── POST /api/game-tile-packs ── a pack saved from the maker.
+  // POST /api/game-tile-packs — a pack saved from the maker.
   app.post(
     "/",
     { bodyLimit: SAVE_BODY_LIMIT, config: { rateLimit: GAME_TILE_PACKS_RATE_LIMIT } },
@@ -192,7 +191,7 @@ export async function gameTilePacksRoutes(app: FastifyInstance) {
     },
   );
 
-  // ── POST /api/game-tile-packs/import ── a share file.
+  // POST /api/game-tile-packs/import — a share file.
   app.post(
     "/import",
     { bodyLimit: IMPORT_BODY_LIMIT, config: { rateLimit: GAME_TILE_PACKS_RATE_LIMIT } },
@@ -205,7 +204,7 @@ export async function gameTilePacksRoutes(app: FastifyInstance) {
     },
   );
 
-  // ── DELETE /api/game-tile-packs?id= ── every version, and any family it was chosen for goes back to
+  // DELETE /api/game-tile-packs?id= — every version, and any family it was chosen for goes back to
   // the built-in pack.
   app.delete("/", { config: { rateLimit: GAME_TILE_PACKS_RATE_LIMIT } }, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Tile pack removal" })) return;
@@ -219,7 +218,7 @@ export async function gameTilePacksRoutes(app: FastifyInstance) {
     return { removed };
   });
 
-  // ── PUT /api/game-tile-packs/selection ── the pack a family is drawn with; none for the built-in one.
+  // PUT /api/game-tile-packs/selection — the pack a family is drawn with; none for the built-in one.
   app.put("/selection", { config: { rateLimit: GAME_TILE_PACKS_RATE_LIMIT } }, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Tile pack selection" })) return;
     const { family, packId } = z

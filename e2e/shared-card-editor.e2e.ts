@@ -6,7 +6,10 @@ import { seedUIState } from "./ui-state-fixture.js";
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 
 for (const kind of ["characters", "personas"] as const) {
-  test(kind + " editor keeps typing during save and reopens the saved draft", async ({ page, request }, testInfo) => {
+  test(`${kind} editor keeps typing during save and reopens the saved draft @desktop-only`, async ({
+    page,
+    request,
+  }, testInfo) => {
     const character = kind === "characters";
     // The mobile projects share one server, so each project gets its own card.
     const name = (character ? "River Vale " : "June Vale ") + testInfo.project.name;
@@ -123,7 +126,10 @@ for (const kind of ["characters", "personas"] as const) {
 }
 
 for (const kind of ["characters", "personas"] as const) {
-  test(kind + " editor keeps typed text when the card changes elsewhere", async ({ page, request }, testInfo) => {
+  test(`${kind} editor keeps typed text when the card changes elsewhere @desktop-only`, async ({
+    page,
+    request,
+  }, testInfo) => {
     const character = kind === "characters";
     const name = (character ? "Tide Clerk " : "Tide Pilot ") + testInfo.project.name;
     const url = character ? "/api/characters" : "/api/characters/personas";

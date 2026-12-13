@@ -107,7 +107,8 @@ export function CardFieldAlternatives(props: Props) {
           ])
         }
       >
-        <Plus size="0.875rem" aria-hidden />
+        {/* The Plus glyph has blank space on each side; the negative margin keeps the icon and label centred. */}
+        <Plus size="0.875rem" className="-ms-0.5" aria-hidden />
         {t("ui.cardFields.alternativeAdd")}
       </button>
     </div>

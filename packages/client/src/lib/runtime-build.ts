@@ -26,7 +26,7 @@ const RUNNING_BUILD_TIMEOUT_MS = 10_000;
 /**
  * Whether the server still serves the build this page runs. A new service worker waiting after a
  * server restart says nothing about the page itself: a page loaded after the new build was already
- * serving is that build, and asking it to refresh would be a false alarm (playtest 2026-10-23).
+ * serving is that build, and asking it to refresh would be a false alarm.
  * Unknown (no answer, an untrusted caller's bare health) reads as not served, so the prompt shows.
  */
 export async function runningBuildIsServed(

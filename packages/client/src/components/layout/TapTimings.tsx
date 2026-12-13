@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Tap timings (Settings > Advanced > Troubleshooting)
 //
 // A small box over the app that shows, for each tap or click, how long it took

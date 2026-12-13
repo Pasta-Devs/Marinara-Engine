@@ -22,8 +22,6 @@
  * machine is not offered: the preflight turns that into a refusal before anything
  * downloads.
  */
-import AdmZip from "adm-zip";
-import { execFile } from "node:child_process";
 import {
   chmodSync,
   existsSync,
@@ -39,19 +37,19 @@ import {
 import { rm } from "node:fs/promises";
 import { delimiter, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 import { createGunzip } from "node:zlib";
 import { createReadStream, createWriteStream } from "node:fs";
 import { pipeline } from "node:stream/promises";
 import type { DecisionRuntimeKind, SidecarDownloadProgress } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
+import { extractArchive } from "../../platform/archive.js";
 import { getDataDir } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { assertInsideDir } from "../../utils/security.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
 import { sidecarRuntimeService } from "./sidecar-runtime.service.js";
 
-const execFileAsync = promisify(execFile);
-const SERVERS_DIR = join(getDataDir(), "sidecar-runtime", "decision-servers");
+const SERVERS_DIR = dataPath(getDataDir(), "sidecarRuntime", "decision-servers");
 const STAMP_NAME = ".marinara-runtime.json";
 
 export interface DecisionServerAsset {
@@ -85,8 +83,7 @@ const llamaAsset = (variant: string, file: string, size: number, sha256: string,
 });
 
 /**
- * The pinned server builds, by runtime. Sizes and digests were read from the release
- * files themselves on 2026-11-18.
+ * The pinned server builds, by runtime. Sizes and digests were read from the release files themselves.
  */
 export const DECISION_SERVER_RUNTIMES: Record<"llama_systemone" | "valen_gguf" | "winnow_cuda", DecisionServerRuntime> =
   {
@@ -239,7 +236,7 @@ export interface DecisionServerInstall {
 /**
  * FFmpeg for Valen's full release, by platform. The `ffmpeg-static` project's release
  * `b6.1.1` (FFmpeg 6.1.1); each file is gzip-compressed, and its size and sha256 were
- * read from the release files themselves on 2026-11-18.
+ * read from the release files themselves.
  */
 const FFMPEG_TAG = "b6.1.1";
 const FFMPEG_BUILDS: Record<string, Record<"ffmpeg" | "ffprobe", { size: number; sha256: string }>> = {
@@ -389,18 +386,6 @@ function findFileRecursive(dir: string, name: string, depth = 0): string | null 
   return null;
 }
 
-async function extract(archive: string, target: string): Promise<void> {
-  if (archive.endsWith(".zip")) {
-    const zip = new AdmZip(archive);
-    for (const entry of zip.getEntries()) assertInsideDir(target, join(target, entry.entryName));
-    zip.extractAllTo(target, true);
-    return;
-  }
-  const { stdout } = await execFileAsync("tar", ["-tzf", archive], { timeout: 120_000, maxBuffer: 16 * 1024 * 1024 });
-  for (const entry of stdout.split(/\r?\n/u).filter(Boolean)) assertInsideDir(target, join(target, entry));
-  await execFileAsync("tar", ["-xzf", archive, "-C", target], { timeout: 300_000 });
-}
-
 class DecisionServerRuntimeService {
   private installing = new Map<string, Promise<DecisionServerInstall>>();
   private abort: AbortController | null = null;
@@ -477,7 +462,7 @@ class DecisionServerRuntimeService {
         },
         { retries: 2, baseDelayMs: 500, shouldRetry: (error) => !isAbortError(error) },
       );
-      await extract(archive, scratch);
+      await extractArchive(archive, scratch, { timeoutMs: 300_000, maxListingBytes: 16 * 1024 * 1024 });
       const executable = findFileRecursive(scratch, asset.executable);
       if (!executable) throw new Error(`${asset.name} did not contain ${asset.executable}.`);
       if (process.platform !== "win32") chmodSync(executable, 0o755);

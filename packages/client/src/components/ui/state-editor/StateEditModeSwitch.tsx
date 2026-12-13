@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // The "Edit as" Fields / JSON switch, shared by the State Editor and the
 // persona's Status Bars (#10514).
-// ──────────────────────────────────────────────
 import { Braces, ListTree } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../../lib/utils";

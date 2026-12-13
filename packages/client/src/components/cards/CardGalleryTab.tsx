@@ -1,11 +1,10 @@
-// ──────────────────────────────────────────────
 // Card gallery: a card's own pictures, videos and video-call clips.
 // One component for both libraries; the hooks pick the library's routes and caches.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type SyntheticEvent } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   AlertTriangle,
   Camera,
@@ -319,7 +318,7 @@ export function CardGalleryTab({
         await remove.mutateAsync(image.id);
         if (lightbox) setLightbox(null);
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : localizeUi(copy.deleteImageFailed));
+        toastError(error, localizeUi(copy.deleteImageFailed));
       }
     },
     [setLightbox, lightbox, remove, localizeUi, copy],
@@ -335,7 +334,7 @@ export function CardGalleryTab({
         await setAvatar.mutateAsync(image.id);
         toast.success(localizeUi(copy.avatarUpdated));
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : localizeUi(copy.avatarFailed));
+        toastError(error, localizeUi(copy.avatarFailed));
       }
     },
     [avatarControl, setAvatar, localizeUi, copy],
@@ -790,11 +789,7 @@ function CardVideosGallery({ library, cardId, cardName }: { library: CardLibrary
             : localizeUi("ui.characters.charactervideosgallery.videosUploaded"),
         );
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.characters.charactervideosgallery.couldNotUploadVideo"),
-        );
+        toastError(error, localizeUi("ui.characters.charactervideosgallery.couldNotUploadVideo"));
       }
     },
     [uploadVideo, localizeUi],
@@ -819,11 +814,7 @@ function CardVideosGallery({ library, cardId, cardName }: { library: CardLibrary
         await deleteClip.mutateAsync(clip.id);
         toast.success(localizeUi("ui.characters.charactervideosgallery.videoDeleted"));
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.characters.charactervideosgallery.couldNotDeleteVideo"),
-        );
+        toastError(error, localizeUi("ui.characters.charactervideosgallery.couldNotDeleteVideo"));
       } finally {
         setDeletingClipId(null);
       }
@@ -971,11 +962,7 @@ export function CardCallClipsGallery({
         );
         setGenerationDialogOpen(false);
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.characters.charactercallclipsgallery.couldNotStartCallClipGeneration"),
-        );
+        toastError(error, localizeUi("ui.characters.charactercallclipsgallery.couldNotStartCallClipGeneration"));
       } finally {
         setGeneratingClipId(null);
       }
@@ -1005,11 +992,7 @@ export function CardCallClipsGallery({
             : localizeUi("ui.characters.charactercallclipsgallery.clipUploaded"),
         );
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.characters.charactercallclipsgallery.couldNotUploadClip"),
-        );
+        toastError(error, localizeUi("ui.characters.charactercallclipsgallery.couldNotUploadClip"));
       } finally {
         pendingClipUploadRef.current = null;
         setUploadingClipId(null);
@@ -1056,11 +1039,7 @@ export function CardCallClipsGallery({
             : localizeUi("ui.characters.charactercallclipsgallery.clipDeleted"),
         );
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.characters.charactercallclipsgallery.couldNotDeleteClip"),
-        );
+        toastError(error, localizeUi("ui.characters.charactercallclipsgallery.couldNotDeleteClip"));
       } finally {
         setDeletingClipId(null);
       }
@@ -1078,11 +1057,7 @@ export function CardCallClipsGallery({
         toast.success(localizeUi("ui.characters.charactercallclipsgallery.clipTrimSaved"));
         setTrimClip(null);
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.characters.charactercallclipsgallery.couldNotSaveClipTrim"),
-        );
+        toastError(error, localizeUi("ui.characters.charactercallclipsgallery.couldNotSaveClipTrim"));
       }
     },
     [updateClipTrim, localizeUi],

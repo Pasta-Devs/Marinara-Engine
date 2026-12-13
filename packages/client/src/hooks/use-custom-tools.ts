@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hooks: Custom Tools (React Query)
-// ──────────────────────────────────────────────
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
 import { api } from "../lib/api-client";

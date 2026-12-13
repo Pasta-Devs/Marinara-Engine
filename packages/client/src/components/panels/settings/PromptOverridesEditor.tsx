@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Settings: registered prompt overrides editor
-// ──────────────────────────────────────────────
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Check, ChevronDown, Code2, FileText, RotateCcw, Save, Sparkles } from "lucide-react";
 import { toast } from "sonner";

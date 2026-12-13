@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar audio: voice loudness from text-to-speech playback (lane: TTS)
-// ──────────────────────────────────────────────
 // While text-to-speech reads a character's line, publish an AvatarAudioLevelSource for that character, and null
 // when the voice pauses, stops, moves to another speaker or the chat changes. The character is the one the TTS
 // voice lookup resolved for the line (TTSSpeakRequest.characterId). Lines read by the narrator or by a speaker

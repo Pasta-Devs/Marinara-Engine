@@ -22,7 +22,6 @@ import {
   rulesetCombatant,
   rulesetCombatOptions,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
   type RulesetCombatantInput,
   type RulesetCombatChoice,
@@ -38,7 +37,6 @@ process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 249);
   const fiveEText = readFileSync(
     fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
     "utf8",

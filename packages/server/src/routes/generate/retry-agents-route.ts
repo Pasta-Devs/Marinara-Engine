@@ -5,7 +5,6 @@ import { resolveImagePromptWriterInstructions } from "../../services/generation/
 import { configuredPersonaPools } from "../../services/agents/persona-stat-bars.js";
 import type { FastifyInstance } from "fastify";
 import type { ConversationPresenceSkips } from "./conversation-presence-runtime.js";
-import { randomUUID } from "crypto";
 import { logger, logDebugOverride } from "../../lib/logger.js";
 import {
   activeWardrobeReferenceImages,
@@ -56,6 +55,7 @@ import {
 } from "../../services/generation/agent-generation-parameters.js";
 import { listCharacterSprites } from "../../services/game/sprite.service.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import {
   AGENT_PHASE_MAX_CONCURRENT_GROUPS,
   getAgentBatchLane,
@@ -86,9 +86,7 @@ import type { BaseLLMProvider } from "../../services/llm/base-provider.js";
 import { getLocalSidecarProvider, LOCAL_SIDECAR_MODEL } from "../../services/llm/local-sidecar.js";
 import { createLLMProvider } from "../../services/llm/provider-registry.js";
 import { withConnectionFallbackProvider } from "../../services/llm/connection-fallback-provider.js";
-import { sidecarModelService } from "../../services/sidecar/sidecar-model.service.js";
-import { sidecarProcessService } from "../../services/sidecar/sidecar-process.service.js";
-import { utilitySidecarService } from "../../services/utility-sidecar/utility-sidecar.service.js";
+import { localModels } from "../../services/sidecar/local-models.js";
 import { buildUtilitySidecarEntry } from "../../services/utility-sidecar/utility-sidecar.provider.js";
 import {
   DECISION_PROMPT_QUESTION_LIMIT_SETTINGS_KEY,
@@ -109,6 +107,7 @@ import {
 } from "../../services/prompt/index.js";
 import { cardPromptText } from "../../services/prompt/card-text.js";
 import { getAssetManifest } from "../../services/game/asset-manifest.service.js";
+import { readBackgroundMeta } from "../../services/background-library-meta.js";
 import { createAgentsStorage } from "../../services/storage/agents.storage.js";
 import { loadPriorBeholderState } from "../../services/agents/beholder-state.js";
 import { getCustomAgentImportPolicy } from "../../services/agents/custom-agent-import-policy.service.js";
@@ -161,7 +160,10 @@ import {
   omitCharacterTrackerFieldsFromAgentContext,
   resolveLivePromptPools,
 } from "../../services/agents/agent-tracker-context.js";
-import { buildDirectorSecretPlotAgent } from "../../services/generation/director-secret-plot-runtime.js";
+import {
+  buildDirectorSecretPlotAgent,
+  buildSecretPlotStateFromMemory,
+} from "../../services/generation/director-secret-plot-runtime.js";
 import {
   appendTrackerLorebookBatchContextKey,
   applyTrackerLorebookContextPolicy,
@@ -372,6 +374,10 @@ import {
 } from "../../services/generation/illustrator-background-generation.js";
 import {
   runManualIllustratorRequest,
+  withManualIllustratorCast,
+  readManualIllustratorPickedCast,
+  resolveManualIllustratorCastNames,
+  withManualIllustratorCastRequest,
   writeManualIllustratorPromptPlan,
 } from "../../services/generation/illustrator-manual-prompt-generation.js";
 import {
@@ -415,6 +421,7 @@ import {
 } from "../../services/generation/spotify-agent-runtime.js";
 import { readPersonaFields } from "@marinara-engine/shared";
 import { pickFromRandomPool } from "../../services/connections/random-pool.js";
+import { parseJsonRecord, trimmedStringOrNull } from "../../utils/large-json.js";
 
 /** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
@@ -657,44 +664,6 @@ function parseJsonIfString<T>(value: T | string): T {
   return (typeof value === "string" ? JSON.parse(value) : value) as T;
 }
 
-function parseSettingsRecord(value: unknown): Record<string, unknown> {
-  if (!value) return {};
-  if (typeof value === "string") {
-    try {
-      const parsed = JSON.parse(value);
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
-function normalizeSecretPlotArc(raw: unknown): Record<string, unknown> | null {
-  if (raw == null) return null;
-  if (typeof raw === "string") {
-    const description = raw.trim();
-    return description ? { description, completed: false } : null;
-  }
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const arc = raw as Record<string, unknown>;
-  const description = typeof arc.description === "string" ? arc.description.trim() : "";
-  const protagonistArc = typeof arc.protagonistArc === "string" ? arc.protagonistArc.trim() : "";
-  const characterArc = typeof arc.characterArc === "string" ? arc.characterArc.trim() : "";
-  const normalized: Record<string, unknown> = {
-    ...(description ? { description } : {}),
-    ...(protagonistArc ? { protagonistArc } : {}),
-    ...(characterArc ? { characterArc } : {}),
-    completed: arc.completed === true,
-  };
-  return Object.keys(normalized).length > 1 || normalized.completed === true ? normalized : null;
-}
-
-function buildSecretPlotStateFromMemory(memory: Record<string, unknown>): Record<string, unknown> {
-  const arc = normalizeSecretPlotArc(memory.overarchingArc);
-  return arc ? { overarchingArc: arc } : {};
-}
-
 function normalizeWrapFormat(value: unknown): WrapFormat {
   return value === "markdown" || value === "none" || value === "xml" ? value : "xml";
 }
@@ -748,7 +717,7 @@ async function resolveRetryAgentWrapFormat(args: {
 
 function getGameImageStylePrompt(chat: any, chatMeta: Record<string, unknown>): string {
   if (((chat as any).mode ?? "conversation") !== "game") return "";
-  const setupConfig = parseSettingsRecord(chatMeta.gameSetupConfig);
+  const setupConfig = parseJsonRecord(chatMeta.gameSetupConfig);
   return resolveGameSetupArtStylePrompt(setupConfig);
 }
 
@@ -780,6 +749,8 @@ async function executeManualIllustratorPromptRequest(args: {
   debugMode: boolean;
   /** Scene guidance typed after /illustrate template=…, depicted by the selected Prompt Mode's writer. */
   request?: string;
+  /** The people /illustrate characters="…" picked: the picture's cast, as for [illustrate: characters="…"]. */
+  characterNames?: string[];
   writerReferences: RetryWriterReferences;
 }): Promise<AgentResult> {
   const startedAt = Date.now();
@@ -825,7 +796,15 @@ async function executeManualIllustratorPromptRequest(args: {
       signal: args.agentContext.signal,
       debugLog: (message, ...values) => logDebugOverride(args.debugMode || isDebugAgentsEnabled(), message, ...values),
       // The writer already followed the style profile, so the image step doesn't append its text again.
-      data: { _styleProfileInstructionApplied: true },
+      data: {
+        _styleProfileInstructionApplied: true,
+        ...(args.characterNames?.length
+          ? {
+              characters: resolveManualIllustratorCastNames(args.agentContext, args.characterNames),
+              pickedCharacters: args.characterNames,
+            }
+          : {}),
+      },
     });
   } catch (error) {
     return {
@@ -1872,26 +1851,18 @@ async function buildRetryAgentContext(args: {
     )
   ) {
     try {
-      const { readdirSync, readFileSync, existsSync } = await import("fs");
-      const { join, extname } = await import("path");
+      const { readdirSync, existsSync } = await import("node:fs");
+      const { extname } = await import("node:path");
       const availableBackgrounds: Array<{
         filename: string;
         tags: string[];
         source?: "user" | "game_asset";
       }> = [];
-      const bgDir = join(DATA_DIR, "backgrounds");
+      const bgDir = dataPath(DATA_DIR, "backgrounds");
       if (existsSync(bgDir)) {
         const exts = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
         const files = readdirSync(bgDir).filter((f: string) => exts.has(extname(f).toLowerCase()));
-        let meta: Record<string, { tags: string[] }> = {};
-        const metaPath = join(bgDir, "meta.json");
-        if (existsSync(metaPath)) {
-          try {
-            meta = JSON.parse(readFileSync(metaPath, "utf-8"));
-          } catch {
-            /* */
-          }
-        }
+        const meta = readBackgroundMeta(bgDir);
         availableBackgrounds.push(
           ...files.map((f: string) => ({
             filename: f,
@@ -2093,10 +2064,6 @@ async function persistRetryMacroVariables(
   signal.throwIfAborted();
 }
 
-function readTrimmedRetryString(value: unknown): string | null {
-  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
-}
-
 function resolveRetryAgentConnectionRequest(args: {
   agentType: string;
   configuredConnectionId: string | null | undefined;
@@ -2112,8 +2079,8 @@ function resolveRetryAgentConnectionRequest(args: {
     });
   }
 
-  const promptConnectionId = readTrimmedRetryString(args.chatMeta.illustratorPromptConnectionId);
-  const configuredConnectionId = readTrimmedRetryString(args.configuredConnectionId);
+  const promptConnectionId = trimmedStringOrNull(args.chatMeta.illustratorPromptConnectionId);
+  const configuredConnectionId = trimmedStringOrNull(args.configuredConnectionId);
   const requestedConnectionId = promptConnectionId ?? configuredConnectionId;
 
   return resolveAgentConnectionId({
@@ -2199,7 +2166,7 @@ export async function resolveRetryAgents(args: {
       !isRetiredBuiltInAgentId(agent.id),
   );
 
-  const setupConfig = parseSettingsRecord(chatMeta.gameSetupConfig);
+  const setupConfig = parseJsonRecord(chatMeta.gameSetupConfig);
   const gameSceneConnectionId =
     typeof chatMeta.gameSceneConnectionId === "string" ? chatMeta.gameSceneConnectionId.trim() : "";
   const setupSceneConnectionId =
@@ -2344,11 +2311,11 @@ export async function resolveRetryAgents(args: {
   const utilitySidecarAgents: string[] = [];
   // Explicit per-agent sidecar selection is valid independently of the global
   // tracker default; the provider starts the configured model on demand.
-  const localSidecarAvailableForTrackers = sidecarModelService.getConfiguredModelRef() !== null;
+  const localSidecarAvailableForTrackers = localModels.chat.getConfiguredModelRef() !== null;
   // Mirrors resolveAgentPipelineAgents: retries must honor the same agents
   // default as first runs, or a retried agent silently changes backend (#5539).
   const defaultAgentConnectionId = resolveAgentsDefaultConnectionId({
-    useLocalSidecarAsAgentsDefault: sidecarModelService.getConfig().useAsAgentsDefault,
+    useLocalSidecarAsAgentsDefault: localModels.chat.getConfig().useAsAgentsDefault,
     localSidecarAvailable: localSidecarAvailableForTrackers,
     rowDefaultConnectionId: (defaultAgentConn?.id as string | undefined) ?? null,
   });
@@ -2390,11 +2357,11 @@ export async function resolveRetryAgents(args: {
           provider: wrapRetryAgentProvider(primaryProvider, connectionId),
           model: LOCAL_SIDECAR_MODEL,
           customParameters: {},
-          temperature: sidecarModelService.getConfig().temperature,
+          temperature: localModels.chat.getConfig().temperature,
           enabledParameters: { temperature: true },
           suppressModelParameters: false,
           maxOutputTokens: null,
-          maxParallelJobs: sidecarProcessService.getEffectiveParallelJobs(),
+          maxParallelJobs: localModels.chatServer.getEffectiveParallelJobs(),
           enableCaching: false,
           anthropicExtendedCacheTtl: false,
           cachingAtDepth: 5,
@@ -2463,7 +2430,7 @@ export async function resolveRetryAgents(args: {
 
     // The utility slot outranks this skip: if it serves this agent it can answer even
     // though the main sidecar — the connection the agent asked for — is unavailable.
-    if (effectiveConnectionId === "skip-local-sidecar" && !utilitySidecarService.servesAgent(cfg.type as string)) {
+    if (effectiveConnectionId === "skip-local-sidecar" && !localModels.utility.servesAgent(cfg.type as string)) {
       skippedLocalSidecarAgents.push(cfg.name ?? cfg.type);
       logger.warn(
         "[retry-agents] Skipping agent %s because Local Model was requested but the sidecar is unavailable",
@@ -2491,7 +2458,7 @@ export async function resolveRetryAgents(args: {
     if (
       defaultAgentConn &&
       effectiveConnectionId === defaultAgentConn.id &&
-      !utilitySidecarService.servesAgent(cfg.type as string)
+      !localModels.utility.servesAgent(cfg.type as string)
     ) {
       defaultAgentConnectionAgents.push(cfg.name ?? cfg.type);
     }
@@ -2556,7 +2523,7 @@ export async function resolveRetryAgents(args: {
       localSidecarAvailable: localSidecarAvailableForTrackers,
     });
 
-    if (builtInConnectionId === "skip-local-sidecar" && !utilitySidecarService.servesAgent(builtIn.id)) {
+    if (builtInConnectionId === "skip-local-sidecar" && !localModels.utility.servesAgent(builtIn.id)) {
       skippedLocalSidecarAgents.push(builtIn.name);
       logger.warn(
         "[retry-agents] Skipping built-in agent %s because Local Model was requested but the sidecar is unavailable",
@@ -2581,11 +2548,7 @@ export async function resolveRetryAgents(args: {
       );
       continue;
     }
-    if (
-      defaultAgentConn &&
-      builtInConnectionId === defaultAgentConn.id &&
-      !utilitySidecarService.servesAgent(builtIn.id)
-    )
+    if (defaultAgentConn && builtInConnectionId === defaultAgentConn.id && !localModels.utility.servesAgent(builtIn.id))
       defaultAgentConnectionAgents.push(builtIn.name);
 
     const settings = resolveEffectiveAgentSettings({
@@ -3010,7 +2973,7 @@ async function resolveRetryImagePromptContext(args: {
 }
 
 /** What a retried text rewrite does to `currentText`. The rewrite chain and the apply step must agree.
- *  `engineScenes` is set for a game reply: the scenes it shows as written (worldgen W10). */
+ *  `engineScenes` is set for a game reply: the scenes it shows as written. */
 function readRetryTextRewrite(
   result: AgentResult,
   currentText: string | null | undefined,
@@ -3027,7 +2990,7 @@ function readRetryTextRewrite(
     editNeededValue === false ? false : strictEditNeeded ? explicitlyRequestsTextRewrite(editNeededValue) : true;
   const droppedProtectedMarkup =
     (strictEditNeeded && textRewriteDropsProtectedMarkup(currentText, editedText)) ||
-    // A game reply keeps what the Engine wrote into it (worldgen W10), as a rewrite after a turn does.
+    // A game reply keeps what the Engine wrote into it, as a rewrite after a turn does.
     (engineScenes !== null && textRewriteChangesEngineText(currentText, editedText, engineScenes));
   const changedMessage =
     rewriteAllowed && !droppedProtectedMarkup && editedText.trim().length > 0 && editedText !== currentText;
@@ -3840,7 +3803,7 @@ async function applyRetryResultEffects(args: {
     signal,
     onStatus: onLorebookEffectStatus,
   };
-  // A game reply's scenes shown as written (worldgen W10), which no rewrite may change.
+  // A game reply's scenes shown as written, which no rewrite may change.
   const engineScenes =
     chat?.mode === "game"
       ? storyScenesOf(retryMessageId ? (await chats.getMessage(retryMessageId))?.extra : null)
@@ -3985,7 +3948,7 @@ async function applyRetryResultEffects(args: {
       signal,
     });
 
-    // ── ILLUSTRATOR: generate image from agent prompt ──
+    // ILLUSTRATOR: generate image from agent prompt
     if (
       shouldRetryIllustratorTarget(illustratorRetryTargets, "illustration") &&
       result.success &&
@@ -4024,6 +3987,8 @@ async function applyRetryResultEffects(args: {
         ).trim();
         const style = ((illData.style as string) ?? "").trim();
         const illCharacters = Array.isArray(illData.characters) ? (illData.characters as string[]) : [];
+        // A cast picked in /illustrate: the image step resolves those people as picked and infers no one from the text.
+        const pickedCast = readManualIllustratorPickedCast(illData);
 
         if (shouldGenerate && imagePrompt) {
           const rawImagePositivePrompt = imagePromptAgent?.resolved.settings?.imagePositivePrompt;
@@ -4114,9 +4079,15 @@ async function applyRetryResultEffects(args: {
                 messageId: retryMessageId,
                 request: [imagePrompt, writtenMotion].filter(Boolean).join("\n"),
                 withoutPicture: true,
+                castNames: pickedCast ?? undefined,
               });
               assertRetryActive();
-              const cast = await clipTools.resolveClipCast(illCharacters, prompt, clipOnlyFrame !== "none");
+              const cast = await clipTools.resolveClipCast(
+                pickedCast ?? illCharacters,
+                prompt,
+                clipOnlyFrame !== "none",
+                !!pickedCast,
+              );
               const video = await generateRoleplayClip(app.db, {
                 chatId,
                 chatMeta: chatMeta,
@@ -4185,7 +4156,7 @@ async function applyRetryResultEffects(args: {
             assertRetryActive();
 
             const chatMeta = typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : (chat.metadata ?? {});
-            const setupConfig = parseSettingsRecord(chatMeta.gameSetupConfig);
+            const setupConfig = parseJsonRecord(chatMeta.gameSetupConfig);
             const styleProfileId = resolveCustomAgentStyleProfileId({
               usesChatIllustratorSettings,
               agentSettings: imagePromptAgent?.resolved.settings,
@@ -4274,7 +4245,7 @@ async function applyRetryResultEffects(args: {
               personaGallery: createPersonaGalleryStorage(app.db),
               // The same cast its clips use: the chat's characters, a character used as the user, and the persona.
               ...clipCast,
-              requestedNames: illCharacters.filter((name): name is string => typeof name === "string"),
+              requestedNames: pickedCast ?? illCharacters.filter((name): name is string => typeof name === "string"),
               // A typed prompt pictures only who it names.
               promptText: subjectOnly
                 ? imagePrompt
@@ -4289,6 +4260,7 @@ async function applyRetryResultEffects(args: {
               fallbackToChatCharacters: false,
               includeReferenceImages: useAvatarRefs,
               includePersonaWhenMentionedInPrompt: subjectOnly,
+              ...(pickedCast ? { inferCharactersFromPrompt: false } : {}),
               includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
               // A reference budget picks among all of them (#10227); without one the location keeps a slot.
               maxReferences: spatialLocationReferenceImage && referenceRoom === null ? 5 : 6,
@@ -4712,6 +4684,7 @@ async function applyRetryResultEffects(args: {
                             request: "",
                             withoutPicture: false,
                             referenceImagePrompt: imagePrompt,
+                            castNames: pickedCast ?? undefined,
                           })),
                         // Filed under the people the picture shows (and the persona), as the picture is.
                         characterIds: referenceResolution.personaId
@@ -4729,12 +4702,20 @@ async function applyRetryResultEffects(args: {
                           messageId: retryMessageId,
                           request: [imagePrompt, writtenMotion].filter(Boolean).join("\n"),
                           withoutPicture: true,
+                          castNames: pickedCast ?? undefined,
                         }),
                         firstFrame: videoFirstFrame,
                         avatar:
                           videoFirstFrame === "none"
                             ? null
-                            : (await clipTools.resolveClipCast(illCharacters, imagePrompt, true)).avatar,
+                            : (
+                                await clipTools.resolveClipCast(
+                                  pickedCast ?? illCharacters,
+                                  imagePrompt,
+                                  true,
+                                  !!pickedCast,
+                                )
+                              ).avatar,
                         characterIds: referenceResolution.personaId
                           ? [...referenceResolution.characterIds, referenceResolution.personaId]
                           : referenceResolution.characterIds,
@@ -5061,6 +5042,27 @@ export async function runRetrySetupPhase<T>(signal: AbortSignal, operation: () =
   return result;
 }
 
+/** The most people one manual illustration can name, and the longest name. */
+const ILLUSTRATOR_CHARACTER_NAMES_MAX = 12;
+const ILLUSTRATOR_CHARACTER_NAME_MAX_LENGTH = 100;
+
+/**
+ * The names `/illustrate characters="…"` picked, trimmed and de-duplicated. `undefined` when none were given; `null`
+ * (a 400) when the value is not a list of at most 12 non-empty strings of at most 100 characters.
+ */
+export function parseIllustratorCharacterNames(raw: unknown): string[] | undefined | null {
+  if (raw === undefined) return undefined;
+  if (!Array.isArray(raw) || raw.length > ILLUSTRATOR_CHARACTER_NAMES_MAX) return null;
+  const names: string[] = [];
+  for (const entry of raw) {
+    if (typeof entry !== "string") return null;
+    const name = entry.trim();
+    if (!name || name.length > ILLUSTRATOR_CHARACTER_NAME_MAX_LENGTH) return null;
+    if (!names.some((existing) => existing.toLowerCase() === name.toLowerCase())) names.push(name);
+  }
+  return names.length > 0 ? names : undefined;
+}
+
 /**
  * A Guided CYOA re-roll's direction, trimmed and bounded like `illustratorRequest`. `undefined` when none was typed;
  * `null` (a 400) when the value is not a string or the retry re-rolls anything besides the CYOA choices, because an
@@ -5110,6 +5112,8 @@ export async function registerRetryAgentsRoute(
       illustratorMessageRange?: unknown;
       /** Scene guidance from /illustrate template=…: the manual prompt writer depicts it. */
       illustratorRequest?: unknown;
+      /** Who /illustrate characters="…" picked: the manual prompt writer depicts only these people. */
+      illustratorCharacterNames?: unknown;
       /** Force image generation for retried custom image agents' results (snapshot button, #4682). */
       forceImageGeneration?: boolean;
       lorebookKeeperBackfill?: boolean;
@@ -5147,6 +5151,7 @@ export async function registerRetryAgentsRoute(
       illustratorStillOnly = false,
       illustratorMessageRange,
       illustratorRequest: rawIllustratorRequest,
+      illustratorCharacterNames: rawIllustratorCharacterNames,
       forceImageGeneration = false,
       lorebookKeeperBackfill = false,
       customLorebookBackfill = false,
@@ -5214,6 +5219,13 @@ export async function registerRetryAgentsRoute(
     // Trimmed and bounded like beholderDirective.
     const illustratorRequest =
       typeof rawIllustratorRequest === "string" ? rawIllustratorRequest.trim().slice(0, 2000) || undefined : undefined;
+    const illustratorCharacterNames = parseIllustratorCharacterNames(rawIllustratorCharacterNames);
+    if (
+      illustratorCharacterNames === null ||
+      (illustratorCharacterNames && (!isManualIllustratorImageRequest || illustratorPromptReviewOverride))
+    ) {
+      return reply.status(400).send({ error: "Invalid Illustrator character names" });
+    }
     const cyoaGuidance = parseCyoaGuidance(rawCyoaGuidance, agentTypes);
     if (cyoaGuidance === null) {
       return reply.status(400).send({ error: "Invalid CYOA guidance" });
@@ -5241,7 +5253,7 @@ export async function registerRetryAgentsRoute(
     const runs = activeAgentRuns.get(chatId) ?? new Set<ActiveAgentRun>();
     runs.add(activeAgentRun);
     activeAgentRuns.set(chatId, runs);
-    const generationId = randomUUID();
+    const generationId = crypto.randomUUID();
     const customLorebookReadBehindRunKeys = new Set<string>();
     let clientDisconnected = false;
     const stopSseKeepalive = startSseKeepalive(reply);
@@ -5793,10 +5805,10 @@ export async function registerRetryAgentsRoute(
         agentContext.characters.forEach((character, index) => {
           const charRow = retryCharRows[index];
           if (!charRow) return;
-          // `parseSettingsRecord` is the file's tolerant record parse: a malformed
+          // `parseJsonRecord` is the tolerant record parse: a malformed
           // card row degrades to "no override" instead of throwing out of
           // override-building, which is a no-op for this feature.
-          const charData = parseSettingsRecord(charRow.data) as Record<string, unknown>;
+          const charData = parseJsonRecord(charRow.data) as Record<string, unknown>;
           const charExtensions =
             charData.extensions && typeof charData.extensions === "object"
               ? (charData.extensions as Record<string, unknown>)
@@ -5839,7 +5851,7 @@ export async function registerRetryAgentsRoute(
           agentContext.memory._userIdentitySource === "character"
         ) {
           const identityRow = await chars.getById(retryIdentityIdForOverride, chatId).catch(() => null);
-          const identityData = identityRow ? (parseSettingsRecord(identityRow.data) as Record<string, unknown>) : {};
+          const identityData = identityRow ? (parseJsonRecord(identityRow.data) as Record<string, unknown>) : {};
           const identityExtensions =
             identityData.extensions && typeof identityData.extensions === "object"
               ? (identityData.extensions as Record<string, unknown>)
@@ -6036,6 +6048,8 @@ export async function registerRetryAgentsRoute(
         );
       }
       const preparedCapabilityContexts = new Map<string, AgentContext>();
+      // /illustrate characters="…": the writer's cast, references and captions follow the picked names.
+      const manualIllustratorContext = withManualIllustratorCast(agentContext, illustratorCharacterNames);
       const rawResults = illustratorPromptReviewOverride
         ? [
             {
@@ -6073,10 +6087,19 @@ export async function registerRetryAgentsRoute(
                   chatMeta,
                   conns,
                   illustratorEntry: nonLorebookAgents[0]!,
-                  agentContext,
+                  agentContext: manualIllustratorContext,
                   debugMode,
-                  request: illustratorRequest,
-                  writerReferences: retryWriterReferences({ app, chat, chatId, chatMeta, conns, chars, agentContext }),
+                  request: withManualIllustratorCastRequest(illustratorRequest, illustratorCharacterNames),
+                  characterNames: illustratorCharacterNames,
+                  writerReferences: retryWriterReferences({
+                    app,
+                    chat,
+                    chatId,
+                    chatMeta,
+                    conns,
+                    chars,
+                    agentContext: manualIllustratorContext,
+                  }),
                 }),
               ]
             : nonLorebookAgents.length > 0

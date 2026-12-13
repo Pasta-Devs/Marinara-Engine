@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: what a dice rewrite may not drop
 //
 // A Game turn that rolls dice is written twice: the GM's draft asks for the
@@ -7,7 +6,7 @@
 // rewrite leaves out is never applied. That is right for a consequence the dice
 // decide (harm, healing), and wrong for what the character spent to act at all:
 // a druid's Wild Shape or a bard's Inspiration is spent whatever the roll says
-// (laptop playtest 2026-10-25: a rewrite kept the two condition tags and dropped
+// (a rewrite kept the two condition tags and dropped
 // both spends). So the draft's costs are kept: every `spend` and `use` sheet
 // command it wrote, unless the rewrite already carries the same command. So are
 // its trades and handling of gear: a buy, a sale, a payment, a gift, gear worn
@@ -15,7 +14,6 @@
 // and the player was never told). An item found or coin earned is the dice's.
 // The place the trades were made at goes in front of them: a rewrite that left
 // out the draft's place had every kept buy refused as made nowhere.
-// ──────────────────────────────────────────────
 
 import {
   createInventoryTagRegex,

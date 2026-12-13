@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Modal: Create Lorebook
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { Modal } from "../ui/Modal";
 import { lorebookKeys } from "../../hooks/use-lorebooks";

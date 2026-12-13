@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveDesktopClientBuildHeapMb } from "../../client/scripts/build-heap.mjs";
 import { findChangedBuildFile, writeBuildMeta } from "./write-build-meta.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -56,7 +57,19 @@ if (LOW_MEMORY_BUILD) {
   // #6984: tsc rewrites only files whose source changed, so a built file that was damaged, edited or
   // deleted after its build survived every rebuild. Without its saved state, tsc writes every file again.
   if (findChangedBuildFile() !== null) rmSync(resolve(PACKAGE_ROOT, "tsconfig.tsbuildinfo"), { force: true });
-  const tsc = spawn(process.execPath, [TSC_CLI], { cwd: PACKAGE_ROOT, stdio: "inherit" });
+  // tsc needs about 2 GiB of heap to build the server: it runs out of memory at 1984 MiB and passes at 2048 MiB,
+  // which is about all Node gives it on a machine with less than 16 GiB of memory. It gets the heap the client's
+  // type-check gets; a heap the user set in NODE_OPTIONS is kept.
+  const heapMb = resolveDesktopClientBuildHeapMb();
+  if (heapMb) console.log(`[build] Server build heap limit: ${heapMb} MiB.`);
+  const tsc = spawn(process.execPath, [TSC_CLI], {
+    cwd: PACKAGE_ROOT,
+    stdio: "inherit",
+    // The last --max-old-space-size wins; only tsc gets it.
+    env: heapMb
+      ? { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --max-old-space-size=${heapMb}`.trim() }
+      : process.env,
+  });
   // A launcher that is stopped during its repair build stops this script; stop tsc with it.
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => tsc.kill(signal));
   const status = await new Promise((resolve) => {

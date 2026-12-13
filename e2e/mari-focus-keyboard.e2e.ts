@@ -8,7 +8,7 @@ const APP_VERSION = (
 ).version;
 
 /**
- * Round 9 UX-02: after Mari's pane opens, keyboard focus sits in her window. Before, the search pane hid the
+ * After Mari's pane opens, keyboard focus sits in her window. Before, the search pane hid the
  * focused field and focus fell to <body>, so Escape never reached the omnibar and nothing closed.
  */
 test.beforeEach(async () => {

@@ -52,7 +52,6 @@ import { addGameLoot, planGameVictoryLoot, planMarinaraVictoryLoot } from "../se
 import { rollDieSecurely } from "../services/game/dice-rng.js";
 import { rollGameFightItemGate } from "../services/game/game-item-use.service.js";
 import type { FastifyInstance } from "fastify";
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
   assignCombatTactics,
@@ -180,7 +179,7 @@ const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(
 const COMBAT_CONTROLLERS_KEY = "combatControllers";
 
 /** Where a chat keeps the standing orders the player gave each companion, for its next fights too
- *  (laptop playtest 2026-10-25: orders set back to none at every fight). */
+ *  (orders set back to none at every fight). */
 const COMBAT_ORDERS_KEY = "combatOrders";
 
 function rememberedOrders(meta: Record<string, unknown>): Record<string, CombatOrders> {
@@ -235,7 +234,7 @@ async function loadBestiary(
   const creatures = await loadFightCatalogs(packageId, definition, (c) => c.holds === "creatures");
   const marked = new Set(rulesetBestiarySheetCatalogIds(definition, creatures));
   // A proposal that sets fields reads them off the entries that set them (a class), whatever list
-  // those feed (cloud re-test 2026-10-25: an invented Cleric 5 never loaded the classes catalog), so
+  // those feed (an invented Cleric 5 never loaded the classes catalog), so
   // every catalog of rows is loaded for it.
   const wanted = (c: NonNullable<RulesetDefinition["catalogs"]>[number]) =>
     marked.has(c.id) ||
@@ -263,7 +262,7 @@ export function proposedSheetLists(
 ): Set<string> {
   const lists = new Set<string>();
   for (const given of enemies) {
-    // Read as the fight reads them (cloud re-test 2026-10-26: a Cult Healer written with skills had
+    // Read as the fight reads them (a Cult Healer written with skills had
     // no class list loaded, so its Cure Wounds was dropped as beyond its sheet).
     const enemy = {
       ...given,
@@ -279,7 +278,7 @@ export function proposedSheetLists(
     // A reaction it was given by name may be an entry of the ruleset's own (a Counterspell that is a
     // spell), read off whichever list that entry's catalog feeds; and so may a spell or a feature
     // written beside the attacks of one with no sheet, which it is given a sheet for, with a class.
-    // One written with numbers and no sheet is given one as well (laptop pass 6 2026-10-26).
+    // One written with numbers and no sheet is given one as well.
     const proposedSheet = (enemy.proposed as { sheet?: unknown } | undefined)?.sheet;
     const sheetless =
       (enemy.proposed === undefined || proposedSheet === undefined) &&
@@ -298,7 +297,7 @@ export function proposedSheetLists(
     // A level it gives itself is read off the entry that sets it (a class), which may set more.
     const fields = (sheet as { fields?: unknown }).fields;
     // A parsed catalog of rows says so (`holds: "rows"`), so it is told apart from items and creatures.
-    // One with rows and no fields may be given a class to cast them (cloud re-test 2026-10-25), so it
+    // One with rows and no fields may be given a class to cast them, so it
     // reads them too.
     const rows = sheet.lists && typeof sheet.lists === "object" && Object.keys(sheet.lists).length > 0;
     if (rows || (fields && typeof fields === "object" && Object.keys(fields).length > 0)) {
@@ -340,7 +339,7 @@ async function loadFightCatalogs(
   return catalogs;
 }
 
-/** A guest's command for their own party members, as the room hands it to the fight (2026-10-27). */
+/** A guest's command for their own party members, as the room hands it to the fight. */
 export interface RoomFightCommandInput {
   anchor: string;
   id: string;
@@ -349,7 +348,7 @@ export interface RoomFightCommandInput {
   command: DirectedCommand;
 }
 
-/** What reads and commands a shared room's fight for one of its players (2026-10-27). */
+/** What reads and commands a shared room's fight for one of its players. */
 export interface RoomFightBridge {
   /** The room's fight on the board now, as this player is shown it; null when none is. */
   view(chatId: string, viewer: RulesetFightCommander): Promise<{ anchor: string; view: DirectedCombatView } | null>;
@@ -361,7 +360,7 @@ export interface RoomFightBridge {
   ): Promise<{ ok: true } | { ok: false; stale: boolean }>;
 }
 
-/** What a shared room gives the fight and takes from it (2026-10-27). */
+/** What a shared room gives the fight and takes from it. */
 export interface RoomFightHooks {
   /** The room's players not connected now, by participant id: their characters fight on their own. */
   absent(chatId: string): ReadonlySet<string>;
@@ -401,7 +400,7 @@ export async function combatDirectorRoutes(
       revision: z.number().int().min(0),
       style: z.enum(["classic", "tactical", "ruleset"]),
       weather: combatWeatherSchema.optional(),
-      // The setting's elements (worldgen W6c), checked like the rest a save may bring back.
+      // The setting's elements, checked like the rest a save may bring back.
       elements: worldElementSetSchema.optional(),
       round: z.number().int().min(1),
       party: z.array(combatDirectorDirectedCombatantSchema).min(1).max(20),
@@ -515,7 +514,7 @@ export async function combatDirectorRoutes(
       // Everybody on the board or nobody: a fight with one combatant standing nowhere could answer
       // nothing about distance, and the resolver builds one only when it can place them all. Those
       // the resolver itself took off the board stand nowhere: a called creature sent away, a corpse
-      // risen as something else (class re-test 2026-10-24: a save refused once a druid's eight horses
+      // risen as something else (a save refused once a druid's eight horses
       // were sent away).
       const gone = (combatant: { defeated?: boolean; dismissed?: true; corpseRaised?: true }) =>
         !!combatant.defeated && (!!combatant.dismissed || !!combatant.corpseRaised);
@@ -620,7 +619,7 @@ export async function combatDirectorRoutes(
     return { definition: resolved.definition, packageId: resolved.packageId };
   };
   /** Whose own character each party member of a shared room's fight is, read from the room as it is
-   *  now (2026-10-26): a player who left hands theirs back to the host, and a fight outside a room, or
+   *  now: a player who left hands theirs back to the host, and a fight outside a room, or
    *  in one that ended, has no players. Set on the fight in hand; saved only with a step. */
   const seatRoomPlayers = async (chatId: string, s: CombatDirectorState) => {
     const fight = s.rulesetFight;
@@ -632,7 +631,7 @@ export async function combatDirectorRoutes(
     if (players) fight.players = players;
     else delete fight.players;
     // A player not connected now (left, or gone quiet) has the Engine play their character, as one
-    // absent when the fight began does, until they take it back (laptop room playtest 2026-10-30: a
+    // absent when the fight began does, until they take it back (a
     // guest who pressed Leave held the fight on their turn).
     const absent = options.room?.absent(chatId);
     for (const [unitId, player] of Object.entries(players ?? {})) {
@@ -737,7 +736,7 @@ export async function combatDirectorRoutes(
       ? encounter.combatants.filter((combatant) => combatant.side === "enemy" && combatant.defeated)
       : [
           ...s.enemies.filter((enemy) => enemy.hp <= 0),
-          // One that gave up hands over what it carried (combat AI E1); one that ran takes it along.
+          // One that gave up hands over what it carried; one that ran takes it along.
           ...(s.gone ?? []).filter((enemy) => enemy.left === "surrendered"),
         ];
     // A Classic Marinara fight drops from the item tables instead (marinara-items.ts), by the foes beaten.
@@ -760,7 +759,7 @@ export async function combatDirectorRoutes(
                 defeated: fallen.length,
                 difficulty: s.difficulty,
                 // What the beaten still had on them (1.795); one that ran took its along.
-                // Its coins too (laptop playtest 2026-10-25: a thief's stolen 9 gp never came back).
+                // Its coins too (a thief's stolen 9 gp never came back).
                 carried: (encounter?.combatants ?? []).flatMap((combatant) =>
                   combatant.side === "enemy" && combatant.defeated && !combatant.away?.left
                     ? [...rulesetCarriedLeft(combatant), ...(s.rulesetFight?.purses?.[combatant.id] ?? [])]
@@ -1063,7 +1062,7 @@ export async function combatDirectorRoutes(
         // is not offered; the rest do what a model guessed, unless the ruleset turns them off.
         const fightItems = await loadGameFightItems(app.db, meta, input.itemEffects);
         const elements = gameWorldElementSet(meta);
-        // A board painted for where the fight starts (worldgen W9g), for a fight on a board: fought on as
+        // A board painted for where the fight starts, for a fight on a board: fought on as
         // painted, in its own scene; the brief's terrain is not used.
         // A ruleset's fight is on a board only when the game asks for one and the ruleset says what a cell
         // is worth; the ruleset is read once, here.
@@ -1077,7 +1076,7 @@ export async function combatDirectorRoutes(
             ? await gameBattlefieldHere(app.db, input.chatId, meta, battlefield.seed)
             : null;
         // A bestiary creature far beyond the party sends lesser ones of its kind instead, swapped before
-        // the fight's units are made (Alyssa 2026-10-26: a CR 21 lich for a level 4 party). Never in a
+        // the fight's units are made (a CR 21 lich for a level 4 party). Never in a
         // story's own fight, which is its author's.
         let standIns: string[] = [];
         if (
@@ -1087,8 +1086,7 @@ export async function combatDirectorRoutes(
         ) {
           const definition = resolved.definition;
           const scale = definition.combat!.threat!.budget!;
-          // Weighed for those who will fight it: the party sent, and never the dead (laptop v3b 2026-10-26:
-          // two survivors were given servants worth a party of four).
+          // Weighed for those who will fight it: the party sent, and never the dead (two survivors were given servants worth a party of four).
           const sent = new Set(input.party.map((member) => normalizeCharacterLookupName(member.name)));
           const living = parseStoredRulesetLive((await visibleLiveRow(input.chatId)).row?.rulesetLive) ?? {};
           const fighting = [...rulesetSheetBuildsByName(definition, meta.gameCharacterCards, null).entries()].filter(
@@ -1112,7 +1110,7 @@ export async function combatDirectorRoutes(
             }
           }
         }
-        // A scene in the setting's own words is laid out like the battlefield it names (worldgen W6d).
+        // A scene in the setting's own words is laid out like the battlefield it names.
         const environment =
           here?.scene ??
           worldSceneLike(gameWorldBattlefields(meta) ?? WORLD_DEFAULT_BATTLEFIELDS, input.environment) ??
@@ -1153,7 +1151,7 @@ export async function combatDirectorRoutes(
             ),
             ...(marinaraEncounter(input) ? { encounter: marinaraEncounter(input)! } : {}),
             ...marinaraRare(input),
-            seed: randomUUID(),
+            seed: crypto.randomUUID(),
             away: roomAwayCharacters(meta),
             ammo: marinaraOwnedAmmo(fightItems.lines.flatMap((line) => [line.name, line.ownName ?? line.name])),
             woundingAmmo: marinaraOwnsWoundingAmmo(
@@ -1180,7 +1178,7 @@ export async function combatDirectorRoutes(
               { touchUpdatedAt: false },
             );
           }
-          // What the party already learned of these foes' kinds shows from the first turn (owner 2026-11-06).
+          // What the party already learned of these foes' kinds shows from the first turn.
           marinaraRecallAffinities(marinara.fighters, meta.gameMarinaraKnown);
           for (const note of marinara.notes) logger.info("[combat-director/start] %s", note);
           // Which dungeon area this fight is in (or none), for its end to clear.
@@ -1212,13 +1210,13 @@ export async function combatDirectorRoutes(
             (input.enemies.map(({ creature: _c, tier: _t, proposed: _p, ...unit }) => unit) as Combatant[]),
           ...(marinara ? { marinara: marinara.fighters } : {}),
           ...(marinara ? { marinaraPlace: marinaraGameItemPlace(meta) } : {}),
-          id: randomUUID(),
-          // Who the scene caught unaware: an opponent among them checks its morale first (combat AI E1).
+          id: crypto.randomUUID(),
+          // Who the scene caught unaware: an opponent among them checks its morale first.
           surprised: input.enemies.flatMap((one) => (one.surprised ? [one.id] : [])),
           gm: setup.gmBossControl === true,
-          // The named and the brilliant opponents too (combat AI P9), when the game asks for it.
+          // The named and the brilliant opponents too, when the game asks for it.
           gmNamed: setup.gmBossControl === true && setup.gmNamedControl === true,
-          // A cruel opponent may strike the fallen only where the game allows it (combat AI T3).
+          // A cruel opponent may strike the fallen only where the game allows it.
           cruel: setup.cruelOpponents === true,
           // Every opponent, where the game's ruleset gives the Game Master the opposition (1.774).
           gmAll: setup.gmBossControl === true && opposition === "game-master",
@@ -1228,12 +1226,12 @@ export async function combatDirectorRoutes(
             environment,
             here ? undefined : battlefield.battlefield?.exposure,
           ),
-          // The setting's own elements (worldgen W6c), when its kit names them.
+          // The setting's own elements, when its kit names them.
           ...(elements ? { elements } : {}),
           seed: battlefield.seed,
           battlefield: here ? undefined : battlefield.battlefield,
           ...(here ? { made: here } : {}),
-          // One unit at a time in a rolled order, when the game says so (combat C6c).
+          // One unit at a time in a rolled order, when the game says so.
           ...((meta.gameTacticalTurnOrder ?? setup.tacticalTurnOrder) === "initiative"
             ? { turnOrder: "initiative" as const }
             : {}),
@@ -1286,16 +1284,16 @@ export async function combatDirectorRoutes(
           // Whether death is held where it is fought (1.366): the story's Held Ground (1.323).
           const heldGround = await latestStoryHeldGround(app.db, input.chatId, meta);
           // One that got away from an earlier fight comes back as it was made then, whatever this
-          // fight's tag says of it (laptop playtest 2026-10-25: a Cult Mage that fled at CR 3 with 32
+          // fight's tag says of it (a Cult Mage that fled at CR 3 with 32
           // health came back at CR 4 with 65).
           const returning = (
             meta.gameReturningFoes && typeof meta.gameReturningFoes === "object" ? meta.gameReturningFoes : {}
           ) as Record<string, RulesetReturningFoe>;
           // One of a name comes back once: the second Bandit of a fight where one Bandit got away is a
-          // fresh one (cloud re-test 2026-10-25: both came back at 1 of 13).
+          // fresh one (both came back at 1 of 13).
           // Each kept one of a name goes to one of the fight's of that name: those the Game Master marked
           // ("Cult Thug (Wounded)") first, in order, then the one of its name, or any of a named one's.
-          // A nameless one of several unmarked is a fresh one (2026-10-25: of two Cult Guards, neither
+          // A nameless one of several unmarked is a fresh one (of two Cult Guards, neither
           // is the guard that got away before).
           const backAs: Array<RulesetReturningFoe | undefined> = input.enemies.map(() => undefined);
           const keys = [...new Set(input.enemies.map((enemy) => rulesetReturningFoeKey(enemy.name)))];
@@ -1309,7 +1307,7 @@ export async function combatDirectorRoutes(
             const plain = same.filter((at) => !marked.includes(at));
             // Several marked of a name not of the story are the Game Master telling a group apart
             // ("Cult Thug (Crossbow)", "Cult Thug (Mace)"), not one coming back: each takes only the
-            // kept one written as it is (laptop pass 5 2026-10-26: two of four Cult Thugs linked).
+            // kept one written as it is (two of four Cult Thugs linked).
             if (marked.length > 1 && !stored[0]!.named) {
               const left = [...stored];
               for (const at of marked) {
@@ -1327,7 +1325,7 @@ export async function combatDirectorRoutes(
             });
           }
           // One kept from before and written again in other words, by the Game Master's own words for
-          // it, once each (laptop playtest 2026-10-25: "Cult Thug (Highwayman)" came back as "Highwayman
+          // it, once each ("Cult Thug (Highwayman)" came back as "Highwayman
           // Thug" with a fresh sheet). Only one of a name nothing in this fight is called.
           const taken = new Set(backAs.filter((foe): foe is RulesetReturningFoe => !!foe));
           const asked = new Set(keys);
@@ -1346,8 +1344,7 @@ export async function combatDirectorRoutes(
             reworded.push(found[0]);
             others.splice(others.indexOf(found), 1);
           });
-          // The game's whole party fights, not only those the setup named (cheap-GM playtest
-          // 2026-10-26: combat:init listed one of three heroes, accepted without a word, and he fought
+          // The game's whole party fights, not only those the setup named (combat:init listed one of three heroes, accepted without a word, and he fought
           // alone): only where its party list can be read, so who left it is known. Seeded with the
           // persona's own name, not the card a check finds (`gamePlayerCardName`); the lead is found apart
           // from this seed, by `playerName`. With "Lethariel" in the Game Master's party for the card
@@ -1369,7 +1366,7 @@ export async function combatDirectorRoutes(
             definition,
             seed: battlefield.seed,
             positioned: input.positioned === true,
-            // The player sets the party down before the first turn (2026-10-24).
+            // The player sets the party down before the first turn.
             deploy: true,
             environment: environment ?? null,
             formation: input.formation ?? null,
@@ -1406,8 +1403,7 @@ export async function combatDirectorRoutes(
               ...(enemy.carrying ? { items: enemy.carrying } : {}),
               // Its attacks by name, and what may be its reactions, from the Game Master's own skills: a
               // heal names no strike, and a reaction word the Engine has none of ("Parry") is dropped as
-              // the blueprint is read, so a skill that is no attack is looked for by name too (laptop
-              // 2026-10-25).
+              // the blueprint is read, so a skill that is no attack is looked for by name too.
               ...(enemy.skills?.length
                 ? {
                     attacks: enemy.skills.map((skill) => ({
@@ -1417,7 +1413,7 @@ export async function combatDirectorRoutes(
                       ...(skill.spell ? { spell: true as const } : {}),
                       ...(skill.legendaryCost ? { legendary: skill.legendaryCost } : {}),
                       // What reaches more than one, and its own words, so a breath, a cone or a line is
-                      // built as an area its targets save against (laptop playtest 2026-10-26).
+                      // built as an area its targets save against.
                       ...(skill.areaRadius || skill.targetScope === "all-enemies" ? { area: true as const } : {}),
                       ...(skill.description ? { description: skill.description } : {}),
                     })),
@@ -1433,10 +1429,10 @@ export async function combatDirectorRoutes(
             cards,
             playerName: persona?.name ?? null,
             ...(partyRoster ? { roster: partyRoster } : {}),
-            // Companions fight on their own unless the game says the player plays them (Alyssa 2026-10-26).
+            // Companions fight on their own unless the game says the player plays them.
             companionsOnTheirOwn: setup.playerRunsCompanions !== true,
-            // In a shared room each player's own character is theirs to play (2026-10-26).
-            // One not connected as it starts fights on their own until they take them back (2026-10-27).
+            // In a shared room each player's own character is theirs to play.
+            // One not connected as it starts fights on their own until they take them back.
             ...((players) =>
               players
                 ? {
@@ -1456,8 +1452,7 @@ export async function combatDirectorRoutes(
               definition,
               proposedSheetLists(
                 definition,
-                // A foe that comes back is read off the sheet it was made with (laptop playtest
-                // 2026-10-25: a returning Kallian's Dagger "in no catalog").
+                // A foe that comes back is read off the sheet it was made with (a returning Kallian's Dagger "in no catalog").
                 input.enemies.map((enemy, index) =>
                   backAs[index]?.proposed !== undefined ? { ...enemy, proposed: backAs[index]!.proposed } : enemy,
                 ),
@@ -1493,7 +1488,7 @@ export async function combatDirectorRoutes(
             if (!back) return;
             const one = built.fight.encounter.combatants.find((c) => c.id === input.enemies[index]!.id);
             // Still missing what it got away without, never down for it, and its spent slots still
-            // spent until it has rested (2026-10-25).
+            // spent until it has rested.
             if (one) rulesetBringBackFoe(definition, one, back, clockNow);
             // With the temperament it had, unless the story gives it another now.
             const unit = state.enemies.find((one) => one.id === input.enemies[index]!.id);
@@ -1506,7 +1501,7 @@ export async function combatDirectorRoutes(
             logger.info("[combat-director/start] %s comes back as %s", input.enemies[index]!.name, back.name);
           });
           // The Engine's own party array follows the fight's: a sheet the setup left out joins it, a
-          // member with no sheet leaves it, and a stand-in carries its card's name (2026-10-23 playtest).
+          // member with no sheet leaves it, and a stand-in carries its card's name.
           const fought = new Map(
             built.fight.encounter.combatants.flatMap((one) =>
               one.side === "party" ? [[one.id, one.name] as const] : [],
@@ -1630,7 +1625,7 @@ export async function combatDirectorRoutes(
           return {};
         }
         if (input.primary && index >= 0) {
-          // The player picks the primary tree (Alyssa 2026-10-31). Once they have grown in it, it stays.
+          // The player picks the primary tree. Once they have grown in it, it stays.
           const fresh = !next || (next.level === 1 && next.xp === 0 && Object.keys(next.classLevels).length === 1);
           if (!fresh) {
             refusal = "Their main tree is set once they have gained experience in it.";
@@ -1706,7 +1701,7 @@ export async function combatDirectorRoutes(
           }
           const afterIds = () => new Set(marinaraUsableSkills(next!).map((skill) => skill.id));
           next = { ...next, ...setMarinaraCarried(next, input.carried && !input.classId ? input.carried : carried) };
-          // Say what the change took away (playtest 2026-11-01: a promotion dropped the Witch's Rot unseen).
+          // Say what the change took away (a promotion dropped the Witch's Rot unseen).
           const now = afterIds();
           dropped = [...new Set(before.filter((skill) => !now.has(skill.id)).map((skill) => skill.label))];
           // Gear the new class can't use comes off; gear asked for must fit the class and be in a bag,
@@ -1805,14 +1800,14 @@ export async function combatDirectorRoutes(
   };
 
   type CommandAnswer = { code: 200 | 400; body: Record<string, unknown> };
-  /** One command, from the host's screen or (2026-10-27) a room player's through the room, checked
+  /** One command, from the host's screen or a room player's through the room, checked
    *  against whose party member it moves. */
   const runCommand = async (
     input: z.infer<typeof combatDirectorCommandBodySchema>,
     commander: RulesetFightCommander,
   ): Promise<CommandAnswer> => {
     // Who the player hands to the Engine, or takes back, is kept for the chat's next fights too
-    // (laptop party A 2026-10-25: companions back on Player at every fight).
+    // (companions back on Player at every fight).
     let controlled: Array<{ unitId: string; controller: "manual" | "ai" }> | undefined;
     let ordered: { unitId: string; orders: CombatOrders | null } | undefined;
     try {
@@ -1833,8 +1828,8 @@ export async function combatDirectorRoutes(
         // A fight whose rules are gone changes nothing at all: it is already finished, and the view
         // says why.
         if (state.style === "ruleset" && !ruleset) return { session: sessionView(state, session, commander) };
-        // In a shared room a party member is commanded by its own player only (2026-10-26): the host's
-        // come through this route, a guest's through the room (2026-10-27).
+        // In a shared room a party member is commanded by its own player only: the host's
+        // come through this route, a guest's through the room.
         const notTheirs =
           ruleset && state.rulesetFight
             ? rulesetCommandRefusal(state, state.rulesetFight, input.command as DirectedCommand, commander)
@@ -1980,7 +1975,7 @@ export async function combatDirectorRoutes(
             timer = setTimeout(() => {
               abort.abort();
               reject(new Error("Boss decision timed out."));
-              // Room for a model that thinks before it answers (2026-10-23 re-test: 10 s fell back).
+              // Room for a model that thinks before it answers (10 s fell back).
             }, DECISION_TIMEOUT_MS.thinking);
           }),
         ]);
@@ -2065,7 +2060,12 @@ export async function combatDirectorRoutes(
           ?.aim?.find((cell) => cell.x === at.x && cell.y === at.y);
         if (aim) command = { ...command, targetIds: aim.targetIds.slice(0, 20) };
       }
-      const parsed = combatDirectorCommandBodySchema.safeParse({ chatId, ...input, command, requestId: randomUUID() });
+      const parsed = combatDirectorCommandBodySchema.safeParse({
+        chatId,
+        ...input,
+        command,
+        requestId: crypto.randomUUID(),
+      });
       if (!parsed.success) return { ok: false, stale: false };
       const answer = await runCommand(parsed.data, viewer);
       if (answer.code !== 200) return { ok: false, stale: false };

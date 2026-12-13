@@ -1,4 +1,4 @@
-// R2: the reply checkup's client side — run diagnoseReply on a loaded message and word its findings.
+// The reply checkup's client side — run diagnoseReply on a loaded message and word its findings.
 // The quiet line under a reply, the omnibar Fix row and the Peek header all read these.
 import {
   diagnoseReply,
@@ -142,7 +142,7 @@ export function replyCheckupLinkLabel(link: ReplyCheckupLink, t: OmnibarTranslat
 }
 
 /**
- * R10: a finding as a row of the opened checkup: the finding with its number as the title ("Cut off at
+ * A finding as a row of the opened checkup: the finding with its number as the title ("Cut off at
  * 512 tokens"), and a short why as the fact (the caller adds the setting's name after it).
  */
 export function replyCheckupRow(finding: ReplyCheckupFinding, t: OmnibarTranslate): { title: string; why: string } {

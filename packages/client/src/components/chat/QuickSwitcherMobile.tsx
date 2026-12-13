@@ -6,7 +6,6 @@ import { openAddConnection } from "../../lib/add-connection";
 // tab is the shared chooser: Now pinned at the
 // top, a Connection's Browse opens its catalog in
 // place; a pick applies to this chat only.
-// ──────────────────────────────────────────────
 import { useState, useRef, useCallback, useMemo } from "react";
 import { Cpu, CircleUser, UserRound } from "lucide-react";
 import { Modal } from "../ui/Modal";
@@ -41,13 +40,13 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
   const chatPick = useChatModelPick(activeChatId);
 
   const activeConnectionId = (chat as unknown as Record<string, unknown>)?.connectionId as string | null;
-  // One id from either library (#10015, D5): it is in one of the lists, and marks the card picked there.
+  // One id from either library (#10015): it is in one of the lists, and marks the card picked there.
   const playerId = chatPlayerCardId(chat);
   const characters = useMemo(() => (rawCharacters ?? []) as CharacterIdentityChoice[], [rawCharacters]);
   const playerCharacter = playerId ? characters.find((character) => character.id === playerId) : undefined;
   // Known: a played character, or a card the loaded character list holds, is a character; one the loaded list lacks is
   // a persona. Unknown while the list loads or is unavailable: the id goes to both lists, which keeps the picker's
-  // loading state and a persona's check, as before #10015 D5.
+  // loading state and a persona's check, as before #10015.
   const playerLibrary: "character" | "persona" | "unknown" = !playerId
     ? "unknown"
     : chat?.personaCharacterId || playerCharacter

@@ -1,4 +1,4 @@
-// The In hand row of a ruleset fight (2026-10-26, owner-approved): what the fighter whose turn it is
+// The In hand row of a ruleset fight: what the fighter whose turn it is
 // holds in hand, a select to take a carried weapon or shield in hand on their own turn, and beside each
 // weapon that shoots from the bag, a select for the stack it shoots first.
 //

@@ -205,17 +205,6 @@ export function rescheduleNoodleRefreshTime(
   };
 }
 
-export function markNoodleRefreshAttempt(
-  schedule: PersistedNoodleRefreshSchedule,
-  at: Date,
-): PersistedNoodleRefreshSchedule {
-  return {
-    ...schedule,
-    lastAttemptAt: at.toISOString(),
-    nextAttemptAt: null,
-  };
-}
-
 export function markNoodleRefreshSuccess(
   schedule: PersistedNoodleRefreshSchedule,
   consumedTimes: string[],
@@ -256,15 +245,6 @@ export function markNoodleRefreshFailure(
     nextAttemptAt: new Date(at.getTime() + Math.max(1_000, retryDelayMs)).toISOString(),
     lastAttemptAt: at.toISOString(),
     lastError: error.slice(0, 500),
-  };
-}
-
-export function clearNoodleRefreshFailure(schedule: PersistedNoodleRefreshSchedule): PersistedNoodleRefreshSchedule {
-  return {
-    ...schedule,
-    failureAttempts: 0,
-    nextAttemptAt: null,
-    lastError: null,
   };
 }
 

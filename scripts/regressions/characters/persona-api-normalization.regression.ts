@@ -482,7 +482,7 @@ try {
   assert.equal(nativeNoOverrideRow.imageAppearanceEnabled, "false", "an older export imports as override-disabled");
   assert.equal(nativeNoOverrideRow.imageAppearance, "", "an older export imports with no override text");
 
-  // ── F6: specialized tracker writes validate recognized fields through the shared contract. ──
+  // ── Specialized tracker writes validate recognized fields through the shared contract. ──
 
   const rawBeforeRejectedTrackerWrites = await rawPersonaRow(decodedPersona.id);
   for (const payload of [
@@ -590,7 +590,7 @@ try {
   );
   assert.equal(trackerPortrait.id, decodedPersona.id);
 
-  // ── R2b: Legacy malformed Persona self-export round-trip ───────────────────
+  // ── Legacy malformed Persona self-export round-trip ───────────────────
 
   // Insert a raw row with over-max pools (tolerated by projection but rejected
   // by the strict create schema) so the export path must canonicalize it.
@@ -699,7 +699,7 @@ try {
     "unknown extension metadata must survive export canonicalization",
   );
 
-  // ── R2b: Recoverable Persona self-export normalization ───────────────────
+  // ── Recoverable Persona self-export normalization ───────────────────
 
   const blankNameExportId = "persona-blank-name-export";
   await insertPersonaRows(
@@ -780,7 +780,7 @@ try {
     "bulk export must not mutate normalized stored Personas",
   );
 
-  // ── R3: Validation failures identify the field ──────────────────────────────
+  // ── Validation failures identify the field ──────────────────────────────
 
   // Strict PATCH rejection includes issues with path+message.
   const poolOverMaxError = await requestJson("PATCH", `/api/characters/personas/${decodedPersona.id}`, 400, {

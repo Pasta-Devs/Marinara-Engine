@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Importer: SillyTavern Prompt Preset
-// ──────────────────────────────────────────────
 import type { DB } from "../../db/connection.js";
 import type { GenerationParameters, MarkerConfig } from "@marinara-engine/shared";
 import { DEFAULT_GENERATION_PARAMS, generationParametersSchema } from "@marinara-engine/shared";

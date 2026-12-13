@@ -21,7 +21,7 @@ export interface CommandCenterSegmentedChoiceProps<T extends string> {
   loading?: boolean;
   className?: string;
   /**
-   * F5 (O5): the option the omnibar's own ArrowDown/ArrowUp has keyboard-highlighted
+   * The option the omnibar's own ArrowDown/ArrowUp has keyboard-highlighted
    * but not yet committed (Enter still has to run). Without this, a keyboard pick
    * had no visible row and no visible segment - the picker looked untouched. Distinct
    * from `selected` (the already-applied value), so a pick-in-progress still reads

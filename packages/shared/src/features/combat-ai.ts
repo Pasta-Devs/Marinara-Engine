@@ -35,8 +35,7 @@ const INSTINCT_ADJECTIVES: readonly (typeof COMBAT_ADJECTIVES)[number][] = [
   "cowardly",
   "coordinated",
 ];
-/** A mind written as its temperament, or a temperament as its mind, moved where it belongs (laptop
- *  playtest 2026-10-25: temperament "cunning", and mind "disciplined"), in any case. */
+/** A mind written as its temperament, or a temperament as its mind, moved where it belongs (temperament "cunning", and mind "disciplined"), in any case. */
 function combatAiHintsSorted(input: unknown): unknown {
   if (!input || typeof input !== "object" || Array.isArray(input)) return input;
   const hints = { ...(input as Record<string, unknown>) };
@@ -57,8 +56,7 @@ function combatAiHintsSorted(input: unknown): unknown {
   }
   return hints;
 }
-// A word it does not know at all is left out, and the Engine deals its own (laptop playtest
-// 2026-10-25: a temperament "cunning" refused a whole fight).
+// A word it does not know at all is left out, and the Engine deals its own (a temperament "cunning" refused a whole fight).
 export const combatAiHintsSchema = z.preprocess(
   combatAiHintsSorted,
   z.object({
@@ -67,7 +65,7 @@ export const combatAiHintsSchema = z.preprocess(
     temperament: z.enum(COMBAT_ADJECTIVES).optional().catch(undefined),
     /** Its mind, where the story says what the creature's own data cannot: one dominated, one enraged. */
     mind: z.enum(COMBAT_MINDS).optional().catch(undefined),
-    /** A named individual of the story rather than a nameless foe (combat AI P9): one the Game Master
+    /** A named individual of the story rather than a nameless foe: one the Game Master
      *  may play itself, as it plays a boss. */
     named: z.boolean().optional(),
     /** How steady it is when a fight turns against it, on the old games' 2 to 12 morale scale: 2 breaks
@@ -75,7 +73,7 @@ export const combatAiHintsSchema = z.preprocess(
     morale: z.number().int().min(2).max(12).optional().catch(undefined),
     /** Its side follows it (a bandit chief, a pack's alpha): its fall shakes the rest. */
     leader: z.boolean().optional().catch(undefined),
-    /** What turns its temperament into another, once (combat AI T7): a proud one methodical once
+    /** What turns its temperament into another, once: a proud one methodical once
      *  bloodied, a desperate one reckless once cornered. The first that happens wins. */
     shifts: z
       .array(z.object({ on: z.enum(COMBAT_SHIFT_TRIGGERS), to: z.enum(COMBAT_TEMPERAMENTS) }).strict())
@@ -106,11 +104,11 @@ export const combatTacticsSchema = z
     sprung: z.literal(true).optional(),
     /** Its role was read off what its ruleset sheet or block can do (1.763). */
     roleRead: z.literal(true).optional(),
-    /** Its temperament has turned, as its `shifts` say (combat AI T7): it turns only once. */
+    /** Its temperament has turned, as its `shifts` say: it turns only once. */
     shifted: z.literal(true).optional(),
     /** The temperament it had before it turned: a proud one stays proud enough to fly off. */
     shiftedFrom: z.enum(COMBAT_ADJECTIVES).optional(),
-    /** Where a territorial one stood when the fight began: the ground it keeps (combat AI T4). */
+    /** Where a territorial one stood when the fight began: the ground it keeps. */
     home: z.object({ x: z.number().int(), y: z.number().int() }).strict().optional(),
     /** Turns in a row it spent dodging, getting away or hiding: two, and it fights again, so two
      *  careful sides never stare at each other all fight. */
@@ -124,14 +122,14 @@ export const combatTacticsSchema = z
   });
 export type CombatTactics = z.infer<typeof combatTacticsSchema>;
 
-/** How an arrogant combatant turns when it names no `shifts` of its own (combat AI T5). */
+/** How an arrogant combatant turns when it names no `shifts` of its own. */
 export const COMBAT_ARROGANT_SHIFTS: ReadonlyArray<{ on: CombatShiftTrigger; to: CombatTemperament }> = [
   { on: "bloodied", to: "methodical" },
   { on: "ally-down", to: "methodical" },
 ];
 
 /**
- * Turns a combatant's temperament as its `shifts` say (combat AI T7): the first of them whose
+ * Turns a combatant's temperament as its `shifts` say: the first of them whose
  * trigger has happened, once a fight, and never a mindless one's. The temperament it turned to.
  */
 export function shiftCombatTemperament(
@@ -140,7 +138,7 @@ export function shiftCombatTemperament(
   happened: (trigger: CombatShiftTrigger) => boolean,
 ): CombatTemperament | undefined {
   if (!tactics || tactics.shifted || tactics.adjective === "mindless") return undefined;
-  // An arrogant one gets serious once bloodied or once one of its own falls (combat AI T5).
+  // An arrogant one gets serious once bloodied or once one of its own falls.
   const list = shifts?.length ? shifts : tactics.adjective === "arrogant" ? COMBAT_ARROGANT_SHIFTS : undefined;
   const shift = list?.find((one) => happened(one.on));
   if (!shift) return undefined;
@@ -154,8 +152,7 @@ export function shiftCombatTemperament(
  * companion's default), `follow` the leader onto whoever they are attacking, `protect` one friend
  * (`protectId`), `hold` its ground, stay `back` out of harm's way, or `retreat` from the fight.
  */
-/** `free` fights on its own: whoever it judges best, anywhere on the board, with nobody to stay by
- *  (laptop playtest 2026-10-25). `guard` stays the default. */
+/** `free` fights on its own: whoever it judges best, anywhere on the board, with nobody to stay by. `guard` stays the default. */
 export const COMBAT_POSTURES = ["guard", "follow", "free", "protect", "hold", "back", "retreat"] as const;
 export type CombatPosture = (typeof COMBAT_POSTURES)[number];
 /** A companion's standing orders: its posture, and whether it keeps its best for when it matters
@@ -214,7 +211,7 @@ export function assignCombatTactics(
   unit: AiCombatant,
   seed: number,
   mind?: CombatMind,
-  /** What it is for, where its own data says (a ruleset's creature, combat AI A3): its temperament is
+  /** What it is for, where its own data says (a ruleset's creature): its temperament is
    *  drawn with it, not with a guess from its Engine class. */
   roled?: CombatTactics["role"],
 ): CombatTactics {
@@ -226,7 +223,7 @@ export function assignCombatTactics(
   const skills = unit.skills ?? [];
   const support = skills.some((s) => s.type === "heal" || s.type === "buff");
   const control = skills.some((s) => s.type === "debuff");
-  // A boss fights a side alone (combat AI A2).
+  // A boss fights a side alone.
   const role: CombatTactics["role"] = roled
     ? roled
     : (unit as { boss?: unknown }).boss
@@ -283,7 +280,7 @@ export function assignCombatTactics(
       break;
     }
   }
-  // A party member's own temperament is theirs in every fight, not a lean (Alyssa 2026-10-31).
+  // A party member's own temperament is theirs in every fight, not a lean.
   if (hints.kept && hints.temperament && hints.temperament !== "mindless") adjective = hints.temperament;
   const category = hints.category ?? "unknown";
   if (minded === "mindless") adjective = "mindless";
@@ -292,8 +289,7 @@ export function assignCombatTactics(
 
 /**
  * The temperaments a player character or companion may have. Fanatical, territorial and hungry are
- * for foes only; arrogant, cruel and honourable are open to the party where their description says so
- * (Alyssa 2026-10-31).
+ * for foes only; arrogant, cruel and honourable are open to the party where their description says so.
  */
 export const COMBAT_PARTY_TEMPERAMENTS = [
   "reckless",
@@ -373,7 +369,7 @@ export interface CombatAiCandidate<T> {
   /** What its own data says it goes for first (a ruleset creature's `behavior`, 1.763). */
   focus?: number;
   /** Damage it keeps off its own side, as a share of a friend's HP: a foe killed before it acts, or held
-   *  down (Classic Marinara, Alyssa 2026-11-03: a dead or stunned foe deals no damage). Weighed as damage. */
+   *  down (Classic Marinara: a dead or stunned foe deals no damage). Weighed as damage. */
   prevented?: number;
   hold?: boolean;
 }
@@ -436,7 +432,7 @@ export interface RankedCombatCandidate<T> {
   score: number;
   parts: CombatAiScoreParts;
   /** What the unit's nature, its orders and its wavering added beyond the weighed parts, so a reasons
-   *  log accounts for the whole score (Marinara reasons audit 2026-11-03: "a hidden bonus of about 0.8"). */
+   *  log accounts for the whole score ("a hidden bonus of about 0.8"). */
   extras?: Partial<Record<"temperament" | "retreat" | "noise", number>>;
 }
 
@@ -474,7 +470,7 @@ export function rankCombatCandidates<T>(
   turn: number,
   difficulty: GameDifficulty = "normal",
   orders: CombatOrders | undefined = unit.orders,
-  /** Classic Marinara's leans (playtest combo hunt 2026-11-05): a patient or wounded cowardly one's hold
+  /** Classic Marinara's leans: a patient or wounded cowardly one's hold
    *  leans by a share of the best gain on the table instead of a flat sum (a flat +0.80 Defend beat a 0.25
    *  Cover), and a temperament leans setup by half again at most. */
   holdsLean = false,
@@ -483,10 +479,10 @@ export function rankCombatCandidates<T>(
   const adjective = profile.adjective;
   const wounded = unit.hp / Math.max(1, unit.maxHp) < 0.35;
   const weights = {
-    // A fanatic (T2) gives no thought to its own skin, as a reckless one does.
+    // A fanatic gives no thought to its own skin, as a reckless one does.
     damage: adjective === "reckless" || adjective === "fanatical" ? 2 : 1,
-    // A cruel one (T3) finishes whoever it can, and likes to see them held down or afraid.
-    // An honourable one (T6) takes no joy in the kill.
+    // A cruel one finishes whoever it can, and likes to see them held down or afraid.
+    // An honourable one takes no joy in the kill.
     finish:
       adjective === "opportunistic" || adjective === "cruel"
         ? 3
@@ -497,10 +493,10 @@ export function rankCombatCandidates<T>(
             : 0.5,
     healing: adjective === "supportive" ? 4 : adjective === "reckless" ? 0.4 : 1.5,
     support: adjective === "supportive" ? 1.2 : 0.35,
-    // An arrogant one (T5) sets nothing up and keeps its best for a foe worth it.
-    // A hungry one (T8) takes hold of its prey.
+    // An arrogant one sets nothing up and keeps its best for a foe worth it.
+    // A hungry one takes hold of its prey.
     // Classic Marinara weighs setup in its one currency (the HP it keeps off or adds): a temperament leans
-    // it by half again, not four to eight times (combo hunt 2026-11-05: a cruel Blade carrying Weaken
+    // it by half again, not four to eight times (a cruel Blade carrying Weaken
     // spent a third of its turns on it, its fights 12.1 rounds against 8.8 with Wither).
     setup: holdsLean
       ? adjective === "arrogant"
@@ -529,7 +525,7 @@ export function rankCombatCandidates<T>(
               : 0.6,
     cost: adjective === "reckless" ? 0 : adjective === "arrogant" ? 2 : adjective === "cautious" ? 0.6 : 0.2,
     protection: adjective === "protective" ? 2 : adjective === "fanatical" ? 1 : 0,
-    // A disciplined one keeps formation (T1): it goes where its side is going.
+    // A disciplined one keeps formation: it goes where its side is going.
     coordination: adjective === "coordinated" ? 1.5 : adjective === "disciplined" ? 1 : 0,
     focus: 1,
     prevented: 1,
@@ -554,7 +550,7 @@ export function rankCombatCandidates<T>(
     weights.setup = Math.min(weights.setup, 0.1);
     if (wounded) weights.risk = Math.max(weights.risk, 3);
   } else if (profile.mind === "genius") weights.risk = Math.max(weights.risk, 0.8);
-  // What it is for bends it too (combat AI A1): a bulwark stands up for its friends, a skirmisher
+  // What it is for bends it too: a bulwark stands up for its friends, a skirmisher
   // picks off and flanks, a marksman keeps out of harm, a caster keeps its best for when it matters
   // and sets up, a controller holds people down, a supporter backs its friends, and one that fights a side alone
   // spends everything it has and does not mind a blow.
@@ -565,15 +561,13 @@ export function rankCombatCandidates<T>(
       weights.finish *= 1.3;
     } else if (profile.role === "marksman") weights.risk = Math.max(weights.risk * 1.5, 0.9);
     else if (profile.role === "spellcaster") weights.cost = Math.max(weights.cost, 0.4);
-    // Classic Marinara's leans stay leans: a controller sets up as a methodical one does (r61 2026-11-06:
-    // any foe carrying a debuff and no buff was a controller and weighed setup six times over, so human
+    // Classic Marinara's leans stay leans: a controller sets up as a methodical one does (any foe carrying a debuff and no buff was a controller and weighed setup six times over, so human
     // foes spent their turns on Weaken and Mark Prey in fights a blow would have served better).
     else if (profile.role === "controller") weights.setup = Math.max(weights.setup, holdsLean ? 0.3 : 1.2);
     else if (profile.role === "supporter") weights.support = Math.max(weights.support, 0.8);
     else if (profile.role === "solo") {
-      // Save an arrogant one (T5), which holds its best back until the fight proves worth it. It still
-      // minds a little what it spends, so a bigger slot buys what it is worth and no more (cloud
-      // archetypes 2026-10-25: a legendary priest cast 13 Healing Words out of its 6th to 3rd level
+      // Save an arrogant one, which holds its best back until the fight proves worth it. It still
+      // minds a little what it spends, so a bigger slot buys what it is worth and no more (a legendary priest cast 13 Healing Words out of its 6th to 3rd level
       // slots, the biggest first, as each was free to it).
       if (adjective !== "arrogant") weights.cost = Math.min(weights.cost, 0.15);
       weights.damage *= 1.2;

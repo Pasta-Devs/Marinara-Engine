@@ -81,7 +81,7 @@ export function CombatAiControls({
     >
       <summary className="cursor-pointer font-medium focus-visible:outline focus-visible:outline-[var(--primary)]">
         {t("game.combat.ai.controls")}
-        {/* Each AI companion's orders, read while the panel is closed (2026-10-23 playtest: hidden). */}
+        {/* Each AI companion's orders, read while the panel is closed (hidden). */}
         {orderLine && <span className="ml-2 font-normal text-[var(--muted-foreground)]">{orderLine}</span>}
       </summary>
       <p className="my-2 text-[var(--muted-foreground)]">{t("game.combat.ai.help")}</p>

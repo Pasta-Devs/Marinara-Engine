@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Game: Time Progression Service
 //
 // Deterministic time advancement based on player
 // actions. No LLM needed — server ticks the clock.
-// ──────────────────────────────────────────────
 
 export interface GameTime {
   /** In-game day number (starting from 1) */

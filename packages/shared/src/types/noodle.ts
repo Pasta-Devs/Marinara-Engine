@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Noodle Fake Social Media Types
-// ──────────────────────────────────────────────
 import type { AvatarCrop } from "./avatar-crop.js";
 
 export type NoodleAccountKind = "persona" | "character" | "random_user";

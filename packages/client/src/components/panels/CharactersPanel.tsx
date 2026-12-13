@@ -1,14 +1,10 @@
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
 import { useLibraryOrder } from "../../hooks/use-library-order";
-// ──────────────────────────────────────────────
-// Panel: Characters (overhauled — search, folders, avatars)
-// ──────────────────────────────────────────────
 import {
   useState,
   useMemo,
   useCallback,
   useDeferredValue,
-  useEffect,
   useLayoutEffect,
   useRef,
   type ReactNode,
@@ -16,6 +12,7 @@ import {
 } from "react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   fetchAllCharacterPages,
   useCharacterPanelCatalog,
@@ -38,20 +35,12 @@ import {
   promptNewSubfolderName,
   showConfirmDialog,
 } from "../../lib/app-dialogs";
-import {
-  checkFolderNest,
-  folderTree,
-  MAX_FOLDER_DEPTH,
-  nestFolders,
-  withFolderDescendants,
-} from "../../lib/folder-tree";
+import { checkFolderNest, folderTree, nestFolders, withFolderDescendants } from "../../lib/folder-tree";
 import {
   Trash2,
   User,
   Check,
   FolderInput,
-  FolderPlus,
-  ChevronRight,
   Copy,
   Users,
   UserMinus,
@@ -68,7 +57,6 @@ import { matchesTagFilter } from "../../lib/tag-filter";
 import { parseCardLibrarySearchQuery } from "../../lib/card-library-search";
 import { useUIStore, type CharacterLibrarySort } from "../../stores/ui.store";
 import { sortFoldersByTokens, sortPanelFolders } from "../../lib/panel-sort";
-import { handleFolderRenameKeyDown, useFolderRenameGesture } from "../../hooks/use-folder-rename-gesture";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import {
   compareTokenEstimates,
@@ -85,12 +73,14 @@ import { CharacterExportPicker, ImportExportModal } from "../modals/ImportExport
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
+import { LibraryFolderHeader } from "../ui/LibraryFolderHeader";
 import { PanelListSkeleton } from "../ui/PanelStates";
 import { PanelVirtualList } from "./PanelVirtualList";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
 import { ChatResourceActionButton } from "../chat/ChatResourceActionButton";
 import { CharacterBulkTagsModal } from "../characters/CharacterBulkTagsModal";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 type CharacterRow = CharacterCatalogSummaryEntry;
 type GroupRow = {
@@ -173,23 +163,6 @@ function getCharacterPreviewMetadata(char: ParsedCharacterRow): string | null {
   if (parts.length > 0) return parts.join(", ");
   if (tags.length > 0) return tags.slice(0, 3).join(", ");
   return null;
-}
-
-function usePanelMobileOverlay() {
-  const [isMobileOverlay, setIsMobileOverlay] = useState(() =>
-    typeof window !== "undefined" ? window.matchMedia("(max-width: 767px)").matches : false,
-  );
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const query = window.matchMedia("(max-width: 767px)");
-    const update = () => setIsMobileOverlay(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-
-  return isMobileOverlay;
 }
 
 export function CharactersPanel() {
@@ -323,15 +296,12 @@ export function CharactersPanel() {
   }, [characterCatalog.data, visibleFolderMembers?.data]);
   const isLoading = characterCatalog.isLoading;
 
-  const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
-  const [editGroupName, setEditGroupName] = useState("");
   const [draggedCharacterId, setDraggedCharacterId] = useState<string | null>(null);
   const panelScrollRef = useRef<HTMLDivElement | null>(null);
   const pendingPanelScrollTopRef = useRef(0);
   const panelScrollFrameRef = useRef<number | null>(null);
   const suppressCharacterClickRef = useRef(false);
-  const isMobileOverlay = usePanelMobileOverlay();
-  const handleFolderRenameGesture = useFolderRenameGesture();
+  const isMobileOverlay = useMatchMedia(PHONE_LAYOUT_QUERY);
   const includedTags = useMemo(() => new Set(includedTagValues), [includedTagValues]);
   const excludedTags = useMemo(() => new Set(excludedTagValues), [excludedTagValues]);
   const [selectionMode, setSelectionMode] = useState(false);
@@ -664,16 +634,6 @@ export function CharactersPanel() {
     createGroup.mutate({ name, characterIds: [] });
   }, [createGroup, localizeUi]);
 
-  const handleRenameGroup = useCallback(
-    (groupId: string) => {
-      const name = editGroupName.trim();
-      if (name) updateGroup.mutate({ id: groupId, name });
-      setEditingGroupId(null);
-      setEditGroupName("");
-    },
-    [editGroupName, updateGroup],
-  );
-
   const handleDeleteGroup = useCallback(
     async (group: ParsedGroupRow) => {
       const memberCount = group.memberIds.length;
@@ -893,9 +853,7 @@ export function CharactersPanel() {
         await moveCharactersToFolder(ids, targetFolderId);
         exitSelectionMode();
       } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.panels.characterspanel.failedToMoveCharacters"),
-        );
+        toastError(error, localizeUi("ui.panels.characterspanel.failedToMoveCharacters"));
       }
     } finally {
       setMovingSelected(false);
@@ -957,7 +915,6 @@ export function CharactersPanel() {
     const folderCount = folderCounts.get(group.id) ?? 0;
     if (folderFilterActive && folderCount === 0) return null;
     const isExpanded = (folderFilterActive && folderCount > 0) || folderExpansion.isExpanded(group.id);
-    const isEditing = editingGroupId === group.id;
     const renderableMemberIds = folderMemberIds.filter((memberId) => charMap.has(memberId));
     const subfolders = groupTree
       .childrenOf(group.id)
@@ -982,129 +939,18 @@ export function CharactersPanel() {
         }}
         className="flex flex-col rounded-lg transition-colors"
       >
-        {/* Folder header */}
-        <div
-          data-drag-surface
-          role="button"
-          tabIndex={0}
-          aria-expanded={isExpanded}
-          aria-label={localizeUi("ui.panels.agentspanel.value1FolderValue2DoubleTapOrPressF2To", {
-            value1: isExpanded
-              ? localizeUi("ui.panels.ttsconfigcard.collapse")
-              : localizeUi("ui.panels.ttsconfigcard.expand"),
-            value2: group.name,
-          })}
-          title={localizeUi("ui.panels.backgroundpicker.doubleClickDoubleTapOrPressF2ToRename")}
-          className="group relative flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 transition-all hover:bg-[var(--sidebar-accent)]/40 max-md:pr-28 [@media(pointer:coarse)]:pr-28"
-          onClick={(event) =>
-            handleFolderRenameGesture(group.id, event, {
-              onSingleClick: () => folderExpansion.toggle(group.id),
-              onRename: () => {
-                setEditingGroupId(group.id);
-                setEditGroupName(group.name);
-              },
-            })
-          }
-          onKeyDown={(event) => {
-            if (event.target !== event.currentTarget) return;
-            handleFolderRenameKeyDown(event, {
-              onSingleClick: () => folderExpansion.toggle(group.id),
-              onRename: () => {
-                setEditingGroupId(group.id);
-                setEditGroupName(group.name);
-              },
-            });
-          }}
-        >
-          <ChevronRight
-            size="0.75rem"
-            className={cn(
-              "mari-chrome-accent-icon mari-accent-animated shrink-0 transition-transform duration-200 ease-out",
-              isExpanded && "rotate-90",
-            )}
-          />
-          <div className="min-w-0 flex-1">
-            {isEditing ? (
-              <input
-                autoFocus
-                value={editGroupName}
-                onChange={(e) => setEditGroupName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") e.currentTarget.blur();
-                  if (e.key === "Escape") {
-                    e.preventDefault();
-                    setEditingGroupId(null);
-                    setEditGroupName("");
-                  }
-                }}
-                onClick={(e) => e.stopPropagation()}
-                onBlur={() => handleRenameGroup(group.id)}
-                className="w-full rounded bg-transparent px-1 py-0.5 text-xs font-medium outline-none ring-1 ring-[var(--marinara-chat-chrome-input-border-focus)]"
-              />
-            ) : (
-              <>
-                <div className="truncate text-xs font-medium text-[var(--muted-foreground)]">{group.name}</div>
-              </>
-            )}
-          </div>
-          {folderCount > 0 && (
-            <span
-              data-folder-item-count="inline"
-              className="shrink-0 text-[0.5625rem] text-[var(--muted-foreground)] max-md:hidden [@media(pointer:coarse)]:hidden"
-            >
-              {folderCount}
-            </span>
-          )}
-          <div
-            data-folder-actions
-            className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 flex shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto"
-          >
-            {folderCount > 0 && (
-              <span
-                data-folder-item-count="actions"
-                className="hidden px-1 text-[0.5625rem] text-[var(--muted-foreground)] max-md:inline [@media(pointer:coarse)]:inline"
-              >
-                {folderCount}
-              </span>
-            )}
-            {groupTree.depthOf(group.id) < MAX_FOLDER_DEPTH - 1 && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void handleCreateSubfolder(group);
-                }}
-                className="mari-chrome-control mari-chrome-control--small p-1"
-                title={localizeUi("ui.folders.newSubfolder")}
-                aria-label={localizeUi("ui.folders.newSubfolder")}
-              >
-                <FolderPlus size="0.6875rem" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                void handleMoveFolder(group);
-              }}
-              className="mari-chrome-control mari-chrome-control--small p-1"
-              title={localizeUi("ui.folders.moveFolder")}
-              aria-label={localizeUi("ui.folders.moveFolder")}
-            >
-              <FolderInput size="0.6875rem" />
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                void handleDeleteGroup(group);
-              }}
-              className="mari-chrome-control mari-chrome-control--small p-1"
-              title={localizeUi("ui.panels.backgroundpicker.deleteFolder")}
-            >
-              <Trash2 size="0.6875rem" />
-            </button>
-          </div>
-        </div>
+        <LibraryFolderHeader
+          tone="characters"
+          folder={group}
+          expanded={isExpanded}
+          onToggle={() => folderExpansion.toggle(group.id)}
+          count={folderCount}
+          depth={groupTree.depthOf(group.id)}
+          onRename={(name) => updateGroup.mutate({ id: group.id, name })}
+          onCreateSubfolder={() => void handleCreateSubfolder(group)}
+          onMove={() => void handleMoveFolder(group)}
+          onDelete={() => void handleDeleteGroup(group)}
+        />
 
         {/* Expanded: show members */}
         <SmoothFolderContent

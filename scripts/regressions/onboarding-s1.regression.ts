@@ -1,4 +1,4 @@
-// Interactive onboarding ("skeleton persona") — slice 1.
+// Interactive onboarding ("skeleton persona").
 //
 // The card carries an `extensions.onboarding` block describing a persona the
 // player fills in when a chat starts. Nothing reads it yet; this file pins the

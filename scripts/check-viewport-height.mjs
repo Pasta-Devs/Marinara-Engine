@@ -15,7 +15,6 @@ const KNOWN = {
   "components/chat/ChatMessage.tsx": 1,
   "components/chat/ConversationPresenceCard.tsx": 1,
   "components/chat/HomeBrowserHub.tsx": 2,
-  "components/chat/NewChatConnectionGate.tsx": 1,
   "components/chat/QuickConnectionSwitcher.tsx": 1,
   "components/chat/chat-settings-window.ts": 1,
   "components/chat/mari/MariComposer.tsx": 1,

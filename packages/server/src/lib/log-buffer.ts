@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Server console: the last log lines, kept in memory
-// ──────────────────────────────────────────────
 // Server installs (NAS, VPS, Docker, Termux) rarely have their terminal at hand, so the
 // in-app console (Settings → Advanced → Open Console) reads the recent lines from here.
 // logger.ts tees every serialized Pino line in through hooks.streamWrite, so this holds

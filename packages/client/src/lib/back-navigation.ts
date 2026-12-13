@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Hardware / gesture back → dismiss the topmost overlay
 //
 // The app has no URL router, so nothing ever creates a history entry and the

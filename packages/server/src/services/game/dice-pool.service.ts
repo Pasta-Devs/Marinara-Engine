@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: the sighted dice pool — the chat-shaped half
 //
 // The pool is the OPT-IN EXCEPTION, and it ships off. The blind forms carry no
@@ -23,7 +22,6 @@
 // What it cannot stop is the model choosing the DC after seeing the value, and choosing
 // whether to call for a check at all. The numeric DC bound and the aging clock narrow
 // both; the telemetry below records them; neither closes them.
-// ──────────────────────────────────────────────
 
 import {
   DEFAULT_GAME_DICE_POOL_AGE_TURNS,
@@ -53,7 +51,6 @@ import { rollDieSecurely, type DieRoller } from "./dice-rng.js";
 import {
   attributeModifier,
   getGoverningAttribute,
-  mapSheetAttributeName,
   readContextAttributeScore,
   SHEET_ATTRIBUTE_LABELS,
 } from "./skill-check.service.js";
@@ -381,7 +378,7 @@ export function pooledSizeForNotation(sides: number): GameDicePoolSize | null {
   return gameDicePoolSizeForFaces(sides);
 }
 
-// ── The prompt block ──
+// The prompt block
 
 /**
  * The `<dice_pool>` and `<check_modifiers>` blocks, plus the five rules that make the
@@ -471,6 +468,3 @@ function formatSigned(value: number): string {
 /** The longest skill name the block will print, and how many. A sheet is not that long. */
 const CHECK_MODIFIER_NAME_MAX = 40;
 const CHECK_MODIFIER_NAMES_MAX = 40;
-
-/** Re-exported so a caller that only needs the name mapping does not reach past this module. */
-export { mapSheetAttributeName };

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Startup timeline: one timed record per boot step
-// ──────────────────────────────────────────────
 // A slow or failing boot used to show only "[startup] Unhandled error during
 // server bootstrap" or nothing at all. startup.phase() times each step and
 // remembers which one an error came out of; index.ts writes one
@@ -8,7 +6,6 @@
 //
 // Phases do not put `stage` into the log context: services started during a
 // phase keep timers and pollers that would otherwise carry that stage forever.
-// ──────────────────────────────────────────────
 import { AsyncLocalStorage } from "node:async_hooks";
 import { logger } from "./logger.js";
 

@@ -1,5 +1,4 @@
-/** A party's health widget follows the sheets when the Game Master writes no widget tag (laptop playtest
- *  2026-10-25: "Ulfgar HP" stayed at 50 while the sheet said 48). Each row keeps the shape it was
+/** A party's health widget follows the sheets when the Game Master writes no widget tag ("Ulfgar HP" stayed at 50 while the sheet said 48). Each row keeps the shape it was
  *  written in, and a row that is nobody's, or names two members, is left alone. */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -159,7 +158,7 @@ assert.deepEqual(
   ),
   [{ widgetId: "party", changes: { statName: "Juno HP", value: "3/4" } }],
 );
-// Laptop playtest 2026-10-25: a Party Health widget held each member twice, "Aldric HP 36/36" (stale)
+// A Party Health widget held each member twice, "Aldric HP 36/36" (stale)
 // and "Aldric 44/44". The bare row goes and the "HP" row follows the sheet; once tidy, nothing more.
 const doubled = [
   {
@@ -209,7 +208,7 @@ assert.deepEqual(
   [{ widgetId: "party_hp", changes: { statName: "Kesh", value: "28/38" } }],
 );
 // A card named "Brother Kesh" is "Kesh" too, and a bare row with no sheet behind it hands its value
-// (the Game Master's latest) to its "HP" row before it goes (laptop playtest 2026-10-25, Party A 424).
+// (the Game Master's latest) to its "HP" row before it goes (Party A 424).
 {
   const both = [
     {

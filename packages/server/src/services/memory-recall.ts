@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Service: Memory Recall
-// ──────────────────────────────────────────────
 // Chunks conversation messages into groups, embeds them, and provides
 // semantic recall: given a query, find the most relevant past
 // conversation fragments from specified chats.
@@ -13,7 +11,8 @@ import { localEmbed } from "./local-embedder.js";
 import { isEmbeddingVector } from "./llm/embedding-vector.js";
 import { logger } from "../lib/logger.js";
 import { parseRoleplayUserCommands } from "./generation/roleplay-commands.js";
-const isLite = process.env.MARINARA_LITE === "true" || process.env.MARINARA_LITE === "1";
+import { isLiteBuild } from "../config/runtime-config.js";
+const isLite = isLiteBuild();
 let warnedUnavailableEmbeddingSource = false;
 
 /** How many messages per chunk. */
@@ -76,7 +75,7 @@ async function serializeMemoryMutation<T>(chatId: string, task: () => Promise<T>
   }
 }
 
-// ── Cosine similarity ──
+// Cosine similarity
 
 function cosineSimilarity(a: ArrayLike<number>, b: ArrayLike<number>): number {
   if (a.length !== b.length || a.length === 0) return 0;
@@ -94,8 +93,7 @@ function cosineSimilarity(a: ArrayLike<number>, b: ArrayLike<number>): number {
 
 function parseStoredEmbedding(value: string | Float64Array | null): number[] | Float64Array | null {
   if (!value) return null;
-  // The store holds memory_chunks embeddings as packed Float64Arrays (#5592
-  // Phase 1); projected selects hand the vector back directly, so recall skips
+  // The store holds memory_chunks embeddings as packed Float64Arrays (#5592); projected selects hand the vector back directly, so recall skips
   // the per-chunk JSON.parse entirely. The string branch remains for values
   // the store declined to pack (non-canonical text) and for callers that pass
   // freshly serialized embeddings.
@@ -110,7 +108,7 @@ function parseStoredEmbedding(value: string | Float64Array | null): number[] | F
   }
 }
 
-// ── Public API ──
+// Public API
 
 export interface RecalledMemory {
   chatId: string;

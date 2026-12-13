@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Shared app-wide banner (one at a time with a count of the rest, see AppBannerHost)
-// ──────────────────────────────────────────────
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { ChevronDown, ShieldAlert, TriangleAlert, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";

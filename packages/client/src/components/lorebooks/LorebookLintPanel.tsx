@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Lorebook Editor: "Check lorebook" panel
 // Runs the shared lint analyzer over the entries already loaded in the
 // editor. Collapsed by default; the analysis only runs while it is open.
-// ──────────────────────────────────────────────
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ListChecks } from "lucide-react";

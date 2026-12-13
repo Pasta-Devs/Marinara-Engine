@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: one-request dice — the chance pass and its wrapper
 //
 // A Game turn that rolls dice costs two provider requests today: the GM writes a
@@ -32,7 +31,6 @@
 // through the same arithmetic a skill check uses. Each arm's grammar and bounded-span
 // walk live in a shared module beside the tag it reads; what lives here is the
 // chat-shaped half — the sheet, the roll, the ledger, the dice history and the log.
-// ──────────────────────────────────────────────
 
 import {
   dropGameBranchBlocks,
@@ -93,7 +91,7 @@ import {
   type SkillCheckRequest,
 } from "./skill-check-resolution.service.js";
 
-export { PLACEHOLDER_BODY_MAX, ROLL_UNAVAILABLE_TEXT } from "@marinara-engine/shared";
+export { ROLL_UNAVAILABLE_TEXT } from "@marinara-engine/shared";
 
 /** How much of a refused span is worth carrying into a log line. */
 const LOGGED_SPAN_MAX = 200;
@@ -169,7 +167,7 @@ export interface GameTurnChanceSessionOptions {
   playerD20s?: readonly number[];
 }
 
-/** Absent means on (2026-10-25): a rolled turn is finished in one request unless the chat turned the
+/** Absent means on: a rolled turn is finished in one request unless the chat turned the
  *  switch off. Only a real `false` turns it off. */
 export function isOneRequestDiceEnabled(chatMeta: Record<string, unknown> | null | undefined): boolean {
   return chatMeta?.gameOneRequestDice !== false;
@@ -387,7 +385,7 @@ export async function resolveGameTurnBranches(
     if (plan.check && context) {
       const definition = context.ruleset?.definition;
       let asked = plan.check.request;
-      // laptop 2026-10-26: a `rolls="N"` is the player's die only when the player threw N this turn.
+      // A `rolls="N"` is the player's die only when the player threw N this turn.
       if (
         asked.preRolledD20 !== undefined &&
         session.issuedD20s &&

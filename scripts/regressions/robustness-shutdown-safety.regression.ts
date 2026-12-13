@@ -20,9 +20,9 @@ process.env.LOG_LEVEL = "silent";
 process.env.DISABLE_REQUEST_LOGGING = "true";
 process.env.AUTO_CREATE_DEFAULT_CONNECTION = "false";
 
-const signals = await import("../../packages/server/src/lib/shutdown-signals.js");
+const signals = await import("../../packages/server/src/platform/shutdown-signals.js");
 const steps = await import("../../packages/server/src/lib/shutdown-steps.js");
-const deadline = await import("../../packages/server/src/lib/shutdown-deadline.js");
+const deadline = await import("../../packages/server/src/platform/shutdown-deadline.js");
 
 for (const name of [
   "SHUTDOWN_WINDOWS_CONSOLE_SIGNALS",
@@ -287,15 +287,11 @@ assert.match(
 // sidecar: the decision and utility sidecars are separate processes with their own stops.
 {
   const appSource = readFileSync(new URL("../../packages/server/src/app.ts", import.meta.url), "utf8");
-  for (const [name, stop] of [
-    ["sidecar", "sidecarProcessService.stop()"],
-    ["decisionSidecar", "decisionProcessService.stop()"],
-    ["utilitySidecar", "utilitySidecarService.stop()"],
-  ]) {
-    assert.ok(
-      appSource.includes(`{ name: "${name}", run: () => ${stop} }`),
-      `app.ts stops ${name} as a named shutdown step`,
-    );
+  assert.ok(appSource.includes("...localModels.shutdownSteps(),"), "app.ts runs the local models' shutdown steps");
+  const { localModels } = await import("../../packages/server/src/services/sidecar/local-models.js");
+  const names = localModels.shutdownSteps().map((step) => step.name);
+  for (const name of ["sidecar", "decisionSidecar", "utilitySidecar"]) {
+    assert.ok(names.includes(name), `the local models stop ${name} as a named shutdown step`);
   }
 }
 

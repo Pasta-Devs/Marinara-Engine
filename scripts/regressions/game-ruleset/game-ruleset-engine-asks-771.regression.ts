@@ -1,5 +1,5 @@
 /**
- * Ruleset's asks of 2026-10-23 (Capability API 1.787):
+ * Ruleset's asks (Capability API 1.787):
  *
  *   - `fellsKill`: whoever its damage drops to 0 dies outright, never dying (Disintegrate).
  *   - A creature action's `whileFlying`: offered only up in the air, and made in a sequence only then
@@ -21,7 +21,6 @@ import {
   parseRulesetDefinition,
   rulesetCombatant,
   rulesetCombatOptions,
-  supportedCapabilityApi,
   type RulesetCombatAction,
   type RulesetDefinition,
   type RulesetEncounterState,
@@ -35,7 +34,6 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 787);
   const fiveEText = readFileSync(
     fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
     "utf8",

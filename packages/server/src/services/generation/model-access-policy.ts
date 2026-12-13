@@ -89,7 +89,7 @@ function countHistoryMessages(messages: ChatMessage[]): number {
   return messages.filter((message) => message.contextKind === "history").length;
 }
 
-/** Summarize what a context fit cut, for `generationInfo.contextFit` (slice 60, R1). */
+/** Summarize what a context fit cut, for `generationInfo.contextFit`. */
 function summarizeContextFit(originalMessages: ChatMessage[], fit: ContextFitResult): ContextFitSummary {
   const replyBudgetFrom = fit.requestedMaxTokens ?? fit.maxTokens ?? 0;
   return {

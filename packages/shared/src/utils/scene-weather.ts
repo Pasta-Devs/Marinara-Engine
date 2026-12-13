@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Scene weather and indoors/outdoors, as fixed words.
 //
 // Shared by the weather drawing (no full-screen rain indoors) and by weather
 // versions of chat backgrounds (the same room, now with rain on the windows).
 // Both only ever see words from fixed lists, never the story's own text.
-// ──────────────────────────────────────────────
 
 export const SCENE_WEATHER_CATEGORIES = [
   "clear",
@@ -41,7 +39,7 @@ export function sceneWeatherCategory(weather: string | null | undefined): SceneW
   if (w.includes("wind") || w.includes("breez") || w.includes("gust")) return "wind";
   if (w.includes("cherry") || w.includes("blossom") || w.includes("petal")) return "blossom";
   if (w.includes("aurora") || w.includes("northern light") || w.includes("polar light")) return "aurora";
-  if (w.includes("rain") || w.includes("storm") || w.includes("downpour")) {
+  if (w.includes("rain") || w.includes("drizzl") || w.includes("storm") || w.includes("downpour")) {
     return /storm|downpour/.test(w) ? "storm" : "rain";
   }
   if (/cloud|overcast|grey|gray/.test(w)) return "cloudy";
@@ -181,7 +179,7 @@ export function isBackgroundWeatherVersionName(filename: string): boolean {
   return parsed.version !== "" || parsed.time !== "";
 }
 
-// ── Time of day ──
+// Time of day
 
 /**
  * Times of day a background is repainted for. Four on purpose: each is a visibly different light

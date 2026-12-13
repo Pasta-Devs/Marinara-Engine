@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Bookmarks and Trash lists shown inside the chat search panel
 // ──────────────────────────────────────────────
 import { useFeatureEnabled, useFeatureSettings, useSaveFeatureSettings } from "../../hooks/use-feature-settings";

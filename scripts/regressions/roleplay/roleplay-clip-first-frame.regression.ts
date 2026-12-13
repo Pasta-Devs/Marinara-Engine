@@ -260,6 +260,105 @@ try {
   const shortName = await tools.resolveClipCast(["Lena", "Aster"], "Lena and Aster", true);
   assert.equal(shortName.avatar?.name, "Dr. Lena Kowalski", "a short name finds its card's avatar");
   assert.equal(shortName.avatar?.base64, avatarPng.toString("base64"));
+  // A picked Illustrate cast is exactly who was picked: someone the prompt mentions joins only without picks.
+  const inferred = await tools.resolveClipCast(["Aster"], "Aster waves while Cyra waits outside", false);
+  assert.ok(inferred.characterIds.includes(cyra.id), "without picks, a name in the prompt joins the clip");
+  const picked = await tools.resolveClipCast(["Aster"], "Aster waves while Cyra waits outside", false, true);
+  assert.deepEqual(picked.characterIds, [h.aster.id], "a picked cast adds no one from the prompt");
+  // The Clip Director is told the same: a picked cast is the only cast it hears of, in its list and its request.
+  const directorTools = createRoleplayClipTools({
+    db: h.db,
+    chat: roleplay,
+    chatMeta: { sceneVideoConnectionId: h.video.id },
+    chatId: roleplay.id,
+    characterNames: ["Aster", "Cyra"],
+    cast: () => ({
+      chatCharacters: [
+        { id: h.aster.id, name: "Aster", avatarPath: null },
+        { id: cyra.id, name: "Cyra", avatarPath: null },
+      ],
+      persona: null,
+    }),
+    charactersStore: h.characters,
+  });
+  await directorTools.writeClipPrompt({ messageId: "none", request: "A wave", withoutPicture: true });
+  const unpickedRequest = requests.director.at(-1) ?? "";
+  assert.match(unpickedRequest, /Aster, Cyra/u, "without picks, the Clip Director hears the whole roster");
+  assert.doesNotMatch(unpickedRequest, /Depict only these participants/u);
+  await directorTools.writeClipPrompt({
+    messageId: "none",
+    request: "A wave",
+    withoutPicture: true,
+    castNames: ["Aster"],
+  });
+  const pickedRequest = requests.director.at(-1) ?? "";
+  assert.match(pickedRequest, /Involved characters: Aster\. Depict only these participants\./u);
+  assert.doesNotMatch(
+    pickedRequest,
+    /Cyra/u,
+    "a picked cast keeps the rest of the roster out of the Clip Director's request",
+  );
+  // The cast line leads the request: the director keeps only the first 8,000 characters, so a long request must not
+  // push it out.
+  await directorTools.writeClipPrompt({
+    messageId: "none",
+    request: "x".repeat(8000),
+    withoutPicture: true,
+    castNames: ["Aster"],
+  });
+  assert.match(
+    (requests.director.at(-1) ?? "").slice(0, 8000),
+    /Involved characters: Aster\. Depict only these participants\./u,
+    "a long request still carries the cast line",
+  );
+  // A picked cast describes only those people: a persona whose full name is the two picked names run together
+  // ("Ann Lee") is not added, though the prompt text would spell it out.
+  const ann = await h.characters.create(characterDataSchema.parse({ name: "Ann" }));
+  assert.ok(ann);
+  const lee = await h.characters.create(characterDataSchema.parse({ name: "Lee" }));
+  assert.ok(lee);
+  const instructionsResponse = await h.app.inject({
+    method: "PATCH",
+    url: `/api/connections/${h.video.id}`,
+    payload: { videoPromptInstructions: "Describe every person from their appearance fields." },
+  });
+  assert.equal(instructionsResponse.statusCode, 200, instructionsResponse.body);
+  const appearanceTools = createRoleplayClipTools({
+    db: h.db,
+    chat: roleplay,
+    chatMeta: { sceneVideoConnectionId: h.video.id, illustratorVideoIncludeCharacterAppearance: true },
+    chatId: roleplay.id,
+    characterNames: ["Ann", "Lee"],
+    cast: () => ({
+      chatCharacters: [
+        { id: ann.id, name: "Ann", avatarPath: null, appearance: "Ann has a green cloak" },
+        { id: lee.id, name: "Lee", avatarPath: null, appearance: "Lee has a silver ring" },
+      ],
+      persona: { id: "persona-ann-lee", name: "Ann Lee", appearance: "Ann Lee has a purple hat" },
+    }),
+    charactersStore: h.characters,
+  });
+  await appearanceTools.writeClipPrompt({
+    messageId: "none",
+    request: "A wave",
+    withoutPicture: true,
+    castNames: ["Ann", "Lee"],
+  });
+  const appearanceRequest = requests.director.at(-1) ?? "";
+  assert.match(appearanceRequest, /green cloak/u, "a picked character's look is sent");
+  assert.doesNotMatch(appearanceRequest, /purple hat/u, "the persona the prompt text spells out is not added");
+  await appearanceTools.writeClipPrompt({
+    messageId: "none",
+    request: "A wave",
+    withoutPicture: true,
+    castNames: ["Ann", "Ann Lee"],
+  });
+  assert.match(requests.director.at(-1) ?? "", /purple hat/u, "a persona picked by name still counts");
+  await h.app.inject({
+    method: "PATCH",
+    url: `/api/connections/${h.video.id}`,
+    payload: { videoPromptInstructions: null },
+  });
 
   // ── A clip animated from a picture is filed under the people the picture shows, not the whole chat ──
   const duo = await h.createRoleplay("Duo", { characterIds: [h.aster.id, bram.id] });

@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Game: HUD Widget Renderers
 //
 // Pre-built React components for each widget type.
 // The model picks a type + config during setup;
 // the renderer handles all visual presentation.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
@@ -24,7 +22,7 @@ import { GameWidgetSetupEditor } from "./GameWidgetSetupEditor";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Checkbox } from "../ui/Checkbox";
 
-// ── Public API ──
+// Public API
 
 interface GameWidgetPanelProps {
   widgets: HudWidget[];
@@ -407,7 +405,7 @@ export function MobileWidgetPanel({ widgets, position, chatId }: MobileWidgetPan
   );
 }
 
-// ── Widget Card Wrapper ──
+// Widget Card Wrapper
 
 function WidgetCard({
   widget,
@@ -481,7 +479,7 @@ function WidgetCard({
   );
 }
 
-// ── Widget Body Router ──
+// Widget Body Router
 
 function WidgetBody({ widget }: { widget: HudWidget }) {
   const { t: localizeUi } = useUiTranslation();
@@ -1003,7 +1001,7 @@ export function GameWidgetSessionPrepModal({
   );
 }
 
-// ── Widget Implementations ──
+// Widget Implementations
 
 function ProgressBarWidget({ widget }: { widget: HudWidget }) {
   const { max = 100, dangerBelow } = widget.config;

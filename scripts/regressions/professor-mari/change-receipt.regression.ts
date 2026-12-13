@@ -1,4 +1,4 @@
-// Slice 74: the change receipt. A change Mari applies leaves a small record on her message - excerpts per
+// The change receipt. A change Mari applies leaves a small record on her message - excerpts per
 // field, list names, her reason, the undo deadline - so the card stays full after Keep / Undo / reload. This
 // pins record building, the size cap, the merge of one run's commands, the old-message fallback state and
 // the Keep / Undo outcome write-back.
@@ -152,7 +152,7 @@ assert.equal(unreviewed?.reviewIds, undefined);
 assert.equal(unreviewed?.undoUntil, undefined);
 assert.equal(mariReceiptState(unreviewed!, new Set()), "saved");
 
-// Slice 87: a created character keeps the name and all 14 fields, text and lists first, and no Keep / expiry is shown.
+// A created character keeps the name and all 14 fields, text and lists first, and no Keep / expiry is shown.
 const fourteen = Object.fromEntries(
   Array.from({ length: 14 }, (_, index) => [`field${index}`, index % 2 ? `Value ${index}` : index]),
 );
@@ -181,7 +181,7 @@ assert.ok(
   "switches and numbers come after text on a created record",
 );
 
-// Slice 87: a new lorebook shows its entries with keys and text; its switches come last.
+// A new lorebook shows its entries with keys and text; its switches come last.
 const lorebook = buildMariWorkspaceActionResult(
   "lorebook.create",
   applied(
@@ -225,7 +225,7 @@ assert.ok(
   "a switch is still shown",
 );
 
-// Slice 87: a preset's changed setting (parameters.maxTokens) is shown, not hidden in the field count.
+// A preset's changed setting (parameters.maxTokens) is shown, not hidden in the field count.
 const preset = buildMariWorkspaceActionResult(
   "preset.update",
   applied([
@@ -628,7 +628,7 @@ function gandalfResult(): MariWorkspaceActionResult {
   };
 }
 
-// Slice 87: an apply that did not save leaves a "Not saved" result with the reason; a dry run leaves none.
+// An apply that did not save leaves a "Not saved" result with the reason; a dry run leaves none.
 const failed = buildMariFailedActionResult(
   "character.update",
   { apply: true, id: "shrek", data: { name: "Shrek" } },
@@ -659,7 +659,7 @@ assert.equal(
   "a create that failed has no id yet",
 );
 
-// Slice 87: the card has no Keep (an applied change is saved; Undo is the only answer), and every changed
+// The card has no Keep (an applied change is saved; Undo is the only answer), and every changed
 // field stays reachable behind "Show all".
 const card = readFileSync(
   new URL("../../../packages/client/src/components/chat/MariChangeReceipt.tsx", import.meta.url),

@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Pieces every built-in model's page shares: the Engine-wide "When unused" setting, and a
 // note that says why a model is not loaded right now or may not fit in memory.
-// ──────────────────────────────────────────────
 import { AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { LOCAL_MODEL_IDLE_UNLOAD_CHOICES, type LocalModelSlotId } from "@marinara-engine/shared";
 import { useLocalModels, useUpdateLocalModelSettings } from "../../hooks/use-local-models";
 import { DEVICE_FIELD, FactRow } from "./DeviceDetail";
@@ -33,8 +31,7 @@ export function UnloadWhenUnusedRow() {
           update.mutate(
             { idleUnloadMinutes: Number(event.target.value) },
             {
-              onError: (error) =>
-                toast.error(error instanceof Error ? error.message : t("connections.localModels.saveFailed")),
+              onError: (error) => toastError(error, t("connections.localModels.saveFailed")),
             },
           )
         }

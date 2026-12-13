@@ -1,5 +1,5 @@
 /**
- * 3D Avatars after one-click Tripo models were withdrawn (maintainer decision, 2026-10-19: Tripo models have no
+ * 3D Avatars after one-click Tripo models were withdrawn (Tripo models have no
  * face rig, so their mouth can't move; VRoid Studio and Import VRM are the way to get a model):
  *   - the Tripo key and VRM model routes are gone (404), and no client, server or shared source names Tripo's
  *     addresses or those routes, so nothing can call Tripo;

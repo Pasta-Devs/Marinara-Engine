@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // loadPrompt — registry-aware prompt resolver
 //
 // Looks up a user override; on hit, renders it
@@ -7,7 +6,6 @@
 // canonical default builder on miss, on disabled,
 // or on any failure (so prompt rendering can
 // never break the surrounding feature).
-// ──────────────────────────────────────────────
 import { logger } from "../../lib/logger.js";
 import type { PromptOverridesStorage } from "../storage/prompt-overrides.storage.js";
 import { renderTemplate } from "./template.js";

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Message action row — follows the message content
-// ──────────────────────────────────────────────
 import {
   Brain,
   Copy,

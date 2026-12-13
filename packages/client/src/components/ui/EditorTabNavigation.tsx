@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
+import { useDismiss } from "../../hooks/use-dismiss";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 
 export type EditorTabItem<T extends string> = {
@@ -47,23 +48,19 @@ export function EditorTabNavigation<T extends string>({
     const focusFrame = window.requestAnimationFrame(() => {
       compactMenuRef.current?.querySelector<HTMLButtonElement>('[role="menuitemradio"][aria-checked="true"]')?.focus();
     });
-    const closeOnOutsidePress = (event: PointerEvent) => {
-      if (!compactMenuRef.current?.contains(event.target as Node)) setCompactMenuOpen(false);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setCompactMenuOpen(false);
-        compactMenuButtonRef.current?.focus();
-      }
-    };
-    document.addEventListener("pointerdown", closeOnOutsidePress);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      window.cancelAnimationFrame(focusFrame);
-      document.removeEventListener("pointerdown", closeOnOutsidePress);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
+    return () => window.cancelAnimationFrame(focusFrame);
   }, [compactMenuOpen]);
+  // Escape and a press outside the button and its menu close it and focus the button; a press moves focus on to what
+  // it pressed.
+  useDismiss(
+    compactMenuRef,
+    compactMenuOpen,
+    () => {
+      setCompactMenuOpen(false);
+      compactMenuButtonRef.current?.focus();
+    },
+    { back: false },
+  );
 
   return (
     <div className={cn("mari-editor-navigation min-w-0", className)}>

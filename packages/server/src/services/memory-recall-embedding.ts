@@ -18,10 +18,11 @@ import type {
   MemoryRecallEmbeddingInputType,
   MemoryRecallEmbeddingSource,
 } from "./memory-recall.js";
-import { builtinEmbeddingService, pictureEmbeddingContent } from "./sidecar/builtin-embedding.service.js";
-import { sidecarModelService } from "./sidecar/sidecar-model.service.js";
+import { pictureEmbeddingContent } from "./sidecar/builtin-embedding.service.js";
+import { localModels } from "./sidecar/local-models.js";
 import { createAppSettingsStorage } from "./storage/app-settings.storage.js";
 import { createConnectionsStorage } from "./storage/connections.storage.js";
+import { parseJsonRecord, trimmedStringOrNull } from "../utils/large-json.js";
 
 type ConnectionStorage = ReturnType<typeof createConnectionsStorage>;
 type ConnectionWithKey = NonNullable<Awaited<ReturnType<ConnectionStorage["getWithKey"]>>>;
@@ -48,23 +49,6 @@ type EmbeddingConnectionLike = Omit<
 const VECTOR_VERDICT_TTL_MS = 60_000;
 
 let cachedVectorizerVerdict: { key: string; available: boolean; at: number } | null = null;
-
-function parseMetadata(raw: unknown): Record<string, unknown> {
-  if (!raw) return {};
-  if (typeof raw === "string") {
-    try {
-      const parsed = JSON.parse(raw);
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
-}
-
-function nonEmptyString(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
 
 function canonicalCustomHeaders(defaultParameters: unknown): string {
   let parsed = defaultParameters;
@@ -182,16 +166,16 @@ function buildVectorizerCacheKey(options: {
   activeConnection?: EmbeddingConnectionLike | null;
   activeBaseUrl?: string | null;
 }): string {
-  const chatMeta = parseMetadata(options.chatMetadata);
+  const chatMeta = parseJsonRecord(options.chatMetadata);
   const active = options.activeConnection ?? null;
   return JSON.stringify({
     connectionId: options.connectionId ?? active?.id ?? "default",
     activeBaseUrl: options.activeBaseUrl ?? "",
     provider: active?.provider ?? "",
     embeddingConnectionId:
-      nonEmptyString(chatMeta.embeddingConnectionId) ?? nonEmptyString(active?.embeddingConnectionId) ?? "",
-    embeddingBaseUrl: nonEmptyString(active?.embeddingBaseUrl) ?? "",
-    embeddingModel: nonEmptyString(active?.embeddingModel) ?? "",
+      trimmedStringOrNull(chatMeta.embeddingConnectionId) ?? trimmedStringOrNull(active?.embeddingConnectionId) ?? "",
+    embeddingBaseUrl: trimmedStringOrNull(active?.embeddingBaseUrl) ?? "",
+    embeddingModel: trimmedStringOrNull(active?.embeddingModel) ?? "",
   });
 }
 
@@ -201,9 +185,9 @@ export function resetMemoryRecallVectorizerCache(): void {
 
 function isLocalSidecarEmbeddingSupported(): boolean {
   return (
-    sidecarModelService.getResolvedBackend() === "llama_cpp" &&
-    sidecarModelService.isEnabled() &&
-    sidecarModelService.getConfiguredModelRef() !== null
+    localModels.chat.getResolvedBackend() === "llama_cpp" &&
+    localModels.chat.isEnabled() &&
+    localModels.chat.getConfiguredModelRef() !== null
   );
 }
 
@@ -217,13 +201,9 @@ function createLocalSidecarEmbeddingSource(throwErrors = false): MemoryRecallEmb
 
   const provider = getLocalSidecarProvider();
   const label = "Local Model sidecar";
-  const configuredModelRef = sidecarModelService.getConfiguredModelRef() ?? LOCAL_SIDECAR_MODEL;
+  const configuredModelRef = localModels.chat.getConfiguredModelRef() ?? LOCAL_SIDECAR_MODEL;
   return {
-    spaceId: createMemoryRecallEmbeddingSpaceId(
-      "sidecar",
-      configuredModelRef,
-      sidecarModelService.getResolvedBackend(),
-    ),
+    spaceId: createMemoryRecallEmbeddingSpaceId("sidecar", configuredModelRef, localModels.chat.getResolvedBackend()),
     label,
     model: configuredModelRef,
     async embed(texts: string[], signal?: AbortSignal, inputType: MemoryRecallEmbeddingInputType = "document") {
@@ -244,7 +224,7 @@ function createLocalSidecarEmbeddingSource(throwErrors = false): MemoryRecallEmb
 
 /** The built-in embedding model (its own llama-server); null until a model is downloaded. */
 function createBuiltinEmbeddingSource(throwErrors = false): MemoryRecallEmbeddingSource | null {
-  const model = builtinEmbeddingService.getActiveModel();
+  const model = localModels.embedding.getActiveModel();
   if (!model) {
     logger.warn("[memory-recall] The built-in embedding model was selected, but no model is downloaded");
     return null;
@@ -255,11 +235,11 @@ function createBuiltinEmbeddingSource(throwErrors = false): MemoryRecallEmbeddin
     spaceId: createMemoryRecallEmbeddingSpaceId("builtin-embedding", model.label, model.repo, model.file),
     label,
     model: model.label,
-    ...(builtinEmbeddingService.readsPictures()
+    ...(localModels.embedding.readsPictures()
       ? {
           async embedPictures(documents: EmbeddingPictureDocument[], signal?: AbortSignal) {
             try {
-              return await builtinEmbeddingService.embedPictures(
+              return await localModels.embedding.embedPictures(
                 documents.map((document) => ({
                   prefix: documentPrefix,
                   picture: document.picture,
@@ -278,7 +258,7 @@ function createBuiltinEmbeddingSource(throwErrors = false): MemoryRecallEmbeddin
       : {}),
     async embed(texts: string[], signal?: AbortSignal, inputType: MemoryRecallEmbeddingInputType = "document") {
       try {
-        return await builtinEmbeddingService.embed(
+        return await localModels.embedding.embed(
           formatMemoryRecallEmbeddingTexts(texts, model.label, inputType),
           signal,
           model.id,
@@ -315,7 +295,7 @@ type EmbeddingSourceOptions = {
 };
 
 export async function readDefaultEmbeddingConnectionId(db: DB): Promise<string | null> {
-  return nonEmptyString(await createAppSettingsStorage(db).get(DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY));
+  return trimmedStringOrNull(await createAppSettingsStorage(db).get(DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY));
 }
 
 /** The app-wide default (Connection defaults > Embeddings), resolved like an ordinary connection. */
@@ -335,7 +315,7 @@ async function resolveFallbackEmbeddingSource(
   chatMetadata: unknown,
   throwErrors = false,
 ): Promise<MemoryRecallEmbeddingSource | null> {
-  const chatOverride = nonEmptyString(parseMetadata(chatMetadata).embeddingConnectionId);
+  const chatOverride = trimmedStringOrNull(parseJsonRecord(chatMetadata).embeddingConnectionId);
   if (isPseudoEmbeddingConnectionId(chatOverride)) {
     return resolvePseudoEmbeddingSource(chatOverride, throwErrors) ?? null;
   }
@@ -411,11 +391,11 @@ async function resolveEmbeddingSource(
     return useDefault ? resolveFallbackEmbeddingSource(db, options.chatMetadata, throwErrors) : null;
   }
 
-  const chatMeta = parseMetadata(options.chatMetadata);
+  const chatMeta = parseJsonRecord(options.chatMetadata);
   const embeddingConnId =
-    nonEmptyString(chatMeta.embeddingConnectionId) ?? nonEmptyString(activeConnection.embeddingConnectionId);
+    trimmedStringOrNull(chatMeta.embeddingConnectionId) ?? trimmedStringOrNull(activeConnection.embeddingConnectionId);
   // Embedding settings on the chat or connection win; the app-wide default only fills the gap.
-  if (useDefault && !embeddingConnId && !nonEmptyString(activeConnection.embeddingModel)) {
+  if (useDefault && !embeddingConnId && !trimmedStringOrNull(activeConnection.embeddingModel)) {
     return resolveDefaultEmbeddingSource(db, throwErrors);
   }
 
@@ -434,11 +414,13 @@ async function resolveEmbeddingSource(
   }
 
   embeddingBaseUrl =
-    nonEmptyString(embeddingConnection.embeddingBaseUrl) ?? embeddingBaseUrl ?? resolveBaseUrl(embeddingConnection);
+    trimmedStringOrNull(embeddingConnection.embeddingBaseUrl) ??
+    embeddingBaseUrl ??
+    resolveBaseUrl(embeddingConnection);
   // Dedicated embedding connections may provide credentials/base URL while the
   // active chat connection remains the source of the selected embedding model.
   const embeddingModel =
-    nonEmptyString(embeddingConnection.embeddingModel) ?? nonEmptyString(activeConnection.embeddingModel);
+    trimmedStringOrNull(embeddingConnection.embeddingModel) ?? trimmedStringOrNull(activeConnection.embeddingModel);
 
   if (!embeddingModel || !embeddingBaseUrl) return null;
 

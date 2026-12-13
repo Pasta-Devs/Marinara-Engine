@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-
 /**
  * A place a preset marker reserves for a block that generation adds later. The assembler emits the token; generation
  * fills it, and every prompt that does not use it drops it.
@@ -15,10 +13,10 @@ export interface PromptSlot {
 }
 
 export function createPromptSlot(name: string): PromptSlot {
-  const token = `__MARINARA_${name}_${randomUUID()}__`;
+  const token = `__MARINARA_${name}_${crypto.randomUUID()}__`;
   // Around a preset group that holds nothing but the slot. Filled, the group wraps the block; empty, the whole group
   // goes, so no empty group container is sent.
-  const groupNonce = randomUUID();
+  const groupNonce = crypto.randomUUID();
   const groupStart = `__MARINARA_${name}_GROUP_${groupNonce}_START__`;
   const groupEnd = `__MARINARA_${name}_GROUP_${groupNonce}_END__`;
   const groupSpan = new RegExp(`${groupStart}[\\s\\S]*?${groupEnd}`, "gu");

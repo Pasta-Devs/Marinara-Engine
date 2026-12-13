@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// React Query: Lorebook hooks
-// ──────────────────────────────────────────────
 import {
   type QueryClient,
   keepPreviousData,
@@ -60,7 +57,7 @@ export type LorebookListItem = Lorebook & {
   personaNames?: string[];
 };
 
-// ── Lorebooks ──
+// Lorebooks
 
 export function useLorebooks(category?: string, options: { includeHidden?: boolean; enabled?: boolean } = {}) {
   return useQuery({
@@ -314,7 +311,7 @@ export function useDeleteLorebook() {
   });
 }
 
-// ── Entries ──
+// Entries
 
 export function useLorebookEntries(lorebookId: string | null) {
   return useQuery({
@@ -585,7 +582,7 @@ export function useReorderLorebookEntries() {
   });
 }
 
-// ── Folders ──
+// Folders
 
 export function useLorebookFolders(lorebookId: string | null) {
   return useQuery({
@@ -756,7 +753,7 @@ export function useUploadLorebookEntryImage(lorebookId: string, entryId: string)
   });
 }
 
-// ── Lorebook tools: test scan and activation statistics ──
+// Lorebook tools: test scan and activation statistics
 
 export interface LorebookTestScanResult {
   activated: Array<{

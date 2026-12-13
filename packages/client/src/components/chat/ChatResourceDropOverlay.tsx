@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Ban, Bot, BookOpen, FileText, Image, Link, UserPlus, VenetianMask } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useTranslation } from "react-i18next";
 import { BACKGROUND_CHOICE_NOTE_KEY, isAgentConfigDeleted, type Chat, type Lorebook } from "@marinara-engine/shared";
 import { useUpdateChat, useUpdateChatMetadata } from "../../hooks/use-chats";
@@ -320,7 +321,7 @@ export function ChatResourceDropOverlay({ chat }: { chat: Chat }) {
           payload.kind === "lorebook" ? (availableResources.rows as unknown as Lorebook[]) : lorebooks;
         latestAction = resolveChatResourceDropAction(payload, currentChat, availableResources.ids, validatedLorebooks);
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : t("ui.chat.chatresourcedropoverlay.failed"));
+        toastError(error, t("ui.chat.chatresourcedropoverlay.failed"));
         return;
       }
       if (!latestAction) {
@@ -378,7 +379,7 @@ export function ChatResourceDropOverlay({ chat }: { chat: Chat }) {
           if (payload.kind === "connection") validatedConnectionRows = availableResources.rows;
           latestAction = resolveChatResourceDropAction(payload, currentChat, availableResources.ids, lorebooks);
         } catch (error) {
-          toast.error(error instanceof Error ? error.message : t("ui.chat.chatresourcedropoverlay.failed"));
+          toastError(error, t("ui.chat.chatresourcedropoverlay.failed"));
           return;
         }
         if (!latestAction) return;
@@ -577,7 +578,7 @@ export function ChatResourceDropOverlay({ chat }: { chat: Chat }) {
           });
         }
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : t("ui.chat.chatresourcedropoverlay.failed"));
+        toastError(error, t("ui.chat.chatresourcedropoverlay.failed"));
       }
     },
     [
@@ -601,7 +602,7 @@ export function ChatResourceDropOverlay({ chat }: { chat: Chat }) {
       setAssigning(true);
       void applyAction(payload)
         .catch((error) => {
-          toast.error(error instanceof Error ? error.message : t("ui.chat.chatresourcedropoverlay.failed"));
+          toastError(error, t("ui.chat.chatresourcedropoverlay.failed"));
         })
         .finally(() => setAssigning(false));
     },

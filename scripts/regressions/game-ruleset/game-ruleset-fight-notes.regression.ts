@@ -1,5 +1,5 @@
 /**
- * How a fight was built, in the reader's language (2026-10-26, Alyssa: the fight's English-only lines
+ * How a fight was built, in the reader's language (the fight's English-only lines
  * are translated).
  *
  *   - Every line the Engine writes into a fight's adjustments is one of RULESET_FIGHT_NOTES, word for
@@ -132,7 +132,7 @@ assert.equal(
   "Something nobody wrote a template for.",
 );
 
-// ── A spend line counts what it spent in the pool's own words (laptop level-4 pass 2026-10-26: "The
+// ── A spend line counts what it spent in the pool's own words ("The
 //    Pale Master spends 1 1st-level slots") ──
 {
   const english = ((key: string, options: Record<string, unknown> = {}) => {

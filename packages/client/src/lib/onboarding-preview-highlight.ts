@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Marking the parts of a resolved onboarding persona that the player's answers
 // filled in, so the review window can separate the card author's static text
 // from what the player chose.
-// ──────────────────────────────────────────────
 export interface AnswerHighlightSegment {
   text: string;
   /** True when this run of text came from an answer, not from the card. */

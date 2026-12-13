@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Lorebook Editor — Full-page detail view
 // Replaces the chat area when editing a lorebook.
 // Tabs: Overview, Entries
@@ -34,6 +33,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   useLorebook,
   useLorebooks,
@@ -110,6 +110,7 @@ import { cn, copyToClipboard, getAvatarCropStyle } from "../../lib/utils";
 import { tabPlaceKey, useTabPlace } from "../../lib/tab-place";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { CharacterSelect } from "../characters/CharacterSelect";
+import { appendNewTags } from "../cards/CardTagsField";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { PanelVirtualList } from "../panels/PanelVirtualList";
 import { api } from "../../lib/api-client";
@@ -152,6 +153,7 @@ import { EditorTabNavigation } from "../ui/EditorTabNavigation";
 import { useEditorSections } from "../../hooks/use-editor-sections";
 import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
 import { leaveWithoutSaving } from "../../lib/editor-leave";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
 import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
 import { Modal } from "../ui/Modal";
@@ -168,11 +170,9 @@ import {
 import { quotedName, toastMovedToRecentlyDeleted } from "../../lib/library-trash";
 import { OvTagChipsField } from "../overhaul/TagChipsField";
 
-// ──────────────────────────────────────────────
 // Folder collapse state lives in localStorage — purely a UI preference, not
 // worth a server round-trip on every toggle. Keyed per-lorebook so collapse
 // state is independent across books.
-// ──────────────────────────────────────────────
 // Collapsed entry row height (px), the list's guess until a row is measured.
 const ENTRY_ROW_ESTIMATE = 56;
 const FOLDER_COLLAPSE_KEY_PREFIX = "lorebook-folder-collapsed:";
@@ -207,19 +207,6 @@ function writeCollapsedFolderIds(lorebookId: string, ids: Set<string>) {
   }
 }
 
-function appendNewTags(existingTags: string[], rawInput: string) {
-  const seen = new Set(existingTags);
-  const additions: string[] = [];
-
-  for (const tag of rawInput.split(",").map((part) => part.trim())) {
-    if (!tag || seen.has(tag)) continue;
-    seen.add(tag);
-    additions.push(tag);
-  }
-
-  return additions.length > 0 ? [...existingTags, ...additions] : existingTags;
-}
-
 function getKeywordPreviewMatches(entries: LorebookEntry[], text: string) {
   const result = new Map<string, "matched" | "constant">();
   if (!text.trim()) return result;
@@ -244,7 +231,7 @@ function getKeywordPreviewMatches(entries: LorebookEntry[], text: string) {
   return result;
 }
 
-// ── Types ──
+// Types
 const TABS = [
   { id: "overview", label: "Overview", icon: Settings2 },
   { id: "entries", label: "Entries", icon: FileText },
@@ -629,7 +616,7 @@ export function LorebookEditor() {
     selectedEntryIdsRef.current = selectedEntryIds;
   }, [selectedEntryIds]);
 
-  // ── Folder UI state ──
+  // Folder UI state
   // Collapse state: persisted in localStorage, keyed per-lorebook. Loaded
   // synchronously on mount so the initial render reflects the user's prior
   // preference instead of a flash-of-everything-expanded.
@@ -671,7 +658,7 @@ export function LorebookEditor() {
   const [folderNestTargetId, setFolderNestTargetId] = useState<string | null>(null);
   const [folderRootDropActive, setFolderRootDropActive] = useState(false);
 
-  // ── Form state for lorebook overview ──
+  // Form state for lorebook overview
   const [formName, setFormName] = useState("");
   const [formDescription, setFormDescription] = useState("");
   const [formCategory, setFormCategory] = useState<LorebookCategory>("uncategorized");
@@ -1034,7 +1021,7 @@ export function LorebookEditor() {
   const previewActive = keywordPreviewDebounced.trim().length > 0 || scanTestMatches !== null;
   const previewMatchCount = effectivePreviewMatches.size;
 
-  // ── Handlers ──
+  // Handlers
   const markLorebookDirty = useCallback(() => {
     formRevisionRef.current += 1;
     setLorebookDirty(true);
@@ -1132,7 +1119,7 @@ export function LorebookEditor() {
       setEntryTransferOperation(null);
       exitEntrySelectionMode();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t(`lorebook.editor.batch.transfer.${operation}Failure`));
+      toastError(error, t(`lorebook.editor.batch.transfer.${operation}Failure`));
     }
   }, [
     entryTransferOperation,
@@ -1172,7 +1159,7 @@ export function LorebookEditor() {
       try {
         await Promise.all(tasks);
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : t("lorebook.editor.batch.updateFailure"));
+        toastError(error, t("lorebook.editor.batch.updateFailure"));
         throw error;
       }
     },
@@ -1547,7 +1534,7 @@ export function LorebookEditor() {
     ],
   );
 
-  // ── Folder reorder DnD ──
+  // Folder reorder DnD
   const handleFolderDragStart = useCallback(
     (idx: number, folderId: string, e: ReactDragEvent<HTMLDivElement>) => {
       if (!canReorderFolders) {
@@ -1892,9 +1879,7 @@ export function LorebookEditor() {
         toast.success(localizeUi("ui.lorebooks.lorebookeditor.lorebookSaved"));
         return true;
       } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.lorebooks.lorebookeditor.failedToSaveLorebook"),
-        );
+        toastError(error, localizeUi("ui.lorebooks.lorebookeditor.failedToSaveLorebook"));
         return false;
       } finally {
         setSaving(false);
@@ -2059,25 +2044,14 @@ export function LorebookEditor() {
         toast.error(localizeUi("ui.panels.lorebookspanel.chooseAnImageFileForTheLorebookPicture"));
         return;
       }
-      const reader = new FileReader();
-      reader.onload = () => {
-        const image = typeof reader.result === "string" ? reader.result : "";
-        if (!image) {
-          toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
-          return;
-        }
-        saveLorebookImage(image).then(
-          () => toast.success(localizeUi("ui.panels.lorebookspanel.lorebookPictureUpdated")),
-          (error: unknown) =>
-            toast.error(
-              error instanceof Error
-                ? error.message
-                : localizeUi("ui.panels.lorebookspanel.failedToUploadLorebookPicture"),
-            ),
-        );
-      };
-      reader.onerror = () => toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
-      reader.readAsDataURL(file);
+      void readBlobAsDataUrl(file).then(
+        (image) =>
+          saveLorebookImage(image).then(
+            () => toast.success(localizeUi("ui.panels.lorebookspanel.lorebookPictureUpdated")),
+            (error: unknown) => toastError(error, localizeUi("ui.panels.lorebookspanel.failedToUploadLorebookPicture")),
+          ),
+        () => toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage")),
+      );
     },
     [saveLorebookImage, localizeUi],
   );
@@ -2109,7 +2083,7 @@ export function LorebookEditor() {
       }
       toast.success(localizeUi("lorebook.editor.image.removed"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("lorebook.editor.image.removeFailed"));
+      toastError(error, localizeUi("lorebook.editor.image.removeFailed"));
     } finally {
       setImageRemoving(false);
     }
@@ -2155,7 +2129,7 @@ export function LorebookEditor() {
       if (draft?.entryId === target.entryId) draft.update({ [target.key]: text });
       else
         void handleEntryUpdate(target.entryId, { [target.key]: text }, { [target.key]: text }).catch((error) =>
-          toast.error(error instanceof Error ? error.message : t("lorebook.editor.batch.updateFailure")),
+          toastError(error, t("lorebook.editor.batch.updateFailure")),
         );
       return;
     }
@@ -2316,7 +2290,7 @@ export function LorebookEditor() {
     leaveWithoutSaving(closeDetail);
   }, [closeDetail, deleteLorebook, lorebook?.name, lorebookId, localizeUi]);
 
-  // ── Loading ──
+  // Loading
   if (isLoading || !lorebook) {
     return (
       <div className="flex flex-1 items-center justify-center">

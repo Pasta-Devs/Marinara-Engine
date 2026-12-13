@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Claude Agent SDK SessionStore adapter for the resume path
-// ──────────────────────────────────────────────
 //
 // The Agent SDK's `resume` option, paired with a `sessionStore`, lets a caller
 // inject prior conversation turns without touching the filesystem: the SDK
@@ -20,6 +18,7 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import type { SessionKey, SessionStore, SessionStoreEntry } from "@anthropic-ai/claude-agent-sdk";
 import { getDataDir } from "../../../../config/runtime-config.js";
+import { DATA_FOLDERS } from "../../../../platform/data-layout.js";
 
 /**
  * One-shot in-process `SessionStore` holding the synthetic history for a
@@ -76,7 +75,7 @@ let cachedScratchCwd: string | null = null;
  * path for the request.
  */
 export function resumeScratchCwd(): string {
-  const dir = cachedScratchCwd ?? resolve(getDataDir(), "claude-subscription-scratch");
+  const dir = cachedScratchCwd ?? resolve(getDataDir(), DATA_FOLDERS.claudeSubscriptionScratch);
   mkdirSync(dir, { recursive: true });
   cachedScratchCwd = dir;
   return dir;

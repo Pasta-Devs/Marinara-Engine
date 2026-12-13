@@ -1,7 +1,4 @@
-// ──────────────────────────────────────────────
-// LLM Provider — OpenAI (& OAI-Compatible)
-// ──────────────────────────────────────────────
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../../utils/sha256.js";
 import { historyCacheBreakpointDepth, summaryCacheSegmentIndex } from "../history-cache-breakpoint.js";
 import {
   BaseLLMProvider,
@@ -2230,7 +2227,7 @@ export class OpenAIProvider extends BaseLLMProvider {
    */
   private formatToolCallId(id: string): string {
     if (this.providerKind !== "mistral" || /^[a-zA-Z0-9]{9}$/u.test(id)) return id;
-    return createHash("sha256").update(id).digest("hex").slice(0, 9);
+    return sha256Hex(id).slice(0, 9);
   }
 
   /**
@@ -2851,7 +2848,7 @@ export class OpenAIProvider extends BaseLLMProvider {
       };
     }
 
-    // ── Streaming path: stream text tokens via onToken, collect tool calls ──
+    // Streaming path: stream text tokens via onToken, collect tool calls
     if (options.signal?.aborted) {
       await response.body?.cancel().catch(() => {});
       return { content: null, toolCalls: [], finishReason: "abort", usage: undefined };
@@ -3046,9 +3043,7 @@ export class OpenAIProvider extends BaseLLMProvider {
     };
   }
 
-  // ══════════════════════════════════════════════
   // OpenAI Responses API (/responses)
-  // ══════════════════════════════════════════════
 
   /**
    * Convert chat-completion-style messages into Responses API `input` items.
@@ -3183,7 +3178,7 @@ export class OpenAIProvider extends BaseLLMProvider {
   }
 
   private encryptedReasoningKey(item: Record<string, unknown>, model: string): string {
-    return createHash("sha256").update(model).update("\0").update(JSON.stringify(item)).digest("hex");
+    return sha256Hex(`${model}\0${JSON.stringify(item)}`);
   }
 
   /** Remove rejected payloads from this retry and later requests on the same provider/model. */

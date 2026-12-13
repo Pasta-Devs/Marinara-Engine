@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hooks: Agent Configs (React Query)
-// ──────────────────────────────────────────────
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
 import type {

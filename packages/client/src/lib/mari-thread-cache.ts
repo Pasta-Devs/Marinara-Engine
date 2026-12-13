@@ -19,7 +19,7 @@ export function rememberMariThreads(threads: readonly MariThreadSummary[]) {
 }
 
 /**
- * The thread to draw at once, or null. With an arrival still to route (R7), only when the routing would
+ * The thread to draw at once, or null. With an arrival still to route, only when the routing would
  * pick that same thread from the last Chats list, so an open never flashes a thread it then leaves.
  */
 export function cachedMariThread(

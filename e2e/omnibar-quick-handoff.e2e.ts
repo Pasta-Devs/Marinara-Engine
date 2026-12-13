@@ -9,7 +9,7 @@ const APP_VERSION = (
 ).version;
 
 /**
- * Slice 84: "Continue with Prof. Mari" on a quick answer starts a new Mari chat named after the question,
+ * "Continue with Prof. Mari" on a quick answer starts a new Mari chat named after the question,
  * and the open Mari chat is left as it was.
  */
 

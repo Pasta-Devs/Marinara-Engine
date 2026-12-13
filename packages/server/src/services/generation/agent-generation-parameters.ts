@@ -352,7 +352,7 @@ export function resolveCapabilityChatOptions(
       );
     }
   }
-  // The maintainer's (2026-11-16): a package call gets the connection's switched-on Max Tokens whenever that is larger
+  // A package call gets the connection's switched-on Max Tokens whenever that is larger
   // than what the package asked for, capped as any call is at the model's output limit. A story package's chapters,
   // arcs and summaries hit their own smaller limit while the connection allowed 65536. It only raises a limit the
   // package named: a new connection saves 4096 with the switch on, which would cut a package's longer request short,

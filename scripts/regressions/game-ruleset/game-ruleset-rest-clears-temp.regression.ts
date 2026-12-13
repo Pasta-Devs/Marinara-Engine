@@ -2,7 +2,7 @@
  * A rest that clears temporary points (Capability API 1.804).
  *
  *   - A long rest with `clear.temp` takes temporary hit points away and says so; one without leaves
- *     them be (laptop playtest 2026-10-25: temporary hit points kept past a long rest).
+ *     them be (temporary hit points kept past a long rest).
  *   - The install gate.
  */
 import assert from "node:assert/strict";
@@ -15,7 +15,6 @@ import {
   parseRulesetDefinition,
   readRulesetLive,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
 
@@ -26,7 +25,6 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 804);
   const fiveEText = readFileSync(
     fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
     "utf8",

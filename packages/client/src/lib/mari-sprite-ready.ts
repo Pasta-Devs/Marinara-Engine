@@ -1,7 +1,7 @@
 import { useEffect, useReducer } from "react";
 
 /**
- * Slice 85: a Mari sheet is drawn only once the browser has decoded it. Until then her surface keeps
+ * A Mari sheet is drawn only once the browser has decoded it. Until then her surface keeps
  * the last sheet that was decoded, so a hand-over (empty home → sending → live line, or a window
  * opening or closing) never leaves a frame without her. Module state, so it survives the unmount of
  * the sprite it was drawn by.

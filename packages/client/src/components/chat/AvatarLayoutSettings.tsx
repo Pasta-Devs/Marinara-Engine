@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Chat Settings → Agents → Avatars: arrange, size and frame the chat's 2D and 3D avatars
-// ──────────────────────────────────────────────
 // The Expression Engine's sprite layout controls, for avatars. Arrange turns dragging on and off on the stage
 // (which has no controls of its own); the size and framing apply to the picked avatar. Layouts are saved per chat
 // on this device, next to the sprites' layout.

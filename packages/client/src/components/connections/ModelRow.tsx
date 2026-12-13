@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // ModelRow — the one model row of the Connections panel, the connection editor, the shared picker, the model
 // picker, the Defaults box and the chat switcher. Name, kind, roles, status, cost and retirement all draw here;
 // callers only choose the density and the end control (⋯, ›, ✓ and star). ModelTile is a saved Model's tile.
-// ──────────────────────────────────────────────
 import {
   useId,
   useRef,

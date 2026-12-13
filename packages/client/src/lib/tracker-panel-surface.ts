@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Tracker Panel visibility
 //
 // Chat Settings remembers which tracker surface a chat uses. Closing that surface

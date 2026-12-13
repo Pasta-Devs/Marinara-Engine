@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Place tag — `[place: name="Millbrook" size="town"]` (#6917)
 //
 // The Game Master says which place a scene is in and how big it is, on the ladder of places the
@@ -7,7 +6,6 @@
 // the player sees, and then in the reply. A place with no size has no market (the road, the wilds).
 // A market day (#6934) lasts until the place changes, or until the Game Master says the same place
 // again with `day="new"`.
-// ──────────────────────────────────────────────
 
 import { readGmTagAttributes } from "./skill-check-tag.js";
 
@@ -97,7 +95,7 @@ function serialize(place: GamePlace, answer: { result: "ok" } | { result: "refus
 /**
  * Every place tag in a reply, answered in place: a size the ladder has becomes its id, a size it does
  * not have is refused (and changes nothing), and a tag naming neither a place nor a size is refused.
- * With a world (worldgen W1), a name that is one of its places takes its size from the world, whatever
+ * With a world, a name that is one of its places takes its size from the world, whatever
  * size was written: `known` answers such a name, and undefined for a name the world does not list.
  * `place` is the last place the reply moved to, or undefined when it moved nowhere.
  */

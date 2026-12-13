@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// UI: Emoji Picker — lightweight popover
-// ──────────────────────────────────────────────
 import { useState, useRef, useEffect, useCallback, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../../lib/utils";

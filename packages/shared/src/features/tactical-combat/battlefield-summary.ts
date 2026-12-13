@@ -19,7 +19,7 @@ function isKnownTerrain(value: unknown): value is keyof typeof TERRAIN_DATA {
 
 /**
  * Creates bounded GM context from an accepted tactical board, generated or painted by hand for the
- * fight's place (worldgen W9g). The unknown input keeps this safe for persisted snapshots at the server
+ * fight's place. The unknown input keeps this safe for persisted snapshots at the server
  * boundary.
  */
 export function summarizeTacticalBattlefield(value: unknown): string | undefined {
@@ -38,8 +38,8 @@ export function summarizeTacticalBattlefield(value: unknown): string | undefined
   if (
     !(
       madeName ||
-      // Any generator: version 1 boards are flat, version 2 ones may have foothills (combat C6b),
-      // version 3 ones may be cut to an outline (2026-10-24).
+      // Any generator: version 1 boards are flat, version 2 ones may have foothills,
+      // version 3 ones may be cut to an outline.
       (provenance.kind === "generated" &&
         (provenance.generatorVersion === 1 ||
           provenance.generatorVersion === 2 ||
@@ -59,7 +59,7 @@ export function summarizeTacticalBattlefield(value: unknown): string | undefined
     return undefined;
   }
 
-  // Off the map is no terrain of the board's (2026-10-24): it is counted apart.
+  // Off the map is no terrain of the board's: it is counted apart.
   const outside = (value.grid as { outside?: unknown }).outside;
   const off = (x: number, y: number) =>
     Array.isArray(outside) && Array.isArray(outside[y]) && (outside[y] as unknown[])[x] === true;
@@ -102,7 +102,7 @@ export function summarizeTacticalBattlefield(value: unknown): string | undefined
         .join(", ")}`,
     );
   }
-  // Raised ground (combat C6b), counted by level, so the Game Master can tell it: higher ground hits
+  // Raised ground, counted by level, so the Game Master can tell it: higher ground hits
   // harder and sees further, and a step of two levels or more is a cliff.
   const elevation = (value.grid as { elevation?: unknown }).elevation;
   if (Array.isArray(elevation)) {

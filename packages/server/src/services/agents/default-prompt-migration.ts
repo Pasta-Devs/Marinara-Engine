@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { eq } from "../../db/file-query.js";
 import {
   BUILT_IN_AGENTS,
@@ -66,7 +66,7 @@ const LEGACY_BUILT_IN_AGENT_DESCRIPTIONS: Record<string, readonly string[]> = {
 const ILLUSTRATOR_DEFAULT_PROMPT_TEMPLATE_MIGRATION_VERSION = 2;
 
 function normalizedPromptHash(value: string): string {
-  return createHash("sha256").update(value.trim().replace(/\r\n/g, "\n")).digest("hex");
+  return sha256Hex(value.trim().replace(/\r\n/g, "\n"));
 }
 
 function normalizedText(value: string): string {

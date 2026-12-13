@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Tracker agents: which agents count as trackers and what a tracker re-run starts
-// ──────────────────────────────────────────────
 import { BUILT_IN_AGENTS } from "@marinara-engine/shared";
 
 export const isBuiltInAgentType = (agentType: string) => BUILT_IN_AGENTS.some((agent) => agent.id === agentType);

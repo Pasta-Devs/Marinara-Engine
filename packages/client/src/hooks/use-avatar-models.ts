@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hooks: avatar models of the 2D and 3D avatar agents (React Query)
-// ──────────────────────────────────────────────
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AVATAR_API_PREFIXES,

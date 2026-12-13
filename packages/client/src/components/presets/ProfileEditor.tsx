@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Settings profile editor in the center surface, opened from the Presets
 // panel's Profiles tab. It hosts ChatProfileBuilder as a page; Chat Settings
 // opens it as its own page (a window in the classic layout) so editing there doesn't leave the chat.

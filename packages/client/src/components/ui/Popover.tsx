@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Popover — a layer anchored to an element, plus shared menu rows
 //
 // Anchored below or above its anchor, it flips when there is no room and stays inside the window. It renders into
 // the anchor's own document, so a popover opened in a popped-out window (`DetachedWindow`) shows there. Escape,
 // outside presses and back close it through `useDismiss`, topmost layer first.
-// ──────────────────────────────────────────────
 import {
   useCallback,
   useEffect,
@@ -40,6 +38,13 @@ export interface PopoverProps {
   /** At least as wide as the anchor. */
   matchAnchorWidth?: boolean;
   className?: string;
+  /**
+   * Classes for a box inside the panel that scrolls in its place. With it, the panel stays still and draws only the
+   * frame, so a layer laid over the panel's edge (the chat style's outline, a `::before`) stays on that edge. On the
+   * scrolling panel itself the layer scrolled away with the rows and left a line across them. Put padding here, not
+   * on the panel, so the rows still scroll up to the border.
+   */
+  scrollClassName?: string;
   style?: CSSProperties;
   role?: "menu" | "dialog" | "listbox";
   "aria-label"?: string;
@@ -66,6 +71,7 @@ export function Popover({
   gap = 6,
   matchAnchorWidth = false,
   className,
+  scrollClassName,
   style,
   role,
   "aria-label": ariaLabel,
@@ -73,9 +79,11 @@ export function Popover({
   zIndex = POPOVER_Z_INDEX,
 }: PopoverProps) {
   // The outer layer is placed and clamped to the room beside the anchor; the panel inside keeps the caller's
-  // classes, so a caller's own max-h-* still applies and the panel scrolls within whichever limit is smaller.
+  // classes, so a caller's own max-h-* still applies and the panel (or its scroll box) scrolls within whichever limit is
+  // smaller.
   const ref = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const [placement, setPlacement] = useState<Placement | null>(null);
   // The anchor's document, read after commit: the anchor may attach in the same render that opens the popover.
   const [body, setBody] = useState<HTMLElement | null>(null);
@@ -104,8 +112,11 @@ export function Popover({
     const width = Math.max(panel.offsetWidth, minWidth ?? 0);
     // Its natural height, capped by the caller's own max-height (the panel carries no inline one).
     const ownMax = Number.parseFloat(view.getComputedStyle(panel).maxHeight);
+    // With a scroll box inside, the panel fits within its limit, so the box's hidden overflow is added back.
+    const scroller = scrollRef.current;
+    const hidden = scroller ? scroller.scrollHeight - scroller.clientHeight : 0;
     const height = Math.min(
-      panel.scrollHeight + (panel.offsetHeight - panel.clientHeight),
+      panel.scrollHeight + hidden + (panel.offsetHeight - panel.clientHeight),
       Number.isFinite(ownMax) ? ownMax : Infinity,
     );
 
@@ -200,19 +211,26 @@ export function Popover({
         role={role}
         aria-label={ariaLabel}
         className={cn(
-          "min-h-0 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--card)] shadow-xl animate-fade-in-up",
+          "min-h-0 max-w-[calc(100vw-1rem)] rounded-lg border border-[var(--border)] bg-[var(--card)] shadow-xl animate-fade-in-up",
+          scrollClassName === undefined ? "overflow-y-auto" : "flex flex-col overflow-hidden",
           className,
         )}
         style={{ ...style, minWidth: placement?.minWidth ?? style?.minWidth }}
       >
-        {children}
+        {scrollClassName === undefined ? (
+          children
+        ) : (
+          <div ref={scrollRef} className={cn("min-h-0 overflow-y-auto", scrollClassName)}>
+            {children}
+          </div>
+        )}
       </div>
     </div>,
     body,
   );
 }
 
-// ── Menu rows ──
+// Menu rows
 
 export interface MenuItem {
   label: string;
@@ -226,8 +244,12 @@ export interface MenuItem {
   checked?: boolean;
   /** An on/off setting: `checked` is its state, not the menu's one choice. */
   toggle?: boolean;
-  /** Opens a dialog for the details (a trailing chevron, as Professor Mari's rows that open a list show). */
+  /** Opens a dialog for the details: says so to screen readers, with no chevron (that marks a submenu). */
   opensDialog?: boolean;
+  /** Opens a submenu the caller swaps in: the row draws the chevron and the menu stays open (no auto-close). */
+  opensSubmenu?: boolean;
+  /** Names the row for the caller (`data-menu-item-id`), such as to put focus back on it. */
+  id?: string;
 }
 
 /**
@@ -303,12 +325,16 @@ export function MenuItems({
           type="button"
           role={item.toggle ? "menuitemcheckbox" : item.checked === undefined ? "menuitem" : "menuitemradio"}
           aria-checked={item.checked}
-          aria-haspopup={item.opensDialog ? "dialog" : undefined}
+          aria-haspopup={item.opensSubmenu ? "menu" : item.opensDialog ? "dialog" : undefined}
+          // The parent row is gone while its submenu shows, so a row you can press is always closed.
+          aria-expanded={item.opensSubmenu ? false : undefined}
+          data-menu-item-id={item.id}
+          data-menu-submenu={item.opensSubmenu ? "" : undefined}
           disabled={item.disabled}
           onClick={() => {
             if (item.disabled) return;
             item.onSelect();
-            onClose();
+            if (!item.opensSubmenu) onClose();
           }}
           className={cn(
             "flex w-full items-center gap-2 text-left transition-colors outline-none focus-visible:bg-[var(--accent)]",
@@ -334,7 +360,7 @@ export function MenuItems({
             )}
           </span>
           {item.checked && <Check size="0.75rem" className="shrink-0 text-[var(--primary)]" />}
-          {item.opensDialog && (
+          {item.opensSubmenu && (
             <ChevronRight size="0.875rem" aria-hidden="true" className="shrink-0 text-[var(--muted-foreground)]" />
           )}
         </button>

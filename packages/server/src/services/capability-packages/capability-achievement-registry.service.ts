@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Capability achievement registry — gives the `achievements` permission its mechanism.
 //
 // The Engine's own badges are a fixed array in shared, counted off Engine tables. A package's
@@ -9,7 +8,6 @@
 // metric name, because only the package knows what "ten noodle runs" means, and it already has a
 // persistence host to keep the tally in. The Engine stores exactly one thing: the unlock row, in
 // the table it already uses, keyed by the namespaced id.
-// ──────────────────────────────────────────────
 
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { AchievementDefinition, AchievementSource, PackagedAchievementDefinition } from "@marinara-engine/shared";

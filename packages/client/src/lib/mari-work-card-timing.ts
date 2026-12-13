@@ -21,7 +21,7 @@ export function resolveRunStartMs(steps: readonly RunStepTiming[]): number | nul
 }
 
 /**
- * R14 (item 7): when the run's clock starts - when you sent the message (or the run began) - so the live
+ * When the run's clock starts - when you sent the message (or the run began) - so the live
  * timer and "Worked for" share one anchor that never moves when a step, a round or a remount arrives.
  * The earliest step only counts when it is earlier (a replayed trace), or when there is no send time.
  */

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { type ChatMLMessage } from "../../../packages/shared/src/index.js";
 import {
   getMessageHiddenFromAICharacterIds,
+  groupSpeakerInstruction,
   injectIntoOutputFormatOrLastUser,
   isMessageHiddenFromAIForCharacter,
   stripSpeakerTagsExceptLastAssistant,
@@ -190,6 +191,15 @@ assert.deepEqual(
 );
 
 const cases: RegressionCase[] = [
+  {
+    // #10593: live generation lacked the names line Peek Prompt showed, so the model tagged first names or nothing.
+    name: "the merged group speaker instruction names every character and asks for their exact names",
+    run() {
+      const instruction = groupSpeakerInstruction(["Gon Freecss", "Killua Zoldyck"]);
+      assert.match(instruction, /Example: <speaker="Gon Freecss">"Hello there,"<\/speaker>/);
+      assert.match(instruction, /Available characters: Gon Freecss, Killua Zoldyck\. Use their exact names\.$/);
+    },
+  },
   {
     name: "group speaker instructions prefer output format and otherwise use the last user turn",
     run() {

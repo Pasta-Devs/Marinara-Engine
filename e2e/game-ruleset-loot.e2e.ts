@@ -31,7 +31,7 @@ const starterKit = (id: string) => {
   return parsed.kit;
 };
 
-// What drops belongs to the setting (worldgen W6a): a fantasy game's genre gives it high fantasy's
+// What drops belongs to the setting: a fantasy game's genre gives it high fantasy's
 // loot, and a kit's own loot wins over the genre, so a modern-day kit never drops a fantasy item.
 for (const { title, kit, worldKit } of [
   { title: "a won fight without a ruleset drops Game Mode's loot into the player's bag", kit: "high_fantasy" },

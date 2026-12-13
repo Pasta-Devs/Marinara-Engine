@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// File Browser — utilities (client)
-// ──────────────────────────────────────────────
 import { File, FileAudio, FileImage, FileText } from "lucide-react";
 import { IMAGE_EXTS, AUDIO_EXTS, TEXT_EXTS } from "@marinara-engine/shared";
 import type { TreeNode } from "../../hooks/use-game-assets";

@@ -187,7 +187,7 @@ export async function resolveConversationPresenceRuntime(args: {
     respondingConvoCharInfo = respondingConvoCharInfo.filter((character) => effectiveStatus(character) !== "offline");
   }
   // A conversation with no character at all is answered as a plain assistant: there is nobody whose presence
-  // could hold the reply back, and ending here sent the player nothing at all (playtest 2026-10-26).
+  // could hold the reply back, and ending here sent the player nothing at all.
   if (
     requestedResponders.length > 0 &&
     respondingConvoCharInfo.length === 0 &&

@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Hook: the characters and persona of a chat whose galleries the chat can use
 // (assign a chat picture to them; show their background pictures).
-// ──────────────────────────────────────────────
 import { useCardsByIds } from "./use-chat-cards";
 import { mergeCardsById, withChatPersona } from "../lib/chat-cards";
 import { useMemo } from "react";

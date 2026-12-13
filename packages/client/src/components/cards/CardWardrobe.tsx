@@ -201,7 +201,8 @@ export function CardWardrobe({
             disabled={full}
             onClick={() => add("outfit")}
           >
-            <Plus size="0.875rem" aria-hidden />
+            {/* The negative margin offsets the Plus glyph's own side space, as on Add Alternative Field. */}
+            <Plus size="0.875rem" className="-ms-0.5" aria-hidden />
             {t("ui.cards.wardrobe.addOutfit")}
           </button>
           <button
@@ -210,7 +211,7 @@ export function CardWardrobe({
             disabled={full}
             onClick={() => add("transformation")}
           >
-            <Plus size="0.875rem" aria-hidden />
+            <Plus size="0.875rem" className="-ms-0.5" aria-hidden />
             {t("ui.cards.wardrobe.addTransformation")}
           </button>
         </div>
@@ -414,7 +415,7 @@ function WardrobeItemField({
       className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/40 p-3"
     >
       {/* Row actions are plain icon buttons like the preset editor's section rows (PresetEditor), 44px tall on
-          phones; the kind badge moves under the row there, so the name keeps room (Ylli, 2026-12-04). */}
+          phones; the kind badge moves under the row there, so the name keeps room. */}
       <div className="flex items-center justify-between gap-1 sm:gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-1 text-xs font-semibold sm:gap-1.5">
           <button
@@ -594,7 +595,7 @@ function WardrobeItemField({
             }
             showMarkdownPreview
             showTokenCount
-            // Who reads this sits in the token count's row (Ylli, 2026-12-03), wrapping before the count.
+            // Who reads this sits in the token count's row, wrapping before the count.
             tokenCountFooter={<AppearanceTabHint tab={tab} state={imageTags} inFooter />}
             tokenCountAlign="start"
             selfCharacterId={props.variant === "character" ? props.entityId : undefined}

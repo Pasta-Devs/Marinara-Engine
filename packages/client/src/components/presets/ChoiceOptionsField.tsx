@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Choice Options Field
 // The options of one preset-style variable as the player sees them: radio
 // rows, checkbox rows (scrolling in a box when long), the app's dropdown, or a one-option on/off switch.
@@ -159,7 +158,7 @@ export function ChoiceOptionsField({
           })}
         </div>
       ) : allowBooleanToggle && presentedOptions.length === 1 ? (
-        // ── Boolean toggle: single option ──
+        // Boolean toggle: single option
         (() => {
           const opt = presentedOptions[0];
           if (!opt) return null;
@@ -184,7 +183,7 @@ export function ChoiceOptionsField({
           );
         })()
       ) : (
-        // ── Single-select: radio-style ──
+        // Single-select: radio-style
         presentedOptions.map((opt) => {
           const isSelected = selection === optionKey(opt);
           return (

@@ -75,7 +75,6 @@ import {
   roleplayHiddenWhisperMessageIds,
   latestRoleplayUserInput,
 } from "../../services/generation/roleplay-commands.js";
-import { randomUUID } from "crypto";
 import { createChatsStorage } from "../../services/storage/chats.storage.js";
 import {
   createAdvancedMemoryService,
@@ -250,7 +249,7 @@ import {
 } from "./prompt-preset-selection.js";
 import {
   appendSentMediaNotes,
-  appendSentSelfieNotes,
+  appendUserMediaNotes,
   isSentVideoAttachment,
   CONVERSATION_NO_REPEAT_INSTRUCTION,
   conversationPromptHistoryContent,
@@ -729,7 +728,11 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     const baseUrl = resolveBaseUrl(conn);
     if (!baseUrl) return reply.status(400).send({ error: "No base URL configured for this connection" });
 
-    const chatMeta = parseExtra(chat.metadata) as Record<string, unknown>;
+    // Summary entries live in their own table (#10629).
+    const chatMeta: Record<string, unknown> = {
+      ...(parseExtra(chat.metadata) as Record<string, unknown>),
+      summaryEntries: await chats.getSummaryEntries(chat.id, chat.metadata),
+    };
     const modelAccessPolicy = resolveModelAccessPolicy({
       provider: conn.provider,
       model: conn.model,
@@ -1036,7 +1039,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           m.role === "assistant"
             ? appendSentMediaNotes(content, attachments, attachments, chatSpeakerNames)
             : m.role === "user"
-              ? appendSentSelfieNotes(content, attachments)
+              ? appendUserMediaNotes(content, attachments, personaSnapshotName)
               : content,
           extra.replyTo,
           m.role === "user" && m.id === latestReplyUserMessageId,
@@ -2790,7 +2793,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
             : "none"
           : (resolvedEffort ?? undefined);
 
-    // ── Claude 4.5+ sampling parameter restrictions ──
+    // Claude 4.5+ sampling parameter restrictions
     const modelLc = (conn.model ?? "").toLowerCase();
 
     // Claude adaptive-only models: ALL sampling params removed except max_tokens (provider returns 400 otherwise).
@@ -2858,7 +2861,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       () => resolveVisionCaptioningRuntime(imageCaptioningArgs),
     );
 
-    // ── Mirror /api/generate: normalize + fit prompt to context ──
+    // Mirror /api/generate: normalize + fit prompt to context
 
     // Collapse 3+ consecutive blank lines to save tokens
     for (const m of finalMessages) {
@@ -3096,7 +3099,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     // SSE streaming mode
     if (streaming) {
       const abortController = new AbortController();
-      const runId = randomUUID();
+      const runId = crypto.randomUUID();
       activeDryRuns.set(runId, { abortController, chatId });
 
       const onClose = () => {
@@ -3193,7 +3196,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     // - Read it from the `x-dryrun-runid` response header and then call /dryRun/abort.
     const abortController = new AbortController();
     const providedRunId = typeof (body as any).runId === "string" ? ((body as any).runId as string).trim() : "";
-    const runId = providedRunId || randomUUID();
+    const runId = providedRunId || crypto.randomUUID();
     activeDryRuns.set(runId, { abortController, chatId });
 
     const onClose = () => {

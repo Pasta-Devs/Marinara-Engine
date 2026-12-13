@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Chat Summary — view / edit / generate chat summaries
 // Shown as the Chat Summary drawer in Chat Settings (Roleplay).
-// ──────────────────────────────────────────────
 import { useShallow } from "zustand/react/shallow";
 import {
   useState,

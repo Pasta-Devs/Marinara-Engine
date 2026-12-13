@@ -11,9 +11,7 @@
  * own subdirectory, and never stops or restarts the main process.
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { createHash } from "node:crypto";
-import { createServer } from "node:net";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import {
   UTILITY_SIDECAR_DEFAULT_CONFIG,
@@ -27,16 +25,21 @@ import {
 } from "@marinara-engine/shared";
 import { runWithRootLogContext } from "../../lib/log-context.js";
 import { logger } from "../../lib/logger.js";
+import { allocateLoopbackPort } from "../../platform/process.js";
+import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { buildLlamaArgs, buildLlamaStartupPlans } from "../sidecar/sidecar-launch-plan.js";
 import { downloadFileWithProgress, fetchJson } from "../sidecar/sidecar-download.js";
 import { sidecarRuntimeService } from "../sidecar/sidecar-runtime.service.js";
 import { estimateSlotBytes, getMeasuredProcessBytes } from "../sidecar/sidecar-footprint.js";
 import { localModelManager } from "../sidecar/local-model-manager.js";
+import { stopSlotProcess } from "../sidecar/slot-process.js";
 import type { SidecarDownloadProgress } from "@marinara-engine/shared";
+import { sleep } from "../../utils/sleep.js";
 
 /** Own directory. Never data/models itself, which the main slot owns. */
-const UTILITY_DIR = join(getDataDir(), "models", "utility");
+const UTILITY_DIR = dataPath(getDataDir(), "models", "utility");
 const CONFIG_PATH = join(UTILITY_DIR, "utility-sidecar-config.json");
 
 const HF_API = "https://huggingface.co/api/models";
@@ -131,7 +134,7 @@ function modelFilePath(modelId: string, file: string): string {
 }
 
 export class UtilitySidecarService {
-  private config: UtilitySidecarConfig = { ...UTILITY_SIDECAR_DEFAULT_CONFIG };
+  private loadedConfig: UtilitySidecarConfig | null = null;
   private child: ChildProcess | null = null;
   /** Which model the running child actually loaded, so a stale one is never reused. */
   private runningModelId: string | null = null;
@@ -144,11 +147,16 @@ export class UtilitySidecarService {
   /** In-progress shutdown, so a start cannot race a process that is still exiting. */
   private stopping: Promise<void> | null = null;
 
-  constructor() {
-    this.config = this.readConfig();
+  // configuration
+  /** Read on first use, so importing this module does no disk work. */
+  private get config(): UtilitySidecarConfig {
+    return (this.loadedConfig ??= this.readConfig());
   }
 
-  // ── configuration ─────────────────────────────────────────────────────────
+  private set config(next: UtilitySidecarConfig) {
+    this.loadedConfig = next;
+  }
+
   private readConfig(): UtilitySidecarConfig {
     try {
       if (!existsSync(CONFIG_PATH)) return { ...UTILITY_SIDECAR_DEFAULT_CONFIG };
@@ -166,7 +174,7 @@ export class UtilitySidecarService {
 
   private writeConfig(): void {
     mkdirSync(UTILITY_DIR, { recursive: true });
-    writeFileSync(CONFIG_PATH, `${JSON.stringify(this.config, null, 2)}\n`, "utf8");
+    writeFileAtomicSync(CONFIG_PATH, `${JSON.stringify(this.config, null, 2)}\n`);
   }
 
   getConfig(): UtilitySidecarConfig {
@@ -235,7 +243,7 @@ export class UtilitySidecarService {
     return utilitySlotServesAgent(this.getStatus(), agentType);
   }
 
-  // ── model installation ────────────────────────────────────────────────────
+  // model installation
   /** The file list for a repo, with the blob id that identifies each version. */
   private async listRepoFiles(repo: string): Promise<HuggingFaceTreeEntry[]> {
     const entries = await fetchJson<HuggingFaceTreeEntry[]>(`${HF_API}/${encodeURI(repo)}/tree/main?recursive=1`);
@@ -411,23 +419,7 @@ export class UtilitySidecarService {
     return this.getConfig();
   }
 
-  // ── process ───────────────────────────────────────────────────────────────
-  private static async allocatePort(): Promise<number> {
-    return new Promise((resolvePort, reject) => {
-      const server = createServer();
-      server.on("error", reject);
-      server.listen(0, "127.0.0.1", () => {
-        const address = server.address();
-        if (!address || typeof address === "string") {
-          server.close(() => reject(new Error("Failed to allocate a localhost port")));
-          return;
-        }
-        const port = address.port;
-        server.close((error) => (error ? reject(error) : resolvePort(port)));
-      });
-    });
-  }
-
+  // process
   /** Start the utility process if it is not already up. Never touches the main one. */
   /**
    * Start the utility process if what is running is not already the selected model.
@@ -503,7 +495,7 @@ export class UtilitySidecarService {
     });
 
     for (const [index, plan] of plans.entries()) {
-      const port = await UtilitySidecarService.allocatePort();
+      const port = await allocateLoopbackPort();
       const args = buildLlamaArgs({
         modelPath,
         gpuLayers: plan.gpuLayers,
@@ -575,7 +567,7 @@ export class UtilitySidecarService {
       } catch {
         // still booting
       }
-      await new Promise((wait) => setTimeout(wait, 1000));
+      await sleep(1000);
     }
     this.startupError = "The utility model did not become ready in time";
   }
@@ -601,45 +593,11 @@ export class UtilitySidecarService {
     localModelManager.noteStopped("utility");
     if (!child || child.exitCode !== null || child.signalCode !== null) return;
 
-    this.stopping = (async () => {
-      const exited = new Promise<void>((done) => {
-        child.once("exit", () => done());
-        child.once("error", () => done());
-      });
-      // The timer is cleared when the process wins the race; an orphaned one keeps
-      // the Node process alive for no reason.
-      const waitFor = (ms: number) => {
-        let timer: NodeJS.Timeout;
-        const timeout = new Promise<"timeout">((done) => {
-          timer = setTimeout(() => done("timeout"), ms);
-        });
-        return Promise.race([exited.then(() => "exited" as const), timeout]).finally(() => clearTimeout(timer));
-      };
-
-      child.kill();
-      if ((await waitFor(5_000)) === "timeout") {
-        child.kill("SIGKILL");
-        await waitFor(5_000);
-      }
-    })().finally(() => {
+    this.stopping = stopSlotProcess(child, 5_000).finally(() => {
       this.stopping = null;
     });
 
     return this.stopping;
-  }
-
-  /** Digest of the active model file, for the operator to confirm what is loaded. */
-  activeModelDigest(): string | null {
-    const modelId = this.config.activeModelId;
-    const installed = modelId ? this.config.models[modelId] : null;
-    if (!modelId || !installed) return null;
-    const path = modelFilePath(modelId, installed.file);
-    if (!existsSync(path)) return null;
-    // The recorded blob id is the version; this is only a local integrity hint.
-    return createHash("sha256")
-      .update(`${installed.oid ?? ""}:${statSync(path).size}`)
-      .digest("hex")
-      .slice(0, 16);
   }
 }
 

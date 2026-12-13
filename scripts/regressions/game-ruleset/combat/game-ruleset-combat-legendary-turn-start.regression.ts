@@ -1,5 +1,5 @@
 /**
- * Signature actions at a foe's turn start (Capability API 1.805; Alyssa's pick 2026-10-26: an opt-in
+ * Signature actions at a foe's turn start (Capability API 1.805: an opt-in
  * ruleset option, off for 5e).
  *
  *   - `combat.signatureAtTurnStart`: as a hero's turn starts, a boss holding points is asked before

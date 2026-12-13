@@ -4,7 +4,7 @@ import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
-test("provider-aware controls narrow to model capabilities while presets omit token limits", async ({
+test("provider-aware controls narrow to model capabilities while presets omit token limits @desktop-only", async ({
   page,
   request,
 }, info) => {

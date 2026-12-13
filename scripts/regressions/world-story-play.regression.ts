@@ -1,5 +1,5 @@
 /**
- * Playing a story (worldgen W10b): one evaluation a turn, before the Game Master's reply.
+ * Playing a story: one evaluation a turn, before the Game Master's reply.
  *
  *   - The Engine trips what it sees: the start, a turn, a day, an arrival (starting there, a place tag,
  *     a walk), a person named, a deed, a fight's outcome, flags. Once unless an event repeats, at most

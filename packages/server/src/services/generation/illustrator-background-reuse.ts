@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Illustrator background reuse: before painting a new place, look for a
 // picture the background library already has for it.
 //
@@ -6,11 +5,12 @@
 // and numbering) or one of its tags of two or more words appears in the
 // place text, so "john-bedroom.png" serves "Smith House, John's bedroom".
 // The most specific match (most words, then longest) wins.
-// ──────────────────────────────────────────────
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { extname, join } from "node:path";
 import { isBackgroundWeatherVersionName, parseBackgroundWeatherVersionName } from "@marinara-engine/shared";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
+import { readBackgroundMeta } from "../background-library-meta.js";
 import { isUsableGeneratedImagePath } from "../game/game-asset-generation.js";
 
 const LIBRARY_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
@@ -82,16 +82,10 @@ export function matchLibraryBackgroundForPlace(
 }
 
 /** The chat background library (data/backgrounds) with each picture's tags. */
-export function readBackgroundLibrary(dir = join(DATA_DIR, "backgrounds")): BackgroundLibraryItem[] {
+export function readBackgroundLibrary(dir = dataPath(DATA_DIR, "backgrounds")): BackgroundLibraryItem[] {
   if (!existsSync(dir)) return [];
   // A missing or malformed meta.json only drops the tags, never the pictures.
-  let meta: Record<string, { tags?: unknown } | undefined> = {};
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(join(dir, "meta.json"), "utf-8"));
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) meta = parsed as typeof meta;
-  } catch {
-    /* no tags */
-  }
+  const meta: Record<string, { tags?: unknown } | undefined> = readBackgroundMeta(dir);
   try {
     const pictures = readdirSync(dir).filter((file) => LIBRARY_EXTS.has(extname(file).toLowerCase()));
     const stems = new Set(pictures.map((file) => file.slice(0, file.length - extname(file).length)));

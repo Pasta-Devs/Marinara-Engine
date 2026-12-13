@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Agent activity: what the chat's agents did, with Stop, Retry failed,
 // Re-run trackers and Clear trackers
 //
 // One component for every surface (the Tracker window, the Tracker Panel and
 // Chat Settings). It needs only the chat id; the host draws the frame around it.
-// ──────────────────────────────────────────────
 import { useEffect, useMemo, useRef } from "react";
 import type { Message } from "@marinara-engine/shared";
 import { useAgentConfigs, useCustomAgentRuns } from "../../hooks/use-agents";

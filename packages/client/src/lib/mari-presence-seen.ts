@@ -1,6 +1,6 @@
 import type { MariWorkspaceLatestRun } from "@marinara-engine/shared";
 
-/** What the top-bar edge line and the top-bar pill show (P2). */
+/** What the top-bar edge line and the top-bar pill show. */
 export type MariEdgeGlow = "working" | "approval" | "error" | "finished" | null;
 
 export interface MariRunState {

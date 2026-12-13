@@ -13,6 +13,7 @@ import {
   resolveImageBackend,
   resolveReferencePictureTarget,
   routeReferencePictures,
+  bytesToBase64,
 } from "@marinara-engine/shared";
 import { avatarImageService } from "../avatars/generation/generation-context.js";
 import { imageConnectionTakesReferencePicture } from "./image-generation.js";
@@ -87,7 +88,7 @@ export async function prepareWriterReferencePicture(input: string): Promise<stri
         })
         .jpeg({ quality: WRITER_REFERENCE_JPEG_QUALITY })
         .toBuffer();
-      return `data:image/jpeg;base64,${out.toString("base64")}`;
+      return `data:image/jpeg;base64,${bytesToBase64(out)}`;
     } catch (error) {
       logger.warn(error, "[writer-references] Could not shrink a reference picture; sending it as it is");
     }
@@ -199,7 +200,7 @@ export type ImageConnectionLike = Pick<AvatarConnection, "model" | "baseUrl" | "
 type ImageConnectionFields = Partial<Record<keyof ImageConnectionLike, string | null>>;
 
 /** Whether the image connection sends reference pictures to its model at all. */
-function imageConnectionTakesReferences(imageConnection: ImageConnectionFields): boolean {
+export function imageConnectionTakesReferences(imageConnection: ImageConnectionFields): boolean {
   return imageConnectionTakesReferencePicture(avatarImageService(imageConnection as AvatarConnection));
 }
 

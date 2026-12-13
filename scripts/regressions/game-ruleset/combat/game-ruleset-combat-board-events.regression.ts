@@ -38,7 +38,6 @@ import {
   rulesetLightAt,
   rulesetSheetBuildSchema,
   rulesetStandsObscured,
-  supportedCapabilityApi,
   worldBattlefieldBlankRows,
   worldBattlefieldHere,
   worldBattlefieldIssues,
@@ -68,7 +67,6 @@ const { createRulesetFight, directedRulesetView } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 318);
   const fiveEText = readFileSync(
     fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
     "utf8",
@@ -408,7 +406,6 @@ try {
 
   // ── The millrace carries, the drifts blow (1.329) ──
   {
-    assert.ok(supportedCapabilityApi.minor >= 324);
     // Checked as handed: a way and at most 6 squares; anything else is left out.
     const carry = rulesetBoardEvents(grid(), [
       {
@@ -786,8 +783,7 @@ try {
     assert.equal(plain.fight.encounter.board?.events, undefined);
   }
 
-  // ── Features asked for that cannot all stand keep those that can, the first said first (laptop
-  //    playtest 2026-10-25: forest and mountain both laid east left a fight unstartable) ──
+  // ── Features asked for that cannot all stand keep those that can, the first said first (forest and mountain both laid east left a fight unstartable) ──
   {
     const features = [
       { terrain: "forest", placement: "center", shape: "patch" },

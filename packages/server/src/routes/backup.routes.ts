@@ -1,8 +1,5 @@
 import { embedLorebookImages, LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../services/lorebook/lorebook-images.js";
 import { embedCardReferenceImages, embedExportedWardrobeImages } from "../services/lorebook/wardrobe-images.js";
-// ──────────────────────────────────────────────
-// Routes: Backup
-// ──────────────────────────────────────────────
 import { personaWriteFromEncoded } from "../services/personas/persona-card-storage.js";
 import { flatPersonaRow } from "../services/storage/characters.storage.js";
 import {
@@ -12,9 +9,9 @@ import {
 } from "../utils/stored-secrets.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { Transform } from "node:stream";
-import { extname, join, relative } from "path";
-import { createReadStream, createWriteStream, existsSync, readdirSync, statSync } from "fs";
-import type { Dirent, WriteStream } from "fs";
+import { extname, join, relative } from "node:path";
+import { createReadStream, createWriteStream, existsSync, readdirSync, statSync } from "node:fs";
+import type { Dirent, WriteStream } from "node:fs";
 import {
   chmod,
   cp,
@@ -29,13 +26,13 @@ import {
   rm,
   open,
   rename,
-} from "fs/promises";
-import type { FileHandle } from "fs/promises";
-import { tmpdir } from "os";
-import { pipeline } from "stream/promises";
-import { StringDecoder } from "string_decoder";
-import { randomBytes, randomUUID } from "crypto";
-import { createInflateRaw, inflateRawSync } from "zlib";
+} from "node:fs/promises";
+import type { FileHandle } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { pipeline } from "node:stream/promises";
+import { StringDecoder } from "node:string_decoder";
+import { randomBytes } from "node:crypto";
+import { createInflateRaw, inflateRawSync } from "node:zlib";
 import AdmZip from "adm-zip";
 import { FILE_BACKED_TABLES, STORAGE_WRITER_LEASE_FILENAME, isLazyUnitTable } from "../db/file-backed-store.js";
 import { migrateLegacyNoodleAccountRow } from "../db/noodle-platform-migration.js";
@@ -54,6 +51,7 @@ import { getFileTableConfig, isFileTable, type AnyFileTable } from "../db/file-s
 import * as schema from "../db/schema/index.js";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
 import { createLorebooksStorage } from "../services/storage/lorebooks.storage.js";
+import { stPosition, stSelectiveLogic } from "../services/lorebook/character-book-sync.js";
 import { createPromptsStorage } from "../services/storage/prompts.storage.js";
 import { createAgentsStorage } from "../services/storage/agents.storage.js";
 import { createThemesStorage } from "../services/storage/themes.storage.js";
@@ -88,9 +86,11 @@ import {
   type ImportTagOptions,
   normalizeNameAliases,
 } from "@marinara-engine/shared";
+import { writeFileAtomic } from "../utils/atomic-write.js";
 import { getDataDir } from "../utils/data-dir.js";
+import { BACKUP_FOLDERS, DATA_FOLDERS, dataPath } from "../platform/data-layout.js";
 import { uniqueExportName } from "../utils/export-stream.js";
-import { getFileStorageDir } from "../config/runtime-config.js";
+import { getFileStorageDir, getProfileExportJsonLimitSetting } from "../config/runtime-config.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
 import { flushDB, type DB } from "../db/connection.js";
 import { inArray } from "../db/file-query.js";
@@ -101,8 +101,8 @@ import { assertInsideDir, resolveInside, safeCompareString, toSafeExportName } f
 import { logger } from "../lib/logger.js";
 import { crc32Buffer, finishCrc32, updateCrc32State } from "../utils/crc32.js";
 import { ENCRYPTED_WEBHOOK_PREFIX, encryptCustomToolWebhookUrl } from "../utils/custom-tool-webhook.js";
+import { ProfileImportAssetValidationError } from "../services/import/profile-import-assets.js";
 import {
-  ProfileImportAssetValidationError,
   cleanupStagedProfileAssets,
   promoteStagedProfileAssets,
   rollbackPromotedProfileAssets,
@@ -110,7 +110,7 @@ import {
   type ProfileImportAssetInput,
   type ProfileImportAssetStream,
   type StagedProfileImportAssets,
-} from "../services/import/profile-import-assets.js";
+} from "../platform/profile-import-staging.js";
 import { ProfileImportRequestError } from "../services/import/profile-import-errors.js";
 import {
   applyLegacyProfileImportSelection,
@@ -137,29 +137,9 @@ import {
 import { notFound } from "../utils/not-found.js";
 
 /** Directories inside DATA_DIR that should be included in every backup. */
-const BACKUP_DIRS = [
-  "storage",
-  "avatars",
-  "sprites",
-  "avatar-models",
-  "backgrounds",
-  "gallery",
-  "game-scene-videos",
-  "conversation-call-character-videos",
-  "fonts",
-  "knowledge-sources",
-  "game-assets",
-  "custom-emojis",
-  "custom-stickers",
-  "notification-sounds",
-  "lorebooks/images",
-  "prompts/images",
-  "agents/images",
-  "connections/images",
-  "long-term-memory",
-];
+const BACKUP_DIRS = BACKUP_FOLDERS;
 const ENCRYPTION_KEY_FILENAME = ".encryption-key";
-const PROFILE_ASSET_DIRS = BACKUP_DIRS.filter((dirName) => dirName !== "storage");
+const PROFILE_ASSET_DIRS = BACKUP_DIRS.filter((dirName) => dirName !== DATA_FOLDERS.storage);
 const ZIP16_MAX_VALUE = 0xffff;
 const ZIP32_MAX_VALUE = 0xffffffff;
 const PROFILE_IMPORT_BODY_LIMIT_BYTES = 256 * 1024 * 1024;
@@ -343,7 +323,7 @@ async function withAutomaticBackupLifecycleLock<T>(task: () => Promise<T>): Prom
 
 /** Resolve the directory shared by automatic archives and user-created backup folders. */
 function getBackupsRoot(): string {
-  return join(getDataDir(), "backups");
+  return dataPath(getDataDir(), "backups");
 }
 
 function normalizeLorebookScope(value: unknown): { mode: "all" | "disabled" | "specific"; chatIds: string[] } {
@@ -490,7 +470,7 @@ function sendProfileImportRequestError(reply: FastifyReply, err: ProfileImportRe
 }
 
 function resolveBackupDir(dataDir: string, dirName: string) {
-  return dirName === "storage" ? getFileStorageDir() : join(dataDir, dirName);
+  return dirName === DATA_FOLDERS.storage ? getFileStorageDir() : join(dataDir, dirName);
 }
 
 function resolvePersistedEncryptionKeyPath(dataDir: string) {
@@ -511,22 +491,6 @@ function asStringArray(value: unknown): string[] {
     }
   }
   return [];
-}
-
-function stSelectiveLogic(value: unknown): number {
-  if (value === "and" || value === "or") return 0;
-  if (value === "not_all") return 1;
-  if (value === "not") return 2;
-  if (value === "and_all") return 3;
-  return 0;
-}
-
-function stPosition(value: unknown): number {
-  const position = Number(value ?? 0);
-  if (position === 7) return 7;
-  if (position === 2) return 4;
-  if (position === 1) return 1;
-  return 0;
 }
 
 function stRole(value: unknown): number {
@@ -664,7 +628,7 @@ function resolveAvatarWritePath(dataDir: string, avatarPath: unknown) {
   if (typeof avatarPath !== "string" || !avatarPath.trim()) return null;
   const filename = avatarPath.split("?")[0]?.split("/").filter(Boolean).pop();
   if (!filename) return null;
-  return assertInsideDir(join(dataDir, "avatars"), join(dataDir, "avatars", filename));
+  return assertInsideDir(dataPath(dataDir, "avatars"), dataPath(dataDir, "avatars", filename));
 }
 
 function resolveProfileExportFilePath(dataDir: string, filePath: unknown) {
@@ -2291,7 +2255,7 @@ async function sendNativeProfileZipExport(app: FastifyInstance, reply: FastifyRe
 }
 
 function getProfileJsonExportLimitBytes() {
-  const configured = Number(process.env.PROFILE_EXPORT_JSON_LIMIT_BYTES);
+  const configured = getProfileExportJsonLimitSetting();
   return Number.isFinite(configured) && configured > 0 ? configured : PROFILE_IMPORT_BODY_LIMIT_BYTES;
 }
 
@@ -4098,8 +4062,8 @@ async function withoutWhatAlreadyExists(db: DB, snapshot: ProfileStorageSnapshot
   }
   const dataDir = getDataDir();
   // The long-term memory vault is one set of files: keep the current one whole, or add the file's whole.
-  const hasMemoryVault = existsSync(join(dataDir, "long-term-memory"))
-    ? readdirSync(join(dataDir, "long-term-memory")).length > 0
+  const hasMemoryVault = existsSync(dataPath(dataDir, "longTermMemory"))
+    ? readdirSync(dataPath(dataDir, "longTermMemory")).length > 0
     : false;
   const files = (Array.isArray(snapshot.files) ? snapshot.files : []).filter((file) => {
     const path = normalizeProfileAssetPath(file?.path);
@@ -4172,7 +4136,7 @@ async function writeAutomaticBackup(app: FastifyInstance, retentionCount: number
         const previousStat = await stat(finalPath);
         archivedPreviousPath = join(
           backupsRoot,
-          automaticBackupArchiveFilename(previousStat.mtime, randomUUID().slice(0, 8)),
+          automaticBackupArchiveFilename(previousStat.mtime, crypto.randomUUID().slice(0, 8)),
         );
         await rename(finalPath, archivedPreviousPath);
       }
@@ -4410,7 +4374,7 @@ export async function backupRoutes(app: FastifyInstance) {
       const dataDir = getDataDir();
       const timestamp = new Date().toISOString().replace(/[:.]/g, "-").replace("T", "_").slice(0, 19);
       const backupName = `marinara-backup-${timestamp}`;
-      const backupsRoot = join(dataDir, "backups");
+      const backupsRoot = dataPath(dataDir, "backups");
       const backupDir = join(backupsRoot, backupName);
 
       await mkdir(backupDir, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
@@ -4428,7 +4392,7 @@ export async function backupRoutes(app: FastifyInstance) {
         if (existsSync(src)) {
           // The writer lease is per-process runtime state (owner.json, plus a live socket on Docker and
           // Termux that cp cannot copy); a restored copy blocks startup on another host (#6083).
-          const leasePath = dirName === "storage" ? join(src, STORAGE_WRITER_LEASE_FILENAME) : null;
+          const leasePath = dirName === DATA_FOLDERS.storage ? join(src, STORAGE_WRITER_LEASE_FILENAME) : null;
           await cp(src, join(backupDir, dirName), { recursive: true, filter: (source) => source !== leasePath });
         }
       }
@@ -4483,7 +4447,7 @@ export async function backupRoutes(app: FastifyInstance) {
       }
       return reply.status(409).send({ error: "A backup download is already being prepared" });
     }
-    const jobId = randomUUID();
+    const jobId = crypto.randomUUID();
     activeBackupDownloadJobId = jobId;
     const timestamp = new Date().toISOString().replace(/[:.]/g, "-").replace("T", "_").slice(0, 19);
     const backupName = `marinara-backup-${timestamp}`;
@@ -4610,13 +4574,13 @@ export async function backupRoutes(app: FastifyInstance) {
     }
 
     // Remove recursively
-    const { rm } = await import("fs/promises");
+    const { rm } = await import("node:fs/promises");
     await rm(backupDir, { recursive: true, force: true });
 
     return { success: true };
   });
 
-  // ── Profile Export ──
+  // Profile Export
   // Native keeps the original profile JSON shape; ZIP is offered when JSON gets too large.
   app.get<{ Querystring: { format?: ExportFormat } }>("/export-profile", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Profile export" })) return;
@@ -4648,7 +4612,7 @@ export async function backupRoutes(app: FastifyInstance) {
     }
   });
 
-  // ── Profile Import ──
+  // Profile Import
   // Accepts a profile JSON envelope or profile ZIP archive and creates all entities.
   app.delete<{ Params: { token: string } }>(
     "/import-profile-preview/:token",
@@ -4810,7 +4774,7 @@ export async function backupRoutes(app: FastifyInstance) {
 
       if (previewOnly) {
         const imported = profileStoragePreviewStats ?? previewLegacyProfileImportStats(data, warnings);
-        const previewToken = randomUUID();
+        const previewToken = crypto.randomUUID();
         profileImportPreviews.set(previewToken, importInput);
         retainInputForPreview = true;
         return {
@@ -4970,12 +4934,12 @@ export async function backupRoutes(app: FastifyInstance) {
               // Restore avatar from base64 if provided
               if (c.avatarBase64 && result?.avatarPath) {
                 const dataDir = getDataDir();
-                const avatarDir = join(dataDir, "avatars");
+                const avatarDir = dataPath(dataDir, "avatars");
                 await mkdir(avatarDir, { recursive: true });
-                const { writeFile } = await import("fs/promises");
+                // The name comes from the backup, so it may replace an avatar already on this install.
                 const avatarFile = resolveAvatarWritePath(dataDir, result.avatarPath);
                 if (avatarFile) {
-                  await writeFile(avatarFile, Buffer.from(c.avatarBase64, "base64"));
+                  await writeFileAtomic(avatarFile, Buffer.from(c.avatarBase64, "base64"));
                 }
               }
               stats.characters++;
@@ -5041,7 +5005,7 @@ export async function backupRoutes(app: FastifyInstance) {
                 let avatarFile: string | null = null;
                 try {
                   const dataDir = getDataDir();
-                  const avatarDir = join(dataDir, "avatars");
+                  const avatarDir = dataPath(dataDir, "avatars");
                   await mkdir(avatarDir, { recursive: true });
                   const avatarName = `persona-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.png`;
                   const avatarPath = `avatars/${avatarName}`;

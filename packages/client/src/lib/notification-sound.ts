@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Notification Sound — Synthesized ping via Web Audio API
-// ──────────────────────────────────────────────
 
 let audioCtx: AudioContext | null = null;
 let customNotificationSoundUrl: string | null = null;

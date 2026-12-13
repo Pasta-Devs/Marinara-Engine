@@ -148,7 +148,7 @@ for (const theme of ["dark", "light"] as const) {
 }
 
 for (const resultType of ["lorebook_update", "context_injection"] as const) {
-  test(`existing ${resultType} writers keep their order rule until it is changed`, async ({
+  test(`existing ${resultType} writers keep their order rule until it is changed @desktop-only`, async ({
     page,
     request,
   }, testInfo) => {

@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Game: Choice Cards UI
 //
 // Renders VN-style clickable choice cards when the
 // GM emits [choices: "A" | "B" | "C"] tags.
-// ──────────────────────────────────────────────
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { cn } from "../../lib/utils";

@@ -2,15 +2,11 @@
 // the image connection's Image Prompting Instructions and the Style text as guidance, and the prompt sent to
 // the image service (or shown in Image Prompt Review) never carries a sentence of either the writer copied.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const fixtureDir = mkdtempSync(join(tmpdir(), "marinara-image-prompt-guidance-"));
-process.env.DATA_DIR = fixtureDir;
-process.env.FILE_STORAGE_DIR = join(fixtureDir, "storage");
+const store = makeTempStore("image-prompt-guidance");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.IMAGE_LOCAL_URLS_ENABLED = "true";
@@ -18,16 +14,18 @@ process.env.LOG_LEVEL = "silent";
 
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { galleryRoutes } = await import("../../../packages/server/src/routes/gallery.routes.js");
 const { handleConversationSelfieCommand } =
   await import("../../../packages/server/src/services/generation/conversation-selfie-command-runtime.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
-const { createAppSettingsStorage } = await import("../../../packages/server/src/services/storage/app-settings.storage.js");
+const { createAppSettingsStorage } =
+  await import("../../../packages/server/src/services/storage/app-settings.storage.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 const { characterDataSchema, replaceBuiltInAgentDefinitions } = await import("../../../packages/shared/dist/index.js");
 
@@ -56,10 +54,8 @@ const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
 // "style" is nothing but the Style text, which used to be pasted in front of the image prompt.
 const writerRequests: Record<string, string> = {};
 const imagePrompts: string[] = [];
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw);
   response.setHeader("content-type", "application/json");
   if (request.url?.endsWith("/images/generations")) {
     imagePrompts.push(String(body.prompt));
@@ -113,10 +109,7 @@ const assertClean = (prompt: string, subject: RegExp) => {
   assert.match(prompt, subject, prompt);
 };
 try {
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
-  const baseUrl = `http://127.0.0.1:${address.port}/v1`;
+  const baseUrl = `${provider.origin}/v1`;
   const connections = createConnectionsStorage(db);
   const text = await connections.create({
     name: "Text fixture",
@@ -273,9 +266,7 @@ try {
   assertClean(imagePrompts[0]!, /^1GIRL, SELFIE, Write in capital letters$/u);
   console.info("Image prompt writers follow Image Prompting Instructions and Style text without pasting them.");
 } finally {
-  provider.closeAllConnections();
   await app.close();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
-  await closeDB();
-  rmSync(fixtureDir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// App Settings Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 
 export const MAX_MANAGED_GENERATION_PARAMETER_DEFINITIONS = 100;

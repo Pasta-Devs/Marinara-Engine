@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// Game: inside a town building (worldgen W13)
+// Game: inside a town building
 // The rooms behind the door the party stands at: walls, floors and furniture in the setting's tiles, the
 // people who are there at the hour (at work, or asleep in their beds), and the party just inside the way
 // out. Looking only: the walk there already told the Game Master, with the rooms in words.
-// ──────────────────────────────────────────────
 import { useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";

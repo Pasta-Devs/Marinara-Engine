@@ -142,8 +142,7 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
       data-chat-mode={snapshot?.mode}
       className="flex h-full min-h-0 flex-col overflow-y-auto bg-[var(--background)] text-[var(--foreground)]"
     >
-      {/* An obstacle for the host's Chat Settings bubble, which otherwise sat on Stop hosting (laptop room
-          playtest 2026-10-30). */}
+      {/* An obstacle for the host's Chat Settings bubble, which otherwise sat on Stop hosting. */}
       <header
         data-chat-window-top-obstacle
         className="sticky top-0 z-10 flex shrink-0 items-center gap-2 border-b border-[var(--border)] bg-[var(--background)] px-3 py-2"
@@ -185,7 +184,7 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
           <p className="mt-1 text-[var(--destructive)]">{labels.errors["generation-failed"]}</p>
         )}
         {actionFailed && !state.error && <p className="mt-1 text-[var(--destructive)]">{labels.actionFailed}</p>}
-        {/* Your own checks in the latest reply, rolled for you (Alyssa 2026-10-30). */}
+        {/* Your own checks in the latest reply, rolled for you. */}
         {isGame &&
           game?.ownRolls.map((roll, index) => (
             <p key={index} className="mt-1 font-medium" data-own-roll>

@@ -33,6 +33,7 @@ import {
 import { useSpriteCapabilities, type SpriteInfo } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
 import { api } from "../../lib/api-client";
+import { cropSpriteDataUrl } from "./SpriteFrameEditor";
 import { ImagePromptReviewModal, type ImagePromptOverride, type ImagePromptReviewItem } from "./ImagePromptReviewModal";
 import {
   imageConnectionMakesTransparentPicture,
@@ -49,7 +50,7 @@ import { VisionDecisionHint } from "./VisionDecisionHint";
 import { useDecisionReadsPictures } from "../../hooks/use-decision-model";
 import { GenerationStylePicker, useGenerationStyle } from "../image-settings/GenerationStylePicker";
 
-// ── Types ──
+// Types
 
 interface SpriteGenerationModalProps {
   open: boolean;
@@ -219,7 +220,7 @@ class SpriteGenerationRequestTimeoutError extends Error {
   }
 }
 
-// ── Constants ──
+// Constants
 
 const EXPRESSION_PRESETS = {
   "1 (1×1)": {
@@ -571,41 +572,6 @@ function clampPercent(value: number): number {
   return Math.max(0, Math.min(80, Number.isFinite(value) ? value : 0));
 }
 
-function cropSpriteDataUrl(dataUrl: string, frame: SpriteFrameAdjustments): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => {
-      const width = image.naturalWidth;
-      const height = image.naturalHeight;
-      const cropLeft = percentToPixels(width, frame.left);
-      const cropRight = percentToPixels(width, frame.right);
-      const cropTop = percentToPixels(height, frame.top);
-      const cropBottom = percentToPixels(height, frame.bottom);
-      const outputWidth = width - cropLeft - cropRight;
-      const outputHeight = height - cropTop - cropBottom;
-
-      if (outputWidth <= 0 || outputHeight <= 0) {
-        reject(new Error("Frame settings leave no usable sprite area"));
-        return;
-      }
-
-      const canvas = document.createElement("canvas");
-      canvas.width = outputWidth;
-      canvas.height = outputHeight;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        reject(new Error("Canvas is unavailable"));
-        return;
-      }
-
-      ctx.drawImage(image, cropLeft, cropTop, outputWidth, outputHeight, 0, 0, outputWidth, outputHeight);
-      resolve(canvas.toDataURL("image/png"));
-    };
-    image.onerror = () => reject(new Error("Sprite image could not be loaded"));
-    image.src = dataUrl;
-  });
-}
-
 function clampBoundaries(boundaries: number[], minSpan: number): number[] {
   const next = [...boundaries];
   for (let i = 1; i < next.length; i++) {
@@ -661,7 +627,7 @@ function getMatchedFullBodyGrid(count: number): { cols: number; rows: number } {
   return { cols: 4, rows: 4 };
 }
 
-// ── Component ──
+// Component
 
 export function SpriteGenerationModal({
   open,
@@ -1331,7 +1297,7 @@ export function SpriteGenerationModal({
     };
   }, [activeFrameCell, frameAdjustments]);
 
-  // ── Handlers ──
+  // Handlers
 
   const handleReferenceUpload = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -2492,7 +2458,7 @@ export function SpriteGenerationModal({
     if (open) pageRef.current?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
   }, [open]);
 
-  // ── Render ──
+  // Render
 
   if (!open) return null;
 

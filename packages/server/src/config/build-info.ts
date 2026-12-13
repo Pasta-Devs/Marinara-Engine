@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP_VERSION } from "@marinara-engine/shared";
+import { getBuildBranchSetting, getBuildCommitSetting } from "./runtime-config.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -75,7 +76,7 @@ export function getBuildCommit() {
     return cachedCommit;
   }
 
-  const envCommit = normalizeCommit(process.env.MARINARA_GIT_COMMIT ?? process.env.GITHUB_SHA);
+  const envCommit = normalizeCommit(getBuildCommitSetting());
   if (envCommit) {
     cachedCommit = envCommit;
     return cachedCommit;
@@ -117,11 +118,7 @@ export function resolveBuildBranch(
 export function getBuildBranch() {
   if (cachedBranch !== undefined) return cachedBranch;
 
-  const configuredBranch = resolveBuildBranch(
-    process.env.MARINARA_GIT_BRANCH ?? process.env.GITHUB_REF_NAME,
-    readBuildMeta()?.branch,
-    undefined,
-  );
+  const configuredBranch = resolveBuildBranch(getBuildBranchSetting(), readBuildMeta()?.branch, undefined);
   if (configuredBranch) {
     cachedBranch = configuredBranch;
     return cachedBranch;

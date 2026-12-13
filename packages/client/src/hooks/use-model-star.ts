@@ -6,6 +6,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../lib/error-text";
 import { create } from "zustand";
 import { isChatProvider, parsePinnedModels } from "@marinara-engine/shared";
 import { connectionKeys, useSetConnectionModelPinned } from "./use-connections";
@@ -28,7 +29,7 @@ export function useHiddenModelIds(): ReadonlySet<string> {
 type AnchorRow = { id: string; provider?: string | null; createdAt?: string | null; pinnedModels?: unknown };
 
 /**
- * The one Model whose stars a Connection shows (maintainer decision): its oldest chat Model. Every place reads the
+ * The one Model whose stars a Connection shows: its oldest chat Model. Every place reads the
  * stars here and passes it as the star's anchor; the server mirrors a star to the Connection's other Models, and the
  * upgrade step merged older stars onto all of them.
  */
@@ -66,7 +67,7 @@ export function useModelStar() {
   const unstarModel = useUnstarModel();
   const removeModel = useRemoveUnstarredModel();
 
-  const fail = (error: unknown) => toast.error(error instanceof Error ? error.message : t("connections.star.failed"));
+  const fail = (error: unknown) => toastError(error, t("connections.star.failed"));
 
   /** Returns the saved Model that holds the star, or null when it failed. */
   const star = async (target: StarTarget): Promise<string | null> => {

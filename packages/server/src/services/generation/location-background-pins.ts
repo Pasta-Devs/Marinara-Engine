@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Location backgrounds: the server side of pinned place backgrounds.
 //
 // A pinned place owns its background: while the story is there, the

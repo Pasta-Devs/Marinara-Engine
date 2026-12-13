@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hover peek — read the tail of a chat without switching to it
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation as useUiTranslation } from "react-i18next";

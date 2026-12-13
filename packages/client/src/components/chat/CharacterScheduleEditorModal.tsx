@@ -8,10 +8,15 @@ import {
   FREE_ACTIVITY,
   type ConversationMessageIntent,
   type ConversationScheduleLink,
+  type ConversationSharedPlan,
   type ConversationPresenceStatus,
   type ScheduleBlock,
   type WeekSchedule,
+  applyScheduleLinkEdits,
+  getScheduleLinksToPlanAround,
+  hashScheduleDays,
   planScheduleLinkWrites,
+  resolveScheduleLinks,
   scheduleLinksSeenFrom,
 } from "@marinara-engine/shared";
 import { Modal } from "../ui/Modal";
@@ -19,6 +24,7 @@ import { api, ApiError } from "../../lib/api-client";
 import type { AvatarCrop } from "@marinara-engine/shared";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useUIStore } from "../../stores/ui.store";
 import { ConversationTimeZoneSelect } from "./ConversationTimeZoneSelect";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -33,6 +39,11 @@ import { useConnections } from "../../hooks/use-connections";
 import { useChat } from "../../hooks/use-chats";
 import { useCharacter, useCharacters, usePersonaCardRows, useUpdateCharacter } from "../../hooks/use-characters";
 import { readScheduleLinkRoster, rosterScheduleLinkCards } from "../../lib/character-schedule-links";
+import { parseClock } from "../../lib/conversation-presence-status";
+import { getChatCharacterIds } from "../../lib/chat-macros";
+import { showConfirmDialog } from "../../lib/app-dialogs";
+import { useScheduleRun } from "../../hooks/use-schedule-run";
+import { ScheduleRunStatus } from "./ScheduleRunStatus";
 import { ScheduleSharedTimeSection } from "./ScheduleSharedTimeSection";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
@@ -56,6 +67,12 @@ type CharacterScheduleEditorModalProps = {
   schedule?: WeekSchedule;
   initialDay?: string | null;
   onClose: () => void;
+  /** Switches the host to another character's editor (a Shared time partner); hidden when absent. */
+  onOpenCharacter?: (characterId: string) => void;
+  /** The characters listed first when linking; defaults to the characters of `chatId`. */
+  linkChatCharacterIds?: readonly string[];
+  /** Which partners `onOpenCharacter` can open; the rest stay plain text. */
+  canOpenCharacter?: (characterId: string) => boolean;
   /** `links` is set only when Shared time was changed; it replaces the links saved on the card. */
   /** Resolves once the card is saved; a rejection keeps the editor and its draft open (the editor shows the error). */
   onSave: (characterId: string, schedule: WeekSchedule, links?: ConversationScheduleLink[]) => Promise<unknown>;
@@ -74,6 +91,9 @@ type DraftSchedule = {
   routineSummary: string;
   routineSummaryGeneratedAt: string;
   disabledAutonomousIntents: ConversationMessageIntent[];
+  /** Carried through a save untouched; the editor has no controls for them. */
+  sharedPlans?: ConversationSharedPlan[];
+  linkStamps?: Record<string, string>;
 };
 
 type DraftScheduleResponse = { schedule: WeekSchedule };
@@ -172,6 +192,8 @@ function createDraft(schedule?: WeekSchedule): DraftSchedule {
     disabledAutonomousIntents: Array.isArray(schedule?.disabledAutonomousIntents)
       ? schedule.disabledAutonomousIntents
       : [],
+    sharedPlans: schedule?.sharedPlans,
+    linkStamps: schedule?.linkStamps,
   };
 }
 
@@ -195,6 +217,8 @@ function draftToSchedule(draft: DraftSchedule, schedule?: WeekSchedule): WeekSch
   if (idleDelay !== undefined) next.idleResponseDelayMinutes = idleDelay;
   if (dndDelay !== undefined) next.dndResponseDelayMinutes = dndDelay;
   next.autonomousDailyCapOverride = parseOptionalCap(draft.autonomousDailyCapOverride);
+  if (draft.sharedPlans) next.sharedPlans = draft.sharedPlans;
+  if (draft.linkStamps) next.linkStamps = draft.linkStamps;
   return next;
 }
 
@@ -215,18 +239,6 @@ function parseOptionalCap(value: string): number | null {
   if (!value.trim()) return null;
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed >= 1 ? parsed : null;
-}
-
-function parseClock(value: string | undefined): number | null {
-  if (!value) return null;
-  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
-  if (!match) return null;
-  const hours = Number(match[1]);
-  const minutes = Number(match[2]);
-  if (!Number.isInteger(hours) || !Number.isInteger(minutes)) return null;
-  if (hours < 0 || hours > 24 || minutes < 0 || minutes > 59) return null;
-  if (hours === 24 && minutes !== 0) return null;
-  return hours * 60 + minutes;
 }
 
 function parseTimeRange(value: string): { start: number; end: number } | null {
@@ -370,12 +382,20 @@ export function CharacterScheduleEditorModal({
   schedule,
   initialDay,
   onClose,
+  onOpenCharacter,
+  linkChatCharacterIds,
+  canOpenCharacter,
   onSave,
   embedded = false,
 }: CharacterScheduleEditorModalProps) {
   const { t: localizeUi } = useUiTranslation();
   const { data: connections, isLoading: connectionsLoading } = useConnections();
   const { data: chat, isLoading: chatLoading } = useChat(chatId ?? null);
+  const chatCharacterIdsRaw = chat?.characterIds;
+  const linkPinnedIds = useMemo(
+    () => linkChatCharacterIds ?? (chatId ? getChatCharacterIds({ characterIds: chatCharacterIdsRaw }) : undefined),
+    [linkChatCharacterIds, chatId, chatCharacterIdsRaw],
+  );
   const [generationConnectionId, setGenerationConnectionId] = useState<string | null>(null);
   const [weekRequestMode, setWeekRequestMode] = useState("week");
   const [weekGenerationDay, setWeekGenerationDay] = useState<string | null>(null);
@@ -434,6 +454,14 @@ export function CharacterScheduleEditorModal({
   const linkCards = useMemo(() => rosterScheduleLinkCards(linkRoster), [linkRoster]);
   const savedLinks = useMemo(() => scheduleLinksSeenFrom(characterId, linkCards), [characterId, linkCards]);
   const updateCharacter = useUpdateCharacter();
+  const conversationTimeZone = useUIStore((state) => state.conversationTimeZone);
+  // Redrafts the characters that plan around this one: after a Save that changed the week, and from Shared time.
+  const scheduleRun = useScheduleRun({ roster: linkRoster, chatId, timeZone: conversationTimeZone });
+  /** Characters offered a redraft after Save; this character stays out of the run and so stays fixed. */
+  const [cascadeIds, setCascadeIds] = useState<string[] | null>(null);
+  const cascadeRunning = !!cascadeIds && scheduleRun.running;
+  /** Partners just redrafted from Shared time; cleared when another run starts or the character changes. */
+  const [redraftedIds, setRedraftedIds] = useState<string[]>([]);
   /** The links drafts and Save use: the edits, else the saved pairs once both card lists are in. */
   const effectiveLinks = linksDraft ?? (linkRosterReady ? savedLinks : undefined);
   /**
@@ -496,13 +524,35 @@ export function CharacterScheduleEditorModal({
   const generationBusy = isGeneratingSummary || isGeneratingWeek || !!generatingDay;
   const closeEditor = () => {
     generationAbortRef.current?.abort();
+    scheduleRun.stop();
     onClose();
   };
   // A save in flight would otherwise write a reopened editor's reset draft.
   const requestClose = () => {
-    if (savingRef.current) return;
+    if (savingRef.current || cascadeRunning) return;
     closeEditor();
   };
+  // Same guard as closing: nothing switches while a save or the redraft panel's run is in flight.
+  const openCharacter = onOpenCharacter
+    ? async (id: string) => {
+        if (savingRef.current || cascadeRunning) return;
+        // Switching drops the draft, so ask first when it holds edits.
+        const edited =
+          linksDraftRef.current != null || JSON.stringify(draftRef.current) !== JSON.stringify(createDraft(schedule));
+        if (
+          edited &&
+          !(await showConfirmDialog({
+            title: localizeUi("ui.chat.characterscheduleeditormodal.switchTitle"),
+            message: localizeUi("ui.chat.characterscheduleeditormodal.switchMessage"),
+            confirmLabel: localizeUi("ui.chat.characterscheduleeditormodal.switchConfirm"),
+            cancelLabel: localizeUi("chat.delete.dialog.cancel"),
+          }))
+        ) {
+          return;
+        }
+        onOpenCharacter(id);
+      }
+    : undefined;
 
   useEffect(() => {
     if (generationError) generationErrorRef.current?.scrollIntoView({ block: "nearest" });
@@ -519,8 +569,32 @@ export function CharacterScheduleEditorModal({
     draftRef.current = draft;
   }, [draft]);
 
+  // The saved schedule's hash when the editor opened for this character: Generate summary also saves the draft, so
+  // the prop alone can no longer tell whether Save schedule changed the week.
+  const openedHashRef = useRef<string | null>(null);
+  const appliedRef = useRef<{ characterId: string; initialDay?: string | null; json: string; bare: string } | null>(
+    null,
+  );
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      appliedRef.current = null;
+      return;
+    }
+    const json = JSON.stringify(schedule ?? null);
+    const bare = JSON.stringify(schedule ? { ...schedule, linkStamps: undefined } : null);
+    const applied = appliedRef.current;
+    // A refetch with the same content keeps the draft being edited. A restamp (a redraft this editor started) changes
+    // only the stamps: take them and keep the unsaved edits.
+    if (applied && applied.characterId === characterId && applied.initialDay === initialDay && applied.bare === bare) {
+      if (applied.json !== json) {
+        appliedRef.current = { ...applied, json };
+        setDraft((current) => ({ ...current, linkStamps: schedule?.linkStamps }));
+      }
+      return;
+    }
+    if (!applied || applied.characterId !== characterId) openedHashRef.current = hashScheduleDays(schedule);
+    appliedRef.current = { characterId, initialDay, json, bare };
     setDraft(createDraft(schedule));
     setExpandedDay(initialDay && CONVERSATION_SCHEDULE_DAYS.includes(initialDay) ? initialDay : null);
     setGenerationGuidance("");
@@ -539,7 +613,10 @@ export function CharacterScheduleEditorModal({
   // must not drop links not saved yet; only opening the editor or switching character starts them over.
   useEffect(() => {
     if (open) setLinksDraft(null);
-  }, [characterId, open]);
+    setCascadeIds(null);
+    setRedraftedIds([]);
+    scheduleRun.reset();
+  }, [characterId, open, scheduleRun.reset]);
 
   useEffect(() => {
     setGenerationConnectionId(null);
@@ -681,11 +758,7 @@ export function CharacterScheduleEditorModal({
         links = await commitLinkWritesRef.current();
       } catch (linkError) {
         // The summary stays in the draft; Save schedule retries the link writes with it.
-        toast.error(
-          linkError instanceof Error
-            ? linkError.message
-            : localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule"),
-        );
+        toastError(linkError, localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule"));
         return;
       }
       await onSave(characterId, draftToSchedule(nextDraft, schedule), links);
@@ -775,6 +848,8 @@ export function CharacterScheduleEditorModal({
         routineSummary: current.routineSummary,
         routineSummaryGeneratedAt: current.routineSummaryGeneratedAt,
         disabledAutonomousIntents: current.disabledAutonomousIntents,
+        sharedPlans: nextSchedule.sharedPlans ?? current.sharedPlans,
+        linkStamps: nextSchedule.linkStamps ?? current.linkStamps,
       }));
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -892,26 +967,49 @@ export function CharacterScheduleEditorModal({
     }
   };
 
+  /** Saved schedules of other characters that plan around this one, as the links will be once Save writes them. */
+  const findScheduleDependents = () => {
+    if (!linkRosterReady) return [];
+    const cards = applyScheduleLinkEdits(characterId, linkCards, linksDraftRef.current ?? savedLinks);
+    return [...linkRoster.values()]
+      .filter(
+        (entry) =>
+          entry.id !== characterId &&
+          entry.schedule &&
+          getScheduleLinksToPlanAround(resolveScheduleLinks(entry.id, cards)).some(
+            (link) => link.characterId === characterId,
+          ),
+      )
+      .map((entry) => entry.id);
+  };
+
   const save = () => {
     if (!validateDailyCap()) return;
     if (savingRef.current) return;
     savingRef.current = true;
     setSaving(true);
+    const nextSchedule = draftToSchedule(draftRef.current, schedule);
+    // Those who plan around this schedule are offered a redraft when its blocks changed.
+    const nextHash = hashScheduleDays(nextSchedule);
+    const dependentIds =
+      (openedHashRef.current ?? hashScheduleDays(schedule)) === nextHash ? [] : findScheduleDependents();
     void commitLinkWrites()
       .then(async (links) => {
-        await onSave(characterId, draftToSchedule(draftRef.current, schedule), links);
+        await onSave(characterId, nextSchedule, links);
+        openedHashRef.current = nextHash;
         if (embedded) {
           // The page stays open: the saved links are the new starting point.
           setLinksDraft(null);
           toast.success(localizeUi("ui.chat.characterscheduleeditormodal.scheduleSaved"));
-        } else if (activeRef.current) closeEditor();
+        }
+        if (!activeRef.current) return;
+        if (dependentIds.length > 0) {
+          scheduleRun.reset();
+          setCascadeIds(dependentIds);
+        } else if (!embedded) closeEditor();
       })
       .catch((error: unknown) =>
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule"),
-        ),
+        toastError(error, localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule")),
       )
       .finally(() => {
         savingRef.current = false;
@@ -1110,686 +1208,780 @@ export function CharacterScheduleEditorModal({
       : null;
 
   const body = (
-    // Inert while saving: an edit made after the save snapshot would be lost when the editor closes.
-    <div className={embedded ? "ov-schedEd" : "space-y-4"} inert={saving}>
-      <SideWrap embedded={embedded}>
-        <div className="rounded-lg bg-[var(--secondary)] p-3 ring-1 ring-[var(--border)]">
-          <ConversationTimeZoneSelect compact />
-        </div>
-
-        <div className="rounded-xl bg-[var(--secondary)] p-4 ring-1 ring-[var(--border)]">
-          <div className="flex min-w-0 gap-3 sm:gap-4">
-            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[var(--background)] ring-1 ring-[var(--border)] sm:h-20 sm:w-20">
-              {characterAvatarUrl ? (
-                <img
-                  src={characterAvatarUrl}
-                  alt=""
-                  className="h-full w-full object-cover"
-                  style={getAvatarCropStyle(characterAvatarCrop)}
-                  draggable={false}
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center text-2xl font-semibold text-[var(--muted-foreground)]">
-                  {characterName.trim().charAt(0).toUpperCase() || "?"}
-                </div>
-              )}
-            </div>
-            <div className="min-w-0 flex-1 space-y-3">
-              <div className="min-w-0">
-                <div className="text-[0.625rem] max-sm:text-[13px] uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.chat.characterscheduleeditormodal.routineProfile")}
-                </div>
-                <h2 className="mt-1 truncate text-xl font-semibold">{characterName}</h2>
-              </div>
-              <div className="flex min-h-20 flex-col gap-3">
-                <div className="max-w-3xl text-sm leading-6 text-[var(--foreground)]">
-                  {draft.routineSummary.trim() ? (
-                    <div className="space-y-1.5">
-                      <p>{draft.routineSummary}</p>
-                      {summaryStale && (
-                        <div className="text-[0.6875rem] max-sm:text-[13px] font-medium text-[var(--muted-foreground)]">
-                          {localizeUi("ui.chat.characterscheduleeditormodal.summaryMayBeStale")}
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <p className="text-[var(--muted-foreground)]">
-                      {localizeUi("ui.chat.characterscheduleeditormodal.noRoutineReadoutYetGenerateOneFromTheCurrent")}
-                    </p>
-                  )}
-                </div>
+    <>
+      {/* After a Save that changed the week, this panel takes the editor's place to offer the linked redrafts. */}
+      {cascadeIds && (
+        <div className="space-y-3 rounded-lg bg-[var(--secondary)] p-4 ring-1 ring-[var(--border)]">
+          <p className="text-sm">
+            {localizeUi("ui.chat.characterscheduleeditormodal.redraftPrompt", {
+              count: cascadeIds.length,
+              names: cascadeIds.map((id) => linkRoster.get(id)?.name ?? id).join(", "),
+            })}
+          </p>
+          {Object.keys(scheduleRun.states).length > 0 && (
+            <ul className="space-y-1.5">
+              {cascadeIds.map((id) => (
+                <li
+                  key={id}
+                  className="flex items-center justify-between gap-3 rounded-md bg-[var(--background)] px-3 py-2 text-sm ring-1 ring-[var(--border)]"
+                >
+                  <span className="min-w-0 truncate font-medium">{linkRoster.get(id)?.name ?? id}</span>
+                  <span className="flex shrink-0 items-center gap-2 text-xs text-[var(--muted-foreground)] max-sm:text-[13px]">
+                    {scheduleRun.states[id] === "generated" ? (
+                      <>
+                        {localizeUi("schedule.links.redrafted")}
+                        {openCharacter && (
+                          <button
+                            type="button"
+                            onClick={() => openCharacter(id)}
+                            className="rounded-md bg-[var(--secondary)] px-3 py-1.5 font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] max-sm:min-h-11"
+                          >
+                            {localizeUi("schedule.links.open")}
+                          </button>
+                        )}
+                      </>
+                    ) : (
+                      scheduleRun.states[id] && <ScheduleRunStatus state={scheduleRun.states[id]} />
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex flex-wrap justify-end gap-2">
+            {scheduleRun.running ? (
+              <button
+                type="button"
+                onClick={scheduleRun.stop}
+                className="rounded-md px-4 py-2 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
+              >
+                {localizeUi("ui.chat.summarypopover.stop")}
+              </button>
+            ) : (
+              <>
+                {Object.keys(scheduleRun.states).length === 0 && (
+                  <button
+                    type="button"
+                    onClick={() => void scheduleRun.run(cascadeIds, { anchorId: characterId })}
+                    className="rounded-md bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {localizeUi("ui.chat.characterscheduleeditormodal.redraftLinked", { count: cascadeIds.length })}
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={generateSummary}
-                  disabled={generationBusy || generationUnavailable}
-                  className="inline-flex shrink-0 items-center justify-center gap-1.5 self-end rounded-md bg-[var(--background)] px-3 py-2 text-xs max-sm:min-h-11 max-sm:text-[13px] font-semibold ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
+                  onClick={embedded ? () => setCascadeIds(null) : closeEditor}
+                  className="rounded-md px-4 py-2 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
                 >
-                  {isGeneratingSummary ? <Spinner size="sm" /> : <Sparkles size="0.75rem" />}
-                  {draft.routineSummary.trim()
-                    ? localizeUi("ui.chat.characterscheduleeditormodal.refreshSummary")
-                    : localizeUi("ui.chat.characterscheduleeditormodal.generateSummary")}
+                  {localizeUi("ui.chat.characterscheduleeditormodal.redraftDone")}
                 </button>
-              </div>
-            </div>
+              </>
+            )}
           </div>
         </div>
-
-        <div className="space-y-2">
-          <label className="block text-xs max-sm:text-[13px]">
-            <span className="mb-1.5 block font-medium">
-              {localizeUi("ui.chat.characterscheduleeditormodal.generationConnection")}
-            </span>
-            <ConnectionSelect
-              job={localizeUi("connections.picker.job.schedule")}
-              required
-              disabled={generationBusy || connectionsLoading}
-              value={selectedConnection || (connectionId === "random" && hasRandomPool) ? connectionId : null}
-              onChange={setGenerationConnectionId}
-              defaultLabel={localizeUi("ui.chat.characterscheduleeditormodal.chooseConnection")}
-              extraOptions={
-                hasRandomPool
-                  ? [{ value: "random", label: localizeUi("ui.chat.characterscheduleeditormodal.randomConnection") }]
-                  : []
-              }
-              rowFilter={(row) => availableConnections.some((connection) => connection.id === row.id)}
-            />
-          </label>
-          <p className="break-words text-xs max-sm:text-[13px] text-[var(--muted-foreground)]">
-            {selectedConnection
-              ? localizeUi("ui.chat.characterscheduleeditormodal.selectedModel", {
-                  provider: selectedConnection.provider,
-                  model:
-                    selectedConnection.model || localizeUi("ui.chat.characterscheduleeditormodal.providerDefaultModel"),
-                })
-              : localizeUi(
-                  connectionId === "random" && hasRandomPool
-                    ? "ui.chat.characterscheduleeditormodal.randomConnectionHint"
-                    : "ui.chat.characterscheduleeditormodal.chooseConnectionHint",
-                )}
-          </p>
-        </div>
-        {generationError && (
-          <div
-            ref={generationErrorRef}
-            role="alert"
-            className="rounded-md border border-[var(--destructive)] p-3 text-sm text-[var(--destructive)]"
-          >
-            <p className="font-semibold">{localizeUi("ui.chat.characterscheduleeditormodal.generationFailed")}</p>
-            <p className="mt-1 break-words">{generationError}</p>
+      )}
+      {/* Inert while saving: an edit made after the save snapshot would be lost when the editor closes. */}
+      <div className={embedded ? "ov-schedEd" : "space-y-4"} inert={saving} hidden={!!cascadeIds}>
+        <SideWrap embedded={embedded}>
+          <div className="rounded-lg bg-[var(--secondary)] p-3 ring-1 ring-[var(--border)]">
+            <ConversationTimeZoneSelect compact />
           </div>
-        )}
-        {repairDraft && (
-          <div className="space-y-2">
-            <label className="block text-sm font-medium">
-              {localizeUi("schedule.repair.label")}
-              <textarea
-                value={repairDraft.text}
-                onChange={(event) => setRepairDraft({ ...repairDraft, text: event.target.value })}
-                className="mt-2 min-h-48 w-full resize-y rounded-md bg-[var(--secondary)] p-3 font-mono text-xs max-sm:text-[13px] ring-1 ring-[var(--border)]"
-                spellCheck={false}
-              />
-            </label>
-            <p className="text-xs max-sm:text-[13px] text-[var(--muted-foreground)]">
-              {localizeUi("schedule.repair.help")}
-            </p>
-            <button type="button" onClick={applyRepairedOutput} className="mari-chrome-control px-3 py-2 text-sm">
-              {localizeUi("schedule.repair.apply")}
-            </button>
-          </div>
-        )}
-        {generationBusy && (
-          <button
-            type="button"
-            onClick={() => generationAbortRef.current?.abort()}
-            className="mari-chrome-control px-3 py-2 text-sm"
-          >
-            {localizeUi("ui.chat.summarypopover.stop")}
-          </button>
-        )}
 
-        <details
-          open={tuningOpen}
-          onToggle={(event) => setTuningOpen(event.currentTarget.open)}
-          className="rounded-lg bg-[var(--secondary)] p-3 ring-1 ring-[var(--border)]"
-        >
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold marker:hidden">
-            <span className="inline-flex items-center gap-2">
-              <ChevronRight
-                size="0.875rem"
-                className={cn(
-                  "shrink-0 text-[var(--muted-foreground)] transition-transform",
-                  tuningOpen && "rotate-90",
+          <div className="rounded-xl bg-[var(--secondary)] p-4 ring-1 ring-[var(--border)]">
+            <div className="flex min-w-0 gap-3 sm:gap-4">
+              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[var(--background)] ring-1 ring-[var(--border)] sm:h-20 sm:w-20">
+                {characterAvatarUrl ? (
+                  <img
+                    src={characterAvatarUrl}
+                    alt=""
+                    className="h-full w-full object-cover"
+                    style={getAvatarCropStyle(characterAvatarCrop)}
+                    draggable={false}
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-2xl font-semibold text-[var(--muted-foreground)]">
+                    {characterName.trim().charAt(0).toUpperCase() || "?"}
+                  </div>
                 )}
-              />
-              {localizeUi("ui.chat.characterscheduleeditormodal.tuning")}
-            </span>
-            {!tuningOpen && (
-              <span className="flex flex-wrap justify-end gap-1.5">
-                <span className="rounded-full bg-[var(--background)] px-2 py-1 text-[0.625rem] max-sm:text-[13px] font-normal text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
-                  {getCheckInStyleLabel(draft.talkativeness)}
-                </span>
-                <span className="rounded-full bg-[var(--background)] px-2 py-1 text-[0.625rem] max-sm:text-[13px] font-normal text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
-                  {momentsLabel}
-                </span>
-                {getDailyCapLabel(draft.autonomousDailyCapOverride) && (
-                  <span className="rounded-full bg-[var(--background)] px-2 py-1 text-[0.625rem] max-sm:text-[13px] font-normal text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
-                    {getDailyCapLabel(draft.autonomousDailyCapOverride)}
-                  </span>
-                )}
-              </span>
-            )}
-          </summary>
-          <fieldset
-            disabled={generationBusy}
-            className="mt-3 min-w-0 grid gap-3 md:grid-cols-[minmax(0,1.5fr)_minmax(12rem,0.8fr)]"
-          >
-            <div className="space-y-1.5 text-xs max-sm:text-[13px]">
-              <span className="font-medium">
-                {localizeUi("ui.chat.characterscheduleeditormodal.chatTalkativeness")}
-              </span>
-              <div className="space-y-2">
-                <input
-                  type="range"
-                  min={0}
-                  max={CHECK_IN_STYLES.length - 1}
-                  step={1}
-                  value={getNearestCheckInStyleIndex(draft.talkativeness)}
-                  onChange={(event) =>
-                    updateTalkativeness(String(CHECK_IN_STYLES[Number(event.target.value)]?.value ?? 50))
-                  }
-                  className="w-full accent-[var(--primary)]"
-                  aria-label={localizeUi("ui.chat.characterscheduleeditormodal.chatTalkativeness")}
-                />
-                <div className="grid grid-cols-5 gap-1 text-center text-[0.5625rem] max-sm:text-[13px] leading-tight text-[var(--muted-foreground)]">
-                  {CHECK_IN_STYLES.map((option) => (
-                    <span key={option.value}>{option.label}</span>
-                  ))}
+              </div>
+              <div className="min-w-0 flex-1 space-y-3">
+                <div className="min-w-0">
+                  <div className="text-[0.625rem] max-sm:text-[13px] uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
+                    {localizeUi("ui.chat.characterscheduleeditormodal.routineProfile")}
+                  </div>
+                  <h2 className="mt-1 truncate text-xl font-semibold">{characterName}</h2>
                 </div>
-              </div>
-              <div className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-                {localizeUi(
-                  "ui.chat.characterscheduleeditormodal.overridesThisCharacterSDefaultTalkativenessForThisChat",
-                )}
-              </div>
-            </div>
-            <label className="block space-y-1.5 text-xs max-sm:text-[13px]">
-              <span className="font-medium">
-                {localizeUi("ui.chat.characterscheduleeditormodal.waitBeforeCheckingIn")}
-              </span>
-              <input
-                type="number"
-                min={15}
-                max={360}
-                step={5}
-                value={draft.inactivityThresholdMinutes}
-                onChange={(event) => updateSetting("inactivityThresholdMinutes", event.target.value)}
-                className="w-full rounded-md bg-[var(--background)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/50"
-              />
-              <div className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-                {localizeUi(
-                  "ui.chat.characterscheduleeditormodal.minimumSilenceBeforeThisCharacterCanStartAnAutonomous",
-                )}
-              </div>
-            </label>
-            <div className="space-y-2 text-xs max-sm:text-[13px] md:col-span-2">
-              <div>
-                <div className="font-medium">{localizeUi("ui.chat.characterscheduleeditormodal.checkInMoments")}</div>
-                <div className="mt-1 text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.chat.characterscheduleeditormodal.letThisCharacterUseTheseRoutineMomentsAsReasons")}
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {CHECK_IN_MOMENTS.map((option) => {
-                  const enabled = !draft.disabledAutonomousIntents.includes(option.intent);
-                  return (
-                    <button
-                      key={option.intent}
-                      type="button"
-                      title={option.hint}
-                      onClick={() => toggleCheckInMoment(option.intent)}
-                      aria-pressed={enabled}
-                      className={cn(
-                        "rounded-md px-2.5 py-1.5 text-[0.6875rem] max-sm:text-[13px] font-semibold ring-1 ring-[var(--border)] transition-colors",
-                        enabled
-                          ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
-                          : "bg-[var(--background)] text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]",
-                      )}
-                    >
-                      {enabled ? "✓ " : ""}
-                      {option.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            <details className="group rounded-md bg-[var(--background)] p-3 ring-1 ring-[var(--border)] md:col-span-2">
-              <summary className="flex cursor-pointer list-none items-center gap-2 text-xs max-sm:text-[13px] font-semibold marker:hidden">
-                <ChevronRight
-                  size="0.8125rem"
-                  className="shrink-0 text-[var(--muted-foreground)] transition-transform group-open:rotate-90"
-                />
-                {localizeUi("ui.chat.characterscheduleeditormodal.advancedTiming")}
-              </summary>
-              <div className="mt-3 grid gap-3 md:grid-cols-3">
-                <label className="block space-y-1.5 text-xs max-sm:text-[13px]">
-                  <span className="font-medium">
-                    {localizeUi("ui.chat.characterscheduleeditormodal.dailySafetyLimit")}
-                  </span>
-                  <input
-                    type="number"
-                    min={1}
-                    step={1}
-                    value={draft.autonomousDailyCapOverride}
-                    placeholder={localizeUi("ui.noodle.noodlehome.default")}
-                    onChange={(event) => updateSetting("autonomousDailyCapOverride", event.target.value)}
-                    className="w-full rounded-md bg-[var(--secondary)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/50"
-                  />
-                  <div className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-                    {localizeUi("ui.chat.characterscheduleeditormodal.hardMaximumPerDayUsuallyLeaveThisOnDefault")}
+                <div className="flex min-h-20 flex-col gap-3">
+                  <div className="max-w-3xl text-sm leading-6 text-[var(--foreground)]">
+                    {draft.routineSummary.trim() ? (
+                      <div className="space-y-1.5">
+                        <p>{draft.routineSummary}</p>
+                        {summaryStale && (
+                          <div className="text-[0.6875rem] max-sm:text-[13px] font-medium text-[var(--muted-foreground)]">
+                            {localizeUi("ui.chat.characterscheduleeditormodal.summaryMayBeStale")}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-[var(--muted-foreground)]">
+                        {localizeUi(
+                          "ui.chat.characterscheduleeditormodal.noRoutineReadoutYetGenerateOneFromTheCurrent",
+                        )}
+                      </p>
+                    )}
                   </div>
-                </label>
-                <label className="block space-y-1.5 text-xs max-sm:text-[13px]">
-                  <span className="font-medium">
-                    {localizeUi("ui.chat.characterscheduleeditormodal.delayWhileYouReAway")}
-                  </span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={120}
-                    step={1}
-                    value={draft.idleResponseDelayMinutes}
-                    placeholder={localizeUi("ui.noodle.noodlehome.default")}
-                    onChange={(event) => updateSetting("idleResponseDelayMinutes", event.target.value)}
-                    className="w-full rounded-md bg-[var(--secondary)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/50"
-                  />
-                  <div className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-                    {localizeUi("ui.chat.characterscheduleeditormodal.extraMinutesToWaitWhenYourPresenceIsAway")}
-                  </div>
-                </label>
-                <label className="block space-y-1.5 text-xs max-sm:text-[13px]">
-                  <span className="font-medium">
-                    {localizeUi("ui.chat.characterscheduleeditormodal.delayWhileYouReBusy")}
-                  </span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={120}
-                    step={1}
-                    value={draft.dndResponseDelayMinutes}
-                    placeholder={localizeUi("ui.noodle.noodlehome.default")}
-                    onChange={(event) => updateSetting("dndResponseDelayMinutes", event.target.value)}
-                    className="w-full rounded-md bg-[var(--secondary)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/50"
-                  />
-                  <div className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-                    {localizeUi("ui.chat.characterscheduleeditormodal.extraMinutesToWaitWhenYourPresenceIsBusy")}
-                  </div>
-                </label>
-              </div>
-            </details>
-          </fieldset>
-        </details>
-
-        <ScheduleSharedTimeSection
-          characterId={characterId}
-          characterName={characterName}
-          links={linksDraft ?? savedLinks}
-          onChange={setLinksDraft}
-          roster={linkRoster}
-          disabled={generationBusy || saving || !linkRosterReady}
-        />
-
-        <details
-          open={weekGuideOpen}
-          onToggle={(event) => setWeekGuideOpen(event.currentTarget.open)}
-          className="rounded-lg bg-[var(--secondary)] p-3 ring-1 ring-[var(--border)]"
-        >
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold marker:hidden">
-            <span className="inline-flex min-w-0 items-center gap-2">
-              <ChevronRight
-                size="0.875rem"
-                className={cn(
-                  "shrink-0 text-[var(--muted-foreground)] transition-transform",
-                  weekGuideOpen && "rotate-90",
-                )}
-              />
-              <span>{localizeUi("ui.chat.characterscheduleeditormodal.scheduleAi")}</span>
-            </span>
-            {!weekGuideOpen && (
-              <span className="truncate rounded-full bg-[var(--background)] px-2 py-1 text-[0.625rem] max-sm:text-[13px] font-normal text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
-                {WEEK_DRAFT_MODE_LABELS[weekDraftMode]}
-                {generationGuidance.trim() ? localizeUi("ui.chat.characterscheduleeditormodal.guidanceSet") : ""}
-              </span>
-            )}
-          </summary>
-          <div className="mt-3 space-y-3">
-            <div className="space-y-1.5">
-              <div className="text-xs font-medium">{localizeUi("ui.chat.characterscheduleeditormodal.weekAction")}</div>
-              {embedded ? (
-                <>
-                  <select
-                    value={weekDraftMode}
-                    onChange={(event) => setWeekDraftMode(event.target.value as WeekDraftMode)}
-                    disabled={generationBusy}
-                    className="w-full rounded-md bg-[var(--background)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)] disabled:opacity-60"
+                  <button
+                    type="button"
+                    onClick={generateSummary}
+                    disabled={generationBusy || generationUnavailable}
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 self-end rounded-md bg-[var(--background)] px-3 py-2 text-xs max-sm:min-h-11 max-sm:text-[13px] font-semibold ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {WEEK_DRAFT_MODES.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
+                    {isGeneratingSummary ? <Spinner size="sm" /> : <Sparkles size="0.75rem" />}
+                    {draft.routineSummary.trim()
+                      ? localizeUi("ui.chat.characterscheduleeditormodal.refreshSummary")
+                      : localizeUi("ui.chat.characterscheduleeditormodal.generateSummary")}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs max-sm:text-[13px]">
+              <span className="mb-1.5 block font-medium">
+                {localizeUi("ui.chat.characterscheduleeditormodal.generationConnection")}
+              </span>
+              <ConnectionSelect
+                job={localizeUi("connections.picker.job.schedule")}
+                required
+                disabled={generationBusy || connectionsLoading}
+                value={selectedConnection || (connectionId === "random" && hasRandomPool) ? connectionId : null}
+                onChange={setGenerationConnectionId}
+                defaultLabel={localizeUi("ui.chat.characterscheduleeditormodal.chooseConnection")}
+                extraOptions={
+                  hasRandomPool
+                    ? [{ value: "random", label: localizeUi("ui.chat.characterscheduleeditormodal.randomConnection") }]
+                    : []
+                }
+                rowFilter={(row) => availableConnections.some((connection) => connection.id === row.id)}
+              />
+            </label>
+            <p className="break-words text-xs max-sm:text-[13px] text-[var(--muted-foreground)]">
+              {selectedConnection
+                ? localizeUi("ui.chat.characterscheduleeditormodal.selectedModel", {
+                    provider: selectedConnection.provider,
+                    model:
+                      selectedConnection.model ||
+                      localizeUi("ui.chat.characterscheduleeditormodal.providerDefaultModel"),
+                  })
+                : localizeUi(
+                    connectionId === "random" && hasRandomPool
+                      ? "ui.chat.characterscheduleeditormodal.randomConnectionHint"
+                      : "ui.chat.characterscheduleeditormodal.chooseConnectionHint",
+                  )}
+            </p>
+          </div>
+          {generationError && (
+            <div
+              ref={generationErrorRef}
+              role="alert"
+              className="rounded-md border border-[var(--destructive)] p-3 text-sm text-[var(--destructive)]"
+            >
+              <p className="font-semibold">{localizeUi("ui.chat.characterscheduleeditormodal.generationFailed")}</p>
+              <p className="mt-1 break-words">{generationError}</p>
+            </div>
+          )}
+          {repairDraft && (
+            <div className="space-y-2">
+              <label className="block text-sm font-medium">
+                {localizeUi("schedule.repair.label")}
+                <textarea
+                  value={repairDraft.text}
+                  onChange={(event) => setRepairDraft({ ...repairDraft, text: event.target.value })}
+                  className="mt-2 min-h-48 w-full resize-y rounded-md bg-[var(--secondary)] p-3 font-mono text-xs max-sm:text-[13px] ring-1 ring-[var(--border)]"
+                  spellCheck={false}
+                />
+              </label>
+              <p className="text-xs max-sm:text-[13px] text-[var(--muted-foreground)]">
+                {localizeUi("schedule.repair.help")}
+              </p>
+              <button type="button" onClick={applyRepairedOutput} className="mari-chrome-control px-3 py-2 text-sm">
+                {localizeUi("schedule.repair.apply")}
+              </button>
+            </div>
+          )}
+          {generationBusy && (
+            <button
+              type="button"
+              onClick={() => generationAbortRef.current?.abort()}
+              className="mari-chrome-control px-3 py-2 text-sm"
+            >
+              {localizeUi("ui.chat.summarypopover.stop")}
+            </button>
+          )}
+
+          <details
+            open={tuningOpen}
+            onToggle={(event) => setTuningOpen(event.currentTarget.open)}
+            className="rounded-lg bg-[var(--secondary)] p-3 ring-1 ring-[var(--border)]"
+          >
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold marker:hidden">
+              <span className="inline-flex items-center gap-2">
+                <ChevronRight
+                  size="0.875rem"
+                  className={cn(
+                    "shrink-0 text-[var(--muted-foreground)] transition-transform",
+                    tuningOpen && "rotate-90",
+                  )}
+                />
+                {localizeUi("ui.chat.characterscheduleeditormodal.tuning")}
+              </span>
+              {!tuningOpen && (
+                <span className="flex flex-wrap justify-end gap-1.5">
+                  <span className="rounded-full bg-[var(--background)] px-2 py-1 text-[0.625rem] max-sm:text-[13px] font-normal text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
+                    {getCheckInStyleLabel(draft.talkativeness)}
+                  </span>
+                  <span className="rounded-full bg-[var(--background)] px-2 py-1 text-[0.625rem] max-sm:text-[13px] font-normal text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
+                    {momentsLabel}
+                  </span>
+                  {getDailyCapLabel(draft.autonomousDailyCapOverride) && (
+                    <span className="rounded-full bg-[var(--background)] px-2 py-1 text-[0.625rem] max-sm:text-[13px] font-normal text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
+                      {getDailyCapLabel(draft.autonomousDailyCapOverride)}
+                    </span>
+                  )}
+                </span>
+              )}
+            </summary>
+            <fieldset
+              disabled={generationBusy}
+              className="mt-3 min-w-0 grid gap-3 md:grid-cols-[minmax(0,1.5fr)_minmax(12rem,0.8fr)]"
+            >
+              <div className="space-y-1.5 text-xs max-sm:text-[13px]">
+                <span className="font-medium">
+                  {localizeUi("ui.chat.characterscheduleeditormodal.chatTalkativeness")}
+                </span>
+                <div className="space-y-2">
+                  <input
+                    type="range"
+                    min={0}
+                    max={CHECK_IN_STYLES.length - 1}
+                    step={1}
+                    value={getNearestCheckInStyleIndex(draft.talkativeness)}
+                    onChange={(event) =>
+                      updateTalkativeness(String(CHECK_IN_STYLES[Number(event.target.value)]?.value ?? 50))
+                    }
+                    className="w-full accent-[var(--primary)]"
+                    aria-label={localizeUi("ui.chat.characterscheduleeditormodal.chatTalkativeness")}
+                  />
+                  <div className="grid grid-cols-5 gap-1 text-center text-[0.5625rem] max-sm:text-[13px] leading-tight text-[var(--muted-foreground)]">
+                    {CHECK_IN_STYLES.map((option) => (
+                      <span key={option.value}>{option.label}</span>
                     ))}
-                  </select>
-                  <p className="text-xs text-[var(--muted-foreground)]">
-                    {WEEK_DRAFT_MODES.find((option) => option.value === weekDraftMode)?.hint}
-                  </p>
-                </>
-              ) : (
-                <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
-                  {WEEK_DRAFT_MODES.map((option) => {
-                    const selected = weekDraftMode === option.value;
+                  </div>
+                </div>
+                <div className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
+                  {localizeUi(
+                    "ui.chat.characterscheduleeditormodal.overridesThisCharacterSDefaultTalkativenessForThisChat",
+                  )}
+                </div>
+              </div>
+              <label className="block space-y-1.5 text-xs max-sm:text-[13px]">
+                <span className="font-medium">
+                  {localizeUi("ui.chat.characterscheduleeditormodal.waitBeforeCheckingIn")}
+                </span>
+                <input
+                  type="number"
+                  min={15}
+                  max={360}
+                  step={5}
+                  value={draft.inactivityThresholdMinutes}
+                  onChange={(event) => updateSetting("inactivityThresholdMinutes", event.target.value)}
+                  className="w-full rounded-md bg-[var(--background)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/50"
+                />
+                <div className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
+                  {localizeUi(
+                    "ui.chat.characterscheduleeditormodal.minimumSilenceBeforeThisCharacterCanStartAnAutonomous",
+                  )}
+                </div>
+              </label>
+              <div className="space-y-2 text-xs max-sm:text-[13px] md:col-span-2">
+                <div>
+                  <div className="font-medium">{localizeUi("ui.chat.characterscheduleeditormodal.checkInMoments")}</div>
+                  <div className="mt-1 text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
+                    {localizeUi("ui.chat.characterscheduleeditormodal.letThisCharacterUseTheseRoutineMomentsAsReasons")}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {CHECK_IN_MOMENTS.map((option) => {
+                    const enabled = !draft.disabledAutonomousIntents.includes(option.intent);
                     return (
                       <button
-                        disabled={generationBusy}
-                        key={option.value}
+                        key={option.intent}
                         type="button"
-                        onClick={() => setWeekDraftMode(option.value)}
+                        title={option.hint}
+                        onClick={() => toggleCheckInMoment(option.intent)}
+                        aria-pressed={enabled}
                         className={cn(
-                          "rounded-lg px-3 py-2 text-left text-xs ring-1 transition-colors",
-                          selected
-                            ? "bg-[var(--primary)]/12 text-[var(--foreground)] ring-[var(--primary)]/35"
-                            : "bg-[var(--background)] text-[var(--muted-foreground)] ring-[var(--border)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]",
+                          "rounded-md px-2.5 py-1.5 text-[0.6875rem] max-sm:text-[13px] font-semibold ring-1 ring-[var(--border)] transition-colors",
+                          enabled
+                            ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
+                            : "bg-[var(--background)] text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]",
                         )}
                       >
-                        <span className="block font-semibold">{option.label}</span>
-                        <span className="mt-0.5 block text-[0.625rem] leading-4 opacity-80">{option.hint}</span>
+                        {enabled ? "✓ " : ""}
+                        {option.label}
                       </button>
                     );
                   })}
                 </div>
-              )}
-            </div>
-            <div className="block text-xs max-sm:text-[13px]">
-              <span className="mb-1.5 block font-medium">
-                {localizeUi("ui.chat.characterscheduleeditormodal.weekRequests")}
-              </span>
-              <Select
-                label={localizeUi("ui.chat.characterscheduleeditormodal.weekRequests")}
-                value={weekRequestMode}
-                options={[
-                  { value: "week", label: localizeUi("ui.chat.characterscheduleeditormodal.wholeWeek") },
-                  { value: "day", label: localizeUi("ui.chat.characterscheduleeditormodal.dayByDay") },
-                ]}
-                onChange={setWeekRequestMode}
-                disabled={generationBusy}
-                className="w-full rounded-md bg-[var(--background)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)] disabled:opacity-60"
-              />
-            </div>
-            <p className="text-xs max-sm:text-[13px] text-[var(--muted-foreground)]">
-              {localizeUi("ui.chat.characterscheduleeditormodal.dayByDayHint")}
-            </p>
-            <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-              <label className="block text-xs max-sm:text-[13px]">
-                <span className="mb-1.5 block font-medium">
-                  {localizeUi("ui.chat.characterscheduleeditormodal.weekGuidance")}
-                </span>
-                <input
-                  value={generationGuidance}
-                  onChange={(event) => setGenerationGuidance(event.target.value)}
-                  placeholder={localizeUi(
-                    "ui.chat.characterscheduleeditormodal.exampleMakeWeekdaysMoreNocturnalKeepWeekendsSocial",
-                  )}
-                  className="w-full rounded-md bg-[var(--background)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/50"
-                />
-              </label>
-              <button
-                type="button"
-                onClick={generateWeek}
-                disabled={generationBusy || generationUnavailable}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--background)] px-3 py-2 text-xs max-sm:text-[13px] font-semibold ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {isGeneratingWeek ? <Spinner size="sm" /> : <RefreshCw size="0.75rem" />}
-                {WEEK_DRAFT_MODE_LABELS[weekDraftMode]} {localizeUi("ui.chat.characterscheduleeditormodal.week")}
-              </button>
-            </div>
-            {weekGenerationDay && (
-              <p role="status" className="text-xs max-sm:text-[13px] text-[var(--muted-foreground)]">
-                {localizeUi("ui.chat.characterscheduleeditormodal.generatingDay", {
-                  day: weekGenerationDay,
-                  index: CONVERSATION_SCHEDULE_DAYS.indexOf(weekGenerationDay) + 1,
-                })}
-              </p>
-            )}
-            <div className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-              {localizeUi("ui.chat.characterscheduleeditormodal.draftOnlySaveScheduleAppliesChanges")}
-            </div>
-          </div>
-        </details>
-      </SideWrap>
-      {embedded && (
-        <OvWeekCalendar
-          days={draft.days}
-          expandedDay={expandedDay}
-          onPickDay={(day) => {
-            const opening = expandedDay !== day;
-            setExpandedDay(opening ? day : null);
-            // The day's editor opens under the tall week grid: bring it into view (QC panel p3-18).
-            if (opening) {
-              requestAnimationFrame(() =>
-                document
-                  .querySelector<HTMLElement>(`[data-sched-day="${CSS.escape(day)}"]`)
-                  ?.scrollIntoView({ block: "start", behavior: scrollBehavior() }),
-              );
-            }
-          }}
-          onPickBlock={(day, index) => {
-            setOpenStatusMenu(null);
-            setExpandedDay(day);
-            setFocusBlock(`${day}-${index}`);
-          }}
-        />
-      )}
-      {embedded && (
-        <OvDayCalendar
-          days={draft.days}
-          expandedDay={expandedDay}
-          onShowDay={(day) => {
-            setOpenStatusMenu(null);
-            setExpandedDay(day);
-          }}
-          onPickBlock={(day, index) => {
-            setOpenStatusMenu(null);
-            setExpandedDay(day);
-            setFocusBlock(`${day}-${index}`);
-          }}
-          onAddAt={(day, hour) => {
-            setOpenStatusMenu(null);
-            const clock = (value: number) => `${String(value).padStart(2, "0")}:00`;
-            addBlock(day, `${clock(hour)}-${clock(hour + 1)}`);
-          }}
-          onAdd={(day) => {
-            setOpenStatusMenu(null);
-            setExpandedDay(day);
-            addBlock(day);
-          }}
-        />
-      )}
-      <fieldset
-        disabled={generationBusy}
-        className="min-w-0 space-y-2"
-        data-empty-hint={localizeUi("ui.chat.characterscheduleeditormodal.pickADayHint")}
-        data-day-open={expandedDay ? "" : undefined}
-      >
-        {CONVERSATION_SCHEDULE_DAYS.map((day) => {
-          const blocks = draft.days[day] ?? [];
-          const expanded = expandedDay === day;
-          return (
-            <section
-              key={day}
-              data-sched-day={day}
-              data-day-open={expanded ? "" : undefined}
-              className="scroll-mt-3 rounded-lg bg-[var(--secondary)] p-3 ring-1 ring-[var(--border)]"
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  setOpenStatusMenu(null);
-                  setExpandedDay(expanded ? null : day);
-                }}
-                className="grid w-full gap-3 text-left md:grid-cols-[8rem_minmax(0,1fr)] md:items-center"
-              >
-                <div className="flex min-w-0 items-center gap-2">
+              </div>
+              <details className="group rounded-md bg-[var(--background)] p-3 ring-1 ring-[var(--border)] md:col-span-2">
+                <summary className="flex cursor-pointer list-none items-center gap-2 text-xs max-sm:text-[13px] font-semibold marker:hidden">
                   <ChevronRight
-                    size="0.875rem"
-                    className={cn(
-                      "shrink-0 text-[var(--muted-foreground)] transition-transform",
-                      expanded && "rotate-90",
-                    )}
+                    size="0.8125rem"
+                    className="shrink-0 text-[var(--muted-foreground)] transition-transform group-open:rotate-90"
                   />
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-semibold">{day}</div>
-                    <div className="text-[0.625rem] text-[var(--muted-foreground)]">
-                      {localizeUi("ui.chat.characterscheduleeditormodal.activityCount", { count: blocks.length })}
-                    </div>
-                  </div>
-                </div>
-                <ScheduleTimeline day={day} blocks={blocks} />
-              </button>
-
-              {expanded && (
-                <div className="mt-3 space-y-2 border-t border-[var(--border)] pt-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-xs font-semibold">
-                      {localizeUi("ui.chat.characterscheduleeditormodal.dayActivities", { day })}
-                    </div>
-                    {dayGenerationStatus[day] && (
-                      <div className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
-                        {dayGenerationStatus[day]}
-                      </div>
-                    )}
-                    {/* At the top of the day, not under its whole list (phone panel p8-08). */}
-                    <button
-                      type="button"
-                      onClick={() => addBlock(day)}
-                      className="ml-auto inline-flex items-center gap-1.5 rounded-md bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-[var(--primary-foreground)] transition-opacity hover:opacity-90"
-                    >
-                      <Plus size="0.75rem" /> {localizeUi("ui.chat.characterscheduleeditormodal.addBlock")}
-                    </button>
-                  </div>
-                  <label className="block text-xs">
-                    <span className="mb-1.5 block font-medium">
-                      {localizeUi("ui.noodle.noodlerpostcomposer.guide_bf073fa")} {day}
+                  {localizeUi("ui.chat.characterscheduleeditormodal.advancedTiming")}
+                </summary>
+                <div className="mt-3 grid gap-3 md:grid-cols-3">
+                  <label className="block space-y-1.5 text-xs max-sm:text-[13px]">
+                    <span className="font-medium">
+                      {localizeUi("ui.chat.characterscheduleeditormodal.dailySafetyLimit")}
                     </span>
-                    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-                      <input
-                        value={dayGuidance[day] ?? ""}
-                        onChange={(event) => setDayGuidance((current) => ({ ...current, [day]: event.target.value }))}
-                        placeholder={localizeUi(
-                          "ui.chat.characterscheduleeditormodal.exampleMakeValue1MoreSocialAfterDinner",
-                          { value1: day },
-                        )}
-                        className="w-full rounded-md bg-[var(--background)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/50"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => generateDay(day)}
-                        disabled={generationBusy || generationUnavailable}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[var(--background)] px-3 py-2 text-xs font-semibold ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        {generatingDay === day ? <Spinner size="sm" /> : <RefreshCw size="0.75rem" />}
-                        {localizeUi("ui.agents.secretplotpanel.regenerate")} {day}
-                      </button>
+                    <input
+                      type="number"
+                      min={1}
+                      step={1}
+                      value={draft.autonomousDailyCapOverride}
+                      placeholder={localizeUi("ui.noodle.noodlehome.default")}
+                      onChange={(event) => updateSetting("autonomousDailyCapOverride", event.target.value)}
+                      className="w-full rounded-md bg-[var(--secondary)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/50"
+                    />
+                    <div className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
+                      {localizeUi("ui.chat.characterscheduleeditormodal.hardMaximumPerDayUsuallyLeaveThisOnDefault")}
                     </div>
                   </label>
-                  {blocks.length === 0 && (
-                    <p className="text-xs text-[var(--muted-foreground)]">
-                      {localizeUi("ui.chat.characterscheduleeditormodal.noBlocksScheduledForThisDay")}
-                    </p>
-                  )}
-                  {blocks.map((block, index) =>
-                    // On a phone the activity being edited is in the sheet, not in the list under the calendar.
-                    sheetBlock === `${day}-${index}` ? null : renderBlockRow(day, block, index),
-                  )}
+                  <label className="block space-y-1.5 text-xs max-sm:text-[13px]">
+                    <span className="font-medium">
+                      {localizeUi("ui.chat.characterscheduleeditormodal.delayWhileYouReAway")}
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={120}
+                      step={1}
+                      value={draft.idleResponseDelayMinutes}
+                      placeholder={localizeUi("ui.noodle.noodlehome.default")}
+                      onChange={(event) => updateSetting("idleResponseDelayMinutes", event.target.value)}
+                      className="w-full rounded-md bg-[var(--secondary)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/50"
+                    />
+                    <div className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
+                      {localizeUi("ui.chat.characterscheduleeditormodal.extraMinutesToWaitWhenYourPresenceIsAway")}
+                    </div>
+                  </label>
+                  <label className="block space-y-1.5 text-xs max-sm:text-[13px]">
+                    <span className="font-medium">
+                      {localizeUi("ui.chat.characterscheduleeditormodal.delayWhileYouReBusy")}
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={120}
+                      step={1}
+                      value={draft.dndResponseDelayMinutes}
+                      placeholder={localizeUi("ui.noodle.noodlehome.default")}
+                      onChange={(event) => updateSetting("dndResponseDelayMinutes", event.target.value)}
+                      className="w-full rounded-md bg-[var(--secondary)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/50"
+                    />
+                    <div className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
+                      {localizeUi("ui.chat.characterscheduleeditormodal.extraMinutesToWaitWhenYourPresenceIsBusy")}
+                    </div>
+                  </label>
                 </div>
-              )}
-            </section>
-          );
-        })}
-      </fieldset>
+              </details>
+            </fieldset>
+          </details>
 
-      {/* Toasts sit below this row when it is at the top of the page (phones), not over Save (QC panel 8, p8-09). */}
-      <div
-        className="flex flex-col gap-3 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-center sm:justify-between"
-        data-phone-toast-header
-      >
-        <div className="flex flex-wrap items-center gap-2" data-schedule-io>
-          {unsaved && schedule ? (
-            <span className="mr-1 text-[0.6875rem] font-medium text-[var(--muted-foreground)]" role="status">
-              {localizeUi("editor.save.unsaved")}
-            </span>
-          ) : null}
-          <input
-            ref={scheduleFileInputRef}
-            type="file"
-            accept=".json,application/json"
-            className="hidden"
-            onChange={(event) => void importSchedule(event.target.files?.[0])}
+          <ScheduleSharedTimeSection
+            characterId={characterId}
+            characterName={characterName}
+            links={linksDraft ?? savedLinks}
+            onChange={setLinksDraft}
+            roster={linkRoster}
+            schedule={draft}
+            disabled={generationBusy || saving || scheduleRun.running || !linkRosterReady}
+            onRedraftPartner={(partnerId) => {
+              setRedraftedIds([]);
+              void scheduleRun.run([partnerId], { anchorId: characterId }).then((result) => {
+                if (result && !result.aborted && result.generated > 0 && result.failed === 0)
+                  setRedraftedIds([partnerId]);
+                scheduleRun.reset();
+              });
+            }}
+            redraftingId={scheduleRun.running ? (Object.keys(scheduleRun.states)[0] ?? null) : null}
+            onRedraftSelf={() => void generateWeek()}
+            redraftSelfDisabled={generationBusy || generationUnavailable}
+            redraftedIds={redraftedIds}
+            onOpenCharacter={openCharacter}
+            chatCharacterIds={linkPinnedIds}
+            canOpenCharacter={canOpenCharacter}
           />
-          <button
-            type="button"
-            onClick={() => scheduleFileInputRef.current?.click()}
-            disabled={generationBusy}
-            className="ov-sched-io__btn inline-flex min-h-9 items-center gap-1.5 rounded-md bg-[var(--background)] px-3 py-2 text-xs font-semibold text-[var(--muted-foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
+
+          <details
+            open={weekGuideOpen}
+            onToggle={(event) => setWeekGuideOpen(event.currentTarget.open)}
+            className="rounded-lg bg-[var(--secondary)] p-3 ring-1 ring-[var(--border)]"
           >
-            <Upload size="0.75rem" />
-            {localizeUi("ui.chat.characterscheduleeditormodal.importSchedule")}
-          </button>
-          <button
-            type="button"
-            onClick={exportSchedule}
-            disabled={generationBusy}
-            className="ov-sched-io__btn inline-flex min-h-9 items-center gap-1.5 rounded-md bg-[var(--background)] px-3 py-2 text-xs font-semibold text-[var(--muted-foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Download size="0.75rem" />
-            {localizeUi("ui.chat.characterscheduleeditormodal.exportSchedule")}
-          </button>
-        </div>
-        {/* On the page, Discard and Save show only once there is something to discard or save (phone panel p8-14). */}
-        {(!embedded || unsaved) && (
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end" data-schedule-actions>
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold marker:hidden">
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <ChevronRight
+                  size="0.875rem"
+                  className={cn(
+                    "shrink-0 text-[var(--muted-foreground)] transition-transform",
+                    weekGuideOpen && "rotate-90",
+                  )}
+                />
+                <span>{localizeUi("ui.chat.characterscheduleeditormodal.scheduleAi")}</span>
+              </span>
+              {!weekGuideOpen && (
+                <span className="truncate rounded-full bg-[var(--background)] px-2 py-1 text-[0.625rem] max-sm:text-[13px] font-normal text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
+                  {WEEK_DRAFT_MODE_LABELS[weekDraftMode]}
+                  {generationGuidance.trim() ? localizeUi("ui.chat.characterscheduleeditormodal.guidanceSet") : ""}
+                </span>
+              )}
+            </summary>
+            <div className="mt-3 space-y-3">
+              <div className="space-y-1.5">
+                <div className="text-xs font-medium">
+                  {localizeUi("ui.chat.characterscheduleeditormodal.weekAction")}
+                </div>
+                {embedded ? (
+                  <>
+                    <select
+                      value={weekDraftMode}
+                      onChange={(event) => setWeekDraftMode(event.target.value as WeekDraftMode)}
+                      disabled={generationBusy}
+                      className="w-full rounded-md bg-[var(--background)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)] disabled:opacity-60"
+                    >
+                      {WEEK_DRAFT_MODES.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="text-xs text-[var(--muted-foreground)]">
+                      {WEEK_DRAFT_MODES.find((option) => option.value === weekDraftMode)?.hint}
+                    </p>
+                  </>
+                ) : (
+                  <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
+                    {WEEK_DRAFT_MODES.map((option) => {
+                      const selected = weekDraftMode === option.value;
+                      return (
+                        <button
+                          disabled={generationBusy}
+                          key={option.value}
+                          type="button"
+                          onClick={() => setWeekDraftMode(option.value)}
+                          className={cn(
+                            "rounded-lg px-3 py-2 text-left text-xs ring-1 transition-colors",
+                            selected
+                              ? "bg-[var(--primary)]/12 text-[var(--foreground)] ring-[var(--primary)]/35"
+                              : "bg-[var(--background)] text-[var(--muted-foreground)] ring-[var(--border)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]",
+                          )}
+                        >
+                          <span className="block font-semibold">{option.label}</span>
+                          <span className="mt-0.5 block text-[0.625rem] leading-4 opacity-80">{option.hint}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+              <div className="block text-xs max-sm:text-[13px]">
+                <span className="mb-1.5 block font-medium">
+                  {localizeUi("ui.chat.characterscheduleeditormodal.weekRequests")}
+                </span>
+                <Select
+                  label={localizeUi("ui.chat.characterscheduleeditormodal.weekRequests")}
+                  value={weekRequestMode}
+                  options={[
+                    { value: "week", label: localizeUi("ui.chat.characterscheduleeditormodal.wholeWeek") },
+                    { value: "day", label: localizeUi("ui.chat.characterscheduleeditormodal.dayByDay") },
+                  ]}
+                  onChange={setWeekRequestMode}
+                  disabled={generationBusy}
+                  className="w-full rounded-md bg-[var(--background)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)] disabled:opacity-60"
+                />
+              </div>
+              <p className="text-xs max-sm:text-[13px] text-[var(--muted-foreground)]">
+                {localizeUi("ui.chat.characterscheduleeditormodal.dayByDayHint")}
+              </p>
+              <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+                <label className="block text-xs max-sm:text-[13px]">
+                  <span className="mb-1.5 block font-medium">
+                    {localizeUi("ui.chat.characterscheduleeditormodal.weekGuidance")}
+                  </span>
+                  <input
+                    value={generationGuidance}
+                    onChange={(event) => setGenerationGuidance(event.target.value)}
+                    placeholder={localizeUi(
+                      "ui.chat.characterscheduleeditormodal.exampleMakeWeekdaysMoreNocturnalKeepWeekendsSocial",
+                    )}
+                    className="w-full rounded-md bg-[var(--background)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/50"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={generateWeek}
+                  disabled={generationBusy || generationUnavailable}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[var(--background)] px-3 py-2 text-xs max-sm:text-[13px] font-semibold ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isGeneratingWeek ? <Spinner size="sm" /> : <RefreshCw size="0.75rem" />}
+                  {WEEK_DRAFT_MODE_LABELS[weekDraftMode]} {localizeUi("ui.chat.characterscheduleeditormodal.week")}
+                </button>
+              </div>
+              {weekGenerationDay && (
+                <p role="status" className="text-xs max-sm:text-[13px] text-[var(--muted-foreground)]">
+                  {localizeUi("ui.chat.characterscheduleeditormodal.generatingDay", {
+                    day: weekGenerationDay,
+                    index: CONVERSATION_SCHEDULE_DAYS.indexOf(weekGenerationDay) + 1,
+                  })}
+                </p>
+              )}
+              <div className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
+                {localizeUi("ui.chat.characterscheduleeditormodal.draftOnlySaveScheduleAppliesChanges")}
+              </div>
+            </div>
+          </details>
+        </SideWrap>
+        {embedded && (
+          <OvWeekCalendar
+            days={draft.days}
+            expandedDay={expandedDay}
+            onPickDay={(day) => {
+              const opening = expandedDay !== day;
+              setExpandedDay(opening ? day : null);
+              // The day's editor opens under the tall week grid: bring it into view (QC panel p3-18).
+              if (opening) {
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector<HTMLElement>(`[data-sched-day="${CSS.escape(day)}"]`)
+                    ?.scrollIntoView({ block: "start", behavior: scrollBehavior() }),
+                );
+              }
+            }}
+            onPickBlock={(day, index) => {
+              setOpenStatusMenu(null);
+              setExpandedDay(day);
+              setFocusBlock(`${day}-${index}`);
+            }}
+          />
+        )}
+        {embedded && (
+          <OvDayCalendar
+            days={draft.days}
+            expandedDay={expandedDay}
+            onShowDay={(day) => {
+              setOpenStatusMenu(null);
+              setExpandedDay(day);
+            }}
+            onPickBlock={(day, index) => {
+              setOpenStatusMenu(null);
+              setExpandedDay(day);
+              setFocusBlock(`${day}-${index}`);
+            }}
+            onAddAt={(day, hour) => {
+              setOpenStatusMenu(null);
+              const clock = (value: number) => `${String(value).padStart(2, "0")}:00`;
+              addBlock(day, `${clock(hour)}-${clock(hour + 1)}`);
+            }}
+            onAdd={(day) => {
+              setOpenStatusMenu(null);
+              setExpandedDay(day);
+              addBlock(day);
+            }}
+          />
+        )}
+        <fieldset
+          disabled={generationBusy}
+          className="min-w-0 space-y-2"
+          data-empty-hint={localizeUi("ui.chat.characterscheduleeditormodal.pickADayHint")}
+          data-day-open={expandedDay ? "" : undefined}
+        >
+          {CONVERSATION_SCHEDULE_DAYS.map((day) => {
+            const blocks = draft.days[day] ?? [];
+            const expanded = expandedDay === day;
+            return (
+              <section
+                key={day}
+                data-sched-day={day}
+                data-day-open={expanded ? "" : undefined}
+                className="scroll-mt-3 rounded-lg bg-[var(--secondary)] p-3 ring-1 ring-[var(--border)]"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenStatusMenu(null);
+                    setExpandedDay(expanded ? null : day);
+                  }}
+                  className="grid w-full gap-3 text-left md:grid-cols-[8rem_minmax(0,1fr)] md:items-center"
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <ChevronRight
+                      size="0.875rem"
+                      className={cn(
+                        "shrink-0 text-[var(--muted-foreground)] transition-transform",
+                        expanded && "rotate-90",
+                      )}
+                    />
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-semibold">{day}</div>
+                      <div className="text-[0.625rem] text-[var(--muted-foreground)]">
+                        {localizeUi("ui.chat.characterscheduleeditormodal.activityCount", { count: blocks.length })}
+                      </div>
+                    </div>
+                  </div>
+                  <ScheduleTimeline day={day} blocks={blocks} />
+                </button>
+
+                {expanded && (
+                  <div className="mt-3 space-y-2 border-t border-[var(--border)] pt-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-xs font-semibold">
+                        {localizeUi("ui.chat.characterscheduleeditormodal.dayActivities", { day })}
+                      </div>
+                      {dayGenerationStatus[day] && (
+                        <div className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
+                          {dayGenerationStatus[day]}
+                        </div>
+                      )}
+                      {/* At the top of the day, not under its whole list (phone panel p8-08). */}
+                      <button
+                        type="button"
+                        onClick={() => addBlock(day)}
+                        className="ml-auto inline-flex items-center gap-1.5 rounded-md bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-[var(--primary-foreground)] transition-opacity hover:opacity-90"
+                      >
+                        <Plus size="0.75rem" /> {localizeUi("ui.chat.characterscheduleeditormodal.addBlock")}
+                      </button>
+                    </div>
+                    <label className="block text-xs">
+                      <span className="mb-1.5 block font-medium">
+                        {localizeUi("ui.noodle.noodlerpostcomposer.guide_bf073fa")} {day}
+                      </span>
+                      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                        <input
+                          value={dayGuidance[day] ?? ""}
+                          onChange={(event) => setDayGuidance((current) => ({ ...current, [day]: event.target.value }))}
+                          placeholder={localizeUi(
+                            "ui.chat.characterscheduleeditormodal.exampleMakeValue1MoreSocialAfterDinner",
+                            { value1: day },
+                          )}
+                          className="w-full rounded-md bg-[var(--background)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/50"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => generateDay(day)}
+                          disabled={generationBusy || generationUnavailable}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[var(--background)] px-3 py-2 text-xs font-semibold ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {generatingDay === day ? <Spinner size="sm" /> : <RefreshCw size="0.75rem" />}
+                          {localizeUi("ui.agents.secretplotpanel.regenerate")} {day}
+                        </button>
+                      </div>
+                    </label>
+                    {blocks.length === 0 && (
+                      <p className="text-xs text-[var(--muted-foreground)]">
+                        {localizeUi("ui.chat.characterscheduleeditormodal.noBlocksScheduledForThisDay")}
+                      </p>
+                    )}
+                    {blocks.map((block, index) =>
+                      // On a phone the activity being edited is in the sheet, not in the list under the calendar.
+                      sheetBlock === `${day}-${index}` ? null : renderBlockRow(day, block, index),
+                    )}
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </fieldset>
+
+        {/* Toasts sit below this row when it is at the top of the page (phones), not over Save (QC panel 8, p8-09). */}
+        <div
+          className="flex flex-col gap-3 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-center sm:justify-between"
+          data-phone-toast-header
+        >
+          <div className="flex flex-wrap items-center gap-2" data-schedule-io>
+            {unsaved && schedule ? (
+              <span className="mr-1 text-[0.6875rem] font-medium text-[var(--muted-foreground)]" role="status">
+                {localizeUi("editor.save.unsaved")}
+              </span>
+            ) : null}
+            <input
+              ref={scheduleFileInputRef}
+              type="file"
+              accept=".json,application/json"
+              className="hidden"
+              onChange={(event) => void importSchedule(event.target.files?.[0])}
+            />
             <button
               type="button"
-              onClick={
-                embedded
-                  ? () => {
-                      setDraft(createDraft(schedule));
-                      setLinksDraft(null);
-                    }
-                  : requestClose
-              }
-              disabled={saving}
-              className="rounded-md px-4 py-2 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
+              onClick={() => scheduleFileInputRef.current?.click()}
+              disabled={generationBusy}
+              className="ov-sched-io__btn inline-flex min-h-9 items-center gap-1.5 rounded-md bg-[var(--background)] px-3 py-2 text-xs font-semibold text-[var(--muted-foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {embedded ? localizeUi("avatars.generation.discard") : localizeUi("chat.delete.dialog.cancel")}
+              <Upload size="0.75rem" />
+              {localizeUi("ui.chat.characterscheduleeditormodal.importSchedule")}
             </button>
             <button
               type="button"
-              onClick={save}
-              disabled={generationBusy || saving || !unsaved}
-              className="rounded-md bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              onClick={exportSchedule}
+              disabled={generationBusy}
+              className="ov-sched-io__btn inline-flex min-h-9 items-center gap-1.5 rounded-md bg-[var(--background)] px-3 py-2 text-xs font-semibold text-[var(--muted-foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {localizeUi("ui.chat.characterscheduleeditormodal.saveSchedule")}
+              <Download size="0.75rem" />
+              {localizeUi("ui.chat.characterscheduleeditormodal.exportSchedule")}
             </button>
           </div>
-        )}
+          {/* On the page, Discard and Save show only once there is something to discard or save (phone panel p8-14). */}
+          {(!embedded || unsaved) && (
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end" data-schedule-actions>
+              <button
+                type="button"
+                onClick={
+                  embedded
+                    ? () => {
+                        setDraft(createDraft(schedule));
+                        setLinksDraft(null);
+                      }
+                    : requestClose
+                }
+                disabled={saving}
+                className="rounded-md px-4 py-2 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
+              >
+                {embedded ? localizeUi("avatars.generation.discard") : localizeUi("chat.delete.dialog.cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={save}
+                disabled={generationBusy || saving || scheduleRun.running || !unsaved}
+                className="rounded-md bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {localizeUi("ui.chat.characterscheduleeditormodal.saveSchedule")}
+              </button>
+            </div>
+          )}
+        </div>
+        {sheetSlot}
       </div>
-      {sheetSlot}
-    </div>
+    </>
   );
   if (embedded) return body;
   return (
     <Modal
       open={open}
       onClose={requestClose}
-      closeDisabled={saving}
+      closeDisabled={saving || cascadeRunning}
       title={localizeUi("ui.chat.characterscheduleeditormodal.editValue1Schedule", { value1: characterName })}
       // ov-sched-modal: the mobile overhaul shows this full screen, as a page.
       width="max-w-5xl ov-sched-modal"

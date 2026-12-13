@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Tactical Combat — public API
-// ──────────────────────────────────────────────
 // Curated surface consumed by the server endpoints (Phase B) and the client
 // TacticalCombatUI (Phase C). Internal helpers used only by ai.ts stay in
 // engine.ts and are intentionally not re-exported here.

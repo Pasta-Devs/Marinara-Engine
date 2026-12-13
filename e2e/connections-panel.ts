@@ -1,7 +1,7 @@
 import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 
-export type ListedItem = { id: string } & Record<string, unknown>;
+type ListedItem = { id: string } & Record<string, unknown>;
 
 /**
  * The shared test server keeps what earlier specs made. Hides the items `path` (such as "/api/connections") lists

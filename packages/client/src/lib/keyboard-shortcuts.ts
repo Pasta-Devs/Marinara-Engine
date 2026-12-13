@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Keyboard shortcuts catalog (shown by the "?" overlay)
-// ──────────────────────────────────────────────
 // Every entry mirrors a binding that exists in the code; the comment above it
 // names where. Keep this list in sync when adding or removing a shortcut.
 // "Mod" renders as Ctrl, or as the Command key on Apple devices.

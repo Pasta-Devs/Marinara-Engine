@@ -1,7 +1,4 @@
-// ──────────────────────────────────────────────
-// Importer: SillyTavern Chat (JSONL)
-// ──────────────────────────────────────────────
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { z } from "zod";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
@@ -254,7 +251,7 @@ function normalizeSpeakerKey(value: unknown): string {
  * one at a time (Settings, the chat list, a chat's branches) as well as one from an earlier folder run.
  */
 export function stChatFileFingerprint(content: string) {
-  return createHash("sha256").update(content.replace(/\r\n/g, "\n")).digest("hex");
+  return sha256Hex(content.replace(/\r\n/g, "\n"));
 }
 
 /** The chat name a SillyTavern chat file gives: its file name without .jsonl, underscores as spaces. */
@@ -878,7 +875,7 @@ async function importSTChatInto(
     delete importedMetadata.memoryRecallChunks;
     delete importedMetadata.advancedMemoryState;
     delete importedMetadata.gameWorldSnapshot;
-    // A game's world (worldgen W11): a world this Engine's generator made is made now from its recipe, as
+    // A game's world: a world this Engine's generator made is made now from its recipe, as
     // its edits are saved later; another generator's comes from the snapshot it came with, checked whole,
     // kept before the metadata that names the world.
     if (importedMetadata.gameWorld != null) {
@@ -899,7 +896,7 @@ async function importSTChatInto(
           read.ok ? "" : read.issues[0],
         );
       }
-      // The living world earlier sessions left, folded again from what they carried (W11).
+      // The living world earlier sessions left, folded again from what they carried.
       const carried = worldLedgerCarry(importedMetadata.gameLedgerCarry);
       if (game && carried?.tags) await snapshots.setFold(chat.id, worldFold(game, readWorldLedger([carried.tags])));
     }
@@ -960,7 +957,13 @@ async function importSTChatInto(
   let indexImportedMemory = false;
   if (importedMode === "roleplay" && marinaraMetadata.advancedMemory) {
     const existing = await storage.getById(chat.id);
-    const metadata = existing?.metadata ? (JSON.parse(existing.metadata) as Record<string, unknown>) : {};
+    // The summary entries written above live in their own table (#10629), not in the row.
+    const metadata: Record<string, unknown> = existing?.metadata
+      ? {
+          ...(JSON.parse(existing.metadata) as Record<string, unknown>),
+          summaryEntries: await storage.getSummaryEntries(chat.id, existing.metadata),
+        }
+      : {};
     const remappedMetadata = remapAdvancedMemoryMetadata(
       metadata,
       sourceToImportedMessageId,

@@ -223,7 +223,7 @@ test("production guest renders hostile data as inert text with no capabilities o
 });
 
 test("closing the tab is no fault, so the player keeps their seat", async ({ page }) => {
-  // Room playtest 2026-10-27: the frame's own unload read as a protocol fault, and the guest left the room.
+  // The frame's own unload read as a protocol fault, and the guest left the room.
   await openGuest(page);
   const guestFrame = page.frames().find((frame) => frame.url().endsWith("/api/multiplayer/guest-view"))!;
   await guestFrame.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));

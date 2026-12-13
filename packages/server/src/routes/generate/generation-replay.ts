@@ -1,4 +1,5 @@
 import { stripGenerationGuideInstruction, type GenerationGuideSource } from "@marinara-engine/shared";
+import { trimmedStringOrNull } from "../../utils/large-json.js";
 
 export type GenerationReplayGuideSource = GenerationGuideSource;
 
@@ -34,10 +35,6 @@ function asNonEmptyString(value: unknown): string | null {
   return typeof value === "string" && value.trim().length > 0 ? value : null;
 }
 
-function asTrimmedNonEmptyString(value: unknown): string | null {
-  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
-}
-
 function asGuideSource(value: unknown): GenerationReplayGuideSource | null {
   return typeof value === "string" && GUIDE_SOURCES.has(value as GenerationReplayGuideSource)
     ? (value as GenerationReplayGuideSource)
@@ -65,10 +62,10 @@ export function buildGenerationReplay(input: GenerationReplayInput): GenerationR
     replay.impersonate = true;
     replay.userMessage = asNonEmptyString(input.userMessage);
 
-    const impersonatePresetId = asTrimmedNonEmptyString(input.impersonatePresetId);
+    const impersonatePresetId = trimmedStringOrNull(input.impersonatePresetId);
     if (impersonatePresetId) replay.impersonatePresetId = impersonatePresetId;
 
-    const impersonateConnectionId = asTrimmedNonEmptyString(input.impersonateConnectionId);
+    const impersonateConnectionId = trimmedStringOrNull(input.impersonateConnectionId);
     if (impersonateConnectionId) replay.impersonateConnectionId = impersonateConnectionId;
 
     if (input.impersonateBlockAgents === true) replay.impersonateBlockAgents = true;
@@ -91,8 +88,8 @@ export function normalizeGenerationReplay(value: unknown): GenerationReplay | nu
     generationGuide: asNonEmptyString(raw.generationGuide),
     generationGuideSource: asGuideSource(raw.generationGuideSource),
     narrativeDirectorMode: asNarrativeDirectorMode(raw.narrativeDirectorMode),
-    impersonatePresetId: asTrimmedNonEmptyString(raw.impersonatePresetId),
-    impersonateConnectionId: asTrimmedNonEmptyString(raw.impersonateConnectionId),
+    impersonatePresetId: trimmedStringOrNull(raw.impersonatePresetId),
+    impersonateConnectionId: trimmedStringOrNull(raw.impersonateConnectionId),
     impersonateBlockAgents: raw.impersonateBlockAgents === true,
     impersonatePublicFaces: raw.impersonatePublicFaces === true,
     impersonatePromptTemplate: asNonEmptyString(raw.impersonatePromptTemplate),
@@ -130,12 +127,12 @@ export function applyGenerationReplayToRegenerateInput(
       applied = true;
     }
 
-    if (!asTrimmedNonEmptyString(input.impersonatePresetId) && replay.impersonatePresetId) {
+    if (!trimmedStringOrNull(input.impersonatePresetId) && replay.impersonatePresetId) {
       input.impersonatePresetId = replay.impersonatePresetId;
       applied = true;
     }
 
-    if (!asTrimmedNonEmptyString(input.impersonateConnectionId) && replay.impersonateConnectionId) {
+    if (!trimmedStringOrNull(input.impersonateConnectionId) && replay.impersonateConnectionId) {
       input.impersonateConnectionId = replay.impersonateConnectionId;
       applied = true;
     }

@@ -206,7 +206,10 @@ test("summary selected actions save only changed IDs and preserve Combine, Selec
   }
 });
 
-test("summary toggles keep other entries usable and toggle all in one save", async ({ page, request }, info) => {
+test("summary toggles keep other entries usable and toggle all in one save @desktop-only", async ({
+  page,
+  request,
+}, info) => {
   const created = await request.post("/api/chats", { data: { name: "Summary controls", mode: "roleplay" } });
   expect(created.ok()).toBeTruthy();
   const { id } = await created.json();
@@ -277,7 +280,7 @@ test("summary toggles keep other entries usable and toggle all in one save", asy
   }
 });
 
-// Maintainer request (2026-10-14): on phones a summary's row cut off its title and message range.
+// On phones a summary's row cut off its title and message range.
 test("Chat Summary shows an opened summary's whole title and range on phones, with a plain Delete", async ({
   page,
   request,
@@ -444,7 +447,10 @@ test("Chat Summary range fields fit long message numbers in a quiet box", async 
 });
 
 // Until the message count arrives, the chat looks only as long as its loaded messages.
-test("Chat Summary keeps a remembered range when the message count arrives late", async ({ page, request }, info) => {
+test("Chat Summary keeps a remembered range when the message count arrives late @desktop-only", async ({
+  page,
+  request,
+}, info) => {
   const created = await request.post("/api/chats", { data: { name: "Summary late count", mode: "roleplay" } });
   expect(created.ok()).toBeTruthy();
   const { id } = await created.json();
@@ -739,7 +745,10 @@ async function keepsFieldAboveKeyboard(page: Page, request: APIRequestContext, i
 }
 
 // Older messages no summary covers yet are still sent past the recent tail, so the tail says how many (#8831).
-test("Chat Summary counts older unsummarized messages still sent past the recent tail", async ({ page, request }) => {
+test("Chat Summary counts older unsummarized messages still sent past the recent tail @desktop-only", async ({
+  page,
+  request,
+}) => {
   const created = await request.post("/api/chats", { data: { name: "Summary backlog", mode: "roleplay" } });
   expect(created.ok()).toBeTruthy();
   const { id } = await created.json();
@@ -806,7 +815,10 @@ test("Chat Summary counts older unsummarized messages still sent past the recent
 });
 
 // The count is asked for as soon as the switch shows hiding on, before the save that hides anything lands (#8831).
-test("Chat Summary counts the backlog again once turning on hiding is saved", async ({ page, request }) => {
+test("Chat Summary counts the backlog again once turning on hiding is saved @desktop-only", async ({
+  page,
+  request,
+}) => {
   const created = await request.post("/api/chats", { data: { name: "Summary backlog save", mode: "roleplay" } });
   expect(created.ok()).toBeTruthy();
   const { id } = await created.json();

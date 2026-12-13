@@ -1,5 +1,5 @@
 /**
- * Ruleset combat, slice C3a: the real routes.
+ * Ruleset combat: the real routes.
  *
  * What is pinned here:
  *   - ONE ledger and one idempotency scheme. A restart is idempotent, a stale revision changes
@@ -118,7 +118,7 @@ const definition: RulesetDefinition = parsed.definition;
 const fixtureText = JSON.stringify(document);
 
 // An invented sheet that sets fields wants the catalogs of rows that set them (a class), read off the
-// PARSED ruleset, whose catalogs of rows say `holds: "rows"` (cloud re-test 2026-10-25: an invented
+// PARSED ruleset, whose catalogs of rows say `holds: "rows"` (an invented
 // Cleric 5 never loaded the classes catalog, and cast only cantrips).
 {
   const rows = (definition.catalogs ?? []).filter(
@@ -132,12 +132,11 @@ const fixtureText = JSON.stringify(document);
   for (const catalog of rows) for (const list of catalog.feeds ?? []) assert.ok(lists.has(list), list);
   assert.ok(lists.has(":fields"));
   assert.ok(!proposedSheetLists(definition, [{ proposed: { tier: "cr_1", sheet: {} } }]).has(":fields"));
-  // A foe written with the Game Master's own skills, one a heal, reads them as its attacks do (cloud
-  // and laptop re-tests 2026-10-26: a Cult Healer's Cure Wounds dropped, and a returning one's too).
+  // A foe written with the Game Master's own skills, one a heal, reads them as its attacks do (a Cult Healer's Cure Wounds dropped, and a returning one's too).
   const healerSkills = proposedSheetLists(definition, [{ skills: [{ type: "attack" }, { type: "heal" }] }]);
   for (const catalog of rows) for (const list of catalog.feeds ?? []) assert.ok(healerSkills.has(list), list);
   assert.ok(!proposedSheetLists(definition, [{ skills: [{ type: "attack" }] }]).has(":fields"));
-  // And one written with numbers and no sheet, its spells beside them (laptop pass 6 2026-10-26).
+  // And one written with numbers and no sheet, its spells beside them.
   const numbered = proposedSheetLists(definition, [
     { proposed: { tier: "cr_1", health: 30 }, skills: [{ type: "attack" }, { type: "attack", spell: true }] },
   ]);
@@ -291,7 +290,7 @@ try {
       unit("hound", "Cinder Hound", "enemy"),
     ],
   };
-  // Nobody on the party's side, or nobody to fight, is refused in plain words (Kenhito prep K3).
+  // Nobody on the party's side, or nobody to fight, is refused in plain words.
   const empty = await post("/combat/start", { ...body, party: [] });
   assert.equal(empty.statusCode, 400);
   assert.equal(empty.json().error, "This fight has nobody on the party's side.");
@@ -586,7 +585,7 @@ try {
       if (response.statusCode === 200) fight = response.json().session;
       return response;
     };
-    // The player sets Brenna down before the first turn (2026-10-24): nobody acts until they begin.
+    // The player sets Brenna down before the first turn: nobody acts until they begin.
     assert.equal(fight.stage, "deploy", "the fight waits for the party to be set down");
     assert.deepEqual(fight.ruleset!.deploy?.ids, ["brenna"]);
     assert.equal((await send({ type: "continue" })).statusCode, 400, "and no turn is taken meanwhile");
@@ -695,7 +694,7 @@ try {
       }
 
       // One the resolver itself took off the board, a called creature sent away, stands nowhere and
-      // is let be (class re-test 2026-10-24); one merely beaten and taken off is still refused.
+      // is let be; one merely beaten and taken off is still refused.
       const sentAway = await tamper((combatants) => {
         delete combatants[1]!.x;
         delete combatants[1]!.y;
@@ -832,7 +831,7 @@ try {
     assert.ok(boss.outcome, `${answer}: the fight still finished, with ${boss.outcome}`);
   }
 
-  // ── A named opponent (combat AI P9): the Game Master plays it too, when the game asks for that; and
+  // ── A named opponent: the Game Master plays it too, when the game asks for that; and
   //    every opponent, named or not, where the ruleset gives it the opposition (1.774) ──
   for (const [named, rulesetId] of [
     [true, undefined],
@@ -1008,7 +1007,7 @@ try {
     assert.equal((caught.data!.party[0] as Record<string, unknown>).surprised, true);
     assert.equal((caught.data!.enemies[0] as Record<string, unknown>).surprised, undefined);
     // A number out of an ability's bounds is pulled to them, and one that is not a number left out,
-    // rather than refusing the whole setup (playtest 2026-10-23: Second Wind written with range 0).
+    // rather than refusing the whole setup (Second Wind written with range 0).
     const bounded = encounterBlueprintSchema.safeParse({
       party: [
         {
@@ -1030,8 +1029,7 @@ try {
     assert.deepEqual([attacks[1]!.range, attacks[1]!.areaRadius, attacks[1]!.slotLevel], [12, 0, undefined]);
     // Only the setup is lenient: a turn or a replayed save still refuses an ability out of bounds.
     assert.equal(combatInterruptFields.range.safeParse(0).success, false);
-    // A word it does not know is left out too, and the rest of the ability kept (laptop playtest
-    // 2026-10-25: a duelist's Parry written as reaction "counterattack" refused the whole fight).
+    // A word it does not know is left out too, and the rest of the ability kept (a duelist's Parry written as reaction "counterattack" refused the whole fight).
     const worded = encounterBlueprintSchema.safeParse({
       party: [{ name: "Brannoc", hp: 10, maxHp: 10 }],
       enemies: [
@@ -1057,7 +1055,7 @@ try {
     );
     assert.equal(duelist[2]!.reaction, "guard", "a word it knows is kept");
     // An attack's kind is read the same way: a word for one of the four is that one, and an unknown
-    // one is left out (laptop 2026-10-25: kind "damage" refused a whole fight).
+    // one is left out (kind "damage" refused a whole fight).
     const kinded = encounterBlueprintSchema.safeParse({
       party: [{ name: "Brannoc", hp: 10, maxHp: 10, attacks: [{ name: "Mend", kind: "Healing" }] }],
       enemies: [
@@ -1083,7 +1081,7 @@ try {
     assert.equal((kinded.data!.party[0] as { attacks: Array<Record<string, unknown>> }).attacks[0]!.kind, "heal");
     assert.equal(combatInterruptFields.reaction.safeParse("counterattack").success, false);
     // So is a temperament or proficiency it has no word for, and a mind written as its temperament
-    // or back is moved where it belongs (laptop 2026-10-25: temperament "cunning", mind "disciplined").
+    // or back is moved where it belongs (temperament "cunning", mind "disciplined").
     const tempered = encounterBlueprintSchema.safeParse({
       party: [{ name: "Brannoc", hp: 10, maxHp: 10 }],
       enemies: [
@@ -1136,7 +1134,7 @@ try {
     assert.equal(await encounterRulesetBrief(plainRuleset.definition, null), null);
   }
 
-  // ── Who plays a companion is kept for the chat's next fight (laptop party A 2026-10-25) ──
+  // ── Who plays a companion is kept for the chat's next fight ──
   {
     const kept = await newGame({ ruleset: true });
     const fightBody = (anchor: string) => ({
@@ -1165,8 +1163,7 @@ try {
     assert.notEqual(next.party.find((one) => one.id === "brenna")?.controller, "ai", "Brenna stays the player's");
   }
 
-  // ── The orders the player gave a companion are kept for the chat's next fight (laptop playtest
-  //    2026-10-25: orders set back to none at every fight) ──
+  // ── The orders the player gave a companion are kept for the chat's next fight (orders set back to none at every fight) ──
   {
     const kept = await newGame({ ruleset: true });
     const fightBody = (
@@ -1207,8 +1204,7 @@ try {
     assert.equal(without.party.find((one) => one.id === "corwin")?.orders, undefined);
   }
 
-  // ── A word in the setup the Engine has none of never refuses the fight (laptop playtest 2026-10-25:
-  //    a mechanic's trigger "charge") ──
+  // ── A word in the setup the Engine has none of never refuses the fight (a mechanic's trigger "charge") ──
   {
     const loose = await newGame({ ruleset: true });
     const started = await post("/combat/start", {
@@ -1222,7 +1218,7 @@ try {
     assert.equal(started.statusCode, 200, started.body);
   }
 
-  // ── One that got away comes back as it was (laptop playtest 2026-10-25: a Cult Mage that fled at
+  // ── One that got away comes back as it was (a Cult Mage that fled at
   //    CR 3 with 32 health came back at CR 4 with 65) ──
   {
     const away = await newGame({ ruleset: true });
@@ -1260,7 +1256,7 @@ try {
       }
       if (one.id === "hound") Object.assign(one, { defeated: true, down: true });
     }
-    // One still standing as a fight ends (it won: laptop playtest 2026-10-25, a War-mage that beat
+    // One still standing as a fight ends (it won: a War-mage that beat
     // the party came back rebuilt at 40 health from 65) is remembered as one that got away is.
     {
       const { rulesetFightReturningFoes } =
@@ -1277,7 +1273,7 @@ try {
       ]);
       assert.deepEqual(kept.beaten, []);
       // Two nameless ones of a name are both kept, each to come back where the Game Master marks it
-      // ("Cult Thug (Scarred)", laptop playtest 2026-10-25), never to an unmarked pair of the name.
+      // ("Cult Thug (Scarred)"), never to an unmarked pair of the name.
       const pair = structuredClone(won);
       const twin = structuredClone(pair.encounter.combatants.find((one: { id: string }) => one.id === "hound"));
       twin.id = "hound2";
@@ -1306,18 +1302,18 @@ try {
       "those that got away",
     );
     assert.equal(meta.gameReturningFoes["cult mage"].creature, "creatures/thorn-lurker");
-    // With the temperament it fought with, to come back the same (cloud re-test 2026-10-25).
+    // With the temperament it fought with, to come back the same.
     assert.equal(typeof meta.gameReturningFoes["cult mage"].temperament, "string");
     const later = await chats.createMessage({ chatId: away.chat.id, role: "assistant", content: "[state: combat]" });
     const back = await post(
       "/combat/start",
       fightBody(later.id, [
         unit("mage2", "Cult Mage", "enemy"),
-        // Of two of its name, the one marked is the one that got away (laptop playtest 2026-10-25: a
+        // Of two of its name, the one marked is the one that got away (a
         // fresh "Cult Thug" took the sheet of "Cult Thug (Wounded)").
         { ...unit("mender4", "Hedge Mender", "enemy"), creature: "creatures/hedge-mender" },
         unit("mender2", "Hedge Mender (Wounded)", "enemy"),
-        // A second of the name is a fresh one (cloud re-test 2026-10-25: two Bandits came back as the
+        // A second of the name is a fresh one (two Bandits came back as the
         // one that fled).
         { ...unit("mage3", "Cult Mage", "enemy"), creature: "creatures/thorn-lurker" },
       ]),
@@ -1345,7 +1341,7 @@ try {
     assert.deepEqual([mender.value, mender.max], [10, 22], "on its sheet too");
     const fresh = again.ruleset!.combatants.find((one) => one.id === "mender4")!.health;
     assert.equal(fresh.value, fresh.max, "the unmarked one is a fresh one");
-    // Written again in other words, it is still the one (laptop playtest 2026-10-25: "Cult Thug
+    // Written again in other words, it is still the one ("Cult Thug
     // (Highwayman)" came back as "Highwayman Thug", escaped druids as "Vengeful Cult Druid").
     const { rulesetReturningFoeReworded } =
       await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
@@ -1369,8 +1365,7 @@ try {
     assert.equal(desperate.value, desperate.max, "only one was kept, so the other is fresh");
     const rewordedRow = (await engineStates.getByChatAndMessage(away.chat.id, third.id, 0, COMBAT_DIRECTOR_NAMESPACE))!;
     assert.deepEqual(JSON.parse(rewordedRow.state).rulesetFight.returnedFrom, ["hedge mender"]);
-    // Several marked of the name are a group told apart, not the one coming back (laptop pass 5
-    // 2026-10-26: two of four "Cult Thug (…)" linked to two kept from earlier fights).
+    // Several marked of the name are a group told apart, not the one coming back (two of four "Cult Thug (…)" linked to two kept from earlier fights).
     const fourth = await chats.createMessage({ chatId: away.chat.id, role: "assistant", content: "[state: combat]" });
     const group = await post(
       "/combat/start",

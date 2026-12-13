@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Modal: Create Preset (name + description only)
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { Modal } from "../ui/Modal";
 import { presetKeys } from "../../hooks/use-presets";

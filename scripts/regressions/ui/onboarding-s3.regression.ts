@@ -1,4 +1,4 @@
-// Interactive onboarding — slice 3: card variables (#7434).
+// Interactive onboarding: card variables (#7434).
 //
 // A second list of questions whose answers become CHAT variables instead of
 // persona text, so a card field can carry a permanent `{{relationshipToUser}}`
@@ -498,7 +498,7 @@ assert.deepEqual(
 // ── Which names each side knows ──
 // A persona field keeps its `{{name}}` through persona creation, and a card
 // answer is a chat variable, so the prompt resolves a card name written into a
-// persona field (measured 2026-10-11). No warning there — it does work.
+// persona field. No warning there — it does work.
 assert.deepEqual(
   issuesFor(
     {
@@ -638,7 +638,7 @@ assert.deepEqual(
   "the persona list keeps its player exemption, so the card rule did not leak into it",
 );
 
-// ── Default seeding for chats that never ask the questions (#7434, S3) ──
+// ── Default seeding for chats that never ask the questions (#7434) ──
 // The Roleplay wizard writes real answers, but a chat can also be created
 // without it (Quick Start, the conversation wizard, start-from-card). Seeding
 // the declared questions' defaults keeps the card's `{{name}}` from reaching
@@ -943,7 +943,7 @@ assert.equal(listNames(["Jessica", "Raven"]), "Jessica and Raven", "two are join
 assert.equal(listNames(["A", "B", "C"]), "A, B and C", "three take the serial form without an Oxford comma");
 assert.equal(listNames([]), "", "an empty list yields no stray text");
 
-// ── Card-tab chips (#7434, S4) ──
+// ── Card-tab chips (#7434) ──
 // The Card tab offers the same "Available variables" chips the Onboarding tab
 // does, so an author can insert a card question without leaving the tab. The rule
 // lives in `getCardVariableChipNames`, which the editor itself calls — an inline
@@ -1008,7 +1008,7 @@ assert.deepEqual(
   "a duplicated name yields a single chip",
 );
 
-// ── Why a chip click must not re-format the author's text (#7434, S4) ──
+// ── Why a chip click must not re-format the author's text (#7434) ──
 // This pins the LIBRARY behaviour that made the bug possible, since that is the
 // part a regression can reach: `formatTextQuotes` maps a field ONTO the active
 // format, so it rewrites text whenever the two disagree. All five Card fields go

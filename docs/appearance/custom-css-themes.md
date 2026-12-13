@@ -213,6 +213,31 @@ The theme editor has a collapsible **CSS Variable Reference**. Click it to see t
 
 A theme can set any CSS variable Marinara uses, not only these. Some effects have their own variables. For example, `--marinara-theme-accent-pulse: enabled` requests the accent pulse animation.
 
+## Which variable paints which surface
+
+Some variables paint more than their name in the table suggests, and Settings swaps two of them for another. If a change seems to do nothing, look the surface up here.
+
+| Surface | Painted by |
+| --- | --- |
+| The sidebar, and a panel open beside it or floating in its own window (Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections, Agents) | `--sidebar` |
+| Editor pages (character, persona, preset, lorebook, connection and agent editors) | `--sidebar` in dark mode with the Default visual theme, otherwise `--background` |
+| Cards, the boxes inside editors, and the chat controls' panels and buttons | `--card` |
+| Dropdown menus | `--popover` |
+| Chat Settings and the other chat windows | `--mari-window-bg`. Unset, it falls back to the chat widget style's own color (the Mari and Dottore styles set one), then to `--card`. With those styles, `--card` alone doesn't repaint the windows; set `--mari-window-bg` (see [Styling chat windows and drawers](#styling-chat-windows-and-drawers)) |
+| The page behind everything | `--background` |
+
+**Inside Settings**, `--background` and `--secondary` are both set to `--sidebar`, so changing `--background` does nothing there. Settings' section cards are drawn at 55% of that color, so a see-through `--sidebar` shows through twice: at an opacity of 0.65, the cards end up at about 0.36.
+
+**For a see-through ("glass") theme**, keep `--background` opaque and make the surfaces on top of it translucent. A panel that floats over other content needs more opacity to stay readable than one that sits beside it. When panels are hard to read, raise the opacity of `--sidebar` first, then `--card`, then the `--mari-window-*` colors:
+
+```css
+:root {
+  --background: #0b1220;
+  --sidebar: rgb(16 28 46 / 0.88);
+  --card: rgb(24 40 64 / 0.8);
+}
+```
+
 ## Styling chat windows and drawers
 
 On a computer, **Chat settings** opens as a movable window. Its collapsible sections are called **drawers**. A drawer can pop out into its own window, then minimize to a small movable button, called a **bubble**.
@@ -307,6 +332,33 @@ Set a variable in `:root` to change every window, or on a selector to change one
   --mari-drawer-border: transparent;
 }
 ```
+
+## Styling floating panels
+
+On a computer, Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections and Agents can float in their own window (see [Float a panel beside your work](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)). These windows are not chat windows, so the classes above don't reach them. A theme can use these:
+
+| Part | Class or attribute |
+| --- | --- |
+| The layer that holds a floating panel | `.mari-snap-float` |
+| The panel's window | `.mari-snap-float__panel` |
+| Its title bar | `.mari-snap-float__header` |
+| Where the window sits | `data-snap-float` on `.mari-snap-float`: `"free"` when placed anywhere, `"left"` or `"right"` when docked at a screen edge, `"max"` when it fills the screen |
+
+The window's background is `--sidebar`, so a theme that sets `--sidebar` already repaints it. Use the classes for borders, rounding, shadows or a blur behind the window. Your theme's rules override the defaults without `!important`:
+
+```css
+.mari-snap-float__panel {
+  backdrop-filter: blur(14px);
+}
+
+.mari-snap-float[data-snap-float="free"] > .mari-snap-float__panel {
+  box-shadow:
+    0 0 0 1px rgb(120 170 255 / 0.3),
+    0 24px 48px -12px rgb(0 0 0 / 0.5);
+}
+```
+
+Style these windows only. Never use them to hide, cover or move a control.
 
 ## Styling messages, input boxes and chat controls
 

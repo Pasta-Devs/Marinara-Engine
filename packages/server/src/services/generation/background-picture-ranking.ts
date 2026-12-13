@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Library backgrounds ranked by what they show, for reuse by looking.
 //
 // When the Embeddings default reads pictures (Nemotron-3.5-Embed), each library background gets a vector from its
@@ -6,7 +5,6 @@
 // Illustrator is about to paint is then compared with them, so a background whose name shares no word with the
 // place can still be offered to the decision model that looks at it. Backgrounds not embedded yet are embedded in
 // the background, one at a time, and count from the next turn.
-// ──────────────────────────────────────────────
 import { lstatSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { DB } from "../../db/connection.js";
@@ -14,13 +12,13 @@ import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { writeFileAtomic } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { embeddingPictureFromFile, PictureRetryDelays } from "../embedding-pictures.js";
 import { cosineSimilarity } from "../lorebook/embeddings.js";
 import { embedMemoryRecallTexts, type MemoryRecallEmbeddingSource } from "../memory-recall.js";
 import { resolveDefaultEmbeddingSource } from "../memory-recall-embedding.js";
-import { plainLibraryBackgrounds } from "./location-background-pins.js";
 
-const BACKGROUNDS_DIR = join(DATA_DIR, "backgrounds");
+const BACKGROUNDS_DIR = dataPath(DATA_DIR, "backgrounds");
 const VECTORS_FILE = join(BACKGROUNDS_DIR, ".picture-vectors.json");
 
 type Kept = { space: string; vectors: Record<string, { stamp: string; vector: number[] }> };
@@ -129,7 +127,8 @@ export async function rankLibraryBackgroundsByPicture(
     sourceOverride === undefined ? await resolveDefaultEmbeddingSource(db).catch(() => null) : sourceOverride;
   if (!source?.embedPictures) return [];
   const space = source.spaceId ?? `label:${source.label}`;
-  const filenames = plainLibraryBackgrounds(library).map((item) => item.filename);
+  // readBackgroundLibrary already leaves weather and time of day versions out.
+  const filenames = library.map((item) => item.filename);
   warm(source, space, filenames);
   const store = load(space);
   // Only vectors of the picture as it is now, copied before the wait with their stamps: a replaced picture waits for

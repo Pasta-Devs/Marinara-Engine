@@ -8,7 +8,7 @@ import { chooseOption } from "./select-field.js";
 import { downloadExport } from "./export-save.js";
 
 /**
- * Tile packs (worldgen W9a), on screen: a pack file is imported into the library in the Agents panel,
+ * Tile packs, on screen: a pack file is imported into the library in the Agents panel,
  * chosen for a setting family, drawn on that family's overworld, exported, and removed, which sends the
  * family back to its own tiles.
  */

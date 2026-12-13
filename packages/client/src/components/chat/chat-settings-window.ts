@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Chat Settings window: shared look and default placement
 //
 // Used by the Chat Settings window and by its loading placeholder, so both open
 // in the same place and the placeholder does not jump when the panel arrives.
-// ──────────────────────────────────────────────
 import { useEffect, useState, type CSSProperties } from "react";
 import {
   WINDOW_MARGIN_PX,

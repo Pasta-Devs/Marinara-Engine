@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Where a `Popover` sits next to its anchor
 //
 // Pure maths, kept apart from the component so a regression can check it without a browser. All values are
 // viewport (CSS pixel) coordinates, the frame `position: fixed` and `getBoundingClientRect()` use.
-// ──────────────────────────────────────────────
 
 /** Gap kept between a popover and the window's edge. */
 export const POPOVER_WINDOW_PADDING = 8;

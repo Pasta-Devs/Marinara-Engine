@@ -1,12 +1,11 @@
-// ──────────────────────────────────────────────
 // Pictures for an embedding model that reads them (Nemotron-3.5-Embed): read from disk, checked to be a picture,
 // and shrunk to 768 px. Measured with Nemotron on 4 CPU cores: 768 px takes ~13 s a picture and ranks as well as
 // 1,120 px, which takes ~35 s; 512 px is faster still but leaves small print on a page unreadable.
-// ──────────────────────────────────────────────
 import { readFile, stat } from "node:fs/promises";
 import { logger } from "../lib/logger.js";
 import { isAllowedImageBuffer } from "../utils/security.js";
 import { getSharp } from "../utils/sharp.js";
+import { bytesToBase64 } from "@marinara-engine/shared";
 
 const SIDE = 768;
 const MAX_FILE_BYTES = 40 * 1024 * 1024;
@@ -27,7 +26,7 @@ export async function embeddingPictureFromFile(path: string): Promise<string | n
       .flatten({ background: "#ffffff" })
       .jpeg({ quality: 82 })
       .toBuffer();
-    return `data:image/jpeg;base64,${out.toString("base64")}`;
+    return `data:image/jpeg;base64,${bytesToBase64(out)}`;
   } catch (error) {
     logger.debug(error, "[embedding-pictures] Could not read %s", path);
     return null;

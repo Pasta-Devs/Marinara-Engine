@@ -1,5 +1,5 @@
 /**
- * Cheap-GM playtest 2026-10-26 (the Game Master's `<character_sheets>` block): careful models refused
+ * Cheap-GM playtest (the Game Master's `<character_sheets>` block): careful models refused
  * Guidance and Fire Bolt, and never knew of Archery or Colossus Slayer, because the block left them out.
  *
  * The block names exactly the lists the ruleset's `gm.sheetSummary.lists` asks for, so this pins what

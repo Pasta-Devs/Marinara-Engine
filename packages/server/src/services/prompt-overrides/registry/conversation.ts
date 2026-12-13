@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Registered prompt-override keys: conversation-
 // mode features (selfies, etc.)
-// ──────────────────────────────────────────────
 import type { PromptOverrideKeyDef } from "../types.js";
 
-// ── Selfie wrapper ──
+// Selfie wrapper
 //
 // The text LLM is asked to write the actual image prompt; this is the
 // system prompt that drives that meta-step. The conditional "include
@@ -132,7 +130,7 @@ export const CONVERSATION_SELFIE: PromptOverrideKeyDef<ConversationSelfieCtx> = 
   },
 };
 
-// ── Video message wrapper ──
+// Video message wrapper
 //
 // The text LLM writes the prompt for a short video message the character
 // sends in a Conversation (`/video`, the Gallery Video button, or the

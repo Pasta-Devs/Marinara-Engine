@@ -11,13 +11,13 @@ import { shownMariAppearancePack, useUIStore } from "../stores/ui.store";
 import { useActivityOverview } from "./use-chat-insights";
 import { useUIStoreAtMinute } from "./use-seasonal-theme";
 
-/** The pack that renders: the worn seasonal theme's pack, the stored choice, or Basic while that is locked (R12). */
+/** The pack that renders: the worn seasonal theme's pack, the stored choice, or Basic while that is locked. */
 export function useMariAppearancePack() {
   return useUIStoreAtMinute((state, now) => shownMariAppearancePack(state, null, now));
 }
 
 /**
- * R12: records a pack as unlocked, with one quiet toast, once play time reaches its rule. Mounted
+ * Records a pack as unlocked, with one quiet toast, once play time reaches its rule. Mounted
  * once. It only fetches the Activity overview when the stored pick is locked; otherwise it just
  * listens, so opening Activity or the pack grid is what notices the unlock.
  */

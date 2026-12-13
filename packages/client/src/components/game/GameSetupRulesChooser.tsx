@@ -192,7 +192,7 @@ export function GameSetupRulesChooser({
             >
               <span className="block font-medium text-[var(--foreground)]">
                 {definition.name}
-                {/* Which release of it (playtest 2026-10-24): a game keeps the version it was made with. */}
+                {/* Which release of it: a game keeps the version it was made with. */}
                 {definition.version && (
                   <span className="ml-1.5 text-[0.625rem] font-normal tabular-nums text-[var(--muted-foreground)]">
                     {t("game.ruleset.setup.version", { version: definition.version })}

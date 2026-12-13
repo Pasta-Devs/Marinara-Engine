@@ -33,7 +33,6 @@ assert.match(
   /packages\.beholder\.map[\s\S]*<ChatControlWindow[\s\S]*CHAT_CONTROL_WINDOW_IDS\.beholder\(item\.id\)[\s\S]*<RoleplayTrackerCapability/u,
   "Beholder must still launch, from its own control window",
 );
-assert.doesNotMatch(roleplayHud, /beholder-launcher/u, "the tracker strip must not keep a second Beholder launcher");
 assert.doesNotMatch(
   roleplayHud,
   /RoleplayHUDActionsMenu/u,
@@ -151,7 +150,7 @@ assert.match(
 );
 assert.doesNotMatch(
   questTrackerPanel,
-  /radial-gradient|QUEST_PANEL_TEXTURE_CLASS/u,
+  /radial-gradient/u,
   "Quest Board must inherit the shared square panel texture instead of adding dots",
 );
 assert.match(

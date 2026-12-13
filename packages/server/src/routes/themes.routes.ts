@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Synced Custom Themes
-// ──────────────────────────────────────────────
 import { createHash } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { createThemeSchema, setActiveThemeSchema, updateThemeSchema } from "@marinara-engine/shared";

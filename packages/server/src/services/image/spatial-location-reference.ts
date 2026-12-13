@@ -5,6 +5,7 @@ import { logger } from "../../lib/logger.js";
 import { createGalleryStorage } from "../storage/gallery.storage.js";
 import { createGlobalGalleryStorage } from "../storage/global-gallery.storage.js";
 import { resolveGalleryImagePath } from "./gallery-image-path.js";
+import { bytesToBase64 } from "@marinara-engine/shared";
 
 export const SPATIAL_LOCATION_REFERENCE_PROMPT_LINE =
   "Location handling: an attached location reference image is available. Use it to set the scene location.";
@@ -56,7 +57,7 @@ export async function readSpatialLocationReferenceImageById(args: {
         logger.debug("[spatial-reference] Global Gallery image file %s is missing", imageId);
         return null;
       }
-      return (await readFile(filePath)).toString("base64");
+      return bytesToBase64(await readFile(filePath));
     }
 
     const image = await createGalleryStorage(args.db).getById(referenceImageId);
@@ -73,7 +74,7 @@ export async function readSpatialLocationReferenceImageById(args: {
       logger.debug("[spatial-reference] Gallery image file %s is missing for chat %s", referenceImageId, args.chatId);
       return null;
     }
-    return (await readFile(filePath)).toString("base64");
+    return bytesToBase64(await readFile(filePath));
   } catch (err) {
     logger.warn(err, "[spatial-reference] Failed to read gallery image %s for chat %s", referenceImageId, args.chatId);
     return null;

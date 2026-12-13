@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Skill-check tag reader — the one [skill_check:] parse
 //
 // The client parsed GM check tags and the server did
@@ -8,7 +7,6 @@
 // from scratch the moment the server resolved it.
 // Both sides read through this module now, so what the
 // GM wrote survives whichever side does the rolling.
-// ──────────────────────────────────────────────
 
 import { z } from "zod";
 import type { GameDicePoolSlotName, SkillCheckResult } from "../types/game.js";
@@ -243,8 +241,7 @@ const SPACE_CHARACTER = /\s/;
 /**
  * The quote that closes a value opened at `at`. A quote inside a word (`'O'Brien'`) is not the close,
  * and nor is one that stands where an inner quote would open, after a space and right before a word:
- * it and its partner are skipped, so a value holding a quoted nickname is read whole (cheap-GM
- * playtest 2026-10-26: `who="Marigold "Mars" Thimblewick"` read as `Marigold `, so her checks rolled
+ * it and its partner are skipped, so a value holding a quoted nickname is read whole (`who="Marigold "Mars" Thimblewick"` read as `Marigold `, so her checks rolled
  * flat and her Hit Dice were refused). Where no candidate closes it, the first quote does, as before.
  * Only a few quotes are passed over, so a body made of quotes costs no scan to its end per attribute.
  */

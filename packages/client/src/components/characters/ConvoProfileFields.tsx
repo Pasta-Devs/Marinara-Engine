@@ -1,11 +1,10 @@
-// ──────────────────────────────────────────────
 // Conversation-mode profile fields — display name, "about me",
 // and behavior directive. Shared by the character and persona editors.
 // These fields only affect Conversation mode; they are never read in RP/VN/Game.
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CalendarClock, RotateCcw, Smile, Wand2 } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   type ConvoBehaviorConfig,
   type ConvoBehaviorInsertionStrategy,
@@ -56,6 +55,8 @@ interface ConvoProfileFieldsProps {
   schedule?: WeekSchedule;
   /** Names of the characters this schedule is linked with (Shared time). */
   scheduleSharedWith?: string[];
+  /** Names of linked characters whose schedule changed since this one was planned around it. */
+  scheduleOutOfDateWith?: string[];
   /** Opens the schedule editor. Omit to hide the schedule panel entirely. */
   onEditSchedule?: () => void;
   generateConvoProfile?: (target: "aboutMe" | "behavior") => Promise<{ text: string } | null>;
@@ -81,6 +82,7 @@ export function ConvoProfileFields({
   onBehaviorChange,
   schedule,
   scheduleSharedWith = [],
+  scheduleOutOfDateWith = [],
   onEditSchedule,
   generateConvoProfile,
   renderVariableChips,
@@ -188,9 +190,7 @@ export function ConvoProfileFields({
         onBehaviorChange({ instruction: text, insertionStrategy: behaviorStrategy });
       }
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.characters.convoprofilefields.generationFailed"),
-      );
+      toastError(error, localizeUi("ui.characters.convoprofilefields.generationFailed"));
     } finally {
       setGenerating(null);
     }
@@ -360,6 +360,11 @@ export function ConvoProfileFields({
           {scheduleSharedWith.length > 0 && (
             <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">
               {localizeUi("schedule.links.cardSummary", { names: scheduleSharedWith.join(", ") })}
+            </p>
+          )}
+          {scheduleOutOfDateWith.length > 0 && (
+            <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">
+              {localizeUi("schedule.links.cardOutOfDate", { names: scheduleOutOfDateWith.join(", ") })}
             </p>
           )}
           <button

@@ -21,7 +21,6 @@ import {
   rulesetDistanceTo,
   rulesetPositionOf,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCatalogEntriesById,
   type RulesetDefinition,
   type RulesetEncounterState,
@@ -34,7 +33,6 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 621);
   const fiveEText = readFileSync(
     fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
     "utf8",
@@ -165,7 +163,7 @@ try {
     definition = parsed(fiveE());
     bestiary = { creatures: definition.catalogs!.find((catalog) => catalog.holds === "creatures")!.entries! };
   }
-  // ── Those with no room it sees are said, and why (cloud summons check 2026-10-25: 7 of 8
+  // ── Those with no room it sees are said, and why (7 of 8
   //    Draft Horses came, the eighth with no word) ──
   {
     definition = parsed(fiveE({ ...animate, count: { flat: 12 }, within: { distance: 5, seen: true } }));

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Prompt Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { partialInput } from "../utils/zod-input.js";
 import {
@@ -188,7 +185,7 @@ export const promptVariableGroupSchema = z.object({
   options: z.array(promptVariableOptionSchema),
 });
 
-// ── Choice blocks (preset variables) ──
+// Choice blocks (preset variables)
 
 export const choiceOptionSchema = z.object({
   id: z.string(),
@@ -213,7 +210,7 @@ export const createChoiceBlockSchema = z.object({
 
 export const updateChoiceBlockSchema = partialInput(createChoiceBlockSchema.omit({ presetId: true }));
 
-// ── Groups ──
+// Groups
 
 export const createPromptGroupSchema = z.object({
   presetId: z.string(),
@@ -225,7 +222,7 @@ export const createPromptGroupSchema = z.object({
 
 export const updatePromptGroupSchema = partialInput(createPromptGroupSchema.omit({ presetId: true }));
 
-// ── Presets ──
+// Presets
 
 /** Story style, violence and boundaries a preset carries into Game Mode; null carries none. */
 export const gamePresetStorySettingsSchema = z.object({
@@ -270,7 +267,7 @@ export const updatePromptPresetSchema = z.object({
   defaultChoices: z.record(z.string(), z.union([z.string(), z.array(z.string())])).optional(),
 });
 
-// ── Sections ──
+// Sections
 
 export const createPromptSectionSchema = z.object({
   presetId: z.string(),
@@ -293,7 +290,7 @@ export const updatePromptSectionSchema = partialInput(
   createPromptSectionSchema.omit({ presetId: true, identifier: true, isMarker: true }),
 );
 
-// ── Exported input types ──
+// Exported input types
 
 export type CreatePromptPresetInput = z.input<typeof createPromptPresetSchema>;
 export type UpdatePromptPresetInput = z.infer<typeof updatePromptPresetSchema>;

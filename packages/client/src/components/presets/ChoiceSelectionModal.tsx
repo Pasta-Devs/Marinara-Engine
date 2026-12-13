@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Choice Selection Modal
 // Shows when a preset with variables is assigned
 // to a chat — user picks option(s) per variable.

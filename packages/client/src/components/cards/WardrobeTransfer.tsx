@@ -22,6 +22,7 @@ import {
 import { uploadReferenceImage } from "../../hooks/use-lorebooks";
 import { api } from "../../lib/api-client";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { cn, generateClientId } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import type { CardProseVariant } from "./CardProse";
@@ -54,18 +55,6 @@ const MIME_TO_EXT: Record<string, string> = {
   "image/webp": "webp",
   "image/gif": "gif",
 };
-
-function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") resolve(reader.result);
-      else reject(new Error("Failed to encode image"));
-    };
-    reader.onerror = () => reject(reader.error ?? new Error("Failed to encode image"));
-    reader.readAsDataURL(blob);
-  });
-}
 
 function dataUrlToFile(dataUrl: string, index: number): File | null {
   const match = /^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/i.exec(dataUrl);
@@ -151,7 +140,7 @@ export function useWardrobeTransfer({ variant, entityId, entityName, items, onIm
           for (const image of item.images) {
             try {
               const apiPath = image.path.startsWith("/api/") ? image.path.slice(4) : image.path;
-              const dataUrl = await blobToDataUrl(await api.blob(apiPath));
+              const dataUrl = await readBlobAsDataUrl(await api.blob(apiPath));
               converted.push({
                 dataUrl,
                 caption: image.caption,

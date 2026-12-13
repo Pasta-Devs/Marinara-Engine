@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Chat Settings button: the way into Chat Settings, placed in the chat
 //
 // A bubble like the chat's other window buttons, shown while a chat is open. It
@@ -20,7 +19,7 @@ import { AgentsRunningDot } from "../agents/AgentsRunningDot";
 import { announceChatToolbarAction } from "./ChatToolbarControls";
 import { preloadChatSettingsDrawer } from "./ChatCommonOverlays";
 import { useTrackerPanelClearance } from "./chat-settings-window";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import {
   PHONE_BUBBLE_SIZE_PX,
   WINDOW_BUBBLE_SIZE_PX,
@@ -32,7 +31,6 @@ import {
   CHAT_SETTINGS_WINDOW_ID,
   FLOATING_WINDOW_Z_BASE,
   PHONE_BUBBLE_Z_INDEX,
-  PHONE_LAYOUT_QUERY,
   useFloatingWindowStore,
 } from "../../stores/floating-window.store";
 import { useAgentStore } from "../../stores/agent.store";

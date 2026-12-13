@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Drag-to-place in the sprites' Arrange mode, shared by sprites and avatars
-// ──────────────────────────────────────────────
 import {
   useEffect,
   useLayoutEffect,

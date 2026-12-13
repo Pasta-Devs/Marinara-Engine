@@ -17,6 +17,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { cancelDelayedReply, useChatStore } from "../../stores/chat.store";
 import { useConversationRevealing } from "../../stores/conversation-reveal.store";
@@ -100,7 +101,7 @@ import {
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import { useComposerPlaceholderFit, useComposerStack } from "../../hooks/use-composer-stack";
-import type { Attachment } from "./composer/composer-attachments";
+import type { Attachment, GalleryLink } from "./composer/composer-attachments";
 import { SlashCommandPopover } from "./composer/SlashCommandPopover";
 import {
   buildConversationSlashCompletions,
@@ -108,8 +109,8 @@ import {
   type ConversationSlashCompletion,
 } from "./composer/conversation-slash-completions";
 import { useComposerAttachments } from "./composer/use-composer-attachments";
-import { useIsMobileComposerViewport } from "./composer/use-mobile-composer-viewport";
 import type { ConversationSelfieRequest } from "../../lib/selfie-command-args";
+import { FINE_POINTER_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 type EmojiCompletion =
   ({ kind: "custom" } & ConversationCustomEmoji) | ({ kind: "standard"; source: "Standard" } & StandardEmojiShortcode);
@@ -178,7 +179,7 @@ export function ConversationInput({
   const [mobilePickerTab, setMobilePickerTab] = useState<MobilePickerTab>("emoji");
   const [charPickerOpen, setCharPickerOpen] = useState(false);
   const charPickerBtnRef = useRef<HTMLButtonElement>(null);
-  const isMobileComposerViewport = useIsMobileComposerViewport();
+  const isMobileComposerViewport = useMatchMedia(PHONE_LAYOUT_QUERY);
   // @mention autocomplete
   const [_mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [mentionCompletions, setMentionCompletions] = useState<string[]>([]);
@@ -241,7 +242,10 @@ export function ConversationInput({
     [activeChatId],
   );
   const closePictureForm = useCallback(() => setPictureForm(null), []);
-  const attachPicture = useCallback(async (file: File) => (await addFiles([file])) > 0, [addFiles]);
+  const attachPicture = useCallback(
+    async (file: File, gallery: GalleryLink) => (await addFiles([file], gallery)) > 0,
+    [addFiles],
+  );
   const availableConversationGames = useMemo(
     () =>
       installedCapabilities.filter(
@@ -632,7 +636,7 @@ export function ConversationInput({
         syncInputState(draft);
         resizeChatInputTextarea(textareaRef.current);
       }
-      if (activeChatId && window.matchMedia?.("(pointer: fine)").matches) {
+      if (activeChatId && window.matchMedia?.(FINE_POINTER_QUERY).matches) {
         requestAnimationFrame(() => {
           const active = document.activeElement;
           // Focusing the composer would collapse a text selection the user is holding (and with it
@@ -830,6 +834,7 @@ export function ConversationInput({
         picture: openPictureForm,
         persona: personaName ? { name: personaName } : null,
         video: onGenerateVideo,
+        peekPrompt: onPeekPrompt,
         availableCapabilityIds,
         conversationGames: conversationGameSlashContributions,
       };
@@ -951,7 +956,7 @@ export function ConversationInput({
       if (succeeded === false) restoreSubmittedInput(submittedInput);
     } catch (error) {
       restoreSubmittedInput(submittedInput);
-      toast.error(error instanceof Error ? error.message : localizeUi("chat.reply.sendFailed"));
+      toastError(error, localizeUi("chat.reply.sendFailed"));
     }
   }, [
     setInputDraft,
@@ -1035,16 +1040,26 @@ export function ConversationInput({
         picture: openPictureForm,
         persona: personaName ? { name: personaName } : null,
         video: onGenerateVideo,
+        peekPrompt: onPeekPrompt,
         availableCapabilityIds,
         conversationGames: conversationGameSlashContributions,
       };
       // A menu row runs a command of its own: what you typed stays in the box.
       if (options?.keepDraft) {
+        // Speak as takes the files in the box with it, as typed /as does; a failure puts them back.
+        const takenFiles = matched.command.takesComposerFiles ? attachments : null;
+        if (takenFiles?.length) replaceAttachments([]);
         try {
-          const result = await matched.command.execute(matched.args, slashCtx);
+          const result = await matched.command.execute(
+            matched.args,
+            takenFiles
+              ? withComposerReplyAndAttachments(slashCtx, { replyTo: replyDraft, attachments: takenFiles })
+              : slashCtx,
+          );
           if (result.feedback) setFeedback(result.feedback);
         } catch (error) {
-          toast.error(error instanceof Error ? error.message : fallbackError);
+          if (takenFiles?.length) restoreAttachmentsAfterFailedSend(submittingChatId, takenFiles);
+          toastError(error, fallbackError);
         }
         return;
       }
@@ -1103,6 +1118,7 @@ export function ConversationInput({
       onIllustrate,
       onGenerateSelfie,
       onGenerateVideo,
+      onPeekPrompt,
       personaName,
       availableCapabilityIds,
       conversationGameSlashContributions,
@@ -1110,6 +1126,10 @@ export function ConversationInput({
       restoreSubmittedInput,
       syncInputState,
       localizeUi,
+      attachments,
+      replaceAttachments,
+      replyDraft,
+      restoreAttachmentsAfterFailedSend,
     ],
   );
 
@@ -1167,6 +1187,7 @@ export function ConversationInput({
           activeCharacterNames.length > 0
             ? [
                 {
+                  id: "mention",
                   label: t("chat.input.menu.commands.mention.label"),
                   hint: t("chat.input.menu.commands.mention.hint"),
                   icon: <AtSign size="1rem" aria-hidden="true" />,
@@ -1747,9 +1768,7 @@ export function ConversationInput({
             : {}),
         });
       } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.chat.conversationpresencecard.failedToReplyNow"),
-        );
+        toastError(error, localizeUi("ui.chat.conversationpresencecard.failedToReplyNow"));
       }
     },
     [activeChatId, isSendBlocked, delayedCharacterInfo, generate, guideGenerations, hasInput, localizeUi],
@@ -1810,7 +1829,7 @@ export function ConversationInput({
   );
 
   const ensureInputVisible = useCallback(() => {
-    if (typeof window === "undefined" || !window.matchMedia("(max-width: 767px)").matches) return;
+    if (typeof window === "undefined" || !window.matchMedia(PHONE_LAYOUT_QUERY).matches) return;
     if (isIosWebKitBrowser(navigator.userAgent, navigator.platform, navigator.maxTouchPoints)) return;
     const scroll = () => {
       const inputBar = inputBarRef.current;
@@ -1875,7 +1894,7 @@ export function ConversationInput({
                   setMobilePickerOpen(false);
                   handleSpeechTranscript(transcript);
                 }}
-                className="h-10 w-10 rounded-lg"
+                className="h-10 w-10 rounded-lg sm:h-8 sm:w-8"
                 iconSize={16}
               />
             </div>
@@ -2127,6 +2146,7 @@ export function ConversationInput({
         <div className={cn("shrink-0 items-center gap-0.5 sm:flex sm:gap-1", phoneToolsFolded ? "hidden" : "flex")}>
           <ComposerMenu
             fileInputRef={fileInputRef}
+            mode="conversation"
             hasAttachments={attachments.length > 0}
             onFileChange={(e) => {
               if (e.target.files) void addFiles(e.target.files);
@@ -2167,7 +2187,7 @@ export function ConversationInput({
         />
 
         {/* Right actions */}
-        <div className="ml-0 flex shrink-0 flex-nowrap items-center justify-end gap-0 sm:ml-auto sm:gap-0.5">
+        <div className="ml-0 flex shrink-0 flex-nowrap items-center justify-end gap-0.5 sm:ml-auto">
           {/* Mobile: one multipurpose button → Emoji/GIFs/Stickers/Tools sheet */}
           <button
             type="button"
@@ -2178,7 +2198,7 @@ export function ConversationInput({
               else textareaRef.current?.focus();
             }}
             className={cn(
-              "flex h-9 w-9 items-center justify-center rounded-xl transition-colors sm:hidden",
+              "flex h-8 w-8 items-center justify-center rounded-xl transition-colors sm:hidden",
               mobilePickerOpen
                 ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20"
                 : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
@@ -2186,7 +2206,7 @@ export function ConversationInput({
             title={mobilePickerOpen ? t("chat.input.showKeyboard") : t("chat.input.mediaAndTools")}
             aria-label={mobilePickerOpen ? t("chat.input.showKeyboard") : t("chat.input.mediaAndTools")}
           >
-            {mobilePickerOpen ? <Keyboard size="1.25rem" /> : <Smile size="1.25rem" />}
+            {mobilePickerOpen ? <Keyboard size="1rem" /> : <Smile size="1rem" />}
           </button>
 
           <div className="relative hidden sm:block">
@@ -2330,6 +2350,12 @@ export function ConversationInput({
         characters={activeChatCharacters}
         persona={personaName ? { name: personaName } : null}
         busy={isSendBlocked}
+        readingFiles={
+          isReadingAttachments &&
+          commandForm !== null &&
+          matchSlashCommand(`/${commandForm.command}`, { mode: "conversation", availableCapabilityIds })?.command
+            .takesComposerFiles === true
+        }
         onRun={runCommandFormLine}
         onClose={closeCommandForm}
         restoreFocusRef={textareaRef}

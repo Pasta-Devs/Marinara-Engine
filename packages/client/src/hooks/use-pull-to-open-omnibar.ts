@@ -64,17 +64,17 @@ const POP_DELAY_MS = 130;
 const HANDOFF_TIMEOUT_MS = 1500;
 /** How long the morph waits for her sprite to mount in the (lazy) Mari pane before it gives up. */
 const MORPH_WAIT_MS = 2500;
-/** Where the pull lands in the opened dialog: the magnifier, or the one Mari on screen now (M17). */
+/** Where the pull lands in the opened dialog: the magnifier, or the one Mari on screen now. */
 const PULL_LANDING_SELECTOR: Record<PullTarget, string> = {
   search: '[data-mari-pull-target="search"]',
   mari: '[data-mari-pull-target="mari-current"]',
 };
-/** A desktop drag starts on empty bar space only, never on a control (M18). */
+/** A desktop drag starts on empty bar space only, never on a control. */
 const BAR_CONTROL_SELECTOR = 'button, a, input, select, textarea, [role="button"], [role="menuitem"], [role="tab"]';
 /** The magnifier's size in px at the circle's full radius (see `OmnibarPullDrop`). */
 export const PULL_ICON_SIZE = 26;
 
-// L8 (slice 28b) deliberately dropped slice 15's "no pull under a modal" guard:
+// The old "no pull under a modal" guard was deliberately dropped:
 // the omnibar now opens ON TOP of any dialog, and Escape hands focus back to it.
 // Which pointer may pull where (touch on a phone, a mouse on desktop) is decided at pointerdown.
 function pullBlocked() {
@@ -124,7 +124,7 @@ function go(value: MotionValue<number>, to: number, [stiffness, damping]: Spring
   });
 }
 
-/** R8: a mouse pull must not also drag a text selection across the page. Lifted when that pointer comes up. */
+/** A mouse pull must not also drag a text selection across the page. Lifted when that pointer comes up. */
 function blockTextSelectionUntilRelease() {
   window.getSelection()?.removeAllRanges();
   const root = document.documentElement;
@@ -168,7 +168,7 @@ export interface PullDropElements {
   tagSearch?: HTMLSpanElement | null;
   tagMari?: HTMLSpanElement | null;
   chip?: HTMLDivElement | null;
-  /** M17: her head in the circle, opening into her sprite where she is in the Mari pane. */
+  /** Her head in the circle, opening into her sprite where she is in the Mari pane. */
   morph?: HTMLDivElement | null;
   morphPortrait?: HTMLSpanElement | null;
   morphSprite?: HTMLSpanElement | null;
@@ -249,7 +249,7 @@ export function usePullToOpenOmnibar({
     },
     follow: null as null | { x: number; fingerY: number; pull: number; armed: boolean },
     followQueued: false,
-    /** M17: the circle turning into this sprite; `from` is the circle's head when it started. */
+    /** The circle turning into this sprite; `from` is the circle's head when it started. */
     morph: null as null | { target: HTMLElement; rect: DOMRect; from: { x: number; y: number; r: number } },
     gesture: 0,
     /** 45b: the finger's x, the gaze shown and since when. */
@@ -262,7 +262,7 @@ export function usePullToOpenOmnibar({
   }).current;
   const swallowClickRef = useRef(false);
 
-  // ── Paint: one per frame, straight to the DOM ──────────────────────────
+  // Paint: one per frame, straight to the DOM
   const paint = useCallback(() => {
     const { glass, rim, rimClip, rimEdge, rimHair, rimGrad, edgeGrad, ring, shadow, icon, portrait, tag } = els;
     if (!glass || !rim) return;
@@ -410,7 +410,7 @@ export function usePullToOpenOmnibar({
       panel.style.clipPath = `circle(${px(lerp(fr, reach, Math.max(0, open)))}px at ${px(fx - rect.left)}px ${px(fy - rect.top)}px)`;
     }
 
-    // M17: the circle opens into the present Mari's sprite box, read every frame so a pane still settling
+    // The circle opens into the present Mari's sprite box, read every frame so a pane still settling
     // (or a transcript that scrolled it into view) is followed. Transform, opacity and the clip only.
     const morph = g.morph;
     if (morph && els.morph) {
@@ -452,7 +452,7 @@ export function usePullToOpenOmnibar({
     };
   }, [mv, paint, schedulePaint]);
 
-  // ── States ─────────────────────────────────────────────────────────────
+  // States
   function detach() {
     if (g.detached) return;
     g.detached = true;
@@ -529,7 +529,7 @@ export function usePullToOpenOmnibar({
       };
       const landed = () => g.gesture === gesture && g.mode === "land";
       /**
-       * M17: the circle becomes the present Mari, wherever she is in the pane: the live-line sprite, the
+       * The circle becomes the present Mari, wherever she is in the pane: the live-line sprite, the
        * one resting beside her newest reply, or the arrival sprite (`mari-current`, only ever one). Her
        * head in the circle grows into her sprite box and cross-fades to the same sheet frame; then the
        * real sprite shows under the identical morph, which fades. False when she never appeared.
@@ -834,7 +834,7 @@ export function usePullToOpenOmnibar({
     event.stopPropagation();
   }, []);
 
-  // L8: a dialog or the game setup wizard covers the bar, so a pull that starts
+  // A dialog or the game setup wizard covers the bar, so a pull that starts
   // on the bar's strip lands on the overlay instead. Follow those touches on the
   // document; touch pointers stay captured to where they started, so a pull on
   // the bar itself never reaches these listeners.

@@ -21,10 +21,8 @@ import { isConnectionFlagFalse, isLanguageGenerationConnection } from "../../lib
 import { useConnectionAccounts } from "../../hooks/use-connection-accounts";
 import { ConnectionSelect } from "./ConnectionSelect";
 import { useEffectiveGenerationParameters } from "../../hooks/use-effective-generation-parameters";
-// ──────────────────────────────────────────────
 // Full-Page Connection Editor
 // Click a connection → opens this editor (like presets/characters)
-// ──────────────────────────────────────────────
 import {
   createContext,
   useCallback,
@@ -357,9 +355,7 @@ function normalizeMaxParallelJobs(value: unknown): number {
   return Math.min(MAX_PARALLEL_JOBS, Math.floor(numeric));
 }
 
-// ═══════════════════════════════════════════════
-//  Main Editor
-// ═══════════════════════════════════════════════
+// Main Editor
 
 /** A card of the Model editor; `advanced` starts collapsed. It hides itself when no field applies. */
 /** The new layout's Model page: its cards are Library tables (themes paint them like Lorebooks). */
@@ -2317,7 +2313,7 @@ export function ConnectionEditor({
     );
   }
 
-  // ── Test Section ── (last in the Model tab; last on the page for media Models)
+  // Test Section (last in the Model tab; last on the page for media Models)
   const musicTestSection = (
     <section className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
       <h3 className="text-sm font-semibold">{localizeUi("ui.connections.connectioneditor.connectionTests")}</h3>
@@ -2832,7 +2828,7 @@ export function ConnectionEditor({
   );
   const embeddingFields = (
     <>
-      {/* ── Embedding Model (for lorebook vectorization) ── */}
+      {/* Embedding Model (for lorebook vectorization) */}
       {!isMediaGenerationProvider && (
         <FieldGroup label={localizeUi("ui.connections.connectioneditor.semanticSearchEmbeddings")}>
           {supportsDirectEmbeddingConfig ? (
@@ -3132,7 +3128,7 @@ export function ConnectionEditor({
             />
           </FieldGroup>
 
-          {/* ── Provider (or the Connection that owns the credentials) ── */}
+          {/* Provider (or the Connection that owns the credentials) */}
           {accountLinked ? (
             rowIf(
               t("connections.editor.accountRow"),
@@ -3235,7 +3231,7 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* ── Claude (Subscription) — prerequisites notice ── */}
+          {/* Claude (Subscription) — prerequisites notice */}
           {isClaudeSubscriptionProvider && (
             <div className="rounded-xl border border-[var(--border)] px-3 py-2.5">
               <p className="flex items-start gap-1.5 text-[0.6875rem] text-[var(--foreground)]">
@@ -3265,10 +3261,10 @@ export function ConnectionEditor({
             </div>
           )}
 
-          {/* ── Claude (Subscription) — plan usage ── */}
+          {/* Claude (Subscription) — plan usage */}
           {isClaudeSubscriptionProvider && !accountLinked && <div className="space-y-3">{usageWidgetControls}</div>}
 
-          {/* ── OpenAI (ChatGPT) — prerequisites notice ── */}
+          {/* OpenAI (ChatGPT) — prerequisites notice */}
           {isOpenAIChatGPTProvider && (
             <div className="rounded-xl border border-[var(--border)] px-3 py-2.5">
               <p className="flex items-start gap-1.5 text-[0.6875rem] text-[var(--foreground)]">
@@ -3296,10 +3292,10 @@ export function ConnectionEditor({
             </div>
           )}
 
-          {/* ── OpenAI (ChatGPT) — plan usage ── */}
+          {/* OpenAI (ChatGPT) — plan usage */}
           {isOpenAIChatGPTProvider && !accountLinked && <div className="space-y-3">{usageWidgetControls}</div>}
 
-          {/* ── Grok CLI (Subscription) — prerequisites notice ── */}
+          {/* Grok CLI (Subscription) — prerequisites notice */}
           {isGrokSubscriptionProvider && (
             <div className="rounded-xl border border-[var(--border)] px-3 py-2.5">
               <p className="flex items-start gap-1.5 text-[0.6875rem] text-[var(--foreground)]">
@@ -3352,7 +3348,7 @@ export function ConnectionEditor({
 
           {!isLocalAuthProvider && !isCodexImageService && (
             <>
-              {/* ── API Key ── */}
+              {/* API Key */}
               {!accountLinked && (
                 <FieldGroup label={localizeUi("ui.connections.connectioneditor.apiKey")}>
                   <input
@@ -3385,7 +3381,7 @@ export function ConnectionEditor({
                 </FieldGroup>
               )}
 
-              {/* ── NanoGPT management token + subscription usage ── */}
+              {/* NanoGPT management token + subscription usage */}
               {isNanoGptProvider && !accountLinked && (
                 // A fragment's children are not direct children of the parent's
                 // space-y-6, so this block carries its own vertical rhythm.
@@ -3428,7 +3424,7 @@ export function ConnectionEditor({
                 </div>
               )}
 
-              {/* ── Base URL ── */}
+              {/* Base URL */}
               {(!accountLinked || hasOwnEndpoint) && (
                 <FieldGroup label={localizeUi("ui.connections.connectioneditor.baseUrl")}>
                   <input
@@ -3493,7 +3489,7 @@ export function ConnectionEditor({
             </>
           )}
 
-          {/* ── Own address: another path on the Connection's server, for this Model only ── */}
+          {/* Own address: another path on the Connection's server, for this Model only */}
           {canOwnAddress &&
             (ownAddressOpen ? (
               <FieldGroup label={t("connections.ownAddress.label")} help={t("connections.ownAddress.help")}>
@@ -3573,7 +3569,7 @@ export function ConnectionEditor({
               </div>
             ))}
 
-          {/* ── Image Service (only for image_generation provider) ── */}
+          {/* Image Service (only for image_generation provider) */}
           {!accountLinked && localProvider === "image_generation" && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.service")}>
               <div className="grid grid-cols-2 gap-1.5">
@@ -3741,7 +3737,7 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* ── Audio Source (only for audio provider) ── */}
+          {/* Audio Source (only for audio provider) */}
           {isAudioProvider && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.audioSource")}>
               <div className="grid grid-cols-2 gap-1.5">
@@ -3765,7 +3761,7 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* ── Generative audio source (only for audio_generation provider) ── */}
+          {/* Generative audio source (only for audio_generation provider) */}
           {isGenerativeAudioProvider && (
             <FieldGroup label={t("connections.audioGeneration.source")}>
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
@@ -3911,7 +3907,7 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* ── Model Selection ── */}
+          {/* Model Selection */}
           <FieldGroup
             label={
               isGenerativeAudioProvider
@@ -3992,7 +3988,7 @@ export function ConnectionEditor({
             )}
           </FieldGroup>
 
-          {/* ── Image reading ── */}
+          {/* Image reading */}
           {isChatProvider(localProvider) && (
             <FieldGroup label={t("connections.editor.imageInput.label")}>
               <Select
@@ -4012,7 +4008,7 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* ── RunPod Endpoint ID ── */}
+          {/* RunPod Endpoint ID */}
           {localProvider === "image_generation" && selectedImageService === "runpod_comfyui" && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.runpodEndpointId")}>
               <input
@@ -4028,7 +4024,7 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* ── ComfyUI Workflow ── */}
+          {/* ComfyUI Workflow */}
           {usesComfyUiWorkflow && (
             <FieldGroup
               label={localizeUi("ui.connections.connectioneditor.comfyuiWorkflowValue1", {
@@ -4193,7 +4189,7 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* ── Transparent backgrounds ── */}
+          {/* Transparent backgrounds */}
           {localProvider === "image_generation" && (
             <FieldGroup
               label={t("connections.editor.imageTransparency.label")}
@@ -4351,7 +4347,7 @@ export function ConnectionEditor({
               : "connections.editor.section.chatDefaults",
           )}
         >
-          {/* ── Prompt Preset Override ── */}
+          {/* Prompt Preset Override */}
           {!isMediaGenerationProvider && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.promptPresetOverride")}>
               <Select
@@ -4370,7 +4366,7 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* ── Default Chat Parameters ── */}
+          {/* Default Chat Parameters */}
           {!isMediaGenerationProvider && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.defaultChatParameters")}>
               <SettingsSwitch
@@ -4426,7 +4422,7 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* ── Prompt Caching (Anthropic, and Claude, Gemini and Qwen on OpenRouter) ── */}
+          {/* Prompt Caching (Anthropic, and Claude, Gemini and Qwen on OpenRouter) */}
           {(localProvider === "anthropic" || localProvider === "openrouter") && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.promptCaching")}>
               <SettingsSwitch
@@ -4557,7 +4553,7 @@ export function ConnectionEditor({
             </FieldGroup>
           )}
 
-          {/* ── Claude (Subscription) — Fast Mode toggle ── */}
+          {/* Claude (Subscription) — Fast Mode toggle */}
           {isClaudeSubscriptionProvider && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.fastMode")}>
               <SettingsSwitch
@@ -4618,7 +4614,7 @@ export function ConnectionEditor({
         {!isMediaGenerationProvider && (
           <EditorSection title={t("connections.editor.section.advanced")} advanced>
             <div className="grid gap-6 empty:hidden sm:grid-cols-2">
-              {/* ── Agent Parallel Jobs ── */}
+              {/* Agent Parallel Jobs */}
               {!isMediaGenerationProvider && (
                 <FieldGroup label={localizeUi("ui.connections.connectioneditor.maxParallelAgentJobs")}>
                   <div className="flex items-center gap-3">
@@ -4645,7 +4641,7 @@ export function ConnectionEditor({
                 </FieldGroup>
               )}
 
-              {/* ── Rate Limit (requests per minute) ── */}
+              {/* Rate Limit (requests per minute) */}
               {!isMediaGenerationProvider && (
                 <FieldGroup label={localizeUi("ui.connections.connectioneditor.maxRequestsPerMinute")}>
                   <div className="flex items-center gap-3">
@@ -4887,9 +4883,7 @@ export function ConnectionEditor({
   );
 }
 
-// ═══════════════════════════════════════════════
-//  Helpers
-// ═══════════════════════════════════════════════
+// Helpers
 
 /** One setting. On the new layout's Model page it is a row of a Library table: the name left, the value right. */
 function FieldGroup({ label, help, children }: { label: string; help?: string; children: React.ReactNode }) {

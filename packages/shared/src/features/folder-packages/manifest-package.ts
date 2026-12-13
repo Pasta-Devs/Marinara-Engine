@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Folder-shaped import/export packages
-// ──────────────────────────────────────────────
-
 export type MarinaraFolderKind =
   "marinara.agent-folder" | "marinara.function-folder" | "marinara.theme-folder" | "marinara.preset-folder";
 

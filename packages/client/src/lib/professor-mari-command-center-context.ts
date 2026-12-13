@@ -33,12 +33,12 @@ export function inferProfessorMariCommandCenterCapability(query: string): Profes
 function resourceIdFromResult(result: Pick<OmnibarResult, "id" | "category">) {
   const kind = RESOURCE_KIND_BY_CATEGORY[result.category];
   if (!kind) return null;
-  // L4: a lorebook-entry row's id is `lorebook-entry:<lorebookId>:<entryId>` - splitting on
+  // A lorebook-entry row's id is `lorebook-entry:<lorebookId>:<entryId>` - splitting on
   // the first colon alone would hand Mari the two ids glued together, and the existing
   // lorebook-attachment UI resolves `resource.id` as a lorebookId (it shows "no longer
   // available" otherwise). The entry's own name already travels as `resource.label`.
   if (result.id.startsWith("lorebook-entry:")) return result.id.split(":")[1] ?? null;
-  // A chat tool row (`chat-tool:<tool>:<chatId>`, e.g. the R2 "Fix: Check the last reply" row) is about
+  // A chat tool row (`chat-tool:<tool>:<chatId>`, e.g. the "Fix: Check the last reply" row) is about
   // its chat; sending `<tool>:<chatId>` made the server answer "the selected chat is no longer available".
   if (result.id.startsWith("context:") || result.id.startsWith("chat-tool:")) {
     const parts = result.id.split(":");
@@ -65,8 +65,8 @@ export function buildProfessorMariCommandCenterContext(
     fieldDraft?: { fieldId: string; value: string; selection?: string };
     error?: { message: string; code?: string };
     asideAnswer?: { query: string; answer: string; tier: "local" | "remote"; sources?: ProfessorMariQuickSource[] };
-    /** R22/K1: a failed-reply "fix this" row hands off through the chat-error door, not command-center. */
-    /** L8: opened over the game setup wizard, the handoff comes from game-setup (the step rides in `field`). */
+    /** A failed-reply "fix this" row hands off through the chat-error door, not command-center. */
+    /** Opened over the game setup wizard, the handoff comes from game-setup (the step rides in `field`). */
     source?: "command-center" | "chat-error" | "game-setup";
   } = {},
 ): ProfessorMariAskContext {

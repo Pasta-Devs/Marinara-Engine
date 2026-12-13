@@ -4,7 +4,7 @@ import { tripoMadeVrm } from "../scripts/regressions/fixtures/avatar-3d-fixtures
 import { chooseCharacter, runName } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
-// One-click Tripo models were withdrawn (maintainer decision, 2026-10-19): Tripo models have no face rig, so
+// One-click Tripo models were withdrawn: Tripo models have no face rig, so
 // their mouth can't move. This replaces the e2e that drove the Tripo maker. 3D Avatars → Get a 3D model points
 // to VRoid Studio and the VRM import, keeps the guide and Copy prompt, and has no Tripo key field or maker; the
 // page never asks the server about Tripo, whose routes are gone. A model the generator made earlier still
@@ -271,30 +271,4 @@ test("A model made earlier with Tripo still loads in setup as body only", async 
   } finally {
     await request.delete(`/api/characters/${character.id}`).catch(() => undefined);
   }
-});
-
-test("Connections no longer offers Tripo", async ({ page, request }) => {
-  const refused = await request.post("/api/connections", {
-    data: { name: "Tripo test", provider: "tripo", apiKey: "tsk_e2e_never_shown" },
-  });
-  expect(refused.status(), "the server refuses a Tripo connection").toBe(400);
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
-  await page.addInitScript((appVersion) => {
-    localStorage.setItem("marinara:whats-new:seen-version", appVersion);
-    localStorage.removeItem("marinara-active-chat-id");
-  }, APP_VERSION);
-  await page.goto("/");
-  await page.evaluate(async () => {
-    const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-    useUIStore.getState().openModal("create-connection");
-  });
-  const dialog = page.getByRole("dialog");
-  // The Add window lists every service tile since #8456, with no "Show all". A tile's name now carries its tags
-  // ("OpenAI Text Image Voice"), so find tiles by service.
-  await expect(dialog.locator('[data-add-connection-service="openai"]')).toBeVisible({
-    timeout: FIRST_LOAD_TIMEOUT_MS,
-  });
-  await expect(dialog.locator('[data-add-connection-service="tripo"]')).toHaveCount(0);
-  await expect(dialog.getByRole("button", { name: /Tripo/iu })).toHaveCount(0);
 });

@@ -1,5 +1,5 @@
 /**
- * What a fight's end leaves the story (laptop playtest 2026-10-25: Conjure Animals' horses joined the
+ * What a fight's end leaves the story (Conjure Animals' horses joined the
  * story's party after the fight, still Squeezing).
  *
  *   - What was called into the fight is no party member in the recap the Game Master reads, and its
@@ -103,7 +103,7 @@ try {
   assert.equal(rook.squeezedFrom, undefined);
   assert.ok(!rook.tracked.some((entry) => entry.condition === "restrained"), "no longer squeezing");
 
-  // ── A party all at 0 hit points, one still rolling to live: not lost yet (cloud re-test 2026-10-26) ──
+  // ── A party all at 0 hit points, one still rolling to live: not lost yet ──
   {
     const again = createRulesetFight({
       definition,

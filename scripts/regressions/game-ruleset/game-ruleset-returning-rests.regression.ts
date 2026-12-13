@@ -1,5 +1,5 @@
 /**
- * A returning opponent's spent pools stay spent until it rests (Alyssa 2026-10-25: "make their spell
+ * A returning opponent's spent pools stay spent until it rests ("make their spell
  * slots recharge on long or short rests like whatever class they are supposed to be built off of").
  *
  *   - A foe that gets away carries its sheet's pools other than health, or a block caster's slots left.

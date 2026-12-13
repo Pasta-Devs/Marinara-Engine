@@ -109,7 +109,7 @@ try {
     undefined,
   );
 
-  // addSection says where the section landed: injectionOrder never places it (T10, round 2).
+  // addSection says where the section landed: injectionOrder never places it (round 2).
   await run("app_data", { action: "skill.get", id: "builtin-presets" });
   const preset = await run("app_data", { action: "preset.create", data: { name: "Placement" }, apply: true });
   assert.equal(preset.success, true, preset.output);

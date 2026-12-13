@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Interrupt truncation
 //
 // Cuts a Game turn's raw content after the Nth beat the narration
 // screen shows, as a byte-for-byte prefix of the raw text.
-// ──────────────────────────────────────────────
 
 import { repairGameSpeakerLine } from "@marinara-engine/shared";
 import { stripGmTagsKeepReadables } from "./game-tag-parser";

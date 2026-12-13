@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Data Directory — single source of truth
 //
 // Resolves the runtime data directory (DB, gallery, avatars, sprites, …)
@@ -8,7 +7,6 @@
 //  Priority:
 //    1. DATA_DIR environment variable  (explicit override)
 //    2. <server-package-root>/data     (compatibility default)
-// ──────────────────────────────────────────────
 import { getDataDir as getConfiguredDataDir } from "../config/runtime-config.js";
 
 /**

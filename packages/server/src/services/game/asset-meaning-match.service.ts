@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game Assets: matching by meaning (#10013)
 //
 // When "Match assets by meaning" is on, a request with no exact tag is ranked against its category by embedding
@@ -8,8 +7,7 @@
 // text they were made from, so a rescan only embeds new or changed assets. When that embedding model reads pictures
 // (Nemotron-3.5-Embed), a background is embedded as its picture together with that text, so it is found by what it
 // shows even when its name and notes say little.
-// ──────────────────────────────────────────────
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { lstatSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -23,6 +21,7 @@ import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { embeddingPictureFromFile, PictureRetryDelays } from "../embedding-pictures.js";
 import { localEmbed } from "../local-embedder.js";
 import {
@@ -52,7 +51,7 @@ import {
 } from "./asset-manifest.service.js";
 
 const VECTORS_PATH = join(GAME_ASSETS_DIR, ".meaning-vectors.json");
-const USER_BACKGROUNDS_DIR = join(DATA_DIR, "backgrounds");
+const USER_BACKGROUNDS_DIR = dataPath(DATA_DIR, "backgrounds");
 const USER_BACKGROUND_PREFIX = "__user_bg__/";
 const MEANING_CATEGORIES: readonly AssetTagCategory[] = ["sfx", "ambient", "music", "backgrounds"];
 const CATEGORY_WORDS: Record<AssetTagCategory, string> = {
@@ -164,7 +163,7 @@ function loadVectors(space: string): VectorStore {
 }
 
 function textKey(text: string): string {
-  return createHash("sha256").update(text).digest("hex").slice(0, 32);
+  return sha256Hex(text).slice(0, 32);
 }
 
 // One vectorizing run at a time, so a match that arrives while the library is being vectorized waits for it and

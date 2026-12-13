@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Shared Logger — Pino singleton
-// ──────────────────────────────────────────────
 // Every module in the server package should import `logger` from here
 // instead of using `console.log/warn/error` directly. This ensures
 // LOG_LEVEL actually controls what gets printed.
@@ -16,7 +14,6 @@
 // log-context.ts). An Error logged under
 // either `err` or `error` keeps its `cause` chain. See
 // docs/development/logging.md.
-// ──────────────────────────────────────────────
 import pino from "pino";
 import { readableJson } from "@marinara-engine/shared";
 import { randomBytes } from "node:crypto";

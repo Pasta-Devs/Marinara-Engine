@@ -34,7 +34,7 @@ function formatLabel(template: string, values: Record<string, string | number>) 
 const cellKey = (cell: { x: number; y: number }) => `${cell.x},${cell.y}`;
 
 /**
- * A shared room's fight as a guest plays it (2026-10-27): who stands where and how they are, and for
+ * A shared room's fight as a guest plays it: who stands where and how they are, and for
  * the guest's own party members what they may do now. Everything here is the host's projection, read
  * as text and numbers only; each choice goes back to the host's fight, which checks it again.
  */

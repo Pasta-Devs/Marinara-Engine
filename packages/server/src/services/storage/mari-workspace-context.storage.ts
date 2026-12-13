@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Storage: Mari Workspace Context (#5073)
 //
 // Read/write surface for the reference context a user attaches to a Professor
@@ -8,7 +7,6 @@
 // and the viewer's remove control. This is a user-managed set the user is the
 // reviewer of, so panel writes are DIRECT (no Keep/Restore review card) — like
 // the Skills / Memories panels, unlike Mari's own autonomous mutations.
-// ──────────────────────────────────────────────
 import { and, eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { mariWorkspaceContext } from "../../db/schema/index.js";
@@ -20,7 +18,7 @@ import { MAX_CONTEXT_ITEM_CONTENT_LENGTH, MAX_CONTEXT_LABEL_LENGTH } from "@mari
 // preserved by the context trimmer, unlike history). Cap per item as a hard
 // server-side sanity guard; the client estimates tokens and steers the user to
 // Last-N / a range before they get near this. ~200K chars ≈ 50K tokens.
-export { MAX_CONTEXT_ITEM_CONTENT_LENGTH, MAX_CONTEXT_LABEL_LENGTH };
+export { MAX_CONTEXT_ITEM_CONTENT_LENGTH };
 
 export type MariWorkspaceContextKind = "chat_history";
 

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Conversation: Autonomous Messaging Service
-// ──────────────────────────────────────────────
 // Tracks user inactivity per chat and determines when characters
 // should send autonomous messages. Also handles character-to-character
 // exchanges in group chats.
@@ -8,7 +6,7 @@
 import { FREE_ACTIVITY, type ConversationStatusOverride } from "@marinara-engine/shared";
 import { getEffectiveCurrentStatus, type WeekSchedule } from "./schedule.service.js";
 
-// ── Types ──
+// Types
 
 export interface AutonomousCheckResult {
   /** Whether an autonomous message should be triggered */
@@ -59,7 +57,7 @@ export interface ChatActivityState {
    * Role of the chat's last message ("user"/"assistant"/other), maintained so
    * repeat autonomous checks can answer "did the user speak last?" without
    * reading the transcript — an unconditional read would load the chat's
-   * whole storage unit on every 30s poll (#5592 PR-B). Seeded from the
+   * whole storage unit on every 30s poll (#5592). Seeded from the
    * transcript once, then kept live by the record* calls on the send paths.
    */
   lastMessageRole?: string | null;
@@ -72,7 +70,7 @@ export type DailyBudgetMeta = {
   counts: Record<string, number>;
 };
 
-// ── In-memory activity tracker ──
+// In-memory activity tracker
 // Keyed by chatId. This is intentionally in-memory since it's just timing state.
 const activityStates = new Map<string, ChatActivityState>();
 
@@ -409,7 +407,7 @@ export function checkAutonomousMessaging(
   // Nothing to act on — the user has neither messaged nor reacted
   if (state.lastUserMessageAt === 0 && !hasLoneReaction) return noTrigger;
 
-  // ── Check each character for inactivity threshold ──
+  // Check each character for inactivity threshold
   const eligibleCharacters: Array<{ id: string; priority: number; reactionDriven: boolean }> = [];
   // Shared cadence: characters whose own first wait has passed may take a turn once one is due.
   const readyForSharedTurn: typeof eligibleCharacters = [];

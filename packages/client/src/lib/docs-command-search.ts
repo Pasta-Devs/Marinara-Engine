@@ -119,7 +119,7 @@ const DOCS_QUESTION_STOPWORDS = new Set([
  * ("how do lorebooks work?") searches docs on its real content words
  * ("lorebooks work") instead of the literal phrase, which full-text search
  * rarely matches verbatim — a fresh install with no model otherwise gets no
- * docs rows at all for a question (O4 task 9). Falls back to the original
+ * docs rows at all for a question. Falls back to the original
  * query when stripping would leave nothing to search.
  */
 export function extractDocsSearchQuery(query: string): string {

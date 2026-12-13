@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar director: reading the visible reply text
-// ──────────────────────────────────────────────
 // Pure helpers over the text the chat shows while a reply streams:
 //   - which participant each paragraph belongs to (the speaking character when the Engine knows it, otherwise the
 //     first participant a paragraph names, carried on to the next paragraphs);

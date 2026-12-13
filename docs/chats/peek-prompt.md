@@ -15,12 +15,13 @@ From a message:
 
 It appears only on the last AI message. Older messages do not show it. In the classic layout, tap the newest AI message to show its action bar, then click **Peek prompt** (a magnifying glass).
 
-From the input box, which also works before any AI reply:
+From the plus menu or the input box, which also work before any AI reply:
 
-1. Type this exact text in the message box: `{{prompt}}`
-2. Click **Send**, or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on a Mac). In Roleplay <kbd>Enter</kbd> alone starts a new line unless **Send on Enter** is on.
+- Click the plus button, then **Peek prompt**. See [The plus menu](sending-and-streaming.md#the-plus-menu).
+- Type `/prompt` in the message box and send it.
+- Or type this exact text and send it: `{{prompt}}`
 
-Marinara clears the box and opens the window instead of sending a message. `{{prompt_preview}}` and `{{preview_prompt}}` do the same.
+Marinara clears the box and opens the window instead of sending a message. `{{prompt_preview}}` and `{{preview_prompt}}` do the same as `{{prompt}}`.
 
 ## What the window shows
 

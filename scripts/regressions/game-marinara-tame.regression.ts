@@ -1,5 +1,5 @@
 /**
- * Classic Marinara taming (Tracker line, Alyssa 2026-11-01): Tame takes a wild beast or vermin below
+ * Classic Marinara taming (Tracker line): Tame takes a wild beast or vermin below
  * 30% HP (never a boss or treasure foe; an elite at worse odds) out of the fight; it pays XP, drops nothing and becomes
  * its keeper's companion, kept on the card. A companion raises its keeper's best-matching stat by 10%
  * while a Tracker-tree class is active; Bond makes that 20% and gives the rest of the party half. Sic
@@ -141,7 +141,7 @@ const beasts = (tier: "standard" | "elite" = "standard") =>
   assert.equal(kept.activeCompanion, kept.companions?.[0]?.id, "the first one tamed is active");
   assert.ok(kept.xp > 0, "and it paid XP");
   assert.equal(end.growth[0]?.tamed, dog!.tameable!.name, "the fight's end says so");
-  // Once Tame lands the beast is kept, even if the fight is then lost (Sonnet panel r6).
+  // Once Tame lands the beast is kept, even if the fight is then lost.
   const lost = marinaraFightEnd({
     state: s.marinara!,
     outcome: "defeat",
@@ -204,8 +204,7 @@ const beasts = (tier: "standard" | "elite" = "standard") =>
   assert.ok(foe.hp < hp, "the companion hits");
   assert.equal(master.bonusTurns, 1, "a bonus action");
   assert.equal(master.cooldowns.sic, 2, "then waits a turn");
-  // The beast bites with its own natural attack, never the keeper's loaded fire arrows or channel
-  // (playtest 2026-11-05).
+  // The beast bites with its own natural attack, never the keeper's loaded fire arrows or channel.
   const keeper = hunter("k", ["sic"]);
   keeper.companion = { name: "Grave-Mound Wolf", stat: "speed", attackType: "slash" };
   keeper.ammoOwned = ["fire"];
@@ -248,7 +247,7 @@ const beasts = (tier: "standard" | "elite" = "standard") =>
   assert.match(line, /^k's Grave-Mound Wolf strikes Foe \(Sic\) for \d+ pierce/, line);
 }
 
-// The stable (Alyssa 23:31): up to 8, one active, new ones join; a full stable waits on a release.
+// The stable: up to 8, one active, new ones join; a full stable waits on a release.
 {
   let p: MarinaraCardProgression = createMarinaraProgression({
     seed: "s",
@@ -275,7 +274,7 @@ const beasts = (tier: "standard" | "elite" = "standard") =>
   assert.throws(() => marinaraSetActiveCompanion(swapped, "b1"), /No such companion/);
 }
 
-// The bonus scales with the level and rank it was tamed at (Alyssa 23:36).
+// The bonus scales with the level and rank it was tamed at.
 {
   const pct = (level: number, tier: "minion" | "standard" | "elite") =>
     Math.round(marinaraCompanionBonus({ level, tier }) * 1000) / 10;

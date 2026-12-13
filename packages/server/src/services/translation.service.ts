@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Translation — multi-provider message translation
-// ──────────────────────────────────────────────
 import type { DB } from "../db/connection.js";
 import { z } from "zod";
 import { isDebugAgentsEnabled } from "../config/runtime-config.js";
@@ -132,7 +129,7 @@ export async function translateGeneratedMessage(
   );
 }
 
-// ── AI Translation (via configured LLM connection) ──
+// AI Translation (via configured LLM connection)
 async function translateWithAI(
   input: z.infer<typeof translateSchema>,
   connections: ReturnType<typeof createConnectionsStorage>,
@@ -211,7 +208,7 @@ async function translateWithAI(
   return { translatedText: (result.content ?? "").trim() };
 }
 
-// ── DeepLX Translation (self-hosted endpoint) ──
+// DeepLX Translation (self-hosted endpoint)
 async function translateWithDeepLX(input: z.infer<typeof translateSchema>) {
   if (!input.deeplxUrl) {
     throw Object.assign(new Error("DeepLX URL is required"), { statusCode: 400 });
@@ -282,7 +279,7 @@ export async function resolveDeeplApiKey(
   return readChatMetadataSecret(parseExtra(chat.metadata), "translationDeeplApiKey") || undefined;
 }
 
-// ── DeepL API Translation (official) ──
+// DeepL API Translation (official)
 async function translateWithDeepL(input: z.infer<typeof translateSchema>) {
   if (!input.deeplApiKey) {
     throw Object.assign(new Error("DeepL API key is required"), { statusCode: 400 });
@@ -316,7 +313,7 @@ async function translateWithDeepL(input: z.infer<typeof translateSchema>) {
   return { translatedText: data.translations?.[0]?.text ?? "" };
 }
 
-// ── Google Translate (free API) ──
+// Google Translate (free API)
 async function translateWithGoogle(input: z.infer<typeof translateSchema>) {
   if (input.text.length > GOOGLE_MAX_LENGTH) {
     throw Object.assign(

@@ -245,7 +245,7 @@ try {
   rmSync(fixtureRoot, { recursive: true, force: true });
 }
 
-// UX-07: a title that holds more of the query's words ranks above one that holds fewer, whatever the body
+// A title that holds more of the query's words ranks above one that holds fewer, whatever the body
 // match counts say.
 {
   const doc = (title: string, path: string, matches: number) =>

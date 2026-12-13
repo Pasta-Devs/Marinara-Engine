@@ -4,6 +4,7 @@ import {
   type LibraryFolderScope,
   type MigrateLibraryFolderInput,
 } from "@marinara-engine/shared";
+export type { LibraryFolderScope } from "@marinara-engine/shared";
 import { regexKeys } from "./use-regex-scripts";
 import { toolKeys } from "./use-custom-tools";
 import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
@@ -11,7 +12,6 @@ import { api } from "../lib/api-client";
 import { libraryFolderKeys } from "../lib/library-folder-keys";
 import { commitFolderParent, withPendingParents, type PendingFolderMove } from "../lib/folder-tree";
 
-export type { LibraryFolderScope } from "@marinara-engine/shared";
 export { libraryFolderKeys } from "../lib/library-folder-keys";
 
 export type LibraryFolder = {

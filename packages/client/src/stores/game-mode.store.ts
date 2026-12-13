@@ -1,7 +1,4 @@
 import { applyGameWidgetUpdate } from "@marinara-engine/shared";
-// ──────────────────────────────────────────────
-// Store: Game Mode
-// ──────────────────────────────────────────────
 import { create } from "zustand";
 import { isSameNpcAvatarResource, normalizeNpcAvatarName, withFreshNpcAvatarRevision } from "../lib/game-npc-avatar";
 import { api } from "../lib/api-client";
@@ -149,7 +146,8 @@ function slugifyMapId(value: string): string {
     .replace(/(^-|-$)/g, "");
 }
 
-function getMapId(map: GameMap | null | undefined, fallbackIndex = 0): string | null {
+/** A map's id: its own, else a slug of its name, else `map-<position>`. Game Mode screens use it too. */
+export function getMapId(map: GameMap | null | undefined, fallbackIndex = 0): string | null {
   if (!map) return null;
   const explicit = map.id?.trim();
   if (explicit) return explicit;

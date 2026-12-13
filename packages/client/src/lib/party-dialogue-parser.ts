@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Party Dialogue Parser
 //
 // Parses structured party response lines into
@@ -12,7 +11,6 @@
 //   [Name] [whisper:Target] [expression]: "Whispered text."
 //   [Name] [react] [expression]: *expression/gesture*
 //   Expression tag is optional — lines without it still parse.
-// ──────────────────────────────────────────────
 
 import { repairGameSpeakerLine, type PartyDialogueLine, type PartyDialogueType } from "@marinara-engine/shared";
 import { stripSurroundingDialogueQuotes } from "./dialogue-quotes";

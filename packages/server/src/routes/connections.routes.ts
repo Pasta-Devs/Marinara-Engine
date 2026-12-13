@@ -23,16 +23,13 @@ import {
   readClaudeCodeModelCatalog,
   resolveClaudeCodeInstall,
 } from "../services/llm/providers/claude-subscription/installed-cli.js";
-// ──────────────────────────────────────────────
 // Routes: Connections
-// ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { randomUUID } from "node:crypto";
 import { CONNECTION_TEST_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { validationDetails } from "../middleware/error-handler.js";
-import { existsSync } from "fs";
-import { mkdir, readFile, writeFile } from "fs/promises";
-import { extname, join } from "path";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { extname } from "node:path";
 import {
   APP_VERSION,
   ATLAS_CLOUD_IMAGE_MODELS,
@@ -145,6 +142,7 @@ import {
   safeFetch,
 } from "../utils/security.js";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { decryptApiKey } from "../utils/crypto.js";
 import {
   fetchNanoGptSubscriptionUsage,
@@ -171,7 +169,7 @@ import {
   normalizeVideoService,
 } from "../services/video/video-generation.js";
 import { notFound } from "../utils/not-found.js";
-import { isRecord } from "../utils/large-json.js";
+import { isRecord, parseJsonRecord } from "../utils/large-json.js";
 import {
   noteReachable,
   noteUnreachable,
@@ -182,7 +180,7 @@ import {
 } from "../services/connections/reachability.js";
 
 const CONNECTION_TEST_ERROR_PREVIEW_CHARS = 2000;
-const CONNECTION_IMAGES_DIR = join(DATA_DIR, "connections", "images");
+const CONNECTION_IMAGES_DIR = dataPath(DATA_DIR, "connectionImages");
 
 /** Store an uploaded picture (`{ image: dataUrl }`) of a Model or Connection; returns its served path. */
 
@@ -199,7 +197,7 @@ export async function saveConnectionImage(
 
   const ext = extensionFromImageMime(imageInfo.mimeType);
   await mkdir(CONNECTION_IMAGES_DIR, { recursive: true });
-  const filename = `connection-${randomUUID()}.${ext}`;
+  const filename = `connection-${crypto.randomUUID()}.${ext}`;
   const filepath = resolveInside(CONNECTION_IMAGES_DIR, filename);
   await writeFile(filepath, buffer);
   return { imagePath: `/api/connections/images/file/${filename}` };
@@ -583,7 +581,7 @@ function normalizeConnectionTestBaseUrl(baseUrl: string, provider: string): stri
 }
 
 function getStoredVideoDefaults(raw: unknown) {
-  const root = parseDefaultParametersRoot(raw);
+  const root = parseJsonRecord(raw);
   return normalizeVideoGenerationProfile(root[VIDEO_DEFAULTS_STORAGE_KEY]).profile;
 }
 
@@ -599,28 +597,13 @@ export function localBackendDiscoveryHeaders(conn: {
   // Callers already limited this to ComfyUI/SwarmUI/AUTOMATIC1111 connections.
   // A row switched between image and video can keep the other kind's profile,
   // so the provider picks which one applies.
-  const root = parseDefaultParametersRoot(conn.defaultParameters);
+  const root = parseJsonRecord(conn.defaultParameters);
   const rawProfile =
     conn.provider === "video_generation" ? root[VIDEO_DEFAULTS_STORAGE_KEY] : root[IMAGE_DEFAULTS_STORAGE_KEY];
   const customHeaders = normalizeCustomRequestHeaders(
     isRecord(rawProfile) ? decryptCustomHeaders(rawProfile.customHeaders as Record<string, string>) : undefined,
   );
   return resolveLocalBackendHeaders(conn.apiKey || "", customHeaders);
-}
-
-function parseDefaultParametersRoot(raw: unknown): Record<string, unknown> {
-  if (!raw) return {};
-  let parsed: unknown = raw;
-  if (typeof parsed === "string") {
-    try {
-      parsed = JSON.parse(parsed) as unknown;
-    } catch {
-      return {};
-    }
-  }
-  return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-    ? { ...(parsed as Record<string, unknown>) }
-    : {};
 }
 
 function parseImageUpload(image: string): { buffer: Buffer; hintedExt: string } {
@@ -1254,7 +1237,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
     },
   );
 
-  // ── Atlas Cloud: the selected video model's own inputs, for the connection editor ──
+  // Atlas Cloud: the selected video model's own inputs, for the connection editor
   app.get<{ Querystring: { model?: string } }>("/atlas-cloud/video-model-schema", async (req, reply) => {
     const model = String(req.query.model ?? "").trim();
     if (!model || model.length > 200 || !buildAtlasCloudModelSchemaUrl(model)) {
@@ -1272,7 +1255,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
     return response;
   });
 
-  // ── Fetch available models from the provider API ──
+  // Fetch available models from the provider API
   /**
    * Subscription usage for the usage widget.
    *
@@ -1446,7 +1429,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
         headers["anthropic-version"] = "2023-06-01";
       }
 
-      // ── Special handling for local image gen services ──
+      // Special handling for local image gen services
       const imageSource =
         conn.provider === "image_generation" ? resolveImageGenerationSource(conn as any, baseUrl) : "";
       const mediaSource = imageSource || videoSource;
@@ -2286,7 +2269,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
     return result;
   });
 
-  // ── Test image generation — uses a broadly supported 1K square canvas ──
+  // Test image generation — uses a broadly supported 1K square canvas
   app.post<{ Params: { id: string } }>("/:id/test-image", async (req, reply) => {
     const conn = await storage.getWithKey(req.params.id);
     if (!conn) return unusableConnection(req.params.id, reply);
@@ -2386,7 +2369,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
     }
   });
 
-  // ── Test video generation — generates a short fixed MP4 ──
+  // Test video generation — generates a short fixed MP4
   app.post<{ Params: { id: string } }>("/:id/test-video", async (req, reply) => {
     const conn = await storage.getWithKey(req.params.id);
     if (!conn) return unusableConnection(req.params.id, reply);
@@ -2533,14 +2516,14 @@ export async function connectionsRoutes(app: FastifyInstance) {
     }
   });
 
-  // ── Diagnose Claude (Subscription) — verifies which model the SDK actually
-  //    billed against. The Claude Agent SDK can silently route a request to a
-  //    smaller model (fast mode, post-rate-limit `cooldown` state, account-tier
-  //    gating) without surfacing the swap to the caller. We send a tiny prompt
-  //    through the SDK with the connection's own fast-mode setting (not
-  //    forced off), then return the model(s) the SDK reports in `modelUsage`
-  //    plus its `fast_mode_state` so the UI can show "you asked for X, the
-  //    SDK billed Y." ──
+  // Diagnose Claude (Subscription) — verifies which model the SDK actually
+  // billed against. The Claude Agent SDK can silently route a request to a
+  // smaller model (fast mode, post-rate-limit `cooldown` state, account-tier
+  // gating) without surfacing the swap to the caller. We send a tiny prompt
+  // through the SDK with the connection's own fast-mode setting (not
+  // forced off), then return the model(s) the SDK reports in `modelUsage`
+  // plus its `fast_mode_state` so the UI can show "you asked for X, the
+  // SDK billed Y."
   app.post<{ Params: { id: string } }>("/:id/diagnose-claude-subscription", async (req, reply) => {
     const conn = await storage.getWithKey(req.params.id);
     if (!conn) return unusableConnection(req.params.id, reply);
@@ -2639,7 +2622,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
     };
   });
 
-  // ── Test message — sends "hi" to the model and returns the response ──
+  // Test message — sends "hi" to the model and returns the response
   app.post<{ Params: { id: string } }>("/:id/test-message", async (req, reply) => {
     const conn = await storage.getWithKey(req.params.id);
     if (!conn) return unusableConnection(req.params.id, reply);
@@ -2800,7 +2783,6 @@ async function listOpenAiCompatibleVideoModels(baseUrl: string, apiKey: string) 
 
 // ──────────────────────────────────────────────
 // Normalize models response from different providers
-// ──────────────────────────────────────────────
 interface RemoteModel extends CatalogModelMetadata {
   id: string;
   name: string;

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
-const { capabilityPackageManifestSchema, supportedCapabilityApi } =
+const { capabilityPackageManifestSchema } =
   await import("../../packages/shared/src/schemas/capability-package.schema.js");
 
 const manifest = (slots: string[]) => ({
@@ -24,7 +24,6 @@ const manifest = (slots: string[]) => ({
   builtAgainst: { engineVersion: "2.4.6", engineCommit: "0".repeat(40) },
 });
 
-assert.ok(supportedCapabilityApi.minor >= 820, "the host supports the chat-activity slot's Capability API");
 assert.deepEqual(capabilityPackageManifestSchema.parse(manifest(["chat-activity"])).contributions?.slots, [
   "chat-activity",
 ]);

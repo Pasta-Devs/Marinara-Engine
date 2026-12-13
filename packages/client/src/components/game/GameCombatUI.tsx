@@ -2,7 +2,6 @@ import { artPortraitFor } from "@marinara-engine/shared";
 import { ArtIcon } from "./ArtIcon";
 import { CombatAiControls } from "./CombatAiControls";
 import { RulesetSpendToggle } from "./RulesetSpendToggle";
-// ──────────────────────────────────────────────
 // Game: Turn-Based Combat UI
 //
 // Classic JRPG/FF-style battle screen with:
@@ -13,7 +12,6 @@ import { RulesetSpendToggle } from "./RulesetSpendToggle";
 // - Floating damage numbers
 // - Status effect icons
 // - Victory / defeat overlays
-// ──────────────────────────────────────────────
 import {
   useCallback,
   useEffect,
@@ -87,6 +85,7 @@ import { useCombatNarration } from "../../lib/combat-narration";
 import { COMBAT_NARRATION_MAX_BEATS, type CombatNarrationBeat } from "@marinara-engine/shared";
 import type { TFunction } from "i18next";
 import { Spinner } from "../ui/Spinner";
+import { NARROW_PHONE_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 // `combatant.sprite` is populated either from a real avatar URL (player party,
 // from the character sheet's `avatarUrl`) or from the encounter LLM, which is
@@ -401,26 +400,9 @@ function sanitizeCombatantForRound(combatant: Combatant): Omit<Combatant, "sprit
   };
 }
 
-// Mobile layout breakpoint. Uses Tailwind's `sm` boundary so the existing
-// desktop classes (`sm:`, `md:`, `lg:`, `xl:`) continue to apply unchanged on
-// the desktop branch and the mobile branch only renders below 640px.
-function useIsCombatMobile(): boolean {
-  const [isMobile, setIsMobile] = useState<boolean>(() =>
-    typeof window !== "undefined" ? window.matchMedia("(max-width: 639px)").matches : false,
-  );
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mq = window.matchMedia("(max-width: 639px)");
-    const handler = (event: MediaQueryListEvent) => setIsMobile(event.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
-  return isMobile;
-}
-
 type MobileDrawerKind = null | "mechanics" | "cues" | "log" | "party";
 
-// ── Types ──
+// Types
 
 type CombatPhase =
   | "intro"
@@ -505,7 +487,7 @@ function CombatantSpriteVisual({
 }
 
 interface GameCombatUIProps {
-  /** The game's elements (worldgen W6c), whose own colours mark an aura. */
+  /** The game's elements, whose own colours mark an aura. */
   elements?: WorldElementSet;
   directed?: {
     /** The fight's own identity: a restored or branched fight under the same screen is told afresh. */
@@ -538,7 +520,7 @@ interface GameCombatUIProps {
       onYield?: () => void;
       /** Whether the player picks their own symbol spends (1.382). */
       onSpends?: (choose: boolean) => void;
-      /** A carried item taken in hand, and the stack a weapon shoots first (2026-10-26). */
+      /** A carried item taken in hand, and the stack a weapon shoots first. */
       onDraw?: (unitId: string, item: number) => void;
       onAmmo?: (unitId: string, weapon: number, stack: number) => void;
     };
@@ -582,7 +564,7 @@ interface GameCombatUIProps {
   isStreaming?: boolean;
 }
 
-// ── Constants ──
+// Constants
 
 const ACTION_MENU = [
   { id: "attack", label: "Attack", icon: Sword, color: "text-red-400" },
@@ -779,7 +761,7 @@ function combatItemTargetsEnemies(effect?: CombatItemEffect): boolean {
   return effect?.target === "enemy" || effect?.target === "any";
 }
 
-// ── Component ──
+// Component
 
 export function GameCombatUI({
   elements,
@@ -857,10 +839,11 @@ export function GameCombatUI({
   const combatVoicePendingRef = useRef<Map<string, AbortController>>(new Map());
   const combatVoiceSequenceRef = useRef(0);
   const lastAutoPlayedCombatVoiceGroupRef = useRef<string | null>(null);
-  // Mobile is treated as a separate render path below — `useIsCombatMobile()` toggles
+  // Mobile is treated as a separate render path below — `isMobile` toggles
   // between the existing desktop tree and a sticky-bottom-action-sheet layout. Drawers
   // (Mechanics / Cues / Log / Party) replace inline panels that don't fit on small screens.
-  const isMobile = useIsCombatMobile();
+  // Tailwind's `sm` boundary, so the desktop classes (`sm:`, `md:`, `lg:`, `xl:`) still apply on the desktop branch.
+  const isMobile = useMatchMedia(NARROW_PHONE_QUERY);
   // Classic Marinara fights stand east-west on wide screens; phones keep the stacked stage.
   const eastWest = !isMobile && [...enemies, ...party].some((combatant) => combatant.marinara);
   const crowdedStage = enemies.length > 4 || party.length > 4;
@@ -1488,7 +1471,7 @@ export function GameCombatUI({
     );
   }, [directedRound, directedActorId, directedOutcome, directedCanAct, initialParty, initialEnemies]);
 
-  // ── Intro phase ──
+  // Intro phase
   useEffect(() => {
     if (phase !== "intro" || directed) return;
     introTimer.current = setTimeout(() => {
@@ -1497,7 +1480,7 @@ export function GameCombatUI({
     return () => clearTimeout(introTimer.current);
   }, [phase, directed]);
 
-  // ── All combatants merged for server requests ──
+  // All combatants merged for server requests
   const allCombatants = useMemo(
     () => [
       ...party.map((c) => ({ ...c, side: "player" as const })),
@@ -1506,7 +1489,7 @@ export function GameCombatUI({
     [party, enemies],
   );
 
-  // ── Build a post-combat summary for the GM ──
+  // Build a post-combat summary for the GM
   const buildSummary = useCallback(
     (outcome: "victory" | "defeat" | "flee"): CombatSummary => {
       return {
@@ -1535,7 +1518,7 @@ export function GameCombatUI({
     [party, enemies, round],
   );
 
-  // ── Active player ──
+  // Active player
   const activePlayer = party[activePlayerIndex] ?? null;
   const selectedSkill = activePlayer?.skills?.find((skill) => skill.id === selectedSkillId) ?? null;
   const selectedItemEffect = selectedItemName ? getCombatItemEffect(selectedItemName, combatItemEffects) : undefined;
@@ -1618,7 +1601,7 @@ export function GameCombatUI({
     };
   }, [combatSpriteSuggestion, onSpriteSuggestionChange]);
 
-  // ── Play SFX helper ──
+  // Play SFX helper
   const playSfx = useCallback(
     (tag: string) => {
       audioManager.playSfx(tag, assets);
@@ -1631,7 +1614,7 @@ export function GameCombatUI({
     playSfx(COMBAT_SFX.start);
   }, [phase, playSfx, directed]);
 
-  // ── Spawn damage popup ──
+  // Spawn damage popup
   const spawnDamage = useCallback(
     (
       targetId: string,
@@ -1651,13 +1634,13 @@ export function GameCombatUI({
     [],
   );
 
-  // ── Update a combatant's HP during animation ──
+  // Update a combatant's HP during animation
   const updateCombatantHp = useCallback((id: string, newHp: number) => {
     setParty((prev) => prev.map((c) => (c.id === id ? { ...c, hp: Math.max(0, newHp) } : c)));
     setEnemies((prev) => prev.map((c) => (c.id === id ? { ...c, hp: Math.max(0, newHp) } : c)));
   }, []);
 
-  // ── Apply round end — check victory/defeat ──
+  // Apply round end — check victory/defeat
   const applyRoundEnd = useCallback(
     (updatedCombatants: Combatant[]) => {
       const updatedParty = party.map((p) => {
@@ -1735,7 +1718,7 @@ export function GameCombatUI({
     [party, enemies, onCombatantsChange, playSfx],
   );
 
-  // ── Animate round results one action at a time ──
+  // Animate round results one action at a time
   const animateRoundResults = useCallback(
     (result: CombatRoundResult, updatedCombatants: Combatant[]) => {
       setPhase("animating");
@@ -1805,7 +1788,7 @@ export function GameCombatUI({
     [allCombatants, appendCombatLog, playSfx, spawnDamage, applyRoundEnd, updateCombatantHp, localizeUi],
   );
 
-  // ── Resolve a combat round on the server ──
+  // Resolve a combat round on the server
   const resolveRound = useCallback(
     (playerAction: CombatPlayerAction) => {
       if (directed) {
@@ -1929,7 +1912,7 @@ export function GameCombatUI({
       : ACTION_MENU.filter((a) => a.id === "attack" || a.id === "skill" || a.id === "defend")
   ).filter((a) => !directed || a.id !== "custom");
 
-  // ── Handle action selection ──
+  // Handle action selection
   const handleActionSelect = useCallback(
     (actionId: string) => {
       if (directed && actionId === "custom") return;
@@ -2027,7 +2010,7 @@ export function GameCombatUI({
     [activePlayer, combatItemEffects, party, playSfx, resolveRound],
   );
 
-  // ── Handle target selection ──
+  // Handle target selection
   const handleTargetSelect = useCallback(
     (targetId: string) => {
       playSfx(
@@ -2083,7 +2066,7 @@ export function GameCombatUI({
     </>
   );
 
-  // ── Keyboard navigation for action menu ──
+  // Keyboard navigation for action menu
   useEffect(() => {
     // The ruleset's own menu is a list of ordinary buttons, reached with Tab, so the Classic
     // menu's arrow keys must not also be sending Classic actions the fight would refuse.
@@ -2115,7 +2098,7 @@ export function GameCombatUI({
     return () => window.removeEventListener("keydown", handleKey);
   }, [phase, actionMenuIndex, handleActionSelect, playSfx, actionMenu, rulesetFight]);
 
-  // ── Mobile layout state ──
+  // Mobile layout state
   // Keyboard parity for tablets / external keyboards: Escape dismisses the drawer
   // (matches the existing close button + backdrop tap behavior).
   useEffect(() => {
@@ -2127,7 +2110,7 @@ export function GameCombatUI({
     return () => window.removeEventListener("keydown", onKey);
   }, [openDrawer]);
 
-  // ── Render ──
+  // Render
 
   if (isMobile) {
     return (
@@ -2564,7 +2547,7 @@ export function GameCombatUI({
                             disabled={insufficientMp}
                             onClick={() => {
                               // A Classic skill on the user, the whole party or every foe has no one to
-                              // pick (Alyssa 2026-11-02: Fortress asked for a target): it goes at once.
+                              // pick (Fortress asked for a target): it goes at once.
                               if (skill.aims === "self" || skill.aims === "party" || skill.aims === "all-enemies") {
                                 playSfx(COMBAT_SFX.magic);
                                 resolveRound({ type: "skill", skillId: skill.id, targetId: activePlayer.id });
@@ -2933,7 +2916,7 @@ export function GameCombatUI({
 
   return (
     <div className="absolute inset-0 z-30 flex min-h-0 flex-col overflow-hidden">
-      {/* ── Battle scene ── */}
+      {/* Battle scene */}
       <div
         className={cn(
           // The enemy row keeps its cards' height and the scene scrolls, rather than the cards spilling over the party when the menu below grows.
@@ -2975,7 +2958,7 @@ export function GameCombatUI({
         {eastWest ? (
           // Classic Marinara: an east-west stage, foes on the left and the party on the right, each
           // side's front row the column nearer the other side; a row of more than three takes two
-          // columns (Alyssa 2026-11-01).
+          // columns.
           <div
             ref={eastWestStageRef}
             className="relative flex h-full min-h-0 w-full flex-nowrap items-stretch justify-evenly gap-12 overflow-visible px-3 pb-[clamp(0.25rem,1.5svh,0.75rem)] pt-10 sm:px-6"
@@ -3032,7 +3015,7 @@ export function GameCombatUI({
           </div>
         ) : (
           <>
-            {/* ── Enemy area (top section) ── */}
+            {/* Enemy area (top section) */}
             <div className="relative flex flex-nowrap items-start justify-center gap-[clamp(0.25rem,1vw,1rem)] overflow-visible px-3 pt-[clamp(3.25rem,13svh,5.5rem)] sm:px-6">
               {enemies.map((enemy) => (
                 <div key={enemy.id} className="relative flex flex-col items-center">
@@ -3057,7 +3040,7 @@ export function GameCombatUI({
               ))}
             </div>
 
-            {/* ── Party area (bottom section) ── */}
+            {/* Party area (bottom section) */}
             <div className="relative flex shrink-0 flex-nowrap items-end justify-center gap-[clamp(0.25rem,1vw,1rem)] overflow-visible px-3 pb-[clamp(0.25rem,2svh,1rem)] sm:px-6">
               {party.map((member, i) => (
                 <div key={member.id} className="relative flex flex-col items-center">
@@ -3166,7 +3149,7 @@ export function GameCombatUI({
         </div>
       )}
 
-      {/* ── Bottom panel: Action menu / Narration ── */}
+      {/* Bottom panel: Action menu / Narration */}
       <div
         data-game-section="combat-actions"
         className={cn(
@@ -3630,7 +3613,7 @@ export function GameCombatUI({
   );
 }
 
-// ── Sub-components ──
+// Sub-components
 
 function CombatDialoguePanel({
   lines,
@@ -3976,7 +3959,7 @@ function CombatantCard({
           </div>
         )}
 
-        {/* A foe who yielded waits on the party's spare-or-finish choice (Alyssa 2026-11-01). */}
+        {/* A foe who yielded waits on the party's spare-or-finish choice. */}
         {combatant.marinara?.yielded && !isKo && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 rounded-b-[10px] bg-amber-500/85 py-0.5 text-center text-[0.55rem] font-semibold uppercase tracking-wide text-black">
             {localizeUi("game.combat.marinara.yielded")}

@@ -328,7 +328,7 @@ test("Arrange mode drags full-body sprites and avatars with the same gesture", a
     const agentsHeader = agents.getByRole("button", { name: "Agents", exact: true });
     await expect(agentsHeader).toBeVisible();
     if ((await agentsHeader.getAttribute("aria-expanded")) !== "true") await agentsHeader.click();
-    // The Avatars drawer has its own Arrange (maintainer decision, 2026-10-19); this is the Expression Engine's.
+    // The Avatars drawer has its own Arrange; this is the Expression Engine's.
     const arrange = agents
       .locator(`#chat-settings-agent-menu-${chat.id}-expression`)
       .getByRole("button", { name: "Arrange", exact: true });

@@ -16,6 +16,7 @@ import {
   backgroundVersionGroups,
 } from "../../../packages/client/src/lib/background-version-label.js";
 import { cycleTagFilter, matchesTagFilter } from "../../../packages/client/src/lib/tag-filter.js";
+import { getBackgroundBlurStyle } from "../../../packages/client/src/lib/backgrounds.js";
 
 const backgroundOrganization = normalizeBackgroundLibraryOrganization({
   folders: [
@@ -178,3 +179,18 @@ assert.deepEqual(
   ],
 );
 assert.equal(grouped.baseOf.get("user:lake--wx-snow.png"), "user:lake.png");
+
+// The blur Roleplay, Conversation and Game backgrounds share: none at 0 or below, otherwise a blur scaled up a
+// little so its soft edges stay off screen, never past 1.08.
+assert.deepEqual(getBackgroundBlurStyle(0), {});
+assert.deepEqual(getBackgroundBlurStyle(-3), {});
+assert.deepEqual(getBackgroundBlurStyle(8), {
+  filter: "blur(8px)",
+  "--mari-backdrop-blur": "blur(8px)",
+  transform: "scale(1.02)",
+});
+assert.deepEqual(getBackgroundBlurStyle(40), {
+  filter: "blur(40px)",
+  "--mari-backdrop-blur": "blur(40px)",
+  transform: "scale(1.08)",
+});

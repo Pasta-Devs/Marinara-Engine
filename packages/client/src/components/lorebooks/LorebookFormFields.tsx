@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Lorebook Form Fields
 // Shared sub-components used by both LorebookEditor (overview tab)
 // and LorebookEntryRow (the per-entry inline drawer).
 // Extracted from LorebookEditor.tsx so styling stays consistent.
-// ──────────────────────────────────────────────
 import { useId, useState } from "react";
 import { ChevronDown, FileText } from "lucide-react";
 import { cn } from "../../lib/utils";

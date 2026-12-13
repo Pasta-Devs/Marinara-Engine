@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Conversation Presence — schedule/override status derivation
-// ──────────────────────────────────────────────
 // Pure helpers shared by the server (schedule service, generation, autonomous
 // scheduler, status route) and the client (chat list + in-chat presence dots)
 // so every surface derives a character's current conversation status the same
@@ -8,7 +6,7 @@
 
 import type { ConversationPresenceStatus, ConversationStatusOverride } from "../types/chat.js";
 
-// ── Types ──
+// Types
 
 /** A single time block in a character's daily schedule */
 export interface ScheduleBlock {
@@ -55,6 +53,24 @@ export interface WeekSchedule {
   disabledAutonomousIntents?: ConversationMessageIntent[];
   /** How chatty the character is — affects autonomous messaging frequency (0-100) */
   talkativeness: number;
+  /** Group activities settled with linked characters; kept so a later Rewrite keeps them in place. */
+  sharedPlans?: ConversationSharedPlan[];
+  /**
+   * For each linked character this week was planned around, a hash of that character's days at the time
+   * (`hashScheduleDays`). A different hash now means this schedule is out of date.
+   */
+  linkStamps?: Record<string, string>;
+}
+
+/** One activity a linked group does together, settled before each member's week is drafted. */
+export interface ConversationSharedPlan {
+  /** Day names from `CONVERSATION_SCHEDULE_DAYS`. */
+  days: string[];
+  /** Hour range, e.g. "07:00-08:00" */
+  time: string;
+  activity: string;
+  /** Character ids taking part, this schedule's own character included. */
+  memberIds: string[];
 }
 
 /** All character schedules stored in chat metadata */
@@ -74,7 +90,7 @@ export interface AdjacentScheduleBlocks {
   next: ScheduleBlock | null;
 }
 
-// ── Constants ──
+// Constants
 
 /** Schedule day order, Monday-first to match getDay() remapping below. */
 /** What a character is doing when no schedule activity covers now: the plain "free" state (owner call, Dec 1). */
@@ -124,7 +140,7 @@ export function toConversationScheduleWallClockDate(date: Date, timeZone?: strin
   }
 }
 
-// ── Status Derivation ──
+// Status Derivation
 
 function parseScheduleBlockMinutes(block: ScheduleBlock): { start: number; end: number } | null {
   if (!block || typeof block.time !== "string") return null;

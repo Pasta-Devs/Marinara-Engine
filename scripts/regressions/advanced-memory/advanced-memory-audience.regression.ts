@@ -67,7 +67,8 @@ const provider = createServer(async (request, response) => {
 });
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAdvancedMemoryService, advancedMemorySourceFingerprint } =
   await import("../../../packages/server/src/services/advanced-memory.js");
 const { advancedMemoryRecords } = await import("../../../packages/server/src/db/schema/advanced-memory.js");
@@ -173,7 +174,7 @@ try {
   assert.equal(saved.length, 4, "one scene memory, regardless of the number of characters");
   const at = (index: number) => saved.find((record) => record.messageIds.includes(source[index]!.id))!;
   assert.deepEqual(at(0).audienceCharacterIds, ["maukie"], "discussing Pantalone does not grant Pantalone access");
-  // Mari decided on 2026-10-07 (#7184) that a group scene with no listed participants goes to every
+  // Per #7184, a group scene with no listed participants goes to every
   // character, flagged so the user removes anyone who wasn't there. It was narrator-only before.
   assert.deepEqual(
     at(2).audienceCharacterIds,
@@ -248,7 +249,7 @@ try {
       4,
       "narrator recalls assigned and unassigned scenes without copies",
     );
-    // Mari decided on 2026-10-07 (#7237) that a merged group recalls what any present character
+    // Per #7237, a merged group recalls what any present character
     // remembers, marked with who does. It needed every present character before. Individual is unchanged.
     assert.deepEqual(
       (await recall(["maukie", "pantalone", "narrator"])).receipt.recalledSceneIds,
@@ -856,7 +857,7 @@ try {
   // A summary whose sections all render empty for its reader adds nothing, not even its range header. The one
   // Cara reads covers only #1–#2, from before she joined, so it shows her no range or date of those (#7454).
   assert.equal(cara.chatSummary, "CONST_PLAIN The compass promise.", "no bare header for Cara");
-  const groupEntries = JSON.parse((await chats.getById(group.id))!.metadata).summaryEntries;
+  const groupEntries = await chats.getSummaryEntries(group.id);
   const narratorNote = createChatSummaryEntry({
     content: '{{#if char == "Narrator"}}NARRATOR_ONLY_NOTE{{/if}}',
     enabled: true,
@@ -923,7 +924,7 @@ try {
   const sharedView = (await groupRecall(["maukie", "pantalone", "narrator"])).chatSummary!;
   assert.match(sharedView, /\[Known only to Pantalone: PANTALONE_ONLY_NOTE\]/u);
   assert.doesNotMatch(sharedView, /LEFT_CHAT_NOTE|CONST_NARRATOR/u);
-  // A section on lines of its own for someone else leaves no empty line, in every reading (Mari, 2026-10-14).
+  // A section on lines of its own for someone else leaves no empty line, in every reading.
   const linesNote = createChatSummaryEntry({
     content:
       'LINES_OPEN\n\n{{#if char == "Maukie"}}\n{{char}} kept LINES_MAUKIE.\n{{/if}}\n\n{{#if char == "Pantalone"}}\nLINES_PANTALONE\n{{/if}}\n\nLINES_CLOSE',

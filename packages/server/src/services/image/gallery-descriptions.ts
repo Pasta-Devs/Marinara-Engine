@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Gallery picture descriptions: read, write, and have the Image reading model write them.
 // One place for all six galleries (chat, character, persona, global, custom emojis, custom stickers).
-// ──────────────────────────────────────────────
 import { readFile } from "node:fs/promises";
-import { extname, join } from "node:path";
+import { extname } from "node:path";
 
-import { normalizeGalleryDescription, type GalleryDescriptionScope } from "@marinara-engine/shared";
+import { normalizeGalleryDescription, type GalleryDescriptionScope, bytesToBase64 } from "@marinara-engine/shared";
 
 import type { DB } from "../../db/connection.js";
 import { eq } from "../../db/file-query.js";
@@ -14,6 +12,7 @@ import { characterImages, chatImages, globalImages } from "../../db/schema/galle
 import { customEmojis } from "../../db/schema/custom-emojis.js";
 import { customStickers } from "../../db/schema/custom-stickers.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { resolveFlatMediaFile } from "../../utils/media-file-security.js";
 import { getSharp } from "../../utils/sharp.js";
 import { generateImageCaptionForDataUrl, type ImageCaptioningRuntime } from "../generation/image-captioning-runtime.js";
@@ -62,8 +61,8 @@ function ownerOf(scope: GalleryDescriptionScope, row: PictureRow): string | null
 }
 
 function picturePath(scope: GalleryDescriptionScope, filePath: string): string | null {
-  if (scope === "emoji") return resolveFlatMediaFile(join(DATA_DIR, "custom-emojis"), filePath);
-  if (scope === "sticker") return resolveFlatMediaFile(join(DATA_DIR, "custom-stickers"), filePath);
+  if (scope === "emoji") return resolveFlatMediaFile(dataPath(DATA_DIR, "customEmojis"), filePath);
+  if (scope === "sticker") return resolveFlatMediaFile(dataPath(DATA_DIR, "customStickers"), filePath);
   return resolveStoredGalleryFile(filePath)?.absolutePath ?? null;
 }
 
@@ -175,7 +174,7 @@ export async function readPictureForDescribing(absolutePath: string): Promise<st
         .resize(DESCRIBE_MAX_SIDE, DESCRIBE_MAX_SIDE, { fit: "inside", withoutEnlargement: true })
         .png()
         .toBuffer();
-      return `data:image/png;base64,${png.toString("base64")}`;
+      return `data:image/png;base64,${bytesToBase64(png)}`;
     } catch {
       return null;
     }
@@ -186,7 +185,7 @@ export async function readPictureForDescribing(absolutePath: string): Promise<st
   try {
     const buffer = await readFile(absolutePath);
     if (buffer.length > RAW_FALLBACK_MAX_BYTES) return null;
-    return `data:${mime};base64,${buffer.toString("base64")}`;
+    return `data:${mime};base64,${bytesToBase64(buffer)}`;
   } catch {
     return null;
   }

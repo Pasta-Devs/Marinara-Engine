@@ -371,7 +371,10 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
-test("Classic Conversation keeps an assistant dice card beside every content part", async ({ page, request }) => {
+test("Classic Conversation keeps an assistant dice card beside every content part @desktop-only", async ({
+  page,
+  request,
+}) => {
   const response = await request.post("/api/chats", {
     data: { name: "Split dice message proof", mode: "conversation", characterIds: [] },
   });

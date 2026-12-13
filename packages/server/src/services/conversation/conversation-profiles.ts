@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Conversation-mode profile injection — display name, "about me",
 // and behavior directive. Composed ONLY from the conversation branch of
 // the generate route, so none of these fields can reach RP/VN/Game prompts.
-// ──────────────────────────────────────────────
 import type { CharacterData, ConvoBehaviorConfig, ConvoBehaviorInsertionStrategy } from "@marinara-engine/shared";
 
 /** A present participant (character or the user's persona) with resolved Convo profile fields. */
@@ -59,24 +57,6 @@ export function readCharacterConvoFields(data: CharacterData | null | undefined)
   };
 }
 
-/** Parse a persona's convoBehavior JSON string column into a config (or null). */
-export function parsePersonaConvoBehavior(raw: unknown): ConvoBehaviorConfig | null {
-  if (!raw) return null;
-  if (typeof raw === "object") {
-    const b = raw as ConvoBehaviorConfig;
-    return typeof b.instruction === "string" ? b : null;
-  }
-  if (typeof raw === "string" && raw.trim()) {
-    try {
-      const parsed = JSON.parse(raw) as ConvoBehaviorConfig;
-      return parsed && typeof parsed.instruction === "string" ? parsed : null;
-    } catch {
-      return null;
-    }
-  }
-  return null;
-}
-
 /** Resolve a behavior directive's placement text for a given strategy. */
 function resolveBehaviorText(
   strategy: ConvoBehaviorInsertionStrategy,
@@ -116,7 +96,7 @@ export function buildConversationProfileBlocks(args: {
   const persona = participants.find((p) => p.isPersona) ?? null;
   const primary = characters.find((p) => p.id === primaryCharacterId) ?? characters[0] ?? null;
 
-  // ── About-me block (all present participants) ──
+  // About-me block (all present participants)
   let aboutMeBlock = "";
   if (autoInjectAbout) {
     const lines: string[] = [];
@@ -134,7 +114,7 @@ export function buildConversationProfileBlocks(args: {
     }
   }
 
-  // ── Behavior directives ──
+  // Behavior directives
   const beforeParts: string[] = [];
   const afterParts: string[] = [];
   const postHistoryParts: string[] = [];

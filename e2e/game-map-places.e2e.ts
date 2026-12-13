@@ -4,7 +4,7 @@ import { WORLD_GENERATOR_VERSION, WORLD_STARTER_KITS, compileGameWorld, parseWor
 import { openGame } from "./game-ruleset-fight-fixture.js";
 
 /**
- * Maps for places (map editor Phase 3, the Game Mode side), on screen: a mine the story put in town is
+ * Maps for places (the Game Mode side), on screen: a mine the story put in town is
  * gone down into from where the party stands, its map shown, and left by the way in back to the town.
  */
 

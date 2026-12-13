@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Regex Scripts
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import {
   bulkSetRegexEnabledSchema,

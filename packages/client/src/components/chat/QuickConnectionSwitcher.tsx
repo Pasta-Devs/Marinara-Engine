@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Quick Connection Switcher — the composer chip shows the model the chat
 // runs (its maker, and whether it follows Main or is this chat's own pick);
 // it opens the shared two-pane chooser. A pick applies to this chat only.
-// ──────────────────────────────────────────────
 import { openAddConnection } from "../../lib/add-connection";
 import { OPEN_CHAT_MODEL_PICKER_EVENT } from "../../lib/generation-fallback-notice";
 import { useState, useRef, useCallback, useEffect } from "react";

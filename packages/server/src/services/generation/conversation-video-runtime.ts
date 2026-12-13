@@ -8,6 +8,7 @@ import {
   type VideoReferenceImage,
   resolveSelfieImageConnectionId,
   selfieFollowsImagesDefault,
+  bytesToBase64,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
@@ -48,6 +49,7 @@ import {
 } from "./conversation-selfie-command-runtime.js";
 import { appendGoverningVideoPromptInstructions, withGoverningVideoFormat } from "./image-prompt-instructions.js";
 import { resolveIllustratorPromptRuntime, type IllustratorPromptConnection } from "./illustrator-prompt-runtime.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 export interface ConversationVideoPreview {
   prompt: string;
@@ -94,7 +96,7 @@ export function conversationSelfiesAvailable(
   chatMeta: Record<string, unknown>,
   imagesDefaultId: string | null = null,
 ): boolean {
-  const toggles = parseRecord(chatMeta.conversationCommandToggles);
+  const toggles = parseJsonRecord(chatMeta.conversationCommandToggles);
   return (
     chatMeta.characterCommands !== false &&
     toggles.selfie !== false &&
@@ -137,8 +139,8 @@ export async function generateConversationVideo(args: {
 
   const characterRow = await characters.getById(args.characterId, args.chatId);
   if (!characterRow) throw new ChatVideoError(404, "Character not found");
-  const charData = parseRecord(characterRow.data);
-  const extensions = parseRecord(charData.extensions);
+  const charData = parseJsonRecord(characterRow.data);
+  const extensions = parseJsonRecord(charData.extensions);
   const characterName = typeof charData.name === "string" && charData.name.trim() ? charData.name.trim() : "character";
 
   // Settings and pictures are checked first, so a request that can't work fails before any paid call.
@@ -404,7 +406,7 @@ async function planFirstFrame(
     if (!image || !path) throw new ChatVideoError(404, "Gallery image not found");
     return {
       kind: "gallery",
-      image: await toVideoReferenceImage(readFileSync(path).toString("base64")),
+      image: await toVideoReferenceImage(bytesToBase64(readFileSync(path))),
       tag: `gallery:${image.id}`,
       path: `gallery/${image.filePath.replace(/\\/g, "/")}`,
       picturePrompt: excerptIllustrationPromptForVideo(image.prompt, PICTURE_PROMPT_MAX_CHARS),
@@ -584,7 +586,7 @@ async function takeSelfieFrame(
     if (!image || !path) throw new ChatVideoError(502, "The selfie for this video could not be saved.");
     return {
       kind: "selfie",
-      image: await toVideoReferenceImage(readFileSync(path).toString("base64")),
+      image: await toVideoReferenceImage(bytesToBase64(readFileSync(path))),
       tag: `gallery:${image.id}`,
       path: `gallery/${image.filePath.replace(/\\/g, "/")}`,
     };
@@ -638,7 +640,7 @@ async function runSelfie(
     promptOverride: args.selfiePromptOverride,
     negativePromptOverride: args.selfieNegativePromptOverride,
     sendEvent: (event) => {
-      const data = parseRecord(event.data);
+      const data = parseJsonRecord(event.data);
       if (event.type === "selfie" && typeof data.galleryId === "string") galleryId ??= data.galleryId;
       if (event.type === "selfie_error") error = typeof data.error === "string" ? data.error : "Selfie failed";
     },
@@ -646,18 +648,6 @@ async function runSelfie(
   if (error) throw new ChatVideoError(502, error);
   if (!previewOnly && !galleryId) throw new ChatVideoError(502, "The selfie for this video could not be made.");
   return galleryId;
-}
-
-function parseRecord(value: unknown): Record<string, any> {
-  if (!value) return {};
-  if (typeof value === "object" && !Array.isArray(value)) return value as Record<string, any>;
-  if (typeof value !== "string") return {};
-  try {
-    const parsed = JSON.parse(value) as unknown;
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, any>) : {};
-  } catch {
-    return {};
-  }
 }
 
 /** How many recent messages Illustrator reads for a picture (its Agent Budget context size); videos read as many. */

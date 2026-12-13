@@ -1,12 +1,11 @@
-// ──────────────────────────────────────────────
 // Store: floating windows (open state, z-order, remembered layout)
 //
 // Every window built on <FloatingWindow> shares this store, keyed by window id.
 // Open state, hosts and stacking order are runtime only; pinned windows reopen from the layout (geometry,
 // pinned, locked, popped-out drawers) belongs to the open chat, which loads it
 // with `hydrate` and saves `selectWindowLayoutSnapshot` (use-chat-window-layout).
-// ──────────────────────────────────────────────
 import { create } from "zustand";
+import { PHONE_LAYOUT_QUERY } from "../hooks/use-match-media";
 import {
   isHostDrawerWindowId,
   mergePhoneMenuOrder,
@@ -270,8 +269,8 @@ export function selectWindowRestored(
   return isPhoneWindowLayout() ? state.open[id] === true : state.layouts[id]?.minimized === false;
 }
 
-/** The chat's phone presentation: windows show as sheets, and minimizable ones as bubbles. */
-export const PHONE_LAYOUT_QUERY = "(max-width: 767px)";
+// lib/chat-floating-ui-events.ts imports it from here, and Marinara-Agents keeps a copy of that file.
+export { PHONE_LAYOUT_QUERY };
 
 export function isPhoneWindowLayout() {
   return typeof window !== "undefined" && window.matchMedia?.(PHONE_LAYOUT_QUERY).matches === true;

@@ -1,10 +1,7 @@
-// ──────────────────────────────────────────────
-// Routes: Prompts (Presets, Groups, Sections, Choices)
-// ──────────────────────────────────────────────
 import { applyChatModelOverride, readChatModelOverride } from "../services/generation/connection-resolution.js";
 import type { FastifyInstance } from "fastify";
-import { mkdir, readFile, unlink, writeFile } from "fs/promises";
-import { extname, join } from "path";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { extname } from "node:path";
 import {
   createPromptPresetSchema,
   DEFAULT_GENERATION_PARAMS,
@@ -43,6 +40,7 @@ import { personaPromptFields, resolveChatUserIdentity } from "../services/chat-u
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
 import AdmZip from "adm-zip";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { extensionFromImageMime, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
 import { logger } from "../lib/logger.js";
 import { forwardPromptPreview } from "./generate/prompt-preview.js";
@@ -50,7 +48,7 @@ import { notFound } from "../utils/not-found.js";
 import { isStockPresetCustomized, restoreStockPresetDefaults } from "../db/seed.js";
 import { registerLibraryTrashPurger } from "../services/storage/library-trash.js";
 
-const PROMPT_IMAGES_DIR = join(DATA_DIR, "prompts", "images");
+const PROMPT_IMAGES_DIR = dataPath(DATA_DIR, "promptImages");
 const PROMPT_IMAGE_URL_PREFIX = "/api/prompts/images/file/";
 function parseImageUpload(image: string): { buffer: Buffer; hintedExt: string } {
   let base64 = image;
@@ -189,9 +187,7 @@ export async function promptsRoutes(app: FastifyInstance) {
   const storage = createPromptsStorage(app.db);
   const regexStorage = createRegexScriptsStorage(app.db);
 
-  // ═══════════════════════════════════════════
-  //  Presets
-  // ═══════════════════════════════════════════
+  // Presets
 
   app.get("/", async () => {
     return storage.listWithTokenEstimates();
@@ -328,7 +324,7 @@ export async function promptsRoutes(app: FastifyInstance) {
     return updated;
   });
 
-  // ── Export ──
+  // Export
 
   app.get<{ Params: { id: string }; Querystring: { format?: string } }>("/:id/export", async (req, reply) => {
     if (req.query.format === "compatible") {
@@ -403,9 +399,7 @@ export async function promptsRoutes(app: FastifyInstance) {
       .send(zip.toBuffer());
   });
 
-  // ═══════════════════════════════════════════
-  //  Groups
-  // ═══════════════════════════════════════════
+  // Groups
 
   app.get<{ Params: { id: string } }>("/:id/groups", async (req) => {
     return storage.listGroups(req.params.id);
@@ -447,9 +441,7 @@ export async function promptsRoutes(app: FastifyInstance) {
     return { success: true };
   });
 
-  // ═══════════════════════════════════════════
-  //  Sections
-  // ═══════════════════════════════════════════
+  // Sections
 
   app.get<{ Params: { id: string } }>("/:id/sections", async (req) => {
     return storage.listSections(req.params.id);
@@ -497,9 +489,7 @@ export async function promptsRoutes(app: FastifyInstance) {
     return { success: true };
   });
 
-  // ═══════════════════════════════════════════
-  //  Preset Variables (Choice Blocks)
-  // ═══════════════════════════════════════════
+  // Preset Variables (Choice Blocks)
 
   app.get<{ Params: { presetId: string } }>("/:presetId/variables", async (req) => {
     return storage.listChoiceBlocksForPreset(req.params.presetId);
@@ -543,9 +533,7 @@ export async function promptsRoutes(app: FastifyInstance) {
     return { success: true };
   });
 
-  // ═══════════════════════════════════════════
-  //  Prompt Preview (Assembled)
-  // ═══════════════════════════════════════════
+  // Prompt Preview (Assembled)
 
   /**
    * POST /:id/preview — Preview the assembled prompt for a given chat.

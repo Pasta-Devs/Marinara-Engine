@@ -38,7 +38,7 @@ assert.equal(resolveMariRestStory({ ...idle, hasAppliedChanges: true, cancelled:
 assert.equal(resolveMariRestStory({ ...idle, hasAppliedChanges: true, failed: true }), "retry");
 assert.equal(resolveMariRestStory({ ...idle, working: true, hasAppliedChanges: true }), null);
 
-// M16: every URL is versioned and lives in its own pack's folder, so one pack never loads another's files.
+// Every URL is versioned and lives in its own pack's folder, so one pack never loads another's files.
 const publicFile = (url) => new URL(`../../../packages/client/public${url.split("?")[0]}`, import.meta.url);
 for (const appearance of MARI_APPEARANCE_PACKS) {
   const urls = [
@@ -78,14 +78,14 @@ const sharp = require("sharp");
 for (const appearance of MARI_APPEARANCE_PACKS) {
   assert.equal(getMariAppearancePack(appearance.id), appearance, "registered packs must resolve without fallback");
   for (const url of Object.values(appearance.portraits)) assert.ok(readFileSync(publicFile(url)).length);
-  // P5: the Home Mari widget draws the greet pose at exactly 1x with fixed 106x192 width/height.
+  // The Home Mari widget draws the greet pose at exactly 1x with fixed 106x192 width/height.
   const greet = await sharp(fileURLToPath(publicFile(appearance.poses.greet))).metadata();
   assert.deepEqual([greet.width, greet.height], [106, 192], `${appearance.id} greet pose must stay 106x192`);
   // 45b: six 96 px pull heads at native size; the circle crops them in CSS.
   const heads = await sharp(fileURLToPath(publicFile(appearance.portraits.pullHeads))).metadata();
   assert.deepEqual([heads.format, heads.width, heads.height, heads.hasAlpha], ["webp", 576, 96, true]);
   assert.ok(mariAssetUrls(appearance, 2).includes(appearance.portraits.pullHeads), "the pull heads are prefetched");
-  // Slice 85: every pack holds its own four-frame dangle sheet (4 cells of 300x450), never a shared idle story.
+  // Every pack holds its own four-frame dangle sheet (4 cells of 300x450), never a shared idle story.
   assert.equal(
     appearance.portraits.drag,
     `/sprites/mari/${appearance.id}/portrait-drag.webp?v=${MARI_SPRITE_VERSION}`,
@@ -93,7 +93,7 @@ for (const appearance of MARI_APPEARANCE_PACKS) {
   );
   const held = await sharp(fileURLToPath(publicFile(appearance.portraits.drag))).metadata();
   assert.deepEqual([held.format, held.width, held.height, held.hasAlpha], ["webp", 1200, 450, true]);
-  // Slice 85 hover: the approved hover portrait is the idle portrait's size, so the swap moves nothing.
+  // Hover: the approved hover portrait is the idle portrait's size, so the swap moves nothing.
   const idle = await sharp(fileURLToPath(publicFile(appearance.portraits.idle))).metadata();
   const hover = await sharp(fileURLToPath(publicFile(appearance.portraits.hover))).metadata();
   assert.deepEqual(

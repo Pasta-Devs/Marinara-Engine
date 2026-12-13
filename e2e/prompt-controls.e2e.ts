@@ -190,7 +190,7 @@ test("typed illustration prompts wait for review and send only the confirmed sub
   }
 });
 
-test("prompt controls persist and preview preserves the selected history shape", async ({
+test("prompt controls persist and preview preserves the selected history shape @desktop-only", async ({
   page,
   request,
 }, testInfo) => {

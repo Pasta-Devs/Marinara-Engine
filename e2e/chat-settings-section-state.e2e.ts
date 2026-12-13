@@ -188,7 +188,7 @@ test("Chat settings drafts survive collapsing and popping out their section", as
 });
 
 // #9967: Chat Settings stays open when another chat of the same mode opens, and each draft stays with its own chat.
-test("Chat Settings drafts stay with the chat they were typed in", async ({ page, request }) => {
+test("Chat Settings drafts stay with the chat they were typed in @desktop-only", async ({ page, request }) => {
   const characterIds = [await createCharacter(request, "Switch Ada"), await createCharacter(request, "Switch Bo")];
   const firstId = await createChat(request, "roleplay", characterIds, "Draft chat one");
   const secondId = await createChat(request, "roleplay", characterIds, "Draft chat two");
@@ -313,7 +313,10 @@ test("Chat settings saves the chat's lorebook choices", async ({ page, request }
 });
 
 // A merged group with automation on shows every member control: the on/off eye, the pin, remove, and the name.
-test("Chat settings switches, pins, removes and opens the chat's characters", async ({ page, request }) => {
+test("Chat settings switches, pins, removes and opens the chat's characters @desktop-only", async ({
+  page,
+  request,
+}) => {
   const adaId = await createCharacter(request, "Cast Ada");
   const boId = await createCharacter(request, "Cast Bo");
   const cyId = await createCharacter(request, "Cast Cy");
@@ -382,7 +385,10 @@ test("Chat settings switches, pins, removes and opens the chat's characters", as
   }
 });
 
-test("Chat settings removes a Game party member and persona, and opens a member's card", async ({ page, request }) => {
+test("Chat settings removes a Game party member and persona, and opens a member's card @desktop-only", async ({
+  page,
+  request,
+}) => {
   const adaId = await createCharacter(request, "Party Ada");
   const boId = await createCharacter(request, "Party Bo");
   const chatId = await createChat(request, "game", [adaId, boId]);
@@ -434,7 +440,7 @@ test("Chat settings removes a Game party member and persona, and opens a member'
 });
 
 // Playing as a character stores it in personaCharacterId; Remove leaves the chat with no persona of either kind.
-test("Chat settings removes a played-as character persona", async ({ page, request }) => {
+test("Chat settings removes a played-as character persona @desktop-only", async ({ page, request }) => {
   const heroId = await createCharacter(request, "Played Hero");
   const partnerId = await createCharacter(request, "Played Partner");
   const chatId = await createChat(request, "roleplay", [partnerId]);

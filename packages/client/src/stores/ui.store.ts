@@ -15,6 +15,13 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { generateClientId } from "../lib/utils";
 import { SPLIT_PANE, SPLIT_PANE_PHONE_WIDTH } from "../lib/split-view-env";
 import {
+  DEFAULT_COMPOSER_MENU_PINS,
+  normalizeComposerMenuPins,
+  type ComposerMenuMode,
+  type ComposerMenuModePins,
+  type ComposerMenuPins,
+} from "../lib/composer-menu-pins";
+import {
   activeSeasonalMariPack,
   getMariAppearancePack,
   mariSeasonKey,
@@ -1032,11 +1039,11 @@ export interface UIState {
   /** Transient: the unsaved draft layered over `uiStyleOverrides` while editing. */
   uiStylePreview: { target: UiStyleTargetId; override: UiStyleOverride | null } | null;
   mariPanelSortMode: MariPanelSortMode;
-  /** The omnibar aside may answer a dead-end query without being asked (R3/R10). */
+  /** The omnibar aside may answer a dead-end query without being asked. */
   omnibarAsideEnabled: boolean;
-  /** False until the aside has answered once and explained itself in place (R19). */
+  /** False until the aside has answered once and explained itself in place. */
   omnibarAsideDisclosed: boolean;
-  /** Idle time after a dead-end query before the aside calls a model (R23). */
+  /** Idle time after a dead-end query before the aside calls a model. */
   omnibarAsideDelayMs: number;
   mariEditViewMode: MariEditViewMode;
   /** Desktop window height, capped to the available viewport. */
@@ -1054,7 +1061,7 @@ export interface UIState {
   omnibarWindowHeightRem: number | null;
   /** One complete appearance, shared by every Professor Mari surface. */
   mariAppearancePackId: string;
-  /** R12: packs whose play-time rule was met once; the one-time "unlocked" toast has been shown for them. */
+  /** Packs whose play-time rule was met once; the one-time "unlocked" toast has been shown for them. */
   mariUnlockedPackIds: string[];
   /** `mariSeasonKey` of the dated pack window the user picked another pack in; "" follows the dated pack. */
   mariSeasonOptOut: string;
@@ -1261,7 +1268,7 @@ export interface UIState {
   /** Surfaces Back returns to, oldest first. In memory only: never persisted or synced. */
   mainSurfaceHistory: MainSurfaceSnapshot[];
 
-  // ── Settings (persisted) ──
+  // Settings (persisted)
   fontSize: FontSize;
   language: AppLanguage;
   /** Font size for chat messages (px) */
@@ -1321,6 +1328,8 @@ export interface UIState {
   queueImageGenerationRequests: boolean;
   /** When true, generated image prompts are shown for review before supported provider calls are sent. */
   reviewImagePromptsBeforeSend: boolean;
+  /** When true, the composer's Generate a picture form has the chat's Prompt Model write the image prompt. */
+  composerPictureWritesPrompt: boolean;
   saveGeneratedImagesAsWebp: boolean;
   generatedImageWebpQuality: number;
   autoSaveGeneratedImagesToGalleries: boolean;
@@ -1457,7 +1466,7 @@ export interface UIState {
   /** A package thread the Home browser should open once: where a scene came from. Not persisted. */
   sceneOriginFocus: ScenePackageOrigin | null;
 
-  // ── Text Appearance ──
+  // Text Appearance
   /** Color for chat message text (empty = theme default) */
   chatFontColor: string;
   /** Default dialogue highlight color for cards without one (empty = theme default) */
@@ -1520,16 +1529,16 @@ export interface UIState {
   /** Light mode's own text outline color; "" uses textStrokeColor. */
   textStrokeColorLight: string;
 
-  // ── Visual Theme ──
+  // Visual Theme
   visualTheme: VisualTheme;
 
-  // ── Conversation Gradient (per color-scheme) ──
+  // Conversation Gradient (per color-scheme)
   convoGradient: {
     dark: { from: string; to: string };
     light: { from: string; to: string };
   };
 
-  // ── Sound ──
+  // Sound
   convoNotificationSound: boolean;
   rpNotificationSound: boolean;
   gameNotificationSound: boolean;
@@ -1547,11 +1556,11 @@ export interface UIState {
   generationMobileNotifications: boolean;
   notificationsWhenFocused: boolean;
 
-  // ── Custom Conversation Prompt ──
+  // Custom Conversation Prompt
   /** User's custom default system prompt for new conversations (null = built-in default). */
   customConversationPrompt: string | null;
 
-  // ── Schedule Generation Preferences ──
+  // Schedule Generation Preferences
   /** Free-form user guidance injected into the conversation-mode schedule generation prompt (empty = unset). */
   scheduleGenerationPreferences: string;
   /** IANA timezone used by every Conversation schedule. Defaults to the browser-detected timezone. */
@@ -1561,20 +1570,20 @@ export interface UIState {
   /**
    * Last submitted free-text Game setup fields, so a new game can start from this browser's previous setup. Kept in
    * this browser only: the synced settings are one copy for the whole server, and a New Game wizard opened with goals
-   * typed in another browser (playtest 2026-10-26).
+   * typed in another browser.
    */
   rememberedGameSetupText: GameSetupRememberedText;
 
-  // ── Input ──
+  // Input
   enterToSendRP: boolean;
   enterToSendConvo: boolean;
   enterToSendGame: boolean;
   enterToSendProfessorMari: boolean;
 
-  // ── Roleplay Effects ──
+  // Roleplay Effects
   weatherEffects: boolean;
 
-  // ── Legacy Custom Themes ──
+  // Legacy Custom Themes
   /** Legacy active custom theme id (null = built-in default). Migration only. */
   activeCustomTheme: string | null;
   /** Legacy browser-local custom themes. Migration only. */
@@ -1582,7 +1591,7 @@ export interface UIState {
   /** True once legacy browser-local themes have been migrated to the server. */
   hasMigratedCustomThemesToServer: boolean;
 
-  // ── Onboarding ──
+  // Onboarding
   hasCompletedOnboarding: boolean;
   /** Chat modes whose first-chat help overlay has already been dismissed. */
   chatHelpSeenModes: ChatModeShortcut[];
@@ -1596,12 +1605,14 @@ export interface UIState {
   /** One-line tips that name a feature where it lives, once each (lib/feature-tips.ts). */
   featureTipsEnabled: boolean;
 
-  // ── Dismissals ──
+  // Dismissals
   linkApiBannerDismissed: boolean;
   /** The one-time Connections upgrade note (accounts, per-chat picks, stars) was dismissed. */
   connectionsUpgradeNoteDismissed: boolean;
   /** Ids of Connections folded shut in the Connections panel list; every other Connection shows its Models. */
   connectionsCollapsed: string[];
+  /** The plus menu's rows kept on its top level per chat mode, in order; the rest sit under More. Synced. */
+  composerMenuPins: ComposerMenuPins;
   /** Model rows show what a model costs ("Included", "2x", "Free"). */
   showCostBadges: boolean;
   /** The Connections list and quick picker group Models by Connection or by the user's folders. */
@@ -1613,13 +1624,13 @@ export interface UIState {
   /** The once-only chat window introduction was dismissed across chats and devices. */
   chatWindowIntroDismissed: boolean;
 
-  // ── EchoChamber ──
+  // EchoChamber
   echoChamberOpen: boolean;
   echoChamberSide: EchoChamberSide;
   echoChamberSideByChatId: Record<string, EchoChamberSide>;
   echoChamberSizeByChatId: Record<string, EchoChamberSize>;
 
-  // ── User Status ──
+  // User Status
   /** The user's manually chosen status. Persisted. */
   userStatusManual: UserStatus;
   /** Effective status: matches manual, but auto-flips to "idle" on inactivity */
@@ -1629,7 +1640,7 @@ export interface UIState {
   /** Recent user activity strings shown under the chat sidebar status editor. */
   recentUserActivities: string[];
 
-  // ── Impersonate Settings ──
+  // Impersonate Settings
   /** Custom prompt template for /impersonate (empty = use server default). Persisted. */
   impersonatePromptTemplate: string;
   /** Saved template loaded into the working impersonate prompt, or null for the built-in default. Persisted. */
@@ -1653,7 +1664,7 @@ export interface UIState {
   chatModeShortcutRequest: { mode: ChatModeShortcut; token: number } | null;
   omnibarOpen: boolean;
   /**
-   * Transient (Q2): the omnibar's settings view is open; `controlId` names the setting to scroll
+   * Transient: the omnibar's settings view is open; `controlId` names the setting to scroll
    * to and focus. Main Settings, search rows and Mari's links open it through `openOmnibarSettings`.
    */
   omnibarSettings: { controlId: string | null } | null;
@@ -1817,7 +1828,7 @@ export interface UIState {
   openPersonaDetail: (id: string, options?: { preservePersonaLibrary?: boolean; initialTab?: string }) => void;
   closePersonaDetail: () => void;
   /**
-   * The open card editor follows the card's library (#10015, D4c): a card filed in the other library swaps to that
+   * The open card editor follows the card's library (#10015): a card filed in the other library swaps to that
    * library's editor in place, with no history entry, so Back doesn't return to an editor that can't hold it.
    */
   routeCardEditorToLibrary: (id: string, library: "character" | "persona") => void;
@@ -1904,6 +1915,7 @@ export interface UIState {
   setGameAutoPlayDelay: (v: number) => void;
   setQueueImageGenerationRequests: (v: boolean) => void;
   setReviewImagePromptsBeforeSend: (v: boolean) => void;
+  setComposerPictureWritesPrompt: (v: boolean) => void;
   setSaveGeneratedImagesAsWebp: (v: boolean) => void;
   setGeneratedImageWebpQuality: (v: number) => void;
   setAutoSaveGeneratedImagesToGalleries: (v: boolean) => void;
@@ -2073,6 +2085,7 @@ export interface UIState {
   dismissLinkApiBanner: () => void;
   dismissConnectionsUpgradeNote: () => void;
   toggleConnectionCollapsed: (id: string) => void;
+  setComposerMenuPins: (mode: ComposerMenuMode, pins: ComposerMenuModePins) => void;
   setShowCostBadges: (v: boolean) => void;
   setConnectionsGroupBy: (v: "connection" | "folder") => void;
   dismissChatSettingsMoveTip: () => void;
@@ -2394,6 +2407,7 @@ export function pickSyncedSettings(state: UIState) {
     gameAutoPlayDelay: state.gameAutoPlayDelay,
     queueImageGenerationRequests: state.queueImageGenerationRequests,
     reviewImagePromptsBeforeSend: state.reviewImagePromptsBeforeSend,
+    composerPictureWritesPrompt: state.composerPictureWritesPrompt,
     saveGeneratedImagesAsWebp: state.saveGeneratedImagesAsWebp,
     generatedImageWebpQuality: state.generatedImageWebpQuality,
     autoSaveGeneratedImagesToGalleries: state.autoSaveGeneratedImagesToGalleries,
@@ -2529,6 +2543,7 @@ export function pickSyncedSettings(state: UIState) {
     linkApiBannerDismissed: state.linkApiBannerDismissed,
     connectionsUpgradeNoteDismissed: state.connectionsUpgradeNoteDismissed,
     connectionsCollapsed: state.connectionsCollapsed,
+    composerMenuPins: state.composerMenuPins,
     showCostBadges: state.showCostBadges,
     connectionsGroupBy: state.connectionsGroupBy,
     connectionPanelSort: state.connectionPanelSort,
@@ -2728,6 +2743,7 @@ export function pickPersistedUIState(state: UIState) {
     gameAutoPlayDelay: state.gameAutoPlayDelay,
     queueImageGenerationRequests: state.queueImageGenerationRequests,
     reviewImagePromptsBeforeSend: state.reviewImagePromptsBeforeSend,
+    composerPictureWritesPrompt: state.composerPictureWritesPrompt,
     saveGeneratedImagesAsWebp: state.saveGeneratedImagesAsWebp,
     generatedImageWebpQuality: state.generatedImageWebpQuality,
     autoSaveGeneratedImagesToGalleries: state.autoSaveGeneratedImagesToGalleries,
@@ -2859,6 +2875,7 @@ export function pickPersistedUIState(state: UIState) {
     linkApiBannerDismissed: state.linkApiBannerDismissed,
     connectionsUpgradeNoteDismissed: state.connectionsUpgradeNoteDismissed,
     connectionsCollapsed: state.connectionsCollapsed,
+    composerMenuPins: state.composerMenuPins,
     showCostBadges: state.showCostBadges,
     connectionsGroupBy: state.connectionsGroupBy,
     connectionPanelSort: state.connectionPanelSort,
@@ -3127,6 +3144,7 @@ export const useUIStore = create<UIState>()(
         gameAutoPlayDelay: 3000,
         queueImageGenerationRequests: true,
         reviewImagePromptsBeforeSend: false,
+        composerPictureWritesPrompt: false,
         saveGeneratedImagesAsWebp: false,
         generatedImageWebpQuality: 95,
         autoSaveGeneratedImagesToGalleries: true,
@@ -3279,6 +3297,7 @@ export const useUIStore = create<UIState>()(
         linkApiBannerDismissed: false,
         connectionsUpgradeNoteDismissed: false,
         connectionsCollapsed: [],
+        composerMenuPins: normalizeComposerMenuPins(DEFAULT_COMPOSER_MENU_PINS),
         showCostBadges: true,
         connectionsGroupBy: "connection",
         connectionPanelSort: "name-asc",
@@ -3931,7 +3950,7 @@ export const useUIStore = create<UIState>()(
             },
           })),
         setOmnibarOpen: (open) => {
-          // K6: mark the start of every real open (any trigger routes through
+          // Mark the start of every real open (any trigger routes through
           // here) so the first-result-paint effect can measure against it.
           if (open && !get().omnibarOpen && get().debugMode) markOmnibarOpenStart();
           set(open ? { omnibarOpen: true } : { omnibarOpen: false, omnibarSettings: null, mariFieldDraft: null });
@@ -3999,6 +4018,7 @@ export const useUIStore = create<UIState>()(
         setGameAutoPlayDelay: (v) => set({ gameAutoPlayDelay: Math.max(200, Math.min(10000, Math.round(v))) }),
         setQueueImageGenerationRequests: (v) => set({ queueImageGenerationRequests: v }),
         setReviewImagePromptsBeforeSend: (v) => set({ reviewImagePromptsBeforeSend: v }),
+        setComposerPictureWritesPrompt: (v) => set({ composerPictureWritesPrompt: v }),
         setSaveGeneratedImagesAsWebp: (v) => set({ saveGeneratedImagesAsWebp: v }),
         setGeneratedImageWebpQuality: (v) =>
           set({ generatedImageWebpQuality: Number.isFinite(v) ? Math.max(1, Math.min(100, Math.round(v))) : 95 }),
@@ -4453,6 +4473,10 @@ export const useUIStore = create<UIState>()(
             connectionsCollapsed: state.connectionsCollapsed.includes(id)
               ? state.connectionsCollapsed.filter((other) => other !== id)
               : [...state.connectionsCollapsed, id],
+          })),
+        setComposerMenuPins: (mode, pins) =>
+          set((state) => ({
+            composerMenuPins: normalizeComposerMenuPins({ ...state.composerMenuPins, [mode]: pins }),
           })),
         setShowCostBadges: (v) => set({ showCostBadges: v }),
         setConnectionsGroupBy: (v) => set({ connectionsGroupBy: v }),
@@ -5046,6 +5070,8 @@ export const useUIStore = create<UIState>()(
         persisted.appBackgroundColor = normalizeAppBackgroundColor(persisted.appBackgroundColor);
         // Staging folds Background color into the UI Editor's Whole app part here (its v105); the overhaul keeps
         // Background color as its own per-scheme setting, so nothing is folded.
+        // The plus menu's pins. A blob without them starts with every row pinned (the default is empty).
+        persisted.composerMenuPins = normalizeComposerMenuPins(persisted.composerMenuPins);
         if (typeof persisted.appAccentPulseMode !== "boolean") {
           persisted.appAccentPulseMode = persisted.appAccentRgbMode !== true && getDefaultAppAccentPulseMode();
         }
@@ -5184,6 +5210,7 @@ export const useUIStore = create<UIState>()(
           persisted.showRoleplayThinkingInMessages && persisted.keepRoleplayThinkingExpanded === true;
         persisted.roleplayNarratorAvatarCycling = persisted.roleplayNarratorAvatarCycling !== false;
         persisted.roleplayNarratorAvatarBorders = persisted.roleplayNarratorAvatarBorders === true;
+        persisted.composerPictureWritesPrompt = persisted.composerPictureWritesPrompt === true;
         persisted.gameTextEffectsEnabled = persisted.gameTextEffectsEnabled !== false;
         persisted.defaultDialogueColor =
           typeof persisted.defaultDialogueColor === "string" ? persisted.defaultDialogueColor : "";
@@ -5267,6 +5294,7 @@ export const useUIStore = create<UIState>()(
           recentChatBackgrounds: Array.isArray(persisted.recentChatBackgrounds)
             ? persisted.recentChatBackgrounds.filter((url): url is string => typeof url === "string").slice(0, 4)
             : [],
+          composerMenuPins: normalizeComposerMenuPins(persisted.composerMenuPins),
           connectionTestFailures:
             persisted.connectionTestFailures && typeof persisted.connectionTestFailures === "object"
               ? Object.fromEntries(

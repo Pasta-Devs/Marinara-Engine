@@ -191,7 +191,7 @@ export function followTranscriptGrowth(
       // would scroll the disclosure they opened away. They read it from here: the pin no longer marks the bottom.
       pin = null;
     }
-    // Slice 67: output that grew past the fold while the reader is not following gets the jump arrow,
+    // Output that grew past the fold while the reader is not following gets the jump arrow,
     // not only after they scroll by hand - otherwise her answer can end hidden under the composer.
     // It reports both ways, so an arrow raised while her reply grew past the fold goes away once nothing is below it
     // (the reply ended inside the view, the reserved height went), not only when the reader scrolls (QC panel 3 #5).
@@ -230,7 +230,7 @@ export interface ProfessorMariTranscriptScrollDecision {
 }
 
 /**
- * M4: on send, the question goes to the top once; afterwards the transcript follows new output only
+ * On send, the question goes to the top once; afterwards the transcript follows new output only
  * while the reader is at the bottom; completion never moves the scroll position on its own (the
  * reload that lands the reply must apply in the same frame the live timeline clears, see
  * `HomeProfessorMariChat`'s `refreshAfterWorkspaceRun`, so there is nothing left for "complete" to fix).

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Claude (Subscription) — host Claude Code install and model catalog
-// ──────────────────────────────────────────────
 //
 // The Agent SDK ships its own Claude Code build, which only changes when the
 // SDK dependency is bumped, so newly released models fail until then. The
@@ -16,33 +14,16 @@ import { delimiter, dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { isClaudeSubscriptionInstalledCliEnabled } from "../../../../config/runtime-config.js";
 import { logger } from "../../../../lib/logger.js";
+import { catalogModels, compareVersions, parseVersion, type ClaudeCatalogModel } from "./model-catalog.js";
+
+export { compareVersions, type ClaudeCatalogModel } from "./model-catalog.js";
 
 export interface ClaudeCodeInstall {
   path: string;
   version: string;
 }
 
-export interface ClaudeCatalogModel {
-  id: string;
-  name: string;
-}
-
-const MODEL_ID_RE = /^[a-z0-9][a-z0-9._-]{0,127}(?:\[1m\])?$/iu;
 const RESOLVE_TTL_MS = 5 * 60_000;
-
-function parseVersion(text: string): number[] | null {
-  const match = /(\d+)\.(\d+)\.(\d+)/u.exec(text);
-  return match ? match.slice(1, 4).map(Number) : null;
-}
-
-/** Numeric comparison of the first `x.y.z` in each string; NaN when either has none. */
-export function compareVersions(a: string, b: string): number {
-  const left = parseVersion(a);
-  const right = parseVersion(b);
-  if (!left || !right) return Number.NaN;
-  for (let i = 0; i < 3; i++) if (left[i] !== right[i]) return left[i]! - right[i]!;
-  return 0;
-}
 
 /** Claude Code version bundled with the installed Agent SDK, from its manifest. */
 function readBundledClaudeCodeVersion(): string | null {
@@ -57,6 +38,38 @@ function readBundledClaudeCodeVersion(): string | null {
 }
 
 export const BUNDLED_CLAUDE_CODE_VERSION = readBundledClaudeCodeVersion();
+
+/**
+ * Read the @anthropic-ai/claude-agent-sdk version once at module load and
+ * cache. Stamped on synthetic JSONL entries as `version`.
+ *
+ * INTENT: telemetry / forensic stamp only. The "unknown" fallback is
+ * intentionally NOT a safety gate — the SDK accepts arbitrary version
+ * strings on resume (validated against live sessions), and refusing to
+ * resume just because we couldn't read our own package.json would punish
+ * users for our packaging glitches. If a future change needs a real safety
+ * check ("written by SDK vX, refuse if installed is incompatible"), it
+ * should be a separate explicit comparison — not a degradation of this
+ * fallback.
+ *
+ * Assumption: the SDK's `main` entry lives at the package root next to its
+ * `package.json` (true for v0.2.x). If a future version moves the entry
+ * into a subdir, this falls back cleanly to "unknown".
+ */
+function detectSdkVersion(): string {
+  try {
+    const req = createRequire(import.meta.url);
+    const mainPath = req.resolve("@anthropic-ai/claude-agent-sdk");
+    const pkgPath = join(dirname(mainPath), "package.json");
+    const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as { version?: unknown };
+    if (typeof pkg.version === "string" && pkg.version.length > 0) return pkg.version;
+  } catch {
+    // fall through to "unknown"
+  }
+  return "unknown";
+}
+
+export const SDK_VERSION: string = detectSdkVersion();
 
 /** The native installer's location first, then `claude` on PATH. */
 function candidatePaths(env: NodeJS.ProcessEnv, home: string): string[] {
@@ -154,16 +167,7 @@ export async function readClaudeCodeModelCatalog(
         // A partially written cache file; try the others.
       }
     }
-    const result: ClaudeCatalogModel[] = [];
-    for (const raw of newest?.models ?? []) {
-      const model = raw as { id?: unknown; name?: unknown; min_claude_code_version?: unknown };
-      if (typeof model.id !== "string" || !MODEL_ID_RE.test(model.id)) continue;
-      const minVersion = typeof model.min_claude_code_version === "string" ? model.min_claude_code_version : null;
-      if (minVersion && cliVersion && compareVersions(cliVersion, minVersion) < 0) continue;
-      const name = typeof model.name === "string" && model.name.trim() ? `Claude ${model.name.trim()}` : model.id;
-      result.push({ id: model.id, name });
-    }
-    return result;
+    return catalogModels(newest?.models ?? [], cliVersion);
   } catch {
     return [];
   }

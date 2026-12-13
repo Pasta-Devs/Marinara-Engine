@@ -12,9 +12,8 @@
  * memory while semantic search is actually working. Unload stops it at once.
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { createServer } from "node:net";
 import { createHash } from "node:crypto";
-import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { delimiter, dirname, join, resolve, sep } from "node:path";
 import {
   BUILTIN_EMBEDDING_MODELS,
@@ -28,17 +27,23 @@ import {
 } from "@marinara-engine/shared";
 import { runWithRootLogContext } from "../../lib/log-context.js";
 import { logger } from "../../lib/logger.js";
+import { allocateLoopbackPort } from "../../platform/process.js";
+import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { estimateSlotBytes, getMeasuredProcessBytes } from "./sidecar-footprint.js";
 import { localModelManager } from "./local-model-manager.js";
 import { buildLlamaArgs, buildLlamaStartupPlans } from "./sidecar-launch-plan.js";
+import { stopSlotProcess } from "./slot-process.js";
 import { decisionServerInstall, decisionServerRuntimeService } from "./decision-server-runtimes.js";
 import { downloadFileWithProgress, isAbortError } from "./sidecar-download.js";
 import { sidecarRuntimeService } from "./sidecar-runtime.service.js";
+import { getHostCapabilities } from "../../platform/host.js";
+import { sleep } from "../../utils/sleep.js";
 
-const EMBEDDING_DIR = join(getDataDir(), "models", "builtin-embedding");
+const EMBEDDING_DIR = dataPath(getDataDir(), "models", "builtin-embedding");
 const CONFIG_PATH = join(EMBEDDING_DIR, "builtin-embedding-config.json");
-const isLite = process.env.MARINARA_LITE === "true" || process.env.MARINARA_LITE === "1";
+const hasLocalModels = getHostCapabilities().localModels;
 const READY_TIMEOUT_MS = 120_000;
 const REQUEST_TIMEOUT_MS = 120_000;
 /** Room left for the special tokens llama.cpp adds around a text. */
@@ -124,7 +129,7 @@ function errorMessage(error: unknown): string {
 }
 
 export class BuiltinEmbeddingService {
-  private config: BuiltinEmbeddingConfig = { ...DEFAULT_CONFIG };
+  private loadedConfig: BuiltinEmbeddingConfig | null = null;
   private child: ChildProcess | null = null;
   private runningModelId: BuiltinEmbeddingModelId | null = null;
   private port: number | null = null;
@@ -141,11 +146,16 @@ export class BuiltinEmbeddingService {
   /** Last lines llama-server printed, for a start that fails. */
   private recentOutput: string[] = [];
 
-  constructor() {
-    this.config = this.readConfig();
+  // configuration
+  /** Read on first use, so importing this module does no disk work. */
+  private get config(): BuiltinEmbeddingConfig {
+    return (this.loadedConfig ??= this.readConfig());
   }
 
-  // ── configuration ───────────────────────────────────────────────────────────
+  private set config(next: BuiltinEmbeddingConfig) {
+    this.loadedConfig = next;
+  }
+
   private readConfig(): BuiltinEmbeddingConfig {
     try {
       if (!existsSync(CONFIG_PATH)) return { ...DEFAULT_CONFIG, installed: {} };
@@ -169,11 +179,11 @@ export class BuiltinEmbeddingService {
 
   private writeConfig(): void {
     mkdirSync(EMBEDDING_DIR, { recursive: true });
-    writeFileSync(CONFIG_PATH, `${JSON.stringify(this.config, null, 2)}\n`, "utf8");
+    writeFileAtomicSync(CONFIG_PATH, `${JSON.stringify(this.config, null, 2)}\n`);
   }
 
   isSupported(): boolean {
-    return !isLite;
+    return hasLocalModels;
   }
 
   /** The model embeddings use, when its file is on disk. */
@@ -218,7 +228,7 @@ export class BuiltinEmbeddingService {
     };
   }
 
-  // ── files ─────────────────────────────────────────────────────────────────
+  // files
   /**
    * Reserve the one download slot for a model and return the download itself, so a caller can report "downloading"
    * at once and run the download later. Throws when a download is already running.
@@ -356,22 +366,9 @@ export class BuiltinEmbeddingService {
     if (this.child) await this.stop();
   }
 
-  // ── process ───────────────────────────────────────────────────────────────
-  private static allocatePort(): Promise<number> {
-    return new Promise((resolvePort, reject) => {
-      const server = createServer();
-      server.on("error", reject);
-      server.listen(0, "127.0.0.1", () => {
-        const address = server.address();
-        if (!address || typeof address === "string") {
-          server.close(() => reject(new Error("Failed to allocate a localhost port")));
-          return;
-        }
-        const port = address.port;
-        server.close((error) => (error ? reject(error) : resolvePort(port)));
-      });
-    });
-  }
+  // process
+  /** Kept on the class so a regression can hold a start while its port is found. */
+  private static allocatePort = allocateLoopbackPort;
 
   /** Start the process for the active model unless it already runs; returns its base URL and that model. */
   async ensureRunning(): Promise<{ baseUrl: string; model: BuiltinEmbeddingModelInfo }> {
@@ -538,7 +535,7 @@ export class BuiltinEmbeddingService {
       } catch {
         // still loading
       }
-      await new Promise((wait) => setTimeout(wait, 500));
+      await sleep(500);
     }
     return "The embedding model did not become ready in time";
   }
@@ -586,30 +583,13 @@ export class BuiltinEmbeddingService {
     this.runningModelId = null;
     // A process that never spawned has no pid and will never report an exit.
     if (!child || child.pid === undefined || child.exitCode !== null || child.signalCode !== null) return;
-    this.stopping = (async () => {
-      const exited = new Promise<void>((done) => {
-        child.once("exit", () => done());
-        child.once("error", () => done());
-      });
-      const waitFor = (ms: number) => {
-        let timer: NodeJS.Timeout;
-        const timeout = new Promise<"timeout">((done) => {
-          timer = setTimeout(() => done("timeout"), ms);
-        });
-        return Promise.race([exited.then(() => "exited" as const), timeout]).finally(() => clearTimeout(timer));
-      };
-      child.kill();
-      if ((await waitFor(5_000)) === "timeout") {
-        child.kill("SIGKILL");
-        await waitFor(5_000);
-      }
-    })().finally(() => {
+    this.stopping = stopSlotProcess(child, 5_000).finally(() => {
       this.stopping = null;
     });
     return this.stopping;
   }
 
-  // ── embeddings ────────────────────────────────────────────────────────────
+  // embeddings
   private async post(baseUrl: string, path: string, body: unknown, signal?: AbortSignal): Promise<unknown> {
     const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
     const response = await fetch(`${baseUrl}${path}`, {

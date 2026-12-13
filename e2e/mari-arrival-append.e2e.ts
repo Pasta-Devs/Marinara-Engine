@@ -9,7 +9,7 @@ const APP_VERSION = (
 ).version;
 
 /**
- * D1: ⌘J / Ctrl+J ("Ask Prof. Mari about this") should still show the arrival when Mari's own chat
+ * ⌘J / Ctrl+J ("Ask Prof. Mari about this") should still show the arrival when Mari's own chat
  * already has history, appended at the bottom of the transcript, not only on an empty chat —
  * otherwise a returning user just sees old history and the door's whole promise goes unmet.
  */
@@ -61,7 +61,7 @@ async function openChatThenAskMari(page: Page, chatId: string) {
   await page.keyboard.press("Control+j");
 }
 
-// F11: every test in this file reads "the most recent Mari thread" to route ⌘J, so another spec with a
+// Every test in this file reads "the most recent Mari thread" to route ⌘J, so another spec with a
 // Mari thread of its own (same file or not) mid-run can steal it. The lock keeps this file from running
 // at the same time as any other locked Mari-thread spec; the cleanup then starts from a clean slate.
 test.beforeEach(async ({ request }) => {
@@ -136,7 +136,7 @@ test("Ctrl+J in a chat with existing Mari history appends the arrival instead of
     const appended = mariPane.locator('[data-component="HomeProfessorMariChat.AppendedArrival"]');
     await expect(appended).toBeVisible();
     await expect(appended).toContainText("Arrival test chat");
-    // Slice 73: this chat has no thread of its own yet, so she continues her latest one and offers the choice.
+    // This chat has no thread of its own yet, so she continues her latest one and offers the choice.
     const choice = appended.getByRole("group", { name: "Where to continue" });
     await expect(choice.getByRole("button", { name: "Continue here" })).toBeVisible();
     await expect(choice.getByRole("button", { name: "New about Arrival test chat" })).toBeVisible();
@@ -243,7 +243,7 @@ test("mobile: Ctrl+J in a chat with existing Mari history appends the arrival", 
     await expect(appended).toBeVisible();
     await expect(appended).toContainText("Arrival test chat mobile");
     await expect(appended.getByRole("button", { name: "New about Arrival test chat mobile" })).toBeVisible();
-    // Slice 73: the phone's arrival brings the chat along too (its record was still loading on ⌘J).
+    // The phone's arrival brings the chat along too (its record was still loading on ⌘J).
     await expect(mariPane.locator('.mari-workspace-composer__context [data-facet="chat"]')).toContainText(
       "Arrival test chat mobile",
     );
@@ -258,7 +258,7 @@ test("mobile: Ctrl+J in a chat with existing Mari history appends the arrival", 
 });
 
 /**
- * Slice 73: the phone's pull-down door (a real touch drag on the right half of the top bar) is an arrival
+ * The phone's pull-down door (a real touch drag on the right half of the top bar) is an arrival
  * like ⌘J. From a chat, and from an editor, that has no Mari thread of its own while another thread has
  * messages, she continues that thread and offers "Continue here" / "New about <context>".
  */
@@ -402,11 +402,11 @@ for (const theme of ["dark", "light"] as const) {
 }
 
 /**
- * R13 (slice 62g): opening Mari from a chat (⌘J) while she is still working in another thread must not
- * reroute the moment the run ends. Slice 62b switched threads as soon as isBusy cleared, so the finished
+ * Opening Mari from a chat (⌘J) while she is still working in another thread must not
+ * reroute the moment the run ends. An earlier version switched threads as soon as isBusy cleared, so the finished
  * run's done marks and "Worked for" line vanished unseen. The finished run stays on screen first; only
  * then does the arrival land in that chat's own thread.
- * F11: merged into this file (was mari-arrival-during-run.e2e.ts) so it cannot run on a different
+ * Merged into this file (was mari-arrival-during-run.e2e.ts) so it cannot run on a different
  * worker in parallel with the tests above — both read the same global "most recent Mari thread".
  */
 test("an arrival during a run waits until the finished run has been shown", async ({ page, request }, testInfo) => {
@@ -521,7 +521,7 @@ test("an arrival during a run waits until the finished run has been shown", asyn
       const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
       useChatStore.getState().setActiveChatId(id);
     }, chatId);
-    // Slice 78: the empty list no longer repeats the open chat, so wait on the store itself.
+    // The empty list no longer repeats the open chat, so wait on the store itself.
     await expect
       .poll(() =>
         page.evaluate(

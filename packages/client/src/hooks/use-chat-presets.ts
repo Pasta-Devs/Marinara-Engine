@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // React Query: chat settings profiles (legacy hook/route names retain "ChatPreset")
-// ──────────────────────────────────────────────
 import { useIsMutating, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
 import { advanceStarredProfileDraft } from "../lib/chat-setup-draft";
@@ -10,8 +8,6 @@ import { CHAT_PRESET_APPLY_MUTATION_KEY, chatPresetApplyFilters } from "../lib/c
 import { chatPresetKeys } from "../lib/chat-keys";
 import { captureChatMetadataVersion, chatKeys, guardServerChatSnapshot, syncCachedChat } from "./use-chats";
 import type { Chat, ChatMode, ChatPreset, ChatPresetSettings } from "@marinara-engine/shared";
-
-export { chatPresetKeys } from "../lib/chat-keys";
 
 export function useChatPresets(mode?: ChatMode | null) {
   return useQuery({

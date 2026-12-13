@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Illustrator background writes that belong to one reply
 //
 // A background tail runs after its reply. When replies overlap, an older tail can finish after a
 // newer reply settled the picture. These writes check, inside the chat's queued metadata write,
 // that the tail's reply (and swipe) is still the newest message. A new reply or swipe saved after
 // that write is still outside it; that reply's own tail then sets the picture.
-// ──────────────────────────────────────────────
 
 type Metadata = Record<string, unknown>;
 

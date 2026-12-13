@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // GallerySheetBoxEditor — recut one sticker / emoji by placing a box on the
 // whole (background-free) sheet: drag the box, pull its corners, or draw a
 // new box around the sticker. Everything inside the box becomes the picture.

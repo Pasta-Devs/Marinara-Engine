@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Ruleset package files (RM): a ruleset with its catalog files as one plain JSON file,
 // `<name>.ruleset.json`, in place of a package zip. Nothing in it is compressed, so what it holds is never
 // more than the file itself, and it carries no code: its manifest and its ruleset and catalog documents,
@@ -7,7 +6,6 @@
 //   { "format": "marinara-ruleset", "version": 1,
 //     "manifest": { …the package manifest, kind ["ruleset"]… },
 //     "files": { "ruleset.json": "<base64>", "catalogs/<id>.json": "<base64>", … } }
-// ──────────────────────────────────────────────
 
 export const RULESET_PACKAGE_FILE_FORMAT = "marinara-ruleset";
 export const RULESET_PACKAGE_FILE_VERSION = 1;

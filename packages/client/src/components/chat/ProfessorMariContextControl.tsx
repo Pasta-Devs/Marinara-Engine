@@ -12,6 +12,7 @@ import { CharacterSubject } from "../characters/CharacterSubject";
 import { CommandCenterMedia } from "../command-center/CommandCenterMedia";
 import { LorebookSubject } from "../lorebooks/LorebookSubject";
 import { MariContextFacetChips } from "./MariContextFacetChips";
+import { NARROW_PHONE_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 interface Props {
   context: ProfessorMariAskContext | null;
@@ -70,9 +71,7 @@ export function ProfessorMariContextControl({
     },
     [onOpenChange],
   );
-  const [mobile, setMobile] = useState(
-    () => typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches,
-  );
+  const mobile = useMatchMedia(NARROW_PHONE_QUERY);
   const [position, setPosition] = useState<PanelPosition | null>(null);
   // Opened from a menu while its own button is folded away (a narrow header): show the sheet, like a phone.
   const [detached, setDetached] = useState(false);
@@ -95,14 +94,6 @@ export function ProfessorMariContextControl({
   const showCapability = Boolean(context && (context.query || context.field || context.error || context.action));
   const relatedCount = context?.relatedResources?.length ?? 0;
   const contextFacets = professorMariContextFacets(context);
-
-  useEffect(() => {
-    const query = window.matchMedia("(max-width: 639px)");
-    const update = () => setMobile(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
 
   useLayoutEffect(() => {
     if (!open || mobile) return;

@@ -1,8 +1,7 @@
 import { LOCAL_SIDECAR_CONNECTION_ID } from "@marinara-engine/shared";
 
 import { LOCAL_SIDECAR_MODEL } from "../llm/local-sidecar.js";
-import { sidecarModelService } from "../sidecar/sidecar-model.service.js";
-import { sidecarProcessService } from "../sidecar/sidecar-process.service.js";
+import { localModels } from "../sidecar/local-models.js";
 
 export type LocalSidecarGenerationConnection = {
   id: typeof LOCAL_SIDECAR_CONNECTION_ID;
@@ -44,7 +43,7 @@ export type LocalSidecarGenerationConnection = {
 };
 
 export function createLocalSidecarGenerationConnection(): LocalSidecarGenerationConnection {
-  const config = sidecarModelService.getConfig();
+  const config = localModels.chat.getConfig();
   return {
     id: LOCAL_SIDECAR_CONNECTION_ID,
     name: "Built-in model",
@@ -75,7 +74,7 @@ export function createLocalSidecarGenerationConnection(): LocalSidecarGeneration
     defaultParameters: null,
     promptPresetId: null,
     maxTokensOverride: null,
-    maxParallelJobs: sidecarProcessService.getEffectiveParallelJobs(),
+    maxParallelJobs: localModels.chatServer.getEffectiveParallelJobs(),
     treatAsLocalEndpoint: "true",
     claudeFastMode: "false",
     folderId: null,

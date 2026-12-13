@@ -25,7 +25,6 @@ import {
   rulesetCombatant,
   rulesetCombatOptions,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
   type RulesetCatalogItem,
   type RulesetDefinition,
@@ -41,7 +40,6 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 241);
   const fiveEText = readFileSync(
     fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
     "utf8",
@@ -219,7 +217,7 @@ try {
   }
 
   // ── A row whose ability its ruleset cannot read (a card from a later version) takes Martial Arts'
-  //    Dexterity to hit and to damage alike (laptop playtest 2026-10-24: a shortsword +7, 1d6) ──
+  //    Dexterity to hit and to damage alike (a shortsword +7, 1d6) ──
   {
     const state = fight({ rows: [{ ...unarmed, name: "Shortsword", ability: "finesse", damage: "1d6" }] });
     assert.deepEqual(shape(attack(state, "Shortsword")), ["dex", 3 + 3, 1, 6, 3]);

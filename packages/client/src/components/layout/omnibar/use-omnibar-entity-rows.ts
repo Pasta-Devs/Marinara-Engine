@@ -65,7 +65,7 @@ export function useOmnibarEntityRows({
 }: OmnibarEntityRowsInput) {
   const { t, i18n } = useTranslation();
   const installedPackages = useInstalledCapabilityPackages();
-  // Slice 85: every Home package tab (Noodle, …) is a row too, as the Home navigator found them.
+  // Every Home package tab (Noodle, …) is a row too, as the Home navigator found them.
   const packageTabCommands = useMemo(
     () =>
       selectHomeBrowserPackages(installedPackages.data).map((item) => {
@@ -81,7 +81,7 @@ export function useOmnibarEntityRows({
       }),
     [installedPackages.data, i18n.language, i18n.resolvedLanguage],
   );
-  // Q6: the Home feed's last message per recent chat (bounded, cached), for the chat rows' second line.
+  // The Home feed's last message per recent chat (bounded, cached), for the chat rows' second line.
   const homeFeed = useHomeFeed();
   const latestMessageByChatId = useMemo(
     () =>

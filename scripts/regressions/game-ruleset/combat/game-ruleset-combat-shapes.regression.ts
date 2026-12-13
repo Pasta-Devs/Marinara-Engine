@@ -28,7 +28,6 @@ import {
   rulesetCombatHealth,
   rulesetCombatOptions,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCatalogEntriesById,
   type RulesetCatalogEntry,
   type RulesetCombatChoice,
@@ -47,7 +46,6 @@ const { pickRulesetChoice } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 392);
   const fiveEText = readFileSync(
     fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
     "utf8",
@@ -735,7 +733,7 @@ try {
     assert.notEqual(getCapabilityPackageInstallIssue(manifest(400) as never, document([wolfOnly])), gate);
   }
 
-  // ── Taken by the Engine once its slots are spent, or hurt (laptop pass 6 2026-10-26: a druid 4 with
+  // ── Taken by the Engine once its slots are spent, or hurt (a druid 4 with
   //    Wild Shape on offer every turn of six never took it) ──
   {
     const thunderClap = {
@@ -801,7 +799,7 @@ try {
     assert.match(scene(0) ?? "", /^Wild Shape/, "out of slots, it takes the form");
     assert.match(scene(2, 15) ?? "", /^Wild Shape/, "hurt, it takes the form's health before its own");
     // Where the foes are in water the walking body cannot cross, the form that swims is the one taken
-    // (laptop 2026-10-30: two water fights, the Warhorse every time); on dry ground, the wolf.
+    // (two water fights, the Warhorse every time); on dry ground, the wolf.
     const shark = beast("reef-shark", "Reef Shark", 1, { health: 22, speed: 20, speeds: { swim: 40 } });
     const sea = wildShape({
       into: ["creatures/dire-wolf", "creatures/reef-shark"],
@@ -825,7 +823,7 @@ try {
       "Wild Shape (Reef Shark)",
       "the one that swims to them",
     );
-    // A form that only swims is not taken on dry ground (laptop pass 6 2026-10-26: a Swarm of Quippers
+    // A form that only swims is not taken on dry ground (a Swarm of Quippers
     // on land).
     const swimmer = parsed(
       document([wolfOnly, thunderClap], (doc) => {

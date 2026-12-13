@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// The atlas (worldgen W7): a game's world as a World Maps draft, the same draft the maps package
+// The atlas: a game's world as a World Maps draft, the same draft the maps package
 // reviews and saves when a model writes one. One location per world place, in the world's own tree and
 // words; the world's ways as links with their days; the party's start. Nothing beyond the world.
-// ──────────────────────────────────────────────
 import type {
   GenerateSpatialMapDraftResponse,
   SpatialLocation,

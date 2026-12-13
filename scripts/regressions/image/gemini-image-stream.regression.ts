@@ -36,8 +36,9 @@ const { applyGeneratedImageFormatUiSettingsValue } =
   await import("../../../packages/server/src/services/image/generated-image-format.js");
 const { applyMediaQueueUiSettingsValue } =
   await import("../../../packages/server/src/services/image/image-generation-queue.js");
-const { withGeneratedImageFiles, sweepAbandonedGeneratedImages, MAX_FILE_IMAGE_BYTES } =
-  await import("../../../packages/server/src/services/image/generated-image-files.js");
+const { MAX_FILE_IMAGE_BYTES } = await import("../../../packages/server/src/services/image/generated-image-files.js");
+const { withGeneratedImageFiles, sweepAbandonedGeneratedImages } =
+  await import("../../../packages/server/src/platform/generated-image-staging.js");
 const { streamGeminiImage } = await import("../../../packages/server/src/services/image/gemini-image-stream.js");
 const { safeFetch } = await import("../../../packages/server/src/utils/security.js");
 const { getSharp } = await import("../../../packages/server/src/services/image/sharp-runtime.js");

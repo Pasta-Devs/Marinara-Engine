@@ -1235,7 +1235,7 @@ export function AppShell({
     [],
   );
 
-  // ── Center-area compact detection ──
+  // Center-area compact detection
   // Side panels can shrink the center pane below the chat chrome's usable desktop
   // width even when the viewport itself is desktop-sized. Switch that pane to the
   // compact chat layout before toolbar controls begin colliding.
@@ -3047,7 +3047,9 @@ function TrackerPanelResizeGrip({
   const step = (direction: 1 | -1) => {
     const widths = Object.values(TRACKER_PANEL_SIZE_PROFILE_WIDTHS).sort((a, b) => a - b);
     const next =
-      direction > 0 ? widths.find((value) => value > width + 1) : [...widths].reverse().find((value) => value < width - 1);
+      direction > 0
+        ? widths.find((value) => value > width + 1)
+        : [...widths].reverse().find((value) => value < width - 1);
     if (next !== undefined) onRelease(next);
   };
   return (

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar agents: the local emotion model's worker thread (lane: director)
-// ──────────────────────────────────────────────
 // Loading the model parses a 34 MB tokenizer and builds a 268 MB ONNX session, and each text takes tens to
 // hundreds of milliseconds; on the server's main thread that would stall every streaming reply. This worker loads
 // the already-downloaded files only (no network: the download is checked and pinned in local-emotion-model.ts) and

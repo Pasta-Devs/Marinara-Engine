@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Render `:name:` custom-emoji tokens as inline images within message text.
 // Conversation-only: callers pass a name→url map; with an empty map this is a
 // no-op pass-through, so other surfaces are unaffected. Inline styles override
 // the `.mari-message-content img` rule (rounding/margins) without !important.
-// ──────────────────────────────────────────────
 import { type CSSProperties, type ReactNode } from "react";
 import { resolveStandardEmojiShortcode } from "./emoji-shortcodes";
 

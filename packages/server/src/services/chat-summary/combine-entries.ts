@@ -69,6 +69,7 @@ export async function combineSummaryEntries(args: {
     patchMetadata(
       id: string,
       patch: (meta: Record<string, unknown>) => Record<string, unknown>,
+      opts: { withSummaryEntries: true },
     ): Promise<unknown | null | undefined>;
   };
   signal?: AbortSignal;
@@ -172,7 +173,8 @@ export async function combineSummaryEntries(args: {
     combinedEntries = combineChatSummaryEntryHistory(entries, requestedIds, combinedEntry, now);
     combinedSummary = compileChatSummaryEntries(combinedEntries);
     return { summary: combinedSummary, summaryEntries: combinedEntries };
-  });
+    // Summary entries live in their own table (#10629): the updater reads and writes them only when asked to.
+  }, { withSummaryEntries: true });
   const entry = combinedEntry as ChatSummaryEntry | null;
   if (!updated || !entry) return { ok: false, status: 404, error: "Chat not found" };
   return { ok: true, entry, entries: combinedEntries, summary: combinedSummary };

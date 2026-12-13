@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import type { Character } from "@marinara-engine/shared";
 
-// #10015 D4c: the editors' Move action. The store persists, which needs storage.
+// #10015: the editors' Move action. The store persists, which needs storage.
 Object.defineProperty(globalThis, "localStorage", {
   configurable: true,
   value: { getItem: () => null, setItem: () => {}, removeItem: () => {} },

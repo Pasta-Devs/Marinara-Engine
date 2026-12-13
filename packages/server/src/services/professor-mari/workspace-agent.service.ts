@@ -1,9 +1,3 @@
-// ──────────────────────────────────────────────
-// Professor Mari native command workspace runtime
-// ──────────────────────────────────────────────
-import { randomUUID } from "node:crypto";
-import { existsSync, lstatSync, readlinkSync, realpathSync } from "node:fs";
-import { delimiter, dirname, join, relative, resolve } from "node:path";
 import type { FastifyInstance } from "fastify";
 import {
   BaseLLMProvider,
@@ -48,13 +42,7 @@ import {
 } from "../generation/image-captioning-runtime.js";
 import { resolveBaseUrl } from "../generation/connection-base-url.js";
 import { MARI_ASK_SEQUENCES } from "./guided-sequences.js";
-import {
-  getDataDir,
-  getFileStorageDir,
-  getPort,
-  getServerProtocol,
-  isDebugAgentsEnabled,
-} from "../../config/runtime-config.js";
+import { getPort, getServerProtocol, isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { apiConnections } from "../../db/schema/index.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import {
@@ -144,16 +132,9 @@ import { describeReceived, noteArgument } from "../mari-db/tool-error.js";
 import { isMariReviewVisibleInChat } from "./mari-session.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { getProfessorMariWorkspaceSkillsService } from "./workspace-skills.service.js";
-import { sidecarModelService } from "../sidecar/sidecar-model.service.js";
+import { localModels } from "../sidecar/local-models.js";
 import { getWorkspaceShellSandboxStatus } from "./workspace-shell-sandbox.js";
 import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
-import {
-  BUILD_OUTPUT_WRITE_REFUSAL,
-  DATA_DIR_WRITE_REFUSAL,
-  isBuildOutputPath,
-  isProtectedDataPath,
-  workspacePathAccessPolicy,
-} from "./workspace-change-review.service.js";
 import { WorkspaceCommands } from "./workspace-commands.js";
 import { activeHandbookIds, parseHandbookTurn, renderActiveHandbooksPrompt } from "./sticky-handbooks.js";
 import { mariWorkspaceSessionId } from "./mari-session.js";
@@ -178,6 +159,14 @@ import {
 import type { PiRunInput } from "./pi-runtime.js";
 import { quickEditFingerprint, validateQuickEditProposal, QuickEditConflictError } from "./quick-edit-proposal.js";
 import { isRecord } from "../../utils/large-json.js";
+
+export {
+  isWithin,
+  parseDirectMariArgv,
+  prependPathEntry,
+  windowsShellCompatibilityIssue,
+  workspaceMutationTargetForPath,
+} from "./workspace-paths.js";
 
 type DbConnectionWithKey = typeof apiConnections.$inferSelect & { apiKey: string };
 export type WorkspaceConnection = Pick<
@@ -229,7 +218,7 @@ const ACTION_RESULT_TABLES = {
   agent_configs: "agent",
 } as const satisfies Record<string, MariWorkspaceActionResult["resource"]["kind"]>;
 
-// `field` names the list a child row shows under on the change receipt (slice 74).
+// `field` names the list a child row shows under on the change receipt.
 const ACTION_RESULT_CHILD_TABLES = {
   lorebook_entries: { kind: "lorebook", parentId: "lorebookId", field: "entries" },
   prompt_sections: { kind: "preset", parentId: "presetId", field: "sections" },
@@ -281,11 +270,11 @@ export function buildMariWorkspaceActionResult(
   const direct = preview.find(
     (change) => ACTION_RESULT_TABLES[change.table as keyof typeof ACTION_RESULT_TABLES] === kind && change.id === id,
   );
-  // Slice 74: a child row's name is the entry's, not the lorebook's - never label the record with it.
+  // A child row's name is the entry's, not the lorebook's - never label the record with it.
   const label = actionResultLabel(direct?.after) ?? actionResultLabel(direct?.before);
   const changedFields = changedActionResultFields(primary.before, primary.after);
   const resourceLabel = label ? `${kind} “${label}”` : kind;
-  // Slice 74: the receipt - every preview row of this record, its own and its children's.
+  // The receipt - every preview row of this record, its own and its children's.
   const { changes, moreChanges } = buildMariChangeExcerpts({
     direct,
     children: preview.flatMap((change) => {
@@ -312,7 +301,7 @@ export function buildMariWorkspaceActionResult(
   };
 }
 
-// Slice 87: a failed apply on one of these records leaves a "Not saved" card with the reason and Try again.
+// A failed apply on one of these records leaves a "Not saved" card with the reason and Try again.
 const FAILED_ACTION_KINDS = {
   character: "character",
   persona: "persona",
@@ -394,8 +383,7 @@ const WORKSPACE_TOOLS: MariWorkspaceToolName[] = [
   "package_service",
 ];
 export const RUNTIME_API_KEY = "local-marinara-runtime";
-// Every review belongs to the Mari chat that made it (runSessionId()); slice 71 (F3) moved sensitive file
-// and install reviews there too. The status without a chat id (the omnibar's pending list) still lists all.
+// Every review belongs to the Mari chat that made it (runSessionId()); sensitive file and install reviews belong there too. The status without a chat id (the omnibar's pending list) still lists all.
 const MAX_COMMAND_ROUNDS = 12;
 // Ceiling on Mari's per-reply output budget on OpenRouter, which reserves credits
 // for every requested output token. Large enough for a whole lorebook or
@@ -975,50 +963,12 @@ const WORKSPACE_TEXTUAL_TOOL_DEFINITIONS: LLMToolDefinition[] = WORKSPACE_TOOL_D
   },
 }));
 
-function getPathEnvKey(env: NodeJS.ProcessEnv) {
-  return Object.keys(env).find((key) => key.toLowerCase() === "path") ?? "PATH";
-}
-
-function normalizePathEntry(entry: string) {
-  const normalized = resolve(entry);
-  return process.platform === "win32" ? normalized.toLowerCase() : normalized;
-}
-
-export function prependPathEntry(env: NodeJS.ProcessEnv, entry: string) {
-  const pathKey = getPathEnvKey(env);
-  const currentPath = env[pathKey] ?? "";
-  const entries = currentPath.split(delimiter).filter(Boolean);
-  const normalizedEntry = normalizePathEntry(entry);
-  const alreadyPresent = entries.some((candidate) => normalizePathEntry(candidate) === normalizedEntry);
-  if (!alreadyPresent) env[pathKey] = [entry, ...entries].join(delimiter);
-  return env;
-}
-
 export function shellQuote(value: string) {
   return `'${value.replace(/'/g, "'\\''")}'`;
 }
 
 export function powershellQuote(value: string) {
   return `'${value.replace(/'/g, "''")}'`;
-}
-
-const WINDOWS_POSIX_COMMAND_PATTERNS: Array<{ label: string; pattern: RegExp }> = [
-  { label: "here-documents", pattern: /<<\s*['"]?[A-Za-z_]/ },
-  { label: "command substitution", pattern: /\$\(|`[^`]+`/ },
-  { label: "POSIX env assignment/export", pattern: /(^|\s)(export\s+\w+=|\w+=\S+\s+\w+)/ },
-  { label: "POSIX file utilities", pattern: /(^|[;&|]\s*)(cat|sed|awk|grep|xargs|rm|cp|mv|touch|chmod|chown|ln)\b/ },
-];
-
-export function windowsShellCompatibilityIssue(command: string): string | null {
-  if (process.platform !== "win32") return null;
-  const matches = WINDOWS_POSIX_COMMAND_PATTERNS.filter(({ pattern }) => pattern.test(command)).map(
-    ({ label }) => label,
-  );
-  if (matches.length === 0) return null;
-  return [
-    `This Professor Mari shell is Windows cmd, not bash, and the command uses ${matches.join(", ")}.`,
-    "Use read/grep/find/ls/edit/write for file work. For live app data, write payloads to a temp file and run a simple mari command with --json-file, --css-file, or the relevant file flag.",
-  ].join(" ");
 }
 
 /**
@@ -1580,7 +1530,7 @@ export function compactTraceValue(value: unknown, limit = 2000, depth = 0): unkn
 /**
  * One round's `say`, to the trace and the live stream. Commands run before their round's text lands,
  * so two rounds' words can meet with no step between: live, start the later one on a new paragraph, or
- * "...your Dice chat.It wasn't..." reads as one sentence. Slice 70: in the trace each round is its own
+ * "...your Dice chat.It wasn't..." reads as one sentence. In the trace each round is its own
  * text item, so a finished turn can show only her last round (the answer) and not the narration before it.
  */
 export function emitRoundText(
@@ -1720,7 +1670,7 @@ export function mariOutputLimit(connection: WorkspaceConnection): { limit: numbe
 }
 
 function resolveMariMaxOutputTokens(connection: WorkspaceConnection) {
-  if (isLocalSidecarConnection(connection)) return sidecarModelService.getConfig().maxTokens;
+  if (isLocalSidecarConnection(connection)) return localModels.chat.getConfig().maxTokens;
   const provider = normalizeCatalogProvider(connection.provider);
   const knownModel = provider ? findKnownModel(provider, connection.model.trim()) : undefined;
   if (knownModel?.maxOutput && knownModel.maxOutput > 0) return Math.floor(knownModel.maxOutput);
@@ -1988,7 +1938,7 @@ function parseTextualWorkspaceCommandCalls(content: string): WorkspaceCommandCal
   });
 }
 
-// Slice 70: her visible words never name an internal tool, app_data action or apply flag (the prompt rule
+// Her visible words never name an internal tool, app_data action or apply flag (the prompt rule
 // alone did not hold: "what can you do?" listed `chat.diagnose`, `docs_search`). Every round's `say` and chip
 // text passes through here in parseAssistantWorkspaceAction; command arguments and debug logs stay raw.
 const INTERNAL_NAME_WORDS: Record<string, string> = {
@@ -2073,7 +2023,7 @@ export function createDraftStream(emit: (data: string | null) => void) {
   };
 }
 
-/** Slice 70: the end of her answer (last three lines) asks the user something ("…or pick specific ones?",
+/** The end of her answer (last three lines) asks the user something ("…or pick specific ones?",
  *  "What's the vibe? Tell me what you want changed.", options then "your call"). Exported for the regression. */
 export function answerEndsWithQuestion(text: string): boolean {
   const end = text
@@ -2359,7 +2309,7 @@ function escapeWorkspaceXml(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-// #9342 (D2): a model that can't read images gets them described by the Image reading model, and Mari is told so,
+// #9342: a model that can't read images gets them described by the Image reading model, and Mari is told so,
 // so she never claims she saw a picture herself. Without that model the picture is replaced by a plain note.
 const MARI_IMAGE_CAPTION_OPTIONS = {
   captionNote: (model: string) =>
@@ -2430,7 +2380,7 @@ ${output}
   return `Marinara executed Professor Mari's hidden workspace command${results.length === 1 ? "" : "s"}. Use these results to decide the next command or final answer.\n\n${blocks.join("\n\n")}`;
 }
 
-// Slice 70: a record she read whole (a card, an entry, a section) is kept whole enough to work from next turn;
+// A record she read whole (a card, an entry, a section) is kept whole enough to work from next turn;
 // at 1,000 chars a card was cut mid-description, so "make her more real" read the same card again.
 const CONTINUITY_RECORD_READ_RE = /\.(get|getentry|getsection|getgroup|getchoiceblock)$/i;
 
@@ -2608,15 +2558,6 @@ export function booleanArg(args: Record<string, unknown>, key: string, fallback 
   return fallback;
 }
 
-export function isWithin(parent: string, child: string): boolean {
-  const normalizedParent = process.platform === "win32" ? parent.toLowerCase() : parent;
-  const normalizedChild = process.platform === "win32" ? child.toLowerCase() : child;
-  return (
-    normalizedChild === normalizedParent ||
-    normalizedChild.startsWith(`${normalizedParent}${process.platform === "win32" ? "\\" : "/"}`)
-  );
-}
-
 export function isReadOnlyWorkspaceCommand(command: WorkspaceCommandCall): boolean {
   if (
     command.name === "docs_search" ||
@@ -2674,8 +2615,7 @@ export function replyCheckupChatId(text: string, context: ProfessorMariAskContex
     : null;
 }
 
-// Exported for the regression lane (L1: `agent.runs` must classify as read-only;
-// L4: `lorebook.testScan` must classify as read-only too; R3: `chat.diagnose` too; #10220: `chat.effective` too).
+// Exported for the regression lane (`agent.runs` must classify as read-only: `lorebook.testScan` must classify as read-only too: `chat.diagnose` too; #10220: `chat.effective` too).
 export function appDataActionLooksReadOnly(action: unknown): boolean {
   if (typeof action !== "string") return false;
   const normalized = action
@@ -2857,7 +2797,7 @@ function shortenHeldValue(value: unknown, depth = 0): unknown {
 }
 
 /**
- * Slice 71: what held commands would change, for the "Needs you" card: the action, the record, its name
+ * What held commands would change, for the "Needs you" card: the action, the record, its name
  * when the command carries one, and the fields it sets (values cut to 400 characters). Never secrets:
  * only the arguments Mari already showed in her turn.
  */
@@ -3254,7 +3194,7 @@ export function workspaceTextClaimsMutationCompletion(
   // #8711: a phrase counts only in her prose, never in code, a blockquote or a quoted phrase; a whole-reply claim
   // ("Done.") is still read from the whole reply.
   const prose = workspaceClaimProse(text);
-  // Slice 68: a docs answer's "a chunk waits before it's created" or "it is enabled by default"
+  // A docs answer's "a chunk waits before it's created" or "it is enabled by default"
   // describes how a feature works, not work she did; the audit then replaced a correct answer.
   const describesFeature = (match: RegExpMatchArray) =>
     /\b(?:before|until|when|whenever|after|once|if|unless|whether)\s+(?:[^\s.,;:!?]+\s+){0,3}$/iu.test(
@@ -3537,104 +3477,6 @@ export function workspaceCommandValidationIssue(command: WorkspaceCommandCall): 
   }
 }
 
-const DIRECT_MARI_PATH_FLAGS = new Set([
-  "--json-file",
-  "--file",
-  "--css-file",
-  "--image",
-  "--image-file",
-  "--avatar-file",
-  "--path",
-]);
-
-function shellLikeSplit(command: string): string[] | null {
-  const tokens: string[] = [];
-  let current = "";
-  let quote: "'" | '"' | null = null;
-  let escaped = false;
-  for (const char of command) {
-    if (escaped) {
-      current += char;
-      escaped = false;
-      continue;
-    }
-    if (char === "\\" && quote !== "'") {
-      escaped = true;
-      continue;
-    }
-    if (quote) {
-      if (char === quote) quote = null;
-      else current += char;
-      continue;
-    }
-    if (char === "'" || char === '"') {
-      quote = char;
-      continue;
-    }
-    if (/\s/.test(char)) {
-      if (current) {
-        tokens.push(current);
-        current = "";
-      }
-      continue;
-    }
-    current += char;
-  }
-  if (quote || escaped) return null;
-  if (current) tokens.push(current);
-  return tokens;
-}
-
-function commandHasShellOperators(command: string): boolean {
-  return /(^|\s)(?:&&|\|\||[|;<>])/.test(command);
-}
-
-function normalizeMariPathFlagArgs(argv: string[], cwd: string): string[] {
-  const out: string[] = [];
-  for (let index = 0; index < argv.length; index += 1) {
-    const token = argv[index]!;
-    out.push(token);
-    const equalsIndex = token.indexOf("=");
-    const inlineFlag = equalsIndex > 0 ? token.slice(0, equalsIndex) : null;
-    const inlineValue = equalsIndex > 0 ? token.slice(equalsIndex + 1) : null;
-    if (inlineFlag && inlineValue !== null && DIRECT_MARI_PATH_FLAGS.has(inlineFlag)) {
-      const candidates = [inlineValue];
-      let consumed = 0;
-      for (let cursor = index + 1; cursor < argv.length && !argv[cursor]!.startsWith("--"); cursor += 1) {
-        candidates.push(argv[cursor]!);
-        const joined = candidates.join(" ");
-        if (existsSync(resolve(cwd, joined))) consumed = cursor - index;
-      }
-      if (consumed > 0) {
-        out[out.length - 1] = `${inlineFlag}=${candidates.slice(0, consumed + 1).join(" ")}`;
-        index += consumed;
-      }
-      continue;
-    }
-    if (!DIRECT_MARI_PATH_FLAGS.has(token) || index + 1 >= argv.length) continue;
-    const candidates: string[] = [];
-    let consumed = 0;
-    for (let cursor = index + 1; cursor < argv.length && !argv[cursor]!.startsWith("--"); cursor += 1) {
-      candidates.push(argv[cursor]!);
-      const joined = candidates.join(" ");
-      if (existsSync(resolve(cwd, joined))) consumed = cursor - index;
-    }
-    if (consumed > 0) {
-      out.push(candidates.slice(0, consumed).join(" "));
-      index += consumed;
-    }
-  }
-  return out;
-}
-
-export function parseDirectMariArgv(command: string, cwd: string): string[] | null {
-  const trimmed = command.trim();
-  if (!/^mari(?:\s|$)/.test(trimmed) || commandHasShellOperators(trimmed)) return null;
-  const tokens = shellLikeSplit(trimmed);
-  if (!tokens || tokens[0] !== "mari") return null;
-  return normalizeMariPathFlagArgs(tokens.slice(1), cwd);
-}
-
 const QUICK_EDIT_EXPIRY_MS = 10 * 60_000;
 /**
  * `mari code check` runs pnpm check, which executes workspace scripts and configs Mari can edit, so it runs in
@@ -3643,136 +3485,6 @@ const QUICK_EDIT_EXPIRY_MS = 10 * 60_000;
  */
 export function isMariCodeCheckArgv(argv: string[]) {
   return argv[0] === "code" && argv[1] === "check" && !isMariCodeHelpArgs(argv.slice(1));
-}
-
-/**
- * #5778: resolves a workspace path AND reports where a mutation would really
- * land. `sensitiveTarget` is non-null when either the requested path or the
- * file the OS would actually write (through any symlink, dangling ones
- * included) is supply-chain sensitive - callers must stage that target for
- * approval instead of writing directly. Build output is refused unless the
- * caller only reads (`readOnly`). Exported for the regression lane.
- */
-export function workspaceMutationTargetForPath(
-  workspaceRootInput: string,
-  inputPath: string,
-  options: {
-    allowMissing?: boolean;
-    forbidStorageMutation?: boolean;
-    requireOrdinaryMutationPath?: boolean;
-    readOnly?: boolean;
-  } = {},
-): { absolute: string; sensitiveTarget: string | null } {
-  const rawPath = inputPath.trim() || ".";
-  const workspaceRoot = resolve(workspaceRootInput);
-  const absolute = resolve(workspaceRoot, rawPath);
-  if (!isWithin(workspaceRoot, absolute)) {
-    throw new Error(`Path escapes the workspace: ${inputPath}`);
-  }
-  const canonicalRoot = existsSync(workspaceRoot) ? realpathSync(workspaceRoot) : workspaceRoot;
-  let existingAncestor = absolute;
-  while (!existsSync(existingAncestor) && existingAncestor !== dirname(existingAncestor)) {
-    existingAncestor = dirname(existingAncestor);
-  }
-  const canonicalAncestor = existsSync(existingAncestor) ? realpathSync(existingAncestor) : existingAncestor;
-  if (!isWithin(canonicalRoot, canonicalAncestor)) {
-    throw new Error(`Path escapes the workspace through a symbolic link: ${inputPath}`);
-  }
-  // Classify both the requested path and its canonical target: a symlink that
-  // stays inside the workspace can still point at an environment-secret file
-  // or Git internals, and reads would follow it.
-  const canonicalTarget =
-    existingAncestor === absolute ? canonicalAncestor : join(canonicalAncestor, relative(existingAncestor, absolute));
-  // #5778: a DANGLING symlink leaf survives the realpath above (existsSync
-  // follows links, so the walk skips to the parent), yet writeFile would
-  // follow it and create its target. Chase the link chain by hand so the
-  // real destination is what gets escape- and policy-checked. Each hop is
-  // re-canonicalized through its existing ancestors, so a readlink target
-  // routed through a symlinked DIRECTORY is judged by where the kernel would
-  // really write, not by its innocent spelling - and if the chain is still
-  // unresolved when the hop budget runs out, the path is refused (fail
-  // closed) rather than judged by the unresolved link's own name.
-  const canonicalizeThroughAncestors = (target: string): string => {
-    let ancestor = target;
-    while (!existsSync(ancestor) && ancestor !== dirname(ancestor)) {
-      ancestor = dirname(ancestor);
-    }
-    const realAncestor = existsSync(ancestor) ? realpathSync(ancestor) : ancestor;
-    return ancestor === target ? realAncestor : join(realAncestor, relative(ancestor, target));
-  };
-  let effectiveTarget = canonicalTarget;
-  let chainResolved = false;
-  for (let hop = 0; hop < 8; hop += 1) {
-    const stats = lstatSync(effectiveTarget, { throwIfNoEntry: false });
-    if (!stats?.isSymbolicLink()) {
-      chainResolved = true;
-      break;
-    }
-    const linkTarget = readlinkSync(effectiveTarget);
-    effectiveTarget = canonicalizeThroughAncestors(resolve(dirname(effectiveTarget), linkTarget));
-  }
-  if (!chainResolved) {
-    throw new Error(`The symbolic link chain is too deep to resolve safely: ${inputPath}`);
-  }
-  if (!isWithin(canonicalRoot, effectiveTarget)) {
-    throw new Error(`Path escapes the workspace through a symbolic link: ${inputPath}`);
-  }
-  const requestedPolicy = workspacePathAccessPolicy(workspaceRoot, absolute);
-  const canonicalPolicy = workspacePathAccessPolicy(canonicalRoot, canonicalTarget);
-  const effectivePolicy = workspacePathAccessPolicy(canonicalRoot, effectiveTarget);
-  if (requestedPolicy === "forbidden" || canonicalPolicy === "forbidden" || effectivePolicy === "forbidden") {
-    throw new Error("Professor Mari cannot access secret files (.env files and the encryption key) or Git internals.");
-  }
-  // #6984: refused unless the caller only reads, so a new write path cannot forget it. The real paths count:
-  // a link elsewhere in the workspace, or node_modules/@marinara-engine/<pkg>, can lead into a dist folder.
-  if (
-    !options.readOnly &&
-    (isBuildOutputPath(workspaceRoot, absolute) ||
-      isBuildOutputPath(canonicalRoot, canonicalTarget) ||
-      isBuildOutputPath(canonicalRoot, effectiveTarget))
-  ) {
-    throw new Error(BUILD_OUTPUT_WRITE_REFUSAL);
-  }
-  // The data dir is refused the same way, outside the folders she adds files to: the server runs the Agent packages,
-  // runtimes and command shims kept there. Its real path counts too, for a DATA_DIR reached through a link.
-  if (!options.readOnly) {
-    const dataDirs = [resolve(getDataDir())];
-    if (existsSync(dataDirs[0]!)) dataDirs.push(realpathSync(dataDirs[0]!));
-    if (
-      [absolute, canonicalTarget, effectiveTarget].some((path) =>
-        dataDirs.some((dir) => isProtectedDataPath(dir, path)),
-      )
-    ) {
-      throw new Error(DATA_DIR_WRITE_REFUSAL);
-    }
-  }
-  if (
-    options.requireOrdinaryMutationPath &&
-    (requestedPolicy !== "normal" || canonicalPolicy !== "normal" || effectivePolicy !== "normal")
-  ) {
-    throw new Error("This path requires a dedicated reviewed tool and cannot be changed directly.");
-  }
-  if (options.forbidStorageMutation) {
-    const storageRoot = resolve(getFileStorageDir());
-    if (
-      isWithin(storageRoot, absolute) ||
-      isWithin(storageRoot, canonicalTarget) ||
-      isWithin(storageRoot, effectiveTarget)
-    ) {
-      throw new Error("DATA_DIR/storage is managed by Marinara. Use mari db for table edits instead of file writes.");
-    }
-  }
-  if (!options.allowMissing && !existsSync(absolute))
-    throw new Error(
-      `Path not found: ${inputPath}. Paths resolve inside the workspace root; use ls or find to locate the file.`,
-    );
-  const sensitiveTarget =
-    requestedPolicy === "sensitive"
-      ? absolute
-      : canonicalPolicy === "sensitive" || effectivePolicy === "sensitive"
-        ? effectiveTarget
-        : null;
-  return { absolute, sensitiveTarget };
 }
 
 export class ProfessorMariWorkspaceService {
@@ -3806,8 +3518,7 @@ export class ProfessorMariWorkspaceService {
   private activeRoundAskLatchSilentMutationBlocked = false;
   private activeRoundAcceptedHeldCalls = false;
   // #5740: latest-round understood-request record. Diagnostic only; retention
-  // is deliberately ONE record, overwritten per qualifying round (maintainer
-  // call: no growing history), lost on restart.
+  // is deliberately ONE record, overwritten per qualifying round (no growing history), lost on restart.
   private latestUnderstoodRequest: MariUnderstoodRequest | null = null;
   private abortController: AbortController | null = null;
   private readonly quickEditProposals = new Map<string, ProfessorMariQuickEditProposal>();
@@ -3853,7 +3564,7 @@ export class ProfessorMariWorkspaceService {
   }
 
   /**
-   * #5725 per-chat modes (maintainer call): the effective mode for a run is
+   * #5725 per-chat modes: the effective mode for a run is
    * the chat's own override when one is set, else the global default. The
    * override lives in chat metadata under "mariPermissionsMode" and is
    * written only by the validated PUT route (raw-db writes to it are blocked
@@ -3915,7 +3626,7 @@ export class ProfessorMariWorkspaceService {
           latestUnderstoodRequest: this.latestUnderstoodRequest,
         };
       })()),
-      // #6842 / slice 71 (F3): a chat shows its own review cards, plus ones no chat owns - file and
+      // #6842: a chat shows its own review cards, plus ones no chat owns - file and
       // install reviews too, which used to show in every chat.
       pendingApprovals: [
         ...getMariDbService(this.app.db).getPendingApprovals(),
@@ -3943,7 +3654,7 @@ export class ProfessorMariWorkspaceService {
   }
 
   async reset(options?: { clearHistory?: boolean; keepRun?: boolean }) {
-    // F12: Dismiss uses keepRun so a stale client-side error (poll lag, another tab) clears its own
+    // Dismiss uses keepRun so a stale client-side error (poll lag, another tab) clears its own
     // state without aborting a run that may genuinely be in flight.
     if (options?.keepRun !== true) await this.abort();
     this.lastError = null;
@@ -4065,7 +3776,7 @@ export class ProfessorMariWorkspaceService {
     }
 
     // Docs-only grounding for the aside: the same docs_search corpus the full
-    // agent uses, never chat/character/user data (R22 stays true for unasked).
+    // agent uses, never chat/character/user data.
     let docsGroundingBlock: string | null = null;
     if (unasked) {
       const docsQuery = args.message.trim();
@@ -4080,9 +3791,9 @@ export class ProfessorMariWorkspaceService {
       }
     }
 
-    // Agent-catalog grounding (K4): a capability word in the query ("images",
+    // Agent-catalog grounding: a capability word in the query ("images",
     // "music", "maps"...) gets 2-3 real catalog lines instead of a guess.
-    // Static catalog data only (R22 stays true for unasked).
+    // Static catalog data only.
     const agentGroundingBlock = unasked ? formatCapabilityAgentGroundingLines(args.message) : null;
 
     const context = buildQuickContextPayload(args.context, unasked, args.resourceLabel);
@@ -4180,7 +3891,7 @@ export class ProfessorMariWorkspaceService {
             isRecord(parsed) && typeof parsed.after === "string" && parsed.after.length <= 8_000 ? parsed.after : null;
           if (after !== null && after !== quickEditTarget.currentValue) {
             const proposal: ProfessorMariQuickEditProposal = {
-              id: randomUUID(),
+              id: crypto.randomUUID(),
               resource: quickEditTarget.resource,
               fieldId: quickEditTarget.fieldId,
               fieldLabel: quickEditTarget.fieldLabel,
@@ -4305,7 +4016,7 @@ export class ProfessorMariWorkspaceService {
     };
 
     const workspaceTrace: MariWorkspaceTraceItem[] = [];
-    /** R14: set when the run fails, so the saved turn says so instead of reading as a quiet stop. */
+    /** Set when the run fails, so the saved turn says so instead of reading as a quiet stop. */
     let runError: { message: string } | null = null;
     let runRuntime: MariRuntime | null = null;
     let assistantText = "";
@@ -4348,7 +4059,7 @@ export class ProfessorMariWorkspaceService {
         sendEvent(event);
       },
     };
-    // Slice 71: what the deferred commands would change, saved beside the flag for the "Needs you" card.
+    // What the deferred commands would change, saved beside the flag for the "Needs you" card.
     let runHeldChanges: MariHeldChange[] = [];
     let runHeldCalls: WorkspaceCommandCall[] = [];
     // #5748: latched true on any round that asks the user for apply-approval
@@ -4398,8 +4109,8 @@ export class ProfessorMariWorkspaceService {
       runUnderstoodRequest = { ...runUnderstoodRequest, outcome: failed ? "failed" : staged ? "held" : "applied" };
       this.latestUnderstoodRequest = runUnderstoodRequest;
     };
-    // Slice 70: the chips her last answer offered, saved on the message so they survive a reload; and the one
-    // chips-only round a question-shaped answer without chips may get (see askedWithoutChips below).
+    // The chips her last answer offered, saved on the message so they survive a reload; and the one
+    // chips-only round a question-shaped answer without chips may get (see chipRepairPending below).
     let runSuggestions: MariSuggestionChip[] = [];
     let runQuestions: MariQuestion[] = [];
     // Her to-do list, set once the run calls `todo` (`[]` = cleared); left undefined when it never does.
@@ -4654,12 +4365,12 @@ export class ProfessorMariWorkspaceService {
         ? (message: string, ...values: unknown[]) => logDebugOverride(true, message, ...values)
         : undefined;
 
-      // Slice 69: "why does he forget things?" from a chat runs the reply checkup before her first round. The
+      // "why does he forget things?" from a chat runs the reply checkup before her first round. The
       // prompt rule alone left it to the model (MiniMax skipped it half the time and guessed causes instead).
       const checkupChatId = replyCheckupChatId(promptText, args.context);
       if (checkupChatId) {
         const checkup: WorkspaceCommandCall = {
-          id: `reply-checkup-${randomUUID()}`,
+          id: `reply-checkup-${crypto.randomUUID()}`,
           name: "app_data",
           arguments: { action: "chat.diagnose", chatId: checkupChatId },
         };
@@ -4921,7 +4632,7 @@ export class ProfessorMariWorkspaceService {
         const parsedFrame = parseAssistantWorkspaceAction(rawContent);
         // #8711: a change this round sent counts even if it never runs: held, set aside, rejected or discarded.
         if (parsedFrame.triedChange) reviewState.changeTried = true;
-        // Slice 70: a chips-only round adds chips to the answer already shown - never new words or commands;
+        // A chips-only round adds chips to the answer already shown - never new words or commands;
         // without chips the answer simply stands.
         const chipRound = chipRepairPending;
         chipRepairPending = false;
@@ -5142,14 +4853,14 @@ export class ProfessorMariWorkspaceService {
           if (parsedAction.awaitingAuthorization || visibleTextAsksApplyPermission(action.visibleText)) {
             runAskedForApproval = true;
           }
-          // Slice 70: the saved answer is her latest round's words; earlier rounds' narration ("Let me pull up
+          // The saved answer is her latest round's words; earlier rounds' narration ("Let me pull up
           // his card…") stays in the timeline only. Server notes are appended after this and end the run.
           assistantText = action.visibleText.trim();
           emitRoundText(workspaceTrace, action.visibleText, args.onEvent);
           // #8711: the notice belongs to the reply these words are, never to words no check flagged.
           replyNothingChanged = claimDecision.kind === "notice";
           if (replyNothingChanged) args.onEvent({ type: "metadata", data: { nothingChanged: true } });
-          // Slice 72: this round's steps ran before its words were judged and sent, so its words arrive after
+          // This round's steps ran before its words were judged and sent, so its words arrive after
           // them. Mark them (unless they end the run: then they are her answer), so the client shows them as that
           // phase's caption instead of a line below it.
           if (commandResults.length > 0 && !action.stop) args.onEvent({ type: "metadata", data: { narration: true } });
@@ -5193,7 +4904,7 @@ export class ProfessorMariWorkspaceService {
           }
         }
 
-        // Slice 70: an answer that ends on a question ("apply all five, or pick some?") with no chips and no
+        // An answer that ends on a question ("apply all five, or pick some?") with no chips and no
         // card makes the user type the answer; ask once for chips only (the visible answer stays as it is).
         if (
           action.commands.length === 0 &&
@@ -5474,7 +5185,7 @@ export class ProfessorMariWorkspaceService {
     const heldCalls: WorkspaceCommandCall[] = Array.isArray(lastExtra.mariHeldCalls)
       ? lastExtra.mariHeldCalls.flatMap((raw): WorkspaceCommandCall[] =>
           isRecord(raw) && typeof raw.name === "string" && isRecord(raw.arguments)
-            ? [{ id: `held-${randomUUID()}`, name: raw.name, arguments: raw.arguments } as WorkspaceCommandCall]
+            ? [{ id: `held-${crypto.randomUUID()}`, name: raw.name, arguments: raw.arguments } as WorkspaceCommandCall]
             : [],
         )
       : [];
@@ -5551,7 +5262,7 @@ export class ProfessorMariWorkspaceService {
     if (permissionsModePrompt) messages.push({ role: "system", content: permissionsModePrompt, contextKind: "prompt" });
     // #8391: after the stable blocks, since it changes as handbooks come and go; before #8375's last block.
     if (activeHandbooksPrompt) messages.push({ role: "system", content: activeHandbooksPrompt, contextKind: "prompt" });
-    // #5740 read-back (maintainer call): Mari sees the record she herself
+    // #5740 read-back: Mari sees the record she herself
     // reported for the latest mutating round in THIS chat, so "why did you
     // treat that as permission?" gets an answer grounded in the actual record
     // instead of a reconstruction. Read-only context, never a gate: it does
@@ -6006,8 +5717,8 @@ export class ProfessorMariWorkspaceService {
   }
 
   private buildLocalSidecarConnection(): WorkspaceConnection {
-    const config = sidecarModelService.getConfig();
-    const status = sidecarModelService.getStatus();
+    const config = localModels.chat.getConfig();
+    const status = localModels.chat.getStatus();
     return {
       id: LOCAL_SIDECAR_CONNECTION_ID,
       name: "Built-in model",
@@ -6083,7 +5794,7 @@ export class ProfessorMariWorkspaceService {
       const usable = await connections.getWithKey(row.id);
       if (usable) return used(usable, "main");
     }
-    return sidecarModelService.getConfiguredModelRef() ? used(this.buildLocalSidecarConnection(), "main") : null;
+    return localModels.chat.getConfiguredModelRef() ? used(this.buildLocalSidecarConnection(), "main") : null;
   }
 
   /** Report a blocked Model and the one that answers instead, through the request's fallback channel. */

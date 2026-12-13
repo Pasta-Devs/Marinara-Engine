@@ -50,7 +50,7 @@ for (const directed of [false, true]) {
       });
       expect(created.ok(), await created.text()).toBeTruthy();
       const chatId = (await created.json()).sessionChat.id;
-      // A game made before MRPG plays Legacy fights (every new game is MRPG, owner 2026-11-06).
+      // A game made before MRPG plays Legacy fights (every new game is MRPG).
       const legacy = await request.patch(`/api/chats/${chatId}/metadata`, {
         data: {
           gameSetupConfig: {
@@ -190,7 +190,7 @@ for (const directed of [false, true]) {
   }
 }
 
-test("Combat AI generated spell kinds and finite MP survive hydration", async ({ page }) => {
+test("Combat AI generated spell kinds and finite MP survive hydration @desktop-only", async ({ page }) => {
   await page.goto("/");
   const data = await page.evaluate(async () => {
     const module = await import("/src/components/game/GameSurface.tsx" as string);

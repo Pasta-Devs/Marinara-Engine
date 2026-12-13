@@ -73,7 +73,7 @@ for (const mode of ["classic", "tactical"] as const) {
     });
     expect(created.ok(), await created.text()).toBeTruthy();
     const chatId = (await created.json()).sessionChat.id;
-    // A game made before MRPG plays Legacy fights (every new game is MRPG, owner 2026-11-06).
+    // A game made before MRPG plays Legacy fights (every new game is MRPG).
     const legacy = await request.patch(`/api/chats/${chatId}/metadata`, {
       data: {
         gameSetupConfig: {
@@ -792,7 +792,7 @@ test("Combat director ruleset on a board: the walk, the log in paces, and the sw
       expect(result.ok(), await result.text()).toBeTruthy();
       s = (await result.json()).session;
     };
-    // The party is set down before the first turn (2026-10-24); this fight begins where it was laid.
+    // The party is set down before the first turn; this fight begins where it was laid.
     expect(s.stage).toBe("deploy");
     await command({ type: "deployed" });
 

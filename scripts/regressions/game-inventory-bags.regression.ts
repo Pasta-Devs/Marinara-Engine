@@ -1,5 +1,5 @@
 /**
- * Game Mode's inventory, slice I2: a bag per party member, one route for every change, and the Game
+ * Game Mode's inventory: a bag per party member, one route for every change, and the Game
  * Master's tags applied on the server.
  *
  * What is pinned here:
@@ -436,7 +436,7 @@ try {
         { action: "unequip", items: ["Coat", "Bow"], whole: "Coat, Bow", count: 1 },
       ],
       [` bind item="Bell"`, { action: "bind", items: ["Bell"], count: 1 }],
-      // A count written into the name (cloud re-test 2026-10-25: "Arrows ×10" was a new item at 1).
+      // A count written into the name ("Arrows ×10" was a new item at 1).
       [` add item="Arrows ×10"`, { action: "add", items: ["Arrows"], count: 10 }],
       [` add item="Arrows x10"`, { action: "add", items: ["Arrows"], count: 10 }],
       [` add item="Crossbow bolts×20"`, { action: "add", items: ["Crossbow bolts"], count: 20 }],
@@ -1139,8 +1139,7 @@ try {
     });
     assert.match(nicknamed, /- Ada: Grandpa's rope \(Rope\) ×2; Arrow ×5/);
     assert.match(nicknamed, /An item listed as "Nickname \(Name\)" is one item: write either name in item, never both/);
-    // Starting gear not taken yet is the player's to take, never handed out by the Game Master (laptop v3
-    // 2026-10-26: the opening gave class gear, then the kit doubled it).
+    // Starting gear not taken yet is the player's to take, never handed out by the Game Master (the opening gave class gear, then the kit doubled it).
     const waiting = buildGmFormatReminder({
       ...base,
       partyInventory: gameInventoryBags(bag()),

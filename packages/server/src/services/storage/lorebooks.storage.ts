@@ -564,7 +564,7 @@ export function createLorebooksStorage(db: DB) {
   };
 
   return {
-    // ── Lorebooks ──
+    // Lorebooks
 
     async list() {
       const rows = await db.select().from(lorebooks).where(notTrashed()).orderBy(desc(lorebooks.updatedAt));
@@ -606,7 +606,7 @@ export function createLorebooksStorage(db: DB) {
         clauses.push(eq(lorebooks.enabled, "true"));
         const activeLorebookIds = new Set(options.active.lorebookIds);
         // The chat's cast and player match a book by either link list, like lorebookLinkedToCards: a card moved
-        // to the other library keeps its books (#10015, D5). Card ids are unique, so an unmoved card matches as before.
+        // to the other library keeps its books (#10015). Card ids are unique, so an unmoved card matches as before.
         const cardIds = [
           ...new Set([...options.active.characterIds, options.active.personaId].filter((id): id is string => !!id)),
         ];
@@ -910,7 +910,7 @@ export function createLorebooksStorage(db: DB) {
       }, id);
     },
 
-    // ── Entries ──
+    // Entries
 
     async listEntries(lorebookId: string) {
       const rows = await db
@@ -1076,7 +1076,7 @@ export function createLorebooksStorage(db: DB) {
           if (b.isGlobal) return true;
           // Explicitly added to this chat.
           if (activeLorebookMatchesFilters(b, filters)) return true;
-          // Belongs to one of the active characters or the player, by either link list (#10015, D5)
+          // Belongs to one of the active characters or the player, by either link list (#10015)
           if (lorebookLinkedToCards(b, [...(filters.characterIds ?? []), filters.personaId])) return true;
           // Belongs to this chat
           if (b.chatId && b.chatId === filters.chatId) return true;
@@ -1663,7 +1663,7 @@ export function createLorebooksStorage(db: DB) {
       });
     },
 
-    // ── Folders ──
+    // Folders
 
     async listFolders(lorebookId: string) {
       const rows = await db
@@ -1903,7 +1903,7 @@ export function createLorebooksStorage(db: DB) {
       return newRootId ? this.getFolder(newRootId, lorebookId) : null;
     },
 
-    // ── Search ──
+    // Search
 
     /** Search entries by keyword match in name/content/keys. */
     async searchEntries(query: string) {

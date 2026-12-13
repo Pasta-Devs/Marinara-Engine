@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // React Query: Documentation language (docs/i18n/<code> trees)
-// ──────────────────────────────────────────────
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 

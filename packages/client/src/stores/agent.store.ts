@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Zustand Store: Agent Slice
-// ──────────────────────────────────────────────
 import { create } from "zustand";
 import {
   ECHO_CHAMBER_MESSAGE_LIMIT,

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Chat insights: modal openers and chat navigation
-// ──────────────────────────────────────────────
 // The openers are plain functions so a command palette, slash command or any
 // other surface can open the same modals without importing their components.
 import { api } from "./api-client";

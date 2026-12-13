@@ -9,7 +9,7 @@ const APP_VERSION = (
 ).version;
 
 /**
- * Slice 83 (item 3): the transcript's last content must end above the composer stack, in every state
+ * The transcript's last content must end above the composer stack, in every state
  * that changes the stack's height. Each case scrolls the transcript to its end and compares the lowest
  * transcript content with the top of the stack. A positive gap means content sits under the composer.
  */

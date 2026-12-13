@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// File Browser — Audio player with format fallback
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { AUDIO_MIME_MAP } from "@marinara-engine/shared";
 import { Modal } from "../ui/Modal";

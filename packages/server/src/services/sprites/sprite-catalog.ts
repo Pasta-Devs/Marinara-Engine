@@ -1,9 +1,10 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { extname, join } from "node:path";
 import { spriteCatalogSchema, type SpriteCatalog, type CharacterSpriteCatalog } from "@marinara-engine/shared";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { logRateLimited } from "../../lib/log-rate-limit.js";
 import { writeFileAtomic } from "../../utils/atomic-write.js";
 
@@ -12,7 +13,7 @@ const queues = new Map<string, Promise<unknown>>();
 
 export function spriteDirectory(ownerId: string): string {
   if (!ownerId || ownerId.includes("..") || /[/\\\u0000]/u.test(ownerId)) throw Error("Invalid sprite owner");
-  const directory = join(DATA_DIR, "sprites", ownerId);
+  const directory = dataPath(DATA_DIR, "sprites", ownerId);
   if (existsSync(directory) && lstatSync(directory).isSymbolicLink()) throw Error("Linked sprite directory refused");
   return directory;
 }
@@ -26,9 +27,7 @@ function separateSpriteFolders(catalog: SpriteCatalog): SpriteCatalog {
     const hasExpressions = members.some(([handle]) => !handle.startsWith("full_"));
     folder.category = hasFullBody && !hasExpressions ? "full-body" : "expressions";
     if (hasFullBody && hasExpressions) {
-      const hex = createHash("sha256")
-        .update(folder.id + "/full-body")
-        .digest("hex");
+      const hex = sha256Hex(folder.id + "/full-body");
       const id =
         hex.slice(0, 8) +
         "-" +

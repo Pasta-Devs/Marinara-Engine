@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Middleware helper: recently refused devices
-// ──────────────────────────────────────────────
 // Remembers, in memory only, which devices the access gates turned away, so the
 // host can tell the owner that a device tried to connect. Keeps no addresses in
 // the answer: a device label and the reason are enough to act on.

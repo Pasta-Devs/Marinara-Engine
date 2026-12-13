@@ -1,5 +1,5 @@
 /**
- * The library of worlds (worldgen W9f).
+ * The library of worlds.
  *
  *   - A world is made outside any game from a kit and a seed (the kit's summary its premise), or
  *     imported from a world file, and listed, renamed and removed. Writing to it is privileged.

@@ -33,7 +33,7 @@ export function useProfessorMariWorkspaceStatus(options?: { intervalMs?: number 
       if (query.state.data?.enabled === false) return false;
       const error = query.state.error;
       if (error instanceof ApiError && (error.status === 401 || error.status === 403)) return false;
-      // Slice 73: while she works the slow heartbeat speeds up, so the top-bar pill sees her finish promptly.
+      // While she works the slow heartbeat speeds up, so the top-bar pill sees her finish promptly.
       // #10138: Stop clears `active` at once, but the run stays "running" until it unwinds; keep the fast pace.
       const working = query.state.data?.active || query.state.data?.latestRun?.outcome === "running";
       return working ? Math.min(intervalMs, PROFESSOR_MARI_STATUS_DIALOG_INTERVAL_MS) : intervalMs;

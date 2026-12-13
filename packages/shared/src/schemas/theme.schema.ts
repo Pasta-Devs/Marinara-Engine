@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Theme Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { cssByteLimit, cssByteMessage, utf8ByteLength } from "./css-size.js";
 

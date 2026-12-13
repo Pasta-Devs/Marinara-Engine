@@ -131,13 +131,9 @@ import { createNarrationHtmlCache } from "./narration-html-cache";
 import { MessageMemo } from "./message-memo";
 import { publishAvatarGameLine } from "../../features/avatars/director/game-line-feed";
 import { prepareAvatarAudioBlob, setGameVoicePlayback } from "../../features/avatars/audio/avatar-audio";
-import {
-  CroppedAvatar,
-  ExpressionReaction,
-  PartyOverlayBox,
-  nameColorStyle,
-  type SpeakerAvatarInfo,
-} from "./GameNarrationVisuals";
+import { CroppedAvatar, ExpressionReaction, PartyOverlayBox, type SpeakerAvatarInfo } from "./GameNarrationVisuals";
+import { nameColorStyle } from "../../lib/inline-name-colors";
+import { isPhoneWindowLayout } from "../../stores/floating-window.store";
 import { WindowTitle } from "../../lib/theme-slots";
 import { Spinner } from "../ui/Spinner";
 import { useMatchMedia } from "../../hooks/use-match-media";
@@ -188,10 +184,6 @@ function TypewriterHtml({
   const shown = useSyncExternalStore(position.subscribe, position.get, position.get);
   const html = useMemo(() => renderHtml(shown), [renderHtml, shown]);
   return <div className={className} style={style} dangerouslySetInnerHTML={{ __html: html }} />;
-}
-
-function isMobileGameViewport(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
 }
 
 type NarrationMessage = Pick<
@@ -351,8 +343,7 @@ const GAME_TTS_CHUNK_ATTEMPTS = 2;
 function GameGenerationStatus() {
   const { t: localizeUi } = useUiTranslation();
   const narrationSaved = useChatStore((s) => (s.activeChatId ? s.narrationSavedChatIds.has(s.activeChatId) : false));
-  // How long the turn has been waiting, so a slow or stalled provider is not five silent minutes
-  // (playtest 2026-10-26). Shown once the wait is long enough to wonder about.
+  // How long the turn has been waiting, so a slow or stalled provider is not five silent minutes. Shown once the wait is long enough to wonder about.
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   useEffect(() => {
     const startedAt = Date.now();
@@ -377,7 +368,7 @@ function GameGenerationStatus() {
 }
 
 interface GameNarrationProps {
-  /** Clicks on its empty space reach what is drawn beneath it (the overworld, worldgen W8). */
+  /** Clicks on its empty space reach what is drawn beneath it (the overworld). */
   passThrough?: boolean;
   messages: NarrationMessage[];
   isStreaming: boolean;
@@ -1588,7 +1579,7 @@ export function GameNarration({
       event.stopPropagation();
       if (!speaker) return;
 
-      if (isMobileGameViewport() && canGenerateNpcPortrait(speaker)) {
+      if (isPhoneWindowLayout() && canGenerateNpcPortrait(speaker)) {
         const normalizedSpeaker = normalizeTextForMatch(speaker);
         setMobilePortraitActionsSpeaker((current) => (current === normalizedSpeaker ? null : normalizedSpeaker));
         return;
@@ -2343,7 +2334,7 @@ export function GameNarration({
     sourceMessagesById,
   ]);
 
-  // ── One-request dice: the inline marker (#6215) ──
+  // One-request dice: the inline marker (#6215)
   // The substituted number is saved bare, so the breakdown is reattached here at render
   // time and nowhere else. A record that cannot be matched to exactly one number in this
   // text is skipped: the plain number is still true, the session log still carries the
@@ -2830,7 +2821,7 @@ export function GameNarration({
   }, [active, activeIndex, setVisibleChars]);
 
   useLayoutEffect(() => {
-    if (!active || editingContent !== null || messageOffset > 0 || !isMobileGameViewport()) return;
+    if (!active || editingContent !== null || messageOffset > 0 || !isPhoneWindowLayout()) return;
     const scrollEl = activeSegmentScrollRef.current;
     if (!scrollEl) return;
 
@@ -2858,12 +2849,7 @@ export function GameNarration({
   );
   const handleMobileSegmentPointerDown = useCallback(
     (event: ReactPointerEvent<HTMLElement>, segment: NarrationSegment) => {
-      if (
-        !activeCanEditSegment ||
-        editingContent !== null ||
-        !isMobileGameViewport() ||
-        event.pointerType === "mouse"
-      ) {
+      if (!activeCanEditSegment || editingContent !== null || !isPhoneWindowLayout() || event.pointerType === "mouse") {
         mobileSegmentPointerStartRef.current = null;
         return;
       }
@@ -2874,7 +2860,7 @@ export function GameNarration({
 
   const handleMobileSegmentTapToEdit = useCallback(
     (event: ReactPointerEvent<HTMLElement>, segment: NarrationSegment) => {
-      if (!activeCanEditSegment || editingContent !== null || !isMobileGameViewport()) return;
+      if (!activeCanEditSegment || editingContent !== null || !isPhoneWindowLayout()) return;
       if (event.pointerType === "mouse") return;
 
       const pointerStart = mobileSegmentPointerStartRef.current;
@@ -4026,8 +4012,7 @@ export function GameNarration({
     const charsPerTick = Math.max(1, Math.round((cps * TICK_MS) / 1000));
 
     // Read off the clock as well as counted per tick: a browser slows the timers of a tab it hides
-    // to one a second, and counted alone a turn then took minutes to type out (the 2026-10-23
-    // playtest's fight that waited 6.5 minutes on the narration).
+    // to one a second, and counted alone a turn then took minutes to type out (a playtest's fight that waited 6.5 minutes on the narration).
     const startedAt = performance.now();
     const from = tw.pos;
     // The typing is the effect itself: Show tap timings doesn't count its frames as the tap's work.
@@ -4270,7 +4255,7 @@ export function GameNarration({
     return findNamedMapValue(speakerAvatarInfos, active.speaker) ?? null;
   }, [active, resolveExpressionAvatar, speakerAvatarInfos]);
 
-  // ── Collapsible narration box (#5209) ──────────────────────────────────────
+  // Collapsible narration box (#5209)
   // Three inputs decide whether the box is folded down to its handle:
   //   1. `gameNarrationCollapsed` — the player's stored preference (ui.store).
   //   2. `requestsCollapsedNarration` — a running Experience asking for it RIGHT NOW

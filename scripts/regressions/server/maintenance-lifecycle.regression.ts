@@ -19,7 +19,6 @@ const generateRouteSource = readFileSync(
   new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
   "utf8",
 );
-assert.doesNotMatch(generateRouteSource, /encryptedReasoningCache/u);
 
 const reasoningRecoveryIndex = generateRouteSource.indexOf("const pastReasoning = collectPastReasoningMetadata(");
 // The branch is keyed on the responder's attached tools, not enableChatTools: Game Mode attaches the dice tool

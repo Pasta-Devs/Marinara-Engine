@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
-// The overworld (worldgen W8): the world's ground as the pixel overworld draws it, and walks along the
+// The overworld: the world's ground as the pixel overworld draws it, and walks along the
 // world's ways. What each kind of ground looks like, the settlement the party sets out from, the
 // cheapest route between two settlements, and the walk a game has pending until its next turn tells
 // the Game Master. The overworld runs on the game's clock as Pixelforge's world does: real time passes
 // while it is in front, and a walk passes its days.
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import type { WORLD_TERRAIN_KINDS } from "../../schemas/world-kit.schema.js";
 import type { CompiledWorld, WorldLink, WorldPlace } from "./compile.js";
@@ -44,7 +42,7 @@ export const WORLD_GROUND_LOOKS = Object.freeze([
   "mountains",
   "craters",
   "gravity_well",
-  // More forests (user, 2026-10-05: "Cold regions will need coniferous forests at least"): an image pack
+  // More forests ("Cold regions will need coniferous forests at least"): an image pack
   // without one draws the forest instead (WORLD_GROUND_LOOK_FALLBACK).
   "conifer_forest",
   "autumn_forest",
@@ -52,7 +50,7 @@ export const WORLD_GROUND_LOOKS = Object.freeze([
 ] as const);
 export type WorldGroundLook = (typeof WORLD_GROUND_LOOKS)[number];
 
-/** Fringes (user, 2026-10-05, the hard cell lines where forests and fields meet the grass): an image pack's
+/** Fringes (the hard cell lines where forests and fields meet the grass): an image pack's
  *  `fringe_<look>` is a block of sixteen masks, four cells by four in the edge tiles' order, through which the
  *  look's own ground spills past its cells' edges onto the ground beside it. Drawn in this order, so taller
  *  ground (forests, mountains) overhangs lower ground (fields, sand). */
@@ -89,7 +87,7 @@ export const WORLD_FRINGE_ORDER: readonly WorldGroundLook[] = Object.freeze([
   "mountains",
 ]);
 
-/** Seasons, for drawing only (user, 2026-10-05: "seasonal variants for foliage"). Game Mode keeps no
+/** Seasons, for drawing only ("seasonal variants for foliage"). Game Mode keeps no
  *  calendar beyond the game's day count (a kit's calendar names months but gives them no length), so a season
  *  is WORLD_SEASON_DAYS days, the first day of a game the first day of spring. */
 export const WORLD_SEASONS = Object.freeze(["spring", "summer", "autumn", "winter"] as const);
@@ -167,7 +165,7 @@ export function worldGroundCells(world: CompiledWorld): Uint8Array {
   return Uint8Array.from(world.ground, (cell) => parseInt(cell, 36));
 }
 
-// ── Where the party is ──
+// Where the party is
 
 /** The settlement the party sets out from: the settlement the place is or is in, or, for a place
  *  above the settlements (a province, a system), the settlement within it nearest its middle. */
@@ -199,7 +197,7 @@ export function worldOverworldHere(
   return worldSetOutFrom(game, place?.id ?? game.world.startId);
 }
 
-// ── Routes ──
+// Routes
 
 export interface WorldRoute {
   /** The settlements on the way, from the first to the last. */
@@ -253,7 +251,7 @@ export function worldRoute(world: CompiledWorld, fromId: string, toId: string): 
   return { path, legs, days: round2(days.get(toId)!) };
 }
 
-// ── The walk a turn tells ──
+// The walk a turn tells
 
 export const worldWalkSchema = z
   .object({

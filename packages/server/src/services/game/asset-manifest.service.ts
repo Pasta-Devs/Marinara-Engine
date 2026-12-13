@@ -1,20 +1,19 @@
-// ──────────────────────────────────────────────
 // Game: Asset Manifest Scanner
 //
 // Scans the game-assets directory tree and builds
 // a tag → path manifest. Re-scans on demand or
 // after uploads.
-// ──────────────────────────────────────────────
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, type Stats } from "fs";
-import { join, extname, relative, basename, dirname } from "path";
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, type Stats } from "node:fs";
+import { join, extname, relative, basename, dirname } from "node:path";
 import { WORLD_ART_FAMILIES, type MusicGenre, type MusicIntensity } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder, realPathInRealFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 
-export const GAME_ASSETS_DIR = join(DATA_DIR, "game-assets");
-const USER_BACKGROUNDS_DIR = join(DATA_DIR, "backgrounds");
+export const GAME_ASSETS_DIR = dataPath(DATA_DIR, "gameAssets");
+const USER_BACKGROUNDS_DIR = dataPath(DATA_DIR, "backgrounds");
 const MANIFEST_PATH = join(GAME_ASSETS_DIR, "manifest.json");
 const META_PATH = join(GAME_ASSETS_DIR, "meta.json");
 
@@ -325,7 +324,7 @@ export function ensureAssetDirs(): void {
     join(GAME_ASSETS_DIR, "ambient", "interior"),
     join(GAME_ASSETS_DIR, "sprites", "generic-fantasy"),
     join(GAME_ASSETS_DIR, "sprites", "generic-scifi"),
-    // One folder per art family the Engine knows (worldgen W6f), where a setting's backgrounds go.
+    // One folder per art family the Engine knows, where a setting's backgrounds go.
     ...WORLD_ART_FAMILIES.map((family) => join(GAME_ASSETS_DIR, "backgrounds", family)),
   ];
   // The folder itself may be a link (to another disk); every folder in it is created in its checked real path.

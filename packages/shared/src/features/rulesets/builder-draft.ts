@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // The ruleset builder: a small form's worth of rules, written out as an ordinary ruleset
 //
 // A ruleset is a large document, and most tables never need most of it. The builder asks for the
@@ -10,7 +9,6 @@
 //
 // Every row keeps the id it was first written with. A sheet stores values by id, so renaming a stat,
 // a pool or a list column changes its label and nothing a character has.
-// ──────────────────────────────────────────────
 import { parseRulesetDefinition } from "../../schemas/ruleset.schema.js";
 
 /** How the sheet draws a pool or track beyond its number (1.828); none is the number alone. */

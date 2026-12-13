@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Documentation language packs: download, verify, install, remove.
 //
 // Translated doc trees live on the repo's `docs-i18n` branch as
@@ -7,9 +6,8 @@
 // persisted — survives every update path), verifying a sha256 + byte size for
 // every file against the manifest. English is built into the repo and is never
 // downloaded or deleted. Only one downloaded language is kept on disk.
-// ──────────────────────────────────────────────
 import { execFile } from "node:child_process";
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -22,8 +20,10 @@ import {
   normalizeDocsLanguage,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
-import { getDataDir, getMonorepoRoot } from "../../config/runtime-config.js";
+import { getDataDir, getDocsI18nBaseUrlSetting, getMonorepoRoot } from "../../config/runtime-config.js";
 import { resolveInside, safeFetch } from "../../utils/security.js";
+import { sleep } from "../../utils/sleep.js";
+import { dataPath } from "../../platform/data-layout.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -74,7 +74,7 @@ export interface DocsPackInstallProgress {
 
 /** Root folder holding downloaded packs, one subfolder per language code. */
 export function docsPacksRoot(): string {
-  return join(getDataDir(), "doc-packs");
+  return dataPath(getDataDir(), "docPacks");
 }
 
 export function docsPackRoot(code: string): string {
@@ -87,7 +87,7 @@ export function isDocsPackInstalled(code: string): boolean {
 }
 
 export function docsPackBaseUrl(): string {
-  const configured = process.env.DOCS_I18N_BASE_URL?.trim();
+  const configured = getDocsI18nBaseUrlSetting();
   const base = configured || DEFAULT_BASE_URL;
   return base.replace(/\/+$/, "");
 }
@@ -216,13 +216,13 @@ export async function fetchPackFile(url: string, file: DocsPackManifestFile): Pr
       if (buffer.byteLength !== file.bytes) {
         throw new Error(`Size mismatch for ${file.path}: expected ${file.bytes}, got ${buffer.byteLength}`);
       }
-      const sha256 = createHash("sha256").update(buffer).digest("hex");
+      const sha256 = sha256Hex(buffer);
       if (sha256 !== file.sha256) throw new Error(`Hash mismatch for ${file.path}`);
       return buffer;
     } catch (err) {
       lastError = err;
       if (attempt < FILE_FETCH_ATTEMPTS) {
-        await new Promise((resolveDelay) => setTimeout(resolveDelay, 500 * attempt));
+        await sleep(500 * attempt);
       }
     }
   }
@@ -292,7 +292,7 @@ export async function verifyDocsPackHashes(code: string): Promise<boolean> {
   for (const file of manifest.files) {
     try {
       const content = await readFile(join(docsPackRoot(code), ...file.path.split("/")));
-      if (createHash("sha256").update(content).digest("hex") !== file.sha256) return false;
+      if (sha256Hex(content) !== file.sha256) return false;
     } catch {
       return false;
     }
@@ -391,9 +391,7 @@ async function performInstall(language: string, progress: DocsPackInstallProgres
   }
 }
 
-// ──────────────────────────────────────────────
 // Boot-time reconcile: after an Engine update, refresh the selected pack
-// ──────────────────────────────────────────────
 
 /** Marker recording which Engine build last checked the pack for upstream changes. */
 const BOOT_CHECK_SETTINGS_KEY = "docs-language-pack-boot-check";
@@ -488,7 +486,7 @@ async function renameWithRetry(from: string, to: string): Promise<void> {
       return;
     } catch (err) {
       lastError = err;
-      await new Promise((resolveDelay) => setTimeout(resolveDelay, 200 * attempt));
+      await sleep(200 * attempt);
     }
   }
   throw lastError instanceof Error ? lastError : new Error("Could not finalize the documentation pack install");

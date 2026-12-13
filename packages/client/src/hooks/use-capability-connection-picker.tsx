@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Capability connection picker: capabilityProps.ui.pickConnection(), UI only.
 // The Engine renders the dialog; packages never import Engine components.
-// ──────────────────────────────────────────────
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { CapabilityClientUi, ConnectionPickerKind, ConnectionPickerResult } from "@marinara-engine/shared";
 

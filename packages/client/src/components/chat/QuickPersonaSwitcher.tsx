@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Quick Persona Switcher — the chat input's avatar button; it opens CharacterSelect
-// ──────────────────────────────────────────────
 import { withChatPersona } from "../../lib/chat-cards";
 import { useState, useRef, useMemo } from "react";
 import { UserRound } from "lucide-react";
@@ -35,7 +33,7 @@ export function QuickPersonaSwitcher({ className }: { className?: string }) {
     [rawCharacters],
   );
   const updateChat = useUpdateChat();
-  // The chat's player card from either library, as the library it lives in now (#10015, D5). A persona reads with
+  // The chat's player card from either library, as the library it lives in now (#10015). A persona reads with
   // this chat's own field alternatives.
   const listedPlayer = findChatPlayerCard(chat, characters, rawPersonas as Persona[] | undefined);
   const { data: chatPersona } = usePersona(listedPlayer?.library === "persona" ? listedPlayer.card.id : null, {

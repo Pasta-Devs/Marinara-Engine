@@ -154,7 +154,9 @@ function rulesetItemAttackLines(facts: RulesetItemFacts, t: TFunction, rt: Rules
           ? t(
               clause.save.onSuccess === "half"
                 ? "ui.game.gameinventory.attackPlusSaveHalf"
-                : "ui.game.gameinventory.attackPlusSaveNone",
+                : clause.save.onSuccess === "basic"
+                  ? "ui.game.gameinventory.attackPlusSaveBasic"
+                  : "ui.game.gameinventory.attackPlusSaveNone",
               { save: clause.save.save, difficulty: clause.save.difficulty },
             )
           : "",
@@ -206,6 +208,7 @@ function rulesetItemUseSaveText(save: NonNullable<NonNullable<RulesetItemFacts["
       : t("ui.game.gameinventory.useSave", { save: save.save });
   if (save.onSuccess === "half") return t("ui.game.gameinventory.useSaveHalf", { save: saved });
   if (save.onSuccess === "negates") return t("ui.game.gameinventory.useSaveNegates", { save: saved });
+  if (save.onSuccess === "basic") return t("ui.game.gameinventory.useSaveBasic", { save: saved });
   return saved;
 }
 

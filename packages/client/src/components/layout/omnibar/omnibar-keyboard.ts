@@ -228,7 +228,7 @@ export function createOmnibarKeyHandlers({
       (!activeResult || activeResult.id === "ask-professor-mari")
     ) {
       // No real row selected (the generic Ask-Mari row doesn't count), and the
-      // aside is answering: ⌘↵ escalates it instead of just asking again (R25).
+      // aside is answering: ⌘↵ escalates it instead of just asking again.
       event.preventDefault();
       escalateAside();
     } else if (
@@ -256,7 +256,7 @@ export function createOmnibarKeyHandlers({
       activeResult.control?.type === "toggle" &&
       activeResult.target
     ) {
-      // Enter flips a bound toggle in place (K5); Shift+Enter keeps the pre-K5
+      // Enter flips a bound toggle in place; Shift+Enter keeps the pre-K5
       // path of navigating to the control's spot in Settings instead.
       event.preventDefault();
       void navigate(activeResult.target).then((ok) => {
@@ -282,7 +282,7 @@ export function createOmnibarKeyHandlers({
       else if (activeResult.control?.type === "choice")
         setExpandedChoiceId((current) => (current === activeResult.id ? null : activeResult.id));
       else if (activeResult.id === "ask-professor-mari") {
-        // An answer grown inside the promoted row goes along with the question (G3).
+        // An answer grown inside the promoted row goes along with the question.
         if (asideSettled && activeResult.group !== "continue") escalateAside();
         else openProfessorMari(null, { submitDraft: true });
       } else choose(activeResult);
@@ -315,7 +315,7 @@ export function createOmnibarKeyHandlers({
     }
   };
   const trapFocus = (event: KeyboardEvent<HTMLDivElement>) => {
-    // L8: the omnibar may sit over a dialog or the game setup wizard. An Escape
+    // The omnibar may sit over a dialog or the game setup wizard. An Escape
     // pressed inside it (also one a menu or row already handled) is its own, so
     // it must not reach their document/window listeners and close them too.
     if (event.key === "Escape" && panelRef.current?.contains(event.target as Node)) event.stopPropagation();

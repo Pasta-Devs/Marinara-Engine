@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Regex Script Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { partialInput } from "../utils/zod-input.js";
 import { isPatternSafe } from "../utils/regex-safety.js";

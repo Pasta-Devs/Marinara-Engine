@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Shared full-screen picture viewer (built on Modal)
 // Zoom + pan, optional gallery (arrows, swipe, filmstrip), toolbar and caption slots.
-// ──────────────────────────────────────────────
 import {
   useCallback,
   useEffect,

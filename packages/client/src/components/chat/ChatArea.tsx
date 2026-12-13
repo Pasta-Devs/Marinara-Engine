@@ -10,9 +10,6 @@ import {
   roleplaySoundCuePlaces,
   roleplayTTSSoundCues,
 } from "../../lib/roleplay-tts-sounds";
-// ──────────────────────────────────────────────
-// Chat: Main chat area — mode-aware rendering
-// ──────────────────────────────────────────────
 import {
   Suspense,
   lazy,
@@ -110,6 +107,7 @@ import { useLocationBackgroundPinFollower } from "../../hooks/use-location-backg
 import { useChatGalleryBackgroundPins } from "../../hooks/use-chat-gallery-owners";
 import { useGameStateStore } from "../../stores/game-state.store";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { Check, X } from "lucide-react";
 import {
   PROFESSOR_MARI_ID,
@@ -266,8 +264,6 @@ import { findGroupGreetingIds, GroupGreetingIdsContext } from "../../lib/group-g
 import { useStableCallback } from "../../hooks/use-stable-callback";
 import { Spinner } from "../ui/Spinner";
 
-export type { CharacterMap };
-
 function compareMessagesByCursor(left: MessageWithSwipes, right: MessageWithSwipes): number {
   const createdAtCompare = left.createdAt.localeCompare(right.createdAt);
   if (createdAtCompare !== 0) return createdAtCompare;
@@ -322,6 +318,9 @@ type GenerateConversationSelfiePayload = {
   persona?: boolean;
   /** What the picture should show, for the prompt writer. */
   context?: string;
+  /** The other people in a group selfie; the sender takes it. */
+  withCharacterIds?: string[];
+  withPersona?: boolean;
   promptOverride?: string;
   negativePromptOverride?: string;
   /** The writer's caption from the preview: a reviewed prompt skips the writer. */
@@ -1107,7 +1106,7 @@ const LocalChatArea = memo(function LocalChatArea({
     return () => listeners.forEach(([eventName, listener]) => window.removeEventListener(eventName, listener));
   }, [handleOpenSettingsPanel]);
 
-  // UX-13: an omnibar row that names a setting inside Chat Settings opens the drawer at that section.
+  // An omnibar row that names a setting inside Chat Settings opens the drawer at that section.
   useEffect(() => {
     const openSection = (event: Event) => {
       const detail = (
@@ -1229,7 +1228,7 @@ const LocalChatArea = memo(function LocalChatArea({
   const branchChat = useBranchChat();
   const branchPendingRef = useRef(false);
   const { generate, retryAgents } = useGenerate();
-  // N1: a failed reply leaves a quiet "Failed · Retry" line under the user message that
+  // A failed reply leaves a quiet "Failed · Retry" line under the user message that
   // triggered it — conversation/roleplay only, derived from K1's lastAppError (no new storage).
   // Dismissed on edit (see handleEdit/handleRoleplayEdit below) and on delete
   // (see handleDeleteConfirm below); also clears on the next successful reply
@@ -1276,7 +1275,7 @@ const LocalChatArea = memo(function LocalChatArea({
   }, [activeChatId, isStreaming, generate]);
   // The omnibar's Fix row lists the chat's other connections; picking one
   // retries with it just for this message, without changing the chat's own
-  // connection (O4 item 3).
+  // connection.
   const handleRetryWithConnection = useCallback(
     (connectionId: string) => {
       if (!activeChatId || isStreaming) return;
@@ -1415,16 +1414,19 @@ const LocalChatArea = memo(function LocalChatArea({
     [activeChatId, retryAgents],
   );
   const handleIllustrate = useCallback(
-    (prompt?: string, messageRange?: [string, string], promptTemplateId?: string) => {
+    (prompt?: string, messageRange?: [string, string], promptTemplateId?: string, characterNames?: string[]) => {
       if (!activeChatId) return;
+      const castOptions = characterNames?.length ? { illustratorCharacterNames: characterNames } : {};
       // /illustrate template=…: that Prompt Mode writes the prompt this once, with the typed text as its guidance.
       // References follow the chat's switches, and a prompt review comes from the server after the writer runs.
-      if (promptTemplateId) {
+      // characters="…" also needs the writer: it narrows who the writer draws, which typed text alone would skip.
+      if (promptTemplateId || (prompt && characterNames?.length)) {
         return retryAgents(activeChatId, ["illustrator"], {
           illustratorRetryTargets: ["illustration"],
           illustratorMessageRange: messageRange,
-          agentPromptTemplateIds: { illustrator: promptTemplateId },
+          ...(promptTemplateId ? { agentPromptTemplateIds: { illustrator: promptTemplateId } } : {}),
           ...(prompt ? { illustratorRequest: prompt } : {}),
+          ...castOptions,
         }).then(() => undefined);
       }
       const resultData = { prompt, characters: [] };
@@ -1447,6 +1449,7 @@ const LocalChatArea = memo(function LocalChatArea({
         illustratorRetryTargets: ["illustration"],
         illustratorMessageRange: messageRange,
         ...(prompt ? { illustratorPromptReviewOverride: { prompt, subjectOnly: true, resultData } } : {}),
+        ...castOptions,
       }).then(() => undefined);
     },
     [activeChatId, localizeUi, retryAgents],
@@ -2137,11 +2140,7 @@ const LocalChatArea = memo(function LocalChatArea({
         void queryClient.invalidateQueries({ queryKey: ["gallery", "scene-videos", activeChatId] });
         toast.success(localizeUi("ui.chat.chatarea.sceneVideoGenerated"), { duration: 1800 });
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.game.gamesurfacecomponent.sceneVideoGenerationFailed"),
-        );
+        toastError(error, localizeUi("ui.game.gamesurfacecomponent.sceneVideoGenerationFailed"));
       } finally {
         closeRoleplayVideoPromptReview(null);
         roleplaySceneVideoGeneratingRef.current = false;
@@ -2395,9 +2394,17 @@ const LocalChatArea = memo(function LocalChatArea({
       if (!request.persona && !targetCharacterId) {
         throw new Error("Add a character to this conversation before generating a selfie.");
       }
+      // A group selfie: the others in it. A character sending is never one of them (your own selfie has no character
+      // sender, so the fallback target stays a companion), and only characters of this chat count.
+      const withCharacterIds = (request.withCharacterIds ?? []).filter(
+        (id) => (request.persona || id !== targetCharacterId) && chatCharIds.includes(id),
+      );
+      const withPersona = !request.persona && request.withPersona === true;
       const payload: GenerateConversationSelfiePayload = {
         ...(request.persona ? { persona: true } : { characterId: targetCharacterId }),
         ...(request.context?.trim() ? { context: request.context.trim() } : {}),
+        ...(withCharacterIds.length > 0 ? { withCharacterIds } : {}),
+        ...(withPersona ? { withPersona: true } : {}),
         queueImageGenerationRequests: useUIStore.getState().queueImageGenerationRequests,
         debugMode: useUIStore.getState().debugMode,
       };
@@ -2748,7 +2755,7 @@ const LocalChatArea = memo(function LocalChatArea({
     [chat?.id, patchLocalSpriteVisualSettings, spriteCharacterVisualSettings, spritePlacements, spritePosition],
   );
 
-  // ── Avatars: arranged, sized and framed from Chat Settings → Agents → Avatars ──
+  // Avatars: arranged, sized and framed from Chat Settings → Agents → Avatars
   const handleAvatarScaleChange = useCallback(
     (ownerId: string, scale: number) =>
       patchLocalSpriteVisualSettings(({ characterOverrides: overrides = {} }) => ({
@@ -3431,7 +3438,7 @@ const LocalChatArea = memo(function LocalChatArea({
     [activeChatId, forkScene, isForking, isStreaming],
   );
 
-  // R2: the reply checkup reads facts already saved on a reply (no model call).
+  // The reply checkup reads facts already saved on a reply (no model call).
   const checkMessage = useCallback(
     (message: { content: string; extra?: unknown; characterId?: string | null }) =>
       checkReply(message, {
@@ -3449,7 +3456,7 @@ const LocalChatArea = memo(function LocalChatArea({
       }
       const ui = useUIStore.getState();
       if (link.resource === "connection") ui.openConnectionDetail(link.id);
-      // F7: land on the exact setting the finding names, not the editor's default tab.
+      // Land on the exact setting the finding names, not the editor's default tab.
       else if (link.resource === "lorebook")
         ui.openLorebookDetail(link.id, { initialTab: "overview", field: "token-budget" });
       else ui.openCharacterDetail(link.id, { initialTab: "card" });
@@ -3517,7 +3524,7 @@ const LocalChatArea = memo(function LocalChatArea({
   // Stable for the memoized message rows: peekPrompt is a new object every render.
   const handlePeekPrompt = useStableCallback(handlePeekPromptLatest);
 
-  // R2: only the newest reply gets the quiet line, and only for facts about the reply itself.
+  // Only the newest reply gets the quiet line, and only for facts about the reply itself.
   const replyCheckup = useMemo(() => {
     const last = messages?.[messages.length - 1];
     if (!last || isStreaming || (last.role !== "assistant" && last.role !== "narrator")) return null;
@@ -4632,7 +4639,7 @@ const LocalChatArea = memo(function LocalChatArea({
       // after switching chats, where the node can take longer than a handful
       // of frames to mount (measured ~860ms on a busy tab). A fixed 20-frame
       // budget (~330ms) gave up before that and landed on the newest message
-      // instead of the hit (O5 F2) even though it looked right in a quieter
+      // instead of the hit even though it looked right in a quieter
       // test run; retry on a wall-clock budget instead; this feeds both this
       // door and the Search All Chats modal, which share `gotoRequest`.
       let cancelled = false;
@@ -4695,16 +4702,12 @@ const LocalChatArea = memo(function LocalChatArea({
     chatDetailFetched,
   ]);
 
-  // ═══════════════════════════════════════════════
   // Restoring persisted active chat
-  // ═══════════════════════════════════════════════
   if (activeChatId && !chat) {
     return <ChatOpeningState error={chatError} onRetry={refetchChatDetail} onBack={() => setActiveChatId(null)} />;
   }
 
-  // ═══════════════════════════════════════════════
   // Empty state (no active chat)
-  // ═══════════════════════════════════════════════
   if (!activeChatId) {
     return (
       <>
@@ -4742,9 +4745,7 @@ const LocalChatArea = memo(function LocalChatArea({
     return true;
   };
 
-  // ═══════════════════════════════════════════════
   // Unified layout — mode-aware rendering
-  // ═══════════════════════════════════════════════
   const msgPayload = (messages ?? []).map((m) => ({ role: m.role, characterId: m.characterId, content: m.content }));
   const chatList =
     (allChats as Array<{ id: string; name: string; metadata?: string | Record<string, unknown> }> | undefined) ?? [];
@@ -4788,6 +4789,11 @@ const LocalChatArea = memo(function LocalChatArea({
         schedule={(chatMeta.characterSchedules as Record<string, WeekSchedule> | undefined)?.[scheduleModalCharacterId]}
         initialDay={scheduleModalInitialDay}
         onClose={handleCloseScheduleEditor}
+        canOpenCharacter={(id) => chatCharIds.includes(id)}
+        onOpenCharacter={(id) => {
+          setScheduleModalInitialDay(null);
+          setScheduleModalCharacterId(id);
+        }}
         onSave={handleSaveCharacterSchedule}
       />
     </Suspense>
@@ -4828,9 +4834,7 @@ const LocalChatArea = memo(function LocalChatArea({
       <HoldMessageTip armed={replyLandedChatId === chat.id} mode={chatMode} />
     ) : null;
 
-  // ═══════════════════════════════════════════════
   // Game mode — RPG surface with GM narration, map, party chat
-  // ═══════════════════════════════════════════════
   if (chatMode === "game") {
     if (!chat) return surfaceFallback;
 
@@ -4908,9 +4912,7 @@ const LocalChatArea = memo(function LocalChatArea({
     );
   }
 
-  // ═══════════════════════════════════════════════
   // Conversation mode — Discord-style layout
-  // ═══════════════════════════════════════════════
   if (chatMode === "conversation") {
     return (
       <>
@@ -5021,9 +5023,7 @@ const LocalChatArea = memo(function LocalChatArea({
     );
   }
 
-  // ═══════════════════════════════════════════════
   // Roleplay mode — existing layout
-  // ═══════════════════════════════════════════════
   return (
     <>
       {cardCssInjector}

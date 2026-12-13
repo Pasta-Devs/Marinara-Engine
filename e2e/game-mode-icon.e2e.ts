@@ -110,7 +110,7 @@ test("A persona keeps its Game Mode Icon in its stats", async ({ page, request }
   }
 });
 
-test("Gallery uploads refuse a file that is not the image it claims", async ({ request }) => {
+test("Gallery uploads refuse a file that is not the image it claims @desktop-only", async ({ request }) => {
   const character = (await (
     await request.post("/api/characters", { data: { data: { name: "Fake picture owner" } } })
   ).json()) as { id: string };

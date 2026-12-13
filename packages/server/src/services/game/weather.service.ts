@@ -1,11 +1,8 @@
 import { normalizeWeatherType, type WeatherType, type CombatWeather } from "@marinara-engine/shared";
-export type { WeatherType } from "@marinara-engine/shared";
-// ──────────────────────────────────────────────
 // Game: Weather Progression Service
 //
 // Deterministic weather generation from weighted
 // tables per biome and season. No LLM needed.
-// ──────────────────────────────────────────────
 
 export type Season = "spring" | "summer" | "autumn" | "winter";
 export type Biome = "temperate" | "tropical" | "arctic" | "desert" | "mountain" | "coastal" | "underground" | "urban";
@@ -20,7 +17,7 @@ export interface WeatherState {
   visibility: "clear" | "reduced" | "poor";
 }
 
-// ── Weather Tables ──
+// Weather Tables
 
 /** Weighted weather distribution per biome. */
 const BIOME_WEATHER: Record<Biome, Partial<Record<WeatherType, number>>> = {
@@ -105,7 +102,7 @@ const WEATHER_VIS: Record<WeatherType, Array<"clear" | "reduced" | "poor">> = {
   heat_wave: ["clear", "reduced"],
 };
 
-// ── Core Functions ──
+// Core Functions
 
 /** Pick a random element from an array. */
 function pick<T>(arr: T[]): T {

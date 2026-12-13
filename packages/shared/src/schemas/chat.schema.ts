@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Chat Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { partialInput } from "../utils/zod-input.js";
 import { pendingSpatialTransitionSchema } from "./spatial-context.schema.js";
@@ -65,7 +62,7 @@ export const createChatSchema = z.object({
   personaId: z.string().nullable().default(null),
   personaCharacterId: z.string().nullable().default(null),
   /**
-   * The player's card from either library (#10015, D5); the server files it in `personaId` or
+   * The player's card from either library (#10015); the server files it in `personaId` or
    * `personaCharacterId` by the card's library. Send it instead of those two, not with them. `null` clears the player.
    */
   playerCardId: z.string().min(1).nullable().optional(),
@@ -134,6 +131,16 @@ export const generateRequestSchema = z.object({
         data: z.string(),
         filename: z.string().optional(),
         name: z.string().optional(),
+        /** A picture from the chat's gallery (the composer's Generate a picture): lets the message regenerate it. */
+        galleryId: z.string().max(100).optional(),
+        url: z.string().max(2_000).optional(),
+        prompt: z.string().max(200_000).optional(),
+        /** How the model reads a generated picture: sent in the chat, or a reference outside the story. */
+        pictureUse: z.enum(["sent", "reference"]).optional(),
+        /** What the user typed in Generate a picture; the text the model reads in the note. */
+        description: z.string().max(7_000).optional(),
+        /** The picture version the description was typed for: after a version swap it applies only to that one. */
+        descriptionGalleryId: z.string().max(100).optional(),
       }),
     )
     .optional()

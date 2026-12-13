@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Connection groups: pure helpers that arrange saved Models (api_connections rows)
 // under their Connection (account) for the switcher, the panel and ConnectionSelect.
-// ──────────────────────────────────────────────
 import { PROVIDERS, isChatProvider, type APIProvider, type ConnectionAccountListItem } from "@marinara-engine/shared";
 import { isConnectionFlagTrue } from "./connection-filters";
 import { sortBasicPanelItems, type BasicPanelSort } from "./panel-sort";

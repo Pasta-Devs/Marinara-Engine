@@ -145,6 +145,7 @@ import React, { Activity, Fragment, useRef, useState, useCallback, useEffect, us
 import type { TFunction } from "i18next";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { resetModeWalkthroughs, useWalkthroughDevice } from "../../lib/walkthroughs";
 import {
   APP_VERSION,
@@ -6996,7 +6997,7 @@ function ThemesSettings({ showIntro = true }: { showIntro?: boolean } = {}) {
     );
   }
 
-  // ── Theme List View ──
+  // Theme List View
   return (
     <div className="flex flex-col gap-3">
       {showIntro && (
@@ -8822,7 +8823,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
       await forceRefreshSpa();
     } catch (err) {
       setRefreshingSpa(false);
-      toast.error(err instanceof Error ? err.message : localizeUi("ui.panels.advancedsettings.failedToRefreshTheApp"));
+      toastError(err, localizeUi("ui.panels.advancedsettings.failedToRefreshTheApp"));
     }
   };
 

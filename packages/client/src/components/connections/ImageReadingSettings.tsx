@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // ImageReadingSettings — the Image reading job's own settings: what the reading Model is told, what it is asked
 // with each picture, and how long and how varied its answer may be. Engine-wide; a chat can still use its own
 // prompt in Chat settings › Advanced Parameters.
-// ──────────────────────────────────────────────
 import { RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
@@ -15,9 +13,9 @@ import {
 import { useImageReadingSettings, useSetImageReadingSettings } from "../../hooks/use-image-reading-settings";
 import { DraftTextarea } from "../ui/DraftTextarea";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
+import { SETTINGS_HINT_CLASS } from "../panels/settings/SettingControls";
 
 const LABEL = "text-xs font-medium text-[var(--muted-foreground)]";
-const HINT = "text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]";
 const FIELD = "mari-chrome-field w-full px-3 text-xs";
 
 function ResetButton({ label, onClick }: { label: string; onClick: () => void }) {
@@ -70,7 +68,7 @@ function PromptField({
         spellCheck={false}
         className={`${FIELD} resize-y py-2 leading-relaxed`}
       />
-      <p className={HINT}>{hint}</p>
+      <p className={SETTINGS_HINT_CLASS}>{hint}</p>
     </div>
   );
 }
@@ -135,7 +133,7 @@ export function ImageReadingSettings() {
           />
         </label>
       </div>
-      <p className={HINT}>{t("connections.imageReading.limitsHint")}</p>
+      <p className={SETTINGS_HINT_CLASS}>{t("connections.imageReading.limitsHint")}</p>
     </div>
   );
 }

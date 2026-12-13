@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // TagFilterPicker: compact toolbar trigger that opens a searchable PickerWindow
 // over all library tags with tri-state cycling (Off -> Include -> Exclude -> Off),
 // All (AND) / Any (OR) matching, selected filter pills, and an optional delete-tag action.
-// ──────────────────────────────────────────────
 import { useMemo } from "react";
 import { Tag, Trash2, X } from "lucide-react";
 import { useEngineTranslation } from "../../localization/use-engine-translation";

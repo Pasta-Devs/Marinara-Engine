@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Text-to-Speech
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import type { DB } from "../db/connection.js";
 import { z } from "zod";
@@ -38,7 +35,7 @@ import {
   type RoleplaySoundSource,
 } from "@marinara-engine/shared";
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
-import { builtinTtsService } from "../services/sidecar/builtin-tts.service.js";
+import { localModels } from "../services/sidecar/local-models.js";
 import { TTS_EMOTION_CUE_GUIDANCE } from "../services/tts-emotion-guidance.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { encryptApiKey, decryptApiKey } from "../utils/crypto.js";
@@ -46,11 +43,7 @@ import { getChatGenerationTimeoutMs, isTtsLocalUrlsEnabled } from "../config/run
 import { safeFetch } from "../utils/security.js";
 import { isLocalInferenceBaseUrl } from "../middleware/ip-allowlist.js";
 import { detectTTSAudioMimeType, resolveTTSAudioResponseContentType } from "../services/audio/audio-content-type.js";
-export {
-  isAllowedTTSAudioContentType,
-  detectTTSAudioMimeType,
-  resolveTTSAudioResponseContentType,
-} from "../services/audio/audio-content-type.js";
+export { detectTTSAudioMimeType, resolveTTSAudioResponseContentType } from "../services/audio/audio-content-type.js";
 import { logger, logDebugOverride } from "../lib/logger.js";
 import { logRateLimited } from "../lib/log-rate-limit.js";
 import { isRefusedFetch } from "../services/decision/system-one.client.js";
@@ -62,6 +55,7 @@ import { withAlwaysOnThinkingHeadroom } from "../services/generation/agent-gener
 
 import { AudioGenerationConfigurationError, generateAudioAsset } from "../services/audio/generative-audio.service.js";
 import { findLibraryAsset } from "../services/game/asset-meaning-match.service.js";
+import { pcm16ToWav } from "../utils/wav.js";
 
 // OpenAI built-in voices used as fallback when the provider has no /audio/voices endpoint
 const OPENAI_FALLBACK_VOICES = ["alloy", "ash", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer"];
@@ -244,7 +238,7 @@ export async function resolveRoleplaySoundCue(
   return { path: generated.path, library: false };
 }
 
-// ── Helpers ─────────────────────────────────────
+// Helpers
 
 export function buildRoleplaySpeakerExtractorPrompt(input: {
   group: string;
@@ -521,7 +515,7 @@ export async function resolveAudioConfig(
   // speak now, such as the built-in model with nothing downloaded or a source with no key left, is unavailable.
   const ownSource = ttsSourceOfConnectionId(requestedConnectionId);
   if (ownSource) {
-    if (!ttsSourceSpeaksOnItsOwn(cfg, ownSource, builtinTtsService.isDownloaded())) {
+    if (!ttsSourceSpeaksOnItsOwn(cfg, ownSource, localModels.voices.isDownloaded())) {
       return { ...cfg, apiKey: "", connectionUnavailable: true };
     }
     const profile = ttsSourceProfileOf(cfg, ownSource);
@@ -665,7 +659,7 @@ function responseFromVoiceOptions(
 
 /** The built-in voice model in use: its voices and saved blends, with language and gender for the pickers. */
 function builtinVoices(): TTSVoicesResponse {
-  const status = builtinTtsService.getStatus();
+  const status = localModels.voices.getStatus();
   const model = status.activeModelId ?? "kokoro-82m";
   const language: Record<string, string> = {
     any: "Every language",
@@ -1100,27 +1094,9 @@ export function wrapTTSPcm16AsWav(pcm: Uint8Array, format: { sampleRate: number;
   if (pcm.byteLength % blockAlign !== 0)
     throw new Error("TTS provider returned malformed PCM audio (incomplete frame)");
 
-  const wav = new Uint8Array(44 + pcm.byteLength);
-  const view = new DataView(wav.buffer);
-  const writeAscii = (offset: number, value: string) => {
-    for (let index = 0; index < value.length; index += 1) view.setUint8(offset + index, value.charCodeAt(index));
-  };
-
-  writeAscii(0, "RIFF");
-  view.setUint32(4, 36 + pcm.byteLength, true);
-  writeAscii(8, "WAVE");
-  writeAscii(12, "fmt ");
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, channels, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * blockAlign, true);
-  view.setUint16(32, blockAlign, true);
-  view.setUint16(34, 16, true);
-  writeAscii(36, "data");
-  view.setUint32(40, pcm.byteLength, true);
-  wav.set(pcm, 44);
-  return wav;
+  const wav = pcm16ToWav(pcm, sampleRate, channels);
+  // A plain Uint8Array over the same bytes, as before: a Buffer's slice() shares memory where a Uint8Array's copies.
+  return new Uint8Array(wav.buffer, wav.byteOffset, wav.byteLength);
 }
 
 function buildSpeechInstructions(input: { speaker?: string; tone?: string; includeSpeaker?: boolean }) {
@@ -1351,7 +1327,7 @@ async function fetchProviderVoices(cfg: TTSConfig): Promise<TTSVoicesResponse> {
   return voices.length > 0 ? responseFromVoiceOptions(cfg.source, voices, true) : fallbackVoices(cfg.source);
 }
 
-// ── Routes ──────────────────────────────────────
+// Routes
 
 export async function ttsRoutes(app: FastifyInstance) {
   const storage = createAppSettingsStorage(app.db);
@@ -1684,9 +1660,9 @@ export async function ttsRoutes(app: FastifyInstance) {
     // The built-in voice model runs inside Marinara: no address, key or request to a server.
     if (cfg.source === "builtin") {
       try {
-        const audio = await builtinTtsService.speak(
+        const audio = await localModels.voices.speak(
           text,
-          requestVoice || BUILTIN_TTS_DEFAULT_VOICE[builtinTtsService.getActiveModel() ?? "kokoro-82m"],
+          requestVoice || BUILTIN_TTS_DEFAULT_VOICE[localModels.voices.getActiveModel() ?? "kokoro-82m"],
           cfg.speed,
         );
         reply.header("Content-Type", "audio/wav");

@@ -97,7 +97,8 @@ const provider = createServer(async (request, response) => {
 
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAdvancedMemoryService } = await import("../../../packages/server/src/services/advanced-memory.js");
 const { characters } = await import("../../../packages/server/src/db/schema/characters.js");
 const db = await createFileNativeDB();
@@ -416,8 +417,7 @@ try {
   ]);
   const constantsFirst: boolean[] = [];
   onRecollect = async () => {
-    const metadata = (await chats.getById(upkeep.id))!.metadata;
-    const saved = (typeof metadata === "string" ? JSON.parse(metadata) : metadata).summaryEntries ?? [];
+    const saved = (await chats.getSummaryEntries(upkeep.id)) as Array<{ content: string }>;
     constantsFirst.push(saved.some((entry: { content: string }) => entry.content.includes("CORRECTED SUMMARY_S")));
   };
   mark = calls.length;

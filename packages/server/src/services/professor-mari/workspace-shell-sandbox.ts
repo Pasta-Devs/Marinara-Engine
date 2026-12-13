@@ -6,7 +6,7 @@ import type { Stats } from "node:fs";
 import { basename, delimiter, dirname, join, relative, resolve, sep } from "node:path";
 import { homedir, tmpdir } from "node:os";
 import { promisify } from "node:util";
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { readFile } from "node:fs/promises";
 import {
   MARI_WRITABLE_DATA_FOLDERS,
@@ -82,11 +82,6 @@ export function sanitizeWorkspaceShellEnv(source: NodeJS.ProcessEnv): NodeJS.Pro
     if (value !== undefined && (SAFE_ENVIRONMENT_KEYS.has(key) || key.startsWith("LC_"))) env[key] = value;
   }
   return env;
-}
-
-function findBubblewrap() {
-  const status = getBubblewrapRuntimeStatus();
-  return status.available ? status.executable : undefined;
 }
 
 export function getWorkspaceShellSandboxStatus(): WorkspaceShellSandboxStatus {
@@ -313,7 +308,7 @@ export async function workspacePolicyPaths(workspaceRoot: string) {
   };
 }
 
-// ── #5786: post-execution safety net ────────────────────────────────────────────
+// #5786: post-execution safety net
 // The deny list above is spawn-time-only: a command can create a NEW
 // sensitive-by-name file (a package.json in a fresh directory, a root
 // Dockerfile that was absent) with no rule attached and no review. The
@@ -435,7 +430,7 @@ async function fingerprintSensitiveFile(path: string, stats: Stats): Promise<Sen
     const raw = await readFile(path);
     return {
       kind: "file",
-      hash: createHash("sha256").update(raw).digest("hex"),
+      hash: sha256Hex(raw),
       content: raw.byteLength <= MAX_REVIEW_FILE_BYTES ? raw : null,
     };
   } catch (err) {
@@ -1086,7 +1081,7 @@ export async function spawnWorkspaceSandboxedProcess(
       );
     } else {
       child = spawn(
-        findBubblewrap()!,
+        getBubblewrapRuntimeStatus().executable!,
         await linuxBubblewrapArgs(
           workspaceRoot,
           env,

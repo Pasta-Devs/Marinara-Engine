@@ -1,10 +1,6 @@
 // ToAPIs asynchronous media for the existing OpenAI-image and Seedance connections.
 // Contract reference: https://docs.toapis.com/docs/cn/api-reference/tasks/video-status
 // Adapted from ToAPIs-2025/lower-cost-marinara-media-toapis (AGPL-3.0).
-import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
 import {
   isToAPIsMediaUrl,
   type ImageGenRequest,
@@ -12,9 +8,10 @@ import {
   type VideoGenerationRequest,
   type VideoGenerationResult,
 } from "@marinara-engine/shared";
-import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
-import { DATA_DIR } from "../../utils/data-dir.js";
+import { getToApisPollIntervalMs, isDebugAgentsEnabled } from "../../config/runtime-config.js";
+import { createToAPIsTaskReceiptFolder, writeToAPIsTaskReceipt } from "../../platform/toapis-task-receipts.js";
 import { safeFetch, resolveValidatedImage, validateOutboundUrl } from "../../utils/security.js";
+import { sleep } from "../../utils/sleep.js";
 import { logger, logDebugOverride, privateErrorLogFields } from "../../lib/logger.js";
 import { logRateLimited } from "../../lib/log-rate-limit.js";
 import { sanitizeApiError } from "../llm/base-provider.js";
@@ -157,9 +154,8 @@ async function runTask(
   signal?: AbortSignal,
   onSubmissionStart?: () => void,
 ): Promise<string> {
-  const localId = randomUUID();
-  const dir = join(DATA_DIR, "toapis-tasks");
-  await mkdir(dir, { recursive: true, mode: 0o700 });
+  const localId = crypto.randomUUID();
+  await createToAPIsTaskReceiptFolder();
   // Keep the receipt across UI timeouts. Never automatically repeat a task POST.
   const receipt = {
     localId,
@@ -170,8 +166,7 @@ async function runTask(
     status: "submitting",
     createdAt: new Date().toISOString(),
   };
-  const path = join(dir, `${localId}.json`);
-  const save = () => writeFile(path, JSON.stringify(receipt, null, 2), { mode: 0o600 });
+  const save = () => writeToAPIsTaskReceipt(localId, receipt);
   // After a request might have reached the provider, a receipt I/O error must not hide its task ID.
   const saveAfterSubmission = () =>
     save().catch((error: unknown) => {
@@ -227,8 +222,7 @@ async function runTask(
       }
       if (["failed", "cancelled", "canceled", "expired"].includes(task.status || ""))
         throw new Error(`ToAPIs task ${task.status}; no replacement task submitted`);
-      const interval = Number(process.env.TOAPIS_POLL_INTERVAL_MS || 5000);
-      await delay(Number.isFinite(interval) && interval > 0 ? interval : 5000, undefined, { signal });
+      await sleep(getToApisPollIntervalMs(), signal);
       try {
         task = await api(base, key, `${kind}/generations/${encodeURIComponent(receipt.taskId)}`, undefined, signal);
         transientPollFailures = 0;

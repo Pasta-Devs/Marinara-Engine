@@ -21,6 +21,7 @@ import {
   type PendingSpatialTransition,
 } from "@marinara-engine/shared";
 import { getChatInputShellClass } from "../chat/chat-input-styles";
+import { resizeChatInputTextarea } from "../chat/composer/composer-textarea";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import type { PendingSpatialTransitionDraft } from "../../stores/chat.store";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
@@ -36,6 +37,9 @@ interface Attachment {
 }
 
 type AddressMode = "scene" | "party" | "gm";
+
+/** The text box's cap on a computer; on a phone it grows to the shared composer cap. */
+const DESKTOP_INPUT_MAX_HEIGHT = 120;
 
 interface GameInputProps {
   onSend: (
@@ -240,8 +244,7 @@ export function GameInput({
     setText(draft);
     requestAnimationFrame(() => {
       if (!inputRef.current) return;
-      inputRef.current.style.height = "auto";
-      inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 120)}px`;
+      resizeChatInputTextarea(inputRef.current, DESKTOP_INPUT_MAX_HEIGHT);
     });
   }, [storageKey]);
 
@@ -364,8 +367,7 @@ export function GameInput({
       setAttachments(submittedAttachments);
       requestAnimationFrame(() => {
         if (!inputRef.current) return;
-        inputRef.current.style.height = "auto";
-        inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 120)}px`;
+        resizeChatInputTextarea(inputRef.current, DESKTOP_INPUT_MAX_HEIGHT);
       });
     }
   };
@@ -445,8 +447,7 @@ export function GameInput({
       updateText(translated);
       requestAnimationFrame(() => {
         if (!inputRef.current) return;
-        inputRef.current.style.height = "auto";
-        inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 120)}px`;
+        resizeChatInputTextarea(inputRef.current, DESKTOP_INPUT_MAX_HEIGHT);
         inputRef.current.focus();
       });
     } finally {
@@ -472,8 +473,7 @@ export function GameInput({
       requestAnimationFrame(() => {
         if (!inputRef.current) return;
         inputRef.current.selectionStart = inputRef.current.selectionEnd = nextCursor;
-        inputRef.current.style.height = "auto";
-        inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 120)}px`;
+        resizeChatInputTextarea(inputRef.current, DESKTOP_INPUT_MAX_HEIGHT);
         inputRef.current.focus();
       });
     },
@@ -769,10 +769,7 @@ export function GameInput({
             requestAnimationFrame(() => {
               inputRef.current?.setSelectionRange(cursor, cursor);
             });
-            // Auto-grow: reset height then set to scrollHeight
-            const el = e.target;
-            el.style.height = "auto";
-            el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+            resizeChatInputTextarea(e.target, DESKTOP_INPUT_MAX_HEIGHT);
           }}
           onKeyDown={handleKeyDown}
           placeholder={
@@ -888,12 +885,7 @@ export function GameInput({
         )}
 
         {speechToTextEnabled && (
-          <SpeechToTextButton
-            disabled={disabled}
-            onTranscript={handleSpeechTranscript}
-            className="!h-8 !w-8"
-            iconSize={18}
-          />
+          <SpeechToTextButton disabled={disabled} onTranscript={handleSpeechTranscript} iconSize={18} />
         )}
 
         <button

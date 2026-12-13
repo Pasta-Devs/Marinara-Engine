@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Color Picker — supports single colors & gradients
-// ──────────────────────────────────────────────
 import {
   useState,
   useRef,

@@ -40,7 +40,7 @@ import { useHasKeyboard } from "../../lib/hardware-keyboard";
 import { inertOutsideLive } from "../../lib/inert-outside";
 import { fitPhoneTourCard, isPageSizedTourTarget, phoneTourCardBand } from "../../lib/tour-phone-placement";
 
-// ─── Step definitions ─────────────────────────
+// Step definitions
 
 type TourPanel = "characters" | "lorebooks" | "presets" | "connections" | "agents" | "personas" | "settings";
 
@@ -550,7 +550,7 @@ function clampSpotlightToViewport(rect: Rect, pad = PAD): Rect {
   return { top, left, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
 }
 
-// ─── Tooltip position ─────────────────────────
+// Tooltip position
 
 function computeTooltipStyle(rect: Rect, step: TourStep): React.CSSProperties {
   const vw = getViewportWidth();
@@ -863,7 +863,7 @@ function TourCardContent({
   );
 }
 
-// ─── Main component ───────────────────────────
+// Main component
 
 export function OnboardingTutorial() {
   const hasCompleted = useUIStore((s) => s.hasCompletedOnboarding);
@@ -1021,7 +1021,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
   const isLast = step >= steps.length - 1;
   const targetRect = spotlightRects.find((rect) => rect.target === currentStep.target) ?? null;
 
-  // ── Documentation-language picker (final step) ──
+  // Documentation-language picker (final step)
   const { data: docsLanguageStatus } = useDocsLanguage();
   const queryClient = useQueryClient();
   const [docsLanguagePick, setDocsLanguagePick] = useState<string | null>(null);
@@ -1084,7 +1084,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
     return () => window.removeEventListener("resize", updateViewportMode);
   }, []);
 
-  // ── Side-effects when step changes ──
+  // Side-effects when step changes
   useEffect(() => {
     if (currentStep.openHome) {
       // New layout: also leave any Library page or Docs tab, as the top bar's Home button does.

@@ -1,17 +1,17 @@
-// ──────────────────────────────────────────────
 // Whisper's page: the speech model Calls and Videos turn speech into text with on this device (Calls package only).
 // Same anatomy as the other models on this device: hero with state, labelled actions, one facts card, the download,
 // Remove files.
-// ──────────────────────────────────────────────
 import { useEffect, useState } from "react";
 import { HardDriveDownload, Settings2, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { SIDECAR_SPEECH_MODELS, type SidecarSpeechModelId } from "@marinara-engine/shared";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { cn } from "../../lib/utils";
 import { useSidecarStore } from "../../stores/sidecar.store";
 import { useUIStore } from "../../stores/ui.store";
+import { Select } from "../ui/Select";
 import {
   DETAIL_CARD_CLASS,
   DEVICE_FIELD,
@@ -23,7 +23,6 @@ import {
   StateWord,
   type DeviceEngine,
 } from "./DeviceDetail";
-import { Select } from "../ui/Select";
 import { ProviderIcon } from "./ProviderIcon";
 
 export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
@@ -76,7 +75,7 @@ export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
       await deleteSpeechModel();
       toast.success(t("connections.device.whisper.deleted"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("connections.device.whisper.deleteFailed"));
+      toastError(error, t("connections.device.whisper.deleteFailed"));
     } finally {
       setRemoving(false);
     }

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Modal: SillyTavern Bulk Import
-// ──────────────────────────────────────────────
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Modal } from "../ui/Modal";
 import {

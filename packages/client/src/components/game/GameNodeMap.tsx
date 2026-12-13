@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: Node Map (dungeons/interiors)
-// ──────────────────────────────────────────────
 import { useState, useCallback, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import type { GameMap } from "@marinara-engine/shared";

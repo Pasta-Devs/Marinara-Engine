@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Agent Suite — view and edit everything the agents in the
 // active chat have stored (memory, tracker state, custom
 // outputs), manually or via AI-assisted selection rewrites.
-// ──────────────────────────────────────────────
 import { isConnectionFlagTrue } from "../../../lib/connection-filters";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,6 +18,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../../lib/error-text";
 import { AgentOutputSpoiler } from "../../../components/agents/AgentOutputSpoiler";
 import { estimateTextTokens, type Chat, type GameState } from "@marinara-engine/shared";
 import {
@@ -141,7 +140,7 @@ function formatRunTimestamp(value: string): string {
   return date.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-// ── Editable data block with AI-assisted selection rewrite ──
+// Editable data block with AI-assisted selection rewrite
 
 interface DataBlockProps {
   blockId: string;
@@ -482,7 +481,7 @@ function DataBlock({
   );
 }
 
-// ── Modal ──
+// Modal
 
 export function AgentSuiteModal({
   chat,
@@ -811,7 +810,7 @@ export function AgentSuiteModal({
       qc.invalidateQueries({ queryKey: agentKeys.memory(selectedAgent.id, chat.id) });
       toast.success(localizeUi("ui.chat.agentsuitemodal.value1MemoryCleared", { value1: selectedAgent.name }));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : localizeUi("ui.chat.agentsuitemodal.failedToClearMemory"));
+      toastError(err, localizeUi("ui.chat.agentsuitemodal.failedToClearMemory"));
     }
   }, [chat.id, qc, selectedAgent, localizeUi]);
 

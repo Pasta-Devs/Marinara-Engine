@@ -4,6 +4,7 @@ import { ChevronRight, Puzzle } from "lucide-react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import type { PersonalExtensionHostContribution } from "@marinara-engine/shared";
 import { useUIStore } from "../../stores/ui.store";
+import { useDismiss } from "../../hooks/use-dismiss";
 import {
   activatePersonalExtensionContribution,
   openPersonalExtensionPanel,
@@ -104,26 +105,17 @@ export function PersonalExtensionContributionsMenu() {
   const panels = contributions.filter((contribution) => contribution.kind === "panel");
   const menuContributionCount = menuItems.length + panels.length;
 
-  useEffect(() => {
-    if (!open) return;
-    const closeOnOutsidePress = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Node)) return;
-      if (triggerRef.current?.contains(target) || menuRef.current?.contains(target)) return;
-      setOpen(false);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+  // Escape and a press outside close it and focus the button; a press moves focus on to what it pressed. The button
+  // toggles the menu itself.
+  useDismiss(
+    menuRef,
+    open,
+    () => {
       setOpen(false);
       triggerRef.current?.focus();
-    };
-    document.addEventListener("pointerdown", closeOnOutsidePress);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutsidePress);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [open]);
+    },
+    { openerRef: triggerRef, openerInside: true, back: false },
+  );
 
   useEffect(() => {
     if (menuContributionCount === 0) setOpen(false);

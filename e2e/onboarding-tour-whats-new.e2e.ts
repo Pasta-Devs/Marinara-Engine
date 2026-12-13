@@ -7,7 +7,7 @@ const APP_VERSION = (
 ).version;
 
 /**
- * Round 9 UX-34: the tour ends straight into What's New. A new user who finishes the tour has just met this
+ * The tour ends straight into What's New. A new user who finishes the tour has just met this
  * release, so the release notes must not open right after it.
  */
 const SHOT_DIR = new URL("../.tmp/omnibar-ux/round10/shots/", import.meta.url);

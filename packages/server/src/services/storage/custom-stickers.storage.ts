@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: Custom Stickers
-// ──────────────────────────────────────────────
 import { eq, asc } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { customStickers } from "../../db/schema/index.js";

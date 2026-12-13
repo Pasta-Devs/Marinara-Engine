@@ -73,7 +73,7 @@ export function GamePartySection({
   const { t } = useTranslation();
   const partyBtnRef = useRef<HTMLButtonElement>(null);
   const gamePersonaBtnRef = useRef<HTMLDivElement>(null);
-  // The player card from either library, read as the library it lives in now (#10015, D5). Until the lists load,
+  // The player card from either library, read as the library it lives in now (#10015). Until the lists load,
   // the field it is filed under says which.
   const playerId = chatPlayerCardId(chat);
   const player = findChatPlayerCard(chat, characters, personas);
@@ -101,7 +101,7 @@ export function GamePartySection({
                 title={localizeUi("ui.chat.chatsettingsdrawer.changePersona")}
               >
                 {(() => {
-                  // A Game player moved to Characters since keeps playing (#10015, D5): shown as the card it is now.
+                  // A Game player moved to Characters since keeps playing (#10015): shown as the card it is now.
                   if (player?.library === "character") {
                     const character = player.card;
                     return (

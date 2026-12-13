@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Roleplay [html] command: one in-world artifact, made by a call of its own
-// ──────────────────────────────────────────────
 import {
   DEFAULT_AGENT_MAX_TOKENS,
   getRoleplayCommandActivity,

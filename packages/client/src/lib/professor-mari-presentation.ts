@@ -9,9 +9,9 @@ import { chatResultType, recordFaceResultType, resourceResultType, type ResultTy
 export type ProfessorMariPresentationState =
   "empty" | "working" | "composing" | "history" | "completed" | "waiting-approval" | "broken";
 
-/** Slice 67: an already-applied change's optional Keep/Undo is not a question; only real approvals wait on you. */
+/** An already-applied change's optional Keep/Undo is not a question; only real approvals wait on you. */
 /**
- * Slice 71 (F1): whether a review still waits on you. An applied change only offers Undo, so it does
+ * Whether a review still waits on you. An applied change only offers Undo, so it does
  * not; a delete is applied too, but its rows stay hidden until you choose Delete or Put back, so it does.
  * Install, file and legacy approvals always wait.
  */
@@ -32,7 +32,7 @@ export function countBlockingReviews(reviews: readonly Parameters<typeof isMariR
 }
 
 /**
- * Slice 71 (N3): what Accept on a held change would do, from the saved commands (never her prose). One
+ * What Accept on a held change would do, from the saved commands (never her prose). One
  * command: update (with the fields it sets), create, delete, or a plain change; several: how many and
  * their names. `nameOf` resolves a record id the command named only by id.
  */
@@ -84,7 +84,7 @@ export function resolveProfessorMariPresentationState({
   hasActionResult: boolean;
   messageCount: number;
 }): ProfessorMariPresentationState {
-  // R14: a new run or a retry answers the failure, so a stale error never reads as "broken" while she works.
+  // A new run or a retry answers the failure, so a stale error never reads as "broken" while she works.
   if (!working && (hasRecovery || hasWorkspaceError)) return "broken";
   if (pendingReviewCount > 0) return "waiting-approval";
   if (working) return "working";
@@ -114,13 +114,13 @@ export type ProfessorMariContextFacetKind = "resource" | "chat" | "field" | "set
 export interface ProfessorMariContextFacet {
   kind: ProfessorMariContextFacetKind;
   text: string;
-  /** Q6: what the resource, chat or settings page is, so its chip shows that kind's icon. */
+  /** What the resource, chat or settings page is, so its chip shows that kind's icon. */
   type?: ResultType;
 }
 
 /**
  * Every facet a handoff context carries, so the composer chip and the chip
- * left on a sent message (C2) can render the same list instead of picking
+ * left on a sent message can render the same list instead of picking
  * one field to show.
  */
 export function professorMariContextFacets(
@@ -128,7 +128,7 @@ export function professorMariContextFacets(
 ): ProfessorMariContextFacet[] {
   if (!context) return [];
   const facets: ProfessorMariContextFacet[] = [];
-  // UX-24: the open chat picked as the resource ("Current chat: X") is already the chat facet.
+  // The open chat picked as the resource ("Current chat: X") is already the chat facet.
   const resourceIsActiveChat = context.resource?.kind === "chat" && context.resource.id === context.activeChat?.id;
   if (context.resource?.label && !resourceIsActiveChat)
     facets.push({ kind: "resource", text: context.resource.label, type: resourceResultType(context.resource.kind) });
@@ -146,7 +146,7 @@ export function professorMariContextFacets(
 }
 
 /**
- * M7 (R22 made visible): before Send the chip shows only a name; the chat's
+ * Before Send the chip shows only a name; the chat's
  * messages, the error text and the field's value are read when you send.
  */
 export function professorMariFacetSendsContentLater(kind: ProfessorMariContextFacetKind): boolean {
@@ -193,7 +193,7 @@ export function shouldShowProfessorMariConnectionHint({
 }
 
 /**
- * D1: an arrival door (⌘J, the pull, the drag, Home's "Ask Professor Mari") should still show the
+ * An arrival door (⌘J, the pull, the drag, Home's "Ask Professor Mari") should still show the
  * arrival — appended at the bottom of the transcript — when Mari's own chat already has history,
  * not only on an empty chat. Gated the same way the empty-state arrival already is: a real chat is
  * selected and its history has actually loaded (never mid-load, never for a different chat).
@@ -272,7 +272,7 @@ export function summarizeDeleteReview<C extends { table: string; action: string 
 }
 
 /**
- * R10: what a turn's reviews show, as keys: `review:<id>` and `<type>:<record id>` for every record in
+ * What a turn's reviews show, as keys: `review:<id>` and `<type>:<record id>` for every record in
  * their previews. See `withoutReviewedResults`.
  */
 export function reviewRecordKeys(
@@ -287,7 +287,7 @@ export function reviewRecordKeys(
 }
 
 /**
- * R10: one row per record. An action result that a review in the same turn already shows (its own
+ * One row per record. An action result that a review in the same turn already shows (its own
  * review, or the same record) is dropped; the review row stands for both and carries the Undo.
  */
 export function withoutReviewedResults<R extends { reviewId?: string; resource: { kind: string; id: string } }>(

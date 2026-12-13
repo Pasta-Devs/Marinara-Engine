@@ -122,7 +122,7 @@ function inCells(distance: number, perCell: number): number {
   return Math.max(1, Math.round(distance / perCell));
 }
 
-// ── Seeding ──
+// Seeding
 
 /** The live pool a `battle` block names, or undefined when this sheet does not have it right now:
  *  a pool whose maximum is zero, or that a `hideWhen` hides, is not a resource the character has.
@@ -205,7 +205,7 @@ export function rulesetSheetHealth(
 
 /** What a sheet has left to spend in a fight, by the ruleset's `battle` block: its energy pool (with that
  *  pool's label) and its slots taken together, each as value out of max, or undefined for one it has none
- *  of. What tells a Game Master that a party has spent itself (Alyssa 2026-10-26). */
+ *  of. What tells a Game Master that a party has spent itself. */
 export function rulesetSheetSpendables(
   definition: RulesetDefinition,
   build: RulesetSheetBuild,
@@ -289,7 +289,7 @@ export function seedCombatantFromSheet(
   return seed;
 }
 
-// ── Catalog entries as combat skills ──
+// Catalog entries as combat skills
 
 /** The average of `2d6`, `1d8+3` or a flat amount, or null when the block carries no number at all.
  *  The dice string was validated as `<count>d<sides>` with one optional adjustment. */
@@ -452,7 +452,7 @@ export function combatSkillsFromSheet(
   return skills;
 }
 
-// ── Writing the battle back to the sheet ──
+// Writing the battle back to the sheet
 
 /** A pool moved by `delta`, as the sheet's own command. `spend` is refused when the pool is short,
  *  which is why hit points come back as `damage`: a killing blow is still a killing blow. */

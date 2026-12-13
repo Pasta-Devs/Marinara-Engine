@@ -83,7 +83,7 @@ try {
     await closing;
 
     // A supervised restart answers 202, turns health to 503 so the sheet sees the old server go, then exits 75.
-    const { setRestartHandler } = await import("../../../packages/server/src/lib/server-restart.js");
+    const { setRestartHandler } = await import("../../../packages/server/src/platform/server-restart.js");
     const restartApp = await buildApp();
     const exited = new Promise<number>((resolve) => setRestartHandler(resolve));
     process.env.MARINARA_RESTART_SUPERVISOR = String(process.ppid);

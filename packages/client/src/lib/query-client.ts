@@ -7,6 +7,7 @@ import { QueryClient, focusManager } from "@tanstack/react-query";
  * a dozen of them every time after 30 s (panel 4 #12).
  */
 export const LIBRARY_LIST_QUERY_OPTIONS = { staleTime: 5 * 60_000, refetchOnWindowFocus: true } as const;
+import { keepCachedSummaryEntries } from "./chat-summary-cache";
 
 /** The one React Query cache. The app renders with it, and agent packages use it through the host namespace. */
 export const queryClient = new QueryClient({
@@ -35,3 +36,5 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     };
   });
 }
+
+keepCachedSummaryEntries(queryClient);

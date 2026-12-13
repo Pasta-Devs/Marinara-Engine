@@ -107,7 +107,7 @@ export function wardrobePickKey(kind: WardrobeEntityKind, entityId: string): str
 
 /**
  * The key a card's pick sits under in this chat: its own kind's, else the other kind's. A card moved to the other
- * library (#10015, D5) keeps the pick it made before the move, which sits under its old kind.
+ * library (#10015) keeps the pick it made before the move, which sits under its old kind.
  */
 function storedWardrobePickKey(picks: Record<string, unknown>, kind: WardrobeEntityKind, entityId: string): string {
   const key = wardrobePickKey(kind, entityId);
@@ -301,7 +301,8 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
 
   // An outfit without prose still has to reach a card that sends prose: its description, else its ticked tags.
   const outfitText = outfit ? wardrobeItemFullText(outfit) : "";
-  // The segment appended to the card's tags, kept so the prompt writer can label it (labelWardrobeOutfitTags).
+  // The segment appended to the card's tags, kept so the image prompt writer can split it off and label it
+  // (splitWardrobeOutfit).
   let outfitTags = "";
   if (outfit) {
     appearance = [appearance, wardrobeOutfitLine({ name: outfit.name, prose: outfitText })]
@@ -481,7 +482,7 @@ export function currentWardrobeLines(name: string, data: unknown): string[] {
   const who = text(name) || "The character";
   const lines: string[] = [];
   const sentence = (value: string) => (/[.!?…]$/u.test(value) ? value : `${value}.`);
-  // Ylli, 2026-12-03: a sentence, the name quoted, not an `Outfit (Name)` label.
+  // A sentence, the name quoted, not an `Outfit (Name)` label.
   const line = (verb: string, kind: "form" | "outfit", item: Record<string, unknown>) => {
     const itemName = text(item.name);
     // `description` is the projection's short text; a hand-made `wardrobeActive` may carry prose only.
@@ -531,7 +532,7 @@ export function wardrobeTriggerCandidates(data: unknown): WardrobeTriggerCandida
 /**
  * The candidates whose keys a recent message names, lorebook style (whole words, ignoring case, no regex). More than
  * WARDROBE_TRIGGER_MAX: a window of that many in wardrobe order, starting at `seed` and wrapping, so outfits sharing a
- * key take turns (Ylli: "a shuffle"). The seed is the chat's message count, which moves by about 2 per turn; a step
+ * key take turns ("a shuffle"). The seed is the chat's message count, which moves by about 2 per turn; a step
  * smaller than the window still shows every match over a few turns.
  */
 export function matchWardrobeTriggers(

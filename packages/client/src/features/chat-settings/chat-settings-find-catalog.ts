@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Chat Settings search: what it can find inside the sections
 //
 // Section titles come from the sections on screen (they register themselves, see chat-settings-find.tsx), so a
@@ -7,7 +6,6 @@
 // aria-label of an icon button or group that has none). Adding a setting people look for: add a row here, scoped to
 // the modes that show it. A row whose section the open chat does not show is left out of the results.
 // scripts/regressions/chat/chat-settings-find checks that every key exists.
-// ──────────────────────────────────────────────
 
 export interface ChatSettingsCatalogEntry {
   /** The section's id, or its end after the chat mode: `memory-recall` matches `roleplay-memory-recall`. */
@@ -161,6 +159,11 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
   {
     section: "scoped-regex",
     label: "chat.settings.regex.usePreset",
+  },
+  {
+    section: "roleplay-background",
+    label: "chat.settings.weatherEffect.label",
+    description: "chat.settings.weatherEffect.help",
   },
   {
     section: "conversation-connected-chats",

@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Chat & Message Types
-// ──────────────────────────────────────────────
-
 import type {
   MariHeldChange,
   MariWorkspaceActionResult,
@@ -759,7 +755,7 @@ export interface ChatMetadata {
   /** Last successful autonomous message timestamp by character and intent key. */
   intentCooldowns?: Record<string, Record<string, string>>;
 
-  // ── Conversation Mode Fields ──
+  // Conversation Mode Fields
   /** Whether conversation character schedules are enabled for this chat. */
   conversationSchedulesEnabled?: boolean;
   /** IANA timezone used to evaluate Conversation schedules and temporal context. */
@@ -796,7 +792,7 @@ export interface ChatMetadata {
   /** Extra negative prompt/tags sent with generated conversation selfies. */
   selfieNegativePrompt?: string;
 
-  // ── Game Mode Fields ──
+  // Game Mode Fields
   /** UUID linking all sessions of one game */
   gameId?: string;
   /** Session number within a game (1-based) */
@@ -978,7 +974,7 @@ export interface ChatMetadata {
     error?: string;
   } | null;
 
-  // ── Conversation-Mode Auto-Summarization ──
+  // Conversation-Mode Auto-Summarization
   /** Per-day auto-generated conversation summaries (key: "DD.MM.YYYY"). */
   daySummaries?: Record<string, DaySummaryEntry>;
   /** Per-week consolidated conversation summaries (key: Monday "DD.MM.YYYY"). */
@@ -1161,18 +1157,18 @@ export interface MessageExtra {
   references?: MariComposerReference[] | null;
   /** True when this Mari turn deferred mutating commands behind an Accept action (#5725 Manual mode). */
   mariDeferredMutations?: boolean | null;
-  /** Slice 71: what those held commands would change, for the "Needs you" card. */
+  /** What those held commands would change, for the "Needs you" card. */
   mariHeldChanges?: MariHeldChange[] | null;
   /** The raw held commands, so Accept can apply exactly them server-side (server-validated on read). */
   mariHeldCalls?: unknown;
-  /** Slice 70: the quick-reply chips this Mari turn offered (raw; the client sanitizes), so a reload keeps them. */
+  /** The quick-reply chips this Mari turn offered (raw; the client sanitizes), so a reload keeps them. */
   mariSuggestions?: unknown;
   /** The question card this Mari turn ended on (raw; the client sanitizes). */
   mariQuestions?: unknown;
   /** Her to-do list as of this Mari reply, saved only when the run called `todo` (raw; `[]` means cleared). */
   mariTodos?: unknown;
   /**
-   * R14: why this Mari turn failed, on the turn's last saved message (her partial reply, or your message
+   * Why this Mari turn failed, on the turn's last saved message (her partial reply, or your message
    * when she saved nothing), so a reload still shows it failed. `dismissed` once you close its card.
    */
   mariRunError?: { message: string; dismissed?: boolean } | null;

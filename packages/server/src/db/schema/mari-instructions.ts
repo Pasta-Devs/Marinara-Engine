@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Schema: Mari Instructions (#4851)
 //
 // Persistent, user-scoped "standing instructions / memories" for Professor
@@ -13,7 +12,6 @@
 // Deliberately NOT named `memory_*`: that namespace already means several
 // other things (conversation-RAG `memory_chunks`, `agent_memory`, scene
 // memories, the "Important Memories" prompt block).
-// ──────────────────────────────────────────────
 import { fileTable, text, integer } from "../file-schema.js";
 
 export const mariInstructions = fileTable("mari_instructions", {

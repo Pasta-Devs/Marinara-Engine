@@ -1,4 +1,4 @@
-// ── Tracker state in agent prompts (#9555, #9745) ──
+// Tracker state in agent prompts (#9555, #9745)
 // Every agent-facing copy of the tracker state is built here, from one compaction and one row
 // allowlist: <current_game_state>, the per-turn <committed_tracker_state> summaries, the Character
 // Tracker's <character_tracker_history>, the manual Illustrator's <current_tracker_state> and the

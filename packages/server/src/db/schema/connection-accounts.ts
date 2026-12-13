@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Schema: Connection Accounts (shared credentials for several Models)
-// ──────────────────────────────────────────────
 import { fileTable, text, integer } from "../file-schema.js";
 
 export const connectionAccounts = fileTable("connection_accounts", {

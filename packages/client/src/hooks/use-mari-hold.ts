@@ -40,7 +40,7 @@ const HOP_MS = 420;
 const BOUNCE_MS = 320;
 const LINE_MS = 1_400;
 
-/** Slice 85: a press-and-hold on Mari's art. Tap keeps its normal action; a hold lifts her off her slot. */
+/** A press-and-hold on Mari's art. Tap keeps its normal action; a hold lifts her off her slot. */
 export function useMariHold({ wrapperRef, onTap, hopOnTap = false }: MariHoldOptions) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -118,7 +118,7 @@ export function useMariHold({ wrapperRef, onTap, hopOnTap = false }: MariHoldOpt
     press.lifted = true;
     suppressClickRef.current = true;
     if (press.type !== "mouse") navigator.vibrate?.(8);
-    // Slice 85: the first lift anywhere unlocks "Please Handle With Care".
+    // The first lift anywhere unlocks "Please Handle With Care".
     void trackAchievementEvent("prof_mari_dragged", { keepalive: true })
       .catch(() => undefined)
       .finally(() => void queryClient.invalidateQueries({ queryKey: achievementKeys.all }));

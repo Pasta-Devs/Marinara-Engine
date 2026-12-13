@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Lorebooks panel: saved lorebook sets (#9672). A set is a named list of lorebooks that the
 // New Roleplay wizard and agents' fixed sources can pick in one go. It only references the
 // lorebooks (no copies), and picking it copies the list, so changes made there never reach it.
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, Layers, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";

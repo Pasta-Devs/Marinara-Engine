@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: Synced Custom Themes
-// ──────────────────────────────────────────────
 import { desc, eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { customThemes } from "../../db/schema/index.js";

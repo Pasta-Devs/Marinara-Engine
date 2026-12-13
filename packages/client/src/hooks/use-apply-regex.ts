@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hook: Apply Regex Scripts to text
-// ──────────────────────────────────────────────
 import { useCallback, useMemo } from "react";
 import { useRegexScripts, type RegexScriptRow } from "./use-regex-scripts";
 import {
@@ -18,8 +15,6 @@ import { useUIStore } from "../stores/ui.store";
 import { useChatStore } from "../stores/chat.store";
 import { usePresets } from "./use-presets";
 
-/** How character-scoped regex scripts apply at display time (mirrors card CSS modes). */
-export type { ScopedRegexMode } from "@marinara-engine/shared";
 function getApplyMode(row: RegexScriptRow): RegexApplyMode {
   return isRegexApplyMode(row.applyMode) ? row.applyMode : row.promptOnly === "true" ? "prompt" : "display";
 }

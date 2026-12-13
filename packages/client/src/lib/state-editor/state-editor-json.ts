@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // State Editor — JSON helpers shared by the editor UI.
 // Pure functions so the regressions can pin them without a browser.
-// ──────────────────────────────────────────────
 import type { StateEditorChange, StateEditorPath, StateEditorSection } from "./state-editor.types";
 
 export interface StateJsonLayout {
@@ -84,7 +82,7 @@ export function stateValuesEqual(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
-// ── Syntax colouring ──
+// Syntax colouring
 
 /** What a JSON token is drawn as. `punctuation` also covers the gaps between tokens. */
 export type StateJsonTokenKind = "key" | "string" | "number" | "literal" | "punctuation";
@@ -154,7 +152,7 @@ export function collectStateChanges(
   return { changes, invalidSectionIds };
 }
 
-// ── Search ──
+// Search
 
 export interface StateSearchResult {
   sectionId: string;
@@ -249,7 +247,7 @@ export function searchStateSections(
   return results;
 }
 
-// ── Fields view ──
+// Fields view
 
 /**
  * A copy of `root` with the value at `path` replaced. Only the containers on the path are copied, so

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Chat: Conversation's `/` list (ConversationInput): the commands, `/status`'s statuses and names
-// ──────────────────────────────────────────────
 import type { TFunction } from "i18next";
 import { includesTextForMatch, normalizeTextForMatch, startsWithTextForMatch } from "@marinara-engine/shared";
 import {

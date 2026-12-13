@@ -46,7 +46,7 @@ export type CustomToolFolderPackageEntry = {
   files: ZipFileInput[];
 };
 
-function parseBooleanValue(value: unknown, fallback = true) {
+export function parseBooleanValue(value: unknown, fallback = true) {
   if (typeof value === "boolean") return value;
   if (typeof value === "string") return value === "true" || value === "1";
   return fallback;

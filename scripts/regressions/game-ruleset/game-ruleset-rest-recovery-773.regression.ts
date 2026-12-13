@@ -24,7 +24,6 @@ import {
   RULESET_CATALOG_ROW_KEY,
   rulesetRestRecoveries,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
 
@@ -35,7 +34,6 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 789);
   const fiveEText = readFileSync(
     fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
     "utf8",
@@ -165,7 +163,7 @@ try {
   assert.equal(pool(picked.live[key], "slots_1")!.value, 4);
   assert.equal(pool(picked.live[key], "slots_3")!.value, 1);
   // Used up, too much picked, or a rest that does not offer it: the rest stands and says why.
-  // A later short rest, with time passed: one taken again in the next reply is refused (2026-10-26).
+  // A later short rest, with time passed: one taken again in the next reply is refused.
   const { rested: _rested, ...later } = byDefault.live[key]!;
   const again = tagged(`[sheet: op="rest" rest="Short rest" use="Arcane Recovery"]`, later);
   assert.ok(again.outcomes[0]!.ok);

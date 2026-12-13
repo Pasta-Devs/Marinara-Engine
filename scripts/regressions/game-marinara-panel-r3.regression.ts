@@ -1,5 +1,5 @@
 /**
- * Sonnet panel round 3 (2026-11-02) bug fixes: a surrendered foe is out of the fight for its own side
+ * Sonnet panel round 3 bug fixes: a surrendered foe is out of the fight for its own side
  * too (no heals or boons), an ailment isn't offered at a foe immune to it, a boon on the whole side is
  * one log line, and Bloodlust, Sanctified and rune-lent elements show in the log.
  */

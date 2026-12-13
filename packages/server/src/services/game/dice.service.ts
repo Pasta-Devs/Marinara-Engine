@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: Dice Rolling Service
 //
 // The NdM grammar and the roller live in
@@ -8,7 +7,6 @@
 // refused, so /roll still answers 500d6 with a roll.
 // The result names the dice it threw, so a clamped
 // roll reads 100d6 rather than the 500d6 asked for.
-// ──────────────────────────────────────────────
 
 import {
   clampParsedDiceToLimits,
@@ -41,7 +39,7 @@ import { SKILL_CHECK_MAX_DC, SKILL_CHECK_MIN_DC } from "./skill-check-resolution
 import { loadRulesetRegistry, resolveGameRuleset } from "./ruleset-registry.service.js";
 import type { DB } from "../../db/connection.js";
 
-export { isDiceNotation, isDicePoolNotation } from "@marinara-engine/shared";
+export { isDiceNotation } from "@marinara-engine/shared";
 
 /**
  * Whether `rollDice` takes this notation: any NdM or pool, except a pool past the dice ceilings.
@@ -313,7 +311,7 @@ export function resolveGameDiceRequests(
 
     const declaredRolls = attributes.get("rolls")?.split(/[|,]/).map(Number);
 
-    // ── The sighted pool, for a declared non-d20 check ──
+    // The sighted pool, for a declared non-d20 check
     // The engine COMPUTES this record rather than checking it: it spends the next
     // unconsumed values of the declared size in reading order, bounds the DC — which this
     // path has never bounded for a written tag — and re-serializes. What the model wrote

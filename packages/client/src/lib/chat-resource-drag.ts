@@ -134,10 +134,6 @@ export function clearActiveChatResourceDrag() {
   }
 }
 
-export function isChatResourceDrag(dataTransfer: DataTransfer) {
-  return dataTransfer.types.includes(CHAT_RESOURCE_DRAG_MIME) || activeChatResourceDrag !== null;
-}
-
 export function isFileDrag(dataTransfer: DataTransfer) {
   return dataTransfer.types.includes("Files") || Array.from(dataTransfer.items).some((item) => item.kind === "file");
 }

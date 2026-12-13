@@ -357,6 +357,8 @@ A pool read `by: "total"` is how a system whose difficulty is fixed says its res
 
 The record names the band with `outcome="Critical success"`, the dice card shows it in place of the plain word, and the Game Master is taught the bands and their `text` and told to narrate the band. A packaged ruleset that declares bands needs Capability API 1.135.
 
+A fight can read the same bands for its attacks and saves, with `combat.attackRoll.outcomes: "resolution"` and `onSuccess: "basic"` on a save. See [Four degrees of success](ruleset-combat.md#four-degrees-of-success).
+
 ## Checks that roll their own way
 
 Some games roll most checks one way and a few another: an old-school game rolls a d20 under an ability score, but a thief's skills on a d100 and Open Doors on a d6. `resolution.overrides` names those checks and the resolution keys they roll with instead. Capability API 1.140.

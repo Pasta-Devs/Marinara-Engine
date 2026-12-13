@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// The overworld's plain tiles (worldgen W8): every look of the ground drawn with a flat colour and a
+// The overworld's plain tiles: every look of the ground drawn with a flat colour and a
 // small pattern, and plain settlement markers and party, so a setting with no tileset still reads at a
 // glance and never borrows another setting's art. Each cell's pattern comes from its own position, so the
 // same world always looks the same.
-// ──────────────────────────────────────────────
 import type { WorldGroundLook } from "@marinara-engine/shared";
 
 /** Pixels per ground cell before the view's scale. */

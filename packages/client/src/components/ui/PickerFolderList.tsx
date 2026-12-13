@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // PickerFolderList: the body of a preset / lorebook picker window. A search box over rows
 // grouped by library folders, built from the same PickerParts as CharacterPickerList. The
 // window around it (PickerWindow) and the data (useLibraryFolders) belong to the caller.
-// ──────────────────────────────────────────────
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useEngineTranslation } from "../../localization/use-engine-translation";

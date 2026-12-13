@@ -60,9 +60,7 @@ const notTrashed = () => isNull(promptPresets.deletedAt);
 
 export function createPromptsStorage(db: DB) {
   return {
-    // ═══════════════════════════════════════════
-    //  Presets
-    // ═══════════════════════════════════════════
+    // Presets
 
     async list() {
       return db.select().from(promptPresets).where(notTrashed()).orderBy(desc(promptPresets.updatedAt));
@@ -347,9 +345,7 @@ export function createPromptsStorage(db: DB) {
       return this.getById(newPreset.id);
     },
 
-    // ═══════════════════════════════════════════
-    //  Groups
-    // ═══════════════════════════════════════════
+    // Groups
 
     async listGroups(presetId: string) {
       return db.select().from(promptGroups).where(eq(promptGroups.presetId, presetId)).orderBy(promptGroups.order);
@@ -429,9 +425,7 @@ export function createPromptsStorage(db: DB) {
       }
     },
 
-    // ═══════════════════════════════════════════
-    //  Sections
-    // ═══════════════════════════════════════════
+    // Sections
 
     async listSections(presetId: string) {
       return db
@@ -515,9 +509,7 @@ export function createPromptsStorage(db: DB) {
       }
     },
 
-    // ═══════════════════════════════════════════
-    //  Choice Blocks (Preset Variables)
-    // ═══════════════════════════════════════════
+    // Choice Blocks (Preset Variables)
 
     async listChoiceBlocksForPreset(presetId: string) {
       return db

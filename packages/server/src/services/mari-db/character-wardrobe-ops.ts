@@ -13,10 +13,9 @@ import {
   wardrobeTriggerSubset,
   type WardrobeItem,
 } from "@marinara-engine/shared";
+import { isRecord } from "../../utils/large-json.js";
 
 type Row = Record<string, unknown>;
-
-const isRecord = (value: unknown): value is Row => typeof value === "object" && value !== null && !Array.isArray(value);
 
 const ITEM_KEYS = Object.keys(wardrobeItemSchema.shape);
 const OP_KEYS = ["add", "update", "remove", "after"];

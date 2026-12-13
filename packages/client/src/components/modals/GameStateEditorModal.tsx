@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Game State Editor — the State Editor opened on a roleplay chat's current
 // game state (what the tracker agents read back as <current_game_state>).
-// ──────────────────────────────────────────────
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AlertTriangle, History, RefreshCw } from "lucide-react";
 import { useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";

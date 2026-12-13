@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // The settings-profile field (Quick Setup, Chat Settings): the shared picker window over one
 // mode's profiles. Profiles have no picture, so each row gets the Settings gradient tile, and
 // the mode's default carries a star like the drawer's default toggle.
-// ──────────────────────────────────────────────
 import { useMemo } from "react";
 import { SlidersHorizontal, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";

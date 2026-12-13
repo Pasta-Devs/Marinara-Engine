@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
-// Game: a world's snapshot storage (worldgen W11)
+// Game: a world's snapshot storage
 //
 // One row a chat, its id the chat's. A save is an upsert on that id, so two saves for one chat leave one
 // row. A row is checked whole when it is read (`readWorldSnapshot`), and the last few reads are kept
 // parsed, since a turn reads its world more than once.
-// ──────────────────────────────────────────────
 
 import { eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";

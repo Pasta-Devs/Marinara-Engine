@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// The model writing a setting kit from the player's own setting (worldgen W0). It starts from the
+// The model writing a setting kit from the player's own setting. It starts from the
 // kit the player has chosen (a starter kit, or one they have already changed), and what it writes
 // is read as a kit or refused with the reasons, which are sent back once so it can correct them.
-// ──────────────────────────────────────────────
 import {
   TACTICAL_ENVIRONMENTS,
   WORLD_ART_FAMILIES,

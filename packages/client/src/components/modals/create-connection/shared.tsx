@@ -18,7 +18,6 @@ import {
 import { ProviderIcon } from "../../connections/ProviderIcon";
 import { JOB } from "../../../lib/connection-jobs";
 import { localPresetOf } from "../../../lib/local-server-presets";
-import { buildOfflineModelIndex, type ModelKind } from "../../../lib/add-model-search";
 import type { DeviceItem } from "../../../hooks/use-device-setup";
 
 /** "On this device" (decision 32): built-in parts set up with their own controls, listed here so people find them. */
@@ -262,7 +261,6 @@ export const SERVICE_GROUPS: ServiceGroupDefinition[] = [
     ],
   },
 ];
-export const VENDORS_SHOWN = 4;
 /** Old names people still search for. */
 export const SEARCH_ALIASES: Partial<Record<ServiceId, string>> = {
   openai_chatgpt: "codex",
@@ -282,33 +280,6 @@ export const KIND_ICONS = {
   music: Music,
 } as const;
 export type ChipKind = keyof typeof KIND_ICONS;
-export const CHIP_KINDS: ChipKind[] = ["chat", "image", "video", "voice", "decision", "music"];
-export const MODEL_CHIP_KINDS = new Set<ChipKind>(["chat", "image", "video"]);
-/** Vendors and plans with an offline model list, in the order "A specific model…" picks from. */
-export const MODEL_SERVICES: APIProvider[] = [
-  "anthropic",
-  "openai",
-  "google",
-  "xai",
-  "deepseek",
-  "mistral",
-  "cohere",
-  "zai",
-  "google_vertex",
-  "claude_subscription",
-  "openai_chatgpt",
-  "grok_subscription",
-];
-export const OFFLINE_MODELS = buildOfflineModelIndex(MODEL_SERVICES);
-export const MODELS_SHOWN = 6;
-export const rowKind = (provider?: string): ModelKind | null =>
-  isChatProvider(provider ?? "")
-    ? "chat"
-    : provider === "image_generation"
-      ? "image"
-      : provider === "video_generation"
-        ? "video"
-        : null;
 
 export {
   LOCAL_PRESETS,
@@ -376,7 +347,6 @@ export const labelClass = "text-xs font-medium text-[var(--muted-foreground)]";
 export { PRIMARY_CLASS, SECONDARY_CLASS } from "./dialog-buttons";
 export const BADGE_CLASS = "mari-connection-pill";
 export const MUTED_BADGE_CLASS = "mari-chrome-muted-badge px-1.5 py-0.5 text-[0.5625rem]";
-export const HIGHLIGHT_BADGE_CLASS = "mari-connection-pill mari-connection-pill--blue";
 
 export const hostOf = (url: string) => {
   try {

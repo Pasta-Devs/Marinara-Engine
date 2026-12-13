@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Knowledge Retrieval files searched by page.
 //
 // With "Search files by page" on, an uploaded file is not pasted into the agent whole. Each PDF page (or each
@@ -10,7 +9,6 @@
 // Vectors come from the app-wide Embeddings default (Connections > Embeddings), else the built-in small embedder,
 // as game assets use them. They are kept in knowledge-sources/.pages/<file id>/ with the rendered page pictures,
 // by embedding space and file version, so they are made again only when either changes.
-// ──────────────────────────────────────────────
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
@@ -18,6 +16,7 @@ import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { writeFileAtomic } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { resolveInside } from "../../utils/security.js";
 import { getSharp } from "../../utils/sharp.js";
 import { embeddingPictureFromFile } from "../embedding-pictures.js";
@@ -30,8 +29,9 @@ import {
   type MemoryRecallEmbeddingSource,
 } from "../memory-recall.js";
 import { resolveDefaultEmbeddingSource } from "../memory-recall-embedding.js";
+import { bytesToBase64 } from "@marinara-engine/shared";
 
-const PAGES_DIR = join(DATA_DIR, "knowledge-sources", ".pages");
+const PAGES_DIR = dataPath(DATA_DIR, "knowledgeSources", ".pages");
 const INDEX_VERSION = 1;
 /** A text file is cut into sections about this long, at paragraph breaks where it can. */
 const SECTION_CHARS = 1_800;
@@ -261,7 +261,7 @@ async function renderPdfPage(pdf: PdfDocument, page: number, target: string): Pr
 
 async function pictureDataUrl(path: string): Promise<string | null> {
   try {
-    return `data:image/jpeg;base64,${(await readFile(path)).toString("base64")}`;
+    return `data:image/jpeg;base64,${bytesToBase64(await readFile(path))}`;
   } catch {
     return null;
   }

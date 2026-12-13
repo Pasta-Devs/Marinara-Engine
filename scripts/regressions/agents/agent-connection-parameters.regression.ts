@@ -1001,7 +1001,7 @@ try {
     assert.equal(tunedCall.body.top_p, 0.8);
     // The saved level replaced the package's none; this endpoint's model takes no level, as in the main chat.
     assert.equal("reasoning_effort" in tunedCall.body, false, "the user's saved level wins over the package's none");
-    // 1000 plus thinking room is 3000; the connection's switched-on 8192 is larger, so it is the limit (2026-11-16).
+    // 1000 plus thinking room is 3000; the connection's switched-on 8192 is larger, so it is the limit.
     assert.equal(tunedCall.body.max_tokens, 8192, "a larger saved Max Tokens raises the package's limit");
 
     const reasoningConnection = await connections.create({
@@ -1136,7 +1136,7 @@ try {
     );
     assert.equal(nearLimitBody.max_completion_tokens, 100_000, "thinking room is capped at o4-mini's 100000 limit");
 
-    // The maintainer's (2026-11-16): the connection's switched-on Max Tokens is the limit whenever it is larger than
+    // The connection's switched-on Max Tokens is the limit whenever it is larger than
     // the package's request, as a story package's chapter plan asking 34192 on a connection set to 65536.
     const raisedBody = await packageCall(
       { name: "Package raised", provider: "custom", model: "fixture-model" },

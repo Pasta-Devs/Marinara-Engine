@@ -23,7 +23,7 @@ process.on("exit", () => {
   else process.env.DATA_DIR = previousDataDir;
 });
 
-// Slice 1 of Game Mode rulesets: the definition is validated data, the registry refuses what it
+// Game Mode rulesets: the definition is validated data, the registry refuses what it
 // cannot use with one log line, and a game with no pin stays on the Engine's own rules.
 
 const exampleUrl = new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url);

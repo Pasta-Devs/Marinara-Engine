@@ -1,13 +1,17 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { DEFAULT_MEDIA_GENERATION_CONCURRENCY } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
+import {
+  getMediaGenerationConcurrencySetting,
+  getMediaGenerationWaitTimeoutSetting,
+} from "../../config/runtime-config.js";
 
 type MediaGenerationQueueTask<T> = () => Promise<T>;
 export type MediaGenerationPriority = "foreground" | "background";
 
 const mediaGenerationQueueTails = new Map<string, Promise<void>>();
 
-// ── Global concurrency ceiling (#5097) ───────────────────────────────────────
+// Global concurrency ceiling (#5097)
 // Applies IN ADDITION to the per-connection FIFO below, and — unlike the FIFO —
 // to every caller. The invariants that keep it hang-proof (a leaked or
 // deadlocked permit stalls ALL generation silently, the worst available
@@ -33,7 +37,7 @@ function parseStrictNonNegativeInt(raw: string): number | null {
 
 /** `0` is the explicit opt-out (unlimited); invalid values warn once and use the default. */
 function resolveGlobalMediaGenerationLimit(): number {
-  const raw = (process.env.MARINARA_MEDIA_GENERATION_CONCURRENCY ?? "").trim();
+  const raw = (getMediaGenerationConcurrencySetting() ?? "").trim();
   if (!raw) return DEFAULT_MEDIA_GENERATION_CONCURRENCY;
   const value = parseStrictNonNegativeInt(raw);
   if (value === null) {
@@ -56,7 +60,7 @@ let warnedInvalidWaitTimeoutEnv = false;
 /** Bound on how long a caller may WAIT for a permit (`0` disables the bound); invalid values
  *  warn once and use the default, matching `resolveGlobalMediaGenerationLimit`. */
 export function resolveGlobalMediaGenerationWaitTimeoutMs(): number {
-  const raw = (process.env.MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS ?? "").trim();
+  const raw = (getMediaGenerationWaitTimeoutSetting() ?? "").trim();
   if (!raw) return DEFAULT_MEDIA_GENERATION_WAIT_TIMEOUT_MS;
   const value = parseStrictNonNegativeInt(raw);
   if (value === null) {
@@ -141,7 +145,7 @@ async function acquireGlobalPermit(
   }
   const waiters = priority === "background" ? backgroundPermitWaiters : foregroundPermitWaiters;
   await new Promise<void>((resolve, reject) => {
-    let timer: NodeJS.Timeout | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
     const cleanup = () => {
       if (signal) signal.removeEventListener("abort", onAbort);
       if (timer) clearTimeout(timer);
@@ -294,7 +298,7 @@ export async function runMediaGenerationRequest<T>(args: {
 /** Backward-compatible image-specific entry point for existing callers. */
 export const runImageGenerationRequest = runMediaGenerationRequest;
 
-// ── Provider lanes ───────────────────────────────────────────────────────────
+// Provider lanes
 // "Queue media generation requests" means one request at a time per provider
 // account, whichever feature sends it. The per-connection FIFO above only
 // covers callers that opt in, so agents, trackers and capability packages

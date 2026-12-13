@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { useQuery, useQueryClient, useQueries } from "@tanstack/react-query";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../../lib/error-text";
 import { type CastCharacter } from "../sections/cast-shared";
 import { type ChatConnectionOption } from "../sections/ConnectionSection";
 import {
@@ -356,9 +357,7 @@ export function useChatAgents({
       const controller = useChatStore.getState().abortControllers.get(chat.id);
       await abortGenerationForChat(chat.id, controller);
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.couldNotStopGeneration"),
-      );
+      toastError(error, localizeUi("ui.chat.chatsettingsdrawer.couldNotStopGeneration"));
     } finally {
       await refetchGenerationStatus();
       setStoppingGeneration(false);
@@ -1422,7 +1421,7 @@ export function useChatAgents({
     100,
   );
 
-  // The player card from either library, as the library it lives in now (#10015, D5).
+  // The player card from either library, as the library it lives in now (#10015).
   const chatPlayer = useMemo(
     () =>
       findChatPlayerCard(
@@ -1461,7 +1460,7 @@ export function useChatAgents({
   });
   const chatSpriteSubjectsLoading =
     (chatCharIds.length > 0 && allCharacters == null) ||
-    // A player found in either list needs nothing more; an unresolved one waits for both (#10015, D5).
+    // A player found in either list needs nothing more; an unresolved one waits for both (#10015).
     (!!chatPlayerCardId(chat) && !chatPlayer && (allPersonas == null || allCharacters == null));
   const chatSpriteChoicesLoading =
     chatSpriteSubjects.length > 0 &&
@@ -1861,9 +1860,7 @@ export function useChatAgents({
           settings: { ...parseAgentSettingsRecord(config.settings), ...patch },
         });
       } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.chat.customAgentBackfill.couldNotSaveSettings"),
-        );
+        toastError(error, localizeUi("ui.chat.customAgentBackfill.couldNotSaveSettings"));
       }
     },
     [agentConfigsByType, localizeUi, updateAgentConfig],

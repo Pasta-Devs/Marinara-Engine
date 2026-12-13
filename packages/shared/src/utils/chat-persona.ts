@@ -11,7 +11,7 @@ export function resolveChatPersonaCandidate<T extends { id: string }>(
 }
 
 /**
- * The card a chat's player plays as, from either library (#10015, D5). A chat stores it in one of two fields:
+ * The card a chat's player plays as, from either library (#10015). A chat stores it in one of two fields:
  * `personaCharacterId` ("play as" a card from Characters) wins over `personaId` (a card from Personas). The card's
  * own `library` says how it reads, not the field: a card moved to the other library keeps its id in the chat.
  */
@@ -22,7 +22,7 @@ export function chatPlayerCardId(
 }
 
 /**
- * The chat fields that name a player card (#10015, D5): the field for the card's library, the other one cleared, so
+ * The chat fields that name a player card (#10015): the field for the card's library, the other one cleared, so
  * builds that read the two fields see the card where they expect it. `null` clears the player.
  */
 export function chatPlayerFields(card: { id: string; library?: string | null } | null): {
@@ -36,7 +36,7 @@ export function chatPlayerFields(card: { id: string; library?: string | null } |
 }
 
 /**
- * Whether a lorebook is linked to one of a chat's cards (its cast and its player) by either link list (#10015, D5). A
+ * Whether a lorebook is linked to one of a chat's cards (its cast and its player) by either link list (#10015). A
  * card keeps its lorebooks when it moves to the other library: a book linked while it was a persona still belongs to
  * it as a character, and the other way round. Card ids are unique across both libraries, so a card that never moved
  * matches exactly the books it matched before.
@@ -58,7 +58,7 @@ export function lorebookLinkedToCards(
 }
 
 /**
- * The chat's player card in the card lists a client holds (#10015, D5). `characters` is the Characters library and
+ * The chat's player card in the card lists a client holds (#10015). `characters` is the Characters library and
  * `personas` the Personas library, so the list that holds the id says where the card lives now: a card moved to the
  * other library keeps its id in the chat and is found in its new list. Null when neither list holds it (yet).
  * A row that names its `library` is trusted over the list it sits in.

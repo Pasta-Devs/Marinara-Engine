@@ -6,9 +6,6 @@ import { memoryRecallSlot } from "./prompt-slot.js";
  */
 export const MEMORY_RECALL_SLOT_TOKEN = memoryRecallSlot.token;
 
-/** Mark a group message whose only content is the Memory Recall marker, so an empty recall drops the group too. */
-export const markMemoryRecallOnlyGroup = memoryRecallSlot.markOnlyGroup;
-
 /** Put `block` where the Memory Recall marker is. Returns false when the prompt has no marker. */
 export const fillMemoryRecallSlot = memoryRecallSlot.fill;
 

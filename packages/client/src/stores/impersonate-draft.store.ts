@@ -42,10 +42,6 @@ export function getImpersonateDraft(chatId: string | null | undefined): Imperson
   return chatId ? (useImpersonateDraftStore.getState().drafts[chatId] ?? null) : null;
 }
 
-export function isImpersonateDraftWriting(chatId: string | null | undefined): boolean {
-  return getImpersonateDraft(chatId)?.status === "writing";
-}
-
 /** Where an impersonate's result goes when nothing per-use says otherwise. */
 export function impersonateResultsGoToDraft(): boolean {
   return useUIStore.getState().impersonateResult === "draft";

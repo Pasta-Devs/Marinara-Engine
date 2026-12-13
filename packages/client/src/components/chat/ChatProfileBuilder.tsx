@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Settings profile builder: fill a profile's slots by drag or click,
 // then pick the chats that should use it.
 // ──────────────────────────────────────────────

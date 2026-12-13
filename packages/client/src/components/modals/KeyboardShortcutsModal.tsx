@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Keyboard shortcuts list ("?")
-// ──────────────────────────────────────────────
 import { Fragment, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal } from "../ui/Modal";

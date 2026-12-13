@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Window bubbles: snap a dragged bubble into line with the others
 //
 // Pure helper shared by minimized windows (and, later, the phone bubbles). On each
 // axis a bubble placed beside another lands a consistent gap away; otherwise the
 // nearest edge or centre lining up with another bubble's wins.
-// ──────────────────────────────────────────────
 
 export interface BubbleRect {
   x: number;

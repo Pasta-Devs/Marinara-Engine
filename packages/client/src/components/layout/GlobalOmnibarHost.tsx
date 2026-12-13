@@ -141,7 +141,7 @@ export const GlobalOmnibar = memo(function GlobalOmnibar() {
     };
   }, [queryClient]);
 
-  // M16 tier 2: once the page has loaded, warm the selected pack's omnibar sprites at idle, so the
+  // Once the page has loaded, warm the selected pack's omnibar sprites at idle, so the
   // first ⌘K, ⌘J or pull shows Mari at once. Only this pack; a switch warms the new one (its tier 1
   // sprites come from the Home <img> tags themselves).
   const pack = useMariAppearancePack();

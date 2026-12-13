@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
-// The setup wizard's setting and goal suggestions (worldgen W6g): two of each per starter setting,
+// The setup wizard's setting and goal suggestions: two of each per starter setting,
 // rotated across settings so that no one kind of world is the default idea, and led by the setting
 // kit the player picked. Each is a localization key under `game.setup.suggestions.`.
-// ──────────────────────────────────────────────
 
 /** The starter settings with suggestions, in rotation order. */
 export const SUGGESTION_SETTINGS = Object.freeze([

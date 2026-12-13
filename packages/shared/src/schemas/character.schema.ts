@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Character Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { folderColorSchema, folderCoverSchema } from "./library-folder.schema.js";
 import { wardrobeSchema } from "./wardrobe.schema.js";

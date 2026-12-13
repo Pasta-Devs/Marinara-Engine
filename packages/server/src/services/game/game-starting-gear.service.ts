@@ -29,10 +29,10 @@ import {
   commitGameInventoryChange,
   gameRulesetLayerOptions,
   loadGameInventoryItemBook,
-  readMetadata,
 } from "./game-inventory.service.js";
 import { rollDieSecurely } from "./dice-rng.js";
 import { loadRulesetRegistry, resolveGameRuleset } from "./ruleset-registry.service.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 /** The gear each bag has taken, by bag key ("" for the player's own) and gear id. */
 export type GameStartingGearTaken = Record<string, string[]>;
@@ -85,7 +85,7 @@ export async function takeGameStartingGear(
   });
   const chat = await createChatsStorage(db).getById(input.chatId);
   if (!chat) return refuse(404, "no-gear", "Chat not found");
-  const metadata = readMetadata(chat.metadata);
+  const metadata = parseJsonRecord(chat.metadata);
   if (metadata.gameRuleset == null) return refuse(409, "no-gear", "This game plays by no ruleset");
   const resolved = resolveGameRuleset(metadata, await loadRulesetRegistry(db));
   if (resolved.status !== "ok" || !resolved.definition.items?.startingGear) {
@@ -167,7 +167,7 @@ export async function takeGameStartingGear(
       };
     }
     // What the bag already holds of what is worn is not taken twice, unless the gear is taken again on
-    // purpose (laptop 2026-10-26: the Game Master's shield, then the kit's).
+    // purpose (the Game Master's shield, then the kit's).
     const { adds, held } = input.again
       ? { adds: resolution.adds, held: [] as string[] }
       : rulesetStartingGearUnheld(resolution.adds, stacks, holder, book);

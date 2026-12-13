@@ -106,7 +106,10 @@ test("fal.ai selection saves its endpoint and exposes a free configuration check
   }
 });
 
-test("connection test results survive hydration and ignore a previous selection", async ({ page, request }) => {
+test("connection test results survive hydration and ignore a previous selection @desktop-only", async ({
+  page,
+  request,
+}) => {
   const ids: string[] = [];
   let release = () => {};
   try {

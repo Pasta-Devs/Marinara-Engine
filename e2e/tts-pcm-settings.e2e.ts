@@ -29,7 +29,7 @@ test.afterEach(async ({ request }) => {
   if (removed) expect(removed.ok(), `deleting the Audio connection returned ${removed.status()}`).toBeTruthy();
 });
 
-test("PCM speech format persists through the settings UI and reload", async ({ page, request }) => {
+test("PCM speech format persists through the settings UI and reload @desktop-only", async ({ page, request }) => {
   const saved = await request.put("/api/tts/config", {
     data: { ...original, enabled: false, source: "openai", audioFormat: "mp3" },
   });

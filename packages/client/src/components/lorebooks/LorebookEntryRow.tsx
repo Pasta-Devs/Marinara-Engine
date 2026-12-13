@@ -9,7 +9,6 @@ import { OvmDrill, OvmDrillGroup } from "../overhaul/MobileDrill";
 // Compact one-line row with inline controls + expandable drawer.
 // Replaces the previous "click to navigate to entry sub-view" pattern.
 // Inspired by SillyTavern's World Info card layout.
-// ──────────────────────────────────────────────
 import {
   createContext,
   useCallback,
@@ -335,7 +334,7 @@ export function LorebookEntryRow({
   const deleteEntry = useDeleteLorebookEntry();
   const duplicateEntry = useDuplicateLorebookEntry();
 
-  // ── Inline-control optimistic state ──
+  // Inline-control optimistic state
   // We keep a local mirror of the entry's fields so the inputs feel snappy
   // while the mutation flushes. React Query invalidation will reconcile.
   // A row that remounts (search, folders) shows the edits still waiting for Save.
@@ -856,7 +855,11 @@ export function LorebookEntryRow({
               ? localizeUi("lorebook.editor.promptSpot.depth", { depth: localDepth })
               : localizeUi(`lorebook.editor.promptSpot.${lorebookPromptPlacement({ position: localPosition })}`)}
             {/* Named, not a bare number (QC panel 7, p3-08). */}
-            <small title={localizeUi("ui.lorebooks.lorebookentryrow.insertionOrderWhenMultipleEntriesActivateLowerEarlierIn")}>
+            <small
+              title={localizeUi(
+                "ui.lorebooks.lorebookentryrow.insertionOrderWhenMultipleEntriesActivateLowerEarlierIn",
+              )}
+            >
               {localizeUi("ui.lorebooks.lorebookentryrow.orderValue", { value: localOrder })}
             </small>
           </span>
@@ -1446,9 +1449,7 @@ export function LorebookEntryRow({
   );
 }
 
-// ─────────────────────────────────────────────────────
 // Sub-components
-// ─────────────────────────────────────────────────────
 
 function CompactSelect({
   value,
@@ -1794,11 +1795,9 @@ function FilterPills({
   );
 }
 
-// ─────────────────────────────────────────────────────
 // Expanded drawer — keys, content, advanced toggles, timing, group/tag.
 // Autosaves heavier fields after edits, with immediate flushes when focus
 // leaves the drawer or fullscreen editor closes.
-// ─────────────────────────────────────────────────────
 
 function ExpandedDrawer({
   entry,

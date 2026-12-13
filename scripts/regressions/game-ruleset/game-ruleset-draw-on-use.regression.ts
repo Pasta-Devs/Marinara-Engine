@@ -1,5 +1,5 @@
 /**
- * Items drawn as they are used (Capability API 1.808, laptop v3 2026-10-26: a carried Longbow was never
+ * Items drawn as they are used (Capability API 1.808: a carried Longbow was never
  * offered as an attack in a fight).
  *
  *   - `items.drawOnUse` names categories or tags. An item of one of them that takes slots is used while
@@ -8,7 +8,7 @@
  *     weapons in two hands leave no room to equip a third.
  *   - Using it puts it on as a free swap: the fewest other drawn-as-used items in its slots are put
  *     away. Nothing else (a buckler, gauntlets, a cursed weapon) ever is: then the use is refused.
- *   - In a ruleset fight it is taken in hand as the In hand row takes it (playtest 2026-10-26: a
+ *   - In a ruleset fight it is taken in hand as the In hand row takes it (a
  *     Longsword drawn past Shield and Shortsword left all three in hand by the next fight): what it
  *     replaces is put away, the fight says so in the line the row's draw says, the menu is read again,
  *     and the bag holds two in hand for the next fight. The turn's free interaction stays unspent.
@@ -40,7 +40,6 @@ import {
   rulesetItemFightEffect,
   rulesetItemUseLine,
   rulesetSheetItems,
-  supportedCapabilityApi,
   useRulesetItemOutsideFight,
   wearGameInventoryStack,
   type GameInventoryStack,
@@ -55,7 +54,6 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 808);
   const emberText = readFileSync(
     fileURLToPath(new URL("../../../docs/examples/rulesets/ember-roads.json", import.meta.url)),
     "utf8",

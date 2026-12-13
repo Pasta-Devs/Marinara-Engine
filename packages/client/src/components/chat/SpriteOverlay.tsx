@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Sprite Overlay — VN-style character sprites in chat
 // Supports persisted free placement to avoid group-chat overlap.
 // ──────────────────────────────────────────────
@@ -413,7 +412,7 @@ export function SpriteOverlay({
   );
 }
 
-// ── Transition animation variants ──────────────────────────
+// Transition animation variants
 
 interface SpriteVariant {
   initial: TargetAndTransition;
@@ -459,7 +458,7 @@ const TRANSITION_VARIANTS: Record<Transition, SpriteVariant> = {
   none: NONE_VARIANT,
 };
 
-// ── Character Sprite ───────────────────────────────────────
+// Character Sprite
 
 function CharacterSprite({
   characterId,

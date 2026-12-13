@@ -80,7 +80,7 @@ import { useInDialogFocusScope } from "../../../hooks/use-in-dialog-focus-scope"
 import { useHasKeyboard } from "../../../lib/hardware-keyboard";
 import { isApplePlatform } from "../../../lib/command-center";
 
-/** R11 (composer v5): her composer dock: the question strip, context chips, the field, attach, connection and mode menus, and Send/Stop. */
+/** Composer v5: her composer dock: the question strip, context chips, the field, attach, connection and mode menus, and Send/Stop. */
 type MariComposerProps = {
   workspaceStatus: MariWorkspaceStatus | null;
   refreshWorkspaceStatus: () => Promise<MariWorkspaceStatus>;
@@ -348,7 +348,7 @@ export function MariComposer({
     handleConnectionChange(connectionId);
     setFeatureModels.mutate({ mariConnectionId: connectionId });
   };
-  // R11 (composer v5): one-line facts; the full description stays in the row's tooltip and in Settings.
+  // Composer v5: one-line facts; the full description stays in the row's tooltip and in Settings.
   const renderPermissionsModeRow = ({
     key,
     Icon,
@@ -584,7 +584,7 @@ export function MariComposer({
         onSend={onSendHeldMessage}
         onSendNow={onSendPendingNow}
       />
-      {/* R11 (composer v5): Mari's own shell, not the regular chat input's: neutral at rest, a primary
+      {/* Composer v5: Mari's own shell, not the regular chat input's: neutral at rest, a primary
                               ring only on focus, quiet controls and one neutral filled Send. */}
       <div ref={composerBoxRef} className="mari-workspace-composer outline-none" tabIndex={-1}>
         {pickerOpen && referenceUi?.picker ? <MariReferencePicker {...referenceUi.picker} /> : null}

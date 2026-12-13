@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Chat: Dynamic Weather Effects — ambient particles
 // that change based on roleplay weather + time of day
 // ──────────────────────────────────────────────
@@ -117,9 +116,7 @@ function useLoadedMask(url: string | null): string | null {
   return url && loaded === url ? loaded : null;
 }
 
-// ═══════════════════════════════════════════════
 // Main component
-// ═══════════════════════════════════════════════
 
 export function WeatherEffects({
   weather,

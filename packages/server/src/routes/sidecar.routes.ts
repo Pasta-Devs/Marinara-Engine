@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Sidecar Routes — Runtime, model management,
 // and localhost llama-server inference
-// ──────────────────────────────────────────────
 
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import { debugJson, logger, logDebugOverride } from "../lib/logger.js";

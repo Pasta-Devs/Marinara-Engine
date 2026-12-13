@@ -1,4 +1,4 @@
-// Slice 61 (R2): a trimmed or cut-off reply gets a quiet line ("… · Check") that opens the reply
+// A trimmed or cut-off reply gets a quiet line ("… · Check") that opens the reply
 // checkup, links to the exact setting, and leads the Peek header. Facts are seeded, no model runs.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -91,7 +91,7 @@ test("a trimmed reply shows how many older messages were not sent, and Peek lead
     const line = page.locator("[data-reply-checkup]");
     await expect(line).toContainText("42 older messages not sent");
     await line.getByRole("button", { name: "Check", exact: true }).click();
-    // F11: slice 62d's v5 panel shows the finding as a title + why row, not the Peek's full sentence.
+    // The v5 panel shows the finding as a title + why row, not the Peek's full sentence.
     await expect(line).toContainText("42 older messages not sent");
     await expect(line).toContainText("Needed 9,100 tokens, budget 7,000");
     await page.screenshot({ path: `${shots}${info.project.name}-trimmed.png` });
@@ -155,7 +155,7 @@ test("a cut-off reply says so, links to Max output tokens, and the omnibar Fix r
     } else {
       await line.getByRole("button", { name: "Check", exact: true }).click();
     }
-    // F11: slice 62d's v5 panel shows the finding as a title + why row, not the Peek's full sentence.
+    // The v5 panel shows the finding as a title + why row, not the Peek's full sentence.
     await expect(line).toContainText("Cut off at 512 tokens");
     await expect(line).toContainText("Stopped mid-sentence");
     await page.screenshot({ path: `${shots}${info.project.name}-cut-off.png` });

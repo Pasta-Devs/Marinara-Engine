@@ -208,7 +208,10 @@ test("a ruleset's items are picked, found by name, shown with what they are and 
   }
 });
 
-test("a ruleset without Game Mode's own items offers none in a fight", async ({ page, request }, testInfo) => {
+test("a ruleset without Game Mode's own items offers none in a fight @desktop-only", async ({
+  page,
+  request,
+}, testInfo) => {
   test.setTimeout(120000);
   const policyBefore = await request.get("/api/agents/import-policy");
   expect(policyBefore.ok(), await policyBefore.text()).toBeTruthy();

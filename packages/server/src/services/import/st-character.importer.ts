@@ -1,8 +1,5 @@
 import { syncCharacterBookFromLorebook } from "../lorebook/character-book-sync.js";
 import { discardRestoredWardrobeImages, restoreWardrobeImages } from "../lorebook/wardrobe-images.js";
-// ──────────────────────────────────────────────
-// Importer: SillyTavern Character (JSON / V2 Card / CharX)
-// ──────────────────────────────────────────────
 import type { DB } from "../../db/connection.js";
 import { characters as charactersTable } from "../../db/schema/index.js";
 import { eq } from "../../db/file-query.js";
@@ -18,14 +15,17 @@ import {
   capImportedRulesetSheets,
   containsDecisionStatements,
   dropUnreadableOnboarding,
+  isJsonRecord,
   isPatternSafe,
   isRegexApplyMode,
   ONBOARDING_MAX_QUESTIONS,
   splitCharacterDescription,
   botBrowserSourceTag,
   withImportTags,
+  withoutScheduleRunState,
   type DescriptionSplitResult,
   type ImportTagOptions,
+  bytesToBase64,
 } from "@marinara-engine/shared";
 import type {
   CharacterBookEntryPosition,
@@ -35,18 +35,18 @@ import type {
   RegexApplyMode,
   RegexPlacement,
 } from "@marinara-engine/shared";
-import { existsSync, mkdirSync } from "fs";
-import { unlink, writeFile } from "fs/promises";
-import { join } from "path";
-import { randomUUID } from "crypto";
+import { existsSync, mkdirSync } from "node:fs";
+import { unlink, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
 import { parseJsonBytes } from "../../utils/large-json.js";
 import { openZipArchive, type ZipArchive } from "../../lib/zip-reader.js";
 import { characterCardImportTimestamps, type TimestampOverrides } from "./import-timestamps.js";
 import { restoreSprites } from "./marinara.importer.js";
 
-const AVATAR_DIR = join(DATA_DIR, "avatars");
+const AVATAR_DIR = dataPath(DATA_DIR, "avatars");
 /** The import routes' upload limit. A .charx reads its card and icon up to the same size, so raising
  *  the limit raises both. */
 export const IMPORT_BODY_LIMIT_BYTES = 256 * 1024 * 1024;
@@ -465,7 +465,7 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
       const avatarBuffer = Buffer.from(base64, "base64");
       const imageInfo = isAllowedImageBuffer(avatarBuffer, declaredExt ? `.${declaredExt}` : undefined);
       if (imageInfo) {
-        const filename = `${randomUUID()}.${imageInfo.ext}`;
+        const filename = `${crypto.randomUUID()}.${imageInfo.ext}`;
         const filePath = join(AVATAR_DIR, filename);
         await beforeCardWrite(async () => {
           ensureAvatarDir();
@@ -511,6 +511,13 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
 
   let character: unknown;
   try {
+    // Shared plans and link stamps name other characters' ids; a new card plans its own. An update keeps its own.
+    // Stripped on `data` itself, since later writes (the embedded lorebook's beforeCommit) spread its extensions.
+    if (isJsonRecord(data.extensions?.conversationSchedule)) {
+      data.extensions.conversationSchedule = withoutScheduleRunState(
+        data.extensions.conversationSchedule,
+      ) as typeof data.extensions.conversationSchedule;
+    }
     character = await storage.create(data, avatarPath, importTimestamps, null, options?.library);
   } catch (err) {
     // The picture was saved first; without a character it would stay behind as an orphan file.
@@ -1237,7 +1244,7 @@ export async function importCharX(buf: Buffer, db: DB, options?: STCharacterImpo
         const data = entry.read(IMPORT_BODY_LIMIT_BYTES);
         const imageInfo = isAllowedImageBuffer(data, `.${ext}`);
         if (imageInfo) {
-          avatarDataUrl = `data:${imageInfo.mimeType};base64,${data.toString("base64")}`;
+          avatarDataUrl = `data:${imageInfo.mimeType};base64,${bytesToBase64(data)}`;
           break;
         }
       }
@@ -1487,7 +1494,7 @@ function resolveCharXAsset(zip: ZipArchive, uri: string, ext?: string): string |
   const fileExt = ext ?? zipPath.split(".").pop() ?? "png";
   const imageInfo = isAllowedImageBuffer(data, `.${fileExt}`);
   if (!imageInfo) return null;
-  return `data:${imageInfo.mimeType};base64,${data.toString("base64")}`;
+  return `data:${imageInfo.mimeType};base64,${bytesToBase64(data)}`;
 }
 
 function normalizeV2(raw: Record<string, unknown>): CharacterData {

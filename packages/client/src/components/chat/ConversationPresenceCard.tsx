@@ -11,6 +11,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, ChevronDown, RefreshCw, Settings2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   getActiveStatusOverride,
   type ConversationPresenceStatus,
@@ -42,6 +43,7 @@ import {
 } from "../ui/neutral-surface-styles";
 import { ConversationPresenceScheduleSection } from "./ConversationPresenceScheduleSection";
 import { formatRelativeContact } from "../../lib/relative-time";
+import { statusDotClass } from "../../lib/conversation-presence-status";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { describeScheduleGenerationError } from "../../lib/schedule-generation-error";
@@ -80,16 +82,6 @@ const STATUS_OPTIONS: Array<{ status: ConversationPresenceStatus; label: string 
   { status: "dnd", label: "Busy" },
   { status: "offline", label: "Offline" },
 ];
-
-function statusDotClass(status?: string) {
-  return status === "offline"
-    ? "bg-[var(--mari-status-offline)]"
-    : status === "dnd"
-      ? "bg-[var(--mari-status-dnd)]"
-      : status === "idle"
-        ? "bg-[var(--mari-status-idle)]"
-        : "bg-[var(--mari-status-online)]";
-}
 
 function statusLabel(status?: string) {
   return status === "offline" ? "Offline" : status === "dnd" ? "Busy" : status === "idle" ? "Away" : "Online";
@@ -418,11 +410,7 @@ export function ConversationPresenceCard({
         delete next[characterId];
         return next;
       });
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.chat.conversationpresencecard.failedToSavePresenceOverride"),
-      );
+      toastError(error, localizeUi("ui.chat.conversationpresencecard.failedToSavePresenceOverride"));
       return false;
     }
   };
@@ -442,11 +430,7 @@ export function ConversationPresenceCard({
       await qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
       void statusesQuery.refetch();
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.chat.conversationpresencecard.failedToClearPresenceOverride"),
-      );
+      toastError(error, localizeUi("ui.chat.conversationpresencecard.failedToClearPresenceOverride"));
     }
   };
 
@@ -479,9 +463,7 @@ export function ConversationPresenceCard({
         if (!produced) toast.info(localizeUi("ui.chat.conversationpresencecard.noReplyWasGenerated"));
       }
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.conversationpresencecard.failedToReplyNow"),
-      );
+      toastError(error, localizeUi("ui.chat.conversationpresencecard.failedToReplyNow"));
     }
     setReplying(null);
   };

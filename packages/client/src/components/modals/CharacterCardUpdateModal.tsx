@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Modal: Confirm character_card_update agent result
-// ──────────────────────────────────────────────
 //
 // The Card Evolution Auditor post-processing agent proposes edits to a
 // character card's fields (description, personality, etc.) based on what

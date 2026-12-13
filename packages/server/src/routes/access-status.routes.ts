@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Routes: owner-only access status
-// ──────────────────────────────────────────────
 // Tells the owner who can open this install without a password. Configuration
 // facts only: a bind address or HTTPS does not prove what the network or a proxy
 // lets through, so reachability stays the owner's call. Never returns secrets.

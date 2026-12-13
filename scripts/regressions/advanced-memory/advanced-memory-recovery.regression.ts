@@ -774,7 +774,11 @@ try {
   await test("deleting messages drops the summary entries a branch at the new end would drop", async () => {
     const metadata = async (chatId: string) => {
       const raw = (await chats.getById(chatId))!.metadata;
-      return (typeof raw === "string" ? JSON.parse(raw) : raw) as Record<string, any>;
+      // Summary entries live in their own table (#10629).
+      return {
+        ...(typeof raw === "string" ? JSON.parse(raw) : raw),
+        summaryEntries: await chats.getSummaryEntries(chatId),
+      } as Record<string, any>;
     };
     const entryIds = async (chatId: string) =>
       ((await metadata(chatId)).summaryEntries as { id: string }[]).map((entry) => entry.id);
@@ -839,10 +843,14 @@ try {
       sourceMode: "range",
       messageIds: messages.slice(from, to).map((message) => message.id),
     });
-    await chats.patchMetadata(rewound.id, (fresh) => ({
-      summaryEntries: [covering("first", 0, 2), covering("second", 2, 5)],
-      advancedMemoryState: { ...(fresh.advancedMemoryState as object), constantSummarySceneIds: handled },
-    }));
+    await chats.patchMetadata(
+      rewound.id,
+      (fresh) => ({
+        summaryEntries: [covering("first", 0, 2), covering("second", 2, 5)],
+        advancedMemoryState: { ...(fresh.advancedMemoryState as object), constantSummarySceneIds: handled },
+      }),
+      { withSummaryEntries: true },
+    );
     const cut = await app.inject({
       method: "POST",
       url: `/api/chats/${rewound.id}/messages/bulk-delete`,

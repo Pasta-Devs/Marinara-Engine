@@ -34,7 +34,7 @@ import {
 } from "@marinara-engine/shared";
 import { applyInlineMarkdown, renderMarkdownBlocks, applyInlineMarkdownHTML } from "../../lib/markdown";
 import { SystemMessage } from "./SystemMessage";
-import { protectMarkdownCode } from "../../lib/markdown-code";
+import { createSpeakerPartSplitter, protectMarkdownCode } from "../../lib/markdown-code";
 import { MessageReplyPreview, ReplyToMessageButton } from "./MessageReplyPreview";
 import {
   RoleplayCommandResults,
@@ -44,7 +44,12 @@ import {
   replaceRoleplayCommandMarkers,
 } from "./RoleplayCommandResults";
 import { splitRoleplayParagraphs } from "../../lib/roleplay-vn-paragraphs";
-import { buildInlineNameColorMap, resolvePersonaInlineNames } from "../../lib/inline-name-colors";
+import {
+  buildInlineNameColorMap,
+  buildSpeakerColorMap,
+  resolvePersonaInlineNames,
+  speakerTagColor,
+} from "../../lib/inline-name-colors";
 import { withCssPaintAlpha } from "../../lib/css-colors";
 import {
   notifyRoleplayTTSParagraph,
@@ -60,7 +65,7 @@ import {
 } from "../../lib/card-asset-links";
 import { useCharacterSummaries, useChatGalleryFilenameIndex } from "../../hooks/use-characters";
 import { useReducedAmbientEffects } from "../../hooks/use-reduced-ambient-effects";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { COARSE_POINTER_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { PendingTypingDots } from "./PendingTypingDots";
 import { ChatImagePreview } from "./ChatImagePreview";
 import {
@@ -103,7 +108,14 @@ import {
   Loader2,
   FastForward,
 } from "lucide-react";
-import { decodeEncodedSpeakerTags, formatTextQuotes, type Message, type QuoteFormat } from "@marinara-engine/shared";
+import {
+  decodeEncodedSpeakerTags,
+  splitRoleplaySpeakerParts,
+  type RoleplaySpeakerPart,
+  formatTextQuotes,
+  type Message,
+  type QuoteFormat,
+} from "@marinara-engine/shared";
 import type { GameTurnStoryboard, GameTurnStoryboardKeyframe } from "@marinara-engine/shared";
 import {
   Fragment,
@@ -198,6 +210,7 @@ import { useContinueMessage } from "../../stores/continue-message.store";
 import { TouchReplyBar } from "../overhaul/SwipeCountChip";
 import { SwipeJumpControl } from "./SwipeJumpControl";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { MessageThinkingModal } from "./MessageThinkingModal";
 import { MESSAGE_ACTION_ICON_SIZE, MessageActionButton } from "./MessageActionButton";
 import {
@@ -594,7 +607,8 @@ function HideFromAIAction({
         gap={7}
         role="menu"
         aria-label={localizeUi("ui.chat.hidefromaiaction.chooseWhichCharactersCannotSeeThisMessage")}
-        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max overflow-x-hidden rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)]"
+        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)]"
+        scrollClassName="overflow-x-hidden"
       >
         <div className="flex max-w-[min(22rem,calc(100vw-1rem))] flex-wrap items-center gap-1.5 p-2">
           <button
@@ -708,7 +722,8 @@ function ConversationStartAction({
         gap={7}
         role="menu"
         aria-label={localizeUi("ui.chat.conversationstartaction.chooseWhoStartsHere")}
-        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max overflow-x-hidden rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)]"
+        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)]"
+        scrollClassName="overflow-x-hidden"
       >
         <div className="flex max-w-[min(22rem,calc(100vw-1rem))] flex-wrap items-center gap-1.5 p-2">
           <button
@@ -1143,11 +1158,11 @@ interface ChatMessageProps {
   onDelete?: (messageId: string) => void;
   onRegenerate?: (messageId: string) => void;
   onEdit?: (messageId: string, content: string) => void | Promise<void>;
-  /** N1: this message's reply failed — renders the quiet "Failed · Retry" line. */
+  /** This message's reply failed — renders the quiet "Failed · Retry" line. */
   failedReply?: boolean;
   failedReplyReason?: string;
   onRetryFailedReply?: () => void;
-  /** R2: the reply checkup's quiet line, set only on the reply it describes. */
+  /** The reply checkup's quiet line, set only on the reply it describes. */
   replyCheckup?: ReactNode;
   onSetActiveSwipe?: (messageId: string, index: number) => void | Promise<boolean | undefined>;
   onToggleConversationStart?: ToggleConversationStart;
@@ -1190,8 +1205,6 @@ interface ChatMessageProps {
 /** Regex to match a plain image URL as the entire content. */
 const IMAGE_URL_RE = /^https?:\/\/\S+\.(?:gif|png|jpe?g|webp)(?:\?[^\s]*)?$/i;
 
-/** Regex to match <speaker="name">dialogue</speaker> tags. */
-const SPEAKER_TAG_RE = /<speaker="([^"]*)">([\s\S]*?)<\/speaker>/g;
 const INLINE_MARKDOWN_CONTAINER_RE =
   /\*\*\*[\s\S]+?\*\*\*|\*\*[\s\S]+?\*\*|__[\s\S]+?__|(?<!\*)\*(?!\*)[\s\S]+?(?<!\*)\*(?!\*)|==[\s\S]+?==|~~[\s\S]+?~~|(?<![_\w])_[^_]+?_(?![_\w])/g;
 
@@ -1291,10 +1304,11 @@ function RoleplayThinkingDisclosure({
 
 /**
  * Process speaker tags into ReactNodes with per-character dialogue coloring.
- * Non-speaker text gets the default dialogueColor.
+ * Non-speaker text gets the default dialogueColor. `splitParts` comes from createSpeakerPartSplitter, one per reply.
  */
 function renderWithSpeakerTags(
   text: string,
+  splitParts: (text: string) => RoleplaySpeakerPart[],
   defaultDialogueColor: string | undefined,
   speakerColorMap: Map<string, string> | undefined,
   boldDialogue = true,
@@ -1303,39 +1317,21 @@ function renderWithSpeakerTags(
   const renderLine = (line: string, color = defaultDialogueColor, own = ownDialogueColor) =>
     highlightDialogue(line, color, boldDialogue, own);
 
-  if (!SPEAKER_TAG_RE.test(text)) {
-    return renderLine(text, defaultDialogueColor);
-  }
-  SPEAKER_TAG_RE.lastIndex = 0;
+  // #10593: a tag the reply left open runs on into later blocks, and a tag inside code stays text.
+  const parts = splitParts(text);
+  if (!parts.some((part) => part.speaker !== null)) return renderLine(parts[0]?.text ?? "", defaultDialogueColor);
 
-  const nodes: ReactNode[] = [];
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
-  let key = 0;
-
-  while ((match = SPEAKER_TAG_RE.exec(text)) !== null) {
-    // Keep each narration chunk's Markdown keys local to that chunk.
-    if (match.index > lastIndex) {
-      nodes.push(
-        <Fragment key={`n${key++}`}>{renderLine(text.slice(lastIndex, match.index), defaultDialogueColor)}</Fragment>,
-      );
+  // Keep each narration chunk's Markdown keys local to that chunk.
+  return parts.map((part, index) => {
+    if (part.speaker === null) {
+      return <Fragment key={`n${index}`}>{renderLine(part.text, defaultDialogueColor)}</Fragment>;
     }
-    const speakerName = match[1]!;
-    const dialogue = match[2]!;
-    const speakerColor = speakerColorMap?.get(speakerName);
+    const speakerColor = speakerTagColor(speakerColorMap, part.speaker);
     // Render the dialogue content (without the tags) using the speaker's color
-    nodes.push(
-      <span key={`s${key++}`}>{speakerColor ? renderLine(dialogue, speakerColor, true) : renderLine(dialogue)}</span>,
+    return (
+      <span key={`s${index}`}>{speakerColor ? renderLine(part.text, speakerColor, true) : renderLine(part.text)}</span>
     );
-    lastIndex = match.index + match[0].length;
-  }
-
-  // Remaining text after last speaker tag
-  if (lastIndex < text.length) {
-    nodes.push(<Fragment key={`n${key}`}>{renderLine(text.slice(lastIndex), defaultDialogueColor)}</Fragment>);
-  }
-
-  return nodes;
+  });
 }
 
 function collectInlineMarkdownRanges(text: string): Array<[number, number]> {
@@ -1853,13 +1849,14 @@ function renderContent(
 
   const isHtmlPath = HTML_TAG_RE.test(withoutSpeakerTags);
 
-  // Markdown path — renderWithHeadings handles headings, *** and --- horizontal rules,
+  // Markdown path — renderMarkdownBlocks handles headings, *** and --- horizontal rules,
   // and delegates the rest to speaker-tag / dialogue rendering.
   // Name coloring runs AFTER on the React tree so injected spans don't
   // interfere with paragraph splitting or trigger the HTML path.
   if (!isHtmlPath) {
+    const splitSpeakerParts = createSpeakerPartSplitter();
     const markdownResult = renderMarkdownBlocks(code.restoreSource(normalized), (seg, _kp) =>
-      renderWithSpeakerTags(seg, dialogueColor, speakerColorMap, boldDialogue, ownDialogueColor),
+      renderWithSpeakerTags(seg, splitSpeakerParts, dialogueColor, speakerColorMap, boldDialogue, ownDialogueColor),
     );
     if (nameColorMap && nameColorMap.size > 0) {
       return colorNamesInNodes(markdownResult, nameColorMap, textShadow);
@@ -1870,13 +1867,14 @@ function renderContent(
   const withNameColors =
     nameColorMap && nameColorMap.size > 0 ? colorNamesSkippingQuotes(normalized, nameColorMap, textShadow) : normalized;
 
-  // For HTML content, replace speaker tags with color-annotated spans (preserves per-character colors)
-  const stripped = speakerColorMap
-    ? withNameColors.replace(SPEAKER_TAG_RE, (_, name, dialogue) => {
-        const color = speakerColorMap.get(name as string);
-        return color ? `<span data-spk="${color}">${dialogue as string}</span>` : (dialogue as string);
-      })
-    : withNameColors.replace(SPEAKER_TAG_RE, "$2");
+  // For HTML content, replace speaker tags with color-annotated spans (preserves per-character colors).
+  // Code is still protected here, so a tag inside it stays text (#10593).
+  const stripped = splitRoleplaySpeakerParts(withNameColors)
+    .parts.map(({ speaker, text: part }) => {
+      const color = speaker === null ? undefined : speakerTagColor(speakerColorMap, speaker);
+      return color ? `<span data-spk="${color}">${part}</span>` : part;
+    })
+    .join("");
 
   const { html: strippedWithoutStyleBlocks, css: rawStyleBlocks } = extractChatStyleBlocks(stripped);
 
@@ -2260,7 +2258,7 @@ export const ChatMessage = memo(function ChatMessage({
     [roleplayAvatarScale],
   );
   // The Glued Side Panel's rail is narrower on phones, which changes the shape a crop is fitted to.
-  const phoneAvatarPanel = useMatchMedia("(max-width: 767px)");
+  const phoneAvatarPanel = useMatchMedia(PHONE_LAYOUT_QUERY);
 
   // Keep the top of the slider near the Chat Settings popover surface:
   // solid enough to read, but still faintly translucent through the panel token.
@@ -2391,7 +2389,7 @@ export const ChatMessage = memo(function ChatMessage({
         return false;
       }
       if (isMessageQuickEditIgnoredTarget(target)) return false;
-      if (matchMedia("(pointer: coarse)").matches && hasActiveTextSelection()) return false;
+      if (matchMedia(COARSE_POINTER_QUERY).matches && hasActiveTextSelection()) return false;
       window.getSelection()?.removeAllRanges();
       setShowActions(false);
       startEditing();
@@ -2428,7 +2426,7 @@ export const ChatMessage = memo(function ChatMessage({
 
   const handleMobileTap = useCallback(
     (e: React.MouseEvent) => {
-      if (matchMedia("(pointer: coarse)").matches && hasActiveTextSelection()) {
+      if (matchMedia(COARSE_POINTER_QUERY).matches && hasActiveTextSelection()) {
         lastQuickTapRef.current = null;
         return;
       }
@@ -2443,7 +2441,7 @@ export const ChatMessage = memo(function ChatMessage({
         return;
       }
       // Only toggle on touch devices
-      if (!matchMedia("(pointer: coarse)").matches) return;
+      if (!matchMedia(COARSE_POINTER_QUERY).matches) return;
       // Don't toggle when tapping buttons, links, or the edit textarea
       const target = e.target as HTMLElement;
       if (
@@ -2540,6 +2538,27 @@ export const ChatMessage = memo(function ChatMessage({
     />
   ) : null;
   const showStreamingThinkingAction = !!isStreaming && showThinkingAction;
+
+  // A tap on the hidden action bar only reveals it; the button under the finger waits for the next tap.
+  const revealActionsOnTap = useCallback(
+    (e: React.MouseEvent) => {
+      if (!matchMedia(COARSE_POINTER_QUERY).matches) return;
+      // e.detail is 0 for a keyboard or assistive-tech click, which has no finger to wait for.
+      // React bubbles a portaled menu's click through the bar, so only cancel taps on the bar's own DOM.
+      if (
+        e.detail &&
+        !showActions &&
+        !editing &&
+        !showStreamingThinkingAction &&
+        e.currentTarget.contains(e.target as Node)
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      setShowActions(true);
+    },
+    [showActions, editing, showStreamingThinkingAction],
+  );
   const reasoningDurationMs = readPositiveNumber(extra.generationInfo?.reasoningDurationMs);
   const generationReplay = hasGenerationReplayDetails(extra.generationReplay) ? extra.generationReplay : null;
   const diceRollResult = isDiceRollResult(extra.diceRollResult) ? extra.diceRollResult : null;
@@ -2613,9 +2632,7 @@ export const ChatMessage = memo(function ChatMessage({
         updated?.activeSwipeIndex ?? message.activeSwipeIndex ?? null,
       );
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatmessage.couldNotSwitchMessageVersions"),
-      );
+      toastError(error, localizeUi("ui.chat.chatmessage.couldNotSwitchMessageVersions"));
     } finally {
       setSwitchingRewriteVersion(false);
       qc.invalidateQueries({ queryKey: msgKey });
@@ -2696,7 +2713,7 @@ export const ChatMessage = memo(function ChatMessage({
     if (scrollRestoreRef.current) {
       const { el, top } = scrollRestoreRef.current;
       el.scrollTop = top;
-      if (editing && window.matchMedia("(max-width: 767px)").matches) {
+      if (editing && window.matchMedia(PHONE_LAYOUT_QUERY).matches) {
         const editor = msgRef.current?.querySelector<HTMLTextAreaElement>("[data-chat-message-editor]");
         if (editor) {
           editor.scrollTop = 0;
@@ -3365,20 +3382,22 @@ export const ChatMessage = memo(function ChatMessage({
     });
   }, [colorInlineNames, colorPersonaInlineNames, scopedCharacterMap, personaInfo, disableInlineNameGradients]);
 
-  // Build speaker → dialogueColor map for group chat speaker tag coloring
+  // Speaker name → dialogueColor for group chat speaker tags: any name a card goes by, in any case (#10593).
   const speakerColorMap = useMemo(() => {
     if (!scopedCharacterMap || scopedCharacterMap.size <= 1) return undefined;
-    const map = new Map<string, string>();
-    for (const [, info] of scopedCharacterMap) {
-      if (info.name && info.dialogueColor) {
-        map.set(info.name, info.dialogueColor);
-      }
-    }
-    if (personaInfo?.name && personaInfo.dialogueColor) {
-      map.set(personaInfo.name, personaInfo.dialogueColor);
-    }
-    return map.size > 0 ? map : undefined;
-  }, [personaInfo?.dialogueColor, personaInfo?.name, scopedCharacterMap]);
+    return buildSpeakerColorMap(scopedCharacterMap.values(), {
+      name: personaInfo?.name,
+      convoDisplayName: personaInfo?.convoDisplayName,
+      nameAliases: personaInfo?.nameAliases,
+      dialogueColor: personaInfo?.dialogueColor,
+    });
+  }, [
+    personaInfo?.convoDisplayName,
+    personaInfo?.dialogueColor,
+    personaInfo?.name,
+    personaInfo?.nameAliases,
+    scopedCharacterMap,
+  ]);
 
   // Merged group chat: cycling avatars + cycling name color
   // References affect only this reply's avatars, never the group roster or speakers.
@@ -4018,7 +4037,7 @@ export const ChatMessage = memo(function ChatMessage({
     setTimeout(() => setCopied(false), 1500);
   };
 
-  // ─── Swipe navigation ───
+  // Swipe navigation
   const swipeCount = message.swipeCount ?? 0;
   // Alternate greetings are swipes on the chat's first message.
   const swipePicker = {
@@ -4698,7 +4717,7 @@ export const ChatMessage = memo(function ChatMessage({
     );
   }
 
-  // ─── System messages (shared across modes) ───
+  // System messages (shared across modes)
   if (isSystem) {
     return (
       <SystemMessage
@@ -4736,9 +4755,7 @@ export const ChatMessage = memo(function ChatMessage({
     );
   }
 
-  // ═══════════════════════════════════════════════
   // Roleplay Mode — immersive narrative
-  // ═══════════════════════════════════════════════
   if (isRoleplay) {
     // Narrator messages
     if (isNarrator) {
@@ -5102,7 +5119,8 @@ export const ChatMessage = memo(function ChatMessage({
           onOpenImage={openStoryboardImageLightbox}
         />
       ) : null;
-    const rpMediaAfterText = (overhaulActive || overhaulMobile) && Boolean(roleplayAttachments || roleplayStoryboardMedia);
+    const rpMediaAfterText =
+      (overhaulActive || overhaulMobile) && Boolean(roleplayAttachments || roleplayStoryboardMedia);
     const touchReplyBar =
       overhaulMobile && isLastAssistantMessage && !isUser && !editing ? (
         <TouchReplyBar
@@ -5658,9 +5676,7 @@ export const ChatMessage = memo(function ChatMessage({
     );
   }
 
-  // ═══════════════════════════════════════════════
   // Conversation Mode — iMessage / texting style
-  // ═══════════════════════════════════════════════
   return (
     <div
       ref={msgRef}
@@ -5984,9 +6000,7 @@ export const ChatMessage = memo(function ChatMessage({
           {/* Hover actions (tap to toggle on mobile) */}
           <div
             data-mari-part="actions"
-            onClickCapture={() => {
-              if (matchMedia("(pointer: coarse)").matches) setShowActions(true);
-            }}
+            onClickCapture={revealActionsOnTap}
             className={cn(
               "mari-message-actions flex w-full min-w-0 flex-wrap items-center justify-between gap-1 px-1 opacity-0 transition-all [@media(pointer:fine)]:focus-within:opacity-100 group-hover:opacity-100 md:justify-start md:gap-x-2",
               (showActions || editing) && "opacity-100",

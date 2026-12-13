@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Professor Mari workspace tool commands
-// ──────────────────────────────────────────────
 import { constants, existsSync } from "node:fs";
 import { copyFile, link, mkdir, readdir, readFile, rmdir, stat, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
@@ -9,6 +6,7 @@ import type { FastifyInstance } from "fastify";
 import { executeMariDecisionAction, withMariDecisionContext } from "./decision-authoring.js";
 import { getFileStorageDir, getMonorepoRoot, getPort, getServerProtocol } from "../../config/runtime-config.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { logger } from "../../lib/logger.js";
 import { matchingIndexesWithTimeout } from "../lorebook/regex-timeout.js";
 import {
@@ -81,22 +79,24 @@ import {
   isMutatingWorkspaceCommand,
   isPreviewOnlyAppDataCommand,
   isReadOnlyWorkspaceCommand,
-  isWithin,
   normalizeSlashPath,
   numberArg,
   packageServiceInput,
-  parseDirectMariArgv,
   powershellQuote,
-  prependPathEntry,
   shellQuote,
   stringArg,
   stringifyOutput,
   upsertTraceTool,
-  windowsShellCompatibilityIssue,
   workspaceCommandValidationIssue,
-  workspaceMutationTargetForPath,
   readStoredMariSkillGate,
 } from "./workspace-agent.service.js";
+import {
+  isWithin,
+  parseDirectMariArgv,
+  prependPathEntry,
+  windowsShellCompatibilityIssue,
+  workspaceMutationTargetForPath,
+} from "./workspace-paths.js";
 import { isRecord } from "../../utils/large-json.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 
@@ -415,7 +415,7 @@ export class WorkspaceCommands {
     } catch (err) {
       const output = err instanceof Error ? err.message : String(err);
       const endedAt = Date.now();
-      // Slice 87: an apply that did not save leaves its "Not saved" card on the message.
+      // An apply that did not save leaves its "Not saved" card on the message.
       const failed =
         err instanceof Error ? (err as { actionResult?: MariWorkspaceActionResult }).actionResult : undefined;
       if (failed) {
@@ -951,8 +951,8 @@ export class WorkspaceCommands {
         let stderr = "";
         let settled = false;
         let timedOut = false;
-        let graceTimer: NodeJS.Timeout | null = null;
-        let hardKillTimer: NodeJS.Timeout | null = null;
+        let graceTimer: ReturnType<typeof setTimeout> | null = null;
+        let hardKillTimer: ReturnType<typeof setTimeout> | null = null;
         const finish = (callback: () => void) => {
           if (settled) return;
           settled = true;
@@ -1255,7 +1255,7 @@ export class WorkspaceCommands {
       // #7949 run 3: refusing before the call ran hid its own error (a bogus `linked_characters`
       // field), so a 12b fixed one problem per round. A dry run of the same call saves nothing and
       // names that error in the same answer.
-      // T15 (round 2): the same holds for a missing "apply", which only showed on the resend.
+      // The same holds for a missing "apply", which only showed on the resend.
       const { result: probe, savesWithoutApply } = await probeAppDataCall(() =>
         service.executeAction({ ...envelope, apply: false }),
       );
@@ -1274,7 +1274,7 @@ ${missingApplyMessage(action, args)}`
             : gate,
       );
     }
-    // Slice 87: every applied change keeps a restore copy in every permissions mode; the mode only
+    // Every applied change keeps a restore copy in every permissions mode; the mode only
     // decides whether she asks first.
     const result = await service.executeAction(envelope);
     // #7949 run 3: a 12b sent one character.update without "apply" five times; each dry run read as a
@@ -1351,7 +1351,7 @@ ${missingApplyMessage(action, args)}`
   }
 
   async ensureMariCliShim() {
-    const binDir = join(DATA_DIR, ".mari-workspace", "bin");
+    const binDir = dataPath(DATA_DIR, "mariWorkspace", "bin");
     await mkdir(binDir, { recursive: true });
     const posixCliPath = join(binDir, "mari");
     const cmdCliPath = join(binDir, "mari.cmd");

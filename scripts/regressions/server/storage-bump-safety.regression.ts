@@ -1,4 +1,4 @@
-// Storage bump safety (#10015, D3a): wherever this build meets data it cannot open, the user
+// Storage bump safety (#10015): wherever this build meets data it cannot open, the user
 // reads why instead of getting a dead app.
 //   - newer-format data: the refusal carries both format numbers and releases the writer lease,
 //   - the blocked responder answers /api/* with 503 JSON (the Android app reads it) and every
@@ -22,7 +22,7 @@ import {
   storageBlockedPage,
   storageBlockedReason,
   type StorageBlockedReason,
-} from "../../../packages/server/src/lib/storage-blocked-server.js";
+} from "../../../packages/server/src/platform/storage-blocked-server.js";
 
 process.env.NODE_ENV = "production";
 const { createFileNativeDB, encodeShardKey, STORAGE_VERSION, StorageFormatTooNewError } =

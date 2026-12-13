@@ -1,12 +1,11 @@
-// ──────────────────────────────────────────────
 // The built-in embedding model's page: a small search model the Engine downloads and runs itself, for semantic
 // search (lorebooks, Long-term memory). Same anatomy as the built-in model's page: hero with state, labelled
 // actions, one facts card, then its own controls.
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { HardDriveDownload, Power, PowerOff, Trash2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   BUILTIN_EMBEDDING_CONNECTION_ID,
   builtinEmbeddingDownloadBytes,
@@ -113,14 +112,16 @@ export function BuiltinEmbeddingDetail() {
       <Spinner size="sm" />
     );
   }
-  const report = (error: unknown) =>
-    toast.error(error instanceof Error ? error.message : t("connections.builtinEmbedding.failed"));
+  const report = (error: unknown) => toastError(error, t("connections.builtinEmbedding.failed"));
 
   const active = data.models.find((model) => model.id === data.activeModelId) ?? null;
   const downloading = data.download?.status === "downloading" ? data.download : null;
   const failedDownload = data.download?.status === "error" ? data.download : null;
   const choice =
     data.models.find((model) => model.id === picked) ?? active ?? data.models.find((model) => model.recommended)!;
+  // A model on the pinned llama.cpp build brings that build itself; the others run on the built-in model's.
+  const shown = active ?? choice;
+  const runtimeReady = shown.runtime === "pinned" || data.runtimeInstalled;
   const isDefault = embeddingDefault.data?.connectionId === BUILTIN_EMBEDDING_CONNECTION_ID;
   const busy =
     download.isPending ||
@@ -129,10 +130,6 @@ export function BuiltinEmbeddingDetail() {
     unload.isPending ||
     remove.isPending ||
     setDevice.isPending;
-
-  const shown = active ?? choice;
-  // A model on the newer pinned llama.cpp build brings it with its download; the others borrow the built-in model's.
-  const runtimeReady = shown.runtime === "pinned" || data.runtimeInstalled;
 
   const describe = (model: BuiltinEmbeddingModelInfo) =>
     [

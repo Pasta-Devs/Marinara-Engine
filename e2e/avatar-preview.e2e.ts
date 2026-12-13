@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 
-test("leaving an avatar preview while its image loads prevents a stale apply", async ({ page }) => {
+test("leaving an avatar preview while its image loads prevents a stale apply @desktop-only", async ({ page }) => {
   const png = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
     "base64",
@@ -154,7 +154,10 @@ test("leaving an avatar preview while its image loads prevents a stale apply", a
 });
 
 for (const owner of ["character", "persona"] as const) {
-  test(`${owner} avatar preparation and previews expire when leaving the owner`, async ({ page, request }) => {
+  test(`${owner} avatar preparation and previews expire when leaving the owner @desktop-only`, async ({
+    page,
+    request,
+  }) => {
     const collection = owner === "persona" ? "/api/characters/personas" : "/api/characters";
     const ids: string[] = [];
     const names = [`Avatar session A ${owner}`, `Avatar session B ${owner}`];

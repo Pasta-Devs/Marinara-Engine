@@ -1,13 +1,11 @@
-// ──────────────────────────────────────────────
-// Kit and world share files (worldgen W9d): a setting kit, or a whole world (its kit, seed, brief and
-// hand edits, and its story script since W10), as a file to pass on, read back into a new game's setup. Read strictly: a file in
+// Kit and world share files: a setting kit, or a whole world (its kit, seed, brief and
+// hand edits, and its story script), as a file to pass on, read back into a new game's setup. Read strictly: a file in
 // another format, a kit or brief that does not read, or a world from another generator is refused with
 // the reason; what of the brief the kit no longer fits is left out with a note, as are hand edits that
 // do not fit the world, so one stray part never costs the player the rest.
 //
-// A world file of version 2 (W11) also carries the world's snapshot: a world made by another generator
+// A world file of version 2 also carries the world's snapshot: a world made by another generator
 // is read from it, as it was made, so a file stays readable after the generator changes.
-// ──────────────────────────────────────────────
 import { parseWorldKit, type WorldKit } from "../../schemas/world-kit.schema.js";
 import { checkWorldBrief, type WorldBrief } from "../../schemas/world-brief.schema.js";
 import { worldGeneratorReads } from "./compile.js";
@@ -27,9 +25,9 @@ import { worldTownEditIssues } from "./town.js";
 export const WORLD_KIT_FILE_FORMAT = "marinara-world-kit";
 export const WORLD_FILE_FORMAT = "marinara-world";
 export const WORLD_SHARE_FILE_VERSION = 1;
-/** A world file's format: 2 carries the world's snapshot (W11); 1 is still read. */
+/** A world file's format: 2 carries the world's snapshot; 1 is still read. */
 export const WORLD_FILE_VERSION = 2;
-/** The largest share file read: room for a large world with its snapshot (W11) and many towns laid out
+/** The largest share file read: room for a large world with its snapshot and many towns laid out
  *  by hand. */
 export const WORLD_SHARE_FILE_MAX_BYTES = 8_000_000;
 
@@ -56,10 +54,10 @@ export interface WorldFile {
   name: string;
   kit: WorldKit;
   world: WorldFileWorld;
-  /** The world's story script (worldgen W10). Beside the world, not in it, so an Engine without stories
+  /** The world's story script. Beside the world, not in it, so an Engine without stories
    *  still reads the world. */
   story?: StoryScript;
-  /** The world as it was made (W11), read when another generator made it. */
+  /** The world as it was made, read when another generator made it. */
   snapshot?: WorldSnapshot;
 }
 
@@ -87,7 +85,7 @@ export const worldFile = (
   ...(snapshot ? { snapshot } : {}),
 });
 
-/** An installed Experience's map pack (worldgen W9e) as the Engine read and checked it: its setting kit,
+/** An installed Experience's map pack as the Engine read and checked it: its setting kit,
  *  the ready-made worlds built with it, and its tile pack. */
 export interface ExperienceMapPack {
   packageId: string;
@@ -184,7 +182,7 @@ export function readWorldFile(
   if (!file.ok) return file;
   const name =
     typeof file.value.name === "string" && file.value.name.trim() ? file.value.name.trim().slice(0, 120) : undefined;
-  // Another generator's world is read from its snapshot (W11), as it was made, when the file's recipe and
+  // Another generator's world is read from its snapshot, as it was made, when the file's recipe and
   // snapshot name the same generator; one that says otherwise does not hold together.
   const recipe = file.value.world as { generatorVersion?: unknown } | undefined;
   const madeBy = (file.value.snapshot as { generatorVersion?: unknown } | null | undefined)?.generatorVersion;
@@ -226,7 +224,7 @@ export function readWorldFile(
     }
     edits = fightable.edits;
     const unfit = worldEditIssues(inputs, edits);
-    // A town laid out by hand that does not fit its town is left out on its own, too (W9h).
+    // A town laid out by hand that does not fit its town is left out on its own, too.
     if (!unfit.length && edits.towns?.length) {
       const whole = edits;
       const game = { ...inputs, edits: whole, world: compileGameWorld({ ...inputs, edits: whole }) };
@@ -268,7 +266,7 @@ export function readWorldFile(
   };
 }
 
-/** A world file's world as its snapshot keeps it (W11): its kit, recipe and edits the snapshot's, and its
+/** A world file's world as its snapshot keeps it: its kit, recipe and edits the snapshot's, and its
  *  story when it fits that world. */
 function readSnapshotWorld(
   value: unknown,

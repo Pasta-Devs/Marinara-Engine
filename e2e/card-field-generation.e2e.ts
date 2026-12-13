@@ -139,7 +139,7 @@ async function capture(page: Page, info: TestInfo, name: string) {
 }
 
 for (const owner of ["character", "persona"] as const) {
-  test(`${owner} Card generation keeps edits to reference fields while applying its target`, async ({
+  test(`${owner} Card generation keeps edits to reference fields while applying its target @desktop-only`, async ({
     page,
     request,
   }, info) => {
@@ -242,7 +242,7 @@ for (const owner of ["character", "persona"] as const) {
     }
   });
 
-  test(`${owner} Card generation preserves failures, later typing, and a newly opened card`, async ({
+  test(`${owner} Card generation preserves failures, later typing, and a newly opened card @desktop-only`, async ({
     page,
     request,
   }, info) => {
@@ -306,7 +306,7 @@ for (const owner of ["character", "persona"] as const) {
   });
 }
 
-test("character first and alternate greeting wands use their own seeds and save only their target", async ({
+test("character first and alternate greeting wands use their own seeds and save only their target @desktop-only", async ({
   page,
   request,
 }, info) => {
@@ -376,7 +376,7 @@ test("character first and alternate greeting wands use their own seeds and save 
   }
 });
 
-test("character greeting generation protects later typing and follows a reordered greeting without reviving deletion", async ({
+test("character greeting generation protects later typing and follows a reordered greeting without reviving deletion @desktop-only", async ({
   page,
   request,
 }, info) => {
@@ -440,7 +440,7 @@ test("character greeting generation protects later typing and follows a reordere
   }
 });
 
-test("persona summary, creator notes and dialogue stay searchable in the panel and library", async ({
+test("persona summary, creator notes and dialogue stay searchable in the panel and library @desktop-only", async ({
   page,
   request,
 }, info) => {

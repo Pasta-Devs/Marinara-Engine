@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// A setting's elements (worldgen W6c): what an elemental attack can be, how two of them react when one
+// A setting's elements: what an elemental attack can be, how two of them react when one
 // lands on the other's aura, which beats which in a tactical fight, and how rain treats each.
 // One set for every reader (the classic and tactical fights, the weather, the screen and the model's
 // words), from the game's setting kit, or the classic six when it names none.
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { gameWorldKitFromMetadata, type WorldKit } from "../../schemas/world-kit.schema.js";
 

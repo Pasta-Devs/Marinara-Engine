@@ -22,7 +22,6 @@ import {
   rulesetCombatOptions,
   rulesetSheetBuildSchema,
   rulesetSheetDead,
-  supportedCapabilityApi,
   type RulesetCombatEvent,
   type RulesetDefinition,
   type RulesetEncounterState,
@@ -36,7 +35,6 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 709);
   const fiveEText = readFileSync(
     fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
     "utf8",
@@ -136,7 +134,7 @@ try {
     const hero = who(step.state, "hero");
     assert.equal(hero.defeated, true);
     assert.ok(!hero.dying);
-    // Dead on the sheet it goes back to, as three failed saves are (laptop pass 6 2026-10-26: a hero
+    // Dead on the sheet it goes back to, as three failed saves are (a hero
     // killed outright was healed back to 1 after the fight).
     assert.ok(rulesetSheetDead(definition, hero.sheet!.build, hero.sheet!.live), JSON.stringify(hero.sheet!.live));
     // And three blows while down, each a failure, the same.

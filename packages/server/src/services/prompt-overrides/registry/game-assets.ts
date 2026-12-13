@@ -1,14 +1,12 @@
-// ──────────────────────────────────────────────
 // Registered prompt-override keys: game-mode
 // asset generation (NPC portraits, location
 // backgrounds, VN scene illustrations, and
 // narration summarization for illustrations).
-// ──────────────────────────────────────────────
 import type { PromptOverrideKeyDef } from "../types.js";
 import { GAME_VIDEO_PROMPT_TEMPLATE, GAME_VIDEO_PROMPT_TEMPLATE_VARIABLES } from "@marinara-engine/shared";
 import { renderTemplate } from "../template.js";
 
-// ── NPC portrait ──
+// NPC portrait
 //
 // The original builder has three small conditionals (whether the
 // description is non-empty, whether the subject is non-human, whether
@@ -75,7 +73,7 @@ export const GAME_NPC_PORTRAIT: PromptOverrideKeyDef<GameNpcPortraitCtx> = {
   },
 };
 
-// ── Location background ──
+// Location background
 
 export interface GameBackgroundCtx extends Record<string, string | number | undefined> {
   sceneDescription: string;
@@ -107,7 +105,7 @@ export const GAME_BACKGROUND: PromptOverrideKeyDef<GameBackgroundCtx> = {
   },
 };
 
-// ── World Maps location artwork ──
+// World Maps location artwork
 
 export interface MapsLocationArtworkCtx extends Record<string, string | number | undefined> {
   locationName: string;
@@ -210,7 +208,7 @@ export const MAPS_LOCATION_ARTWORK: PromptOverrideKeyDef<MapsLocationArtworkCtx>
   },
 };
 
-// ── Scene illustration (VN POV CG) ──
+// Scene illustration (VN POV CG)
 //
 // Most lines are conditional on whether characters/references/art-style
 // were provided. Pre-computed at the call site, joined with newlines,
@@ -321,7 +319,7 @@ export const GAME_SCENE_ILLUSTRATION: PromptOverrideKeyDef<GameSceneIllustration
   },
 };
 
-// ── Narration summarizer (completed turn -> illustration prompt) ──
+// Narration summarizer (completed turn -> illustration prompt)
 
 export interface GameNarrationSummarizerCtx extends Record<string, string | number | undefined> {
   gameContextBlock: string;
@@ -375,7 +373,7 @@ export const GAME_NARRATION_SUMMARIZER: PromptOverrideKeyDef<GameNarrationSummar
   },
 };
 
-// ── Dynamic image prompt director (draft prompt -> provider prompt) ──
+// Dynamic image prompt director (draft prompt -> provider prompt)
 
 export interface GameImagePromptDirectorCtx extends Record<string, string | number | undefined> {
   kindLabel: string;
@@ -446,7 +444,7 @@ export const GAME_IMAGE_PROMPT_DIRECTOR: PromptOverrideKeyDef<GameImagePromptDir
   },
 };
 
-// ── Game video prompt (scene illustration -> animated clip) ──
+// Game video prompt (scene illustration -> animated clip)
 
 export interface GameVideoCtx extends Record<string, string | number | undefined> {
   sceneTitle: string;

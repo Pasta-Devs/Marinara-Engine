@@ -28,7 +28,7 @@ type MariOmnibarHeaderChromeProps = {
   heldChangeCard: boolean;
   questionCardWaiting: boolean;
   isBusy: boolean;
-  /** UX-30: no model connection yet, so she is not ready to help. */
+  /** No model connection yet, so she is not ready to help. */
   noConnection?: boolean;
   mariPresentationState: ProfessorMariPresentationState;
   omnibarHeaderSlot: HTMLElement | null;
@@ -280,7 +280,7 @@ export function MariOmnibarHeaderChrome({
   // Names the open editor only when its held change is the one thing waiting.
   const editorWaiting = useUIStore((s) => (needsYouCount === 1 ? s.mariFieldWaitingCount : 0));
   const scrollToNeedsYou = () => {
-    // Slice 6: as a sheet under the editor, her status jumps to the first field waiting for review.
+    // As a sheet under the editor, her status jumps to the first field waiting for review.
     if (revealWaitingField()) return;
     document.querySelector<HTMLElement>('[data-needs-you="true"]')?.scrollIntoView({
       block: "center",
@@ -300,7 +300,7 @@ export function MariOmnibarHeaderChrome({
             ) : mariPresentationState === "broken" ? (
               localizeUi("ui.chat.homeprofessormarichat.statusFailed")
             ) : needsYouCount > 0 ? (
-              // Slice 71 (N7): names the open choices; a tap brings the first card into view.
+              // Names the open choices; a tap brings the first card into view.
               <button type="button" className="mari-status-needs-you" onClick={scrollToNeedsYou}>
                 {editorWaiting > 0
                   ? localizeUi("mari.needsYou.editorWaiting", { count: editorWaiting })

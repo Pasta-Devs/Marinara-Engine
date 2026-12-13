@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // React Query: In-app documentation (docs/*.md)
-// ──────────────────────────────────────────────
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 import { useDocsLanguage } from "./use-docs-language";

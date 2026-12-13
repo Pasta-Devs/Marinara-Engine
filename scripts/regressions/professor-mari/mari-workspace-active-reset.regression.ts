@@ -1,10 +1,10 @@
-// Slice 55 (P6) fix for F1: a branch-only regression (commit f4e5a9eeb, 2026-09-23) split the
+// A branch-only regression (commit f4e5a9eeb) split the
 // `finally` block's cleanup into two guards -
 //   if (this.abortController === controller) this.abortController = null;
 //   if (this.abortController === controller) this.active = false;
 // - and the first line nulls `this.abortController`, so the second guard's condition can never be
 // true again. `active` was therefore stuck at `true` forever after any normal (non-aborted) run,
-// which made the top-bar edge line (slice 52) wedge on "working" permanently. The fix merges both
+// which made the top-bar edge line wedge on "working" permanently. The fix merges both
 // writes into one guard, so `active` resets exactly when the controller it belongs to is still the
 // current one - and correctly stays `true` when a newer run has already replaced the controller
 // (the controller-identity check is what makes "a newer run is in flight" still work).

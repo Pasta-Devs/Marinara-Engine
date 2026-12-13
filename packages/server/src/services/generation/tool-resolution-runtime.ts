@@ -49,6 +49,7 @@ import {
   getZonedDateParts,
   resolveConversationTimeZone,
 } from "../conversation/timezone.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 const LORE_SEARCH_MIN_SIMILARITY = 0.25;
 const HOME_WIDGET_PUBLISH_TOOL_NAME = "home_widget_publish";
@@ -74,7 +75,9 @@ type ChatsStore = {
   patchMetadata(
     chatId: string,
     patcher: (currentMeta: Record<string, unknown>) => Promise<Record<string, unknown>> | Record<string, unknown>,
+    opts?: { withSummaryEntries?: boolean },
   ): Promise<{ metadata?: unknown } | null>;
+  getSummaryEntries(chatId: string, metadata?: unknown): Promise<unknown[]>;
 };
 
 type LorebooksStore = {
@@ -282,19 +285,6 @@ function parseExtra(extra: unknown): Record<string, unknown> {
   }
 }
 
-function parseSettings(settings: unknown): Record<string, unknown> {
-  if (!settings) return {};
-  if (typeof settings === "string") {
-    try {
-      const parsed = JSON.parse(settings);
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return typeof settings === "object" && !Array.isArray(settings) ? (settings as Record<string, unknown>) : {};
-}
-
 function booleanText(value: unknown): boolean {
   return value === true || value === "true" || value === "1" || value === 1;
 }
@@ -320,7 +310,7 @@ export function resolveMainGenerationToolChoice(args: {
 }
 
 function isSpotifyMusicAgent(agent: ResolvedAgent): boolean {
-  const settings = parseSettings(agent.settings);
+  const settings = parseJsonRecord(agent.settings);
   return (
     agent.type === "spotify" &&
     settings.musicProvider !== "youtube" &&
@@ -949,7 +939,7 @@ async function resolveToolRuntime(
   const { autoAttachToolNames, enableChatTools } = options;
   const spotifyToolNames = new Set(DEFAULT_AGENT_TOOLS.spotify ?? []);
   for (const agent of resolvedAgents) {
-    const agentSettings = parseSettings(agent.settings);
+    const agentSettings = parseJsonRecord(agent.settings);
     const agentEnabledNames = Array.isArray(agentSettings.enabledTools) ? (agentSettings.enabledTools as string[]) : [];
     if (
       options.restoreSpotifyAgentDefaultTools &&
@@ -961,7 +951,7 @@ async function resolveToolRuntime(
     }
   }
   const enableAgentTools = resolvedAgents.some((agent) => {
-    const agentSettings = parseSettings(agent.settings);
+    const agentSettings = parseJsonRecord(agent.settings);
     return Array.isArray(agentSettings.enabledTools) && agentSettings.enabledTools.length > 0;
   });
   const activeToolIds = readChatActiveToolIds(chatMetadata);
@@ -987,7 +977,7 @@ async function resolveToolRuntime(
   const resolvedToolNames = new Set(allToolDefs.map((toolDef) => toolDef.function.name));
   let chatResolvedToolNames = new Set((toolDefs ?? []).map((toolDef) => toolDef.function.name));
   const agentResolvedSpotifyToolGroups = resolvedAgents.map((agent) => {
-    const agentSettings = parseSettings(agent.settings);
+    const agentSettings = parseJsonRecord(agent.settings);
     const agentEnabledNames = Array.isArray(agentSettings.enabledTools) ? (agentSettings.enabledTools as string[]) : [];
     return agentEnabledNames.filter((name) => resolvedToolNames.has(name));
   });
@@ -1098,14 +1088,25 @@ async function resolveToolRuntime(
 
   const updateChatMetadataForTools = async (patchOrUpdater: MetadataPatchInput): Promise<MetadataPatch> => {
     let emittedPatch: Record<string, unknown> = {};
-    const updatedChat = await chats.patchMetadata(chatId, async (currentMeta) => {
-      const patch = typeof patchOrUpdater === "function" ? await patchOrUpdater({ ...currentMeta }) : patchOrUpdater;
-      emittedPatch = patch;
-      return patch;
-    });
+    // Tools may append summary entries, which live in their own table (#10629): the updater reads them, and the
+    // chat metadata generation goes on with keeps them.
+    const updatedChat = await chats.patchMetadata(
+      chatId,
+      async (currentMeta) => {
+        const patch = typeof patchOrUpdater === "function" ? await patchOrUpdater({ ...currentMeta }) : patchOrUpdater;
+        emittedPatch = patch;
+        return patch;
+      },
+      { withSummaryEntries: true },
+    );
     const hasUpdatedMetadata = updatedChat && Object.prototype.hasOwnProperty.call(updatedChat, "metadata");
     const updatedMeta = roomGenerationMetadata(
-      hasUpdatedMetadata ? parseExtra(updatedChat.metadata) : { ...chatMetadata, ...emittedPatch },
+      hasUpdatedMetadata
+        ? {
+            ...parseExtra(updatedChat.metadata),
+            summaryEntries: await chats.getSummaryEntries(chatId, updatedChat.metadata),
+          }
+        : { ...chatMetadata, ...emittedPatch },
     );
     if (hasUpdatedMetadata) {
       for (const key of Object.keys(chatMetadata)) {
@@ -1186,7 +1187,7 @@ async function resolveToolRuntime(
   for (const agent of resolvedAgents) {
     if (agent.toolContext) continue;
 
-    const agentSettings = parseSettings(agent.settings);
+    const agentSettings = parseJsonRecord(agent.settings);
     const agentEnabledNames = Array.isArray(agentSettings.enabledTools) ? (agentSettings.enabledTools as string[]) : [];
     const widgetDefinitions = agent.isCustomAgent
       ? homeAgentWidgetsSchema.safeParse(agentSettings.homeWidgets ?? [])

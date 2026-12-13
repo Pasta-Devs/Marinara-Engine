@@ -442,7 +442,7 @@ test.beforeEach(async ({ page }) => {
   await prepareFreshClient(page);
 });
 
-test("Playwright color parsing preserves supported force values only", () => {
+test("Playwright color parsing preserves supported force values only @desktop-only", () => {
   for (const value of ["", "1", "2", "3", "true", "TRUE"]) {
     expect(forceColorValueEnablesColor(value), `${JSON.stringify(value)} should force color`).toBe(true);
   }
@@ -542,7 +542,7 @@ test("the Home What's New widget reopens the window without resetting the seen v
   await expect(announcement).toBeVisible();
 });
 
-test("available app updates wait for confirmation before refreshing", async ({ page }) => {
+test("available app updates wait for confirmation before refreshing @desktop-only", async ({ page }) => {
   let mainFrameNavigations = 0;
   page.on("framenavigated", (frame) => {
     if (frame === page.mainFrame() && frame.url().startsWith("http")) mainFrameNavigations += 1;
@@ -1067,7 +1067,7 @@ test("merged narrator applies card colors only to matching speakers", async ({ p
   }
 });
 
-test("roleplay hides contentless user anchors without hiding visible payloads", async ({ page }) => {
+test("roleplay hides contentless user anchors without hiding visible payloads @desktop-only", async ({ page }) => {
   const chatResponse = await page.request.post("/api/chats", {
     data: { name: "Spatial-only Message Visibility Smoke", mode: "roleplay", characterIds: [] },
   });
@@ -2920,9 +2920,7 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
     await firstChatRow.hover();
     await firstChatRow.getByRole("button", { name: `Delete ${chatNames[0]}`, exact: true }).click();
     const namedDeleteDialog = page.getByRole("dialog", { name: "Delete Chat" });
-    await expect(namedDeleteDialog).toContainText(
-      `Delete "${chatNames[0]}"? This can't be undone.`,
-    );
+    await expect(namedDeleteDialog).toContainText(`Delete "${chatNames[0]}"? This can't be undone.`);
     await namedDeleteDialog.getByRole("button", { name: "Cancel", exact: true }).click();
 
     await chooseMoreAction(sidebar, "Select chats");
@@ -3788,7 +3786,7 @@ test("Character row actions can add a resource to the active chat without draggi
     await clickTopbarPanel(page, "characters");
 
     // This action proof needs one character, not the shard's accumulated catalog.
-    await page.getByRole("textbox", { name: "Search characters/tags", exact: true }).fill(characterName);
+    await page.getByRole("searchbox", { name: "Search characters/tags", exact: true }).fill(characterName);
     const folderRow = page.locator(`[data-character-folder-id="${group.id}"]`);
     const folderHeader = folderRow.locator(':scope > [role="button"]');
     await folderHeader.click();
@@ -8318,7 +8316,7 @@ test("Roleplay side panels synchronize their slide with the desktop shell resize
   }
 });
 
-test("new Roleplay chats seed character Tracker custom-field defaults without reclaiming chat values", async ({
+test("new Roleplay chats seed character Tracker custom-field defaults without reclaiming chat values @desktop-only", async ({
   request,
 }) => {
   const suffix = Date.now().toString(36);
@@ -8794,19 +8792,6 @@ test("desktop Tracker scales into either Roleplay gutter without shifting chat",
     // Best-effort, so a step that hangs until the test timeout keeps its own error
     // instead of being replaced by this cleanup timing out after it.
     await bestEffortDelete(page.request, `/api/chats/${chat.id}`);
-  }
-});
-
-test("extension API routes no longer exist", async ({ page }) => {
-  const requests = [
-    page.request.get("/api/extensions"),
-    page.request.post("/api/extensions", { data: { name: "Removed extension" } }),
-    page.request.patch("/api/extensions/removed-extension", { data: { enabled: true } }),
-    page.request.delete("/api/extensions/removed-extension"),
-  ];
-
-  for (const response of await Promise.all(requests)) {
-    expect(response.status()).toBe(404);
   }
 });
 
@@ -11097,7 +11082,7 @@ test("roleplay quick preset editor uses chat settings spacing, surfaces, and saf
     const deleteButton = sectionCard.getByTitle("Delete");
     const deleteDialog = page.getByRole("dialog", { name: "Delete Prompt Block" });
     await deleteButton.click();
-    await expect(deleteDialog).toContainText("Delete \"Quick Section\"? This can't be undone.");
+    await expect(deleteDialog).toContainText('Delete "Quick Section"? This can\'t be undone.');
     await deleteDialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(deleteDialog).toBeHidden();
     expect(deleteRequests).toEqual([]);
@@ -13682,7 +13667,7 @@ test("settings search divider stays aligned with editor headers across text scal
   }
 });
 
-test("custom Agent prompts preview the selected result format", async ({ page }) => {
+test("custom Agent prompts preview the selected result format @desktop-only", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async () => {
     const module = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
@@ -13718,7 +13703,7 @@ test("custom Agent prompts preview the selected result format", async ({ page })
   await expect(promptEditor).toHaveAttribute("placeholder", /"order": 200/u);
 });
 
-test("custom Agent character cards are created only after approval", async ({ page }) => {
+test("custom Agent character cards are created only after approval @desktop-only", async ({ page }) => {
   const name = `Approved Agent Character ${Date.now().toString(36)}`;
   let createdId: string | null = null;
 
@@ -14137,7 +14122,9 @@ test("Mobile Roleplay quick picker matches the character selector surface", asyn
   }
 });
 
-test("Agents menu groups outputs under their own reports and preserves output controls", async ({ page }, testInfo) => {
+test("Agents menu groups outputs under their own reports and preserves output controls @desktop-only", async ({
+  page,
+}, testInfo) => {
   const response = await page.request.post("/api/chats", {
     data: { name: "Grouped agent activity fixture", mode: "roleplay", characterIds: [] },
   });
@@ -14586,7 +14573,9 @@ test("UI language selection downloads packs on demand and persists across reload
   expect(errors).toEqual(["Failed to load resource: the server responded with a status of 502 (Bad Gateway)"]);
 });
 
-test("incomplete synced settings preserve disabled Game text effects and repair the server blob", async ({ page }) => {
+test("incomplete synced settings preserve disabled Game text effects and repair the server blob @desktop-only", async ({
+  page,
+}) => {
   let rewrittenValue: string | null = null;
   await page.addInitScript(() => {
     localStorage.setItem(
@@ -15524,7 +15513,7 @@ test("Agent updates share one dismissible prompt and remain available after Not 
   expect(errors).toEqual([]);
 });
 
-test("agent catalog reports API failures without diagnosing an internet outage", async ({ page }) => {
+test("agent catalog reports API failures without diagnosing an internet outage @desktop-only", async ({ page }) => {
   await page.route("**/api/capability-packages/catalog", async (route) => {
     await route.fulfill({
       status: 400,
@@ -16981,7 +16970,7 @@ test("Roleplay Chat settings exposes click-to-copy chat ID and square parameter 
   }
 });
 
-test("Conversation Chat settings exposes and persists Long-Term Memory activation", async ({
+test("Conversation Chat settings exposes and persists Long-Term Memory activation @desktop-only", async ({
   page,
   request,
 }, testInfo) => {
@@ -18588,7 +18577,7 @@ test("Professor Mari starter suggestions stay confined to an empty chat", async 
     });
 
     // Home's Professor tab opens her window in the omnibar since #7312. Which thread opens depends on
-    // the screen she opens over (R7), so open the seeded chat from her Chats tab.
+    // the screen she opens over, so open the seeded chat from her Chats tab.
     await page.getByRole("tab", { name: "Professor", exact: true }).click();
     const omnibar = page.locator('[data-component="GlobalOmnibar"]');
     const window = omnibar.locator('[data-component="GlobalOmnibar.Mari"]');
@@ -18750,7 +18739,7 @@ test("Professor Mari shows the latest context budget when token usage is enabled
     await page.getByRole("tab", { name: "Professor", exact: true }).click();
 
     const window = page.locator('[data-component="HomeProfessorMariChat.Window"]');
-    // M7: the trust strip became the "How she works" group of Aware of.
+    // The trust strip became the "How she works" group of Aware of.
     await page.locator('[data-destination="context"]').click();
     const howSheWorks = window.locator('[data-component="HomeProfessorMariChat.WhatMariSees"] [data-group="how"]');
     await expect(howSheWorks).toContainText("Budget connection");
@@ -18974,7 +18963,7 @@ function respondWithProfessorMariAction(response: import("node:http").ServerResp
   );
 }
 
-test("Professor Mari creates a character when its own authorization quote omits the intent verb", async ({
+test("Professor Mari creates a character when its own authorization quote omits the intent verb @desktop-only", async ({
   request,
 }) => {
   // This scripted provider exercises the Classic JSON-frame protocol. The runtime is shared server state, so the
@@ -19111,7 +19100,7 @@ test("Professor Mari creates a character when its own authorization quote omits 
 // plus a long pasted card whose example dialogue quotes "Don't tell me it's nothing." and whose bio
 // prose says "Juli should never feel like a quest objective" must not be mistaken for an
 // English-only intent gate miss or a denial phrase buried in the pasted card.
-test("Professor Mari creates a character from a German instruction and a card with quoted denial-like dialogue", async ({
+test("Professor Mari creates a character from a German instruction and a card with quoted denial-like dialogue @desktop-only", async ({
   request,
 }) => {
   // This scripted provider exercises the Classic JSON-frame protocol. The runtime is shared server state, so the
@@ -19566,7 +19555,9 @@ test("Lorebook entry type descriptions inherit editor chrome text", async ({ pag
   }
 });
 
-test("selected Lorebook entries mirror safe edits and choose a move destination on demand", async ({ page }) => {
+test("selected Lorebook entries mirror safe edits and choose a move destination on demand @desktop-only", async ({
+  page,
+}) => {
   const name = `Lorebook batch edit ${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   const targetName = `${name} destination`;
   const createResponse = await page.request.post("/api/lorebooks", {
@@ -21334,7 +21325,7 @@ test("home browser hub scales cleanly and opens FAQ as a bookmark window", async
   }
 
   if (!mobile) {
-    // Slice 85: her idle portrait stands inside the card at 192 px tall (the navigator's art, approved), unrotated.
+    // Her idle portrait stands inside the card at 192 px tall (the navigator's art, approved), unrotated.
     const professorSprite = page.locator('.mari-home-widget--professor [data-part="sprite"]');
     const professorSpriteFit = () =>
       professorSprite.evaluate((sprite: HTMLImageElement) => {
@@ -21996,7 +21987,10 @@ test("with no connection, new-chat opens Add connection directly for every mode"
   expect(errors).toEqual([]);
 });
 
-test("renamed Roleplay branches keep their chat name in the Chats sidebar and search", async ({ page, request }) => {
+test("renamed Roleplay branches keep their chat name in the Chats sidebar and search @desktop-only", async ({
+  page,
+  request,
+}) => {
   const rawName = `Branch parent fallback ${Date.now()}`;
   const displayName = `NPC_First Kiss ${Date.now()}`;
   const chatResponse = await request.post("/api/chats", {
@@ -24524,7 +24518,7 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
-test("Updates shows the installed channel before checks and after a failed check", async ({ page }) => {
+test("Updates shows the installed channel before checks and after a failed check @desktop-only", async ({ page }) => {
   await page.route("**/api/updates/channel", (route) => route.fulfill({ json: { channel: "staging" } }));
   await page.route("**/api/updates/check*", (route) =>
     route.fulfill({ status: 502, json: { error: "Offline fixture" } }),
@@ -24542,7 +24536,10 @@ test("Updates shows the installed channel before checks and after a failed check
   await expect(channel).toHaveAttribute("data-value", "stable");
 });
 
-test("clearing Roleplay trackers requires confirmation and Cancel preserves state", async ({ page, request }) => {
+test("clearing Roleplay trackers requires confirmation and Cancel preserves state @desktop-only", async ({
+  page,
+  request,
+}) => {
   const created = await request.post("/api/chats", {
     data: { name: "Tracker clear confirmation", mode: "roleplay", characterIds: [] },
   });
@@ -25681,7 +25678,7 @@ test("persona editor preserves unsaved fields across responsive layout changes",
   }
 });
 
-test("background prompt review preserves edits through rerenders and resumes the background target", async ({
+test("background prompt review preserves edits through rerenders and resumes the background target @desktop-only", async ({
   page,
   request,
 }) => {

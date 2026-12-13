@@ -1,14 +1,13 @@
-// ──────────────────────────────────────────────
 // Game: a newer version of the game's ruleset
 //
 // An imported ruleset keeps every version it was imported at, and a game plays the one it was
 // created on, so an old save keeps its old rules after the ruleset is updated. The Journal says so
 // when a newer version is stored, and moves the game onto it when the player asks.
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { BookOpen } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { rulesetRefSchema } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
@@ -25,8 +24,7 @@ export function GameRulesetUpdate({
   chatId: string;
   pin: unknown;
   /** The Journal says something only when a newer version is stored; the setup wizard always names
-   *  the rules a game already plays by, since it offers no picker for them (laptop playtest
-   *  2026-10-24). */
+   *  the rules a game already plays by, since it offers no picker for them. */
   variant?: "journal" | "wizard";
 }) {
   const { t: localizeUi } = useUiTranslation();
@@ -60,7 +58,7 @@ export function GameRulesetUpdate({
       await queryClient.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
       toast.success(localizeUi("ui.game.rulesetUpdate.updated", { name, version: newest }));
     } catch (error) {
-      toast.error(error instanceof Error && error.message ? error.message : localizeUi("ui.game.rulesetUpdate.failed"));
+      toastError(error, localizeUi("ui.game.rulesetUpdate.failed"));
     } finally {
       setMoving(false);
     }

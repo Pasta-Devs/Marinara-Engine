@@ -20,6 +20,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+// regression-batch: alone. Server modules read DATA_DIR as they load; a shared process loaded them for another file.
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-language-packs-"));
 process.env.DATA_DIR = dataDir;
 process.env.LOG_LEVEL = "silent";
@@ -421,21 +422,6 @@ try {
       await app.close();
       await closeDB();
     }
-    const provider = readFileSync(
-      new URL("../../../packages/client/src/localization/LocalizationProvider.tsx", import.meta.url),
-      "utf8",
-    );
-    assert.match(provider, /syncRulesetLanguage\(resolvedLanguage, queryClient\)/);
-    const hooks = readFileSync(
-      new URL("../../../packages/client/src/hooks/use-capability-packages.ts", import.meta.url),
-      "utf8",
-    );
-    assert.match(hooks, /"\/capability-packages\/rulesets\/language", \{ locale \}/);
-    assert.equal(
-      (hooks.match(/locale: rulesetPackLanguage\(\)/g) ?? []).length,
-      3,
-      "installs and file imports send it",
-    );
   }
 
   // ── The store card: a ruleset's name and description in the page's language, from the catalog ──

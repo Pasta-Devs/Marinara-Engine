@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, readFileSync } from "fs";
-import { join } from "path";
 import { isRecord } from "../utils/large-json.js";
-import { writeFileAtomicSync } from "../utils/atomic-write.js";
+import { readBackgroundLibraryOrganizationFile } from "../platform/background-library-organization-file.js";
+
+export { writeBackgroundLibraryOrganization } from "../platform/background-library-organization-file.js";
 
 export type BackgroundLibraryFolder = {
   id: string;
@@ -69,25 +69,8 @@ export function normalizeBackgroundLibraryOrganization(value: unknown): Backgrou
   return { folders, assignments, favorites };
 }
 
-const organizationPath = (backgroundsDir: string) => join(backgroundsDir, "organization.json");
-
 export function readBackgroundLibraryOrganization(backgroundsDir: string): BackgroundLibraryOrganization {
-  const path = organizationPath(backgroundsDir);
-  if (!existsSync(path)) return normalizeBackgroundLibraryOrganization(undefined);
-  try {
-    return normalizeBackgroundLibraryOrganization(JSON.parse(readFileSync(path, "utf-8")));
-  } catch {
-    return normalizeBackgroundLibraryOrganization(undefined);
-  }
-}
-
-export function writeBackgroundLibraryOrganization(
-  backgroundsDir: string,
-  organization: BackgroundLibraryOrganization,
-): void {
-  mkdirSync(backgroundsDir, { recursive: true });
-  const path = organizationPath(backgroundsDir);
-  writeFileAtomicSync(path, JSON.stringify(organization, null, 2));
+  return normalizeBackgroundLibraryOrganization(readBackgroundLibraryOrganizationFile(backgroundsDir));
 }
 
 export function removeBackgroundFolder(

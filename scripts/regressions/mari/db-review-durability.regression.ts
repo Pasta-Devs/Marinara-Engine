@@ -42,7 +42,7 @@ function decodePreviewPersona(after: unknown) {
   } as StoredPersonaRow);
 }
 
-// persona.get returns the character shape (#10015 D1); read its fields flat, extensions and comment included.
+// persona.get returns the character shape (#10015); read its fields flat, extensions and comment included.
 function cardView(output: unknown): Record<string, unknown> {
   const row = output as { comment?: unknown; data: Record<string, unknown> & { extensions?: Record<string, unknown> } };
   return { ...row.data, ...(row.data.extensions ?? {}), comment: row.comment };
@@ -120,7 +120,7 @@ try {
       assert.equal(fetched.ok, true, "the created persona is persisted");
       assert.deepEqual(JSON.parse(decodePreviewPersona(created.summary?.preview[0]?.after).cardFieldAlternatives), []);
       const stored = await selectPersonaRow(db, "created-persona");
-      // persona.get returns the card (#10015 D1); the storage defaults are checked on the flat view.
+      // persona.get returns the card (#10015); the storage defaults are checked on the flat view.
       const fetchedView = stored ? (personaRowFromStored(stored) as unknown as Record<string, unknown>) : {};
       assert.deepEqual(
         (fetched.output as { data: { extensions: Record<string, unknown> } }).data.extensions.cardFieldAlternatives,
@@ -640,7 +640,7 @@ try {
     }
   }
 
-  // ── F2: Restoring a stale review whose row a newer write already changed is refused ──
+  // ── Restoring a stale review whose row a newer write already changed is refused ──
   // A→B (review R1, left pending), then B→C (kept). Restoring R1 would write B over C, so it must
   // abort with outcome "state_changed", leave C in place, and keep R1 pending for a fresh review,
   // instead of the old behavior, which unconditionally clobbered C back to B.

@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Trigger Response: the group-chat button beside Send and its menu of characters, shared by the Roleplay and
 // Conversation message bars. The parent keeps the open state and the button ref, and renders the menu outside its
 // input bar so presses in the menu never reach the bar's own pointer handler.
-// ──────────────────────────────────────────────
 import { useMemo, type RefObject } from "react";
 import { Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -44,7 +42,7 @@ export function TriggerResponseButton({
       onClick={onToggle}
       aria-expanded={open}
       className={cn(
-        "flex h-9 w-9 items-center justify-center rounded-full transition-colors sm:h-8 sm:w-8",
+        "flex h-8 w-8 items-center justify-center rounded-full transition-colors",
         guided
           ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20 hover:bg-foreground/15"
           : open

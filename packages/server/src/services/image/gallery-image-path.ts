@@ -1,9 +1,10 @@
 import { existsSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename } from "node:path";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { resolveInside } from "../../utils/security.js";
 
-const CHAT_GALLERY_ROOT = join(DATA_DIR, "gallery");
+const CHAT_GALLERY_ROOT = dataPath(DATA_DIR, "gallery");
 
 export function resolveGalleryImagePath(image: { chatId: string; filePath: string }): string | null {
   const normalizedPath = image.filePath.replace(/\\/g, "/");

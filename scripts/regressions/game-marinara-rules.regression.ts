@@ -1,5 +1,5 @@
 /**
- * Classic Marinara rules the bestiary leans on (2026-11-01): a charged foe ability goes off on the
+ * Classic Marinara rules the bestiary leans on: a charged foe ability goes off on the
  * turn after it is charged and an area one lands on its whole area; a boss shrugs off sleep, stun and
  * confusion and hits harder once below half its HP; a fight's start gives party members progressions
  * from their cards and fits opponents to the encounter budget.
@@ -48,7 +48,7 @@ const party = (id: string) =>
     marinaraRandom("hex"),
   ).progression;
   const hexer = buildMarinaraPartyFighter({ id: "hex", name: "Hex", progression, row: "back" });
-  // Alyssa 2026-11-01: Grave Hunger is the Witch's (class level 12), Grave Tithe the Carrion Lord's (22).
+  // Grave Hunger is the Witch's (class level 12), Grave Tithe the Carrion Lord's (22).
   const witch = MARINARA_CLASSES.find((one) => one.id === "witch")!;
   const lord = MARINARA_CLASSES.find((one) => one.id === "carrion-lord")!;
   assert.equal(witch.skills.find((one) => one.id === "grave-hunger")?.learnedAt, 12, "the Witch learns Grave Hunger");

@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
-// A setting's art and music (worldgen W6f): the family a kit's art and music live in, and which of a
+// A setting's art and music: the family a kit's art and music live in, and which of a
 // game's assets belong to a family. Folders named for a family the Engine knows are used only by games
 // of that family; everything else (the player's own folders, ambient sound, the interface's sounds, a
 // family the Engine does not know) is shared. A game without a kit uses everything, as before.
-// ──────────────────────────────────────────────
 import { gameWorldKitFromMetadata } from "../../schemas/world-kit.schema.js";
 import { WORLD_STARTER_KITS } from "./starter-kits.js";
 

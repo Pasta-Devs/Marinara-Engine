@@ -31,6 +31,7 @@ import "@fontsource-variable/figtree";
 import "./styles/globals.css";
 import { prepareLiveRegion } from "./lib/live-announcer";
 import { installChatModalFlag } from "./lib/root-flags";
+import { TOUCH_ONLY_QUERY } from "./hooks/use-match-media";
 
 // Installed capability clients can outlive the Engine build that produced
 // them. Older Conversation-game bundles contain classic JSX output that reads
@@ -60,7 +61,7 @@ installCsrfFetchShim();
 // 404s after an update) instead of surfacing "Failed to fetch dynamically
 // imported module" to the user.
 registerPreloadErrorRecovery();
-// M16 tier 1: Home's first-paint Mari sprites start with the page instead of after the lazy Home
+// Home's first-paint Mari sprites start with the page instead of after the lazy Home
 // chunk renders. Selected pack only. Kept referenced, so the <img> tags reuse these images instead of
 // fetching (or revalidating) them again.
 const firstPaintMariImages = mariAssetUrls(shownMariAppearancePack(useUIStore.getState()), 1).map((url) =>
@@ -120,7 +121,7 @@ function registerServiceWorker() {
               return;
             }
 
-            const isMobile = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+            const isMobile = window.matchMedia(TOUCH_ONLY_QUERY).matches;
             const updateIntervalMs = isMobile ? 6 * 60 * 60_000 : 60 * 60_000;
             window.setInterval(() => {
               if (document.visibilityState === "visible") void registration.update();

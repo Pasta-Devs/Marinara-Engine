@@ -1,5 +1,5 @@
 /**
- * Slice 2 of Game Mode rulesets: a game that pinned a ruleset rolls its checks through the
+ * Game Mode rulesets: a game that pinned a ruleset rolls its checks through the
  * ruleset's `dice-sum` kind and the party's ruleset sheets, and a game that pinned nothing is
  * untouched, prompt and result alike.
  */
@@ -253,8 +253,7 @@ try {
     assert.match(stranger.content, /modifier="0" total="10"/);
 
     // Defaults are not neutral in every system. A party member without a sheet gets the ruleset's
-    // blank build; a stranger gets no modifier at all; a name two cards share is not rolled (cheap-GM
-    // playtest 2026-10-26: a flat die stood in for a hero's check).
+    // blank build; a stranger gets no modifier at all; a name two cards share is not rolled (a flat die stood in for a hero's check).
     const gritty: RulesetDefinition = {
       ...fiveE,
       resolution: {

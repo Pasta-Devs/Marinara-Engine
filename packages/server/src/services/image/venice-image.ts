@@ -1,4 +1,5 @@
 import { isRecord } from "../../utils/large-json.js";
+import { bytesToBase64 } from "@marinara-engine/shared";
 const VENICE_MAX_DIMENSION = 1280;
 const VENICE_MAX_IMAGE_BYTES = 30 * 1024 * 1024;
 
@@ -133,7 +134,7 @@ export function parseVeniceImageResponse(value: unknown): VeniceImageResult {
   const type = detectImageType(buffer);
   if (!type) throw new Error("Venice returned data that was not a supported image");
 
-  return { base64: buffer.toString("base64"), ...type };
+  return { base64: bytesToBase64(buffer), ...type };
 }
 
 export function normalizeVeniceImageModels(value: unknown): Array<{ id: string; name: string }> {

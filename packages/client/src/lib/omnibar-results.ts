@@ -79,7 +79,7 @@ const MAX_GLOBAL_MESSAGE_HITS_PER_CHAT = 2;
  */
 const CHAT_CONTEXT_MAX_RESULTS = 8;
 const MAX_SLASH_RESULTS = 8;
-/** UX-01: the words that mean "open Professor Mari" on their own. */
+/** The words that mean "open Professor Mari" on their own. */
 const OPEN_MARI_QUERIES: ReadonlySet<string> = new Set([
   "mari",
   "professor",
@@ -154,7 +154,7 @@ function getMessageSearchSnippet(content: string, query: string): string {
 
 /**
  * Re-cuts a server snippet so the first match sits about `before` characters in, cut at a word boundary
- * with a leading "…" (slice 86). A snippet whose match is already that close stays as it is.
+ * with a leading "…". A snippet whose match is already that close stays as it is.
  */
 export function omnibarExcerptAroundMatch(snippet: string, query: string, before = 24): string {
   const text = snippet.replace(/\s+/gu, " ").trim();
@@ -234,17 +234,17 @@ export type OmnibarSearchResultsInput = {
   controls: readonly OmnibarResult[];
   data: OmnibarSearchData;
   deferredQuery: string;
-  /** Exact message/lorebook-entry hits found elsewhere, so a direct hit outranks the Mari fallback (F1). */
+  /** Exact message/lorebook-entry hits found elsewhere, so a direct hit outranks the Mari fallback. */
   directHitCount?: number;
   docsResults: readonly DocsCommandSearchPassage[];
   faqItems: readonly HomeFaqItem[];
-  /** O2: local frecency entries for this surface's boost; omitted or empty means no boost applies. */
+  /** Local frecency entries for this surface's boost; omitted or empty means no boost applies. */
   frecencyEntries?: readonly OmnibarFrecencyEntry[];
   /** Passed in so this module never pulls the FAQ component into its graph. */
   getFaqSearchText: (item: HomeFaqItem, localize: (englishText: string) => string) => string;
   localize: (englishText: string) => string;
   /**
-   * R6 (slice 65): false when no language connection and no local model exist (a fresh install).
+   * False when no language connection and no local model exist (a fresh install).
    * Mari cannot answer then, so her row is only promoted on a dead end, never above docs or FAQ rows.
    */
   mariHasModel?: boolean;
@@ -716,7 +716,7 @@ export function buildOmnibarChatControlResults({
 }
 
 /**
- * R6 (slice 65): the empty list without the chat's own model, preset and persona rows. They only
+ * The empty list without the chat's own model, preset and persona rows. They only
  * repeated the composer's switchers, which win (value table tasks 3 and 11). Typing still finds them,
  * and "remove …" still reads them from the full context rows. A Fix row on that connection stays.
  */
@@ -767,7 +767,7 @@ export function buildOmnibarSearchResults({
           const searchText = getFaqSearchText(item, localize);
           if (!matchesAtWordStart(searchText, normalizedQuery)) return [];
           const question = `${item.question} ${localize(item.question)}`.toLowerCase();
-          // F8: a FAQ that only matches in its answer text is a weaker signal than any docs row that
+          // A FAQ that only matches in its answer text is a weaker signal than any docs row that
           // matched by its own title (score 200) — it should not preselect over a real docs title hit.
           const score = matchesAtWordStart(question, normalizedQuery) ? 230 : 90;
           return [
@@ -802,13 +802,13 @@ export function buildOmnibarSearchResults({
     create: t("omnibar.askMari.peek.create", "Professor Mari helps you create this."),
     edit: t("omnibar.askMari.peek.change", "Open Professor Mari to check or change this."),
   };
-  // The row names what it will send (R8); the line under it says what she will do.
+  // The row names what it will send; the line under it says what she will do.
   const askTitle = trimmedQuery
     ? t("omnibar.askMari.withQuery", "Ask Professor Mari: “{{query}}”", { query: trimmedQuery })
     : t("omnibar.askProfessorMari", "Ask Professor Mari");
   const askPeek =
     askPeeks[capability] ?? t("omnibar.askMari.peek.explain", "Professor Mari explains this and suggests a next step.");
-  // R40: with a query typed, a choice control's options join the searchable set,
+  // With a query typed, a choice control's options join the searchable set,
   // so "gpt" reaches "Use GPT-4 for this chat" without finding the Model row and
   // drilling into it. They stay out of the idle deck, which would otherwise gain
   // six rows per control before the user has asked for anything.
@@ -826,7 +826,7 @@ export function buildOmnibarSearchResults({
         ),
       ]
     : [];
-  // F8 (O5): Mari's promotion and "unambiguous direct hit" must never turn on a
+  // Mari's promotion and "unambiguous direct hit" must never turn on a
   // frecency boost - "never moves Mari's row" means never decides it either.
   // bestMatchScore/directResult/clearDirect are computed from the pre-boost
   // scores below; the boost is applied only afterwards, to final ordering.
@@ -888,7 +888,7 @@ export function buildOmnibarSearchResults({
     -1,
   );
   const directResult = getUnambiguousOmnibarResult(preBoostResults);
-  // O2: a small, capped nudge from past uses on this surface, applied only to
+  // A small, capped nudge from past uses on this surface, applied only to
   // the final display order. Never applied to Mari's row (frecencyBoost returns
   // 0 for it) and never enough on its own to outrank an exact name match — see
   // FRECENCY_BOOST_CAP.
@@ -908,7 +908,7 @@ export function buildOmnibarSearchResults({
   const deadEnd = bestMatchScore < 150 && !directHitCount;
   const promoteMari =
     !clearDirect &&
-    // Without a model the docs and FAQ rows are the answer (R6): a question alone no longer promotes her.
+    // Without a model the docs and FAQ rows are the answer: a question alone no longer promotes her.
     (mariHasModel || (deadEnd && faqResults.length === 0)) &&
     (intent?.kind === "explain" ||
       intent?.kind === "recommend" ||
@@ -1251,7 +1251,7 @@ export function buildOmnibarIntentShortcuts({
 
 /**
  * Omnibar doors into the exact same new-chat flow Home's Conversation/
- * Roleplay/Game buttons use (N2): `action.kind: "start-chat"` is handled by
+ * Roleplay/Game buttons use: `action.kind: "start-chat"` is handled by
  * the same `useStartNewChatMode` mutation those buttons call, so nothing new
  * runs behind the row. Only returned when the query actually matches: a
  * deliberate phrase ("new chat", "start roleplay", …) scores like the other
@@ -1384,7 +1384,7 @@ export function buildOmnibarSlashResults({
 }: OmnibarSlashResultsInput): OmnibarResult[] {
   if (!activeChatId || surface !== "chat") return [];
   const typed = deferredQuery.trim();
-  // Slice 78: only on "/"; the empty list no longer suggests slash commands.
+  // Only on "/"; the empty list no longer suggests slash commands.
   const commands = typed.startsWith("/") ? getSlashCompletions(typed, slashAvailability) : [];
   return commands.slice(0, MAX_SLASH_RESULTS).map((command, index) => ({
     id: `slash:${command.name}`,
@@ -1559,7 +1559,7 @@ export function buildOmnibarContextResults({
       });
     }
   }
-  // Slice 78: the chat's own members are one tap away in the chat; the empty list skips them.
+  // The chat's own members are one tap away in the chat; the empty list skips them.
   if (isActiveChat && activeChat) {
     pushCanonical(`chat:${activeChat.id}`, {
       id: `chat:${activeChat.id}`,
@@ -1686,7 +1686,7 @@ export function buildOmnibarContextResults({
     if (activeChat.mode === "roleplay") {
       push(chatTool("summary", t("commandCenter.chatTools.summary", "Summary"), "chats"));
     }
-    // UX-13: settings that live inside Chat Settings are findable by their own names.
+    // Settings that live inside Chat Settings are findable by their own names.
     if (activeChat.mode !== "game") {
       push(
         // One honest name for the whole group (panel 3: "temperature" found a row called "Max output tokens").
@@ -1725,7 +1725,7 @@ export function buildOmnibarContextResults({
       idleHidden: true,
     });
     if (activeChat.mode !== "game") {
-      // The button under the reply already does this; the empty list does not repeat it (slice 78).
+      // The button under the reply already does this; the empty list does not repeat it.
       push({
         ...chatTool("regenerate", t("commandCenter.chatTools.regenerate", "Regenerate reply"), "command"),
         idleHidden: true,
@@ -1935,7 +1935,7 @@ export function buildOmnibarRemovalSuggestions({
   return out;
 }
 
-/** What a verb sentence resolved to, for the line under the input (slice 79b). */
+/** What a verb sentence resolved to, for the line under the input. */
 export type OmnibarUnderstoodLine = {
   kind: "add" | "remove" | "start-chat";
   /** The plain entity row of the record, e.g. `character:<id>`. */

@@ -659,7 +659,7 @@ try {
     );
   }
 
-  // A setup cut off before it finished says so (playtest B1): the provider ran out of room, or the JSON
+  // A setup cut off before it finished says so: the provider ran out of room, or the JSON
   // stops part way, and either way the screen is told it was cut off rather than that it failed.
   {
     assert.equal(combatBlueprintCutOff("length", '{"party": []}'), true, "the provider says it ran out");

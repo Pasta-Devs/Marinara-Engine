@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Generic API client for communicating with the backend
-// ──────────────────────────────────────────────
-
 import { CSRF_HEADER, CSRF_HEADER_VALUE } from "@marinara-engine/shared";
 import { toast } from "sonner";
 import { i18n } from "../localization/i18n";

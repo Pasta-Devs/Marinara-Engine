@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Lorebook: Activation Statistics
 // Counts how often each entry fires in real generations. The generation
 // route reports the entries it actually injected; counts accumulate in memory
 // and flush in one batched write a moment later. Recording is best-effort by
 // design: every failure is logged and swallowed so it can never affect a
 // generation.
-// ──────────────────────────────────────────────
 import type { DB } from "../../db/connection.js";
 import { eq, inArray } from "../../db/file-query.js";
 import { lorebookEntries, lorebookEntryActivationStats } from "../../db/schema/index.js";

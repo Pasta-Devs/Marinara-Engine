@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Hierarchical maps and spatial context
-// ──────────────────────────────────────────────
-
 export type SpatialOwnerMode = "roleplay" | "game";
 
 export type SpatialLocationKind = "region" | "settlement" | "place" | "building" | "floor" | "room";

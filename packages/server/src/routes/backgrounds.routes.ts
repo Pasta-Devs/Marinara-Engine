@@ -1,13 +1,10 @@
-// ──────────────────────────────────────────────
-// Routes: Chat Backgrounds (upload, list, delete, serve, tags, rename)
-// ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { existsSync, mkdirSync, readdirSync, unlinkSync, readFileSync, writeFileSync, renameSync, statSync } from "fs";
-import { writeFile } from "fs/promises";
-import { join, extname, basename, parse as parsePath } from "path";
-import { randomUUID } from "crypto";
+import { existsSync, mkdirSync, readdirSync, unlinkSync, renameSync, statSync, readFileSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
+import { join, extname, basename, parse as parsePath } from "node:path";
 import { z } from "zod";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { logDebugOverride } from "../lib/logger.js";
 import { isDebugAgentsEnabled } from "../config/runtime-config.js";
 import { buildAssetManifest, GAME_ASSETS_DIR, getAssetManifest } from "../services/game/asset-manifest.service.js";
@@ -19,6 +16,11 @@ import {
   writeBackgroundLibraryOrganization,
   type BackgroundLibraryOrganization,
 } from "../services/background-library-organization.js";
+import {
+  readBackgroundMeta,
+  readBackgroundMetaForUpdate,
+  writeBackgroundMeta,
+} from "../services/background-library-meta.js";
 import { assertInsideDir, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
 import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
 import { createAgentsStorage } from "../services/storage/agents.storage.js";
@@ -64,12 +66,11 @@ import {
   resolveGameSetupArtStylePrompt,
   sceneShelter,
 } from "@marinara-engine/shared";
-import { parseJsonRecord } from "../utils/large-json.js";
-import { isBundledBackgroundFile } from "../db/seed-backgrounds.js";
+import { parseJsonRecord, trimmedStringOrNull } from "../utils/large-json.js";
+import { isBundledBackgroundFile } from "../platform/seed-backgrounds.js";
 import { notFound } from "../utils/not-found.js";
 
-const BG_DIR = join(DATA_DIR, "backgrounds");
-const META_PATH = join(BG_DIR, "meta.json");
+const BG_DIR = dataPath(DATA_DIR, "backgrounds");
 
 // Ensure directory exists
 function ensureDir() {
@@ -98,18 +99,15 @@ export function normalizeBackgroundMeta(value: unknown): MetaMap {
 
 function readMeta(): MetaMap {
   ensureDir();
-  if (!existsSync(META_PATH)) return normalizeBackgroundMeta(undefined);
-  try {
-    return normalizeBackgroundMeta(JSON.parse(readFileSync(META_PATH, "utf-8")));
-  } catch {
-    return normalizeBackgroundMeta(undefined);
-  }
+  return normalizeBackgroundMeta(readBackgroundMeta(BG_DIR));
 }
 
-function writeMeta(meta: MetaMap) {
+function readMetaForUpdate(): MetaMap {
   ensureDir();
-  writeFileSync(META_PATH, JSON.stringify(meta, null, 2), "utf-8");
+  return normalizeBackgroundMeta(readBackgroundMetaForUpdate(BG_DIR));
 }
+
+const writeMeta = (meta: MetaMap) => writeBackgroundMeta(BG_DIR, meta);
 
 const readOrganization = () => readBackgroundLibraryOrganization(BG_DIR);
 const writeOrganization = (organization: BackgroundLibraryOrganization) =>
@@ -222,15 +220,11 @@ function encodeAssetPath(path: string): string {
     .join("/");
 }
 
-function readTrimmedString(value: unknown): string | null {
-  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
-}
-
 async function readIllustratorImageConnectionId(
   agents: ReturnType<typeof createAgentsStorage>,
 ): Promise<string | null> {
   const agent = await agents.getByType("illustrator");
-  return readTrimmedString(parseJsonRecord(agent?.settings).imageConnectionId);
+  return trimmedStringOrNull(parseJsonRecord(agent?.settings).imageConnectionId);
 }
 
 async function resolveSceneBackgroundImageConnection(
@@ -245,9 +239,9 @@ async function resolveSceneBackgroundImageConnection(
   };
 
   if (mode === "game") {
-    pushCandidate(readTrimmedString(metadata.gameImageConnectionId));
+    pushCandidate(trimmedStringOrNull(metadata.gameImageConnectionId));
   } else {
-    pushCandidate(readTrimmedString(metadata.illustratorImageConnectionId));
+    pushCandidate(trimmedStringOrNull(metadata.illustratorImageConnectionId));
   }
   pushCandidate(await readIllustratorImageConnectionId(agents));
 
@@ -298,7 +292,7 @@ async function pointChatsAtRenamedBackgrounds(
 ): Promise<void> {
   const fileUrl = (name: string) => `/api/backgrounds/file/${encodeURIComponent(name)}`;
   const newName = (value: unknown): string | null => {
-    const current = readTrimmedString(value);
+    const current = trimmedStringOrNull(value);
     if (!current) return null;
     for (const [from, to] of renamed) {
       if (current === from) return to;
@@ -413,7 +407,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Folder name is required and must be 80 characters or fewer" });
     const organization = readOrganization();
     const now = new Date().toISOString();
-    const folder = { id: randomUUID(), name: parsed.data.name, createdAt: now, updatedAt: now };
+    const folder = { id: crypto.randomUUID(), name: parsed.data.name, createdAt: now, updatedAt: now };
     organization.folders.push(folder);
     writeOrganization(organization);
     return folder;
@@ -522,10 +516,13 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     }
     const safeName = sanitized ? uniqueFilename(sanitized) : uniqueFilename(`background${ext}`);
     const filePath = assertInsideDir(BG_DIR, join(BG_DIR, safeName));
+    // Fail before saving the picture if meta.json exists but cannot be read; read again after the write, so no other
+    // change can land between this read and the metadata write.
+    readMetaForUpdate();
     await writeFile(filePath, buffer);
 
     // Store metadata
-    const meta = readMeta();
+    const meta = readMetaForUpdate();
     meta[safeName] = { tags: [] };
     writeMeta(meta);
 
@@ -584,7 +581,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     const imageSettings = await loadImageGenerationUserSettings(app.db);
     const imageFallback = await resolveImageConnectionFallback(connections, imgConn.id);
     const styleProfileId =
-      readTrimmedString(setupConfig.imageStyleProfileId) ?? readTrimmedString(metadata.imageStyleProfileId);
+      trimmedStringOrNull(setupConfig.imageStyleProfileId) ?? trimmedStringOrNull(metadata.imageStyleProfileId);
     const locationSlug = input.locationSlug?.trim() || input.reason?.trim() || chat.name || "current-scene";
     const promptOverride = (input.promptOverrides ?? []).find(
       (item) => item.id === sceneBackgroundPromptReviewId(input),
@@ -619,12 +616,12 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       chatId: input.chatId,
       locationSlug: context.locationSlug,
       sceneDescription: input.sceneDescription.trim(),
-      genre: readTrimmedString(context.setupConfig.genre) ?? undefined,
-      setting: readTrimmedString(context.setupConfig.setting) ?? undefined,
+      genre: trimmedStringOrNull(context.setupConfig.genre) ?? undefined,
+      setting: trimmedStringOrNull(context.setupConfig.setting) ?? undefined,
       currentLocation: context.gameState?.location ?? null,
       currentWeather: context.gameState?.weather ?? null,
       currentTimeOfDay: context.gameState?.time ?? null,
-      worldOverview: readTrimmedString(context.metadata.gameWorldOverview),
+      worldOverview: trimmedStringOrNull(context.metadata.gameWorldOverview),
       artStyle: resolveGameSetupArtStylePrompt(context.setupConfig) || undefined,
       imgModel: context.imgConn.model || "",
       imgBaseUrl: context.imgConn.baseUrl || "https://image.pollinations.ai",
@@ -676,12 +673,12 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       chatId: input.chatId,
       locationSlug: context.locationSlug,
       sceneDescription: input.sceneDescription.trim(),
-      genre: readTrimmedString(context.setupConfig.genre) ?? undefined,
-      setting: readTrimmedString(context.setupConfig.setting) ?? undefined,
+      genre: trimmedStringOrNull(context.setupConfig.genre) ?? undefined,
+      setting: trimmedStringOrNull(context.setupConfig.setting) ?? undefined,
       currentLocation: context.gameState?.location ?? null,
       currentWeather: context.gameState?.weather ?? null,
       currentTimeOfDay: context.gameState?.time ?? null,
-      worldOverview: readTrimmedString(context.metadata.gameWorldOverview),
+      worldOverview: trimmedStringOrNull(context.metadata.gameWorldOverview),
       artStyle: resolveGameSetupArtStylePrompt(context.setupConfig) || undefined,
       reason: input.reason?.trim() || "Manual Gallery background request",
       sourceMode: context.mode === "game" ? "game" : "roleplay",
@@ -741,7 +738,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
    * and an image connection that starts from a picture must be set for the Illustrator (or as the default).
    */
   app.get("/weather-art/status", async (req, reply) => {
-    const chatId = readTrimmedString((req.query as { chatId?: unknown }).chatId);
+    const chatId = trimmedStringOrNull((req.query as { chatId?: unknown }).chatId);
     if (!chatId) return reply.status(400).send({ error: "chatId is required" });
     const chat = await createChatsStorage(app.db).getById(chatId);
     if (!chat) return reply.status(404).send({ error: "Chat not found" });
@@ -947,7 +944,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       ),
     ];
 
-    const meta = readMeta();
+    const meta = readMetaForUpdate();
     if (!meta[filename]) meta[filename] = { tags: [] };
     meta[filename].tags = tags;
     writeMeta(meta);
@@ -991,10 +988,11 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     const newFilename = uniqueFilename(desired);
     const newPath = resolveInside(BG_DIR, newFilename);
 
+    // Read before renaming, so a meta.json that cannot be read stops the rename instead of failing after it.
+    const meta = readMetaForUpdate();
     renameSync(filePath, newPath);
 
     // Move metadata entry
-    const meta = readMeta();
     if (meta[filename]) {
       meta[newFilename] = meta[filename];
       delete meta[filename];
@@ -1096,11 +1094,12 @@ export async function backgroundsRoutes(app: FastifyInstance) {
 
     // A plain picture takes its weather and time of day versions with it: without it they are nameless leftovers.
     const isVersion = isChatBackgroundVersionOnly(filename);
+    // Read before deleting, so a meta.json that cannot be read stops the delete instead of failing after it.
+    const meta = readMetaForUpdate();
     unlinkSync(filePath);
     const removedVersions = isVersion ? [] : removeChatBackgroundVersionsOf(parsePath(filename).name, filename);
 
     // Remove from metadata
-    const meta = readMeta();
     delete meta[filename];
     writeMeta(meta);
 

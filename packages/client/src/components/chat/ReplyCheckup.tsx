@@ -1,4 +1,4 @@
-// R2: the quiet line under a reply that went wrong ("Cut off · Check"), modeled on N1's
+// The quiet line under a reply that went wrong ("Cut off · Check"), modeled on N1's
 // "Failed · Retry", and the findings it opens. Facts come from diagnoseReply, no model call.
 import { scrollBehavior } from "../../lib/reduced-motion";
 import { useEffect, useId, useRef } from "react";
@@ -38,7 +38,7 @@ export function ReplyCheckup({
   const panelId = `reply-checkup-${useId().replace(/:/gu, "")}`;
   const lead = replyLineLead(findings, { showHistoryTrimNotice, open });
   const panelRef = useRef<HTMLDivElement | null>(null);
-  // F6: nothing scrolled the opened panel into view, so its rows could land under the composer.
+  // Nothing scrolled the opened panel into view, so its rows could land under the composer.
   useEffect(() => {
     if (!open) return;
     panelRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "nearest" });
@@ -60,7 +60,7 @@ export function ReplyCheckup({
           {t("chat.replyCheckup.check", "Check")}
         </button>
       </p>
-      {/* R10: opened, the findings are rows of one group; a row goes to the setting it names. */}
+      {/* Opened, the findings are rows of one group; a row goes to the setting it names. */}
       {open && (
         <div ref={panelRef} className="mari-reply-checkup__panel">
           <MariList id={panelId} data-cards="checkup">

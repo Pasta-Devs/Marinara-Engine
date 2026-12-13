@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game Audio Score — Rule-Based Selectors
 //
 // Music uses two structured formats:
@@ -13,7 +12,6 @@
 //
 // Scene analysis provides compact direction fields (genre, intensity,
 // location kind); the server/client pick actual asset tags deterministically.
-// ──────────────────────────────────────────────
 
 import type { GameActiveState } from "../types/game.js";
 import { worldAssetUsable } from "../features/world/art-family.js";
@@ -57,7 +55,7 @@ export interface MusicScoreInput {
   currentMusic?: string | null;
   recentMusic?: string[] | null;
   availableMusic: string[];
-  /** The game's art family (worldgen W6f): another family's tracks are left out, and a track in its own
+  /** The game's art family: another family's tracks are left out, and a track in its own
    *  family's folder counts even when the family is not a genre, ahead of shared tracks. A game without
    *  a kit leaves it out and hears everything, as before. */
   family?: string | null;

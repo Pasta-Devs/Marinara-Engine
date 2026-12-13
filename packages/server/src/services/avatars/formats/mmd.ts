@@ -1,5 +1,5 @@
 // PMX models and VMD motions stay local: only checked archive resources reach the avatar file route.
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../../utils/sha256.js";
 import { posix } from "node:path";
 import { Parser } from "mmd-parser";
 import {
@@ -569,7 +569,7 @@ function modelImport(bytes: Uint8Array, source: string, entries?: Map<string, Bu
                   : mime === "image/avif"
                     ? ".avif"
                     : ".png";
-      stored = `mmd/texture-${createHash("sha256").update(name).digest("hex").slice(0, 24)}${extension}`;
+      stored = `mmd/texture-${sha256Hex(name).slice(0, 24)}${extension}`;
       assets.set(name, stored);
       files.push({ path: stored, bytes: raw });
       total += raw.length;

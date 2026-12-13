@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Gallery labels sent by the client: emoji, sticker or background.
-// ──────────────────────────────────────────────
 import { isGalleryTagKind, normalizeGalleryBackgroundPlaces, type GalleryTagKind } from "@marinara-engine/shared";
 
 const CUSTOM_NAME_RE = /^[a-z0-9_]{1,32}$/;

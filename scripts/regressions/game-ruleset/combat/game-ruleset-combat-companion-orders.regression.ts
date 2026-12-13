@@ -1,5 +1,5 @@
 /**
- * A companion's standing orders (combat AI P7).
+ * A companion's standing orders.
  *
  *   - By default it guards the leader: an opponent beside them comes first.
  *   - `follow` goes at whoever the leader went at; `protect` at whoever is beside its charge.
@@ -167,7 +167,7 @@ try {
     "goblin",
     "left to itself, the frail one",
   );
-  // A disciplined one (combat AI T1) keeps formation: it joins the leader on the orc.
+  // A disciplined one keeps formation: it joins the leader on the orc.
   assert.equal(pick(field(), { posture: "hold" })?.targetId, "orc", "a disciplined one joins its side");
 
   // ── Follow and protect ──
@@ -236,7 +236,7 @@ try {
     assert.equal(pick(field(), { posture: "hold", spare: true }, [], frail)?.targetId, "orc", "not when told to spare");
   }
 
-  // ── Spare with nothing but killing shots: it shoots nobody (re-test 2026-10-23) ──
+  // ── Spare with nothing but killing shots: it shoots nobody ──
   {
     const frail = (encounter: RulesetEncounterState) => {
       for (const id of ["orc", "goblin"]) {
@@ -246,10 +246,9 @@ try {
     };
     const spared = pick(field(), { posture: "hold", spare: true }, [], frail);
     assert.notEqual(spared?.option.id, "bolt", `no killing bolt: ${JSON.stringify(spared?.choice)}`);
-    // It says it held back to spare them, not that nothing was worth the price (laptop 2026-10-25).
+    // It says it held back to spare them, not that nothing was worth the price.
     assert.equal(spared?.spares, true, `its turn ends to spare them: ${spared?.option.kind}`);
-    // The last of its side still up, it stops sparing them to survive (cloud AI fights 2026-10-25:
-    // a sparing Professor shot dead over ten rounds by a Cultist at full health).
+    // The last of its side still up, it stops sparing them to survive (a sparing Professor shot dead over ten rounds by a Cultist at full health).
     const alone = pick(field(), { posture: "hold", spare: true }, [], (encounter) => {
       frail(encounter);
       const ada = rulesetCombatant(encounter, "ada")!;
@@ -260,7 +259,7 @@ try {
     assert.equal(alone?.spareYields, true);
   }
 
-  // ── Spare counts a blow lethal by the most its dice can roll (re-test 2026-10-23) ──
+  // ── Spare counts a blow lethal by the most its dice can roll ──
   {
     const wounded = (encounter: RulesetEncounterState) => {
       for (const id of ["orc", "goblin"]) {
@@ -270,7 +269,7 @@ try {
     };
     const spared = pick(field(), { posture: "hold", spare: true }, [], wounded);
     assert.notEqual(spared?.option.id, "bolt", `2d6 can roll 12: ${JSON.stringify(spared?.choice)}`);
-    // Its own end of turn kept beside what it may still do says it spared them (cloud 2026-10-25).
+    // Its own end of turn kept beside what it may still do says it spared them.
     assert.equal(spared?.option.kind, "end-turn", JSON.stringify(spared?.choice));
     assert.equal(spared?.spares, true);
   }
@@ -302,7 +301,7 @@ try {
     assert.ok(onGoblin <= 1, `two darts can roll 10: ${JSON.stringify(spared?.choice)}`);
   }
 
-  // ── Spare holds back an area that could kill, by the most its dice can roll (re-test 2026-10-24) ──
+  // ── Spare holds back an area that could kill, by the most its dice can roll ──
   {
     const flare = {
       id: "flare",
@@ -366,7 +365,7 @@ try {
     );
   }
 
-  // ── A friend down comes first, ordered or not (re-test 2026-10-23) ──
+  // ── A friend down comes first, ordered or not ──
   {
     const downed = (encounter: RulesetEncounterState) => {
       const ada = rulesetCombatant(encounter, "ada")!;
@@ -392,7 +391,7 @@ try {
     assert.equal(lifted?.option.id, "mend", `Ada before a held spell: ${JSON.stringify(lifted?.choice)}`);
   }
 
-  // ── Following a leader who has struck nobody yet, it stays by them (re-test 2026-10-23) ──
+  // ── Following a leader who has struck nobody yet, it stays by them ──
   {
     const scene = field([smash], {
       ogre: { side: "enemy", block: block([smash]), at: { x: 15, y: 9 } },
@@ -414,7 +413,7 @@ try {
     assert.ok(Math.max(Math.abs(mira.x! - 4), Math.abs(mira.y! - 5)) <= 1, `beside Ada: ${mira.x},${mira.y}`);
   }
 
-  // ── Retreating with nobody near, it does not Dodge the air (re-test 2026-10-23) ──
+  // ── Retreating with nobody near, it does not Dodge the air ──
   {
     const calm = pick(field(), { posture: "retreat" });
     assert.notEqual(calm?.defensive, "dodge", `no dodge with nobody near: ${JSON.stringify(calm?.choice)}`);
@@ -454,8 +453,7 @@ try {
     assert.ok(rulesetCombatant(state.rulesetFight!.encounter, "mira")!.x <= 2 + 3, "and she stays by Ada");
   }
 
-  // ── Already at the end of its leash, a turn it spends nowhere says whom it stays beside (laptop
-  //    playtest 2026-10-24: "nothing it could do was worth the price") ──
+  // ── Already at the end of its leash, a turn it spends nowhere says whom it stays beside ("nothing it could do was worth the price") ──
   {
     const { state } = fight({
       ada: { side: "party", block: block([smash]), at: { x: 2, y: 5 } },
@@ -482,7 +480,7 @@ try {
     assert.ok(mira.x >= 5, `Mira heads for Bram and the orc: ${mira.x},${mira.y}`);
   }
 
-  // ── A caster with somebody in range does not drift in to its leader's melee (re-test 2026-10-23) ──
+  // ── A caster with somebody in range does not drift in to its leader's melee ──
   {
     const { state } = fight({
       ada: { side: "party", block: block([smash]), at: { x: 8, y: 2 } },

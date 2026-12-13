@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Sidecar — Scene Analyzer Prompt
 //
 // System prompt for the local Gemma model to
 // analyze a completed narration turn and produce
 // structured scene updates (backgrounds, music,
 // widgets, expressions, weather, etc.).
-// ──────────────────────────────────────────────
 
 import {
   LOCATION_KINDS,
@@ -258,7 +256,7 @@ export function buildSceneAnalyzerUserPrompt(
     new Set([ctx?.currentSpotifyTrack ?? null, ...(ctx?.recentSpotifyTracks ?? [])]),
   ).filter((uri): uri is string => typeof uri === "string" && uri.startsWith("spotify:track:"));
 
-  // ── 1. Narration (longest — furthest from generation) ──
+  // 1. Narration (longest — furthest from generation)
 
   if (playerAction) {
     parts.push(`<player_action>`, playerAction, `</player_action>`);
@@ -276,7 +274,7 @@ export function buildSceneAnalyzerUserPrompt(
   }
   parts.push(`</narration>`);
 
-  // ── 2. Current state ──
+  // 2. Current state
 
   if (ctx) {
     parts.push(
@@ -312,7 +310,7 @@ export function buildSceneAnalyzerUserPrompt(
     );
   }
 
-  // ── 3. Task description + JSON template ──
+  // 3. Task description + JSON template
 
   parts.push(
     ``,

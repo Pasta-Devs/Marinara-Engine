@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Professor Mari: shipped (built-in) skills.
 //
 // A built-in skill is a Markdown file under `src/assets/mari-skills/` that ships
@@ -12,7 +11,6 @@
 // app update replaces the text because nothing is ever copied into DATA_DIR.
 // (Gunterlie's #7822 example skill is the opposite case: a user-space skill the
 // user owns and may edit, so it must not be shipped this way.)
-// ──────────────────────────────────────────────
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { logger } from "../../lib/logger.js";

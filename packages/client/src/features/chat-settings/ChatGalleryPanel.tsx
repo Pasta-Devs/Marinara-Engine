@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Chat: Gallery — per-chat image gallery (a Chat Settings drawer)
-// ──────────────────────────────────────────────
 import { useMemo } from "react";
 import { ChatGallery } from "../../components/chat/ChatGallery";
 import {

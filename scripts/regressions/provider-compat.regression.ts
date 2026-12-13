@@ -97,12 +97,16 @@ import { resolveImageCaptioningRuntime } from "../../packages/server/src/service
 import { resolveImageConnectionFallback } from "../../packages/server/src/services/generation/media-connection-fallback.js";
 import { resolveConnectionImageQuality } from "../../packages/server/src/services/image/image-generation-defaults.js";
 import {
+  BACKGROUND_CONNECTION_FAILURE_COOLDOWN_MS,
+  BACKGROUND_CONNECTION_FAILURE_THRESHOLD,
   BACKGROUND_CONNECTION_IDLE_MS,
+  beginForegroundConnection,
   ConnectionAttemptRejectedError,
   isConnectionAdmissionFailure,
   resetConnectionAdmissionForTests,
   splitConnectionAttemptAcrossFallback,
   tryBackgroundConnection,
+  withConnectionAdmission,
   withConnectionAdmissionProvider,
   type ConnectionAdmissionMode,
 } from "../../packages/server/src/services/generation/connection-admission.js";
@@ -1878,7 +1882,7 @@ for (const finishReason of ["sensitive", "model_context_window_exceeded"]) {
 }
 // The quoted budget is the one the provider sent: the route's number capped by the
 // connection override, as BaseLLMProvider.applyMaxTokensCap does on the way out.
-// Seen live 2026-09-11: override 16, route 4096, wire max_tokens=16, message said "16 of 4096".
+// Override 16, route 4096, wire max_tokens=16, message said "16 of 4096".
 assert.equal(sentOutputBudget(4096, 16), 16);
 assert.equal(sentOutputBudget(4096, null), 4096);
 assert.equal(sentOutputBudget(4096, 0), 4096, "a zero override is no override");
@@ -2092,6 +2096,83 @@ await collectProviderOutputForMessages(
 );
 assert.deepEqual(supportedReasoningPrimary.lastMessages, fallbackReasoningMessages);
 assert.deepEqual(unsupportedFallback.lastMessages, [{ role: "user", content: "Continue." }]);
+
+resetConnectionAdmissionForTests();
+const foregroundStartedAt = Date.now();
+const releaseForeground = beginForegroundConnection("connection-1");
+assert.equal(tryBackgroundConnection("connection-1", new Date()).acquired, false);
+releaseForeground();
+assert.equal(
+  tryBackgroundConnection("connection-1", new Date(foregroundStartedAt + BACKGROUND_CONNECTION_IDLE_MS - 5_000))
+    .acquired,
+  false,
+);
+const admitted = tryBackgroundConnection(
+  "connection-1",
+  new Date(foregroundStartedAt + BACKGROUND_CONNECTION_IDLE_MS + 5_000),
+);
+assert.equal(admitted.acquired, true);
+if (admitted.acquired) admitted.release();
+
+resetConnectionAdmissionForTests();
+const duplicateRelease = tryBackgroundConnection("duplicate-release-connection", new Date());
+assert.equal(duplicateRelease.acquired, true);
+if (duplicateRelease.acquired) {
+  duplicateRelease.release("failed");
+  duplicateRelease.release("failed");
+}
+await assert.rejects(
+  withConnectionAdmission("duplicate-release-connection", { kind: "background" }, async () => {
+    throw new Error("second provider failure");
+  }),
+  /second provider failure/u,
+);
+const beforeThreshold = tryBackgroundConnection("duplicate-release-connection", new Date());
+assert.equal(beforeThreshold.acquired, true, "Releasing one attempt twice must record only one provider failure");
+if (beforeThreshold.acquired) beforeThreshold.release("completed");
+
+resetConnectionAdmissionForTests();
+const recordBackgroundFailures = async (connectionId: string) => {
+  for (let attempt = 0; attempt < BACKGROUND_CONNECTION_FAILURE_THRESHOLD; attempt += 1) {
+    await assert.rejects(
+      withConnectionAdmission(connectionId, { kind: "background" }, async () => {
+        throw new Error("provider unavailable");
+      }),
+      /provider unavailable/u,
+    );
+  }
+};
+await recordBackgroundFailures("failing-background-connection");
+assert.equal(
+  tryBackgroundConnection("failing-background-connection", new Date()).acquired,
+  false,
+  "Repeated automatic provider failures must quarantine the connection",
+);
+const foregroundResult = await withConnectionAdmission(
+  "failing-background-connection",
+  { kind: "foreground" },
+  async () => "foreground-ok",
+);
+assert.equal(foregroundResult, "foreground-ok", "Background quarantine must not reject foreground chats");
+const admittedAfterForegroundRecovery = tryBackgroundConnection(
+  "failing-background-connection",
+  new Date(Date.now() + BACKGROUND_CONNECTION_IDLE_MS + 1),
+);
+assert.equal(
+  admittedAfterForegroundRecovery.acquired,
+  true,
+  "A successful foreground chat must clear the longer background quarantine",
+);
+if (admittedAfterForegroundRecovery.acquired) admittedAfterForegroundRecovery.release("completed");
+
+resetConnectionAdmissionForTests();
+await recordBackgroundFailures("failing-background-connection");
+const recoveredAdmission = tryBackgroundConnection(
+  "failing-background-connection",
+  new Date(Date.now() + BACKGROUND_CONNECTION_FAILURE_COOLDOWN_MS + 1),
+);
+assert.equal(recoveredAdmission.acquired, true, "The automatic connection must be probed again after its cooldown");
+if (recoveredAdmission.acquired) recoveredAdmission.release("completed");
 
 resetConnectionAdmissionForTests();
 let releasePrimaryCall!: () => void;
@@ -3936,7 +4017,7 @@ try {
     );
     // Gemini's own OpenAI-compatible endpoint, and proxies that pass it through, put the call's
     // thought signature on the call itself: it goes back on the call, or the round is refused with
-    // "Function call is missing a thought_signature" (laptop playtest 2026-10-24).
+    // "Function call is missing a thought_signature".
     const signed = {
       ...call,
       extra_content: { google: { thought_signature: "sig-1" } },
@@ -5131,7 +5212,7 @@ try {
 }
 
 // A streamed call keeps the thought signature Gemini's OpenAI-compatible endpoint sends on it, in
-// whichever delta it comes, for the next tool round to send back (laptop playtest 2026-10-24).
+// whichever delta it comes, for the next tool round to send back.
 {
   const signedServer = createServer((request, response) => {
     let body = "";
@@ -5189,7 +5270,7 @@ try {
 
 // A Gemini 3 tool round sent back with no signature on its first call (a gateway that drops it, a
 // call read from reply text) carries Google's placeholder instead of a 400; a signed one goes as it
-// is, and other models get nothing added (laptop playtest 2026-10-25: a custom aggregator).
+// is, and other models get nothing added (a custom aggregator).
 {
   const bodies: Array<Record<string, any>> = [];
   const replayServer = createServer((request, response) => {

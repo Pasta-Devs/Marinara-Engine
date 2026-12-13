@@ -20,11 +20,11 @@ import type { OmnibarScopeId } from "../../../lib/omnibar-scope";
 import { formatShortcutKey } from "../../../lib/keyboard-shortcuts";
 import { useOverhaulStore } from "../../../stores/overhaul.store";
 
-// UX-16: chips are drawn at 34px; on touch the hit area grows into the strip's padding to 44px.
+// Chips are drawn at 34px; on touch the hit area grows into the strip's padding to 44px.
 const CHIP_TOUCH_HIT =
   "relative touch:after:absolute touch:after:inset-x-0 touch:after:-inset-y-[0.3125rem] touch:after:content-['']";
 
-/** Slice 79b: Mari's head in the search header is the door to her. */
+/** Mari's head in the search header is the door to her. */
 export function OmnibarMariDoor({
   onClick,
   working,
@@ -71,7 +71,7 @@ export function OmnibarMariDoor({
             draggable={false}
             className="absolute left-1/2 top-0 h-[6.5rem] w-auto max-w-none -translate-x-[45.5%] object-contain object-top transition-transform duration-200 ease-out group-hover:-translate-y-1 group-focus-visible:-translate-y-1 group-active:translate-y-0 motion-reduce:transition-none max-[30rem]:h-20"
           />
-          {/* Slice 85 hover: the same box, so the swap moves nothing. Mouse only; touch has no hover. */}
+          {/* Hover: the same box, so the swap moves nothing. Mouse only; touch has no hover. */}
           <img
             src={hover}
             alt=""

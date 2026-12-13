@@ -21,7 +21,7 @@
  * file can depend on this one without a cycle.
  */
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { freemem, totalmem } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -35,11 +35,13 @@ import {
   type LocalModelsStatus,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
+import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { awaitGpuProbe, getGpuProbe, resolveSharedDevice } from "./sidecar-footprint.js";
 
 const execFileAsync = promisify(execFile);
-const SETTINGS_DIR = join(getDataDir(), "models");
+const SETTINGS_DIR = dataPath(getDataDir(), "models");
 const SETTINGS_PATH = join(SETTINGS_DIR, "local-models.json");
 
 /** Left free beside a model: the OS, the browser and Marinara itself need room too. */
@@ -67,7 +69,7 @@ type SlotState = {
   handle: LocalModelSlotHandle;
   active: number;
   lastUsedAt: number | null;
-  idleTimer: NodeJS.Timeout | null;
+  idleTimer: ReturnType<typeof setTimeout> | null;
   unloadedForIdleAt: number | null;
   unloadedForMemoryAt: number | null;
   memoryWarning: string | null;
@@ -98,7 +100,7 @@ export function normalizeSettings(raw: Partial<LocalModelSettings>): LocalModelS
   };
 }
 
-// ── memory readings ───────────────────────────────────────────────────────────
+// memory readings
 
 /** Linux: MemAvailable counts reclaimable cache, which `os.freemem()` may not on older libuv. */
 function linuxAvailableBytes(): number | null {
@@ -204,11 +206,11 @@ function sharesMemory(left: LocalModelPlacement, right: LocalModelPlacement): bo
   return left === right;
 }
 
-// ── the manager ───────────────────────────────────────────────────────────────
+// the manager
 
 class LocalModelManager {
   private slots = new Map<LocalModelSlotId, SlotState>();
-  private settings: LocalModelSettings = readSettings();
+  private loadedSettings: LocalModelSettings | null = null;
   /** Replaced by regressions so the memory check can be driven without a real machine's numbers. */
   private readMemory: (placement: LocalModelPlacement) => Promise<LocalModelMemoryReading | null> = readMemoryFor;
   /** Replaced by regressions so the idle timer can run in milliseconds. */
@@ -220,6 +222,15 @@ class LocalModelManager {
   }): void {
     if (hooks.readMemory) this.readMemory = hooks.readMemory;
     if (hooks.minuteMs) this.minuteMs = hooks.minuteMs;
+  }
+
+  /** Read on first use, so importing this module does no disk work. */
+  private get settings(): LocalModelSettings {
+    return (this.loadedSettings ??= readSettings());
+  }
+
+  private set settings(next: LocalModelSettings) {
+    this.loadedSettings = next;
   }
 
   register(handle: LocalModelSlotHandle): void {
@@ -250,7 +261,7 @@ class LocalModelManager {
   updateSettings(patch: Partial<LocalModelSettings>): LocalModelSettings {
     this.settings = normalizeSettings({ ...this.settings, ...patch });
     mkdirSync(SETTINGS_DIR, { recursive: true });
-    writeFileSync(SETTINGS_PATH, `${JSON.stringify(this.settings, null, 2)}\n`, "utf8");
+    writeFileAtomicSync(SETTINGS_PATH, `${JSON.stringify(this.settings, null, 2)}\n`);
     // A new limit counts from now for every model that is up.
     for (const slot of this.slots.values()) {
       if (slot.handle.isLoaded() && slot.active === 0) this.armIdleTimer(slot);
@@ -402,11 +413,6 @@ class LocalModelManager {
 
   getMemoryWarning(id: LocalModelSlotId): string | null {
     return this.state(id)?.memoryWarning ?? null;
-  }
-
-  clearMemoryWarning(id: LocalModelSlotId): void {
-    const slot = this.state(id);
-    if (slot) slot.memoryWarning = null;
   }
 
   slotStatus(id: LocalModelSlotId): LocalModelSlotStatus | null {

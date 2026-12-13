@@ -179,7 +179,7 @@ export function CustomGenerationParametersSettings() {
                   </p>
                 )}
               </div>
-              {/* 16px (1rem) icons here are a maintainer choice from #4125; core-flows pins them. */}
+              {/* 16px (1rem) icons here are a choice from #4125; core-flows pins them. */}
               <div className="flex shrink-0 gap-1">
                 <button
                   type="button"

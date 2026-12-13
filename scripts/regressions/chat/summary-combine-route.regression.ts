@@ -90,8 +90,7 @@ try {
   const entries = async (chatId: string) => {
     const chat = await chats.getById(chatId);
     assert(chat);
-    const metadata = typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : chat.metadata;
-    return (metadata.summaryEntries ?? []) as Entry[];
+    return (await chats.getSummaryEntries(chat.id)) as Entry[];
   };
   const combine = (chatId: string, summaryEntryIds: string[]) =>
     app.inject({ method: "POST", url: `/api/chats/${chatId}/generate-summary`, payload: { summaryEntryIds } });

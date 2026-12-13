@@ -1,5 +1,5 @@
 /** Levels of one sheet value that each add a weapon die on a critical hit read as one line, their
- *  dice summed (ship readiness 2026-10-25: Brutal Critical showed four "one more weapon die" lines). */
+ *  dice summed (Brutal Critical showed four "one more weapon die" lines). */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {

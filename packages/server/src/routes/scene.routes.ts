@@ -1,17 +1,14 @@
-// ──────────────────────────────────────────────
 // Routes: Scene (character-initiated mini-roleplay)
-// ──────────────────────────────────────────────
 // A scene is a short roleplay session initiated by a character
 // (via the [scene: ...] command) or by the user (via /scene).
 // It branches off from a conversation chat, runs as a separate
 // roleplay chat, and returns a summary memory when concluded.
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { debugJson, logger, logDebugOverride } from "../lib/logger.js";
 import { tryParseJsonRecord } from "../lib/json-repair.js";
 import { isDebugAgentsEnabled } from "../config/runtime-config.js";
-import { readdirSync, existsSync } from "fs";
-import { join, extname } from "path";
+import { readdirSync, existsSync } from "node:fs";
+import { extname } from "node:path";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createChatPresetsStorage } from "../services/storage/chat-presets.storage.js";
 import { parseExtra } from "../services/generation/prompt-attachments.js";
@@ -26,6 +23,7 @@ import type { GenerationFallbackNotifier } from "../services/generation/fallback
 import { createReplyFallbackNotifier } from "./generate/fallback-notification.js";
 import { stripConversationPromptTimestamps } from "../services/conversation/transcript-sanitize.js";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import type { ChatCompletionResult, ChatMessage } from "../services/llm/base-provider.js";
 import {
   chatPresetVariablesFor,
@@ -65,7 +63,7 @@ import {
 } from "../services/capability-packages/capability-scene-origin.service.js";
 import { notFound } from "../utils/not-found.js";
 
-const BG_DIR = join(DATA_DIR, "backgrounds");
+const BG_DIR = dataPath(DATA_DIR, "backgrounds");
 const ALLOWED_BG_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 
 /**
@@ -156,9 +154,7 @@ function formatScenePromptPreferences(preferences: ScenePromptPreferences | null
     .join("\n");
 }
 
-// ──────────────────────────────────────────────
 // Helpers (reused from encounter pattern)
-// ──────────────────────────────────────────────
 
 // Same resolution as game mode: random pool, fallback with a notice, the chat's per-chat catalog pick.
 const resolveConnection = resolveGameConnection;
@@ -324,9 +320,7 @@ function buildForkContextMessage(sceneMeta: Record<string, unknown>, includePreS
   );
 }
 
-// ──────────────────────────────────────────────
 // Routes
-// ──────────────────────────────────────────────
 
 /** Register routes for planning, creating, ending, and forking scenes. */
 export async function sceneRoutes(app: FastifyInstance) {
@@ -484,7 +478,7 @@ export async function sceneRoutes(app: FastifyInstance) {
     });
   }
 
-  // ───────────────────────── CREATE ─────────────────────────
+  // CREATE
   // Creates a new roleplay chat for the scene using the full plan,
   // injects description as narrator + firstMessage as character message,
   // stores conversation history as hidden context in metadata.
@@ -705,7 +699,7 @@ export async function sceneRoutes(app: FastifyInstance) {
     } satisfies SceneCreateResponse;
   });
 
-  // ───────────────────────── CONCLUDE ─────────────────────────
+  // CONCLUDE
   // Generates a summary of the scene, injects it as a permanent memory
   // on the character(s), cleans up the scene state, and returns the user
   // to the origin conversation.
@@ -890,7 +884,7 @@ export async function sceneRoutes(app: FastifyInstance) {
     } satisfies SceneConcludeResponse;
   });
 
-  // ───────────────────────── ABANDON ─────────────────────────
+  // ABANDON
   // Discard a scene without generating a summary — just clean up and delete.
   app.post<{ Body: { sceneChatId: string } }>("/abandon", async (req, reply) => {
     const { sceneChatId } = req.body;
@@ -1129,7 +1123,7 @@ export async function sceneRoutes(app: FastifyInstance) {
     } satisfies SceneForkResponse;
   });
 
-  // ───────────────────────── PLAN (user-initiated) ─────────────────────────
+  // PLAN (user-initiated)
   // The user typed /scene with a prompt. The LLM plans the full scene setup
   // including system prompt, first message, background, rating, etc.
   app.post<{ Body: ScenePlanRequest }>("/plan", async (req, reply) => {

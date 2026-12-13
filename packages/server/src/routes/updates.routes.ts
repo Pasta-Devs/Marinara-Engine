@@ -1,14 +1,10 @@
-// ──────────────────────────────────────────────
-// Updates: Check for new versions and apply updates
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { logger } from "../lib/logger.js";
 import { APP_VERSION } from "@marinara-engine/shared";
-import { execFile } from "child_process";
-import { existsSync, readFileSync } from "fs";
-import { resolve } from "path";
-import { promisify } from "util";
-import { randomUUID } from "crypto";
+import { execFile } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { promisify } from "node:util";
 import {
   getMonorepoRoot,
   isDockerRuntime,
@@ -21,8 +17,8 @@ import { getFileStorageDir } from "../config/runtime-config.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { isLoopbackRequest } from "../middleware/ip-allowlist.js";
 import { UPDATE_CHANNEL_RATE_LIMIT } from "../middleware/rate-limit.js";
-import { noteSessionExitKind } from "../lib/session-postmortem.js";
-import { armShutdownDeadline } from "../lib/shutdown-deadline.js";
+import { noteSessionExitKind } from "../platform/session-postmortem.js";
+import { armShutdownDeadline } from "../platform/shutdown-deadline.js";
 import {
   isChannelCheckoutBranch,
   isGitUpdateApplyAllowed,
@@ -110,7 +106,7 @@ const ANDROID_APK_NOTICE =
   "> [!IMPORTANT]\n" +
   "> **Android APK notice:** The APK is a Termux bootstrap + WebView shell, not a native Android server build. It opens an already-running local Marinara server, and on first launch it can download Termux from F-Droid, hand it to Android's installer, and start Marinara through Termux after Android permission prompts.";
 
-// ── Cached release info (15-min TTL) ──
+// Cached release info (15-min TTL)
 let cachedRelease: {
   latestVersion: string;
   releaseUrl: string;
@@ -120,7 +116,7 @@ let cachedRelease: {
 let cacheTimestamp = 0;
 const CACHE_TTL_MS = 15 * 60_000;
 
-// ── Cached commit-level check (5-min TTL) ──
+// Cached commit-level check (5-min TTL)
 const cachedCommitsBehindByChannel = new Map<UpdateChannel, { commitsBehind: number | null; timestamp: number }>();
 const COMMIT_CHECK_TTL_MS = 5 * 60_000;
 let updateApplyInProgress = false;
@@ -463,7 +459,7 @@ async function createUpdateStash(root: string): Promise<UpdateStash | null> {
   });
   if (!status.trim()) return null;
 
-  const marker = `auto-stash before update ${randomUUID()}`;
+  const marker = `auto-stash before update ${crypto.randomUUID()}`;
   await execFileAsync("git", ["stash", "push", "-q", "-m", marker], {
     cwd: root,
     timeout: 10_000,
@@ -924,7 +920,7 @@ export async function updatesRoutes(app: FastifyInstance) {
     return { channel: channel.id, currentBranch, channels: serializeUpdateChannels() };
   });
 
-  // ── Check for updates ──
+  // Check for updates
   // GET /api/updates/check
   // Fetches the newest stable Git tag from GitHub, then hydrates it
   // with matching release metadata when that release exists.
@@ -1025,7 +1021,7 @@ export async function updatesRoutes(app: FastifyInstance) {
     };
   });
 
-  // ── Apply update (git installs only) ──
+  // Apply update (git installs only)
   // POST /api/updates/apply
   // Fast-forwards to the selected update channel, installs, rebuilds, then signals the process to restart.
   app.post<{ Body: ApplyUpdateBody }>("/apply", async (req, reply) => {

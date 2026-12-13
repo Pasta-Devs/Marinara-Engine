@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// File Browser — Text file editor modal
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileText } from "lucide-react";
 import type { TreeNode } from "../../hooks/use-game-assets";

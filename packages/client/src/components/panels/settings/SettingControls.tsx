@@ -43,6 +43,17 @@ export const SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS =
 export const SETTINGS_ICON_BUTTON_CLASS = "mari-chrome-control mari-chrome-control--small mari-chrome-control--icon";
 /** One-of-N choice card (title, description, optional preview); selected look comes from aria-pressed. */
 export const SETTINGS_CHOICE_CARD_CLASS = "mari-chrome-control mari-chrome-control--card text-xs";
+/** A small label with its field under it (Push notifications, Access). */
+export const SETTINGS_FIELD_LABEL_CLASS =
+  "flex flex-col gap-1 text-[0.625rem] font-semibold text-[var(--muted-foreground)]";
+/** The text field inside SETTINGS_FIELD_LABEL_CLASS. */
+export const SETTINGS_FIELD_INPUT_CLASS =
+  "w-full min-w-0 rounded-lg bg-[var(--background)] px-3 py-2 text-xs font-normal text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]";
+/** A short note under a setting or a field. */
+export const SETTINGS_HINT_CLASS = "text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]";
+/** A full-width chrome field at body size (the voice cards: Text to Speech, Speech to Text). */
+export const SETTINGS_CHROME_FIELD_CLASS =
+  "mari-chrome-field w-full px-3 py-2.5 text-sm placeholder:text-[var(--muted-foreground)]";
 
 export function SettingsIntro({ children }: { children: ReactNode }) {
   const localize = useLocalizedUiText();

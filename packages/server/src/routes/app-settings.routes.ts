@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Synced App Settings (key/value)
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import {
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,
@@ -48,7 +45,7 @@ import {
   readDefaultEmbeddingConnectionId,
   resetMemoryRecallVectorizerCache,
 } from "../services/memory-recall-embedding.js";
-import { builtinEmbeddingService } from "../services/sidecar/builtin-embedding.service.js";
+import { localModels } from "../services/sidecar/local-models.js";
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
@@ -216,7 +213,7 @@ export async function appSettingsRoutes(app: FastifyInstance) {
   // null clears the default. Its own route so the id is checked and Long-term memory re-indexes.
   app.put(`/${DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY}`, async (req, reply) => {
     const { connectionId } = z.object({ connectionId: z.string().trim().min(1).nullable() }).parse(req.body);
-    if (connectionId === BUILTIN_EMBEDDING_CONNECTION_ID && !builtinEmbeddingService.getActiveModel()) {
+    if (connectionId === BUILTIN_EMBEDDING_CONNECTION_ID && !localModels.embedding.getActiveModel()) {
       return reply.status(400).send({ error: "Download the built-in embedding model first" });
     }
     if (

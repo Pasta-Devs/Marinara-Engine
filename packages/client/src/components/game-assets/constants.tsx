@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// File Browser — shared constants (client-only)
-// ──────────────────────────────────────────────
 import type { ElementType } from "react";
 import { Music, Image, Volume2, Wind, Smile } from "lucide-react";
 

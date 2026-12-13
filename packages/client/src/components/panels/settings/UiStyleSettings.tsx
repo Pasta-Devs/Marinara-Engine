@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // UiStyleSettings: launcher for the floating UI style editor. Pick an element
 // (or choose a part), then restyle it in the card; chips reopen saved parts and blocks.
-// ──────────────────────────────────────────────
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";

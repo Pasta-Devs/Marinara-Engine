@@ -1,12 +1,10 @@
-// ──────────────────────────────────────────────
-// Chat Setup Wizard — step-by-step new chat configuration
-// ──────────────────────────────────────────────
 import { getChatCharacterIds } from "../../lib/chat-macros";
 import { withChatPersona, mergeCardsById } from "../../lib/chat-cards";
 import { useCardsByIds } from "../../hooks/use-chat-cards";
 import { useState, useMemo, useCallback, useEffect, useId, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   ChevronRight,
   Loader2,
@@ -277,7 +275,7 @@ const CONVERSATION_COMMAND_TOGGLE_OPTIONS: Array<ConversationCommandToggleOption
   },
 ];
 
-// ─── Main component ───────────────────────────
+// Main component
 
 interface ChatSetupWizardProps {
   chat: Chat;
@@ -1097,9 +1095,7 @@ function SavedChatSetupWizard({
   );
 }
 
-// ──────────────────────────────────────────────
 // Conversation Quick Setup — Discord-style "New DM" picker
-// ──────────────────────────────────────────────
 
 function ConversationQuickSetup({
   chat,
@@ -1344,7 +1340,7 @@ function ConversationQuickSetup({
   const [pageOnboardingAnswered, setPageOnboardingAnswered] = useState(false);
   const startChattingRef = useRef<(() => Promise<void>) | null>(null);
   const { data: allPersonas } = usePersonas();
-  // The player card from either library, as the library it lives in now (#10015, D5). Only a player in Personas
+  // The player card from either library, as the library it lives in now (#10015). Only a player in Personas
   // reads as this chat's persona, so a card moved to Characters isn't added back to that list.
   const chatPlayerId = chatPlayerCardId(chat);
   const { data: chatPersona } = usePersona(
@@ -2257,9 +2253,7 @@ function ConversationQuickSetup({
   );
 }
 
-// ──────────────────────────────────────────────
 // Roleplay Setup Wizard — step-by-step guided setup
-// ──────────────────────────────────────────────
 
 function RoleplaySetupWizard({
   chat,
@@ -2373,7 +2367,7 @@ function RoleplaySetupWizard({
   const shortcutPreset = chatPresetList.find((preset) => preset.id === shortcutPresetId) ?? null;
   const applyChatPreset = useApplyChatPreset();
 
-  // The player card from either library, as the library it lives in now (#10015, D5). Only a player in Personas
+  // The player card from either library, as the library it lives in now (#10015). Only a player in Personas
   // reads as this chat's persona, so a card moved to Characters isn't added back to that list.
   const chatPlayerId = chatPlayerCardId(chat);
   const { data: chatPersona } = usePersona(
@@ -2677,7 +2671,7 @@ function RoleplaySetupWizard({
     [charInfoMap, chat, queryClient],
   );
 
-  // ── Mutations ──
+  // Mutations
   const setConnection = useCallback(
     (connectionId: string | null) => {
       updateChat.mutate({ id: chat.id, connectionId });
@@ -3074,11 +3068,7 @@ function RoleplaySetupWizard({
       );
       setAgentAddPreview(null);
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.chat.roleplaysetupwizard.couldNotAddThisAgentToTheChat"),
-      );
+      toastError(error, localizeUi("ui.chat.roleplaysetupwizard.couldNotAddThisAgentToTheChat"));
     } finally {
       setAddingAgentToChat(false);
     }
@@ -3095,7 +3085,7 @@ function RoleplaySetupWizard({
     localizeUi,
   ]);
 
-  // ─── Step content renderers ───────────────────
+  // Step content renderers
 
   function renderDisplayStyle(withLegend = true) {
     return (

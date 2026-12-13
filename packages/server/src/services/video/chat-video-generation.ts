@@ -6,6 +6,8 @@ import {
   normalizeVideoGenerationUserSettings,
   type GeneratedSceneVideo,
   type VideoReferenceImage,
+  bytesToBase64,
+  base64ToBytes,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
@@ -175,9 +177,9 @@ export async function toVideoReferenceImage(base64: string, url?: string | null)
     );
   }
   try {
-    const png = await sharp(Buffer.from(raw, "base64")).png().toBuffer();
+    const png = await sharp(base64ToBytes(raw)).png().toBuffer();
     // A converted copy has no public link of its own, so a provider that fetches by URL gets the PNG data instead.
-    return { base64: png.toString("base64"), mimeType: "image/png" };
+    return { base64: bytesToBase64(png), mimeType: "image/png" };
   } catch {
     throw new ChatVideoError(400, "This picture can't be read as a video first frame.");
   }
@@ -206,7 +208,7 @@ export async function animateGalleryImage(
   const image = await createGalleryStorage(db).getById(args.galleryImageId, args.chatId);
   const path = image ? resolveGalleryImagePath(image) : null;
   if (!image || !path) throw new ChatVideoError(404, "Gallery image not found");
-  const referenceImage = await toVideoReferenceImage(readFileSync(path).toString("base64"));
+  const referenceImage = await toVideoReferenceImage(bytesToBase64(readFileSync(path)));
   // A sentence of the connection's instructions the writer copied word for word is not video-model text.
   let prompt = removeCopiedPromptGuidance(args.motionPrompt.trim(), [setup.videoConn.videoPromptInstructions]);
   // Instructions that speak to appearance had the writer build it in; otherwise the lines go after the prompt.

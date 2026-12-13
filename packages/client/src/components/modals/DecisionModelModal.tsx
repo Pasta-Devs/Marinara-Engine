@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Decision Model installer
 //
 // Installs and runs the managed decision sidecar, on the built-in
@@ -6,10 +5,10 @@
 // job's. Built from the same pieces as ModelDownloadModal (warning block,
 // radio rows, fact line, primary action) so the two installers read as
 // one feature.
-// ──────────────────────────────────────────────
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   Download,
   Eye,
@@ -151,7 +150,7 @@ export function DecisionModelModal() {
    */
   /** Every mutation here reports its own failure; a silent no-op reads as a bug. */
   const report = (error: unknown) => {
-    toast.error(error instanceof Error ? error.message : localizeUi("ui.modals.decisionmodelmodal.installFailed"));
+    toastError(error, localizeUi("ui.modals.decisionmodelmodal.installFailed"));
   };
   /** An install's failure: "cancelled" only when Cancel stopped this install, never a later failure. */
   const reportInstall = (error: unknown) => {

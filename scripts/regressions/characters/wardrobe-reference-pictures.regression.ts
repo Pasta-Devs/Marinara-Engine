@@ -240,7 +240,7 @@ try {
   assert.equal(b!.images, undefined, "broken data is dropped");
   assert.equal((c!.images as Array<{ caption: string }>)[0]!.caption, "ok");
 
-  // Sending (slice 2): a Form's first picture replaces the main one, Outfit pictures follow every main picture.
+  // Sending: a Form's first picture replaces the main one, Outfit pictures follow every main picture.
   await mkdir(join(getDataDir(), "avatars"), { recursive: true });
   await writeFile(join(getDataDir(), "avatars", "wardrobe-raven.png"), png);
   await writeFile(join(getDataDir(), "avatars", "wardrobe-kai.png"), png);
@@ -421,7 +421,7 @@ try {
   ]);
   assert.deepEqual(recordedWardrobePathsFor([shared, coatPath], ["raven"], true), [shared, coatPath]);
 
-  // Lorebook pictures follow "Reference pictures go to" to the writer too (slice 3); wardrobe pictures ride along.
+  // Lorebook pictures follow "Reference pictures go to" to the writer too; wardrobe pictures ride along.
   const writerFor = (
     target: string,
     entries = [{ id: "e1", name: "Fel's apartment", content: "", position: 0, images: [{ ...coat, caption: "door" }] }],

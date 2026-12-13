@@ -167,7 +167,7 @@ test("a VN game has no setting kit or world, and keeps tactical turns by side", 
   expect(setup.tacticalTurnOrder).toBeUndefined();
 });
 
-test("the server refuses a VN game sent with a setting kit", async ({ request }) => {
+test("the server refuses a VN game sent with a setting kit @desktop-only", async ({ request }) => {
   const read = parseWorldKit(WORLD_STARTER_KITS[0]!);
   if (!read.ok) throw new Error("The first starter kit does not read");
   const worldKit = read.kit;

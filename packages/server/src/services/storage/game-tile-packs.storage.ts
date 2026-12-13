@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
-// Storage: tile packs (worldgen W9a)
+// Storage: tile packs
 //
 // The write side of `game_tile_packs`. A version is never rewritten: saving the SAME bytes again is a
 // no-op, and different bytes under a version already stored are a conflict the maker resolves by
 // raising the version. The latest version of a pack is the one the overworld draws with.
-// ──────────────────────────────────────────────
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import type { TilePack } from "@marinara-engine/shared";
 import { and, eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
@@ -63,7 +61,7 @@ export function createGameTilePacksStorage(db: DB) {
 
     /** Store one version of a checked pack, its text kept as given. */
     async put(pack: TilePack, definition: string): Promise<{ status: "added" | "unchanged"; row: GameTilePackRow }> {
-      const sha256 = createHash("sha256").update(definition, "utf8").digest("hex");
+      const sha256 = sha256Hex(definition);
       return db.transaction(async (tx) => {
         const rows = (await tx
           .select()

@@ -25,7 +25,6 @@ import {
   rulesetCombatOptions,
   rulesetSheetBuildSchema,
   rulesetWindowOptions,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
   type RulesetCombatEvent,
   type RulesetDefinition,
@@ -40,7 +39,6 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 243);
   const fiveEText = readFileSync(
     fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
     "utf8",
@@ -233,7 +231,7 @@ try {
     assert.deepEqual(holds(shook.state), ["unreacting"]);
   }
 
-  // ── A hit its target's Parry turns into a miss takes no rider (cheap-GM playtest 2026-10-26: Open
+  // ── A hit its target's Parry turns into a miss takes no rider (Open
   //    Hand Technique knocked a captain prone on a hit his Parry then turned into a miss) ──
   {
     const total = take(flurried(), "Unarmed Strike", "flurry").state.window?.trigger;

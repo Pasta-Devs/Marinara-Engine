@@ -1,9 +1,6 @@
-// ──────────────────────────────────────────────
 // Prompt Macro Context Helpers
-// ──────────────────────────────────────────────
 // Shared helpers for routes that assemble prompts outside the preset
 // assembler. Keeps card macros and depth prompts consistent everywhere.
-// ──────────────────────────────────────────────
 
 import {
   attachConditionalLineBreaks,
@@ -1550,7 +1547,7 @@ export async function currentWardrobeText(
     if (line.trim()) lines.add(resolveMacros(line, personaCtx).trim());
   }
   await hintFor(macroCtx.user ?? "", parseTriggerCandidates(persona?.wardrobeTriggers), personaCtx);
-  // The replace rule once for everyone, not after each line (Ylli, #10170).
+  // The replace rule once for everyone, not after each line (#10170).
   const worn = lines.size > 0 ? [CURRENT_WARDROBE_HEADER, ...lines].join("\n") : "";
   const body = [worn, ...hints].filter(Boolean).join("\n\n");
   return body ? sanitizePromptLeaf(body, wrapFormat) : "";

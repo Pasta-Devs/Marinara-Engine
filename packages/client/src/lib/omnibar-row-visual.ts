@@ -1,5 +1,5 @@
 /**
- * Slice 79: what every omnibar row shows in its media slot and which part of its
+ * What every omnibar row shows in its media slot and which part of its
  * text is bold. One resolver for all row builders, so none of them can forget it.
  *
  * - A row about a record shows that record's own picture (portrait, artwork, a

@@ -1,5 +1,5 @@
 /**
- * List pools that count uses rather than being spent (Capability API 1.801, class pass 2026-10-25:
+ * List pools that count uses rather than being spent (Capability API 1.801:
  * Relentless Rage /20 shown as a pool to spend, though 20 is only how far its save's tally counts).
  *
  *   - A row with the list's `tallyColumn` set is a tally; one without it is spent as always.
@@ -17,7 +17,6 @@ import {
   readRulesetLive,
   renderRulesetSheetBlock,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
 
@@ -28,7 +27,6 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 801);
   const fiveEText = readFileSync(
     fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
     "utf8",

@@ -1159,7 +1159,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   useLayoutEffect(() => {
     setFullscreenPackageId((current) => (current === activeBrowserPackageId ? current : null));
   }, [activeBrowserPackageId]);
-  // A package's fullscreen takes the whole screen (the maintainer's, 2026-11-16): the top bar hides
+  // A package's fullscreen takes the whole screen: the top bar hides
   // (homeBrowserFullscreen) and the page goes into the browser's own fullscreen where it has one. iPhone Safari offers
   // that only for video, so there the top bar alone hides. Leaving the browser's fullscreen (Escape, Back) leaves the
   // package's too; the browser's is left only when this entered it.

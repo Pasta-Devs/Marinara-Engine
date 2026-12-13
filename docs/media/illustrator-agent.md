@@ -146,7 +146,7 @@ With a built-in [decision model that reads pictures](../connections/decision-mod
 - **Picture check** looks at each new picture, weather version and selfie, and checks that it shows what was asked. A selfie is also compared with the character's avatar. **Make another if it doesn't match** draws once more after a miss. **Always make two, keep the better** draws two and keeps the better one. Each extra picture is another image generation.
 - **Also check** (under **Picture check**) adds your own checks, one per line, up to 6, such as `Kaelen has short red hair`. Start a line with `not:` for something the picture must not show, such as `not: The picture has writing or a watermark`.
 - **Skip a picture the newest one already shows** compares the newest picture in the chat with what is about to be drawn, and skips a repeat. Pictures you ask for are always made.
-- **Reuse a library background that looks like the place** shows a library background that matches a new place instead of painting one. See [Reusing pictures you already have](scene-backgrounds.md#reusing-pictures-you-already-have).
+- **Reuse a library background that looks like the place** shows a library background that matches a new place instead of painting one. When your **Embeddings** model reads pictures, such as the built-in Nemotron-3.5-Embed-1B, the 2 backgrounds that look most like the place go first, even when they share no word with it. See [Reusing pictures you already have](scene-backgrounds.md#reusing-pictures-you-already-have).
 
 In a Conversation chat, **Picture check** is on the Illustrator card for selfies.
 

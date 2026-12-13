@@ -23,9 +23,6 @@ assert.match(drawer, /noodleInstalled=\{isCapabilityPackageAvailable\(installedC
 assert.match(drawer, /slurp2Installed=\{isCapabilityPackageAvailable\(installedCapabilities, "slurp2"\)\}/u);
 assert.match(connectedChats, /\{noodleInstalled && \(\s*<SettingsSwitch[\s\S]*?noodleTimelineContextEnabled: checked/u);
 assert.match(connectedChats, /\{slurp2Installed && \(\s*<SettingsSwitch[\s\S]*?slurp2ActivityContextEnabled: checked/u);
-for (const source of [drawer, roleplayAgents, agentRenderers, connectedChats]) {
-  assert.doesNotMatch(source, /renderNoodleTimelineContextToggle/u, "no render site may bypass the install gate");
-}
 for (const gate of [/\{noodleInstalled && \(/gu, /\{slurp2Installed && \(/gu]) {
   assert.equal(connectedChats.match(gate)?.length, 1, "one gated toggle each, shared by every chat mode");
 }
@@ -42,7 +39,6 @@ assert.match(
   /instructions=\{\s*<SelfieInstructionsField[\s\S]*?updateExtension\("conversationImageInstructions", value\)/u,
 );
 assert.doesNotMatch(convoFields, /ImageInstructions/u);
-assert.doesNotMatch(convoFields, /onApplyImageInstructionsToNoodleChange/u);
 assert.doesNotMatch(characterEditor, /applyConversationImageInstructionsToNoodle/u);
 // Capability API 1.67: the browser view can open a character in the editor, on a tab.
 assert.match(

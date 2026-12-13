@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { Readable } from "node:stream";
 import { finishCrc32, updateCrc32State } from "../../packages/server/src/utils/crc32.js";
 import Fastify from "../../packages/server/node_modules/fastify/fastify.js";
+import fastifyMultipart from "../../packages/server/node_modules/@fastify/multipart/index.js";
 import fastifyStatic from "../../packages/server/node_modules/@fastify/static/index.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-profile-assets-"));
@@ -27,8 +28,7 @@ process.env.FILE_STORAGE_DIR = storageDir;
 const [
   { createFileNativeDB },
   { customEmojis, customStickers },
-  { customEmojisRoutes },
-  { customStickersRoutes },
+  { customEmojisRoutes, customStickersRoutes },
   { gameAssetsRoutes },
   { knowledgeSourcesRoutes },
   { cleanupStagedProfileAssets, promoteStagedProfileAssets, stageProfileImportAssets },
@@ -42,11 +42,10 @@ const [
 ] = await Promise.all([
   import("../../packages/server/src/db/file-backed-store.js"),
   import("../../packages/server/src/db/schema/index.js"),
-  import("../../packages/server/src/routes/custom-emojis.routes.js"),
-  import("../../packages/server/src/routes/custom-stickers.routes.js"),
+  import("../../packages/server/src/routes/custom-emojis-stickers.routes.js"),
   import("../../packages/server/src/routes/game-assets.routes.js"),
   import("../../packages/server/src/routes/knowledge-sources.routes.js"),
-  import("../../packages/server/src/services/import/profile-import-assets.js"),
+  import("../../packages/server/src/platform/profile-import-staging.js"),
   import("../../packages/server/src/utils/media-file-security.js"),
 ]);
 
@@ -329,6 +328,7 @@ try {
   const app = Fastify() as ReturnType<typeof Fastify> & { db: typeof db };
   app.decorate("db", db);
   await app.register(fastifyStatic, { root: dataDir, decorateReply: true });
+  await app.register(fastifyMultipart);
   await app.register(customEmojisRoutes, { prefix: "/api/custom-emojis" });
   await app.register(customStickersRoutes, { prefix: "/api/custom-stickers" });
   await app.register(knowledgeSourcesRoutes, { prefix: "/api/knowledge-sources" });
@@ -374,6 +374,67 @@ try {
     assert.equal((await app.inject({ method: "DELETE", url: "/api/custom-emojis/unsafe-emoji" })).statusCode, 200);
     assert.equal((await app.inject({ method: "DELETE", url: "/api/custom-stickers/unsafe-sticker" })).statusCode, 200);
     assert.equal(existsSync(outsideFile), true, "unsafe imported media paths must never delete an outside file");
+
+    // Upload, list and delete one custom emoji and one sticker; each kind keeps its own folder, size limit and wording.
+    for (const kind of [
+      {
+        path: "/api/custom-emojis",
+        folder: "custom-emojis",
+        max: 256,
+        tooLarge: "Custom emojis must be at most 256x256px.",
+        taken: 'An emoji named ":wave:" already exists.',
+      },
+      {
+        path: "/api/custom-stickers",
+        folder: "custom-stickers",
+        max: 512,
+        tooLarge: "Custom stickers must be at most 512x512px.",
+        taken: 'A sticker named "sticker:wave:" already exists.',
+      },
+    ]) {
+      const upload = (fields: Record<string, string>) => {
+        const boundary = "----custom-image-regression";
+        const parts = Object.entries(fields).map(
+          ([name, value]) => `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`,
+        );
+        const payload = Buffer.concat([
+          Buffer.from(
+            `${parts.join("")}--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="wave.png"\r\nContent-Type: image/png\r\n\r\n`,
+          ),
+          validPng,
+          Buffer.from(`\r\n--${boundary}--\r\n`),
+        ]);
+        return app.inject({
+          method: "POST",
+          url: `${kind.path}/upload`,
+          payload,
+          headers: { "content-type": `multipart/form-data; boundary=${boundary}` },
+        });
+      };
+
+      const tooLarge = await upload({ name: "wave", width: String(kind.max + 1) });
+      assert.equal(tooLarge.statusCode, 400);
+      assert.deepEqual(tooLarge.json(), { error: kind.tooLarge });
+
+      const uploaded = await upload({ name: "Wave", width: String(kind.max) });
+      assert.equal(uploaded.statusCode, 200, uploaded.body);
+      const row = uploaded.json();
+      assert.equal(row.name, "wave");
+      assert.equal(row.width, 1, "the stored size comes from the image, not the form");
+      assert.equal(row.url, `${kind.path}/file/${encodeURIComponent(row.filePath)}`);
+      const storedPath = join(dataDir, kind.folder, row.filePath);
+      assert.deepEqual(readFileSync(storedPath), validPng);
+
+      const duplicate = await upload({ name: "wave" });
+      assert.equal(duplicate.statusCode, 409);
+      assert.deepEqual(duplicate.json(), { error: kind.taken });
+
+      assert.deepEqual((await app.inject({ method: "GET", url: kind.path })).json(), [row]);
+      const removed = await app.inject({ method: "DELETE", url: `${kind.path}/${row.id}` });
+      assert.deepEqual(removed.json(), { success: true });
+      assert.equal(existsSync(storedPath), false);
+      assert.deepEqual((await app.inject({ method: "GET", url: kind.path })).json(), []);
+    }
 
     const sourcesDir = join(dataDir, "knowledge-sources");
     mkdirSync(sourcesDir, { recursive: true });

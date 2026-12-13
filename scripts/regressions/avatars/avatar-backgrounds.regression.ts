@@ -1,7 +1,7 @@
 /**
  * 2D avatars show the owner's sprites and imported pictures as they are: nothing the user already has is
  * background-removed or stored as a cut-out (faces without a background come from sprite generation, which
- * draws them on a plain colour and removes it). The maintainer reversed the cut-outs of #7623 on 2026-10-14.
+ * draws them on a plain colour and removes it). The cut-outs of #7623 were reversed.
  *   - there is no sprite cut-out route; the avatar shows the sprite file itself (resolveAvatarImage);
  *   - blink and talk pictures are drawn from the sprite as it is and keep only the eyes or mouth the model
  *     drew (avatarVariantPicture). From a sprite with a background, its background stays, and saving stores
@@ -13,7 +13,7 @@
  *   - the avatar's folder never gets a cut-out, and the sprite files stay byte for byte as they were;
  *   - saved avatar files are never rewritten when they load.
  * avatarCutout, which cleaned only the sprite sent to Tripo for a 3D model, and its checks went with the one-click
- * Tripo generator (withdrawn by the maintainer on 2026-10-19).
+ * Tripo generator (withdrawn).
  */
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";

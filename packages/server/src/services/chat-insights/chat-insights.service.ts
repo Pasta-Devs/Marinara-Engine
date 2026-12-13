@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Chat insights: cross-chat search, per-chat stats and activity overview
-// ──────────────────────────────────────────────
 // Every scan walks one chat at a time through a chatId-scoped query so the
 // file store only has to keep the chat unit it is reading resident; nothing
 // here asks for the whole messages table at once.
@@ -31,6 +29,7 @@ import { chats, characters, messages } from "../../db/schema/index.js";
 import { eq, inArray } from "../../db/file-query.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { resolveChatUserIdentity } from "../chat-user-identity.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 type ChatRow = typeof chats.$inferSelect;
 type MessageRow = typeof messages.$inferSelect;
@@ -42,17 +41,6 @@ const CHAT_MODES = new Set<ChatMode>(["conversation", "roleplay", "game"]);
 export const GLOBAL_SEARCH_MAX_LIMIT = 100;
 export const GLOBAL_SEARCH_MAX_OFFSET = 1_000;
 export const GLOBAL_SEARCH_TIME_BUDGET_MS = 8_000;
-
-function parseRecord(raw: unknown): Record<string, unknown> {
-  if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw as Record<string, unknown>;
-  if (typeof raw !== "string" || !raw) return {};
-  try {
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
-}
 
 function parseIdList(raw: unknown): string[] {
   const value =
@@ -69,7 +57,7 @@ function parseIdList(raw: unknown): string[] {
 }
 
 export function isInternalAssistantChat(chat: { metadata?: unknown }): boolean {
-  return parseRecord(chat.metadata).internalAssistant === PROFESSOR_MARI_INTERNAL_CHAT_MARKER;
+  return parseJsonRecord(chat.metadata).internalAssistant === PROFESSOR_MARI_INTERNAL_CHAT_MARKER;
 }
 
 const VISIBILITY_FLAGS = ["hiddenFromUser", "commandOnly", "roleplayPrivateOnly"] as const;
@@ -83,7 +71,7 @@ export function isReaderVisibleMessage(message: { role?: unknown; content?: unkn
   if (typeof message.content !== "string" || message.content.trim().length === 0) return false;
   const extra = message.extra;
   if (typeof extra === "string" && !VISIBILITY_FLAGS.some((flag) => extra.includes(flag))) return true;
-  const record = parseRecord(extra);
+  const record = parseJsonRecord(extra);
   return VISIBILITY_FLAGS.every((flag) => record[flag] !== true);
 }
 
@@ -134,7 +122,7 @@ function createCharacterNameCache(db: DB) {
         .where(inArray(characters.id, missing));
       for (const id of missing) names.set(id, null);
       for (const row of rows) {
-        const name = parseRecord(row.data).name;
+        const name = parseJsonRecord(row.data).name;
         names.set(row.id, typeof name === "string" && name.trim() ? name.trim() : null);
       }
     },
@@ -144,7 +132,7 @@ function createCharacterNameCache(db: DB) {
   };
 }
 
-// ── Global search ──
+// Global search
 
 export interface GlobalChatSearchParams {
   query: string;
@@ -297,7 +285,7 @@ export async function searchAllChats(db: DB, params: GlobalChatSearchParams): Pr
   return response;
 }
 
-// ── Per-chat stats ──
+// Per-chat stats
 
 export interface ChatStatsParams {
   timezoneOffsetMinutes?: number;
@@ -311,7 +299,7 @@ export function normalizeTimezoneOffset(value: unknown): number {
 
 function readGenerationUsage(extra: unknown): { prompt: number | null; completion: number | null } {
   if (typeof extra === "string" && !extra.includes("generationInfo")) return { prompt: null, completion: null };
-  const info = parseRecord(parseRecord(extra).generationInfo);
+  const info = parseJsonRecord(parseJsonRecord(extra).generationInfo);
   const number = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : null);
   return { prompt: number(info.tokensPrompt), completion: number(info.tokensCompletion) };
 }
@@ -356,7 +344,7 @@ export async function computeStoredChatStats(db: DB, chat: ChatRow, params: Chat
   });
 }
 
-// ── Activity overview ──
+// Activity overview
 
 export const ACTIVITY_CACHE_TTL_MS = 60_000;
 export const ACTIVITY_TOP_CHAT_LIMIT = 8;

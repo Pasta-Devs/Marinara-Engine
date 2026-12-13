@@ -1,4 +1,4 @@
-// The flat persona view a client derives from a card row (#10015, D4b). The client reads persona cards
+// The flat persona view a client derives from a card row (#10015). The client reads persona cards
 // through the card routes (`/api/characters?library=persona`, `/api/characters/:id`) and turns each row
 // into the flat `Persona` with `personaViewOfCard`. That view must equal what the `/personas` routes
 // answer for the same card, for a full persona, a hand-edited card with wrong types, and a moved card.

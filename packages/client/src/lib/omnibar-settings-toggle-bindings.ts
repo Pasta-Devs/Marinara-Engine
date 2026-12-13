@@ -18,7 +18,7 @@
  * same setting as two rows. `omnibar-suggestions` is bound
  * here instead, and `toggleRows` must not hand-build rows for them.
  *
- * Also excluded on purpose, per the K5 rule against anything that deletes,
+ * Also excluded on purpose, per the rule against anything that deletes,
  * spends money, or changes security: `confirm-before-delete`, `debug-mode`,
  * `include-private-notes-in-exports`, `include-reasoning-in-exports`, and
  * `image-prompt-review`. These navigate to Settings instead of flipping in

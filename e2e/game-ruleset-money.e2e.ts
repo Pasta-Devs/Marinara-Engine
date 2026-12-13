@@ -176,7 +176,7 @@ test("coins show their worth, are picked from the Coins list, and the Game Maste
   }
 });
 
-test("a layer that takes a coin out leaves it out of the purse and the picker, and prices it in the coins left", async ({
+test("a layer that takes a coin out leaves it out of the purse and the picker, and prices it in the coins left @desktop-only", async ({
   page,
   request,
 }) => {

@@ -1,12 +1,11 @@
-// ──────────────────────────────────────────────
 // Lorebook Editor: import entries from Markdown or CSV
 // Parses with the shared parser for a live preview (the server runs the
 // same parser), then posts the text to the import route.
-// ──────────────────────────────────────────────
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { AlertTriangle, FileUp, XCircle } from "lucide-react";
 import {
   detectLorebookTextFormat,
@@ -116,7 +115,7 @@ export function LorebookTextImportDialog({ open, onClose, lorebookId }: Props) {
       reset();
       onClose();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("lorebook.textImport.failure"));
+      toastError(error, t("lorebook.textImport.failure"));
     } finally {
       setImporting(false);
     }

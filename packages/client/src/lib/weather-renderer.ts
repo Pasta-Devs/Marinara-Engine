@@ -412,7 +412,7 @@ function drawPixelDisc(
   ctx.restore();
 }
 
-// ── Map weather string → effect config ──
+// Map weather string → effect config
 function parseWeather(weather?: string | null): {
   type: WeatherParticle["type"];
   count: number;
@@ -461,7 +461,7 @@ function parseWeather(weather?: string | null): {
   if (w.includes("aurora") || w.includes("northern light") || w.includes("polar light")) {
     return { type: "aurora", count: 6, overlay: "rgba(20,60,40,0.08)", lightning: false };
   }
-  if (w.includes("rain") || w.includes("storm") || w.includes("downpour")) {
+  if (w.includes("rain") || w.includes("drizzl") || w.includes("storm") || w.includes("downpour")) {
     const isHeavy = w.includes("heavy") || w.includes("storm") || w.includes("downpour");
     return {
       type: "rain",
@@ -480,7 +480,7 @@ function parseWeather(weather?: string | null): {
   return { type: "dust", count: 8, overlay: "", lightning: false };
 }
 
-// ── Map time of day → tint + fireflies ──
+// Map time of day → tint + fireflies
 type CelestialBody = "sun" | "moon" | "none";
 
 function parseTime(
@@ -628,7 +628,7 @@ export function resolveWeatherRenderConfig(weather?: string | null, timeOfDay?: 
   const isClearSky =
     !weather ||
     /clear|sunny|bright/i.test(weather) ||
-    !/(rain|storm|snow|blizzard|fog|mist|haze|hail|sand|ash|smoke|overcast|cloud|grey|gray)/i.test(weather);
+    !/(rain|drizzl|storm|snow|blizzard|fog|mist|haze|hail|sand|ash|smoke|overcast|cloud|grey|gray)/i.test(weather);
   return {
     ...weatherConfig,
     ...timeConfig,

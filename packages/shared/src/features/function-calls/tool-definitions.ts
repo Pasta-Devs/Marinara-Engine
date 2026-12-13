@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Function Calling / Tool Use Types
-// ──────────────────────────────────────────────
-
 export { BUILT_IN_TOOLS } from "./tool-registry.generated.js";
 
 /** JSON Schema subset for tool parameter definitions. */

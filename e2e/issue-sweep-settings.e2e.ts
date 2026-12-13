@@ -5,7 +5,10 @@ import { seedUIState } from "./ui-state-fixture.js";
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 for (const mode of ["conversation", "roleplay"] as const) {
-  test(`${mode} reasoning history limit and prefill placeholder persist`, async ({ page, request }, testInfo) => {
+  test(`${mode} reasoning history limit and prefill placeholder persist @desktop-only`, async ({
+    page,
+    request,
+  }, testInfo) => {
     const connectionResponse = await request.post("/api/connections", {
       data: {
         name: "Reasoning history fixture",

@@ -42,7 +42,7 @@ async function openPreset(page: Page, id: string) {
   return editor;
 }
 
-test("preset regex tab saves defaults, reuses the regex editor, and preserves existing preset targets", async ({
+test("preset regex tab saves defaults, reuses the regex editor, and preserves existing preset targets @desktop-only", async ({
   page,
   request,
 }, testInfo) => {
@@ -166,7 +166,7 @@ test("preset regex tab saves defaults, reuses the regex editor, and preserves ex
 });
 
 for (const mode of ["conversation", "roleplay"] as const) {
-  test(`${mode} inherits scoped regex defaults and keeps per-chat overrides across reloads and preset changes`, async ({
+  test(`${mode} inherits scoped regex defaults and keeps per-chat overrides across reloads and preset changes @desktop-only`, async ({
     page,
     request,
   }, testInfo) => {
@@ -420,7 +420,7 @@ test("regex library folders pause chat display and bulk toggles keep each script
   }
 });
 
-test("function library folders pause offered tools and bulk toggles keep each function setting", async ({
+test("function library folders pause offered tools and bulk toggles keep each function setting @desktop-only", async ({
   page,
   request,
 }) => {

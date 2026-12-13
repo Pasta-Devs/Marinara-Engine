@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // ConnectionGroup — a Connection card: a heading that folds the card (name, model count, host, one status
 // word), its ⋯ menu ("Edit connection" first) and its model well.
 // ──────────────────────────────────────────────
@@ -22,6 +21,7 @@ import {
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   isChatProvider,
   isLocalAuthProvider,
@@ -280,7 +280,7 @@ export function ConnectionGroup({
       await removeAccount.mutateAsync(account.id);
       toastDeleted(account.name);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("connections.accounts.editor.deleteFailed"));
+      toastError(error, t("connections.accounts.editor.deleteFailed"));
     }
   };
   // A drag move takes Models out of this card: forget them, and leave select mode when none are left.

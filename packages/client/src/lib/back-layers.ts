@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Derives the back-dismissable layer stack from store state.
 //
 // Read-only over `ui.store` / `dialog.store`; no overlay component has to know
 // this file exists. Ordered outermost → innermost — `back-navigation.ts` closes
 // the last entry.
-// ──────────────────────────────────────────────
 import { isMobileShellViewport, selectSidebarShown, useUIStore } from "../stores/ui.store";
 import { TRACKER_PANEL_BUBBLE_ID, useFloatingWindowStore } from "../stores/floating-window.store";
 import { closeTrackerPanel } from "./tracker-panel-surface";

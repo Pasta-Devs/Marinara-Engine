@@ -6,7 +6,7 @@ import type {
   RouteHandlerMethod,
   RouteOptions,
 } from "fastify";
-import { randomUUID, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 import type { InjectOptions } from "fastify";
 import type { InstalledCapabilityPackage } from "@marinara-engine/shared";
 import { requirePrivilegedAccess } from "../../middleware/privileged-gate.js";
@@ -148,7 +148,7 @@ export async function registerCapabilityPrivilegedRoutes(
     packageId: installed.id,
     active: false,
     registrations: 0,
-    token: randomUUID(),
+    token: crypto.randomUUID(),
   };
   const previousSlots = new Map<
     RouteSlot,

@@ -113,12 +113,12 @@ import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { keepSessionOrder, sortItemsByTokens } from "../../lib/panel-sort";
 import type { AvatarCrop } from "@marinara-engine/shared";
 import {
-  getImportEntries,
   getNextRegexOrderBase,
+  getRegexImportEntries,
   normalizeRegexImportEntry,
   regexImportSkipReason,
   serializeRegexScript,
-} from "../panels/PresetsPanel";
+} from "../../lib/regex-script-transfer";
 import { insertLibraryItems, type InsertEdge } from "../../lib/library-order";
 import {
   KitBulkBar,
@@ -1658,7 +1658,7 @@ export function useRegexImport() {
       const result: RegexImportFileResult = { filename: file.name, imported: 0, skipped: [] };
       results.push(result);
       try {
-        const entries = getImportEntries(JSON.parse(await file.text()), ["regexScripts", "regexes", "scripts"]);
+        const entries = getRegexImportEntries(JSON.parse(await file.text()));
         if (entries.length === 0) result.skipped.push(localize("No valid regex scripts found in file."));
         for (const [index, entry] of entries.entries()) {
           const normalized = normalizeRegexImportEntry(entry, base + index);
@@ -1777,7 +1777,7 @@ function regexEntriesFromFile(parsed: unknown): unknown[] {
     const data = record.data as Record<string, unknown> | undefined;
     if (Array.isArray(data?.regexScripts)) return data.regexScripts;
   }
-  return getImportEntries(parsed, ["regexScripts", "regexes", "scripts"]);
+  return getRegexImportEntries(parsed);
 }
 
 /**
@@ -2029,7 +2029,7 @@ function exportRegexScripts(scripts: RegexScriptRow[]) {
       kind: "marinara.regex-scripts",
       version: 1,
       exportedAt: new Date().toISOString(),
-      regexScripts: scripts.map(serializeRegexScript),
+      regexScripts: scripts.map((script) => serializeRegexScript(script)),
     },
     scripts.length === 1 ? `${scripts[0]!.name || "regex"}.json` : "marinara-regexes.json",
   );

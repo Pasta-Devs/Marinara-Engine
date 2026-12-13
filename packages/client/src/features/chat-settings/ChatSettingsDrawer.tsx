@@ -26,6 +26,7 @@ import { useTranslation, useTranslation as useUiTranslation } from "react-i18nex
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { toast } from "sonner";
 import { RoleplayCommandsSettings } from "./agents/RoleplayCommandsSettings";
+import { toastError } from "../../lib/error-text";
 import { ChatMessageSearch } from "./ChatMessageSearch";
 import { OvChatSettingsFind, OvChatSettingsQuickFooter, useRememberChatSettingsSections } from "./ChatSettingsFind";
 import { ChatWindowFavoriteButton } from "./ChatWindowFavoriteButton";
@@ -384,6 +385,9 @@ const LocationBackgroundPins = lazy(() =>
 );
 const MakeBackgroundVersion = lazy(() =>
   import("./MakeBackgroundVersion").then((module) => ({ default: module.MakeBackgroundVersion })),
+);
+const ChatWeatherEffect = lazy(() =>
+  import("./ChatWeatherEffect").then((module) => ({ default: module.ChatWeatherEffect })),
 );
 const CharacterOnboardingModal = lazy(() =>
   import("../../components/characters/CharacterOnboardingModal").then((module) => ({
@@ -800,7 +804,7 @@ export function ChatSettingsDrawer({
   const { data: allPersonas } = usePersonas();
   const { data: agentConfigs } = useAgentConfigs();
   const { data: allChats } = useChats({ refetchOnMount: false });
-  // The player card from either library (#10015, D5). Only a player in Personas reads as a persona with this chat's
+  // The player card from either library (#10015). Only a player in Personas reads as a persona with this chat's
   // field alternatives: a card moved to Characters must not come back into the Personas list.
   const playerId = chatPlayerCardId(chat);
   const personaPlayerId = playerId && allPersonas?.some((persona) => persona.id === playerId) ? playerId : null;
@@ -1067,7 +1071,7 @@ export function ChatSettingsDrawer({
     }
     return set;
   }, [activeTrackerAgents, manualTrackerAgentTypes, metadata.manualTrackers]);
-  // A missing choice is by side: every game before turn order was a choice played that way (combat C6c).
+  // A missing choice is by side: every game before turn order was a choice played that way.
   const effectiveTurnOrder: "side" | "initiative" =
     ((metadata.gameTacticalTurnOrder ?? metadata.gameSetupConfig?.tacticalTurnOrder) as string | undefined) ===
     "initiative"
@@ -1113,7 +1117,7 @@ export function ChatSettingsDrawer({
     [chat.id, updateMeta],
   );
 
-  // ── Helpers ──
+  // Helpers
   const characters = useMemo(() => (allCharacters ?? []) as CastCharacter[], [allCharacters]);
 
   const chatCharacters = useMemo(
@@ -1236,7 +1240,7 @@ export function ChatSettingsDrawer({
     );
   };
 
-  // ── First message confirm state ──
+  // First message confirm state
   type FirstMesConfirm = {
     charId: string;
     charName: string;
@@ -1293,9 +1297,7 @@ export function ChatSettingsDrawer({
       });
       messageId = msg?.id ?? null;
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"),
-      );
+      toastError(error, localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"));
       return;
     }
 
@@ -1307,21 +1309,17 @@ export function ChatSettingsDrawer({
         await addSilentGreetingSwipes(chat.id, messageId, remainingGreetings);
       }
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"),
-      );
+      toastError(error, localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"));
     }
     try {
       await qc.invalidateQueries({ queryKey: chatKeys.messages(chat.id) });
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"),
-      );
+      toastError(error, localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"));
     }
     setFirstMesConfirm((current) => (current === confirmation ? null : current));
   }, [firstMesConfirm, createMessage, chat.id, qc, localizeUi]);
 
-  // ── Mutations ──
+  // Mutations
   const syncGamePartyMetadata = (nextCharacterIds: string[]) => {
     if (!isGame) return;
     const storedPartyIds: unknown[] = Array.isArray(metadata.gamePartyCharacterIds)
@@ -1485,7 +1483,7 @@ export function ChatSettingsDrawer({
         ) &&
         (lorebook.isGlobal ||
           activeLorebookIds.includes(lorebook.id) ||
-          // Linked to the cast or the player by either link list, like the server's scope (#10015, D5).
+          // Linked to the cast or the player by either link list, like the server's scope (#10015).
           lorebookLinkedToCards(lorebook, [...chatCharIds, playerId]) ||
           (lorebook.chatId && lorebook.chatId === chat.id)),
     );
@@ -5534,6 +5532,7 @@ export function ChatSettingsDrawer({
                 >
                   <Suspense fallback={null}>
                     <ActiveChatBackgroundPicker game={isGame} />
+                    {isRoleplayMode && <ChatWeatherEffect chatId={chat.id} />}
                     {isRoleplayMode && versionBackground && (
                       <MakeBackgroundVersion chatId={chat.id} background={versionBackground} />
                     )}

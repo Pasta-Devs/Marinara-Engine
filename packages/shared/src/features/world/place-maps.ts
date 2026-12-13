@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
-// Maps made by hand for places (map editor Phase 3): a cave, a crypt, a station deck or any place with a
+// Maps made by hand for places: a cave, a crypt, a station deck or any place with a
 // map of its own, kept in the world's hand edits (`edits.maps`). When a place has one, entering it opens
 // this map instead of a generated one; Game Mode walks it as it walks a dungeon map. A map is cells of wall,
 // floor and liquid, the cell the party steps in at, a pack's props laid about it (drawn only), and spots
 // where people stand by the hour.
-// ──────────────────────────────────────────────
 import { WORLD_MAP_MAX, type WORLD_SITE_LOCKS, type WorldEdits } from "./edits.js";
 import type { GameWorld } from "./game-world.js";
 import { worldCast } from "./people.js";

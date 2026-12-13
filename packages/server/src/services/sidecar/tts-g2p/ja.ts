@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Japanese text to Kokoro phonemes
-// ──────────────────────────────────────────────
 // A port of misaki 0.7.4's JAG2P (Apache-2.0, hexgrad), the pronunciation step Kokoro-82M v1.0's Japanese voices
 // were trained with; misaki follows cutlet (MIT, polm). Words and their readings come from kuromoji (Apache-2.0,
 // IPADIC) instead of fugashi with UniDic; ja-words.txt.gz is misaki's list of words to keep together.
@@ -165,7 +163,7 @@ function addDakuten(kana: string): string | null {
   return index < 0 ? null : "がぎぐげござじずぜぞだぢづでどばびぶべぼ"[index]!;
 }
 
-// ── Numbers, read in hiragana (misaki's num2kana) ──
+// Numbers, read in hiragana (misaki's num2kana)
 
 const DIGIT = ["ゼロ", "いち", "に", "さん", "よん", "ご", "ろく", "なな", "はち", "きゅう"];
 const HUNDREDS: Record<number, string> = { 1: "ひゃく", 3: "さんびゃく", 6: "ろっぴゃく", 8: "はっぴゃく" };
@@ -207,7 +205,7 @@ function normalize(text: string): string {
   return out.replace(/\d+/g, (digits) => ` ${numberToKana(digits)}`);
 }
 
-// ── Words ──
+// Words
 
 interface Word {
   surface: string;

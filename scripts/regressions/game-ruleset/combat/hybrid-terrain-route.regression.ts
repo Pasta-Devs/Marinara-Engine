@@ -269,8 +269,7 @@ try {
   assert.deepEqual(invalidTerrainInput, invalidTerrainSnapshot);
   assert.equal(recoverableTerrain.ok, true);
   if (recoverableTerrain.ok) {
-    // A barrier of terrain that does not block is made a wall, not the whole brief thrown away (laptop
-    // interim 2026-10-26), and the error still says what was wrong.
+    // A barrier of terrain that does not block is made a wall, not the whole brief thrown away, and the error still says what was wrong.
     assert.deepEqual(recoverableTerrain.blueprint.battlefield?.terrainBrief, {
       features: [{ terrain: "wall", placement: "center", shape: "barrier" }],
     });
@@ -470,7 +469,7 @@ try {
   assert.equal(tacticalItem.statusCode, 400, tacticalItem.body);
   assert.match(tacticalItem.body, /That item does nothing in this fight/);
 
-  // By initiative (combat C6c), the chat's own choice first: the fight carries an order, and when the
+  // By initiative, the chat's own choice first: the fight carries an order, and when the
   // guard rolls ahead of the hero its turn is taken at once and sent back to be played from the board
   // as it was laid out. A chat set back to side starts without an order.
   const chatsStorage = createChatsStorage(db);

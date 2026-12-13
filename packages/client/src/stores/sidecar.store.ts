@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Sidecar Store — Client state for the local
 // runtime + model manager across GGUF and MLX
-// ──────────────────────────────────────────────
 
 import { create } from "zustand";
 import type {

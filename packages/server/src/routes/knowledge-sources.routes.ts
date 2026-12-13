@@ -1,13 +1,12 @@
-// ──────────────────────────────────────────────
 // Routes: Knowledge Sources (file uploads for Knowledge Retrieval agent)
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
-import { join, extname, basename } from "path";
-import { mkdir, readFile, unlink, stat } from "fs/promises";
-import { createWriteStream, existsSync, mkdirSync, readFileSync } from "fs";
-import { pipeline } from "stream/promises";
+import { join, extname, basename } from "node:path";
+import { mkdir, readFile, unlink, stat } from "node:fs/promises";
+import { createWriteStream, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { pipeline } from "node:stream/promises";
 import { nanoid } from "nanoid";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { resolveInside } from "../utils/security.js";
 import { notFound } from "../utils/not-found.js";
 import { writeFileAtomic } from "../utils/atomic-write.js";
@@ -19,7 +18,7 @@ import {
   type FilePageSource,
 } from "../services/knowledge/file-pages.js";
 
-const SOURCES_DIR = join(DATA_DIR, "knowledge-sources");
+const SOURCES_DIR = dataPath(DATA_DIR, "knowledgeSources");
 const META_FILE = join(SOURCES_DIR, "meta.json");
 
 // Supported text-based formats (read as UTF-8)
@@ -167,7 +166,7 @@ export async function extractFileText(
   metadata?: { size: number; uploadedAt: string },
 ): Promise<string> {
   // Ensure the resolved path is within SOURCES_DIR (defense-in-depth)
-  const { resolve, sep } = await import("path");
+  const { resolve, sep } = await import("node:path");
   const resolved = resolve(filePath);
   const root = resolve(SOURCES_DIR);
   if (resolved !== root && !resolved.startsWith(root + sep)) {
@@ -225,14 +224,14 @@ export async function extractFileText(
 }
 
 export async function knowledgeSourcesRoutes(app: FastifyInstance) {
-  // ── List all uploaded sources ──
+  // List all uploaded sources
   app.get("/", async () => {
     ensureDir();
     const meta = readMeta();
     return Object.values(meta).sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime());
   });
 
-  // ── Upload a new source file ──
+  // Upload a new source file
   app.post("/upload", async (req, reply) => {
     await mkdir(SOURCES_DIR, { recursive: true });
     const data = await req.file();
@@ -271,7 +270,7 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
     return entry;
   });
 
-  // ── Delete a source file ──
+  // Delete a source file
   app.delete<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const { id } = req.params;
     const meta = readMeta();
