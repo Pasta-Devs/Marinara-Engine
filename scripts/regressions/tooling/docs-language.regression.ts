@@ -27,8 +27,14 @@ process.env.DATA_DIR = fixtureRoot;
 
 const { normalizeDocsLanguage, DEFAULT_DOCS_LANGUAGE, DOCS_LANGUAGE_LABELS, docsLanguageDirection } =
   await import("../../../packages/shared/src/constants/docs-languages.ts");
-const { docSearchNeedles, isDeveloperOnlyDoc, rankDocSearchResults, resolvePhysical, supportedDocLanguages } =
-  await import("../../../packages/server/src/routes/docs.routes.ts");
+const {
+  docPhraseStart,
+  docSearchNeedles,
+  isDeveloperOnlyDoc,
+  rankDocSearchResults,
+  resolvePhysical,
+  supportedDocLanguages,
+} = await import("../../../packages/server/src/routes/docs.routes.ts");
 const {
   checkDocsPackConsistency,
   docsPackManifestsMatch,
@@ -262,6 +268,39 @@ try {
     ranked.map((result) => result.title),
     ["Lorebook Empty States", "Lorebooks Overview", "Writing Game Mode Rulesets"],
     "the title with both query words leads, and a body-only match ranks last",
+  );
+}
+
+// A heading match is a tier of its own: no amount of text outranks it. The title's phrase is read as the query's.
+{
+  const doc = (title: string, path: string, matches: number, extra: object = {}) =>
+    ({ title, path, matches, snippets: [], language: "en", ...extra }) as never;
+  assert.deepEqual(
+    rankDocSearchResults(
+      [
+        doc("Built-in Agents", "agents/built-in-agents.md", 40, { phraseLines: 20 }),
+        doc("Presets", "prompts/presets.md", 3, { heading: "words" }),
+      ],
+      ["conversation", "game"],
+    ).map((result) => result.path),
+    ["prompts/presets.md", "agents/built-in-agents.md"],
+  );
+  assert.deepEqual(
+    rankDocSearchResults(
+      [
+        doc("AI Provider Connecting Notes", "connections/notes.md", 9),
+        doc("Connecting to an AI Provider", "connections/connecting-to-a-provider.md", 2),
+      ],
+      ["connecting", "ai", "provider"],
+    ).map((result) => result.path),
+    ["connections/connecting-to-a-provider.md", "connections/notes.md"],
+    "the title holds the phrase once its filler is read as the query's",
+  );
+  const line = "Use your login. To **Log Out**, open the menu.";
+  assert.equal(
+    docPhraseStart(line, ["log", "out"], false),
+    line.indexOf("Log Out"),
+    "the snippet starts at the phrase",
   );
 }
 

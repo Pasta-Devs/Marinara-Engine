@@ -244,25 +244,33 @@ interface DocSearchResult extends DocSummary {
 }
 
 /**
- * The query in the title ranks first (as a phrase best), then in a heading, then as a phrase in the text. A title with
- * only some of the words counts less. The raw hit count counts less the more there are, so a long page that repeats
- * one word doesn't beat the guide about the query ("api key" found Lorebook Entries for its "keys").
+ * The query in the title ranks first (as a phrase best), then in a heading: those are tiers, so no amount of text
+ * outranks them. Within a tier, a title with some of the words counts, then the phrase in the text, then the raw hit
+ * count, which counts less the more there are, so a long page that repeats one word doesn't beat the guide about the
+ * query ("api key" found Lorebook Entries for its "keys").
  */
 export function rankDocSearchResults(results: DocSearchResult[], needles: string[]): DocSearchResult[] {
   const titleWords = (doc: DocSearchResult) =>
     needles.filter((needle) => doc.title.toLowerCase().includes(needle)).length;
-  const phrase = needles.join(" ");
-  const score = (doc: DocSearchResult) => {
-    const inTitle = titleWords(doc);
+  const keepFiller = needles.every((needle) => SEARCH_STOP_WORDS.has(needle));
+  const tier = (doc: DocSearchResult) => {
     const titleScore =
-      inTitle === needles.length
-        ? 400 + (needles.length > 1 && doc.title.toLowerCase().includes(phrase) ? 600 : 0)
-        : inTitle * 100;
-    const headingScore = doc.heading === "phrase" ? 300 : doc.heading === "words" ? 150 : 0;
-    return titleScore + headingScore + 40 * Math.log2(1 + (doc.phraseLines ?? 0)) + 15 * Math.log2(1 + doc.matches);
+      titleWords(doc) === needles.length
+        ? 400 + (needles.length > 1 && holdsPhrase(doc.title, needles, keepFiller) ? 600 : 0)
+        : 0;
+    return titleScore + (doc.heading === "phrase" ? 300 : doc.heading === "words" ? 150 : 0);
   };
-  const scores = new Map(results.map((doc) => [doc, score(doc)]));
-  return results.sort((a, b) => scores.get(b)! - scores.get(a)! || a.path.localeCompare(b.path));
+  const withinTier = (doc: DocSearchResult) => {
+    const inTitle = titleWords(doc);
+    const partialTitle = inTitle < needles.length ? inTitle * 100 : 0;
+    return partialTitle + 40 * Math.log2(1 + (doc.phraseLines ?? 0)) + 15 * Math.log2(1 + doc.matches);
+  };
+  const scores = new Map(results.map((doc) => [doc, [tier(doc), withinTier(doc)] as const]));
+  return results.sort((a, b) => {
+    const [tierA, withinA] = scores.get(a)!;
+    const [tierB, withinB] = scores.get(b)!;
+    return tierB - tierA || withinB - withinA || a.path.localeCompare(b.path);
+  });
 }
 
 /** Words a question is made of ("how do I…"), left out so a search counts the words that carry its meaning. */
@@ -295,14 +303,42 @@ export function isDeveloperOnlyDoc(path: string): boolean {
   return DEVELOPER_ONLY_DOC_DIRS.some((dir) => lower.startsWith(dir));
 }
 
-/** A line's words without Markdown emphasis, code and link marks, for phrase checks only. */
+/** A line's words without Markdown emphasis, code and link marks, for phrase checks only (never shown). */
 function phraseText(line: string): string {
   return line
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/<[^>]+>/g, "")
+    .replace(/[<>]/g, "")
     .replace(/\*\*|`/g, "")
     .replace(/\s+/g, " ")
     .toLowerCase();
+}
+
+/**
+ * A text's words as the query's are read: marks and sentence punctuation off, and the question's filler left out unless
+ * the query is filler alone. So "Connecting to an AI Provider" holds "connecting ai provider". Padded with spaces, so a
+ * phrase matches whole words only ("log out" is not in "login").
+ */
+function phraseWords(text: string, keepFiller: boolean): string {
+  const words = phraseText(text)
+    .split(" ")
+    .map((word) => word.replace(/^[?!.,;:()"'*_]+|[?!.,;:()"'*_]+$/g, ""))
+    .filter((word) => word.length > 0 && (keepFiller || !SEARCH_STOP_WORDS.has(word)));
+  return ` ${words.join(" ")} `;
+}
+
+function holdsPhrase(text: string, needles: string[], keepFiller: boolean): boolean {
+  return phraseWords(text, keepFiller).includes(` ${needles.join(" ")} `);
+}
+
+/** Where the query's phrase starts in a line, so its snippet shows the phrase; else where its first word is. */
+export function docPhraseStart(line: string, needles: string[], keepFiller: boolean): number {
+  const lower = line.toLowerCase();
+  const first = needles[0] ?? "";
+  for (let at = lower.indexOf(first); first && at >= 0; at = lower.indexOf(first, at + 1)) {
+    if (phraseWords(line.slice(at), keepFiller).startsWith(` ${needles.join(" ")} `)) return at;
+  }
+  return Math.max(0, lower.indexOf(first));
 }
 
 /** Max snippet lines returned per document */
@@ -689,7 +725,7 @@ export async function docsRoutes(app: FastifyInstance) {
           if (!hitNeedle) return;
           matches++;
           const plainLower = phraseText(line);
-          const hasPhrase = needles.length > 1 && plainLower.includes(phrase);
+          const hasPhrase = needles.length > 1 && holdsPhrase(line, needles, onlyFiller);
           if (!inFence && /^#{2,6}\s/.test(line)) {
             if (hasPhrase) heading = "phrase";
             else if (!heading && needles.every((needle) => plainLower.includes(needle))) heading = "words";
@@ -698,7 +734,7 @@ export async function docsRoutes(app: FastifyInstance) {
           }
           const list = hasPhrase ? phraseSnippets : snippets;
           if (list.length < MAX_SNIPPETS_PER_DOC) {
-            const at = hasPhrase ? Math.max(0, lowerLine.indexOf(needles[0]!)) : lowerLine.indexOf(hitNeedle);
+            const at = hasPhrase ? docPhraseStart(line, needles, onlyFiller) : lowerLine.indexOf(hitNeedle);
             list.push({ line: index + 1, text: toSnippet(line, at) });
           }
         });
