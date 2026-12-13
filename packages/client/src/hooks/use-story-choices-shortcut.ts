@@ -3,6 +3,7 @@
 // person who wants them always in view pops out the Prompt preset section.
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { usePresetFull } from "./use-presets";
 import { isPresetVariablesShortcut, shortcutKeyTypesText } from "../lib/keyboard-shortcuts";
 import { isModalOverlayOpen } from "../lib/layer-stack";
@@ -18,18 +19,25 @@ export function useStoryChoicesShortcut(chat: { id: string; mode?: string | null
   const { t } = useTranslation();
   const roleplay = chat?.mode === "roleplay";
   const presetId = roleplay ? (chat?.promptPresetId ?? null) : null;
-  const { data: preset } = usePresetFull(presetId);
+  const { data: preset, isLoading } = usePresetFull(presetId);
   const hasChoices = (preset?.choiceBlocks?.length ?? 0) > 0;
-  const chatId = chat?.id ?? null;
+  const chatId = roleplay ? (chat?.id ?? null) : null;
+  // Still loading the preset: wait rather than say it has none.
+  const known = !presetId || !isLoading;
 
   useEffect(() => {
-    if (!chatId || !presetId || !hasChoices) return;
+    if (!chatId || !known) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || !isPresetVariablesShortcut(event)) return;
       if (shortcutKeyTypesText(event)) return;
       const ui = useUIStore.getState();
       if (ui.omnibarOpen || ui.modal || isModalOverlayOpen()) return;
       event.preventDefault();
+      // No preset, or one that asks nothing: say so instead of doing nothing (QC panel 8, p7-11).
+      if (!presetId || !hasChoices) {
+        toast(t("chat.settings.promptPreset.storyChoices.none"), { id: "story-choices-none" });
+        return;
+      }
       ui.setChatSettingsSectionExpanded(PRESET_STORY_CHOICES_SECTION_ID, true);
       useUIStore.setState({
         chatSettingsRequest: {
@@ -49,5 +57,5 @@ export function useStoryChoicesShortcut(chat: { id: string; mode?: string | null
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [chatId, hasChoices, presetId, t]);
+  }, [chatId, hasChoices, known, presetId, t]);
 }

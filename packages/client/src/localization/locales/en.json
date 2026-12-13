@@ -1590,6 +1590,7 @@
   "chat.settings.promptPreset.quickEdit.missing": "This preset could not be loaded.",
   "chat.settings.promptPreset.quickEdit.show": "Edit preset",
   "chat.settings.promptPreset.quickEdit.title": "Preset sections",
+  "chat.settings.promptPreset.storyChoices.none": "This chat's preset has no Story choices",
   "chat.settings.promptPreset.storyChoices.notPicked": "Not picked yet",
   "chat.settings.promptPreset.storyChoices.title": "Story choices",
   "chat.settings.quick.agents": "Agents",
