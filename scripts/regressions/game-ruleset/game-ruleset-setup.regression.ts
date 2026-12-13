@@ -118,6 +118,7 @@ const pin = { id: "5e-2014", version: 1, packageId: "ruleset-5e-2014", options: 
 }
 
 // ── Creation pins from the registry ──
+// regression-batch: alone. Server modules read DATA_DIR as they load; a shared process loaded them for another file.
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-setup-"));
 const previousDataDir = process.env.DATA_DIR;
 const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
