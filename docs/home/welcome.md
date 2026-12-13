@@ -39,7 +39,7 @@ While the Engine works on something you are not looking at, a **Working** chip a
 - picture reading for search, files made searchable by page, lorebook vectorizing and memory updates after a reply
 - model downloads, automatic backups, add-on installs and Marinara Engine updates
 
-Pictures and videos have **Stop**, and picture reading has **Pause**. Rows about a chat have **Open**. Work the open chat already shows, such as its own pictures or a message being written, is left out while that chat is on screen. Work that ends within two seconds never shows. The chip goes away when nothing runs.
+Pictures and videos have **Stop**, and picture reading has **Pause**. Rows about a chat have **Open**. Work that ends within two seconds never shows. The chip goes away when nothing runs.
 
 On a computer you can also show two pages side by side. See [Split view](tabs-and-drafts.md#split-view-two-pages-at-once).
 

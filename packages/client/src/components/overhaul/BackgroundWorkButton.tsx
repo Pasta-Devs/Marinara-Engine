@@ -6,8 +6,8 @@
 // own, summaries, automatic backups, updates: they use the computer while the person does something else, so the
 // Engine can feel slow for no reason they can see (owner, Dec 13). The chip shows only while something runs;
 // pressed, it lists each job with what it uses and how far it is, with Pause or Stop where the job can. A popover on a
-// computer, an action sheet on a phone. Work the open chat already shows (its pictures, its message being written,
-// its summaries) is left out while that chat is on screen.
+// computer, an action sheet on a phone. Work for the open chat is listed too, so it can be stopped from here
+// (owner, Dec 13).
 // ──────────────────────────────────────────────
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -21,7 +21,6 @@ import { inertOutside } from "../../lib/inert-outside";
 import { openLibrarySection } from "./library-navigation";
 import { openChatAtMessage } from "../../lib/chat-insights";
 import { pauseBackgroundWork, useBackgroundWork, type BackgroundWorkItem } from "./use-background-work";
-import { useCurrentTab } from "./OverhaulTopBar";
 
 const KIND_KEY: Record<BackgroundWorkItem["kind"], string> = {
   "background-pictures": "ui.backgroundWork.kind.backgroundPictures",
@@ -42,13 +41,6 @@ const KIND_KEY: Record<BackgroundWorkItem["kind"], string> = {
   "package-install": "ui.backgroundWork.kind.packageInstall",
 };
 
-/** Kinds the open chat shows by itself (a picture placeholder, typing, its summary notice). */
-const SHOWN_IN_CHAT = new Set<BackgroundWorkItem["kind"]>([
-  "image-generation",
-  "video-generation",
-  "autonomous-message",
-  "conversation-summaries",
-]);
 /** Kinds whose label is the add-on's name, said in the title instead of the details. */
 const NAMED_IN_TITLE = new Set<BackgroundWorkItem["kind"]>(["addon", "package-install"]);
 
@@ -221,11 +213,7 @@ function JobSheet({ groups, onClose }: { groups: JobGroup[]; onClose: () => void
 
 export function BackgroundWorkButton({ touch = false }: { touch?: boolean }) {
   const { t } = useTranslation();
-  const allJobs = useBackgroundWork();
-  // The chat on screen: an editor, Library page, Docs, Mari or Schedules in front of it hides it.
-  const current = useCurrentTab();
-  const chatOnScreen = current?.kind === "chat" ? current.id : null;
-  const jobs = allJobs.filter((job) => !(job.chatId && job.chatId === chatOnScreen && SHOWN_IN_CHAT.has(job.kind)));
+  const jobs = useBackgroundWork();
   const groups = groupJobs(jobs);
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLButtonElement | null>(null);
