@@ -146,7 +146,12 @@ import type { TFunction } from "i18next";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
-import { resetModeWalkthroughs, useWalkthroughDevice } from "../../lib/walkthroughs";
+import {
+  rememberTourStartView,
+  resetModeWalkthroughs,
+  startDeviceWalkthroughReplay,
+  useWalkthroughDevice,
+} from "../../lib/walkthroughs";
 import {
   APP_VERSION,
   CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS,
@@ -1913,6 +1918,8 @@ function openCharacterSchedules() {
 function leaveSettingsForTour() {
   const overhaul = useOverhaulStore.getState();
   if (overhaul.enabled) {
+    // The tour puts this page back when it ends (QC panel 8, V-63).
+    rememberTourStartView({ libraryPage: overhaul.libraryPage, sidePane: overhaul.sidePane });
     // The sidebar stays as it was; only the Settings page closes.
     overhaul.setMobileSidePageOpen(false);
     goHome();
@@ -1956,6 +1963,7 @@ function WalkthroughSettings() {
             data-walkthrough-replay="device"
             onClick={() => {
               leaveSettingsForTour();
+              startDeviceWalkthroughReplay();
               useDeviceTourPutOff.setState({ putOff: false });
               useUIStore.getState().resetWalkthroughDevice(device);
             }}

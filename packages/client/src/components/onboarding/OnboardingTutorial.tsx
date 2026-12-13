@@ -29,7 +29,15 @@ import {
   type OverhaulSettingsTab,
   type OverhaulSidePane,
 } from "../../stores/overhaul.store";
-import { useWalkthroughDevice, type WalkthroughDevice } from "../../lib/walkthroughs";
+import {
+  endDeviceWalkthroughReplay,
+  isDeviceWalkthroughReplay,
+  clearTourStartView,
+  readTourStartView,
+  useWalkthroughDevice,
+  type WalkthroughDevice,
+} from "../../lib/walkthroughs";
+import { useConnections } from "../../hooks/use-connections";
 import { answerAiBasicsOffer, holdAiBasicsOfferThisSession } from "../../lib/guide-quests-progress";
 import { AI_BASICS_QUESTS } from "../../lib/guide-quests";
 import { startGuideQuest } from "../../stores/guide-card.store";
@@ -92,6 +100,13 @@ interface TourStep {
   phoneKeyboardBodyKey?: string;
   /** Body used on a touch screen showing the computer layout (a tablet held sideways), in place of bodyKey */
   touchWideBodyKey?: string;
+  /** Bodies used instead of bodyKey / phoneBodyKey once a connection exists (no "add a connection" nudge then) */
+  connectedBodyKey?: string;
+  connectedPhoneBodyKey?: string;
+  /** New layout: the Settings section to open and scroll into view (every device) */
+  settingsSection?: SettingsSectionId;
+  /** Phones: the text names the page's bottom bar (Settings, Docs, All tabs), so the card never grows over it */
+  phoneKeepBottomBar?: boolean;
 }
 
 function resolveTourStepTitle(step: TourStep, localizeUi: (key: string) => string, localize: (text: string) => string) {
@@ -268,6 +283,7 @@ const OVERHAUL_STEPS: TourStep[] = [
     bodyKey: "onboarding.overhaul.library.body",
     phoneBodyKey: "onboarding.overhaul.library.phoneBody",
     phoneFocusTargets: ["library-row-characters", "library-row-personas", "library-row-connections"],
+    phoneKeepBottomBar: true,
     side: "left",
     besideTarget: true,
     openPanel: "characters",
@@ -297,12 +313,13 @@ const OVERHAUL_STEPS: TourStep[] = [
     sprite: { pose: "explaining" },
   },
   {
-    target: "panel-connections",
-    // Phones: the section's row is inside the closed Library page, so its Library button lights instead (PH-15).
-    highlightTargets: ["panel-buttons"],
+    // The page's New connection button, which the card names; the card sits below it, never on it (QC panel 8,
+    // V-10). Its Library row (or, on phones, the Library button) lights too.
+    target: "new-connection",
+    highlightTargets: ["panel-connections", "panel-buttons"],
     titleKey: "onboarding.overhaul.connections.title",
     bodyKey: "onboarding.overhaul.connections.body",
-    side: "left",
+    side: "bottom",
     besideTarget: true,
     openPanel: "connections",
     sprite: { pose: "point-middle", flip: true },
@@ -315,12 +332,14 @@ const OVERHAUL_STEPS: TourStep[] = [
     highlightTargets: ["panel-buttons"],
     titleKey: "onboarding.overhaul.settings.title",
     bodyKey: "onboarding.overhaul.settings.body",
+    // Phones: Settings is a list of pages there, not tabs (QC panel 8, V-14).
+    phoneBodyKey: "onboarding.overhaul.settings.phoneBody",
     side: "left",
     besideTarget: true,
     openPanel: "settings",
-    // General, not Data: Data's page ends in Delete data, no place to land a newcomer (QC panel Dec 1, p1-04).
-    overhaulSettingsTab: "general",
-    phoneSettingsSection: "sillytavern-import",
+    // Data › SillyTavern import, as the text says, scrolled into view (QC panel 8, V-14).
+    overhaulSettingsTab: "data",
+    settingsSection: "sillytavern-import",
     sprite: { pose: "thinking" },
   },
   {
@@ -342,6 +361,8 @@ const OVERHAUL_STEPS: TourStep[] = [
     titleKey: "onboarding.overhaul.docs.title",
     bodyKey: "onboarding.overhaul.docs.body",
     phoneBodyKey: "onboarding.overhaul.docs.phoneBody",
+    connectedBodyKey: "onboarding.overhaul.docs.connectedBody",
+    connectedPhoneBodyKey: "onboarding.overhaul.docs.connectedPhoneBody",
     side: "bottom",
     besideTarget: true,
     openHome: true,
@@ -377,11 +398,12 @@ function overhaulStep(target: string): TourStep {
  * The first time a computer, tablet or phone opens Marinara after the user already finished the tour
  * somewhere else: where things live on this kind of device, plus its gestures on touch screens.
  */
-function deviceTourSteps(device: WalkthroughDevice): TourStep[] {
+function deviceTourSteps(device: WalkthroughDevice, replay: boolean): TourStep[] {
+  const computerReplay = replay && device === "desktop";
   const welcome: TourStep = {
     target: null,
     titleKey: `onboarding.device.${device}.title`,
-    bodyKey: `onboarding.device.${device}.body`,
+    bodyKey: computerReplay ? "onboarding.device.desktop.replayBody" : `onboarding.device.${device}.body`,
     sprite: { pose: "wave" },
   };
   const done: TourStep = {
@@ -396,8 +418,30 @@ function deviceTourSteps(device: WalkthroughDevice): TourStep[] {
   };
   // The Library first: it is what the sidebar button opens, and Chats is the other half of it.
   const places = [overhaulStep("library-nav"), overhaulStep("sidebar"), overhaulStep("omnibar-button")];
-  return device === "desktop" ? [welcome, ...places, done] : [welcome, ...places, GESTURES_STEP, done];
+  if (device !== "desktop") return [welcome, ...places, GESTURES_STEP, done];
+  // The welcome tour is the computer tour, so a replay on a computer shows only what a computer adds (QC panel 8,
+  // V-08). A first visit after a phone or tablet tour still shows where things are.
+  return computerReplay ? [welcome, ...COMPUTER_STEPS, done] : [welcome, ...places, ...COMPUTER_STEPS, done];
 }
+
+/** What only the computer layout has: the tab menu, preview tabs, split view, and windows docked beside a chat. */
+const COMPUTER_STEPS: TourStep[] = [
+  {
+    target: "tab-strip",
+    titleKey: "onboarding.device.desktopTabs.title",
+    bodyKey: "onboarding.device.desktopTabs.body",
+    side: "bottom",
+    besideTarget: true,
+    openHome: true,
+    sprite: { pose: "point-up" },
+  },
+  {
+    target: null,
+    titleKey: "onboarding.device.desktopWindows.title",
+    bodyKey: "onboarding.device.desktopWindows.body",
+    sprite: { pose: "explaining" },
+  },
+];
 
 export type TourKind = "full" | "device";
 
@@ -415,6 +459,8 @@ interface SpotlightRect extends Rect {
 }
 
 const PAD = 8; // px padding around the spotlight cutout
+/** Popovers the tour card opens (its language list), portaled to body above the tour. */
+const TOUR_POPOVER_SELECTOR = "[data-chat-floating-panel], .mari-modal, [data-language-picker-portal]";
 const MOBILE_BREAKPOINT = 640;
 const TOPBAR_FALLBACK_HEIGHT = 48;
 const TUTORIAL_TOP_GAP = 12;
@@ -430,8 +476,10 @@ const TUTORIAL_SECONDARY_BUTTON_CLASS =
 // Next / Get Started: the solid accent fill, so the main step reads at 4.5:1 (QC p7-10: accent text on grey was 2.8:1).
 const TUTORIAL_PRIMARY_BUTTON_CLASS =
   "ov-hit-y flex items-center gap-1.5 rounded-lg border border-transparent bg-[var(--primary)] px-4 py-1.5 text-xs font-semibold text-[var(--primary-foreground)] shadow-sm transition-all hover:bg-[color-mix(in_srgb,var(--primary)_88%,#fff)] active:scale-95";
+// Documentation and Teach me the AI basics: the plain secondary button (text on the secondary fill, at least 4.5:1).
+// The chrome's "active" tokens read as a disabled button at about 3.1:1 in some themes (QC panel 8, V-96).
 const TUTORIAL_DOCUMENTATION_BUTTON_CLASS =
-  "flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] px-4 py-2.5 text-sm font-semibold text-[var(--marinara-chat-chrome-button-text-active)] shadow-sm transition-all hover:border-[var(--marinara-chat-chrome-button-border-hover)] hover:bg-[var(--marinara-chat-chrome-button-bg-hover)] hover:text-[var(--marinara-chat-chrome-button-text-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] active:scale-[0.98]";
+  "flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-4 py-2.5 text-sm font-semibold text-[var(--foreground)] shadow-sm transition-all hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] active:scale-[0.98]";
 
 function visibleBox(el: Element): DOMRect | null {
   const r = el.getBoundingClientRect();
@@ -446,14 +494,14 @@ function getTargetRect(target: string): SpotlightRect | null {
   let box: { top: number; left: number; right: number; bottom: number } = el.getBoundingClientRect();
   if (el.getAttribute("data-tour-fit") === "children") {
     const parts = [...el.children].map(visibleBox).filter((rect): rect is DOMRect => rect !== null);
-    if (parts.length) {
-      box = {
-        top: Math.min(...parts.map((rect) => rect.top)),
-        left: Math.min(...parts.map((rect) => rect.left)),
-        right: Math.max(...parts.map((rect) => rect.right)),
-        bottom: Math.max(...parts.map((rect) => rect.bottom)),
-      };
-    }
+    // No tabs open: nothing to ring there, so only the + lights (QC panel 8, V-07).
+    if (!parts.length) return null;
+    box = {
+      top: Math.min(...parts.map((rect) => rect.top)),
+      left: Math.min(...parts.map((rect) => rect.left)),
+      right: Math.max(...parts.map((rect) => rect.right)),
+      bottom: Math.max(...parts.map((rect) => rect.bottom)),
+    };
   }
   return { target, top: box.top, left: box.left, width: box.right - box.left, height: box.bottom - box.top };
 }
@@ -475,6 +523,10 @@ function aimSprite(sprite: TourStep["sprite"], targets: readonly Rect[], card: R
   const flip = Math.abs(targetX - cardX) < nearCenter ? sprite.flip : targetX > cardX;
   const above = targets.some((rect) => rect.top + rect.height <= card.top + 8);
   return { pose: above ? "point-up" : "point-middle", flip };
+}
+
+function rectsOverlap(a: Rect, b: Rect): boolean {
+  return a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
 }
 
 function spotlightRectsMatch(previous: readonly SpotlightRect[], next: readonly SpotlightRect[]): boolean {
@@ -721,12 +773,17 @@ function TourCardContent({
   isLast,
   onNext,
   onSkip,
-  onClose,
   pickerSlot,
   device,
   sprite: spriteOverride,
   hideSprite = false,
+  connected = false,
+  moreBelow = false,
 }: {
+  /** A connection exists: steps with a connected body drop their "add a connection" nudge */
+  connected?: boolean;
+  /** The card's text runs past its bottom: a fade over the buttons' top edge says it scrolls (QC panel 8, V-15) */
+  moreBelow?: boolean;
   /** Phones, when the card sits beside what it explains: no sprite, so the card stays off the named rows */
   hideSprite?: boolean;
   device: WalkthroughDevice;
@@ -738,8 +795,6 @@ function TourCardContent({
   isLast: boolean;
   onNext: () => void;
   onSkip: () => void;
-  /** The last step's Close: the tour was seen to its end, so it counts as finished. */
-  onClose: () => void;
   /** Extra interactive content rendered between the body and the progress dots */
   pickerSlot?: React.ReactNode;
 }) {
@@ -762,26 +817,21 @@ function TourCardContent({
           : currentStep.touchWideBodyKey && device !== "desktop"
             ? currentStep.touchWideBodyKey
             : currentStep.bodyKey;
-  const localizedBody = bodyKey
-    ? localizeUi(bodyKey, { mod: formatShortcutKey("Mod") })
+  // Already connected: the same text without "Next step: add a connection" (QC panel 8, V-08).
+  const shownBodyKey =
+    connected && bodyKey === currentStep.bodyKey && currentStep.connectedBodyKey
+      ? currentStep.connectedBodyKey
+      : connected && bodyKey === currentStep.phoneBodyKey && currentStep.connectedPhoneBodyKey
+        ? currentStep.connectedPhoneBodyKey
+        : bodyKey;
+  const localizedBody = shownBodyKey
+    ? localizeUi(shownBodyKey, { mod: formatShortcutKey("Mod") })
     : localize(currentStep.body ?? "");
   const localizedTitle = resolveTourStepTitle(currentStep, localizeUi, localize);
   const sprite = hideSprite ? undefined : (spriteOverride ?? currentStep.sprite);
   const closeLabel = localizeUi("onboarding.actions.closeTour");
   return (
     <>
-      {/* A visible way out on every step, as on the other cards; it does what Skip (or the last step's Close) does,
-          so the tour counts as seen (QC panel 7, p6-01). */}
-      <button
-        type="button"
-        onClick={isLast ? onClose : onSkip}
-        aria-label={closeLabel}
-        title={closeLabel}
-        data-component="OnboardingTutorial.Close"
-        className="absolute right-2 top-2 z-[1] flex h-9 w-9 items-center justify-center rounded-lg text-[var(--marinara-chat-chrome-panel-muted)] transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-panel-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] rtl:left-2 rtl:right-auto"
-      >
-        <X size="1rem" aria-hidden="true" />
-      </button>
       {/* Professor Mari sprite */}
       {sprite && (
         <div className="mb-2 flex justify-center">
@@ -826,8 +876,16 @@ function TourCardContent({
       {pickerSlot}
 
       {/* Progress and buttons stay pinned to the card's bottom: on a short phone a long step scrolls
-          under them instead of pushing Next off the screen. */}
-      <div className="sticky -bottom-5 -mx-5 -mb-5 bg-[var(--marinara-chat-chrome-panel-bg)] px-5 pb-5 pt-2">
+          under them instead of pushing Next off the screen. Rounded like the card, so its corners never show
+          square past the card's (QC panel 8, V-97). */}
+      <div className="sticky -bottom-5 -mx-5 -mb-5 rounded-b-2xl bg-[var(--marinara-chat-chrome-panel-bg)] px-5 pb-5 pt-2">
+        {moreBelow ? (
+          <div
+            aria-hidden="true"
+            data-component="OnboardingTutorial.MoreBelow"
+            className="pointer-events-none absolute inset-x-0 -top-8 h-8 bg-gradient-to-t from-[var(--marinara-chat-chrome-panel-bg)] to-transparent"
+          />
+        ) : null}
         {/* Progress dots */}
         <div className="mb-3 flex items-center justify-center gap-1.5" data-component="OnboardingTutorial.Progress">
           <span className="mr-1.5 text-[0.6875rem] tabular-nums text-[var(--marinara-chat-chrome-panel-muted)]">
@@ -849,16 +907,33 @@ function TourCardContent({
 
         {/* Buttons */}
         <div className="flex items-center justify-between">
-          {/* One word on every step; the last step has nothing left to skip, so it says Close (QC panel 5, p1-15). */}
-          <button type="button" onClick={isLast ? onClose : onSkip} className={TUTORIAL_SECONDARY_BUTTON_CLASS}>
-            {localize(isLast ? "Close" : "Skip")}
-          </button>
+          {/* The last step has one way to finish, Get started (and the X, which does the same): a Close beside it
+              behaved differently with no hint (QC panel 8, V-09). */}
+          {isLast ? (
+            <span />
+          ) : (
+            <button type="button" onClick={onSkip} className={TUTORIAL_SECONDARY_BUTTON_CLASS}>
+              {localizeUi("onboarding.actions.skip")}
+            </button>
+          )}
           <button type="button" data-tour-primary="" onClick={onNext} className={TUTORIAL_PRIMARY_BUTTON_CLASS}>
-            {localize(isLast ? "Get started" : "Next")}
+            {localizeUi(isLast ? "onboarding.actions.getStarted" : "onboarding.actions.next")}
             {!isLast && <ChevronRight size="0.75rem" />}
           </button>
         </div>
       </div>
+      {/* A visible way out on every step, as on the other cards: Skip's, and on the last step Get started's (it keeps
+          the language picked). Last in the focus order, after Next (QC panel 8, V-16); drawn in the top corner. */}
+      <button
+        type="button"
+        onClick={isLast ? onNext : onSkip}
+        aria-label={closeLabel}
+        title={closeLabel}
+        data-component="OnboardingTutorial.Close"
+        className="absolute right-2 top-2 z-[1] flex h-9 w-9 items-center justify-center rounded-lg text-[var(--marinara-chat-chrome-panel-muted)] transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-panel-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] rtl:left-2 rtl:right-auto"
+      >
+        <X size="1rem" aria-hidden="true" />
+      </button>
     </>
   );
 }
@@ -962,15 +1037,19 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
     sidePane: OverhaulSidePane;
     chatId: string | null;
     rightPanel: Panel | null;
+    sidebarOpen: boolean;
   } | null>(null);
   if (startViewRef.current === null) {
     const ui = useUIStore.getState();
     const overhaul = useOverhaulStore.getState();
+    // A replay from Settings went Home to start: it ends back on Settings (QC panel 8, V-63).
+    const returnView = readTourStartView();
     startViewRef.current = {
-      libraryPage: overhaul.libraryPage,
-      sidePane: overhaul.sidePane,
+      libraryPage: returnView ? returnView.libraryPage : overhaul.libraryPage,
+      sidePane: returnView ? returnView.sidePane : overhaul.sidePane,
       chatId: useChatStore.getState().activeChatId,
       rightPanel: ui.rightPanelOpen ? ui.rightPanel : null,
+      sidebarOpen: ui.sidebarOpen,
     };
   }
   const [spotlightRects, setSpotlightRects] = useState<SpotlightRect[]>([]);
@@ -989,10 +1068,13 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
 
   // The new layout gets its own tour; the classic layout keeps the original one.
   const overhaulEnabled = useOverhaulStore((s) => s.enabled);
+  // Settings › Replay on a computer: the computer cards only (the welcome tour already showed the places).
+  const [replay] = useState(() => kind === "device" && isDeviceWalkthroughReplay());
   const steps = useMemo(
-    () => (kind === "device" ? deviceTourSteps(device) : overhaulEnabled ? overhaulTourSteps(device) : STEPS),
-    [device, kind, overhaulEnabled],
+    () => (kind === "device" ? deviceTourSteps(device, replay) : overhaulEnabled ? overhaulTourSteps(device) : STEPS),
+    [device, kind, overhaulEnabled, replay],
   );
+  const connected = (useConnections().data?.length ?? 0) > 0;
   const currentStep = steps[Math.min(step, steps.length - 1)];
 
   // Every pose the tour uses is fetched and decoded up front, and the card waits (at most 0.5 s) for the
@@ -1041,7 +1123,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
     docsLanguageStatus?.configured || !uiMatchedDocsLanguage ? activeDocsLanguage : uiMatchedDocsLanguage;
   const effectiveDocsLanguagePick = docsLanguagePick ?? suggestedDocsLanguage;
 
-  useDialogFocusScope(!modal, cardRef, undefined, undefined, "[data-language-picker-portal]");
+  useDialogFocusScope(!modal, cardRef, undefined, undefined, TOUR_POPOVER_SELECTOR);
 
   /**
    * Commit the picked docs language when the tour completes via "Get Started".
@@ -1145,6 +1227,20 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
         !useOverhaulStore.getState().desktop
       )
         useUIStore.getState().setSettingsTargetSectionId(currentStep.phoneSettingsSection);
+      const section = currentStep.settingsSection;
+      if (section && useOverhaulStore.getState().enabled) {
+        useUIStore.getState().setSettingsTargetSectionId(section);
+        // The page renders its sections over a few frames, and a jump made before they are there landed on the
+        // page's end (Backup & restore) with the named block off screen (QC panel 8, V-14): bring it into view.
+        const timers = [250, 700].map((delay) =>
+          window.setTimeout(() => {
+            document
+              .getElementById(`settings-section-${section}`)
+              ?.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
+          }, delay),
+        );
+        return () => timers.forEach((timer) => window.clearTimeout(timer));
+      }
       if (currentStep.settingsTab) {
         setSettingsTab(currentStep.settingsTab);
       }
@@ -1190,6 +1286,13 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
     ]
       .map(getTargetRect)
       .filter((rect): rect is SpotlightRect => rect !== null);
+    // A second ring on top of the main one doubled its outline (QC panel 8, V-97): an extra highlight that overlaps
+    // the main target is left out. Phone focus rows sit inside a page-sized target on purpose and stay.
+    const main = nextRects.find((rect) => rect.target === currentStep.target);
+    if (main) {
+      const extras = new Set(currentStep.highlightTargets ?? []);
+      nextRects = nextRects.filter((rect) => rect === main || !extras.has(rect.target) || !rectsOverlap(rect, main));
+    }
     // A step that opens a page first finds its control a few frames later. Keep the last highlight (and
     // the dimming around it) meanwhile, so the screen doesn't flash undimmed between steps; give up
     // after 400 ms.
@@ -1220,8 +1323,12 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
         useOverhaulStore.getState().setSettingsTab(tourSettingsTabRef.current);
         tourSettingsTabRef.current = null;
       }
+      if (kind === "device") endDeviceWalkthroughReplay();
+      clearTourStartView();
+      // Skip and Get started both put you back where the tour started (a replay from Settings ends on Settings), with
+      // the sidebar as it was (QC panel 8, V-63, p5-26).
       const start = startViewRef.current;
-      if (skipped && start) {
+      if (start) {
         const overhaul = useOverhaulStore.getState();
         if (overhaul.enabled) {
           overhaul.setSidePane(start.sidePane);
@@ -1230,6 +1337,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
         if (start.rightPanel) openRightPanel(start.rightPanel);
         else closeRightPanel();
         if (start.chatId !== useChatStore.getState().activeChatId) setActiveChatId(start.chatId);
+        useUIStore.getState().setSidebarOpen(start.sidebarOpen);
       }
       // A new user has just met this release in the tour, so What's New must not open right after it.
       try {
@@ -1261,7 +1369,6 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
     [closeRightPanel, device, kind, openRightPanel, setActiveChatId, setCompleted, trackAchievement],
   );
   const skip = useCallback(() => finish(true), [finish]);
-  const close = useCallback(() => finish(false), [finish]);
 
   // "Get Started" on the final step commits the docs-language pick; Skip never does.
   const next = useCallback(() => {
@@ -1297,12 +1404,15 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
     !targetRect &&
     !lastTooltipStyleRef.current &&
     targetWaitOverStep !== step;
+  // Only for that moment: a control that stays gone (a tablet turned upright hides the top bar's Docs button) leaves
+  // the card centred, not stuck where the old layout put it (QC panel 8, p12-14).
   const waitingForTarget =
     !isMobileViewport &&
     !currentStep.centerCard &&
     !!currentStep.target &&
     !targetRect &&
-    !!lastTooltipStyleRef.current;
+    !!lastTooltipStyleRef.current &&
+    targetWaitOverStep !== step;
   // Phones: the card sat centred over the rows its text names (QC panel 4 #41). Beside-target steps now light those
   // rows (only the named ones when the target is a whole page) and the card takes the tallest free band, spriteless.
   const phoneLit = useMemo(() => {
@@ -1330,10 +1440,16 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
         ),
         phoneCardNeed.step === step ? phoneCardNeed.height : 0,
         phoneBandTop,
-        getViewportHeight() - 12,
+        currentStep.phoneKeepBottomBar ? phoneBandBottom : getViewportHeight() - 12,
         getViewportHeight(),
       )
     : null;
+  // A card shorter than its band sits at the band's foot, so the rows right under the lit ones (the first chats
+  // under the mode switch) stay in view (QC panel 8, V-14).
+  const phoneCardTop =
+    phoneBand && phoneCardNeed.step === step && phoneCardNeed.height > 0 && phoneCardNeed.height < phoneBand.maxHeight
+      ? phoneBand.top + phoneBand.maxHeight - phoneCardNeed.height
+      : (phoneBand?.top ?? 0);
   useLayoutEffect(() => {
     if (!phoneLit) return;
     const height = cardRef.current?.scrollHeight ?? 0;
@@ -1351,7 +1467,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
     phonePlaced && phoneBand
       ? {
           position: "fixed",
-          top: phoneBand.top,
+          top: phoneCardTop,
           left: 16,
           width: getViewportWidth() - 32,
           maxHeight: `${phoneBand.maxHeight}px`,
@@ -1373,6 +1489,9 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
     focusKey: `${step}:${isCentered}`,
     onEscape: () => {
       if (useUIStore.getState().modal) return false;
+      // The language list open on the last card takes Escape first (QC panel 8, V-50).
+      if (cardRef.current?.querySelector('[aria-expanded="true"]')) return false;
+      if (document.activeElement?.closest(TOUR_POPOVER_SELECTOR)) return false;
       skip();
     },
   });
@@ -1380,12 +1499,21 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
   // Mari turns toward the highlighted control, wherever the card ended up beside (or, on a phone, below) it.
   const [cardBox, setCardBox] = useState<Rect | null>(null);
   const [cardOverflows, setCardOverflows] = useState(false);
+  const [cardAtEnd, setCardAtEnd] = useState(true);
+  const moreBelow = cardOverflows && !cardAtEnd;
+  const onCardScroll = (event: React.UIEvent<HTMLDivElement>) => {
+    const card = event.currentTarget;
+    setCardAtEnd(card.scrollTop + card.clientHeight >= card.scrollHeight - 2);
+  };
   useEffect(() => {
     const measure = () => {
       const card = cardRef.current;
       const box = card?.getBoundingClientRect();
       setCardBox(box ? { top: box.top, left: box.left, width: box.width, height: box.height } : null);
-      if (card) setCardOverflows(card.scrollHeight > card.clientHeight + 1);
+      if (card) {
+        setCardOverflows(card.scrollHeight > card.clientHeight + 1);
+        setCardAtEnd(card.scrollTop + card.clientHeight >= card.scrollHeight - 2);
+      }
     };
     const frame = requestAnimationFrame(measure);
     // A step can resize the card (more or fewer lines), so measure again once it has settled.
@@ -1444,7 +1572,21 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
   useLayoutEffect(() => {
     const layer = layerRef.current;
     if (!blocking || !layer) return;
-    return inertOutsideLive(layer);
+    // The language list the last card opens is portaled to body: it stays live (QC panel 8, V-50).
+    return inertOutsideLive(layer, TOUR_POPOVER_SELECTOR);
+  }, [blocking]);
+  // Focus stays on the card: a step that opens a page (its heading takes focus) or anything else that grabs focus
+  // behind the dimmed page hands it back to Next (QC panel 8, V-16).
+  useEffect(() => {
+    if (!blocking) return;
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target || layerRef.current?.contains(target) || target.closest(TOUR_POPOVER_SELECTOR)) return;
+      if (useUIStore.getState().modal) return;
+      cardRef.current?.querySelector<HTMLElement>("[data-tour-primary]")?.focus({ preventScroll: true });
+    };
+    document.addEventListener("focusin", onFocusIn);
+    return () => document.removeEventListener("focusin", onFocusIn);
   }, [blocking]);
 
   if (!spritesReady || paused) return null;
@@ -1544,6 +1686,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
             aria-modal="true"
             aria-label={dialogLabel}
             data-component="OnboardingTutorial.Card"
+            onScroll={onCardScroll}
             style={{
               width: Math.min(380, getViewportWidth() - 32),
               maxHeight: centeredCardMaxHeight,
@@ -1557,10 +1700,11 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
               isLast={isLast}
               onNext={next}
               onSkip={skip}
-              onClose={close}
               pickerSlot={pickerSlot}
               device={device}
               sprite={aimedSprite}
+              connected={connected}
+              moreBelow={moreBelow}
             />
           </motion.div>
         </div>
@@ -1577,6 +1721,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
           aria-modal="true"
           aria-label={dialogLabel}
           data-component="OnboardingTutorial.Card"
+          onScroll={onCardScroll}
           style={{
             ...tooltipStyle,
             // Between steps the card glides to its next place rather than jumping.
@@ -1590,11 +1735,12 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
             isLast={isLast}
             onNext={next}
             onSkip={skip}
-            onClose={close}
             pickerSlot={pickerSlot}
             device={device}
             sprite={aimedSprite}
             hideSprite={phonePlaced}
+            connected={connected}
+            moreBelow={moreBelow}
           />
         </motion.div>
       )}

@@ -7,6 +7,7 @@
 // mode opens there, it gets that mode's help.
 import { useSyncExternalStore } from "react";
 import { UI_PERSISTENCE } from "./ui-persistence";
+import type { LibrarySection, OverhaulSidePane } from "../stores/overhaul.store";
 
 export type WalkthroughDevice = "desktop" | "tablet" | "phone";
 export type WalkthroughMode = "conversation" | "roleplay" | "game";
@@ -122,6 +123,47 @@ export function markDeviceWalkthroughSeen(device: WalkthroughDevice = detectWalk
 /** Settings > Replay: this device's walkthrough shows again the next time Marinara looks for it (at once). */
 export function resetDeviceWalkthrough(device: WalkthroughDevice = detectWalkthroughDevice()) {
   writeRecord({ ...record, devices: record.devices.filter((d) => d !== device) });
+}
+
+/**
+ * Settings › Replay this device's walkthrough. On a computer the replay shows only what a computer adds (the welcome
+ * tour already showed where things are), so the walkthrough asks whether it was started from there (QC panel 8, V-08).
+ */
+let deviceReplay = false;
+
+export function startDeviceWalkthroughReplay() {
+  deviceReplay = true;
+}
+
+export function isDeviceWalkthroughReplay(): boolean {
+  return deviceReplay;
+}
+
+export function endDeviceWalkthroughReplay() {
+  deviceReplay = false;
+}
+
+/**
+ * Where a replay from Settings was started: Settings goes Home first so the tour starts there, and the tour puts this
+ * view back when it ends, by Skip or Get started (QC panel 8, V-63). Read by the tour that starts next, cleared when it ends.
+ */
+export interface TourStartView {
+  libraryPage: LibrarySection | null;
+  sidePane: OverhaulSidePane;
+}
+
+let pendingStartView: TourStartView | null = null;
+
+export function rememberTourStartView(view: TourStartView) {
+  pendingStartView = view;
+}
+
+export function readTourStartView(): TourStartView | null {
+  return pendingStartView;
+}
+
+export function clearTourStartView() {
+  pendingStartView = null;
 }
 
 export function hasSeenModeWalkthrough(mode: WalkthroughMode, device: WalkthroughDevice = detectWalkthroughDevice()) {

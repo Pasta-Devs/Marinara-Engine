@@ -66,12 +66,7 @@ const surface = (
 const settings = (
   tab: "general" | "appearance" | "generations" | "addons" | "import" | "advanced",
   sectionId?:
-    | "chat-backgrounds"
-    | "text-scale"
-    | "theme-library"
-    | "image-generation"
-    | "backup-export"
-    | "sillytavern-import",
+    "chat-backgrounds" | "text-scale" | "theme-library" | "image-generation" | "backup-export" | "sillytavern-import",
 ): FeatureStep => ({ kind: "target", target: { kind: "settings", tab, sectionId } });
 const start = (mode: "conversation" | "roleplay" | "game"): FeatureStep => ({ kind: "start-chat", mode });
 const search: ThingsToTryShow = { kind: "search" };
@@ -90,7 +85,14 @@ function parseAfter(value: string): string[][] {
 
 const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
   core: [
-    ["C1", "Connect an AI provider", "", "data", "connections/connecting-to-a-provider.md", lib("connections")],
+    [
+      "C1",
+      "Add an AI model with New connection",
+      "",
+      "data",
+      "connections/connecting-to-a-provider.md",
+      lib("connections"),
+    ],
     [
       "P2",
       "Find a character: browse online or import a card file",
@@ -652,10 +654,7 @@ export function pickNextTasks(
   const open = (task: ThingsToTryTask) => !done.has(task.id) && !skipped.has(task.id) && isTaskUnlocked(task, done);
   const picked: ThingsToTryTask[] = THINGS_TO_TRY_TASKS.filter(
     (task) => task.trail === "core" && open(task) && coreTaskNeeded(task, done),
-  ).slice(
-    0,
-    count,
-  );
+  ).slice(0, count);
   const queues = trails
     .filter((trail) => trail !== "core")
     .map((trail) => THINGS_TO_TRY_TASKS.filter((task) => task.trail === trail && open(task)));
