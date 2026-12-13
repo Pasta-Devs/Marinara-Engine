@@ -38,7 +38,7 @@ If it did not work: a red error under **Find Pattern (Regex)** blocks saving. Th
 
 ### Manage your scripts
 
-On the **Regex scripts** page, each script in the list shows its run number, its name, its pattern and an on/off switch. **Import** at the top loads scripts from a file, and **Export** in the editor saves the selected script.
+On the **Regex scripts** page, each script in the list shows its run number, its name, its pattern and an on/off switch. **Import** at the top loads scripts from a file, and **Export** in the editor's **⋯** menu saves the selected script.
 
 - Drag a script up or down the list to change its run order.
 - **⋯** on a script (or right-click it) has **Duplicate**, **Export**, **Export for SillyTavern**, **Select** and **Delete**. On a touch screen, press and hold the script. **Export for SillyTavern** saves the script in the format SillyTavern's Regex extension imports. The script editor's **⋯** menu has it too. A script's character and preset limits stay in Marinara.

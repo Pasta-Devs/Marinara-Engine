@@ -12,8 +12,8 @@ Above the list:
 
 - **Search entries…** filters by name, keys or content.
 - **Prompt order** opens the sort menu: **Prompt order**, **Entries**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Newest** and **Oldest**. The ↓ options sort from highest to lowest.
-- **Select** turns on multi-select, so you can copy, move or delete several entries.
-- **New folder** makes a folder (see [Entry folders](#entry-folders)).
+- **New folder** (the folder icon) makes a folder (see [Entry folders](#entry-folders)).
+- **Select** (the check icon) turns on multi-select, so you can copy, move or delete several entries.
 - **New entry** adds a blank entry and opens it. If you open another entry or leave the lorebook without typing anything in it, the blank entry is removed again.
 
 The top of the page shows the entry count and the estimated token total of all entry content.
@@ -22,7 +22,7 @@ The top of the page shows the entry count and the estimated token total of all e
 
 1. Click **New entry**. A new entry named **New Entry** opens in the entry editor.
 2. Type a name in **Name**. Every entry needs one. The name is for you and for search, not for the AI.
-3. Type a key in **Primary keys** and press <kbd>Enter</kbd>. Then write the text for the AI in **Content**. See [Content and keys](#content-and-keys).
+3. Type a key in **Primary keys**, right under **Name**, and press <kbd>Enter</kbd>. Then write the text for the AI in **Content**, under the keys. See [Content and keys](#content-and-keys).
 4. Click **Save** at the top. Until you do, the top reads **Unsaved changes**. If you leave with unsaved changes, Marinara asks first: **Save**, **Don't save** or **Keep editing**.
 
 To copy an entry, click **Duplicate entry** at the bottom of the entry editor. To remove it, click **Delete** there and confirm.
@@ -235,7 +235,7 @@ The test ignores timing, chance, character and persona filters, and matching by 
 
 Folders group entries inside one lorebook. They are separate from the library folders in the **Lorebooks** panel.
 
-- Click **New folder** above the entry list, then rename the folder in place.
+- Click **New folder** (the folder icon) above the entry list, then rename the folder in place.
 - Drag an entry onto a folder, or use the entry's **Folder** picker (works by tap).
 - Drag a folder onto another to nest it, or onto the top strip to un-nest it.
 - Each folder has an enabled switch (tooltip "Folder enabled"). When it is off, every entry inside stops activating.

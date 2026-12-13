@@ -21300,6 +21300,13 @@ button.ov-conn-card__name:hover b {
 }
 /* A filter beside a viewer's search box (Settings profiles' "All") is as tall as the search box, so every viewer's
    list starts at the same height. Touch screens raise both to 2.75rem. */
+/* "All kinds" leaves the search box room for its placeholder: in a narrow list the filter takes the next line (V-85). */
+.ov-vw__find:has(> .ov-select) {
+  flex-wrap: wrap;
+}
+.ov-vw__find:has(> .ov-select) > .ov-vw__search {
+  flex: 1 1 9rem;
+}
 .ov-vw__find .ov-select {
   height: 2rem;
   width: 6.5rem;

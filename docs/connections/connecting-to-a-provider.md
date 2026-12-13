@@ -90,7 +90,7 @@ If you start a chat before you have a model, Marinara opens the **New connection
 
 ## The Connections page
 
-You manage connections on the **Connections** page (**Library → Connections**). The title shows how many connections and models you have. From top to bottom it shows:
+You manage connections on the **Connections** page (**Library → Connections**). The **Connections** entry in the Library list shows how many connections you have. From top to bottom it shows:
 
 - **Import** (load a connection file), the export button, and **New connection**.
 - **Main model**: the model that writes your replies. Click it to pick another one. Below it, a sentence says which jobs use Main and which have a model of their own, with **Jobs ›**. **Jobs ›** opens the **Jobs** page (see [Choosing the model for each job](#choosing-the-model-for-each-job)). If a job needs a model, the line says how many **need attention**.

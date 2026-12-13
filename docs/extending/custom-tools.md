@@ -179,7 +179,7 @@ You still turn on **Let the model use tools** in the chat's **Function calling**
 
 ## Export and import tools
 
-- To export one tool, open it and click **Export** at the top of the editor, or pick **Export** in the tool's **⋯** menu. This saves a `.json` file.
+- To export one tool, open it and choose **Export** in the **⋯** menu at the top of the editor, or pick **Export** in the tool's **⋯** menu in the list. This saves a `.json` file.
 - To export every tool, click **Export all** above the list.
 - To import, click **Import** above the list and pick a `.json` or `.zip` file. A message reports how many tools imported.
 
