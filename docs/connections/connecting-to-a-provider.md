@@ -148,7 +148,7 @@ A new chat uses your **Main** model. To give one chat a different model, click t
 - **Search models or paste an ID…** searches every connection. **Browse** opens one connection's full list.
 - **Same as Main** clears the chat's own pick. **Shuffle** picks a different model each time.
 
-A pick changes only that chat. A model you pick from a connection's full list (**All models**) is not added to your models: the chat just uses it. Star it to add it to your models. The message after a pick offers **Make it my Main model** and **Undo**. To stop it, turn off **Settings → Chatting → Message info → Show model switch notice**. In Game Mode the field is labeled **Game Master model**.
+A pick changes only that chat. A model you pick from a connection's full list (**All models**) is not added to your models: the chat just tries it. A note over the message box, on the device you picked it on, says **Trying** and the model, with **Star** (add it to your models), **Tune** (add it and open its settings) and **Undo**. The note goes away after the chat's next reply, or when you close it. After a pick of one of your own models, a message offers **Make it my Main model** and **Undo**. To stop it, turn off **Settings → Chatting → Message info → Show model switch notice**. In Game Mode the field is labeled **Game Master model**.
 
 ## Common errors
 

@@ -64,6 +64,7 @@ import {
   useUpdateConnectionAccount,
 } from "../../hooks/use-connection-accounts";
 import { useSidecarStore } from "../../stores/sidecar.store";
+import { isTryPick, noteTryStarted } from "../../lib/trying-model-notes";
 import { useUIStore } from "../../stores/ui.store";
 import { useConnectionFolders } from "../../hooks/use-connection-folders";
 import { useFeatureEnabled } from "../../hooks/use-feature-settings";
@@ -305,6 +306,12 @@ export function useChatModelPick(chatId: string | null) {
         await updateConnection.mutateAsync({ id, isDefault: true });
         toast.success(t("connections.switcher.madeDefault", { model }));
       };
+      // A try (a catalog model with no saved Model) gets the "Trying" note over the message box, on this device only,
+      // with Star, Tune and Undo: one notice, not a toast as well (owner call O-03).
+      if (isTryPick(applied, rows)) {
+        noteTryStarted(chatId, applied.model!);
+        return;
+      }
       // Settings can turn the notice off (#10474); the pick itself is done.
       if (!useUIStore.getState().showChatModelPickNotice) return;
       const canMakeMain = applied.model ? !!row.accountId : !isConnectionFlagTrue(row.isDefault);

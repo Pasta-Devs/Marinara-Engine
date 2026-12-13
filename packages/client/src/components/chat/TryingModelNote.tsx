@@ -2,9 +2,10 @@
 // Try mode: a chat can run any model of a Connection's catalog without saving it (maintainer decision 25: plain
 // settings, the catalog's limits). While it does, a small note over the composer says so and offers Star (keep it
 // near the top), Tune (save it and open its settings) and Undo (back to the chat's last model, or Main).
-// Nothing is saved until Star or Tune.
+// Nothing is saved until Star or Tune. It is the only notice of a try (no toast as well), shows only on the device
+// that picked the model, and goes once the chat's next reply is done (owner call O-03, lib/trying-model-notes.ts).
 // ──────────────────────────────────────────────
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { SlidersHorizontal, Star, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -15,6 +16,14 @@ import { useConnectionAccounts } from "../../hooks/use-connection-accounts";
 import { starAnchorOf, useHiddenModelIds, useModelStar } from "../../hooks/use-model-star";
 import { useUIStore } from "../../stores/ui.store";
 import { openLibrarySection } from "../overhaul/library-navigation";
+import {
+  endTryNote,
+  isTryNoteShown,
+  subscribeTryingModelNotes,
+  watchRepliesForTryNotes,
+} from "../../lib/trying-model-notes";
+
+watchRepliesForTryNotes();
 
 type Row = {
   id: string;
@@ -25,8 +34,11 @@ type Row = {
   pinnedModels?: unknown;
 };
 
-/** Notes closed this session, per chat and model: closing one never hides a later try. */
-const dismissed = new Set<string>();
+let notesRevision = 0;
+subscribeTryingModelNotes(() => {
+  notesRevision += 1;
+});
+const readNotesRevision = () => notesRevision;
 
 export function TryingModelNote({ chatId }: { chatId: string | null }) {
   const { t } = useTranslation();
@@ -37,7 +49,8 @@ export function TryingModelNote({ chatId }: { chatId: string | null }) {
   const modelStar = useModelStar();
   const setChatModel = useSetChatModel();
   const [busy, setBusy] = useState(false);
-  const [, rerender] = useState(0);
+  // Re-render when a note starts or ends (a pick here, ×, or a reply that finished).
+  useSyncExternalStore(subscribeTryingModelNotes, readNotesRevision, readNotesRevision);
 
   const trying = useMemo(() => {
     if (!chat) return null;
@@ -61,8 +74,7 @@ export function TryingModelNote({ chatId }: { chatId: string | null }) {
   }, [accounts, chat, connections, hiddenIds]);
 
   if (!chatId || !chat || !trying) return null;
-  const key = `${chatId}:${trying.override.model}`;
-  if (dismissed.has(key)) return null;
+  if (!isTryNoteShown(chatId, trying.override.model)) return null;
   const label = trying.override.name ?? trying.override.model;
 
   const keep = async () => {
@@ -136,10 +148,7 @@ export function TryingModelNote({ chatId }: { chatId: string | null }) {
           type="button"
           className="ov-trying__close"
           aria-label={t("common.close")}
-          onClick={() => {
-            dismissed.add(key);
-            rerender((value) => value + 1);
-          }}
+          onClick={() => endTryNote(chatId)}
         >
           <X size={14} aria-hidden="true" />
         </button>
