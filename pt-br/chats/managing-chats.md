@@ -124,7 +124,21 @@ A lista mostra 100 chats por vez. Clique em **Load more** (carregar mais) para v
 2. Clique em cada chat que você quer. As linhas mostram uma caixa de seleção em vez de abrir o chat.
 3. Use a barra na parte de baixo, que mostra quantos chats estão selecionados.
 
-**Export** (exportar) baixa os chats selecionados como um único arquivo `.zip` com arquivos `.jsonl`. **Delete** pede a sua confirmação em uma caixa de diálogo **Delete Chats** (excluir chats) e depois remove os chats. Clique de novo no botão de marca de seleção para sair do modo de seleção. Trocar de aba também limpa a seleção.
+**Export** (exportar) baixa os chats selecionados como um único arquivo `.zip` com arquivos `.jsonl`. **Delete** pede a sua confirmação em uma caixa de diálogo **Delete Chats** (excluir chats) e depois remove os chats. **Move** coloca os chats em uma pasta que você escolhe. Clique de novo no botão de marca de seleção para sair do modo de seleção. Trocar de aba também limpa a seleção.
+
+<a id="applying-a-profile-to-several-chats"></a>
+
+### Aplique um perfil a vários chats
+
+Nas abas Conversation e Roleplay, **Profile** (perfil) aplica um [perfil de configurações](settings-profiles.md) a todos os chats selecionados. Escolha **Default** (padrão) para devolvê-los às configurações padrão, o que desativa as mensagens autônomas. **Cross-Chat Awareness** (consciência entre chats) vem ativada por padrão, então Default a mantém ativada. Para desativar as duas em vários chats de uma vez, salve um perfil com as duas desativadas e aplique esse.
+
+1. Selecione os chats e depois clique em **Profile**.
+2. Escolha um perfil na lista.
+3. Confirme na caixa de diálogo.
+
+Os chats adotam as configurações do perfil e passam a acompanhar o perfil. Suas mensagens, personagens, modelo, preset de prompt e persona continuam como estão. Para trocar também o modelo, o preset de prompt e a persona pelos do perfil, marque **Also switch their Model, prompt preset and persona to the profile's** antes de confirmar. Os lorebooks do perfil são adicionados a cada chat.
+
+Se um chat não puder ser alterado, ele continua selecionado e uma mensagem informa quantos chats foram alterados, para você tentar de novo.
 
 ## Chats recentes na tela inicial
 
