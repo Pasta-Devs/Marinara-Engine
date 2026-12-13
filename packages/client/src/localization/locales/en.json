@@ -872,7 +872,7 @@
   "chat.delete.dialog.permanent": "This can't be undone.",
   "chat.delete.dialog.swipe": "Delete this swipe only ({{current}} of {{total}})",
   "chat.delete.dialog.title": "Delete message?",
-  "chat.delete.restoreHint": "Restore it there within 30 days.",
+  "chat.delete.restoreHint": "Restore it within 30 days in Recently deleted: the bin icon above your chats, or Settings › Data.",
   "chat.delete.selection.above": "Select all messages above",
   "chat.delete.selection.below": "Select all messages below",
   "chat.delete.selection.cancel": "Cancel",

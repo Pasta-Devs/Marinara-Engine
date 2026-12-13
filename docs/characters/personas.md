@@ -135,7 +135,7 @@ A bulk export downloads one zip with one file per persona.
 
 To duplicate, click **Duplicate** on a row or **Duplicate persona** in the editor's **⋯** menu. The copy is named "{original name} (Copy)" and keeps all card fields, colors, stats and convo fields. No chat changes its persona.
 
-To delete, click **Delete** on a row or in the editor's **⋯** menu, then confirm. The persona moves to **Recently deleted**, and the message that confirms it has **Undo**. You can restore it from [Recently deleted](../chats/managing-chats.md#recently-deleted) for 30 days. The **Recently deleted** button next to the Personas title opens it showing personas. To delete many, click **Select**, tick the personas, and use **Delete** in the selection bar. If a deletion fails, those personas stay selected so you can try again.
+To delete, click **Delete** on a row or in the editor's **⋯** menu, then confirm. The persona moves to **Recently deleted**, and the message that confirms it has **Undo**. You can restore it from [Recently deleted](../chats/managing-chats.md#recently-deleted) for 30 days. To open it, click **Recently deleted** (the bin icon) at the top of the Chats list, or go to **Settings → Data → Backup & restore → Recently deleted**, then pick **Personas** in its **Show** menu. To delete many, click **Select**, tick the personas, and use **Delete** in the selection bar. If a deletion fails, those personas stay selected so you can try again.
 
 ## Move a card between Characters and Personas
 
