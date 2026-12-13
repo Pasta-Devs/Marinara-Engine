@@ -10,16 +10,12 @@ Antes de empezar: los Prompt Overrides solo importan para las funciones que gene
 
 ## Encontrar los editores
 
-1. Abre **Settings** (Configuración).
-2. Haz clic en la pestaña **Generations** (Generaciones).
-3. Desplázate hasta **Prompt Overrides** ("Reusable image and video prompt templates", plantillas reutilizables de prompts de imagen y video).
-
-Ahí hay dos editores. Haz clic en un título para expandirlo.
+Abre **Settings → Images & Video → Prompt Overrides** (Configuración → Imágenes y video → Anulaciones de prompt). Haz clic en el título de un editor para expandirlo.
 
 | Editor | Plantillas que cubre |
 | --- | --- |
-| **Video Generation Prompt Overrides** | Videos de escena de Game y de la galería, mensajes de video de Conversation, clips de personaje de Conversation Call, retratos animados de expresiones. |
-| **Image Generation Prompt Overrides** | Selfies de Conversation, retratos de NPC (personaje no jugador) de Game, arte de escena, prompts de storyboard, la plantilla **Noodle Post Image** y otros constructores de imágenes. |
+| **Video prompt templates** (Plantillas de prompt de video) | Videos de escena de Game y de la galería, mensajes de video de Conversation, clips de personaje de Conversation Call, retratos animados de expresiones. |
+| **Image prompt templates** (Plantillas de prompt de imagen) | Selfies de Conversation, retratos de NPC (personaje no jugador) de Game, arte de escena, prompts de storyboard, la plantilla **Noodle Post Image**, las imágenes de los botones **Generate with AI** (Generar con IA) de los editores y otros constructores de imágenes. |
 
 ## Editar una plantilla
 
@@ -47,6 +43,25 @@ Desactiva **Apply this override** (Aplicar esta anulación), debajo de la vista 
 ## Volver a la plantilla integrada
 
 Haz clic en **Reset to Default** (Restablecer al predeterminado). Si hay un override guardado, Marinara te pide que confirmes. La etiqueta vuelve a **Default**.
+
+## Plantillas para los botones Generate with AI de los editores
+
+Los botones **Generate with AI** de los editores de personaje, persona, vestuario, sprites y lorebook usan cada uno una plantilla de **Image prompt templates**:
+
+| Botón | Plantilla |
+| --- | --- |
+| Avatar → **Generate with AI** | **Character Avatar Portrait** |
+| **Wardrobe** (Vestuario) → **Images** (Imágenes) de un elemento → **Generate with AI** | **Wardrobe Outfit Picture** |
+| **Character Sheet** (Hoja del personaje) → **Generate with AI**, o **Gallery** (Galería) → **Generate with AI** → **Character sheet** | **Character Reference Sheet** |
+| **Gallery** → **Generate with AI** → **Background** (Fondo) | **Character Gallery Background** |
+| **Gallery** → **Generate with AI** → **Sticker sheet** (Hoja de stickers) | **Character Sticker Sheet** |
+| **Gallery** → **Generate with AI** → **Emoji sheet** (Hoja de emojis) | **Character Emoji Sheet** |
+| Editor de lorebook → portada → **Generate with AI** | **Lorebook Cover** |
+| **Sprites** → **Full-body** (cuerpo completo) → **Generate Sprites** (generar sprites) | **Full-Body Sprite Framing**, que se añade después de la plantilla del sprite de cuerpo completo |
+
+**Character Avatar Portrait** y **Wardrobe Outfit Picture** son el prompt de imagen al que se añaden las etiquetas de tu perfil de estilo. `${appearance}` es el aspecto que aparece en el cuadro de diálogo **Generate with AI**. En un elemento del vestuario, es el personaje con ese elemento puesto. El aspecto solo se envía donde tu plantilla incluye `${appearance}`. El texto integrado depende de la **Prompt grammar** (Gramática del prompt) de tu perfil de estilo de imagen. Con **Natural language** o **Hybrid**, y con el perfil de estilo **Off** (Desactivado), es una frase. Con **Tags** o **Danbooru tags**, son etiquetas. Cuando el perfil ya tiene sus propias etiquetas de avatar, el texto de avatar integrado es solo `${appearance}`. Una plantilla que guardas se envía tal como la escribiste, sea cual sea la gramática. Las etiquetas que tu perfil de estilo ya añade, como `upper body`, no se envían dos veces. Consulta [Perfiles de estilo de imagen](../media/style-profiles.md).
+
+**Full-Body Sprite Framing** se puede guardar en blanco. Un encuadre en blanco no añade nada después del prompt del sprite. Las etiquetas negativas de cuerpo completo, como `cropped legs`, se mantienen.
 
 ## Guías relacionadas
 
