@@ -38,6 +38,19 @@ Game Modeでは、このセクションはゲーム内のパーティーとし�
 
 Roleplayチャットでは、**Persona**セクションに**Color Persona Name in Text**(本文中のペルソナ名に色を付ける)があります。メッセージに出てくるペルソナの名前、Conversationの表示名、**Other names**(別名)を、ペルソナの名前の色で表示します。この設定を変更するまでは、**Characters**セクションの**Color Character Names in Text**(本文中のキャラクター名に色を付ける)に従います。同じ名前のキャラクターがチャットにいる場合、そのキャラクターには自身の色が使われます。色を表示するには、ペルソナの**Colors**(色)タブで名前の色を設定してください。
 
+<a id="send-only-your-public-face"></a>
+
+### Public Faceだけの送信
+
+Roleplayチャットでは、**Persona**セクションに**Send Public Face**(公開情報だけを送信)もあります。オンにすると、ペルソナの秘密をキャラクターに知られずに済みます。各返信には、ペルソナの**Description**(説明)、**Personality**(性格)、**Backstory**(背景設定)、**Appearance**(外見)、**Scenario**(シナリオ)、**Example Dialogue**(会話例)の代わりに、ペルソナの名前と**Public Face**(周囲に知られている情報)が渡されます。RPGの属性は引き続き送られます。デフォルトではオフで、チャットごとに設定します。
+
+- **Public Face**が空のペルソナは、すべての内容が送られます。
+- Impersonateではモデルが自分として書くので、ペルソナの全内容を読みます。
+- エージェントは、それぞれの**Persona**ソースに従います。[その他の設定](../agents/custom-agents.md#other-settings)を参照してください。
+- プリセットに置いた`{{persona}}`や`{{personaBackstory}}`などのマクロは、指定した内容をそのまま送ります。このスイッチが変えるのは、プリセットの**Persona**マーカーです。[プリセット](../prompts/presets.md)を参照してください。
+
+**Public Face**に書く内容は、[Cardタブ](personas.md#card-tab)を参照してください。
+
 ## チャットを新規作成するとき
 
 New Chatの設定ウィザードには**Your Persona**(自分のペルソナ)欄があります。同じ検索付きのピッカーと**None**(なし)の選択肢を使います。New Game Setupの設定ウィザードでは、この欄の名前は**Player's Persona**(プレイヤーのペルソナ)になり、チャットはその選択を保持します。

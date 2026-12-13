@@ -38,6 +38,19 @@
 
 在 Roleplay 聊天中，**Persona** 区域有 **Color Persona Name in Text**(为正文中的用户角色名称着色) 开关。它会用用户角色的名字颜色显示消息中的用户角色名字、Conversation 显示名称和 **Other names**(其他名字)。在你改动这项设置前，它会跟随 **Characters** 区域的 **Color Character Names in Text**(为正文中的角色名称着色) 设置。聊天中如果有同名角色，该角色仍用自己的颜色。要显示颜色，先在用户角色的 **Colors**(颜色) 选项卡中设置名字颜色。
 
+<a id="send-only-your-public-face"></a>
+
+### 只发送你的公开形象
+
+在 Roleplay 聊天中，**Persona** 区域还有 **Send Public Face**(发送公开形象) 开关。想对角色们隐藏用户角色的秘密，就开启它：之后每条回复收到的是用户角色的名字和 **Public Face**(公开形象)，代替它的 **Description**、**Personality**、**Backstory**、**Appearance**、**Scenario** 和 **Example Dialogue**。你的 RPG 属性仍会发送。它默认关闭，按聊天分别设置。
+
+- **Public Face** 为空的用户角色会完整发送。
+- Impersonate 仍会读取完整的用户角色，因为在那里模型是以你的身份写作。
+- 智能体按各自的 **Persona** 来源设置读取。见[其他设置](../agents/custom-agents.md#other-settings)。
+- 预设里的 `{{persona}}`、`{{personaBackstory}}` 等宏仍会发送各自指定的内容。这个开关改变的是预设中的 **Persona** 标记。见[预设](../prompts/presets.md)。
+
+**Public Face** 该写什么，见[Card 选项卡](personas.md#card-tab)。
+
 ## 新建聊天时
 
 New Chat 设置向导里有一个 **Your Persona**(你的用户角色) 字段，用的是同一个可搜索的选择器，也带 **None** 选项。在 New Game Setup 向导里，这个字段叫 **Player's Persona**(玩家的用户角色)，聊天会保留这个选择。

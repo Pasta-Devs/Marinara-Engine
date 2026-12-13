@@ -38,6 +38,19 @@ Game Mode에서는 이 섹션이 게임 속 파티로 표현되지만, 라벨은
 
 Roleplay 채팅의 **Persona** 섹션에는 **Color Persona Name in Text**(본문의 페르소나 이름에 색상 적용)가 있습니다. 메시지 속 페르소나 이름, Conversation 표시 이름, **Other names**(다른 이름)를 페르소나의 이름 색상으로 표시합니다. 이 설정을 바꾸기 전까지는 **Characters** 섹션의 **Color Character Names in Text**(본문의 캐릭터 이름에 색상 적용) 설정을 따릅니다. 채팅에 이름이 같은 캐릭터가 있으면 그 캐릭터에는 자체 색상이 적용됩니다. 색상이 표시되려면 페르소나의 **Colors**(색상) 탭에서 이름 색상을 설정하세요.
 
+<a id="send-only-your-public-face"></a>
+
+### Public Face만 전송
+
+Roleplay 채팅의 **Persona** 섹션에는 **Send Public Face**(Public Face 전송)도 있습니다. 페르소나의 비밀을 캐릭터에게 숨기려면 켜세요. 그러면 각 답변에 페르소나의 **Description**(설명), **Personality**(성격), **Backstory**(배경 이야기), **Appearance**(모양), **Scenario**(시나리오), **Example Dialogue**(예시 대화) 대신 페르소나의 이름과 **Public Face**가 전송됩니다. RPG 속성은 그대로 전송됩니다. 기본값은 꺼짐이며 채팅마다 설정합니다.
+
+- **Public Face**가 비어 있는 페르소나는 전체 내용을 보냅니다.
+- Impersonate에서는 모델이 나로서 글을 쓰므로 여전히 페르소나 전체를 읽습니다.
+- 에이전트는 각자의 **Persona** 소스 설정을 따릅니다. [그 밖의 설정](../agents/custom-agents.md#other-settings)을 참고하세요.
+- 프리셋에 넣은 `{{persona}}`나 `{{personaBackstory}}` 같은 매크로는 지정한 내용을 그대로 보냅니다. 이 스위치는 프리셋의 **Persona** 마커를 바꿉니다. [프리셋](../prompts/presets.md)을 참고하세요.
+
+**Public Face**에 쓸 내용은 [Card 탭](personas.md#card-tab)을 참고하세요.
+
 ## 채팅을 만들 때
 
 New Chat 설정 마법사에는 **Your Persona** 입력란이 있습니다. 여기서도 같은 검색형 선택 창과 **None** 항목을 씁니다. New Game Setup 마법사에서는 이 입력란의 이름이 **Player's Persona**(플레이어 페르소나)이며, 채팅은 그 선택을 유지합니다.

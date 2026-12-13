@@ -38,6 +38,19 @@ En Game Mode, cette section est présentée comme ton équipe en jeu, mais elle 
 
 Dans un chat Roleplay, la section **Persona** contient **Color Persona Name in Text** (colorer le nom du persona dans le texte). Cette option affiche le nom de ton persona, son nom d'affichage Conversation et ses **Other names** (autres noms) dans la couleur de son nom à l'intérieur des messages. Tant que tu ne la modifies pas, elle suit **Color Character Names in Text** (colorer les noms des personnages dans le texte) dans la section **Characters** (personnages). Un personnage du chat qui porte le même nom garde sa propre couleur. Pour que la couleur s'affiche, définis celle du nom du persona dans l'onglet **Colors** (couleurs).
 
+<a id="send-only-your-public-face"></a>
+
+### N'envoyer que ton Public Face
+
+Dans un chat Roleplay, la section **Persona** contient aussi **Send Public Face** (envoyer l'image publique). Active ce réglage pour cacher les secrets de ton persona aux personnages : chaque réponse reçoit alors le nom et le **Public Face** (image publique) de ton persona à la place de ses champs **Description**, **Personality**, **Backstory**, **Appearance**, **Scenario** et **Example Dialogue**. Tes attributs RPG sont toujours envoyés. Ce réglage est désactivé par défaut et se définit pour chaque chat.
+
+- Un persona dont le **Public Face** est vide est envoyé en entier.
+- Impersonate lit toujours ton persona complet, car le modèle y écrit à ta place.
+- Les agents suivent leur propre source **Persona**. Voir [Autres réglages](../agents/custom-agents.md#other-settings).
+- Les macros comme `{{persona}}` ou `{{personaBackstory}}` dans un preset envoient toujours ce qu'elles désignent. Le réglage modifie le marqueur **Persona** du preset. Voir [Presets](../prompts/presets.md).
+
+Pour savoir quoi écrire dans **Public Face**, voir [Onglet Card](personas.md#card-tab).
+
 ## À la création d'un chat
 
 L'assistant de configuration New Chat propose un champ **Your Persona** (ton persona). Il reprend le même sélecteur avec recherche et une option **None**. Dans l'assistant New Game Setup, le champ s'appelle **Player's Persona** (persona du joueur), et le chat conserve ce choix.

@@ -43,6 +43,8 @@ Mancher Text wird in einer bestimmten Tiefe des Chatverlaufs eingefügt: die **A
 
 Eine **Exact Text Model Request** ist die Anfrage, so wie sie für diese Antwort gesendet wurde. Sie wurde gespeichert, bevor irgendetwas lief, was nach der Antwort kam, etwa eine automatische Zusammenfassung oder das Ausblenden von Nachrichten. Deshalb kann sie Nachrichten enthalten, die die nächste Antwort nicht bekommt. Klick auf **Show current context** (aktuellen Kontext anzeigen), um den Prompt aus dem Chat in seinem jetzigen Stand zusammenzustellen, ohne ihn zu senden. Klick auf **Show sent request** (gesendete Anfrage anzeigen), um zurückzukehren.
 
+In einem Individual-Gruppenchat in Roleplay mit eingeschaltetem **Others' Public Faces** (Öffentliche Profile der anderen) und mehr als einem aktiven Charakter zeigt eine Live-Vorschau das Public Face jedes aktiven Charakters dort, wo die nächste Antwort sie bekommt, und ein Hinweis weist darauf hin. Im eigenen Zug eines Charakters fehlt sein eigenes Public Face. Öffne Peek Prompt also bei der neuesten Antwort, um genau zu sehen, was dieser Charakter bekommen hat. Ist Advanced Memory an, zeigt die Vorschau stattdessen den Zug des ersten aktiven Charakters, ohne dessen eigenes Public Face. Siehe [Gruppenchats und Gruppen-Conversations](group-chats.md).
+
 ### Den Prompt kopieren
 
 Klick auf die Kopier-Schaltfläche neben der Schaltfläche zum Schließen. Sie kopiert jeden Abschnitt und jede Nachricht als reinen Text in der gesendeten Reihenfolge, auch zugeklappte Abschnitte. Jede Nachricht beginnt mit einer Zeile, die ihre Rolle nennt, etwa `[system]`, `[user]` oder `[assistant]`. Bei einer exakt gespeicherten Anfrage kopiert sie die Anfrage so, wie sie gesendet wurde. Das Kopieren sendet nichts.

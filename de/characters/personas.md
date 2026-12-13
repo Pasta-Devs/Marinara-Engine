@@ -96,10 +96,10 @@ Der Tab **Card** enthält die Felder, die dich der KI beschreiben. Jedes zeigt e
 | **Backstory** | Vorgeschichte, Herkunft, Beziehungen. | Ja |
 | **Appearance** | Aussehen, Kleidung, visuelle Details. | Ja |
 | **Scenario** | Deine Standardsituation in Roleplays. | Ja |
-| **Public Face** (Öffentliches Profil) | Die Karte ohne private Angaben. | Nur über `{{personaPublicFace}}` oder wenn die Quelle **Persona** eines Agenten auf **Public Face** steht |
+| **Public Face** (Öffentliches Profil) | Die Karte ohne private Angaben. | Nur über `{{personaPublicFace}}`, wenn die Quelle **Persona** eines Agenten auf **Public Face** steht, oder über **Send Public Face** (Öffentliches Profil senden) in einem Roleplay-Chat |
 | **Example Dialogue** (Beispieldialog) | Beispielgespräche. Trenne sie mit `<START>`. Verwende `{{user}}` für deine Persona und `{{char}}` für den anderen Charakter. | Ja |
 
-Der Tab **Bild-Tags** unter **Aussehen**, mit seinen **Negative tags**, und **Public Face** funktionieren wie bei Charakteren. Siehe [Tab „Card“](creating-and-editing-characters.md#card-tab). Die Textfelder unterstützen Makros.
+Der Tab **Bild-Tags** unter **Aussehen**, mit seinen **Negative tags**, und **Public Face** funktionieren wie bei Charakteren. Siehe [Tab „Card“](creating-and-editing-characters.md#card-tab). Ein Roleplay-Chat kann außerdem dein **Public Face** anstelle der restlichen Karte senden. Siehe [Nur dein Public Face senden](choosing-your-persona.md#send-only-your-public-face). Die Textfelder unterstützen Makros.
 
 Diese Funktionen arbeiten wie bei Charakteren, nur mit der Persona als Gegenstand:
 

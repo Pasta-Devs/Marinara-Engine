@@ -38,6 +38,19 @@ Im Game Mode ist dieser Abschnitt als deine Ingame-Party formuliert, trägt aber
 
 In einem Roleplay-Chat findest du im Abschnitt **Persona** die Option **Color Persona Name in Text** (Persona-Namen im Text einfärben). Sie färbt in Nachrichten den Namen deiner Persona, ihren Conversation-Anzeigenamen und ihre **Other names** (Weitere Namen) in der Namensfarbe der Persona ein. Bis du die Einstellung änderst, folgt sie **Color Character Names in Text** (Charakternamen im Text einfärben) im Abschnitt **Characters** (Charaktere). Ein gleichnamiger Charakter im Chat behält seine eigene Farbe. Damit die Farbe sichtbar wird, braucht die Persona eine Namensfarbe im Tab **Colors** (Farben).
 
+<a id="send-only-your-public-face"></a>
+
+### Nur dein Public Face senden
+
+In einem Roleplay-Chat hat der Abschnitt **Persona** außerdem die Option **Send Public Face** (Öffentliches Profil senden). Schalte sie ein, um die Geheimnisse deiner Persona vor den Charakteren zu verbergen: Jede Antwort bekommt dann den Namen und das **Public Face** (Öffentliches Profil) deiner Persona anstelle von **Description**, **Personality**, **Backstory**, **Appearance**, **Scenario** und **Example Dialogue**. Deine RPG-Attribute werden weiterhin gesendet. Die Option ist standardmäßig aus und wird für jeden Chat einzeln eingestellt.
+
+- Eine Persona mit leerem **Public Face** wird vollständig gesendet.
+- Impersonate liest weiterhin deine vollständige Persona, weil das Modell dort als du schreibt.
+- Agenten folgen ihrer eigenen Quelle **Persona**. Siehe [Weitere Einstellungen](../agents/custom-agents.md#other-settings).
+- Makros wie `{{persona}}` oder `{{personaBackstory}}` in einem Preset senden weiterhin, was sie benennen. Der Schalter ändert den Marker **Persona** des Presets. Siehe [Presets](../prompts/presets.md).
+
+Was du in **Public Face** schreibst, erfährst du unter [Tab „Card“](personas.md#card-tab).
+
 ## Beim Anlegen eines Chats
 
 Der Einrichtungsassistent New Chat hat ein Feld **Your Persona** (deine Persona). Es nutzt dasselbe durchsuchbare Auswahlfenster samt Option **None**. Im Assistenten New Game Setup heißt das Feld **Player's Persona**, und der Chat behält diese Auswahl.

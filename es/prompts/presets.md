@@ -127,9 +127,10 @@ Un **Prompt Block** es texto que escribes tú: instrucciones de sistema, reglas 
 
 La fila de un marcador muestra una insignia **MARKER**. No puedes escribir en la mayoría de los marcadores. Usa **Lorebook Marker (All)** salvo que quieras separar las entradas de lorebook en antes y después.
 
-Cuatro marcadores menos comunes:
+Cinco marcadores menos comunes:
 
 - **Current Scene Summary** y **Recalled Scenes** colocan los resúmenes que crea Advanced Memory Recall. Sin un marcador **Recalled Scenes**, aparecen antes del historial del chat. Consulta [Memoria](../agents/memory.md).
+- **Others' Public Faces** (Imágenes públicas de los demás) coloca las imágenes públicas de los demás personajes en un chat grupal de Roleplay en modo Individual con **Others' Public Faces** activado. Ponlo junto a **Character Info** o **Persona** para mantener unido al reparto. Sin este marcador, o con el marcador oculto, van justo después del primer mensaje de sistema. Consulta [Chats grupales y conversaciones grupales](../chats/group-chats.md).
 - **Current Wardrobe** (Vestuario actual) coloca la nota sobre lo que lleva puesto cada uno en este chat. Sin este marcador, va justo después del historial del chat. Oculta el marcador para omitir la nota. Consulta [Crear y editar personajes](../characters/creating-and-editing-characters.md).
 
 - **ID Macro Cards** coloca las tarjetas de personaje que traes a un prompt escribiendo el ID de la tarjeta de un personaje entre llaves dobles. Sin este marcador, van en el lugar predeterminado. Consulta [Macros de prompt](macros.md).

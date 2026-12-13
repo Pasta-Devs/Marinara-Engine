@@ -43,6 +43,8 @@ Parte del texto se añade a una profundidad del chat: la **Nota del autor** y la
 
 Una **Exact Text Model Request** es la petición tal como se envió para esa respuesta. Se guardó antes de todo lo que se ejecutó después de la respuesta, como un resumen automático o la ocultación de mensajes, así que puede contener mensajes que la siguiente respuesta no recibirá. Haz clic en **Show current context** (Mostrar el contexto actual) para armar el prompt a partir del chat tal como está ahora, sin enviarlo. Haz clic en **Show sent request** (Mostrar la petición enviada) para volver.
 
+En un chat grupal de Roleplay en modo Individual con **Others' Public Faces** (Imágenes públicas de los demás) activado y más de un personaje activo, una vista previa en vivo muestra la imagen pública de cada personaje activo donde la recibirá la siguiente respuesta, y una nota lo indica. El turno de cada personaje omite su propia imagen pública, así que abre Peek Prompt en la respuesta más reciente para ver exactamente lo que recibió ese personaje. Con Advanced Memory activado, la vista previa muestra en cambio el turno del primer personaje activo, sin su propia imagen pública. Consulta [Chats grupales y conversaciones grupales](group-chats.md).
+
 ### Copiar el prompt
 
 Haz clic en el botón de copiar que está junto al botón de cerrar. Copia todas las secciones y todos los mensajes como texto sin formato, en el orden en que se enviaron, incluidas las secciones cerradas. Cada mensaje empieza con una línea que nombra su rol, como `[system]`, `[user]` o `[assistant]`. En una petición exacta guardada, copia la petición tal como se envió. Copiar no envía nada.

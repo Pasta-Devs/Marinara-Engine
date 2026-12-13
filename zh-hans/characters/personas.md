@@ -96,10 +96,10 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 | **Backstory**(背景故事) | 经历、出身、人际关系。 | 是 |
 | **Appearance**(外观) | 长相、穿着、视觉细节。 | 是 |
 | **Scenario**(场景设定) | 你在角色扮演中的默认处境。 | 是 |
-| **Public Face**(公开形象) | 不含私密内容的角色卡。 | 仅通过 `{{personaPublicFace}}`，或智能体的 **Persona** 来源设为 **Public Face** 时 |
+| **Public Face**(公开形象) | 不含私密内容的角色卡。 | 仅通过 `{{personaPublicFace}}`，或在智能体的 **Persona** 来源设为 **Public Face**、Roleplay 聊天开启 **Send Public Face** 时 |
 | **Example Dialogue**(对话示例) | 示例对话。用 `<START>` 分隔各段，用 `{{user}}` 表示你的用户角色，用 `{{char}}` 表示对方角色。 | 是 |
 
-**Appearance** 的 **Image tags**(图片标签) 标签页及其 **Negative tags**(负向标签)，还有 **Public Face**，都与角色上的用法一样，见 [Card 选项卡](creating-and-editing-characters.md#card-tab)。这些文本框支持宏。
+**Appearance** 的 **Image tags**(图片标签) 标签页及其 **Negative tags**(负向标签)，还有 **Public Face**，都与角色上的用法一样，见 [Card 选项卡](creating-and-editing-characters.md#card-tab)。Roleplay 聊天也可以只发送你的 **Public Face**，代替你角色卡的其他内容。见[只发送你的公开形象](choosing-your-persona.md#send-only-your-public-face)。这些文本框支持宏。
 
 下面这些功能和角色上的一样，只是对象换成了用户角色：
 

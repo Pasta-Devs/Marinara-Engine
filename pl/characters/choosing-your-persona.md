@@ -38,6 +38,19 @@ W trybie Game Mode ta sekcja jest przedstawiona jako twoja drużyna w grze, ale 
 
 W czacie Roleplay sekcja **Persona** ma opcję **Color Persona Name in Text** (kolorowanie imienia persony w tekście). Nadaje ona imieniu persony, jej nazwie wyświetlanej w trybie Conversation oraz wpisom **Other names** (inne nazwy) w wiadomościach kolor imienia persony. Dopóki nie zmienisz tej opcji, dziedziczy ustawienie **Color Character Names in Text** (kolorowanie imion postaci w tekście) z sekcji **Characters** (postacie). Postać o tym samym imieniu zachowuje swój kolor. Żeby zobaczyć efekt, ustaw kolor imienia persony w zakładce **Colors** (kolory).
 
+<a id="send-only-your-public-face"></a>
+
+### Wysyłanie tylko publicznego wizerunku
+
+W czacie Roleplay sekcja **Persona** ma też opcję **Send Public Face** (wysyłanie publicznego wizerunku). Włącz ją, żeby ukryć sekrety persony przed postaciami: każda odpowiedź dostaje wtedy imię persony i jej **Public Face** (publiczny wizerunek) zamiast pól **Description** (opis), **Personality** (osobowość), **Backstory** (historia postaci), **Appearance** (wygląd), **Scenario** (scenariusz) i **Example Dialogue** (przykładowy dialog). Twoje atrybuty RPG są nadal wysyłane. Opcja jest domyślnie wyłączona i ustawia się ją osobno w każdym czacie.
+
+- Persona z pustym polem **Public Face** jest wysyłana w całości.
+- Funkcja Impersonate nadal czyta pełną personę, bo model pisze wtedy w twoim imieniu.
+- Agenci korzystają z własnego źródła **Persona**. Zobacz [Inne ustawienia](../agents/custom-agents.md#other-settings).
+- Makra takie jak `{{persona}}` czy `{{personaBackstory}}` w presecie nadal wysyłają to, co wskazują. Opcja zmienia działanie znacznika **Persona** w presecie. Zobacz [Edytor presetów i menedżer promptów](../prompts/presets.md).
+
+Co wpisać w polu **Public Face**, opisuje [Zakładka Card](personas.md#card-tab).
+
 ## Podczas tworzenia czatu
 
 Kreator konfiguracji New Chat ma pole **Your Persona** (twoja persona). Korzysta z tego samego okna wyboru z polem wyszukiwania i z opcji **None**. W kreatorze New Game Setup to pole nazywa się **Player's Persona** (persona gracza), a czat zachowuje ten wybór.
