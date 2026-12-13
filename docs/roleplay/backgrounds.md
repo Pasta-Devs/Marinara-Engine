@@ -8,7 +8,7 @@ Image generation is not required for any of this. Without an image model, you pi
 
 | You want | Use | Guide |
 | --- | --- | --- |
-| One picture behind this chat | **Chat Background** | [Set a background for one chat](#set-a-background-for-one-chat) |
+| One picture behind this chat | **Chat settings → Background** | [Set a background for one chat](#set-a-background-for-one-chat) |
 | The picture to change with the scene | The **Background** agent | [Let the Background agent pick](#let-the-background-agent-pick) |
 | A place to always look the same | A pinned place | [Pin a background to a place](#pin-a-background-to-a-place) |
 | A character's room in every chat they are in | A gallery background | [Backgrounds that follow a character](#backgrounds-that-follow-a-character) |
@@ -19,10 +19,10 @@ When the story arrives somewhere, Marinara decides in this order: a pin for that
 
 ## Set a background for one chat
 
-1. Open the chat. Then open **Settings → Appearance → Backgrounds**.
-2. Under **Chat Background**, click **Browse library** and pick a picture.
+1. Open the chat. Then open **Chat settings → Background**.
+2. Click a **Recent** picture, or click **Browse library** and pick a picture.
 
-It changes only that chat. To go back to the default, click **Remove** next to **Chat Background**. You can also pick one from **Chat settings → Background** in the chat. No pictures yet? See [Import a background](../appearance/chat-backgrounds.md#import-a-background).
+It changes only that chat. To go back to the default, click the X (**Clear selection**) on the preview. The picker at the end of **Settings → Appearance → Backgrounds** does the same for the chat that is open. No pictures yet? See [Import a background](../appearance/chat-backgrounds.md#import-a-background).
 
 ## Make a weather or time of day version yourself
 

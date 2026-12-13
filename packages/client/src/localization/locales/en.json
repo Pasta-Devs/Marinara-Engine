@@ -10067,7 +10067,7 @@
   "settings.sections.appStyle.title": "App style",
   "settings.sections.atmosphere.description": "Weather and atmospheric effects for Roleplay and Game modes.",
   "settings.sections.atmosphere.title": "Atmosphere",
-  "settings.sections.backgrounds.componentDescription": "Chat background images, blur, and default Roleplay background.",
+  "settings.sections.backgrounds.componentDescription": "Blur and overlays for every chat, and the picture behind the open chat. The pin on a picture in Browse library makes it the default for new Roleplay chats.",
   "settings.sections.backgrounds.description": "Chat background images, blur, and default roleplay background.",
   "settings.sections.backgrounds.title": "Backgrounds",
   "settings.sections.backupExport.componentDescription": "Download profile exports or full backup archives for recovery and migration.",
