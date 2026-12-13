@@ -37,7 +37,6 @@ import {
   BookOpen,
   ChevronDown,
   ChevronLeft,
-  ChevronRight,
   ChevronUp,
   Check,
   Plus,
@@ -3979,7 +3978,7 @@ export function ChatSettingsDrawer({
                           className="rounded-lg bg-[var(--background)]/45 px-2.5 py-2 ring-1 ring-[var(--border)]"
                         >
                           <div className="mb-1.5 flex items-center gap-1.5 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-                            <ChevronRight size="0.6875rem" className="shrink-0" />
+                            {/* A plain heading: the chevron read as an expander that did nothing (QC panel 8 V-68). */}
                             <span>{localizeUi("ui.chat.chatsettingsdrawer.agentMenus")}</span>
                           </div>
                           <div className="flex flex-wrap gap-1.5">
@@ -5395,7 +5394,15 @@ export function ChatSettingsDrawer({
                                   },
                                 ] as const
                               ).map((cat) => {
-                                const catAgents = availableAgents.filter((a) => a.category === cat.key);
+                                // An agent whose package names no known group still gets offered, under Misc.
+                                const catAgents = availableAgents.filter(
+                                  (a) =>
+                                    a.category === cat.key ||
+                                    (cat.key === "misc" &&
+                                      a.category !== "writer" &&
+                                      a.category !== "tracker" &&
+                                      a.category !== "custom"),
+                                );
                                 const activeInCat = catAgents
                                   .filter(
                                     (agent) =>
