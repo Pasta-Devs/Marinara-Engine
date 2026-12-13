@@ -9,7 +9,7 @@ This guide is for people who make or share their own themes. The first part walk
 A theme is a short list of settings written in CSS, the language web pages use for colours and fonts. You don't need to know CSS to start. Each line looks like `--name: value;`: a **token** (a named setting that starts with `--`), a colon, the value, and a semicolon.
 
 1. Open **Library → Settings → Appearance** and click **CSS themes** in the row of sections.
-2. To change a starter theme, download one you like from **Browse the theme gallery**, find it under **Starter themes** and click **Clone + edit** (the copy icon). Marinara makes your own copy, named for example "Petal OS (my copy)", and opens it in the editor. Starter themes stay read-only, so the original is always there. To start from scratch instead, click **Create Theme**. Its template has lines between `/*` and `*/`, which are switched off. Delete those marks around a line to switch it on.
+2. To change a starter theme, download one you like from **Browse the theme gallery**, find it under **Starter themes** and click **Clone + edit** (the copy icon). Marinara makes your own copy, named for example "Petal OS (my copy)", and opens it in the editor. Starter themes stay read-only, so the original is always there. To start from scratch instead, click **New theme**. Its template has lines between `/*` and `*/`, which are switched off. Delete those marks around a line to switch it on.
 3. Type a name in the name box.
 4. Change a colour. Find a line such as `--primary: #3fae7a;` and replace the colour. `#3fae7a` is a hex colour code. Any colour picker on the web gives you one. Names such as `teal` work too.
 5. Leave **Preview** on. The app changes as you type, so you see each change at once.
@@ -71,7 +71,7 @@ Each picture takes as long as your image model needs, often half a minute to a m
 1. In **Pictures and sharing details**, fill in **Author**, **Version** (such as `1.0`), **Description** and **Thumbnail**, and pick **Made for** (Dark, Light or both). To suggest your colours and font along with the theme, click **Use my current Appearance** under **Settings**. Save.
 2. Click **Export** (the upload icon) on your theme's row. Marinara saves one `.json` file with the CSS, pictures and fonts inside.
 3. If you used art or fonts someone else made, open the file in a text editor and add credits and a licence. See [Theme files](#theme-files).
-4. Send that file. The other person imports it with **Import File** and sees your name, credits and a list of anything the theme changes before they install it.
+4. Send that file. The other person imports it with **Import file** and sees your name, credits and a list of anything the theme changes before they install it.
 
 ### If something goes wrong
 
@@ -610,7 +610,7 @@ itself; users don't need the "Apply preset …" switches for a theme's chat colo
 
 ## Day and night
 
-Settings > Appearance > Color Scheme can follow the system or the time of day (Light from 07:00,
+**Settings → Appearance → Color scheme** can follow the system or the time of day (Light from 07:00,
 Dark from 19:00 by default, both adjustable). Either way it only switches `data-theme` on `<html>`,
 so a theme gets a day and a night look by styling both:
 

@@ -14,9 +14,10 @@ Open **Library → Settings → Appearance** and click **CSS themes** in the row
 
 The section has:
 
-- **Create Theme** and **Import File** at the top.
+- **New theme** and **Import file** at the top.
 - **Allow themes with HTML (I accept the risk)**, off by default. See [Themes with HTML](#themes-with-html).
-- **Installed themes**: **Default Theme**, then your own themes, then the starter themes you downloaded.
+- **Installed themes**: **Default theme**, then your own themes.
+- **Starter themes**: the starter themes you downloaded, under their own heading below **Installed themes**.
 - **Browse the theme gallery**: the starter themes you can download.
 
 ## Starter themes
@@ -25,7 +26,7 @@ Starter themes aren't part of the install, so they take no space until you want 
 
 1. Click **Browse the theme gallery** under **Installed themes**. Marinara needs an internet connection for this.
 2. Each theme shows a preview, a short description, its size and its tags.
-3. Click **Download** next to the ones you like. They appear under **Starter themes** in **Installed themes**, ready to switch on.
+3. Click **Download** next to the ones you like. They appear under **Starter themes**, below **Installed themes**, ready to switch on.
 
 | Theme | Look |
 | --- | --- |
@@ -58,15 +59,15 @@ Downloaded starter themes are read-only, so they always stay as they were made. 
 - **Export** (the upload icon): saves the theme as a file.
 - **Remove** (the bin icon): removes the theme from this install. You can download it again from the gallery any time.
 
-You can also get the theme files without the app: they're in the `themes` folder of the theme gallery on GitHub ([kolacheee-themes branch](https://github.com/kolacheee/Marinara-Engine-kolacheee/tree/kolacheee-themes/themes)). Download a `.json` file there and use **Import File**.
+You can also get the theme files without the app: they're in the `themes` folder of the theme gallery on GitHub ([kolacheee-themes branch](https://github.com/kolacheee/Marinara-Engine-kolacheee/tree/kolacheee-themes/themes)). Download a `.json` file there and use **Import file**.
 
 ## Activating a theme
 
-1. Click a theme's name in **Installed themes**. The theme turns on in this browser tab.
+1. Click a theme's name in **Installed themes** or **Starter themes**. The theme turns on in this browser tab.
 2. A bar asks **Keep this theme?** and counts down from 30 seconds. Pointing at the bar, or using the app to see how the theme looks, pauses the countdown.
 3. Click **Keep theme** to keep it. It now shows on your other devices too. Click **Go back**, or let the countdown run out, to return to your previous look.
 
-Click **Default Theme** to turn custom themes off. **Reset appearance**, at the top of **Settings → Appearance → Theme**, also turns the theme off.
+Click **Default theme** to turn custom themes off. **Reset appearance**, at the bottom of **Settings → Appearance → Theme**, also turns the theme off.
 
 To use a different theme on one device only, set **Look on this device** to **Only this device** in **Settings → Appearance → Theme** first.
 
@@ -82,7 +83,7 @@ Marinara also guards the top bar, the sidebars, <kbd>Ctrl</kbd>+<kbd>K</kbd> and
 
 ## Importing a theme
 
-1. Click **Import File**.
+1. Click **Import file**.
 2. Choose a `.json` or `.css` theme file.
 3. A preview shows the theme's name, author, version, pictures and size, and its credits and license. It lists anything to know before you install, such as moving pictures, text the theme adds, or parts that won't work.
 4. Choose what to bring along. The preview offers the theme's suggested settings, such as its color scheme, accent color and font, with most of them ticked. It can also add the theme's backgrounds to your chat background gallery.
@@ -98,7 +99,7 @@ Some themes add a small HTML box to every message, called a message template. Ma
 
 ## Creating a theme
 
-Click **Create Theme**, or **Clone + edit** on a starter theme to start from something that already looks good. The editor has a name box, a large CSS box, **Preview** and **Save**. A new theme turns on when you save it, and asks **Keep this theme?**
+Click **New theme**, or **Clone + edit** on a starter theme to start from something that already looks good. The editor has a name box, a large CSS box, **Preview** and **Save**. A new theme turns on when you save it, and asks **Keep this theme?**
 
 The [Theme Author Guide](theme-author-guide.md#your-first-theme-step-by-step) has a step-by-step walkthrough for your first theme.
 
