@@ -18,6 +18,11 @@ assert.equal(first("author's note")?.feature.id, "authorsNotes");
 assert.equal(first("authors note")?.feature.id, "authorsNotes", "with or without the apostrophe");
 assert.equal(first("prompt itemization")?.feature.id, "peekPrompt");
 assert.equal(first("qr")?.feature.id, "quickReplies", "a short word matches only on its own");
+// QC panel 8 (V-20, V-21): Character.AI words, and the prompt's own words.
+assert.equal(first("character.ai")?.feature.id, "characterAi");
+assert.equal(first("janitor")?.feature.id, "characterAi");
+assert.equal(first("token count")?.feature.id, "peekPrompt");
+assert.equal(first("what was sent")?.feature.id, "peekPrompt");
 assert.equal(matchFeatures("qrcode").length, 0, "a short word never fires inside another word");
 assert.equal(matchFeatures("a").length, 0, "one letter matches nothing");
 assert.equal(matchFeatures("Tavern Night").length, 0, "a chat name that contains 'tavern' is not SillyTavern");

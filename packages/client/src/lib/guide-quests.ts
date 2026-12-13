@@ -163,7 +163,7 @@ const BASICS: Row[] = [
     "prompts/presets.md",
     "",
     "A preset is a saved blueprint for the prompt",
-    'Every reply, Marinara hands the model a script: the rules, the character sheet, the story so far, then "your line". That script is the prompt, and a preset decides what goes in it and in what order. Peek prompt in a chat shows it.',
+    'Every reply, Marinara hands the model a script: the rules, the character sheet, the story so far, then "your line". That script is the prompt, and a preset decides what goes in it and in what order. Peek prompt in a chat shows it, and AIO, the all-in-one prompt viewer (🥞 in the top bar), shows it before you send and lets you edit each piece.',
     "A preset is the stage manager's running order: who's introduced first, which notes go where, and when the actor gets their cue.",
   ],
   [

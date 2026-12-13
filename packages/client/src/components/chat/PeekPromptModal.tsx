@@ -1235,7 +1235,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
         >
           <header className="ov-peek__head">
             <h3 id={titleId} className="ov-peek__title">
-              {localizeUi("ui.chat.peekpromptmodal.assembledPrompt")}
+              {localizeUi("ui.chat.peekpromptmodal.title")}
             </h3>
             <span className="ov-peek__meta">
               <span>{sourceText}</span>
@@ -1633,7 +1633,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
         >
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h3 id={titleId} className={cn(NEUTRAL_PANEL_TITLE, "shrink-0 text-sm")}>
-              {localizeUi("ui.chat.peekpromptmodal.assembledPrompt")}
+              {localizeUi("ui.chat.peekpromptmodal.title")}
             </h3>
             <span
               className={cn(
