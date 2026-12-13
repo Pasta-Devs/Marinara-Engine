@@ -44,11 +44,11 @@ On the **New Roleplay** setup page, **Use a chat setup** at the bottom opens a p
 
 ## The Chat setups tab
 
-To manage chat setups outside a chat, open the **Presets** panel and choose the **Chat setups** tab. It lists every Conversation and Roleplay chat setup, the **Default** of each mode first. The pills above the list (**All**, **Conversation**, **Roleplay**) filter it by mode, and **Search chat setups** filters it by name. A star marks each mode's default for new chats.
+To manage chat setups outside a chat, open the **Presets** panel and choose the **Chat setups** tab. It lists every Conversation and Roleplay chat setup, the **Default** of each mode first. The pills above the list (**All**, **Conversation**, **Roleplay**) filter it by mode, and **Search chat setups** filters it by name. A pin marks each mode's default for new chats.
 
 - Click a chat setup to open it in the chat setup editor in the middle of the screen. **Back** saves your changes; **Cancel** discards them. The **Default** chat setups cannot be edited, so they don't open.
 - **Create chat setup** opens an empty chat setup. Pick its mode with the **Conversation** and **Roleplay** pills; a saved chat setup keeps its mode.
-- Hover a row to star it as the default, duplicate it, export it or delete it. On a phone these buttons always show at the row's right edge.
+- Hover a row to pin it as the default, duplicate it, export it or delete it. On a phone these buttons always show at the row's right edge.
 - **Select chat setups** exports or deletes several at once. **Select all chat setups** skips the Default chat setups, which cannot be deleted. Each chat setup exports as its own file.
 - **Import chat setup (.json)** loads a `.marinara-settings-profile.json` file.
 
@@ -77,7 +77,7 @@ When no other chat uses the chat setup, **Save** works without asking. Multiplay
 
 ## Choosing the default chat setup
 
-The star beside the dropdown marks the chat setup used automatically for new chats in that mode. Only one chat setup per mode can be the default. The labels are **Mark this chat setup as default for new chats in this mode**, **This chat setup is the default for new chats in this mode** and **Select a chat setup to mark it as default**. You can also tick **Make this the default** in the builder.
+The pin beside the dropdown marks the chat setup used automatically for new chats in that mode. Only one chat setup per mode can be the default. The labels are **Mark this chat setup as default for new chats in this mode**, **This chat setup is the default for new chats in this mode** and **Select a chat setup to mark it as default**. You can also tick **Make this the default** in the builder.
 
 ## Import and export a chat setup
 
@@ -91,7 +91,7 @@ Conversation and Roleplay each have a built-in **Default** chat setup. Applying 
 
 ## Favorite window layouts
 
-The star beside **Reset view** in the Chat settings title bar saves a favorite window layout for new chats. The star beside the **Chat setup** dropdown chooses the default chat setup instead. See [Choosing a layout for new chats](chat-settings.md#choosing-a-layout-for-new-chats) for the steps.
+The pin beside **Reset view** in the Chat settings title bar saves a favorite window layout for new chats. The pin beside the **Chat setup** dropdown chooses the default chat setup instead. See [Choosing a layout for new chats](chat-settings.md#choosing-a-layout-for-new-chats) for the steps.
 
 When a new chat uses a default chat setup that has a saved layout, that layout takes priority over the favorite layout. A chat setup without a saved layout keeps the chat's arrangement, including one from a favorite. A chat setup still applies its own layout tips setting (older chat setups without one show the tips) and its own Scoped regex scripts mode, or the prompt preset's default when it has none.
 

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useShallow } from "zustand/react/shallow";
-import { Star } from "lucide-react";
+import { Pin } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -110,7 +110,7 @@ export function ChatWindowFavoriteButton({
         })
       }
     >
-      <Star size="0.8125rem" fill={matches ? "currentColor" : "none"} />
+      <Pin size="0.8125rem" fill={matches ? "currentColor" : "none"} />
     </button>
   );
 }

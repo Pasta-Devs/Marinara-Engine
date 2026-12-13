@@ -254,7 +254,7 @@ The classes, data attributes and variables below let a theme style these parts t
 | Title bar                                                                                       | `.mari-window__header`                                            |
 | Title and its icon                                                                              | `.mari-window__title-row`                                         |
 | Title                                                                                           | `.mari-window__title`                                             |
-| Title bar buttons (Reset view, favorite layout star, Tracker panel, pin, lock, close, Put back) | `.mari-window__controls` (each button is `.mari-window__control`) |
+| Title bar buttons (Reset view, favorite layout pin, Tracker panel, pin, lock, close, Put back) | `.mari-window__controls` (each button is `.mari-window__control`) |
 | Window content                                                                                  | `.mari-window__body`                                              |
 | Resize edges and corners                                                                        | `.mari-window__resize-handle`                                     |
 | The corner mark shown while the pointer or focus is in a window                                 | `.mari-window__resize-grip`                                       |
@@ -277,7 +277,7 @@ The classes, data attributes and variables below let a theme style these parts t
 - `data-presentation` is `"window"` on a desktop window or `"sheet"` on a phone panel.
 - `data-pinned` and `data-locked` are `"true"` while the window is pinned or locked.
 - `data-window-control` names each title bar button: `"pin"`, `"lock"`, `"close"` or `"put-back"`. A pressed pin or lock button also has `aria-pressed="true"`.
-- `data-chat-settings-control` identifies Chat settings' extra title bar buttons: `"reset-view"`, `"favorite-layout"` and `"tracker-panel"`. The favorite star has `aria-pressed="true"` and a filled icon when the current layout matches the saved favorite.
+- `data-chat-settings-control` identifies Chat settings' extra title bar buttons: `"reset-view"`, `"favorite-layout"` and `"tracker-panel"`. The favorite pin has `aria-pressed="true"` and a filled icon when the current layout matches the saved favorite.
 - `data-edge` is `"n"`, `"s"`, `"e"`, `"w"`, `"ne"`, `"nw"`, `"se"` or `"sw"` on each resize handle.
 - An open drawer's toggle button inside `.mari-drawer__header` has `aria-expanded="true"`.
 - `data-drawer-control="pop-out"` marks a drawer's pop-out button.

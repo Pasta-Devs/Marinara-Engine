@@ -65,7 +65,7 @@ import {
   Copy,
   Code2,
   Hash,
-  Star,
+  Pin,
   Regex,
   GripVertical,
   Pencil,
@@ -1241,7 +1241,7 @@ export function PresetsPanel() {
                     : localizeUi("ui.panels.presetspanel.setAsDefaultPreset")
                 }
               >
-                <Star size="0.75rem" className={isDefault ? "fill-yellow-500" : ""} />
+                <Pin size="0.75rem" className={isDefault ? "fill-yellow-500" : ""} />
               </button>
               <button
                 type="button"

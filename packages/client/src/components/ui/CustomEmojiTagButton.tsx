@@ -270,6 +270,9 @@ export function CustomEmojiTagButton({
                 : image.customName}
             </span>
           </>
+        ) : !allowEmoji && allowBackground ? (
+          // Its only action is "Use as background": a picture, not a tag (QC panel 8, V-79).
+          <ImageIcon size="0.75rem" />
         ) : (
           <Tag size="0.75rem" />
         )}

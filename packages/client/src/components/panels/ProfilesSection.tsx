@@ -1,7 +1,7 @@
 // Presets panel → Profiles tab. Game chats have no profiles.
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Copy, Download, FolderInput, SlidersHorizontal, Star, Trash2, Upload } from "lucide-react";
+import { Check, Copy, Download, FolderInput, SlidersHorizontal, Pin, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import type { ChatMode, ChatPreset } from "@marinara-engine/shared";
 import { AgentModeFilter, type AgentModeFilterValue } from "../agents/AgentModeFilter";
@@ -330,7 +330,7 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
               <span className="shrink-0">{modeLabel(profile.mode)}</span>
               {profile.isActive && (
                 <span className="flex min-w-0 items-center gap-0.5 truncate">
-                  <Star size="0.5625rem" className="shrink-0 fill-yellow-500 text-yellow-500" aria-hidden />
+                  <Pin size="0.5625rem" className="shrink-0 fill-yellow-500 text-yellow-500" aria-hidden />
                   {localizeUi("ui.panels.profilessection.newChatsDefault")}
                 </span>
               )}
@@ -370,7 +370,7 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
                 profile.isActive ? "chat.settingsProfile.default.current" : "chat.settingsProfile.default.markForMode",
               )}
             >
-              <Star size="0.75rem" className={profile.isActive ? "fill-yellow-500" : ""} />
+              <Pin size="0.75rem" className={profile.isActive ? "fill-yellow-500" : ""} />
             </button>
             {!profile.isDefault && (
               <>
