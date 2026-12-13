@@ -46,7 +46,7 @@ export async function panelSearch(container: Locator) {
   if ((await accountsTab.count()) && (await accountsTab.getAttribute("aria-selected")) !== "true") {
     await accountsTab.click();
   }
-  const search = panel.getByRole("textbox", { name: /^Search \d+ models?$/u });
+  const search = panel.getByRole("searchbox", { name: /^Search \d+ models?$/u });
   await expect(search).toBeVisible();
   return search;
 }
