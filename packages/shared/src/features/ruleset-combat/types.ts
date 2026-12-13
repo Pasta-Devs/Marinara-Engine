@@ -3397,6 +3397,8 @@ export type RulesetCombatRefusal =
   | "down"
   | "bad-target"
   | "no-budget"
+  /** Some of the budget is left, and less than the price (1.856). */
+  | "short-budget"
   | "insufficient"
   | "bad-pool"
   /** A bestiary reference the handed-in catalogs do not hold. */

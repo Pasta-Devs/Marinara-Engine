@@ -866,6 +866,20 @@ try {
     assert.equal(held.defender.total, 8);
     assert.equal(held.defender.bonuses, undefined, "the defender's side is as it was");
     assert.equal(who(grapple.state, "ogre").flags.attacks, 2);
+    // A floor under the check holds the total after the penalty, and the record still says both.
+    {
+      const floored = rulesOf(true, (document) => {
+        document.sheet.live.conditions.push({ id: "mighty", label: "Mighty" });
+        document.combat.conditions.push({ condition: "mighty", checkFloor: { total: { const: 20 } } });
+      });
+      const ready = strikes(floored, ogreFight(floored), "sword", [12]).state;
+      who(ready, "ogre").tracked.push({ condition: "mighty" } as never);
+      const lifted = contestIn(
+        play(floored, ready, { actorId: "ogre", optionId: "contest:grapple", targetIds: ["dummy"] }, 5, 8).events,
+      ).attacker;
+      assert.equal(lifted.total, 20, "5 and +5 and -5, lifted to 20");
+      assert.deepEqual(lifted.bonuses, [place(2, -5)]);
+    }
     // One that is not a strike is a check: nothing.
     const taunt = play(rules, first, { actorId: "ogre", optionId: "contest:taunt", targetIds: ["dummy"] }, 14, 8);
     assert.equal(contestIn(taunt.events).attacker.total, 19);
@@ -2424,7 +2438,7 @@ try {
     {
       const state = take(costFight(), "Longsword").state;
       assert.equal(called(state, "Storm"), undefined, "not offered with two left");
-      refuses(state, idOf(state, "Storm"), "no-budget");
+      refuses(state, idOf(state, "Storm"), "short-budget");
       assert.equal(left(state), 2);
       assert.equal(left(take(costFight(), "Storm").state), 0, "and all three pay for it");
     }
@@ -2451,8 +2465,8 @@ try {
       who(state, "hero").budgets.action = 1;
       assert.equal(called(state, "Bolt"), undefined);
       assert.equal(called(state, "Salve"), undefined, "an item's use the grant would pay for one of");
-      refuses(state, idOf(state, "Bolt"), "no-budget");
-      refuses(state, idOf(state, "Salve"), "no-budget");
+      refuses(state, idOf(state, "Bolt"), "short-budget");
+      refuses(state, idOf(state, "Salve"), "short-budget");
       who(state, "hero").budgets.quick = 2;
       const salve = called(state, "Salve");
       assert.deepEqual([salve?.budget, salve?.price], ["quick", 2], "all of it from the grant");
@@ -2655,7 +2669,7 @@ try {
       assert.equal(left(one), 1);
       assert.deepEqual(readied(one), []);
       assert.ok(called(one, "dodge"), "Dodge is still offered");
-      refuses(one, `ready:${idOf(one, "Longsword")}@comes`, "no-budget");
+      refuses(one, `ready:${idOf(one, "Longsword")}@comes`, "short-budget");
       // Paid for when it is readied, and nothing more of it when it goes off.
       const option = readied(state).find((entry) => entry.ready!.label === "Longsword" && entry.ready!.on === "acts")!;
       const set = play(prices, state, { actorId: "hero", optionId: option.id, targetIds: [] });
@@ -2693,7 +2707,7 @@ try {
       );
       assert.deepEqual(
         step.events.map((event) => event.type === "refused" && event.reason),
-        ["no-budget"],
+        ["short-budget"],
       );
       const away = play(rule, state, { actorId: "hero", optionId: "standard:disengage", targetIds: [] });
       assert.equal(left(away.state), 0);
@@ -2705,7 +2719,7 @@ try {
       const taunted = take(state, "Taunt").state;
       assert.equal(left(taunted), 1);
       assert.equal(called(taunted, "Taunt"), undefined);
-      refuses(taunted, "contest:taunt", "no-budget");
+      refuses(taunted, "contest:taunt", "short-budget");
     }
     // One spend that buys three strikes costs its price once: an attack, and a contest that is a strike.
     for (const label of ["Longsword", "Seize"]) {
@@ -2761,7 +2775,7 @@ try {
       };
       const mauled = take(start(), "Maul", {}, "dummy");
       assert.equal(left(mauled.state, "dummy"), 1);
-      refuses(mauled.state, "maul", "no-budget", "dummy");
+      refuses(mauled.state, "maul", "short-budget", "dummy");
       const flurried = take(start(), "Flurry", {}, "dummy");
       assert.equal(attacksIn(flurried.events).length, 3, "three strikes");
       assert.equal(left(flurried.state, "dummy"), 1, "paid for once");
@@ -2809,7 +2823,7 @@ try {
       const forced = applyRulesetCombatChoice(prices, state, bolt, dice(12));
       assert.deepEqual(
         forced.events.map((event) => event.type === "refused" && event.reason),
-        ["no-budget"],
+        ["short-budget"],
       );
       assert.equal(forced.state, state);
       who(state, "hero").budgets.bonus = 2;
@@ -2935,7 +2949,25 @@ try {
       const shown = (state: RulesetEncounterState) => [lent(state)!.budget, lent(state)!.price];
       assert.deepEqual(shown(start(3)), ["action", 2], "the menu says what it spends");
       assert.deepEqual(shown(start(1, 1)), [undefined, undefined], "and nothing for a strike in hand");
-      refuses(start(1), "lend:pet:claw", "no-budget");
+      refuses(start(1), "lend:pet:claw", "short-budget");
+      refuses(start(0), "lend:pet:claw", "no-budget");
+      // A second attack out of the same budget pays where the first costs more than is left.
+      const cheaper = start(1);
+      const sword = who(cheaper, "hero").actions.find((one) => one.label === "Longsword")!;
+      who(cheaper, "hero").actions.push({
+        ...structuredClone(sword),
+        id: "attack:9:9",
+        label: "Jab",
+        price: 1,
+        strikes: 1,
+      });
+      assert.deepEqual(shown(cheaper), [undefined, undefined], "one that costs one is offered as it always was");
+      const jabbed = give(cheaper);
+      assert.deepEqual([left(jabbed), who(jabbed, "hero").strikesLeft], [0, undefined], "its own price and strikes");
+      // One out of another budget is no attack action, and does not stand in.
+      const aside = start(1);
+      who(aside, "hero").actions.push({ ...structuredClone(sword), id: "attack:9:9", price: 1, budget: "bonus" });
+      assert.equal(lent(aside), undefined);
       const given = give(start(3));
       assert.deepEqual(
         [left(given), who(given, "hero").strikesLeft, left(given, "pet", "reaction")],
@@ -3076,7 +3108,7 @@ try {
       for (const action of who(state, "hero").actions) {
         if (action.budget !== "action" || action.free || action.again || offered.some((one) => one.id === action.id))
           continue;
-        if ((action.price ?? 1) > actions) refuses(state, action.id, "no-budget");
+        if ((action.price ?? 1) > actions) refuses(state, action.id, actions > 0 ? "short-budget" : "no-budget");
       }
     }
     // Without the keys no price is written anywhere, and everything costs one.

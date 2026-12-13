@@ -7626,6 +7626,11 @@ function keepCaught(
   ctx.events.push({ type: "missileKept", actorId: catcher.id, label: kept.name });
 }
 
+/** Nothing left of a budget, or some of it and less than the price (1.856). */
+function unpaid(actor: RulesetCombatant, budget: string): RulesetCombatRefusal {
+  return (actor.budgets[budget] ?? 0) > 0 ? "short-budget" : "no-budget";
+}
+
 /** Why an option the caller named is not on the menu, as precisely as the rules can say. */
 function whyNotOffered(
   definition: RulesetDefinition,
@@ -7668,7 +7673,13 @@ function whyNotOffered(
   }
   // Slipping free (1.486): nothing it may slip, or too little of the walk left to do it with.
   // An attack given up (1.488): nobody to give it to, or nothing left to give.
-  if (optionId.startsWith(RULESET_LEND_OPTION_PREFIX)) return "no-budget";
+  if (optionId.startsWith(RULESET_LEND_OPTION_PREFIX)) {
+    const dear = actor.actions.find(
+      (entry) =>
+        !entry.catalog && rulesetIsAttack(entry) && !rulesetCanPay(actor, entry.budget, rulesetActionPrice(entry)),
+    );
+    return dear && (actor.strikesLeft ?? 0) < 1 ? unpaid(actor, dear.budget) : "no-budget";
+  }
   if (optionId.startsWith(RULESET_SLIP_OPTION_PREFIX)) {
     const condition = optionId.slice(RULESET_SLIP_OPTION_PREFIX.length);
     return rulesetCombatConditions(definition, actor).includes(condition) ? "unreachable" : "unknown-option";
@@ -7686,13 +7697,14 @@ function whyNotOffered(
     if (rulesetActionDropped(actor, action)) return "dropped";
     // Something free, or a strike out of what a spend already bought, never fell short of a budget.
     if (action.free || rulesetFreeStrike(actor, action)) return "insufficient";
-    if (!rulesetCanPay(actor, action.budget, rulesetActionPrice(action))) return "no-budget";
+    if (!rulesetCanPay(actor, action.budget, rulesetActionPrice(action))) return unpaid(actor, action.budget);
     return "insufficient";
   }
   // Readying at a price (1.856), with too little left for it.
   if (optionId.startsWith(RULESET_READY_OPTION_PREFIX)) {
     const price = rulesetStandardPrice(combat, "ready");
-    if (price > 1 && !rulesetCanPay(actor, rulesetStandardBudget(combat), price)) return "no-budget";
+    const budget = rulesetStandardBudget(combat);
+    if (price > 1 && !rulesetCanPay(actor, budget, price)) return unpaid(actor, budget);
   }
   if (optionId.startsWith("standard:")) {
     const granted = rulesetGrantedStandard(definition, actor, optionId);
@@ -7714,7 +7726,7 @@ function whyNotOffered(
         return spent ? "insufficient" : "unknown-option";
       }
       const price = granted ? 1 : rulesetStandardPrice(combat, standard);
-      return rulesetCanPay(actor, budget, price) ? "unknown-option" : "no-budget";
+      return rulesetCanPay(actor, budget, price) ? "unknown-option" : unpaid(actor, budget);
     }
   }
   return "unknown-option";
@@ -9809,6 +9821,8 @@ function throwCheck(
   taken?: { advantage: boolean; disadvantage: boolean },
   /** Whom it is made to find (1.567): Enthrall. */
   perceiving?: string,
+  /** What a later attack of the turn gives up (1.856), on the fight's own dice only and under any floor. */
+  later?: { nth: number; value: number } | null,
 ): RulesetContestSide {
   // What is narrowed to the ability the check is made with counts (1.188): Rage's Strength. And,
   // since 1.290, what is narrowed to the skill it is read off: Stealth in heavy armor.
@@ -9856,6 +9870,7 @@ function throwCheck(
   const floors = checkFloors(ctx, who, skill, ability);
   const kept = count === 1 && floors.face !== undefined ? Math.max(thrown, floors.face) : thrown;
   const bonuses = rollBonuses(ctx, checkModifiers(), who);
+  if (later) bonuses.push({ condition: "", multipleAttack: later.nth, value: later.value });
   return {
     check,
     rolls: second ? [...first, ...second] : first,
@@ -9949,10 +9964,25 @@ function resolveContest(
     ? ctx.combat.sizes?.order.findIndex((one) => one.id === contest.advantageAtMostSize)
     : undefined;
   const targetSize = atMost !== undefined && atMost >= 0 ? rulesetSizeRank(ctx.combat, target) : undefined;
-  const attacker =
-    (targetSize !== undefined && atMost !== undefined && targetSize <= atMost) || contest.attackerAdvantage
-      ? throwCheck(ctx, actor, mine.check, mine.modifier, { advantage: true, disadvantage: false })
-      : thrown(actor, mine.check, mine.modifier);
+  // A contest that takes the place of a strike gives up what a later attack of the turn does (1.856), on
+  // the actor's side only.
+  // A grapple is settled where it is counted, so the place it was counted at is waiting for it here.
+  const counted = ctx.pendingPlace?.actorId === actor.id && contest.strike ? ctx.pendingPlace.place : undefined;
+  if (counted !== undefined) delete ctx.pendingPlace;
+  const place = ctx.attackPlace ?? counted;
+  const later = contest.strike
+    ? rulesetMultipleAttack(ctx.combat, action, place === undefined ? undefined : place - 1)
+    : null;
+  const eased = (targetSize !== undefined && atMost !== undefined && targetSize <= atMost) || contest.attackerAdvantage;
+  const attacker = throwCheck(
+    ctx,
+    actor,
+    mine.check,
+    mine.modifier,
+    eased ? { advantage: true, disadvantage: false } : undefined,
+    undefined,
+    later,
+  );
   // Breaking free of a hold that names its escape DC (1.103): nobody throws for the holder, and the
   // actor wins on meeting the number.
   const escapeDc = rulesetEscapeDc(actor, contest, target);
@@ -9990,19 +10020,6 @@ function resolveContest(
     side.bonuses = [...(side.bonuses ?? []), ...added];
     side.total += bonusTotal(added);
   };
-  // A contest that takes the place of a strike gives up what a later attack of the turn does (1.856), on
-  // the actor's side only, before anything is added to a side that fell short.
-  // A grapple is settled where it is counted, so the place it was counted at is waiting for it here.
-  const counted = ctx.pendingPlace?.actorId === actor.id && contest.strike ? ctx.pendingPlace.place : undefined;
-  if (counted !== undefined) delete ctx.pendingPlace;
-  const place = ctx.attackPlace ?? counted;
-  const later = contest.strike
-    ? rulesetMultipleAttack(ctx.combat, action, place === undefined ? undefined : place - 1)
-    : null;
-  if (later && !attacker.pool && attacker.rolls.length > 0) {
-    attacker.bonuses = [...(attacker.bonuses ?? []), { condition: "", multipleAttack: later.nth, value: later.value }];
-    attacker.total += later.value;
-  }
   rescue(actor, attacker, defender.total - attacker.total + (actorTies ? 0 : 1));
   if (theirs) rescue(target, defender, attacker.total - defender.total + (actorTies ? 1 : 0));
   const actorWins = () => attacker.total > defender.total || (attacker.total === defender.total && actorTies);
@@ -11154,7 +11171,7 @@ function takeReaction(
   if (!cleared) {
     if (budget !== undefined) {
       if (!rulesetCanPay(taking, budget, offered.price))
-        return refusal(state, choice.actorId, "no-budget", choice.optionId);
+        return refusal(state, choice.actorId, unpaid(taking, budget), choice.optionId);
       spendBudget(ctx, taking, budget, offered.price);
     }
     const paid = planRulesetCombatCost(definition, taking, action, choice.payWith);

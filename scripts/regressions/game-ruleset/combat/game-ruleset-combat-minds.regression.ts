@@ -35,7 +35,8 @@ process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
 const { getCapabilityPackageInstallIssue } =
   await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
-const { createCombatDirector } = await import("../../../../packages/server/src/services/game/combat-director.service.js");
+const { createCombatDirector } =
+  await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { commandRulesetCombatDirector, pickRulesetChoice } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
@@ -1026,6 +1027,41 @@ try {
         `stepped clear, then shot: ${JSON.stringify(turn)}`,
       );
       assert.notEqual(shot?.mode, "disadvantage", "and not at disadvantage");
+    }
+    // A bow better than its claw only by costing three actions is not worth the step (1.856).
+    for (const price of [1, 3]) {
+      const misty = { id: "misty", name: "Misty Step", budget: "bonus", teleport: { distance: 30 } };
+      const longbow = { ...bow, damage: { count: 2, sides: 6, flat: 5 }, ...(price > 1 ? { price } : {}) };
+      const { encounter, state } = wide(
+        { archer: { x: 3, y: 3 }, knight: { x: 2, y: 3 } },
+        {
+          archer: {
+            side: "enemy",
+            block: block({ type: "humanoid", mind: "cunning", actions: [claw, longbow, misty] }),
+          },
+          knight: { side: "party", block: block({ health: 80, actions: [claw] }) },
+        },
+        { archer: { ...master, temperament: "disciplined" } },
+      );
+      rulesetCombatant(encounter, "archer")!.budgets.action = 3;
+      state.rulesetFight = {
+        encounter,
+        events: [],
+        eventSeq: 0,
+        controllers: { knight: "manual" },
+        bosses: [],
+      } as never;
+      assert.ok(commandRulesetCombatDirector(definition, state, { type: "continue" }).ok);
+      const turn = state.rulesetFight!.events.map((entry) => entry.event);
+      assert.ok(
+        turn.some((event) => event.type === "attack" && event.actorId === "archer"),
+        `it attacked: ${JSON.stringify(turn)}`,
+      );
+      assert.equal(
+        turn.some((event) => event.type === "teleported"),
+        price === 1,
+        `a bow of ${price}: ${JSON.stringify(turn)}`,
+      );
     }
     // Hurt, it steps out of the reach of a glaive that reaches two squares, not just off the cell
     // beside it (a Misty Step two squares from a young dragon, in its bite).

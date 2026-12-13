@@ -5646,10 +5646,15 @@ function lendOptions(
   const own = actor.actions.filter(
     (entry) => (entry.kind === "attack" || entry.kind === "block") && !entry.catalog && rulesetIsAttack(entry),
   );
-  const base = own.find((entry) => entry.strikes !== undefined) ?? own[0];
+  const first = own.find((entry) => entry.strikes !== undefined) ?? own[0];
+  if (!first) return [];
+  // With no strike in hand the attack action is paid for now, so where the first costs more than is left,
+  // another out of the same budget that can be paid stands in for it (1.856).
+  const payable = (entry: RulesetCombatAction) =>
+    (actor.strikesLeft ?? 0) > 0 || rulesetCanPay(actor, entry.budget, rulesetActionPrice(entry));
+  const base = payable(first) ? first : own.find((entry) => entry.budget === first.budget && payable(entry));
   if (!base) return [];
   const price = rulesetActionPrice(base);
-  if ((actor.strikesLeft ?? 0) < 1 && !rulesetCanPay(actor, base.budget, price)) return [];
   const out: RulesetCombatOption[] = [];
   for (const called of state.combatants) {
     if (called.calledBy !== actor.id || called.calledTurned || !rulesetCombatStanding(called) || called.defeated)

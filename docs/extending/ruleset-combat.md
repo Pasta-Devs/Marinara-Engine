@@ -1821,7 +1821,11 @@ Contests are Capability API 1.43 for a packaged ruleset.
 
 ### Later attacks and actions that cost more
 
-Some systems give a turn three actions, make some things cost two of them, and take a penalty off every attack after the first. Two groups of keys say that, and both need Capability API 1.856. A ruleset that writes none of them plays exactly as it did.
+Some systems give a turn three actions, make some things cost two of them, and take a penalty off every attack after the first. Two groups of keys say that, and both need Capability API 1.856. A ruleset that writes none of them plays as it did, apart from three costs that were wrong before and are now right for every ruleset:
+
+- A teleport paired with a free strike costs what the teleport costs when the strike goes first. It used to be free.
+- A free spell cast through one that duplicates others costs what that one costs. It used to be free.
+- A variant of a spell with no list row of its own, cast by a creature or stored in an item or a creature, spends the budget of its spell's list. It used to spend the ruleset's first budget.
 
 #### A penalty on later attacks
 

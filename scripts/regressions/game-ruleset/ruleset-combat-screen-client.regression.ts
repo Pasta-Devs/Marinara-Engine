@@ -1582,10 +1582,7 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
   assert.equal(printed.get("revived"), "Brenna is back up on 1.");
   assert.equal(printed.get("stabilized"), "Thorn Lurker stabilizes Brenna.");
   assert.equal(printed.get("outcome"), "The fight is won.");
-  assert.equal(
-    printed.get("refused"),
-    "Brenna could not do that: They do not have enough left to spend on it this turn.",
-  );
+  assert.equal(printed.get("refused"), "Brenna could not do that: They have nothing left to spend on it this turn.");
   assert.equal(printed.get("director"), "The fight stopped here: The rules are gone.");
   assert.equal(
     printed.get("callout"),
@@ -3262,14 +3259,14 @@ function drawn(...rows: string[]): TacticalGrid {
     {},
   );
 
-  // Being short of a budget is refused in words that cover being short as well as empty.
+  // Having some of a budget and too little of it is told apart from having none.
   const serverSaid = readSource("packages/server/src/services/game/ruleset-combat-director.service.ts");
   assert.ok(
-    serverSaid.includes('"no-budget": "They do not have enough left to spend on it this turn."'),
+    serverSaid.includes('"short-budget": "They do not have enough left to spend on it this turn."'),
     "the server's own sentence covers being short",
   );
   assert.equal(
-    rulesetRefusalText("ruleset_combat_no-budget", "x", t),
+    rulesetRefusalText("ruleset_combat_short-budget", "x", t),
     "They do not have enough left to spend on it this turn.",
   );
 }
