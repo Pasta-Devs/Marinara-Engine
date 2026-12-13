@@ -11448,6 +11448,7 @@
   "ui.agents.organizer.cost.everyN": "Runs every {{count}} replies: one extra model call, on {{model}}.",
   "ui.agents.organizer.cost.everyNOnChatModel": "Runs every {{count}} replies: one extra model call, on your chat model.",
   "ui.agents.organizer.cost.generic": "Each run is one extra model call.",
+  "ui.agents.organizer.cost.image": "Each run is one text-model call on {{model}} to write the prompt, then one picture on your image service.",
   "ui.agents.organizer.details": "Details",
   "ui.agents.organizer.emptyInstalled": "No agents installed yet. Pick one on Home to start.",
   "ui.agents.organizer.emptyNotInstalled": "You have every agent installed.",
