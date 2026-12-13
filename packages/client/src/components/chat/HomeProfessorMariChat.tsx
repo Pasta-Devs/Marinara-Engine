@@ -3852,9 +3852,19 @@ export function HomeProfessorMariChat({
                 {localizeUi(`ui.chat.homeprofessormarichat.recovery.${error.kind}`)}
               </span>
             ) : null}
-            {error.detail ? <span className="mari-note__detail"> {error.detail}</span> : null}
+            {error.detail && error.kind !== "toolCalls" ? (
+              <span className="mari-note__detail"> {error.detail}</span>
+            ) : null}
           </span>
         </p>
+        {/* A cause with its own plain sentence keeps the provider's words under Details (QC panel 8 V-69); the
+            general ones still show them, since there they are the cause. */}
+        {error.detail && error.kind === "toolCalls" ? (
+          <details className="mari-note__detail mari-run-error__details">
+            <summary>{localizeUi("connections.error.details")}</summary>
+            {error.detail}
+          </details>
+        ) : null}
         <div className="mari-run-error__actions">
           {retry ? (
             <>

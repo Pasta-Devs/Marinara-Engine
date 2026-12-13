@@ -25,6 +25,7 @@ import {
   inputClass,
   labelClass,
 } from "./shared";
+import { CONNECTION_ERROR_CAUSE_KEY, connectionErrorCause } from "../../../lib/connection-error-cause";
 
 export interface AccessStepProps {
   /** The local server picked from the list (LM Studio, KoboldCpp...): its usual address is the address example. */
@@ -66,6 +67,7 @@ export function AccessStep(props: AccessStepProps) {
     props.tested && !props.tested.success && props.provider
       ? failureReason(props.provider, props.tested.message ?? "", props.tested.errorCode)
       : null;
+  const namedCause = failure ? connectionErrorCause(props.tested?.message) : null;
   // A failed Connect explains itself in the result box below the fields; the live check's line under a field would
   // say the same thing again (QC panel 3, p1-11), so it steps aside while that box shows. The field keeps its icon.
   const lineFor = (check: FieldCheck): FieldCheck =>
@@ -271,20 +273,25 @@ export function AccessStep(props: AccessStepProps) {
                 ) : (
                   <>
                     <p className="text-sm font-medium">
-                      {t(`connections.add.error.${failure ?? "other"}`, {
-                        host:
-                          hostOf(
-                            props.baseUrl.trim() ||
-                              props.selectedMedia?.defaultBaseUrl ||
-                              props.def?.defaultBaseUrl ||
-                              "",
-                          ) || props.serviceName(props.service ?? props.provider!),
-                      })}
+                      {/* A cause the reason names (refused, 404, no tool calls) gets its own plain sentence, the
+                          same one Connections and the chat use (QC panel 8 V-69). */}
+                      {(failure === "other" || failure === "unreachable") && namedCause && namedCause !== "unreachable"
+                        ? t(CONNECTION_ERROR_CAUSE_KEY[namedCause])
+                        : t(`connections.add.error.${failure ?? "other"}`, {
+                            host:
+                              hostOf(
+                                props.baseUrl.trim() ||
+                                  props.selectedMedia?.defaultBaseUrl ||
+                                  props.def?.defaultBaseUrl ||
+                                  "",
+                              ) || props.serviceName(props.service ?? props.provider!),
+                          })}
                     </p>
                     {props.tested.message && (
-                      <p className="mt-1 break-words font-mono text-[0.625rem] text-[var(--muted-foreground)]">
-                        {props.tested.message}
-                      </p>
+                      <details className="mt-1 text-xs text-[var(--muted-foreground)]">
+                        <summary className="cursor-pointer select-none">{t("connections.error.details")}</summary>
+                        <p className="mt-1 break-words font-mono text-[0.625rem]">{props.tested.message}</p>
+                      </details>
                     )}
                     {failure === "plan" && props.provider && LOGIN_COMMANDS[props.provider] && (
                       <p className="mt-1 text-xs text-[var(--muted-foreground)]">

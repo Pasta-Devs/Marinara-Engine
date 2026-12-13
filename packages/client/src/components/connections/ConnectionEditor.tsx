@@ -90,6 +90,7 @@ import {
 import { mergeConnectionModelOptions, normalizeGrokCliEditorModel } from "../../lib/connection-model-selection";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { decisionConnectionTestMessage } from "../../lib/decision-test-message";
+import { ErrorCauseText } from "./ErrorCauseText";
 import { describeReplyOutput } from "../../lib/reply-end";
 import { AtlasCloudModelOptions } from "./AtlasCloudModelOptions";
 import { ServiceRow } from "./ServiceRow";
@@ -1966,17 +1967,8 @@ export function ConnectionEditor({
         onSuccess: (data) => {
           settle();
           if (testScopeRef.current !== requestScope) return;
-          setMsgResult({
-            ...data,
-            // A test that ran out of time says so in plain words, in the app's language.
-            ...(data.errorCode === "TIMEOUT"
-              ? {
-                  error: localizeUi("ui.connections.connectioneditor.testMessageTimedOut", {
-                    seconds: Math.round((data.timeoutMs ?? 0) / 1000),
-                  }),
-                }
-              : {}),
-          });
+          // A test that ran out of time reads as the timeout cause, with the server's words under Details.
+          setMsgResult(data);
         },
         onError: (err) => {
           settle();
@@ -1991,7 +1983,7 @@ export function ConnectionEditor({
         },
       },
     );
-  }, [connectionDetailId, dirty, handleSave, testMessage, localizeUi]);
+  }, [connectionDetailId, dirty, handleSave, testMessage]);
   const cancelTestMessage = useCallback(() => {
     testMessageControllerRef.current?.abort();
     testMessageControllerRef.current = null;
@@ -2455,7 +2447,7 @@ export function ConnectionEditor({
           success={testResult.success}
           latencyMs={testResult.latencyMs}
         >
-          {testResult.message}
+          {testResult.success ? testResult.message : <ErrorCauseText raw={testResult.message} />}
         </TestResultCard>
       )}
 
@@ -2475,7 +2467,11 @@ export function ConnectionEditor({
             </>
           ) : (
             <span className="text-[var(--marinara-editor-accent)]">
-              {msgResult.error || localizeUi("ui.connections.connectioneditor.noResponseReceived")}
+              {msgResult.error ? (
+                <ErrorCauseText raw={msgResult.error} />
+              ) : (
+                localizeUi("ui.connections.connectioneditor.noResponseReceived")
+              )}
             </span>
           )}
         </TestResultCard>

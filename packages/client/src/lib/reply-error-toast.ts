@@ -19,9 +19,11 @@ export function showFailedReplyReason(reason: string | null | undefined, chatId?
   if (!reason) return;
   // The last error's connection only when it is this chat's failure; another chat's would open the wrong one.
   const lastError = useUIStore.getState().lastAppError;
-  const retry = lastError && (!lastError.chatId || lastError.chatId === chatId) && lastError.message === reason ? lastError.retry : undefined;
-  toast.error(reason, {
-    duration: 10000,
-    action: retry?.kind === "open-connection" ? openConnectionToastAction(retry.id) : undefined,
-  });
+  const retry =
+    lastError && (!lastError.chatId || lastError.chatId === chatId) && lastError.message === reason
+      ? lastError.retry
+      : undefined;
+  const action = retry?.kind === "open-connection" ? openConnectionToastAction(retry.id) : undefined;
+  // With Open connection on it, it stays until it is closed (QC panel 8 V-69).
+  toast.error(reason, { duration: action ? Infinity : 10000, action });
 }
