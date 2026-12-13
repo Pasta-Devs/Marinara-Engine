@@ -4320,7 +4320,7 @@ function AppearanceSettings() {
               compact
               label={localizeUi("settings.colors.textOutline")}
               helpText={localizeUi("settings.colors.textStrokeHelp")}
-              // One Reset for the outline, under it, puts back the color and the width.
+              // No clear button of its own: the outline's Reset under the width slider puts back the color and the width.
               hideClear
             />
             <label className="flex flex-col gap-1">
