@@ -13,7 +13,7 @@ const APP_VERSION = (
  * reload keeps them. The pill clears only when her window shows that run (the seen marker). A scripted
  * fake model runs the real workspace loop; each round can hold its answer, or fail with an HTTP error.
  */
-type FixtureRound = { delayMs: number; status?: number; action?: Record<string, unknown> };
+type FixtureRound = { delayMs: number; waitUntil?: Promise<void>; status?: number; action?: Record<string, unknown> };
 
 test.beforeEach(async ({ request }) => {
   await acquireMariThreadLock();
@@ -33,16 +33,21 @@ test.afterEach(() => {
 
 async function startFixtureProvider(rounds: FixtureRound[]) {
   const queue = [...rounds];
-  const provider: Server = createServer((incoming, response) => {
+  const prompts: string[] = [];
+  const provider: Server = createServer(async (incoming, response) => {
     if (incoming.method !== "POST") {
       incoming.resume();
       response.writeHead(200, { "content-type": "application/json" });
       response.end(JSON.stringify({ data: [{ id: "fixture" }] }));
       return;
     }
-    incoming.resume();
+    const chunks: Buffer[] = [];
+    for await (const chunk of incoming) chunks.push(chunk);
+    prompts.push(Buffer.concat(chunks).toString());
     const round = queue.shift() ?? { delayMs: 0, action: { say: "Done.", commands: [], stop: true } };
+    await round.waitUntil;
     setTimeout(() => {
+      if (response.destroyed) return;
       if (round.status) {
         response.writeHead(round.status, { "content-type": "application/json" });
         response.end(JSON.stringify({ error: { message: "fixture failure" } }));
@@ -62,7 +67,7 @@ async function startFixtureProvider(rounds: FixtureRound[]) {
   await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
   const address = provider.address();
   if (!address || typeof address === "string") throw new Error("Missing fixture provider address");
-  return { provider, url: `http://127.0.0.1:${address.port}/v1` };
+  return { provider, prompts, url: `http://127.0.0.1:${address.port}/v1` };
 }
 
 async function openMari(page: Page, request: APIRequestContext, url: string) {
@@ -87,7 +92,7 @@ async function openMari(page: Page, request: APIRequestContext, url: string) {
     sidebarOpen: false,
     reduceAmbientEffects: true,
   });
-  return connectionId;
+  return { connectionId, chatId: ((await mariChat.json()) as { id: string }).id };
 }
 
 async function bootAndOpenMari(page: Page) {
@@ -121,7 +126,7 @@ test("Done stays across a reload until Mari opens that run", async ({ page, requ
   ]);
   let connectionId = "";
   try {
-    connectionId = await openMari(page, request, url);
+    ({ connectionId } = await openMari(page, request, url));
     await bootAndOpenMari(page);
     await page.locator('[data-component="GlobalOmnibar.Mari"]').locator("textarea:visible").fill("Say hello");
     await page.keyboard.press("Control+Enter");
@@ -153,7 +158,7 @@ test("Failed stays across a reload until Mari opens that run", async ({ page, re
   const { provider, url } = await startFixtureProvider([{ delayMs: 3_000, status: 400 }]);
   let connectionId = "";
   try {
-    connectionId = await openMari(page, request, url);
+    ({ connectionId } = await openMari(page, request, url));
     await bootAndOpenMari(page);
     await page.locator('[data-component="GlobalOmnibar.Mari"]').locator("textarea:visible").fill("Fail please");
     await page.keyboard.press("Control+Enter");
@@ -183,7 +188,7 @@ test("the live timer resumes from the run's start after a reload", async ({ page
   ]);
   let connectionId = "";
   try {
-    connectionId = await openMari(page, request, url);
+    ({ connectionId } = await openMari(page, request, url));
     await bootAndOpenMari(page);
     await page.locator('[data-component="GlobalOmnibar.Mari"]').locator("textarea:visible").fill("Take your time");
     await page.keyboard.press("Control+Enter");
@@ -202,4 +207,136 @@ test("the live timer resumes from the run's start after a reload", async ({ page
     if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
     provider.close();
   }
+});
+
+const mariPane = (page: Page) => page.locator('[data-component="GlobalOmnibar.Mari"]');
+const statusPath = "/api/professor-mari/workspace/status";
+
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+async function openMariFromHome(page: Page) {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ask Professor Mari", exact: true }).tap();
+  await expect(mariPane(page).locator("textarea:visible")).toBeVisible();
+}
+
+test.describe("mobile Professor Mari", () => {
+  test.skip(({ isMobile }) => !isMobile, "These cases use the phone's touch controls.");
+  test.beforeEach(async ({ request }) => {
+    await expect(await request.put("/api/professor-mari/workspace/runtime", { data: { runtime: "classic" } })).toBeOK();
+  });
+  test.afterEach(async ({ request }) => {
+    await request.put("/api/professor-mari/workspace/runtime", { data: { runtime: "pi" } });
+  });
+
+  test("Working becomes Done without a refresh when a status request stalls", async ({ page, request }) => {
+    test.setTimeout(100_000);
+    const modelReply = deferred();
+    const releasePoll = deferred();
+    const pollHeld = deferred();
+    const answer = "Here is the answer for the stalled status test.";
+    const { provider, url, prompts } = await startFixtureProvider([
+      { delayMs: 0, waitUntil: modelReply.promise, action: { say: answer, commands: [], stop: true } },
+    ]);
+    let connectionId = "";
+    try {
+      const chat = await openMari(page, request, url);
+      connectionId = chat.connectionId;
+      let stallNextPoll = false;
+      await page.route("**" + statusPath, async (route) => {
+        if (stallNextPoll) {
+          stallNextPoll = false;
+          pollHeld.resolve();
+          await releasePoll.promise;
+        }
+        await route.continue().catch(() => undefined);
+      });
+      await openMariFromHome(page);
+      // This page has no reply stream to trigger a status refresh when the run ends.
+      const run = request.post("/api/professor-mari/workspace/prompt", {
+        data: { ...chat, message: "Please answer the stalled status test." },
+      });
+      await expect.poll(() => prompts.length).toBe(1);
+      await page.waitForResponse(async (response) => {
+        if (!response.url().endsWith(statusPath)) return false;
+        return (await response.json().catch(() => null))?.active === true;
+      });
+      await closeMari(page);
+      await expect(pill(page)).toHaveAttribute("data-state", "working");
+
+      stallNextPoll = true;
+      modelReply.resolve();
+      const result = await run;
+      await expect(result).toBeOK();
+      expect(await result.text()).toContain('"type":"done"');
+      await pollHeld.promise;
+      // The stalled route stays held. A new poll must deliver the finished status.
+      await expect(pill(page)).toHaveAttribute("data-state", "finished", { timeout: 25_000 });
+      await pill(page).tap();
+      await expect(mariPane(page).getByText(answer, { exact: true })).toBeVisible();
+    } finally {
+      modelReply.resolve();
+      releasePoll.resolve();
+      provider.closeAllConnections();
+      provider.close();
+      if (connectionId) await request.delete("/api/connections/" + connectionId);
+    }
+  });
+
+  test("Save and send edits the saved message after Stop", async ({ page, request }) => {
+    const firstReply = deferred();
+    const original = "Original request before Stop";
+    const edited = "Revised request after Stop";
+    const answer = "Here is the answer to the revised request.";
+    const { provider, url, prompts } = await startFixtureProvider([
+      { delayMs: 0, waitUntil: firstReply.promise },
+      { delayMs: 0, action: { say: answer, commands: [], stop: true } },
+    ]);
+    let connectionId = "";
+    try {
+      const chat = await openMari(page, request, url);
+      connectionId = chat.connectionId;
+      const messagesPath = "/api/chats/" + chat.chatId + "/messages";
+      const userRows = async () =>
+        ((await (await request.get(messagesPath)).json()) as { id: string; role: string; content: string }[]).filter(
+          (row) => row.role === "user",
+        );
+      const pane = mariPane(page);
+      await openMariFromHome(page);
+      await pane.locator("textarea:visible").fill(original);
+      await pane.getByRole("button", { name: "Send to Professor Mari" }).tap();
+      await expect.poll(() => prompts.length).toBe(1);
+      const [saved] = await userRows();
+      if (!saved) throw new Error("The original message was not saved");
+      expect(saved.content).toBe(original);
+
+      await pane.getByRole("button", { name: "Stop Professor Mari", exact: true }).tap();
+      const row = pane.locator(".mari-user-request").last();
+      await row.getByRole("button", { name: "Edit message", exact: true }).tap();
+      await row.getByRole("textbox", { name: "Edit message", exact: true }).fill(edited);
+      const patch = page.waitForResponse(
+        (response) =>
+          response.request().method() === "PATCH" && new URL(response.url()).pathname.startsWith(messagesPath + "/"),
+      );
+      await row.getByRole("button", { name: "Save and send", exact: true }).tap();
+      const result = await patch;
+      expect(new URL(result.url()).pathname).toBe(messagesPath + "/" + saved.id);
+      expect(result.ok()).toBe(true);
+      await expect(pane.getByText(answer, { exact: true })).toBeVisible();
+      expect(prompts).toHaveLength(2);
+      expect(prompts[1]).toContain(edited);
+      expect(await userRows()).toEqual([expect.objectContaining({ id: saved.id, content: edited })]);
+    } finally {
+      firstReply.resolve();
+      provider.closeAllConnections();
+      provider.close();
+      if (connectionId) await request.delete("/api/connections/" + connectionId);
+    }
+  });
 });
