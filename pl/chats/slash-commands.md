@@ -91,7 +91,7 @@ Zamiast `respond as` działają też `reply as` i `respond for`. Zobacz [Sterowa
 
 ### Wysyłanie wiadomości w imieniu postaci
 
-Pomiń wiadomość, a model napisze kolejną odpowiedź tej postaci. Pliki załączone w polu wiadomości są publikowane razem z wiadomością postaci, tak jakby ta postać je wysłała. Przy samych plikach, bez wiadomości, pliki zostają opublikowane same. Jeśli wybierzesz wiadomość, na którą chcesz odpowiedzieć, wiadomość postaci odpowiada na nią.
+Pomiń wiadomość, a model napisze kolejną odpowiedź tej postaci. Pliki załączone w polu wiadomości są publikowane razem z wiadomością postaci, tak jakby ta postać je wysłała. Przy samych plikach, bez wiadomości, pliki zostają opublikowane same. Jeśli wybierzesz wiadomość, na którą chcesz odpowiedzieć, wiadomość postaci odpowie na nią.
 
 ```text
 /as Dottore "The experiment begins."

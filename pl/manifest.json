@@ -189,8 +189,8 @@
     },
     {
       "path": "chats/managing-chats.md",
-      "sha256": "b6c4dd1cec424d6b6a4cd5843f573c8346d7fb9fc1047731efa0ec96d3543945",
-      "bytes": 10471
+      "sha256": "386d49ada6bafc9ef5a3a2d288b66f2650a18b30429b2b07e241a69835a5a3a8",
+      "bytes": 10456
     },
     {
       "path": "chats/messages.md",
@@ -214,8 +214,8 @@
     },
     {
       "path": "chats/slash-commands.md",
-      "sha256": "c6f2e3d15b79cb028566df996aac2cccc4f8860405739b9c31d87008840ec1b0",
-      "bytes": 15154
+      "sha256": "105d70013731e230de96b358691766c93f1cf753cebff512e66910ba96e412eb",
+      "bytes": 15152
     },
     {
       "path": "configuration/features.md",
