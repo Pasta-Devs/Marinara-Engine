@@ -290,12 +290,15 @@ test.describe("mobile Professor Mari", () => {
   });
 
   test("Save and send edits the saved message after Stop", async ({ page, request }) => {
-    const firstReply = deferred();
+    const interruptedReplies = deferred();
+    const releaseStop = deferred();
+    const stopHeld = deferred();
     const original = "Original request before Stop";
     const edited = "Revised request after Stop";
     const answer = "Here is the answer to the revised request.";
     const { provider, url, prompts } = await startFixtureProvider([
-      { delayMs: 0, waitUntil: firstReply.promise },
+      { delayMs: 0, waitUntil: interruptedReplies.promise },
+      { delayMs: 0, waitUntil: interruptedReplies.promise },
       { delayMs: 0, action: { say: answer, commands: [], stop: true } },
     ]);
     let connectionId = "";
@@ -316,27 +319,107 @@ test.describe("mobile Professor Mari", () => {
       if (!saved) throw new Error("The original message was not saved");
       expect(saved.content).toBe(original);
 
-      await pane.getByRole("button", { name: "Stop Professor Mari", exact: true }).tap();
+      const stop = pane.getByRole("button", { name: "Stop Professor Mari", exact: true });
+      await stop.tap();
       const row = pane.locator(".mari-user-request").last();
-      await row.getByRole("button", { name: "Edit message", exact: true }).tap();
-      await row.getByRole("textbox", { name: "Edit message", exact: true }).fill(edited);
-      const patch = page.waitForResponse(
-        (response) =>
-          response.request().method() === "PATCH" && new URL(response.url()).pathname.startsWith(messagesPath + "/"),
-      );
-      await row.getByRole("button", { name: "Save and send", exact: true }).tap();
-      const result = await patch;
-      expect(new URL(result.url()).pathname).toBe(messagesPath + "/" + saved.id);
-      expect(result.ok()).toBe(true);
+      const edit = row.getByRole("button", { name: "Edit message", exact: true });
+      const saveAndSend = async (text: string) => {
+        await edit.tap();
+        await row.getByRole("textbox", { name: "Edit message", exact: true }).fill(text);
+        const patch = page.waitForResponse(
+          (response) =>
+            response.request().method() === "PATCH" && new URL(response.url()).pathname.startsWith(messagesPath + "/"),
+        );
+        await row.getByRole("button", { name: "Save and send", exact: true }).tap();
+        const result = await patch;
+        expect(new URL(result.url()).pathname).toBe(messagesPath + "/" + saved.id);
+        expect(result.ok()).toBe(true);
+      };
+      await saveAndSend("First revision");
+      await expect.poll(() => prompts.length).toBe(2);
+
+      // Stop the resend on the server, but hold its acknowledgement to widen the gap between runs.
+      await page.route("**/api/professor-mari/workspace/abort", async (route) => {
+        const response = await route.fetch();
+        stopHeld.resolve();
+        await releaseStop.promise;
+        await route.fulfill({ response });
+      });
+      const reloaded = page.waitForResponse((response) => new URL(response.url()).pathname === messagesPath);
+      await stop.tap();
+      await stopHeld.promise;
+      await reloaded;
+      await expect(stop).toBeHidden();
+      await expect(edit).toBeDisabled();
+      releaseStop.resolve();
+      await saveAndSend(edited);
       await expect(pane.getByText(answer, { exact: true })).toBeVisible();
-      expect(prompts).toHaveLength(2);
-      expect(prompts[1]).toContain(edited);
+      expect(prompts).toHaveLength(3);
+      expect(prompts[2]).toContain(edited);
       expect(await userRows()).toEqual([expect.objectContaining({ id: saved.id, content: edited })]);
     } finally {
-      firstReply.resolve();
+      interruptedReplies.resolve();
+      releaseStop.resolve();
       provider.closeAllConnections();
       provider.close();
       if (connectionId) await request.delete("/api/connections/" + connectionId);
     }
   });
+  for (const response of ["stale", "stalled"] as const) {
+    test(`Stop recovers from a ${response} message reload without restoring the sent text`, async ({
+      page,
+      request,
+    }) => {
+      const modelReply = deferred();
+      const reloadStarted = deferred();
+      const releaseReload = deferred();
+      const original = "Keep this stopped question in the thread";
+      const { provider, url, prompts } = await startFixtureProvider([{ delayMs: 0, waitUntil: modelReply.promise }]);
+      let connectionId = "";
+      try {
+        const chat = await openMari(page, request, url);
+        connectionId = chat.connectionId;
+        const pane = mariPane(page);
+        const composer = pane.locator("textarea:visible");
+        const providerButton = pane.getByRole("button", { name: /^Provider:/ });
+        await openMariFromHome(page);
+        await composer.fill(original);
+        await pane.getByRole("button", { name: "Send to Professor Mari" }).tap();
+        await expect.poll(() => prompts.length).toBe(1);
+        await expect(providerButton).toBeDisabled();
+
+        const messagesPath = "/api/chats/" + chat.chatId + "/messages";
+        await page.route(
+          (url) => url.pathname === messagesPath,
+          async (route) => {
+            reloadStarted.resolve();
+            if (response === "stale") {
+              await route.fulfill({ json: [] });
+            } else {
+              await releaseReload.promise;
+              await route.continue().catch(() => undefined);
+            }
+          },
+          { times: 1 },
+        );
+
+        await pane.getByRole("button", { name: "Stop Professor Mari", exact: true }).tap();
+        await reloadStarted.promise;
+        // The held read never finishes on its own. The UI must eventually leave its busy state.
+        await expect(providerButton).toBeEnabled({ timeout: 15_000 });
+        await expect(composer).toHaveValue("");
+        await expect(pane.locator(".mari-user-request").getByText(original, { exact: true })).toBeVisible();
+        expect(await (await request.get(messagesPath)).json()).toEqual([
+          expect.objectContaining({ role: "user", content: original }),
+        ]);
+        expect(prompts).toHaveLength(1);
+      } finally {
+        releaseReload.resolve();
+        modelReply.resolve();
+        provider.closeAllConnections();
+        provider.close();
+        if (connectionId) await request.delete("/api/connections/" + connectionId);
+      }
+    });
+  }
 });

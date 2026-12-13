@@ -523,6 +523,7 @@ export function HomeProfessorMariChat({
   const [loadingHistory, setLoadingHistory] = useState(cachedThread !== null);
   const [loadedMessagesChatId, setLoadedMessagesChatId] = useState<string | null>(cachedThread?.chatId ?? null);
   const [sending, setSending] = useState(false);
+  const [stopping, setStopping] = useState(false);
   const [cancelledChatId, setCancelledChatId] = useState<string | null>(null);
   const [recovery, setRecoveryState] = useState<ProfessorMariRecovery | null>(null);
   // The top-bar edge reads this too, so a client-side failure (404/network before the server
@@ -839,7 +840,7 @@ export function HomeProfessorMariChat({
     () => resolveProfessorMariContextBudget(messages, workspaceStatus?.connection?.maxContext),
     [messages, workspaceStatus?.connection?.maxContext],
   );
-  const isBusy = sending || hasActiveGeneration || workspaceActive;
+  const isBusy = sending || stopping || hasActiveGeneration || workspaceActive;
   // A run ended while focus waited on the composer shell: hand it to the field (not on touch, see above).
   useEffect(() => {
     if (isBusy || !document.activeElement?.classList.contains("mari-workspace-composer")) return;
@@ -848,7 +849,7 @@ export function HomeProfessorMariChat({
   useEffect(() => {
     messageMutationBusyRef.current = isBusy;
   }, [isBusy]);
-  const canSubmitMessage = (draft.trim().length > 0 || attachments.length > 0) && !isReadingAttachments;
+  const canSubmitMessage = !stopping && (draft.trim().length > 0 || attachments.length > 0) && !isReadingAttachments;
   const starterSuggestionsAvailable = shouldOfferProfessorMariStarterSuggestions({
     chatId,
     loadedMessagesChatId,
@@ -1079,7 +1080,8 @@ export function HomeProfessorMariChat({
       id: string,
       options: {
         restoreFocus?: boolean | (() => boolean);
-        shouldApply?: () => boolean;
+        shouldApply?: (items: Message[]) => boolean;
+        timeoutMs?: number;
         /** The same request, already started (the first load's, beside the arrival routing). */
         prefetched?: Promise<Message[]>;
       } = {},
@@ -1088,12 +1090,16 @@ export function HomeProfessorMariChat({
       const controller = new AbortController();
       messageLoadAbortRef.current = controller;
       try {
-        const items = await (options.prefetched ?? fetchMariThreadMessages(id, controller.signal));
+        const items = await (options.prefetched ??
+          fetchMariThreadMessages(
+            id,
+            options.timeoutMs ? requestTimeoutSignal(options.timeoutMs, controller.signal) : controller.signal,
+          ));
         if (
           controller.signal.aborted ||
           messageLoadAbortRef.current !== controller ||
           activeChatIdRef.current !== id ||
-          options.shouldApply?.() === false
+          options.shouldApply?.(items) === false
         ) {
           return;
         }
@@ -2370,6 +2376,7 @@ export function HomeProfessorMariChat({
   const restoreQueuedLinksRef = useRef<(references: readonly MariComposerReference[]) => void>(() => undefined);
   const stopWorkspace = useCallback(async () => {
     if (stopRequestRef.current) return;
+    setStopping(true);
     setCancelledChatId(chatId);
     const stopRequest = api.post<{ returned?: MariPendingMessage[] }>(
       "/professor-mari/workspace/abort",
@@ -2401,6 +2408,7 @@ export function HomeProfessorMariChat({
       });
     } finally {
       stopRequestRef.current = null;
+      setStopping(false);
     }
   }, [chatId, clearMariChips, localizeUi, setAttachments, setDraft, showPendingMessages]);
 
@@ -2618,6 +2626,7 @@ export function HomeProfessorMariChat({
     /** Ctrl+Enter or the send menu: wait until she finishes instead of going in at her next step. */
     queueLater = false,
   ) => {
+    if (stopRequestRef.current) return;
     const text = (overrideText ?? draft).trim();
     const submittedAttachments = overrideRecovery?.attachments ?? attachments;
     // A chip or retry sends its own text; the composer's links belong to the composer's draft.
@@ -2867,25 +2876,34 @@ export function HomeProfessorMariChat({
     } catch (error) {
       // Like Claude: your message stays where you sent it and one error card with Retry sits under the turn.
       // No toast over her header, and the text is not pushed back into the composer as a duplicate.
-      const interrupted = isProfessorMariAbortError(error);
-      if (interrupted) await stopRequestRef.current?.catch(() => undefined);
-      else setHandoffContext(runningContext);
-      // Keep sending true until the saved message replaces the optimistic row after Stop.
-      const reload =
-        interrupted && runChatId && activeChatIdRef.current === runChatId
-          ? loadMessages(runChatId, { restoreFocus: false }).catch(() => undefined)
-          : failRun(
-              error,
-              {
-                text: runningText,
-                attachments: runningAttachments,
-                context: runningContext,
-                references: [...runningReferences],
-                localMessageId,
-              },
-              runChatId ?? undefined,
-            );
-      await reload?.then((loaded) => {
+      if (isProfessorMariAbortError(error)) {
+        await Promise.resolve(stopRequestRef.current).catch(() => undefined);
+        if (runChatId && activeChatIdRef.current === runChatId) {
+          await loadMessages(runChatId, {
+            restoreFocus: false,
+            timeoutMs: 10_000,
+            shouldApply: (items) => {
+              if (!localMessageId) return true;
+              // Stop can return before the original save. Keep the optimistic row until the thread has the question.
+              const saved = items.findLast(isSavedUserMessage);
+              return saved !== undefined && saved.id !== lastSavedUserId && saved.content === runningText;
+            },
+          }).catch(() => undefined);
+        }
+        return;
+      }
+      setHandoffContext(runningContext);
+      await failRun(
+        error,
+        {
+          text: runningText,
+          attachments: runningAttachments,
+          context: runningContext,
+          references: [...runningReferences],
+          localMessageId,
+        },
+        runChatId ?? undefined,
+      )?.then((loaded) => {
         if (queuedMessageId) {
           // Saved: the saved failure's own Retry brings its files. Not saved: the server put it back in the
           // queue, so Retry takes it from there and it never lands in the composer as a duplicate. A failed reload
