@@ -60,7 +60,7 @@ if (process.platform !== "win32") {
     .replaceAll("${{ inputs.project }}", "desktop-chromium")
     .replaceAll("${{ inputs.shard }}", "1")
     .replaceAll("${{ inputs.total-shards }}", "16");
-  const runShard = (minutes, elapsedSeconds) =>
+  const runShard = (minutes, elapsedSeconds, extraEnv = {}) =>
     spawnSync(
       "bash",
       [
@@ -72,7 +72,7 @@ if (process.platform !== "win32") {
         "-c",
         `
     date() { printf '%s\\n' "$FIXTURE_NOW"; }
-    node() { printf '%s\\n' "e2e/fixture.e2e.ts"; }
+    node() { if [[ "\${FIXTURE_NODE_FAILS:-0}" == 1 ]]; then return 1; fi; printf '%s\\n' "e2e/fixture.e2e.ts"; }
     pnpm() { printf '%s\\n' "$@"; }
     ${shardScript}
   `,
@@ -84,6 +84,7 @@ if (process.platform !== "win32") {
           GLOBAL_TIMEOUT_MINUTES: String(minutes),
           PLAYWRIGHT_SHARD_STARTED_AT: "0",
           FIXTURE_NOW: String(elapsedSeconds),
+          ...extraEnv,
         },
       },
     );
@@ -98,6 +99,12 @@ if (process.platform !== "win32") {
     assert.match(result.stdout, new RegExp(`--global-timeout=${expectedMs}\\n`, "u"));
     assert.match(result.stdout, /e2e\/fixture\.e2e\.ts\n/u, "the dealt files must reach Playwright");
   }
+  // A listing failure costs only the balance: Playwright's own count split still runs the shard.
+  const fallback = runShard(40, 120, { FIXTURE_NODE_FAILS: "1" });
+  assert.equal(fallback.status, 0, fallback.stderr);
+  assert.match(fallback.stdout, /--shard=1\/16\n/u, "a failed listing falls back to --shard");
+  assert.match(fallback.stderr, /falling back to --shard/u);
+  assert.match(fallback.stdout, /--global-timeout=2280000\n/u);
   for (const elapsedSeconds of [2400, 2700]) {
     const result = runShard(40, elapsedSeconds);
     assert.equal(result.status, 1, "expired setup must fail, not turn Playwright timeout 0 into unlimited");

@@ -39,6 +39,11 @@ export function dealShardFiles(files, weights = {}, total = 1) {
 
 /** Every spec file Playwright would run for the project, from its own listing so project filters stay in one place. */
 export function listProjectFiles(project, cwd = repositoryRoot) {
+  // The shard job exports PLAYWRIGHT_JSON_OUTPUT_FILE for its own reporter; inherited, it would send this listing's
+  // JSON to that file and leave stdout empty.
+  const env = { ...process.env, PLAYWRIGHT_SKIP_WEBSERVER: "true" };
+  delete env.PLAYWRIGHT_JSON_OUTPUT_FILE;
+  delete env.PLAYWRIGHT_JSON_OUTPUT_NAME;
   const output = execFileSync(
     process.execPath,
     [
@@ -52,7 +57,7 @@ export function listProjectFiles(project, cwd = repositoryRoot) {
       cwd,
       encoding: "utf8",
       maxBuffer: 256 * 1024 * 1024,
-      env: { ...process.env, PLAYWRIGHT_SKIP_WEBSERVER: "true" },
+      env,
     },
   );
   const files = new Set();
