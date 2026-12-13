@@ -147,6 +147,15 @@ export function useRemoveDecisionSidecar() {
   });
 }
 
+/** Delete one downloaded model that is not the installed one; files another model reads stay. */
+export function useRemoveDecisionModel() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (modelId: string) => api.post<{ ok: true }>("/decision/sidecar/remove-model", { modelId }),
+    onSuccess: () => invalidate(qc),
+  });
+}
+
 /** Look at a pasted repository without installing it. */
 export function useInspectDecisionRepo() {
   return useMutation({

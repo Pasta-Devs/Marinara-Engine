@@ -1,6 +1,6 @@
 // Pieces every built-in model's page shares: the Engine-wide "When unused" setting, a note that says why a
 // model is not loaded right now or may not fit in memory, and the preview + Replace flow for picking another model.
-import { AlertTriangle, ArrowLeftRight, HardDriveDownload } from "lucide-react";
+import { AlertTriangle, ArrowLeftRight, HardDriveDownload, Trash2 } from "lucide-react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { toastError } from "../../lib/error-text";
@@ -8,7 +8,8 @@ import { LOCAL_MODEL_IDLE_UNLOAD_CHOICES, type LocalModelSlotId } from "@marinar
 import { useLocalModels, useUpdateLocalModelSettings } from "../../hooks/use-local-models";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { Select } from "../ui/Select";
-import { DEVICE_FIELD, FactRow, formatBytes } from "./DeviceDetail";
+import { cn } from "../../lib/utils";
+import { DEVICE_FIELD, FactRow, formatBytes, SMALL_ACTION } from "./DeviceDetail";
 
 function choiceLabel(minutes: number, t: (key: string, values?: Record<string, unknown>) => string): string {
   if (minutes === 0) return t("connections.localModels.keepLoaded");
@@ -161,4 +162,43 @@ export function confirmReplaceModel(
     confirmLabel: t("connections.device.replace"),
     ...(tone ? { tone } : {}),
   });
+}
+
+/**
+ * Remove files for a previewed model that is downloaded but not in use (Dec 13): after Replace the old model keeps
+ * its files, and this is how it goes. The installed model's own Remove files stays as it was.
+ */
+export function RemovePreviewedButton({
+  model,
+  installed,
+  disabled,
+  onRemove,
+}: {
+  model: string;
+  installed: string;
+  disabled?: boolean;
+  onRemove: () => void | Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const ask = async () => {
+    const confirmed = await showConfirmDialog({
+      title: t("connections.builtinEmbedding.removeTitle", { model }),
+      message: t("connections.device.removePreviewedBody", { model, installed }),
+      confirmLabel: t("connections.device.removeFiles"),
+      tone: "destructive",
+    });
+    if (confirmed) await onRemove();
+  };
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={() => void ask()}
+      className={cn(SMALL_ACTION, "mari-device-remove self-start")}
+      data-remove-previewed
+    >
+      <Trash2 size="0.75rem" />
+      {t("connections.device.removeFiles")}
+    </button>
+  );
 }

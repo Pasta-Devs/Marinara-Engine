@@ -49,6 +49,7 @@ import {
   confirmReplaceModel,
   LocalModelSlotNote,
   ModelPreviewNote,
+  RemovePreviewedButton,
   ReplaceModelButton,
   UnloadWhenUnusedRow,
 } from "./LocalModelShared";
@@ -435,6 +436,14 @@ export function BuiltinEmbeddingDetail() {
         {t("connections.builtinEmbedding.switchNote")}
       </p>
 
+      {active && preview && data.installed[preview.id] && !downloading && (
+        <RemovePreviewedButton
+          model={preview.label}
+          installed={active.label}
+          disabled={busy}
+          onRemove={() => remove.mutate(preview.id, { onSuccess: () => setPicked(null), onError: report })}
+        />
+      )}
       {active && !downloading && !preview && (
         <button
           type="button"

@@ -32,6 +32,7 @@ import {
   useInstallDecisionModel,
   useInspectDecisionRepo,
   useInstallDecisionRepo,
+  useRemoveDecisionModel,
   useRemoveDecisionSidecar,
   useSetDecisionDevice,
   useSetDecisionStartPolicy,
@@ -56,6 +57,7 @@ import {
   confirmReplaceModel,
   LocalModelSlotNote,
   ModelPreviewNote,
+  RemovePreviewedButton,
   ReplaceModelButton,
   UnloadWhenUnusedRow,
 } from "../connections/LocalModelShared";
@@ -82,6 +84,7 @@ export function DecisionModelModal() {
   const enable = useEnableDecisionSidecar();
   const install = useInstallDecisionModel();
   const remove = useRemoveDecisionSidecar();
+  const removeModel = useRemoveDecisionModel();
   const updateRuntime = useUpdateDecisionRuntime();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [repoInput, setRepoInput] = useState("");
@@ -754,6 +757,19 @@ export function DecisionModelModal() {
       )}
 
       {/* Switching it off keeps its files, and deleting them must not require switching it back on. */}
+      {switching && selected?.downloaded && installedLabel && !installing && (
+        <RemovePreviewedButton
+          model={selected.label}
+          installed={installedLabel}
+          disabled={busy || removeModel.isPending}
+          onRemove={() =>
+            removeModel.mutate(selected.id, {
+              onSuccess: () => setSelectedId(null),
+              onError: report,
+            })
+          }
+        />
+      )}
       {hasInstall && !switching && (
         <button
           type="button"

@@ -572,7 +572,13 @@ export const useSidecarStore = create<SidecarState>((set, get) => ({
     await get().fetchStatus();
   },
 
-  deleteSpeechModel: async () => {
+  deleteSpeechModel: async (modelId) => {
+    // With a model id, only that model's files go (one kept after Replace); the one in use stays.
+    if (modelId) {
+      await api.delete("/sidecar/speech/model", { modelId });
+      await get().fetchSpeechStatus();
+      return;
+    }
     await api.delete("/sidecar/speech/model");
     set({
       speechStatus: "not_downloaded",

@@ -24,7 +24,7 @@ import {
   type DeviceEngine,
 } from "./DeviceDetail";
 import { ProviderIcon } from "./ProviderIcon";
-import { confirmReplaceModel, ModelPreviewNote, ReplaceModelButton } from "./LocalModelShared";
+import { confirmReplaceModel, ModelPreviewNote, RemovePreviewedButton, ReplaceModelButton } from "./LocalModelShared";
 
 export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
   const { t } = useTranslation();
@@ -216,6 +216,25 @@ export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
         </button>
       ) : null}
 
+      {installed && preview && speechDownloadedModelIds.includes(preview.id) && !downloading && (
+        <RemovePreviewedButton
+          model={preview.label}
+          installed={installed.label}
+          disabled={removing}
+          onRemove={async () => {
+            setRemoving(true);
+            try {
+              await deleteSpeechModel(preview.id);
+              setChoice(null);
+              toast.success(t("connections.device.whisper.deleted"));
+            } catch (error) {
+              toastError(error, t("connections.device.whisper.deleteFailed"));
+            } finally {
+              setRemoving(false);
+            }
+          }}
+        />
+      )}
       {speechModelDownloaded && !downloading && !preview && (
         <button
           type="button"

@@ -56,7 +56,7 @@ import {
 import { ProviderIcon } from "./ProviderIcon";
 import { DownloadFailedNote } from "./DownloadFailedNote";
 import { useLanguageName } from "./use-language-name";
-import { confirmReplaceModel, ModelPreviewNote, ReplaceModelButton } from "./LocalModelShared";
+import { confirmReplaceModel, ModelPreviewNote, RemovePreviewedButton, ReplaceModelButton } from "./LocalModelShared";
 
 /** A short line in each language a preview can read; the person can type their own. */
 const SAMPLE_LINES: Record<string, string> = {
@@ -837,6 +837,14 @@ export function BuiltinTtsDetail() {
         </p>
       )}
 
+      {active && preview && installed(preview.id) && !downloading && (
+        <RemovePreviewedButton
+          model={preview.label}
+          installed={active.label}
+          disabled={busy}
+          onRemove={() => remove.mutate(preview.id, { onSuccess: () => setPicked(null), onError: report })}
+        />
+      )}
       {active && !downloading && !preview && (
         <button
           type="button"
