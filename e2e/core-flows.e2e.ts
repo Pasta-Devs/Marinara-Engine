@@ -2935,6 +2935,7 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
         buttons.map((button) => {
           const style = getComputedStyle(button);
           return {
+            label: button.textContent?.trim(),
             backgroundColor: style.backgroundColor,
             borderColor: style.borderColor,
             color: style.color,
@@ -2942,7 +2943,8 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
           };
         }),
       );
-    expect(styles).toHaveLength(2);
+    // The last row is exactly Export | Delete; Move went to the row above it, next to Profile.
+    expect(styles.map((style) => style.label)).toEqual(["Export", "Delete"]);
     await expect(deleteAction).toHaveClass(/mari-chrome-control--primary/u);
     await expect(deleteAction).toHaveCSS("color", activeAccentColor);
     expect(styles[1]?.className).not.toMatch(/danger|destructive|pink|red|rose/iu);
