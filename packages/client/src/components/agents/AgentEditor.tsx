@@ -5832,7 +5832,7 @@ export function AgentEditor() {
               </FieldGroup>
             )}
 
-            {/* NPC Avatar Generation (Character Tracker only) */}
+            {/* ── NPC Avatar Generation (Character Tracker only) ── */}
             {(agentDetailId === "character-tracker" || dbConfig?.type === "character-tracker") && (
               <FieldGroup
                 label={localizeUi("ui.agents.agenteditor.autoGenerateNpcAvatars")}
