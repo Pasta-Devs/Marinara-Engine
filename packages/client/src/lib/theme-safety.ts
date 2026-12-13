@@ -258,3 +258,67 @@ export function installSafeModeShortcut(customThemeShowing: () => boolean): () =
   window.addEventListener("keydown", onKey, true);
   return () => window.removeEventListener("keydown", onKey, true);
 }
+
+// ── "Keep this theme?" waits while the app is in use ──
+
+/** After the last move, tap, key or scroll in the app, the "Keep" countdown waits this long before it runs again. */
+export const KEEP_ACTIVITY_HOLD_MS = 10_000;
+/** Using the app holds the countdown for at most this long in all, so a theme that breaks the app still goes back
+ *  even while the person keeps clicking around in it. */
+export const KEEP_ACTIVITY_HOLD_BUDGET_MS = 120_000;
+/**
+ * What counts as using the app. Moving the pointer and scrolling count too: looking around a chat to judge a theme is
+ * mostly reading, and with only taps and keys the countdown ran out mid-look and took the theme away (QC panel 8, V-95).
+ */
+export const KEEP_ACTIVITY_EVENTS = ["pointermove", "pointerdown", "keydown", "wheel", "touchstart", "scroll"] as const;
+
+type HoldClock = {
+  now: () => number;
+  setTimeout: (run: () => void, ms: number) => number;
+  clearTimeout: (id: number) => void;
+};
+
+/**
+ * While "Keep this theme?" waits for an answer, using the app (to see how the theme looks) holds the countdown: it
+ * runs again a while after the person stops, and never stays held past the budget. Esc doesn't count, so pressing it
+ * three times for safe mode isn't slowed down.
+ */
+export function createKeepActivityHold(
+  pause: (paused: boolean) => void,
+  clock: HoldClock = {
+    now: () => Date.now(),
+    setTimeout: (run, ms) => window.setTimeout(run, ms),
+    clearTimeout: (id) => window.clearTimeout(id),
+  },
+) {
+  let timer: number | null = null;
+  let heldSince: number | null = null;
+  let heldTotal = 0;
+  const release = () => {
+    if (timer !== null) clock.clearTimeout(timer);
+    timer = null;
+    if (heldSince !== null) heldTotal += clock.now() - heldSince;
+    heldSince = null;
+    pause(false);
+  };
+  const onActivity = (event: Event) => {
+    if (event.type === "keydown" && (event as KeyboardEvent).key === "Escape") return;
+    const now = clock.now();
+    if (heldTotal + (heldSince === null ? 0 : now - heldSince) >= KEEP_ACTIVITY_HOLD_BUDGET_MS) {
+      release();
+      return;
+    }
+    if (heldSince === null) {
+      heldSince = now;
+      pause(true);
+    }
+    if (timer !== null) clock.clearTimeout(timer);
+    timer = clock.setTimeout(release, KEEP_ACTIVITY_HOLD_MS);
+  };
+  const stop = () => {
+    if (timer !== null) clock.clearTimeout(timer);
+    timer = null;
+    pause(false);
+  };
+  return { onActivity, stop };
+}
