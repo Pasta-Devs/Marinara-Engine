@@ -1078,7 +1078,7 @@ of them is offered rather than dropped:
 
 Two more keys say what an attack or a use costs (Capability API 1.856). They go on any entry that is taken from the menu, and on the `use` of an item:
 
-- `actions`: a whole number from 1 to 10, how much of its budget one use spends. One when left out. The whole price comes out of one budget: the entry's own (its `budget`, or its list's), or one budget a condition's `grants` offers for it. Extra actions a condition adds to the entry's own budget count toward the price. A granted budget is separate and is never added to the entry's own, so two left on one and one on the other do not pay for a use that costs three. A use is offered only while a budget holds the whole price. It cannot be written beside `free`, or on an entry that only gives a `standard` or `hiding` permission, because nobody takes one. The entry's own number comes before the list's `actions` column.
+- `actions`: a whole number from 1 to 10, how much of its budget one use spends. One when left out. The whole price comes out of one budget: the entry's own (its `budget`, or its list's), or one budget a condition's `grants` offers for it. Extra actions a condition adds to the entry's own budget count toward the price. A granted budget is separate and is never added to the entry's own, so two left on one and one on the other do not pay for a use that costs three. A use is offered only while a budget holds the whole price. It cannot be written beside `free`, on an entry that only gives a `standard` or `hiding` permission, because nobody takes one, or beside a `rescue` that names no `budget`, because nothing would pay it. The entry's own number comes before the list's `actions` column.
 - `lighter: true`: an attack made with this entry takes the `lighter` steps of `combat.attackRoll.multipleAttack` in place of the usual ones. It is refused unless those steps are written. An item's `attack` takes the same key.
 
 See [Later attacks and actions that cost more](#later-attacks-and-actions-that-cost-more).
@@ -1825,7 +1825,7 @@ Some systems give a turn three actions, make some things cost two of them, and t
 
 - A teleport paired with a free strike costs what the teleport costs when the strike goes first. It used to be free.
 - A free spell cast through one that duplicates others costs what that one costs. It used to be free.
-- A variant of a spell with no list row of its own, cast by a creature or stored in an item or a creature, spends the budget of its spell's list. It used to spend the ruleset's first budget.
+- A variant of a spell with no list row of its own, cast by a creature, let by a condition, or stored in an item or a creature, spends the budget of its spell's list. It used to spend the ruleset's first budget.
 
 #### A penalty on later attacks
 
@@ -1864,7 +1864,7 @@ How a price is paid:
 
 - **All from one budget.** An action is offered only while one budget holds the whole price. Extra actions a condition adds to the action's own budget count, because they are in that budget. A budget a condition grants is separate: it is never added to the actor's own, so it pays for the action only when it holds the whole price on its own.
 - **Several strikes from one spend.** Where an attack list buys several strikes with one spend (`strikes`), the price is for the spend, and the strikes left in hand stay free.
-- **Standard actions.** `standardCosts` prices them by name: `"standardCosts": { "ready": 2 }`. One that an entry grants on another budget still costs one of that budget.
+- **Standard actions.** `standardCosts` prices them by name: `"standardCosts": { "ready": 2 }`. One that an entry grants on another budget still costs one of that budget, whatever the `actions` column of that entry's row says.
 - **Ready.** Only an action that costs one can be readied, and readying costs `standardCosts.ready`. The reaction that sets the readied action off costs one.
 - **Held and drawn-out casts.** A cast held over to the next turn, or one that takes several turns, pays its own price each time it pays.
 - **Still one.** Upkeep (`sustains`), moving a zone, shaking something off and picking something up cost one.
@@ -1872,7 +1872,7 @@ How a price is paid:
 
 #### A three-action turn
 
-This example uses a budget of three beats a turn, a spell that costs two of them, a light knife and a Ready that costs two. It shows only the keys these two rules touch; the rest of the block is as in the Ember Roads one above. It is written for a sheet whose `gear` list has the columns named in `attacks` and a yes-or-no `nimble` column, and whose `knacks` list has a number column `beats`.
+This example turns the Ember Roads `act` budget into three beats a turn (its id stays `act`, because the contests and Second Breath spend and give it by that id). It has a spell that costs two of them, a light knife and a Ready that costs two. It shows only the keys these two rules touch; the rest of the block is as in the Ember Roads one above. It is written for a sheet whose `gear` list has the columns named in `attacks` and a yes-or-no `nimble` column, and whose `knacks` list has a number column `beats`.
 
 ```json
 "combat": {
@@ -1885,7 +1885,7 @@ This example uses a budget of three beats a turn, a spell that costs two of them
   },
   "economy": {
     "budgets": [
-      { "id": "beats", "label": "Beat", "per": "turn", "count": 3 },
+      { "id": "act", "label": "Beat", "per": "turn", "count": 3 },
       { "id": "answer", "label": "Answer", "per": "round", "count": 1 }
     ]
   },
@@ -1895,13 +1895,13 @@ This example uses a budget of three beats a turn, a spell that costs two of them
   "attacks": [
     {
       "list": "gear",
-      "budget": "beats",
+      "budget": "act",
       "name": "name",
       "toHit": { "ability": { "column": "swing" } },
       "damage": { "dice": { "column": "damage" }, "ability": { "column": "swing" }, "type": { "column": "harm" } }
     }
   ],
-  "abilities": [{ "list": "knacks", "budget": "beats", "actions": { "column": "beats" } }]
+  "abilities": [{ "list": "knacks", "budget": "act", "actions": { "column": "beats" } }]
 }
 ```
 

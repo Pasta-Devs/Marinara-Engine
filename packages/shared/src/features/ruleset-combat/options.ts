@@ -5626,6 +5626,31 @@ export function rulesetLentAttack(
 }
 
 /**
+ * The attack action given up for a called creature's (1.488): `first`, and `base`, what it is paid for as.
+ * With no strike in hand it is paid for now, so where the first costs more than is left, another out of the
+ * same budget that can be paid and made stands in for it (1.856).
+ */
+export function rulesetLendingAttack(
+  definition: RulesetDefinition,
+  state: RulesetEncounterState,
+  actor: RulesetCombatant,
+): { first?: RulesetCombatAction; base?: RulesetCombatAction } {
+  // Their weapons', or a stat block's own attacks.
+  const own = actor.actions.filter(
+    (entry) => (entry.kind === "attack" || entry.kind === "block") && !entry.catalog && rulesetIsAttack(entry),
+  );
+  const first = own.find((entry) => entry.strikes !== undefined) ?? own[0];
+  if (!first) return {};
+  const payable = (entry: RulesetCombatAction) => rulesetCanPay(actor, entry.budget, rulesetActionPrice(entry));
+  if ((actor.strikesLeft ?? 0) > 0 || payable(first)) return { first, base: first };
+  const base = own.find(
+    (entry) =>
+      entry.budget === first.budget && payable(entry) && rulesetActionAvailable(actor, entry, state, definition),
+  );
+  return { first, base };
+}
+
+/**
  * Giving up one attack of their attack action for a creature they called to make one of its own
  * (1.488), out of the budget a `lendsStrikes` holding on them names, its can't-harm passed by: 5e's
  * Pact of the Chain. Offered while a strike of the attack action is in hand, or the action itself
@@ -5642,17 +5667,7 @@ function lendOptions(
     (entry) => entry.lendsStrikes,
   )?.lendsStrikes;
   if (!lends) return [];
-  // Their weapons', or a stat block's own attacks.
-  const own = actor.actions.filter(
-    (entry) => (entry.kind === "attack" || entry.kind === "block") && !entry.catalog && rulesetIsAttack(entry),
-  );
-  const first = own.find((entry) => entry.strikes !== undefined) ?? own[0];
-  if (!first) return [];
-  // With no strike in hand the attack action is paid for now, so where the first costs more than is left,
-  // another out of the same budget that can be paid stands in for it (1.856).
-  const payable = (entry: RulesetCombatAction) =>
-    (actor.strikesLeft ?? 0) > 0 || rulesetCanPay(actor, entry.budget, rulesetActionPrice(entry));
-  const base = payable(first) ? first : own.find((entry) => entry.budget === first.budget && payable(entry));
+  const { base } = rulesetLendingAttack(definition, state, actor);
   if (!base) return [];
   const price = rulesetActionPrice(base);
   const out: RulesetCombatOption[] = [];

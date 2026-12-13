@@ -243,6 +243,7 @@ import {
   rulesetBorrowedTurn,
   rulesetCanPay,
   rulesetLegendaryMoveCells,
+  rulesetLendingAttack,
   rulesetLentMovement,
   rulesetDamageModifiers,
   rulesetHolderValue,
@@ -7635,6 +7636,7 @@ function unpaid(actor: RulesetCombatant, budget: string): RulesetCombatRefusal {
 function whyNotOffered(
   definition: RulesetDefinition,
   combat: RulesetCombat,
+  state: RulesetEncounterState,
   actor: RulesetCombatant,
   optionId: string,
 ): RulesetCombatRefusal {
@@ -7674,11 +7676,9 @@ function whyNotOffered(
   // Slipping free (1.486): nothing it may slip, or too little of the walk left to do it with.
   // An attack given up (1.488): nobody to give it to, or nothing left to give.
   if (optionId.startsWith(RULESET_LEND_OPTION_PREFIX)) {
-    const dear = actor.actions.find(
-      (entry) =>
-        !entry.catalog && rulesetIsAttack(entry) && !rulesetCanPay(actor, entry.budget, rulesetActionPrice(entry)),
-    );
-    return dear && (actor.strikesLeft ?? 0) < 1 ? unpaid(actor, dear.budget) : "no-budget";
+    // Where an attack of their own would pay, it is the called one that has nothing left.
+    const { first, base } = rulesetLendingAttack(definition, state, actor);
+    return first && !base ? unpaid(actor, first.budget) : "no-budget";
   }
   if (optionId.startsWith(RULESET_SLIP_OPTION_PREFIX)) {
     const condition = optionId.slice(RULESET_SLIP_OPTION_PREFIX.length);
@@ -8050,7 +8050,12 @@ function applyChoice(
     if (rulesetUncompelledOptions(definition, state, actor.id).some((entry) => entry.id === choice.optionId)) {
       return refusal(state, choice.actorId, "compelled", choice.optionId);
     }
-    return refusal(state, choice.actorId, whyNotOffered(definition, combat, actor, choice.optionId), choice.optionId);
+    return refusal(
+      state,
+      choice.actorId,
+      whyNotOffered(definition, combat, state, actor, choice.optionId),
+      choice.optionId,
+    );
   }
   // Offered only with an alteration that makes it usable now (1.253).
   if (option.alterNeeded && !alters?.some((alter) => alter.id === option.alterNeeded)) {

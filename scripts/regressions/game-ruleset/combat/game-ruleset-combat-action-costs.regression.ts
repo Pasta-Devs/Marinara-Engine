@@ -271,6 +271,21 @@ try {
       assert.ok(unpriced(entry({ actions: 2, ...does })), JSON.stringify(does));
     }
   }
+  // A rescue is spent by itself: without a budget of its own nothing would pay its price.
+  {
+    const saving = (extra: Record<string, unknown>, rescue: Record<string, unknown> = {}) =>
+      withPenalty((document) => {
+        const mechanics = feat(document);
+        for (const key of Object.keys(mechanics)) delete mechanics[key];
+        Object.assign(mechanics, { kind: "utility", rescue: { roll: "saves", by: "success", ...rescue }, ...extra });
+      });
+    const unpaid = /\.actions: A rescue that names no "budget" spends none/;
+    refused(saving({ actions: 2 }), unpaid);
+    refused(saving({ actions: 2, ...permit }), unpaid);
+    accepted(saving({}));
+    accepted(saving({ actions: 2 }, { budget: "reaction" }));
+    refused(doc(gear({ use: { kind: "utility", actions: 2, rescue: { roll: "saves", by: "success" } } })), unpaid);
+  }
   const nimble = (extra: Record<string, unknown>) =>
     withPenalty(
       (document) =>
@@ -438,6 +453,30 @@ try {
       `${JSON.stringify(mechanics)} in a file is gated`,
     );
     assert.equal(gate(856, doc(), files), null, `${JSON.stringify(mechanics)} in a file installs at 1.856`);
+  }
+  // And in one the package ships properly: named by the ruleset, listed in the manifest and valid.
+  {
+    const path = "catalogs/spells.json";
+    const document = doc(
+      (d) => void d.catalogs.push({ id: "spells", label: "Spells", feeds: ["spells"], asset: path }),
+    );
+    const rows = [{ list: "spells", values: { name: "Bolt", level: 0 } }];
+    const entries = spell({ actions: 2, amount: { dice: "1d6" }, damageType: "fire" }).entries;
+    const file = { schemaVersion: 1, catalog: "spells", entries: entries.map((entry) => ({ ...entry, rows })) };
+    const read = parseRulesetCatalogFile(accepted(document), "spells", file);
+    assert.ok(read.ok, read.ok ? "" : read.issues.join("; "));
+    const shipped = (minor: number) => {
+      const base = manifest(minor);
+      return {
+        ...base,
+        contributions: { assets: { paths: [...base.contributions.assets.paths, path] } },
+        files: [...base.files, { path, sha256: "0".repeat(64), bytes: 10 }],
+      };
+    };
+    const issue = (minor: number) =>
+      getCapabilityPackageInstallIssue(shipped(minor) as any, document, new Map([[path, file]]));
+    assert.match(issue(855) ?? "", /capabilityApi 1\.856/, "a shipped catalog file is gated");
+    assert.equal(issue(856), null, "a shipped catalog file installs at 1.856");
   }
   // Maps keyed by ids the author chose may hold a key called `actions` or `lighter`: not a price.
   const keyed: [string, (document: Record<string, any>) => void][] = [
@@ -2648,6 +2687,34 @@ try {
         assert.deepEqual([added.label, added.price], [`Ring: ${label}`, price]);
       }
     }
+    // And one a condition lets its holder use: its spell's row and list, unless it says otherwise itself.
+    {
+      // A catalog holds an entry with no rows only where picking it grants something.
+      const bare = { rows: undefined, grants: { sets: { level: 1 } } };
+      const kinds = [
+        { ...priced("orb", "Orb", {}, { cost: 2 }), variants: ["orb-fire", "orb-cold"] },
+        { ...priced("orb-fire", "Orb of Fire", {}), variantOf: "orb", ...bare },
+        { ...priced("orb-cold", "Orb of Cold", { actions: 3, budget: "action" }), variantOf: "orb", ...bare },
+      ] as unknown as RulesetCatalogEntry[];
+      const rule = costRules((document) => {
+        document.combat.abilities.find((one: any) => one.list === "spells").budget = "quick";
+        document.sheet.live.conditions.push({ id: "gifted", label: "Gifted" });
+        document.combat.conditions.push({ condition: "gifted", actions: ["spells/orb-fire", "spells/orb-cold"] });
+        document.catalogs.find((one: any) => one.id === "spells").entries = JSON.parse(JSON.stringify(kinds));
+      });
+      const state = costFight({ rule, spells: kinds, conditions: ["gifted"] });
+      const granted = () =>
+        menu(state, "hero", rule).flatMap((one) =>
+          one.id.startsWith("granted:gifted:") ? [[one.label, one.budget, one.price]] : [],
+        );
+      who(state, "hero").budgets.quick = 2;
+      assert.deepEqual(granted(), [
+        ["Orb of Fire", "quick", 2],
+        ["Orb of Cold", "action", 3],
+      ]);
+      who(state, "hero").budgets.quick = 1;
+      assert.deepEqual(granted(), [["Orb of Cold", "action", 3]], "one left does not pay two");
+    }
     // Readying at two with one left is off the menu, while Dodge is still on it.
     {
       const readied = (state: RulesetEncounterState) => menu(state).filter((one) => one.ready);
@@ -2820,12 +2887,14 @@ try {
       assert.deepEqual(called(state, "Bolt")?.alters, undefined, "one bonus action does not pay two");
       assert.equal(called(state, "Blank")?.alters?.length, 1, "it pays one");
       const bolt = { actorId: "hero", optionId: idOf(state, "Bolt"), targetIds: ["dummy"], alters };
+      const before = structuredClone(state);
       const forced = applyRulesetCombatChoice(prices, state, bolt, dice(12));
       assert.deepEqual(
         forced.events.map((event) => event.type === "refused" && event.reason),
         ["short-budget"],
       );
-      assert.equal(forced.state, state);
+      assert.deepEqual(forced.state, before, "refused, nothing is spent");
+      assert.deepEqual(state, before, "nor in the fight handed in");
       who(state, "hero").budgets.bonus = 2;
       assert.equal(called(state, "Bolt")?.alters?.length, 1);
       const quick = play(prices, state, bolt, 12, 12).state;
@@ -2896,9 +2965,11 @@ try {
       // Spent on something else while the window stood open.
       const raced = structuredClone(asked);
       who(raced, "dummy").budgets.reaction = 1;
+      const before = structuredClone(raced);
       const refusedStep = applyRulesetCombatChoice(rule, raced, answer, dice());
       assert.equal(refusedStep.events[0]?.type, "refused");
       assert.equal(refusedStep.state, raced);
+      assert.deepEqual(raced, before, "the reaction left is kept");
       assert.deepEqual(rulesetWindowOptions(rule, raced, "dummy"), [], "and no longer on the window's menu");
       // Spent by itself when a roll fails: its price of the reactions, or not at all.
       for (const [reactions, rescued] of [
@@ -2962,6 +3033,14 @@ try {
         strikes: 1,
       });
       assert.deepEqual(shown(cheaper), [undefined, undefined], "one that costs one is offered as it always was");
+      // With the pet's reaction gone it is the pet that has nothing left, whatever the sword costs.
+      const tired = structuredClone(cheaper);
+      who(tired, "pet").budgets.reaction = 0;
+      refuses(tired, "lend:pet:claw", "no-budget");
+      // Nor does one lying where it was dropped stand in.
+      const dropped = structuredClone(cheaper);
+      who(dropped, "hero").dropped = [{ key: "attack:9:9", label: "Jab" }];
+      refuses(dropped, "lend:pet:claw", "short-budget");
       const jabbed = give(cheaper);
       assert.deepEqual([left(jabbed), who(jabbed, "hero").strikesLeft], [0, undefined], "its own price and strikes");
       // One out of another budget is no attack action, and does not stand in.

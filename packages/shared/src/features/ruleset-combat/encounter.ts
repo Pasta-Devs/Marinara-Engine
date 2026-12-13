@@ -5253,9 +5253,13 @@ function conditionActions(
         if (!entry?.mechanics) return [];
         const catalogId = ref.slice(0, ref.indexOf("/"));
         const header = definition.catalogs?.find((catalog) => catalog.id === catalogId);
-        const source = definition.combat?.abilities?.find((ability) =>
-          entry.rows?.some((row) => row.list === ability.list),
-        );
+        const listOf = (one: RulesetCatalogEntry) =>
+          definition.combat?.abilities?.find((ability) => one.rows?.some((row) => row.list === ability.list));
+        const source = listOf(entry);
+        // A variant that writes no row of its own is paid for as its spell is (1.856).
+        const parent =
+          !entry.rows?.length && entry.variantOf ? byRef.get(`${catalogId}/${entry.variantOf}`) : undefined;
+        const payer = parent ? listOf(parent) : source;
         const difficulty =
           fixed?.saveDifficulty ??
           casting?.saveDifficulty ??
@@ -5264,8 +5268,8 @@ function conditionActions(
           id: `granted:${condition.condition}:${ref}`,
           kind: "ability",
           label: entry.label,
-          budget: entry.mechanics.budget ?? source?.budget ?? definition.combat!.economy.budgets[0]!.id,
-          price: entryRowPrice(source, entry),
+          budget: entry.mechanics.budget ?? payer?.budget ?? definition.combat!.economy.budgets[0]!.id,
+          price: entryRowPrice(payer, parent ?? entry),
           toHit:
             fixed?.toHit ??
             casting?.toHit ??

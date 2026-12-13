@@ -5426,6 +5426,7 @@ const catalogAttackRowsSchema: z.ZodType<RulesetAttackRowsDeclaration, unknown> 
 
 /** How much of its budget one use spends (Capability API 1.856). */
 const rulesetActionPriceSchema = z.number().int().min(1).max(10);
+const PRICED_RESCUE = 'A rescue that names no "budget" spends none, so it has no "actions" price: name its budget too';
 const PRICED_PERMISSION =
   'An entry that only lets its holder take standard actions or hide is never taken itself, so it has no "actions" price';
 /** The penalties of the second, third and later attacks of a turn (Capability API 1.856). */
@@ -9000,6 +9001,14 @@ const catalogMechanicsSchema: z.ZodType<
   ) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["actions"], message: PRICED_PERMISSION });
   }
+  // A rescue is spent by itself, off the menu, so its price needs a budget to come out of (1.856).
+  if (mechanics.actions !== undefined && mechanics.rescue && mechanics.rescue.budget === undefined) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["actions"],
+      message: PRICED_RESCUE,
+    });
+  }
   // Naming one twice would offer it twice. (Naming the MAIN budget is refused where the ruleset's
   // own economy is in reach, which is not here.)
   if (mechanics.standard && mechanics.standard.actions.length !== new Set(mechanics.standard.actions).size) {
@@ -12233,6 +12242,7 @@ export const rulesetItemUseSchema = catalogMechanicsObject
     if (use.free && use.budget !== undefined) issue("free", "Something free spends no budget, so it names none");
     if (use.free && use.actions !== undefined)
       issue("actions", 'Something free spends no budget, so it has no price: write "actions" or "free", not both');
+    if (use.actions !== undefined && use.rescue && use.rescue.budget === undefined) issue("actions", PRICED_RESCUE);
     // Taken as a reaction (Capability API 1.322): Liesl's Coffin, the Straw Proxy. It says what it answers.
     if (use.reaction === true) issue("reaction", "An item's use taken as a reaction says the moment it answers");
     if (use.consumes && use.charges !== undefined) {
