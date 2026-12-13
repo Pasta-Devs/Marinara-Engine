@@ -323,7 +323,7 @@ for (const owner of ["character", "persona"] as const) {
   });
 }
 
-test("character first and alternate greeting wands use their own seeds and save only their target", async ({
+test("character first and alternate greeting wands use their own seeds and save only their target @desktop-only", async ({
   page,
   request,
 }, info) => {

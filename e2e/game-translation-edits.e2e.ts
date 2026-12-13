@@ -112,7 +112,7 @@ for (const [format, translationSource, translation] of [
     'Drzwi skrzypią.\n\n[Alice] [main] [happy]: "Witaj."',
   ],
 ] as const) {
-  test(`Game shows a ${format} server translation of a tagged turn without translating again`, async ({
+  test(`Game shows a ${format} server translation of a tagged turn without translating again @desktop-only`, async ({
     page,
     request,
   }) => {

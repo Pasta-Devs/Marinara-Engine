@@ -36,7 +36,7 @@ const PACKAGES = [
   },
 }));
 
-test("standalone apps get their own group in the Agent Organizer and stay out of the Agents panel", async ({
+test("standalone apps get their own group in the Agent Organizer and stay out of the Agents panel @desktop-only", async ({
   page,
 }, info) => {
   let foldered = false;

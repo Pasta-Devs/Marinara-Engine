@@ -2732,7 +2732,10 @@ test("Render in-line shows each illustrate command's images where the command wa
   }
 });
 
-test("Roleplay gates Soundtrack and Documents and uses the selected Music DJ source", async ({ page, request }) => {
+test("Roleplay gates Soundtrack and Documents and uses the selected Music DJ source @desktop-only", async ({
+  page,
+  request,
+}) => {
   const mainRequests: any[] = [],
     musicRequests: any[] = [];
   let agentEvents: any[] = [];

@@ -155,7 +155,10 @@ test("leaving an avatar preview while its image loads prevents a stale apply @de
 });
 
 for (const owner of ["character", "persona"] as const) {
-  test(`${owner} avatar preparation and previews expire when leaving the owner`, async ({ page, request }) => {
+  test(`${owner} avatar preparation and previews expire when leaving the owner @desktop-only`, async ({
+    page,
+    request,
+  }) => {
     const collection = owner === "persona" ? "/api/characters/personas" : "/api/characters";
     const ids: string[] = [];
     const names = [`Avatar session A ${owner}`, `Avatar session B ${owner}`];

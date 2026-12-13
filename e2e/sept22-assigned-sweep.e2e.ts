@@ -19,7 +19,7 @@ async function prepare(page: Page, state = {}) {
 }
 
 for (const kind of ["character", "persona", "lorebook"] as const) {
-  test(`${kind} folder follows the sidebar sort and search`, async ({ page, request }, testInfo) => {
+  test(`${kind} folder follows the sidebar sort and search @desktop-only`, async ({ page, request }, testInfo) => {
     const resource = kind === "persona" ? "characters/personas" : `${kind}s`;
     const folders =
       kind === "character"

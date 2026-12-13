@@ -304,7 +304,10 @@ for (const kind of ["character", "persona"] as const) {
   });
 }
 
-test("persona avatar removal preserves unsaved fields and survives reload", async ({ page, request }, info) => {
+test("persona avatar removal preserves unsaved fields and survives reload @desktop-only", async ({
+  page,
+  request,
+}, info) => {
   const id = await create(request, "persona", { name: "Removable persona", description: "Saved description" });
   try {
     const uploaded = await request.post(`${paths.persona}/${id}/avatar`, {

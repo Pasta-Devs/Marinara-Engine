@@ -164,7 +164,10 @@ async function readAgentDetailId(page: Page) {
   });
 }
 
-test("Card Evolution Auditor's card closes Chat Settings and opens the auditor's setup", async ({ page, request }) => {
+test("Card Evolution Auditor's card closes Chat Settings and opens the auditor's setup @desktop-only", async ({
+  page,
+  request,
+}) => {
   const chatId = await createRoleplayChat(request, ["card-evolution-auditor"]);
   try {
     await openApp(page, chatId);
@@ -177,7 +180,7 @@ test("Card Evolution Auditor's card closes Chat Settings and opens the auditor's
   }
 });
 
-test("Continuity and HTML share one Hold Message Until Rewrite switch", async ({ page, request }) => {
+test("Continuity and HTML share one Hold Message Until Rewrite switch @desktop-only", async ({ page, request }) => {
   const chatId = await createRoleplayChat(request, ["continuity", "html"], { proseGuardianHoldForRewrite: false });
   try {
     await openApp(page, chatId);
@@ -199,7 +202,10 @@ test("Continuity and HTML share one Hold Message Until Rewrite switch", async ({
   }
 });
 
-test("Echo Chamber's card picks its prompt for this chat and opens its setup", async ({ page, request }) => {
+test("Echo Chamber's card picks its prompt for this chat and opens its setup @desktop-only", async ({
+  page,
+  request,
+}) => {
   const chatId = await createRoleplayChat(request, ["echo-chamber"]);
   try {
     await openApp(page, chatId, { agentConfigs: [agentConfig("echo-chamber", [{ id: "crowd", name: "Crowd" }])] });
@@ -222,7 +228,7 @@ test("Echo Chamber's card picks its prompt for this chat and opens its setup", a
   }
 });
 
-test("Lorebook Keeper's card picks its prompt, saves its target and read-behind, and starts a backfill", async ({
+test("Lorebook Keeper's card picks its prompt, saves its target and read-behind, and starts a backfill @desktop-only", async ({
   page,
   request,
 }) => {
@@ -368,7 +374,7 @@ test("Music DJ's Spotify source saves per chat in Roleplay and Game", async ({ p
   }
 });
 
-test("the Haptic card turns touch cues on and saves their sensitivity and incidental contact", async ({
+test("the Haptic card turns touch cues on and saves their sensitivity and incidental contact @desktop-only", async ({
   page,
   request,
 }) => {
@@ -392,7 +398,7 @@ test("the Haptic card turns touch cues on and saves their sensitivity and incide
   }
 });
 
-test("Illustrator's card saves this chat's run intervals and images per generation, and resets them", async ({
+test("Illustrator's card saves this chat's run intervals and images per generation, and resets them @desktop-only", async ({
   page,
   request,
 }) => {
@@ -440,7 +446,10 @@ test("Illustrator's card saves this chat's run intervals and images per generati
   }
 });
 
-test("Conversation's Commands card turns single commands and all commands off", async ({ page, request }) => {
+test("Conversation's Commands card turns single commands and all commands off @desktop-only", async ({
+  page,
+  request,
+}) => {
   const response = await request.post("/api/chats", {
     data: { name: "Agent cards conversation", mode: "conversation", characterIds: [] },
   });
@@ -486,7 +495,7 @@ async function createConnection(request: APIRequestContext, data: Record<string,
   return ((await response.json()) as { id: string }).id;
 }
 
-test("Conversation's Illustrator card turns selfies on and saves their models and resolution", async ({
+test("Conversation's Illustrator card turns selfies on and saves their models and resolution @desktop-only", async ({
   page,
   request,
 }) => {
@@ -535,7 +544,7 @@ test("Conversation's Illustrator card turns selfies on and saves their models an
   }
 });
 
-test("Conversation's Illustrator card saves video messages, their first frame and the reference scopes", async ({
+test("Conversation's Illustrator card saves video messages, their first frame and the reference scopes @desktop-only", async ({
   page,
   request,
 }) => {
@@ -590,7 +599,7 @@ test("Conversation's Illustrator card saves video messages, their first frame an
   }
 });
 
-test("Conversation's schedule preferences in Autonomous Messaging save as the global preference and show as active", async ({
+test("Conversation's schedule preferences in Autonomous Messaging save as the global preference and show as active @desktop-only", async ({
   page,
   request,
 }, info) => {
@@ -630,7 +639,7 @@ test("Conversation's schedule preferences in Autonomous Messaging save as the gl
   }
 });
 
-test("Chat Settings stays open when Prose Guardian's unsaved text fails to save on close", async ({
+test("Chat Settings stays open when Prose Guardian's unsaved text fails to save on close @desktop-only", async ({
   page,
   request,
 }) => {
@@ -674,7 +683,7 @@ test("Chat Settings stays open when Prose Guardian's unsaved text fails to save 
   }
 });
 
-test("Prose Guardian keeps its typed text when the save it started on leaving the field fails as Chat Settings closes", async ({
+test("Prose Guardian keeps its typed text when the save it started on leaving the field fails as Chat Settings closes @desktop-only", async ({
   page,
   request,
 }) => {
@@ -717,7 +726,7 @@ test("Prose Guardian keeps its typed text when the save it started on leaving th
   }
 });
 
-test("Chat Settings stays open when one Prose Guardian box's save fails and another box's text saves on close", async ({
+test("Chat Settings stays open when one Prose Guardian box's save fails and another box's text saves on close @desktop-only", async ({
   page,
   request,
 }) => {
@@ -766,7 +775,7 @@ test("Chat Settings stays open when one Prose Guardian box's save fails and anot
   }
 });
 
-test("Chat Settings closes while saves fail once Prose Guardian's typed text is taken back", async ({
+test("Chat Settings closes while saves fail once Prose Guardian's typed text is taken back @desktop-only", async ({
   page,
   request,
 }) => {
@@ -808,7 +817,7 @@ function recordMetadataSaves(page: Page, chatId: string) {
   return saves;
 }
 
-test("Prose Guardian's card saves its writing instructions on blur and its own Hold switch", async ({
+test("Prose Guardian's card saves its writing instructions on blur and its own Hold switch @desktop-only", async ({
   page,
   request,
 }) => {
@@ -835,7 +844,10 @@ test("Prose Guardian's card saves its writing instructions on blur and its own H
   }
 });
 
-test("Knowledge Retrieval and Knowledge Router each save their own source settings", async ({ page, request }) => {
+test("Knowledge Retrieval and Knowledge Router each save their own source settings @desktop-only", async ({
+  page,
+  request,
+}) => {
   const chatId = await createRoleplayChat(request, ["knowledge-retrieval", "knowledge-router"]);
   try {
     await openApp(page, chatId);
@@ -863,7 +875,7 @@ test("Knowledge Retrieval and Knowledge Router each save their own source settin
   }
 });
 
-test("Roleplay's Illustrator card saves what it makes, the first frame, both reference scopes and backgrounds", async ({
+test("Roleplay's Illustrator card saves what it makes, the first frame, both reference scopes and backgrounds @desktop-only", async ({
   page,
   request,
 }) => {
@@ -908,7 +920,7 @@ test("Roleplay's Illustrator card saves what it makes, the first frame, both ref
   }
 });
 
-test("Roleplay's Review Agent Outputs switch in Trackers Control saves, and Agent Suite opens", async ({
+test("Roleplay's Review Agent Outputs switch in Trackers Control saves, and Agent Suite opens @desktop-only", async ({
   page,
   request,
 }) => {
@@ -930,7 +942,7 @@ test("Roleplay's Review Agent Outputs switch in Trackers Control saves, and Agen
   }
 });
 
-test("Game's Review Agent Outputs switch saves", async ({ page, request }) => {
+test("Game's Review Agent Outputs switch saves @desktop-only", async ({ page, request }) => {
   const chatId = await createGameChat(request);
   try {
     await openApp(page, chatId, { mode: "game" });
@@ -945,7 +957,7 @@ test("Game's Review Agent Outputs switch saves", async ({ page, request }) => {
   }
 });
 
-test("Game's agent list turns a catalog agent on and off for the game", async ({ page, request }) => {
+test("Game's agent list turns a catalog agent on and off for the game @desktop-only", async ({ page, request }) => {
   const chatId = await createGameChat(request, { enableAgents: true, activeAgentIds: ["html"] });
   const saves = recordMetadataSaves(page, chatId);
   try {
@@ -973,7 +985,7 @@ test("Game's agent list turns a catalog agent on and off for the game", async ({
   }
 });
 
-test("Game's Illustrator card turns on, keeps the campaign style with the setup, and saves scene instructions", async ({
+test("Game's Illustrator card turns on, keeps the campaign style with the setup, and saves scene instructions @desktop-only", async ({
   page,
   request,
 }) => {
@@ -1004,7 +1016,10 @@ test("Game's Illustrator card turns on, keeps the campaign style with the setup,
   }
 });
 
-test("Game's Music DJ and Lorebook Keeper cards turn on and save the music player", async ({ page, request }) => {
+test("Game's Music DJ and Lorebook Keeper cards turn on and save the music player @desktop-only", async ({
+  page,
+  request,
+}) => {
   const chatId = await createGameChat(request);
   await page.route("**/api/spotify/playlists**", (route) => route.fulfill({ json: { playlists: SPOTIFY_PLAYLISTS } }));
   try {

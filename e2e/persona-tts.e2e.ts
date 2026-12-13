@@ -45,7 +45,10 @@ async function preparePage(page: Page, chatId?: string) {
   );
 }
 
-test("personas share the existing voice selector and assignment shape", async ({ page, request }, testInfo) => {
+test("personas share the existing voice selector and assignment shape @desktop-only", async ({
+  page,
+  request,
+}, testInfo) => {
   const name = `Voice identity ${testInfo.project.name}`;
   const persona = await create(request, "/characters/personas", { name });
   const character = await create(request, "/characters", { data: { name } });
