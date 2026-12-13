@@ -77,7 +77,7 @@ export function settingsControlDescription(control: SettingsSearchableControlMet
   return t(control.descriptionKey, control.description);
 }
 
-export type SettingsControlKind = "Toggle" | "Slider" | "Select" | "Input" | "Picker" | "Button group";
+export type SettingsControlKind = "Toggle" | "Slider" | "Select" | "Input" | "Picker" | "Button group" | "Text";
 
 export type SettingsSearchableControlMeta = {
   id: string;
@@ -2144,6 +2144,17 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     aliases: ["recently deleted", "recover", "restore", "undelete", "trash", "bin", "deleted chats"],
     keywords: ["recover deleted", "deleted by mistake"],
     kind: "Button group",
+  },
+  {
+    id: "data-folder",
+    sectionId: "backup-export",
+    labelKey: "settings.search.dataFolder.label",
+    label: "Data folder",
+    description: "Where this server keeps your data (DATA_DIR). Shown under Backup & restore.",
+    descriptionKey: "settings.search.dataFolder.description",
+    aliases: ["data folder", "data_dir", "data dir", "data directory", "where is my data", "file location"],
+    keywords: ["path", "storage folder"],
+    kind: "Text",
   },
   {
     id: "avatar-storage-optimization",

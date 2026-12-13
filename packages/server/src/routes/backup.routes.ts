@@ -4269,6 +4269,8 @@ export async function backupRoutes(app: FastifyInstance) {
     ...settings,
     nextBackupAt: automaticBackupNextAt(settings),
     backupExists: await automaticBackupExists(getBackupsRoot()),
+    // Shown read-only in Settings › Data so people can find their files without reading the startup log.
+    dataDir: getDataDir(),
   });
   const runAutomaticBackupIfDue = async (force = false) => {
     if (automaticBackupRunning) return;

@@ -8878,6 +8878,8 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
     lastError: string | null;
     nextBackupAt: string | null;
     backupExists: boolean;
+    /** The data folder this server is using (DATA_DIR). */
+    dataDir?: string;
   };
   const automaticBackupQuery = useQuery<AutomaticBackupSettings>({
     queryKey: ["backups", "automatic"],
@@ -9785,7 +9787,18 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
               </p>
               <div className="mt-2 flex items-start gap-1.5 rounded-md bg-[var(--background)]/45 px-2 py-1.5 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]/60">
                 <FolderOpen size="0.75rem" className="mt-0.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
-                <p>{localizeUi("settings.transfer.automaticBackup.location")}</p>
+                <div className="min-w-0">
+                  <p>{localizeUi("settings.transfer.automaticBackup.location")}</p>
+                  {automaticBackupQuery.data.dataDir && (
+                    // Read-only (owner call O-06): the path to copy, no button.
+                    <p
+                      id={getSettingsControlAnchorId("data-folder")}
+                      className="mt-1 scroll-mt-3 break-all text-[var(--foreground)]"
+                    >
+                      {localizeUi("settings.transfer.dataFolder", { path: automaticBackupQuery.data.dataDir })}
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
           )}

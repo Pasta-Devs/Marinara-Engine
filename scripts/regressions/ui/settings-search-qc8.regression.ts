@@ -65,4 +65,9 @@ assert.equal(jumpLandsOnSection(420, 40, 700), true, "Chat font size, 420px down
 assert.equal(jumpLandsOnSection(900, 40, 700), false, "a setting far down its section lands on itself");
 assert.equal(jumpLandsOnSection(100, 900, 700), true, "near the top of a tall section: the title");
 
+// O-06: the data folder line under Backup & restore is findable by the words people use.
+for (const query of ["data folder", "DATA_DIR", "where is my data"]) {
+  assert.equal(firstControl(query)?.id, "data-folder", query);
+}
+
 console.log("settings-search-qc8: ok");
