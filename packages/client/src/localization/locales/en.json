@@ -9604,7 +9604,6 @@
   "settings.controls.rerollLatest.help": "When Left/Right Arrow move between swipes is on, pressing Right Arrow or swiping left on the newest swipe of the latest reply regenerates it as a new swipe.",
   "settings.controls.rerollLatest.label": "Regenerate past the newest swipe",
   "settings.controls.reviewMediaPrompts.help": "Shows you the final prompt before an image or video you asked for is made, so you can edit it. Works for Game and Roleplay images, selfies, gallery videos and animations, manual Noodle refreshes, avatars, portraits, sprites, and animated expressions. Automatic generations don't stop to ask.",
-  "settings.controls.reviewMediaPrompts.label": "Expose media prompts before sending",
   "settings.controls.roleplayChatPosition.center": "Center",
   "settings.controls.roleplayChatPosition.help": "Where the chat sits on wide screens. Has no effect on phones.",
   "settings.controls.roleplayChatPosition.label": "Chat position",

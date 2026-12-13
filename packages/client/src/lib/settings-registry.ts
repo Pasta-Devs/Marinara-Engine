@@ -803,8 +803,8 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   {
     id: "image-prompt-review",
     sectionId: "overall-generations",
-    labelKey: "settings.controls.reviewMediaPrompts.label",
-    label: "Expose media prompts before sending",
+    labelKey: "ui.panels.overallgenerationsettings.reviewPromptsBeforeSending",
+    label: "Review prompts before sending",
     description: "Review generated image and Gallery video prompts before sending.",
     descriptionKey: "settings.search.imagePromptReview.description",
     aliases: [
@@ -820,7 +820,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
       "sprite",
       "animated expression",
     ],
-    keywords: ["review image prompt", "approve image"],
+    keywords: ["review image prompt", "approve image", "expose media prompts"],
     kind: "Toggle",
   },
   {

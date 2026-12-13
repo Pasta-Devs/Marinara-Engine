@@ -36,7 +36,7 @@ While it runs you see "Generating animated portrait GIFs...". When it finishes, 
 
 Animated expressions take longer than still sprites, because they are made one at a time. Start with a few.
 
-With **Expose media prompts before sending** on (**Settings → Media → Generation defaults**), Marinara pauses so you can read and edit each prompt before it goes to the service.
+With **Review prompts before sending** on (**Settings → Media → Generation defaults**), Marinara pauses so you can read and edit each prompt before it goes to the service.
 
 ## Length and shape
 

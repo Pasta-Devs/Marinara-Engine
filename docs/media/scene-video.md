@@ -79,7 +79,7 @@ Roleplay and Game Mode chats can make scene videos from the Gallery. Open **Chat
 
 - **First frame**: follows Illustrator's **First frame** setting. That is a new Illustrator picture of the latest reply (drawn first, then animated), the character's avatar or sprite, or no picture. With none chosen, the clip is made from the story alone.
 - **Avatar**: the clip starts from whoever your description names first, including your persona. A part of a name no one else shares is enough, with a capital ("Lena" for "Dr. Lena Kowalski"). With no one named, it starts from the chat's character.
-- **Review**: with **Expose media prompts before sending** on, you can review and edit the clip's prompt first.
+- **Review**: with **Review prompts before sending** on, you can review and edit the clip's prompt first.
 - **Context**: the AI reads as many recent messages as Illustrator does for a picture (Illustrator's **Chat history**, under **Agent Budget** on its setup screen).
 - **No picture**: when the clip starts from no picture or an avatar, the AI describes the scene itself. Its instructions are **Roleplay Clip Director**, under **Settings → Media → Prompt overrides**.
 
@@ -89,7 +89,7 @@ The finished clip plays inline under the latest reply, even when the picture cam
 
 1. Make sure at least one picture is under **Images**. Use **Illustrate** or upload one.
 2. Click **Video** in the action row at the top of the Gallery.
-3. If **Expose media prompts before sending** is on (**Settings → Media → Generation defaults**), review or edit the prompt and click **Generate**. Canceling does not start a request.
+3. If **Review prompts before sending** is on (**Settings → Media → Generation defaults**), review or edit the prompt and click **Generate**. Canceling does not start a request.
 4. The button shows **Generating...** and a banner says video generation is running.
 5. When it finishes, the clip appears under **Videos**.
 

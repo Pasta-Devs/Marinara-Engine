@@ -162,7 +162,7 @@ Fixed traits come from the **Appearance** field. If it is already Danbooru tags,
 
 With **Attach card appearance** on, the writer also gets the full Appearance text of every card and persona in the chat, so long or ensemble cards are not cut short. Ensemble cards that describe several characters as `[NAME] tags | [NAME] tags` are listed per character. The writer copies fixed traits into the matching caption, treats the card's clothing tags as a default that the tracker or scene overrides, and ignores characters who are not in the scene. When captions come back, Marinara adds an appearance line to the main prompt only for a visible character the writer left without a caption. When the writer skips captions altogether, Marinara adds the line only for the characters it listed as visible, and leaves out one whose tags are already in the main prompt.
 
-No setting is needed. Captions appear only for NovelAI on its own host, so a proxy or another service is unaffected. With **Expose media prompts before sending** on, the review window lists the captions under the main prompt, read-only. Edit the main prompt as usual.
+No setting is needed. Captions appear only for NovelAI on its own host, so a proxy or another service is unaffected. With **Review prompts before sending** on, the review window lists the captions under the main prompt, read-only. Edit the main prompt as usual.
 
 ## Gallery saving and prompt inspection
 

@@ -49,7 +49,7 @@ Type `/selfie` in the message box, or click **Selfie** in the chat's **Gallery**
    - `/selfie me in the rain`: your persona. `myself` and your persona's name work too.
    - `/selfie Emma with="James, me" at the beach`: a group selfie. Emma takes it, and James and you are in it. `with=` comes after the name and takes up to 6 people, written the way a name is: a full name, a first name only one character has, or `me`.
 2. Click **Send**, or press <kbd>Enter</kbd> if **Send on Enter** is on for your chat mode.
-3. If **Expose media prompts before sending** is on (**Settings → Media → Generation defaults**), review or edit the prompt and click **Generate**. Canceling sends no request.
+3. If **Review prompts before sending** is on (**Settings → Media → Generation defaults**), review or edit the prompt and click **Generate**. Canceling sends no request.
 
 The selfie arrives as a new message from whoever is in it, and it is saved in the Gallery. Your own selfie is posted as your message and does not ask for a reply. Send a message when you want the characters to answer. Later replies see a short note of what the picture shows, as they do for a selfie a character sends.
 
@@ -116,7 +116,7 @@ Open **Chat settings → Agents → Illustrator settings**, **Video messages**.
 - **Avatar or sprite**: the avatar, or a full-body sprite if there is no avatar.
 - **Prompt only (no picture)**: no picture. Some ComfyUI workflows fail without one. If **Send avatar references** includes videos, this reads **Prompt only (avatar from Send avatar references)** and starts from the avatar.
 
-With **Expose media prompts before sending** on, you review the selfie prompt together with the clip prompt.
+With **Review prompts before sending** on, you review the selfie prompt together with the clip prompt.
 
 Pictures in other formats, such as WebP, are converted for the video service. One video message is one video request, plus one image request when it starts from a new selfie. Your **Prompt model** writes the video prompt, and **Settings → Media → Prompt overrides → Conversation Video Message** holds its instructions.
 

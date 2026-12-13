@@ -46,7 +46,7 @@ The Storyboard card has two switches:
 
 Automatic generation runs only while the agent is active for that game, and does not recreate a Storyboard for a turn that already has one. Use the manual Gallery action when you want another for the latest turn.
 
-If **Expose media prompts before sending** is on in Generation settings, a manual Game Storyboard can show its compiled image prompts for review. Automatic Storyboards skip the review so gameplay does not pause.
+If **Review prompts before sending** is on in **Settings → Media → Generation defaults**, a manual Game Storyboard can show its compiled image prompts for review. Automatic Storyboards skip the review so gameplay does not pause.
 
 ### Game settings
 

@@ -128,7 +128,7 @@ If it did not work: with no Decision model chosen, the list is greyed out and sa
 ## Review the prompt before it is sent
 
 1. Open **Settings → Media → Generation defaults**.
-2. Turn on **Expose media prompts before sending**.
+2. Turn on **Review prompts before sending**.
 
 A **Review Image Prompt** window then opens before each image request, painted backgrounds included. Edit the prompt and negative prompt, then click **Generate** to send or **Cancel** to stop. The text you type is sent exactly as written.
 
