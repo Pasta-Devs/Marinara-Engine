@@ -451,14 +451,20 @@ try {
   );
 
   // ── Backups and restores cover the folder; Clear media data empties it ──
-  const source = (path: string) =>
-    readFileSync(new URL(`../../../packages/server/src/${path}`, import.meta.url), "utf8");
-  assert.match(
-    source("routes/backup.routes.ts"),
-    /const BACKUP_DIRS = \[[^\]]*"avatar-models",/u,
-    "backups include it",
+  const { BACKUP_FOLDERS } = await import("../../../packages/server/src/platform/data-layout.js");
+  assert.ok(BACKUP_FOLDERS.includes("avatar-models"), "backups include it");
+  const clearedMedia = await app.inject({
+    method: "POST",
+    url: "/api/admin/expunge",
+    headers: { host: "localhost" },
+    payload: { confirm: true, scopes: ["media"] },
+  });
+  assert.equal(clearedMedia.statusCode, 200, clearedMedia.payload);
+  assert.equal(
+    existsSync(join(dir, "avatar-models", "character", PROFESSOR_MARI_ID)),
+    false,
+    "Clear media data empties it",
   );
-  assert.match(source("routes/admin.routes.ts"), /\["avatarModels", "avatar-models"\]/u);
   const { stageProfileImportAssets } =
     await import("../../../packages/server/src/services/import/profile-import-assets.js");
   const restoreDir = mkdtempSync(join(tmpdir(), "marinara-avatar-restore-"));
