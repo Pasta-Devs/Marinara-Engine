@@ -1,3 +1,5 @@
+import { withBackgroundWorkContext } from "../background-work.js";
+import { reportAddOnCall, reportAddOnStream } from "./capability-background-work.js";
 import { existsSync } from "node:fs";
 import { buildChatImageGenerationRecord } from "@marinara-engine/shared";
 import type {
@@ -57,8 +59,14 @@ import { animateCapabilityGalleryImage } from "./capability-gallery-animation.se
 export function createCapabilityIntegrationHost(
   permissions: readonly string[],
   db?: DB | null,
+  /** The add-on's name: its model calls, pictures and videos are listed under it in the top bar's Working list. */
+  workLabel?: string,
 ): CapabilityIntegrationHost {
   const granted = new Set(permissions);
+  const underAddOn = <Args extends unknown[], Result>(operation: (...args: Args) => Result) =>
+    workLabel
+      ? (...args: Args): Result => withBackgroundWorkContext({ label: workLabel }, () => operation(...args))
+      : operation;
   const guarded =
     <Args extends unknown[], Result>(permission: "network" | "storage", operation: (...args: Args) => Result) =>
     (...args: Args): Result => {
@@ -74,8 +82,10 @@ export function createCapabilityIntegrationHost(
       get maxTokensOverrideValue() {
         return provider.maxTokensOverrideValue;
       },
-      chat: provider.chat.bind(provider),
-      chatComplete: provider.chatComplete.bind(provider),
+      chat: workLabel ? reportAddOnStream(workLabel, provider.chat.bind(provider)) : provider.chat.bind(provider),
+      chatComplete: workLabel
+        ? reportAddOnCall(workLabel, provider.chatComplete.bind(provider))
+        : provider.chatComplete.bind(provider),
       embed: provider.embed.bind(provider),
     });
     providers.set(facade, provider);
@@ -100,16 +110,18 @@ export function createCapabilityIntegrationHost(
     images: Object.freeze({
       generate: guarded(
         "network",
-        (
-          ...[source, baseUrl, apiKey, serviceHint, request]: Parameters<
-            CapabilityIntegrationHost["images"]["generate"]
-          >
-        ) =>
-          generateImage(source, baseUrl, apiKey, serviceHint, {
-            ...request,
-            allowLocalUrls: undefined,
-            privateImageResultOrigin: undefined,
-          }),
+        underAddOn(
+          (
+            ...[source, baseUrl, apiKey, serviceHint, request]: Parameters<
+              CapabilityIntegrationHost["images"]["generate"]
+            >
+          ) =>
+            generateImage(source, baseUrl, apiKey, serviceHint, {
+              ...request,
+              allowLocalUrls: undefined,
+              privateImageResultOrigin: undefined,
+            }),
+        ),
       ),
       save: guarded("storage", saveImageToDisk),
       remove: guarded("storage", removeSavedImageFromDisk),
@@ -166,11 +178,14 @@ export function createCapabilityIntegrationHost(
     videos: Object.freeze({
       animateGalleryImage: guarded(
         "network",
-        guarded("storage", (input: CapabilityGalleryImageAnimationInput) =>
-          animateCapabilityGalleryImage(requireDb(), input),
+        guarded(
+          "storage",
+          underAddOn((input: CapabilityGalleryImageAnimationInput) =>
+            animateCapabilityGalleryImage(requireDb(), input),
+          ),
         ),
       ),
-      generate: guarded("network", generateVideo),
+      generate: guarded("network", underAddOn(generateVideo)),
       save: guarded("storage", saveVideoToDisk),
       remove: guarded("storage", removeSavedVideoFromDisk),
       resolveDuration: resolveVideoRequestDuration,

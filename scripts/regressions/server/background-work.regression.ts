@@ -4,8 +4,20 @@
 import assert from "node:assert/strict";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
-const { beginBackgroundWork, listBackgroundWork, pauseBackgroundWork, waitForBackgroundWork } =
-  await import("../../../packages/server/src/services/background-work.js");
+const {
+  beginBackgroundWork,
+  listBackgroundWork,
+  mediaJobStarted,
+  pauseBackgroundWork,
+  runAsMediaJob,
+  waitForBackgroundWork,
+  withBackgroundWorkContext,
+} = await import("../../../packages/server/src/services/background-work.js");
+const { LocalModelTurns } = await import("../../../packages/server/src/services/sidecar/local-model-priority.js");
+const { reportBuiltInModelTurns } =
+  await import("../../../packages/server/src/services/sidecar/built-in-model-work.js");
+const { reportAddOnCall } =
+  await import("../../../packages/server/src/services/capability-packages/capability-background-work.js");
 
 await runNamedCases([
   {
@@ -61,6 +73,80 @@ await runNamedCases([
       } finally {
         Date.now = realNow;
       }
+    },
+  },
+  {
+    name: "a picture waits for its turn, then runs; Stop aborts it; a call inside it stays one job",
+    run: async () => {
+      let started!: () => void;
+      const providerCall = new Promise<void>((resolve) => (started = resolve));
+      let seenSignal: AbortSignal | undefined;
+      const outer = new AbortController();
+      const run = withBackgroundWorkContext({ label: "Dana", chatId: "c1" }, () =>
+        runAsMediaJob("image-generation", { using: "gpt-image", signal: outer.signal }, async (signal) => {
+          seenSignal = signal;
+          // A fallback hop inside the job is not a second job.
+          await runAsMediaJob("image-generation", { signal }, async () => {
+            assert.equal(listBackgroundWork().items.length, 1);
+          });
+          await providerCall;
+          mediaJobStarted();
+          await new Promise<void>((resolve, reject) => {
+            signal!.addEventListener("abort", () => reject(signal!.reason), { once: true });
+          });
+        }),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      let [job] = listBackgroundWork().items;
+      assert.equal(job?.kind, "image-generation");
+      assert.equal(job?.label, "Dana", "named by the context it was asked for in");
+      assert.equal(job?.chatId, "c1");
+      assert.equal(job?.state, "waiting");
+      assert.equal(job?.stops, true);
+      started();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      [job] = listBackgroundWork().items;
+      assert.equal(job?.state, undefined, "no longer waiting once the provider call starts");
+      assert.equal(pauseBackgroundWork(job!.id), true);
+      await assert.rejects(run);
+      assert.equal(seenSignal?.aborted, true);
+      assert.equal(outer.signal.aborted, false, "Stop cancels this job, not its caller's other work");
+      assert.deepEqual(listBackgroundWork().items, []);
+    },
+  },
+  {
+    name: "the built-in model is listed only for work beside the reply, and says when a reply waits",
+    run: async () => {
+      const turns = new LocalModelTurns(() => 1, reportBuiltInModelTurns);
+      let finishTracker!: () => void;
+      const tracker = turns.run("turn", undefined, () => new Promise<void>((resolve) => (finishTracker = resolve)));
+      let [job] = listBackgroundWork().items;
+      assert.equal(job?.kind, "local-model");
+      assert.equal(job?.running, 1);
+      const reply = turns.run("reply", undefined, async () => {
+        assert.equal(listBackgroundWork().items[0]?.state, undefined, "the reply running clears the note");
+      });
+      [job] = listBackgroundWork().items;
+      assert.equal(job?.state, "reply-waiting");
+      finishTracker();
+      await Promise.all([tracker, reply]);
+      // Lingers a moment so side work that starts again at once does not blink.
+      assert.equal(listBackgroundWork().items.length, 1);
+      await new Promise((resolve) => setTimeout(resolve, 3_100));
+      assert.deepEqual(listBackgroundWork().items, []);
+    },
+  },
+  {
+    name: "an add-on's model call is listed under its name while it runs",
+    run: async () => {
+      const call = reportAddOnCall("Noodle", async (_messages: unknown, _options: { model?: string }) => {
+        const job = listBackgroundWork().items.find((item) => item.kind === "addon");
+        assert.equal(job?.label, "Noodle");
+        assert.equal(job?.using, "glm-5");
+        return "ok";
+      });
+      assert.equal(await call([], { model: "glm-5" }), "ok");
+      assert.equal(listBackgroundWork().items.filter((item) => item.kind === "addon").length, 0);
     },
   },
 ]);

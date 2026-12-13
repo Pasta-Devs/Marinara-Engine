@@ -18,6 +18,7 @@ import {
   runMediaGenerationRequest,
 } from "../image/image-generation-queue.js";
 import { runSharedGpuTurn } from "../generation/shared-gpu-turns.js";
+import { mediaJobStarted, runAsMediaJob } from "../background-work.js";
 import { resolveLocalBackendHeaders } from "../image/image-generation.js";
 import {
   COMFYUI_MAX_REFERENCE_IMAGES,
@@ -93,6 +94,19 @@ export async function generateVideo(
   serviceHint: string,
   request: VideoGenerationRequest,
 ): Promise<VideoGenerationResult> {
+  // Listed in the top bar's Working list while it waits and renders, with Stop.
+  return runAsMediaJob("video-generation", { using: request.model, signal: request.signal }, (signal) =>
+    generateVideoListed(source, baseUrl, apiKey, serviceHint, signal ? { ...request, signal } : request),
+  );
+}
+
+async function generateVideoListed(
+  source: string,
+  baseUrl: string,
+  apiKey: string,
+  serviceHint: string,
+  request: VideoGenerationRequest,
+): Promise<VideoGenerationResult> {
   // The request deadline begins when the queued task starts; queue wait time is
   // governed separately by the shared media-generation queue. The provider lane
   // (#7662) comes first, so its waiters hold neither a connection turn nor a permit. The shared
@@ -112,7 +126,10 @@ export async function generateVideo(
           queue: request.queue === true,
           signal: request.signal,
           aroundPermit: (work) => runSharedGpuTurn("media", baseUrl, work, request.signal),
-          task: () => generatePrimaryVideo(source, baseUrl, apiKey, serviceHint, { ...request, fallback: undefined }),
+          task: () => {
+            mediaJobStarted();
+            return generatePrimaryVideo(source, baseUrl, apiKey, serviceHint, { ...request, fallback: undefined });
+          },
         }),
     });
   } catch (error) {

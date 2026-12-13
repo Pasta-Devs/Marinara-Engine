@@ -1,3 +1,4 @@
+import { runAsBackgroundWork } from "../background-work.js";
 import type { FastifyInstance } from "fastify";
 import { FREE_ACTIVITY } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
@@ -199,7 +200,20 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
     );
   };
 
-  const generateAutonomousMessage = async (
+  // Listed in the top bar's Working list while the message is written (owner, Dec 13): only then, never while it is
+  // planned, so its timing still feels like the character's own.
+  const generateAutonomousMessage = async (...args: Parameters<typeof writeAutonomousMessage>): Promise<boolean> => {
+    const chatId = args[0];
+    const chatName = await chats
+      .getById(chatId)
+      .then((chat) => (typeof chat?.name === "string" && chat.name.trim() ? chat.name.trim() : undefined))
+      .catch(() => undefined);
+    return runAsBackgroundWork({ kind: "autonomous-message", label: chatName, chatId }, () =>
+      writeAutonomousMessage(...args),
+    );
+  };
+
+  const writeAutonomousMessage = async (
     chatId: string,
     characterId: string,
     schedule: WeekSchedule | null,

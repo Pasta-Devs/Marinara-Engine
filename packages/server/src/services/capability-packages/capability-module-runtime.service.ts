@@ -130,6 +130,8 @@ async function createCapabilityRuntimeHost(
   app: FastifyInstance,
   packageId: string,
   permissions: readonly string[],
+  /** The add-on's name, for the top bar's Working list. */
+  workLabel?: string,
 ): Promise<CapabilityRuntimeHost> {
   const canReadAgentLorebooks = permissions.includes("agent-runtime") && permissions.includes("chat-read");
   const agents = app.db ? createAgentsStorage(app.db) : null;
@@ -166,8 +168,8 @@ async function createCapabilityRuntimeHost(
     },
     isDebugAgentsEnabled,
     json: Object.freeze({ parseJsonish: parseGameJsonish }),
-    languageModels: createCapabilityLanguageModelHost(app.db),
-    integrations: createCapabilityIntegrationHost(permissions, app.db),
+    languageModels: createCapabilityLanguageModelHost(app.db, workLabel),
+    integrations: createCapabilityIntegrationHost(permissions, app.db, workLabel),
     logger: Object.freeze({
       debug: (message: string, ...args: CapabilityRuntimeLogArgument[]) =>
         Reflect.apply(logger.debug, logger, [message, ...args]),
@@ -423,7 +425,12 @@ class CapabilityModuleRuntime {
         dataDir: DATA_DIR,
         package: installed,
         api: {
-          runtime: await createCapabilityRuntimeHost(app, installed.id, installed.manifest.permissions ?? []),
+          runtime: await createCapabilityRuntimeHost(
+            app,
+            installed.id,
+            installed.manifest.permissions ?? [],
+            installed.manifest.name,
+          ),
           registerTurnGameEngine: (engine) => trackCleanup(registerTurnGameEngine(engine)),
           registerConversationCommand: (registration) => {
             if (registration.handler && !installed.manifest.permissions?.includes("conversation-actions")) {

@@ -1,3 +1,4 @@
+import { beginBackgroundWork } from "../services/background-work.js";
 import type { FastifyInstance } from "fastify";
 import { logger } from "../lib/logger.js";
 import { APP_VERSION } from "@marinara-engine/shared";
@@ -1250,11 +1251,18 @@ export async function updatesRoutes(app: FastifyInstance) {
 
       // Step 2: pnpm install. Channel switches (stable <-> staging) force a
       // near-full dependency reinstall, so this step gets a generous budget.
-      const installStep = getUpdateInstallStep(serverPlatform);
-      await runPinnedPnpm(root, installStep.args, 300_000, installStep.env);
+      // Installing and building take minutes: the top bar's Working list shows them on every page.
+      const updateJob = beginBackgroundWork({ kind: "engine-update", done: 0, total: 2 });
+      try {
+        const installStep = getUpdateInstallStep(serverPlatform);
+        await runPinnedPnpm(root, installStep.args, 300_000, installStep.env);
 
-      // Step 3: Rebuild all packages
-      await runPinnedBuild(root);
+        // Step 3: Rebuild all packages
+        updateJob.update({ done: 1 });
+        await runPinnedBuild(root);
+      } finally {
+        updateJob.end();
+      }
 
       // Step 4: Signal exit so the user can relaunch with the new version.
       // Send response first, then schedule exit.

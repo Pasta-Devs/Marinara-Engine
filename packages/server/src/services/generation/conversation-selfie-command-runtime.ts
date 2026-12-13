@@ -1,3 +1,4 @@
+import { withBackgroundWorkContext } from "../background-work.js";
 import type { DB } from "../../db/connection.js";
 import {
   generateCheckedPicture,
@@ -320,7 +321,10 @@ export async function handleConversationSelfieCommand(args: {
   args.sendEvent({ type: "typing", characters: [charName] });
 
   try {
-    await generateSelfie({ ...args, command, imgConnId, charData, charName });
+    // The Working list names the character and the chat the selfie is for.
+    await withBackgroundWorkContext({ label: charName, chatId: args.chatId }, () =>
+      generateSelfie({ ...args, command, imgConnId, charData, charName }),
+    );
   } catch (err) {
     logger.error(err, "[commands] Selfie generation failed");
     args.sendEvent({

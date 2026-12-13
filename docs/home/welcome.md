@@ -30,6 +30,17 @@ Marinara has two fixed places, and they stay put whatever theme you use:
 - **The top bar.** On the left, the Marinara logo, which takes you Home (it lights up when you point at it), and a tab for each chat, character or page you open. On the right, the **+** button (Search, or <kbd>Ctrl</kbd>+<kbd>K</kbd>, <kbd>⌘</kbd>+<kbd>K</kbd> on a Mac) finds or opens anything: a chat, a character, a regex script, a background, a setting, a guide, or a question for Professor Mari. After it, the pancake button 🥞 (**AIO**, short for All-in-one) shows the prompt a chat sends (see [AIO](../prompts/prompt-viewer.md)). Next come **Docs** for these guides, **Chat settings** while a chat is open, and **Library**, which opens the sidebar on its Library view. While the sidebar shows, the button is lit (on Chats too) and hides it when you press it again. To dock the sidebar on the left instead, see **Library side** in [Appearance settings](../appearance/appearance-settings.md); **Library** then moves to the left of the top bar, next to the logo.
 - **The sidebar** on the right, with a **Chats | Library** switch at its top. **Chats** lists your chats under the **Conversation**, **Roleplay** and **Game** tabs (see [Managing Your Chat List](../chats/managing-chats.md)). **Library** lists **Characters**, **Personas**, **Lorebooks**, **Presets**, **Chat setups**, **Regex scripts**, **Connections**, **Agents**, **Custom tools** and **Assets**, then **Settings** and **Extensions**. Pick one to open its page in the middle.
 
+While the Engine works on something you are not looking at, a **Working** chip appears in the top bar, left of **+** (on a phone, a round button with a number). Click it to see what runs and with which model:
+
+- pictures and videos being made, including a whole sprite set (one row with how many run and how many wait for their turn)
+- add-ons such as Noodle writing with a model, for example a scheduled timeline refresh
+- the built-in model busy with work beside your reply, with **Your reply is waiting for it** when a reply waits behind that work
+- a character writing to you on their own, and past days of a chat being summarized
+- picture reading for search, files made searchable by page, lorebook vectorizing and memory updates after a reply
+- model downloads, automatic backups, add-on installs and Marinara Engine updates
+
+Pictures and videos have **Stop**, and picture reading has **Pause**. Rows about a chat have **Open**. Work the open chat already shows, such as its own pictures or a message being written, is left out while that chat is on screen. Work that ends within two seconds never shows. The chip goes away when nothing runs.
+
 On a computer you can also show two pages side by side. See [Split view](tabs-and-drafts.md#split-view-two-pages-at-once).
 
 On a phone or tablet, the logo at the top left takes you Home, and **Library** (the stack button) at the top right. Library slides the sidebar over the page on its Library view, and closes it when you tap it again, also from **Chats** (with **Library side** set to **Left**, the button sits next to the logo and the sidebar slides in from the left), with the same **Chats | Library** switch at its top; its Library view has **Settings**, **Docs** and **All tabs** at the bottom. Tap the title in the top bar to search, and the number button to see your open tabs. See [Tabs, Split View and Unsaved Changes](tabs-and-drafts.md) and [Touch gestures](../chats/messages.md#touch-gestures).

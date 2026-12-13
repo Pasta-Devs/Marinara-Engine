@@ -2,6 +2,7 @@
 // Calls image generation APIs (OpenAI DALL-E, Pollinations, Stability, etc.)
 // based on a user's configured image_generation connection.
 
+import { mediaJobStarted, runAsMediaJob } from "../background-work.js";
 import { decryptCustomHeaders } from "../../utils/stored-secrets.js";
 import { sleep } from "../../utils/sleep.js";
 import { createHmac, randomBytes } from "node:crypto";
@@ -393,7 +394,9 @@ export async function generateImage(
   serviceHint: string,
   request: ImageGenRequest,
 ): Promise<ImageGenResult> {
-  const result = await generateImageResult(source, baseUrl, apiKey, serviceHint, request);
+  const result = await runAsMediaJob("image-generation", { using: request.model, signal: request.signal }, (signal) =>
+    generateImageResult(source, baseUrl, apiKey, serviceHint, signal ? { ...request, signal } : request),
+  );
   if ("base64" in result) return result;
   throw new Error("A file-backed result requires a gallery save destination");
 }
@@ -421,7 +424,14 @@ export async function generateAndSaveGalleryImage(
 ): Promise<SavedImageGenResult> {
   const target: GalleryImageTarget = { chatId, options };
   try {
-    const result = await generateImageResult(source, baseUrl, apiKey, serviceHint, request, target);
+    const result = await runAsMediaJob(
+      "image-generation",
+      { using: request.model, chatId, signal: request.signal },
+      (signal) => {
+        if (signal) request = { ...request, signal };
+        return generateImageResult(source, baseUrl, apiKey, serviceHint, request, target);
+      },
+    );
     if ("filePath" in result) {
       request.signal?.throwIfAborted();
       return result;
@@ -542,6 +552,7 @@ async function generateImageResult(
     };
     const physicalRequest = () =>
       withImageGenerationDeadline(deadlineOptions, generationTimeoutMs, async (signal) => {
+        mediaJobStarted();
         const allowLocalUrls =
           request.allowLocalUrls ?? (await shouldAllowLocalUrlsForImageConnection(normalizedBaseUrl, resolvedSource));
         const scopedRequest = {

@@ -70,7 +70,7 @@ The **Find by picture** line under the toolbar shows how many pictures are read 
 - **Read all now** reads every picture not read yet. To read some of them, open a folder's **⋯** menu and choose **Read pictures in this folder**, or a picture's **⋯** menu and choose **Read this picture now**.
 - **Pause** stops after the picture being read. Nothing more is read until you choose **Read all now** or read a folder or picture.
 
-While pictures are read, the top bar shows **Working**. Click it to see what is running and with which model. The same list shows model downloads, lorebook vectorizing, memory updates after a reply, and files being made searchable by page. It goes away when nothing runs.
+While pictures are read, the top bar shows **Working**. Click it to see what is running and with which model. The same list shows other work the Engine does on its own; see [Finding your way around](../home/welcome.md#finding-your-way-around). It goes away when nothing runs.
 
 ### Organize backgrounds into folders
 

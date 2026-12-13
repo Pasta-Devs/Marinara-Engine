@@ -1,6 +1,9 @@
 // Work the Engine does that nobody is waiting on: reading pictures for search, making files searchable by page,
-// lorebook vectors, memory upkeep after a reply, model downloads. Each kind reports here while it runs, so the top
-// bar can say what is using the computer instead of the Engine just feeling slow.
+// lorebook vectors, memory upkeep after a reply, model downloads, pictures and videos being made, add-ons writing
+// with a model, the built-in model busy with side work, characters writing on their own, summaries catching up,
+// automatic backups and updates. Each kind reports here while it runs, so the top bar can say what is using the
+// computer instead of the Engine just feeling slow.
+import { AsyncLocalStorage } from "node:async_hooks";
 
 export type BackgroundWorkKind =
   | "background-pictures"
@@ -9,7 +12,19 @@ export type BackgroundWorkKind =
   | "file-pages"
   | "lorebook-vectors"
   | "memory-upkeep"
-  | "download";
+  | "download"
+  | "image-generation"
+  | "video-generation"
+  | "addon"
+  | "local-model"
+  | "autonomous-message"
+  | "conversation-summaries"
+  | "backup"
+  | "engine-update"
+  | "package-install";
+
+/** What a job is doing right now, when that is not its kind's own title. */
+export type BackgroundWorkState = "waiting" | "reply-waiting";
 
 export interface BackgroundWorkItem {
   id: string;
@@ -22,12 +37,20 @@ export interface BackgroundWorkItem {
   total?: number;
   startedAt: number;
   canPause: boolean;
+  /** Pause stops the job for good (a picture or video being made): the list says Stop. */
+  stops?: boolean;
   chatId?: string;
+  state?: BackgroundWorkState;
+  /** Built-in model: requests running and waiting beside the reply. */
+  running?: number;
+  queued?: number;
 }
 
 export interface BackgroundWorkHandle {
   readonly id: string;
-  update(patch: Partial<Pick<BackgroundWorkItem, "label" | "using" | "done" | "total">>): void;
+  update(
+    patch: Partial<Pick<BackgroundWorkItem, "label" | "using" | "done" | "total" | "state" | "running" | "queued">>,
+  ): void;
   end(): void;
 }
 
@@ -155,4 +178,95 @@ export function pauseBackgroundWork(id: string): boolean {
   if (!entry?.onPause) return false;
   entry.onPause();
   return true;
+}
+
+/**
+ * Who a piece of work is for, carried through the async calls under it: a picture made inside an add-on's call or
+ * a selfie command is listed under that add-on or chat without every caller passing it down.
+ */
+export interface BackgroundWorkContext {
+  /** An add-on's name, or what the work is for ("Selfie for Dana"). */
+  label?: string;
+  chatId?: string;
+}
+
+const workContext = new AsyncLocalStorage<BackgroundWorkContext>();
+
+export function withBackgroundWorkContext<T>(context: BackgroundWorkContext, fn: () => T): T {
+  const outer = workContext.getStore();
+  return workContext.run({ label: context.label ?? outer?.label, chatId: context.chatId ?? outer?.chatId }, fn);
+}
+
+export function currentBackgroundWorkContext(): BackgroundWorkContext | undefined {
+  return workContext.getStore();
+}
+
+/**
+ * Report one async call as a job for as long as it runs. `stop` lists Stop on it: the job's own abort controller is
+ * handed to `run`, linked to `signal`, so Stop cancels it the way its caller would.
+ */
+export async function runAsBackgroundWork<T>(
+  init: Omit<BackgroundWorkItem, "id" | "startedAt" | "canPause" | "stops">,
+  run: (job: BackgroundWorkHandle, signal: AbortSignal | undefined) => Promise<T>,
+  options: { stop?: boolean; signal?: AbortSignal } = {},
+): Promise<T> {
+  let controller: AbortController | null = null;
+  let unlink = () => {};
+  if (options.stop) {
+    const own = new AbortController();
+    controller = own;
+    const outer = options.signal;
+    if (outer?.aborted) own.abort(outer.reason);
+    else if (outer) {
+      const forward = () => own.abort(outer.reason);
+      outer.addEventListener("abort", forward, { once: true });
+      unlink = () => outer.removeEventListener("abort", forward);
+    }
+  }
+  const job = beginBackgroundWork({
+    ...init,
+    stops: !!controller,
+    onPause: controller
+      ? () => controller!.abort(new DOMException("Stopped from the Working list", "AbortError"))
+      : undefined,
+  });
+  try {
+    return await run(job, controller ? controller.signal : options.signal);
+  } finally {
+    unlink();
+    job.end();
+  }
+}
+
+const mediaJob = new AsyncLocalStorage<BackgroundWorkHandle>();
+
+/**
+ * A picture or video being made: listed from the moment it is asked for, "waiting for its turn" until the provider
+ * call starts (see mediaJobStarted), with Stop. A call made inside one (a video's picture fallback, a retry on the
+ * fallback connection) stays part of the outer job.
+ */
+export function runAsMediaJob<T>(
+  kind: "image-generation" | "video-generation",
+  details: { using?: string; chatId?: string; signal?: AbortSignal },
+  run: (signal: AbortSignal | undefined) => Promise<T>,
+): Promise<T> {
+  if (mediaJob.getStore()) return run(details.signal);
+  const context = workContext.getStore();
+  return runAsBackgroundWork(
+    {
+      kind,
+      label: context?.label,
+      using: details.using?.trim() || undefined,
+      chatId: details.chatId ?? context?.chatId,
+      state: "waiting",
+    },
+    (job, signal) => mediaJob.run(job, () => run(signal)),
+    { stop: true, signal: details.signal },
+  );
+}
+
+/** The provider call of the current picture or video has started: it no longer waits for its turn. */
+export function mediaJobStarted(): void {
+  const job = mediaJob.getStore();
+  if (job) job.update({ state: undefined });
 }
