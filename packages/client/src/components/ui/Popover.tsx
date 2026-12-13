@@ -38,6 +38,8 @@ export interface PopoverProps {
   children: ReactNode;
   /** Preferred side; it flips when the other side has more room. Default "bottom". */
   side?: "top" | "bottom";
+  /** Picks the side as if the panel were this tall, so a panel that a search shortens stays on its side. */
+  sideHeight?: number;
   /** Edge of the anchor the popover lines up with. Default "start". */
   align?: "start" | "center" | "end";
   /** Space between anchor and popover, in px. Default 6. */
@@ -78,6 +80,7 @@ export function Popover({
   initialFocusRef,
   children,
   side = "bottom",
+  sideHeight,
   align = "start",
   gap = 6,
   matchAnchorWidth = false,
@@ -141,6 +144,7 @@ export function Popover({
       anchor: edge ? { top: edge.top, bottom: edge.bottom, left: a.left, right: a.right, width: a.width } : a,
       width,
       height,
+      sideHeight,
       view: { top: viewTop, left: viewLeft, bottom: viewBottom, right: viewRight },
       pageWidth: view.innerWidth,
       side,
@@ -157,7 +161,7 @@ export function Popover({
         ? current
         : { top, left, maxHeight: room, minWidth },
     );
-  }, [anchorRef, verticalAnchorRef, side, align, gap, matchAnchorWidth]);
+  }, [anchorRef, verticalAnchorRef, side, sideHeight, align, gap, matchAnchorWidth]);
 
   // Measured before paint, then kept in place while the page scrolls, the window resizes or the content changes.
   useLayoutEffect(() => {
@@ -191,11 +195,29 @@ export function Popover({
     };
   }, [mounted, place, anchorRef, verticalAnchorRef]);
 
-  // Still inside the gesture that opened it, so a phone keyboard opens for a focused text box as it would for autoFocus.
+  // Once per opening. Still inside the gesture that opened it, so a phone keyboard opens for a focused text box as it
+  // would for autoFocus. A target that mounts later (a search box shown once a list loads) is focused when it shows,
+  // as autoFocus did, unless focus moved since the popover was placed. Checked after every render: the caller's render
+  // that mounts the target renders the popover too.
   const placed = placement !== null;
+  const initialFocus = useRef({ done: false, late: false, activeWhenPlaced: null as Element | null });
   useLayoutEffect(() => {
-    if (placed) initialFocusRef?.current?.focus();
-  }, [placed, initialFocusRef]);
+    const state = initialFocus.current;
+    if (!placed) {
+      Object.assign(state, { done: false, late: false, activeWhenPlaced: null });
+      return;
+    }
+    if (!initialFocusRef || state.done) return;
+    const doc = anchorRef.current?.ownerDocument ?? document;
+    const active = doc.activeElement;
+    const target = initialFocusRef.current;
+    if (!target) {
+      if (!state.late) Object.assign(state, { late: true, activeWhenPlaced: active });
+      return;
+    }
+    state.done = true;
+    if (!state.late || active === state.activeWhenPlaced || !active || active === doc.body) target.focus();
+  });
 
   // Closing with focus inside (Escape, or a row that closes it) hands focus back to the anchor. A press elsewhere
   // already moved focus where the user wanted it, so it is left there.

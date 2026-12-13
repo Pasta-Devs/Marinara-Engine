@@ -41,7 +41,6 @@ export function StatIconPicker({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [activeOptionIndex, setActiveOptionIndex] = useState(0);
-  const [side, setSide] = useState<"top" | "bottom">("bottom");
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -102,14 +101,12 @@ export function StatIconPicker({
       <button
         ref={triggerRef}
         type="button"
-        onClick={(event) => {
-          // It opens on the side with room for the whole list, as before, and stays there while it is open: a search
-          // that shortens the list must not move it across the button.
-          const rect = event.currentTarget.getBoundingClientRect();
-          const view = event.currentTarget.ownerDocument.defaultView ?? window;
-          const height = view.visualViewport?.height ?? view.innerHeight;
-          setSide(height - rect.bottom - 8 >= Math.min(352, rect.top - 8) ? "bottom" : "top");
-          setOpen((current) => !current);
+        onClick={() => setOpen((current) => !current)}
+        // Escape before the search box takes focus (a frame after opening) closes it too, as before.
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || !open) return;
+          event.preventDefault();
+          setOpen(false);
         }}
         aria-label={triggerLabel}
         aria-haspopup="dialog"
@@ -134,7 +131,9 @@ export function StatIconPicker({
         open={open}
         onClose={() => setOpen(false)}
         anchorRef={triggerRef}
-        side={side}
+        // Its side is the one with room for the whole list (its max height), so a search that shortens the list does
+        // not move it across the button.
+        sideHeight={352}
         align="end"
         // Below a modal (z 10000), as before.
         zIndex={9999}

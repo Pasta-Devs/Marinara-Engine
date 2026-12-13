@@ -40,7 +40,9 @@ export function GifPicker({ open, onClose, onSelect, anchorRef, containerRef, em
   const scrollRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const fetchingRef = useRef(false);
+  // The request loading now. A next page, or the same search again, waits for it; a new search replaces it, and the
+  // replaced request's answer is dropped when it comes (trending can still be waiting when a search starts).
+  const requestRef = useRef<{ key: string } | null>(null);
   const recentGifs = useRecentMedia("gif");
 
   // Embedded, Escape still closes the host: the conversation media panel shuts on it from this tab. The popup's
@@ -55,8 +57,10 @@ export function GifPicker({ open, onClose, onSelect, anchorRef, containerRef, em
   }, [open, embedded, onClose]);
 
   const fetchGifs = useCallback(async (q: string, pos?: string) => {
-    if (fetchingRef.current) return;
-    fetchingRef.current = true;
+    const key = `${q.trim()}\n${pos ?? ""}`;
+    if (requestRef.current && (pos || requestRef.current.key === key)) return;
+    const request = { key };
+    requestRef.current = request;
     setLoading(true);
     setError(null);
     setErrorCode(null);
@@ -65,6 +69,7 @@ export function GifPicker({ open, onClose, onSelect, anchorRef, containerRef, em
       if (q.trim()) params.set("q", q.trim());
       if (pos) params.set("pos", pos);
       const res = await api.raw(`/gifs/search?${params}`);
+      if (requestRef.current !== request) return;
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
         const requestError = new Error(body.error ?? "Failed to fetch GIFs") as GifFetchError;
@@ -72,6 +77,7 @@ export function GifPicker({ open, onClose, onSelect, anchorRef, containerRef, em
         throw requestError;
       }
       const data: { results: GifResult[]; next: string } = await res.json();
+      if (requestRef.current !== request) return;
       if (pos) {
         setResults((prev) => [...prev, ...data.results]);
       } else {
@@ -79,12 +85,15 @@ export function GifPicker({ open, onClose, onSelect, anchorRef, containerRef, em
       }
       setNextPos(data.next);
     } catch (err) {
+      if (requestRef.current !== request) return;
       const code = typeof err === "object" && err !== null && "code" in err ? (err as GifFetchError).code : null;
       setError(err instanceof Error ? err.message : "Failed to fetch GIFs");
       setErrorCode(code ?? null);
     } finally {
-      setLoading(false);
-      fetchingRef.current = false;
+      if (requestRef.current === request) {
+        setLoading(false);
+        requestRef.current = null;
+      }
     }
   }, []);
 
