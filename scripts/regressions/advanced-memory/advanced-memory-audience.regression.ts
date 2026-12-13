@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { join } from "node:path";
 import { startFakeProvider } from "../fixtures/fake-provider.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 

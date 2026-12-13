@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { join } from "node:path";
 import { startFakeProvider } from "../fixtures/fake-provider.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
@@ -28,7 +27,7 @@ const {
 } = await import("../../../packages/shared/dist/index.js");
 const prompts: string[] = [];
 let outputs: string[] = [];
-const provider = await startFakeProvider((request, response, raw) => {
+const provider = await startFakeProvider((_request, response, raw) => {
   const body = JSON.parse(raw);
   prompts.push(JSON.stringify(body.messages));
   const content = outputs.shift();

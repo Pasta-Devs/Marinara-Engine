@@ -26,7 +26,7 @@ const { characterDataSchema, getRoleplayCommandActivity, getRoleplayWhispers, DE
 
 const prompts: string[] = [];
 let outputs: string[] = [];
-const provider = await startFakeProvider((request, response, raw) => {
+const provider = await startFakeProvider((_request, response, raw) => {
   const body = JSON.parse(raw);
   // Advanced Memory checks for scene changes after a reply; this story has none.
   const sceneCheck = JSON.stringify(body.messages).includes("Identify scene transitions");

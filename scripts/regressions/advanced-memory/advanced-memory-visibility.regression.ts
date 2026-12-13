@@ -1,7 +1,6 @@
 // Advanced Memory decides who sees each new message in individual group chats (#7192).
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { join } from "node:path";
 import { startFakeProvider } from "../fixtures/fake-provider.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
