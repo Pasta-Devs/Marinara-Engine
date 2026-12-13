@@ -2,7 +2,7 @@
 
 A preset is a saved blueprint for the prompt, the text Marinara sends to the model for each reply. It decides what goes in and in what order: your instructions, the character card, your persona, the chat history, lorebook entries and more. Use the **Preset Editor** to build one, then assign it to a chat.
 
-Presets build the prompt in **Roleplay** chats. **Conversation** and **Game** chats use a single prompt box instead (see [Conversation and Game chats](#conversation-and-game-chats)). Presets need no API key, but you still need a working connection to send the prompt. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
+Presets build the whole prompt from Sections in **Roleplay** chats. **Conversation** and **Game** chats use a preset too, but only for one prompt text: its Conversation prompt or Game prompt (the **Conversation Mode** and **Game Mode** boxes in the editor), plus its **Parameters**. That is the **Preset** you pick when you start a Conversation. See [Conversation and Game chats](#conversation-and-game-chats). Presets need no API key, but you still need a working connection to send the prompt. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
 ## Assign a preset to a chat
 
@@ -211,7 +211,7 @@ To send one **Prompt Block** without its tag or heading, expand it and turn on *
 
 ## Conversation and Game chats
 
-These chats do not build a prompt from Sections. They use one mode prompt. In **Chat settings**, the **Prompt preset** section has a **Prompt source** dropdown with your presets. It starts on **Default conversation prompt** or **Default game prompt**, or says **No presets available** when you have none. In the **Presets** panel, the assign button shows "Prompt presets are not available in conversation mode."
+These chats do not build a prompt from Sections. They use one mode prompt, taken from the preset's **Conversation Mode** or **Game Mode** box, or the built-in prompt when that box is empty. The **Preset** picker on the New Conversation screen chooses it, and you can change it later in Chat settings. In **Chat settings**, the **Prompt preset** section has a **Prompt source** dropdown with your presets. It starts on **Default conversation prompt** or **Default game prompt**, or says **No presets available** when you have none. In the **Presets** panel, the assign button shows "Prompt presets are not available in conversation mode."
 
 Below the dropdown, a badge shows where the prompt comes from.
 
