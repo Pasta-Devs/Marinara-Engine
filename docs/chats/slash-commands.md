@@ -65,7 +65,7 @@ Quote names that contain spaces. The older name-first forms such as `/hide Mauki
 | Command | What it does |
 | --- | --- |
 | `/guided` | Steers the next reply. Also `/narrator`, `/narrate`, `/nar`. Format: `/guided [direction]`. |
-| `/as` | Posts a message as a character, or asks that character to reply. Also `/respond`. Format: `/as [name] [message (optional)]`. |
+| `/as` | Posts a message as a character, or asks that character to reply. Files attached in the box go with the character's message. Also `/respond`. Format: `/as [name] [message (optional)]`. |
 | `/emote` | Lists or switches a sprite expression. Also `/emotion`, `/sprite`. Format: `/emote [expression]`. |
 | `/roll` | Rolls dice and posts the result. Also `/r`, `/dice`. Format: `/roll [dice (optional)]`. |
 | `/random` | Asks the model to add a surprise event. Also `/rand`, `/event`. |
@@ -91,7 +91,7 @@ Most of these work best in Roleplay. `/scene` is run from a Conversation. `/impe
 
 ### Post as a character
 
-Leave out the message to have the model write that character's next response.
+Leave out the message to have the model write that character's next response. Files attached in the box are posted with the character's message, as if that character sent them. With files and no message, the files are posted on their own. If you picked a message to reply to, the character's message replies to it.
 
 ```text
 /as Dottore "The experiment begins."

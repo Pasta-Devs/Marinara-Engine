@@ -1,5 +1,6 @@
 // Composer attachments in both composers (roleplay ChatInput, Conversation ConversationInput):
-// pick, remove, refuse unsupported files, paste, and send with an attachment through a fake provider.
+// pick, remove, refuse unsupported files, paste, send with an attachment through a fake provider, and /as posting
+// the attached picture as the character.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -266,6 +267,58 @@ for (const mode of MODES) {
         .toEqual(["sent.txt"]);
       // The server saves the files before it calls the provider, so the message can show up first.
       await expect.poll(() => providerCalls).toBeGreaterThan(0);
+    });
+
+    test("/as posts the attached picture as the character (#10674)", async ({ page, request }, info) => {
+      await openChat(page, chatId);
+      const composer = page.locator("textarea[data-chat-composer]");
+      const send = page.locator(mode === "roleplay" ? "button.mari-chat-send-btn" : "button:has(svg.lucide-send)");
+      const fileInput = page.locator('input[type="file"]').first();
+      const characterMessages = async () => {
+        const messages = (await (await request.get(`/api/chats/${chatId}/messages`)).json()) as Array<{
+          role: string;
+          content: string;
+          characterId?: string | null;
+          extra?: unknown;
+        }>;
+        return messages
+          .filter((message) => message.role === "assistant" && message.characterId === characterId)
+          .map((message) => {
+            const extra = (typeof message.extra === "string" ? JSON.parse(message.extra) : message.extra) as {
+              attachments?: Array<{ name?: string }>;
+            } | null;
+            return [message.content, extra?.attachments?.map((attachment) => attachment.name) ?? []];
+          });
+      };
+
+      // With text: the character's message carries the picture.
+      await fileInput.setInputFiles({ name: "sunset.png", mimeType: "image/png", buffer: testPicture([230, 120, 60]) });
+      await expect(chipFor(page, "sunset.png")).toHaveCount(1);
+      await composer.fill('/as "Attach fixture" Look what I found.');
+      await send.click();
+      await expect(chipFor(page, "sunset.png")).toHaveCount(0);
+      await expect.poll(characterMessages).toEqual([["Look what I found.", ["sunset.png"]]]);
+
+      // No text: the picture alone, posted as the character, and nobody is asked to reply.
+      await fileInput.setInputFiles({ name: "ocean.png", mimeType: "image/png", buffer: testPicture([60, 130, 230]) });
+      await expect(chipFor(page, "ocean.png")).toHaveCount(1);
+      await composer.fill('/as "Attach fixture"');
+      await send.click();
+      await expect.poll(characterMessages).toEqual([
+        ["Look what I found.", ["sunset.png"]],
+        ["", ["ocean.png"]],
+      ]);
+      expect(providerCalls).toBe(0);
+      expect(
+        (await (await request.get(`/api/chats/${chatId}/messages`)).json()).some(
+          (message: { role: string }) => message.role === "user",
+        ),
+      ).toBe(false);
+
+      await page.waitForTimeout(600);
+      const path = info.outputPath(`as-pictures-${mode}.png`);
+      await page.screenshot({ path, animations: "disabled" });
+      await info.attach(`${mode} /as pictures`, { path, contentType: "image/png" });
     });
   });
 }
