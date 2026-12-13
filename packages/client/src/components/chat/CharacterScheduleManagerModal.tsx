@@ -25,6 +25,7 @@ import {
 } from "../../lib/character-schedule-links";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { folderTree } from "../../lib/folder-tree";
+import { statusDotClass } from "../../lib/conversation-presence-status";
 import { Modal } from "../ui/Modal";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -95,16 +96,6 @@ function scheduleState(schedule: WeekSchedule | undefined, timeZone?: string, no
     .join("-");
   const scheduleMondayKey = typeof schedule.weekStart === "string" ? schedule.weekStart.slice(0, 10) : "";
   return /^\d{4}-\d{2}-\d{2}$/.test(scheduleMondayKey) && currentMondayKey > scheduleMondayKey ? "due" : "current";
-}
-
-function statusDotClass(status: ConversationPresenceStatus) {
-  return status === "offline"
-    ? "bg-gray-400"
-    : status === "dnd"
-      ? "bg-red-500"
-      : status === "idle"
-        ? "bg-yellow-500"
-        : "bg-green-500";
 }
 
 interface Props {

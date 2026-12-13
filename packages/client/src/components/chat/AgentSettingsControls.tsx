@@ -96,6 +96,7 @@ export function SpriteRangeSlider({
   max,
   step,
   suffix,
+  disabled,
   onChange,
 }: {
   label: string;
@@ -104,6 +105,7 @@ export function SpriteRangeSlider({
   max: number;
   step: number;
   suffix: string;
+  disabled?: boolean;
   onChange: (value: number) => void;
 }) {
   return (
@@ -121,8 +123,9 @@ export function SpriteRangeSlider({
         max={max}
         step={step}
         value={value}
+        disabled={disabled}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="h-8 w-full cursor-pointer accent-[var(--primary)]"
+        className="h-8 w-full cursor-pointer accent-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-60"
       />
     </label>
   );

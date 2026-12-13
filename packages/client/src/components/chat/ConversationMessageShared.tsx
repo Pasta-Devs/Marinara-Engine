@@ -9,6 +9,7 @@ import {
   type QuoteFormat,
 } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
+import { nameColorStyle } from "../../lib/inline-name-colors";
 import type { ReactionSegmentTarget } from "../../lib/reactions";
 import { applyInlineMarkdown, renderMarkdownBlocks } from "../../lib/markdown";
 import { RemoteImageGate } from "../../lib/remote-image-placeholder";
@@ -202,23 +203,6 @@ export interface MessageRenderContext {
 }
 
 // Pure helpers
-
-export function nameColorStyle(color?: string): CSSProperties | undefined {
-  if (!color) return undefined;
-  if (color.includes("gradient(")) {
-    return {
-      backgroundImage: color,
-      backgroundRepeat: "no-repeat",
-      backgroundSize: "100% 100%",
-      WebkitBackgroundClip: "text",
-      WebkitTextFillColor: "transparent",
-      backgroundClip: "text",
-      color: "transparent",
-      display: "inline-block",
-    };
-  }
-  return { color };
-}
 
 export function formatTimestamp(dateStr: string): string {
   try {

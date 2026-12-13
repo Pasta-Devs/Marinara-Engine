@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { FloatingWindow, PHONE_FULL_SHEET_CLASS, PHONE_SHEET_CLASS } from "../ui/FloatingWindow";
 import { NEUTRAL_PANEL_SCROLL_AREA, NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
-import { ToggleSetting } from "../panels/settings/SettingControls";
+import { SETTINGS_BUTTON_CLASS, ToggleSetting } from "../panels/settings/SettingControls";
 import { readCssPixels } from "../chat/chat-settings-window";
 import { useServerConsoleLogs } from "../../hooks/use-server-console-logs";
 import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
@@ -93,12 +93,10 @@ function formatFilenameStamp(date: Date): string {
 
 // Phone sizing follows the app's phone layout, not this window's width: popped out into a narrow
 // browser window, the console is still a desktop window.
-const TOOLBAR_BUTTON_CLASS = "mari-chrome-control mari-chrome-control--small text-[0.6875rem]";
-
 export function ServerConsoleWindow() {
   const { t } = useTranslation();
   const phoneLayout = useMatchMedia(PHONE_LAYOUT_QUERY);
-  const toolbarButtonClass = cn(TOOLBAR_BUTTON_CLASS, phoneLayout && "min-h-11!");
+  const toolbarButtonClass = cn(SETTINGS_BUTTON_CLASS, phoneLayout && "min-h-11!");
   const debugMode = useUIStore((s) => s.debugMode);
   const setDebugMode = useUIStore((s) => s.setDebugMode);
   const { rows, logLevel, error, loaded, clear } = useServerConsoleLogs(true);

@@ -27,12 +27,18 @@ import { showConfirmDialog } from "../../lib/app-dialogs";
 import { JOB, jobLabelKey } from "../../lib/connection-jobs";
 import { cn } from "../../lib/utils";
 import { Spinner } from "../ui/Spinner";
-import { DetailHero, FactRow, formatBytes, SMALL_ACTION, StateWord, type EngineTone } from "./DeviceDetail";
+import {
+  DetailHero,
+  DEVICE_FIELD,
+  FactRow,
+  formatBytes,
+  SMALL_ACTION,
+  StateWord,
+  type EngineTone,
+} from "./DeviceDetail";
 import type { ConnectionExtraOption } from "./ConnectionSelect";
 import { ProviderIcon } from "./ProviderIcon";
 import { LocalModelSlotNote, UnloadWhenUnusedRow } from "./LocalModelShared";
-
-const FIELD = "mari-chrome-field h-8 w-full max-w-[18rem] px-2 text-xs max-md:h-11 max-sm:text-base";
 
 /** The page's state as one coloured word, shared with the On this device rows. */
 export function useBuiltinEmbeddingState(): { name: string; tone: EngineTone; state: string; detail: string } | null {
@@ -267,7 +273,7 @@ export function BuiltinEmbeddingDetail() {
               if (model) void pickModel(model);
             }}
             aria-label={t("connections.device.fact.model")}
-            className={FIELD}
+            className={DEVICE_FIELD}
           >
             {data.models.map((model) => (
               <option key={model.id} value={model.id}>
@@ -306,7 +312,7 @@ export function BuiltinEmbeddingDetail() {
             disabled={busy}
             onChange={(event) => setDevice.mutate(event.target.value as "auto" | "cpu", { onError: report })}
             aria-label={t("connections.builtinEmbedding.runsOn")}
-            className={FIELD}
+            className={DEVICE_FIELD}
           >
             <option value="auto">{t("connections.builtinEmbedding.device.auto")}</option>
             <option value="cpu">{t("connections.builtinEmbedding.device.cpu")}</option>

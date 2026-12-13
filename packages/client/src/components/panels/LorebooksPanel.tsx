@@ -62,6 +62,7 @@ import { api } from "../../lib/api-client";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
 import { getChatCharacterIds } from "../../lib/chat-macros";
 import { buildLorebookDuplicateInput } from "../../lib/lorebook-duplicate";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import {
   useCreateLibraryFolder,
   useDeleteLibraryFolder,
@@ -689,28 +690,22 @@ export function LorebooksPanel() {
         return;
       }
 
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const image = typeof reader.result === "string" ? reader.result : "";
-        if (!image) {
-          toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
-          return;
-        }
-
-        try {
-          await uploadLorebookImage.mutateAsync({ id: lorebookId, image });
-          toast.success(localizeUi("ui.panels.lorebookspanel.lorebookPictureUpdated"));
-        } catch (error) {
-          toastError(error, localizeUi("ui.panels.lorebookspanel.failedToUploadLorebookPicture"));
-        } finally {
+      void readBlobAsDataUrl(file).then(
+        async (image) => {
+          try {
+            await uploadLorebookImage.mutateAsync({ id: lorebookId, image });
+            toast.success(localizeUi("ui.panels.lorebookspanel.lorebookPictureUpdated"));
+          } catch (error) {
+            toastError(error, localizeUi("ui.panels.lorebookspanel.failedToUploadLorebookPicture"));
+          } finally {
+            imageTargetLorebookIdRef.current = null;
+          }
+        },
+        () => {
           imageTargetLorebookIdRef.current = null;
-        }
-      };
-      reader.onerror = () => {
-        imageTargetLorebookIdRef.current = null;
-        toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
-      };
-      reader.readAsDataURL(file);
+          toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
+        },
+      );
     },
     [uploadLorebookImage, localizeUi],
   );

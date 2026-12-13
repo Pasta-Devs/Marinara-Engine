@@ -11,10 +11,9 @@ import {
 } from "../../../hooks/use-speech-to-text";
 import { cn } from "../../../lib/utils";
 import { translate } from "../../../localization/i18n";
-import { ToggleSetting } from "./SettingControls";
+import { SETTINGS_CHROME_FIELD_CLASS, ToggleSetting } from "./SettingControls";
 import { Spinner } from "../../ui/Spinner";
 
-const INPUT_CLS = "mari-chrome-field w-full px-3 py-2.5 text-sm placeholder:text-[var(--muted-foreground)]";
 /** An address, not copy: the usual root of a self-hosted server on the same machine. */
 const SERVER_URL_EXAMPLE = "http://localhost:8000/v1";
 
@@ -157,7 +156,7 @@ export function SpeechToTextCard({ inDictation }: { defaultExpanded?: boolean; i
             onChange={(event) =>
               change({ baseUrl: event.target.value, ...(inDictation && { enabled: !!event.target.value.trim() }) })
             }
-            className={cn(INPUT_CLS, "pl-8 font-mono")}
+            className={cn(SETTINGS_CHROME_FIELD_CLASS, "pl-8 font-mono")}
             placeholder={SERVER_URL_EXAMPLE}
             inputMode="url"
             autoComplete="off"
@@ -180,7 +179,7 @@ export function SpeechToTextCard({ inDictation }: { defaultExpanded?: boolean; i
             value={draft.apiKey}
             onChange={(event) => change({ apiKey: event.target.value })}
             type="password"
-            className={cn(INPUT_CLS, "pl-8")}
+            className={cn(SETTINGS_CHROME_FIELD_CLASS, "pl-8")}
             placeholder={t("connections.speechToText.apiKeyPlaceholder")}
             autoComplete="off"
           />
@@ -194,7 +193,7 @@ export function SpeechToTextCard({ inDictation }: { defaultExpanded?: boolean; i
         <input
           value={draft.model}
           onChange={(event) => change({ model: event.target.value })}
-          className={cn(INPUT_CLS, "font-mono")}
+          className={cn(SETTINGS_CHROME_FIELD_CLASS, "font-mono")}
           placeholder={SPEECH_TO_TEXT_DEFAULT_MODEL}
           autoComplete="off"
           spellCheck={false}
@@ -208,7 +207,7 @@ export function SpeechToTextCard({ inDictation }: { defaultExpanded?: boolean; i
         <input
           value={draft.language}
           onChange={(event) => change({ language: event.target.value.replace(/[^A-Za-z-]/gu, "").slice(0, 16) })}
-          className={INPUT_CLS}
+          className={SETTINGS_CHROME_FIELD_CLASS}
           placeholder={t("connections.speechToText.languagePlaceholder")}
           autoComplete="off"
           spellCheck={false}

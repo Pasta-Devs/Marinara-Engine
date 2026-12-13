@@ -95,6 +95,7 @@ import {
 import { cn, copyToClipboard, getAvatarCropStyle } from "../../lib/utils";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { CharacterSelect } from "../characters/CharacterSelect";
+import { appendNewTags } from "../cards/CardTagsField";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { PanelVirtualList } from "../panels/PanelVirtualList";
 import { api } from "../../lib/api-client";
@@ -127,6 +128,7 @@ import { LorebookTextImportDialog } from "./LorebookTextImportDialog";
 import { useEditorSections } from "../../hooks/use-editor-sections";
 import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
 import { leaveWithoutSaving } from "../../lib/editor-leave";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
 import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
 import { Modal } from "../ui/Modal";
@@ -177,19 +179,6 @@ function writeCollapsedFolderIds(lorebookId: string, ids: Set<string>) {
   } catch {
     /* localStorage unavailable / quota exceeded — silently degrade */
   }
-}
-
-function appendNewTags(existingTags: string[], rawInput: string) {
-  const seen = new Set(existingTags);
-  const additions: string[] = [];
-
-  for (const tag of rawInput.split(",").map((part) => part.trim())) {
-    if (!tag || seen.has(tag)) continue;
-    seen.add(tag);
-    additions.push(tag);
-  }
-
-  return additions.length > 0 ? [...existingTags, ...additions] : existingTags;
 }
 
 function getKeywordPreviewMatches(entries: LorebookEntry[], text: string) {
@@ -1863,20 +1852,14 @@ export function LorebookEditor() {
         toast.error(localizeUi("ui.panels.lorebookspanel.chooseAnImageFileForTheLorebookPicture"));
         return;
       }
-      const reader = new FileReader();
-      reader.onload = () => {
-        const image = typeof reader.result === "string" ? reader.result : "";
-        if (!image) {
-          toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
-          return;
-        }
-        saveLorebookImage(image).then(
-          () => toast.success(localizeUi("ui.panels.lorebookspanel.lorebookPictureUpdated")),
-          (error: unknown) => toastError(error, localizeUi("ui.panels.lorebookspanel.failedToUploadLorebookPicture")),
-        );
-      };
-      reader.onerror = () => toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
-      reader.readAsDataURL(file);
+      void readBlobAsDataUrl(file).then(
+        (image) =>
+          saveLorebookImage(image).then(
+            () => toast.success(localizeUi("ui.panels.lorebookspanel.lorebookPictureUpdated")),
+            (error: unknown) => toastError(error, localizeUi("ui.panels.lorebookspanel.failedToUploadLorebookPicture")),
+          ),
+        () => toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage")),
+      );
     },
     [saveLorebookImage, localizeUi],
   );

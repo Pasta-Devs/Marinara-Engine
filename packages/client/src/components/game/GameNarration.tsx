@@ -113,15 +113,10 @@ import { createNarrationHtmlCache } from "./narration-html-cache";
 import { MessageMemo } from "./message-memo";
 import { publishAvatarGameLine } from "../../features/avatars/director/game-line-feed";
 import { prepareAvatarAudioBlob, setGameVoicePlayback } from "../../features/avatars/audio/avatar-audio";
-import {
-  CroppedAvatar,
-  ExpressionReaction,
-  PartyOverlayBox,
-  nameColorStyle,
-  type SpeakerAvatarInfo,
-} from "./GameNarrationVisuals";
+import { CroppedAvatar, ExpressionReaction, PartyOverlayBox, type SpeakerAvatarInfo } from "./GameNarrationVisuals";
+import { nameColorStyle } from "../../lib/inline-name-colors";
 import { Spinner } from "../ui/Spinner";
-import { PHONE_LAYOUT_QUERY } from "../../hooks/use-match-media";
+import { isPhoneWindowLayout } from "../../stores/floating-window.store";
 
 const GamePeekPromptButton = lazy(() => import("./GamePeekPromptButton"));
 
@@ -141,10 +136,6 @@ const PARTY_TYPE_ICONS: Record<string, string> = {
 
 const GAME_DIALOGUE_AVATAR_CLASS =
   "h-[calc(4rem*var(--game-avatar-scale))] w-[calc(4rem*var(--game-avatar-scale))] max-h-[min(8.5rem,32vw)] max-w-[min(8.5rem,32vw)] rounded-xl border-2 border-white/15 shadow-xl sm:h-[calc(5rem*var(--game-avatar-scale))] sm:w-[calc(5rem*var(--game-avatar-scale))] sm:max-h-[min(9.5rem,26vw)] sm:max-w-[min(9.5rem,26vw)]";
-
-function isMobileGameViewport(): boolean {
-  return typeof window !== "undefined" && window.matchMedia(PHONE_LAYOUT_QUERY).matches;
-}
 
 type NarrationMessage = Pick<
   Message,
@@ -1510,7 +1501,7 @@ export function GameNarration({
       event.stopPropagation();
       if (!speaker) return;
 
-      if (isMobileGameViewport() && canGenerateNpcPortrait(speaker)) {
+      if (isPhoneWindowLayout() && canGenerateNpcPortrait(speaker)) {
         const normalizedSpeaker = normalizeTextForMatch(speaker);
         setMobilePortraitActionsSpeaker((current) => (current === normalizedSpeaker ? null : normalizedSpeaker));
         return;
@@ -2736,7 +2727,7 @@ export function GameNarration({
   }, [active, activeIndex]);
 
   useLayoutEffect(() => {
-    if (!active || editingContent !== null || messageOffset > 0 || !isMobileGameViewport()) return;
+    if (!active || editingContent !== null || messageOffset > 0 || !isPhoneWindowLayout()) return;
     const scrollEl = activeSegmentScrollRef.current;
     if (!scrollEl) return;
 
@@ -2754,12 +2745,7 @@ export function GameNarration({
   );
   const handleMobileSegmentPointerDown = useCallback(
     (event: ReactPointerEvent<HTMLElement>, segment: NarrationSegment) => {
-      if (
-        !activeCanEditSegment ||
-        editingContent !== null ||
-        !isMobileGameViewport() ||
-        event.pointerType === "mouse"
-      ) {
+      if (!activeCanEditSegment || editingContent !== null || !isPhoneWindowLayout() || event.pointerType === "mouse") {
         mobileSegmentPointerStartRef.current = null;
         return;
       }
@@ -2770,7 +2756,7 @@ export function GameNarration({
 
   const handleMobileSegmentTapToEdit = useCallback(
     (event: ReactPointerEvent<HTMLElement>, segment: NarrationSegment) => {
-      if (!activeCanEditSegment || editingContent !== null || !isMobileGameViewport()) return;
+      if (!activeCanEditSegment || editingContent !== null || !isPhoneWindowLayout()) return;
       if (event.pointerType === "mouse") return;
 
       const pointerStart = mobileSegmentPointerStartRef.current;

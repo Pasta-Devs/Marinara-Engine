@@ -36,6 +36,7 @@ import { useConnections } from "../../hooks/use-connections";
 import { useChat } from "../../hooks/use-chats";
 import { useCharacter, useCharacters, usePersonaCardRows, useUpdateCharacter } from "../../hooks/use-characters";
 import { readScheduleLinkRoster, rosterScheduleLinkCards } from "../../lib/character-schedule-links";
+import { parseClock } from "../../lib/conversation-presence-status";
 import { getChatCharacterIds } from "../../lib/chat-macros";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { useScheduleRun } from "../../hooks/use-schedule-run";
@@ -229,18 +230,6 @@ function parseOptionalCap(value: string): number | null {
   if (!value.trim()) return null;
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed >= 1 ? parsed : null;
-}
-
-function parseClock(value: string | undefined): number | null {
-  if (!value) return null;
-  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
-  if (!match) return null;
-  const hours = Number(match[1]);
-  const minutes = Number(match[2]);
-  if (!Number.isInteger(hours) || !Number.isInteger(minutes)) return null;
-  if (hours < 0 || hours > 24 || minutes < 0 || minutes > 59) return null;
-  if (hours === 24 && minutes !== 0) return null;
-  return hours * 60 + minutes;
 }
 
 function parseTimeRange(value: string): { start: number; end: number } | null {

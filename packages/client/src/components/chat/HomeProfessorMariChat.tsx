@@ -158,6 +158,7 @@ import {
   rememberMariThreads,
 } from "../../lib/mari-thread-cache";
 import { prepareImageAttachment } from "../../lib/chat-attachment-images";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { cn } from "../../lib/utils";
 import { executeStateNavigation } from "../../lib/state-navigation";
 import {
@@ -198,7 +199,6 @@ import {
   PROFESSOR_MARI_ATTACHMENT_MAX_BYTES,
   isSupportedProfessorMariAttachment,
   inferProfessorMariAttachmentType,
-  readProfessorMariFileAsDataUrl,
   PROFESSOR_MARI_ERROR_TOAST_DURATION_MS,
   isProfessorMariAbortError,
   createLocalUserMessage,
@@ -2489,7 +2489,7 @@ export function HomeProfessorMariChat({
           }
           prepared.push({
             type: inferProfessorMariAttachmentType(file),
-            data: await readProfessorMariFileAsDataUrl(file),
+            data: await readBlobAsDataUrl(file),
             name: displayName,
           });
         }

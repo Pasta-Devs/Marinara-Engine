@@ -12,6 +12,7 @@ import { useConnections } from "../../hooks/use-connections";
 import { useSpriteCapabilities, type SpriteInfo } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
 import { api } from "../../lib/api-client";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { ImagePromptReviewModal, type ImagePromptOverride, type ImagePromptReviewItem } from "./ImagePromptReviewModal";
 import {
   imageConnectionMakesTransparentPicture,
@@ -21,6 +22,7 @@ import {
 } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "./Spinner";
+import { cropSpriteDataUrl } from "./SpriteFrameEditor";
 import { Select } from "./Select";
 import { Checkbox } from "./Checkbox";
 import { VisionDecisionHint } from "./VisionDecisionHint";
@@ -530,41 +532,6 @@ function clampPercent(value: number): number {
   return Math.max(0, Math.min(80, Number.isFinite(value) ? value : 0));
 }
 
-function cropSpriteDataUrl(dataUrl: string, frame: SpriteFrameAdjustments): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => {
-      const width = image.naturalWidth;
-      const height = image.naturalHeight;
-      const cropLeft = percentToPixels(width, frame.left);
-      const cropRight = percentToPixels(width, frame.right);
-      const cropTop = percentToPixels(height, frame.top);
-      const cropBottom = percentToPixels(height, frame.bottom);
-      const outputWidth = width - cropLeft - cropRight;
-      const outputHeight = height - cropTop - cropBottom;
-
-      if (outputWidth <= 0 || outputHeight <= 0) {
-        reject(new Error("Frame settings leave no usable sprite area"));
-        return;
-      }
-
-      const canvas = document.createElement("canvas");
-      canvas.width = outputWidth;
-      canvas.height = outputHeight;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        reject(new Error("Canvas is unavailable"));
-        return;
-      }
-
-      ctx.drawImage(image, cropLeft, cropTop, outputWidth, outputHeight, 0, 0, outputWidth, outputHeight);
-      resolve(canvas.toDataURL("image/png"));
-    };
-    image.onerror = () => reject(new Error("Sprite image could not be loaded"));
-    image.src = dataUrl;
-  });
-}
-
 function clampBoundaries(boundaries: number[], minSpan: number): number[] {
   const next = [...boundaries];
   for (let i = 1; i < next.length; i++) {
@@ -1066,12 +1033,12 @@ export function SpriteGenerationModal({
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () =>
-        setReferenceImages((prev) =>
-          prev.length < maxUploadedReferenceImages ? [...prev, reader.result as string] : prev,
-        );
-      reader.readAsDataURL(file);
+      // A file that can't be read adds no reference.
+      void readBlobAsDataUrl(file).then(
+        (dataUrl) =>
+          setReferenceImages((prev) => (prev.length < maxUploadedReferenceImages ? [...prev, dataUrl] : prev)),
+        () => undefined,
+      );
       e.target.value = "";
     },
     [maxUploadedReferenceImages],

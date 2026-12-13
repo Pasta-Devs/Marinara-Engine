@@ -38,7 +38,7 @@ import type { GameNpc, WorldFile, WorldJournal } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { MarinaraLegacyUpgrade } from "./MarinaraLegacyUpgrade";
 import { Spinner } from "../ui/Spinner";
-import { PHONE_LAYOUT_QUERY } from "../../hooks/use-match-media";
+import { isPhoneWindowLayout } from "../../stores/floating-window.store";
 
 interface JournalEntry {
   timestamp: string;
@@ -116,10 +116,6 @@ const TYPE_ICONS: Record<string, typeof ScrollText> = {
   event: ScrollText,
   note: ScrollText,
 };
-
-function isMobileGameViewport(): boolean {
-  return typeof window !== "undefined" && window.matchMedia(PHONE_LAYOUT_QUERY).matches;
-}
 
 function normalizeNpcName(value: string): string {
   return normalizeNpcAvatarName(value);
@@ -675,7 +671,7 @@ function NpcsView({
 
   const handleNpcPortraitAvatarClick = useCallback(
     (npcName: string) => {
-      if (isMobileGameViewport() && onNpcPortraitGenerate && npcPortraitGenerationEnabled === true) {
+      if (isPhoneWindowLayout() && onNpcPortraitGenerate && npcPortraitGenerationEnabled === true) {
         const normalizedName = normalizeNpcName(npcName);
         setMobilePortraitActionsNpc((current) => (current === normalizedName ? null : normalizedName));
         return;

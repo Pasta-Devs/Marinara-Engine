@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, readdir, rm, stat } from "node:fs/promises";
+import { existsSync, renameSync, writeFileSync } from "node:fs";
+import { mkdtemp, mkdir, readFile, readdir, rename, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
@@ -51,7 +52,8 @@ assert.equal(parseJsonOrNull(record), record);
 assert.equal(parseJsonOrNull(undefined), undefined);
 
 // Atomic writes replace the file whole and leave no temp file behind, also when the rename fails.
-const { writeFileAtomic, writeFileAtomicSync } = await import("../../../packages/server/src/utils/atomic-write.js");
+const { renameWithRetry, renameWithRetrySync, writeFileAtomic, writeFileAtomicSync } =
+  await import("../../../packages/server/src/utils/atomic-write.js");
 const scratch = await mkdtemp(join(tmpdir(), "marinara-atomic-write-"));
 try {
   const target = join(scratch, "data.json");
@@ -67,6 +69,51 @@ try {
   await assert.rejects(writeFileAtomic(blocked, "x"));
   assert.throws(() => writeFileAtomicSync(blocked, "x"));
   assert.deepEqual((await readdir(scratch)).sort(), ["blocked", "data.json", "sync.json"]);
+
+  // A rename Windows refuses for a moment (a scanner holding the file) is retried; other errors are not.
+  const busy = (code: string) => Object.assign(new Error(code), { code });
+  let calls = 0;
+  const from = join(scratch, "retry-from");
+  const to = join(scratch, "retry-to");
+  writeFileSync(from, "moved");
+  await renameWithRetry(from, to, async (source, destination) => {
+    calls += 1;
+    if (calls === 1) throw busy("EPERM");
+    await rename(source, destination);
+  });
+  assert.equal(calls, 2);
+  assert.equal(await readFile(to, "utf8"), "moved");
+  assert.equal(existsSync(from), false);
+  calls = 0;
+  writeFileSync(from, "moved again");
+  renameWithRetrySync(from, to, (source, destination) => {
+    calls += 1;
+    if (calls < 3) throw busy("EBUSY");
+    renameSync(source, destination);
+  });
+  assert.equal(calls, 3);
+  assert.equal(await readFile(to, "utf8"), "moved again");
+  assert.equal(existsSync(from), false);
+  await rm(to);
+  calls = 0;
+  await assert.rejects(
+    renameWithRetry("from", "to", async () => {
+      calls += 1;
+      throw busy("EPERM");
+    }),
+    { code: "EPERM" },
+  );
+  assert.equal(calls, 5);
+  calls = 0;
+  assert.throws(
+    () =>
+      renameWithRetrySync("from", "to", () => {
+        calls += 1;
+        throw busy("ENOENT");
+      }),
+    { code: "ENOENT" },
+  );
+  assert.equal(calls, 1);
 } finally {
   await rm(scratch, { recursive: true, force: true });
 }

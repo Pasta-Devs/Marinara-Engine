@@ -127,7 +127,7 @@ try {
 
   // ── 5. Presence in a chat with schedules off is always-online and never
   //       falls through to the character's global schedule-derived status ──
-  const { resolveLiveConversationStatus } =
+  const { parseClock, resolveLiveConversationStatus, statusDotClass } =
     await import("../../../packages/client/src/lib/conversation-presence-status.js");
   assert.deepEqual(
     resolveLiveConversationStatus(
@@ -137,6 +137,19 @@ try {
     ),
     { status: "online", activity: "" },
     "a disabled chat reports online rather than deferring to the card",
+  );
+  // The presence dot and the schedule times that the presence card, the schedule list and About Me share.
+  assert.deepEqual(["online", "idle", "dnd", "offline", undefined, null].map(statusDotClass), [
+    "bg-green-500",
+    "bg-yellow-500",
+    "bg-red-500",
+    "bg-gray-400",
+    "bg-green-500",
+    "bg-green-500",
+  ]);
+  assert.deepEqual(
+    ["9:30", " 07:05 ", "0:00", "24:00", "24:30", "25:00", "9:60", "930", "", undefined].map(parseClock),
+    [570, 425, 0, 1440, null, null, null, null, null, null],
   );
 
   // ── 6. A manual presence override belongs to the character too ──

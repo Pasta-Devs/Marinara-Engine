@@ -80,6 +80,7 @@ import {
   restoreBakedGreetingImages,
   normalizeNameAliases,
 } from "@marinara-engine/shared";
+import { writeFileAtomic } from "../utils/atomic-write.js";
 import { getDataDir } from "../utils/data-dir.js";
 import { BACKUP_FOLDERS, DATA_FOLDERS, dataPath } from "../platform/data-layout.js";
 import { uniqueExportName } from "../utils/export-stream.js";
@@ -4749,10 +4750,10 @@ export async function backupRoutes(app: FastifyInstance) {
                 const dataDir = getDataDir();
                 const avatarDir = dataPath(dataDir, "avatars");
                 await mkdir(avatarDir, { recursive: true });
-                const { writeFile } = await import("node:fs/promises");
+                // The name comes from the backup, so it may replace an avatar already on this install.
                 const avatarFile = resolveAvatarWritePath(dataDir, result.avatarPath);
                 if (avatarFile) {
-                  await writeFile(avatarFile, Buffer.from(c.avatarBase64, "base64"));
+                  await writeFileAtomic(avatarFile, Buffer.from(c.avatarBase64, "base64"));
                 }
               }
               stats.characters++;

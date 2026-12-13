@@ -33,6 +33,7 @@ import { galleryCreateSeeds, saveGalleryCreation } from "../../lib/gallery-creat
 import { formFieldValue, withFormFieldValue } from "../../lib/mari-editor-fields";
 import { listEmbeddedCardChanges, readCharacterCardData } from "../../lib/character-import";
 import { parsePngCharacterCard } from "../../lib/png-parser";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import { AvatarGenerationModal, type GalleryCreateResult } from "../ui/AvatarGenerationModal";
 import { EditorAvatarTileActions } from "../ui/EditorAvatarTileActions";
 import {
@@ -737,38 +738,32 @@ export function useCharacterCardActions({
     const storedAvatarCrop = session.baseRef.current?.data.extensions?.avatarCrop;
     const shouldClearAvatarCrop = fallbackAvatarCrop !== undefined || storedAvatarCrop !== undefined;
 
-    const reader = new FileReader();
-    reader.onload = async () => {
-      if (!isCurrentAvatarUpload(uploadToken, uploadCharacterId)) return;
-      const dataUrl = reader.result as string;
-      setAvatarPreview(dataUrl);
-      // Clear any saved avatarCrop — the new image almost certainly has different
-      // framing, so the prior normalized crop coords are meaningless and would
-      // produce a stale framing on the new file.
-      if (shouldClearAvatarCrop) mirrorAvatarCrop(undefined);
-      const cropVersion = cardEditVersion(AVATAR_CROP_FIELD);
-      try {
-        // Image only: an embedded card is applied through the card update instead (askAboutEmbeddedCard).
-        await uploadAvatar.mutateAsync({ id: uploadCharacterId, avatar: dataUrl });
-      } catch {
+    void readBlobAsDataUrl(file).then(
+      async (dataUrl) => {
         if (!isCurrentAvatarUpload(uploadToken, uploadCharacterId)) return;
-        setAvatarPreview(fallbackAvatarPreview);
-        if (shouldClearAvatarCrop) restoreAvatarCrops(storedAvatarCrop, fallbackAvatarCrop, cropVersion);
-      } finally {
+        setAvatarPreview(dataUrl);
+        // Clear any saved avatarCrop — the new image almost certainly has different
+        // framing, so the prior normalized crop coords are meaningless and would
+        // produce a stale framing on the new file.
+        if (shouldClearAvatarCrop) mirrorAvatarCrop(undefined);
+        const cropVersion = cardEditVersion(AVATAR_CROP_FIELD);
+        try {
+          // Image only: an embedded card is applied through the card update instead (askAboutEmbeddedCard).
+          await uploadAvatar.mutateAsync({ id: uploadCharacterId, avatar: dataUrl });
+        } catch {
+          if (!isCurrentAvatarUpload(uploadToken, uploadCharacterId)) return;
+          setAvatarPreview(fallbackAvatarPreview);
+          if (shouldClearAvatarCrop) restoreAvatarCrops(storedAvatarCrop, fallbackAvatarCrop, cropVersion);
+        } finally {
+          finishAvatarUpload(uploadToken, uploadCharacterId);
+        }
+      },
+      () => {
+        if (!isCurrentAvatarUpload(uploadToken, uploadCharacterId)) return;
+        toast.error(localizeUi("ui.characters.charactereditor.failedToReadAvatarImage"));
         finishAvatarUpload(uploadToken, uploadCharacterId);
-      }
-    };
-    reader.onerror = () => {
-      if (!isCurrentAvatarUpload(uploadToken, uploadCharacterId)) return;
-      toast.error(localizeUi("ui.characters.charactereditor.failedToReadAvatarImage"));
-      finishAvatarUpload(uploadToken, uploadCharacterId);
-    };
-    try {
-      reader.readAsDataURL(file);
-    } catch {
-      toast.error(localizeUi("ui.characters.charactereditor.failedToReadAvatarImage"));
-      finishAvatarUpload(uploadToken, uploadCharacterId);
-    }
+      },
+    );
   };
 
   const handleGeneratedAvatar = useCallback(
@@ -923,19 +918,7 @@ export function useCharacterCardActions({
       throw new Error("Failed to read character avatar");
     }
 
-    const blob = await response.blob();
-    return await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        if (typeof reader.result === "string") {
-          resolve(reader.result);
-          return;
-        }
-        reject(new Error("Failed to convert avatar"));
-      };
-      reader.onerror = () => reject(reader.error ?? new Error("Failed to convert avatar"));
-      reader.readAsDataURL(blob);
-    });
+    return await readBlobAsDataUrl(await response.blob());
   }, []);
 
   const handleImportAsPersona = useCallback(async () => {
