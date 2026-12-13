@@ -25,7 +25,7 @@ const chat = (name) => [
 ];
 const modeTab = (mode) => [{ click: `button:has-text("${mode}")` }];
 /** The middle of the window, between the chat list and the Library pane: Library pages and editors. */
-const CENTER = { x: 320, y: 44, width: 800, height: 620 };
+const CENTER = { region: "center", height: 620 };
 const library = (section) => [
   { click: 'button:has-text("Library")' },
   { click: `:text-is("${section}")` },
@@ -33,11 +33,11 @@ const library = (section) => [
 ];
 
 /** Editors with the Library pane closed, for the ones that need the room. */
-const WIDE = { x: 320, y: 44, width: 1120, height: 620 };
+const WIDE = { region: "center", height: 620 };
 const closeLibrary = [{ click: 'button:has-text("Library")' }, { wait: 800 }];
 
 /** The Chat Settings window, scrolled to one section. */
-const DRAWER = { x: 984, y: 44, width: 456, height: 620 };
+const DRAWER = { region: "drawer", height: 620 };
 const chatSettings = (mode, chatName, section) => [
   ...modeTab(mode),
   ...chat(chatName),
@@ -93,7 +93,7 @@ const SHOTS = [
       { click: 'button:has-text("Chat settings")' },
       { wait: 1200 },
     ],
-    clip: { x: 984, y: 44, width: 456, height: 760 },
+    clip: { region: "drawer", height: 760 },
   },
   {
     name: "selfie-settings",
@@ -106,12 +106,17 @@ const SHOTS = [
       { click: 'button:has-text("Chat settings")' },
       { wait: 1200 },
       { click: 'button:has-text("Got it")', optional: true },
-      { click: "text=Illustrator settings", unless: 'label:text-is("Generated selfies")' },
+      // Agent sections start folded: Find a setting opens the right one.
+      { click: 'input[placeholder="Find a setting"]' },
+      { type: "Generated selfies" },
+      { wait: 1000 },
+      { type: "\n" },
+      { wait: 1200 },
       { click: 'label:text-is("Generated selfies")', unless: ':text-is("Selfie model")' },
       { wait: 1200 },
       { scroll: "text=Illustrator settings" },
     ],
-    clip: { x: 984, y: 44, width: 456, height: 620 },
+    clip: DRAWER,
   },
   {
     name: "chat-list",
@@ -119,7 +124,7 @@ const SHOTS = [
     heading: "The chat list and mode tabs",
     alt: "The chat list with the Convo, Roleplay and Game tabs, search, sort and filter.",
     steps: [...modeTab("Roleplay")],
-    clip: { x: 0, y: 44, width: 320, height: 420 },
+    clip: { region: "side", height: 420 },
   },
   {
     name: "characters-page",
@@ -191,8 +196,8 @@ const SHOTS = [
     heading: "The Connections page",
     alt: "The Connections page: your accounts and models, and the model picked for each job.",
     steps: [...library("Connections")],
-    // The page itself, left of the Library pane (the new layout has no chat list on the left).
-    clip: { x: 0, y: 44, width: 1056, height: 560 },
+    // The page itself, beside the Library pane.
+    clip: { region: "center", height: 560 },
   },
   {
     name: "settings",
@@ -214,8 +219,8 @@ const SHOTS = [
     name: "add-account",
     guide: "connections/connecting-to-a-provider.md",
     heading: "Adding a connection",
-    alt: "Add connection opened on the Connections page, with the kinds of service to pick from.",
-    steps: [...library("Connections"), { click: 'button:has-text("Add connection")' }, { wait: 1000 }],
+    alt: "New connection opened on the Connections page, with the kinds of service to pick from.",
+    steps: [...library("Connections"), { click: 'button:has-text("New connection")' }, { wait: 1000 }],
   },
   {
     name: "agents-page",
@@ -316,8 +321,17 @@ const SHOTS = [
     guide: "chats/branches.md",
     heading: "The Chat branches section",
     alt: "The Chat branches section of Chat settings.",
-    steps: chatSettings("Roleplay", "The clock tower case", "Chat branches"),
-    clip: DRAWER,
+    steps: [
+      ...chatSettings("Roleplay", "The clock tower case"),
+      // Chat settings mounts its sections as you scroll; Find a setting jumps straight to this one.
+      { click: 'input[placeholder="Find a setting"]' },
+      { type: "Chat branches" },
+      { wait: 800 },
+      { type: "\n" },
+      { wait: 1500 },
+    ],
+    clipFrom: ':text-is("Chat branches")',
+    clipHeight: 260,
   },
   {
     name: "memory-recall",
@@ -349,7 +363,7 @@ const SHOTS = [
     heading: "The message toolbar",
     alt: "The buttons on a message in a Roleplay chat.",
     steps: [...modeTab("Roleplay"), ...chat("The clock tower case"), { hover: ':text("Rook frowns, jaw tight")' }],
-    clip: { x: 400, y: 550, width: 940, height: 160 },
+    clip: { region: "center", from: ':text("Rook frowns, jaw tight")', above: 40, height: 160 },
   },
   {
     name: "slash-menu",
@@ -357,7 +371,7 @@ const SHOTS = [
     heading: "How slash commands work",
     alt: "Typing / in the message box opens the list of slash commands.",
     steps: [...modeTab("Convo"), ...chat("Juniper's cafe"), { click: "textarea" }, { type: "/" }, { wait: 800 }],
-    clip: { x: 320, y: 400, width: 1120, height: 500 },
+    clip: { region: "center", bottom: 500 },
   },
   {
     name: "presence-status",
@@ -365,7 +379,7 @@ const SHOTS = [
     heading: "Your presence status",
     alt: "The presence status menu at the bottom of the chat list.",
     steps: [...modeTab("Convo"), { click: '[aria-label="Change your status"]' }, { wait: 600 }],
-    clip: { x: 0, y: 560, width: 320, height: 340 },
+    clip: { region: "side", bottom: 340 },
   },
   {
     name: "schedule-manager",
@@ -415,6 +429,30 @@ const SHOTS = [
   },
 ];
 
+/** Areas of the window, found on the page so the pictures follow the layout: the page or chat ("center"), the
+ * Chat settings window ("drawer") and the Chats/Library sidebar ("side"). `height` keeps the top part, `bottom`
+ * the bottom part, and `from` starts `above` px over a matching element. */
+const REGION_SELECTORS = {
+  center: '[data-component="CenterContent"]',
+  drawer: '.mari-window:has-text("Chat settings")',
+  side: '[data-component="OverhaulSidePane"]',
+};
+async function regionClip(page, spec) {
+  const box = await page.locator(REGION_SELECTORS[spec.region]).locator("visible=true").first().boundingBox();
+  if (!box) throw new Error(`no ${spec.region} area on the page`);
+  const x = Math.round(box.x);
+  const width = Math.round(box.width);
+  const top = Math.round(box.y);
+  const end = Math.round(box.y + box.height);
+  if (spec.bottom) return { x, y: Math.max(top, end - spec.bottom), width, height: Math.min(spec.bottom, end - top) };
+  let y = top;
+  if (spec.from) {
+    const el = await page.locator(spec.from).locator("visible=true").first().boundingBox();
+    if (el) y = Math.max(top, Math.round(el.y) - (spec.above ?? 8));
+  }
+  return { x, y, width, height: Math.min(spec.height ?? end - y, end - y) };
+}
+
 const manifest = JSON.parse(readFileSync(manifestFile, "utf8"));
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
@@ -456,7 +494,8 @@ for (const shot of SHOTS) {
     }
     for (const step of shot.steps) {
       if (step.click) {
-        const target = page.locator(step.click).first();
+        // Visible matches only: a header keeps hidden copies of its buttons to measure them.
+        const target = page.locator(step.click).locator("visible=true").first();
         if (step.optional && !(await target.count())) continue;
         if (step.unless && (await page.locator(step.unless).first().isVisible())) continue;
         await target.click({ timeout: 8000 });
@@ -466,8 +505,9 @@ for (const shot of SHOTS) {
       if (step.scroll) {
         await page
           .locator(step.scroll)
+          .locator("visible=true")
           .first()
-          .evaluate((el) => el.scrollIntoView({ block: "start" }));
+          .evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
       }
       await page.waitForTimeout(step.wait ?? 500);
     }
@@ -484,10 +524,12 @@ for (const shot of SHOTS) {
     if (!shot.steps.some((step) => step.hover)) await page.mouse.move(1, 899);
     await page.waitForTimeout(800);
     let clip = shot.clip;
+    if (clip?.region) clip = await regionClip(page, clip);
     if (shot.clipFrom) {
-      const box = await page.locator(shot.clipFrom).first().boundingBox();
-      const y = Math.max(DRAWER.y, Math.round(box.y) - 8);
-      clip = { x: DRAWER.x, y, width: DRAWER.width, height: Math.min(shot.clipHeight, 900 - y) };
+      const area = await regionClip(page, { region: "drawer", height: 900 });
+      const box = await page.locator(shot.clipFrom).locator("visible=true").first().boundingBox();
+      const y = Math.max(area.y, Math.round(box.y) - 8);
+      clip = { x: area.x, y, width: area.width, height: Math.min(shot.clipHeight, 900 - y) };
     }
     const png = shot.selector
       ? await page.locator(shot.selector).first().screenshot()
