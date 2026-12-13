@@ -14,12 +14,12 @@ process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 
-const { default: Fastify } = await import("../../packages/server/node_modules/fastify/fastify.js");
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
-const { chatsRoutes } = await import("../../packages/server/src/routes/chats.routes.js");
-const { chatPresetsRoutes } = await import("../../packages/server/src/routes/chat-presets.routes.js");
-const { chats } = await import("../../packages/server/src/db/schema/chats.js");
-const { eq } = await import("../../packages/server/src/db/file-query.js");
+const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
+const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
+const { chatPresetsRoutes } = await import("../../../packages/server/src/routes/chat-presets.routes.js");
+const { chats } = await import("../../../packages/server/src/db/schema/chats.js");
+const { eq } = await import("../../../packages/server/src/db/file-query.js");
 const db = await getDB();
 const app = Fastify();
 app.decorate("db", db);
