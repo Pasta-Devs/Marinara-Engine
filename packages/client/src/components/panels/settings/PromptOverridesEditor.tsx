@@ -194,6 +194,9 @@ function PromptOverridesEditorBody({
   const [draft, setDraft] = useState("");
   const [enabled, setEnabled] = useState(true);
   const [lastError, setLastError] = useState<string | null>(null);
+  // The key whose saved or built-in template the draft was filled from. Until it matches, Save stays off, so a draft
+  // that never loaded (a failed request) can't overwrite a saved template, blank included.
+  const [hydratedKey, setHydratedKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (selectedKey || filteredEntries.length === 0) return;
@@ -221,7 +224,12 @@ function PromptOverridesEditorBody({
   const isDirty = draft !== sourceTemplate || enabled !== sourceEnabled;
   const allowEmpty = selectedEntry?.allowEmpty === true;
   const canSave =
-    !!selectedKey && (allowEmpty || draft.trim().length > 0) && isDirty && !saveOverride.isPending && !loadingPrompt;
+    !!selectedKey &&
+    hydratedKey === selectedKey &&
+    (allowEmpty || draft.trim().length > 0) &&
+    isDirty &&
+    !saveOverride.isPending &&
+    !loadingPrompt;
   const canReset = !!selectedKey && (detail?.override || draft !== defaultTemplate) && !resetOverride.isPending;
   const renderedPreview = useMemo(
     () => renderTemplatePreview(draft, defaultQuery.data?.exampleContext, variables),
@@ -240,6 +248,7 @@ function PromptOverridesEditorBody({
     appliedSource.current = { key: selectedKey, template: sourceTemplate, enabled: sourceEnabled };
     setDraft(sourceTemplate);
     setEnabled(sourceEnabled);
+    setHydratedKey(selectedKey);
     setLastError(null);
   }, [defaultQuery.data, detailQuery.isLoading, selectedKey, sourceEnabled, sourceTemplate]);
 
@@ -263,7 +272,7 @@ function PromptOverridesEditorBody({
   };
 
   const handleSave = async () => {
-    if (!selectedKey) return;
+    if (!selectedKey || hydratedKey !== selectedKey) return;
     if (!allowEmpty && !draft.trim()) {
       setLastError("Template must not be empty.");
       return;

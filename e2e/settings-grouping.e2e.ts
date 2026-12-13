@@ -117,6 +117,55 @@ test("Images and video remain configurable without Illustrator and prompt lists 
   await expect(draft).toHaveValue("Keep this draft");
 });
 
+test("A template that may be blank saves blank only once it has loaded", async ({ page }) => {
+  // #10752: keys marked allowEmpty can be saved blank. If the built-in template fails to load, the draft is still
+  // empty, and saving it would wipe the saved template, so Save waits until the draft was filled.
+  let defaultFails = true;
+  let failedDefaults = 0;
+  await page.route("**/api/prompt-overrides**", (route) => {
+    const request = route.request();
+    expect(request.method()).toBe("GET");
+    const path = new URL(request.url()).pathname;
+    const entry = { key: "characters.avatarPortrait", label: "Character Avatar Portrait", description: "" };
+    if (path.endsWith("/prompt-overrides"))
+      return route.fulfill({
+        json: [{ ...entry, variables: [], allowEmpty: true, hasOverride: true, enabled: true, updatedAt: null }],
+      });
+    if (path.endsWith("/default") && defaultFails) {
+      failedDefaults += 1;
+      return route.fulfill({ status: 500, json: { error: "boom" } });
+    }
+    if (path.endsWith("/default"))
+      return route.fulfill({ json: { key: entry.key, template: "Built-in lead", exampleContext: {} } });
+    return route.fulfill({
+      json: { ...entry, variables: [], allowEmpty: true, override: { template: "Saved lead", enabled: true } },
+    });
+  });
+  await page.goto("/");
+  const pane = page.locator(".mari-settings-panel-chrome");
+  await pane.getByRole("tab", { name: "Images & Video", exact: true }).click();
+  await pane.locator("#settings-topic-prompt-overrides").click();
+  const overrides = pane.locator("section#settings-section-prompt-overrides[data-settings-section]");
+  await overrides.getByRole("button", { name: "Image prompt templates", exact: true }).click();
+  const save = overrides.getByRole("button", { name: "Save", exact: true });
+  const draft = overrides.locator("textarea");
+  // The client retries once; wait until both requests failed and the query settled.
+  await expect.poll(() => failedDefaults).toBe(2);
+  await page.waitForTimeout(500);
+  await expect(draft).toHaveValue("");
+  await expect(save).toBeDisabled();
+
+  defaultFails = false;
+  await page.reload();
+  await pane.getByRole("tab", { name: "Images & Video", exact: true }).click();
+  await pane.locator("#settings-topic-prompt-overrides").click();
+  await overrides.getByRole("button", { name: "Image prompt templates", exact: true }).click();
+  await expect(draft).toHaveValue("Saved lead");
+  await expect(save).toBeDisabled();
+  await draft.fill("");
+  await expect(save).toBeEnabled();
+});
+
 test("TTS search opens its existing Connections control without changing configuration", async ({ page }) => {
   const writes: string[] = [];
   await page.route("**/api/tts/config", async (route) => {
