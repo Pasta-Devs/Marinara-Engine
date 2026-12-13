@@ -1,7 +1,7 @@
 import { sha256Hex } from "../../utils/sha256.js";
 import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { z } from "zod";
 import {
   APP_VERSION,
@@ -28,6 +28,7 @@ import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { openZipArchive, type ZipEntry } from "../../lib/zip-reader.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { safeFetch } from "../../utils/security.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import {
@@ -43,7 +44,7 @@ import {
 } from "../capability-packages/package-manager.service.js";
 import { writeFileAtomic } from "../../utils/atomic-write.js";
 
-const REGISTRY_FILE = join(DATA_DIR, "agents", "custom-repositories.json");
+const REGISTRY_FILE = dataPath(DATA_DIR, "agents", "custom-repositories.json");
 const MAX_ARCHIVE_BYTES = 10 * 1024 * 1024;
 const MAX_EXPANDED_BYTES = 20 * 1024 * 1024;
 const MAX_DEFINITIONS_BYTES = 1024 * 1024;

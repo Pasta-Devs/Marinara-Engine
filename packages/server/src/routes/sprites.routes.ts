@@ -18,6 +18,7 @@ import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { findExecutableOnPath, getBackgroundRemoverStatus } from "../services/image/background-remover.service.js";
 import type { AvatarPromptOverride } from "../services/avatars/generation/pngtuber-variants.js";
 import {
@@ -127,7 +128,7 @@ import {
 
 const execFileAsync = promisify(execFile);
 
-const SPRITES_ROOT = join(DATA_DIR, "sprites");
+const SPRITES_ROOT = dataPath(DATA_DIR, "sprites");
 const ROUTE_DIR = dirname(fileURLToPath(import.meta.url));
 const CLIENT_PUBLIC_DIR = resolve(ROUTE_DIR, "../../../client/public");
 const CLIENT_DIST_DIR = resolve(ROUTE_DIR, "../../../client/dist");
@@ -1092,7 +1093,7 @@ function resolveReferenceImageBase64(input?: string): string | undefined {
     const filename = decodeURIComponent(filenameRaw);
     if (filename.includes("..") || filename.includes("/") || filename.includes("\\")) return undefined;
     try {
-      const diskPath = join(DATA_DIR, "avatars", filename);
+      const diskPath = dataPath(DATA_DIR, "avatars", filename);
       if (!existsSync(diskPath)) return undefined;
       return readFileSync(diskPath).toString("base64");
     } catch {
@@ -1116,7 +1117,7 @@ function resolveReferenceImageBase64(input?: string): string | undefined {
       return undefined;
     }
     try {
-      const diskPath = join(DATA_DIR, "avatars", "npc", chatId, filename);
+      const diskPath = dataPath(DATA_DIR, "npcAvatars", chatId, filename);
       if (!existsSync(diskPath)) return undefined;
       return readFileSync(diskPath).toString("base64");
     } catch {

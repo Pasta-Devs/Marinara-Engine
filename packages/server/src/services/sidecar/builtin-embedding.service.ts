@@ -30,6 +30,7 @@ import { logger } from "../../lib/logger.js";
 import { allocateLoopbackPort } from "../../platform/process.js";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { estimateSlotBytes, getMeasuredProcessBytes } from "./sidecar-footprint.js";
 import { localModelManager } from "./local-model-manager.js";
 import { buildLlamaArgs, buildLlamaStartupPlans } from "./sidecar-launch-plan.js";
@@ -39,7 +40,7 @@ import { sidecarRuntimeService } from "./sidecar-runtime.service.js";
 import { isLiteBuild } from "../../config/runtime-config.js";
 import { sleep } from "../../utils/sleep.js";
 
-const EMBEDDING_DIR = join(getDataDir(), "models", "builtin-embedding");
+const EMBEDDING_DIR = dataPath(getDataDir(), "models", "builtin-embedding");
 const CONFIG_PATH = join(EMBEDDING_DIR, "builtin-embedding-config.json");
 const isLite = isLiteBuild();
 const READY_TIMEOUT_MS = 120_000;

@@ -9,6 +9,7 @@ import {
   resolvePath,
 } from "../platform/env.js";
 import { isDisabledFlag, isEnabledFlag, normalizeEnvValue } from "./env-values.js";
+import { DATA_FOLDERS } from "../platform/data-layout.js";
 
 // platform/env.ts loads .env when it is imported, so the load still runs before any getter below and before
 // multiplayerAvailable is read. The names that moved there and to env-values.ts stay importable from here.
@@ -200,7 +201,7 @@ export function getDataDir() {
 export function getFileStorageDir() {
   const raw = normalizeEnvValue(process.env.FILE_STORAGE_DIR ?? process.env.MARINARA_FILE_STORAGE_DIR);
   if (raw) return resolveFromServerRoot(raw);
-  return resolvePath(getDataDir(), "storage");
+  return resolvePath(getDataDir(), DATA_FOLDERS.storage);
 }
 
 export function getIpAllowlist() {

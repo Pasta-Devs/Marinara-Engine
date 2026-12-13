@@ -138,6 +138,7 @@ import { removeSavedVideoFromDisk } from "../services/video/video-generation.js"
 import { copyFile, writeFile, mkdir, readFile, readdir, stat, unlink } from "node:fs/promises";
 import { basename, join, resolve, sep } from "node:path";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { DATA_FOLDERS, dataPath } from "../platform/data-layout.js";
 import {
   createJsonSlot,
   DataUrl,
@@ -217,9 +218,9 @@ import {
   withCardLock,
 } from "../services/storage/card-library-folders.js";
 
-const CHARACTER_GALLERY_ROOT = join(DATA_DIR, "gallery", "characters");
-const PERSONA_GALLERY_ROOT = join(DATA_DIR, "gallery", "personas");
-const AVATAR_ROOT = join(DATA_DIR, "avatars");
+const CHARACTER_GALLERY_ROOT = dataPath(DATA_DIR, "gallery", "characters");
+const PERSONA_GALLERY_ROOT = dataPath(DATA_DIR, "gallery", "personas");
+const AVATAR_ROOT = dataPath(DATA_DIR, "avatars");
 const ALLOWED_GALLERY_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 const ALLOWED_GALLERY_VIDEO_EXTS = new Set([".mp4", ".webm", ".mov"]);
 const PATH_SAFE_ID_RE = /^[A-Za-z0-9_-]+$/;
@@ -936,13 +937,13 @@ async function readAvatarDataUrl(avatarPath: string | null | undefined): Promise
   if (!avatarPath || typeof avatarPath !== "string") return null;
   const filename = avatarPath.split("?")[0]!.split("/").pop();
   if (!filename) return null;
-  return readImageAsDataUrl(join(DATA_DIR, "avatars"), filename);
+  return readImageAsDataUrl(dataPath(DATA_DIR, "avatars"), filename);
 }
 
 /** The byte check card-import pictures pass. A file that is not the image its name claims is
  *  deleted, so a gallery upload never keeps one. */
 async function isValidUploadedGalleryImage(filePath: string, filename: string): Promise<boolean> {
-  const galleryRoot = resolve(DATA_DIR, "gallery");
+  const galleryRoot = resolve(DATA_DIR, DATA_FOLDERS.gallery);
   const storedPath = resolve(filePath);
   if (!storedPath.startsWith(galleryRoot + sep)) return false;
   const image = await validateImageAssetFile(storedPath, filename);
@@ -1155,7 +1156,7 @@ async function copyGalleryImageToAvatar(
   galleryFilePath: string,
   sourceImageId: string,
 ): Promise<string> {
-  const galleryRoot = join(DATA_DIR, "gallery");
+  const galleryRoot = dataPath(DATA_DIR, "gallery");
   const sourcePath = resolveInside(galleryRoot, galleryFilePath);
   const imageBuffer = await readFile(sourcePath);
   const imageInfo = isAllowedImageBuffer(imageBuffer, extname(sourcePath));
@@ -3443,7 +3444,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     let pngBuffer: Buffer;
     if (char.avatarPath) {
       const filename = char.avatarPath.split("?")[0]!.split("/").pop()!;
-      const avatarFile = join(DATA_DIR, "avatars", filename);
+      const avatarFile = dataPath(DATA_DIR, "avatars", filename);
       if (existsSync(avatarFile)) {
         try {
           const avatarBuffer = await readFile(avatarFile);
@@ -3848,7 +3849,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     if (!imageInfo) return reply.status(400).send({ error: "Unsupported or invalid avatar image" });
     ext = extensionFromImageMime(imageInfo.mimeType);
 
-    const avatarsDir = join(DATA_DIR, "avatars");
+    const avatarsDir = dataPath(DATA_DIR, "avatars");
     const filename = `character-${id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
     const filepath = resolveInside(avatarsDir, filename);
     const avatarPath = `/api/avatars/file/${filename}`;
@@ -4067,7 +4068,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       return notFound(reply, "Persona not found");
     }
     const filename = `persona-${req.params.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${imageInfo.ext}`;
-    const avatarsDir = join(DATA_DIR, "avatars");
+    const avatarsDir = dataPath(DATA_DIR, "avatars");
     const avatarPath = `/api/avatars/file/${filename}`;
     try {
       await mkdir(avatarsDir, { recursive: true });

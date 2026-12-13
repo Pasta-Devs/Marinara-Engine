@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { extname, join } from "node:path";
+import { extname } from "node:path";
 import {
   addsMusicDjFolderPath,
   agentSuiteRewriteSchema,
@@ -36,11 +36,12 @@ import { summarizeAgentModels } from "../services/generation/agent-model-summary
 import { createLLMProvider } from "../services/llm/provider-registry.js";
 import { normalizeBeholderState } from "../services/agents/beholder-state.js";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { extensionFromImageMime, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
 import { notFound } from "../utils/not-found.js";
 import { z } from "zod";
 
-const AGENT_IMAGES_DIR = join(DATA_DIR, "agents", "images");
+const AGENT_IMAGES_DIR = dataPath(DATA_DIR, "agentImages");
 const IMPORT_UNSAFE_AGENT_SETTING_KEYS = new Set([
   "spotifyAccessToken",
   "spotifyRefreshToken",

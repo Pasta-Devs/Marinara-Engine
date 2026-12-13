@@ -5,13 +5,14 @@ import { createHash } from "node:crypto";
 import { extname, join } from "node:path";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { logger } from "../../lib/logger.js";
 import { logRateLimited } from "../../lib/log-rate-limit.js";
 import { getSharp } from "./sharp-runtime.js";
 import { BACKGROUND_THUMBNAIL_WIDTH, CHAT_IMAGE_PREVIEW_WIDTH } from "@marinara-engine/shared";
 
 // Sibling of the image directories, never inside them: the background library listing walks its own dir.
-const THUMB_DIR = join(DATA_DIR, "backgrounds-thumbs");
+const THUMB_DIR = dataPath(DATA_DIR, "backgroundThumbnails");
 
 /**
  * Fixed bounds only, so `?w=` cannot create arbitrarily many copies of each image.

@@ -18,6 +18,7 @@ import {
 import { isDebugAgentsEnabled } from "../../../config/runtime-config.js";
 import { logger, logDebugOverride } from "../../../lib/logger.js";
 import { DATA_DIR } from "../../../utils/data-dir.js";
+import { dataPath } from "../../../platform/data-layout.js";
 import { estimateTextTokens } from "@marinara-engine/shared";
 
 // The scratch cwd must live OUTSIDE any git checkout: the grok CLI walks up
@@ -29,7 +30,7 @@ import { estimateTextTokens } from "@marinara-engine/shared";
 // the cwd or replacing a predictable path with a symlink.
 const GROK_SCRATCH_PREFIX = join(tmpdir(), "marinara-grok-cli-");
 let grokScratchDirPromise: Promise<string> | null = null;
-const GROK_PROMPT_DIR = join(DATA_DIR, "grok-cli-prompts");
+const GROK_PROMPT_DIR = dataPath(DATA_DIR, "grokCliPrompts");
 const GROK_ERROR_PREVIEW_CHARS = 2000;
 const GROK_MODELS_TIMEOUT_MS = 30 * 1000;
 const GROK_REQUEST_TIMEOUT_MS = 10 * 60 * 1000;

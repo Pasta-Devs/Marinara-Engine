@@ -8,7 +8,7 @@ import { debugJson, logger, logDebugOverride } from "../lib/logger.js";
 import { tryParseJsonRecord } from "../lib/json-repair.js";
 import { isDebugAgentsEnabled } from "../config/runtime-config.js";
 import { readdirSync, existsSync } from "node:fs";
-import { join, extname } from "node:path";
+import { extname } from "node:path";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createChatPresetsStorage } from "../services/storage/chat-presets.storage.js";
 import { parseExtra } from "../services/generation/prompt-attachments.js";
@@ -23,6 +23,7 @@ import type { GenerationFallbackNotifier } from "../services/generation/fallback
 import { createReplyFallbackNotifier } from "./generate/fallback-notification.js";
 import { stripConversationPromptTimestamps } from "../services/conversation/transcript-sanitize.js";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import type { ChatCompletionResult, ChatMessage } from "../services/llm/base-provider.js";
 import {
   chatPresetVariablesFor,
@@ -61,7 +62,7 @@ import {
 } from "../services/capability-packages/capability-scene-origin.service.js";
 import { notFound } from "../utils/not-found.js";
 
-const BG_DIR = join(DATA_DIR, "backgrounds");
+const BG_DIR = dataPath(DATA_DIR, "backgrounds");
 const ALLOWED_BG_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 
 /**

@@ -28,6 +28,7 @@ import { logger } from "../../lib/logger.js";
 import { allocateLoopbackPort } from "../../platform/process.js";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { buildLlamaArgs, buildLlamaStartupPlans } from "../sidecar/sidecar-launch-plan.js";
 import { downloadFileWithProgress, fetchJson } from "../sidecar/sidecar-download.js";
 import { sidecarRuntimeService } from "../sidecar/sidecar-runtime.service.js";
@@ -37,7 +38,7 @@ import type { SidecarDownloadProgress } from "@marinara-engine/shared";
 import { sleep } from "../../utils/sleep.js";
 
 /** Own directory. Never data/models itself, which the main slot owns. */
-const UTILITY_DIR = join(getDataDir(), "models", "utility");
+const UTILITY_DIR = dataPath(getDataDir(), "models", "utility");
 const CONFIG_PATH = join(UTILITY_DIR, "utility-sidecar-config.json");
 
 const HF_API = "https://huggingface.co/api/models";

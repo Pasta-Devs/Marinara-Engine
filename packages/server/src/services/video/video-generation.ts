@@ -7,6 +7,7 @@ import {
   isDebugAgentsEnabled,
 } from "../../config/runtime-config.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { newId } from "../../utils/id-generator.js";
 import { GenerationTimeoutError } from "../../lib/app-error.js";
 import { debugJson, logger, logDebugOverride } from "../../lib/logger.js";
@@ -50,7 +51,7 @@ export type {
   VideoGenerationResult,
 } from "@marinara-engine/shared";
 
-const GAME_SCENE_VIDEOS_DIR = join(DATA_DIR, "game-scene-videos");
+const GAME_SCENE_VIDEOS_DIR = dataPath(DATA_DIR, "gameSceneVideos");
 const VIDEO_GEN_TIMEOUT = getVideoGenTimeoutMs();
 const MAX_VIDEO_RESPONSE_BYTES = getVideoGenMaxResponseBytes();
 const MAX_VIDEO_JSON_RESPONSE_BYTES = Math.ceil((MAX_VIDEO_RESPONSE_BYTES * 4) / 3) + 1024 * 1024;

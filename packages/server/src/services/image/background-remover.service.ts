@@ -6,10 +6,11 @@ import { delimiter, join } from "node:path";
 import { promisify } from "node:util";
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 
 const execFileAsync = promisify(execFile);
 
-const RUNTIME_DIR = join(DATA_DIR, "background-remover");
+const RUNTIME_DIR = dataPath(DATA_DIR, "backgroundRemover");
 const VENV_DIR = join(RUNTIME_DIR, ".venv");
 const MODEL_DIR = join(RUNTIME_DIR, "models");
 const U2NET_MODEL_PATH = join(MODEL_DIR, "u2net.pth");

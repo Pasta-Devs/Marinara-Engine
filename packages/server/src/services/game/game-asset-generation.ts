@@ -28,6 +28,7 @@ import { sha256Hex } from "../../utils/sha256.js";
 import { logger } from "../../lib/logger.js";
 import { basename, extname, join } from "node:path";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { generateImage, type ImageGenRequest, type ImageGenResult } from "../image/image-generation.js";
 import { formatGeneratedImageForStorage } from "../image/generated-image-format.js";
 import { buildAssetManifest, GAME_ASSETS_DIR } from "./asset-manifest.service.js";
@@ -69,8 +70,8 @@ import { loadGameStoryboardImagePrompt } from "../image/game-storyboard-image-pr
 import { SPATIAL_LOCATION_REFERENCE_PROMPT_LINE } from "../image/spatial-location-reference.js";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 
-const NPC_AVATAR_DIR = join(DATA_DIR, "avatars", "npc");
-const CHAT_BACKGROUND_DIR = join(DATA_DIR, "backgrounds");
+const NPC_AVATAR_DIR = dataPath(DATA_DIR, "npcAvatars");
+const CHAT_BACKGROUND_DIR = dataPath(DATA_DIR, "backgrounds");
 /** Scene prompt and painted weather of each generated chat background, for its weather versions. */
 const CHAT_BACKGROUND_SCENES_PATH = join(CHAT_BACKGROUND_DIR, "scenes.json");
 export const DEFAULT_GAME_BACKGROUND_SIZE: ImageGenerationSize = { width: 1280, height: 720 };
@@ -375,11 +376,11 @@ export function readAvatarBase64(avatarPath: string | null | undefined): string 
   let diskPath: string | null = null;
   if (cleanAvatarPath.startsWith("/api/avatars/file/")) {
     const filename = parts.at(-1);
-    if (filename) diskPath = join(DATA_DIR, "avatars", filename);
+    if (filename) diskPath = dataPath(DATA_DIR, "avatars", filename);
   } else if (cleanAvatarPath.startsWith("/api/avatars/npc/")) {
     const chatId = parts.at(-2);
     const filename = parts.at(-1);
-    if (chatId && filename) diskPath = join(DATA_DIR, "avatars", "npc", chatId, filename);
+    if (chatId && filename) diskPath = dataPath(DATA_DIR, "npcAvatars", chatId, filename);
   } else if (cleanAvatarPath.startsWith("avatars/")) {
     diskPath = join(DATA_DIR, ...parts);
   }
@@ -1563,8 +1564,8 @@ function galleryBackground(value: string | null | undefined): GalleryBackground 
   if (!GAME_BACKGROUND_EXT_SET.has(ext)) return null;
   const folder = match[1] ? "personas" : "characters";
   // A card moved between libraries (#10015) keeps the pictures saved before the move in the other library's folder.
-  const named = join(DATA_DIR, "gallery", folder, match[2]!, file);
-  const moved = join(DATA_DIR, "gallery", folder === "personas" ? "characters" : "personas", match[2]!, file);
+  const named = dataPath(DATA_DIR, "gallery", folder, match[2]!, file);
+  const moved = dataPath(DATA_DIR, "gallery", folder === "personas" ? "characters" : "personas", match[2]!, file);
   const path = existsSync(named) || !existsSync(moved) ? named : moved;
   if (!isUsableGeneratedImagePath(path)) return null;
   // Named after the decoded file, so two spellings of one address (room.png, %72oom.png) share versions.

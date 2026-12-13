@@ -34,9 +34,10 @@ import {
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { resolveInside } from "../../utils/security.js";
 
-export const AVATAR_MODELS_DIR = join(DATA_DIR, "avatar-models");
+export const AVATAR_MODELS_DIR = dataPath(DATA_DIR, "avatarModels");
 
 /** The global upload cap (MAX_UPLOAD_BYTES in app.ts). Avatar imports add no lower limit: archive
  *  entries are read with this as their bound, and only dishonest archives are refused. */

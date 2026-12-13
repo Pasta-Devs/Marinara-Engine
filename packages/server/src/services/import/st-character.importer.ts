@@ -32,13 +32,14 @@ import { existsSync, mkdirSync } from "node:fs";
 import { unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
 import { parseJsonBytes } from "../../utils/large-json.js";
 import { openZipArchive, type ZipArchive } from "../../lib/zip-reader.js";
 import { normalizeTimestampOverrides, type TimestampOverrides } from "./import-timestamps.js";
 import { restoreSprites } from "./marinara.importer.js";
 
-const AVATAR_DIR = join(DATA_DIR, "avatars");
+const AVATAR_DIR = dataPath(DATA_DIR, "avatars");
 /** The import routes' upload limit. A .charx reads its card and icon up to the same size, so raising
  *  the limit raises both. */
 export const IMPORT_BODY_LIMIT_BYTES = 256 * 1024 * 1024;

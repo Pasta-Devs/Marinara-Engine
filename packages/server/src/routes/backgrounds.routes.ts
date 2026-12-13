@@ -4,6 +4,7 @@ import { writeFile } from "node:fs/promises";
 import { join, extname, basename, parse as parsePath } from "node:path";
 import { z } from "zod";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { logDebugOverride } from "../lib/logger.js";
 import { isDebugAgentsEnabled } from "../config/runtime-config.js";
 import { buildAssetManifest, GAME_ASSETS_DIR, getAssetManifest } from "../services/game/asset-manifest.service.js";
@@ -61,7 +62,7 @@ import {
 import { parseJsonRecord, trimmedStringOrNull } from "../utils/large-json.js";
 import { notFound } from "../utils/not-found.js";
 
-const BG_DIR = join(DATA_DIR, "backgrounds");
+const BG_DIR = dataPath(DATA_DIR, "backgrounds");
 
 // Ensure directory exists
 function ensureDir() {

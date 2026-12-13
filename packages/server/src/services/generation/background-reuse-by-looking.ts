@@ -6,6 +6,7 @@ import { join } from "node:path";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import {
   pickPictureShowingPlace,
   pictureFileDataUrl,
@@ -41,7 +42,7 @@ export async function reuseLibraryBackgroundByLooking(
     MAX_BACKGROUNDS_LOOKED_AT,
   );
   if (filenames.length === 0) return null;
-  const dir = join(DATA_DIR, "backgrounds");
+  const dir = dataPath(DATA_DIR, "backgrounds");
   const candidates: Array<{ id: string; picture: string }> = [];
   for (const filename of filenames) {
     const picture = await pictureFileDataUrl(join(dir, filename));

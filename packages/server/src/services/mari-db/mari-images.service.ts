@@ -20,6 +20,7 @@ import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { readBackgroundMeta, updateBackgroundMeta } from "../background-library-meta.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import {
   listSpriteCatalog,
   readSpriteCatalog,
@@ -177,13 +178,13 @@ const PREVIEW_CHAT_ID = "mari-images";
 // #9342: `look` sends at most this many pictures per call, each scaled to fit this long side.
 const LOOK_MAX_IMAGES = 4;
 const LOOK_LONG_SIDE = { high: 1024, low: 512 } as const;
-const GALLERY_DIR = join(DATA_DIR, "gallery");
+const GALLERY_DIR = dataPath(DATA_DIR, "gallery");
 const PREVIEW_DIR = join(GALLERY_DIR, PREVIEW_CHAT_ID);
 const PREVIEW_MANIFEST_PATH = join(PREVIEW_DIR, "manifest.json");
-const AVATAR_DIR = join(DATA_DIR, "avatars");
-const LOREBOOK_IMAGE_DIR = join(DATA_DIR, "lorebooks", "images");
-const SPRITES_DIR = join(DATA_DIR, "sprites");
-const BACKGROUND_DIR = join(DATA_DIR, "backgrounds");
+const AVATAR_DIR = dataPath(DATA_DIR, "avatars");
+const LOREBOOK_IMAGE_DIR = dataPath(DATA_DIR, "lorebookImages");
+const SPRITES_DIR = dataPath(DATA_DIR, "sprites");
+const BACKGROUND_DIR = dataPath(DATA_DIR, "backgrounds");
 const BACKGROUND_META_PATH = join(BACKGROUND_DIR, "meta.json");
 const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 

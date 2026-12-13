@@ -5,7 +5,7 @@
 import { sha256Hex } from "../../../utils/sha256.js";
 import { existsSync, readdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { extname, join } from "node:path";
+import { extname } from "node:path";
 import {
   AVATAR_2D_AGENT_ID,
   AVATAR_PROMPT_TEMPLATE_IDS,
@@ -28,6 +28,7 @@ import { isDebugAgentsEnabled } from "../../../config/runtime-config.js";
 import type { DB } from "../../../db/connection.js";
 import { logDebugOverride } from "../../../lib/logger.js";
 import { DATA_DIR } from "../../../utils/data-dir.js";
+import { dataPath } from "../../../platform/data-layout.js";
 import { isAllowedImageBuffer, resolveInside } from "../../../utils/security.js";
 import { resolveImageConnectionFallback } from "../../generation/media-connection-fallback.js";
 import {
@@ -162,7 +163,7 @@ export async function readAvatarOwnerInfo(db: DB, owner: AvatarOwnerRef): Promis
 
 // Sprites
 
-const SPRITES_ROOT = join(DATA_DIR, "sprites");
+const SPRITES_ROOT = dataPath(DATA_DIR, "sprites");
 /** Raster sprites only: an SVG sprite can't be sent to an image model as a picture. */
 const SPRITE_SOURCE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp", ".avif", ".gif"]);
 /** Every sprite the sprite editor lists (SPRITE_FILE_RE in routes/sprites.routes.ts). */

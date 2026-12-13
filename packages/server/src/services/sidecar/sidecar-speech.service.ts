@@ -14,10 +14,11 @@ import {
 import { logger } from "../../lib/logger.js";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { isLiteBuild } from "../../config/runtime-config.js";
 import { resolveOnnxRuntimeBindingPath } from "../local-embedder.js";
 
-const MODELS_DIR = join(DATA_DIR, "models");
+const MODELS_DIR = dataPath(DATA_DIR, "models");
 const SPEECH_CONFIG_PATH = join(MODELS_DIR, "sidecar-speech-config.json");
 const TARGET_SAMPLE_RATE = 16_000;
 const LONG_FORM_ASR_CHUNK_SECONDS = 30;

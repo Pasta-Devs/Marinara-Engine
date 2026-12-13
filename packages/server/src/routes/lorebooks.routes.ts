@@ -20,7 +20,7 @@ import { eq } from "../db/file-query.js";
 import { lorebookEntries } from "../db/schema/index.js";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { extname, join } from "node:path";
+import { extname } from "node:path";
 import { logger } from "../lib/logger.js";
 import { validationDetails } from "../middleware/error-handler.js";
 import {
@@ -94,6 +94,7 @@ import {
 import { sidecarModelService } from "../services/sidecar/sidecar-model.service.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { uniqueExportName } from "../utils/export-stream.js";
 import { extensionFromImageMime, isAllowedImageBuffer, resolveInside, toSafeExportName } from "../utils/security.js";
 import { parseLibraryPageQuery } from "../utils/list-pagination.js";
@@ -103,7 +104,7 @@ import AdmZip from "adm-zip";
 import { notFound } from "../utils/not-found.js";
 import { parseJsonRecord } from "../utils/large-json.js";
 
-const LOREBOOK_IMAGES_DIR = join(DATA_DIR, "lorebooks", "images");
+const LOREBOOK_IMAGES_DIR = dataPath(DATA_DIR, "lorebookImages");
 /** Pasted test text is capped; the scanner only looks at recent context anyway. */
 const LOREBOOK_TEST_MAX_TEXT = 200_000;
 /** Request cap for the test route: room for the capped text in any encoding, far below the upload limit. */

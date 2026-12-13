@@ -12,12 +12,13 @@ import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { writeFileAtomic } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { embeddingPictureFromFile, PictureRetryDelays } from "../embedding-pictures.js";
 import { cosineSimilarity } from "../lorebook/embeddings.js";
 import { embedMemoryRecallTexts, type MemoryRecallEmbeddingSource } from "../memory-recall.js";
 import { resolveDefaultEmbeddingSource } from "../memory-recall-embedding.js";
 
-const BACKGROUNDS_DIR = join(DATA_DIR, "backgrounds");
+const BACKGROUNDS_DIR = dataPath(DATA_DIR, "backgrounds");
 const VECTORS_FILE = join(BACKGROUNDS_DIR, ".picture-vectors.json");
 
 type Kept = { space: string; vectors: Record<string, { stamp: string; vector: number[] }> };

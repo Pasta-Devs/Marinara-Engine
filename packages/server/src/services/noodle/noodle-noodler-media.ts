@@ -1,15 +1,15 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import type { NoodlerManagedPost } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { resolveInside } from "../../utils/security.js";
 import { getSharp } from "../../utils/sharp.js";
 
 // NoodleR-owned media lives under the gallery data dir but in a namespace whose
 // path contains a slash, so the public gallery serve routes (which reject slashes in the
 // chatId segment) can never reach it. Only the access-checked media endpoint serves it.
-const GALLERY_DIR = join(DATA_DIR, "gallery");
+const GALLERY_DIR = dataPath(DATA_DIR, "gallery");
 // Renaming this orphans NoodleR media already on disk in existing installations. Accepted
 // while NoodleR is in alpha; if that stops being true, migrate rather than rename again.
 export const NOODLER_MEDIA_PREFIX = "noodler-media/";

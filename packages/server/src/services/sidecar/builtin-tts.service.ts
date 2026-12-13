@@ -25,6 +25,7 @@ import {
 import { logger } from "../../lib/logger.js";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { pcm16ToWav } from "../../utils/wav.js";
 import { resolveOnnxRuntimeBindingPath } from "../local-embedder.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
@@ -33,7 +34,7 @@ import { isLiteBuild } from "../../config/runtime-config.js";
 export const BUILTIN_TTS_IDLE_MS = 15 * 60_000;
 /** A long reply can take a while on a slow processor; a worker that says nothing for this long is stuck. */
 const SPEAK_TIMEOUT_MS = 5 * 60_000;
-const MODELS_DIR = join(DATA_DIR, "models");
+const MODELS_DIR = dataPath(DATA_DIR, "models");
 const ROOT_DIR = join(MODELS_DIR, "builtin-tts");
 const SETTINGS_PATH = join(ROOT_DIR, "settings.json");
 const MAX_BLENDS = 50;

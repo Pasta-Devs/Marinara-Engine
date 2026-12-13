@@ -68,6 +68,7 @@ import {
   type ExperienceMusic,
 } from "@marinara-engine/shared";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { safeFetch } from "../../utils/security.js";
 import { sanitizeExperienceAsset } from "./experience-asset-sanitizer.js";
 import { readRulesetPackageFile } from "../game/ruleset-package-file.js";
@@ -92,7 +93,7 @@ export {
   normalizeArchivePath,
 } from "./package-install-gate.js";
 
-const ROOT = join(DATA_DIR, "capability-packages");
+const ROOT = dataPath(DATA_DIR, "capabilityPackages");
 const readPackageDocumentation = createPackageDocumentationReader({
   workspaceRoot: getMonorepoRoot(),
   cacheRoot: join(ROOT, "documentation-cache-v1"),

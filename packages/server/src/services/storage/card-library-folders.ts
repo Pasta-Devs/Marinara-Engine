@@ -14,6 +14,7 @@ import { eq } from "../../db/file-query.js";
 import { characters } from "../../db/schema/index.js";
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { resolveInside } from "../../utils/security.js";
 import { AVATAR_MODELS_DIR, avatarOwnerDir, moveAvatarOwner } from "../avatars/storage.js";
 
@@ -21,8 +22,8 @@ export const CARD_LIBRARIES: readonly CardLibrary[] = ["character", "persona"];
 
 /** Where each library's uploaded gallery videos live, one folder per card. */
 export const GALLERY_VIDEO_ROOTS: Record<CardLibrary, string> = {
-  character: join(DATA_DIR, "gallery", "character-videos"),
-  persona: join(DATA_DIR, "gallery", "persona-videos"),
+  character: dataPath(DATA_DIR, "gallery", "character-videos"),
+  persona: dataPath(DATA_DIR, "gallery", "persona-videos"),
 };
 
 /** The video folder of a card filed in `library` (a missing or unknown library is "character"). */

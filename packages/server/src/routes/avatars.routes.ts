@@ -5,6 +5,7 @@ import { z } from "zod";
 import { parseAgentSettingsRecord, readImageAppearanceOverride, readImageNegativeTags } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { parseJsonRecord } from "../utils/large-json.js";
 import { isAllowedImageBuffer, resolveInside } from "../utils/security.js";
 import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
@@ -40,7 +41,7 @@ const trackerPortraitRequestSchema = z.object({
   debugMode: z.boolean().optional(),
 });
 
-const AVATAR_DIR = join(DATA_DIR, "avatars");
+const AVATAR_DIR = dataPath(DATA_DIR, "avatars");
 const NPC_AVATAR_DIR = join(AVATAR_DIR, "npc");
 
 function ensureDir() {

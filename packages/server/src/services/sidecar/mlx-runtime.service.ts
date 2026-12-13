@@ -15,10 +15,11 @@ import { fileURLToPath } from "node:url";
 import type { SidecarDownloadProgress, SidecarRuntimeInfo } from "@marinara-engine/shared";
 import { extractArchive } from "../../platform/archive.js";
 import { getDataDir } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
 import { MLX_RUNTIME_MANIFEST, serializeMlxRuntimeManifestStamp } from "./runtime-integrity-manifest.js";
 
-const MLX_RUNTIME_DIR = join(getDataDir(), "sidecar-runtime", "mlx");
+const MLX_RUNTIME_DIR = dataPath(getDataDir(), "sidecarRuntime", "mlx");
 const MLX_UV_DIR = join(MLX_RUNTIME_DIR, "uv");
 const MLX_UV_CACHE_DIR = join(MLX_RUNTIME_DIR, "uv-cache");
 const MLX_PYTHON_INSTALL_DIR = join(MLX_RUNTIME_DIR, "python");

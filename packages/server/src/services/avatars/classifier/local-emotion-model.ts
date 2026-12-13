@@ -10,6 +10,7 @@ import { totalmem } from "node:os";
 import { join } from "node:path";
 import { Worker } from "node:worker_threads";
 import { DATA_DIR } from "../../../utils/data-dir.js";
+import { dataPath } from "../../../platform/data-layout.js";
 import { resolveOnnxRuntimeBindingPath } from "../../local-embedder.js";
 import { downloadFileWithProgress, isAbortError, retry } from "../../sidecar/sidecar-download.js";
 import { isLiteBuild } from "../../../config/runtime-config.js";
@@ -40,7 +41,7 @@ export const AVATAR_EMOTION_MODEL_BYTES = MODEL_FILES.reduce((sum, file) => sum 
 
 /** The model uses about 1.1 GB once loaded; below this much memory it would crowd out the server. */
 export const AVATAR_EMOTION_MODEL_MIN_MEMORY_BYTES = 3 * 1024 ** 3;
-const MODELS_DIR = join(DATA_DIR, "models");
+const MODELS_DIR = dataPath(DATA_DIR, "models");
 const MODEL_SUBDIR = `avatar-emotion/${AVATAR_EMOTION_MODEL_REVISION}`;
 const MODEL_DIR = join(MODELS_DIR, "avatar-emotion", AVATAR_EMOTION_MODEL_REVISION);
 const CLASSIFY_TIMEOUT_MS = 10_000;

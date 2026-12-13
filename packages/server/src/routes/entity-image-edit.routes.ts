@@ -15,6 +15,7 @@ import { inArray } from "../db/file-query.js";
 import { chatImages } from "../db/schema/index.js";
 import { resolveInside } from "../utils/security.js";
 import { DATA_DIR } from "../utils/data-dir.js";
+import { dataPath } from "../platform/data-layout.js";
 import { newId } from "../utils/id-generator.js";
 import { validateImageAssetFile } from "../utils/media-file-security.js";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
@@ -82,7 +83,7 @@ export async function loadEntityImageGenerationSources(
 
 function entityGalleryDirectory(folder: string, id: string): string {
   if (!id || id.includes("..") || id === "." || /[\\/\0]/.test(id)) throw new Error("Invalid gallery owner id");
-  return resolveInside(join(DATA_DIR, "gallery", folder), id);
+  return resolveInside(dataPath(DATA_DIR, "gallery", folder), id);
 }
 
 export async function entityImageEditRoutes(app: FastifyInstance) {
@@ -124,7 +125,7 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
       if (!filename || filename === "." || filename === "..") {
         return reply.status(400).send({ error: "No saved avatar is available to edit." });
       }
-      const asset = await validateImageAssetFile(join(DATA_DIR, "avatars", filename), filename);
+      const asset = await validateImageAssetFile(dataPath(DATA_DIR, "avatars", filename), filename);
       if (!asset) return reply.status(400).send({ error: "The original avatar is unavailable." });
       let bytes: Buffer;
       try {

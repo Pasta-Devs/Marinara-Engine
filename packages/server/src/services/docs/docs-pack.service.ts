@@ -23,6 +23,7 @@ import { logger } from "../../lib/logger.js";
 import { getDataDir, getDocsI18nBaseUrlSetting, getMonorepoRoot } from "../../config/runtime-config.js";
 import { resolveInside, safeFetch } from "../../utils/security.js";
 import { sleep } from "../../utils/sleep.js";
+import { dataPath } from "../../platform/data-layout.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -70,7 +71,7 @@ export interface DocsPackInstallProgress {
 
 /** Root folder holding downloaded packs, one subfolder per language code. */
 export function docsPacksRoot(): string {
-  return join(getDataDir(), "doc-packs");
+  return dataPath(getDataDir(), "docPacks");
 }
 
 export function docsPackRoot(code: string): string {

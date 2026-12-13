@@ -7,6 +7,7 @@ import type {
   MariWorkspaceSkillsResponse,
 } from "@marinara-engine/shared";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { now } from "../../utils/id-generator.js";
 import { logger } from "../../lib/logger.js";
 import { BUILTIN_SKILL_ID_PREFIX, builtinSkillTimestamp, loadBuiltinSkills } from "./builtin-skills.js";
@@ -67,7 +68,7 @@ While this skill is on, ask before you create or change something whenever a mis
 let seeding: Promise<void> | null = null;
 
 function rootDir() {
-  return join(DATA_DIR, ".mari-workspace", "skills");
+  return dataPath(DATA_DIR, "mariWorkspace", "skills");
 }
 
 function indexPath() {

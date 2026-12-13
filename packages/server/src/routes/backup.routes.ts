@@ -81,6 +81,7 @@ import {
   normalizeNameAliases,
 } from "@marinara-engine/shared";
 import { getDataDir } from "../utils/data-dir.js";
+import { BACKUP_FOLDERS, DATA_FOLDERS, dataPath } from "../platform/data-layout.js";
 import { uniqueExportName } from "../utils/export-stream.js";
 import { getFileStorageDir, getProfileExportJsonLimitSetting } from "../config/runtime-config.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
@@ -119,29 +120,9 @@ import {
 import { notFound } from "../utils/not-found.js";
 
 /** Directories inside DATA_DIR that should be included in every backup. */
-const BACKUP_DIRS = [
-  "storage",
-  "avatars",
-  "sprites",
-  "avatar-models",
-  "backgrounds",
-  "gallery",
-  "game-scene-videos",
-  "conversation-call-character-videos",
-  "fonts",
-  "knowledge-sources",
-  "game-assets",
-  "custom-emojis",
-  "custom-stickers",
-  "notification-sounds",
-  "lorebooks/images",
-  "prompts/images",
-  "agents/images",
-  "connections/images",
-  "long-term-memory",
-];
+const BACKUP_DIRS = BACKUP_FOLDERS;
 const ENCRYPTION_KEY_FILENAME = ".encryption-key";
-const PROFILE_ASSET_DIRS = BACKUP_DIRS.filter((dirName) => dirName !== "storage");
+const PROFILE_ASSET_DIRS = BACKUP_DIRS.filter((dirName) => dirName !== DATA_FOLDERS.storage);
 const ZIP16_MAX_VALUE = 0xffff;
 const ZIP32_MAX_VALUE = 0xffffffff;
 const PROFILE_IMPORT_BODY_LIMIT_BYTES = 256 * 1024 * 1024;
@@ -325,7 +306,7 @@ async function withAutomaticBackupLifecycleLock<T>(task: () => Promise<T>): Prom
 
 /** Resolve the directory shared by automatic archives and user-created backup folders. */
 function getBackupsRoot(): string {
-  return join(getDataDir(), "backups");
+  return dataPath(getDataDir(), "backups");
 }
 
 function normalizeLorebookScope(value: unknown): { mode: "all" | "disabled" | "specific"; chatIds: string[] } {
@@ -472,7 +453,7 @@ function sendProfileImportRequestError(reply: FastifyReply, err: ProfileImportRe
 }
 
 function resolveBackupDir(dataDir: string, dirName: string) {
-  return dirName === "storage" ? getFileStorageDir() : join(dataDir, dirName);
+  return dirName === DATA_FOLDERS.storage ? getFileStorageDir() : join(dataDir, dirName);
 }
 
 function resolvePersistedEncryptionKeyPath(dataDir: string) {
@@ -630,7 +611,7 @@ function resolveAvatarWritePath(dataDir: string, avatarPath: unknown) {
   if (typeof avatarPath !== "string" || !avatarPath.trim()) return null;
   const filename = avatarPath.split("?")[0]?.split("/").filter(Boolean).pop();
   if (!filename) return null;
-  return assertInsideDir(join(dataDir, "avatars"), join(dataDir, "avatars", filename));
+  return assertInsideDir(dataPath(dataDir, "avatars"), dataPath(dataDir, "avatars", filename));
 }
 
 function resolveProfileExportFilePath(dataDir: string, filePath: unknown) {
@@ -3956,8 +3937,8 @@ async function withoutWhatAlreadyExists(db: DB, snapshot: ProfileStorageSnapshot
   }
   const dataDir = getDataDir();
   // The long-term memory vault is one set of files: keep the current one whole, or add the file's whole.
-  const hasMemoryVault = existsSync(join(dataDir, "long-term-memory"))
-    ? readdirSync(join(dataDir, "long-term-memory")).length > 0
+  const hasMemoryVault = existsSync(dataPath(dataDir, "longTermMemory"))
+    ? readdirSync(dataPath(dataDir, "longTermMemory")).length > 0
     : false;
   const files = (Array.isArray(snapshot.files) ? snapshot.files : []).filter((file) => {
     const path = normalizeProfileAssetPath(file?.path);
@@ -4268,7 +4249,7 @@ export async function backupRoutes(app: FastifyInstance) {
       const dataDir = getDataDir();
       const timestamp = new Date().toISOString().replace(/[:.]/g, "-").replace("T", "_").slice(0, 19);
       const backupName = `marinara-backup-${timestamp}`;
-      const backupsRoot = join(dataDir, "backups");
+      const backupsRoot = dataPath(dataDir, "backups");
       const backupDir = join(backupsRoot, backupName);
 
       await mkdir(backupDir, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
@@ -4286,7 +4267,7 @@ export async function backupRoutes(app: FastifyInstance) {
         if (existsSync(src)) {
           // The writer lease is per-process runtime state (owner.json, plus a live socket on Docker and
           // Termux that cp cannot copy); a restored copy blocks startup on another host (#6083).
-          const leasePath = dirName === "storage" ? join(src, STORAGE_WRITER_LEASE_FILENAME) : null;
+          const leasePath = dirName === DATA_FOLDERS.storage ? join(src, STORAGE_WRITER_LEASE_FILENAME) : null;
           await cp(src, join(backupDir, dirName), { recursive: true, filter: (source) => source !== leasePath });
         }
       }
@@ -4766,7 +4747,7 @@ export async function backupRoutes(app: FastifyInstance) {
               // Restore avatar from base64 if provided
               if (c.avatarBase64 && result?.avatarPath) {
                 const dataDir = getDataDir();
-                const avatarDir = join(dataDir, "avatars");
+                const avatarDir = dataPath(dataDir, "avatars");
                 await mkdir(avatarDir, { recursive: true });
                 const { writeFile } = await import("node:fs/promises");
                 const avatarFile = resolveAvatarWritePath(dataDir, result.avatarPath);
@@ -4837,7 +4818,7 @@ export async function backupRoutes(app: FastifyInstance) {
                 let avatarFile: string | null = null;
                 try {
                   const dataDir = getDataDir();
-                  const avatarDir = join(dataDir, "avatars");
+                  const avatarDir = dataPath(dataDir, "avatars");
                   await mkdir(avatarDir, { recursive: true });
                   const avatarName = `persona-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.png`;
                   const avatarPath = `avatars/${avatarName}`;

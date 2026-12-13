@@ -7,6 +7,7 @@ import { characterImages, chatImages, chats, globalImages } from "../../db/schem
 import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { dataPath } from "../../platform/data-layout.js";
 import { readImageDimensionsFromFile } from "../../utils/image-metadata.js";
 import { resolveInside } from "../../utils/security.js";
 
@@ -41,7 +42,7 @@ export function decodeSafePathSegment(value: string | undefined): string | null 
 }
 
 function galleryFileLifecycleKey(filePath: string, galleryRoot?: string): string {
-  return `${resolve(galleryRoot ?? join(DATA_DIR, "gallery"))}\0${normalizedGalleryPath(filePath)}`;
+  return `${resolve(galleryRoot ?? dataPath(DATA_DIR, "gallery"))}\0${normalizedGalleryPath(filePath)}`;
 }
 
 /** Return the filename portion of a platform-neutral stored gallery path. */
@@ -52,7 +53,7 @@ export function storedGalleryFilename(filePath: string): string {
 /** Resolve a stored gallery-relative path without permitting root escape. */
 export function resolveStoredGalleryFile(
   filePath: string,
-  galleryRoot = join(DATA_DIR, "gallery"),
+  galleryRoot = dataPath(DATA_DIR, "gallery"),
 ): StoredGalleryFile | null {
   if (!filePath || filePath.includes("\0")) return null;
   try {
@@ -70,7 +71,7 @@ export function resolveStoredGalleryFile(
 /** Read image dimensions through a path held inside the real gallery folder. */
 export async function readStoredGalleryImageDimensions(
   file: StoredGalleryFile,
-  galleryRoot = join(DATA_DIR, "gallery"),
+  galleryRoot = dataPath(DATA_DIR, "gallery"),
 ) {
   try {
     return await readImageDimensionsFromFile(realPathInAppFolder(galleryRoot, file.absolutePath));
@@ -452,7 +453,7 @@ export async function unlinkGalleryFileIfUnreferenced(input: {
       let target: string;
       try {
         target = join(
-          realPathInAppFolder(input.galleryRoot ?? join(DATA_DIR, "gallery"), storedFile.directory),
+          realPathInAppFolder(input.galleryRoot ?? dataPath(DATA_DIR, "gallery"), storedFile.directory),
           storedFile.filename,
         );
       } catch {
