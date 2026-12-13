@@ -645,16 +645,18 @@
   background: var(--marinara-chat-chrome-input-bg);
 }
 
-.marinara-chat-input-shell button:not(:disabled) {
+/* Only the composer's own buttons: the emoji / sticker / GIF panel opens inside the shell, and this colour turned its
+   selected segments (on-primary text on the accent) into accent text on an accent fill. */
+.marinara-chat-input-shell button:not(:disabled):not([data-conversation-media-picker] *) {
   color: color-mix(in srgb, var(--marinara-chat-chrome-accent) 58%, transparent);
 }
 
-.marinara-chat-input-shell button:disabled {
+.marinara-chat-input-shell button:disabled:not([data-conversation-media-picker] *) {
   color: color-mix(in srgb, var(--marinara-chat-chrome-accent) 22%, transparent);
 }
 
-.marinara-chat-input-shell button:not(:disabled):hover,
-.marinara-chat-input-shell button:not(:disabled):focus-visible {
+.marinara-chat-input-shell button:not(:disabled):not([data-conversation-media-picker] *):hover,
+.marinara-chat-input-shell button:not(:disabled):not([data-conversation-media-picker] *):focus-visible {
   background-color: var(--marinara-chat-chrome-highlight-bg-hover);
   color: var(--marinara-chat-chrome-button-text-hover);
 }
