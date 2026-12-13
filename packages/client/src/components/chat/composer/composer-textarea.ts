@@ -1,19 +1,21 @@
-// Chat: composer textarea height (shared by ChatInput and ConversationInput)
+// Chat: composer textarea height (shared by ChatInput, ConversationInput and GameInput)
 
 import { PHONE_LAYOUT_QUERY } from "../../../hooks/use-match-media";
 
-/** 200px on desktop; on phones a share of the visible height (56-128px), so the keyboard leaves room for the chat. */
-export function getChatInputTextareaMaxHeightPx() {
-  if (typeof window === "undefined") return 200;
+/**
+ * `desktopMaxHeight` on a computer. On a phone, the cap globals.css gives `textarea[data-chat-composer]`: half the
+ * height visible above the keyboard. It is read back so the box and its scrollbar agree with that cap.
+ */
+export function getChatInputTextareaMaxHeightPx(el: HTMLTextAreaElement, desktopMaxHeight = 200) {
+  if (typeof window === "undefined") return desktopMaxHeight;
   const isMobile = window.matchMedia(PHONE_LAYOUT_QUERY).matches;
-  if (!isMobile) return 200;
-  const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
-  return Math.max(56, Math.min(128, Math.floor(viewportHeight * 0.24)));
+  if (!isMobile) return desktopMaxHeight;
+  return Math.floor(Number.parseFloat(getComputedStyle(el).maxHeight)) || desktopMaxHeight;
 }
 
 /** Grow the box with its text up to the cap, then scroll inside it. */
-export function resizeChatInputTextarea(el: HTMLTextAreaElement) {
-  const maxHeight = getChatInputTextareaMaxHeightPx();
+export function resizeChatInputTextarea(el: HTMLTextAreaElement, desktopMaxHeight = 200) {
+  const maxHeight = getChatInputTextareaMaxHeightPx(el, desktopMaxHeight);
 
   // Measure without a vertical scrollbar. If the scrollbar is allowed to
   // appear during measurement it narrows the textarea, creates an extra wrap,

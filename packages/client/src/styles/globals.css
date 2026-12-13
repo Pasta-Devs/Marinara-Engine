@@ -8284,9 +8284,15 @@ strong {
     padding-right: 0.375rem !important;
   }
 
-  .mari-chat-input-textarea {
-    max-height: min(8rem, calc(var(--mari-visual-viewport-height, 100dvh) * 0.24)) !important;
+  /* The three composers grow with their text to half the height visible above the keyboard, then scroll.
+     resizeChatInputTextarea reads this cap back. */
+  textarea[data-chat-composer] {
+    max-height: max(56px, calc(var(--mari-visual-viewport-height, 100dvh) * 0.5)) !important;
     overflow-y: auto;
+  }
+  /* A box sized before the keyboard opened (a restored draft) is cut down to this smaller cap; it must still scroll. */
+  html[data-mari-software-keyboard-open] textarea[data-chat-composer] {
+    overflow-y: auto !important;
   }
 }
 
@@ -8337,6 +8343,12 @@ strong {
     /* UX-16: 2.6rem is 44 px at the 17 px root, the minimum touch target. */
     height: 2.6rem !important;
     padding: 0 !important;
+  }
+
+  /* The three composers' 2rem buttons sit close together. */
+  .chat-input-container .marinara-chat-input-shell,
+  [data-chat-input-container] .marinara-chat-input-shell {
+    gap: 0.125rem !important;
   }
 }
 
