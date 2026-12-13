@@ -27,8 +27,16 @@ process.env.DATA_DIR = fixtureRoot;
 
 const { normalizeDocsLanguage, DEFAULT_DOCS_LANGUAGE, DOCS_LANGUAGE_LABELS, docsLanguageDirection } =
   await import("../../../packages/shared/src/constants/docs-languages.ts");
-const { rankDocSearchResults, resolvePhysical, supportedDocLanguages } =
-  await import("../../../packages/server/src/routes/docs.routes.ts");
+const {
+  docPhraseStart,
+  docSearchNeedles,
+  holdsPhrase,
+  phraseText,
+  isDeveloperOnlyDoc,
+  rankDocSearchResults,
+  resolvePhysical,
+  supportedDocLanguages,
+} = await import("../../../packages/server/src/routes/docs.routes.ts");
 const {
   checkDocsPackConsistency,
   docsPackManifestsMatch,
@@ -262,5 +270,95 @@ try {
     ranked.map((result) => result.title),
     ["Lorebook Empty States", "Lorebooks Overview", "Writing Game Mode Rulesets"],
     "the title with both query words leads, and a body-only match ranks last",
+  );
+}
+
+// A heading match is a tier of its own: no amount of text outranks it. The title's phrase is read as the query's.
+{
+  const doc = (title: string, path: string, matches: number, extra: object = {}) =>
+    ({ title, path, matches, snippets: [], language: "en", ...extra }) as never;
+  assert.deepEqual(
+    rankDocSearchResults(
+      [
+        doc("Built-in Agents", "agents/built-in-agents.md", 40, { phraseLines: 20 }),
+        doc("Presets", "prompts/presets.md", 3, { heading: "words" }),
+      ],
+      ["conversation", "game"],
+    ).map((result) => result.path),
+    ["prompts/presets.md", "agents/built-in-agents.md"],
+  );
+  assert.deepEqual(
+    rankDocSearchResults(
+      [
+        doc("AI Provider Connecting Notes", "connections/notes.md", 9),
+        doc("Connecting to an AI Provider", "connections/connecting-to-a-provider.md", 2),
+      ],
+      ["connecting", "ai", "provider"],
+    ).map((result) => result.path),
+    ["connections/connecting-to-a-provider.md", "connections/notes.md"],
+    "the title holds the phrase once its filler is read as the query's",
+  );
+  const line = "Use your login. To **Log Out**, open the menu.";
+  assert.equal(
+    docPhraseStart(line, ["log", "out"], false),
+    line.indexOf("Log Out"),
+    "the snippet starts at the phrase",
+  );
+  // Words ending in marks the text's words lose are read the same way in the query.
+  const call = "Then call foo() to start.";
+  assert.equal(docPhraseStart(call, docSearchNeedles("call foo()"), false), call.indexOf("call foo()"));
+  assert.deepEqual(
+    rankDocSearchResults(
+      [doc("The _id of each user", "reference/fields.md", 9), doc("User _id", "reference/user-id.md", 2)],
+      docSearchNeedles("user _id"),
+    ).map((result) => result.path),
+    ["reference/user-id.md", "reference/fields.md"],
+    "the title holding the phrase user _id ranks first",
+  );
+  // The phrase starts at a whole word: "log" inside "catalog" is passed over.
+  const longLine = `catalog out ${"filler ".repeat(30)}Log Out to sign off.`;
+  assert.equal(docPhraseStart(longLine, ["log", "out"], false), longLine.indexOf("Log Out"));
+  // A word that is only marks leaves no phrase: the rest alone is not the query's phrase.
+  assert.equal(holdsPhrase("foo bar", docSearchNeedles("foo ()"), false), false);
+  assert.equal(holdsPhrase("***", docSearchNeedles("* *"), false), false);
+  assert.equal(holdsPhrase("call foo() to start", docSearchNeedles("call foo()"), false), true);
+  // A tag split by another leaves no fragment of either.
+  assert.equal(phraseText("a <scr<script>ipt>alert(1)</script> b").includes("<"), false);
+}
+
+// A question is searched on the words that carry its meaning.
+assert.deepEqual(docSearchNeedles("How do I add an API key?"), ["add", "api", "key"]);
+assert.deepEqual(docSearchNeedles("who am I"), ["who", "am", "i"], "only filler: the words as typed");
+assert.deepEqual(docSearchNeedles("What changed in 2.5.3?"), ["changed", "2.5.3"], "dots inside a word stay");
+assert.deepEqual(docSearchNeedles("config.json"), ["config.json"]);
+assert.deepEqual(docSearchNeedles("?"), ["?"], "punctuation alone is searched as typed");
+
+// Developer and contributor folders stay out of a user's search.
+assert.equal(isDeveloperOnlyDoc("development/architecture-map.md"), true);
+assert.equal(isDeveloperOnlyDoc("contrib/translating.md"), true);
+assert.equal(isDeveloperOnlyDoc("connections/connecting-to-a-provider.md"), false);
+
+// A heading or a phrase beats raw word counts ("api key" found Lorebook Entries for its many "keys").
+{
+  const doc = (title: string, path: string, matches: number, extra: object = {}) =>
+    ({ title, path, matches, snippets: [], language: "en", ...extra }) as never;
+  const ranked = rankDocSearchResults(
+    [
+      doc("Lorebook Entries", "lorebooks/entries.md", 60),
+      doc("Lorebook Entries: Keys", "lorebooks/entries-keys.md", 44),
+      doc("Connecting to a Provider", "connections/connecting-to-a-provider.md", 6, { heading: "phrase" }),
+      doc("Providers Reference", "connections/providers-reference.md", 30, { phraseLines: 12 }),
+    ],
+    ["api", "key"],
+  );
+  assert.deepEqual(
+    ranked.map((result) => result.path),
+    [
+      "connections/connecting-to-a-provider.md",
+      "connections/providers-reference.md",
+      "lorebooks/entries-keys.md",
+      "lorebooks/entries.md",
+    ],
+    "the guide with the phrase in a heading leads; a page that only repeats the words comes last",
   );
 }
