@@ -3,6 +3,7 @@ import { apiProviderSchema, connectionIconSchema, connectionModelIdSchema } from
 import { partialInput } from "../utils/zod-input.js";
 import type { ConnectionBilling } from "../constants/model-lists.js";
 import type { ConnectionBalanceSource } from "../constants/connection-balance.js";
+import { isChatProvider } from "../constants/providers.js";
 
 // One account may hold BOTH chat and image/media Models sharing one key (concept decision 20),
 // so `provider` is the credential vendor/service and nothing here assumes a single Model type.
@@ -92,8 +93,20 @@ export interface ConnectionAccountListItem {
 }
 
 /**
+ * A chat row with no model id is its account's catalog anchor, not a model of its own, unless the account's server
+ * answers with the model it has loaded (`loadedModel`): then it is that Connection's Default model. Lists skip anchors.
+ */
+export function isAccountCatalogAnchor(
+  row: { provider?: string | null; model?: string | null },
+  loadedModel: boolean,
+): boolean {
+  return isChatProvider(row.provider ?? "") && !row.model?.trim() && !loadedModel;
+}
+
+/**
  * The folder an account card sits in (#10799): its own folder, else the folder of its first Model by sort order (cards
  * saved before accounts had one). New and moved-in Models take this folder, so the card never follows a stray Model.
+ * `rows` are the Models the card lists: without catalog anchors (`isAccountCatalogAnchor`), as the panel shows them.
  */
 export function connectionAccountFolder(
   account: { folderId?: string | null },

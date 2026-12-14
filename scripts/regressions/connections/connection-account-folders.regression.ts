@@ -12,13 +12,14 @@ process.env.FILE_STORAGE_DIR = join(directory, "storage");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { apiConnections } = await import("../../../packages/server/src/db/schema/index.js");
 const { eq } = await import("../../../packages/server/src/db/file-query.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createConnectionFoldersStorage } =
   await import("../../../packages/server/src/services/storage/connection-folders.storage.js");
 const { connectionAccountsRoutes } = await import("../../../packages/server/src/routes/connection-accounts.routes.js");
 const { connectionFoldersRoutes } = await import("../../../packages/server/src/routes/connection-folders.routes.js");
 const { connectionsRoutes } = await import("../../../packages/server/src/routes/connections.routes.js");
-const { connectionAccountFolder } = await import("../../../packages/shared/src/index.js");
+const { connectionAccountFolder, isAccountCatalogAnchor } = await import("../../../packages/shared/src/index.js");
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 
 const db = await getDB();
@@ -53,9 +54,12 @@ const addModel = async (accountId: string, model: string) => {
   assert(row);
   return row.id as string;
 };
-// The card's folder, as the Connections panel and the quick switcher read it.
-const cardFolder = async (accountId: string) =>
-  connectionAccountFolder(await accountOf(accountId), await rowsOf(accountId));
+// The card's folder, as the Connections panel and the quick switcher read it: from the Models the card lists.
+const cardFolder = async (accountId: string) => {
+  const account = await accountOf(accountId);
+  const listed = (await rowsOf(accountId)).filter((row) => !isAccountCatalogAnchor(row, account.loadedModel));
+  return connectionAccountFolder(account, listed);
+};
 
 try {
   // ── The rule (pure) ──
@@ -91,8 +95,8 @@ try {
 
   // ── An older card (no folder of its own) does not slip out when a Model is added ──
   const legacy = await addAccount("fixture-openai-key-2222");
-  const legacyRows = (await rowsOf(legacy)).map((row) => row.id);
-  assert.ok(legacyRows.length > 0);
+  // The old drop arranged the Models the card lists (not its catalog anchor) into the folder.
+  const legacyRows = [await addModel(legacy, "gpt-old-1"), await addModel(legacy, "gpt-old-2")];
   await folderStorage.reorderConnections(legacyRows, folder);
   assert.equal((await accountOf(legacy)).folderId, null);
   assert.equal(await cardFolder(legacy), folder);
@@ -100,6 +104,17 @@ try {
   assert.equal((await rowOf(added)).folderId, folder, "the new Model takes the card's folder");
   assert.ok((await rowOf(added)).sortOrder > legacyRows.length, "and goes after the arranged Models");
   assert.equal(await cardFolder(legacy), folder, "the card stays in its folder");
+
+  // An older card whose catalog anchor (a chat row with no model id, which the panel does not list) was never
+  // arranged: the panel placed it by its listed Models, so a new Model must follow those, not the anchor.
+  const anchored = await addAccount("fixture-openai-key-4444");
+  const [anchor] = await rowsOf(anchored);
+  assert.equal(anchor!.model, "", "the add flow without a model saves the catalog anchor");
+  const listed = await addModel(anchored, "gpt-listed");
+  await folderStorage.reorderConnections([listed], folder);
+  assert.equal((await rowOf(anchor!.id)).folderId, null);
+  const joined = await addModel(anchored, "gpt-joined");
+  assert.equal((await rowOf(joined)).folderId, folder, "the anchor does not decide the folder");
 
   // A duplicate keeps the source's folder.
   const copy = await json("POST", `/connections/${added}/duplicate`);

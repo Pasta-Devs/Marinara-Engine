@@ -8,6 +8,7 @@ import {
   MAX_PINNED_MODELS,
   connectionAccountFolder,
   connectionBilling,
+  isAccountCatalogAnchor,
   CHAT_MODEL_OVERRIDE_KEY,
   CHAT_RECENT_MODELS_KEY,
   GENERATION_PARAMETER_KEYS,
@@ -26,6 +27,7 @@ import { sweepDanglingConnectionReferences } from "./connection-reference-cleanu
 import { withAllChatMetadataQueues } from "./chats.storage.js";
 import {
   ACCOUNT_MIRRORED_INPUT_KEYS,
+  accountAllowsLoadedModel,
   accountBlocksRows,
   credentialOrigin,
   credentialVendor,
@@ -245,7 +247,12 @@ function placementIn(
   account: ConnectionAccountRow,
   linked: readonly ConnectionRow[],
 ): { folderId: string | null; sortOrder?: number } {
-  const folderId = connectionAccountFolder(account, linked);
+  // The card is placed by the Models it lists, as the panel does: an anchor (never arranged) must not decide.
+  const loadedModel = accountAllowsLoadedModel(account);
+  const folderId = connectionAccountFolder(
+    account,
+    linked.filter((row) => !isAccountCatalogAnchor(row, loadedModel)),
+  );
   if (!linked.length) return { folderId };
   return { folderId, sortOrder: Math.max(0, ...linked.map((row) => row.sortOrder ?? 0)) + 1 };
 }
