@@ -1101,6 +1101,7 @@ export const ConversationMessage = memo(function ConversationMessage({
             typeof roleplayDmContext.sourceChatName === "string" ? roleplayDmContext.sourceChatName : null
           }
           text={message.content}
+          messageId={message.id}
           messageRef={msgRef}
           className={cn(multiSelectMode && isSelected && cn("rounded-lg", MESSAGE_SELECTION_SURFACE_CLASS))}
           showActions={showActions}

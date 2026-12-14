@@ -1729,6 +1729,8 @@ export function readDirectMessageTag(
 export function parseDirectMessageCommands(content: string): {
   cleanContent: string;
   commands: DirectMessageCommand[];
+  /** Recognized `[dm …]` / `<dm …>` text with no character or message: removed like a command, never sent. */
+  ignored: string[];
 } {
   const found: Array<{ start: number; end: number; params: string; body?: string }> = [];
   for (const match of content.matchAll(DIRECT_MESSAGE_RE)) {
@@ -1744,6 +1746,7 @@ export function parseDirectMessageCommands(content: string): {
   found.sort((a, b) => a.start - b.start);
 
   const commands: DirectMessageCommand[] = [];
+  const ignored: string[] = [];
   let cleanContent = "";
   let cursor = 0;
   for (const match of found) {
@@ -1755,13 +1758,13 @@ export function parseDirectMessageCommands(content: string): {
     const cleanMessage = message ? stripConversationPromptTimestamps(message.trim()) : "";
     if (character && cleanMessage) {
       commands.push({ type: "dm", character, message: cleanMessage, raw });
-    }
+    } else ignored.push(raw);
     cleanContent += content.slice(cursor, match.start);
     cursor = match.end;
   }
   cleanContent = (cleanContent + content.slice(cursor)).replace(/\n{3,}/g, "\n\n").trim();
 
-  return { cleanContent, commands };
+  return { cleanContent, commands, ignored };
 }
 
 /**

@@ -74,6 +74,20 @@ assert.deepEqual(dm("Text me <dm me later>.").dms, []);
 // An unfinished tag is left as text, like an unfinished bracket.
 assert.equal(dm('Hi <dm: character="Raven" message="oops').text, 'Hi <dm: character="Raven" message="oops');
 
+// A DM with no message is hidden while streaming, so the saved reply drops it too, alone or beside a real DM.
+{
+  const reply = (text: string) =>
+    parseRoleplayDmReplyCommands(text, {
+      charInfo: [{ id: "raven", name: "Raven" }],
+      listCharacters: async () => [],
+    });
+  assert.equal((await reply('A <dm character="Raven" /> B')).text, "A  B");
+  assert.equal((await reply('A [dm: character="Raven"] B')).text, "A  B");
+  const both = await reply('A <dm character="Raven" /> B [dm: character="Raven" message="hi"] C');
+  assert.equal(both.text, "A  B  C");
+  assert.equal(both.commands.length, 1);
+}
+
 // The reply path resolves the target and strips the tag; a cardless target gets the visible fallback.
 {
   const parsed = await parseRoleplayDmReplyCommands(mimoOne, {
@@ -210,6 +224,11 @@ console.log("roleplay-dm-command-forms: ok");
   assert.equal(
     roleplayDmContextPromptLine({ role: "system", content: "ooc request: could you send a dm?", extra }, "Fel"),
     line,
+  );
+  // A prompt-only regex already ran on the prepared text; the label wraps that text, not the stored row.
+  assert.equal(
+    roleplayDmContextPromptLine({ role: "system", content: "my SECRET plan", extra }, "Fel", "my MASKED plan"),
+    '(Context from the roleplay "Story clock test RP", not a message in this chat. Fel wrote there: my MASKED plan)',
   );
   assert.equal(roleplayDmContextPromptLine({ role: "user", content: "hi", extra }, "Fel"), null);
   assert.equal(roleplayDmContextPromptLine({ role: "system", content: "Raven has joined the chat." }, "Fel"), null);

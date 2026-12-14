@@ -209,11 +209,15 @@ export function resolveConversationMembershipHistoryEvent(
 export function roleplayDmContextPromptLine(
   message: ConversationHistoryMessage | null | undefined,
   personaName: string,
+  /** The row's prompt text after prompt-only regexes; the stored row only identifies the context. */
+  preparedContent?: unknown,
 ): string | null {
   if (message?.role !== "system") return null;
   const context = parseExtra(message.extra).roleplayDmContext as { sourceChatName?: unknown } | null | undefined;
   if (!context || typeof context !== "object") return null;
-  const text = stripConversationPromptTimestamps(String(message.content ?? "")).trim();
+  const text = stripConversationPromptTimestamps(
+    String(typeof preparedContent === "string" ? preparedContent : (message.content ?? "")),
+  ).trim();
   if (!text) return null;
   const roleplay = typeof context.sourceChatName === "string" && context.sourceChatName.trim();
   const source = roleplay ? `the roleplay "${roleplay}"` : "the roleplay";
@@ -535,7 +539,7 @@ function bucketConversationHistory(args: {
 
   for (let i = 0; i < args.finalMessages.length; i++) {
     const raw = args.chatMessages[i];
-    const dmContextLine = roleplayDmContextPromptLine(raw, args.personaName);
+    const dmContextLine = roleplayDmContextPromptLine(raw, args.personaName, args.finalMessages[i]!.content);
     const msg = dmContextLine === null ? args.finalMessages[i]! : { ...args.finalMessages[i]!, content: dmContextLine };
     const membershipEvent = resolveConversationMembershipHistoryEvent(raw);
     const isLegacySetupMembershipEvent =

@@ -10,6 +10,7 @@ import { cn } from "../../lib/utils";
 export function RoleplayDmContextCard({
   sourceChatName,
   text,
+  messageId,
   messageRef,
   className,
   showActions,
@@ -18,6 +19,7 @@ export function RoleplayDmContextCard({
 }: {
   sourceChatName: string | null;
   text: string;
+  messageId: string;
   messageRef?: Ref<HTMLDivElement>;
   className?: string;
   showActions: boolean;
@@ -45,7 +47,12 @@ export function RoleplayDmContextCard({
     : localizeUi("ui.chat.conversationmessage.roleplayDmContextFromRoleplay");
 
   return (
-    <div ref={messageRef} className={cn("group flex justify-center px-4 py-2", className)} onClick={onClick}>
+    <div
+      ref={messageRef}
+      data-message-id={messageId}
+      className={cn("group flex justify-center px-4 py-2", className)}
+      onClick={onClick}
+    >
       <div className="relative w-full max-w-xl">
         {onDelete && (
           <button
