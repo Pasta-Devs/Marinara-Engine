@@ -15,7 +15,7 @@
  *     carrying something that is no item are refused. Only those: a counter answers to every name a
  *     sheet finds it by (its scaled texts, its entry's label); a borrowed catalog's entries, or a
  *     counter a borrowed catalog of rows may write, are left to the game; an Experience's overlay may
- *     name what it adds itself; a catalog file of no entries reads as it always has.
+ *     name what it adds itself; a catalog file of no entries reads, and names nothing.
  *   - A dry run keeps nothing; the import follows privilege and the import policy.
  *   - A version is its ruleset AND its catalogs: the same text with another catalog is a conflict; a
  *     catalog file is kept once whatever versions name it, and goes with the last of them; one version
@@ -491,16 +491,40 @@ try {
     const byLabel = spends("Second Breath", (docs) => (tricksRow(docs, "second-breath").values.name = "Breaths"));
     assert.ok(byLabel.ok, JSON.stringify(byLabel).slice(0, 300));
     assert.ok(!spends("Rgae", scaledCounter).ok, "a name no counter answers to");
-    // A catalog file of no entries reads as it always has, without the `feeds` an inline one of rows needs.
-    const emptyFile = readRulesetPackageFile(
-      fileOf(
-        packageDocs((docs) => {
-          docs.ruleset.catalogs.push({ id: "homebrew", label: "Homebrew", asset: "catalogs/homebrew.json" });
-          docs.catalogs.homebrew = { schemaVersion: 1, catalog: "homebrew", entries: [] };
-        }),
-      ),
+    // A catalog file of no entries reads, without the `feeds` an inline one of rows needs, and names
+    // nothing: beside it, a counter no entry writes and a name into it are still refused.
+    const withEmptyFile = (header: Record<string, unknown>, edit?: (docs: Docs) => void) =>
+      readRulesetPackageFile(
+        fileOf(
+          packageDocs((docs) => {
+            docs.ruleset.catalogs.push({
+              id: "homebrew",
+              label: "Homebrew",
+              asset: "catalogs/homebrew.json",
+              ...header,
+            });
+            docs.catalogs.homebrew = { schemaVersion: 1, catalog: "homebrew", entries: [] };
+            edit?.(docs);
+          }),
+        ),
+      );
+    for (const header of [{}, { feeds: ["tricks"] }, { holds: "items" }]) {
+      const emptyFile = withEmptyFile(header);
+      assert.ok(emptyFile.ok, JSON.stringify(emptyFile).slice(0, 300));
+      const misspelt = withEmptyFile(header, (docs) => (knack(docs, "hold-the-line").mechanics.usesOf = "Rgae"));
+      assert.ok(
+        !misspelt.ok && /mechanics\.usesOf: No entry writes a counter named "Rgae"/.test(misspelt.issues.join()),
+        `${JSON.stringify(header)}: ${JSON.stringify(misspelt).slice(0, 300)}`,
+      );
+    }
+    const carriesNothing = withEmptyFile(
+      { holds: "items" },
+      (docs) => (warden(docs).creature.inventory = [{ item: "homebrew/lamp" }]),
     );
-    assert.ok(emptyFile.ok, JSON.stringify(emptyFile).slice(0, 300));
+    assert.ok(
+      !carriesNothing.ok && /inventory\.0\.item: Unknown entry "homebrew\/lamp"/.test(carriesNothing.issues.join()),
+      JSON.stringify(carriesNothing).slice(0, 300),
+    );
     // A borrowed bestiary writes no rows, so a wrong counter is refused beside it; a borrowed catalog of
     // rows may write any, so there the name is left to the game.
     const borrowing = (holds: "creatures" | "rows", usesOf: string) => {
@@ -523,8 +547,8 @@ try {
       JSON.stringify(wrongBeside).slice(0, 300),
     );
     assert.ok(borrowing("rows", "Rgae").ok, "a borrowed catalog's rows are not here to read");
-    // What is borrowed is written in its lender's names: an item the borrower lacks, an entry it has with
-    // no mechanics. A fight leaves them out, and the entry is kept.
+    // What is borrowed is written in its lender's names: an item the borrower lacks or an entry of its
+    // that is no item, an entry it has with no mechanics. A fight leaves them out, and the entry is kept.
     {
       const [knacks, trouble] = example.catalogs as Array<Record<string, any>>;
       const lentTo = (holds: "creatures" | "rows") =>
@@ -534,7 +558,11 @@ try {
         schemaVersion: 1,
         catalog: "lent",
         entries: [
-          { ...warden0, id: "old-warden", creature: { ...warden0.creature, inventory: [{ item: "equipment/club" }] } },
+          {
+            ...warden0,
+            id: "old-warden",
+            creature: { ...warden0.creature, inventory: [{ item: "equipment/club" }, { item: "knacks/road-sense" }] },
+          },
         ],
       });
       assert.ok(lentCreature.ok && lentCreature.dropped.length === 0, JSON.stringify(lentCreature).slice(0, 300));

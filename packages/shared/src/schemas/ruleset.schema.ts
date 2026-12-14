@@ -22231,9 +22231,10 @@ export function rulesetWithCatalogsInline(ruleset: unknown, catalogFile: (asset:
     const { asset, ...inline } = header as { asset: string };
     const file = catalogFile(asset);
     const entries = file && typeof file === "object" ? (file as { entries?: unknown }).entries : undefined;
-    // A file of no entries names nothing, and is kept as it is read on its own: one of rows written
-    // inline empty would need the `feeds` a file of them may leave out.
-    if (Array.isArray(entries) && entries.length === 0) return header;
+    // A file of no entries is read in empty, so a name into it is refused. Only one of rows with no
+    // `feeds` stays its header, since written inline it would need them; it writes no rows either way.
+    const { holds = "rows", feeds } = inline as { holds?: unknown; feeds?: unknown };
+    if (Array.isArray(entries) && entries.length === 0 && holds === "rows" && feeds === undefined) return header;
     return { ...inline, entries: entries ?? [] };
   });
   return { ...ruleset, catalogs };
@@ -26028,10 +26029,9 @@ export function rulesetCatalogEntryIssues(
     );
   };
   // The counters entries write, where every catalog that may write rows is here: none of them in a file of
-  // its own or borrowed. A bestiary's or an item catalog's entries write no rows.
-  const rowsUnseen = definition.catalogs?.some(
-    (each) => (each.holds ?? "rows") === "rows" && ((each.asset && !each.entries) || each.from),
-  );
+  // its own or borrowed. Only a catalog that feeds a list writes rows: a bestiary's, an item catalog's and
+  // one of entries that only grant write none.
+  const rowsUnseen = definition.catalogs?.some((each) => each.feeds && ((each.asset && !each.entries) || each.from));
   let counterNames: Set<string> | undefined;
 
   const seen = new Set<string>();
@@ -26155,7 +26155,8 @@ export function rulesetCatalogEntryIssues(
     if (entry.creature) creatureIssues(definition, entry.creature, [index, "creature"], add, narrowedByLayers);
     // What a creature carries is an item of the ruleset's (1.795). A catalog kept in its own file has no
     // entries here yet: the whole ruleset's pass checks it. A borrowed creature names its lender's
-    // items, which a fight just leaves out where this ruleset has none, so it is not dropped for one.
+    // items, which a fight just leaves out where this ruleset has no item of that name (none, or an entry
+    // that is no item), so it is not dropped for one.
     if (!catalog.from)
       entry.creature?.inventory?.forEach((line, lineIndex) => {
         if (line.item === undefined) return;
