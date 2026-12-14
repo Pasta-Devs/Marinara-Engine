@@ -26,6 +26,8 @@ import {
   type ScheduleLinkCard,
 } from "@marinara-engine/shared";
 import { resolveBaseUrl } from "../services/generation/connection-base-url.js";
+import { readJobFallback } from "../services/generation/job-fallback.js";
+import { readFeatureModelConnections } from "../services/storage/feature-model-connections.js";
 import type { CharacterData, ConversationStatusOverride } from "@marinara-engine/shared";
 import {
   type LinkedSchedulePartner,
@@ -477,11 +479,20 @@ export async function conversationRoutes(app: FastifyInstance) {
     return updatedChats;
   }
 
+  /** Which Model writes a schedule: the request's pick, else the Schedules job, else the chat's Model (null = Main). */
+  async function pickScheduleConnectionId(requested: string | null | undefined, chatConnectionId: string | null) {
+    return requested || (await readFeatureModelConnections(app.db)).scheduleConnectionId || chatConnectionId || null;
+  }
+
   async function createConversationAgentProvider(
     conn: NonNullable<Awaited<ReturnType<typeof connections.getWithKey>>>,
     baseUrl: string,
   ) {
-    const fallbackConnection = await connections.getFallbackForAgents();
+    // The Schedules job's own "If it fails" Model answers when it is set; unset, the agents fallback does.
+    const featureModels = await readFeatureModelConnections(app.db);
+    const fallbackConnection = featureModels.scheduleFallbackConnectionId
+      ? await readJobFallback(connections, featureModels, "scheduleFallbackConnectionId", conn.id)
+      : await connections.getFallbackForAgents();
     return withConnectionFallbackProvider({
       primary: createLLMProvider(
         conn.provider,
@@ -520,7 +531,10 @@ export async function conversationRoutes(app: FastifyInstance) {
 
     const { conn, error: connectionError } = await resolveConversationScheduleConnection(
       connections,
-      typeof connectionId === "string" ? connectionId : (chat?.connectionId ?? null),
+      await pickScheduleConnectionId(
+        typeof connectionId === "string" ? connectionId : null,
+        chat?.connectionId ?? null,
+      ),
     );
     if (!conn) return { errorStatus: 400 as const, error: connectionError ?? "No connection configured" };
     const baseUrl = resolveBaseUrl(conn);
@@ -1049,7 +1063,10 @@ export async function conversationRoutes(app: FastifyInstance) {
     // Resolve connection (need decrypted API key; "random" is a sentinel, not a persisted connection id)
     const { conn, error: connectionError } = await resolveConversationScheduleConnection(
       connections,
-      (typeof req.body.connectionId === "string" && req.body.connectionId) || (chat?.connectionId ?? null),
+      await pickScheduleConnectionId(
+        typeof req.body.connectionId === "string" ? req.body.connectionId : null,
+        chat?.connectionId ?? null,
+      ),
     );
     if (!conn) return reply.status(400).send({ error: connectionError ?? "No connection configured" });
     const baseUrl = resolveBaseUrl(conn);

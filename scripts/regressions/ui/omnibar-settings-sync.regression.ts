@@ -46,6 +46,8 @@ try {
       impersonateFallbackConnectionId: null,
       visionConnectionId: null,
       visionFallbackConnectionId: null,
+      scheduleConnectionId: null,
+      scheduleFallbackConnectionId: null,
     },
     "the migration stages the old picks (Mari's old browser key included) for the one-time server copy",
   );
@@ -116,8 +118,14 @@ try {
     roleplayAvatarScale: 0.75,
     roleplaySpriteScale: 1.1,
   });
-  assert.ok(!("roleplayAvatarStyle" in olderAvatarBlob), "a synced roleplayAvatarStyle no longer overrides this device");
-  assert.ok(!("roleplayAvatarScale" in olderAvatarBlob), "a synced roleplayAvatarScale no longer overrides this device");
+  assert.ok(
+    !("roleplayAvatarStyle" in olderAvatarBlob),
+    "a synced roleplayAvatarStyle no longer overrides this device",
+  );
+  assert.ok(
+    !("roleplayAvatarScale" in olderAvatarBlob),
+    "a synced roleplayAvatarScale no longer overrides this device",
+  );
   assert.equal(olderAvatarBlob.roleplaySpriteScale, 1.1, "roleplaySpriteScale still syncs across devices");
 
   // Let the debounced browser-storage write land before the fake storage is removed.
