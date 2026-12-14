@@ -73,7 +73,7 @@ if (process.platform !== "win32") {
         `
     date() { printf '%s\\n' "$FIXTURE_NOW"; }
     node() { if [[ "\${FIXTURE_NODE_FAILS:-0}" == 1 ]]; then return 1; fi; if [[ "\${FIXTURE_NODE_EMPTY:-0}" == 1 ]]; then return 0; fi; printf '%s\\n' "e2e/fixture.e2e.ts"; }
-    pnpm() { printf '%s\\n' "$@"; }
+    pnpm() { if [[ "$1" == "--filter" ]]; then printf 'built %s\\n' "$*" >&2; return 0; fi; printf 'skip-shared=%s\\n' "\${PLAYWRIGHT_SKIP_SHARED_BUILD:-}"; printf '%s\\n' "$@"; }
     ${shardScript}
   `,
       ],
@@ -98,6 +98,9 @@ if (process.platform !== "win32") {
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, new RegExp(`--global-timeout=${expectedMs}\\n`, "u"));
     assert.match(result.stdout, /e2e\/fixture\.e2e\.ts\n/u, "the dealt files must reach Playwright");
+    // The listing loads specs that import app code, so the shared package is built first and the servers skip it.
+    assert.match(result.stderr, /built --filter @marinara-engine\/shared build:preserve\n/u);
+    assert.match(result.stdout, /^skip-shared=true\n/u);
   }
   // Every shard must run the same deal: a listing failure fails the job rather than falling back to --shard, which
   // would skip the files the deal gave this shard and repeat files on another.
