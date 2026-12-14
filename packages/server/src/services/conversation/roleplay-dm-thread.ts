@@ -3,20 +3,10 @@
 // messages between the same characters, not an out-of-character chat about the story.
 import { isRoleplayCommandEnabled } from "@marinara-engine/shared";
 
+import { parseJsonRecord } from "../../utils/large-json.js";
 import { linkedConversationFollowsRoleplayTime } from "./story-clock.js";
 
 type ChatRow = { id: string; mode?: string | null; connectedChatId?: string | null; metadata?: unknown };
-
-function parseRecord(value: unknown): Record<string, unknown> {
-  if (typeof value === "string") {
-    try {
-      value = JSON.parse(value);
-    } catch {
-      return {};
-    }
-  }
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
 
 /** True when the Roleplay and the Conversation are linked to each other and either switch makes the link in-world. */
 export function roleplayLinkIsInWorld(roleplay: ChatRow, conversation: ChatRow): boolean {
@@ -24,7 +14,7 @@ export function roleplayLinkIsInWorld(roleplay: ChatRow, conversation: ChatRow):
   if (roleplay.connectedChatId !== conversation.id || conversation.connectedChatId !== roleplay.id) return false;
   return (
     linkedConversationFollowsRoleplayTime(conversation, roleplay.id) ||
-    isRoleplayCommandEnabled(parseRecord(roleplay.metadata), "dm")
+    isRoleplayCommandEnabled(parseJsonRecord(roleplay.metadata), "dm")
   );
 }
 
@@ -43,11 +33,11 @@ export function findRoleplayDmThread(
   const recent = messages.slice(-DM_THREAD_WINDOW);
   for (let index = recent.length - 1; index >= 0; index--) {
     const message = recent[index]!;
-    const extra = parseRecord(message.extra);
-    const origin = parseRecord(extra.roleplayDmOrigin);
+    const extra = parseJsonRecord(message.extra);
+    const origin = parseJsonRecord(extra.roleplayDmOrigin);
     if (message.role === "assistant" && origin.sourceChatId === roleplayChatId)
       return { characterId: typeof message.characterId === "string" ? message.characterId : null };
-    const context = parseRecord(extra.roleplayDmContext);
+    const context = parseJsonRecord(extra.roleplayDmContext);
     if (message.role === "system" && context.sourceChatId === roleplayChatId) {
       const next = recent.slice(index + 1).find((row) => row.role === "assistant");
       return { characterId: typeof next?.characterId === "string" ? next.characterId : null };
@@ -74,7 +64,7 @@ export async function describeRoleplayDmThread(args: {
   getChat: (id: string) => Promise<{ id: string; mode?: string | null; name?: string | null } | null>;
   characterName: (id: string) => Promise<string | null>;
 }): Promise<RoleplayDmThreadPrompt | null> {
-  const meta = parseRecord(args.conversation.metadata);
+  const meta = parseJsonRecord(args.conversation.metadata);
   const linkedId = typeof args.conversation.connectedChatId === "string" ? args.conversation.connectedChatId : null;
   const linked = linkedId ? await args.getChat(linkedId) : null;
   const roleplay =
