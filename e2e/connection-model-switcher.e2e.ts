@@ -880,8 +880,16 @@ test("a job following the Agents default shows that Model as Now and can pick Ma
   page,
   request,
 }, testInfo) => {
+  // Agents defaults are kept per kind; restore the text one, not the image one.
   const flagged = (flag: string) =>
-    connectionRows(request).then((rows) => rows.find((row) => row[flag] === true || row[flag] === "true"));
+    connectionRows(request).then((rows) =>
+      rows.find(
+        (row) =>
+          (row[flag] === true || row[flag] === "true") &&
+          row.provider !== "image_generation" &&
+          row.provider !== "video_generation",
+      ),
+    );
   const previousMain = await flagged("isDefault");
   const previousAgents = await flagged("defaultForAgents");
   const { main, other, cleanup, suffix } = await setup(page, request, testInfo, "dark");

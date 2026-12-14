@@ -19,6 +19,7 @@ import {
   useRollingSummaryBackfill,
   useReorderSummaryEntries,
   useSummaryBacklog,
+  useChat,
   useToggleSummaryEntry,
   useUpdateChatMetadata,
   useUpdateSummaryEntry,
@@ -676,6 +677,8 @@ export function ChatSummaryPanel({
   const selectedActionPending =
     entryMutationPending || toggleSummaryEntry.isPending || combiningEntries || generateSummary.isPending;
   const automaticSummariesOn = automaticSummaryEnabled;
+  // Summaries run on the agents default, else the chat's Model (resolveChatSummaryConnection).
+  const { data: chat } = useChat(chatId);
   const selectedSummaryConnectionId =
     typeof summaryConnectionId === "string" && summaryConnectionId.trim() ? summaryConnectionId.trim() : "";
 
@@ -2124,7 +2127,7 @@ export function ChatSummaryPanel({
                 value={selectedSummaryConnectionId || null}
                 onChange={handleSummaryConnectionChange}
                 defaultLabel={localizeUi("chat.summary.connection.agentDefaultFallback")}
-                inherits="agents"
+                inherits={{ agentsOr: chat?.connectionId ?? null }}
                 aria-label={localizeUi("ui.chat.summarypopover.summaryConnection_febe5c4")}
               />
             </fieldset>

@@ -73,6 +73,23 @@ try {
   await connections.update(agentsDefault, { defaultForAgents: "false" });
   assert.equal(await fallback(chatOwn), chatOwn, "Without an agents default the chat's Model writes");
   assert.equal(await fallback(null), null, "A chat that follows Main leaves Main to the prompt runtime");
+
+  // The Illustrator may run on a local model. Without one set up, its prompts fail here rather than
+  // leave the device through the remote Agents fallback (#10801 review).
+  const { resolveIllustratorPromptRuntime } =
+    await import("../../../packages/server/src/services/generation/illustrator-prompt-runtime.js");
+  const { LOCAL_SIDECAR_CONNECTION_ID, UTILITY_SIDECAR_CONNECTION_ID } = await import("../../../packages/shared/dist/index.js");
+  const remote = await connections.getWithKey(agentsDefault);
+  const runtime = (defaultConnectionId: string) =>
+    resolveIllustratorPromptRuntime({
+      chatMetadata: {},
+      defaultConnection: null,
+      defaultConnectionId,
+      connections: { getWithKey: async () => null, getFallbackForAgents: async () => remote },
+      resolveBaseUrl: () => "http://127.0.0.1:1/v1",
+    });
+  await assert.rejects(runtime(LOCAL_SIDECAR_CONNECTION_ID), /no local model is set up/);
+  await assert.rejects(runtime(UTILITY_SIDECAR_CONNECTION_ID), /not set to serve the Illustrator/);
   console.log("Illustrator prompts fall back the same way on every path.");
 } finally {
   await closeDB();

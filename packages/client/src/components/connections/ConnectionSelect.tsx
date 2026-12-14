@@ -23,8 +23,11 @@ export type ConnectionChoiceFilter = (row: ConnectionModelRow) => boolean;
 
 export const choiceLabel = (row: ConnectionModelRow) => row.name?.trim() || row.model?.trim() || row.id;
 
-/** What an empty choice falls back to: Main, the agents' default, or one Connection (`null` = Main). */
-export type InheritsFrom = "main" | "agents" | { connectionId: string | null };
+/**
+ * What an empty choice falls back to: Main, the agents' default, one Connection (`null` = Main), or the agents'
+ * default when one is set, else that Connection (`agentsOr`, as summaries and Illustrator prompts run).
+ */
+export type InheritsFrom = "main" | "agents" | { connectionId: string | null } | { agentsOr: string | null };
 
 export function resolveInherited<R extends { id: string }>(
   inherits: InheritsFrom,
@@ -33,8 +36,10 @@ export function resolveInherited<R extends { id: string }>(
   main: R | null,
 ): R | null {
   if (inherits === "main") return main;
-  if (inherits === "agents")
-    return rows.find((row) => isConnectionFlagTrue((row as Record<string, unknown>).defaultForAgents)) ?? main;
+  const agentsRow = () => rows.find((row) => isConnectionFlagTrue((row as Record<string, unknown>).defaultForAgents));
+  if (inherits === "agents") return agentsRow() ?? main;
+  if ("agentsOr" in inherits)
+    return agentsRow() ?? resolveInherited({ connectionId: inherits.agentsOr }, rows, allRows, main);
   const id = inherits.connectionId;
   return id === null ? main : (rows.find((row) => row.id === id) ?? allRows?.find((row) => row.id === id) ?? null);
 }
