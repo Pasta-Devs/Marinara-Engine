@@ -106,6 +106,7 @@ import {
   rulesetAbilityNarrowing,
   rulesetCheckAbility,
   rulesetCheckMode,
+  rulesetCheckSkill,
   rulesetConditionModifiers,
   rulesetDamageInEffect,
   rulesetLairRound,
@@ -2144,19 +2145,21 @@ function contestTotals(
   /** What a later attack of the turn takes off a summed total (1.856). */
   shift = 0,
 ): Array<[number, number]> | null {
-  // What is narrowed to the ability the check is made with counts (1.188).
+  // What is narrowed to the ability the check is made with counts (1.188), and to the skill it is read
+  // off (1.290), as `throwCheck` rolls it.
   const ability = rulesetCheckAbility(definition, check.check);
+  const skill = rulesetCheckSkill(definition, check.check);
   const modifiers = rulesetConditionModifiers(
     definition,
     combat,
     combatant,
     "checks",
     state,
-    undefined,
+    skill,
     undefined,
     ability,
   );
-  const mode = rulesetCheckMode(definition, combat, combatant, state, undefined, ability);
+  const mode = rulesetCheckMode(definition, combat, combatant, state, skill, ability);
   if (rulesetCombatIsSymbol(combat)) {
     // A side's dice are its check, and what its conditions and wounds add boost or setback (1.382).
     const bonus = rulesetBonusDice(modifiers);
@@ -4153,7 +4156,8 @@ function optionFrom(
       ? {
           saveAgainst: {
             label: definition.sheet.saves.find((one) => one.id === action.save!.save)?.label ?? action.save.save,
-            dc: action.save.difficulty,
+            // The one it is rolled against: the menu is read between choices, its actions as written.
+            dc: action.save.difficulty + rulesetSaveDifficultyShift(definition, actor, state),
             onSuccess: action.save.onSuccess,
           },
         }
@@ -4841,6 +4845,23 @@ export function rulesetSequenceForecastAgainst(
   return forecastFor(definition, combat, state, actor, action, target) ?? {};
 }
 
+/** How much what a combatant holds (a condition, an item, a level) moves the difficulty of the saves
+ *  they call for (1.328). Their actions are written without it, and it is set on them only while a
+ *  choice of theirs is resolved, so whatever reads a difficulty off an action between choices, for odds
+ *  or to show it, adds this once. One kept by what was put on somebody has it already. */
+export function rulesetSaveDifficultyShift(
+  definition: RulesetDefinition,
+  combatant: RulesetCombatant,
+  state?: RulesetEncounterState,
+): number {
+  const combat = definition.combat;
+  if (!combat) return 0;
+  return rulesetKindsCounted(
+    rulesetConditionModifiers(definition, combat, combatant, "save-difficulty", state),
+    (one) => one.modifier,
+  ).reduce((total, entry) => total + (entry.modifier.flat ?? 0), 0);
+}
+
 /** A save option's chance each target fails its save, for a player picking one (playtest): the save
  *  as it will be thrown, its own modifier and what its conditions add against the difficulty, rolled
  *  twice where they say so. Nought for one that saves outright or has a Legendary Resistance left,
@@ -4877,6 +4898,7 @@ export function rulesetSaveFailChances(
     ...((action.casts ?? action.catalog) ? { catalog: action.casts ?? action.catalog } : {}),
     ...(targetIds.length === 1 ? { alone: true } : {}),
   };
+  const difficulty = save.difficulty + rulesetSaveDifficultyShift(definition, actor, state);
   const chances: Record<string, number> = {};
   for (const id of targetIds) {
     const target = rulesetCombatant(state, id);
@@ -4917,7 +4939,7 @@ export function rulesetSaveFailChances(
     const saves = rulesetHitChance(
       plain,
       target.saves[save.save] ?? 0,
-      save.difficulty,
+      difficulty,
       mode,
       bonus,
       undefined,

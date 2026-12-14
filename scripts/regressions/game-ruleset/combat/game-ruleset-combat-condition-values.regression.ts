@@ -2293,10 +2293,100 @@ try {
     assert.deepEqual(changed({ type: "save", id: "con_save", label: "Constitution save" }), [-3]);
   }
 
+  // The odds of a save are read against the difficulty it is rolled against: at frightened 2, 2 lower.
+  {
+    const { rulesetEffectWorth } =
+      await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
+    const calm = stage({});
+    const scared = stage({});
+    who(scared.state).tracked.push({ condition: "frightened", rounds: null, points: 2 });
+    for (const [set, difficulty] of [
+      [calm, 16],
+      [scared, 14],
+    ] as const) {
+      const { definition, state } = set;
+      state.turn = state.order.indexOf("fighter");
+      let failed = 0;
+      for (let face = 1; face <= 20; face++) {
+        const save = eventOf(roll(set, "fighter", "Wail", face).events, "save");
+        assert.equal(save.difficulty, difficulty);
+        assert.equal(save.success, save.total >= difficulty, `the band of a ${face}`);
+        if (!save.success) failed++;
+      }
+      assert.equal(
+        rulesetSaveFailChances(definition, state, "fighter", "wail", ["hero"]).hero,
+        failed / 20,
+        "the odds are the faces that fail",
+      );
+      // The number the menu prints is the one rolled against, and reading it moves nothing.
+      const printed = () =>
+        rulesetCombatOptions(definition, state, "fighter").find((one) => one.id === "wail")?.saveAgainst?.dc;
+      assert.deepEqual([printed(), printed()], [difficulty, difficulty]);
+      assert.equal(who(state).actions.find((one) => one.id === "wail")?.save?.difficulty, 16);
+    }
+    // An opponent weighs what it puts on somebody by the same difficulty.
+    const worth = ({ definition, state }: Stage, difficulty: number) => {
+      const wail = structuredClone(who(state).actions.find((one) => one.id === "wail")!);
+      wail.save!.difficulty = difficulty;
+      wail.applies = [{ condition: "paralyzed", duration: { rounds: 2 } }];
+      return rulesetEffectWorth(definition, definition.combat!, state, who(state), wail, who(state, "hero"));
+    };
+    assert.ok(worth(calm, 14)! > 0 && worth(calm, 14)! < worth(calm, 16)!);
+    assert.equal(worth(scared, 16), worth(calm, 14));
+  }
+
+  // The odds of a contest count a change to the one skill a side rolls, as its roll does, and to no other.
+  {
+    const grappling = (changes: Partial<Record<Side, Change>>) => {
+      const set = stage(
+        Object.fromEntries(
+          Object.entries(changes).map(([side, change]) => [
+            side,
+            { conditions: [{ changes: [{ to: "checks", ...change }] }] },
+          ]),
+        ),
+      );
+      for (const side of sides) Object.assign(who(set.state, side).checks!, { might: 4, agility: 2 });
+      const { contest, ...grapple } = who(set.state).actions.find((one) => one.label === "Grapple")!;
+      const chance = rulesetContestChance(
+        set.definition,
+        set.definition.combat!,
+        who(set.state),
+        who(set.state, "hero"),
+        contest!,
+        set.state,
+        grapple,
+      )!;
+      return { set, chance };
+    };
+    /** How many of the 400 pairs of faces the actor wins, checked against the odds. */
+    const odds = (changes: Partial<Record<Side, Change>>) => {
+      const { set, chance } = grappling(changes);
+      const thrown = Array.from({ length: 20 }, (_, index) =>
+        eventOf(roll(set, "fighter", "Grapple", index + 1).events, "contest"),
+      );
+      const won = thrown.flatMap((mine) => thrown.filter((theirs) => mine.attacker.total > theirs.defender.total));
+      assert.ok(Math.abs(chance - won.length / 400) < 1e-9, `the odds say ${chance}, the dice ${won.length / 400}`);
+      return won.length;
+    };
+    const even = odds({});
+    assert.equal(even, 190);
+    // Both sides roll might, read off athletics: theirs lowered by 4 wins more, the actor's own less.
+    assert.equal(odds({ hero: { flat: -4, skills: ["athletics"] } }), 400 - (16 * 17) / 2);
+    assert.equal(odds({ fighter: { flat: -4, skills: ["athletics"] } }), (15 * 16) / 2);
+    // To the skill they could have rolled and did not, and to one no contest reads: nothing changes.
+    assert.equal(odds({ hero: { flat: -4, skills: ["acrobatics"] } }), even);
+    assert.equal(odds({ hero: { flat: -4, skills: ["stealth"] } }), even);
+    // Rolled twice for that skill counts as well: the worse of their two against the actor's one.
+    const worse = grappling({ hero: { mode: "disadvantage", skills: ["athletics"] } });
+    assert.equal(eventOf(roll(worse.set, "fighter", "Grapple", 10).events, "contest").defender.mode, "disadvantage");
+    // Of the 8000 throws of three dice, the actor's is above the lower of theirs in 5130.
+    assert.ok(Math.abs(worse.chance - 5130 / 8000) < 1e-9, `${worse.chance}`);
+    assert.ok(Math.abs(grappling({ hero: { mode: "disadvantage", skills: ["stealth"] } }).chance - 0.475) < 1e-9);
+  }
+
   // Random sets of conditions, levels, items, kinds and narrowings: what is rolled on every face of the die,
   // what the menu forecasts, and what this file works out by itself from what was put on all agree.
-  // Left out, as the menu reads neither for any ruleset: a check narrowed to a skill (a contest's odds name
-  // none), and the difficulty a caster's own conditions shift (a save's odds read the one written).
   {
     const SEED = 20260;
     const CASES = 300;
@@ -2329,7 +2419,13 @@ try {
         { against: { conditions: ["fleeing"] } },
         { against: { conditions: ["slowed"] } },
       ],
-      checks: [{ abilities: ["str"] }, { abilities: ["dex"] }],
+      checks: [
+        { abilities: ["str"] },
+        { abilities: ["dex"] },
+        { skills: ["athletics"] },
+        { skills: ["acrobatics"] },
+        { skills: ["stealth"] },
+      ],
       damage: [...blows, { ability: "str" }, ...types],
       "damage-taken": [...blows, { fromSource: true }, ...types],
       speed: [{}],
@@ -2474,7 +2570,7 @@ try {
           "hit chance",
         );
 
-        // The save, against the difficulty as it is written and as it is shifted.
+        // The save, against the difficulty as their own conditions shift it.
         const saves = count(
           at,
           "saves",
@@ -2492,7 +2588,7 @@ try {
         });
         near(
           rulesetSaveFailChances(definition, state, by, "wail", [at])[at],
-          share(saved, (total) => total < 16),
+          share(saved, (total) => total < 16 + shift),
           "save chance",
         );
 
@@ -2504,8 +2600,10 @@ try {
         } as Record<Side, { check: string; modifier: number }>;
         const checks = Object.fromEntries(
           sides.map((side) => {
-            const made = check[side].check === "might" ? "str" : "dex";
-            return [side, count(side, "checks", (one) => !one.abilities || one.abilities.includes(made))];
+            const [ability, skill] = check[side].check === "might" ? ["str", "athletics"] : ["dex", "acrobatics"];
+            const made = (one: Own) =>
+              (!one.abilities || one.abilities.includes(ability)) && (!one.skills || one.skills.includes(skill));
+            return [side, count(side, "checks", made)];
           }),
         ) as Record<Side, Own[]>;
         const totalsOf = (side: Side) =>
@@ -2579,7 +2677,7 @@ try {
           sum(counting(written.filter((one) => one.to === to && reaches(one))), 3);
         assert.equal(
           outside({ type: "ability", id: "str", label: "Strength" }),
-          plain("checks", (one) => !one.abilities || one.abilities.includes("str")),
+          plain("checks", (one) => !one.skills && (!one.abilities || one.abilities.includes("str"))),
           "a check outside a fight",
         );
         assert.equal(

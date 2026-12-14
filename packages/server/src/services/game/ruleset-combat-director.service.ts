@@ -62,6 +62,7 @@ import {
   placeSpawns,
   readRulesetLive,
   rulesetHitChances,
+  rulesetSaveDifficultyShift,
   rulesetSaveFailChances,
   rulesetSequenceForecastAgainst,
   rulesetAimCells,
@@ -6176,22 +6177,23 @@ function rulesetDurationWorth(duration: RulesetCombatApplies["duration"]): numbe
   return Math.min(1, 0.35 + 0.25 * duration.rounds);
 }
 
-/** The chance a target fails a save, read the way the save will be thrown: its own modifier against
- *  the difficulty on a d20, or on dice pools its save's pool short of the successes the difficulty
- *  asks for, by the pool's own odds. */
+/** The chance a target fails a save an action of `actor`'s calls for, read the way the save will be
+ *  thrown: its own modifier against the difficulty on a d20, or on dice pools its save's pool short of
+ *  the successes the difficulty asks for, by the pool's own odds. The difficulty is as what the actor
+ *  holds shifts it. */
 function rulesetFailChance(
   definition: RulesetDefinition,
   combat: NonNullable<RulesetDefinition["combat"]>,
+  encounter: RulesetEncounterState,
+  actor: RulesetCombatant,
   target: RulesetCombatant,
   save: { save: string; difficulty: number },
 ): number {
+  const difficulty = save.difficulty + rulesetSaveDifficultyShift(definition, actor, encounter);
   const own = target.saves[save.save] ?? 0;
   if (rulesetCombatIsPool(combat))
-    return Math.max(
-      0.05,
-      Math.min(0.95, 1 - rulesetPoolChance(definition, Math.max(0, own), Math.max(1, save.difficulty))),
-    );
-  return Math.max(0.05, Math.min(0.95, (save.difficulty - 1 - own) / 20));
+    return Math.max(0.05, Math.min(0.95, 1 - rulesetPoolChance(definition, Math.max(0, own), Math.max(1, difficulty))));
+  return Math.max(0.05, Math.min(0.95, (difficulty - 1 - own) / 20));
 }
 
 /** How dangerous a combatant is to the other side, against what that side has left: 0.5 for one
@@ -6352,7 +6354,7 @@ export function rulesetEffectWorth(
     worth += Math.min(1.2, each) * rulesetDurationWorth(once ? { rounds: 1 } : rulesetLasting(action, applied));
   }
   if (worth === undefined) return undefined;
-  const lands = action.save && foe ? rulesetFailChance(definition, combat, target, action.save) : 1;
+  const lands = action.save && foe ? rulesetFailChance(definition, combat, encounter, actor, target, action.save) : 1;
   return worth * lands * (foe ? rulesetThreat(definition, combat, encounter, target) : 1);
 }
 
@@ -6461,7 +6463,7 @@ function rulesetLingeringHarm(
   }
   if (harmed <= 0) return 0;
   const health = rulesetCombatHealth(definition, combat, target);
-  const lands = action.save ? rulesetFailChance(definition, combat, target, action.save) : 1;
+  const lands = action.save ? rulesetFailChance(definition, combat, encounter, actor, target, action.save) : 1;
   return Math.min(1, harmed / Math.max(1, health.value + health.temp)) * lands;
 }
 
@@ -6511,7 +6513,7 @@ function rulesetDeniedHarm(
     turns = Math.max(turns, taken);
   }
   if (turns <= 0) return 0;
-  const lands = action.save ? rulesetFailChance(definition, combat, target, action.save) : 1;
+  const lands = action.save ? rulesetFailChance(definition, combat, encounter, actor, target, action.save) : 1;
   const against = own ? encounter.combatants.find((one) => one.side !== actor.side && !one.object)?.side : undefined;
   const mean = rulesetSideHealthMean(definition, combat, encounter, against ?? actor.side);
   return Math.min(1.5, (turns * best) / Math.max(1, mean)) * lands;
@@ -6588,7 +6590,7 @@ function rulesetFollowUpWorth(
     health.value + health.temp,
     0.75 * rulesetSideHealthMean(definition, combat, encounter, target.side),
   );
-  const lands = action.save ? rulesetFailChance(definition, combat, target, action.save) : 1;
+  const lands = action.save ? rulesetFailChance(definition, combat, encounter, actor, target, action.save) : 1;
   // Never more than the whole of it: past what drops it, a crit is harm with nowhere to go.
   return Math.min(1, (extra * turns) / Math.max(1, pool)) * lands;
 }

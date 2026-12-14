@@ -1968,7 +1968,7 @@ function gateAbility(target: RulesetCheckTarget | null | undefined): string | un
 
 /** How this combatant's own side of a contest is thrown: the check effects of their conditions and
  *  their changes to checks that roll twice, cancelling each other out as they do on an attack. What is
- *  narrowed to some skills stays out, since a contest rolls the fight's own checks. A ruleset that never
+ *  narrowed to some skills counts only where the check is read off one of them. A ruleset that never
  *  rolls twice keeps its single throw. */
 export function rulesetCheckMode(
   definition: RulesetDefinition,

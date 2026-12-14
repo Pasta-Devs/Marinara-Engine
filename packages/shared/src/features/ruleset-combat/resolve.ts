@@ -256,6 +256,7 @@ import {
   rulesetDamageModifiers,
   rulesetOnceKey,
   rulesetOncePerTurnLeft,
+  rulesetSaveDifficultyShift,
   rulesetHolderValue,
   rulesetWeaponBlow,
   rulesetWeaponNow,
@@ -8276,21 +8277,6 @@ function applyShiftedChoice(
       actions.map((action) => (moved.has(action.id) ? shiftedDifficulties([action], -by)[0]! : action)),
     ),
   };
-}
-
-/** How much what a combatant holds (a condition, an item, a level) moves the difficulty of the saves
- *  they call for (1.328). */
-export function rulesetSaveDifficultyShift(
-  definition: RulesetDefinition,
-  combatant: RulesetCombatant,
-  state?: RulesetEncounterState,
-): number {
-  const combat = definition.combat;
-  if (!combat) return 0;
-  return rulesetKindsCounted(
-    rulesetConditionModifiers(definition, combat, combatant, "save-difficulty", state),
-    (one) => one.modifier,
-  ).reduce((total, entry) => total + (entry.modifier.flat ?? 0), 0);
 }
 
 /** The fight with one combatant's actions changed (1.328). */
