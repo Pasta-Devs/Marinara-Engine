@@ -1404,6 +1404,9 @@ function withImageCustomParameters(request: ImageGenRequest, body: Record<string
   if (!custom || !Object.keys(custom).length) return body;
   // Request-body fields only: never spread these into fetch options or headers.
   const merged = { ...body, ...custom };
+  if (body.params && custom.params) {
+    merged.params = { ...body.params, ...custom.params };
+  }
   logDebugOverride(
     request.debugMode === true,
     "[debug/image] final custom request payload:\n%s",
