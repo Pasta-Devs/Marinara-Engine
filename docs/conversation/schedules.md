@@ -81,6 +81,8 @@ Open **Advanced timing** inside **Tuning** for three more controls.
 - **Delay while you're away**: extra minutes before the character replies while its status is **Away**. Leave it blank for a random 1 to 3 minutes. You can use 0 to 120.
 - **Delay while you're busy**: the same while its status is **Busy**. Leave it blank for a random 2 to 5 minutes. You can use 0 to 120.
 
+A reply to an `@mention` waits for these delays too, so 0 makes the character answer at once. With a field left blank, an `@mention` reply comes sooner: 5 to 15 seconds while **Away**, 30 to 90 seconds while **Busy**.
+
 ### Shared time: link characters' schedules
 
 Link characters who share their days, such as roommates, a squad or a couple. **Schedule AI** then plans this character's week around theirs. A link never changes the other character's schedule.
