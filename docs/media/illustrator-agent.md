@@ -55,7 +55,7 @@ To draw one picture in another style without changing the chat's choice, type `/
 
 ## Choose the prompt model
 
-The **Prompt Model** is the text model that writes the image prompt. It does not draw. Pick it in the **Prompt Model** list on the card. The default is **Main chat model**, which reuses your chat's model. Choose another text model if you want a different one to write prompts.
+The **Prompt Model** is the text model that writes the image prompt. It does not draw. Pick it in the **Prompt Model** list on the card. The default is **Agent default**: the Illustrator's own model if you gave it one, otherwise your Agents model, otherwise the chat's model. Game scene images use the scene model first. The field names the model it will use, and selfies, videos and composer pictures use the same one. Choose another text model if you want a different one to write prompts.
 
 The image model that draws the picture is the one you set under **Before you start**.
 
