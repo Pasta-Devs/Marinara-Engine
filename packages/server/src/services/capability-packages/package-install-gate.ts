@@ -17,6 +17,7 @@ import {
   RULESET_DERIVED_MAX_BEFORE_183,
   RULESET_EARLIER_MAX_BYTES,
   RULESET_FIELDS_MAX_BEFORE_1203,
+  eachRulesetActionPrice856,
   eachRulesetBasicSave,
   isRulesetCatalogAssetPath,
   isRulesetLocaleAssetPath,
@@ -7807,6 +7808,16 @@ function carriesSaveAgainst(value: unknown, depth = 0): boolean {
   return Object.values(record).some((one) => carriesSaveAgainst(one, depth + 1));
 }
 
+/** An action with a price (`actions` as a number or a `{ column }`), or an attack marked `lighter` (1.856),
+ *  wherever one is written, read as the import check reads them. */
+function carriesActionPrice856(value: unknown): boolean {
+  let found = false;
+  eachRulesetActionPrice856(value, () => {
+    found = true;
+  });
+  return found;
+}
+
 /** A save whose success reads the outcome bands (1.855): `onSuccess: "basic"` on a save, read as
  *  the import check reads it. */
 function carriesBasicSave855(value: unknown): boolean {
@@ -8908,6 +8919,17 @@ function capabilityPackageInstallIssueFor(
   ) {
     return "A ruleset whose fights read its outcome bands (combat.attackRoll.outcomes) or double a critical's whole blow (critical double-total) requires schemaVersion 2 and capabilityApi 1.855 or newer";
   }
+  // A penalty on later attacks and actions that cost more than one, 1.856: new keys on the strict combat
+  // block, and `actions` / `lighter` wherever an entry, an item or a bestiary action is written.
+  if (
+    !declaresApi(856) &&
+    (() => {
+      const combat = plainRecord(ruleset?.combat);
+      return plainRecord(combat?.attackRoll)?.multipleAttack !== undefined || combat?.standardCosts !== undefined;
+    })()
+  ) {
+    return "A ruleset with a penalty on later attacks (combat.attackRoll.multipleAttack) or priced standard actions (combat.standardCosts) requires schemaVersion 2 and capabilityApi 1.856 or newer";
+  }
   if (
     !declaresApi(153) &&
     (ratingBuilder?.pools !== undefined ||
@@ -8927,6 +8949,9 @@ function capabilityPackageInstallIssueFor(
     detect(ruleset) || [...(catalogDocuments?.values() ?? [])].some((document) => detect(document));
   if (!declaresApi(855) && inRulesetOrCatalogs(carriesBasicSave855)) {
     return 'A ruleset with a basic save (onSuccess "basic") requires schemaVersion 2 and capabilityApi 1.855 or newer';
+  }
+  if (!declaresApi(856) && inRulesetOrCatalogs(carriesActionPrice856)) {
+    return 'A ruleset with actions that cost more than one ("actions") or lighter attacks ("lighter") requires schemaVersion 2 and capabilityApi 1.856 or newer';
   }
   if (!declaresApi(220) && carriesBorrowedCatalog215(ruleset)) {
     return "A ruleset with a catalog borrowed from another ruleset requires schemaVersion 2 and capabilityApi 1.220 or newer";

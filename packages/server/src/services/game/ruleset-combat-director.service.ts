@@ -22,6 +22,8 @@ import {
   rulesetEncounterBudget,
   type GameDifficulty,
   rulesetActionAvailable,
+  rulesetActionPrice,
+  rulesetConditionEconomy,
   rulesetSealedApart,
   parseRulesetCombatDice,
   advanceRulesetTurn,
@@ -3726,6 +3728,31 @@ function rulesetViewOf(
 
 // Choosing, for everybody no human plays
 
+/** What one use of a candidate's option spends of its budget (1.856): one unless the option says more. */
+const rulesetCandidatePrice = (candidate: CombatAiCandidate<RulesetCandidate>): number =>
+  candidate.action.option.price ?? 1;
+
+/**
+ * Shares what a dear option gives out among the actions it costs (1.856), just before candidates are
+ * ranked, so a two-action blast is weighed per action against a Strike. Finishing a target, risk and cost
+ * stay whole: they are not worth less for taking longer. What the reasons compare to `damage` is shared
+ * with it. An option with no price is left exactly as it was.
+ */
+function rulesetSharePrice(candidate: CombatAiCandidate<RulesetCandidate>): void {
+  const price = rulesetCandidatePrice(candidate);
+  if (price <= 1) return;
+  for (const key of ["damage", "healing", "support", "setup", "prevented"] as const)
+    if (candidate[key] !== undefined) candidate[key] = candidate[key]! / price;
+  const { denies, boosts, combo } = candidate.action;
+  if (denies !== undefined || boosts !== undefined || combo !== undefined)
+    candidate.action = {
+      ...candidate.action,
+      ...(denies !== undefined ? { denies: denies / price } : {}),
+      ...(boosts !== undefined ? { boosts: boosts / price } : {}),
+      ...(combo !== undefined ? { combo: combo / price } : {}),
+    };
+}
+
 interface RulesetCandidate {
   choice: RulesetCombatChoice;
   option: RulesetCombatOption;
@@ -3831,7 +3858,8 @@ function rulesetCandidates(
   /** A companion's standing orders: one told to hold its ground weighs nowhere else to stand. */
   orders?: CombatOrders,
 ): Array<CombatAiCandidate<RulesetCandidate>> {
-  const worth = (candidate: CombatAiCandidate<RulesetCandidate>) => (candidate.damage ?? 0) + (candidate.healing ?? 0);
+  const worth = (candidate: CombatAiCandidate<RulesetCandidate>) =>
+    ((candidate.damage ?? 0) + (candidate.healing ?? 0)) / rulesetCandidatePrice(candidate);
   const here = rulesetCandidatesFrom(definition, encounter, actorId, null);
   const moved = orders?.posture === "hold" ? [] : rulesetCandidatesAfterMoving(definition, encounter, actorId);
   // Standing still is preferred when it can already do its best from where it is: a candidate that
@@ -4079,14 +4107,14 @@ function rulesetKeepsDefensive(
  */
 /** What budgets handed over for this turn (Action Surge, Flurry of Blows) buy now, as the average
  *  harm of the best blow they pay for times how many: nothing unless the turn's own of each is
- *  already spent, and something paid from it reaches a standing opponent from here or from where
- *  the movement left takes it. A blow its menu pays from the budget counts, as well as one written
+ *  already spent (or what is left of it buys no blow, where blows have prices), and something paid
+ *  from it reaches a standing opponent from here or from where the movement left takes it. A blow its menu pays from the budget counts, as well as one written
  *  with it (Flurry's unarmed strikes, the strike's own budget the action). */
 function rulesetGiftStrikes(
   definition: RulesetDefinition,
   encounter: RulesetEncounterState,
   actor: RulesetCombatant,
-  gives: Array<{ budget: string; count?: number }>,
+  gift: Pick<RulesetCombatAction, "gives" | "budget" | "free" | "price">,
   /** Whom its orders or its ground keep it near: it walks nowhere off that to strike. */
   leash?: RulesetLeash,
 ): number {
@@ -4106,9 +4134,9 @@ function rulesetGiftStrikes(
     return stands.some((cell) => rulesetGapFrom(cell, span, foe) <= reach);
   };
   // Only what its menu would offer with the budget in hand: a handaxe in its pack is not a blow.
-  const offered = (budget: string) => {
+  const offered = (budget: string, count: number) => {
     const before = actor.budgets[budget];
-    actor.budgets[budget] = 1;
+    actor.budgets[budget] = count;
     try {
       return new Map(rulesetCombatOptions(definition, encounter, actor.id).map((option) => [option.id, option]));
     } finally {
@@ -4116,16 +4144,16 @@ function rulesetGiftStrikes(
       else actor.budgets[budget] = before;
     }
   };
-  let best = 0;
-  for (const gift of gives) {
-    if ((actor.budgets[gift.budget] ?? 0) > 0) continue;
-    const menu = offered(gift.budget);
+  /** The best blows `count` of a budget buys. */
+  const buys = (budget: string, count: number): number => {
+    let best = 0;
+    const menu = offered(budget, count);
     for (const action of actor.actions) {
       const option = menu.get(action.id);
       const paid =
-        (option?.budget ?? action.budget) === gift.budget ||
+        (option?.budget ?? action.budget) === budget ||
         (actor.strikeGrants ?? []).some(
-          (grant) => grant.budget === gift.budget && (!grant.names || rulesetAttackNamed(action.label, grant.names)),
+          (grant) => grant.budget === budget && (!grant.names || rulesetAttackNamed(action.label, grant.names)),
         );
       if (!option || !paid || !(action.damage || action.sequence)) continue;
       const reached = encounter.combatants.some(
@@ -4138,8 +4166,25 @@ function rulesetGiftStrikes(
       if (!reached) continue;
       // A Multiattack's parts are not read here: it counts as a blow bought, worth at least a little.
       const average = Math.max(0.01, rulesetSafeAverage(action.damage) * Math.max(1, action.strikes ?? 1));
-      best = Math.max(best, average * Math.max(1, gift.count ?? 1));
+      // As many blows as it pays for, each at its price.
+      best = Math.max(best, average * Math.max(1, Math.floor(count / rulesetActionPrice(option))));
     }
+    return best;
+  };
+  const priced = actor.actions.some((action) => rulesetActionPrice(action) > 1);
+  const economy = definition.combat && rulesetConditionEconomy(definition, definition.combat, actor, encounter);
+  let best = 0;
+  for (const { budget, count } of gift.gives ?? []) {
+    const have = actor.budgets[budget] ?? 0;
+    // What is left buys a blow itself, so the gift can wait. Too little for a dear one is not that (1.856).
+    if (have > 0 && (!priced || buys(budget, have) > 0)) continue;
+    // With the gift's own count, less what taking it spends: a two-action blow is not offered for one given.
+    const spends = !gift.free && gift.budget === budget ? rulesetActionPrice(gift) : 0;
+    // And no more than a budget holds once given: what a turn holds and the gift, as the fight caps it.
+    const given = Math.max(1, count ?? 1);
+    const declared = definition.combat?.economy.budgets.find((one) => one.id === budget)?.count ?? 0;
+    const turn = Math.max(0, declared + (economy?.budgets.get(budget) ?? 0));
+    best = Math.max(best, buys(budget, Math.min(Math.max(0, have - spends), turn) + given));
   }
   return best;
 }
@@ -5307,8 +5352,9 @@ function rulesetCandidatesFrom(
     // target, and kept modest: a grab or a shove sets something up, and an opponent that wrestled
     // instead of fighting would be played badly. Breaking free is worth most, and only while held.
     if (option.kind === "contest") {
-      const contest = actor.actions.find((entry) => entry.id === (option.castOf?.optionId ?? option.id))?.contest;
-      if (!contest) continue;
+      const own = actor.actions.find((entry) => entry.id === (option.castOf?.optionId ?? option.id));
+      const contest = own?.contest;
+      if (!own || !contest) continue;
       for (const targetId of rulesetOptionTargets(definition, encounter, actorId, option)) {
         const target = rulesetCombatant(encounter, targetId);
         if (!target) continue;
@@ -5316,7 +5362,7 @@ function rulesetCandidatesFrom(
         const ally = target.side === actor.side;
         const steadies = ally && !!contest.stabilizes && target.dying && !target.stable && !target.defeated;
         if (target.down && !steadies) continue;
-        const chance = rulesetContestChance(definition, combat, actor, target, contest, encounter) ?? 0.5;
+        const chance = rulesetContestChance(definition, combat, actor, target, contest, encounter, own) ?? 0.5;
         const held = new Set(rulesetCombatConditions(definition, actor));
         const theirs = new Set(rulesetCombatConditions(definition, target));
         const frees = (contest.ends ?? []).some((entry) => entry.on === "actor" && held.has(entry.condition));
@@ -5409,7 +5455,7 @@ function rulesetCandidatesFrom(
       } else if (fallingAction?.gives?.length) {
         // A budget handed to itself for this turn (Action Surge) is worth only a blow it can buy:
         // once the turn's own is spent, with something that reaches an opponent from here.
-        const bought = rulesetGiftStrikes(definition, encounter, actor, fallingAction.gives);
+        const bought = rulesetGiftStrikes(definition, encounter, actor, fallingAction);
         if (bought <= 0) continue;
         self.support = 1;
         // And the harm those blows do, as likely to land as a blow mostly is.
@@ -5703,7 +5749,7 @@ function rulesetCandidatesFrom(
         // once the turn's own is spent, with something that reaches an opponent from where it can
         // still walk to. Never a Dash with it, and never a surge it then stands about with.
         if (fallingAction?.gives?.length) {
-          if (rulesetGiftStrikes(definition, encounter, actor, fallingAction.gives) <= 0) continue;
+          if (rulesetGiftStrikes(definition, encounter, actor, fallingAction) <= 0) continue;
           candidate.support = 1;
         } else if (way.mode && fallingAction?.modes?.find((one) => one.id === way.mode)?.form) {
           // A form put on a friend or taken (Wild Shape, Polymorph on an ally), by what it brings them.
@@ -7818,7 +7864,8 @@ function rulesetPickReasons(
     // ("solid damage to Blighted Druid").
     if (why === "damage" && actor && targetId === actor.id) return { why: "support", targetId };
     if (why === "damage") {
-      const damage = candidate.damage ?? 0;
+      // Said by the whole blow, not its share per action (1.856).
+      const damage = (candidate.damage ?? 0) * rulesetCandidatePrice(candidate);
       return {
         why,
         ...(targetId ? { targetId } : {}),
@@ -8154,10 +8201,10 @@ function weighChoices(
   const leash = (orders ? rulesetLeashOf(state, encounter, actor, orders) : undefined) ?? territory;
   if (leash) {
     const kept = candidates.filter((candidate) => {
-      const gives = actor.actions.find(
+      const gift = actor.actions.find(
         (one) => one.id === (candidate.action.option.castOf?.optionId ?? candidate.action.option.id),
-      )?.gives;
-      return !gives?.length || rulesetGiftStrikes(definition, encounter, actor, gives, leash) > 0;
+      );
+      return !gift?.gives?.length || rulesetGiftStrikes(definition, encounter, actor, gift, leash) > 0;
     });
     candidates.splice(0, candidates.length, ...kept);
   }
@@ -8192,6 +8239,8 @@ function weighChoices(
     if (from !== undefined && action?.ammo?.riders?.[String(from)] && (candidate.damage ?? 0) > 0)
       candidate.damage = candidate.damage! * RULESET_SPECIAL_SHOT_KEPT;
   }
+  // Last, so every weight above read the whole blow (1.856): what a dear option is worth per action.
+  for (const candidate of candidates) rulesetSharePrice(candidate);
   return { unit, actor, candidates, orders, behavior, opening };
 }
 
@@ -9311,9 +9360,13 @@ function weighRulesetMindFocus(
             [dangerous(), 0.1],
           ]
         : [[dangerous(), tactics.mind === "genius" ? 0.25 : 0.2]];
-  const worth = (candidate: CombatAiCandidate<RulesetCandidate>) => (candidate.damage ?? 0) + (candidate.setup ?? 0);
+  const worth = (candidate: CombatAiCandidate<RulesetCandidate>) =>
+    ((candidate.damage ?? 0) + (candidate.setup ?? 0)) / rulesetCandidatePrice(candidate);
   const best = Math.max(0, ...candidates.map(worth));
-  const hardest = Math.max(0, ...candidates.map((candidate) => candidate.action.expected ?? 0));
+  // Per action as well (1.856), so a dear blast does not set the bar for a Strike.
+  const perAction = (candidate: CombatAiCandidate<RulesetCandidate>) =>
+    (candidate.action.expected ?? 0) / rulesetCandidatePrice(candidate);
+  const hardest = Math.max(0, ...candidates.map(perAction));
   for (const candidate of candidates) {
     const target = candidate.targetId;
     // Only something done to an opponent: a heal or a help is aimed by need.
@@ -9330,7 +9383,7 @@ function weighRulesetMindFocus(
     // from him (re-test 12). Nor at all for a blow weaker than its hardest (re-test 13): the lean picks
     // between blows that hurt alike, and never lets two daggers worth 94 hundredths of a Multiattack
     // win over it.
-    const expected = candidate.action.expected;
+    const expected = candidate.action.expected === undefined ? undefined : perAction(candidate);
     if (expected !== undefined && hardest > 0 && expected < hardest * RULESET_FOCUS_ALIKE) focus = 0;
     if (focus > 0) candidate.focus = (candidate.focus ?? 0) + focus;
   }
@@ -10442,7 +10495,8 @@ function getClearToShoot(
     return action?.damage &&
       option.targets.side !== "ally" &&
       rulesetOptionTargets(definition, encounter, actorId, option).length > 0
-      ? [{ option, action, average: rulesetAverageDamage(action.damage) }]
+      ? // By what it deals per action spent (1.856), as the pick after this weighs them.
+        [{ option, action, average: rulesetAverageDamage(action.damage) / rulesetActionPrice(option) }]
       : [];
   });
   const ranged = blows.filter((blow) => !!blow.action.range && !blow.action.reach);
@@ -11111,7 +11165,8 @@ function windowOptions(
       : withRulesetPlanMemo(() => rulesetCandidates(definition, encounter, actorId, true))
   ).filter((candidate) => !candidate.action.to || !rulesetCellTakenFor(encounter, actor, candidate.action.to));
   const worth = (candidate: (typeof candidates)[number]) =>
-    (candidate.damage ?? 0) + (candidate.healing ?? 0) + (candidate.support ?? 0) + (candidate.setup ?? 0);
+    ((candidate.damage ?? 0) + (candidate.healing ?? 0) + (candidate.support ?? 0) + (candidate.setup ?? 0)) /
+    rulesetCandidatePrice(candidate);
   const ending = candidates.filter((candidate) => candidate.action.option.kind === "end-turn");
   const rest = candidates
     .filter((candidate) => candidate.action.option.kind !== "end-turn")
@@ -11251,7 +11306,8 @@ function rulesetSuggestionReason(
       const edge = candidate.action.edge;
       const average = option.forecast?.averageDamage;
       const chance = option.forecast?.hitChance;
-      return `${(candidate.damage ?? 0) >= 0.5 ? "heavy" : (candidate.damage ?? 0) >= 0.2 ? "solid" : "some"} damage${
+      const whole = (candidate.damage ?? 0) * rulesetCandidatePrice(candidate);
+      return `${whole >= 0.5 ? "heavy" : whole >= 0.2 ? "solid" : "some"} damage${
         target ? ` to ${target}` : ""
       }${average !== undefined ? ` (about ${Math.round(average)} damage${chance !== undefined ? `, ${Math.round(chance * 100)}% to hit` : ""})` : ""}${
         edge ? `, ${RULESET_EDGE_SAID[edge.way](edge.damageType, target || "its target")}` : ""
@@ -11825,6 +11881,7 @@ function rulesetRefusalMessage(reason: string): string {
     surprised: "They are surprised: this first turn can only be ended.",
     "bad-target": "That is not a legal target for this.",
     "no-budget": "They have nothing left to spend on it this turn.",
+    "short-budget": "They do not have enough left to spend on it this turn.",
     insufficient: "They cannot pay for it.",
     "bad-pool": "That is not a pool this can be paid from.",
     "unknown-style": "That attack cannot be made that way right now.",

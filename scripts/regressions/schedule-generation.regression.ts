@@ -18,17 +18,25 @@ const { getDB, closeDB } = await import("../../packages/server/src/db/connection
 const { conversationRoutes } = await import("../../packages/server/src/routes/conversation.routes.js");
 const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
+const { createAppSettingsStorage } = await import("../../packages/server/src/services/storage/app-settings.storage.js");
 const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
 const requests: Array<{ model: string; messages: Array<{ content: string }> }> = [];
 let content = "";
 /** When set, answers by prompt (the group plan gets its own reply); otherwise every request gets `content`. */
 let respond: ((prompt: string) => string) | null = null;
+/** Models whose requests fail with a provider error. */
+const failingModels = new Set<string>();
 let pausedStarted: (() => void) | null = null;
 let pausedClosed: (() => void) | null = null;
 const provider = createServer(async (req, res) => {
   const chunks: Buffer[] = [];
   for await (const chunk of req) chunks.push(Buffer.from(chunk));
   requests.push(JSON.parse(Buffer.concat(chunks).toString()));
+  if (failingModels.has(requests.at(-1)!.model)) {
+    res.writeHead(500, { "content-type": "application/json" });
+    res.end(JSON.stringify({ error: { message: "provider down" } }));
+    return;
+  }
   if (pausedStarted) {
     res.once("close", () => pausedClosed?.());
     pausedStarted();
@@ -103,6 +111,75 @@ try {
   assert.equal(requests.at(-1)?.model, "schedule-model", "An explicit choice works without any chat");
   await draft({ connectionId: "random" });
   assert.equal(requests.at(-1)?.model, "schedule-model");
+  // The Schedules job sits between a request pick and the chat Model: request > job > chat > Main.
+  const job = await connections.create({ ...base, name: "Job", model: "job-model" });
+  const jobFallback = await connections.create({ ...base, name: "Job fallback", model: "job-fallback-model" });
+  const appSettings = createAppSettingsStorage(db);
+  const setJob = (settings: Record<string, string | null>) =>
+    appSettings.set("feature-model-connections", JSON.stringify(settings));
+  await setJob({ scheduleConnectionId: job.id });
+  await draft();
+  assert.equal(requests.at(-1)?.model, "job-model", "The Schedules job beats Main");
+  await draft({ chatId: chat.id });
+  assert.equal(requests.at(-1)?.model, "job-model", "The Schedules job beats the chat Model");
+  await draft({ chatId: chat.id, connectionId: defaultConnection.id });
+  assert.equal(requests.at(-1)?.model, "default-model", "A request pick beats the Schedules job");
+  await setJob({ scheduleConnectionId: "random" });
+  await draft({ chatId: chat.id });
+  assert.equal(requests.at(-1)?.model, "schedule-model", "A random Schedules job draws from the random pool");
+  await setJob({});
+  await draft({ chatId: chat.id });
+  assert.equal(requests.at(-1)?.model, "schedule-model", "Without a job the chat Model answers");
+  await draft();
+  assert.equal(requests.at(-1)?.model, "default-model", "Without a job or chat Model, Main answers");
+  // "If it fails": a provider error retries once with the job's fallback Model.
+  await setJob({ scheduleConnectionId: job.id, scheduleFallbackConnectionId: jobFallback.id });
+  failingModels.add("job-model");
+  let before = requests.length;
+  response = await draft();
+  assert.equal(response.statusCode, 200, response.body);
+  assert.deepEqual(
+    requests.slice(before).map((request) => request.model),
+    ["job-model", "job-fallback-model"],
+    "A failing job Model is retried once with its fallback",
+  );
+  failingModels.add("job-fallback-model");
+  before = requests.length;
+  response = await draft();
+  assert.notEqual(response.statusCode, 200, "A failing fallback does not loop");
+  assert.deepEqual(
+    requests.slice(before).map((request) => request.model),
+    ["job-model", "job-fallback-model"],
+  );
+  // The Agents fallback stands in only while the job has no fallback: a set one that cannot answer (here: the job
+  // Model itself) leaves the failure as it is.
+  const agentsFallback = await connections.create({
+    ...base,
+    name: "Agents fallback",
+    model: "agents-fallback-model",
+    fallbackForAgents: true,
+  });
+  failingModels.delete("job-fallback-model");
+  await setJob({ scheduleConnectionId: job.id, scheduleFallbackConnectionId: job.id });
+  before = requests.length;
+  response = await draft();
+  assert.notEqual(response.statusCode, 200, "An unusable job fallback is not replaced by the Agents fallback");
+  assert.deepEqual(
+    requests.slice(before).map((request) => request.model),
+    ["job-model"],
+  );
+  await setJob({ scheduleConnectionId: job.id });
+  before = requests.length;
+  response = await draft();
+  assert.equal(response.statusCode, 200, response.body);
+  assert.deepEqual(
+    requests.slice(before).map((request) => request.model),
+    ["job-model", "agents-fallback-model"],
+    "Without a job fallback the Agents fallback answers",
+  );
+  await connections.remove(agentsFallback.id);
+  failingModels.clear();
+  await setJob({});
   const beforeInvalid = requests.length;
   for (const connectionId of [media.id, "missing", {}, ""]) {
     response = await draft({ connectionId });

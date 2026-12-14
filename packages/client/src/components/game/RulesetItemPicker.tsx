@@ -214,7 +214,7 @@ function rulesetItemUseSaveText(save: NonNullable<NonNullable<RulesetItemFacts["
 
 /** What using an item does, in one line: "Use (Action): heals 1d4+1, used up". Empty for an item
  *  nobody uses. */
-function rulesetItemUseLine(facts: RulesetItemFacts, t: TFunction): string {
+export function rulesetItemUseLine(facts: RulesetItemFacts, t: TFunction): string {
   const use = facts.use;
   if (!use) return "";
   const distance = (value: number) =>
@@ -294,9 +294,11 @@ function rulesetItemUseLine(facts: RulesetItemFacts, t: TFunction): string {
         : t("ui.game.gameinventory.useGate", { check: use.gate.check, difficulty: use.gate.difficulty ?? "?" })
       : "",
   ].filter(Boolean);
-  return use.budget
-    ? t("ui.game.gameinventory.use", { budget: use.budget, does: parts.join(", ") })
-    : t("ui.game.gameinventory.useFree", { does: parts.join(", ") });
+  return use.budget && use.actions
+    ? t("ui.game.gameinventory.usePriced", { count: use.actions, budget: use.budget, does: parts.join(", ") })
+    : use.budget
+      ? t("ui.game.gameinventory.use", { budget: use.budget, does: parts.join(", ") })
+      : t("ui.game.gameinventory.useFree", { does: parts.join(", ") });
 }
 
 /** A value off the sheet an item reads, in words: "Wits modifier", "Charm items", or its label. */

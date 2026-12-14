@@ -39,6 +39,7 @@ import {
   rulesetMenuVariantName,
   rulesetMenuVariants,
   rulesetOptionCostText,
+  rulesetOptionPipProps,
   rulesetModeText,
   rulesetOptionForecastText,
   rulesetOptionUnaimable,
@@ -673,6 +674,8 @@ export function RulesetCombatMenu({
     // Which of a spell's variants (1.769): Magic Circle against fiends, or against undead
     if (step?.stage === "variant") {
       const ways = rulesetMenuVariants(view.options, step.option);
+      // What each one spends, where any costs more than one (1.856): the row before said only its spell's.
+      const priced = ways.some((way) => (way.price ?? 1) > 1);
       return (
         <div className="flex flex-col gap-2 p-3">
           <p className={`text-xs ${ink.muted}`} id="ruleset-variant-prompt">
@@ -698,6 +701,11 @@ export function RulesetCombatMenu({
                   className={cn(buttonClass, `${ink.border} ${ink.fill} ${ink.body} ${ink.hover}`)}
                 >
                   {rulesetOptionLabel(way, t)}
+                  {priced && (
+                    <span className={`block text-[0.6875rem] ${ink.muted}`}>
+                      {rulesetOptionCostText(way, budgetLabel, t, distance)}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -1711,7 +1719,9 @@ export function RulesetCombatMenu({
                   <span className="truncate font-semibold text-[var(--foreground)]">
                     {label ?? rulesetMenuVariantName(view.options, option, t) ?? rulesetOptionLabel(option, t)}
                   </span>
-                  {mark && <RulesetBudgetPip mark={mark} size="sm" />}
+                  {mark && (
+                    <RulesetBudgetPip mark={mark} size="sm" {...rulesetOptionPipProps(option, budgetLabel, t)} />
+                  )}
                   {(cost || reach) && (
                     <span className="truncate text-xs text-[var(--muted-foreground)] md:text-[0.68rem]">
                       {[cost, reach].filter(Boolean).join(" · ")}

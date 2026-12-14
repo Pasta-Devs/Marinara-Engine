@@ -2700,6 +2700,9 @@ function attackActions(
       dealtWith === ability ||
       (ability === undefined && ((dealtWith === undefined && !!source.damage.ability) || unread));
     if (action.ability !== undefined && adds(action.ability)) action.damageAddsAbility = true;
+    // A row its own column marks lighter takes the lighter steps of a penalty on later attacks (1.856).
+    const lighterColumn = combat.attackRoll?.multipleAttack?.lighter?.column;
+    if (lighterColumn !== undefined && columnValue(row, lighterColumn) === true) action.lighter = true;
     if (rules.length) applyAttackRowRules(definition, build, evaluated, dice, action, rules, pooled, adds);
     actions.push(action);
   });
@@ -3264,6 +3267,8 @@ export const RULESET_FAKE_EFFECT_KEYS = [
   "concentration",
   // What a scroll's spell leaves behind (1.174) is what it truly does too.
   "zone",
+  // And which steps of a penalty on later attacks it truly takes (1.856).
+  "lighter",
 ] as const satisfies ReadonlyArray<keyof RulesetCombatAction>;
 
 /** The action a use resolves as: for a fake (1.79), the one offered with what it truly does in place
@@ -3779,6 +3784,7 @@ function itemAttackActions(
       budget: attack.budget,
       targets: { side: "enemy", count: 1 },
       ...(strikes !== undefined ? { strikes } : {}),
+      ...(attack.lighter ? { lighter: true as const } : {}),
       ...(reach !== undefined ? { reach } : {}),
       ...(normal !== undefined ? { range: { normal, ...(long !== undefined && long > normal ? { long } : {}) } } : {}),
       ...(aim.ability ? { ability: aim.ability } : {}),
@@ -4016,6 +4022,21 @@ function targetsOf(mechanics: RulesetCatalogMechanics): RulesetCombatAction["tar
   return { side, count: Math.max(1, mechanics.targetCount ?? 1) };
 }
 
+/** What a row of an ability list says one use of it spends of its budget (1.856): a whole number from 1
+ *  to 10 in the list's `actions` column. Anything else says nothing. */
+function rowPrice(
+  source: RulesetCombatAbilitySource | undefined,
+  row: Record<string, unknown> | undefined,
+): number | undefined {
+  const value = row && columnValue(row, source?.actions?.column);
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 10 ? value : undefined;
+}
+
+/** The same for an entry used without a row of its user's, a creature's spell: the row it would write. */
+function entryRowPrice(source: RulesetCombatAbilitySource | undefined, entry: RulesetCatalogEntry): number | undefined {
+  return rowPrice(source, entry.rows?.find((row) => row.list === source?.list)?.values);
+}
+
 function abilityAction(
   definition: RulesetDefinition,
   source: RulesetCombatAbilitySource,
@@ -4039,6 +4060,7 @@ function abilityAction(
     kind: "ability",
     label: name,
     budget: mechanics.budget ?? source.budget,
+    price: rowPrice(source, row),
     // An entry that rolls to hit always rolls: a source that names no bonus adds nothing to the dice.
     toHit: values.toHit + fightAdjust(definition, build, evaluated, values.toHitRef),
     ...(values.saveDifficulty !== undefined ? { saveDifficulty: values.saveDifficulty } : {}),
@@ -4106,6 +4128,8 @@ function mechanicsAction(
     kind: RulesetCombatAction["kind"];
     label: string;
     budget: string;
+    /** What its row says one use spends (1.856), where the entry itself says nothing. */
+    price?: number;
     toHit: number;
     ability?: string;
     saveDifficulty?: number;
@@ -4701,6 +4725,11 @@ function mechanicsAction(
   // What the turn's own economy makes of it: free of a budget, handing budgets back, or letting
   // its holder buy a standard action with a budget other than the main one.
   if (mechanics.free) action.free = true;
+  // How much of its budget one use spends (1.856): the entry's own number, then its row's.
+  const price = mechanics.actions ?? from.price ?? 1;
+  if (price > 1 && !mechanics.free) action.price = price;
+  // Its attack takes the lighter steps of a penalty on later attacks (1.856).
+  if (mechanics.lighter) action.lighter = true;
   if (mechanics.gives?.length) action.gives = mechanics.gives.map((gift) => ({ ...gift }));
   if (mechanics.standard) {
     action.standard = { actions: [...mechanics.standard.actions], budget: mechanics.standard.budget };
@@ -5004,6 +5033,9 @@ function innateActions(
     const parent = byRef.get(spell.entry);
     if (!parent) return [];
     const catalogId = spell.entry.split("/")[0]!;
+    const parentSource = definition.combat?.abilities?.find((ability) =>
+      parent.rows?.some((row) => row.list === ability.list),
+    );
     // The spell, then each of its variants (1.769): Chromatic Orb's kinds, each cast by its own
     // label from the spell's own uses and slots.
     const ways = [
@@ -5020,6 +5052,9 @@ function innateActions(
         entry.rows?.some((row) => row.list === ability.list),
       );
       const resolve = (value: RulesetValueRef) => resolveRulesetValueRef(definition, build, value, evaluated);
+      // A variant that writes no row of its own is paid for as its spell is, as on a sheet (1.856).
+      const rowless = "variantOf" in way && !entry.rows?.length;
+      const payer = rowless ? parentSource : source;
       // A spell's own numbers before its trait's (1.642).
       const difficulty =
         spell.saveDifficulty ??
@@ -5029,7 +5064,8 @@ function innateActions(
         id: ref,
         kind: "ability",
         label: entry.label,
-        budget: entry.mechanics.budget ?? source?.budget ?? definition.combat!.economy.budgets[0]!.id,
+        budget: entry.mechanics.budget ?? payer?.budget ?? definition.combat!.economy.budgets[0]!.id,
+        price: entryRowPrice(payer, rowless ? parent : entry),
         toHit:
           spell.toHit ??
           casting.toHit ??
@@ -5086,16 +5122,21 @@ export function rulesetStoredAction(
   build: RulesetSheetBuild,
   evaluated: EvaluatedRulesetSheet,
   perCell: number | undefined,
+  byRef: ReturnType<typeof rulesetCatalogEntriesByRef>,
 ): RulesetCombatAction | null {
   if (!entry.mechanics || !definition.combat) return null;
   const catalogId = record.entry.slice(0, record.entry.indexOf("/"));
   const header = definition.catalogs?.find((catalog) => catalog.id === catalogId);
-  const source = definition.combat.abilities?.find((ability) => entry.rows?.some((row) => row.list === ability.list));
+  // A variant that writes no row of its own is paid for as its spell is (1.856).
+  const parent = !entry.rows?.length && entry.variantOf ? byRef.get(`${catalogId}/${entry.variantOf}`) : undefined;
+  const payer = parent ?? entry;
+  const source = definition.combat.abilities?.find((ability) => payer.rows?.some((row) => row.list === ability.list));
   const action = mechanicsAction(definition, entry.mechanics, {
     id,
     kind: "ability",
     label: `${by}: ${entry.label}`,
     budget: entry.mechanics.budget ?? source?.budget ?? definition.combat.economy.budgets[0]!.id,
+    price: entryRowPrice(source, payer),
     toHit: record.toHit ?? 0,
     ...(record.saveDifficulty !== undefined ? { saveDifficulty: record.saveDifficulty } : {}),
     build,
@@ -5139,6 +5180,7 @@ function storedItemActions(
                 build,
                 evaluated,
                 perCell,
+                byRef,
               )
             : null;
           return action ? [action] : [];
@@ -5166,7 +5208,18 @@ function storedBlockActions(
   return stored.slice(0, block.stores.count ?? 20).flatMap((record, n) => {
     const entry = byRef.get(record.entry);
     const action = entry
-      ? rulesetStoredAction(definition, entry, record, undefined, name, `stored:self:${n}`, build, evaluated, perCell)
+      ? rulesetStoredAction(
+          definition,
+          entry,
+          record,
+          undefined,
+          name,
+          `stored:self:${n}`,
+          build,
+          evaluated,
+          perCell,
+          byRef,
+        )
       : null;
     return action ? [action] : [];
   });
@@ -5200,9 +5253,13 @@ function conditionActions(
         if (!entry?.mechanics) return [];
         const catalogId = ref.slice(0, ref.indexOf("/"));
         const header = definition.catalogs?.find((catalog) => catalog.id === catalogId);
-        const source = definition.combat?.abilities?.find((ability) =>
-          entry.rows?.some((row) => row.list === ability.list),
-        );
+        const listOf = (one: RulesetCatalogEntry) =>
+          definition.combat?.abilities?.find((ability) => one.rows?.some((row) => row.list === ability.list));
+        const source = listOf(entry);
+        // A variant that writes no row of its own is paid for as its spell is (1.856).
+        const parent =
+          !entry.rows?.length && entry.variantOf ? byRef.get(`${catalogId}/${entry.variantOf}`) : undefined;
+        const payer = parent ? listOf(parent) : source;
         const difficulty =
           fixed?.saveDifficulty ??
           casting?.saveDifficulty ??
@@ -5211,7 +5268,8 @@ function conditionActions(
           id: `granted:${condition.condition}:${ref}`,
           kind: "ability",
           label: entry.label,
-          budget: entry.mechanics.budget ?? source?.budget ?? definition.combat!.economy.budgets[0]!.id,
+          budget: entry.mechanics.budget ?? payer?.budget ?? definition.combat!.economy.budgets[0]!.id,
+          price: entryRowPrice(payer, parent ?? entry),
           toHit:
             fixed?.toHit ??
             casting?.toHit ??
@@ -5359,6 +5417,10 @@ function blockActions(
     kind: "block" as const,
     label: action.name,
     budget: action.budget,
+    // A price (1.856) is of a budget: nothing for what is free, bought with points or the lair's.
+    ...(action.price !== undefined && action.price > 1 && !action.free && !action.signature && !action.lair
+      ? { price: action.price }
+      : {}),
     ...(action.onDeath ? { onDeath: true as const } : {}),
     // A sequence may be pointed at as many targets as all of its parts together, so a caller can
     // send each strike somewhere else. Fewer is legal too: every part takes the ones it was given.
@@ -5525,6 +5587,7 @@ function blockActions(
     ...(action.lair ? { lair: true as const } : {}),
     // Free, and only before its first attack of its own turn (1.606): a berserker's Reckless.
     ...(action.free ? { free: true as const } : {}),
+    ...(action.lighter ? { lighter: true as const } : {}),
     ...(action.beforeAttack ? { beforeAttack: true as const } : {}),
     ...(action.reaction
       ? {
@@ -5679,6 +5742,11 @@ function blockActions(
       pairedWith: [port.id, strike.id],
       followUp: port.id,
     };
+    // Paid for as the teleport is, whichever half comes first (1.856), though the strike alone be free.
+    if (port.price !== undefined) first.price = port.price;
+    else delete first.price;
+    if (port.free) first.free = true;
+    else delete first.free;
     delete first.uses;
     delete first.recharge;
     built.push(first);
@@ -5926,6 +5994,11 @@ function sheetCombatant(
       if (wish.use) action.use = { ...wish.use };
       else delete action.use;
       if (wish.itemUse) action.itemUse = structuredClone(wish.itemUse);
+      // Its price too (1.856), whether or not the entry it copies is free.
+      if (wish.price !== undefined) action.price = wish.price;
+      else delete action.price;
+      if (wish.free) action.free = true;
+      else delete action.free;
       delete action.components;
       action.duplicatedBy = wish.id;
       actions.push(action);
@@ -6341,6 +6414,7 @@ function contestActions(
       kind: "contest",
       label: contest.label,
       budget: contest.budget,
+      ...(contest.actions !== undefined && contest.actions > 1 ? { price: contest.actions } : {}),
       targets: { side: contest.targets ?? "enemy", count: 1 },
       ...(contest.reach !== undefined && perCell !== undefined
         ? { reach: rulesetInCells(contest.reach, perCell) }
@@ -7575,6 +7649,8 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
       delete copy.appliesSelf;
       delete copy.reaction;
       delete copy.free;
+      // Its own budget, so not the cast's price (1.856): one of it, as keeping a cast up is.
+      delete copy.price;
       // Paid for by the cast it repeats: no uses or recharge of its own, and an item's use (1.583)
       // spends nothing of the item again: a scroll of Telekinesis is spent once.
       delete copy.uses;

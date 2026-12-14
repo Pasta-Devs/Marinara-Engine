@@ -5,13 +5,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { orderScheduleGeneration } from "@marinara-engine/shared";
+import { LOCAL_SIDECAR_CONNECTION_ID, orderScheduleGeneration } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
 import { useUIStore } from "../stores/ui.store";
+import { useSidecarStore } from "../stores/sidecar.store";
 import { rosterScheduleLinkCards, type ScheduleLinkRosterEntry } from "../lib/character-schedule-links";
 import { characterKeys, useCharacters } from "./use-characters";
 import { personaCacheKeys } from "../lib/persona-cache";
 import { chatKeys, conversationStatusKeys } from "./use-chats";
+import { useConnections } from "./use-connections";
+import { useFeatureModels } from "./use-connection-accounts";
+import {
+  filterLanguageGenerationConnections,
+  isConnectionFlagTrue,
+  type ConnectionProviderLike,
+} from "../lib/connection-filters";
 
 export type ScheduleRunState = "planning" | "queued" | "generating" | "generated" | "failed" | "skipped";
 
@@ -21,9 +29,46 @@ type Options = {
   roster: ReadonlyMap<string, ScheduleLinkRosterEntry>;
   chatId?: string;
   timeZone?: string;
+  /** The Model picked for this run; unset, the server uses the Schedules job. */
+  connectionId?: string | null;
 };
 
-export function useScheduleRun({ roster, chatId, timeZone }: Options) {
+/**
+ * What writes a schedule when no Model is picked, in the server's order: the Schedules job, else the open chat's
+ * Model, else Main. `label` is the pickers' first row.
+ */
+export function useScheduleModelDefault(chatConnectionId?: string | null) {
+  const { t } = useUiTranslation();
+  const { data: connections, isLoading: connectionsLoading } = useConnections();
+  const { data: featureModels, isLoading: featureModelsLoading } = useFeatureModels();
+  const availableConnections = filterLanguageGenerationConnections(
+    (connections ?? []) as Array<
+      ConnectionProviderLike & { id: string; name: string; profileImportReviewRequired?: string }
+    >,
+  ).filter((connection) => !isConnectionFlagTrue(connection.profileImportReviewRequired));
+  const hasRandomPool = availableConnections.some((connection) => isConnectionFlagTrue(connection.useForRandom));
+  // The built-in model is not a row: when it is Main, the server's Main is the built-in model.
+  const builtInIsMain = useSidecarStore((state) => state.config.useAsMainDefault && state.modelDownloaded);
+  const id =
+    featureModels?.scheduleConnectionId ||
+    chatConnectionId ||
+    (builtInIsMain
+      ? LOCAL_SIDECAR_CONNECTION_ID
+      : availableConnections.find((connection) => isConnectionFlagTrue(connection.isDefault))?.id) ||
+    "";
+  const name =
+    id === "random"
+      ? t("ui.chat.characterscheduleeditormodal.randomConnection")
+      : id === LOCAL_SIDECAR_CONNECTION_ID
+        ? t("connections.select.localModel")
+        : availableConnections.find((connection) => connection.id === id)?.name;
+  const label = name
+    ? t("connections.picker.scheduleJobDefault", { name })
+    : t("ui.chat.characterscheduleeditormodal.chooseConnection");
+  return { id, label, availableConnections, hasRandomPool, loading: connectionsLoading || featureModelsLoading };
+}
+
+export function useScheduleRun({ roster, chatId, timeZone, connectionId }: Options) {
   const { t: localizeUi } = useUiTranslation();
   const queryClient = useQueryClient();
   // Disabled: only its refetch is used, to settle the list the Manager and the editor read.
@@ -32,8 +77,8 @@ export function useScheduleRun({ roster, chatId, timeZone }: Options) {
   const preferences = useUIStore((state) => state.scheduleGenerationPreferences);
   const [states, setStates] = useState<Record<string, ScheduleRunState>>({});
   const [running, setRunning] = useState(false);
-  const latest = useRef({ roster, chatId, timeZone, preferences });
-  latest.current = { roster, chatId, timeZone, preferences };
+  const latest = useRef({ roster, chatId, timeZone, preferences, connectionId });
+  latest.current = { roster, chatId, timeZone, preferences, connectionId };
 
   const stop = useCallback(() => abortRef.current?.abort(), []);
   const reset = useCallback(() => setStates({}), []);
@@ -49,9 +94,11 @@ export function useScheduleRun({ roster, chatId, timeZone }: Options) {
         chatId: runChatId,
         timeZone: runTimeZone,
         preferences: runPreferences,
+        connectionId: runConnectionId,
       } = latest.current;
       // The app-wide schedule guidance, as Generate in Chat Settings sends it.
       const guidance = runPreferences?.trim() ? { scheduleGenerationPreferences: runPreferences.trim() } : {};
+      const picked = runConnectionId ? { connectionId: runConnectionId } : {};
       // One request per character, so leaders go first and their followers plan around the new schedule.
       const ids = orderScheduleGeneration(characterIds, rosterScheduleLinkCards(currentRoster));
       if (!ids.length || abortRef.current) return null;
@@ -79,6 +126,7 @@ export function useScheduleRun({ roster, chatId, timeZone }: Options) {
                 characterIds: ids,
                 timeZone: runTimeZone,
                 ...guidance,
+                ...picked,
               },
               { signal: controller.signal },
             );
@@ -103,6 +151,7 @@ export function useScheduleRun({ roster, chatId, timeZone }: Options) {
                 forceRefresh: !!currentRoster.get(id)?.schedule,
                 timeZone: runTimeZone,
                 ...guidance,
+                ...picked,
                 ...(sharedPlans && plannedIds.has(id) ? { sharedPlans } : {}),
               },
               { signal: controller.signal },
