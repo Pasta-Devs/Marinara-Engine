@@ -9,6 +9,10 @@
  *     contributions, files that are not the package's), a ruleset or catalog that does not read or
  *     carries more than a ruleset ($comment essays, a foreign $schema), catalogs not the ruleset's.
  *     Zips are not accepted at all.
+ *   - The whole ruleset is read with its catalog files in, whatever else it carries, by this reader and
+ *     so by a catalog install too: a name of an entry in a file that has no such entry, a `usesOf` no
+ *     entry's counter answers to, an `ignoresSurpriseWith` entry with no mechanics, and a creature
+ *     carrying something that is no item are refused.
  *   - A dry run keeps nothing; the import follows privilege and the import policy.
  *   - A version is its ruleset AND its catalogs: the same text with another catalog is a conflict; a
  *     catalog file is kept once whatever versions name it, and goes with the last of them; one version
@@ -25,12 +29,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import {
+  capabilityCatalogPackageSchema,
   parseRulesetCatalogFile,
   parseRulesetDefinition,
   RULESET_CATALOG_EARLIER_MAX_BYTES,
   RULESET_CATALOG_MAX_BYTES,
   RULESET_EARLIER_MAX_BYTES,
   RULESET_MAX_BYTES,
+  supportedCapabilityApi,
 } from "../../../packages/shared/src/index.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-packages-"));
@@ -116,6 +122,8 @@ const { gameRulesetsRoutes } = await import("../../../packages/server/src/routes
 const { capabilityPackagesRoutes } = await import("../../../packages/server/src/routes/capability-packages.routes.js");
 const { gameRulesetCatalogs } = await import("../../../packages/server/src/db/schema/index.js");
 const { readRulesetPackageFile } = await import("../../../packages/server/src/services/game/ruleset-package-file.js");
+const { getCapabilityPackageInstallIssue, installCatalogPackageForTests } =
+  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { loadRulesetCatalogEntries } =
   await import("../../../packages/server/src/services/game/ruleset-catalog.service.js");
@@ -377,6 +385,79 @@ try {
       }),
     );
     assert.equal(readRulesetPackageFile(prefixed).ok, true, refusal.name);
+
+    // ── Names into a catalog file, read with every file in: on import and on a catalog install alike ──
+    // The knacks are in their own file, and nothing here carries creature spellcasting or hang-ons, which
+    // the install gate already read whole.
+    const knack = (docs: Docs, id: string) =>
+      (docs.catalogs[firstCatalog.id] as { entries: Array<Record<string, any>> }).entries.find((one) => one.id === id)!;
+    const warden = (docs: Docs) =>
+      (docs.ruleset.catalogs as Array<Record<string, any>>)
+        .find((one) => one.id === "road_trouble")!
+        .entries.find((one: Record<string, any>) => one.id === "toll-warden");
+    const catalogFile = (docs: Docs) => fileOf(docs, (m) => (m.capabilityApi = { ...supportedCapabilityApi }));
+    /** Installed from the catalog, as a published ruleset is: its file downloaded, read and gated. */
+    const install = (docs: Docs) => {
+      const bytes = Buffer.from(JSON.stringify(catalogFile(docs)));
+      const entry = capabilityCatalogPackageSchema.parse({
+        manifest: catalogFile(docs).manifest,
+        category: "misc",
+        artifact: {
+          url: "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/ember-roads-house-1.0.0.ruleset.json",
+          sha256: sha256(bytes),
+          bytes: bytes.length,
+        },
+      });
+      return installCatalogPackageForTests(entry, async () => bytes);
+    };
+    const unnamed: Array<[string, (docs: Docs) => void, RegExp]> = [
+      [
+        "a row naming no entry of the file",
+        (docs) => (warden(docs).creature.sheet.lists.knacks[0]._catalog = "knacks/hold-the-lines"),
+        /creature\.sheet\.lists\.knacks\.0\._catalog: Catalog "knacks" has no entry "hold-the-lines"/,
+      ],
+      [
+        "a usesOf no counter answers to",
+        (docs) => (knack(docs, "hold-the-line").mechanics.usesOf = "Third Breath"),
+        /mechanics\.usesOf: No entry writes a counter named "Third Breath"/,
+      ],
+      [
+        "an ignoresSurpriseWith entry without mechanics",
+        (docs) => (knack(docs, "second-breath").mechanics.ignoresSurpriseWith = "knacks/road-sense"),
+        /mechanics\.ignoresSurpriseWith: No entry "knacks\/road-sense" with mechanics to use/,
+      ],
+      [
+        "a creature carrying a knack",
+        (docs) => (warden(docs).creature.inventory = [{ item: "knacks/road-sense" }]),
+        /creature\.inventory\.0\.item: "knacks\/road-sense" is not an item/,
+      ],
+    ];
+    for (const [name, edit, issue] of unnamed) {
+      const docs = packageDocs(edit);
+      await assert.rejects(install(docs), issue, `installed: ${name}`);
+      assert.match(refusal(fileOf(docs)), issue, `read: ${name}`);
+    }
+    // An issue inside a catalog file's entries points into that file.
+    assert.match(
+      refusal(fileOf(packageDocs(unnamed[1]![1]))),
+      new RegExp(`^catalogs/${firstCatalog.id}\\.json entries\\.\\d+\\.mechanics\\.usesOf: `),
+    );
+    // What does name them reads, and passes the install gate.
+    const named = packageDocs((docs) => {
+      knack(docs, "hold-the-line").mechanics.usesOf = "Second Breath";
+      knack(docs, "second-breath").mechanics.ignoresSurpriseWith = "knacks/hold-the-line";
+      warden(docs).creature.inventory = [{ item: "outfitter/hand-axe" }];
+    });
+    const namedRead = readRulesetPackageFile(fileOf(named));
+    assert.ok(namedRead.ok, JSON.stringify(namedRead).slice(0, 300));
+    assert.equal(
+      getCapabilityPackageInstallIssue(
+        catalogFile(named).manifest as never,
+        named.ruleset,
+        new Map(Object.entries(named.catalogs).map(([id, catalog]) => [`catalogs/${id}.json`, catalog])),
+      ),
+      null,
+    );
 
     // ── Imported: privileged, behind the policy, a dry run keeps nothing ──
     const untrusted = await post("/import-package", { package: good }, { host: "evil.example" });

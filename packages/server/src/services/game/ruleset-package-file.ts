@@ -23,10 +23,8 @@ import {
   RULESET_LOCALE_MAX_BYTES,
   RULESET_LOCALE_MAX_FILES,
   parseRulesetCatalogFile,
-  rulesetHangsOnRowIssues,
-  rulesetCatalogEntryIssues,
-  type RulesetCatalogEntriesById,
   parseRulesetDefinition,
+  rulesetWithCatalogsInline,
   rulesetShapeIssue,
   RULESET_CATALOG_MAX_BYTES,
   RULESET_MAX_BYTES,
@@ -242,7 +240,7 @@ function readPackage(value: unknown): RulesetPackageRead {
 
   // Its catalog files, exactly the ones the ruleset names.
   const catalogs: Record<string, string> = {};
-  const entriesById: RulesetCatalogEntriesById = {};
+  const documents = new Map<string, unknown>();
   const named = (definition.catalogs ?? []).filter((catalog) => catalog.asset);
   for (const catalog of named) {
     const file = catalog.asset!;
@@ -253,31 +251,19 @@ function readPackage(value: unknown): RulesetPackageRead {
     const read = parseRulesetCatalogFile(definition, catalog.id, document.value);
     if (!read.ok) return refused(...read.issues.slice(0, 10).map((issue) => `${file} ${issue}`));
     catalogs[catalog.id] = JSON.stringify(document.value);
-    entriesById[catalog.id] = read.entries;
+    documents.set(file, document.value);
   }
-  const complete = {
-    ...definition,
-    catalogs: definition.catalogs?.map((catalog) => ({
-      ...catalog,
-      entries: [...(entriesById[catalog.id] ?? catalog.entries ?? [])],
-    })),
-  };
-  // The pools hang-ons name off list rows, now every catalog's rows are here (1.405).
-  const rowIssues = rulesetHangsOnRowIssues(complete);
-  if (rowIssues.length) return refused(...rowIssues.slice(0, 10).map((issue) => `ruleset.json ${issue}`));
-  for (const catalog of complete.catalogs ?? []) {
-    // What names entries of other catalogs: a creature's spells, an entry's amends (1.302), the
-    // weapons it conjures (1.306).
-    if (
-      !catalog.entries?.some(
-        (entry) => entry.creature?.spellcasting || entry.mechanics?.amends || entry.mechanics?.conjures,
-      )
-    )
-      continue;
-    const issues = rulesetCatalogEntryIssues(complete, catalog, catalog.entries ?? []);
-    if (issues.length)
-      return refused(...issues.slice(0, 10).map((issue) => `${catalog.id} ${issue.path.join(".")}: ${issue.message}`));
-  }
+  // Then the whole ruleset with its catalog files read in, as the install reads it: what names an entry,
+  // a counter or a hang-on's row in another file. An issue inside a file's entries points into that file.
+  const whole = parseRulesetDefinition(rulesetWithCatalogsInline(rulesetJson.value, (file) => documents.get(file)));
+  if (!whole.ok)
+    return refused(
+      ...whole.issues.slice(0, 10).map((issue) => {
+        const [, index, rest] = /^catalogs\.(\d+)\.entries\.(.*)$/s.exec(issue) ?? [];
+        const file = index === undefined ? undefined : definition.catalogs?.[Number(index)]?.asset;
+        return file ? `${file} entries.${rest}` : `ruleset.json ${issue}`;
+      }),
+    );
   const unnamed = contents.filter(
     (name) =>
       name !== "ruleset.json" && !rulesetLocaleOfAssetPath(name) && !named.some((catalog) => catalog.asset === name),

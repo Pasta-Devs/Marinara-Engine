@@ -22219,6 +22219,23 @@ export function parseRulesetDefinition(input: unknown): RulesetParseResult {
   };
 }
 
+/** A ruleset document with each catalog file's entries written inline in place of its `asset`, so that
+ *  `parseRulesetDefinition` checks every name pointing into a catalog file, as it does an inline
+ *  catalog's. `catalogFile` gives a file's parsed JSON by its asset path; a file it lacks has no entries. */
+export function rulesetWithCatalogsInline(ruleset: unknown, catalogFile: (asset: string) => unknown): unknown {
+  if (!ruleset || typeof ruleset !== "object" || !Array.isArray((ruleset as { catalogs?: unknown }).catalogs))
+    return ruleset;
+  const catalogs = (ruleset as { catalogs: unknown[] }).catalogs.map((header) => {
+    if (!header || typeof header !== "object" || typeof (header as { asset?: unknown }).asset !== "string")
+      return header;
+    const { asset, ...inline } = header as { asset: string };
+    const file = catalogFile(asset);
+    const entries = file && typeof file === "object" ? (file as { entries?: unknown }).entries : undefined;
+    return { ...inline, entries: entries ?? [] };
+  });
+  return { ...ruleset, catalogs };
+}
+
 // Catalog helpers
 
 export type RulesetCatalogHeader = z.infer<typeof catalogSchema>;
@@ -23007,6 +23024,17 @@ function creatureIssues(
   creature.inventory?.forEach((line, lineIndex) => {
     if (line.table !== undefined && !definition.items?.lootTables?.some((table) => table.id === line.table))
       add([...at, "inventory", lineIndex, "table"], `Unknown loot table "${line.table}"`);
+    // An item of the ruleset's. A catalog kept in its own file has no entries here yet: the whole
+    // ruleset's pass checks it.
+    if (line.item === undefined) return;
+    const catalogId = line.item.slice(0, line.item.indexOf("/"));
+    const catalog = definition.catalogs?.find((one) => one.id === catalogId);
+    if (!catalog) add([...at, "inventory", lineIndex, "item"], `Unknown entry "${line.item}"`);
+    else if (catalog.entries && !catalog.from) {
+      const carried = catalog.entries.find((one) => `${catalogId}/${one.id}` === line.item);
+      if (!carried) add([...at, "inventory", lineIndex, "item"], `Unknown entry "${line.item}"`);
+      else if (!carried.item) add([...at, "inventory", lineIndex, "item"], `"${line.item}" is not an item`);
+    }
   });
   const budgets = new Set(combat.economy.budgets.map((budget) => budget.id));
   const saves = new Set(definition.sheet.saves.map((save) => save.id));
@@ -24209,15 +24237,9 @@ function freedomIssues(
 
 /** Hanging on at 1 (1.400): health in points, harm the ruleset has, and on a sheet its own saves and
  *  pools. A creature's block has no sheet, so it neither spends nor tallies. */
-/** A hang-on's `spends` and `tally` (1.404): a declared pool by id, or a list row's pool by its name,
- *  a row some catalog entry writes into a list that keeps pools. */
-function hangsOnNameIssues(
-  definition: RulesetDefinition,
-  hangs: RulesetHangsOn,
-  at: (string | number)[],
-  add: (path: (string | number)[], message: string) => void,
-): void {
-  const pools = new Set(definition.sheet.live.pools.map((pool) => pool.id));
+/** The names, trimmed and lower case, of the rows catalog entries write into lists that keep pools: the
+ *  counters a hang-on's `spends` (1.404) and an entry's `usesOf` (1.239) name. */
+function poolRowNames(definition: RulesetDefinition): Set<string> {
   const rowNames = new Set<string>();
   for (const list of definition.sheet.lists) {
     if (!list.pools) continue;
@@ -24228,6 +24250,19 @@ function hangsOnNameIssues(
           if (typeof name === "string") rowNames.add(name.trim().toLowerCase());
         }
   }
+  return rowNames;
+}
+
+/** A hang-on's `spends` and `tally` (1.404): a declared pool by id, or a list row's pool by its name,
+ *  a row some catalog entry writes into a list that keeps pools. */
+function hangsOnNameIssues(
+  definition: RulesetDefinition,
+  hangs: RulesetHangsOn,
+  at: (string | number)[],
+  add: (path: (string | number)[], message: string) => void,
+): void {
+  const pools = new Set(definition.sheet.live.pools.map((pool) => pool.id));
+  const rowNames = poolRowNames(definition);
   const known = (name: string) => pools.has(name) || rowNames.has(name.trim().toLowerCase());
   if (hangs.spends !== undefined && !known(hangs.spends)) add([...at, "spends"], `Unknown pool "${hangs.spends}"`);
   if (hangs.save?.tally !== undefined && !known(hangs.save.tally))
@@ -25969,6 +26004,9 @@ export function rulesetCatalogEntryIssues(
       catalogId === catalog.id || (definition.catalogs ?? []).some((each) => each.id === catalogId && each.entries)
     );
   };
+  // The counters entries write, where every catalog's rows are here: none in a file of its own or borrowed.
+  const rowsUnseen = definition.catalogs?.some((each) => (each.asset && !each.entries) || each.from);
+  let counterNames: Set<string> | undefined;
 
   const seen = new Set<string>();
   entries.forEach((entry, index) => {
@@ -26767,11 +26805,26 @@ export function rulesetCatalogEntryIssues(
         add([index, "mechanics", "amends", amendIndex, "entry"], `Unknown entry "${amend.entry}"`);
     });
     if (mechanics?.ignoresSurpriseWith) {
-      const catalogId = mechanics.ignoresSurpriseWith.slice(0, mechanics.ignoresSurpriseWith.indexOf("/"));
-      if (!definition.catalogs?.some((catalog) => catalog.id === catalogId)) {
-        add([index, "mechanics", "ignoresSurpriseWith"], `Unknown catalog "${catalogId}"`);
-      }
+      const ref = mechanics.ignoresSurpriseWith;
+      const catalogId = ref.slice(0, ref.indexOf("/"));
+      const catalog = definition.catalogs?.find((one) => one.id === catalogId);
+      if (!catalog) add([index, "mechanics", "ignoresSurpriseWith"], `Unknown catalog "${catalogId}"`);
+      // An entry used first, so one with mechanics. A catalog kept in its own file has no entries here
+      // yet: the whole ruleset's pass checks it.
+      else if (
+        catalog.entries &&
+        !catalog.from &&
+        !catalog.entries.some((one) => `${catalogId}/${one.id}` === ref && one.mechanics)
+      )
+        add([index, "mechanics", "ignoresSurpriseWith"], `No entry "${ref}" with mechanics to use`);
     }
+    // The counter it spends instead of its own (1.239), once every catalog's rows are here.
+    if (
+      mechanics?.usesOf !== undefined &&
+      !rowsUnseen &&
+      !(counterNames ??= poolRowNames(definition)).has(mechanics.usesOf.trim().toLowerCase())
+    )
+      add([index, "mechanics", "usesOf"], `No entry writes a counter named "${mechanics.usesOf}"`);
     if (mechanics?.zone?.obscures) {
       sightIssues(definition, mechanics.zone.obscures.pierced, [index, "mechanics", "zone", "obscures"], add);
     }
