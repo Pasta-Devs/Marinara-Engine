@@ -16,7 +16,7 @@ import { useCharacterGroups } from "../../hooks/use-characters";
 import { useChatStore } from "../../stores/chat.store";
 import { useChats } from "../../hooks/use-chats";
 import { useUIStore } from "../../stores/ui.store";
-import { useScheduleRun, type ScheduleRunState } from "../../hooks/use-schedule-run";
+import { useScheduleModelDefault, useScheduleRun, type ScheduleRunState } from "../../hooks/use-schedule-run";
 import {
   getLinkedCharacterNames,
   getOutOfDateLinkPartners,
@@ -35,6 +35,7 @@ import { CharacterScheduleEditorModal } from "./CharacterScheduleEditorModal";
 import { Spinner } from "../ui/Spinner";
 import { ScheduleRunStatus } from "./ScheduleRunStatus";
 import { Checkbox } from "../ui/Checkbox";
+import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { getChatCharacterIds } from "../../lib/chat-macros";
 
 type ManagerCharacter = {
@@ -147,16 +148,21 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
     () => getChatCharacterIds({ characterIds: activeChatCharacterIdsRaw }),
     [activeChatCharacterIdsRaw],
   );
+  // A Model picked for the next run only: it is never saved, and empty it follows the Schedules job.
+  const [overrideConnectionId, setOverrideConnectionId] = useState<string | null>(null);
+  const scheduleDefault = useScheduleModelDefault(activeConversationChat?.connectionId);
   const scheduleRun = useScheduleRun({
     roster: linkRoster,
     chatId: activeConversationChat?.id,
     timeZone: conversationTimeZone,
+    connectionId: overrideConnectionId,
   });
   const { stop: stopRun, reset: resetRun, states: generationStates } = scheduleRun;
   useEffect(() => stopRun, [open, stopRun]);
   useEffect(() => {
     if (!open) return;
     setSelected(new Set());
+    setOverrideConnectionId(null);
     resetRun();
   }, [open, resetRun]);
   const handleClose = () => {
@@ -404,6 +410,24 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
               {localizeUi("ui.characters.schedulemanager.remove")}
             </button>
           </div>
+          <label className="block text-xs max-sm:text-[13px]">
+            <span className="mb-1.5 block font-medium">
+              {localizeUi("ui.chat.characterscheduleeditormodal.generationConnection")}
+            </span>
+            <ConnectionSelect
+              job={localizeUi("connections.picker.job.schedule")}
+              disabled={working !== null || scheduleRun.running}
+              value={overrideConnectionId}
+              onChange={setOverrideConnectionId}
+              defaultLabel={scheduleDefault.label}
+              extraOptions={
+                scheduleDefault.hasRandomPool
+                  ? [{ value: "random", label: localizeUi("ui.chat.characterscheduleeditormodal.randomConnection") }]
+                  : []
+              }
+              rowFilter={(row) => scheduleDefault.availableConnections.some((connection) => connection.id === row.id)}
+            />
+          </label>
           {isLoading ? (
             <div className="flex justify-center">
               <Spinner size="lg" className="my-8" />

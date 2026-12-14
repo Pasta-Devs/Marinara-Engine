@@ -190,10 +190,12 @@ try {
     omnibarAsideConnectionId: LOCAL_SIDECAR_CONNECTION_ID,
     impersonateConnectionId: null,
     visionConnectionId: null,
+    scheduleConnectionId: null,
     mariFallbackConnectionId: null,
     omnibarAsideFallbackConnectionId: null,
     impersonateFallbackConnectionId: null,
     visionFallbackConnectionId: null,
+    scheduleFallbackConnectionId: null,
   });
   const stale = await putFeatureModels({
     mariConnectionId: "no-such-model",
@@ -205,10 +207,12 @@ try {
     omnibarAsideConnectionId: LOCAL_SIDECAR_CONNECTION_ID,
     impersonateConnectionId: primary.connectionId,
     visionConnectionId: null,
+    scheduleConnectionId: null,
     mariFallbackConnectionId: null,
     omnibarAsideFallbackConnectionId: null,
     impersonateFallbackConnectionId: null,
     visionFallbackConnectionId: null,
+    scheduleFallbackConnectionId: null,
   });
   // This bare app has no error handler, so a schema failure is a 500 here and a 400 in the server.
   assert.notEqual((await putFeatureModels({ mariConnectionId: "" })).statusCode, 200, "empty ids are rejected");
@@ -219,10 +223,12 @@ try {
     omnibarAsideConnectionId: LOCAL_SIDECAR_CONNECTION_ID,
     impersonateConnectionId: primary.connectionId,
     visionConnectionId: null,
+    scheduleConnectionId: null,
     mariFallbackConnectionId: null,
     omnibarAsideFallbackConnectionId: null,
     impersonateFallbackConnectionId: null,
     visionFallbackConnectionId: null,
+    scheduleFallbackConnectionId: null,
   };
   assert.deepEqual(merged.json(), chosen, "one field changes, the others stay");
   assert.deepEqual(await getFeatureModels(), chosen);
@@ -238,6 +244,15 @@ try {
     (await putFeatureModels({ visionConnectionId: LOCAL_SIDECAR_CONNECTION_ID })).json().visionConnectionId,
     null,
     "the local model cannot read images",
+  );
+  assert.equal(
+    (await putFeatureModels({ scheduleConnectionId: "random" })).json().scheduleConnectionId,
+    "random",
+    "The Schedules job keeps the random pool",
+  );
+  assert.equal(
+    (await putFeatureModels({ scheduleFallbackConnectionId: "random" })).json().scheduleFallbackConnectionId,
+    null,
   );
   await putFeatureModels(chosen);
 
@@ -269,10 +284,12 @@ try {
     omnibarAsideConnectionId: LOCAL_SIDECAR_CONNECTION_ID,
     impersonateConnectionId: primary.connectionId,
     visionConnectionId: null,
+    scheduleConnectionId: null,
     mariFallbackConnectionId: null,
     omnibarAsideFallbackConnectionId: null,
     impersonateFallbackConnectionId: null,
     visionFallbackConnectionId: null,
+    scheduleFallbackConnectionId: null,
   });
   await connections.remove(primary.connectionId);
   assert.equal((await getFeatureModels()).impersonateConnectionId, null);

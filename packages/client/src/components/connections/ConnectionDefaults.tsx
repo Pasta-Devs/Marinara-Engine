@@ -95,6 +95,7 @@ function JobIcon({ job }: { job: JobKey }) {
 const FEATURE_EXTRA_OPTIONS: Partial<Record<JobKey, Array<{ value: string; key: string; icon: LucideIcon }>>> = {
   quick: [{ value: MARI_QUICK_CONNECTION, key: "connections.defaults.featureOption.sameAsMari", icon: JOB.mari.icon }],
   impersonate: [{ value: "random", key: "connections.defaults.featureOption.random", icon: Shuffle }],
+  schedules: [{ value: "random", key: "connections.defaults.featureOption.random", icon: Shuffle }],
 };
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]";
@@ -604,7 +605,7 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
           label: t(extra.key),
           icon: <extra.icon size="0.875rem" className="mx-[0.3125rem] shrink-0 text-foreground/55" aria-hidden />,
         })),
-        includeLocalSidecar: !lite && job.key !== "vision",
+        includeLocalSidecar: !lite && job.key !== "vision" && job.key !== "schedules",
       };
     }
     const role = FLAG_JOBS.find((entry) => entry.key === job.key);

@@ -49,6 +49,8 @@ Before you start: turn on **Autonomous Messages**.
 
 A schedule belongs to the character and is reused in every Conversation chat. Turning **Schedules** off in a chat keeps it off there and keeps the schedule.
 
+Every schedule request uses the model of the **Schedules** job in **Connections → Jobs**. While that job has no model, it uses the chat's model, or Main when no chat is open. The job's **If it fails** model answers once when the first one returns an error. The **Character Schedule Manager** and the schedule editor each have a **Generation model** list that overrides the job for that window only; it is not saved. Renewals and the other places that generate schedules use the job.
+
 Automatic weekly renewal is off unless you turn on **Renew weekly** for that character in the **Character Schedule Manager**. Open it with the calendar button at the bottom of **Chats** on the **CONVO** tab, next to the status box.
 
 Marinara tries a renewal once for each chat each time the app page loads. If it fails, it does not try again until you reload the page. Click **Generate** to try again.
@@ -63,7 +65,7 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 The editor's title reads **Edit** plus the character name and **Schedule**.
 
-At the top, **Routine profile** shows a plain-language summary of the week. Click **Generate summary** to make it, or **Refresh summary** to update it. After you change the schedule, **Summary may be stale** appears. **Generation model** picks the model that writes schedules.
+At the top, **Routine profile** shows a plain-language summary of the week. Click **Generate summary** to make it, or **Refresh summary** to update it. After you change the schedule, **Summary may be stale** appears. **Generation model** picks the model that writes schedules. It starts on **Schedules job (→ model)**, the model of the **Schedules** job in **Connections → Jobs**; pick another model there to use it for this editor only.
 
 ### Tuning
 

@@ -34,6 +34,7 @@ export const FEATURE_KEYS = [
   "mariConnectionId",
   "omnibarAsideConnectionId",
   "visionConnectionId",
+  "scheduleConnectionId",
 ] as const;
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 type FeatureSettings = Partial<Record<FeatureKey, string | null>>;

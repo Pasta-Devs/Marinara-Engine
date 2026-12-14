@@ -87,7 +87,7 @@ To see every job, click **All jobs** or the **Jobs** heading. The **Jobs** page 
 | **Follow Main**, **Follow Agents** | Jobs that use the Main or Agents model, as small buttons. |
 | **Off** | Jobs with no model yet, as small buttons. **Pick** means your accounts have models for it. **Add** means they have none, and **Set up** means the job needs something installed first. |
 
-Every job is on the page once. Click **Connections** at the top of the page to go back to the list.
+Besides Main, Agents and the media jobs, the page has **Image reading** and **Schedules**. **Schedules** is the model that writes character schedules (see [Schedules](../conversation/schedules.md)); while it has no model it follows the chat's model, then Main. Every job is on the page once. Click **Connections** at the top of the page to go back to the list.
 
 To change the model for a job, click its row or its button. **Model for** that job opens, except for three rows. **Decision** and **Embeddings** open their own controls (see [Decision Models](decision-models.md) and [Supported AI Providers](providers-reference.md#embeddings)). **Dictation** opens speech setup. **Voice**, **Dictation** and **Image reading** also have a gear that opens their settings window; Image reading's holds what its model is asked (see [Image captioning](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Picking a **Voice** model turns text to speech on.
 

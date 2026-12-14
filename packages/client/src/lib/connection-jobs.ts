@@ -3,6 +3,7 @@
 // so a new job or a changed rule is one edit here.
 import {
   BrainCircuit,
+  CalendarClock,
   Database,
   Eye,
   Film,
@@ -138,6 +139,15 @@ const JOB_LIST = [
     feature: "visionConnectionId",
     fallbackFeature: "visionFallbackConnectionId",
     follows: "off",
+  },
+  {
+    key: "schedules",
+    icon: CalendarClock,
+    group: "background",
+    kind: "chat",
+    feature: "scheduleConnectionId",
+    fallbackFeature: "scheduleFallbackConnectionId",
+    follows: "main",
   },
 ] as const satisfies readonly Job[];
 
