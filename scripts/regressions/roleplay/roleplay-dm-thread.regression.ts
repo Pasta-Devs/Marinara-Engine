@@ -43,6 +43,14 @@ const { injectConnectedConversationPromptBlocks } =
     { characterId: "kit" },
   );
   assert.equal(findRoleplayDmThread([context], "rp"), null, "a context row whose DM never arrived is no thread");
+  assert.equal(
+    findRoleplayDmThread(
+      [context, { role: "user", extra: {} }, { role: "assistant", characterId: "kit", extra: {} }],
+      "rp",
+    ),
+    null,
+    "a DM that failed after its context row: a later ordinary reply is not that DM",
+  );
 
   const chatsById: Record<string, { id: string; mode: string; name: string }> = {
     rp: { id: "rp", mode: "roleplay", name: "Night Market" },

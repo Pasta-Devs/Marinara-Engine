@@ -12847,8 +12847,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   ? await chats.updateMessageExtraForSwipe(savedMsg.id, savedSwipeIndex, extraUpdate)
                   : await chats.updateMessageExtra(savedMsg.id, extraUpdate);
             }
-            if (influencesUsed) {
-              // Only the first reply of the turn owns them; a failed reply never gets here, so they stay queued.
+            if (influencesUsed && refreshedMsg) {
+              // Only the first reply of the turn owns them. A failed reply never gets here, and a reply deleted before
+              // its record was saved leaves them queued too.
               connectedInfluenceUse = null;
               // The reply is saved with them; if marking them used fails, they stay queued and the reply goes on.
               await influencesUsed.consume().catch((error) => {

@@ -177,6 +177,23 @@ const promptOf = () => [
     "a reply that used none replays none",
   );
   assert.deepEqual(empty.influences, []);
+
+  // The link was removed since: the swipe still uses what the replaced reply used, without the texts around it.
+  const unlinked = promptOf();
+  const kept = await injectConnectedConversationPromptBlocks({
+    chatMode: "roleplay",
+    connectedChatId: null,
+    isSceneChat: false,
+    chatId: "rp",
+    chats: store,
+    finalMessages: unlinked,
+    influenceMode: "replay",
+    replayExtra: { connectedInfluences: saved },
+  });
+  const unlinkedBlock = unlinked.find((message) => message.content.includes("<ooc_influences>"))!.content;
+  assert.match(unlinkedBlock, /- Raven is waiting outside./);
+  assert.ok(!unlinkedBlock.includes("hurry up"), "no texts once the chats are no longer linked");
+  assert.deepEqual(kept.influences, saved, "the swipe keeps the record");
 }
 
 // --- Peek shows the queue and uses up nothing; impersonate and continue take none.

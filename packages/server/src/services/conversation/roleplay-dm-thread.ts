@@ -39,9 +39,11 @@ export function findRoleplayDmThread(
       return { characterId: typeof message.characterId === "string" ? message.characterId : null };
     const context = parseJsonRecord(extra.roleplayDmContext);
     if (message.role === "system" && context.sourceChatId === roleplayChatId) {
-      // Only when the DM it introduced followed; a row whose DM never arrived is no thread.
-      const next = recent.slice(index + 1).find((row) => row.role === "assistant");
-      if (next) return { characterId: typeof next.characterId === "string" ? next.characterId : null };
+      // Only when the DM it introduced follows it directly; a row whose DM never arrived is no thread, even when
+      // an ordinary reply comes later.
+      const next = recent.slice(index + 1).find((row) => row.role !== "system");
+      if (next?.role === "assistant")
+        return { characterId: typeof next.characterId === "string" ? next.characterId : null };
     }
   }
   return null;

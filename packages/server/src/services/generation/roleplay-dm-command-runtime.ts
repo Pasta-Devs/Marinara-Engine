@@ -84,6 +84,8 @@ export async function handleRoleplayDmCommand(args: {
   } catch (err) {
     logger.error(err, "[commands] Roleplay DM creation failed");
     await patchDmActivity(args.chats, command, (item) => ({ ...item, error: "roleplay.commands.errors.dmFailed" }));
+    // The reply was already sent; this tells the client its notice changed.
+    args.sendAssistantAction({ action: "dm_failed", chatId: args.chatId, sourceChatId: args.chatId });
   }
 
   return true;

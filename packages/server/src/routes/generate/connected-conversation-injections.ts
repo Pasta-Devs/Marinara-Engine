@@ -77,8 +77,10 @@ export async function injectConnectedConversationPromptBlocks(args: {
   let inWorld = false;
   let linkedName = "the linked chat";
   const persona = args.personaName ?? "the user";
-  if ((chatMode === "roleplay" || chatMode === "game") && connectedChatId && !isSceneChat) {
-    const linked = await chats.getById(connectedChatId as string);
+  // A Roleplay regenerate replays what the replaced reply used even after the link was removed.
+  const replayWithoutLink = chatMode === "roleplay" && mode === "replay" && !connectedChatId;
+  if ((chatMode === "roleplay" || chatMode === "game") && (connectedChatId || replayWithoutLink) && !isSceneChat) {
+    const linked = connectedChatId ? await chats.getById(connectedChatId as string) : null;
     const linkedConversation = linked?.mode === "conversation" ? (connectedChatId as string) : null;
     if (linked?.name) linkedName = linked.name;
     const self = chatMode === "roleplay" && linkedConversation ? await chats.getById(chatId) : null;

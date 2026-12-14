@@ -59,7 +59,7 @@ Characters write these tags inside their messages. You do not need to do anythin
 
 | Tag | What it does |
 | --- | --- |
-| `<influence>` | A one-time steer from the Conversation into the linked story chat. The next story reply uses it, and the Roleplay keeps it in that reply's history, so later turns still know it. Regenerating that reply uses it again; if the reply fails, the next one gets it. |
+| `<influence>` | A one-time steer from the Conversation into the linked story chat. The next story reply uses it. A Roleplay keeps it in that reply's history, so later turns still know it; regenerating that reply uses it again, and if the reply fails, the next one gets it. A Game uses it once, when the next reply starts. |
 | `<note>` | Saves a lasting fact from the Conversation into the story chat. It stays in the story chat's prompt on every turn until you clear it. |
 | `<ooc>` | Lets a Roleplay character step out of the story and reply to the linked Conversation. Marinara posts the text there. |
 

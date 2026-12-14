@@ -3502,9 +3502,13 @@ export const ChatMessage = memo(function ChatMessage({
     }
     return commands
       .filter(
-        (command) => paragraphStart >= 0 && command.offset >= paragraphStart && command.offset < nextParagraphStart,
+        // The first paragraph also takes what sits before its trimmed text, such as a card at the top of the reply.
+        (command) =>
+          paragraphStart >= 0 &&
+          (command.offset >= paragraphStart || activeVnParagraphIndex === 0) &&
+          command.offset < nextParagraphStart,
       )
-      .map((command) => ({ ...command, offset: Math.min(command.offset - paragraphStart, text.length) }));
+      .map((command) => ({ ...command, offset: Math.max(0, Math.min(command.offset - paragraphStart, text.length)) }));
   }, [
     isRoleplay,
     isUser,

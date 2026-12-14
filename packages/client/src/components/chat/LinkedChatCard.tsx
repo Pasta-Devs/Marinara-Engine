@@ -51,6 +51,7 @@ export function LinkedChatCard({
     <span
       className="my-3 block min-w-0 max-w-full rounded-lg border border-[var(--primary)]/25 bg-[var(--card)] px-4 py-3 text-[var(--foreground)] whitespace-normal [text-shadow:none] [-webkit-text-stroke:0px]"
       data-linked-chat-card={kind}
+      data-no-message-quick-edit
       onDoubleClick={(event) => event.stopPropagation()}
     >
       <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">

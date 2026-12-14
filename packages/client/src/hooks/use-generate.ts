@@ -3362,7 +3362,11 @@ export function useGenerate() {
                   }
                 }
               } else if (actionData.action === "influence_sent") {
+                // Now if the stream allows it (a video can keep it open), and again when it closes.
                 linkedChatRecordsChanged = true;
+                invalidateCurrentMessagesIfSafe();
+              } else if (actionData.action === "dm_failed") {
+                if (actionData.sourceChatId === params.chatId) linkedChatRecordsChanged = true;
               } else if (actionData.action === "dm_posted") {
                 if (actionData.sourceChatId === params.chatId) linkedChatRecordsChanged = true;
                 if (typeof actionData.chatId === "string") {
