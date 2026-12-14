@@ -247,6 +247,8 @@ export async function buildAwarenessBlock(
       members: string[];
       userName: string;
       messages: MessageRow[];
+      /** Times of every message in the chat, in or out of the requested window, oldest first. */
+      allTimes: number[];
       daySummaries: Record<string, DaySummaryEntry>;
       rolloverHour: number;
       summaryTimeZone: string | undefined;
@@ -281,6 +283,7 @@ export async function buildAwarenessBlock(
         members: memberNames,
         userName: chatUserName,
         messages: filteredRows,
+        allTimes: rows.map((row) => new Date(row.createdAt).getTime()),
         daySummaries: normalizeDaySummaries(metadata.daySummaries),
         rolloverHour: Math.max(0, Math.min(11, Math.floor(Number(metadata.dayRolloverHour ?? 4) || 0))),
         // Summaries are keyed by days in the sibling chat's own timezone, which can differ from this chat's.
@@ -373,17 +376,33 @@ export async function buildAwarenessBlock(
     const dayKeyOf = (msg: MessageRow, zone: string | undefined) =>
       formatZonedConversationDate(new Date(msg.createdAt), zone, data.rolloverHour);
     const todayKey = formatZonedConversationDate(today, data.summaryTimeZone, data.rolloverHour);
-    // Keyed once per message, and only once a summary is looked for: retries below only move the cut boundary. A
-    // server-day key that is also the chat's own key for some day here belongs to that day, never a legacy one.
-    let messageKeys: { chat: string[]; server: string[]; chatDays: Set<string> } | undefined;
+    // Keyed once per message, and only once a summary is looked for: retries below only move the cut boundary.
+    let messageKeys: { chat: string[]; server: string[] } | undefined;
+    // A server-day key that is also the chat's own key for a day it has messages on (in or out of the requested
+    // window) belongs to that day, never a legacy one. Only messages within 50 hours count: a day plus the widest gap
+    // between two timezones (UTC-12 to UTC+14).
+    const ownDayCache = new Map<string, boolean>();
+    const isOwnChatDay = (dayKey: string, near: number) => {
+      if (dayKey === todayKey) return true;
+      let own = ownDayCache.get(dayKey);
+      if (own === undefined) {
+        own = data.allTimes.some(
+          (time) =>
+            Math.abs(time - near) < 50 * 3_600_000 &&
+            formatZonedConversationDate(new Date(time), data.summaryTimeZone, data.rolloverHour) === dayKey,
+        );
+        ownDayCache.set(dayKey, own);
+      }
+      return own;
+    };
     // The stored summaries of the days the `cutCount` oldest messages came from, newest day first.
     const cutDaySummaries = (cutCount: number) => {
       if (!messageKeys) {
         const chat = data.messages.map((msg) => dayKeyOf(msg, data.summaryTimeZone));
         const server = data.messages.map((msg) => dayKeyOf(msg, undefined));
-        messageKeys = { chat, server, chatDays: new Set([todayKey, ...chat]) };
+        messageKeys = { chat, server };
       }
-      const { chat: chatKeys, server: serverKeys, chatDays: chatDayKeys } = messageKeys;
+      const { chat: chatKeys, server: serverKeys } = messageKeys;
       const days = new Map<string, DaySummaryEntry>();
       const legacyKeysUsed = new Set<string>();
       for (let index = cutCount - 1; index >= 0; index--) {
@@ -393,9 +412,13 @@ export async function buildAwarenessBlock(
         if (!entry) {
           // Summaries written before the chat had a timezone are keyed by the server's own day.
           const legacyKey = serverKeys[index]!;
-          if (!chatDayKeys.has(legacyKey) && !legacyKeysUsed.has(legacyKey)) {
+          if (
+            data.daySummaries[legacyKey] &&
+            !legacyKeysUsed.has(legacyKey) &&
+            !isOwnChatDay(legacyKey, new Date(data.messages[index]!.createdAt).getTime())
+          ) {
             entry = data.daySummaries[legacyKey];
-            if (entry) legacyKeysUsed.add(legacyKey);
+            legacyKeysUsed.add(legacyKey);
           }
         }
         if (entry) days.set(key, entry);

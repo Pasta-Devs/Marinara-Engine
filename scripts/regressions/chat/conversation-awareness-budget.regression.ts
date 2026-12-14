@@ -474,7 +474,7 @@ try {
   const seedChat = async (
     character: string,
     summaries: Record<string, { summary: string; keyDetails: string[] }>,
-    rows: Array<{ label: string; content: string; createdAt: string }>,
+    rows: Array<{ label: string; content: string; createdAt: string; extra?: string }>,
     extraMetadata: Record<string, unknown> = {},
   ) => {
     await db.insert(chats).values([
@@ -491,6 +491,7 @@ try {
         role: "user",
         content: row.content,
         createdAt: row.createdAt,
+        ...(row.extra ? { extra: row.extra } : {}),
       })),
     );
     return buildAwarenessBlock(
@@ -609,6 +610,31 @@ try {
     assert.doesNotMatch(block, /SHORTOLD/);
     assert.match(block, /SHORTTOP /);
     assert.match(block, /SHORTSUM fits/, "a short summary that fits whole is kept");
+  }
+
+  {
+    // A day with messages only outside what is shown still owns its summary key: it is not borrowed as a legacy one.
+    const utcAt = (daysAgo: number, hour: number) =>
+      new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - daysAgo, hour)).toISOString();
+    const block = await seedChat(
+      "char-history",
+      { [dayKeyAt(2, "UTC")]: { summary: "HIDDENDAYSUM", keyDetails: [] } },
+      [
+        { label: "early", content: `HISTCUT ${"e".repeat(5000)}`, createdAt: utcAt(2, 1) },
+        { label: "late", content: `HISTKEPT ${"k".repeat(3000)}`, createdAt: utcAt(2, 2) },
+        {
+          label: "hidden",
+          content: "HISTHIDDEN",
+          createdAt: utcAt(1, 1),
+          extra: JSON.stringify({ hiddenFromAI: true }),
+        },
+      ],
+      { conversationTimeZone: "America/Los_Angeles" },
+    );
+    assert.ok(block);
+    assert.doesNotMatch(block, /HISTCUT|HISTHIDDEN/);
+    assert.match(block, /HISTKEPT /);
+    assert.doesNotMatch(block, /HIDDENDAYSUM/, "a summary keyed to a day outside the window is not borrowed");
   }
 
   await db._fileStore.close();
