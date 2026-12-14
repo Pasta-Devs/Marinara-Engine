@@ -24,6 +24,7 @@ Sections on this page:
   - [On screen](#on-screen)
   - [Contests: grabbing, shoving, breaking free](#contests-grabbing-shoving-breaking-free)
   - [Later attacks and actions that cost more](#later-attacks-and-actions-that-cost-more)
+  - [Conditions with a value](#conditions-with-a-value)
   - [Windows: holding the fight open](#windows-holding-the-fight-open)
   - [Not yet](#not-yet)
 
@@ -378,6 +379,9 @@ same keys for a d20 system:
     (Capability API 1.129): Dominate Person's applies is
     `{"condition":"dominated","duration":"until-save","saveEnds":{"save":"wis_save","at":"damaged"}}`,
     which rolls once per blow at the applying action's stored DC without needing `saveWhenDamaged`.
+  - `value` (Capability API 1.857): the number a condition holds, such as frightened 2. It is
+    `{ "max": 4, "decreases": { "at": "turn-end", "by": 1 } }`, and `decreases` is optional. See
+    [Conditions with a value](#conditions-with-a-value).
   - The action economy (Capability API 1.76), as Haste and Slow change it:
     - `budgets`: `[{ "budget": "haste", "flat": 1 }]` gives its holder that many more (or fewer) of a
       turn budget each turn, never below none. Only a budget that refills `per` turn can be changed
@@ -482,6 +486,8 @@ same keys for a d20 system:
   - `health-max`: `times` 0.5 and nothing else halves the holder's health maximum, rounded down and
     never below 1 (Capability API 1.115). A health track of boxes has no maximum to halve. Health
     above the halved maximum is lost as the fight begins, and healing never goes past it.
+
+  A flat modifier may also carry `kind`, and a condition that holds a `value` may write `perValue` in place of `flat` (and in a `budgets` entry). Both are Capability API 1.857: see [Conditions with a value](#conditions-with-a-value).
 
   A modifier to `checks` may name its own `skills`, and one to `saves` its own `saves`, which narrow
   it in place of the condition's. Either may roll twice with `mode: "advantage"` or
@@ -715,7 +721,7 @@ This is the 2e Remaster rules' degrees of success, with a natural 20 or a natura
 }
 ```
 
-A save written `{ "save": "reflex", "difficulty": 20, "onSuccess": "basic" }` then takes nothing on a critical success, half on a success, all of it on a failure and double on a critical failure. What a band applies to the target, such as a condition at one value on a failure and a higher one on a critical failure, is not read yet, because conditions have no value to raise.
+A save written `{ "save": "reflex", "difficulty": 20, "onSuccess": "basic" }` then takes nothing on a critical success, half on a success, all of it on a failure and double on a critical failure. What a band puts on the target, such as a condition at one value on a failure and a higher one on a critical failure, is written with `on` (see [Conditions with a value](#conditions-with-a-value)).
 
 ### A fight thrown in pools: `dice-pool`
 
@@ -1938,6 +1944,104 @@ Two turns on these rules:
 | 1          | A sword strike, the third attack  | -10                 |
 
 The sword is not marked `nimble`, so it takes the ordinary step for the third attack, whatever the knife took before it. With a beat taken away by a condition, the turn holds two: Ember Lance is still offered, and nothing after it. Ready costs two beats, so it is offered with two or three left, and it can hold a one-beat attack but not Ember Lance. A sword strike readied after one attack on the character's turn goes off at -5, on somebody else's turn. Readied first, with the strike made after it, it goes off at no penalty. A lair action, or a legendary cast, is made on a borrowed turn: it is lent enough beats to pay its price, whatever the creature's own turn left, and it takes no penalty, even after three attacks of its own.
+
+### Conditions with a value
+
+Some conditions hold a number: frightened 2 puts a -2 on rolls, and slowed 1 takes one action from a turn. Give the condition a `value` and the fight keeps the number, counts it down and shows it. A ruleset that writes none of the keys below plays as it did. They need Capability API 1.857, and a package that ships any of them declares it.
+
+This example is for a made-up system. Dread holds a number up to 4 and drops by 1 as its holder's turn ends. Mire takes an action for each point. Both are conditions the sheet lists, and `action` is the first budget in `combat.economy`.
+
+```json
+{
+  "conditions": [
+    {
+      "condition": "dread",
+      "value": { "max": 4, "decreases": { "at": "turn-end", "by": 1 } },
+      "modifiers": [
+        { "to": "attacks", "perValue": -1, "kind": "status" },
+        { "to": "saves", "perValue": -1, "kind": "status" },
+        { "to": "checks", "perValue": -1, "kind": "status" },
+        { "to": "defense", "perValue": -1, "kind": "status" }
+      ]
+    },
+    {
+      "condition": "mire",
+      "value": { "max": 3 },
+      "budgets": [{ "budget": "action", "perValue": -1 }]
+    }
+  ]
+}
+```
+
+#### The number
+
+- **`value`** holds a whole number from 1 to `max`, and `max` is 1 to 100. `decreases` lowers it by `by` (1 to `max`) as its holder's turn starts or ends, and at 0 the condition is over. Any `rounds` or save the condition was put on with run as they always did. A condition with a `value` takes no `stacks` and no `oneAtATime`, because it is already one number.
+- **`perValue`** is a flat change multiplied by the number, so `-1` under dread 2 is -2. It goes on a modifier in place of `flat`, from -100 to 100, and on a `budgets` entry in place of `flat`, from -10 to 10. It is refused on a modifier that also has `flat`, `dice`, `times`, `mode` or `atLeast`, and on a condition without a `value`. A level or an item has no number of its own, so they write `flat`.
+- **A budget is cut as a turn starts.** Mire 1 takes its action when the holder's next turn starts, never in the middle of a turn, so an action a condition or an ally handed over mid-turn is not eaten by it.
+- **Putting it on.** `applies` takes `"value": 2`, a plain whole number from 1 to 100 and not above the condition's `max`. The same key already took a number read off the caster's sheet, and both forms work. With no number given, the condition goes on at 1.
+- **Putting it on again.** The higher number counts, and numbers never add. Dread 1 on dread 3 leaves dread 3. At the same number the one that lasts longer stays.
+- **Two durations.** A lower number that lasts longer waits underneath. Mire 2 for 1 round over mire 1 for 6 rounds is mire 2, and when the 1 round is up it is mire 1 for the other 5. A waiting number runs its rounds and counts down as the one above it does, and it takes over as soon as that one ends.
+- **What ends.** An effect's own end, such as its rounds, its save, its source going down or the concentration that holds it, takes off only its own number, and what waits underneath takes over. A cure takes all of it, whatever waits.
+
+#### Numbers of one kind
+
+On any one roll, two penalties of one kind do not add. Give each modifier a `kind`, a name your ruleset picks, and each kind counts its best bonus and its worst penalty. A bonus and a penalty of the same kind both count. Kinds are told apart by name only, so `"status"` and `"item"` add, and so does a modifier with no `kind`.
+
+```json
+{
+  "conditions": [
+    { "condition": "cowed", "modifiers": [{ "to": "attacks", "flat": -2, "kind": "status" }] },
+    { "condition": "bolstered", "modifiers": [{ "to": "attacks", "flat": 1, "kind": "status" }] },
+    { "condition": "cursed", "modifiers": [{ "to": "attacks", "flat": -1 }] }
+  ]
+}
+```
+
+A fighter who is cowed, bolstered and cursed takes -2 and +1 for status, which is -1, and the -1 from the curse, which has no kind: -2 in all. Cowed and dread together take the worse of the two.
+
+- Narrowing comes first. A penalty that applies to ranged attacks only competes only on a ranged attack.
+- `kind` goes on a flat or `perValue` modifier of a condition, a level or an item. It is refused beside `dice`, `times`, `diceTimes`, `criticalDice`, `mode`, `add`, `atLeast` and `rescue`, and it needs a `flat` or a `perValue`.
+- The penalty of `multipleAttack` has no kind, so it always adds.
+- A roll names only the penalty that counted: "14 + 9 - 2 (Dread 2) = 21".
+
+#### Results that put a condition on
+
+An `applies` entry may carry `on`, the ids of the result bands (`resolution.outcomes.tiers`) of the action's save that put it on, a successful save included. Without `on`, an entry goes on when the save fails, as before. It needs `attackRoll.outcomes` set to `"resolution"` (see [Four degrees of success](#four-degrees-of-success)), and it goes only on an action that rolls a save.
+
+A made-up spell, Wail, that puts a different number of dread on at each result. A critical failure also sends the target running for a round:
+
+```json
+{
+  "id": "wail",
+  "name": "Wail",
+  "budget": "action",
+  "save": { "save": "wis_save", "difficulty": 14, "onSuccess": "none" },
+  "applies": [
+    { "condition": "dread", "value": 1, "on": ["success"], "duration": "instant" },
+    { "condition": "dread", "value": 2, "on": ["failure"], "duration": "instant" },
+    { "condition": "dread", "value": 3, "on": ["critical_failure"], "duration": "instant" },
+    { "condition": "fleeing", "on": ["critical_failure"], "duration": { "rounds": 1 } }
+  ]
+}
+```
+
+A critical success puts nothing on. The same condition may be listed more than once when every entry says its `on`, and no band may be named twice.
+
+#### Outside a fight
+
+- **On the sheet.** The number is saved with the condition, and a fight starts from the number the sheet holds. A condition that counts down each turn, as dread does, ends with the fight, as anything with a round clock does. One with no `decreases` keeps its number afterwards.
+- **The Game Master** sets the number with `[sheet: who="Name" op="condition" condition="Dread" state="on" value="2"]`. Unlike a spell, that sets the number exactly, so it can lower it too. On a condition without a `value`, the command's `value` is ignored and it works as it did.
+- **The sheet screen** gives a condition with a value a number to raise or lower.
+- **Checks outside a fight** read the same penalties and the same rule for kinds.
+
+#### Limits
+
+- `kind` sees only modifiers. A bonus already counted inside a sheet's own number, such as armor inside defense, has no kind.
+- A lower number waiting underneath makes no saves, and a dispel cannot pick it, until it takes over.
+- Two spells of one caster at one level are not told apart by a dispel of one of them, so both numbers can go.
+- `raisesMax` is refused on a condition with a value. Raise the health maximum with a condition of its own.
+- With `appliesOneOf`, one condition is listed once, with every result in its `on`. The same condition cannot name one result twice, whatever their `paidSteps`. With `sustains`, one condition cannot last differently at different results.
+- A Game Master command during a fight is replaced by the fight's own sheet at its next step, as for every sheet value.
 
 ### Windows: holding the fight open
 

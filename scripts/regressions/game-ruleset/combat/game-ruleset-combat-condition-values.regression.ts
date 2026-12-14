@@ -245,6 +245,48 @@ try {
   // The same condition more than once in one list, each entry with its own bands: the Fear above.
   accepted(valued());
 
+  // The guide's own examples parse in a real ruleset: its JSON blocks are read from the file, so a key the
+  // guide writes wrongly is caught here. Line endings are normalised, as the file may be checked out with CRLF.
+  {
+    const guide = readFileSync(
+      fileURLToPath(new URL("../../../../docs/extending/ruleset-combat.md", import.meta.url)),
+      "utf8",
+    ).replace(/\r\n/g, "\n");
+    const start = guide.indexOf("\n### Conditions with a value\n");
+    assert.ok(start >= 0, "the guide has its section on conditions with a value");
+    const end = guide.indexOf("\n### ", start + 1);
+    const section = guide.slice(start, end < 0 ? undefined : end);
+    const blocks = [...section.matchAll(/```json\n([\s\S]*?)\n```/g)].map(
+      (one) => JSON.parse(one[1]!) as Record<string, any>,
+    );
+    const lists = blocks.filter((one) => Array.isArray(one.conditions));
+    const actions = blocks.filter((one) => Array.isArray(one.applies));
+    assert.equal(lists.length, 2, "the guide has two lists of conditions");
+    assert.equal(actions.length, 1, "the guide has one action that puts conditions on");
+    const document = valued((d) => {
+      for (const list of lists) {
+        for (const one of list.conditions) {
+          d.combat.conditions.push(structuredClone(one));
+          d.sheet.live.conditions.push({ id: one.condition, label: one.condition });
+        }
+      }
+      const wail = wailing(d);
+      for (const key of Object.keys(wail)) delete wail[key];
+      Object.assign(wail, structuredClone(actions[0]));
+    });
+    const read = accepted(document) as any;
+    assert.deepEqual(conditionOf(read, "dread").value, { max: 4, decreases: { at: "turn-end", by: 1 } });
+    assert.equal(conditionOf(read, "mire").budgets[0].perValue, -1);
+    assert.equal(conditionOf(read, "cowed").modifiers[0].kind, "status");
+    assert.deepEqual(
+      read.catalogs[0].entries
+        .flatMap((entry: { creature?: { actions: { id: string }[] } }) => entry.creature?.actions ?? [])
+        .find((action: { id: string }) => action.id === "wail")
+        .applies.map((one: { on: string[] }) => one.on),
+      [["success"], ["failure"], ["critical_failure"], ["critical_failure"]],
+    );
+  }
+
   // Refused: a value of a holder that has none to read.
   const perValueOnA = (to: string, extra: Record<string, unknown>) => (d: Record<string, any>) => {
     conditionOf(d, "blinded").modifiers = [{ to, perValue: -1, ...extra }];
