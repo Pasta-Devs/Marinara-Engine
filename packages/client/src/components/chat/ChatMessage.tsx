@@ -11,6 +11,8 @@ import {
 import {
   normalizeAvatarCrop,
   getRoleplayWhispers,
+  getRoleplayDirectMessages,
+  getRoleplayConnectedInfluences,
   getRoleplayCommandActivity,
   getRoleplayCommandNoticeDisplay,
   getRoleplayArtifacts,
@@ -26,6 +28,8 @@ import {
   RoleplayDiceRoll,
   RoleplayArtifact,
   RoleplayWhisper,
+  RoleplayDirectMessage,
+  RoleplayConnectedInfluence,
   replaceRoleplayCommandMarkers,
 } from "./RoleplayCommandResults";
 import { splitRoleplayParagraphs } from "../../lib/roleplay-vn-paragraphs";
@@ -3441,6 +3445,21 @@ export const ChatMessage = memo(function ChatMessage({
             kind: "whisper" as const,
             offset: getRoleplayCommandContentOffset(fullText, whisper.activity),
           })),
+          // A DM the narrator sent shows where it was written; what the reply used from the linked chat, at its top.
+          // Between paragraphs it opens the next one, as an illustration does, so no empty line is left below it.
+          ...getRoleplayDirectMessages(extra).map((direct) => {
+            let offset = getRoleplayCommandContentOffset(fullText, direct.activity);
+            while (fullText[offset] === "\n" || fullText[offset] === "\r") offset++;
+            return { ...direct, kind: "dm" as const, offset };
+          }),
+          ...(isUser
+            ? []
+            : getRoleplayConnectedInfluences(extra).map((influence, index) => ({
+                kind: "influence" as const,
+                index,
+                influence,
+                offset: 0,
+              }))),
           // Only commands saved with a place (Render in-line was on) show their images in the text.
           ...getRoleplayCommandActivity(extra).flatMap((activity, index) => {
             const images = illustrationsByCommand.get(index);
@@ -3577,6 +3596,18 @@ export const ChatMessage = memo(function ChatMessage({
         <RoleplayRulesetCheckCard
           key={`check-${message.id}-${message.activeSwipeIndex}-${command.index}`}
           result={command.result}
+        />
+      ) : command.kind === "dm" ? (
+        <RoleplayDirectMessage
+          key={`dm-${message.id}-${message.activeSwipeIndex}-${command.index}`}
+          characterName={command.dm.characterName}
+          text={command.command.message}
+          chatId={command.dm.chatId}
+        />
+      ) : command.kind === "influence" ? (
+        <RoleplayConnectedInfluence
+          key={`influence-${message.id}-${message.activeSwipeIndex}-${command.influence.id}`}
+          influence={command.influence}
         />
       ) : command.kind === "whisper" ? (
         <RoleplayWhisper

@@ -11,12 +11,13 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, Eye, EyeOff, LockKeyhole, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { ChevronDown, Eye, EyeOff, LockKeyhole, MessageSquare, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   getRoleplayCommandActivity,
   getRoleplayCommandNoticeVisibility,
   type RoleplayCommandActivity,
+  type RoleplayConnectedInfluence as RoleplayConnectedInfluenceRecord,
   type RoleplayCommandNoticeDisplay,
 } from "@marinara-engine/shared";
 import { useUpdateMessageExtra } from "../../hooks/use-chats";
@@ -25,6 +26,7 @@ import { useChatStore } from "../../stores/chat.store";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { ExpandedTextarea } from "../ui/ExpandedTextarea";
 import { RoleplayDocument } from "./RoleplayDocument";
+import { LinkedChatCard } from "./LinkedChatCard";
 import { AnimatedDiceRoll, shouldAnimateDiceRollMessage } from "../dice/AnimatedDiceRoll";
 import { isDiceRollResult } from "../../lib/dice-roll-result";
 import { rollTone, type RollOutcomeToneMode } from "../dice/dice-tone";
@@ -33,6 +35,49 @@ import { scopeChatMessageCss } from "../../lib/chat-message-css";
 import { handleRemoteImageClick, useRemoteImagePolicy } from "../../lib/remote-image-policy";
 
 const loadedAt = Date.now();
+
+/** A DM the narrator sent from this reply, at the place it was written (#10825). */
+export function RoleplayDirectMessage({
+  characterName,
+  text,
+  chatId,
+}: {
+  characterName: string;
+  text: string;
+  chatId: string;
+}) {
+  const { t } = useTranslation();
+  return (
+    <LinkedChatCard
+      kind="dm"
+      icon={<MessageSquare size="0.875rem" className="shrink-0" aria-hidden />}
+      title={t("roleplay.linkedChat.textFrom", { name: characterName })}
+      text={text}
+      lines={4}
+      chatId={chatId}
+    />
+  );
+}
+
+/** Something from the linked Conversation that this reply used, at its top (#10825). */
+export function RoleplayConnectedInfluence({ influence }: { influence: RoleplayConnectedInfluenceRecord }) {
+  const { t } = useTranslation();
+  const title = influence.characterName
+    ? t("roleplay.linkedChat.fromTextsWith", { name: influence.characterName })
+    : influence.sourceChatName
+      ? t("roleplay.linkedChat.fromChat", { name: influence.sourceChatName })
+      : t("roleplay.linkedChat.fromLinkedChat");
+  return (
+    <LinkedChatCard
+      kind="from-texts"
+      icon={<MessageSquare size="0.875rem" className="shrink-0" aria-hidden />}
+      title={title}
+      text={influence.content}
+      lines={2}
+      chatId={influence.sourceChatId}
+    />
+  );
+}
 
 export function RoleplayWhisper({
   chatId,

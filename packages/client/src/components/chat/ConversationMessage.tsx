@@ -20,6 +20,7 @@ import { toastError } from "../../lib/error-text";
 import { useUIStore, type ConversationMessageStyle } from "../../stores/ui.store";
 import { cn, copyToClipboard, getAvatarCropStyle } from "../../lib/utils";
 import { RoleplayDmContextCard } from "./RoleplayDmContextCard";
+import { ConversationPassedToCards } from "./LinkedChatCard";
 import { resolveMessageMacros } from "../../lib/chat-macros";
 import { readChatVariables } from "../../lib/state-editor/chat-variables-editor-source";
 import { useTranslate } from "../../hooks/use-translate";
@@ -1234,6 +1235,11 @@ export const ConversationMessage = memo(function ConversationMessage({
     !isUser && !isStreaming && !editing && !isHiddenCollapsed && extra.sceneRequest ? (
       <ConversationSceneInvitation chatId={message.chatId} request={extra.sceneRequest} />
     ) : null;
+  // What this reply passed on to the linked Roleplay (#10825).
+  const passedTo =
+    !isUser && !isStreaming && !editing && !isHiddenCollapsed ? (
+      <ConversationPassedToCards extra={extra as Record<string, unknown>} />
+    ) : null;
 
   // Conversation replies show no model label, so the marker gets its own line under the reply (#7697).
   const fallback = isUser ? null : extra.generationInfo?.fallback;
@@ -1246,6 +1252,7 @@ export const ConversationMessage = memo(function ConversationMessage({
         <GenerationFallbackMarker fallback={fallback} className="flex w-fit px-4" />
         {replyCheckup && <div className="px-4">{replyCheckup}</div>}
         {sceneInvitation}
+        {passedTo}
         {modals}
       </>
     );
@@ -1290,6 +1297,7 @@ export const ConversationMessage = memo(function ConversationMessage({
           </div>
 
           {sceneInvitation}
+          {passedTo}
           <ConversationMessageSwipes ctx={ctx} />
         </div>
         <div className="px-4">

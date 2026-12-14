@@ -16779,7 +16779,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   },
                 });
 
-                await handleConversationSideEffectCommand({
+                const sideEffectHandled = await handleConversationSideEffectCommand({
                   command,
                   characterId,
                   chatId: input.chatId,
@@ -16787,6 +16787,13 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   chars,
                   chats,
                 });
+                // The message got its "Passed to" record after it was saved, so the client reloads it (#10825).
+                if (sideEffectHandled && command.type === "influence") {
+                  sendSseEvent(reply, {
+                    type: "assistant_action",
+                    data: { action: "influence_sent", chatId: input.chatId, messageId },
+                  });
+                }
 
                 await handleConversationMusicCommand({
                   command,
