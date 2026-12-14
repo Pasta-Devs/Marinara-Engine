@@ -474,7 +474,7 @@ const TARGET_KEYS: Readonly<Record<"self" | "ally" | "enemy" | "any", string>> =
   any: "game.ruleset.catalog.targets.any",
 });
 
-/** What each result of a save puts on, and at which number (1.857): "Success: Frightened 1; Failure:
+/** What each result of a save puts on, and at which number (1.859): "Success: Frightened 1; Failure:
  *  Frightened 2". `w` puts the ruleset's own words in the player's language. */
 export function rulesetPutsText(
   puts: readonly RulesetPutsFact[],
@@ -516,7 +516,7 @@ export type CatalogMechanicsLabels = {
   value?: (ref: RulesetValueRef) => string;
   /** Condition id to the name the sheet shows, for a cure that ends some (1.176). */
   conditions?: Readonly<Record<string, string>>;
-  /** What an entry puts on by number and result (1.857), and whether a made save still puts something on. */
+  /** What an entry puts on by number and result (1.859), and whether a made save still puts something on. */
   puts?: (applies: RulesetCatalogMechanics["applies"]) => { facts?: RulesetPutsFact[]; onSuccess: boolean };
   /** The ruleset's own words (a damage type, a sense) in the player's language (1.806). */
   text?: (english: string) => string;

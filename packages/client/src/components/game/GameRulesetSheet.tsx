@@ -250,7 +250,7 @@ function RulesetSheetConditions({
   editable: boolean;
   cardName: string;
   onToggle: (condition: string, active: boolean) => void;
-  /** Sets the number of one that holds a number (1.857); 0 takes it off. */
+  /** Sets the number of one that holds a number (1.859); 0 takes it off. */
   onSet: (condition: string, value: number) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();

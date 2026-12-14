@@ -220,7 +220,7 @@ export interface DirectedRulesetCombatant {
   /** `trait` marks one only what they are or carry keeps on them for the whole fight (a halfling's
    *  Lucky, a worn ring's): it is listed, never badged, so it does not hide what the fight did.
    *  `icons`: the art icons it may be drawn with (1.338), first found first, for a token's badge.
-   *  `points`: the number it is held at (1.857), where it holds one, apart from its label so a language
+   *  `points`: the number it is held at (1.859), where it holds one, apart from its label so a language
    *  can place it. */
   conditions: Array<{ id: string; label: string; points?: number; rounds?: number; trait?: true; icons?: string[] }>;
   /** What a standard action left them doing until their next turn: dodging, hidden, disengaged or

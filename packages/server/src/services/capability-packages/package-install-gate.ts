@@ -18,7 +18,7 @@ import {
   RULESET_EARLIER_MAX_BYTES,
   RULESET_FIELDS_MAX_BEFORE_1203,
   eachRulesetActionPrice856,
-  eachRulesetConditionValue857,
+  eachRulesetConditionValue859,
   eachRulesetBasicSave,
   isRulesetCatalogAssetPath,
   isRulesetLocaleAssetPath,
@@ -7820,11 +7820,11 @@ function carriesActionPrice856(value: unknown): boolean {
 }
 
 /** A combat condition that holds a number, a modifier of one kind or per value, or a condition an action
- *  puts on at a number or by result band (1.857), wherever one is written, read as the import check reads
+ *  puts on at a number or by result band (1.859), wherever one is written, read as the import check reads
  *  them. */
-function carriesConditionValue857(value: unknown): boolean {
+function carriesConditionValue859(value: unknown): boolean {
   let found = false;
-  eachRulesetConditionValue857(value, () => {
+  eachRulesetConditionValue859(value, () => {
     found = true;
   });
   return found;
@@ -8965,8 +8965,8 @@ function capabilityPackageInstallIssueFor(
   if (!declaresApi(856) && inRulesetOrCatalogs(carriesActionPrice856)) {
     return 'A ruleset with actions that cost more than one ("actions") or lighter attacks ("lighter") requires schemaVersion 2 and capabilityApi 1.856 or newer';
   }
-  if (!declaresApi(857) && inRulesetOrCatalogs(carriesConditionValue857)) {
-    return 'A ruleset with conditions that hold a number ("value", "perValue"), modifiers of one kind ("kind") or conditions put on by result ("on") requires schemaVersion 2 and capabilityApi 1.857 or newer';
+  if (!declaresApi(859) && inRulesetOrCatalogs(carriesConditionValue859)) {
+    return 'A ruleset with conditions that hold a number ("value", "perValue"), modifiers of one kind ("kind") or conditions put on by result ("on") requires schemaVersion 2 and capabilityApi 1.859 or newer';
   }
   if (!declaresApi(220) && carriesBorrowedCatalog215(ruleset)) {
     return "A ruleset with a catalog borrowed from another ruleset requires schemaVersion 2 and capabilityApi 1.220 or newer";

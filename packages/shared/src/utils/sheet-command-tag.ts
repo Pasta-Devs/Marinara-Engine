@@ -37,7 +37,7 @@ export interface ParsedSheetCommandTag {
   /** The value the Game Master said it leaves, as they wrote it. */
   claimed?: string;
   /** The `value` of a condition command that puts one on says no whole number, and is left out of `op`.
-   *  Only the ruleset says whether that condition takes one (1.857), so whoever applies it judges. */
+   *  Only the ruleset says whether that condition takes one (1.859), so whoever applies it judges. */
   badValue?: true;
 }
 
@@ -189,7 +189,7 @@ export function parseSheetCommandTagBody(body: string): ParsedSheetCommandTag {
     const condition = values.get("condition")?.trim();
     const active = readState(values.get("state"));
     if (!condition || active === null) return parsed;
-    // The number it is set to (1.857), which says nothing of one that comes off.
+    // The number it is set to (1.859), which says nothing of one that comes off.
     const value = active && values.has("value") ? readInteger(values.get("value")) : undefined;
     return {
       ...parsed,

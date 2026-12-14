@@ -276,9 +276,9 @@ export interface RulesetCombatApplies {
   /** A creature of one of these threat tiers or below is destroyed in its place (1.266). */
   destroysUpTo?: Array<{ tier: string; when?: RulesetSheetBounds }>;
   /** A number off its applier's sheet, fixed as it goes on, for the condition's `temporary` (1.274), or
-   *  the whole number a condition that holds a `value` goes on at (1.857). */
+   *  the whole number a condition that holds a `value` goes on at (1.859). */
   value?: RulesetValueRef | number;
-  /** The result bands of its action's save that put it on (1.857), a success among them. Without it, it goes
+  /** The result bands of its action's save that put it on (1.859), a success among them. Without it, it goes
    *  on as that save fails. */
   on?: string[];
   /** Days it lasts, off its applier's sheet as it goes on (1.663): no clock in the fight. */
@@ -348,7 +348,7 @@ export interface RulesetConditionBonus {
   derived?: true;
   /** Set on what an item added, whose `condition` is then the stack's name. */
   item?: true;
-  /** The number the condition was held at (1.857), where it holds one. */
+  /** The number the condition was held at (1.859), where it holds one. */
   points?: number;
   value: number;
   rolls?: number[];
@@ -2057,7 +2057,7 @@ export interface RulesetTrackedCondition {
   whileHeld?: { holderId: string; condition: string };
   /** Removed once the action that opened its window finishes (1.131). */
   thisAction?: true;
-  /** Brought into the fight on its holder's sheet, at a number (1.857). `clocked` where the sheet says
+  /** Brought into the fight on its holder's sheet, at a number (1.859). `clocked` where the sheet says
    *  what takes it off, days or an item or a save, which stays there for when the fight is over. */
   carried?: { clocked?: true };
   condition: string;
@@ -2154,10 +2154,10 @@ export interface RulesetTrackedCondition {
   /** The temporary points it last gave that its holder still had the most of (1.274), lost as it
    *  ends where its rule says so. */
   gaveTemp?: number;
-  /** The number a condition with a `value` is held at (1.857), read as 1 where there is none. Not
+  /** The number a condition with a `value` is held at (1.859), read as 1 where there is none. Not
    *  `value` above, which is what its applier gave a condition that holds none. */
   points?: number;
-  /** The same condition as put on by others at this number or a lower one (1.857), highest first: each
+  /** The same condition as put on by others at this number or a lower one (1.859), highest first: each
    *  may outlast this entry, and the first of them takes over as this one runs out. */
   beneath?: RulesetTrackedCondition[];
 }
@@ -3659,7 +3659,7 @@ export type RulesetCombatEvent =
         | "harmed"
         | "shaken"
         | "cured"
-        /** Still on, at a lower number (1.857): `points` is what it fell to. */
+        /** Still on, at a lower number (1.859): `points` is what it fell to. */
         | "lowered"
         /** Put on again, one more of it (1.189): `stacks` is how many there are now. */
         | "stacked"
@@ -3686,10 +3686,10 @@ export type RulesetCombatEvent =
         /** Slipped free of by its holder (1.486): Freedom of Movement. */
         | "slipped";
       stacks?: number;
-      /** The number it holds (1.857): the one it went on at or was lowered to, or with "already" the one
+      /** The number it holds (1.859): the one it went on at or was lowered to, or with "already" the one
        *  held, which what would have gone on did not raise. */
       points?: number;
-      /** The higher number it went on beneath (1.857), which is the one that counts until it is over. */
+      /** The higher number it went on beneath (1.859), which is the one that counts until it is over. */
       under?: number;
     }
   /** A number that attacks move: what came off it or went on it, why, and what it is now. A style
@@ -4878,7 +4878,7 @@ export interface RulesetEncounterSummary {
      *  last death save was told to the Game Master as "down", and it stood him up). */
     dead?: true;
     conditions: string[];
-    /** The number each of them that holds one is at (1.857). */
+    /** The number each of them that holds one is at (1.859). */
     conditionPoints?: Record<string, number>;
     /** Gone from the fight alive, by a teleport that leaves it (1.279). */
     left?: true;

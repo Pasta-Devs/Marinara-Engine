@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 
-/** A condition as it is named everywhere: with the number it is held at (1.857) and the rounds it has
+/** A condition as it is named everywhere: with the number it is held at (1.859) and the rounds it has
  *  left, where it has them. `label` is already in the player's language. */
 export function rulesetConditionName(
   condition: { label: string; points?: number; rounds?: number },

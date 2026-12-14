@@ -283,7 +283,7 @@ function guardedText(
     guards: guards
       .map((guard) => {
         const name = named(guard);
-        // A name that ends in its own number (1.857) is not followed by another.
+        // A name that ends in its own number (1.859) is not followed by another.
         if (guard.points !== undefined)
           return t("game.combat.ruleset.roll.bonus", { value: signed(guard.value), name });
         const own = new RegExp(`\\(\\s*${guard.value < 0 ? "-" : "\\+"}\\s*${Math.abs(guard.value)}\\s*\\)`);
@@ -633,7 +633,7 @@ export function rulesetCombatEventLine(
       const target = names.combatant(event.targetId);
       const label = names.condition(event.condition);
       const at = (points: number | undefined) => rulesetConditionName({ label, points }, t);
-      // With a number (1.857): lowered, already held as high, or waiting beneath a higher one.
+      // With a number (1.859): lowered, already held as high, or waiting beneath a higher one.
       if (event.reason === "lowered")
         return key("conditionLowered", { target, condition: label, points: event.points });
       if (event.reason === "already" && event.points !== undefined)

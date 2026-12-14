@@ -167,7 +167,7 @@ function labelOf(words: ReadonlyArray<{ id: string; label: string }> | undefined
   return words?.find((word) => word.id === id)?.label ?? id;
 }
 
-/** The conditions one result of a save puts on (1.857), each with the number it goes on at. With no
+/** The conditions one result of a save puts on (1.859), each with the number it goes on at. With no
  *  `result`, they go on as any applied condition does: whenever it lands, or its save fails. */
 export interface RulesetPutsFact {
   result?: string;
@@ -204,7 +204,7 @@ export function rulesetPutsFacts(
   ];
 }
 
-/** Whether a made save still puts something on (1.857), so nothing may say it negates it. */
+/** Whether a made save still puts something on (1.859), so nothing may say it negates it. */
 export function rulesetPutsOnSuccess(definition: RulesetDefinition, applies: RulesetItemUse["applies"]): boolean {
   return (definition.resolution.outcomes?.tiers ?? []).some(
     (tier) => tier.success && applies?.some((entry) => entry.on?.includes(tier.id)),
@@ -226,7 +226,7 @@ export interface RulesetItemUseFact {
   target?: number;
   save?: { save: string; difficulty?: number; onSuccess: "none" | "half" | "negates" | "basic"; puts?: true };
   applies?: string[];
-  /** The same by number and by result of the save (1.857), where one holds a number or names a result. */
+  /** The same by number and by result of the save (1.859), where one holds a number or names a result. */
   puts?: RulesetPutsFact[];
   temporary?: string;
   range?: number;
@@ -424,7 +424,7 @@ function rulesetItemUseFacts(
             save: labelOf(definition.sheet.saves, use.save.save),
             ...(difficulty !== undefined ? { difficulty } : {}),
             onSuccess: use.save.onSuccess,
-            // A success that still puts something on (1.857) does not negate it all.
+            // A success that still puts something on (1.859) does not negate it all.
             ...(rulesetPutsOnSuccess(definition, use.applies) ? { puts: true as const } : {}),
           },
         }

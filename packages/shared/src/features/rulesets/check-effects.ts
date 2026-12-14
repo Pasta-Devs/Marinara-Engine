@@ -138,7 +138,7 @@ export interface RulesetCheckSource {
   checkFloor?: RulesetCheckFloor;
 }
 
-/** A condition as it stands at the number it is held at (1.857): what is written for each point of it is
+/** A condition as it stands at the number it is held at (1.859): what is written for each point of it is
  *  a plain change here, so whatever reads a modifier or a budget reads the one number. */
 export function rulesetConditionAt(
   entry: RulesetCombatCondition,
@@ -433,7 +433,7 @@ export function rulesetCheckEffects(
       }
     }
   }
-  // Of one kind only the best and the worst count (1.857), over every source at once.
+  // Of one kind only the best and the worst count (1.859), over every source at once.
   found.modifiers = rulesetKindsCounted(found.modifiers, (one) => one.modifier);
   return found;
 }

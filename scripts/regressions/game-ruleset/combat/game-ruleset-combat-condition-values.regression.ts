@@ -1,6 +1,6 @@
 /**
  * The keys for a combat condition that holds a number, and for modifiers of one kind that do not add up
- * (Capability API 1.857): `value` on a combat condition, `perValue` on a modifier or a condition's
+ * (Capability API 1.859): `value` on a combat condition, `perValue` on a modifier or a condition's
  * budget, `kind` on a modifier, and `value` (a whole number) and `on` (the result bands that put it on)
  * on a condition an action applies.
  *
@@ -10,7 +10,7 @@
  *     result of the save parse; so does a value with no countdown, an
  *     `applies.value` read off a sheet as before, and a `kind` on a condition, a level and an item.
  *   - Each wrong use is refused with a message that says what to write.
- *   - A package that ships any key declares 1.857, whether the key is in the ruleset, a catalog file or
+ *   - A package that ships any key declares 1.859, whether the key is in the ruleset, a catalog file or
  *     an item file; an author's own id or map key called `kind`, `on` or `value`, a band's `on` and a
  *     readied `on` are not read as the new keys.
  *   - A ruleset without the keys parses as before.
@@ -66,7 +66,7 @@ import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
   currentRulesetActor,
-  eachRulesetConditionValue857,
+  eachRulesetConditionValue859,
   liftRulesetFightEffects,
   parseRulesetCatalogFile,
   parseRulesetDefinition,
@@ -652,7 +652,7 @@ try {
   // A ruleset without the keys parses as before: not one of them is written in the example.
   assert.doesNotMatch(baseText, /perValue|"kind": "status"/);
 
-  // ── The package gate: Capability API 1.857.
+  // ── The package gate: Capability API 1.859.
   const manifest = (minor: number) => ({
     schemaVersion: 2,
     capabilityApi: { major: 1, minor },
@@ -699,8 +699,8 @@ try {
   ];
   for (const [what, edit] of carriers) {
     const document = doc(edit);
-    assert.match(gate(856, document) ?? "", /capabilityApi 1\.857/, `${what} is gated`);
-    assert.doesNotMatch(gate(857, document) ?? "", /1\.857/, `${what} installs at 1.857`);
+    assert.match(gate(856, document) ?? "", /capabilityApi 1\.859/, `${what} is gated`);
+    assert.doesNotMatch(gate(859, document) ?? "", /1\.859/, `${what} installs at 1.859`);
   }
   // In a catalog file, and in an item file, as well as inline.
   const fileCarriers: [string, Record<string, unknown>][] = [
@@ -805,8 +805,8 @@ try {
   ];
   for (const [what, entry] of fileCarriers) {
     const files = new Map([["catalogs/extra.json", { schemaVersion: 1, catalog: "extra", entries: [entry] }]]);
-    assert.match(gate(856, doc(), files) ?? "", /capabilityApi 1\.857/, `${what} in a file is gated`);
-    assert.doesNotMatch(gate(857, doc(), files) ?? "", /1\.857/, `${what} in a file installs at 1.857`);
+    assert.match(gate(856, doc(), files) ?? "", /capabilityApi 1\.859/, `${what} in a file is gated`);
+    assert.doesNotMatch(gate(859, doc(), files) ?? "", /1\.859/, `${what} in a file installs at 1.859`);
   }
   // Written inline in a catalog of the ruleset itself.
   {
@@ -825,7 +825,7 @@ try {
           ],
         }),
     );
-    assert.match(gate(856, document) ?? "", /capabilityApi 1\.857/, "an inline item's kind is gated");
+    assert.match(gate(856, document) ?? "", /capabilityApi 1\.859/, "an inline item's kind is gated");
   }
 
   // Not flagged: a reference off a sheet, an author's own ids and maps, a band's `on`, a readied `on`.
@@ -877,7 +877,7 @@ try {
     ],
   ];
   for (const [what, edit] of bystanders) {
-    assert.doesNotMatch(gate(856, doc(edit)) ?? "", /1\.857/, `${what} is not gated`);
+    assert.doesNotMatch(gate(856, doc(edit)) ?? "", /1\.859/, `${what} is not gated`);
   }
   // A creature's own sheet lists are the author's data: a list called `applies` with the columns
   // `condition`, `duration` and `value` is no condition put on, and its row is not read as one.
@@ -903,19 +903,19 @@ try {
     assert.deepEqual(
       (() => {
         const paths: string[] = [];
-        eachRulesetConditionValue857(withList, (path) => paths.push(path.join(".")));
+        eachRulesetConditionValue859(withList, (path) => paths.push(path.join(".")));
         return paths;
       })(),
       [],
       `a sheet list called ${id} is not read`,
     );
-    assert.doesNotMatch(getCapabilityPackageInstallIssue(manifest(856) as any, withList) ?? "", /1\.857/);
+    assert.doesNotMatch(getCapabilityPackageInstallIssue(manifest(856) as any, withList) ?? "", /1\.859/);
   }
 
   // The walker reads by position, so these are not carriers either.
   const found = (document: unknown) => {
     const paths: string[] = [];
-    eachRulesetConditionValue857(document, (path) => paths.push(path.join(".")));
+    eachRulesetConditionValue859(document, (path) => paths.push(path.join(".")));
     return paths;
   };
   assert.deepEqual(found(doc()), []);
@@ -4861,4 +4861,4 @@ try {
   rmSync(dataDir, { recursive: true, force: true });
 }
 
-console.log("combat condition values: parse checks, the 1.857 gate, the number in a fight, kinds and results passed");
+console.log("combat condition values: parse checks, the 1.859 gate, the number in a fight, kinds and results passed");

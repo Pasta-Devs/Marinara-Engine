@@ -2797,7 +2797,7 @@ export function rulesetFightLiveStates(fight: RulesetFightState): RulesetLiveSta
       const conditions = combatant.cardLive.conditions.filter((condition) =>
         combatant.tracked.some((entry) => entry.condition === condition),
       );
-      // At the number each is held at (1.857), as a sheet keeps it: nothing said is 1.
+      // At the number each is held at (1.859), as a sheet keeps it: nothing said is 1.
       const points = conditions.flatMap((condition) => {
         const at = combatant.tracked.find((entry) => entry.condition === condition)?.points ?? 1;
         return at > 1 ? [[condition, at] as const] : [];
@@ -3992,7 +3992,7 @@ function rulesetCandidates(
         const action = actor.actions.find((one) => one.id === option.id);
         const puts = [...(action?.applies ?? []), ...(action?.appliesSelf ?? [])];
         const onSelf = option.targets.side === "self" || (action?.appliesSelf ?? []).length > 0;
-        // A higher number of it (1.857) is no waste.
+        // A higher number of it (1.859) is no waste.
         const raises = (one: RulesetCombatApplies) =>
           (rulesetAppliedPoints(definition, actor, one) ?? 0) >
           (rulesetConditionPoints(definition, actor, one.condition) ?? 0);
@@ -4945,7 +4945,7 @@ function rulesetAfterPrice(
   if (option.targets.side !== "self") return 0;
   const action = actor.actions.find((one) => one.id === option.id);
   let levels = 0;
-  // Once each, where one is listed for each result of a save (1.857).
+  // Once each, where one is listed for each result of a save (1.859).
   const listed = new Set<string>();
   for (const applied of action?.applies ?? []) {
     if (!rulesetSheetWithin(definition, actor, applied.when)) continue;
@@ -6265,17 +6265,17 @@ function rulesetSideDeals(encounter: RulesetEncounterState, side: string, damage
 interface RulesetGained {
   rule?: RulesetCombatCondition;
   lasts: RulesetCombatApplies["duration"];
-  /** The number it goes on at and the number held before it (1.857), 0 where it was not held. */
+  /** The number it goes on at and the number held before it (1.859), 0 where it was not held. */
   points?: { from: number; to: number };
   /** How much each of its changes is worth beside a first point or a plain change, which is 1: those
-   *  written for each point, and those another of their kind takes some of (1.857). */
+   *  written for each point, and those another of their kind takes some of (1.859). */
   shares: ReadonlyMap<RulesetModifier, number>;
 }
 
 type RulesetModifier = NonNullable<RulesetCombatCondition["modifiers"]>[number];
 
 /** Whether a change somebody holds reaches every roll a new one of its kind would, so that the two compete
- *  (1.857). A narrower one hides nothing. Which saves and whose attacks is read before this. */
+ *  (1.859). A narrower one hides nothing. Which saves and whose attacks is read before this. */
 function rulesetReachesAsFar(held: RulesetModifier, fresh: RulesetModifier): boolean {
   // Whoever put each of them on is not compared, so one that counts only against them is taken as narrower.
   if (held.fromSource || held.atSource || held.exceptSource) return false;
@@ -6292,7 +6292,7 @@ function rulesetReachesAsFar(held: RulesetModifier, fresh: RulesetModifier): boo
 }
 
 /**
- * What a change of one kind (1.857) adds to a number beside those of its kind its target holds already,
+ * What a change of one kind (1.859) adds to a number beside those of its kind its target holds already,
  * with its own condition's `own` of it among them. Over the saves it reaches, the most it adds to any.
  * ponytail: two conditions one action puts on together are each weighed as if alone; weigh them in order,
  * each over the last, if a ruleset has such an action.
@@ -6338,7 +6338,7 @@ function rulesetKindAdds(
 /**
  * What one condition of an action's list changes on a target, or nothing where they hold it already.
  *
- * One that holds a number (1.857) is worth only how far it raises the number held: whole where it was
+ * One that holds a number (1.859) is worth only how far it raises the number held: whole where it was
  * not held, only what is written for each point (`perValue`) where it was, and nothing at an equal or a
  * lower one. Listed twice, the higher number is the one that counts. One that counts down lasts no longer
  * than its number takes to run out. A change of a kind they hold already counts by what it adds.
@@ -6425,7 +6425,7 @@ function rulesetGained(
   };
 }
 
-/** The share of a turn a condition's number takes from its holder or gives them (1.857): what it changes
+/** The share of a turn a condition's number takes from its holder or gives them (1.859): what it changes
  *  of their budgets, of all they have. Only what is written for each point: a plain change of a budget
  *  has no worth of its own. */
 function rulesetBudgetShare(
@@ -6441,7 +6441,7 @@ function rulesetBudgetShare(
 }
 
 /**
- * An action whose list names results of its save (`on`, 1.857), as each result leaves it, and how likely
+ * An action whose list names results of its save (`on`, 1.859), as each result leaves it, and how likely
  * that is: what goes on then, and no save left to make. Undefined for a list that names none, which goes
  * on as likely as its save is to fail.
  */
@@ -6509,7 +6509,7 @@ export function rulesetEffectWorth(
     // One its user's sheet does not put on, or one that goes with a condition the target holds (5e's
     // Rage's damage, Mindless Rage beside raging), comes of nothing new (Ulfgar raged again while raging, for a Mindless Rage his level never gives).
     if (!rulesetSheetWithin(definition, actor, applied.when)) continue;
-    // Unless that one's number is raised with it (1.857): it goes with the higher one.
+    // Unless that one's number is raised with it (1.859): it goes with the higher one.
     const goesWith = action.applies.find((one) => one !== applied && one.condition === applied.endsWith);
     if (
       applied.endsWith !== undefined &&
@@ -6567,7 +6567,7 @@ export function rulesetEffectWorth(
       (modifier.to === "checks" ? 0 : 0.1) * (modifier.spentOnUse ? 0.5 : 1);
     const littles = counted.reduce((sum, modifier) => sum + little(modifier), 0);
     each += Math.min(0.3, littles);
-    // More or less of that for one that holds a number, or that adds only part of itself (1.857).
+    // More or less of that for one that holds a number, or that adds only part of itself (1.859).
     if (gained.shares.size && littles > 0)
       each +=
         Math.min(1, 0.3 / littles) *
@@ -9313,7 +9313,7 @@ function rulesetHeldWorth(
   return worthOn(foes) + (friends.length > 0 ? Math.min(0.4, worthOn(friends)) : 0);
 }
 
-/** Puts back on `bare` what else holds a condition with a number (1.857) on somebody a held spell put it
+/** Puts back on `bare` what else holds a condition with a number (1.859) on somebody a held spell put it
  *  on, so letting the spell go is weighed by the number that leaves. Nothing for one with no number. */
 function rulesetLeaveRest(
   definition: RulesetDefinition,
