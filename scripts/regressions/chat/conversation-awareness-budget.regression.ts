@@ -1,6 +1,7 @@
 // Conversation mode's cross-chat awareness block has a fixed budget (~1500 tokens). When a sibling chat's window holds
 // more than that, the block must keep the newest messages and drop the oldest, so a question about "last night" sees
-// how that exchange ended. It used to fill oldest first and stop at the first line that did not fit.
+// how that exchange ended. It used to fill oldest first and stop at the first line that did not fit. Cut messages
+// from an earlier day are replaced by that chat's stored day summary.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -33,6 +34,7 @@ try {
     ["char-rin", "Rin"],
     ["char-mio", "Mio"],
     ["char-ren", "Ren"],
+    ["char-zoe", "Zoe"],
   ]);
   const conversationChat = (id: string, name: string, lastMessageAt: string, characterId = "char-rin") => ({
     id,
@@ -183,6 +185,78 @@ try {
     assert.doesNotMatch(block, /BEFOREMIDNIGHT/, "the older half of the burst is over the budget");
     const yesterdayHeader = `[${pad(yesterday.getUTCDate())}.${pad(yesterday.getUTCMonth() + 1)}.${yesterday.getUTCFullYear()}]`;
     assert.equal(block.includes(yesterdayHeader), false, "the date header follows the first kept message");
+  }
+
+  {
+    // Cut messages from an earlier day are stood in for by that chat's stored day summary, above the newest messages.
+    const yesterdayKey = `${pad(yesterday.getUTCDate())}.${pad(yesterday.getUTCMonth() + 1)}.${yesterday.getUTCFullYear()}`;
+    await db.insert(chats).values([
+      conversationChat("zoe-a", "Chat A", at(23, 0), "char-zoe"),
+      {
+        ...conversationChat("zoe-b", "Chat B", at(16, 48), "char-zoe"),
+        metadata: JSON.stringify({
+          daySummaries: {
+            [yesterdayKey]: { summary: "DAYSUMMARY Kai and Zoe planned the call.", keyDetails: ["call at nine"] },
+          },
+        }),
+      },
+    ]);
+    await db.insert(messages).values(
+      Array.from({ length: 24 }, (_, index) => ({
+        id: `zoe-b-${index}`,
+        chatId: "zoe-b",
+        role: "user",
+        content: body(`ZOE${pad(index)}`),
+        createdAt: at(8 + Math.floor(index / 3), (index % 3) * 10),
+      })),
+    );
+    const block = await buildAwarenessBlock(
+      db,
+      "zoe-a",
+      ["char-zoe"],
+      characterNames,
+      "Kai",
+      "Did you tell your friend about the call last night?",
+      1500,
+      timeZone,
+      "xml",
+    );
+    assert.ok(block);
+    assert.ok(block.length <= 1500 * 4, "the summary comes out of the same budget");
+    assert.ok(block.includes(`[${yesterdayKey}] Summary of that day: DAYSUMMARY`), "the cut day is summarized");
+    assert.match(block, /Key details: call at nine/);
+    assert.match(block, /ZOE23/, "the newest message is still kept");
+    assert.doesNotMatch(block, /ZOE00/);
+    assert.ok(block.indexOf("DAYSUMMARY") < block.indexOf("ZOE"), "the summary sits above the kept messages");
+  }
+
+  {
+    // A window that fits whole gets no summary, even when one is stored.
+    const yesterdayKey = `${pad(yesterday.getUTCDate())}.${pad(yesterday.getUTCMonth() + 1)}.${yesterday.getUTCFullYear()}`;
+    await db.insert(chats).values([
+      conversationChat("ivy-a", "Chat A", at(23, 0), "char-ivy"),
+      {
+        ...conversationChat("ivy-b", "Chat B", at(16, 48), "char-ivy"),
+        metadata: JSON.stringify({ daySummaries: { [yesterdayKey]: { summary: "IVYSUMMARY", keyDetails: [] } } }),
+      },
+    ]);
+    await db
+      .insert(messages)
+      .values([{ id: "ivy-b-1", chatId: "ivy-b", role: "user", content: "IVYMESSAGE", createdAt: at(16, 48) }]);
+    const block = await buildAwarenessBlock(
+      db,
+      "ivy-a",
+      ["char-ivy"],
+      new Map([["char-ivy", "Ivy"]]),
+      "Kai",
+      "What happened last night?",
+      1500,
+      timeZone,
+      "xml",
+    );
+    assert.ok(block);
+    assert.match(block, /IVYMESSAGE/);
+    assert.doesNotMatch(block, /IVYSUMMARY/);
   }
 
   await db._fileStore.close();

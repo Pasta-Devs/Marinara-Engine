@@ -3,7 +3,7 @@
 // Pulls recent messages from OTHER chats that share a character,
 // so the character naturally "remembers" what's happening elsewhere.
 
-import type { WrapFormat } from "@marinara-engine/shared";
+import type { DaySummaryEntry, WrapFormat } from "@marinara-engine/shared";
 
 import { eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
@@ -20,6 +20,7 @@ import {
 } from "./timezone.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 import { logger } from "../../lib/logger.js";
+import { normalizeDaySummaries } from "./auto-summary.service.js";
 
 // Temporal keyword patterns
 // Maps regex patterns in the user's message to time windows to pull from.
@@ -96,6 +97,7 @@ interface ChatRow {
   mode: string;
   personaId: string | null;
   personaCharacterId: string | null;
+  metadata: unknown;
 }
 
 interface MessageRow {
@@ -145,6 +147,43 @@ function groupIntoBursts(msgs: MessageRow[]): MessageRow[][] {
     }
   }
   return bursts;
+}
+
+/** How many times a chat is refilled while the day summaries of its cut messages settle. */
+const MAX_SUMMARY_REFILLS = 3;
+
+/**
+ * Stored day summaries for the days that cut messages came from, oldest first, within maxChars. Newer days win the
+ * room, and today never has one: a day is summarized after it ends.
+ */
+function formatDroppedDaySummaries(
+  dropped: MessageRow[],
+  daySummaries: Record<string, DaySummaryEntry>,
+  rolloverHour: number,
+  maxChars: number,
+  timeZone: string | undefined,
+  wrapFormat: WrapFormat,
+): string[] {
+  const todayKey = formatZonedConversationDate(new Date(), timeZone, rolloverHour);
+  const dayKeys = [
+    ...new Set(dropped.map((msg) => formatZonedConversationDate(new Date(msg.createdAt), timeZone, rolloverHour))),
+  ].filter((key) => key !== todayKey && daySummaries[key]);
+  const lines: string[] = [];
+  let room = maxChars;
+  for (const key of dayKeys.reverse()) {
+    const entry = daySummaries[key]!;
+    const keyDetails = entry.keyDetails.length > 0 ? ` Key details: ${entry.keyDetails.join("; ")}` : "";
+    const text = `${entry.summary.trim()}${keyDetails}`.replace(/\s+/g, " ");
+    const prefix = `[${key}] Summary of that day: `;
+    if (room <= prefix.length + 1) break;
+    // ponytail: the cut is by raw characters, so escaping can push a line slightly past the cap; the block's own
+    // budget check still holds. Cut before escaping only if that overrun ever matters.
+    const fitted = prefix.length + text.length <= room ? text : `${text.slice(0, room - prefix.length - 1)}…`;
+    const line = prefix + sanitizePromptLeaf(fitted, wrapFormat);
+    lines.unshift(line);
+    room -= line.length + 1;
+  }
+  return lines;
 }
 
 const AWARENESS_INTRODUCTION =
@@ -197,6 +236,7 @@ export async function buildAwarenessBlock(
       mode: chats.mode,
       personaId: chats.personaId,
       personaCharacterId: chats.personaCharacterId,
+      metadata: chats.metadata,
     })
     .from(chats)
     .where(eq(chats.mode, "conversation"));
@@ -233,7 +273,14 @@ export async function buildAwarenessBlock(
 
   const chatMessages = new Map<
     string,
-    { chatName: string; members: string[]; userName: string; messages: MessageRow[] }
+    {
+      chatName: string;
+      members: string[];
+      userName: string;
+      messages: MessageRow[];
+      daySummaries: Record<string, DaySummaryEntry>;
+      rolloverHour: number;
+    }
   >();
 
   for (const chat of siblingChats) {
@@ -258,11 +305,14 @@ export async function buildAwarenessBlock(
     const filteredRows = rows.filter((row) => !isMessageHiddenFromAI(row) && isWithinRequestedWindow(row.createdAt));
 
     if (filteredRows.length > 0) {
+      const metadata = parseJsonRecord(chat.metadata);
       chatMessages.set(chat.id, {
         chatName: chat.name,
         members: memberNames,
         userName: chatUserName,
         messages: filteredRows,
+        daySummaries: normalizeDaySummaries(metadata.daySummaries),
+        rolloverHour: Math.max(0, Math.min(11, Math.floor(Number(metadata.dayRolloverHour ?? 4) || 0))),
       });
     }
   }
@@ -291,55 +341,82 @@ export async function buildAwarenessBlock(
     const safeChatName = sanitizePromptLeaf(data.chatName, wrapFormat);
     const safeMembers = data.members.map((member) => sanitizePromptLeaf(member, wrapFormat)).join(", ");
     const chatHeader = `Chat: ${safeChatName} (${safeMembers})`;
-    // Chronological lines under the chat header, built by prepending older bursts in front of newer ones.
-    let bodyLines: string[] = [];
     const fits = (lines: string[]) =>
       renderAwareness([...conversationBlocks, formatAwarenessConversationBlock([chatHeader, ...lines], wrapFormat)])
         .length <= maxChars;
 
     if (!fits([])) break;
 
-    let reachedBudget = false;
-    for (let burstIndex = bursts.length - 1; burstIndex >= 0; burstIndex--) {
-      const burst = bursts[burstIndex]!;
-      const messageLines = burst.map((msg) => {
-        const senderName =
-          msg.role === "user"
-            ? data.userName
-            : msg.characterId
-              ? (characterNames.get(msg.characterId) ?? "Unknown")
-              : "Unknown";
-        return `[${fmtTime(msg.createdAt, timeZone)}] ${sanitizePromptLeaf(senderName, wrapFormat)}: ${sanitizePromptLeaf(msg.content, wrapFormat)}`;
-      });
+    const fill = (summaryLines: string[]) => {
+      // Chronological lines under the chat header, built by prepending older bursts in front of newer ones.
+      let bodyLines: string[] = [];
+      let kept = 0;
+      let reachedBudget = false;
+      for (let burstIndex = bursts.length - 1; burstIndex >= 0; burstIndex--) {
+        const burst = bursts[burstIndex]!;
+        const messageLines = burst.map((msg) => {
+          const senderName =
+            msg.role === "user"
+              ? data.userName
+              : msg.characterId
+                ? (characterNames.get(msg.characterId) ?? "Unknown")
+                : "Unknown";
+          return `[${fmtTime(msg.createdAt, timeZone)}] ${sanitizePromptLeaf(senderName, wrapFormat)}: ${sanitizePromptLeaf(msg.content, wrapFormat)}`;
+        });
 
-      // Keep as many of this burst's newest messages as fit, all of them when the whole burst does.
-      // A burst can cross midnight, so a cut burst takes its header from its oldest kept message.
-      let kept: string[] = [];
-      let dateHeader: string[] = [];
-      for (let messageIndex = messageLines.length - 1; messageIndex >= 0; messageIndex--) {
-        const candidate = [messageLines[messageIndex]!, ...kept];
-        const candidateHeader = dateHeaderFor(burst[messageIndex]!);
-        if (!fits([...candidateHeader, ...candidate, ...bodyLines])) break;
-        kept = candidate;
-        dateHeader = candidateHeader;
-      }
+        // Keep as many of this burst's newest messages as fit, all of them when the whole burst does.
+        // A burst can cross midnight, so a cut burst takes its header from its oldest kept message.
+        let keptLines: string[] = [];
+        let dateHeader: string[] = [];
+        for (let messageIndex = messageLines.length - 1; messageIndex >= 0; messageIndex--) {
+          const candidate = [messageLines[messageIndex]!, ...keptLines];
+          const candidateHeader = dateHeaderFor(burst[messageIndex]!);
+          if (!fits([...summaryLines, ...candidateHeader, ...candidate, ...bodyLines])) break;
+          keptLines = candidate;
+          dateHeader = candidateHeader;
+        }
 
-      // A burst that cannot add even its newest message ends this chat, and so does one that only partly fit.
-      if (kept.length === 0) {
-        reachedBudget = true;
-        break;
+        // A burst that cannot add even its newest message ends this chat, and so does one that only partly fit.
+        if (keptLines.length === 0) {
+          reachedBudget = true;
+          break;
+        }
+        bodyLines = [...dateHeader, ...keptLines, ...bodyLines];
+        kept += keptLines.length;
+        if (keptLines.length < messageLines.length) {
+          reachedBudget = true;
+          break;
+        }
       }
-      bodyLines = [...dateHeader, ...kept, ...bodyLines];
-      keptMessages += kept.length;
-      if (kept.length < messageLines.length) {
-        reachedBudget = true;
-        break;
-      }
+      return { bodyLines, kept, reachedBudget };
+    };
+
+    // When older messages are cut, the chat's stored day summaries stand in for the days they came from, above the
+    // newest messages. A summary costs no model call, and its part is capped so recent messages still lead.
+    let summaryLines: string[] = [];
+    let result = fill(summaryLines);
+    for (let attempt = 0; attempt < MAX_SUMMARY_REFILLS && result.kept < data.messages.length; attempt++) {
+      const nextSummaryLines = formatDroppedDaySummaries(
+        data.messages.slice(0, data.messages.length - result.kept),
+        data.daySummaries,
+        data.rolloverHour,
+        Math.floor(maxChars / 4),
+        timeZone,
+        wrapFormat,
+      );
+      if (nextSummaryLines.join("\n") === summaryLines.join("\n")) break;
+      const withSummaries = fill(nextSummaryLines);
+      if (withSummaries.kept === 0) break;
+      summaryLines = nextSummaryLines;
+      result = withSummaries;
     }
 
-    if (bodyLines.length === 0) break;
-    conversationBlocks.push(formatAwarenessConversationBlock([chatHeader, ...bodyLines], wrapFormat));
-    if (reachedBudget) break;
+    if (result.bodyLines.length === 0) break;
+    keptMessages += result.kept;
+    conversationBlocks.push(
+      formatAwarenessConversationBlock([chatHeader, ...summaryLines, ...result.bodyLines], wrapFormat),
+    );
+    if (result.reachedBudget) break;
   }
 
   if (keptMessages < windowMessages) {
