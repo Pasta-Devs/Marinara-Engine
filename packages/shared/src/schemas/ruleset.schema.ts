@@ -25778,7 +25778,8 @@ export function eachRulesetConditionValue857(document: unknown, visit: (path: (s
 }
 
 /** The conditions an action puts on, against the ruleset's own: a whole-number `value` (1.857) goes on a
- *  condition that declares one, no higher than its `max`; `on` names the result bands of the save of the
+ *  condition that declares one, no higher than its `max`; `raisesMax` goes on one that declares none, as
+ *  several may hold such a condition and each would raise it; `on` names the result bands of the save of the
  *  action it is on, which the ruleset reads (`combat.attackRoll.outcomes`), never a success among the
  *  extra things a bad failure puts on; and one condition put on more than once with an `on` each does
  *  not name the same band twice. */
@@ -25802,6 +25803,11 @@ function conditionValueIssues(
         add([...site.path, "value"], `"${condition}" holds a value of ${held.max} at most, not ${applied.value}`);
       }
     }
+    if (applied.raisesMax !== undefined && declared.get(condition)?.value)
+      add(
+        [...site.path, "raisesMax"],
+        `"${condition}" holds a value, so it goes without "raisesMax": raise the health with a condition of its own`,
+      );
     if (!Array.isArray(applied.on)) return;
     const on = [...site.path, "on"];
     if (definition.combat?.attackRoll?.outcomes !== "resolution")

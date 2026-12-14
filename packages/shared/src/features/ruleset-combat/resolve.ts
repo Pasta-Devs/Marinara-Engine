@@ -3893,23 +3893,93 @@ function appliedNumber(
 
 type RulesetConditionRule = NonNullable<RulesetCombat["conditions"]>[number];
 
+/** Conditions an action may take off one entry at a time (1.857). */
+interface EndedAlone {
+  /** Only what somebody in particular put on: a cure narrowed by `from` (1.236), `endsOnTarget` (1.407),
+   *  ground that keeps its source out (1.459), and a mark its caster moves on (1.604). */
+  bySource: Set<string>;
+  /** Only the use that counts: an `endsCondition` (1.236). */
+  byUse: Set<string>;
+}
+
+/** Reads those off anything written as actions are, wherever in it they stand. */
+function noteEndedAlone(value: unknown, into: EndedAlone): void {
+  if (!value || typeof value !== "object") return;
+  if (!Array.isArray(value)) {
+    const one = value as Record<string, any>;
+    if (one.ends?.from) for (const condition of one.ends.conditions ?? []) into.bySource.add(condition);
+    if (Array.isArray(one.endsOnTarget)) for (const condition of one.endsOnTarget) into.bySource.add(condition);
+    if (Array.isArray(one.keepsOut?.frees)) for (const condition of one.keepsOut.frees) into.bySource.add(condition);
+    if (one.repeats?.afterTargetDown || one.again?.afterTargetDown)
+      for (const applies of one.applies ?? []) into.bySource.add(applies.condition);
+    if (typeof one.endsCondition === "string") into.byUse.add(one.endsCondition);
+  }
+  for (const inner of Object.values(value)) noteEndedAlone(inner, into);
+}
+
+const endedAloneIn = new WeakMap<RulesetDefinition, EndedAlone>();
+
+/** The same for a fight: what its ruleset writes, read once for each ruleset, and what those in it can do,
+ *  which may come from a catalog file or a stat block the ruleset does not hold. */
+function endedAlone(ctx: RulesetCombatContext): EndedAlone {
+  let written = endedAloneIn.get(ctx.definition);
+  if (!written) {
+    written = { bySource: new Set(), byUse: new Set() };
+    noteEndedAlone([ctx.definition.combat, ctx.definition.catalogs], written);
+    endedAloneIn.set(ctx.definition, written);
+  }
+  const found = { bySource: new Set(written.bySource), byUse: new Set(written.byUse) };
+  for (const one of ctx.state.combatants) noteEndedAlone(one.actions, found);
+  return found;
+}
+
 /** What an entry may end by besides its rounds (1.857): two that end by the same things are told apart by
- *  their rounds alone. Whoever put it on always counts, since they may fall, stop concentrating, let go,
- *  be kept out or have what they put on cured. An end rolled for, or one spent as the condition does
- *  something, comes to each use of an action by itself.
+ *  their rounds alone. Whoever put it on counts only where an end may depend on them; an end rolled for, or
+ *  one spent as the condition does something, comes to each use of an action by itself.
  *  ponytail: two spells of one caster and one level are told apart by no dispel, so one that ends a single
  *  spell takes both; keep the action of every catalog's entry here if that comes to matter. */
-function endsBy(rule: RulesetConditionRule, entry: RulesetTrackedCondition): string {
+function endsBy(
+  ctx: RulesetCombatContext,
+  rule: RulesetConditionRule,
+  entry: RulesetTrackedCondition,
+  alone: EndedAlone,
+): string {
   const drops = !!rule.harms?.save?.drops;
-  const spent =
+  const user = entry.source ? rulesetCombatant(ctx.state, entry.source) : undefined;
+  const byUse = !!(
+    entry.endsWith ||
+    entry.saveEnds ||
+    entry.checkEnds ||
+    drops ||
     rule.hangsOn ||
     rule.duplicates ||
     rule.stopsTime ||
     rule.endable ||
     rule.attaches ||
-    rule.modifiers?.some((modifier) => modifier.rescue || modifier.spentOnUse);
+    rule.modifiers?.some((modifier) => modifier.rescue || modifier.spentOnUse) ||
+    alone.byUse.has(entry.condition) ||
+    // Its rounds drawn from an item's charges (1.623), which may run out first.
+    (entry.rounds !== null && user?.actions.find((one) => one.id === entry.action?.[0])?.chargesPerRound)
+  );
+  const bySource =
+    byUse ||
+    entry.concentration ||
+    entry.catalog !== undefined ||
+    entry.endsAfter === "attacked-by-source" ||
+    entry.endsAway ||
+    entry.untilLair ||
+    entry.whileHeld ||
+    rule.endsWhenSource ||
+    rule.endsWhenSourceDown ||
+    rule.endsWhenHolder?.cantHearSource ||
+    rule.inside ||
+    rule.dragged ||
+    rule.onePerSource ||
+    rule.endsWhen?.includes("harmed-by-source-side") ||
+    alone.bySource.has(entry.condition);
   return JSON.stringify([
-    entry.source,
+    bySource && [entry.source],
+    byUse && [entry.action],
     entry.concentration,
     entry.endsAfter,
     entry.endsWhenHolder,
@@ -3925,7 +3995,6 @@ function endsBy(rule: RulesetConditionRule, entry: RulesetTrackedCondition): str
     entry.saveEnds,
     entry.checkEnds,
     (entry.saveEnds || drops) && entry.difficulty,
-    (entry.endsWith || entry.saveEnds || entry.checkEnds || drops || spent) && entry.action,
     // What a dispel, magical darkness and a field that suppresses magic go by.
     entry.catalog,
     entry.level,
@@ -3934,8 +4003,14 @@ function endsBy(rule: RulesetConditionRule, entry: RulesetTrackedCondition): str
 
 /** Whether one entry may still be on once the other has ended (1.857). No clock outlasts any rounds, and
  *  rounds on one clock compare as numbers; of two that cannot be compared, either may. */
-function mayOutlast(rule: RulesetConditionRule, one: RulesetTrackedCondition, other: RulesetTrackedCondition): boolean {
-  if (endsBy(rule, one) !== endsBy(rule, other)) return true;
+function mayOutlast(
+  ctx: RulesetCombatContext,
+  rule: RulesetConditionRule,
+  alone: EndedAlone,
+  one: RulesetTrackedCondition,
+  other: RulesetTrackedCondition,
+): boolean {
+  if (endsBy(ctx, rule, one, alone) !== endsBy(ctx, rule, other, alone)) return true;
   if (one.rounds === null || other.rounds === null) return one.rounds === null && other.rounds !== null;
   const clock = (entry: RulesetTrackedCondition) =>
     JSON.stringify([entry.clock, entry.clockOf === "source" && entry.source]);
@@ -3946,21 +4021,26 @@ function mayOutlast(rule: RulesetConditionRule, one: RulesetTrackedCondition, ot
  *  first, each of them one that may outlast every one above it. `entry` is not among them where it
  *  changes nothing. An aura's waits beneath nothing: the aura puts it on again by itself. */
 function stackEntry(
+  ctx: RulesetCombatContext,
   rule: RulesetConditionRule,
   target: RulesetCombatant,
   entry: RulesetTrackedCondition,
 ): RulesetTrackedCondition[] {
   const held = target.tracked.filter((one) => one.condition === entry.condition).flatMap(rulesetHeldEntries);
+  if (!held.length) return [entry];
   const points = (one: RulesetTrackedCondition) => rulesetPointsHeld(rule.value!, one.points);
+  const alone = endedAlone(ctx);
+  const outlasts = (one: RulesetTrackedCondition, other: RulesetTrackedCondition) =>
+    mayOutlast(ctx, rule, alone, one, other);
   const at = held.findIndex(
     (one) =>
       points(entry) > points(one) ||
       // Of two at one number the longer stays.
-      (points(entry) === points(one) && mayOutlast(rule, entry, one) && !mayOutlast(rule, one, entry)),
+      (points(entry) === points(one) && outlasts(entry, one) && !outlasts(one, entry)),
   );
   const stack: RulesetTrackedCondition[] = [];
   for (const one of at < 0 ? [...held, entry] : [...held.slice(0, at), entry, ...held.slice(at)]) {
-    if (stack.every((above) => mayOutlast(rule, one, above)) && !(one.aura && stack.length)) stack.push(one);
+    if (stack.every((above) => outlasts(one, above)) && !(one.aura && stack.length)) stack.push(one);
   }
   return stack;
 }
@@ -4016,8 +4096,8 @@ function trackCarried(definition: RulesetDefinition, target: RulesetCombatant, c
 }
 
 /** What ends with one entry while others still hold its condition (1.857): what was put on with it to last
- *  as long, the aura its end keeps off its holder, the health maximum it raised, the one who held them
- *  inside by it, and a concentration that now holds nobody. */
+ *  as long, the aura its end keeps off its holder, the one who held them inside by it, and a concentration
+ *  that now holds nobody. */
 function entryEnded(
   ctx: RulesetCombatContext,
   target: RulesetCombatant,
@@ -4029,8 +4109,6 @@ function entryEnded(
     if (linked.endsWith !== entry.condition || !sameUse(linked, entry) || !stillOn(target, linked)) continue;
     if (!tiedStill(target, linked)) endEntry(ctx, target, linked, "linked");
   }
-  if (entry.raisedMax && target.health && !target.sheet)
-    target.health.value = Math.min(target.health.value, healthOf(ctx, target).max);
   if (target.insideOf === entry.source) leaveInside(ctx, target);
   if (reason !== "concentration") releaseHold(ctx, entry);
 }
@@ -4369,7 +4447,7 @@ function applyConditionId(
     ...(extra.whileHeld && rule?.value ? { whileHeld: { ...extra.whileHeld } } : {}),
   };
   // With a number (1.857), one that neither raises what is held nor may outlast it changes nothing.
-  const entries = rule?.value && stackEntry(rule, target, putOn);
+  const entries = rule?.value && stackEntry(ctx, rule, target, putOn);
   if (entries && !entries.includes(putOn)) {
     ctx.events.push({ type: "condition", targetId: target.id, condition, active: false, reason: "already" });
     return;
@@ -5375,7 +5453,8 @@ function removeCondition(
     // Ended in the middle of its holder's own turn (their own concentration broken, say), the clock
     // starts with the NEXT turn: "until after its next turn" is never the rest of this one. Ended as
     // a turn begins or ends, the next turn to count is already the right one.
-    for (const applied of ending.applies) applyFromNextTurn(ctx, target, applied);
+    for (const applied of parentsFirst(ctx, ending.applies as RulesetCombatApplies[]))
+      applyFromNextTurn(ctx, target, applied);
   }
 }
 
@@ -5404,9 +5483,9 @@ function endConditionsOnHarm(
     const tracked = target.tracked.find((entry) => entry.condition === condition);
     // What taking damage brings on while it holds (1.261): Slimy Doom's stun.
     if (dealt > 0 && rule?.onDamaged) {
-      for (const applied of rule.onDamaged.applies) {
+      for (const applied of parentsFirst(ctx, rule.onDamaged.applies as RulesetCombatApplies[])) {
         brought.push({
-          applied: applied as RulesetCombatApplies,
+          applied,
           ...(tracked?.source ? { source: tracked.source } : {}),
         });
       }

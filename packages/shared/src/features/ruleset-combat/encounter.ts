@@ -375,7 +375,7 @@ function combatHealth(
   if (!combatant.sheet) {
     const health = { ...(combatant.health ?? { value: 0, max: 0, temp: 0 }) };
     // Raised while what raises it holds (1.473): Aid.
-    const raised = rulesetAllEntries(combatant).reduce((total, entry) => total + (entry.raisedMax ?? 0), 0);
+    const raised = combatant.tracked.reduce((total, entry) => total + (entry.raisedMax ?? 0), 0);
     if (raised > 0) health.max += raised;
     return halvedHealth(definition, combat, combatant, health);
   }

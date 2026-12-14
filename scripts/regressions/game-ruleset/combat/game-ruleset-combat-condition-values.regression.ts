@@ -332,6 +332,20 @@ try {
   const putOn = (entry: Record<string, unknown>) => (d: Record<string, any>) => {
     wailing(d).applies = [{ condition: "frightened", duration: "instant", ...entry }];
   };
+  // Two of them would each raise it, and only the one that counts may.
+  const raised = { condition: "frightened", value: 2, duration: "instant", raisesMax: { flat: 5 } };
+  const noRaise = /"frightened" holds a value, so it goes without "raisesMax"/;
+  refused(
+    valued((d) => void (wailing(d).applies = [raised])),
+    noRaise,
+  );
+  refused(
+    valued((d) => void (wailing(d).applies = [{ ...raised, value: undefined }])),
+    noRaise,
+  );
+  accepted(
+    valued((d) => void (wailing(d).applies = [{ condition: "fleeing", duration: "instant", raisesMax: { flat: 5 } }])),
+  );
   const wholeNumber = /A condition's value is a whole number from 1 to 100/;
   refused(valued(putOn({ value: 0 })), wholeNumber);
   refused(valued(putOn({ value: -1 })), wholeNumber);
@@ -457,6 +471,7 @@ try {
         /"blinded" holds no value/.test(one),
       ),
     );
+    assert.ok(fileIssues([raised]).some((one) => noRaise.test(one)));
   }
 
   // An item whose attack or use puts a condition on is read as an entry is, inline and in a file.
@@ -523,6 +538,8 @@ try {
       return result.ok ? [] : result.issues;
     };
     assert.deepEqual(problems(putsOn(there)), []);
+    refused(valued(gearWith(putsOn([raised]))), noRaise);
+    assert.ok(problems(putsOn([raised])).some((one) => noRaise.test(one)));
     assert.ok(
       problems(putsOn([{ condition: "frightened", value: 9, duration: "instant" }])).some((one) =>
         /holds a value of 4 at most, not 9/.test(one),
@@ -933,12 +950,7 @@ try {
         ],
       },
     ),
-    puts("slow 2 for 1 and stout", {
-      condition: "slowed",
-      value: 2,
-      duration: { rounds: 1 },
-      raisesMax: { flat: 5 },
-    }),
+    puts("slow me 1 for 1", { condition: "slowed", value: 1, duration: { rounds: 1 } }, { targets: "self" }),
     puts("grudge", { condition: "grudge", duration: { rounds: 1 } }),
   ];
   const fightDocument = (edit?: (d: Record<string, any>) => void) =>
@@ -1007,6 +1019,10 @@ try {
       edit?.(d);
     });
   const rules = accepted(fightDocument());
+  const spellOf = (document: Record<string, any>, id: string) =>
+    document.catalogs
+      .find((one: { id: string }) => one.id === "spells")
+      .entries.find((one: { id: string }) => one.id === id);
   const dice = (...faces: number[]): RulesetCombatRoller => {
     let index = 0;
     return (sides) => {
@@ -1029,6 +1045,12 @@ try {
           name: "Cow",
           budget: "action",
           applies: [{ condition: "frightened", value: 2, duration: "instant" }],
+        },
+        {
+          id: "cower",
+          name: "Cower",
+          budget: "action",
+          applies: [{ condition: "frightened", value: 3, duration: "instant" }],
         },
         {
           id: "trip",
@@ -1668,13 +1690,86 @@ try {
     assert.equal(entryOf(spelled, "slowed", "hero"), undefined);
   }
 
-  // The health one of them raised goes with that one.
+  // From somebody else, a lower number or the same one that goes down at the same moment changes nothing.
+  for (const first of ["Cower", "Cow"]) {
+    const held = use(open(), first, { by: "friend", at: "hero" }).state;
+    const again = use(held, "Cow", { by: "fighter", at: "hero" });
+    assert.deepEqual(pile(again.state, "frightened", "hero"), [[first === "Cower" ? 3 : 2, null]], first);
+    assert.deepEqual(eventsOf(again.events, "frightened"), [{ reason: "already", active: false }], first);
+  }
+
+  // It is kept where whoever put it on may end it: by falling, or by a cure of what their kind put on.
+  for (const [what, edit] of [
+    ["endsWhenSourceDown", (d: Record<string, any>) => void (conditionOf(d, "frightened").endsWhenSourceDown = true)],
+    [
+      "ends.from",
+      (d: Record<string, any>) => void (spellOf(d, "remedy-of-beasts").mechanics.ends.conditions = ["frightened"]),
+    ],
+  ] as const) {
+    const definition = accepted(fightDocument(edit));
+    const held = use(open(definition), "Cower", { by: "friend", at: "hero", definition }).state;
+    const both = use(held, "Cow", { by: "fighter", at: "hero", definition });
+    assert.deepEqual(
+      pile(both.state, "frightened", "hero").map(([points]) => points),
+      [3, 2],
+      what,
+    );
+    assert.deepEqual(eventsOf(both.events, "frightened"), [{ reason: "applied", active: true, points: 2 }], what);
+  }
+
+  // What ends the condition that gave it ends the one use that counts, so another use waits.
   {
-    const both = cast(open(), "slow 2 for 1 and stout", "slow 1 for 6");
-    assert.equal(who(both).health!.value, 205);
-    const ended = endTurn(both).state;
-    assert.deepEqual(pile(ended, "slowed"), [[1, 5]]);
-    assert.equal(who(ended).health!.value, 200);
+    const definition = accepted(
+      fightDocument((d) => {
+        spellOf(d, "surge").mechanics = { kind: "utility", targets: "self", endsCondition: "slowed" };
+      }),
+    );
+    const both = ["slow me 2 for 3", "slow me 1 for 1"].reduce(
+      (now, label) => use(now, label, { at: "hero", definition }).state,
+      open(definition),
+    );
+    const shaken = use(both, "surge", { at: "hero", definition });
+    assert.deepEqual(pile(shaken.state, "slowed", "hero"), [[1, 1]]);
+  }
+
+  // What a condition leaves behind as it ends, and what harm brings on with it, in either order.
+  for (const reverse of [false, true]) {
+    const left = [
+      { condition: "slowed", value: 1, duration: { rounds: 3 } },
+      { condition: "warded", duration: { rounds: 3 }, endsWith: "slowed" },
+    ];
+    if (reverse) left.reverse();
+    const definition = accepted(fightDocument((d) => void (conditionOf(d, "grudge").onEnd.applies = left)));
+    const ended = endTurn(use(open(definition), "grudge", { definition }).state, "fighter", definition).state;
+    assert.ok(entryOf(ended, "slowed"));
+    assert.ok(entryOf(ended, "warded"), `onEnd, ${reverse ? "linked first" : "linked last"}`);
+  }
+  for (const reverse of [false, true]) {
+    const brought = [
+      { condition: "slowed", value: 1, duration: { rounds: 3 } },
+      { condition: "warded", duration: { rounds: 3 }, endsWith: "slowed" },
+    ];
+    if (reverse) brought.reverse();
+    const definition = accepted(fightDocument((d) => void (conditionOf(d, "sore").onDamaged.applies = brought)));
+    const sore = open(definition);
+    who(sore).tracked.push({ condition: "sore", source: "hero", rounds: null });
+    const hurt = use(sore, "zap", { faces: [1], definition }).state;
+    assert.ok(entryOf(hurt, "slowed"));
+    assert.ok(entryOf(hurt, "warded"), `onDamaged, ${reverse ? "linked first" : "linked last"}`);
+  }
+
+  // Let out of whoever holds them inside as that one's entry ends, though somebody else's still holds it.
+  {
+    const gulps = accepted(
+      fightDocument((d) => void Object.assign(conditionOf(d, "slowed"), { inside: true, dragged: {} })),
+    );
+    const swallowed = use(open(gulps), "Floor", { by: "fighter", at: "hero", definition: gulps }).state;
+    const held = use(swallowed, "slow me 1", { at: "hero", definition: gulps }).state;
+    assert.equal(pile(held, "slowed", "hero").length, 2);
+    assert.equal(who(held, "hero").insideOf, "fighter");
+    const out = rulesetLetGoOfHeld(gulps, held, () => 10, "fighter", ["hero"]).state;
+    assert.equal(points(out, "slowed", "hero", gulps), 1);
+    assert.equal(who(out, "hero").insideOf, undefined);
   }
 
   // Moved to somebody else, or let go of, whoever's it was: what another put on takes over.
