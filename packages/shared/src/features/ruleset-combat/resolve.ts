@@ -3916,7 +3916,8 @@ type RulesetConditionRule = NonNullable<RulesetCombat["conditions"]>[number];
 /** Conditions an action may take off one entry at a time (1.857). */
 interface EndedAlone {
   /** Only what somebody in particular put on: a cure narrowed by `from` (1.236), `endsOnTarget` (1.407),
-   *  ground that keeps its source out (1.459), and a mark its caster moves on (1.604). */
+   *  ground that keeps its source out (1.459), a mark its caster moves on (1.604), and an aura whose end
+   *  keeps its holder's off them (1.269). */
   bySource: Set<string>;
   /** Only the use that counts: an `endsCondition` (1.236). */
   byUse: Set<string>;
@@ -3932,6 +3933,9 @@ function noteEndedAlone(value: unknown, into: EndedAlone): void {
     if (Array.isArray(one.keepsOut?.frees)) for (const condition of one.keepsOut.frees) into.bySource.add(condition);
     if (one.repeats?.afterTargetDown || one.again?.afterTargetDown)
       for (const applies of one.applies ?? []) into.bySource.add(applies.condition);
+    if (one.save?.immuneWhenEnds)
+      for (const applies of [...(one.save.applies ?? []), ...(one.save.failedBy?.applies ?? [])])
+        into.bySource.add(applies.condition);
     if (typeof one.endsCondition === "string") into.byUse.add(one.endsCondition);
   }
   for (const inner of Object.values(value)) noteEndedAlone(inner, into);
@@ -3940,7 +3944,9 @@ function noteEndedAlone(value: unknown, into: EndedAlone): void {
 const endedAloneIn = new WeakMap<RulesetDefinition, EndedAlone>();
 
 /** The same for a fight: what its ruleset writes, read once for each ruleset, and what those in it can do,
- *  which may come from a catalog file or a stat block the ruleset does not hold. */
+ *  which may come from a catalog file or a stat block the ruleset does not hold. What only somebody who
+ *  joins later can do, from such a file, is not seen until they are in the fight: a number refused before
+ *  then is not there for them to leave standing. */
 function endedAlone(ctx: RulesetCombatContext): EndedAlone {
   let written = endedAloneIn.get(ctx.definition);
   if (!written) {

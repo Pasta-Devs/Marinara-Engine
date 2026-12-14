@@ -67,8 +67,10 @@ import {
   rulesetSaveResults,
   rulesetAppliedPoints,
   rulesetAppliesOn,
+  rulesetConditionModifiers,
   rulesetConditionPoints,
   rulesetConditionSaid,
+  rulesetKindsCounted,
   rulesetHeldEntries,
   rulesetSequenceForecastAgainst,
   rulesetAimCells,
@@ -6265,6 +6267,72 @@ interface RulesetGained {
   lasts: RulesetCombatApplies["duration"];
   /** The number it goes on at and the number held before it (1.857), 0 where it was not held. */
   points?: { from: number; to: number };
+  /** How much each of its changes is worth beside a first point or a plain change, which is 1: those
+   *  written for each point, and those another of their kind takes some of (1.857). */
+  shares: ReadonlyMap<RulesetModifier, number>;
+}
+
+type RulesetModifier = NonNullable<RulesetCombatCondition["modifiers"]>[number];
+
+/** Whether a change somebody holds reaches every roll a new one of its kind would, so that the two compete
+ *  (1.857). A narrower one hides nothing. Which saves and whose attacks is read before this. */
+function rulesetReachesAsFar(held: RulesetModifier, fresh: RulesetModifier): boolean {
+  // Whoever put each of them on is not compared, so one that counts only against them is taken as narrower.
+  if (held.fromSource || held.atSource || held.exceptSource) return false;
+  if (fresh.alsoUnrolled && !held.alsoUnrolled) return false;
+  // Changes to damage compete only within the type they name.
+  if ((held.damageType ?? "").toLowerCase() !== (fresh.damageType ?? "").toLowerCase()) return false;
+  if (held.attacks && held.attacks !== "any" && held.attacks !== fresh.attacks) return false;
+  const same = ["blow", "ability", "at", "falls", "oncePer", "afterHitBy", "whenTarget", "spentOnUse"] as const;
+  if (same.some((key) => held[key] !== undefined && JSON.stringify(held[key]) !== JSON.stringify(fresh[key])))
+    return false;
+  return (["onTypes", "atTypesIn", "targetHoldsFromSelf"] as const).every(
+    (key) => !held[key] || !!fresh[key]?.every((one) => held[key]!.includes(one)),
+  );
+}
+
+/**
+ * What a change of one kind (1.857) adds to a number beside those of its kind its target holds already,
+ * with its own condition's `own` of it among them. Over the saves it reaches, the most it adds to any.
+ * ponytail: two conditions one action puts on together are each weighed as if alone; weigh them in order,
+ * each over the last, if a ruleset has such an action.
+ */
+function rulesetKindAdds(
+  definition: RulesetDefinition,
+  combat: NonNullable<RulesetDefinition["combat"]>,
+  encounter: RulesetEncounterState,
+  target: RulesetCombatant,
+  rule: RulesetCombatCondition,
+  modifier: RulesetModifier,
+  own: number,
+): number {
+  const sum = (flats: number[]) =>
+    rulesetKindsCounted(flats, (flat) => ({ kind: "one", flat })).reduce((total, flat) => total + flat, 0);
+  const saves =
+    modifier.to === "saves"
+      ? (modifier.saves ?? rule.saves ?? definition.sheet.saves.map((save) => save.id))
+      : [undefined];
+  const adds = saves.map((save) => {
+    const held = rulesetConditionModifiers(
+      definition,
+      combat,
+      target,
+      modifier.to,
+      encounter,
+      save,
+      undefined,
+      modifier.ability,
+    )
+      .filter(
+        (one) =>
+          (one.item || one.level !== undefined || one.condition !== rule.condition) &&
+          one.modifier.kind === modifier.kind &&
+          rulesetReachesAsFar(one.modifier, modifier),
+      )
+      .map((one) => one.modifier.flat ?? 0);
+    return sum([...held, own, modifier.flat ?? 0]) - sum([...held, own]);
+  });
+  return adds.reduce((most, one) => (Math.abs(one) > Math.abs(most) ? one : most), 0);
 }
 
 /**
@@ -6273,11 +6341,12 @@ interface RulesetGained {
  * One that holds a number (1.857) is worth only how far it raises the number held: whole where it was
  * not held, only what is written for each point (`perValue`) where it was, and nothing at an equal or a
  * lower one. Listed twice, the higher number is the one that counts. One that counts down lasts no longer
- * than its number takes to run out.
+ * than its number takes to run out. A change of a kind they hold already counts by what it adds.
  */
 function rulesetGained(
   definition: RulesetDefinition,
   combat: NonNullable<RulesetDefinition["combat"]>,
+  encounter: RulesetEncounterState,
   actor: RulesetCombatant,
   action: RulesetCombatAction,
   applied: RulesetCombatApplies,
@@ -6286,7 +6355,20 @@ function rulesetGained(
 ): RulesetGained | undefined {
   const rule = combat.conditions?.find((one) => one.condition === applied.condition);
   const lasts = rulesetLasting(action, applied);
-  if (!rule?.value) return held.has(applied.condition) ? undefined : { ...(rule ? { rule } : {}), lasts };
+  const shares = new Map<RulesetModifier, number>();
+  if (!rule?.value) {
+    if (held.has(applied.condition)) return undefined;
+    if (!rule?.modifiers?.some((one) => one.kind)) return { ...(rule ? { rule } : {}), lasts, shares };
+    const modifiers = rule.modifiers.flatMap((one) => {
+      if (!one.kind || !one.flat) return [one];
+      const flat = rulesetKindAdds(definition, combat, encounter, target, rule, one, 0);
+      if (flat === 0) return [];
+      const added = { ...one, flat };
+      shares.set(added, flat / one.flat);
+      return [added];
+    });
+    return { rule: { ...rule, modifiers }, lasts, shares };
+  }
   const to = rulesetAppliedPoints(definition, actor, applied) ?? 1;
   const from = held.has(applied.condition) ? (rulesetConditionPoints(definition, target, applied.condition) ?? 1) : 0;
   if (to <= from) return undefined;
@@ -6302,10 +6384,25 @@ function rulesetGained(
   const down = rule.value.decreases;
   const turns = down ? Math.ceil(to / down.by) : Infinity;
   const rounds = typeof lasts === "object" && !lasts.untilDispelled ? lasts.rounds : Infinity;
-  // `perValue` stays beside the number it comes to, so what is written for each point can be told apart.
-  const each = <T extends { perValue?: number; flat?: number }>(change: T): T =>
-    change.perValue === undefined ? change : { ...change, flat: change.perValue * (to - from) };
   const raised = from > 0;
+  const modifiers = rule.modifiers?.flatMap((one) => {
+    if (one.perValue === undefined) {
+      if (raised) return [];
+      if (!one.kind || !one.flat) return [one];
+    }
+    const full = one.perValue === undefined ? one.flat! : one.perValue * to;
+    const own = one.perValue === undefined ? 0 : one.perValue * from;
+    const flat = one.kind
+      ? rulesetKindAdds(definition, combat, encounter, target, rule, { ...one, flat: full }, own)
+      : full - own;
+    if (flat === 0) return [];
+    const added = { ...one, flat };
+    // What is written for each point is worth a plain change at its first, and half as much for each
+    // further one; a plain change, the part of it that adds.
+    const points = one.perValue === undefined ? 0 : flat / one.perValue;
+    shares.set(added, one.perValue === undefined ? flat / full : points === to ? (to + 1) / 2 : points / 2);
+    return [added];
+  });
   return {
     rule: {
       ...(raised
@@ -6316,11 +6413,15 @@ function rulesetGained(
             ...(rule.endsWhen ? { endsWhen: rule.endsWhen } : {}),
           }
         : rule),
-      modifiers: rule.modifiers?.filter((one) => !raised || one.perValue !== undefined).map(each),
-      budgets: rule.budgets?.filter((one) => !raised || one.perValue !== undefined).map(each),
+      modifiers,
+      // `perValue` stays beside the number it comes to, so what is written for each point can be told apart.
+      budgets: rule.budgets
+        ?.filter((one) => !raised || one.perValue !== undefined)
+        .map((one) => (one.perValue === undefined ? one : { ...one, flat: one.perValue * (to - from) })),
     } as RulesetCombatCondition,
     lasts: down ? { rounds: Math.min(turns, rounds) } : lasts,
     points: { from, to },
+    shares,
   };
 }
 
@@ -6403,7 +6504,7 @@ export function rulesetEffectWorth(
   const held = new Set(rulesetCombatConditions(definition, target));
   for (const applied of action.applies) {
     worth ??= 0;
-    const gained = rulesetGained(definition, combat, actor, action, applied, target, held);
+    const gained = rulesetGained(definition, combat, encounter, actor, action, applied, target, held);
     if (!gained) continue;
     // One its user's sheet does not put on, or one that goes with a condition the target holds (5e's
     // Rage's damage, Mindless Rage beside raging), comes of nothing new (Ulfgar raged again while raging, for a Mindless Rage his level never gives).
@@ -6413,7 +6514,7 @@ export function rulesetEffectWorth(
     if (
       applied.endsWith !== undefined &&
       held.has(applied.endsWith) &&
-      !(goesWith && rulesetGained(definition, combat, actor, action, goesWith, target, held))
+      !(goesWith && rulesetGained(definition, combat, encounter, actor, action, goesWith, target, held))
     )
       continue;
     if (rulesetImmuneToCondition(target, applied.condition, definition, encounter, actor)) continue;
@@ -6462,24 +6563,17 @@ export function rulesetEffectWorth(
     // One that only touches ability checks is nothing in a fight (a cleric spent
     // six actions on Guidance: a priest's legendary actions on it);
     // one spent the first time it adds (1.792) is worth half.
-    const littles = (modifiers: typeof counted) =>
-      Math.min(
-        0.3,
-        modifiers.reduce(
-          (sum, modifier) => sum + (modifier.to === "checks" ? 0 : 0.1) * (modifier.spentOnUse ? 0.5 : 1),
-          0,
-        ),
-      );
-    each += littles(counted);
-    if (gained.points) {
-      // What is written for each point (1.857) is worth that much at its first, and half as much again for
-      // each further one.
-      const { from, to } = gained.points;
-      const further = from === 0 ? (to - 1) / 2 : (to - from) / 2 - 1;
-      each += littles(counted.filter((modifier) => modifier.perValue !== undefined)) * further;
-      // And the part of a turn it takes, as a turn taken away is worth.
-      each += Math.max(0, rulesetBudgetShare(combat, rule) * (foe ? -1 : 1));
-    }
+    const little = (modifier: RulesetModifier) =>
+      (modifier.to === "checks" ? 0 : 0.1) * (modifier.spentOnUse ? 0.5 : 1);
+    const littles = counted.reduce((sum, modifier) => sum + little(modifier), 0);
+    each += Math.min(0.3, littles);
+    // More or less of that for one that holds a number, or that adds only part of itself (1.857).
+    if (gained.shares.size && littles > 0)
+      each +=
+        Math.min(1, 0.3 / littles) *
+        counted.reduce((sum, modifier) => sum + little(modifier) * ((gained.shares.get(modifier) ?? 1) - 1), 0);
+    // And the part of a turn it takes, as a turn taken away is worth.
+    if (gained.points) each += Math.max(0, rulesetBudgetShare(combat, rule) * (foe ? -1 : 1));
     // An aura it gives off to its own side (5e's Leadership): what it puts on each friend in reach.
     if (!foe) {
       const perCell = combat.distance?.perCell;
@@ -6614,7 +6708,7 @@ function rulesetLingeringHarm(
   const held = new Set(rulesetCombatConditions(definition, target));
   let harmed = 0;
   for (const applied of action.applies) {
-    const gained = rulesetGained(definition, combat, actor, action, applied, target, held);
+    const gained = rulesetGained(definition, combat, encounter, actor, action, applied, target, held);
     if (!gained) continue;
     if (rulesetImmuneToCondition(target, applied.condition, definition, encounter, actor)) continue;
     const harm = gained.rule?.harms;
@@ -6668,7 +6762,7 @@ function rulesetDeniedHarm(
   const held = new Set(rulesetCombatConditions(definition, target));
   let turns = 0;
   for (const applied of action.applies) {
-    const gained = rulesetGained(definition, combat, actor, action, applied, target, held);
+    const gained = rulesetGained(definition, combat, encounter, actor, action, applied, target, held);
     if (!gained || !rulesetSheetWithin(definition, actor, applied.when)) continue;
     if (rulesetImmuneToCondition(target, applied.condition, definition, encounter, actor)) continue;
     const { rule } = gained;
@@ -6740,7 +6834,7 @@ function rulesetFollowUpWorth(
   let advantage = false;
   let turns = 0;
   for (const applied of action.applies) {
-    const gained = rulesetGained(definition, combat, actor, action, applied, target, held);
+    const gained = rulesetGained(definition, combat, encounter, actor, action, applied, target, held);
     if (!gained || !rulesetSheetWithin(definition, actor, applied.when)) continue;
     if (rulesetImmuneToCondition(target, applied.condition, definition, encounter, actor)) continue;
     const { rule } = gained;
@@ -6864,7 +6958,7 @@ function rulesetBoostWorth(
   let worth = 0;
   for (const applied of action.applies) {
     // Only what its maker's sheet puts on: one rage's damage for its level, not all three.
-    const gained = rulesetGained(definition, combat, actor, action, applied, target, held);
+    const gained = rulesetGained(definition, combat, encounter, actor, action, applied, target, held);
     if (!gained?.rule || !rulesetSheetWithin(definition, actor, applied.when)) continue;
     const { rule } = gained;
     let adds = 0;

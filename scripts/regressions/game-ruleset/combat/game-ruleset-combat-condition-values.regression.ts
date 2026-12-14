@@ -47,6 +47,7 @@
  * And of opponents:
  *   - A number is worth what it raises, and one already held as high is worth nothing; a list with a result
  *     for each band is worth each result by its chance, a success included.
+ *   - A change of a kind they hold already is worth only what it adds, unless the held one is narrower.
  *   - A guard with a change for each point turns a blow aside by what it raises.
  *
  * And of the screen:
@@ -3656,6 +3657,46 @@ try {
       assert.deepEqual(who(state).auraSafe, ["hero/ghastly_once"]);
     }
 
+    // One that lets be whoever its fear has left: a lower number waits beneath another's, so the end of it is
+    // seen and the second turn asks nothing.
+    for (const [what, aura] of [
+      ["by its list", { applies: [{ condition: "frightened", value: 1, duration: "instant" }] }],
+      [
+        "by what is worse",
+        {
+          applies: [{ condition: "weary", duration: "instant" }],
+          failedBy: { atLeast: 1, applies: [{ condition: "frightened", value: 1, duration: "instant" }] },
+        },
+      ],
+    ] as const) {
+      const passing = accepted(
+        byResult((d) => {
+          d.combat.conditions.find((one: { condition: string }) => one.condition === "ghastly").auras = [
+            {
+              distance: 500,
+              side: "enemies",
+              save: { save: "wis_save", difficulty: 15, immuneWhenEnds: true, ...aura },
+            },
+          ];
+        }),
+      );
+      const asked = (scared: number) => {
+        let state = combat();
+        who(state, "hero").tracked.push({ condition: "ghastly", rounds: null });
+        if (scared)
+          who(state).tracked.push({ condition: "frightened", rounds: null, points: scared, source: "ally" } as any);
+        let saves = 0;
+        for (let turn = 0; turn < 4; turn++) {
+          state.turn = state.order.indexOf("fighter") - 1;
+          const began = advanceRulesetTurn(passing, state, () => 2);
+          saves += began.events.filter((one) => one.type === "save" && one.actorId === "fighter").length;
+          state = advanceRulesetTurn(passing, began.state, () => 2).state;
+        }
+        return saves;
+      };
+      assert.deepEqual([asked(0), asked(3)], [1, 1], what);
+    }
+
     // Whoever hits somebody saves against what that does to them, and whoever they hit against what they carry.
     results.forEach((result) => {
       const spiked = combat();
@@ -4237,6 +4278,80 @@ try {
       worth(open(), [{ condition: "off_guard", duration: "instant" }]),
     );
 
+    // A second change of a kind they hold already adds only what it is larger by, where the held one
+    // reaches whatever the new one does.
+    {
+      const like = (condition: string, changes: Record<string, unknown>[], value = true) => ({
+        condition,
+        ...(value ? { value: { max: 4 } } : {}),
+        modifiers: changes.map((one) => ({ kind: "status", ...one })),
+      });
+      const own = { to: "attacks", perValue: -1 };
+      const added = [
+        like("sickened", (rules.combat!.conditions!.find((one) => one.condition === "frightened") as any).modifiers),
+        like("shaky", [own]),
+        like("shaky_too", [own]),
+        like("shaky_far", [{ ...own, blow: "ranged" }]),
+        like("shaky_more", [{ ...own, perValue: -2 }]),
+        like("shaky_else", [{ ...own, kind: "circumstance" }]),
+        like("steadied", [{ to: "attacks", flat: 3 }], false),
+        like("rattled_by_2", [{ to: "attacks", flat: -2 }], false),
+        like("rattled_by_4", [{ to: "attacks", flat: -4 }], false),
+        like("soft", [{ to: "saves", perValue: -1 }]),
+        like("soft_will", [{ to: "saves", perValue: -1, saves: ["wis_save"] }]),
+        like("soft_too", [{ to: "saves", perValue: -1 }]),
+        like("soft_will_too", [{ to: "saves", perValue: -1, saves: ["wis_save"] }]),
+      ];
+      const kinds = accepted(
+        fightDocument((d) => {
+          for (const one of added) {
+            d.sheet.live.conditions.push({ id: one.condition, label: one.condition });
+            d.combat.conditions.push(one);
+          }
+        }),
+      );
+      const on = (holds: Record<string, number>, condition: string, value?: number, at = "hero") => {
+        const state = open(kinds);
+        for (const [id, points] of Object.entries(holds))
+          who(state, at).tracked.push({ condition: id, rounds: null, ...(points ? { points } : {}) });
+        const applies = [{ condition, duration: "instant", ...(value ? { value } : {}) }];
+        return rulesetEffectWorth(kinds, kinds.combat!, state, who(state), act(state, applies), who(state, at))!;
+      };
+      const near = (one: number, other: number, what: string) =>
+        assert.ok(Math.abs(one - other) < 1e-9, `${what}: ${one}, ${other}`);
+      assert.ok(on({}, "sickened", 2) > 0);
+      assert.equal(on({ frightened: 2 }, "sickened", 2), 0, "as much as the fear takes already");
+      assert.equal(on({ frightened: 3 }, "sickened", 2), 0);
+      assert.ok(
+        on({ frightened: 2 }, "frightened", 3) > on({ frightened: 2 }, "sickened", 2),
+        "raising the fear is better",
+      );
+      near(
+        on({ frightened: 2 }, "sickened", 3),
+        on({ sickened: 2 }, "sickened", 3),
+        "one more than the fear is a raise of one",
+      );
+      // Its own number and another's: the higher of the two is what it adds to.
+      near(on({ shaky: 1, shaky_too: 2 }, "shaky", 3), on({ shaky: 2 }, "shaky", 3), "over what is held beside it");
+      near(on({ shaky: 2, shaky_too: 1 }, "shaky", 3), on({ shaky: 2 }, "shaky", 3), "and over its own");
+      // A narrower one held hides nothing; a broader one hides a narrower.
+      assert.equal(on({ shaky_far: 4 }, "shaky", 2), on({}, "shaky", 2));
+      assert.equal(on({ shaky: 4 }, "shaky_far", 2), 0);
+      assert.equal(on({ soft_will: 4 }, "soft", 2), on({}, "soft", 2));
+      assert.equal(on({ soft: 4 }, "soft_will", 2), 0);
+      assert.equal(on({ soft_will_too: 4 }, "soft_will", 2), 0);
+      assert.equal(on({ soft_too: 4 }, "soft", 2), 0);
+      // Another kind, and the other way, compete with nothing.
+      assert.equal(on({ shaky_else: 4 }, "shaky", 2), on({}, "shaky", 2));
+      assert.equal(on({ steadied: 0 }, "shaky", 2), on({}, "shaky", 2));
+      // Twice as much for each point leaves some over an equal number, and a plain change adds its share.
+      near(on({ shaky: 2 }, "shaky_more", 2), on({ shaky: 1 }, "shaky", 2), "2 over the 2 held: a raise of one");
+      near(on({ rattled_by_2: 0 }, "rattled_by_4"), on({}, "rattled_by_4") / 2, "half of it");
+      assert.equal(on({ rattled_by_4: 0 }, "rattled_by_2"), 0);
+      // The same for what helps a friend.
+      assert.ok(on({}, "steadied", undefined, "friend") > 0);
+    }
+
     // The fear spell by its four results: each as likely as the faces that bring it, and worth what that
     // result puts on, never all of them at once.
     {
@@ -4529,6 +4644,11 @@ try {
       ["Fighter gains Slowed 1 as well. It counts once Slowed 2 is over."],
       "a lower one that outlasts it is not said to be what they are at",
     );
+    assert.deepEqual(
+      said(use(cast(open(), "slow 1 for 4 of my turns"), "slow 1 until saved twice", { faces: [2] }), "slowed"),
+      ["Fighter gains Slowed 1 again. It lasts until both are over."],
+      "nor is one at the same number said to count after it",
+    );
     assert.deepEqual(said(use(open(), "off guard"), "off_guard"), ["Fighter gains Off guard."]);
     assert.deepEqual(said(use(open(rules, {}, true), "menace", { at: "friend" }), "slowed"), [
       "Fighter is now Slowed 1, from an aura nearby.",
@@ -4578,6 +4698,29 @@ try {
       for (const [where, shown] of Object.entries(listed))
         for (const name of ["Frightened 2", "Slowed 2 (3)", "Off guard (4)"])
           assert.ok(shown.includes(name), `${where} says ${name}: ${shown}`);
+    }
+
+    // What somebody holds that changes damage is named with its number in both lists of their details.
+    {
+      const sore = accepted(
+        fightDocument((d) => {
+          d.sheet.live.conditions.push({ id: "weakened", label: "Weakened" });
+          d.combat.conditions.push({
+            condition: "weakened",
+            value: { max: 4 },
+            modifiers: [{ to: "damage", perValue: -1, kind: "status" }],
+          });
+        }),
+      );
+      const state = open(sore);
+      who(state).tracked.push({ condition: "weakened", rounds: null, points: 2 });
+      const view = directedRulesetView(sore, {
+        style: "ruleset",
+        rulesetFight: { encounter: state, controllers: {}, bosses: [], events: [], adjustments: [] },
+      } as any)!;
+      const props = { definition: sore, view, units: [], onSelect: () => {}, onControl: () => {}, locked: false };
+      assert.match(html(createElement(RulesetTurnOrder, { ...props, selectedId: "fighter" })), />Weakened 2\.</);
+      assert.match(plain(html(createElement(RulesetCombatStatus, { definition: sore, view }))), /Weakened 2:/);
     }
 
     // The sheet: a chip with its number, lowered and raised by a button each, and 0 taking it off.
@@ -4653,6 +4796,17 @@ try {
         rulesetItemUseLine(wand({ applies: [{ condition: "drained", value: 2, duration: "instant" }] }), t),
         /Drained 2/,
       );
+      // Damage a success avoids is still said to be avoided, beside what that success puts on.
+      const hurts = { amount: { flat: 8 }, save, applies: fear() };
+      const bolt = spell({ kind: "attack", ...hurts, save: { save: "wis_save", onSuccess: "negates" } });
+      assert.match(bolt, /no damage on a success/);
+      assert.ok(bolt.includes(results), bolt);
+      const rod = wand({ ...hurts, kind: "attack" });
+      for (const text of [rulesetItemUseLine(rod, t), rulesetItemUseText(rod.use!)]) {
+        assert.match(text, /avoids the damage/);
+        assert.ok(text.includes(results), text);
+      }
+      assert.doesNotMatch(rulesetItemUseLine(scares, t) + rulesetItemUseText(scares.use!) + fears, /damage/);
       const guards = wand({ save, applies: [{ condition: "off_guard", duration: "instant" }] });
       assert.match(rulesetItemUseLine(guards, t), /negates it.*Off guard/);
       assert.deepEqual(guards.use!.applies, ["Off guard"]);
