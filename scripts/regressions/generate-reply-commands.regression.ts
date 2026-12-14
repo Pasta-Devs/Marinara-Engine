@@ -34,6 +34,7 @@ const selfieMeta = { imageGenConnectionId: "image-default" };
   const parsed = parseConversationReplyCommands(text, {
     chatId: "chat-1",
     chatMeta: selfieMeta,
+    selfieConnectionId: "image-default",
     charInfo,
     targetCharId: "char-1",
     speakerAttribution: true,
@@ -55,6 +56,7 @@ const selfieMeta = { imageGenConnectionId: "image-default" };
     parseConversationReplyCommands(text, {
       chatId: "chat-1",
       chatMeta: selfieMeta,
+      selfieConnectionId: "image-default",
       charInfo,
       targetCharId: "char-1",
       speakerAttribution: false,
@@ -82,6 +84,7 @@ const selfieMeta = { imageGenConnectionId: "image-default" };
   const parsed = parseConversationReplyCommands("Hi [selfie]", {
     chatId: "chat-1",
     chatMeta: selfieMeta,
+    selfieConnectionId: "image-default",
     charInfo,
     targetCharId: "char-1",
     speakerAttribution: false,
@@ -96,6 +99,7 @@ const selfieMeta = { imageGenConnectionId: "image-default" };
   const options = {
     chatId: "chat-1",
     chatMeta: selfieMeta,
+    selfieConnectionId: "image-default",
     charInfo,
     targetCharId: "char-2",
     latestUserMessage: "Can you send me a selfie?",
@@ -122,7 +126,12 @@ const selfieMeta = { imageGenConnectionId: "image-default" };
   );
   assert.deepEqual(withList.commandCharacterIds, ["char-2", "char-2"], "the recovered selfie falls back to the target");
 
-  const noImageGen = parseConversationReplyCommands(text, { ...options, chatMeta: {}, speakerAttribution: false });
+  const noImageGen = parseConversationReplyCommands(text, {
+    ...options,
+    chatMeta: {},
+    selfieConnectionId: null,
+    speakerAttribution: false,
+  });
   assert.deepEqual(noImageGen.commands, [], "no recovery without an image generation connection");
 }
 
@@ -131,6 +140,7 @@ const selfieMeta = { imageGenConnectionId: "image-default" };
   const parsed = parseConversationReplyCommands("Hello there. [selfie]", {
     chatId: "chat-1",
     chatMeta: { ...selfieMeta, conversationCommandToggles: { selfie: false } },
+    selfieConnectionId: "image-default",
     charInfo,
     targetCharId: "char-1",
     speakerAttribution: true,

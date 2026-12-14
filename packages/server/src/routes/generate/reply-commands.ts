@@ -26,6 +26,8 @@ export function parseConversationReplyCommands(
   o: {
     chatId: string;
     chatMeta: Record<string, unknown>;
+    /** The chat's selfie image model after its fallback (`resolveConversationSelfieConnectionId`); null: no selfies. */
+    selfieConnectionId: string | null;
     charInfo: ReadonlyArray<ReplyCharacter>;
     targetCharId: string | null;
     /** Merged group conversations attribute each command to its speaker. */
@@ -82,10 +84,7 @@ export function parseConversationReplyCommands(
   const recoveredSelfieCommand = recoverImplicitSelfieCommand({
     response: o.implicitSelfieText === undefined ? text : parseCharacterCommands(o.implicitSelfieText).cleanContent,
     latestUserMessage: o.latestUserMessage,
-    imageGenerationEnabled:
-      isConversationCommandEnabled(o.chatMeta, "selfie") &&
-      typeof o.chatMeta.imageGenConnectionId === "string" &&
-      o.chatMeta.imageGenConnectionId.trim().length > 0,
+    imageGenerationEnabled: isConversationCommandEnabled(o.chatMeta, "selfie") && !!o.selfieConnectionId,
     existingCommands: commands,
   });
   if (recoveredSelfieCommand) {

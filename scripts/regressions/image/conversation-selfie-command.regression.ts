@@ -35,6 +35,8 @@ const { handleConversationSelfieCommand, splitSelfieCaption } =
   await import("../../../packages/server/src/services/generation/conversation-selfie-command-runtime.js");
 const { buildConversationCommandsReminder } =
   await import("../../../packages/server/src/services/generation/conversation-command-runtime.js");
+const { resolveConversationSelfieConnectionId } =
+  await import("../../../packages/server/src/services/generation/conversation-selfie-connection.js");
 const { createGalleryStorage } = await import("../../../packages/server/src/services/storage/gallery.storage.js");
 const { logger } = await import("../../../packages/server/src/lib/logger.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
@@ -791,6 +793,20 @@ try {
     /with="Name, Name"/u,
     "no with= with one character",
   );
+
+  // An empty Selfie model follows the default Images model (#10823). With neither, [selfie] is not offered at all.
+  const emptyMeta = { ...chatMeta, imageGenConnectionId: "" };
+  assert.equal(await resolveConversationSelfieConnectionId(emptyMeta, connections), null);
+  assert.doesNotMatch(await reminderFor(emptyMeta, [aster.id]), /\[selfie\]/u, "no image model: no selfie command");
+  await connections.update(image.id, { defaultForAgents: true });
+  assert.equal(await resolveConversationSelfieConnectionId(emptyMeta, connections), image.id, "the Images default");
+  assert.match(await reminderFor(emptyMeta, [aster.id]), /\[selfie\]/u, "the default Images model offers [selfie]");
+  assert.equal(
+    await resolveConversationSelfieConnectionId({ imageGenConnectionId: "chat-pick" }, connections),
+    "chat-pick",
+    "the chat's own Selfie model wins",
+  );
+  await connections.update(image.id, { defaultForAgents: false });
 
   const model = "gemini-3.1-flash-image";
   const nativeConnection = await connections.create({
