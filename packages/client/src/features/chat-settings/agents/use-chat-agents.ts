@@ -342,6 +342,10 @@ export function useChatAgents({
   );
   const conversationCommandsEnabled = metadata.characterCommands !== false;
   const selfieConnectionId = typeof metadata.imageGenConnectionId === "string" ? metadata.imageGenConnectionId : "";
+  // What selfies draw with: the chat's own Selfie model, else the default Images model, as on the server (#10823).
+  const selfieImageConnectionId =
+    selfieConnectionId ||
+    (connectionRows.find((c) => c.provider === "image_generation" && String(c.defaultForAgents) === "true")?.id ?? "");
   const selfieCommandAllowed = conversationCommandToggles.selfie !== false;
   const selfieSettingsOpen =
     selfieCommandAllowed && (conversationCommandToggles.selfie === true || selfieConnectionId.length > 0);
@@ -2283,6 +2287,7 @@ export function useChatAgents({
     conversationCommandToggles,
     conversationCommandsEnabled,
     selfieConnectionId,
+    selfieImageConnectionId,
     selfieSettingsOpen,
     selfieFeatureEnabled,
     toggleConversationSelfies,
