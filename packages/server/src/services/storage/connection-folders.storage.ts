@@ -11,6 +11,44 @@ import { newId, now } from "../../utils/id-generator.js";
 import { assertFolderNesting, parentAfterRemoval } from "./folder-nesting.js";
 import { accountAllowsLoadedModel } from "./connection-accounts.storage.js";
 
+type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];
+
+/**
+ * A card whose folder was never chosen follows its first Model (#10799), so renumbering `orderedIds` could put a Model
+ * from another folder first and move it. Pin such cards to the folder they show now. With `folderId` (a reorder that
+ * also files the rows), a card with a row that changes folder is left alone: its Models dragged into a folder still
+ * carry it, as before. `skip` is the card being moved.
+ */
+async function pinUnplacedCards(
+  tx: Tx,
+  orderedIds: string[],
+  timestamp: string,
+  { skip, folderId }: { skip?: string; folderId?: string | null },
+) {
+  const changesFolder = new Map<string, boolean>();
+  for (const id of orderedIds) {
+    const [row] = await tx.select().from(apiConnections).where(eq(apiConnections.id, id));
+    if (!row?.accountId || row.accountId === skip) continue;
+    const moves = folderId !== undefined && (row.folderId ?? null) !== folderId;
+    changesFolder.set(row.accountId, (changesFolder.get(row.accountId) ?? false) || moves);
+  }
+  for (const [otherId, moves] of changesFolder) {
+    if (moves) continue;
+    const [other] = await tx.select().from(connectionAccounts).where(eq(connectionAccounts.id, otherId));
+    if (!other || other.folderId || other.folderSetAt) continue;
+    const loadedModel = accountAllowsLoadedModel(other);
+    const rows = await tx.select().from(apiConnections).where(eq(apiConnections.accountId, otherId));
+    const shown = connectionAccountFolder(
+      other,
+      rows.filter((row) => !isAccountCatalogAnchor(row, loadedModel)),
+    );
+    await tx
+      .update(connectionAccounts)
+      .set({ folderId: shown, folderSetAt: timestamp, updatedAt: timestamp })
+      .where(eq(connectionAccounts.id, otherId));
+  }
+}
+
 export function createConnectionFoldersStorage(db: DB) {
   return {
     async list() {
@@ -146,27 +184,7 @@ export function createConnectionFoldersStorage(db: DB) {
           if (!anchor(row) && (row.folderId ?? null) !== from) continue;
           await tx.update(apiConnections).set({ folderId, updatedAt: timestamp }).where(eq(apiConnections.id, row.id));
         }
-        // A card whose folder was never chosen follows its first Model, and the new order may put a Model from another
-        // folder first. Pin such cards to the folder they show now before renumbering.
-        const others = new Set<string>();
-        for (const id of orderedIds) {
-          const [row] = await tx.select().from(apiConnections).where(eq(apiConnections.id, id));
-          if (row?.accountId && row.accountId !== accountId) others.add(row.accountId);
-        }
-        for (const otherId of others) {
-          const [other] = await tx.select().from(connectionAccounts).where(eq(connectionAccounts.id, otherId));
-          if (!other || other.folderId || other.folderSetAt) continue;
-          const otherLoaded = accountAllowsLoadedModel(other);
-          const otherRows = await tx.select().from(apiConnections).where(eq(apiConnections.accountId, otherId));
-          const shown = connectionAccountFolder(
-            other,
-            otherRows.filter((row) => !isAccountCatalogAnchor(row, otherLoaded)),
-          );
-          await tx
-            .update(connectionAccounts)
-            .set({ folderId: shown, folderSetAt: timestamp, updatedAt: timestamp })
-            .where(eq(connectionAccounts.id, otherId));
-        }
+        await pinUnplacedCards(tx, orderedIds, timestamp, { skip: accountId });
         for (let i = 0; i < orderedIds.length; i++) {
           await tx
             .update(apiConnections)
@@ -183,6 +201,7 @@ export function createConnectionFoldersStorage(db: DB) {
       // logical operation.
       const timestamp = now();
       await db.transaction(async (tx) => {
+        await pinUnplacedCards(tx, orderedIds, timestamp, { folderId });
         for (let i = 0; i < orderedIds.length; i++) {
           await tx
             .update(apiConnections)

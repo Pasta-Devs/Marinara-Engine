@@ -505,16 +505,21 @@ export function ConnectionsPanel() {
   );
   /** A split card's drop: its Models go to the folder (back onto the main card when it is the account's own). */
   const moveToFolder = useMoveConnectionToFolder();
+  // Each drop's batch runs after the one before, so two quick drops can't interleave their rows.
+  const splitMoves = useRef(Promise.resolve());
   const moveSplitRows = useCallback(
-    async (accountId: string, from: string | null, folderId: string | null) => {
+    (accountId: string, from: string | null, folderId: string | null) => {
       const rows = (accountRowsOf.get(accountId) ?? []).filter(
         (row) => (row.folderId && knownFolderIds.has(row.folderId) ? row.folderId : null) === from,
       );
-      try {
-        for (const row of rows) await moveToFolder.mutateAsync({ connectionId: row.id, folderId });
-      } catch (error) {
-        toastError(error, t("connections.accounts.editor.saveFailed"));
-      }
+      splitMoves.current = splitMoves.current.then(async () => {
+        try {
+          for (const row of rows) await moveToFolder.mutateAsync({ connectionId: row.id, folderId });
+        } catch (error) {
+          toastError(error, t("connections.accounts.editor.saveFailed"));
+        }
+      });
+      return splitMoves.current;
     },
     [accountRowsOf, knownFolderIds, moveToFolder, t],
   );

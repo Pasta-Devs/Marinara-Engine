@@ -115,6 +115,15 @@ try {
   await folderStorage.moveConnection(legacyRows[1]!, folder);
   assert.equal(await folderStorage.moveAccount(mover, "gone-folder", []), "folder", "a missing folder is refused");
 
+  // Reordering a folder pins an older card first, so its Model filed elsewhere can't become its first.
+  const older = await addAccount("fixture-openai-key-6666");
+  const olderRows = [await addModel(older, "gpt-older-1"), await addModel(older, "gpt-older-2")];
+  await folderStorage.reorderConnections(olderRows, folder);
+  assert.equal((await accountOf(older)).folderId, null, "dragging its Models in still carries an older card");
+  await folderStorage.moveConnection(olderRows[1]!, elsewhere);
+  await folderStorage.reorderConnections([legacyRows[0]!, added, olderRows[0]!], folder);
+  assert.equal(await cardFolder(older), folder, "a reorder keeps the older card in its folder");
+
   // An older card whose catalog anchor (a chat row with no model id, which the panel does not list) was never
   // arranged: the panel placed it by its listed Models, so a new Model must follow those, not the anchor.
   const anchored = await addAccount("fixture-openai-key-4444");
