@@ -637,6 +637,28 @@ try {
     assert.doesNotMatch(block, /HIDDENDAYSUM/, "a summary keyed to a day outside the window is not borrowed");
   }
 
+  {
+    // A day whose only message is before the requested window still owns its summary key. In Kiritimati (UTC+14) the
+    // cut message's own day is a day after its server (UTC) day, and that UTC day is the chat's own day of a message
+    // from before "last week" began.
+    const utcAt = (daysAgo: number, hour: number) =>
+      new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - daysAgo, hour)).toISOString();
+    const block = await seedChat(
+      "char-before",
+      { [dayKeyAt(7, "UTC")]: { summary: "BEFOREDAYSUM", keyDetails: [] } },
+      [
+        { label: "owner", content: "BEFOREOWNER", createdAt: utcAt(8, 12) },
+        { label: "early", content: `BEFORECUT ${"e".repeat(5000)}`, createdAt: utcAt(7, 11) },
+        { label: "late", content: `BEFOREKEPT ${"k".repeat(3000)}`, createdAt: utcAt(1, 12) },
+      ],
+      { conversationTimeZone: "Pacific/Kiritimati" },
+    );
+    assert.ok(block);
+    assert.doesNotMatch(block, /BEFORECUT|BEFOREOWNER/);
+    assert.match(block, /BEFOREKEPT /);
+    assert.doesNotMatch(block, /BEFOREDAYSUM/, "a summary keyed to a day before the window is not borrowed");
+  }
+
   await db._fileStore.close();
   console.log("conversation awareness budget keeps the newest messages");
 } finally {

@@ -379,18 +379,28 @@ export async function buildAwarenessBlock(
     // Keyed once per message, and only once a summary is looked for: retries below only move the cut boundary.
     let messageKeys: { chat: string[]; server: string[] } | undefined;
     // A server-day key that is also the chat's own key for a day it has messages on (in or out of the requested
-    // window) belongs to that day, never a legacy one. Only messages within 50 hours count: a day plus the widest gap
-    // between two timezones (UTC-12 to UTC+14).
+    // window) belongs to that day, never a legacy one. Days only move forward with time, so a binary search over the
+    // chat's message times finds the first message on or after that day.
+    const dayOrder = (dayKey: string) => {
+      const [day, month, year] = dayKey.split(".");
+      return Number(`${year}${month}${day}`);
+    };
     const ownDayCache = new Map<string, boolean>();
-    const isOwnChatDay = (dayKey: string, near: number) => {
+    const isOwnChatDay = (dayKey: string) => {
       if (dayKey === todayKey) return true;
       let own = ownDayCache.get(dayKey);
       if (own === undefined) {
-        own = data.allTimes.some(
-          (time) =>
-            Math.abs(time - near) < 50 * 3_600_000 &&
-            formatZonedConversationDate(new Date(time), data.summaryTimeZone, data.rolloverHour) === dayKey,
-        );
+        const target = dayOrder(dayKey);
+        const keyAt = (index: number) =>
+          formatZonedConversationDate(new Date(data.allTimes[index]!), data.summaryTimeZone, data.rolloverHour);
+        let low = 0;
+        let high = data.allTimes.length;
+        while (low < high) {
+          const middle = (low + high) >>> 1;
+          if (dayOrder(keyAt(middle)) < target) low = middle + 1;
+          else high = middle;
+        }
+        own = low < data.allTimes.length && keyAt(low) === dayKey;
         ownDayCache.set(dayKey, own);
       }
       return own;
@@ -412,11 +422,7 @@ export async function buildAwarenessBlock(
         if (!entry) {
           // Summaries written before the chat had a timezone are keyed by the server's own day.
           const legacyKey = serverKeys[index]!;
-          if (
-            data.daySummaries[legacyKey] &&
-            !legacyKeysUsed.has(legacyKey) &&
-            !isOwnChatDay(legacyKey, new Date(data.messages[index]!.createdAt).getTime())
-          ) {
+          if (data.daySummaries[legacyKey] && !legacyKeysUsed.has(legacyKey) && !isOwnChatDay(legacyKey)) {
             entry = data.daySummaries[legacyKey];
             legacyKeysUsed.add(legacyKey);
           }
