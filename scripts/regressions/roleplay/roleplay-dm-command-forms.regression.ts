@@ -235,6 +235,78 @@ console.log("roleplay-dm-command-forms: ok");
   const promptText = prepared.finalMessages.map((message) => message.content).join("\n");
   assert.ok(promptText.includes(line), promptText);
   assert.ok(!/Fel: ooc request/u.test(promptText), promptText);
+
+  // On a summarized past day the row goes with the day: the summary replaces it.
+  const yesterday = "2026-07-14T17:00:00.000Z";
+  const pastMessages = [
+    { id: "ctx", role: "system", content: "ooc request: could you send a dm?", createdAt: yesterday, extra },
+    { id: "dm", role: "assistant", content: "You're annoying.", characterId: "raven", createdAt: yesterday },
+    { id: "now", role: "user", content: "morning", createdAt },
+  ];
+  const past = await prepareConversationPromptHistory({
+    finalMessages: [
+      { id: "ctx", role: "system", content: "ooc request: could you send a dm?", contextKind: "history" },
+      { id: "dm", role: "assistant", content: "You're annoying.", contextKind: "history" },
+      { id: "now", role: "user", content: "morning", contextKind: "history" },
+    ],
+    chatMessages: pastMessages,
+    scopedMessages: pastMessages,
+    chatMeta: { summaryTailMessages: 0, daySummaries: { "14.07.2026": { summary: "DAY_SUMMARY", keyDetails: [] } } },
+    chatId: "convo-past",
+    chats: {
+      async patchMetadata() {
+        throw new Error("the existing day summary needs no patch");
+      },
+    },
+    chars: {
+      async getById() {
+        return null;
+      },
+    },
+    characterIds: ["raven"],
+    allCharacterIds: ["raven"],
+    convoCharInfo: [{ name: "Raven" }],
+    convoCharNames: ["Raven"],
+    personaName: "Fel",
+    nowInstant: new Date("2026-07-15T18:00:00.000Z"),
+    promptTimeZone: "UTC",
+    wrapFormat: "xml",
+    connection: { provider: "openai", apiKey: "", model: "regression-model" },
+    connectionId: "regression-connection",
+    baseUrl: "https://example.invalid/v1",
+  } as never);
+  const pastText = past.finalMessages.map((message) => message.content).join("\n");
+  assert.ok(pastText.includes("DAY_SUMMARY"), pastText);
+  assert.ok(!pastText.includes("ooc request"), pastText);
+}
+
+// After a restart, the DM chat's activity is rebuilt from its rows; the context row counts as the user's turn, as the
+// user copy it replaced did, so autonomous follow-ups behave as before.
+{
+  const { getActivityState, initializeActivityFromMessages } =
+    await import("../../../packages/server/src/services/conversation/autonomous.service.js");
+  const contextAt = "2026-07-15T17:00:00.000Z";
+  const dmAt = "2026-07-15T17:00:05.000Z";
+  initializeActivityFromMessages("dm-thread-reseed", [
+    {
+      role: "system",
+      createdAt: contextAt,
+      extra: JSON.stringify({
+        roleplayDmContext: { sourceChatId: "rp", sourceChatName: null, sourceUserMessageId: "u1" },
+      }),
+    },
+    { role: "assistant", createdAt: dmAt, characterId: "raven" },
+  ]);
+  const state = getActivityState("dm-thread-reseed");
+  assert.equal(state?.lastUserMessageAt, Date.parse(contextAt));
+  assert.equal(state?.lastAssistantMessageAt, Date.parse(dmAt));
+  assert.equal(state?.lastMessageRole, "assistant");
+  // Other system rows still don't count as the user.
+  initializeActivityFromMessages("dm-thread-plain-system", [
+    { role: "system", createdAt: contextAt },
+    { role: "assistant", createdAt: dmAt, characterId: "raven" },
+  ]);
+  assert.equal(getActivityState("dm-thread-plain-system"), undefined);
 }
 
 console.log("roleplay-dm-command-forms: context row ok");

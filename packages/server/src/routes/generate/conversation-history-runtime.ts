@@ -328,7 +328,10 @@ export async function prepareConversationPromptHistory(args: {
     messages: summarySourceMessages.map((message) => ({
       id: typeof message.id === "string" ? message.id : undefined,
       role: String(message.role ?? ""),
-      content: typeof message.content === "string" ? message.content : String(message.content ?? ""),
+      // A Roleplay DM context row is summarized as the labelled line the prompt shows, not as a bare "System" line.
+      content:
+        roleplayDmContextPromptLine(message, args.personaName) ??
+        (typeof message.content === "string" ? message.content : String(message.content ?? "")),
       characterId: typeof message.characterId === "string" ? message.characterId : null,
       createdAt: typeof message.createdAt === "string" ? message.createdAt : null,
     })),
