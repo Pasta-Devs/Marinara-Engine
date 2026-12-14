@@ -162,6 +162,33 @@ try {
     ),
     "SwarmUI session carries the session cookie and the custom header",
   );
+
+  // A provider that accepts the connection and answers nothing must not hang the catalog: the caller's deadline
+  // signal ends the wait.
+  const stalled = createServer(() => {
+    // Never respond; only the signal ends this request.
+  });
+  await new Promise<void>((resolve) => stalled.listen(0, "127.0.0.1", resolve));
+  try {
+    const stalledAddress = stalled.address();
+    assert.ok(stalledAddress && typeof stalledAddress === "object");
+    const startedAt = Date.now();
+    await assert.rejects(
+      fetchComfyUiLoaderModelNames(
+        `http://127.0.0.1:${stalledAddress.port}`,
+        "CheckpointLoaderSimple",
+        "ckpt_name",
+        extraHeaders,
+        policy,
+        AbortSignal.timeout(150),
+      ),
+      /abort/i,
+    );
+    assert.ok(Date.now() - startedAt < 5_000, "the deadline signal ends a stalled lookup");
+  } finally {
+    stalled.closeAllConnections();
+    await new Promise<void>((resolve) => stalled.close(() => resolve()));
+  }
 } finally {
   await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
 }

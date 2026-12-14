@@ -1,11 +1,13 @@
 // ──────────────────────────────────────────────
 // Prompt Overrides — Public exports
 // ──────────────────────────────────────────────
-export { hasActivePromptOverride, loadPrompt } from "./load-prompt.js";
+export { hasActivePromptOverride, loadPrompt, loadPromptWithSource } from "./load-prompt.js";
 export { renderTemplate, validateTemplate } from "./template.js";
 export type { TemplateValidationResult } from "./template.js";
 export {
   PROMPT_OVERRIDE_REGISTRY,
+  CHARACTERS_AVATAR_PORTRAIT,
+  CHARACTERS_OUTFIT_PICTURE,
   CHARACTERS_REFERENCE_SHEET,
   CHARACTERS_GALLERY_BACKGROUND,
   CHARACTERS_STICKER_SHEET,
@@ -16,6 +18,7 @@ export {
   SPRITES_SINGLE_PORTRAIT,
   SPRITES_SINGLE_FULL_BODY,
   SPRITES_FULL_BODY_SHEET,
+  SPRITES_FULL_BODY_FRAMING,
   GAME_NPC_PORTRAIT,
   GAME_BACKGROUND,
   MAPS_LOCATION_ARTWORK,

@@ -13,10 +13,11 @@
  *     kind the budget sends in its place.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 import {
   applyRulesetCombatChoice,
   defaultRulesetSheetBuild,
@@ -40,10 +41,7 @@ const { createRulesetFight } =
   await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const text = readFileSync(
-    fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
+  const text = fiveEText;
   // The SRD 5.1 scale up to CR 10, each rung's experience, and SRD 5.2's budget per character.
   const XP: Record<string, number> = {
     cr_0: 10,

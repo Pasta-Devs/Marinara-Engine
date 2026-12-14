@@ -30,6 +30,7 @@ export * from "./utils/image-reference-roles.js";
 export * from "./utils/readable-json.js";
 export * from "./utils/shuffle-weights.js";
 export * from "./utils/bytes.js";
+export * from "./utils/json-record.js";
 export * from "./types/agent.js";
 export * from "./types/game-state.js";
 export * from "./types/combat-encounter.js";

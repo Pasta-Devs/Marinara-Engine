@@ -2,6 +2,7 @@ import { useCallback, useEffect } from "react";
 import type { GameState, PlayerStats } from "@marinara-engine/shared";
 import { ApiError, api } from "../lib/api-client";
 import { useGameStateStore } from "../stores/game-state.store";
+import { isJsonRecord } from "@marinara-engine/shared";
 
 export type GameStatePatchField =
   | "date"
@@ -115,18 +116,14 @@ function cloneQueuedPatch(queued: QueuedGameStatePatch): QueuedGameStatePatch {
   };
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function validateStoredPatchEntry(value: unknown): [string, QueuedGameStatePatch] | null {
-  if (!Array.isArray(value) || value.length !== 2 || typeof value[0] !== "string" || !isRecord(value[1])) {
+  if (!Array.isArray(value) || value.length !== 2 || typeof value[0] !== "string" || !isJsonRecord(value[1])) {
     return null;
   }
 
   const queued = value[1];
-  if (typeof queued.chatId !== "string" || !isRecord(queued.fields)) return null;
-  const target = isRecord(queued.target) ? queued.target : {};
+  if (typeof queued.chatId !== "string" || !isJsonRecord(queued.fields)) return null;
+  const target = isJsonRecord(queued.target) ? queued.target : {};
   const messageId = typeof target.messageId === "string" ? target.messageId : undefined;
   const swipeIndex =
     typeof target.swipeIndex === "number" && Number.isInteger(target.swipeIndex) && target.swipeIndex >= 0

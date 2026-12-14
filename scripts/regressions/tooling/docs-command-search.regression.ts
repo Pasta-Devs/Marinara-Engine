@@ -134,4 +134,28 @@ assert.deepEqual(splitDocTarget("#caf%C3%A9"), { path: "", fragment: "café" });
   assert.equal(findDocHeading(container, raw, "pay"), headings[4]);
 }
 
+// The server's order stands: its top guide is kept even with fewer hits than the pages below it.
+{
+  const result = (path: string, matches: number) => ({
+    path,
+    title: path,
+    category: "docs",
+    language: "en",
+    matches,
+    snippets: [],
+  });
+  const passages = toDocsCommandPassages({
+    query: "api key",
+    language: "en",
+    results: [
+      result("connections/connecting-to-a-provider.md", 3),
+      ...[60, 61, 62, 63, 64, 65].map((matches, index) => result(`lorebooks/page-${index}.md`, matches)),
+    ],
+  } as never);
+  assert.equal(passages.length, 6);
+  assert.equal(passages[0]!.path, "connections/connecting-to-a-provider.md");
+  assert.equal(passages.at(-1)!.path, "lorebooks/page-4.md");
+  assert.ok(passages.every((passage, index) => index === 0 || passage.score < passages[index - 1]!.score));
+}
+
 console.info("Documentation command search regression checks passed.");

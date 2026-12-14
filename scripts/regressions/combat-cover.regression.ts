@@ -11,11 +11,11 @@
  *     reads the attacker where it would strike from, and an area hit reads cover from where it lands.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
+import { fiveEText } from "./fixtures/ruleset-harness.js";
 import {
   applyAction,
   coverTier,
@@ -182,10 +182,7 @@ const arena = (paint: Record<string, TacticalTerrain>) => {
       permissions: [],
       restartRequired: false,
     });
-    const fiveE = readFileSync(
-      fileURLToPath(new URL("../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-      "utf8",
-    );
+    const fiveE = fiveEText;
     const doc = (edit: (doc: Record<string, any>) => void) => {
       const parsed = JSON.parse(fiveE) as Record<string, any>;
       edit(parsed);

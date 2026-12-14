@@ -13,6 +13,7 @@ import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { parseCharacterDisplayData } from "../../lib/character-display";
 import type { CharacterIdentityChoice } from "../../lib/character-identity-groups";
 import { PickerWindow } from "../ui/PickerWindow";
+import { Avatar } from "../ui/Avatar";
 import { CharacterPickerList, type CharacterPickerListProps, type PickerDefaultChoice } from "./CharacterPickerList";
 import { useUIStore } from "../../stores/ui.store";
 import { awaitNewCharacter, takeNewCharacter } from "../../lib/pending-character-pick";
@@ -103,35 +104,18 @@ function TriggerAvatars({
   if (items.length === 0) return null;
   return (
     <span className="flex shrink-0">
-      {items.slice(0, 3).map((item, index) =>
-        item.src ? (
-          // A crop positions the image absolutely and wider than the circle, so the span clips it.
-          <span
-            key={item.id}
-            className={cn(
-              "relative h-6 w-6 overflow-hidden rounded-full ring-2 ring-[var(--background)]",
-              index > 0 && "-ml-2",
-            )}
-          >
-            <img
-              src={item.src}
-              alt=""
-              className="h-full w-full object-cover"
-              style={getAvatarCropStyle(item.crop as Parameters<typeof getAvatarCropStyle>[0])}
-            />
-          </span>
-        ) : (
-          <span
-            key={item.id}
-            className={cn(
-              "flex h-6 w-6 items-center justify-center rounded-full bg-foreground/15 text-[0.625rem] max-sm:text-[13px] font-semibold ring-2 ring-[var(--background)]",
-              index > 0 && "-ml-2",
-            )}
-          >
-            {avatarInitial(item.name)}
-          </span>
-        ),
-      )}
+      {items.slice(0, 3).map((item, index) => (
+        <Avatar
+          key={item.id}
+          src={item.src}
+          crop={item.crop as Parameters<typeof getAvatarCropStyle>[0]}
+          size="sm"
+          className={cn("ring-2 ring-[var(--background)]", index > 0 && "-ml-2")}
+          fallbackFrameClassName="bg-foreground/15"
+          fallbackClassName="text-[0.625rem] max-sm:text-[13px] font-semibold"
+          fallback={avatarInitial(item.name)}
+        />
+      ))}
     </span>
   );
 }

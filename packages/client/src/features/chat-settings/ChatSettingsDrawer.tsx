@@ -331,11 +331,10 @@ import {
   getAgentSettingsMenuId,
   getActiveAgentMenuDescription,
   type AvailableAgent,
-  normalizePositiveInteger,
-  normalizeAgentMaxTokens,
   useChatAgents,
   WEATHER_ART_LABELS,
 } from "./agents/use-chat-agents";
+import { normalizeAgentMaxTokens, normalizePositiveInteger } from "./agents/agent-add-preview";
 import { useAddBasicHud } from "../tracker-panel/hooks/use-add-basic-hud";
 import { useWindowDockStore } from "../../stores/window-dock.store";
 import { chatSettingsUsesDock } from "../../components/ui/window-dock/dock-actions";

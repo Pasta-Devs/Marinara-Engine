@@ -13,10 +13,11 @@
  * Laptop party B: four CR 3 winter wolves and an invented CR 8 against level 5, wiped.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 import {
   defaultRulesetSheetBuild,
   parseRulesetDefinition,
@@ -35,13 +36,11 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 const { createRulesetFight } =
   await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
-const { buildInitPrompt, encounterRulesetBrief } = await import("../../../packages/server/src/routes/encounter.routes.js");
+const { buildInitPrompt, encounterRulesetBrief } =
+  await import("../../../packages/server/src/routes/encounter.routes.js");
 
 try {
-  const text = readFileSync(
-    fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
+  const text = fiveEText;
   const XP: Record<string, number> = {
     cr_0: 10,
     cr_1_8: 25,

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { chosenGameSetting, filledInGameSetting } from "../../../packages/client/src/lib/game-setting";
 
-// The empty Setting box's stand-in is not shown or used as a name (QC panel 8, p11-21).
+// The empty Setting box's stand-in is not shown or used as a name.
 assert.equal(filledInGameSetting(["Fantasy", "Horror"]), "A fantasy world");
 assert.equal(filledInGameSetting([]), "A fantasy world");
 assert.equal(chosenGameSetting({ setting: "A fantasy world", genre: "Fantasy" }), null);

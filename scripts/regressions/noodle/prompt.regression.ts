@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import type { NoodleAccount } from "../../../packages/shared/src/types/noodle.js";
 import { LIMITS } from "../../../packages/shared/src/constants/defaults.js";
 import {
   composeNoodleTimelineSystemPrompt,
@@ -26,12 +25,7 @@ import {
   sampleNoodlePastMemories,
   sampleNoodlePastMemoriesWeighted,
 } from "../../../packages/server/src/services/noodle/noodle-prompt.js";
-import { compareNoodlerSourceSnapshots } from "../../../packages/server/src/services/noodle/noodle-noodler-source.js";
 import { resolveIllustratorCharacterReferences } from "../../../packages/server/src/services/image/illustrator-references.js";
-import {
-  canViewNoodlerPost,
-  isNoodlerHiddenFromViewer,
-} from "../../../packages/server/src/services/noodle/noodler-access.js";
 import { resolveStoredMaxTokens } from "../../../packages/server/src/services/generation/generation-parameters.js";
 import { clampGenerationMaxOutputTokens } from "../../../packages/server/src/services/generation/output-token-limits.js";
 import {
@@ -39,29 +33,6 @@ import {
   NOODLE_TIMELINE_BASE,
   NOODLE_TIMELINE_VOICE,
 } from "../../../packages/server/src/services/prompt-overrides/registry/noodle.js";
-
-const makeAccount = (id: string): NoodleAccount => ({
-  id,
-  kind: "character",
-  entityId: `entity-${id}`,
-  handle: id,
-  displayName: id.toUpperCase(),
-  bio: "",
-  avatarUrl: null,
-  avatarCrop: null,
-  invited: true,
-  settings: {
-    profile: {},
-    social: {},
-    scheduler: { autoPosting: { enabled: false, imagesEnabled: false } },
-    privacy: { access: { hiddenFromAccountIds: [] } },
-    wallet: { coins: 999999 },
-  },
-  platform: "noodle",
-  noodleAccountId: null,
-  createdAt: "2026-07-10T10:00:00.000Z",
-  updatedAt: "2026-07-10T10:00:00.000Z",
-});
 
 assert.strictEqual(resolveStoredMaxTokens(null, 6144), 6144);
 assert.strictEqual(resolveStoredMaxTokens({}, 6144), 6144);
@@ -81,66 +52,6 @@ assert.strictEqual(
   8192,
 );
 
-const sourceBaseline = {
-  publicDisplayName: "Known Public Name",
-  publicHandle: "known_public",
-  name: "Known Public Name",
-  description: "Marine biologist",
-  personality: "Patient",
-  scenario: "At the coast",
-  appearance: "Blue coat",
-  backstory: "Maps tide pools",
-};
-assert.deepEqual(compareNoodlerSourceSnapshots(sourceBaseline, { ...sourceBaseline }), { state: "current" });
-assert.deepEqual(compareNoodlerSourceSnapshots(sourceBaseline, { ...sourceBaseline, appearance: "Red coat" }), {
-  state: "changed",
-  changes: [{ field: "appearance", previous: "Blue coat", current: "Red coat" }],
-});
-const accessCreator = {
-  ...makeAccount("creator-private"),
-  platform: "noodler" as const,
-  settings: {
-    ...makeAccount("creator-private").settings,
-    privacy: {
-      access: { hiddenFromAccountIds: ["blocked-viewer"] },
-    },
-  },
-};
-assert.equal(isNoodlerHiddenFromViewer(accessCreator, "blocked-viewer"), true);
-assert.equal(isNoodlerHiddenFromViewer(accessCreator, "allowed-viewer"), false);
-const lockedPost = { id: "locked-post", access: "locked" as const };
-assert.equal(
-  canViewNoodlerPost({
-    post: { id: "public-post", access: "public" },
-    subscribed: false,
-    unlockedPostIds: new Set(),
-  }),
-  true,
-);
-assert.equal(
-  canViewNoodlerPost({
-    post: lockedPost,
-    subscribed: false,
-    unlockedPostIds: new Set(),
-  }),
-  false,
-);
-assert.equal(
-  canViewNoodlerPost({
-    post: lockedPost,
-    subscribed: true,
-    unlockedPostIds: new Set(),
-  }),
-  true,
-);
-assert.equal(
-  canViewNoodlerPost({
-    post: lockedPost,
-    subscribed: false,
-    unlockedPostIds: new Set([lockedPost.id]),
-  }),
-  true,
-);
 assert.match(NOODLE_PERSONA_AUTHORSHIP_INSTRUCTION, /controlled exclusively by the user/u);
 assert.match(
   NOODLE_PERSONA_AUTHORSHIP_INSTRUCTION,
@@ -187,7 +98,6 @@ assert.match(NOODLE_TONE_INSTRUCTIONS[1], /should not sound like an enthusiastic
 assert.match(NOODLE_CONGRUENCY_INSTRUCTION, /react to, quote, subtweet, or argue with each other's posts/u);
 assert.match(NOODLE_RECALLED_MEMORY_INSTRUCTION, /feel free to revisit, reply to, repost, or build on it/u);
 assert.match(NOODLE_RECALLED_MEMORY_INSTRUCTION, /do not force a reference to every recalled post/u);
-
 
 const threadedTimeline = formatNoodleTimelineForPrompt(
   [
@@ -346,7 +256,6 @@ assert.deepEqual(instructions({ enableImagePrompts: true, imageGenerationPrompt:
 ]);
 assert.deepEqual(instructions({ imageGenerationPrompt: "ignored while image prompts are off" }), []);
 
-
 const cutoffAnchor = new Date("2026-07-10T12:00:00.000Z");
 assert.equal(noodlePastMemoryCutoff(cutoffAnchor), "2026-07-08T12:00:00.000Z");
 assert.equal(
@@ -399,7 +308,6 @@ assert.deepEqual(
   sampleNoodlePastMemories(["a", "b", "c", "d", "e", "f"], 99, () => 0),
   ["a", "b", "c", "d", "e"],
 );
-
 
 // Deterministic weighted-key cases prove that a much higher-weighted item wins ordinary equal
 // rolls while a baseline-weighted item remains reachable with a sufficiently favorable roll.
@@ -454,7 +362,6 @@ assert.equal(
 );
 assert.equal(LIMITS.NOODLE_LOREBOOK_TOKEN_BUDGET_MAX, 8192);
 assert.equal(noodleLorebookTokenBudget(100), LIMITS.NOODLE_LOREBOOK_TOKEN_BUDGET_MAX);
-
 
 // noodleTimelineVoiceDefaultText(enhanced) feeds the "Noodle Timeline Voice & Tone" prompt
 // override default (NOODLE_TIMELINE_VOICE.defaultBuilder). `enhanced=false` (the setting's

@@ -3647,7 +3647,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     return reply.send({ trashed: trashed.length > 0, trashedCount: trashed.length });
   });
 
-  // Bulk delete messages
   app.post<{ Params: { chatId: string } }>("/:chatId/messages/bulk-delete", async (req, reply) => {
     const { messageIds } = req.body as { messageIds: string[] };
     if (!Array.isArray(messageIds) || messageIds.length === 0) {

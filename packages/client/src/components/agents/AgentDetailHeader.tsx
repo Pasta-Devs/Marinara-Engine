@@ -43,14 +43,21 @@ export function AgentDetailHeader({
       className={cn(
         "mari-editor-header",
         hasBanner &&
-          "relative isolate aspect-[16/7] w-full h-auto! max-h-[260px] content-between! border-b-0! bg-transparent! p-4! transition-[max-height] duration-300 motion-reduce:transition-none sm:aspect-[16/5]",
-        compact && hasBanner && "max-h-[4.5rem] flex-nowrap! py-3!",
+          "relative isolate aspect-[16/7] w-full h-auto! max-h-[260px] content-between! border-b-0! p-4! transition-[max-height] duration-300 motion-reduce:transition-none sm:aspect-[16/5]",
+        tall && "bg-transparent!",
+        compact && hasBanner && "max-h-[4.5rem] flex-nowrap! bg-[var(--marinara-editor-bg,var(--background))]! py-3!",
       )}
     >
       {hasBanner && storeEntry && (
         <>
-          <div className="@container absolute inset-0 -z-10">
-            {/* The tall header's max-h-[260px] at aspect 16/5 (16/7 below sm) caps it at 832px (594px) wide; past that, centre the
+          <div
+            aria-hidden={compact || undefined}
+            className={cn(
+              "@container absolute inset-0 -z-10 transition-opacity duration-300 motion-reduce:transition-none",
+              compact && "opacity-0",
+            )}
+          >
+            {/* The tall header's max-h-[260px] at aspect 16/5 (16/7 in a window under 40rem) caps it at 832px (594px) wide; past that, centre the
                 artwork at that width and fade its sides, the fade growing from 0 with the spare width (100cqw - 100%) up to 15%. */}
             <StoreBanner
               entry={storeEntry}
@@ -61,7 +68,12 @@ export function AgentDetailHeader({
               )}
             />
           </div>
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-gradient-to-t from-[var(--marinara-editor-bg,var(--background))] to-transparent" />
+          <div
+            className={cn(
+              "pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-gradient-to-t from-[var(--marinara-editor-bg,var(--background))] to-transparent transition-opacity duration-300 motion-reduce:transition-none",
+              compact && "opacity-0",
+            )}
+          />
         </>
       )}
       <SurfaceBackButton
@@ -85,7 +97,7 @@ export function AgentDetailHeader({
           <Sparkles size="1.125rem" className="max-md:h-[0.875rem]! max-md:w-[0.875rem]!" />
         )}
       </div>
-      <div className={cn("min-w-0 flex-1", tall && "order-3", hasBanner && "[text-shadow:0_1px_6px_rgb(0_0_0/0.6)]")}>
+      <div className={cn("min-w-0 flex-1", tall && "order-3", tall && "[text-shadow:0_1px_6px_rgb(0_0_0/0.6)]")}>
         {title}
         {meta && <p className="mari-editor-meta truncate">{meta}</p>}
       </div>

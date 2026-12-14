@@ -1823,7 +1823,6 @@ function buildBatchSystemPrompt(
     `</role>`,
   ].join("\n");
 
-  // Agents
   parts.push(`<agents>`);
   parts.push(`Fulfill each of the requested tasks here and return the outputs in the formats they're specified:`);
   for (const config of configs) {

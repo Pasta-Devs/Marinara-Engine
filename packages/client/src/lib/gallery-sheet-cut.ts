@@ -1,4 +1,4 @@
-// Sticker and emoji sheets from the gallery's "Create with AI": cut a generated
+// Sticker and emoji sheets from the gallery's "Generate with AI": cut a generated
 // grid into one picture per cell, trimmed to what was drawn and sized for its
 // kind (emoji 256px, sticker 512px), so each saves as its own gallery item.
 

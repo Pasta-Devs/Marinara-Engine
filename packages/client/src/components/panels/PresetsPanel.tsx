@@ -58,6 +58,7 @@ import { ChoiceSelectionModal } from "../presets/ChoiceSelectionModal";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { buildFolderCollapseActions, LibraryToolbar, SegmentedButtons, useFolderExpansion } from "../ui/LibraryToolbar";
 import { LibraryFolderHeader } from "../ui/LibraryFolderHeader";
+import { EmptyState } from "../ui/EmptyState";
 import {
   FileText,
   Trash2,
@@ -1466,16 +1467,15 @@ export function PresetsPanel() {
 
         {/* Empty state */}
         {!isLoading && filteredPresets.length === 0 && (
-          <div className="flex flex-col items-center gap-2 py-8 text-center">
-            <div className="mari-panel-gradient-surface mari-panel-gradient--presets animate-float flex h-12 w-12 items-center justify-center rounded-2xl">
-              <FileText size="1.25rem" />
-            </div>
-            <p className="mari-chrome-text-muted text-xs">
-              {search
+          <EmptyState
+            icon={<FileText size="1.25rem" />}
+            tileClassName="mari-panel-gradient-surface mari-panel-gradient--presets"
+            message={
+              search
                 ? localizeUi("ui.panels.presetspanel.noMatchingPresets")
-                : localizeUi("ui.panels.presetspanel.noPresetsYet")}
-            </p>
-          </div>
+                : localizeUi("ui.panels.presetspanel.noPresetsYet")
+            }
+          />
         )}
 
         {/* Preset list */}

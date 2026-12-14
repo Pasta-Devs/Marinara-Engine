@@ -2,7 +2,8 @@ import { Image } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { AvatarCrop } from "@marinara-engine/shared";
 import { Select } from "../../../components/ui/Select";
-import { cn, getAvatarCropStyle } from "../../../lib/utils";
+import { Avatar } from "../../../components/ui/Avatar";
+import { cn } from "../../../lib/utils";
 import {
   AgentSettingsActionButton,
   AgentSettingsSegmentedControl,
@@ -212,28 +213,21 @@ export function ExpressionSpriteSettings({
                     : localizeUi("ui.chat.chatsettingsdrawer.openCharacterCard")
                 }
               >
-                {owner.avatarPath ? (
-                  <span className="relative block h-8 w-8 shrink-0 overflow-hidden rounded-full">
-                    <img
-                      src={owner.avatarPath}
-                      alt={owner.name}
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                      style={getAvatarCropStyle(owner.avatarCrop)}
-                    />
-                  </span>
-                ) : (
-                  <div
-                    className={cn(
-                      "flex h-8 w-8 items-center justify-center rounded-full text-[0.625rem] font-bold",
-                      owner.kind === "persona"
-                        ? "mari-avatar-placeholder mari-avatar-placeholder--persona"
-                        : "mari-avatar-placeholder mari-avatar-placeholder--character",
-                    )}
-                  >
-                    {owner.name[0]}
-                  </div>
-                )}
+                <Avatar
+                  src={owner.avatarPath}
+                  alt={owner.name}
+                  crop={owner.avatarCrop}
+                  size="lg"
+                  loading="lazy"
+                  fallbackFrameClassName={cn(
+                    "mari-avatar-placeholder",
+                    owner.kind === "persona"
+                      ? "mari-avatar-placeholder--persona"
+                      : "mari-avatar-placeholder--character",
+                  )}
+                  fallbackClassName="text-[0.625rem] font-bold"
+                  fallback={owner.name[0]}
+                />
                 <div className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-medium">{owner.name}</span>
                   {owner.title && (
@@ -377,17 +371,23 @@ export function ExpressionSpriteSettings({
   );
 }
 
-/** Sprite Source, shared by the agent's card in Chat Settings and its setup when it is added. */
+/**
+ * Sprite Source: Expressions, Full-body or both; the last one on can't be turned off. `variant="setup"` is the
+ * add-agent window's look: no tooltips, and a button that can't be pressed fades.
+ */
 export function SpriteDisplayModeToggle({
   modes,
-  disabled,
   onToggle,
+  disabled = false,
+  variant = "card",
 }: {
   modes: readonly SpriteDisplayMode[];
-  disabled?: boolean;
   onToggle: (mode: SpriteDisplayMode) => void;
+  disabled?: boolean;
+  variant?: "card" | "setup";
 }) {
   const { t: localizeUi } = useTranslation();
+  const setup = variant === "setup";
   const options: Array<{ id: SpriteDisplayMode; label: string }> = [
     { id: "expressions", label: localizeUi("ui.chat.spritedisplaymodetoggle.expressions") },
     { id: "full-body", label: localizeUi("ui.chat.spritedisplaymodetoggle.fullBody") },
@@ -420,17 +420,20 @@ export function SpriteDisplayModeToggle({
               aria-pressed={active}
               className={cn(
                 "min-w-0 px-2.5 py-1.5 text-[0.625rem] font-medium transition-colors",
+                setup && "disabled:cursor-not-allowed disabled:opacity-60",
                 index > 0 && "border-l border-[var(--border)]",
                 active
                   ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
                   : "text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]",
-                isLastActive && "cursor-not-allowed",
+                !setup && isLastActive && "cursor-not-allowed",
                 disabled && "cursor-not-allowed opacity-60",
               )}
               title={
-                isLastActive
-                  ? localizeUi("ui.chat.spritedisplaymodetoggle.atLeastOneSpriteSourceMustStayEnabled")
-                  : localizeUi("ui.chat.spritedisplaymodetoggle.value1Sprites", { value1: option.label })
+                setup
+                  ? undefined
+                  : isLastActive
+                    ? localizeUi("ui.chat.spritedisplaymodetoggle.atLeastOneSpriteSourceMustStayEnabled")
+                    : localizeUi("ui.chat.spritedisplaymodetoggle.value1Sprites", { value1: option.label })
               }
             >
               {option.label}

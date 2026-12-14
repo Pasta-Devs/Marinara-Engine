@@ -1749,7 +1749,6 @@ export async function encounterRoutes(app: FastifyInstance) {
     }
   }
 
-  // ACTION
   app.post<{ Body: EncounterActionRequest }>("/action", async (req, reply) => {
     const { chatId, connectionId, action, combatStats, playerActions, encounterLog, settings, spellbookId } = req.body;
 
@@ -1859,7 +1858,6 @@ export async function encounterRoutes(app: FastifyInstance) {
     }
   });
 
-  // SUMMARY
   app.post<{ Body: EncounterSummaryRequest }>("/summary", async (request, reply) => {
     const { chatId, connectionId, encounterLog, result: combatResult, settings } = request.body;
 

@@ -215,6 +215,9 @@ export function PromptOverridesEditorBody({
   const [draft, setDraft] = useState("");
   const [enabled, setEnabled] = useState(true);
   const [lastError, setLastError] = useState<string | null>(null);
+  // The key whose saved or built-in template the draft was filled from. Until it matches, Save stays off, so a draft
+  // that never loaded (a failed request) can't overwrite a saved template, blank included.
+  const [hydratedKey, setHydratedKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (selectedKey || filteredEntries.length === 0) return;
@@ -240,7 +243,14 @@ export function PromptOverridesEditorBody({
   const loadingPrompt = !!selectedKey && (detailQuery.isLoading || defaultQuery.isLoading);
   const status = promptOverrideStatus(selectedEntry);
   const isDirty = draft !== sourceTemplate || enabled !== sourceEnabled;
-  const canSave = !!selectedKey && draft.trim().length > 0 && isDirty && !saveOverride.isPending && !loadingPrompt;
+  const allowEmpty = selectedEntry?.allowEmpty === true;
+  const canSave =
+    !!selectedKey &&
+    hydratedKey === selectedKey &&
+    (allowEmpty || draft.trim().length > 0) &&
+    isDirty &&
+    !saveOverride.isPending &&
+    !loadingPrompt;
   const canReset = !!selectedKey && (detail?.override || draft !== defaultTemplate) && !resetOverride.isPending;
   const renderedPreview = useMemo(
     () => renderTemplatePreview(draft, defaultQuery.data?.exampleContext, variables),
@@ -248,11 +258,12 @@ export function PromptOverridesEditorBody({
   );
 
   useEffect(() => {
-    if (!selectedKey || !defaultQuery.data || detailQuery.isLoading) return;
+    if (!selectedKey || !defaultQuery.data || !detailQuery.data) return;
     setDraft(sourceTemplate);
     setEnabled(sourceEnabled);
+    setHydratedKey(selectedKey);
     setLastError(null);
-  }, [defaultQuery.data, detailQuery.isLoading, selectedKey, sourceEnabled, sourceTemplate]);
+  }, [defaultQuery.data, detailQuery.data, selectedKey, sourceEnabled, sourceTemplate]);
 
   const insertVariable = (name: string) => {
     const token = "$" + "{" + name + "}";
@@ -274,8 +285,8 @@ export function PromptOverridesEditorBody({
   };
 
   const handleSave = async () => {
-    if (!selectedKey) return;
-    if (!draft.trim()) {
+    if (!selectedKey || hydratedKey !== selectedKey) return;
+    if (!allowEmpty && !draft.trim()) {
       setLastError("Template must not be empty.");
       return;
     }

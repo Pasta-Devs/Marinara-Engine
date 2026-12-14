@@ -94,13 +94,16 @@ import { createLorebooksStorage } from "../services/storage/lorebooks.storage.js
 import { createNoodleStorage } from "../services/storage/noodle.storage.js";
 import { createPromptOverridesStorage } from "../services/storage/prompt-overrides.storage.js";
 import {
+  CHARACTERS_AVATAR_PORTRAIT,
   CHARACTERS_EMOJI_SHEET,
   CHARACTERS_GALLERY_BACKGROUND,
   CHARACTERS_LOREBOOK_COVER,
+  CHARACTERS_OUTFIT_PICTURE,
   CHARACTERS_REFERENCE_SHEET,
   CHARACTERS_STICKER_SHEET,
   hasActivePromptOverride,
   loadPrompt,
+  loadPromptWithSource,
 } from "../services/prompt-overrides/index.js";
 import {
   generateImage,
@@ -115,17 +118,15 @@ import {
 } from "../services/image/image-generation-defaults.js";
 import { loadImageGenerationUserSettings } from "../services/image/image-generation-settings.js";
 import { compileImagePrompt } from "../services/image/image-prompt-compiler.js";
-import { composeGallerySheet } from "../services/image/gallery-sheet-compose.js";
-import { readGalleryTagPayload } from "../services/image/gallery-tag-payload.js";
-import { resolveImagePromptReviewSize } from "../services/image/image-prompt-review.js";
-import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
 import {
-  buildAvatarPortraitLeadPrompt,
-  buildOutfitFullBodyLeadPrompt,
   buildTaggedGalleryPicturePrompt,
   galleryPictureTemplateOwnsLayout,
   type TaggedGalleryPicturePurpose,
 } from "../services/image/avatar-generation-prompt.js";
+import { composeGallerySheet } from "../services/image/gallery-sheet-compose.js";
+import { readGalleryTagPayload } from "../services/image/gallery-tag-payload.js";
+import { resolveImagePromptReviewSize } from "../services/image/image-prompt-review.js";
+import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
 import {
   NOVELAI_V5_MAX_CHARACTER_PROMPTS,
   resolveNovelAiCharacterPromptLimit,
@@ -869,6 +870,9 @@ export function withGallerySheetTransparency(prompt: string, tags = false): stri
   return `${prompt.trimEnd()} Transparent background everywhere (no backdrop at all, real PNG alpha).`;
 }
 
+/** The prompt, whether a template the user saved is sent as written, and the appearance the compiler keeps apart. */
+type AvatarPromptParts = { prompt: string; preserveSourcePrompt: boolean; userPositive?: string };
+
 /** The generation prompt, followed by what each reference picture the connection will be sent is for. */
 async function buildAvatarGenerationPrompt(
   promptOverridesStorage: ReturnType<typeof createPromptOverridesStorage>,
@@ -877,8 +881,8 @@ async function buildAvatarGenerationPrompt(
   seeThrough = false,
   transparencyTags = false,
   singleSticker = false,
-): Promise<string> {
-  const prompt = await buildAvatarGenerationBasePrompt(
+): Promise<AvatarPromptParts> {
+  const parts = await buildAvatarGenerationBasePrompt(
     promptOverridesStorage,
     body,
     profile,
@@ -887,7 +891,7 @@ async function buildAvatarGenerationPrompt(
     singleSticker,
   );
   const notes = imageReferenceRoleNotes(body.referenceRoles ?? [], body.name ?? "");
-  return notes ? `${prompt.trimEnd()}\n\n${notes}` : prompt;
+  return notes ? { ...parts, prompt: `${parts.prompt.trimEnd()}\n\n${notes}` } : parts;
 }
 
 /**
@@ -934,9 +938,10 @@ async function buildAvatarGenerationBasePrompt(
   seeThrough = false,
   transparencyTags = false,
   singleSticker = false,
-): Promise<string> {
+): Promise<AvatarPromptParts> {
   const name = body.name?.trim() || (body.purpose === "cover" ? "Lorebook" : "Character");
   const appearance = body.appearance?.trim() || name;
+  const builtIn = (prompt: string) => ({ prompt, preserveSourcePrompt: false });
   const isSheet = body.purpose === "sticker-sheet" || body.purpose === "emoji-sheet";
   const parsedSheetNames = isSheet ? parseGallerySheetNames(body.stickers) : [];
   const stickers = parsedSheetNames.length ? parsedSheetNames : DEFAULT_GALLERY_SHEET_NAMES;
@@ -947,24 +952,26 @@ async function buildAvatarGenerationBasePrompt(
     !(await hasActivePromptOverride(promptOverridesStorage, taggedPurpose))
   ) {
     // The built-in templates are sentences; a tag grammar gets tags. A template the user wrote is still used.
-    return buildTaggedGalleryPicturePrompt(body.purpose as TaggedGalleryPicturePurpose, appearance, {
-      single: singleSticker,
-      expressions: stickers,
-      sheetBackground: seeThrough
-        ? transparencyTags
-          ? `${NOVELAI_TRANSPARENCY_TAGS}, no background`
-          : "transparent background"
-        : undefined,
-    });
+    return builtIn(
+      buildTaggedGalleryPicturePrompt(body.purpose as TaggedGalleryPicturePurpose, appearance, {
+        single: singleSticker,
+        expressions: stickers,
+        sheetBackground: seeThrough
+          ? transparencyTags
+            ? `${NOVELAI_TRANSPARENCY_TAGS}, no background`
+            : "transparent background"
+          : undefined,
+      }),
+    );
   }
   if (body.purpose === "cover") {
-    return loadPrompt(promptOverridesStorage, CHARACTERS_LOREBOOK_COVER, { name, appearance });
+    return builtIn(await loadPrompt(promptOverridesStorage, CHARACTERS_LOREBOOK_COVER, { name, appearance }));
   }
   if (body.purpose === "character-sheet") {
-    return loadPrompt(promptOverridesStorage, CHARACTERS_REFERENCE_SHEET, { name, appearance });
+    return builtIn(await loadPrompt(promptOverridesStorage, CHARACTERS_REFERENCE_SHEET, { name, appearance }));
   }
   if (body.purpose === "background") {
-    return loadPrompt(promptOverridesStorage, CHARACTERS_GALLERY_BACKGROUND, { name, appearance });
+    return builtIn(await loadPrompt(promptOverridesStorage, CHARACTERS_GALLERY_BACKGROUND, { name, appearance }));
   }
   if (isSheet) {
     const { cols, rows } = gallerySheetGrid(stickers.length);
@@ -973,14 +980,24 @@ async function buildAvatarGenerationBasePrompt(
       body.purpose === "emoji-sheet" ? CHARACTERS_EMOJI_SHEET : CHARACTERS_STICKER_SHEET,
       { name, appearance, count: stickers.length, cols, rows, expressions: stickers.join(", ") },
     );
-    return seeThrough ? withGallerySheetTransparency(sheetPrompt, transparencyTags) : sheetPrompt;
+    return builtIn(seeThrough ? withGallerySheetTransparency(sheetPrompt, transparencyTags) : sheetPrompt);
   }
-  if (body.purpose === "outfit") return buildOutfitFullBodyLeadPrompt({ name, promptMode: profile.promptMode });
-  return buildAvatarPortraitLeadPrompt({
+  // A template the user saved is sent as written, with the appearance only where it puts ${appearance}. The built-in
+  // text keeps the appearance apart, as before #10752: the compiler protects it while it distills the opening line.
+  const def = body.purpose === "outfit" ? CHARACTERS_OUTFIT_PICTURE : CHARACTERS_AVATAR_PORTRAIT;
+  const ctx = {
     name,
-    profileSubjectTags: profile.subjectTags.avatar ?? "",
+    appearance: body.appearance?.trim() ?? "",
     promptMode: profile.promptMode,
-  });
+    profileSubjectTags: profile.subjectTags.avatar ?? "",
+  };
+  const saved = await loadPromptWithSource(promptOverridesStorage, def, ctx);
+  if (saved.custom) return { prompt: saved.text, preserveSourcePrompt: true };
+  return {
+    prompt: def.defaultBuilder({ ...ctx, appearance: "" }),
+    preserveSourcePrompt: false,
+    userPositive: body.appearance,
+  };
 }
 
 async function resolveAvatarGenerationConnection(app: FastifyInstance, body: AvatarGenerationBody) {
@@ -2470,7 +2487,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     const referenceLimit = imageConnectionReferencePictureLimit(avatarImageService(resolved.conn));
     const compiled = compileImagePrompt({
       kind: purposeInfo.kind,
-      prompt: await buildAvatarGenerationPrompt(
+      ...(await buildAvatarGenerationPrompt(
         promptOverridesStorage,
         {
           ...body,
@@ -2483,8 +2500,7 @@ export async function charactersRoutes(app: FastifyInstance) {
         avatarStyleProfile,
         gallerySheetWantsTransparency(body.purpose, resolved.conn),
         gallerySheetUsesTransparencyTags(resolved.conn),
-      ),
-      userPositive: purposeInfo.kind === "avatar" ? body.appearance : undefined,
+      )),
       negativePrompt: avatarGenerationNegativeTags(body, purposeInfo.kind),
       styleProfiles: imageSettings.styleProfiles,
       styleProfileId: body.styleProfileId,
@@ -2582,14 +2598,13 @@ export async function charactersRoutes(app: FastifyInstance) {
         }
       : compileImagePrompt({
           kind: purposeInfo.kind,
-          prompt: await buildAvatarGenerationPrompt(
+          ...(await buildAvatarGenerationPrompt(
             promptOverridesStorage,
             { ...body, referenceRoles },
             avatarStyleProfile,
             seeThrough,
             seeThrough && gallerySheetUsesTransparencyTags(conn),
-          ),
-          userPositive: purposeInfo.kind === "avatar" ? body.appearance : undefined,
+          )),
           negativePrompt: avatarGenerationNegativeTags(body, purposeInfo.kind),
           styleProfiles: imageSettings.styleProfiles,
           styleProfileId: body.styleProfileId,
@@ -2647,14 +2662,14 @@ export async function charactersRoutes(app: FastifyInstance) {
         for (const sticker of stickersDrawnEach) {
           const stickerPrompt = compileImagePrompt({
             kind: purposeInfo.kind,
-            prompt: await buildAvatarGenerationPrompt(
+            ...(await buildAvatarGenerationPrompt(
               promptOverridesStorage,
               { ...body, stickers: [sticker], referenceRoles },
               avatarStyleProfile,
               seeThrough,
               seeThrough && gallerySheetUsesTransparencyTags(conn),
               true,
-            ),
+            )),
             styleProfiles: imageSettings.styleProfiles,
             styleProfileId: body.styleProfileId,
             imageDefaults,
@@ -4493,7 +4508,6 @@ export async function charactersRoutes(app: FastifyInstance) {
     return deleteCard(id, reply, "persona");
   });
 
-  // Persona Duplicate
   app.post<{ Params: { id: string } }>("/personas/:id/duplicate", async (req, reply) => {
     const result = await storage.duplicatePersona(req.params.id);
     if (!result) return notFound(reply, "Persona not found");

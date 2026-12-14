@@ -8,7 +8,8 @@ import { useEngineTranslation } from "../../localization/use-engine-translation"
 import { useLibraryFolders } from "../../hooks/use-library-folders";
 import { resolvePresetArtwork } from "../../lib/preset-artwork";
 import type { AvatarCrop } from "@marinara-engine/shared";
-import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { Avatar } from "./Avatar";
+import { cn } from "../../lib/utils";
 import {
   PICKER_ROW_ART,
   PickerField,
@@ -45,10 +46,13 @@ export function LibraryArt({
   className?: string;
 }) {
   return (
-    <span
-      aria-hidden="true"
+    <Avatar
+      src={src}
+      crop={crop}
+      size="lg"
+      shape="rounded"
+      loading="lazy"
       className={cn(
-        "relative flex shrink-0 items-center justify-center overflow-hidden",
         src
           ? "bg-[var(--muted)]"
           : kind === "preset"
@@ -56,22 +60,8 @@ export function LibraryArt({
             : "bg-gradient-to-br from-amber-400 to-orange-500 text-white",
         className,
       )}
-    >
-      {src ? (
-        <img
-          src={src}
-          alt=""
-          loading="lazy"
-          className="h-full w-full object-cover"
-          style={getAvatarCropStyle(crop)}
-          draggable={false}
-        />
-      ) : kind === "preset" ? (
-        <FileText size="0.875rem" />
-      ) : (
-        <BookOpen size="0.875rem" />
-      )}
-    </span>
+      fallback={kind === "preset" ? <FileText size="0.875rem" /> : <BookOpen size="0.875rem" />}
+    />
   );
 }
 

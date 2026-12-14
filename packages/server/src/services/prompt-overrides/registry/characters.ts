@@ -10,10 +10,102 @@ export interface CharactersLorebookCoverCtx extends Record<string, string | numb
   appearance: string;
 }
 
+/** The avatar and outfit prompts. `promptMode` and `profileSubjectTags` only pick the built-in text; they are not
+ *  template variables, so a saved template reads the same for every prompt grammar. */
+export interface CharactersAvatarLeadCtx extends Record<string, string | number | undefined> {
+  name: string;
+  /** The appearance from the Generate with AI dialog. The route leaves it blank for the built-in text, which it sends
+   *  with the appearance kept apart (as before #10752); a saved template places it where `${appearance}` stands. */
+  appearance?: string;
+  /** The image style profile's prompt grammar: `natural`, `hybrid`, `tagged` or `danbooru`. */
+  promptMode: string;
+  /** The style profile's avatar subject tags, blank when it has none. */
+  profileSubjectTags: string;
+}
+
+const isTagGrammar = (promptMode: string) => promptMode === "danbooru" || promptMode === "tagged";
+
+/** The built-in opening line followed by the appearance, joined the way the grammar joins parts. */
+const withAppearance = (lead: string, ctx: CharactersAvatarLeadCtx) => {
+  const appearance = (ctx.appearance ?? "").trim();
+  if (!appearance) return lead;
+  if (!lead) return appearance;
+  return isTagGrammar(ctx.promptMode) ? `${lead}, ${appearance}` : `${lead} ${appearance}`;
+};
+
+const AVATAR_LEAD_EXAMPLE = { name: "Mira", appearance: "auburn braid, green coat, freckles" };
+
+/**
+ * An avatar picture. The avatar path has no prompt-writing LLM, so this text goes straight to the image prompt
+ * compiler. Prose grammars get a sentence. Tag grammars get nothing when the profile's avatar subject tags already carry
+ * the composition, and tags otherwise, so a prose clause never lands inside a tag prompt. A saved template is compiled
+ * with `preserveSourcePrompt`, so the compiler keeps it as written instead of distilling it.
+ */
+export const CHARACTERS_AVATAR_PORTRAIT: PromptOverrideKeyDef<CharactersAvatarLeadCtx> = {
+  key: "characters.avatarPortrait",
+  label: "Character Avatar Portrait",
+  description:
+    "Character or Persona avatar → Generate with AI. ${appearance} is the appearance typed in that dialog, and it is sent only where the template puts it. The built-in text follows the image style profile's prompt grammar (a sentence for Natural language, Hybrid and the Off profile, tags for Tags and Danbooru tags, or only ${appearance} when the profile has its own avatar tags); a custom template is sent as written for every grammar, without tags the style profile already adds.",
+  variables: [
+    { name: "name", description: "Character or Persona name.", example: AVATAR_LEAD_EXAMPLE.name },
+    {
+      name: "appearance",
+      description: "The appearance typed in the Generate with AI dialog.",
+      example: AVATAR_LEAD_EXAMPLE.appearance,
+    },
+  ],
+  defaultBuilder: (ctx) => {
+    const name = ctx.name.trim() || "Character";
+    const hasSubjectTags = ctx.profileSubjectTags.trim().length > 0;
+    if (isTagGrammar(ctx.promptMode)) {
+      return withAppearance(
+        hasSubjectTags ? "" : "solo, portrait, upper body, looking at viewer, centered composition",
+        ctx,
+      );
+    }
+    if (hasSubjectTags) return withAppearance(`Create a polished character avatar portrait for ${name}.`, ctx);
+    return withAppearance(
+      `Create a polished character avatar portrait for ${name}. Composition: centered face-and-shoulders portrait, readable expression, clear silhouette, suitable as a chat avatar.`,
+      ctx,
+    );
+  },
+  exampleContext: { ...AVATAR_LEAD_EXAMPLE, promptMode: "natural", profileSubjectTags: "" },
+};
+
+/**
+ * A wardrobe item's picture (#10462): the whole outfit or Form in view, head to feet. The profile's avatar subject tags
+ * ("upper body") are left out for this purpose, so this framing is the only one.
+ */
+export const CHARACTERS_OUTFIT_PICTURE: PromptOverrideKeyDef<CharactersAvatarLeadCtx> = {
+  key: "characters.outfitPicture",
+  label: "Wardrobe Outfit Picture",
+  description:
+    "Wardrobe → an item's Images → Generate with AI. ${appearance} is the appearance in that dialog (the character wearing the item), and it is sent only where the template puts it. The built-in text follows the image style profile's prompt grammar (a sentence for Natural language, Hybrid and the Off profile, tags for Tags and Danbooru tags); a custom template is sent as written for every grammar, without tags the style profile already adds.",
+  variables: [
+    { name: "name", description: "Character or Persona name.", example: AVATAR_LEAD_EXAMPLE.name },
+    {
+      name: "appearance",
+      description: "The appearance in the Generate with AI dialog: the character wearing this item.",
+      example: AVATAR_LEAD_EXAMPLE.appearance,
+    },
+  ],
+  defaultBuilder: (ctx) => {
+    const name = ctx.name.trim() || "Character";
+    if (isTagGrammar(ctx.promptMode)) {
+      return withAppearance("solo, full body, standing, looking at viewer, simple background", ctx);
+    }
+    return withAppearance(
+      `Create a polished full-body character illustration of ${name}. Composition: the whole figure in view from head to feet, standing, clear silhouette, plain background, so the outfit reads completely.`,
+      ctx,
+    );
+  },
+  exampleContext: { ...AVATAR_LEAD_EXAMPLE, promptMode: "natural", profileSubjectTags: "" },
+};
+
 export const CHARACTERS_LOREBOOK_COVER: PromptOverrideKeyDef<CharactersLorebookCoverCtx> = {
   key: "characters.lorebookCover",
   label: "Lorebook Cover",
-  description: "Cover illustration used by lorebook cover generation.",
+  description: "Lorebook editor → cover → Generate with AI: the lorebook's cover illustration.",
   variables: [
     { name: "name", description: "Lorebook title.", example: "The Ashen Marches" },
     {
@@ -37,7 +129,8 @@ export const CHARACTERS_LOREBOOK_COVER: PromptOverrideKeyDef<CharactersLorebookC
 export const CHARACTERS_REFERENCE_SHEET: PromptOverrideKeyDef<CharactersReferenceSheetCtx> = {
   key: "characters.referenceSheet",
   label: "Character Reference Sheet",
-  description: "Production character reference sheet used by character and Persona gallery generation.",
+  description:
+    "Character or Persona Character Sheet → Generate with AI, and Gallery → Generate with AI → Character sheet: a reference sheet with several views of the character.",
   variables: [
     { name: "name", description: "Character or Persona name.", example: "Mira" },
     {
@@ -78,7 +171,8 @@ export interface CharactersStickerSheetCtx extends Record<string, string | numbe
 export const CHARACTERS_GALLERY_BACKGROUND: PromptOverrideKeyDef<CharactersGalleryBackgroundCtx> = {
   key: "characters.galleryBackground",
   label: "Character Gallery Background",
-  description: "Chat background generated from a character or Persona gallery's Create with AI.",
+  description:
+    "Character or Persona Gallery → Generate with AI → Background: a chat background of a place from their story.",
   variables: [
     { name: "name", description: "Character or Persona the background belongs to.", example: "Mira" },
     {
@@ -109,8 +203,7 @@ function stickerGridLine(ctx: CharactersStickerSheetCtx): string {
 export const CHARACTERS_STICKER_SHEET: PromptOverrideKeyDef<CharactersStickerSheetCtx> = {
   key: "characters.stickerSheet",
   label: "Character Sticker Sheet",
-  description:
-    "Sticker sheet generated from a character or Persona gallery's Create with AI; each cell becomes its own sticker.",
+  description: "Character or Persona Gallery → Generate with AI → Sticker sheet: each cell becomes its own sticker.",
   variables: [
     { name: "name", description: "Character or Persona name.", example: "Mira" },
     { name: "appearance", description: "Canonical appearance description.", example: "long brown hair, amber eyes" },
@@ -146,8 +239,7 @@ export const CHARACTERS_STICKER_SHEET: PromptOverrideKeyDef<CharactersStickerShe
 export const CHARACTERS_EMOJI_SHEET: PromptOverrideKeyDef<CharactersStickerSheetCtx> = {
   key: "characters.emojiSheet",
   label: "Character Emoji Sheet",
-  description:
-    "Emoji sheet generated from a character or Persona gallery's Create with AI; each cell becomes its own custom emoji.",
+  description: "Character or Persona Gallery → Generate with AI → Emoji sheet: each cell becomes its own custom emoji.",
   variables: CHARACTERS_STICKER_SHEET.variables,
   defaultBuilder: (ctx) =>
     [

@@ -16,11 +16,12 @@ import { useDismiss } from "../../hooks/use-dismiss";
 import { useChatStore } from "../../stores/chat.store";
 import { BOTTOM_SHEET_CLASS } from "../ui/neutral-surface-styles";
 import type { AvatarCrop } from "@marinara-engine/shared";
-import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { cn } from "../../lib/utils";
 import { parseChatMetadata } from "../../lib/chat-display";
-import { statusDotClass } from "../../lib/conversation-presence-status";
+import { statusDotClass, statusLabel } from "../../lib/conversation-presence-status";
 import { renderInlineWithCustomEmojis } from "../../lib/custom-emoji-render";
 import { EmojiPicker } from "../ui/EmojiPicker";
+import { Avatar } from "../ui/Avatar";
 import { CustomEmojiTab } from "../chat/CustomEmojiTab";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
@@ -49,10 +50,6 @@ interface AboutMeViewerModalProps {
 }
 
 const CARD_WIDTH = 320;
-
-function statusLabel(status?: string | null) {
-  return status === "offline" ? "Offline" : status === "dnd" ? "Busy" : status === "idle" ? "Away" : "Online";
-}
 
 /** Style for a name that may be a solid color or a CSS gradient string. */
 function nameStyle(nameColor?: string | null) {
@@ -352,20 +349,14 @@ export function AboutMeViewerModal({
           {/* Blown-up avatar overlapping the banner */}
           <div className="-mt-9 mb-2 flex shrink-0 items-end justify-between">
             <div className="mari-about-me-avatar relative">
-              <div className="relative h-[4.5rem] w-[4.5rem] overflow-hidden rounded-full border-4 border-[var(--card)] bg-[var(--accent)]">
-                {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
-                    alt={displayName}
-                    className="h-full w-full object-cover"
-                    style={getAvatarCropStyle(avatarCrop)}
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-xl font-bold text-[var(--muted-foreground)]">
-                    {kind === "persona" ? <User size="1.5rem" /> : displayName[0]?.toUpperCase()}
-                  </div>
-                )}
-              </div>
+              <Avatar
+                src={avatarUrl}
+                alt={displayName}
+                crop={avatarCrop}
+                className="h-[4.5rem] w-[4.5rem] border-4 border-[var(--card)] bg-[var(--accent)]"
+                fallbackClassName="text-xl font-bold text-[var(--muted-foreground)]"
+                fallback={kind === "persona" ? <User size="1.5rem" /> : displayName[0]?.toUpperCase()}
+              />
               {kind === "character" && (
                 <span
                   title={statusLabel(status)}

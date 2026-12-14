@@ -99,7 +99,6 @@ export function buildWorldInfoBlocks(
   before: string;
   after: string;
 } {
-  // Sort by order
   const sorted = [...activatedEntries].sort((a, b) => a.entry.order - b.entry.order);
 
   return {
@@ -289,10 +288,8 @@ export function processActivatedEntries(
     tokenBudget,
   );
 
-  // Build blocks
   const { before, after } = buildWorldInfoBlocks(budgeted, wrapFormat);
 
-  // Get depth entries
   const depthEntries = getDepthInjectedEntries(budgeted, wrapFormat);
 
   // Outlet names are deliberately exact and case-sensitive. Activated entries

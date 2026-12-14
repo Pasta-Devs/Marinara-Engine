@@ -1518,7 +1518,6 @@ export function GameCombatUI({
     [party, enemies, round],
   );
 
-  // Active player
   const activePlayer = party[activePlayerIndex] ?? null;
   const selectedSkill = activePlayer?.skills?.find((skill) => skill.id === selectedSkillId) ?? null;
   const selectedItemEffect = selectedItemName ? getCombatItemEffect(selectedItemName, combatItemEffects) : undefined;

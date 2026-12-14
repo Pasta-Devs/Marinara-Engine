@@ -44,8 +44,8 @@ export type PromptCardTexts = {
    * turn leaves out its referenced card (#9905), and so does every turn outside the card's readers.
    */
   references: Map<string, ReferencedCardText[]>;
-  /** Each character depth prompt as injected, for Peek prompt to name it (QC panel 8, V-74). Never sent. */
-  depthPrompts: Array<{ content: string; depth: number }>;
+  /** Each character depth prompt as injected, for Peek prompt to name it. Never sent. */
+  depthPrompts: Array<{ characterId: string; content: string; depth: number }>;
 };
 
 /** The responders whose Individual group turns read a text, or null for every turn (#9905). */

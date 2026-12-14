@@ -163,9 +163,9 @@ export async function readWornFormVideoFrame(data: unknown): Promise<{ base64: s
 
 export async function toVideoReferenceImage(base64: string, url?: string | null): Promise<VideoReferenceImage> {
   const raw = base64.replace(/^data:[^,]+,/u, "");
-  const head = Buffer.from(raw.slice(0, 16), "base64");
+  const head = base64ToBytes(raw.slice(0, 16));
   const withUrl = url ? { url } : {};
-  if (head[0] === 0x89 && head.subarray(1, 4).toString("ascii") === "PNG") {
+  if (head[0] === 0x89 && String.fromCharCode(...head.subarray(1, 4)) === "PNG") {
     return { base64: raw, mimeType: "image/png", ...withUrl };
   }
   if (head[0] === 0xff && head[1] === 0xd8) return { base64: raw, mimeType: "image/jpeg", ...withUrl };

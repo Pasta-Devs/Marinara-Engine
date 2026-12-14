@@ -1,6 +1,12 @@
 import { allowsDefaultChatModel } from "./local-context-limit.js";
 import type { ChatCompletionResult, ChatMessage, ChatOptions, LLMUsage } from "./base-provider.js";
-import { BaseLLMProvider, LLMHttpError, isRateLimitError, withLlmRequestActivityListener } from "./base-provider.js";
+import {
+  BaseLLMProvider,
+  LLMHttpError,
+  isRateLimitError,
+  withLlmQueueListener,
+  withLlmRequestActivityListener,
+} from "./base-provider.js";
 import { getFallbackFirstOutputTimeoutMs } from "../../config/runtime-config.js";
 import { createLLMProvider } from "./provider-registry.js";
 import { RateLimitAwareProvider, withRateLimitAwareProvider } from "./rate-limit-aware-provider.js";
@@ -143,7 +149,7 @@ export function prepareAssistantReasoningPrefillMessages(messages: ChatMessage[]
 /**
  * The primary's first words must come within FALLBACK_FIRST_OUTPUT_TIMEOUT_MS; until then a silent primary is given
  * up for the fallback. A model that stalled with a fallback set waited out the 5-minute stream timeout, or longer
- * while its server sent keep-alives, and the fallback never answered (QC panel 8 V-06). Once the primary has said
+ * while its server sent keep-alives, and the fallback never answered. Once the primary has said
  * something, only the ordinary timeouts apply: a reply already shown cannot move to the fallback.
  */
 export class FirstOutputDeadline {
@@ -152,7 +158,11 @@ export class FirstOutputDeadline {
   /** Rejects when the deadline passes; a race against it frees a call that does not stop on its signal. */
   readonly expired: Promise<never>;
   timedOut = false;
-  private timer: ReturnType<typeof setTimeout> | null;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private fire: () => void = () => undefined;
+  private endsAt = 0;
+  /** Time left while the clock is stopped (the primary waits for its account's turn); null while it runs. */
+  private remaining: number | null = null;
 
   constructor(
     parent: AbortSignal | undefined,
@@ -164,25 +174,60 @@ export class FirstOutputDeadline {
       reject = rejectExpired;
     });
     this.expired.catch(() => undefined);
-    this.timer = setTimeout(() => {
+    // An unbounded deadline never fires: the call keeps only the ordinary timeouts.
+    if (!Number.isFinite(ms)) {
+      this.timer = null;
+      return;
+    }
+    this.fire = () => {
       this.timer = null;
       this.timedOut = true;
       const reason = new DOMException(`The model said nothing for ${Math.round(ms / 1000)} s.`, "TimeoutError");
       this.controller.abort(reason);
       reject(reason);
-    }, ms);
+    };
+    this.start(ms);
+  }
+
+  private start(ms: number): void {
+    this.endsAt = Date.now() + ms;
+    this.timer = setTimeout(this.fire, ms);
     this.timer.unref?.();
+  }
+
+  /** The primary waits for its account's turn: its request is not sent yet, so the clock stops. */
+  pause(): void {
+    if (!this.timer) return;
+    clearTimeout(this.timer);
+    this.timer = null;
+    this.remaining = Math.max(0, this.endsAt - Date.now());
+  }
+
+  /** The primary's request goes out: the clock runs on from where it stopped. */
+  resume(): void {
+    if (this.remaining === null) return;
+    const left = this.remaining;
+    this.remaining = null;
+    this.start(left);
+  }
+
+  /** Stops and starts the clock while a call made in `operation` waits in its account's queue. */
+  outsideQueue<T>(operation: () => T): T {
+    return withLlmQueueListener((waiting) => (waiting ? this.pause() : this.resume()), operation);
   }
 
   /** The primary said something: from here on only the ordinary timeouts apply. */
   met(): void {
+    // Heartbeats from the account queue are not the primary speaking: it has not been asked anything yet.
+    if (this.remaining !== null) return;
     if (!this.timer) return;
     clearTimeout(this.timer);
     this.timer = null;
   }
 
-  /** The chain is done with the primary, whatever happened. */
+  /** The chain is done with the primary, whatever happened: a call still queued never starts the clock again. */
   dispose(): void {
+    this.remaining = null;
     this.met();
   }
 
@@ -363,7 +408,12 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
       reportedPrimary = true;
       this.onProviderUsed?.({ kind: "primary" });
     };
-    const deadline = new FirstOutputDeadline(options.signal);
+    // A reply asked for without streaming arrives all at once at the end: like chatComplete, it keeps the ordinary
+    // timeouts instead of a deadline that would only cap its total time.
+    const deadline = new FirstOutputDeadline(
+      options.signal,
+      options.stream === false ? Number.POSITIVE_INFINITY : undefined,
+    );
     try {
       const primaryOptions: ChatOptions = {
         ...options,
@@ -371,6 +421,8 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
         ...(options.onToken
           ? {
               onToken: async (chunk: string) => {
+                // Given up on: a late or already-buffered primary callback must not reach the caller after the fallback.
+                if (deadline.timedOut) return;
                 emittedUsableOutput ||= chunk.trim().length > 0;
                 if (chunk.trim().length > 0) {
                   deadline.met();
@@ -380,15 +432,12 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
               },
             }
           : {}),
-        ...(options.onThinking
-          ? {
-              onThinking: (chunk: string) => {
-                // Reasoning is the model at work: a thinking model is not silent.
-                if (chunk.trim()) deadline.met();
-                options.onThinking?.(chunk);
-              },
-            }
-          : {}),
+        // Reasoning is the model at work: a thinking model is not silent, whether or not the caller shows it.
+        onThinking: (chunk: string) => {
+          if (deadline.timedOut) return;
+          if (chunk.trim()) deadline.met();
+          options.onThinking?.(chunk);
+        },
       };
       const generation = this.primary.chat(
         prepareAssistantReasoningPrefillMessages(messages, this.primarySupportsAssistantReasoningPrefill),
@@ -396,7 +445,7 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
       );
       try {
         const next = () => {
-          const step = generation.next();
+          const step = deadline.outsideQueue(() => generation.next());
           // A step still running when the deadline passed may fail later: that failure is no one's to report.
           step.catch(() => undefined);
           return Promise.race([step, deadline.expired]);
@@ -498,10 +547,13 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
     // reply would be appended after it, exactly as in chatChain. A keepalive-only onToken kept
     // nothing, so its caller still gets the fallback's reply.
     let emittedUsableOutput = false;
-    const deadline = new FirstOutputDeadline(options.signal);
-    // A caller that reads the reply token by token shows when the model speaks. One that waits for the whole
-    // reply only sees the provider's data arrive, so any data counts as an answer then.
-    const streamsTokens = !!options.onToken && !options.onTokenKeepaliveOnly;
+    // A caller that reads the reply token by token shows when the model speaks. One that asked for a streamed reply
+    // without reading tokens only sees the provider's data arrive, so any data counts as an answer then. A reply that
+    // is not streamed arrives all at once at the end, so a deadline would only cap its total time: it keeps the
+    // ordinary timeouts instead.
+    // Streamed the way the providers decide it: an explicit `stream` wins, else a caller with onToken streams.
+    const streamed = options.stream ?? !!options.onToken;
+    const deadline = new FirstOutputDeadline(options.signal, streamed ? undefined : Number.POSITIVE_INFINITY);
     try {
       const primaryOptions: ChatOptions = {
         ...options,
@@ -509,6 +561,8 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
         ...(options.onToken
           ? {
               onToken: async (chunk: string) => {
+                // Given up on: a late or already-buffered primary callback must not reach the caller after the fallback.
+                if (deadline.timedOut) return;
                 if (chunk.trim().length > 0) {
                   deadline.met();
                   if (!options.onTokenKeepaliveOnly) emittedUsableOutput = true;
@@ -517,21 +571,26 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
               },
             }
           : {}),
-        ...(options.onThinking
-          ? {
-              onThinking: (chunk: string) => {
-                if (chunk.trim()) deadline.met();
-                options.onThinking?.(chunk);
-              },
-            }
-          : {}),
+        onThinking: (chunk: string) => {
+          if (deadline.timedOut) return;
+          if (chunk.trim()) deadline.met();
+          options.onThinking?.(chunk);
+        },
       };
       const call = () =>
-        this.primary.chatComplete(
-          prepareAssistantReasoningPrefillMessages(messages, this.primarySupportsAssistantReasoningPrefill),
-          primaryOptions,
+        deadline.outsideQueue(() =>
+          this.primary.chatComplete(
+            prepareAssistantReasoningPrefillMessages(messages, this.primarySupportsAssistantReasoningPrefill),
+            primaryOptions,
+          ),
         );
-      const pending = streamsTokens ? call() : withLlmRequestActivityListener(() => deadline.met(), call);
+      // A caller with onToken hears the model's own text (shown or not), so the deadline waits for that: raw bytes
+      // such as SSE keepalive comments are not output. Without onToken (or with keepalive-only tokens), any data
+      // from the model counts.
+      const pending =
+        options.onToken && !options.onTokenKeepaliveOnly
+          ? call()
+          : withLlmRequestActivityListener(() => deadline.met(), call);
       pending.catch(() => undefined);
       const result = await Promise.race([pending, deadline.expired]);
       deadline.met();

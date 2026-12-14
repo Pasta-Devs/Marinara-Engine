@@ -70,7 +70,6 @@ export function ToolEditor() {
 
   const isNew = toolDetailId === "__new__";
 
-  // Local state
   const [localName, setLocalName] = useState("");
   const [localDesc, setLocalDesc] = useState("");
   const [localExecType, setLocalExecType] = useState<"static" | "webhook" | "script">("static");

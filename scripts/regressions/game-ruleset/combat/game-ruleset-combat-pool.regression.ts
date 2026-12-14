@@ -47,6 +47,7 @@ import {
   type RulesetDefinition,
   type RulesetEncounterState,
 } from "../../../../packages/shared/src/index.js";
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-pool-"));
 const previousDataDir = process.env.DATA_DIR;
@@ -63,8 +64,10 @@ try {
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
   const gravewatchText = read("../../../../docs/examples/rulesets/gravewatch.json");
   const emberText = read("../../../../docs/examples/rulesets/ember-roads.json");
-  const fiveEText = read("../../../../docs/development/ruleset-5e-2014.example.json");
-  const english = JSON.parse(read("../../../../packages/client/src/localization/locales/en.json")) as Record<string, string>;
+  const english = JSON.parse(read("../../../../packages/client/src/localization/locales/en.json")) as Record<
+    string,
+    string
+  >;
 
   const edited = (text: string, edit: (doc: Record<string, any>) => void) => {
     const doc = JSON.parse(text) as Record<string, any>;

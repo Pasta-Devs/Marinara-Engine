@@ -8,9 +8,8 @@
  *   - A fighter in the air is shown in its flying art.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 import {
   RULESET_FLY_UP_OPTION,
   RULESET_LAND_OPTION,
@@ -31,10 +30,6 @@ import {
   type TacticalGrid,
 } from "../../../../packages/shared/src/index.js";
 
-const fiveEText = readFileSync(
-  fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-  "utf8",
-);
 const parsed = (edit: (doc: Record<string, any>) => void): RulesetDefinition => {
   const doc = JSON.parse(fiveEText) as Record<string, any>;
   edit(doc);

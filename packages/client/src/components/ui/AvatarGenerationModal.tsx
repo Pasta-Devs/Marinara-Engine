@@ -51,7 +51,7 @@ import { GenerationStylePicker, useGenerationStyle } from "../image-settings/Gen
 
 const NO_KEYS: ReadonlySet<string> = new Set();
 
-/** What the gallery's "Create with AI" can make. Sticker and emoji sheets save one picture per cell. */
+/** What the gallery's "Generate with AI" can make. Sticker and emoji sheets save one picture per cell. */
 export type GalleryCreateKind = "character-sheet" | "background" | "sticker-sheet" | "emoji-sheet";
 
 export const GALLERY_CREATE_KINDS: readonly GalleryCreateKind[] = [
@@ -70,7 +70,7 @@ export type GalleryCreateResult = GeneratedImageMetadata &
     | { kind: "sticker-sheet" | "emoji-sheet"; items: GallerySheetCut[] }
   );
 
-/** Gallery "Create with AI": a type picker, each type with its own starting prompt, and one save for all. */
+/** Gallery "Generate with AI": a type picker, each type with its own starting prompt, and one save for all. */
 export type GalleryCreateOptions = {
   seeds: Record<GalleryCreateKind, string>;
   onSave: (result: GalleryCreateResult) => Promise<void>;

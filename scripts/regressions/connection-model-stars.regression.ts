@@ -113,7 +113,7 @@ try {
   );
   assert.deepEqual(usage.settings, ["features"]);
   assert.deepEqual(usage.agents, []);
-  // A chat moved back to Main keeps the old Model only in its recently used list: not a use (QC panel 8, p3-27).
+  // A chat moved back to Main keeps the old Model only in its recently used list: not a use.
   await db.insert(chats).values({
     id: "chat-back-to-main",
     name: "Back on Main",
@@ -129,7 +129,10 @@ try {
   // Its own pick still counts.
   await db
     .update(chats)
-    .set({ metadata: JSON.stringify({ [CHAT_MODEL_OVERRIDE_KEY]: { connectionId: c, model: "gpt-c" } }) })
+    .set({
+      connectionId: c,
+      metadata: JSON.stringify({ [CHAT_MODEL_OVERRIDE_KEY]: { connectionId: c, model: "gpt-c" } }),
+    })
     .where(eq(chats.id, "chat-back-to-main"));
   assert.ok(
     (await modelUsage(db, (await rowOf(c))!)).chats.some((chat) => chat.name === "Back on Main"),
@@ -137,6 +140,7 @@ try {
   );
   await db.update(apiConnections).set({ credentialsFromConnectionId: null }).where(eq(apiConnections.id, a));
   await db.delete(chats).where(eq(chats.id, "chat-c"));
+  await db.delete(chats).where(eq(chats.id, "chat-back-to-main"));
   await createAppSettingsStorage(db).set(FEATURE_MODEL_CONNECTIONS_SETTINGS_KEY, "{}");
   assert.equal((await json("DELETE", `/accounts/${account}/models/${c}`)).status, 204, "nothing keeps it any more");
   // The last chat Model carries the Connection's catalog and stars; it stays.

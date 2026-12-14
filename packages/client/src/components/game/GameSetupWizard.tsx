@@ -1,5 +1,5 @@
 import { askLeaveSetup, gameSetupDraftKey, registerSetupInputProbe } from "../../hooks/use-setup-drafts";
-import { filledInGameSetting } from "../../lib/game-setting";
+import { chosenGameSetting, filledInGameSetting } from "../../lib/game-setting";
 import { withChatPersona } from "../../lib/chat-cards";
 import { GameStoryBoundariesFields } from "./GameStoryBoundariesFields";
 import { useDialogStore } from "../../stores/dialog.store";
@@ -1643,7 +1643,8 @@ function GameSetupWizardInner({
     genresChosenRef.current = true;
     setGenres(importedGenres.length > 0 ? importedGenres : ["Fantasy"]);
     setCustomGenre("");
-    setSetting(config.setting);
+    // A shared game whose Setting box was left empty carries only the stand-in: the box stays empty.
+    setSetting(chosenGameSetting(config) ?? "");
     setTones(importedTones.length > 0 ? importedTones : ["Heroic"]);
     setCustomTone("");
     setDifficulty(

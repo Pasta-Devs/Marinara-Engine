@@ -12,10 +12,10 @@
  *     view; the client draws and says it; the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
 import {
   WORLD_GENERATOR_VERSION,
   WORLD_STARTER_KITS,
@@ -57,6 +57,7 @@ import { rulesetCellEnterCost } from "../../../../packages/shared/src/features/r
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
 import { rulesetBoardCells, rulesetCellSentences } from "../../../../packages/client/src/lib/ruleset-combat-board.js";
 
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-board-events-"));
 process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
@@ -67,10 +68,6 @@ const { createRulesetFight, directedRulesetView } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const fiveE = (edit: (doc: Record<string, any>) => void = () => {}): Record<string, any> => {
     const doc = JSON.parse(fiveEText) as Record<string, any>;
     edit(doc);

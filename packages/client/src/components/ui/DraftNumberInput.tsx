@@ -81,9 +81,16 @@ export function DraftNumberInput({
   const commit = () => {
     const typed = typedRef.current;
     typedRef.current = false;
+    // A focus that passed through commits nothing: the parent must not hear about a value the user never chose, and a
+    // change that arrived while the field was focused (a batch edit, a refetch) wins over the untouched draft.
+    if (!typed) {
+      setDraft(value === null ? "" : String(value));
+      return;
+    }
     if (allowEmpty && !draft.trim()) {
       onCommit(null, typed);
-      setDraft("");
+      // Show what the parent stores, which may be a fallback number rather than nothing.
+      setDraft(value === null ? "" : String(value));
       return;
     }
     const parsed = parseDraft(draft);
@@ -159,6 +166,8 @@ export function DraftNumberInput({
         if (commitOnValidChange) {
           const parsed = parseDraft(nextDraft);
           if (parsed !== null) onCommit(clampValue(parsed), true);
+          // A cleared field reaches the parent now, so a save shortcut that never blurs the field stores the empty value.
+          else if (allowEmpty && !nextDraft.trim()) onCommit(null, true);
         }
       }}
       onBlur={() => {

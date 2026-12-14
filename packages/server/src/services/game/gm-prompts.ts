@@ -807,7 +807,6 @@ export function buildGmSystemPrompt(ctx: GmPromptContext): string {
     );
   }
 
-  // Party
   const partyLines: string[] = [];
   if (ctx.playerCard) {
     partyLines.push(`Player:\n${ctx.playerCard}`);

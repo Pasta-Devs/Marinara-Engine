@@ -891,6 +891,10 @@ export function ConnectionEditor({
     setImgTestResult(null);
     setVidTestResult(null);
     setClaudeDiagResult(null);
+    // A test still running belongs to the connection it was sent for: its Cancel and timer do not carry over.
+    testMessageControllerRef.current?.abort();
+    testMessageControllerRef.current = null;
+    setTestMessageStartedAt(null);
     return () => audioTestControllerRef.current?.abort();
   }, [connectionDetailId, clearAudioTest]);
 

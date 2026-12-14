@@ -1,10 +1,11 @@
 /** Capability API 1.219: sheet advancement lists up to 64 fields, gated over 24. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseRulesetDefinition } from "../../../packages/shared/src/index.js";
 
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-long-advancement-"));
 const previous = { DATA_DIR: process.env.DATA_DIR, MARINARA_DATA_DIR: process.env.MARINARA_DATA_DIR };
 process.env.DATA_DIR = dataDir;
@@ -12,7 +13,7 @@ process.env.MARINARA_DATA_DIR = dataDir;
 const { getCapabilityPackageInstallIssue } =
   await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
-const baseText = readFileSync(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8");
+const baseText = fiveEText;
 const fixture = (count: number) => {
   const doc = JSON.parse(baseText) as Record<string, any>;
   const ids: string[] = [];

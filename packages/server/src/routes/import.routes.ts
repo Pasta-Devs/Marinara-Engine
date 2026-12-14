@@ -5,6 +5,7 @@ import { realpathSync } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import { resolve as pathResolve } from "node:path";
 import {
+  bytesToBase64,
   containsDecisionStatements,
   IMPORT_TAGS_FIELD,
   normalizeTextForMatch,
@@ -501,7 +502,7 @@ async function importCharacterBuffer(
       };
     }
 
-    const avatarB64 = buffer.toString("base64");
+    const avatarB64 = bytesToBase64(buffer);
     charData._avatarDataUrl = `data:image/png;base64,${avatarB64}`;
     try {
       return flagDecisionStatements(
@@ -976,7 +977,7 @@ export async function importRoutes(app: FastifyInstance) {
               : ext === "avif"
                 ? "image/avif"
                 : "image/png";
-      const dataUrl = `data:${mime};base64,${avatarEntry.read(NATIVE_PACKAGE_ENTRY_LIMIT_BYTES).toString("base64")}`;
+      const dataUrl = `data:${mime};base64,${bytesToBase64(avatarEntry.read(NATIVE_PACKAGE_ENTRY_LIMIT_BYTES))}`;
       (envelope.data as Record<string, unknown>).avatar = dataUrl;
     }
     return importEnvelope(envelope);

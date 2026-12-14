@@ -1,23 +1,19 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { GenerationRunner } from "../../../packages/server/src/routes/generate.routes.js";
+import { startFakeProvider, writeEventStream } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // #7430: every agent reads Roleplay whispers, marked as private, at their place in the story. Character
 // responders keep receiving only their own, and hosted rooms keep whispers away from agents.
-const dir = mkdtempSync(join(tmpdir(), "marinara-agent-whispers-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("agent-whispers");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 process.env.CUSTOM_TOOL_SCRIPT_ENABLED = "true";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { createGenerationEventSink } = await import("../../../packages/server/src/routes/generate/sse.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
@@ -48,10 +44,8 @@ const selectorPrompts: string[] = [];
 let decisionAnswers: Record<string, number> = {};
 let selectorAnswer: string[] = [];
 let outputs: string[] = [];
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw);
   if (request.url?.endsWith("/systemone")) {
     decisionStates.push(JSON.stringify(body.state));
     const answers = Object.fromEntries(
@@ -87,10 +81,11 @@ const provider = createServer(async (request, response) => {
           : outputs.shift();
   assert.notEqual(content, undefined, "unexpected provider request");
   if (body.stream) {
-    response.writeHead(200, { "content-type": "text/event-stream" });
-    response.end(
-      `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\ndata: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
-    );
+    writeEventStream(response, [
+      { choices: [{ index: 0, delta: { content }, finish_reason: null }] },
+      { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+      "[DONE]",
+    ]);
   } else {
     response.writeHead(200, { "content-type": "application/json" });
     response.end(
@@ -119,13 +114,10 @@ app.decorate("db", db);
 let runner: GenerationRunner | undefined;
 await app.register(generateRoutes, { prefix: "/api/generate", onRunnerReady: (ready) => (runner = ready) });
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Agent whisper fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture",
     apiKey: "fixture",
     maxContext: 32768,
@@ -508,7 +500,7 @@ try {
   const toolConnection = await createConnectionsStorage(db).create({
     name: "Agent whisper tool fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "gemma",
     apiKey: "fixture",
     maxContext: 32768,
@@ -562,7 +554,7 @@ try {
     name: "Agent whisper decision fixture",
     provider: "decision",
     decisionSource: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "jev-latest",
     maxStateTokens: 3500,
     defaultForAgents: true,
@@ -718,8 +710,6 @@ try {
   );
 } finally {
   await app.close();
-  provider.closeAllConnections();
-  await new Promise<void>((done) => provider.close(() => done()));
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

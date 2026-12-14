@@ -5,7 +5,7 @@ import {
   parseChatImageGenerationRecord,
   type GeneratedSceneVideo,
 } from "@marinara-engine/shared";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useGalleryImages, type ChatImage } from "../../hooks/use-gallery";
 import { useGalleryStore } from "../../stores/gallery.store";
 import { ImageDownloadButton } from "../ui/ImageDownloadButton";
@@ -282,11 +282,7 @@ export function ChatImageLightbox({
                       : selectVersion.mutateAsync(target).then((result) => result.image)
                   )
                     .then((result) => setImage(result))
-                    .catch((error) =>
-                      toast.error(
-                        error instanceof Error ? error.message : localizeUi("chat.imageVersions.selectFailed"),
-                      ),
-                    )
+                    .catch((error) => toastError(error, localizeUi("chat.imageVersions.selectFailed")))
                     .finally(() => {
                       selectingVersion.current = false;
                       setSelectionPending(false);

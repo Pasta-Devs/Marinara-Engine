@@ -14,6 +14,7 @@ import { useHasKeyboard } from "../../lib/hardware-keyboard";
 import { isApplePlatform } from "../../lib/command-center";
 import { useChatStore } from "../../stores/chat.store";
 import { translateDraftText } from "../../lib/draft-translation";
+import { readBlobAsDataUrl } from "../../lib/read-file";
 import {
   formatTextQuotes,
   skillCheckSymbolText,
@@ -412,11 +413,11 @@ export function GameInput({
     if (!files?.length) return;
     for (const file of Array.from(files)) {
       if (file.size > 20 * 1024 * 1024) continue;
-      const reader = new FileReader();
-      reader.onload = () => {
-        setAttachments((prev) => [...prev, { type: file.type, data: reader.result as string, name: file.name }]);
-      };
-      reader.readAsDataURL(file);
+      // A file that can't be read adds no attachment.
+      void readBlobAsDataUrl(file).then(
+        (data) => setAttachments((prev) => [...prev, { type: file.type, data, name: file.name }]),
+        () => undefined,
+      );
     }
     e.target.value = "";
   }, []);

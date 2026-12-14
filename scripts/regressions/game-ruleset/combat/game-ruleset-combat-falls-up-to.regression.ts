@@ -8,9 +8,10 @@
  */
 import assert from "node:assert/strict";
 import { tmpdir } from "node:os";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 import {
   RULESET_PASS_OPTION,
   applyRulesetCombatChoice,
@@ -41,10 +42,6 @@ const { rulesetWindowTargetOf } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const feather = (reaction: Record<string, unknown> = { on: "falls" }, targets = "ally") => ({
     id: "feather-fall",
     label: "Feather Fall",

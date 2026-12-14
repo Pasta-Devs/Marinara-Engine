@@ -3,9 +3,10 @@ import { avatarInitial } from "../../lib/avatar-initial";
 import { createPortal } from "react-dom";
 import { Modal } from "./Modal";
 import { useOverhaulMobile } from "../../stores/overhaul.store";
+import { Checkbox } from "./Checkbox";
+import { getAvatarCropStyle } from "../../lib/utils";
 import { dismissActiveDialog, resolveActiveDialog } from "../../lib/app-dialogs";
 import { useDialogStore } from "../../stores/dialog.store";
-import { getAvatarCropStyle } from "../../lib/utils";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 function getDialogTitle(
@@ -27,6 +28,12 @@ export function AppDialogRenderer() {
   const sheetCancelRef = useRef<HTMLButtonElement>(null);
   // New layout on phones: every confirm is the same action sheet as Delete message (panel 3, PP10).
   const phoneSheet = useOverhaulMobile();
+  const [optionChecked, setOptionChecked] = useState(false);
+
+  // Every new dialog starts with its option unticked.
+  useEffect(() => {
+    setOptionChecked(false);
+  }, [dialog]);
 
   useEffect(() => {
     if (dialog?.kind !== "prompt") {
@@ -97,7 +104,7 @@ export function AppDialogRenderer() {
             event.preventDefault();
             if (shown.kind === "prompt") resolveActiveDialog(promptValue);
             else if (shown.kind === "alert") resolveActiveDialog(undefined);
-            else if (shown.kind === "confirm") resolveActiveDialog(true);
+            else if (shown.kind === "confirm") resolveActiveDialog(shown.option ? { option: optionChecked } : true);
           }}
         >
           <div className="ovm-action-sheet__group">
@@ -113,6 +120,12 @@ export function AppDialogRenderer() {
                   placeholder={shown.placeholder}
                   enterKeyHint="done"
                 />
+              ) : null}
+              {shown.kind === "confirm" && shown.option ? (
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-left text-sm text-[var(--foreground)]">
+                  <Checkbox checked={optionChecked} onChange={(event) => setOptionChecked(event.target.checked)} />
+                  <span className="min-w-0 flex-1">{shown.option.label}</span>
+                </label>
               ) : null}
             </div>
             {shown.kind === "choice" ? (
@@ -237,6 +250,12 @@ export function AppDialogRenderer() {
 
         {shown.kind === "confirm" && (
           <div className="space-y-4">
+            {shown.option && (
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-[var(--foreground)] sm:min-h-7">
+                <Checkbox checked={optionChecked} onChange={(event) => setOptionChecked(event.target.checked)} />
+                <span className="min-w-0 flex-1">{shown.option.label}</span>
+              </label>
+            )}
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
@@ -250,7 +269,7 @@ export function AppDialogRenderer() {
               </button>
               <button
                 type="button"
-                onClick={() => resolveActiveDialog(true)}
+                onClick={() => resolveActiveDialog(shown.option ? { option: optionChecked } : true)}
                 data-dialog-action="confirm"
                 data-tone={shown.tone}
                 className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${confirmToneClass} ${chatControlClass}`}

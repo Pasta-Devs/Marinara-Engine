@@ -41,7 +41,7 @@ import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
 import { logger } from "../../lib/logger.js";
 import { getFileTimestampOverrides, parseTrustedTimestamp } from "./import-timestamps.js";
-import { normalizeTextForMatch, withImportTags, type ImportTagOptions } from "@marinara-engine/shared";
+import { bytesToBase64, normalizeTextForMatch, withImportTags, type ImportTagOptions } from "@marinara-engine/shared";
 
 const BG_DIR = dataPath(DATA_DIR, "backgrounds");
 /**
@@ -1071,7 +1071,7 @@ export async function runSTBulkImport(
             skipped.characters++;
           } else if (card) {
             // Attach avatar as data URL
-            const b64 = buf.toString("base64");
+            const b64 = bytesToBase64(buf);
             const dataUrl = `data:image/png;base64,${b64}`;
             (card as Record<string, unknown>)._avatarDataUrl = dataUrl;
             const result = importedOrThrow(

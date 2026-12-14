@@ -60,6 +60,7 @@ import {
   Archive,
   ArchiveRestore,
   Upload,
+  SlidersHorizontal,
 } from "lucide-react";
 import { openDeletedChatsPage } from "../overhaul/library-navigation";
 import { RecentlyDeletedIcon } from "../ui/RecentlyDeletedIcon";
@@ -103,6 +104,7 @@ import {
   promptMoveToFolder,
   showConfirmDialog,
   showPromptDialog,
+  showConfirmWithOptionDialog,
 } from "../../lib/app-dialogs";
 import { confirmSoftDelete } from "../../lib/soft-delete-confirm";
 import { quotedName } from "../../lib/library-trash";
@@ -152,6 +154,7 @@ import {
   type Chat,
   type ChatFolder,
   type ChatMode,
+  type ChatPreset,
   type ConversationPresenceStatus,
 } from "@marinara-engine/shared";
 import { resolveLiveConversationStatus } from "../../lib/conversation-presence-status";
@@ -179,6 +182,9 @@ import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
 import type { STChatImportNote } from "../../lib/st-import-report";
 import { showChatImportReport } from "../../lib/show-chat-import-report";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
+import { PickerWindow } from "../ui/PickerWindow";
+import { PickerFolderList } from "../ui/PickerFolderList";
+import { useProfilePickerItems } from "../chat/ProfilePickerField";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { MobileChatsHomeButton, MobileLibraryButton } from "../overhaul/MobileTopBar";
@@ -557,7 +563,6 @@ export const ChatSidebar = memo(function ChatSidebar() {
   const chatImportInputRef = useRef<HTMLInputElement>(null);
   const suppressTouchDragClickRef = useRef(false);
 
-  // Multi-select state
   const [multiSelectMode, setMultiSelectMode] = useState(false);
   // New layout on phones: sort, select, new folder, import and message search live in one ⋯ menu.
   const [ovmListMenuOpen, setOvmListMenuOpen] = useState(false);
@@ -1462,6 +1467,84 @@ export const ChatSidebar = memo(function ChatSidebar() {
       setMovingSelected(false);
     }
   }, [exitMultiSelect, localizeUi, modeFolders, moveChatMut, movingSelected, selectedChatIds]);
+
+  // Bulk "Profile": Conversation and Roleplay only (Game has no profiles). Same list and order as Chat Settings.
+  const profileMode = activeTab === "game" ? null : activeTab;
+  const { data: bulkProfilesData } = useChatPresets(profileMode, { enabled: profileMode !== null });
+  const bulkProfiles = useMemo(() => (bulkProfilesData ?? []) as ChatPreset[], [bulkProfilesData]);
+  const bulkProfileItems = useProfilePickerItems(bulkProfiles);
+  const [profilePickerOpen, setProfilePickerOpen] = useState(false);
+  const [applyingProfile, setApplyingProfile] = useState(false);
+  const profileTriggerRef = useRef<HTMLButtonElement>(null);
+
+  const handleApplyProfileSelected = useCallback(
+    async (profileId: string) => {
+      const ids = [...selectedChatIds];
+      if (ids.length === 0 || applyingProfile) return;
+      const profileName = bulkProfileItems.find((item) => item.id === profileId)?.label ?? "";
+
+      const session = multiSelectSessionRef.current;
+      const choice = await showConfirmWithOptionDialog({
+        title: localizeUi("ui.layout.chatsidebar.applyProfileTitle", { profile: profileName, count: ids.length }),
+        message: localizeUi("ui.layout.chatsidebar.applyProfileMessage"),
+        option: { label: localizeUi("ui.layout.chatsidebar.applyProfileOption") },
+        confirmLabel: localizeUi("ui.layout.chatsidebar.applyProfileConfirm"),
+        tone: "accent",
+      });
+      if (!choice || multiSelectSessionRef.current !== session) return;
+      setApplyingProfile(true);
+      try {
+        // One chat at a time: a burst of parallel applies is too heavy.
+        const failedIds: string[] = [];
+        for (const chatId of ids) {
+          try {
+            await applyChatPreset.mutateAsync(
+              choice.option
+                ? { presetId: profileId, chatId }
+                : { presetId: profileId, chatId, keepModel: true, keepPromptPreset: true, keepPersona: true },
+            );
+          } catch {
+            failedIds.push(chatId);
+          }
+        }
+
+        if (failedIds.length > 0) {
+          if (multiSelectSessionRef.current === session) setSelectedChatIds(new Set(failedIds));
+          toast.error(
+            localizeUi("ui.layout.chatsidebar.applyProfilePartial", {
+              done: ids.length - failedIds.length,
+              total: ids.length,
+            }),
+          );
+          return;
+        }
+        toast.success(
+          localizeUi("ui.layout.chatsidebar.applyProfileDone", { profile: profileName, count: ids.length }),
+        );
+        if (multiSelectSessionRef.current === session) exitMultiSelect();
+      } finally {
+        setApplyingProfile(false);
+      }
+    },
+    [applyChatPreset, applyingProfile, bulkProfileItems, exitMultiSelect, localizeUi, selectedChatIds],
+  );
+
+  useEffect(() => {
+    if (!multiSelectMode) setProfilePickerOpen(false);
+  }, [multiSelectMode]);
+
+  const moveSelectedButton = (
+    <button
+      type="button"
+      onClick={() => void handleMoveSelected()}
+      disabled={selectedChatIds.size === 0 || modeFolders.length === 0 || movingSelected || applyingProfile}
+      className="mari-chrome-control flex-1 px-3 py-2 text-xs"
+      title={localizeUi("lorebook.editor.batch.move")}
+    >
+      <FolderInput size="0.75rem" />
+      {localizeUi("lorebook.editor.batch.move")}
+    </button>
+  );
 
   // Opening a chat — the row click and the nested branch rows share one path
   const openChat = useCallback(
@@ -3374,24 +3457,59 @@ export const ChatSidebar = memo(function ChatSidebar() {
       {multiSelectMode && (
         <SelectionActionBar
           selectedCount={selectedChatIds.size}
-          extraAction={
-            <button
-              type="button"
-              onClick={() => void handleMoveSelected()}
-              disabled={selectedChatIds.size === 0 || modeFolders.length === 0 || movingSelected}
-              className="mari-chrome-control flex-1 px-3 py-2 text-xs"
-              title={localizeUi("lorebook.editor.batch.move")}
-            >
-              <FolderInput size="0.75rem" />
-              {localizeUi("lorebook.editor.batch.move")}
-            </button>
+          extraAction={profileMode === null ? moveSelectedButton : undefined}
+          secondaryActions={
+            profileMode === null ? undefined : (
+              <>
+                {moveSelectedButton}
+                <button
+                  ref={profileTriggerRef}
+                  type="button"
+                  data-bulk-profile-trigger=""
+                  aria-haspopup="dialog"
+                  aria-expanded={profilePickerOpen}
+                  onClick={() => setProfilePickerOpen((open) => !open)}
+                  disabled={selectedChatIds.size === 0 || applyingProfile || bulkProfiles.length === 0}
+                  className="mari-chrome-control flex-1 px-3 py-2 text-xs"
+                  title={localizeUi("chat.settingsProfile.label")}
+                >
+                  <SlidersHorizontal size="0.75rem" />
+                  {applyingProfile
+                    ? localizeUi("ui.layout.chatsidebar.applyingProfile")
+                    : localizeUi("chat.settingsProfile.label")}
+                </button>
+              </>
+            )
           }
           onExport={() => void handleBatchExport()}
           onDelete={handleBatchDelete}
           deleteTone="accent"
+          busy={applyingProfile}
+          exportDisabled={applyingProfile}
+          deleteDisabled={applyingProfile}
           exporting={bulkExportChats.isPending}
           className="static mx-0"
         />
+      )}
+      {multiSelectMode && profilePickerOpen && !applyingProfile && selectedChatIds.size > 0 && (
+        <PickerWindow
+          title={localizeUi("chat.settingsProfile.label")}
+          anchorRef={profileTriggerRef}
+          onClose={() => setProfilePickerOpen(false)}
+        >
+          <PickerFolderList
+            items={bulkProfileItems}
+            folders={[]}
+            selectedIds={[]}
+            onToggle={(id) => {
+              setProfilePickerOpen(false);
+              void handleApplyProfileSelected(id);
+            }}
+            searchLabel={localizeUi("chat.wizard.select.search")}
+            emptyLabel={localizeUi("ui.characters.characterlibraryview.loading")}
+            noMatchesLabel={localizeUi("ui.lorebooks.linkedresourcepicker.noMatches")}
+          />
+        </PickerWindow>
       )}
 
       <PersonalExtensionContributionSlot

@@ -1,15 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // A service that blocks a setting says so only by refusing it. The Chat Completions path resends without the settings
 // a refusal names, remembers them for that service and model, and leaves them out from then on; the panel reads the
 // same memory and hides them.
-const root = mkdtempSync(join(tmpdir(), "marinara-parameter-refusals-"));
-process.env.DATA_DIR = root;
-process.env.FILE_STORAGE_DIR = `${root}/storage`;
+const store = makeTempStore("parameter-refusals");
 process.env.LOG_LEVEL = "silent";
 process.env.LOG_FILE_LEVEL = "silent";
 
@@ -100,10 +96,8 @@ try {
 
   // The request path: refuse frequency_penalty and top_k, accept everything else.
   const bodies: Array<Record<string, unknown>> = [];
-  const server = createServer(async (request, response) => {
-    const chunks: Buffer[] = [];
-    for await (const chunk of request) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-    const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<string, unknown>;
+  const server = await startFakeProvider((request, response, raw) => {
+    const body = JSON.parse(raw) as Record<string, unknown>;
     bodies.push(body);
     // Refuses a min_p value out of range, and takes any other request.
     if (request.url?.startsWith("/range/") && "min_p" in body) {
@@ -150,8 +144,7 @@ try {
       }),
     );
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const base = `http://127.0.0.1:${(server.address() as { port: number }).port}/v1`;
+  const base = `${server.origin}/v1`;
   const service = parameterRefusalService("custom", base);
   resetParameterRefusalsForTesting();
 
@@ -245,7 +238,7 @@ try {
     assert.equal(bodies.length, 2);
     assert.deepEqual(refusedParameterFields(parameterRefusalService("custom", brokenBase), "some-model"), []);
   } finally {
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await server.close();
   }
 
   // The panel hides remembered settings, and "Show unsupported parameters" can still reveal them.
@@ -272,5 +265,5 @@ try {
   assert.deepEqual(fresh.refusedParameterFields(service, "some-model"), ["frequency_penalty"]);
   console.log("parameter-refusals regression passed");
 } finally {
-  rmSync(root, { recursive: true, force: true });
+  await store.remove();
 }

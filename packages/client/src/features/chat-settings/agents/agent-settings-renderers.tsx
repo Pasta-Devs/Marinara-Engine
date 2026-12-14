@@ -43,11 +43,10 @@ import { renderRoleplayAgentMenuIcon } from "./roleplay-agent-menu-icon";
 import {
   getActiveAgentMenuDescription,
   getAgentSettingsMenuId,
-  normalizePositiveInteger,
-  type AvailableAgent,
   type ChatAgents,
   type UseChatAgentsOptions,
 } from "./use-chat-agents";
+import { normalizePositiveInteger, type AvailableAgent } from "./agent-add-preview";
 
 export const StoryboardChatSettingsPanel = lazy(() => import("./StoryboardChatSettingsPanel"));
 const BeholderChatSettingsPanel = lazy(() => import("./BeholderChatSettingsPanel"));

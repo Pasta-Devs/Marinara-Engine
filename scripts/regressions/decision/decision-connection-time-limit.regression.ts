@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 import type { TFunction } from "i18next";
 import {
   createConnectionSchema,
@@ -90,10 +90,8 @@ app.decorate("db", db);
 await app.register(connectionsRoutes, { prefix: "/connections" });
 
 let delayMs = 0;
-const server = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const server = await startFakeProvider(async (_req, res, raw) => {
+  const body = JSON.parse(raw);
   await new Promise((resolve) => setTimeout(resolve, delayMs));
   if (res.destroyed) return;
   res.writeHead(200, { "content-type": "application/json" });
@@ -103,15 +101,12 @@ const server = createServer(async (req, res) => {
     }),
   );
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert.ok(address && typeof address !== "string");
 
 try {
   const connection = await storage.create(
     createConnectionSchema.parse({
       ...decisionInput,
-      baseUrl: `http://127.0.0.1:${address.port}`,
+      baseUrl: server.origin,
       model: "open-jev",
     }),
   );
@@ -198,8 +193,7 @@ try {
     "only a Decision connection carries it",
   );
 } finally {
-  server.closeAllConnections();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  await server.close();
   await app.close();
   await db._fileStore.close();
   if (previousDirectory === undefined) delete process.env.FILE_STORAGE_DIR;

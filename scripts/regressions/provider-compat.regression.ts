@@ -2334,6 +2334,35 @@ for (const [label, fallbackProvider, expected] of [
   assert.deepEqual(outcomes, [expected], `${label}: the attempt must be finalized once as ${expected}`);
 }
 
+// A booking that finishes after the chain settled (the fallback took over while the primary was still booking) is
+// closed out with the chain's outcome as it arrives, once.
+{
+  const lateOutcomes: string[] = [];
+  let finishBooking: () => void = () => undefined;
+  const split = splitConnectionAttemptAcrossFallback({
+    kind: "background",
+    beforeAttempt: () =>
+      new Promise((resolve) => {
+        finishBooking = () => resolve((outcome) => void lateOutcomes.push(outcome));
+      }),
+  });
+  if (split.primaryMode.kind !== "background") throw new Error("split keeps the background mode");
+  const booking = split.primaryMode.beforeAttempt!();
+  await split.settle("completed");
+  await split.settle("failed");
+  assert.deepEqual(lateOutcomes, [], "nothing to finalize before the booking exists");
+  finishBooking();
+  await booking;
+  assert.deepEqual(lateOutcomes, ["completed"], "the late booking is finalized once with the settled outcome");
+  // The same provider used again: its next call books afresh and records its own outcome.
+  const next = split.primaryMode.beforeAttempt!();
+  finishBooking();
+  await next;
+  assert.deepEqual(lateOutcomes, ["completed"], "a new booking does not inherit the last call's outcome");
+  await split.settle("failed");
+  assert.deepEqual(lateOutcomes, ["completed", "failed"], "the second call records its own outcome");
+}
+
 // A consumer that walks away after reading usable tokens still got what the attempt was for, so
 // closing the stream early must settle it completed rather than failed.
 {

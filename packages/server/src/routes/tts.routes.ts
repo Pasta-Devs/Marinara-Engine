@@ -44,6 +44,15 @@ import { safeFetch } from "../utils/security.js";
 import { isLocalInferenceBaseUrl } from "../middleware/ip-allowlist.js";
 import { detectTTSAudioMimeType, resolveTTSAudioResponseContentType } from "../services/audio/audio-content-type.js";
 export { detectTTSAudioMimeType, resolveTTSAudioResponseContentType } from "../services/audio/audio-content-type.js";
+import {
+  elevenLabsHeaders,
+  nanoGptHeaders,
+  openAiHeaders,
+  optionalBearerHeaders,
+} from "../services/audio/tts-catalog-headers.js";
+export { ttsCatalogHeaders } from "../services/audio/tts-catalog-headers.js";
+import { openAiVoiceUrl } from "../utils/openai-voice-url.js";
+export { openAiVoiceUrl };
 import { logger, logDebugOverride } from "../lib/logger.js";
 import { logRateLimited } from "../lib/log-rate-limit.js";
 import { isRefusedFetch } from "../services/decision/system-one.client.js";
@@ -56,6 +65,7 @@ import { withAlwaysOnThinkingHeadroom } from "../services/generation/agent-gener
 import { AudioGenerationConfigurationError, generateAudioAsset } from "../services/audio/generative-audio.service.js";
 import { findLibraryAsset } from "../services/game/asset-meaning-match.service.js";
 import { pcm16ToWav } from "../utils/wav.js";
+import { isNanoGptBaseUrl } from "../utils/nano-gpt-host.js";
 
 // OpenAI built-in voices used as fallback when the provider has no /audio/voices endpoint
 const OPENAI_FALLBACK_VOICES = ["alloy", "ash", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer"];
@@ -776,15 +786,6 @@ function elevenLabsApiRoot(baseUrl: string) {
   return baseUrl.replace(/\/v\d+$/, "");
 }
 
-function isNanoGptBaseUrl(baseUrl: string) {
-  try {
-    const hostname = new URL(baseUrl).hostname.toLowerCase();
-    return hostname === "nano-gpt.com" || hostname.endsWith(".nano-gpt.com");
-  } catch {
-    return baseUrl.toLowerCase().includes("nano-gpt.com");
-  }
-}
-
 function nanoGptApiRoot(baseUrl: string) {
   return baseUrl.replace(/\/v\d+$/, "");
 }
@@ -792,21 +793,6 @@ function nanoGptApiRoot(baseUrl: string) {
 function nanoGptV1BaseUrl(baseUrl: string) {
   const root = nanoGptApiRoot(baseUrl);
   return root.endsWith("/v1") ? root : `${root}/v1`;
-}
-
-/**
- * A request URL on an OpenAI-compatible voice server (#10193). Its address may be the API root (`…/v1`) or the whole
- * `/audio/speech` endpoint: that ending comes off, `path` goes on, and the query string stays. So `/audio/speech`
- * gives a whole endpoint back as typed, and the voice and model lists ask the same server.
- */
-export function openAiVoiceUrl(address: string, path: string): string {
-  const queryAt = address.search(/[?#]/u);
-  const root = queryAt < 0 ? address : address.slice(0, queryAt);
-  const query = queryAt < 0 ? "" : address.slice(queryAt);
-  // A loop, not /\/+$/: that regex backtracks quadratically on a long run of slashes (CodeQL js/polynomial-redos).
-  let end = root.length;
-  while (end > 0 && root.charCodeAt(end - 1) === 47) end--;
-  return `${root.slice(0, end).replace(/\/audio\/speech$/iu, "")}${path}${query}`;
 }
 
 function pocketTtsV1BaseUrl(baseUrl: string) {
@@ -970,36 +956,6 @@ function mergeVoiceOptions(voiceOptions: VoiceOption[]): VoiceOption[] {
     });
   }
   return [...byId.values()];
-}
-
-function elevenLabsHeaders(apiKey: string) {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (apiKey) headers["xi-api-key"] = apiKey;
-  return headers;
-}
-
-function openAiHeaders(apiKey: string) {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
-  return headers;
-}
-
-function nanoGptHeaders(apiKey: string) {
-  const headers = openAiHeaders(apiKey);
-  if (apiKey) headers["x-api-key"] = apiKey;
-  return headers;
-}
-
-function optionalBearerHeaders(apiKey: string) {
-  const headers: Record<string, string> = {};
-  if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
-  return headers;
-}
-
-/** Auth headers for a source's model list: the same key headers /tts/speak sends. */
-export function ttsCatalogHeaders(source: string, apiKey: string): Record<string, string> {
-  if (source === "elevenlabs") return elevenLabsHeaders(apiKey);
-  return source === "nanogpt" ? nanoGptHeaders(apiKey) : openAiHeaders(apiKey);
 }
 
 function openAiModelSupportsSpeechInstructions(model: string) {
@@ -1469,6 +1425,8 @@ export async function ttsRoutes(app: FastifyInstance) {
           flagName: "TTS_LOCAL_URLS_ENABLED",
         },
         maxResponseBytes: 64 * 1024,
+        // Only the answer matters: a large home page is cut short, not counted as a failure.
+        truncateResponseBody: true,
       });
       return { reachable: true };
     } catch (error) {

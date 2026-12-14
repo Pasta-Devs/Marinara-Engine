@@ -9,10 +9,11 @@
  *   - The screen, the import refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -39,10 +40,6 @@ const { directedRulesetView } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const feature = (id: string, label: string, mechanics: Record<string, unknown>) =>
     ({ id, label, rows: [{ list: "features", values: { name: label } }], mechanics }) as unknown as RulesetCatalogEntry;
   const rage = feature("rage", "Rage", {

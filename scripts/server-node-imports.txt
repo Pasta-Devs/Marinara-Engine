@@ -96,6 +96,12 @@ packages/server/src/services/avatars/generation/mesh-layer-builder.ts
 packages/server/src/services/avatars/storage.ts
 packages/server/src/services/background-library-meta.ts
 packages/server/src/services/backup/automatic-backup-retention.ts
+packages/server/src/services/backup/automatic-backups.ts
+packages/server/src/services/backup/backups-folder.ts
+packages/server/src/services/backup/profile-archive.ts
+packages/server/src/services/backup/profile-export.ts
+packages/server/src/services/backup/safety-copies.ts
+packages/server/src/services/backup/stored-zip.ts
 packages/server/src/services/capability-packages/capability-achievement-registry.service.ts
 packages/server/src/services/capability-packages/capability-gallery-reference-image.ts
 packages/server/src/services/capability-packages/capability-integrations.service.ts
@@ -179,7 +185,6 @@ packages/server/src/services/multiplayer/generation-policy.ts
 packages/server/src/services/multiplayer/peer-client.ts
 packages/server/src/services/multiplayer/peer-server.ts
 packages/server/src/services/multiplayer/service.ts
-packages/server/src/services/noodle/noodle-noodler-media.ts
 packages/server/src/services/professor-mari/builtin-skills.ts
 packages/server/src/services/professor-mari/decision-authoring.ts
 packages/server/src/services/professor-mari/documentation-tools.ts
@@ -215,7 +220,9 @@ packages/server/src/services/sidecar/sidecar-runtime.service.ts
 packages/server/src/services/sidecar/sidecar-speech.service.ts
 packages/server/src/services/sidecar/tts-g2p/ja.ts
 packages/server/src/services/spotify/game-spotify-music.service.ts
+packages/server/src/services/sprites/sprite-animated.ts
 packages/server/src/services/sprites/sprite-catalog.ts
+packages/server/src/services/sprites/sprite-files.ts
 packages/server/src/services/sprites/sprite-reuse.ts
 packages/server/src/services/storage/chats.storage.ts
 packages/server/src/services/storage/connection-accounts.storage.ts

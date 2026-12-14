@@ -52,12 +52,13 @@ import {
   type RulesetStatBlock,
   type RulesetStatBlockAction,
 } from "../../../../packages/shared/src/index.js";
+import { fiveEText as fiveEBaseText } from "../../fixtures/ruleset-harness.js";
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 /** The reference less 1.43's contests and the checks they read, which every gate this lane proves
  *  predates. */
 const fiveEText = (() => {
-  const doc = JSON.parse(read("../../../../docs/development/ruleset-5e-2014.example.json"));
+  const doc = JSON.parse(fiveEBaseText);
   delete doc.combat.checks;
   delete doc.combat.contests;
   for (const catalog of doc.catalogs ?? []) for (const entry of catalog.entries ?? []) delete entry.creature?.checks;

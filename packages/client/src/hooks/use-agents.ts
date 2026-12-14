@@ -125,8 +125,12 @@ export function useCustomAgentRuns(chatId: string | null, enabled = true) {
 export function useUpdateAgent() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...data }: { id: string } & Record<string, unknown>) => api.patch(`/agents/${id}`, data),
-    onSuccess: () => {
+    mutationFn: ({ id, ...data }: { id: string } & Record<string, unknown>) =>
+      api.patch<AgentConfigRow | null>(`/agents/${id}`, data),
+    onSuccess: (agent) => {
+      // The saved row goes into the list at once, so an editor's Revert before the refetch loads it, not the old row.
+      if (agent?.id)
+        qc.setQueryData<AgentConfigRow[] | undefined>(agentKeys.all, (rows) => rows && upsertAgentConfig(rows, agent));
       qc.invalidateQueries({ queryKey: agentKeys.all });
     },
   });

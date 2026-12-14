@@ -39,6 +39,7 @@ import {
   type RulesetDefinition,
   type RulesetInventedItem,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 
 // Server modules read DATA_DIR once at load, so they are imported only after it points at scratch.
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-invented-"));
@@ -469,7 +470,6 @@ try {
 
   // ── A basic save (Capability API 1.855) on an invented item needs the switch, as in a catalog ──
   {
-    const fiveEText = read("../../../docs/development/ruleset-5e-2014.example.json");
     const fiveE = (switched: boolean) =>
       parsedOrThrow(
         variant(fiveEText, (doc) => {

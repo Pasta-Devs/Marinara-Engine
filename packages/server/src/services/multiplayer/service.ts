@@ -1,6 +1,8 @@
 import { randomBytes, createHash, scrypt, timingSafeEqual, X509Certificate } from "node:crypto";
 import { promisify } from "node:util";
 import {
+  base64ToBytes,
+  bytesToBase64Url,
   characterDataSchema,
   createChatSchema,
   multiplayerInviteSchema,
@@ -1319,14 +1321,14 @@ export class MultiplayerService {
 }
 
 export function encodeMultiplayerInvite(invitation: MultiplayerInvite) {
-  return `ME1.${Buffer.from(JSON.stringify(invitation)).toString("base64url")}`;
+  return `ME1.${bytesToBase64Url(new TextEncoder().encode(JSON.stringify(invitation)))}`;
 }
 export function decodeMultiplayerInvite(value: string): MultiplayerInvite {
   if (!/^ME1\.[A-Za-z0-9_-]{1,2048}$/u.test(value)) throw new MultiplayerError("invalid-invite");
   let result: MultiplayerInvite;
   try {
     result = parseMultiplayerJson(
-      new TextDecoder("utf-8", { fatal: true }).decode(Buffer.from(value.slice(4), "base64url")),
+      new TextDecoder("utf-8", { fatal: true }).decode(base64ToBytes(value.slice(4))),
       multiplayerInviteSchema,
       1536,
     );

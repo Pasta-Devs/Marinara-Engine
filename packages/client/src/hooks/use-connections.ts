@@ -470,7 +470,16 @@ export function useTestMessage() {
     onSuccess: (result, { id }) =>
       result.success
         ? useUIStore.getState().setLastAppError(null)
-        : recordConnectionFailure(id, "Send test message", result.error ?? "Unknown error"),
+        : recordConnectionFailure(
+            id,
+            "Send test message",
+            // The timeout is said in the app's language, as the editor says it.
+            result.errorCode === "TIMEOUT"
+              ? translate("ui.connections.connectioneditor.testMessageTimedOut", {
+                  seconds: Math.round((result.timeoutMs ?? 0) / 1000),
+                })
+              : (result.error ?? "Unknown error"),
+          ),
   });
 }
 

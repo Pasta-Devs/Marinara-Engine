@@ -5,6 +5,8 @@
 // normalizers are the trust boundary for the synced `uiStyleOverrides` blob: the
 // CSS generator below only ever sees values they produced.
 
+import { isJsonRecord } from "@marinara-engine/shared";
+
 /** Inner layers of the main and chat areas that repaint the region's background over its root. */
 const CHAT_SURFACES = [".mari-chat-area", ".rpg-overlay"] as const;
 
@@ -267,10 +269,6 @@ const COLOR_MAX_LENGTH = 300;
 const COLOR_ALLOWED = /^[\w#\s(),.%/+-]+$/u;
 const COLOR_FORBIDDEN = /url\s*\(|expression|\/\*|\*\//iu;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function hasBalancedParens(value: string): boolean {
   let depth = 0;
   for (const char of value) {
@@ -295,7 +293,7 @@ function normalizeNumber(value: unknown, [min, max]: readonly [number, number]):
 
 /** Returns the valid subset of `value`, or null when nothing valid remains. Unknown keys are dropped. */
 export function normalizeUiStyleOverride(value: unknown): UiStyleOverride | null {
-  if (!isRecord(value)) return null;
+  if (!isJsonRecord(value)) return null;
   const out: UiStyleOverride = {};
   for (const key of COLOR_KEYS) {
     const color = normalizeColor(value[key]);
@@ -317,7 +315,7 @@ export function normalizeUiStyleOverride(value: unknown): UiStyleOverride | null
  */
 export function normalizeUiStyleOverrides(value: unknown): UiStyleOverrides {
   const out: UiStyleOverrides = {};
-  if (!isRecord(value)) return out;
+  if (!isJsonRecord(value)) return out;
   for (const target of UI_STYLE_TARGETS) {
     if (!Object.prototype.hasOwnProperty.call(value, target.id)) continue;
     const override = normalizeUiStyleOverride(value[target.id]);
@@ -391,7 +389,8 @@ export function normalizeUiStylePresets(value: unknown): UiStylePreset[] {
   const seen = new Set<string>();
   for (const entry of value) {
     if (out.length >= UI_STYLE_PRESET_LIMITS.count) break;
-    if (!isRecord(entry) || typeof entry.id !== "string" || !PRESET_ID.test(entry.id) || seen.has(entry.id)) continue;
+    if (!isJsonRecord(entry) || typeof entry.id !== "string" || !PRESET_ID.test(entry.id) || seen.has(entry.id))
+      continue;
     const name = normalizeUiStylePresetName(entry.name);
     const overrides = normalizeUiStyleOverrides(entry.overrides);
     if (!name || Object.keys(overrides).length === 0) continue;

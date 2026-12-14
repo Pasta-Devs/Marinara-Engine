@@ -40,7 +40,7 @@ import {
 } from "@marinara-engine/shared";
 import type { DB } from "../../../db/connection.js";
 import { listSpriteCatalog } from "../../sprites/sprite-catalog.js";
-import { drawTalkingHeadSet, talkingHeadSetPrompt } from "../../../routes/sprites.routes.js";
+import { drawTalkingHeadSet, talkingHeadSetPrompt } from "../../sprites/sprite-generation.js";
 import { isAllowedImageBuffer } from "../../../utils/security.js";
 import { resolveReviewedImagePromptSubmission } from "../../image/image-prompt-review.js";
 import { getSharp } from "../../image/sharp-runtime.js";

@@ -77,7 +77,7 @@ import { useChatKeyboardOpen } from "../../hooks/use-visual-viewport-chat-bottom
 import { MariChatHistoryPicker } from "./MariChatHistoryPicker";
 import { MariContextViewer } from "./MariContextViewer";
 import { filterLanguageGenerationConnections } from "../../lib/connection-filters";
-import { api, ApiError } from "../../lib/api-client";
+import { api, ApiError, requestTimeoutSignal } from "../../lib/api-client";
 import { describeProfessorMariError } from "../../lib/professor-mari-errors";
 import {
   assignReviewsToTurns,
@@ -565,6 +565,7 @@ export function HomeProfessorMariChat({
   const [loadingHistory, setLoadingHistory] = useState(cachedThread !== null);
   const [loadedMessagesChatId, setLoadedMessagesChatId] = useState<string | null>(cachedThread?.chatId ?? null);
   const [sending, setSending] = useState(false);
+  const [stopping, setStopping] = useState(false);
   const [cancelledChatId, setCancelledChatId] = useState<string | null>(null);
   const [recovery, setRecoveryState] = useState<ProfessorMariRecovery | null>(null);
   // The top-bar edge reads this too, so a client-side failure (404/network before the server
@@ -630,6 +631,7 @@ export function HomeProfessorMariChat({
   const floatingTextareaRef = useRef<HTMLTextAreaElement>(null);
   const mobileDialogRef = useRef<HTMLDivElement>(null);
   const workspaceAbortRef = useRef<AbortController | null>(null);
+  const stopRequestRef = useRef<Promise<{ returned?: MariPendingMessage[] }> | null>(null);
   const workspaceRunIdRef = useRef(0);
   const pendingWorkspaceTextRef = useRef("");
   const handledWorkspaceRefreshIdsRef = useRef<Set<string> | null>(null);
@@ -912,7 +914,7 @@ export function HomeProfessorMariChat({
     () => resolveProfessorMariContextBudget(messages, workspaceStatus?.connection?.maxContext),
     [messages, workspaceStatus?.connection?.maxContext],
   );
-  const isBusy = sending || hasActiveGeneration || workspaceActive;
+  const isBusy = sending || stopping || hasActiveGeneration || workspaceActive;
   // A run ended while focus waited on the composer shell: hand it to the field (not on touch, see above).
   useEffect(() => {
     if (isBusy || !document.activeElement?.classList.contains("mari-workspace-composer")) return;
@@ -921,7 +923,7 @@ export function HomeProfessorMariChat({
   useEffect(() => {
     messageMutationBusyRef.current = isBusy;
   }, [isBusy]);
-  const canSubmitMessage = (draft.trim().length > 0 || attachments.length > 0) && !isReadingAttachments;
+  const canSubmitMessage = !stopping && (draft.trim().length > 0 || attachments.length > 0) && !isReadingAttachments;
   const starterSuggestionsAvailable = shouldOfferProfessorMariStarterSuggestions({
     chatId,
     loadedMessagesChatId,
@@ -1162,7 +1164,8 @@ export function HomeProfessorMariChat({
       id: string,
       options: {
         restoreFocus?: boolean | (() => boolean);
-        shouldApply?: () => boolean;
+        shouldApply?: (items: Message[]) => boolean;
+        timeoutMs?: number;
         /** The same request, already started (the first load's, beside the arrival routing). */
         prefetched?: Promise<Message[]>;
       } = {},
@@ -1171,12 +1174,16 @@ export function HomeProfessorMariChat({
       const controller = new AbortController();
       messageLoadAbortRef.current = controller;
       try {
-        const items = await (options.prefetched ?? fetchMariThreadMessages(id, controller.signal));
+        const items = await (options.prefetched ??
+          fetchMariThreadMessages(
+            id,
+            options.timeoutMs ? requestTimeoutSignal(options.timeoutMs, controller.signal) : controller.signal,
+          ));
         if (
           controller.signal.aborted ||
           messageLoadAbortRef.current !== controller ||
           activeChatIdRef.current !== id ||
-          options.shouldApply?.() === false
+          options.shouldApply?.(items) === false
         ) {
           return;
         }
@@ -2552,14 +2559,19 @@ export function HomeProfessorMariChat({
   // comes later in this component.
   const restoreQueuedLinksRef = useRef<(references: readonly MariComposerReference[]) => void>(() => undefined);
   const stopWorkspace = useCallback(async () => {
+    if (stopRequestRef.current) return;
+    setStopping(true);
     setCancelledChatId(chatId);
+    const stopRequest = api.post<{ returned?: MariPendingMessage[] }>(
+      "/professor-mari/workspace/abort",
+      chatId ? { chatId } : {},
+      { signal: requestTimeoutSignal(10_000) },
+    );
+    stopRequestRef.current = stopRequest;
     workspaceAbortRef.current?.abort();
     clearMariChips();
     try {
-      const { returned = [] } = await api.post<{ returned?: MariPendingMessage[] }>(
-        "/professor-mari/workspace/abort",
-        chatId ? { chatId } : {},
-      );
+      const { returned = [] } = await stopRequest;
       if (returned.length > 0) {
         setDraft((current) =>
           [...returned.map((message) => message.text), current].filter((part) => part.trim()).join("\n\n"),
@@ -2578,6 +2590,9 @@ export function HomeProfessorMariChat({
         description: describeProfessorMariError(error),
         duration: 12_000,
       });
+    } finally {
+      stopRequestRef.current = null;
+      setStopping(false);
     }
   }, [chatId, clearMariChips, localizeUi, setAttachments, setDraft, showPendingMessages]);
 
@@ -2795,6 +2810,7 @@ export function HomeProfessorMariChat({
     /** Ctrl+Enter or the send menu: wait until she finishes instead of going in at her next step. */
     queueLater = false,
   ) => {
+    if (stopRequestRef.current) return;
     const text = (overrideText ?? draft).trim();
     const submittedAttachments = overrideRecovery?.attachments ?? attachments;
     // A chip or retry sends its own text; the composer's links belong to the composer's draft.
@@ -3044,8 +3060,23 @@ export function HomeProfessorMariChat({
     } catch (error) {
       // Like Claude: your message stays where you sent it and one error card with Retry sits under the turn.
       // No toast over her header, and the text is not pushed back into the composer as a duplicate.
-      if (!isProfessorMariAbortError(error)) setHandoffContext(runningContext);
-      // Awaited so `sending` holds until the reload lands: a new send cannot start under it.
+      if (isProfessorMariAbortError(error)) {
+        await Promise.resolve(stopRequestRef.current).catch(() => undefined);
+        if (runChatId && activeChatIdRef.current === runChatId) {
+          await loadMessages(runChatId, {
+            restoreFocus: false,
+            timeoutMs: 10_000,
+            shouldApply: (items) => {
+              if (!localMessageId) return true;
+              // Stop can return before the original save. Keep the optimistic row until the thread has the question.
+              const saved = items.findLast(isSavedUserMessage);
+              return saved !== undefined && saved.id !== lastSavedUserId && saved.content === runningText;
+            },
+          }).catch(() => undefined);
+        }
+        return;
+      }
+      setHandoffContext(runningContext);
       await failRun(
         error,
         {
@@ -4033,7 +4064,7 @@ export function HomeProfessorMariChat({
   );
   const renderDisplayMessage = useCallback(
     (message: Message) => {
-      const canManageMessage = true;
+      const canManageMessage = message.role !== "user" || isSavedUserMessage(message);
       const messageContext = getProfessorMariMessageContext(message);
       const messageCharacter = resolveContextCharacter(messageContext, characterPreviewById, characterFallbackName);
       const messageLorebook = resolveContextLorebook(messageContext, lorebookPreviewById, lorebookFallbackName);

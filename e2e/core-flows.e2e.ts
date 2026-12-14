@@ -2930,15 +2930,16 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
 
     const actionBar = sidebar.locator(".mari-selection-action-bar");
     await expect(actionBar).toContainText("2 selected");
-    // Move | Export | Delete since #10383 added bulk Move to the selection bars.
+    // Move | Profile above Export | Delete on the Roleplay and Conversation tabs (#10603; Move came with #10383).
     const moveAction = actionBar.getByRole("button", { name: "Move", exact: true });
+    await expect(actionBar.getByRole("button", { name: "Profile", exact: true })).toBeVisible();
     const exportAction = actionBar.getByRole("button", { name: "Export" });
     const deleteAction = actionBar.getByRole("button", { name: "Delete" });
     await expect(moveAction).toBeVisible();
     await expect(exportAction).toBeEnabled();
     await expect(deleteAction).toBeEnabled();
 
-    // Select all and Done (#10442) sit in the bar's header; the row under them holds Move | Export | Delete.
+    // Select all and Done (#10442) sit in the bar's header; the last row holds Export | Delete.
     const styles = await deleteAction
       .locator("xpath=..")
       .locator("button")
@@ -2946,6 +2947,7 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
         buttons.map((button) => {
           const style = getComputedStyle(button);
           return {
+            label: button.textContent?.trim(),
             backgroundColor: style.backgroundColor,
             borderColor: style.borderColor,
             color: style.color,
@@ -2953,10 +2955,11 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
           };
         }),
       );
-    expect(styles).toHaveLength(3);
+    // The last row is exactly Export | Delete; Move went to the row above it, next to Profile.
+    expect(styles.map((style) => style.label)).toEqual(["Export", "Delete"]);
     await expect(deleteAction).toHaveClass(/mari-chrome-control--primary/u);
     await expect(deleteAction).toHaveCSS("color", activeAccentColor);
-    expect(styles[2]?.className).not.toMatch(/danger|destructive|pink|red|rose/iu);
+    expect(styles[1]?.className).not.toMatch(/danger|destructive|pink|red|rose/iu);
 
     await deleteAction.click();
     const dialog = page.getByRole("dialog", { name: "Delete Chats" });
@@ -4869,7 +4872,7 @@ test("Character-sheet generation offers the saved neutral full-body sprite as an
     await openImagesSubsection(editor, "Character Sheet");
     const create = editor
       .locator('[data-editor-subsection="character-sheet"]')
-      .getByRole("button", { name: "Create with AI" });
+      .getByRole("button", { name: "Generate with AI" });
     await editor.getByRole("button", { name: "Manage", exact: true }).click();
     await create.click();
     const dialog = page.getByRole("dialog", { name: "Create Character Sheet" });
@@ -5034,7 +5037,7 @@ test("Persona sheets accept neutral full-body references and save the result", a
     await openImagesSubsection(editor, "Character Sheet");
     const create = editor
       .locator('[data-editor-subsection="character-sheet"]')
-      .getByRole("button", { name: "Create with AI", exact: true });
+      .getByRole("button", { name: "Generate with AI", exact: true });
     // Personas share the character's compact sheet section, which opens with Manage.
     await editor.getByRole("button", { name: "Manage", exact: true }).click();
     await create.click();
@@ -5302,7 +5305,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
     await expect(editor.getByRole("heading", { name: "Choose from Character Gallery", exact: true })).toHaveCount(0);
     await editor
       .locator('[data-editor-subsection="character-sheet"]')
-      .getByRole("button", { name: "Create with AI", exact: true })
+      .getByRole("button", { name: "Generate with AI", exact: true })
       .click();
     const sheetDialog = page.getByRole("dialog", { name: "Create Character Sheet" });
     await expect(sheetDialog).toBeVisible();
@@ -5329,10 +5332,10 @@ test("Character and persona sheets persist an explicit reference choice and fall
     await editor.getByRole("button", { name: "Cancel selection", exact: true }).click();
     await editor
       .locator('[data-editor-subsection="gallery"]')
-      .getByRole("button", { name: "Create with AI", exact: true })
+      .getByRole("button", { name: "Generate with AI", exact: true })
       .click();
-    // The gallery's Create with AI has its own title and a Type picker that starts on Character sheet (#9379).
-    const galleryCreateDialog = page.getByRole("dialog", { name: "Create with AI", exact: true });
+    // The gallery's Generate with AI has its own title and a Type picker that starts on Character sheet (#9379).
+    const galleryCreateDialog = page.getByRole("dialog", { name: "Generate with AI", exact: true });
     await expect(galleryCreateDialog).toBeVisible();
     await expect(galleryCreateDialog.getByText("Character Sheet Prompt", { exact: true })).toBeVisible();
     await galleryCreateDialog.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -5357,7 +5360,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
     await expect(personaEditor.getByRole("switch", { name: "Use character sheet" })).toBeChecked();
     await personaEditor
       .locator('[data-editor-subsection="character-sheet"]')
-      .getByRole("button", { name: "Create with AI", exact: true })
+      .getByRole("button", { name: "Generate with AI", exact: true })
       .click();
     await expect(sheetDialog).toBeVisible();
     await sheetDialog.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -5372,7 +5375,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
     await personaEditor.getByRole("button", { name: "Cancel selection", exact: true }).click();
     await personaEditor
       .locator('[data-editor-subsection="gallery"]')
-      .getByRole("button", { name: "Create with AI", exact: true })
+      .getByRole("button", { name: "Generate with AI", exact: true })
       .click();
     await expect(galleryCreateDialog).toBeVisible();
     await galleryCreateDialog.getByRole("button", { name: "Cancel", exact: true }).click();

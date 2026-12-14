@@ -48,6 +48,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { PanelLoadMoreBar } from "./PanelLoadMoreBar";
 import { PanelVirtualList } from "./PanelVirtualList";
 import { PanelListSkeleton } from "../ui/PanelStates";
+import { EmptyState } from "../ui/EmptyState";
 import {
   formatCardLibraryMeta,
   getCardLibrarySummary,
@@ -1029,14 +1030,11 @@ export function PersonasPanel() {
       {isLoading && <PanelListSkeleton rows={2} rowClassName="h-16 rounded-xl" />}
 
       {!isLoading && list.length === 0 && (
-        <div className="flex flex-col items-center gap-2 py-8 text-center">
-          <div className="animate-float flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400/20 to-teal-500/20">
-            <VenetianMask size="1.25rem" className="text-emerald-400" />
-          </div>
-          <p className="mari-chrome-text-muted text-xs">
-            {localizeUi("ui.panels.personaspanel.noPersonasYetCreateOne")}
-          </p>
-        </div>
+        <EmptyState
+          icon={<VenetianMask size="1.25rem" className="text-emerald-400" />}
+          tileClassName="bg-gradient-to-br from-emerald-400/20 to-teal-500/20"
+          message={localizeUi("ui.panels.personaspanel.noPersonasYetCreateOne")}
+        />
       )}
 
       {draggedPersonaId && (

@@ -16,10 +16,11 @@
  *     with speakers or one labelled line is not.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import { fiveEText } from "./fixtures/ruleset-harness.js";
 import {
   applySheetCommandTags,
   defaultRulesetSheetBuild,
@@ -49,10 +50,6 @@ const [
 ]);
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const parsed = (doc: unknown): RulesetDefinition => {
     const result = parseRulesetDefinition(doc);
     assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));

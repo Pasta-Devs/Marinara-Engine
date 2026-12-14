@@ -8,6 +8,7 @@ import { toastError } from "../../../lib/error-text";
 import { type CastCharacter } from "../sections/cast-shared";
 import { type ChatConnectionOption } from "../sections/ConnectionSection";
 import {
+  isJsonRecord,
   AVATAR_AGENT_IDS,
   BUILT_IN_AGENTS,
   estimateTextTokens,
@@ -34,13 +35,7 @@ import { buildRoleplayAgentSettingsOrder, hasStandaloneRoleplayAgentSettings } f
 import { isMobileShellViewport, useUIStore } from "../../../stores/ui.store";
 import { backgroundVersionLabel } from "../../../lib/background-version-label";
 import { abortGenerationForChat, useChatStore } from "../../../stores/chat.store";
-import type {
-  AgentPhase,
-  ChatMode,
-  KnowledgeAgentSourceSettings,
-  Message,
-  MusicDjFolderSource,
-} from "@marinara-engine/shared";
+import type { ChatMode, KnowledgeAgentSourceSettings, Message, MusicDjFolderSource } from "@marinara-engine/shared";
 import {
   customAgentHasCapability,
   normalizeIllustratorImagesPerGeneration,
@@ -52,12 +47,9 @@ import {
 import { useCreateAgent, useUpdateAgent, type AgentConfigRow } from "../../../hooks/use-agents";
 import { useAgentStore } from "../../../stores/agent.store";
 import {
-  DEFAULT_AGENT_CONTEXT_SIZE,
   DEFAULT_AGENT_TOOLS,
-  DEFAULT_AGENT_MAX_TOKENS,
   getDefaultAgentPrompt,
   GAME_VIDEO_PROMPT_TEMPLATE_ID,
-  MIN_AGENT_MAX_TOKENS,
   STORYBOARD_AGENT_ID,
   estimateAgentLoadCost,
   getAgentPromptTemplateOptions,
@@ -90,25 +82,30 @@ import {
   SPRITE_DISPLAY_SCALE_PERCENT_MAX,
   SPRITE_DISPLAY_SCALE_PERCENT_MIN,
   normalizeSpriteDisplayModes,
+  normalizeSpriteDisplayValue,
   type SpriteDisplayMode,
 } from "../../../components/chat/sprite-display-modes";
 import {
-  applyAgentAddSetupToAgentSettings,
-  buildAgentAddMetadataPatch,
-  buildInitialAgentAddSetupState,
+  DEFAULT_PROSE_GUARDIAN_AVOID,
+  DEFAULT_PROSE_GUARDIAN_BANNED_WORDS,
   initialMusicFolderTarget,
   normalizeChatCustomMusicFolder,
   normalizeCustomMusicExternalFolder,
   normalizeCustomMusicFolder,
   normalizeCustomMusicSource,
-  type AgentAddSetupState,
   type AgentAddSpriteSubject,
   type CustomMusicSource,
   type MusicProvider,
 } from "../../../components/chat/AgentAddSetupFields";
 import { CHAT_RESOURCE_AGENT_SETUP_EVENT, takePendingChatAgentSetupIds } from "../../../lib/chat-resource-drag";
-import { isRecord } from "../lib/is-record";
 import { type KnowledgeAgentType, normalizeKnowledgeAgentSourceSettings } from "./knowledge-agent-settings";
+import {
+  buildAgentAddPreview,
+  buildAgentAddSave,
+  normalizePositiveInteger,
+  type AgentAddPreview,
+  type AvailableAgent,
+} from "./agent-add-preview";
 import {
   normalizeGameVideoPromptTemplates,
   getGameVideoPromptTemplateOptions,
@@ -120,11 +117,8 @@ import {
 } from "../lib/conversation-command-toggles";
 import { getActiveAgentMenuDescription } from "./agent-menu-description";
 
-export { getActiveAgentMenuDescription };
+export { DEFAULT_PROSE_GUARDIAN_AVOID, DEFAULT_PROSE_GUARDIAN_BANNED_WORDS, getActiveAgentMenuDescription };
 
-export const DEFAULT_PROSE_GUARDIAN_BANNED_WORDS = "ozone";
-export const DEFAULT_PROSE_GUARDIAN_AVOID =
-  "no repetition of any phrases or sentence structure from the last messages, if the last output started with dialogue line, this one needs to start with narration, no purple prose";
 const PROSE_GUARDIAN_TEXT_FIELDS = new Set<string>([
   "proseGuardianBannedWords",
   "proseGuardianAvoidInstructions",
@@ -135,48 +129,11 @@ export function getAgentSettingsMenuId(chatId: string, agentId: string): string 
   return `chat-settings-agent-menu-${chatId}-${agentId}`.replace(/[^a-zA-Z0-9_-]/g, "-");
 }
 
-export type AvailableAgent = {
-  id: string;
-  name: string;
-  description: string;
-  category: string;
-  phase: AgentPhase;
-  builtIn: boolean;
-  runtimeDisabled?: boolean;
-  execution?: "pipeline" | "feature" | "host";
-  /** The installed package an official agent came from, for its Agents page section. */
-  packageId?: string;
-};
-
-type AgentAddPreview = {
-  agent: AvailableAgent;
-  config: AgentConfigRow | null;
-  contextSize: number;
-  maxTokens: number;
-  runInterval: number | null;
-  setup: AgentAddSetupState;
-};
-
+export type { AgentAddPreview, AvailableAgent };
 type CustomAgentImageSetting = {
   imageConnectionId?: string | null;
   styleProfileId?: string | null;
 };
-
-export function normalizePositiveInteger(value: unknown, fallback: number, max: number, min = 1): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
-  return Math.max(min, Math.min(max, Math.trunc(value)));
-}
-
-export function normalizeAgentMaxTokens(value: unknown): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return DEFAULT_AGENT_MAX_TOKENS;
-  return Math.max(MIN_AGENT_MAX_TOKENS, Math.trunc(value));
-}
-
-function normalizeSpriteDisplayValue(value: unknown, fallback: number, min: number, max: number): number {
-  const numeric = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(numeric)) return fallback;
-  return Math.max(min, Math.min(max, numeric));
-}
 
 function normalizeNonNegativeInteger(value: unknown, fallback: number, max: number): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
@@ -1198,7 +1155,7 @@ export function useChatAgents({
   );
   const updateKnowledgeAgentSourceSettings = useCallback(
     (agentType: KnowledgeAgentType, patch: Partial<KnowledgeAgentSourceSettings>) => {
-      const currentSources = isRecord(metadata.knowledgeAgentSources) ? metadata.knowledgeAgentSources : {};
+      const currentSources = isJsonRecord(metadata.knowledgeAgentSources) ? metadata.knowledgeAgentSources : {};
       const nextEntry: KnowledgeAgentSourceSettings = {
         ...getKnowledgeAgentSourceSettings(agentType),
         ...patch,
@@ -2057,41 +2014,17 @@ export function useChatAgents({
   const openAgentAddModal = useCallback(
     (agent: AvailableAgent) => {
       setAgentAddCadenceInputFocused(false);
-      const config = agentConfigsByType.get(agent.id) ?? null;
-      const mergedSettings = mergeBuiltInAgentSettings(agent.id, config?.settings);
-      const intervalMeta = getAgentRunIntervalMeta(agent.id, agent.builtIn);
-      setAgentAddPreview({
-        agent,
-        config,
-        contextSize: normalizePositiveInteger(
-          mergedSettings.contextSize,
-          DEFAULT_AGENT_CONTEXT_SIZE,
-          Number.MAX_SAFE_INTEGER,
-        ),
-        maxTokens: normalizeAgentMaxTokens(mergedSettings.maxTokens),
-        runInterval: !intervalMeta
-          ? null
-          : agent.id === "illustrator"
-            ? // Illustrator's Run Interval belongs to this chat; the agent's value (maybe saved as text) is only its default.
-              (normalizeIllustratorRunInterval(metadata.illustratorRunInterval) ??
-              normalizeIllustratorRunInterval(mergedSettings.runInterval) ??
-              intervalMeta.defaultValue)
-            : normalizePositiveInteger(
-                mergedSettings.runInterval,
-                intervalMeta.defaultValue,
-                intervalMeta.max,
-                intervalMeta.min,
-              ),
-        setup: buildInitialAgentAddSetupState({
-          agentId: agent.id,
-          settings: mergedSettings,
+      setAgentAddPreview(
+        buildAgentAddPreview({
+          agent,
+          config: agentConfigsByType.get(agent.id) ?? null,
           metadata,
           musicPlayerSource,
           roleplaySpriteScale,
           allowSecretPlot: supportsNarrativeDirectorSecretPlot,
           chatCharacters: chatCharIds.map((id) => ({ id, name: charNameMap.get(id) ?? id })),
         }),
-      });
+      );
     },
     [
       agentConfigsByType,
@@ -2137,30 +2070,15 @@ export function useChatAgents({
   const confirmAddAgent = async () => {
     if (!agentAddPreview) return;
 
-    const { agent, config, contextSize, maxTokens, runInterval, setup } = agentAddPreview;
-    const normalizedMaxTokens = normalizeAgentMaxTokens(maxTokens);
+    const { agent, config, runInterval } = agentAddPreview;
     const builtInMeta = installedAgentManifests.find((entry) => entry.id === agent.id) ?? null;
-    let nextSettings: Record<string, unknown> = {
-      ...mergeBuiltInAgentSettings(agent.id, config?.settings),
-      contextSize,
-      maxTokens: normalizedMaxTokens,
-    };
-    const intervalMeta = getAgentRunIntervalMeta(agent.id, !!builtInMeta);
-    // Illustrator saves its Run Interval to this chat, so the agent's value stays the default for other chats.
-    if (intervalMeta && runInterval != null && agent.id !== "illustrator") {
-      nextSettings.runInterval = runInterval;
-    }
-    nextSettings = applyAgentAddSetupToAgentSettings(agent.id, setup, nextSettings, {
+    const { settings: nextSettings, metadataPatch } = buildAgentAddSave({
+      preview: agentAddPreview,
+      installed: !!builtInMeta,
+      metadata,
       allowSecretPlot: supportsNarrativeDirectorSecretPlot,
+      chatRunInterval: isRoleplayMode ? runInterval : null,
     });
-    const nextEnabledTools = nextSettings.enabledTools;
-    if (
-      builtInMeta &&
-      (!Array.isArray(nextEnabledTools) ||
-        (agent.id === "spotify" && nextSettings.musicProvider === "spotify" && nextEnabledTools.length === 0))
-    ) {
-      nextSettings.enabledTools = DEFAULT_AGENT_TOOLS[agent.id] ?? [];
-    }
 
     setAddingAgentToChat(true);
     try {
@@ -2191,18 +2109,7 @@ export function useChatAgents({
         enableAgents: true,
         activeAgentIds: Array.from(new Set([...readLatestActiveAgentIds(), agent.id])),
         ...(offerSpriteStage ? { spriteStageOffer: "pending" } : {}),
-        ...buildAgentAddMetadataPatch(agent.id, setup, metadata, {
-          allowSecretPlot: supportsNarrativeDirectorSecretPlot,
-          defaultPromptTemplateId: resolveDefaultAgentPromptTemplateId(nextSettings),
-          runInterval: isRoleplayMode ? runInterval : null,
-          illustratorDefaults: {
-            includeCharacterAppearance: nextSettings.includeCharacterAppearance === true,
-            useAvatarReferences: nextSettings.useAvatarReferences === true,
-            runInterval: intervalMeta
-              ? (normalizeIllustratorRunInterval(nextSettings.runInterval) ?? intervalMeta.defaultValue)
-              : undefined,
-          },
-        }),
+        ...metadataPatch,
       });
       toast.success(localizeUi("ui.chat.chatsettingsdrawer.addedValue1", { value1: agent.name }));
       setAgentAddPreview(null);

@@ -3,21 +3,17 @@
  * provider, and the rest of the prompt (lore before the history) is unchanged.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider, writeEventStream } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-memory-recall-marker-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("memory-recall-marker");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 
 const { createLorebookSchema, createLorebookEntrySchema } = await import("../../../packages/shared/src/index.js");
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } =
@@ -31,16 +27,14 @@ type Sent = Array<{ role: string; content: string }>;
 const db = await getDB();
 const sent: Sent[] = [];
 let replyNumber = 0;
-const provider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  sent.push(JSON.parse(Buffer.concat(chunks).toString() || "{}").messages ?? []);
+const provider = await startFakeProvider((_request, response, raw) => {
+  sent.push(JSON.parse(raw || "{}").messages ?? []);
   replyNumber += 1;
-  response.writeHead(200, { "content-type": "text/event-stream" });
-  response.end(
-    `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: `REPLY_${replyNumber}` }, finish_reason: null }] })}\n\n` +
-      `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
-  );
+  writeEventStream(response, [
+    { choices: [{ index: 0, delta: { content: `REPLY_${replyNumber}` }, finish_reason: null }] },
+    { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+    "[DONE]",
+  ]);
 });
 const app = Fastify();
 app.decorate("db", db);
@@ -48,13 +42,10 @@ app.decorate("activeGenerations", new Map());
 await app.register(generateRoutes, { prefix: "/api/generate" });
 
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Memory marker fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture",
     apiKey: "fixture",
     maxContext: 32768,
@@ -141,7 +132,6 @@ try {
   console.log("ok - an unfilled Memory Recall marker never reaches the provider");
 } finally {
   await app.close();
-  provider.close();
-  closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

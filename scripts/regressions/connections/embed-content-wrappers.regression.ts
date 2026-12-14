@@ -3,9 +3,9 @@
 // wrappers are built with an empty base URL, so one that did not pass embedContent on would fail before any request.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
 const directory = mkdtempSync(join(tmpdir(), "marinara-embed-content-"));
@@ -13,18 +13,11 @@ Object.assign(process.env, { DATA_DIR: directory, MARINARA_ENV_FILE: join(direct
 const { createLLMProvider } = await import("../../../packages/server/src/services/llm/provider-registry.js");
 
 const bodies: unknown[] = [];
-const server = createServer((request, response) => {
-  let body = "";
-  request.on("data", (chunk) => (body += chunk));
-  request.on("end", () => {
-    bodies.push(JSON.parse(body));
-    response.setHeader("Content-Type", "application/json");
-    response.end(JSON.stringify({ data: [{ index: 0, embedding: [1, 2, 3] }] }));
-  });
+const server = await startFakeProvider((_request, response, body) => {
+  bodies.push(JSON.parse(body));
+  response.setHeader("Content-Type", "application/json");
+  response.end(JSON.stringify({ data: [{ index: 0, embedding: [1, 2, 3] }] }));
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-const port = typeof address === "object" && address ? address.port : 0;
 
 try {
   await runNamedCases([
@@ -33,7 +26,7 @@ try {
       run: async () => {
         const provider = createLLMProvider(
           "custom",
-          `http://127.0.0.1:${port}/v1`,
+          `${server.origin}/v1`,
           "key",
           null,
           null,
@@ -53,7 +46,7 @@ try {
     },
   ]);
 } finally {
-  server.close();
+  await server.close();
   rmSync(directory, { recursive: true, force: true });
 }
 

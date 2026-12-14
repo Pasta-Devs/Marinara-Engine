@@ -1465,7 +1465,6 @@ async function resolveSection(
       }
     : ctx.macroCtx;
 
-  // Resolve macros
   content = contentMacrosResolved ? content : resolveMacros(content, macroCtx, macroOptions);
   // An image-only Outlet resolves to empty text but still claims its images.
   for (const name of imageOutlets) ctx.usedImageOutlets.add(name);

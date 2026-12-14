@@ -33,7 +33,7 @@ import {
 import { useSpriteCapabilities, type SpriteInfo } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
 import { api } from "../../lib/api-client";
-import { cropSpriteDataUrl } from "./SpriteFrameEditor";
+import { clampPercent, cropSpriteDataUrl, percentToPixels } from "./SpriteFrameEditor";
 import { ImagePromptReviewModal, type ImagePromptOverride, type ImagePromptReviewItem } from "./ImagePromptReviewModal";
 import {
   imageConnectionMakesTransparentPicture,
@@ -564,14 +564,6 @@ function createGeneratedSpritesFromResult(
   };
 }
 
-function percentToPixels(size: number, value: number): number {
-  return Math.round((size * value) / 100);
-}
-
-function clampPercent(value: number): number {
-  return Math.max(0, Math.min(80, Number.isFinite(value) ? value : 0));
-}
-
 function clampBoundaries(boundaries: number[], minSpan: number): number[] {
   const next = [...boundaries];
   for (let i = 1; i < next.length; i++) {
@@ -718,7 +710,6 @@ export function SpriteGenerationModal({
   const previousEntityIdRef = useRef(entityId);
   const reviewImagePromptsBeforeSend = useUIStore((s) => s.reviewImagePromptsBeforeSend);
 
-  // Connections
   const { data: connectionsList } = useConnections();
   const { data: spriteCapabilities } = useSpriteCapabilities();
   const imageConnections = useMemo(() => {

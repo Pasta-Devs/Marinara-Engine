@@ -156,6 +156,18 @@ To keep the app fast, the Chats list doesn't reload itself all the time:
 
 **Export** downloads the selected chats as one `.zip` file of `.jsonl` files. **Delete** removes them (if **Confirm deletes you can undo** is on, a **Delete N chats?** dialog asks first), and a **Moved N chats to Recently deleted** message with **Undo** shows for a few seconds. **Undo** puts every one of them back; after that, restore them from [Recently deleted](#recently-deleted) within 30 days. Click the checkmark button again to leave selection mode. Switching tabs also clears the selection.
 
+### Applying a chat setup to several chats
+
+On the Conversation and Roleplay tabs, **Chat setup** applies a [chat setup](settings-profiles.md) to every selected chat. Pick **Default** to put them back on the default settings, which turns autonomous messages off. Cross-chat awareness is on by default, so Default leaves it on. To turn both off in many chats at once, save a chat setup with both off and apply that one.
+
+1. Select the chats, then click **Chat setup**.
+2. Pick a chat setup from the list.
+3. Confirm in the dialog.
+
+The chats take the chat setup's settings and follow it from then on. Their messages, characters, Model, prompt preset and persona stay as they are. To switch the Model, prompt preset and persona to the chat setup's as well, tick **Also switch their Model, prompt preset and persona to the chat setup's** before you confirm. The chat setup's lorebooks are added to each chat.
+
+If a chat can't be changed, it stays selected and a message says how many chats were changed, so you can try again.
+
 ## Recent chats on the Home screen
 
 The Home screen has a **Recent chats** widget with your latest chats. Each shows its name, a mode badge, when it was last played and the start of its last message. Chats are in the same order as the sidebar's **Recent** sort: newest message first. A regenerated or continued reply counts as new. Click a chat to open it. With no chats, it reads **Your chats will show here**. See [Home widgets](../home/welcome.md#home-widgets).

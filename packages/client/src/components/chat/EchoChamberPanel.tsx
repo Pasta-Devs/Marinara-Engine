@@ -337,7 +337,6 @@ export function EchoChamberPanel({ hiddenOnMobile: hiddenByChat = false }: EchoC
     }
   }, [activeChatId, streamingChatId, visibleCount]);
 
-  // Name → color map
   const nameColorMap = useMemo(() => {
     const map = new Map<string, string>();
     for (const msg of echoMessages) {

@@ -18,6 +18,7 @@ import { useCapabilityAgentRegistry } from "../../../hooks/use-capability-packag
 import { useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { ConnectionSelect, type ConnectionSelectKind } from "../../../components/connections/ConnectionSelect";
 import { useUIStore } from "../../../stores/ui.store";
+import { Slider } from "../../../components/ui/Slider";
 import {
   AgentSettingsActionButton,
   AgentDefaultStatus,
@@ -96,14 +97,13 @@ function StoryboardSlider({
             {value}
           </span>
         </span>
-        <input
-          type="range"
+        <Slider
           min={min}
           max={max}
           step={1}
           value={value}
-          onChange={(event) => onChange(Number(event.target.value))}
-          className="h-7 w-full cursor-pointer accent-[var(--primary)]"
+          onChange={onChange}
+          className="h-7 w-full cursor-pointer"
           aria-label={label}
         />
       </label>

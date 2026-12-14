@@ -245,7 +245,6 @@ export const ConversationMessage = memo(function ConversationMessage({
   const chatVariables = useMemo(() => readChatVariables(activeChatMetadata), [activeChatMetadata]);
   const { applyToAIOutput, applyToUserDisplay } = useApplyRegex();
 
-  // Translation
   const { translate, translations, translationSources, translating } = useTranslate();
   const translatedText = translations[message.id];
   const translationSource = translationSources[message.id];

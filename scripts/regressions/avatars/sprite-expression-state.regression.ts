@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import {
   SPRITE_DISPLAY_OPACITY_MIN,
   SPRITE_DISPLAY_OPACITY_PERCENT_MIN,
+  SPRITE_DISPLAY_SCALE_MAX,
+  SPRITE_DISPLAY_SCALE_MIN,
+  normalizeSpriteDisplayValue,
 } from "../../../packages/client/src/components/chat/sprite-display-modes.js";
 import { resolveSpriteFigure } from "../../../packages/client/src/components/chat/sprite-display-expression.js";
 import { keepSpriteOnStage } from "../../../packages/client/src/components/chat/sprite-placement.js";
@@ -121,3 +124,12 @@ assert.ok(Math.abs(keepSpriteOnStage(95, 206, 375) - 72.53) < 0.01);
 assert.equal(keepSpriteOnStage(40, 206, 375), 40);
 assert.equal(keepSpriteOnStage(10, 500, 375), 50);
 assert.equal(keepSpriteOnStage(10, 200, 0), 10);
+// Chat Settings, the add-agent window and the chat read a saved sprite size the same way.
+const spriteScale = (value: unknown) =>
+  normalizeSpriteDisplayValue(value, 0.9, SPRITE_DISPLAY_SCALE_MIN, SPRITE_DISPLAY_SCALE_MAX);
+assert.equal(spriteScale(1.25), 1.25);
+assert.equal(spriteScale("1.5"), 1.5, "a size saved as text is read as its number");
+assert.equal(spriteScale(9), SPRITE_DISPLAY_SCALE_MAX);
+assert.equal(spriteScale(0), SPRITE_DISPLAY_SCALE_MIN);
+assert.equal(spriteScale("large"), 0.9, "a size that is not a number falls back");
+assert.equal(spriteScale(undefined), 0.9);

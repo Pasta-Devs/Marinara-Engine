@@ -1651,6 +1651,69 @@ function withImageCustomParameters(
   return merged;
 }
 
+/**
+ * AI Horde reads sampling settings (clip_skip, sampler_name, karras, hires_fix, …) only inside
+ * `params`. Spreading custom parameters onto the request root silently drops them: the worker then
+ * runs the model at default settings, which paints noise for checkpoints that require clip_skip 2.
+ * Only the job-level fields Horde genuinely reads stay at the top; everything else is nested.
+ */
+// GenerationInputStable in Horde's own schema: these are the job fields it reads at the root. Everything else a user
+// writes in Custom Parameters is a sampling setting, and Horde reads those only inside `params` (extra_texts is one
+// of them). allow_unsafe_ipaddr left the schema but stays here so an older Horde still receives it where it looks.
+const HORDE_BODY_KEYS = new Set([
+  "prompt",
+  "params",
+  "nsfw",
+  "censor_nsfw",
+  "trusted_workers",
+  "slow_workers",
+  "extra_slow_workers",
+  "workers",
+  "worker_blacklist",
+  "models",
+  "source_processing",
+  "source_image",
+  "source_mask",
+  "extra_source_images",
+  "r2",
+  "shared",
+  "disable_batching",
+  "allow_unsafe_ipaddr",
+  "allow_downgrade",
+  "validated_backends",
+  "proxied_account",
+  "style",
+  "template_fields",
+  "webhook",
+  "dry_run",
+  "replacement_filter",
+]);
+
+function withHordeCustomParameters(request: ImageGenRequest, body: Record<string, unknown>): Record<string, unknown> {
+  const custom = request.imageDefaults?.customParameters;
+  if (!custom || !Object.keys(custom).length) return body;
+
+  // Request-body fields only: never spread these into fetch options or headers.
+  const merged: Record<string, unknown> = { ...body };
+  const params: Record<string, unknown> = isRecord(body.params) ? { ...body.params } : {};
+  const customParams = isRecord(custom.params) ? custom.params : null;
+
+  for (const [key, value] of Object.entries(custom)) {
+    if (key === "params") continue;
+    if (HORDE_BODY_KEYS.has(key)) merged[key] = value;
+    else params[key] = value;
+  }
+  if (customParams) Object.assign(params, customParams);
+  merged.params = params;
+
+  logDebugOverride(
+    request.debugMode === true,
+    "[debug/image] final custom request payload:\n%s",
+    imagePayloadForLog(merged),
+  );
+  return merged;
+}
+
 function hasCustomImageSize(request: ImageGenRequest): boolean {
   const custom = request.imageDefaults?.customParameters;
   if (!custom) return false;
@@ -2660,7 +2723,7 @@ async function generateHorde(baseUrl: string, apiKey: string, request: ImageGenR
     {
       method: "POST",
       headers: hordeHeaders(apiKey),
-      body: JSON.stringify(withImageCustomParameters(request, body)),
+      body: JSON.stringify(withHordeCustomParameters(request, body)),
       signal: imageRequestSignal(request),
     },
     { allowLocal: request.allowLocalUrls },

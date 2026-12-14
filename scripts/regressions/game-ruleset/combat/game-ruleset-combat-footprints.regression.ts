@@ -11,10 +11,10 @@
  *   - The board draws it once across its cells; the import refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -48,6 +48,7 @@ import {
 } from "../../../../packages/shared/src/index.js";
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
 
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-footprints-"));
 process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
@@ -58,10 +59,7 @@ const { directedRulesetView, rulesetClosingMove, rulesetWalkableCells } =
 const { rulesetBoardCells } = await import("../../../../packages/client/src/lib/ruleset-combat-board.js");
 
 try {
-  const fiveE = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
+  const fiveE = fiveEText;
   const sizes = {
     order: [
       { id: "small", label: "Small" },

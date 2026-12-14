@@ -15,6 +15,8 @@ A **prompt preset** is different. It controls the system prompt structure and ge
 
 The chat updates at once. If the chat setup turns **Hide summarised messages** on or off, the chat's summarised messages are hidden from the model, or shown again, at the same moment.
 
+To apply a chat setup to many chats at once, or to reset them with **Default**, select them in the chats list. See [Applying a chat setup to several chats](managing-chats.md#applying-a-chat-setup-to-several-chats).
+
 If it did not work: when the chat's values match no saved chat setup, the dropdown shows **Custom chat setup**. If the applied chat setup was deleted, it shows **Missing chat setup - choose a chat setup**. Choose another chat setup.
 
 ## Create or edit a chat setup

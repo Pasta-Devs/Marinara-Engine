@@ -28,6 +28,7 @@ import {
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
+import { fiveEText } from "../../fixtures/ruleset-harness.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-falls-"));
 process.env.DATA_DIR = dataDir;
@@ -38,10 +39,6 @@ const { rulesetWindowTargetOf } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const feather = (reaction: Record<string, unknown> = { on: "falls" }, targets = "ally") => ({
     id: "feather-fall",
     label: "Feather Fall",

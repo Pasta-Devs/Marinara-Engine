@@ -359,6 +359,33 @@ All UI components use controlled props (value plus onChange) and portal renderin
 
 **Full-page editors use `EditorHeader`.** It draws Back, the icon tile, the name, the optional section tabs, the actions and Close, in one of two layouts. With `nav` (section tabs), the `mari-editor-header--with-nav` density rules size everything against the tabs. Without it, the actions get a row of their own on phones, and Save shows only its icon there. The name, the tile's content and the buttons are slots, so each editor keeps its own name field and its own controls. Build header buttons with `EditorSaveButton` and `EditorHeaderAction`: their label is always both the tooltip and the accessible name. Add a slot or a part there rather than hand-building a header in an editor.
 
+### Which shared element to use
+
+Use these before you write a control or helper of your own: a private copy misses the fixes made to the shared one. Paths are under `packages/client/src/`.
+
+| For | Use | From |
+| --- | --- | --- |
+| A dialog, or a bottom sheet on phones | `Modal`, with `footer` for its buttons | `components/ui/Modal.tsx` |
+| Confirm, prompt, alert or a short choice | `showConfirmDialog`, `showPromptDialog`, `showAlertDialog`, `showChoiceDialog` | `lib/app-dialogs.ts` |
+| A menu or small panel next to a button or field | `Popover`, with `MenuItems` for menu rows | `components/ui/Popover.tsx` |
+| Escape, outside presses and Back for a layer | `useDismiss` | `hooks/use-dismiss.ts` |
+| One value from a fixed list | `Select` (see [Pickers and dropdowns](#pickers-and-dropdowns)) | `components/ui/Select.tsx` |
+| A search box | `SearchInput` | `components/ui/SearchInput.tsx` |
+| A titled panel of fields in an editor | `FieldGroup` | `components/ui/FieldGroup.tsx` |
+| One choice of a few, as a row of buttons | `AgentSettingsSegmentedControl` (`variant="joined"` for one bordered row) | `components/chat/AgentSettingsControls.tsx` |
+| An empty sidebar list | `EmptyState` | `components/ui/EmptyState.tsx` |
+| A library folder's header row | `LibraryFolderHeader` | `components/ui/LibraryFolderHeader.tsx` |
+| A number field | `DraftNumberInput`: keeps the typed text and commits on blur or Enter | `components/ui/DraftNumberInput.tsx` |
+| A loading indicator | `Spinner` | `components/ui/Spinner.tsx` |
+| A sidebar, panel or toolbar button | `.mari-chrome-control`, with modifiers such as `--primary`, `--small`, `--icon`, `--danger` | `styles/globals.css` |
+| A text field in the same chrome | `.mari-chrome-field` (`--compact` for the small height) | `styles/globals.css` |
+| Buttons in a `Modal` footer or a phone sheet | `SHEET_BUTTON_PRIMARY`, `SHEET_BUTTON_SECONDARY`, `SHEET_BUTTON_DESTRUCTIVE`, `SHEET_BUTTON_QUIET` | `components/ui/neutral-surface-styles.ts` |
+| A toast for a failed action | `toastError(error, fallback)` | `lib/error-text.ts` |
+| A media query in a component | `useMatchMedia`, with a named query such as `PHONE_LAYOUT_QUERY` | `hooks/use-match-media.ts` |
+| Reading a picked or dropped file | `readBlobAsDataUrl` | `lib/read-file.ts` |
+
+A delete asks first with `showConfirmDialog({ ..., tone: "destructive" })`, never the browser's `confirm()`.
+
 ## API client (`lib/api-client.ts`)
 
 All server communication uses the `api` object:
@@ -382,7 +409,7 @@ Errors throw `ApiError`, which carries `status` and `message` properties.
 
 ## Pickers and dropdowns
 
-Every "pick a value" control opens one shared picker window. A design change to pickers (the surface, the row style, the width) belongs in the shared components below, never in a feature. Don't use a native `<select>`, and don't draw a list in a popover of your own: the app has neither left.
+Every "pick a value" control opens one shared picker window. A design change to pickers (the surface, the row style, the width) belongs in the shared components below, never in a feature. Don't use a native `<select>`, and don't draw a list in a popover of your own.
 
 | Layer | File | What it owns |
 | --- | --- | --- |
@@ -400,7 +427,7 @@ How to add a picker:
 - **Several items:** `PickerListField`. Escape and outside clicks close the window; picking does not.
 - **Something that isn't a field** (a button that opens a short choice, like "Link to Conversation"): `useFieldWindow` for the open state and focus, `PickerWindow` anchored to the button, and `PickerFolderList` or `PickRow`s inside.
 
-Not on the shared picker yet: the connection and model picker (`ConnectionSelect` / `ModelPicker`, its own window). Other controls with their own surfaces aren't pickers: icon galleries (`StatIconPicker`), tag autocomplete, context and action menus.
+Not on the shared picker yet: the connection and model picker (`ConnectionSelect` / `ModelPicker`, its own window) and the lorebook entry's status menu (`LorebookEntryRow.tsx`, a menu it places itself). Other controls with their own surfaces aren't pickers: icon galleries (`StatIconPicker`), tag autocomplete, context and action menus.
 
 **Testing.** A `Select` trigger has `role="combobox"`, its picked value in `data-value`, and its window is a `dialog` named by the field's label. Rows carry `data-pick-row`; the picked row of a single pick has `aria-current="true"`, rows of a multiple pick have `aria-pressed`. `e2e/select-field.ts` has `chooseOption` and `pickerLabels`, which replace Playwright's `selectOption` on the old native selects.
 

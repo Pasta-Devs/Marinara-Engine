@@ -21,10 +21,10 @@
  *     of spaces, without which its bite of no reach reached nobody.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+
 import {
   applySheetCommandTags,
   liftRulesetFightEffects,
@@ -39,6 +39,7 @@ import {
 } from "../../../packages/shared/src/index.js";
 import { rulesetLeaveShape, rulesetTakeShape } from "../../../packages/shared/src/features/ruleset-combat/shape.js";
 
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-kept-form-"));
 process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
@@ -48,12 +49,7 @@ const { rulesetTurnCalledCatalogs } =
   await import("../../../packages/server/src/services/game/ruleset-sheet-turn.service.js");
 
 try {
-  const doc = JSON.parse(
-    readFileSync(
-      fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-      "utf8",
-    ),
-  );
+  const doc = JSON.parse(fiveEText);
   const beast = (id: string, label: string, cr: number, extra: Record<string, unknown> = {}) => ({
     id,
     label,

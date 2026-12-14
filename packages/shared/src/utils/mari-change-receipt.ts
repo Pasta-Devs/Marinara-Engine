@@ -10,6 +10,7 @@ import type {
   MariDbRowChange,
   MariWorkspaceActionResult,
 } from "../types/professor-mari-workspace.js";
+import { isJsonRecord } from "./json-record.js";
 
 export const MARI_RECEIPT_LIMITS = {
   // ponytail: per-record caps keep a message extra under ~60 KB per record; raise if users hit them.
@@ -70,10 +71,6 @@ const NOISE_FIELDS = new Set([
 const TABLE_NOISE_FIELDS: Record<string, ReadonlySet<string>> = {
   custom_themes: new Set(["isActive", "is_active", "extensions", "meta"]),
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 function clip(text: string, max: number): string {
   const flat = text.replace(/\s+/gu, " ").trim();
@@ -136,7 +133,7 @@ function isJsonText(value: string): boolean {
 
 function itemKey(item: unknown): string {
   if (typeof item === "string") return item;
-  if (isRecord(item)) {
+  if (isJsonRecord(item)) {
     const id = item.id ?? item.uid ?? item.name ?? item.comment;
     if (typeof id === "string" || typeof id === "number") return String(id);
   }
@@ -145,7 +142,7 @@ function itemKey(item: unknown): string {
 
 function itemName(item: unknown): string {
   if (typeof item === "string") return clip(item, 40);
-  if (isRecord(item)) {
+  if (isJsonRecord(item)) {
     const keys = Array.isArray(item.keys) ? item.keys : Array.isArray(item.key) ? item.key : [];
     // A Card Field Alternative has only an optional label, then its text.
     for (const value of [item.name, item.comment, item.title, item.label, keys[0], item.content, item.value]) {
@@ -181,9 +178,9 @@ function listExcerpt(
  */
 function itemDetail(item: unknown, previous?: unknown): MariChangeListItem {
   const name = itemName(item);
-  if (!isRecord(item)) return { name };
+  if (!isJsonRecord(item)) return { name };
   const content = typeof item.content === "string" ? item.content : "";
-  const oldContent = isRecord(previous) && typeof previous.content === "string" ? previous.content : undefined;
+  const oldContent = isJsonRecord(previous) && typeof previous.content === "string" ? previous.content : undefined;
   const edited = oldContent !== undefined && oldContent !== content;
   const rawKeys = Array.isArray(item.keys) ? item.keys : Array.isArray(item.key) ? item.key : [];
   const keys = rawKeys
@@ -230,13 +227,13 @@ function diffList(field: string, before: unknown[], after: unknown[]) {
   }
   for (const [key, item] of old) if (!now.has(key)) removed.push(itemName(item));
   // A list of plain values (tags, greetings) has names only; items are for records such as lorebook entries.
-  const hasRecords = [...now.values()].some(isRecord);
+  const hasRecords = [...now.values()].some(isJsonRecord);
   return listExcerpt(field, added, edited, removed, hasRecords ? items : []);
 }
 
 /** A list held in an object (a character's lorebook: `{ entries: [...] }`). */
 function entriesOf(value: unknown): unknown[] | null {
-  return isRecord(value) && Array.isArray(value.entries) ? value.entries : null;
+  return isJsonRecord(value) && Array.isArray(value.entries) ? value.entries : null;
 }
 
 /** JSON text (an extensions blob) reads as the object it holds; other text stays text. */
@@ -269,7 +266,8 @@ function onboardingFacts(
   after: unknown,
 ): { enabled: boolean; personaQuestions: number; characterQuestions: number } | undefined {
   if (after === undefined || after === null) return { enabled: false, personaQuestions: 0, characterQuestions: 0 };
-  if (!isRecord(after) || (!Array.isArray(after.variables) && !Array.isArray(after.cardVariables))) return undefined;
+  if (!isJsonRecord(after) || (!Array.isArray(after.variables) && !Array.isArray(after.cardVariables)))
+    return undefined;
   const questions = (key: string) => (Array.isArray(after[key]) ? after[key].length : 0);
   return {
     enabled: after.enabled === true,
@@ -284,8 +282,8 @@ function onboardingFacts(
  */
 function nestedExcerpt(field: string, before: unknown, after: unknown): Extract<MariChangeExcerpt, { kind: "nested" }> {
   const onboarding = field === "extensions.onboarding" ? onboardingFacts(after) : undefined;
-  const oldObject = isRecord(before) ? before : {};
-  const newObject = isRecord(after) ? after : {};
+  const oldObject = isJsonRecord(before) ? before : {};
+  const newObject = isJsonRecord(after) ? after : {};
   // A key empty on both sides says nothing: a written onboarding's untouched prose fields must not
   // read as changed just because the whole object is new.
   const empty = (value: unknown) =>
@@ -293,7 +291,7 @@ function nestedExcerpt(field: string, before: unknown, after: unknown): Extract<
     value === null ||
     value === "" ||
     (Array.isArray(value) && value.length === 0) ||
-    (isRecord(value) && Object.keys(value).length === 0);
+    (isJsonRecord(value) && Object.keys(value).length === 0);
   const changed = [...new Set([...Object.keys(oldObject), ...Object.keys(newObject)])]
     .filter((key) => !NOISE_FIELDS.has(key))
     .filter((key) => !(empty(oldObject[key]) && empty(newObject[key])))
@@ -332,15 +330,15 @@ function fieldExcerpts(
     const list = diffList(field, Array.isArray(before) ? before : [], Array.isArray(after) ? after : []);
     return list ? [list] : [];
   }
-  if (isRecord(before) || isRecord(after)) {
+  if (isJsonRecord(before) || isJsonRecord(after)) {
     const oldEntries = entriesOf(before);
     const newEntries = entriesOf(after);
     if (oldEntries || newEntries) {
       const list = diffList(field, oldEntries ?? [], newEntries ?? []);
       return list ? [list] : [];
     }
-    const oldObject = isRecord(before) ? before : {};
-    const newObject = isRecord(after) ? after : {};
+    const oldObject = isJsonRecord(before) ? before : {};
+    const newObject = isJsonRecord(after) ? after : {};
     const excerpts: MariChangeExcerpt[] = [];
     for (const key of new Set([...Object.keys(oldObject), ...Object.keys(newObject)])) {
       const nestedBefore = oldObject[key];
@@ -354,7 +352,7 @@ function fieldExcerpts(
         );
         if (list) excerpts.push(list);
         else undrawn.count += 1;
-      } else if (isRecord(nestedBefore) || isRecord(nestedAfter)) {
+      } else if (isJsonRecord(nestedBefore) || isJsonRecord(nestedAfter)) {
         const nested = nestedExcerpt(`${field}.${key}`, nestedBefore, nestedAfter);
         // Only noisy keys changed inside it (an id): nothing to draw, but the change still counts.
         if (nested.count === 0 && !nested.onboarding) undrawn.count += 1;
@@ -370,7 +368,7 @@ function fieldExcerpts(
 
 function rowFields(row: Record<string, unknown> | null | undefined, nested: boolean) {
   if (!row) return null;
-  return nested && isRecord(row.data) ? row.data : row;
+  return nested && isJsonRecord(row.data) ? row.data : row;
 }
 
 /**
@@ -387,7 +385,7 @@ export function buildMariChangeExcerpts(input: {
   let unshown = 0;
   const direct = input.direct;
   if (direct?.after) {
-    const nested = isRecord(direct.after.data);
+    const nested = isJsonRecord(direct.after.data);
     const before = rowFields(direct.before, nested);
     const after = rowFields(direct.after, nested) ?? {};
     const keys = Object.keys(after)
@@ -580,7 +578,7 @@ export function withMariReceiptOutcome(
   if (!Array.isArray(results)) return null;
   let found = false;
   const next = results.map((result) => {
-    if (!isRecord(result)) return result;
+    if (!isJsonRecord(result)) return result;
     const ids = mariReceiptReviewIds(result as { reviewId?: string; reviewIds?: string[] });
     if (!ids.includes(reviewId)) return result;
     found = true;

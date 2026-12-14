@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { createServer, type ServerResponse } from "node:http";
+import type { ServerResponse } from "node:http";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 import { OpenAIProvider } from "../../../packages/server/src/services/llm/providers/openai.provider.js";
 import type { ChatMessage } from "../../../packages/server/src/services/llm/base-provider.js";
@@ -11,24 +12,11 @@ const cc = (delta: Record<string, unknown>, extra: Record<string, unknown> = {})
 
 type Script = { status?: number; send: (res: ServerResponse, path: string) => void };
 let script: Script = { send: () => {} };
-const server = createServer((request, response) => {
-  request.resume();
-  request.on("end", () => {
-    response.writeHead(script.status ?? 200, { "Content-Type": "text/event-stream" });
-    script.send(response, request.url ?? "");
-  });
+const server = await startFakeProvider((request, response) => {
+  response.writeHead(script.status ?? 200, { "Content-Type": "text/event-stream" });
+  script.send(response, request.url ?? "");
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert(address && typeof address === "object");
-const provider = new OpenAIProvider(
-  `http://127.0.0.1:${address.port}/v1`,
-  "fixture",
-  undefined,
-  undefined,
-  undefined,
-  "openai",
-);
+const provider = new OpenAIProvider(`${server.origin}/v1`, "fixture", undefined, undefined, undefined, "openai");
 const messages: ChatMessage[] = [{ role: "user", content: "hi" }];
 const tools = [{ type: "function" as const, function: { name: "read", description: "", parameters: {} } }];
 
@@ -170,7 +158,4 @@ await runNamedCases([
       assert.equal(result.toolCalls[0]!.function.name, "read");
     },
   },
-]).finally(async () => {
-  server.closeAllConnections();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
-});
+]).finally(() => server.close());

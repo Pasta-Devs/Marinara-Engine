@@ -280,20 +280,25 @@ export function rankDocSearchResults(results: DocSearchResult[], needles: string
   // AU-18 / NB-14: guides written for developers, contributors, ruleset and theme authors only mention everyday
   // words in passing, so they go below the user guides unless their own title is what was searched.
   const demoted = (doc: DocSearchResult) => (isAuthorDoc(doc.path) && titleWords(doc) === 0 ? 1 : 0);
-  const phrase = needles.join(" ");
-  const score = (doc: DocSearchResult) => {
-    const inTitle = titleWords(doc);
+  const keepFiller = needles.every((needle) => SEARCH_STOP_WORDS.has(needle));
+  const tier = (doc: DocSearchResult) => {
     const titleScore =
-      inTitle === needles.length
-        ? 400 + (needles.length > 1 && doc.title.toLowerCase().includes(phrase) ? 600 : 0)
-        : inTitle * 100;
-    const headingScore = doc.heading === "phrase" ? 300 : doc.heading === "words" ? 150 : 0;
-    return titleScore + headingScore + 40 * Math.log2(1 + (doc.phraseLines ?? 0)) + 15 * Math.log2(1 + doc.matches);
+      titleWords(doc) === needles.length
+        ? 400 + (needles.length > 1 && holdsPhrase(doc.title, needles, keepFiller) ? 600 : 0)
+        : 0;
+    return titleScore + (doc.heading === "phrase" ? 300 : doc.heading === "words" ? 150 : 0);
   };
-  const scores = new Map(results.map((doc) => [doc, score(doc)]));
-  return results.sort(
-    (a, b) => demoted(a) - demoted(b) || scores.get(b)! - scores.get(a)! || a.path.localeCompare(b.path),
-  );
+  const withinTier = (doc: DocSearchResult) => {
+    const inTitle = titleWords(doc);
+    const partialTitle = inTitle < needles.length ? inTitle * 100 : 0;
+    return partialTitle + 40 * Math.log2(1 + (doc.phraseLines ?? 0)) + 15 * Math.log2(1 + doc.matches);
+  };
+  const scores = new Map(results.map((doc) => [doc, [tier(doc), withinTier(doc)] as const]));
+  return results.sort((a, b) => {
+    const [tierA, withinA] = scores.get(a)!;
+    const [tierB, withinB] = scores.get(b)!;
+    return demoted(a) - demoted(b) || tierB - tierA || withinB - withinA || a.path.localeCompare(b.path);
+  });
 }
 
 /** Words a question is made of ("how do I…"), left out so a search counts the words that carry its meaning. */
@@ -307,11 +312,14 @@ const SEARCH_STOP_WORDS = new Set(
 
 /** The query's words, without the question's filler; the words as typed when nothing else is left. */
 export function docSearchNeedles(query: string): string[] {
+  // Sentence punctuation comes off the ends of words only: "v2.5.3" and "config.json" stay whole.
   const words = query
     .toLowerCase()
-    .replace(/[?!.,;:]/g, " ")
     .split(/\s+/)
+    .map((word) => word.replace(/^[?!.,;:]+|[?!.,;:]+$/g, ""))
     .filter((word) => word.length > 0);
+  // A query of punctuation alone is searched as typed.
+  if (!words.length) return query.trim() ? [query.trim().toLowerCase()] : [];
   const content = words.filter((word) => !SEARCH_STOP_WORDS.has(word));
   return content.length ? content : words;
 }
@@ -321,6 +329,66 @@ const DEVELOPER_ONLY_DOC_DIRS = ["development/", "contrib/", "evidence/", "pr-ev
 export function isDeveloperOnlyDoc(path: string): boolean {
   const lower = path.toLowerCase();
   return DEVELOPER_ONLY_DOC_DIRS.some((dir) => lower.startsWith(dir));
+}
+
+/** A line's words without Markdown emphasis, code and link marks, for phrase checks only (never shown). */
+export function phraseText(line: string): string {
+  let text = line.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+  // Tags come off until none is left, so a tag split by another ("<scr<b>ipt>") leaves no fragment, then any stray
+  // < or > goes too.
+  for (let previous = ""; previous !== text;) {
+    previous = text;
+    text = text.replace(/<[^<>]*>/g, "");
+  }
+  return text
+    .replace(/[<>]/g, "")
+    .replace(/\*\*|`/g, "")
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+}
+
+/** Marks a phrase check takes off the ends of words, the text's and the query's alike. */
+const PHRASE_WORD_ENDS = /^[?!.,;:()"'*_]+|[?!.,;:()"'*_]+$/g;
+
+/**
+ * A text's words as the query's are read: marks and sentence punctuation off, and the question's filler left out unless
+ * the query is filler alone. So "Connecting to an AI Provider" holds "connecting ai provider". Padded with spaces, so a
+ * phrase matches whole words only ("log out" is not in "login").
+ */
+function phraseWords(text: string, keepFiller: boolean): string {
+  const words = phraseText(text)
+    .split(" ")
+    .map((word) => word.replace(PHRASE_WORD_ENDS, ""))
+    .filter((word) => word.length > 0 && (keepFiller || !SEARCH_STOP_WORDS.has(word)));
+  return ` ${words.join(" ")} `;
+}
+
+/**
+ * The query's phrase read the same way as the text: "call foo()" is "call foo", "user _id" is "user id". Empty when a
+ * word is only marks ("foo ()", "* *"): the words left would no longer be the query's phrase.
+ */
+function queryPhrase(needles: string[], keepFiller: boolean): string {
+  const words = needles.map((needle) => needle.replace(PHRASE_WORD_ENDS, ""));
+  if (words.some((word) => !word)) return "";
+  return phraseWords(words.join(" "), keepFiller);
+}
+
+export function holdsPhrase(text: string, needles: string[], keepFiller: boolean): boolean {
+  const phrase = queryPhrase(needles, keepFiller);
+  return phrase.trim() !== "" && phraseWords(text, keepFiller).includes(phrase);
+}
+
+/** Where the query's phrase starts in a line, so its snippet shows the phrase; else where its first word is. */
+export function docPhraseStart(line: string, needles: string[], keepFiller: boolean): number {
+  const lower = line.toLowerCase();
+  const first = needles[0] ?? "";
+  const phrase = queryPhrase(needles, keepFiller);
+  for (let at = lower.indexOf(first); first && phrase.trim() && at >= 0; at = lower.indexOf(first, at + 1)) {
+    // Only a whole word starts the phrase: "log" inside "catalog" does not.
+    if (at > 0 && /[\p{L}\p{N}_]/u.test(lower[at - 1]!)) continue;
+    if (phraseWords(line.slice(at), keepFiller).startsWith(phrase)) return at;
+  }
+  return Math.max(0, lower.indexOf(first));
 }
 
 /** Folders and guides written for people who build on Marinara rather than use it. */
@@ -757,8 +825,8 @@ export async function docsRoutes(app: FastifyInstance) {
           const hitNeedle = needles.find((needle) => lowerLine.includes(needle));
           if (!hitNeedle) return;
           matches++;
-          const plainLower = plainDocLine(line).toLowerCase();
-          const hasPhrase = needles.length > 1 && plainLower.includes(phrase);
+          const plainLower = phraseText(line);
+          const hasPhrase = needles.length > 1 && holdsPhrase(line, needles, onlyFiller);
           if (!inFence && /^#{2,6}\s/.test(line)) {
             if (hasPhrase) heading = "phrase";
             else if (!heading && needles.every((needle) => plainLower.includes(needle))) heading = "words";
@@ -767,9 +835,9 @@ export async function docsRoutes(app: FastifyInstance) {
           }
           const list = hasPhrase ? phraseSnippets : snippets;
           if (list.length < MAX_SNIPPETS_PER_DOC) {
-            // The snippet is the line as it reads; a hit only inside a link target falls back to its start.
+            // The snippet is the line as it reads (NB-14); a hit only inside a link target falls back to its start.
             const plain = plainDocLine(line);
-            const at = hasPhrase ? plainLower.indexOf(phrase) : plain.toLowerCase().indexOf(hitNeedle);
+            const at = hasPhrase ? docPhraseStart(plain, needles, onlyFiller) : plain.toLowerCase().indexOf(hitNeedle);
             list.push({ line: index + 1, text: toSnippet(plain, Math.max(0, at)) });
           }
         });
@@ -780,15 +848,7 @@ export async function docsRoutes(app: FastifyInstance) {
         // came from is already counted by the line scan).
         if (matches === 0 && needles.some((needle) => doc.title.toLowerCase().includes(needle))) matches = 1;
 
-        if (matches > 0) {
-          results.push({
-            ...doc,
-            matches,
-            snippets,
-            heading,
-            phraseLines,
-          });
-        }
+        if (matches > 0) results.push({ ...doc, matches, snippets, heading, phraseLines });
       }
 
       return { query, language, results: rankDocSearchResults(results, needles) };

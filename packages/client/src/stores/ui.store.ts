@@ -1536,7 +1536,6 @@ export interface UIState {
   /** Light mode's own text outline color; "" uses textStrokeColor. */
   textStrokeColorLight: string;
 
-  // Visual Theme
   visualTheme: VisualTheme;
 
   // Conversation Gradient (per color-scheme)

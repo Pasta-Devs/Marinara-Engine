@@ -14,9 +14,9 @@ import {
   normalizeImageGenerationProfile,
   resolveImagePromptModeForService,
 } from "../../../packages/shared/src/index.js";
+import { CHARACTERS_AVATAR_PORTRAIT } from "../../../packages/server/src/services/prompt-overrides/index.js";
 import { resolveImagePromptWriterInstructions } from "../../../packages/server/src/services/generation/image-prompt-instructions.js";
 import {
-  buildAvatarPortraitLeadPrompt,
   buildTaggedGalleryPicturePrompt,
   galleryPictureTemplateOwnsLayout,
 } from "../../../packages/server/src/services/image/avatar-generation-prompt.js";
@@ -56,8 +56,9 @@ assert.equal(
 
 // The avatar lead prompt, given the profile as NovelAI uses it, has no sentence in it.
 assert.doesNotMatch(
-  buildAvatarPortraitLeadPrompt({
+  CHARACTERS_AVATAR_PORTRAIT.defaultBuilder({
     name: "Delaney",
+    appearance: "",
     profileSubjectTags: "",
     promptMode: novelAiCompiled.profile.promptMode,
   }),

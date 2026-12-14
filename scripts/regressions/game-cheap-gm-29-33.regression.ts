@@ -46,6 +46,7 @@ import type { DirectedRulesetOption, DirectedRulesetView } from "../../packages/
 import type { TacticalGrid } from "../../packages/shared/src/features/tactical-combat/types.js";
 import { rulesetAlterOffers } from "../../packages/shared/src/features/ruleset-combat/options.js";
 import { rulesetUsefulAlters } from "../../packages/client/src/lib/ruleset-combat-board.js";
+import { fiveEText } from "./fixtures/ruleset-harness.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-cheap-gm-29-33-"));
 process.env.DATA_DIR = dataDir;
@@ -53,10 +54,6 @@ process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
 process.env.LOG_LEVEL = "silent";
 
 try {
-  const fiveEText = readFileSync(
-    fileURLToPath(new URL("../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const parsed = (document: unknown): RulesetDefinition => {
     const result = parseRulesetDefinition(document);
     assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));

@@ -5,7 +5,8 @@
 //   - keep a panel inside the visible window when its anchor has scrolled out of view, with the room below the
 //     clamped top as its max height, so a tall panel stops at the bottom edge;
 //   - clamp a panel to the visible part of a zoomed-in window, unless it is wider than that part, then to the page,
-//     so panning reaches its far edge instead of dragging it along.
+//     so panning reaches its far edge instead of dragging it along;
+//   - pick the side from `sideHeight` when one is given, so a panel that a search shortens stays on its side.
 import assert from "node:assert/strict";
 import { placePopover, POPOVER_WINDOW_PADDING as PAD } from "../../../packages/client/src/lib/popover-placement.js";
 
@@ -59,6 +60,23 @@ const base = { view, pageWidth: 1000, side: "bottom" as const, align: "start" as
     }).left;
   assert.equal(placeAt(300), 350, "Sits at its anchor");
   assert.equal(placeAt(400), 350, "Panning doesn't drag it along, so its far edge comes into view");
+}
+
+// ── 6. A side height keeps a panel on its side while a search shortens it (the stat icon picker, #10729) ──
+{
+  const placeWith = (height: number) =>
+    placePopover({
+      ...base,
+      view: { top: 0, left: 0, bottom: 814, right: 1000 },
+      anchor: anchorAt(420, 100, 32),
+      width: 320,
+      height,
+      sideHeight: 352,
+    });
+  const full = placeWith(352);
+  const filtered = placeWith(120);
+  assert.equal(full.top + 352, 420 - 6, "The whole list doesn't fit below, so it opens above");
+  assert.equal(filtered.top + 120, 420 - 6, "A shorter list stays above, next to the anchor");
 }
 
 console.log("popover-placement: ok");

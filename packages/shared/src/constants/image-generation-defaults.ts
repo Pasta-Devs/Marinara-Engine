@@ -6,6 +6,7 @@ import type {
   NovelAiDefaults,
 } from "../types/image-generation-defaults.js";
 import { normalizeCustomRequestHeaders } from "../schemas/prompt.schema.js";
+import { isJsonRecord } from "../utils/json-record.js";
 
 export const IMAGE_DEFAULTS_STORAGE_KEY = "imageGeneration";
 export const IMAGE_GENERATION_DEFAULTS_VERSION = 1 as const;
@@ -212,7 +213,7 @@ function normalizeImageGenerationProfileValue(
   rawProfile: unknown,
   service: ImageDefaultsService,
 ): ImageGenerationDefaultsProfile {
-  if (!isRecord(rawProfile)) {
+  if (!isJsonRecord(rawProfile)) {
     return createDefaultImageGenerationProfile(service);
   }
 
@@ -228,7 +229,7 @@ function normalizeImageGenerationProfileValue(
     profile.novelai = normalizeNovelAiDefaults(rawProfile.novelai);
   }
 
-  const customHeaders = normalizeCustomRequestHeaders(isRecord(rawProfile) ? rawProfile.customHeaders : undefined);
+  const customHeaders = normalizeCustomRequestHeaders(isJsonRecord(rawProfile) ? rawProfile.customHeaders : undefined);
   if (customHeaders) profile.customHeaders = customHeaders;
 
   return profile;
@@ -314,7 +315,7 @@ function unwrapSingleLineBracketedFragment(fragment: string): string {
 }
 
 function normalizeAutomatic1111Defaults(rawDefaults: unknown): Automatic1111Defaults {
-  const raw = isRecord(rawDefaults) ? rawDefaults : {};
+  const raw = isJsonRecord(rawDefaults) ? rawDefaults : {};
   return {
     promptPrefix: readString(raw.promptPrefix, DEFAULT_AUTOMATIC1111_DEFAULTS.promptPrefix),
     negativePromptPrefix: readString(raw.negativePromptPrefix, DEFAULT_AUTOMATIC1111_DEFAULTS.negativePromptPrefix),
@@ -329,7 +330,7 @@ function normalizeAutomatic1111Defaults(rawDefaults: unknown): Automatic1111Defa
 }
 
 function normalizeComfyUiDefaults(rawDefaults: unknown): ComfyUiDefaults {
-  const raw = isRecord(rawDefaults) ? rawDefaults : {};
+  const raw = isJsonRecord(rawDefaults) ? rawDefaults : {};
   return {
     promptPrefix: readString(raw.promptPrefix, DEFAULT_COMFYUI_DEFAULTS.promptPrefix),
     negativePromptPrefix: readString(raw.negativePromptPrefix, DEFAULT_COMFYUI_DEFAULTS.negativePromptPrefix),
@@ -351,7 +352,7 @@ function normalizeComfyUiDefaults(rawDefaults: unknown): ComfyUiDefaults {
 export function normalizeComfyUiLoraSettings(rawLoras: unknown): ComfyUiDefaults["loras"] {
   if (!Array.isArray(rawLoras)) return [];
   return rawLoras.slice(0, 5).map((entry) => {
-    const raw = isRecord(entry) ? entry : {};
+    const raw = isJsonRecord(entry) ? entry : {};
     return {
       model: readString(raw.model, "").trim(),
       strength: readNumber(raw.strength, 1, COMFYUI_LORA_STRENGTH_MIN, COMFYUI_LORA_STRENGTH_MAX),
@@ -379,7 +380,7 @@ function readSetting(value: unknown, legacyDefault: number | null, read: (value:
 }
 
 function normalizeNovelAiDefaults(rawDefaults: unknown): NovelAiDefaults {
-  const raw = isRecord(rawDefaults) ? rawDefaults : {};
+  const raw = isJsonRecord(rawDefaults) ? rawDefaults : {};
   // Saved before automatic settings: the editor wrote the built-in 28 steps and guidance 6 by itself.
   const legacy = raw.settingsVersion !== 2;
   return {
@@ -420,10 +421,6 @@ function normalizeNovelAiDefaults(rawDefaults: unknown): NovelAiDefaults {
     referenceBudget: readNullableInteger(raw.referenceBudget, DEFAULT_NOVELAI_DEFAULTS.referenceBudget, 0, 16),
     settingsVersion: 2,
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 function readString(value: unknown, fallback: string): string {

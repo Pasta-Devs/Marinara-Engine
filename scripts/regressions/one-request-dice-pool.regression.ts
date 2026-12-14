@@ -618,13 +618,13 @@ try {
 
 // ── Registration, and the storage format ────────────────────────────────────
 assert.ok(FILE_BACKED_TABLES.includes("game_dice_pools"), "a table the store does not know cannot be written at all");
-const storeSource = readFileSync(join(repositoryRoot, "packages/server/src/db/file-backed-store.ts"), "utf8");
+const tableSource = readFileSync(join(repositoryRoot, "packages/server/src/db/file-table-rows.ts"), "utf8");
 for (const pin of [
   'game_dice_pools: "chatId"',
   '{ parent: "chats", child: "game_dice_pools", parentKey: "id", childKey: "chatId" }',
   '{ parent: "messages", child: "game_dice_pools", parentKey: "id", childKey: "messageId" }',
 ]) {
-  assert.ok(storeSource.includes(pin), `game_dice_pools is missing its registration: ${pin}`);
+  assert.ok(tableSource.includes(pin), `game_dice_pools is missing its registration: ${pin}`);
 }
 const launcherSource = readFileSync(join(repositoryRoot, "scripts/protect-launcher-data.mjs"), "utf8");
 assert.ok(

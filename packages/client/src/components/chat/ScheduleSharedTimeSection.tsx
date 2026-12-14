@@ -15,8 +15,9 @@ import {
 } from "@marinara-engine/shared";
 import { CharacterSelect } from "../characters/CharacterSelect";
 import { Select } from "../ui/Select";
-import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { cn } from "../../lib/utils";
 import { Spinner } from "../ui/Spinner";
+import { Avatar } from "../ui/Avatar";
 import {
   getOutOfDateLinkPartners,
   resolveRosterScheduleLinks,
@@ -88,22 +89,15 @@ function formatPlanDays(days: readonly string[], language: string): string {
 }
 
 function RosterAvatar({ entry }: { entry: ScheduleLinkRosterEntry | undefined }) {
-  if (entry?.avatarPath) {
-    return (
-      <span className="relative block h-8 w-8 shrink-0 overflow-hidden rounded-full">
-        <img
-          src={entry.avatarPath}
-          alt=""
-          className="h-full w-full object-cover"
-          style={getAvatarCropStyle(entry.avatarCrop)}
-        />
-      </span>
-    );
-  }
   return (
-    <span className="mari-avatar-placeholder mari-avatar-placeholder--character flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
-      {(entry?.name ?? "?").slice(0, 1).toUpperCase()}
-    </span>
+    <Avatar
+      src={entry?.avatarPath}
+      crop={entry?.avatarCrop}
+      size="lg"
+      fallbackFrameClassName="mari-avatar-placeholder mari-avatar-placeholder--character"
+      fallbackClassName="text-xs font-semibold"
+      fallback={(entry?.name ?? "?").slice(0, 1).toUpperCase()}
+    />
   );
 }
 

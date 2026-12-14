@@ -31,7 +31,7 @@ Supported types are MP4, WebM and MOV. Newest videos are listed first. To see wh
 
 ## Create images with AI
 
-**Create with AI** in the Gallery makes new pictures for this character or persona with your image generation connection. Pick what to make in **Type**:
+**Generate with AI** in the Gallery makes new pictures for this character or persona with your image generation connection. Pick what to make in **Type**:
 
 | Type                | What you get                                                                                                               |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -42,7 +42,7 @@ Supported types are MP4, WebM and MOV. Newest videos are listed first. To see wh
 
 Before you start: add an image generation connection.
 
-1. Open **Images → Gallery** and click **Create with AI**.
+1. Open **Images → Gallery** and click **Generate with AI**.
 2. Pick a **Type**, and edit the prompt if you want a different look or place.
    The **Style** line under the image model shows the art style the picture gets. Select **Change** to use another style for this picture only. See [Style for one picture](../media/style-profiles.md#style-for-one-picture).
 3. For a sticker or emoji sheet, list the names in **Stickers to draw** or **Emoji to draw**, separated by commas. Up to 16 fit on one sheet.

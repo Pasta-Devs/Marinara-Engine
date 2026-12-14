@@ -46,7 +46,7 @@ import {
   FILE_BACKED_TABLES,
   getRegisteredFileTable,
   RETIRED_FILE_BACKED_TABLES,
-} from "../../db/file-backed-store.js";
+} from "../../db/file-table-rows.js";
 import { LEGACY_PERSONA_TABLE_NAMES, type LegacyPersonaTableName } from "../../db/legacy-persona-tables.js";
 import { mapLegacyPersonaRow } from "../../db/persona-library-migration.js";
 import { getFileTableConfig, isFileTable, type AnyFileColumn, type AnyFileTable } from "../../db/file-schema.js";
@@ -532,7 +532,9 @@ function runGit(args: string[], cwd: string): Promise<ProcessRunResult> {
       // A stray or broken .git (say one in /tmp) makes git itself say "not a git repository", worded differently by
       // git version and file system; say it the same way as when there is no .git at all.
       return runProcess("git", args, { cwd: dir, timeoutMs: CODE_READ_TIMEOUT_MS }).then((result) =>
-        !result.ok && /not a git repository/iu.test(result.stderr) ? { ...result, stderr: noGitRepository(cwd) } : result,
+        !result.ok && /not a git repository/iu.test(result.stderr)
+          ? { ...result, stderr: noGitRepository(cwd) }
+          : result,
       );
     }
     if (dir === dirname(dir)) break;
@@ -576,7 +578,7 @@ async function readPackageVersion(cwd: string): Promise<string | null> {
   }
 }
 
-// The parent→child delete graph is imported from db/file-backed-store.ts (the
+// The parent→child delete graph is imported from db/file-table-rows.ts (the
 // single source of truth) so cascade deletes and the dangling-reference
 // validator never drift from the real relations again.
 

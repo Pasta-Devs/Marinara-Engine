@@ -42,6 +42,7 @@ import AdmZip from "adm-zip";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { dataPath } from "../platform/data-layout.js";
 import { extensionFromImageMime, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
+import { parseImageUpload } from "../utils/image-sniffing.js";
 import { logger } from "../lib/logger.js";
 import { forwardPromptPreview } from "./generate/prompt-preview.js";
 import { notFound } from "../utils/not-found.js";
@@ -50,19 +51,6 @@ import { registerLibraryTrashPurger } from "../services/storage/library-trash.js
 
 const PROMPT_IMAGES_DIR = dataPath(DATA_DIR, "promptImages");
 const PROMPT_IMAGE_URL_PREFIX = "/api/prompts/images/file/";
-function parseImageUpload(image: string): { buffer: Buffer; hintedExt: string } {
-  let base64 = image;
-  let hintedExt = "png";
-  if (base64.startsWith("data:")) {
-    const match = base64.match(/^data:image\/([\w.+-]+);base64,/i);
-    if (match?.[1]) {
-      hintedExt = match[1].replace("+xml", "");
-      base64 = base64.slice(base64.indexOf(",") + 1);
-    }
-  }
-  return { buffer: Buffer.from(base64, "base64"), hintedExt };
-}
-
 function getSafePromptImagePath(filename: string): string | null {
   if (!filename || filename.includes("..") || filename.includes("/") || filename.includes("\\")) return null;
   try {
