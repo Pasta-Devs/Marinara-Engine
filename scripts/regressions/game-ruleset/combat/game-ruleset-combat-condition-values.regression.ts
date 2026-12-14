@@ -70,6 +70,8 @@ import {
   rulesetSaveDifficultyShift,
   rulesetSaveFailChances,
   rulesetSheetBuildSchema,
+  rulesetStandingAtStart,
+  rulesetWindowOptions,
   settleRulesetFledFight,
   type RulesetCombatEvent,
   type RulesetCombatRoller,
@@ -1896,7 +1898,11 @@ try {
   );
   const baseDamage = 20;
   /** The two of them, with the same weapons and the same wail, holding what each is given. */
-  const stage = (held: Partial<Record<Side, Holding>>, edit: (combat: Record<string, any>) => void = () => {}) => {
+  const stage = (
+    held: Partial<Record<Side, Holding>>,
+    edit: (combat: Record<string, any>) => void = () => {},
+    grid = false,
+  ) => {
     const combat: Record<string, any> = {
       ...structuredClone(kindRules.combat!),
       levels: sides.flatMap((side) =>
@@ -1920,7 +1926,7 @@ try {
       );
     edit(combat);
     const definition = { ...kindRules, combat } as unknown as Rules;
-    const state = open(definition);
+    const state = open(definition, {}, grid);
     const weapon = (id: string, extra: Record<string, unknown>) => ({
       ...structuredClone(who(state).actions.find((one) => one.id === id)!),
       damage: { count: 0, sides: 0, flat: baseDamage, type: "slashing" },
@@ -2333,6 +2339,270 @@ try {
     };
     assert.ok(worth(calm, 14)! > 0 && worth(calm, 14)! < worth(calm, 16)!);
     assert.equal(worth(scared, 16), worth(calm, 14));
+  }
+
+  // A save is rolled against its own caster's difficulty, moved once by what they hold as the step begins,
+  // whoever's choice or turn the step is, and every action is as it was written between steps.
+  {
+    const scare = (state: RulesetEncounterState, id: string, points: number) => {
+      const held = entryOf(state, "frightened", id);
+      if (held) held.points = points;
+      else who(state, id).tracked.push({ condition: "frightened", rounds: null, points });
+    };
+    /** Who forced each save, and the difficulty it was rolled against. */
+    const savesOf = (events: RulesetCombatEvent[]) =>
+      events.flatMap((one) => (one.type === "save" ? [[one.sourceId, one.difficulty]] : []));
+    /** Every action anybody has or keeps put by is as it was written: no number moved, and no mark left. */
+    const asWritten = (state: RulesetEncounterState, before: RulesetEncounterState) => {
+      for (const one of before.combatants) assert.deepEqual(who(state, one.id).actions, one.actions, one.id);
+      assert.equal(JSON.stringify(state).includes("savesMoved"), false);
+    };
+    const choose = (
+      { definition }: Stage,
+      state: RulesetEncounterState,
+      actorId: string,
+      optionId: string,
+      targetIds: string[] = [],
+      more: Record<string, unknown> = {},
+    ) => {
+      const window = state.window?.id;
+      const step = applyRulesetCombatChoice(
+        definition,
+        state,
+        { actorId, optionId, targetIds, ...(window === undefined ? {} : { window }), ...more },
+        () => 10,
+      );
+      assert.ok(!step.events.some((one) => one.type === "refused"), JSON.stringify(step.events));
+      return step;
+    };
+    const wailOf = (state: RulesetEncounterState, id = "fighter") =>
+      who(state, id).actions.find((one) => one.id === "wail")!;
+    /** Something to do about being aimed at: nothing that stops it, or a wail back. */
+    const answers = (state: RulesetEncounterState, id: string, back = false) =>
+      who(state, id).actions.push({
+        ...structuredClone(wailOf(state)),
+        id: "answer",
+        label: "Answer",
+        budget: "reaction",
+        reaction: { on: "aimed" },
+        ...(back
+          ? {}
+          : {
+              save: undefined,
+              targets: { side: "self", count: 1 },
+              applies: [{ condition: "warded", duration: "instant" }],
+            }),
+      } as never);
+    const wailing2 = (points: number | undefined, edit: (state: RulesetEncounterState) => void = () => {}) => {
+      const set = stage({});
+      if (points !== undefined) scare(set.state, "fighter", points);
+      set.state.turn = set.state.order.indexOf("fighter");
+      who(set.state).budgets.action = 3;
+      answers(set.state, "hero");
+      edit(set.state);
+      return set;
+    };
+
+    // Held while its target is asked: let by, or answered.
+    for (const [points, difficulty] of [
+      [undefined, 16],
+      [2, 14],
+    ] as const) {
+      for (const answer of ["pass", "answer"]) {
+        const set = wailing2(points);
+        const held = choose(set, set.state, "fighter", "wail", ["hero"]);
+        assert.ok(held.state.window);
+        asWritten(held.state, set.state);
+        const done = choose(set, held.state, "hero", answer, answer === "pass" ? [] : ["hero"]);
+        assert.deepEqual(savesOf(done.events), [["fighter", difficulty]], `${points} ${answer}`);
+        asWritten(done.state, set.state);
+      }
+    }
+    // Both with something they hold: the answer by its maker's change, and what it answered by its own.
+    {
+      const set = wailing2(2, (state) => {
+        who(state, "hero").actions = who(state, "hero").actions.filter((one) => one.id !== "answer");
+        answers(state, "hero", true);
+        scare(state, "hero", 1);
+      });
+      const held = choose(set, set.state, "fighter", "wail", ["hero"]);
+      const done = choose(set, held.state, "hero", "answer", ["fighter"]);
+      assert.deepEqual(savesOf(done.events), [
+        ["hero", 15],
+        ["fighter", 14],
+      ]);
+      asWritten(done.state, set.state);
+    }
+
+    // One use at two who are each asked in turn: both saves moved, however many answers held it, and by what
+    // its caster holds as the step that rolls them begins.
+    for (const [first, later, difficulty] of [
+      [2, 2, 14],
+      [2, 1, 15],
+      [undefined, 2, 14],
+    ] as const) {
+      const set = wailing2(first, (state) => {
+        who(state, "friend").side = "party";
+        answers(state, "friend");
+        Object.assign(wailOf(state), { area: { shape: "burst", size: 5 }, targets: { side: "enemy", count: 2 } });
+      });
+      let step = choose(set, set.state, "fighter", "wail", ["hero", "friend"]);
+      const saves = savesOf(step.events);
+      const asked: string[] = [];
+      while (step.state.window) {
+        asWritten(step.state, set.state);
+        const next = step.state.window.waiting[0]!;
+        asked.push(next);
+        scare(step.state, "fighter", later);
+        step = choose(set, step.state, next, next === "hero" ? "answer" : "pass", next === "hero" ? ["hero"] : []);
+        saves.push(...savesOf(step.events));
+      }
+      assert.deepEqual([...asked].sort(), ["friend", "hero"]);
+      assert.deepEqual(saves, [
+        ["fighter", difficulty],
+        ["fighter", difficulty],
+      ]);
+      asWritten(step.state, set.state);
+    }
+
+    // Readied, and done on somebody else's turn: its user both answers and casts, and it counts once.
+    {
+      const set = stage({}, (combat) => (combat.readying = { budget: "reaction" }));
+      scare(set.state, "fighter", 2);
+      set.state.turn = set.state.order.indexOf("hero");
+      who(set.state, "hero").budgets.action = 3;
+      who(set.state).readied = { optionId: "wail", label: "Wail", on: "acts" } as never;
+      who(set.state).flags.ready = true;
+      const struck = choose(set, set.state, "hero", "sword", ["fighter"]);
+      const saves = savesOf(struck.events);
+      let step = struck;
+      for (let turn = 0; step.state.window && turn < 4; turn++) {
+        const option = rulesetWindowOptions(set.definition, step.state, "fighter").find((one) => one.readied);
+        step = choose(set, step.state, "fighter", option!.id, ["hero"]);
+        saves.push(...savesOf(step.events));
+      }
+      assert.deepEqual(saves, [["fighter", 14]], "readied");
+    }
+
+    // A zone of theirs as somebody else's turn starts: that one ending their turn, and the turn moved on.
+    for (const by of ["choice", "turn"]) {
+      const set = stage({}, undefined, true);
+      scare(set.state, "fighter", 2);
+      const zone = { rounds: 100, anchor: "caster", triggers: ["turn-start"], atCast: false };
+      Object.assign(wailOf(set.state), { zone, area: { shape: "burst", size: 5 } });
+      who(set.state).zones = [{ actionId: "wail", label: "Wail", ...zone, inside: ["hero"] } as never];
+      set.state.turn = (set.state.order.indexOf("hero") + set.state.order.length - 1) % set.state.order.length;
+      const ending = currentRulesetActor(set.state)!.id;
+      const next =
+        by === "turn"
+          ? advanceRulesetTurn(set.definition, set.state, () => 10)
+          : choose(set, set.state, ending, "end-turn");
+      assert.deepEqual(savesOf(next.events), [["fighter", 14]], `zone, ${by}`);
+      asWritten(next.state, set.state);
+    }
+
+    // A long cast landing as their own turn starts, which nobody chose.
+    {
+      const set = stage({});
+      scare(set.state, "fighter", 2);
+      const resume = { kind: "action", actorId: "fighter", optionId: "wail", targetIds: ["hero"], roll: {} };
+      who(set.state).casting = { ...resume, label: "Wail", left: 1, paid: [] } as never;
+      set.state.turn = (set.state.order.indexOf("fighter") + set.state.order.length - 1) % set.state.order.length;
+      const landed = advanceRulesetTurn(set.definition, set.state, () => 10);
+      assert.deepEqual(savesOf(landed.events), [["fighter", 14]], "casting");
+      asWritten(landed.state, set.state);
+    }
+
+    // A condition that answers a blow by itself reads the difficulty of what put it on.
+    {
+      const set = stage({ fighter: { conditions: [{ changes: [] }] } }, (combat) => {
+        const bites = combat.conditions.find((one: { condition: string }) => one.condition === "fighter_0");
+        bites.whenHit = { save: { save: "dex_save" }, applies: [{ condition: "fleeing", duration: "instant" }] };
+      });
+      scare(set.state, "fighter", 2);
+      Object.assign(entryOf(set.state, "fighter_0")!, { source: "fighter", action: ["wail"] });
+      assert.deepEqual(savesOf(roll(set, "hero", "Sword", 19).events), [["fighter", 14]], "whenHit");
+    }
+
+    // Done as the fight starts, before anybody chooses anything.
+    {
+      const set = stage({});
+      scare(set.state, "fighter", 2);
+      const begun = rulesetStandingAtStart(set.definition, set.state, [
+        { casterId: "fighter", entry: "Wail", on: ["hero"] },
+      ]);
+      assert.deepEqual(begun.skipped, []);
+      const put = entryOf(begun.state, "fleeing", "hero");
+      assert.equal(put?.difficulty, 14, "at the start");
+      asWritten(begun.state, set.state);
+    }
+
+    // A copy made during the step, and an action put by during it, come back as written too.
+    {
+      const set = stage({ fighter: { conditions: [{ changes: [] }] } }, (combat) => {
+        combat.conditions.find((one: { condition: string }) => one.condition === "fighter_0").strikesAgain = {
+          within: 100,
+        };
+      });
+      scare(set.state, "fighter", 2);
+      const sword = who(set.state).actions.find((one) => one.id === "sword")!;
+      sword.save = structuredClone(wailOf(set.state).save!);
+      const struck = roll(set, "fighter", "Sword", 19);
+      assert.deepEqual(savesOf(struck.events), [["fighter", 14]]);
+      const again = who(struck.state).actions.find((one) => one.strikeAgain)!;
+      assert.equal(again.save?.difficulty, 16, "a copy");
+      assert.equal(JSON.stringify(struck.state).includes("savesMoved"), false);
+    }
+    {
+      const set = stage({});
+      scare(set.state, "hero", 2);
+      const hero = who(set.state, "hero");
+      const blade = { ...structuredClone(wailOf(set.state, "hero")), id: "item:0", label: "Blade", itemIndex: 0 };
+      hero.actions.push(
+        blade as never,
+        {
+          id: "bind",
+          kind: "utility",
+          label: "Bind",
+          budget: "action",
+          targets: { side: "self", count: 0 },
+          conjures: true,
+          modes: [{ id: "keen", label: "Keen" }],
+        } as never,
+      );
+      hero.conjurable = {
+        "bind|keen": { item: "Blade", bound: 0, actions: [{ ...structuredClone(blade), label: "Keen Blade" }] },
+      } as never;
+      set.state.turn = set.state.order.indexOf("hero");
+      hero.budgets.action = 3;
+      const bound = choose(set, set.state, "hero", "bind", [], { mode: "keen" });
+      assert.equal(who(bound.state, "hero").conjured?.bind?.was?.[0]?.save?.difficulty, 16, "put by");
+      assert.equal(JSON.stringify(bound.state).includes("savesMoved"), false);
+    }
+
+    // Stored to be cast later: moved as it is cast, not as it is stored as well.
+    {
+      const state = open();
+      scare(state, "hero", 2);
+      who(state, "hero").sheet!.items = [
+        {
+          name: "ring",
+          quantity: 1,
+          worn: true,
+          item: { category: "gear", stores: { catalogs: ["spells"], levels: 5 } },
+        },
+      ] as never;
+      state.turn = state.order.indexOf("hero");
+      who(state, "hero").budgets.action = 3;
+      const set = { definition: rules, state };
+      const burst = who(state, "hero").actions.find((one) => one.label === "burst")!;
+      burst.castLevel = 1;
+      const stored = choose(set, state, "hero", burst.id, [], { storesIn: { holderId: "hero", item: 0 } }).state;
+      const kept = who(stored, "hero").actions.find((one) => one.id.startsWith("stored:"))!;
+      assert.equal(kept.save?.difficulty, burst.save!.difficulty, "stored");
+      const cast = choose(set, stored, "hero", kept.id, ["fighter"]);
+      assert.deepEqual(savesOf(cast.events), [["hero", burst.save!.difficulty - 2]]);
+    }
   }
 
   // The odds of a contest count a change to the one skill a side rolls, as its roll does, and to no other.

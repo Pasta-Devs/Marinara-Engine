@@ -1374,6 +1374,9 @@ export interface RulesetCombatAction {
   save?: RulesetCombatSaveRider;
   /** The source's own save difficulty, for a save-ends on an action with no save of its own. */
   saveDifficulty?: number;
+  /** How far the saves it calls for are moved while a step is resolved (1.328). Never in a fight
+   *  between steps. */
+  savesMoved?: number;
   applies?: RulesetCombatApplies[];
   /** What it puts on its own user as it is made (1.307): Sunbeam's mote. */
   appliesSelf?: RulesetCombatApplies[];

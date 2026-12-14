@@ -4847,7 +4847,7 @@ export function rulesetSequenceForecastAgainst(
 
 /** How much what a combatant holds (a condition, an item, a level) moves the difficulty of the saves
  *  they call for (1.328). Their actions are written without it, and it is set on them only while a
- *  choice of theirs is resolved, so whatever reads a difficulty off an action between choices, for odds
+ *  step of the fight is resolved, so whatever reads a difficulty off an action between steps, for odds
  *  or to show it, adds this once. One kept by what was put on somebody has it already. */
 export function rulesetSaveDifficultyShift(
   definition: RulesetDefinition,

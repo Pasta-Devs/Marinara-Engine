@@ -6449,7 +6449,8 @@ function storeInto(
     entry: action.entry,
     label: entry.label,
     level,
-    ...(action.save ? { saveDifficulty: action.save.difficulty } : {}),
+    // As it is written: whoever casts it from there has it moved by what they hold then (1.328).
+    ...(action.save ? { saveDifficulty: action.save.difficulty - (action.savesMoved ?? 0) } : {}),
     ...(action.toHit !== undefined ? { toHit: action.toHit } : {}),
   };
   const build = holder.sheet?.build ?? holder.block?.sheet ?? rulesetSheetBuildSchema.parse({});
@@ -8202,7 +8203,7 @@ function whyNotOffered(
  * same events. `payWith` pays the price out of a higher pool of the same family, under the rule the
  * sheet's own `use` command already follows.
  */
-/** Whether a choice is being taken with its user's save difficulties already moved (1.328). */
+/** Whether a step is being resolved with everybody's save difficulties already moved (1.328). */
 let shiftingSaves = false;
 
 export function applyRulesetCombatChoice(
@@ -8211,7 +8212,8 @@ export function applyRulesetCombatChoice(
   choice: RulesetCombatChoice,
   roller: RulesetCombatRoller,
 ): RulesetCombatStep {
-  return withItemDrawn(definition, applyShiftedChoice(definition, state, choice, roller), choice);
+  const step = withSaveDifficulties(definition, state, (view) => applyAlteredChoice(definition, view, choice, roller));
+  return withItemDrawn(definition, step, choice);
 }
 
 /**
@@ -8247,56 +8249,46 @@ function withItemDrawn(
   };
 }
 
-function applyShiftedChoice(
+/**
+ * One step of the fight with every combatant's actions calling for saves at the difficulty what they
+ * hold makes it (1.328): the Miller's Un-age, a spell save DC 2 lower. Not only the chooser's, since a
+ * step may resolve somebody else's action: one held while its target was asked about it, a zone on
+ * another's turn. Read as the step begins and kept to its end, so a save is moved once whatever
+ * resolves within it; a lair action, a legendary cast or a readied action taken inside is part of it.
+ * The fight handed back has its actions as they are written.
+ */
+function withSaveDifficulties<Step extends { state: RulesetEncounterState }>(
   definition: RulesetDefinition,
   state: RulesetEncounterState,
-  choice: RulesetCombatChoice,
-  roller: RulesetCombatRoller,
-): RulesetCombatStep {
-  // What its user makes others save against, lowered or raised by what they hold (1.328): the
-  // Miller's Un-age, a spell save DC 2 lower. Set on their actions for this step only.
-  // Only the outermost choice moves them: a lair action, a legendary cast or a readied action taken
-  // within it is already reading the moved difficulties.
-  const actor = shiftingSaves ? undefined : rulesetCombatant(state, choice.actorId);
-  const by = actor ? rulesetSaveDifficultyShift(definition, actor, state) : 0;
-  if (!actor || by === 0) return applyAlteredChoice(definition, state, choice, roller);
-  const moved = new Set(actor.actions.map((action) => action.id));
-  const view = withRulesetActions(state, actor.id, (actions) => shiftedDifficulties(actions, by));
+  run: (view: RulesetEncounterState) => Step,
+): Step {
+  if (shiftingSaves) return run(state);
+  const by = state.combatants.map((one) => rulesetSaveDifficultyShift(definition, one, state));
+  const moves = by.some((one) => one !== 0);
+  const view = !moves
+    ? state
+    : {
+        ...state,
+        combatants: state.combatants.map((one, index) =>
+          by[index] ? { ...one, actions: one.actions.map((action) => shiftedDifficulty(action, by[index]!)) } : one,
+        ),
+      };
   shiftingSaves = true;
-  let step: RulesetCombatStep;
+  let step: Step;
   try {
-    step = applyAlteredChoice(definition, view, choice, roller);
+    step = run(view);
   } finally {
     shiftingSaves = false;
   }
+  if (!moves) return step;
   if (step.state === view) return { ...step, state };
-  // Moved back are only the actions that were moved: one made during the step keeps its own.
-  return {
-    ...step,
-    state: withRulesetActions(step.state, actor.id, (actions) =>
-      actions.map((action) => (moved.has(action.id) ? shiftedDifficulties([action], -by)[0]! : action)),
-    ),
-  };
+  return { ...step, state: { ...step.state, combatants: step.state.combatants.map(withActionsAsWritten) } };
 }
 
-/** The fight with one combatant's actions changed (1.328). */
-function withRulesetActions(
-  state: RulesetEncounterState,
-  actorId: string,
-  change: (actions: RulesetCombatAction[]) => RulesetCombatAction[],
-): RulesetEncounterState {
-  return {
-    ...state,
-    combatants: state.combatants.map((combatant) =>
-      combatant.id === actorId ? { ...combatant, actions: change(combatant.actions) } : combatant,
-    ),
-  };
-}
-
-/** Actions with every save they call for moved `by`: a save's own difficulty, wherever it is written
- *  on them, and a save difficulty given for saves that end what they put on. Never a check's, and
- *  never inside a stat block they call up (1.325), whose creatures are their own. */
-function shiftedDifficulties(actions: RulesetCombatAction[], by: number): RulesetCombatAction[] {
+/** An action with every save it calls for moved `by`, and marked as moved: a save's own difficulty,
+ *  wherever it is written on it, and a save difficulty given for saves that end what it puts on. Never
+ *  a check's, and never inside a stat block it calls up (1.325), whose creatures are their own. */
+function shiftedDifficulty(action: RulesetCombatAction, by: number): RulesetCombatAction {
   const walk = (value: unknown): unknown => {
     if (Array.isArray(value)) return value.map(walk);
     if (!value || typeof value !== "object") return value;
@@ -8311,7 +8303,34 @@ function shiftedDifficulties(actions: RulesetCombatAction[], by: number): Rulese
     }
     return out;
   };
-  return actions.map((action) => walk(action) as RulesetCombatAction);
+  return { ...(walk(action) as RulesetCombatAction), savesMoved: by };
+}
+
+/** A combatant with every action a step moved put back as it is written, wherever it keeps one: in
+ *  hand, or put by for when a shape or a bound weapon is given up. One made during the step was never
+ *  moved, and stays as it is. */
+function withActionsAsWritten(combatant: RulesetCombatant): RulesetCombatant {
+  const walk = (value: unknown): unknown => {
+    if (!value || typeof value !== "object") return value;
+    if (Array.isArray(value)) {
+      const out = value.map(walk);
+      return out.some((entry, index) => entry !== value[index]) ? out : value;
+    }
+    const moved = (value as RulesetCombatAction).savesMoved;
+    if (moved !== undefined) {
+      const { savesMoved: _moved, ...written } = shiftedDifficulty(value as RulesetCombatAction, -moved);
+      return written;
+    }
+    let out: Record<string, unknown> | undefined;
+    for (const [key, entry] of Object.entries(value)) {
+      // Its numbers as they were read, which no step moves.
+      if (key === "sheet" || key === "block") continue;
+      const back = walk(entry);
+      if (back !== entry) (out ??= { ...(value as Record<string, unknown>) })[key] = back;
+    }
+    return out ?? value;
+  };
+  return walk(combatant) as RulesetCombatant;
 }
 
 function applyAlteredChoice(
@@ -11058,6 +11077,15 @@ export function rulesetReleaseHeldGround(
   roller: RulesetCombatRoller,
   release: RulesetHeldGroundRelease = {},
 ): RulesetCombatStep {
+  return withSaveDifficulties(definition, state, (view) => releaseHeldGround(definition, view, roller, release));
+}
+
+function releaseHeldGround(
+  definition: RulesetDefinition,
+  state: RulesetEncounterState,
+  roller: RulesetCombatRoller,
+  release: RulesetHeldGroundRelease,
+): RulesetCombatStep {
   const combat = definition.combat;
   const held = state.heldGround;
   if (!combat || !held || rulesetEncounterOutcome(state) !== "ongoing") return { state, events: [] };
@@ -11161,6 +11189,16 @@ export function rulesetLetGoOfHeld(
   holderId: string,
   targetIds: readonly string[],
 ): RulesetCombatStep {
+  return withSaveDifficulties(definition, state, (view) => letGoOfHeld(definition, view, roller, holderId, targetIds));
+}
+
+function letGoOfHeld(
+  definition: RulesetDefinition,
+  state: RulesetEncounterState,
+  roller: RulesetCombatRoller,
+  holderId: string,
+  targetIds: readonly string[],
+): RulesetCombatStep {
   const combat = definition.combat;
   if (!combat) return { state, events: [] };
   const { ctx, finish } = begin(definition, combat, state, roller);
@@ -11181,6 +11219,14 @@ export function rulesetLetGoOfHeld(
  * Returns the state it leaves, with its cursor past the dice it rolled.
  */
 export function settleRulesetFledFight(
+  definition: RulesetDefinition,
+  state: RulesetEncounterState,
+  roller: RulesetCombatRoller,
+): RulesetCombatStep {
+  return withSaveDifficulties(definition, state, (view) => settleFledFight(definition, view, roller));
+}
+
+function settleFledFight(
   definition: RulesetDefinition,
   state: RulesetEncounterState,
   roller: RulesetCombatRoller,
@@ -13145,6 +13191,14 @@ function standingCell(
  * be set up (no such entry, nothing to pay with, a stored entry it cannot hold) is left out and said.
  */
 export function rulesetStandingAtStart(
+  definition: RulesetDefinition,
+  state: RulesetEncounterState,
+  standing: readonly RulesetStandingZone[] | undefined,
+): { state: RulesetEncounterState; skipped: string[] } {
+  return withSaveDifficulties(definition, state, (view) => standingAtStart(definition, view, standing));
+}
+
+function standingAtStart(
   definition: RulesetDefinition,
   state: RulesetEncounterState,
   standing: readonly RulesetStandingZone[] | undefined,
@@ -19669,6 +19723,14 @@ function canTakeTurn(ctx: RulesetCombatContext, combatant: RulesetCombatant): bo
  * character makes at the start of their turn while they are down.
  */
 export function advanceRulesetTurn(
+  definition: RulesetDefinition,
+  state: RulesetEncounterState,
+  roller: RulesetCombatRoller,
+): RulesetCombatStep {
+  return withSaveDifficulties(definition, state, (view) => advanceTurn(definition, view, roller));
+}
+
+function advanceTurn(
   definition: RulesetDefinition,
   state: RulesetEncounterState,
   roller: RulesetCombatRoller,
