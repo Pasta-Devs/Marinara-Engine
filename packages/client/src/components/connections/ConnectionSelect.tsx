@@ -200,6 +200,7 @@ export function ConnectionSelect({
   extraOptions = [],
   rowFilter,
   inherits,
+  defaultRowId,
   variant = "picker",
   label: rowLabel,
   title,
@@ -231,6 +232,11 @@ export function ConnectionSelect({
   rowFilter?: ConnectionChoiceFilter;
   /** Connection the empty choice falls back to (`null` = Main); its Model is named after `defaultLabel`. */
   inherits?: InheritsFrom;
+  /**
+   * The saved Model an empty value uses, for a caller whose `defaultLabel` already names it (#10800): the picker shows
+   * it as current. `inherits` does the same and also builds the label.
+   */
+  defaultRowId?: string;
   /**
    * `picker` (default): a field that opens the searchable picker. `menu`: a Settings-style label/value row that
    * opens the same picker. `controlled`: no field; the caller's own row opens the picker.
@@ -377,7 +383,7 @@ export function ConnectionSelect({
             value={value}
             onChange={(next) => (next !== (valueRef.current || null) ? onChangeRef.current(next) : undefined)}
             defaultText={choices.defaultText}
-            defaultRowId={choices.inheritedRow?.id}
+            defaultRowId={defaultRowId ?? choices.inheritedRow?.id}
             includeDefault={!required}
             fallback={fallback}
             includeLocalSidecar={includeLocalSidecar}

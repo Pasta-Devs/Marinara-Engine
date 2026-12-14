@@ -420,6 +420,7 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
               value={overrideConnectionId}
               onChange={setOverrideConnectionId}
               defaultLabel={scheduleDefault.label}
+              defaultRowId={scheduleDefault.id || undefined}
               extraOptions={
                 scheduleDefault.hasRandomPool
                   ? [{ value: "random", label: localizeUi("ui.chat.characterscheduleeditormodal.randomConnection") }]
