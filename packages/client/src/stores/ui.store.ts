@@ -791,6 +791,25 @@ export interface CustomQuickReply {
 export type MariPanelSortMode = "az" | "za" | "newest" | "oldest";
 export type MariEditViewMode = "easy" | "raw";
 
+export type ContextMenuSurface = "library" | "chat" | "chatBackground";
+export type ContextMenuSurfaces = Record<ContextMenuSurface, boolean>;
+
+export const DEFAULT_CONTEXT_MENU_SURFACES: ContextMenuSurfaces = {
+  library: true,
+  chat: true,
+  chatBackground: true,
+};
+
+function normalizeContextMenuSurfaces(value: unknown): ContextMenuSurfaces {
+  if (!value || typeof value !== "object") return { ...DEFAULT_CONTEXT_MENU_SURFACES };
+  const record = value as Record<string, unknown>;
+  return {
+    library: record.library !== false,
+    chat: record.chat !== false,
+    chatBackground: record.chatBackground !== false,
+  };
+}
+
 export interface UIState {
   /** Transient: the initial cross-device settings fetch has settled. */
   settingsSyncReady: boolean;
@@ -1332,6 +1351,10 @@ export interface UIState {
   editLastMessageOnArrowUp: boolean;
   /** When true, double-clicking or double-tapping a Roleplay message opens it for editing. */
   editMessageOnDoubleClick: boolean;
+  /** Master switch for desktop right-click context menus. */
+  contextMenusEnabled: boolean;
+  /** Per-surface toggles for desktop right-click context menus. */
+  contextMenuSurfaces: ContextMenuSurfaces;
   /** Persisted controls shown in the Chat Summary popover settings window. */
   summaryPopoverSettings: SummaryPopoverSettings;
   /** Last-used preferences for generating character/user-initiated roleplay scenes. */
@@ -1870,6 +1893,8 @@ export interface UIState {
   setIntuitiveSwipeRerollLatest: (v: boolean) => void;
   setEditLastMessageOnArrowUp: (v: boolean) => void;
   setEditMessageOnDoubleClick: (v: boolean) => void;
+  setContextMenusEnabled: (v: boolean) => void;
+  setContextMenuSurfaceEnabled: (surface: ContextMenuSurface, enabled: boolean) => void;
   setSummaryPopoverSettings: (settings: Partial<SummaryPopoverSettings>) => void;
   setScenePromptPreferences: (preferences: ScenePromptPreferences) => void;
   setSceneOriginFocus: (origin: ScenePackageOrigin | null) => void;
@@ -2348,6 +2373,8 @@ export function pickSyncedSettings(state: UIState) {
     intuitiveSwipeRerollLatest: state.intuitiveSwipeRerollLatest,
     editLastMessageOnArrowUp: state.editLastMessageOnArrowUp,
     editMessageOnDoubleClick: state.editMessageOnDoubleClick,
+    contextMenusEnabled: state.contextMenusEnabled,
+    contextMenuSurfaces: state.contextMenuSurfaces,
     summaryPopoverSettings: state.summaryPopoverSettings,
     scenePromptPreferences: state.scenePromptPreferences,
     chatFontColor: state.chatFontColor,
@@ -2997,6 +3024,8 @@ export function pickPersistedUIState(current: UIState) {
     intuitiveSwipeRerollLatest: state.intuitiveSwipeRerollLatest,
     editLastMessageOnArrowUp: state.editLastMessageOnArrowUp,
     editMessageOnDoubleClick: state.editMessageOnDoubleClick,
+    contextMenusEnabled: state.contextMenusEnabled,
+    contextMenuSurfaces: state.contextMenuSurfaces,
     summaryPopoverSettings: state.summaryPopoverSettings,
     scenePromptPreferences: state.scenePromptPreferences,
     chatFontColor: state.chatFontColor,
@@ -3402,6 +3431,8 @@ export const useUIStore = create<UIState>()(
         intuitiveSwipeRerollLatest: false,
         editLastMessageOnArrowUp: true,
         editMessageOnDoubleClick: true,
+        contextMenusEnabled: true,
+        contextMenuSurfaces: { ...DEFAULT_CONTEXT_MENU_SURFACES },
         summaryPopoverSettings: DEFAULT_SUMMARY_POPOVER_SETTINGS,
         scenePromptPreferences: DEFAULT_SCENE_PROMPT_PREFERENCES,
         sceneOriginFocus: null,
@@ -4420,6 +4451,11 @@ export const useUIStore = create<UIState>()(
         setIntuitiveSwipeRerollLatest: (v) => set({ intuitiveSwipeRerollLatest: v }),
         setEditLastMessageOnArrowUp: (v) => set({ editLastMessageOnArrowUp: v }),
         setEditMessageOnDoubleClick: (v) => set({ editMessageOnDoubleClick: v }),
+        setContextMenusEnabled: (v) => set({ contextMenusEnabled: v }),
+        setContextMenuSurfaceEnabled: (surface, enabled) =>
+          set((state) => ({
+            contextMenuSurfaces: { ...state.contextMenuSurfaces, [surface]: enabled },
+          })),
         setSummaryPopoverSettings: (settings) =>
           set((state) => ({
             summaryPopoverSettings: normalizeSummaryPopoverSettings({
@@ -5524,6 +5560,8 @@ export const useUIStore = create<UIState>()(
           chatWidgetApplyFont: persisted.chatWidgetApplyFont === true,
           chatWidgetApplyShape: persisted.chatWidgetApplyShape === true,
           chatWidgetApplyColors: persisted.chatWidgetApplyColors === true,
+          contextMenusEnabled: persisted.contextMenusEnabled !== false,
+          contextMenuSurfaces: normalizeContextMenuSurfaces(persisted.contextMenuSurfaces),
         };
       },
       partialize: pickPersistedUIState,

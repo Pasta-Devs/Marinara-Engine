@@ -4,6 +4,7 @@
 // the anchor's own document, so a popover opened in a popped-out window (`DetachedWindow`) shows there. Escape,
 // outside presses and back close it through `useDismiss`, topmost layer first.
 import {
+  Fragment,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -293,6 +294,8 @@ export interface MenuItem {
   opensSubmenu?: boolean;
   /** Names the row for the caller (`data-menu-item-id`), such as to put focus back on it. */
   id?: string;
+  /** Draws a thin horizontal separator above this row (ignored on the first row). */
+  dividerBefore?: boolean;
 }
 
 /**
@@ -363,50 +366,57 @@ export function MenuItems({
   return (
     <>
       {items.map((item, i) => (
-        <button
-          key={`${item.label}-${i}`}
-          type="button"
-          role={item.toggle ? "menuitemcheckbox" : item.checked === undefined ? "menuitem" : "menuitemradio"}
-          aria-checked={item.checked}
-          aria-haspopup={item.opensSubmenu ? "menu" : item.opensDialog ? "dialog" : undefined}
-          // The parent row is gone while its submenu shows, so a row you can press is always closed.
-          aria-expanded={item.opensSubmenu ? false : undefined}
-          data-menu-item-id={item.id}
-          data-menu-submenu={item.opensSubmenu ? "" : undefined}
-          disabled={item.disabled}
-          onClick={() => {
-            if (item.disabled) return;
-            item.onSelect();
-            if (!item.opensSubmenu) onClose();
-          }}
-          className={cn(
-            "flex w-full items-center gap-2 text-left transition-colors outline-none focus-visible:bg-[var(--accent)]",
-            sheet ? "min-h-13 rounded-lg px-3 text-sm" : "px-3 py-1.5 text-xs",
-            item.disabled
-              ? "cursor-not-allowed text-[var(--muted-foreground)] opacity-50"
-              : item.destructive
-                ? destructiveTone === "accent"
-                  ? "text-[var(--primary)] hover:bg-[var(--primary)]/10"
-                  : "text-[var(--destructive)] hover:bg-[var(--destructive)]/10"
-                : "text-[var(--foreground)] hover:bg-[var(--accent)]",
+        <Fragment key={`${item.label}-${i}`}>
+          {item.dividerBefore && i > 0 && (
+            <div
+              role="separator"
+              className={sheet ? "my-1 border-t border-[var(--border)]/60" : "my-1 border-t border-[var(--border)]/70"}
+            />
           )}
-        >
-          {item.icon && <span className="shrink-0 text-[var(--muted-foreground)]">{item.icon}</span>}
-          <span className="min-w-0 flex-1">
-            <span className="block truncate">{item.label}</span>
-            {item.hint && (
-              <span
-                className={`block truncate ${sheet ? "text-[13px]" : "text-[0.625rem]"} text-[var(--muted-foreground)]`}
-              >
-                {item.hint}
-              </span>
+          <button
+            type="button"
+            role={item.toggle ? "menuitemcheckbox" : item.checked === undefined ? "menuitem" : "menuitemradio"}
+            aria-checked={item.checked}
+            aria-haspopup={item.opensSubmenu ? "menu" : item.opensDialog ? "dialog" : undefined}
+            // The parent row is gone while its submenu shows, so a row you can press is always closed.
+            aria-expanded={item.opensSubmenu ? false : undefined}
+            data-menu-item-id={item.id}
+            data-menu-submenu={item.opensSubmenu ? "" : undefined}
+            disabled={item.disabled}
+            onClick={() => {
+              if (item.disabled) return;
+              item.onSelect();
+              if (!item.opensSubmenu) onClose();
+            }}
+            className={cn(
+              "flex w-full items-center gap-2 text-left transition-colors outline-none focus-visible:bg-[var(--accent)]",
+              sheet ? "min-h-13 rounded-lg px-3 text-sm" : "px-3 py-1.5 text-xs",
+              item.disabled
+                ? "cursor-not-allowed text-[var(--muted-foreground)] opacity-50"
+                : item.destructive
+                  ? destructiveTone === "accent"
+                    ? "text-[var(--primary)] hover:bg-[var(--primary)]/10"
+                    : "text-[var(--destructive)] hover:bg-[var(--destructive)]/10"
+                  : "text-[var(--foreground)] hover:bg-[var(--accent)]",
             )}
-          </span>
-          {item.checked && <Check size="0.75rem" className="shrink-0 text-[var(--primary)]" />}
-          {item.opensSubmenu && (
-            <ChevronRight size="0.875rem" aria-hidden="true" className="shrink-0 text-[var(--muted-foreground)]" />
-          )}
-        </button>
+          >
+            {item.icon && <span className="shrink-0 text-[var(--muted-foreground)]">{item.icon}</span>}
+            <span className="min-w-0 flex-1">
+              <span className="block truncate">{item.label}</span>
+              {item.hint && (
+                <span
+                  className={`block truncate ${sheet ? "text-[13px]" : "text-[0.625rem]"} text-[var(--muted-foreground)]`}
+                >
+                  {item.hint}
+                </span>
+              )}
+            </span>
+            {item.checked && <Check size="0.75rem" className="shrink-0 text-[var(--primary)]" />}
+            {item.opensSubmenu && (
+              <ChevronRight size="0.875rem" aria-hidden="true" className="shrink-0 text-[var(--muted-foreground)]" />
+            )}
+          </button>
+        </Fragment>
       ))}
     </>
   );
