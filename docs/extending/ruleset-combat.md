@@ -1821,11 +1821,13 @@ Contests are Capability API 1.43 for a packaged ruleset.
 
 ### Later attacks and actions that cost more
 
-Some systems give a turn three actions, make some things cost two of them, and take a penalty off every attack after the first. Two groups of keys say that, and both need Capability API 1.856. A ruleset that writes none of them plays as it did, apart from three costs that were wrong before and are now right for every ruleset:
+Some systems give a turn three actions, make some things cost two of them, and take a penalty off every attack after the first. Two groups of keys say that, and both need Capability API 1.856. A ruleset that writes none of them plays as it did, apart from three costs, one forecast and one menu entry that were wrong before and are now right for every ruleset:
 
 - A teleport paired with a free strike costs what the teleport costs when the strike goes first. It used to be free.
 - A free spell cast through one that duplicates others costs what that one costs. It used to be free.
 - A variant of a spell with no list row of its own, cast by a creature, let by a condition, or stored in an item or a creature, spends the budget of its spell's list. It used to spend the ruleset's first budget.
+- The expected damage of a `sequence` leaves out a follow-up whose first attack can't reach that target, and an attack made only in the air (`whileFlying`) by a creature on the ground. It used to count both, and an opponent choosing an action reads this number.
+- A `sequence` made only of `whileFlying` attacks is not offered to a creature on the ground. It used to spend the action and do nothing.
 
 #### A penalty on later attacks
 
@@ -1845,8 +1847,8 @@ Write `multipleAttack` inside `attackRoll`. The first attack of a turn takes no 
 
 - **What counts as an attack.** Anything that rolls to hit: a weapon, a spell attack, a creature's action, each attack inside a `sequence`, and a contest marked `strike`. A contest's penalty is on the attacker's roll only, never the defender's.
 - **One attack, however many targets.** A single use aimed at several targets, or over an area, is one attack. Every roll in it takes the same penalty.
-- **Only on the attacker's own turn.** An attack made as a reaction during its own turn counts like any other. An attack made off its turn takes no penalty and is not counted, and neither is a lair action or a legendary action.
-- **A readied attack** takes the place it had when its user readied it. Readied after one attack, it is the second attack. An attack made after readying does not change that.
+- **Only on the attacker's own turn.** An attack made as a reaction during its own turn counts like any other. An attack made off its turn takes no penalty and is not counted, unless it was readied (see the next point). Lair actions and legendary actions take no penalty and are not counted either.
+- **A readied attack** takes the place it had when its user readied it, and that place's penalty, even when it goes off on somebody else's turn. Readied after one attack, it is the second attack. An attack made after readying does not change that.
 - **An attack held over to a later turn** counts once, when it lands, and not on the turn it was begun.
 - **Lighter attacks.** The attack being made decides which steps it takes. Mark a weapon with a yes-or-no column and name that column in `lighter.column`, or write `lighter: true` on a catalog entry's `mechanics`, a creature's action or an item's `attack`. Writing `lighter` anywhere without `lighter.steps` is refused.
 - **Summed dice only.** A `dice-pool` or `symbol-pool` fight refuses `multipleAttack`.
