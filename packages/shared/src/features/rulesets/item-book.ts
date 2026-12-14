@@ -224,7 +224,7 @@ export interface RulesetItemUseFact {
   toHit?: string;
   /** A pool fight's per-die target for its roll to hit, as a weapon's. */
   target?: number;
-  save?: { save: string; difficulty?: number; onSuccess: "none" | "half" | "negates" | "basic" };
+  save?: { save: string; difficulty?: number; onSuccess: "none" | "half" | "negates" | "basic"; puts?: true };
   applies?: string[];
   /** The same by number and by result of the save (1.857), where one holds a number or names a result. */
   puts?: RulesetPutsFact[];
@@ -423,11 +423,9 @@ function rulesetItemUseFacts(
           save: {
             save: labelOf(definition.sheet.saves, use.save.save),
             ...(difficulty !== undefined ? { difficulty } : {}),
-            // What a success still puts on is said with the rest of it.
-            onSuccess:
-              use.save.onSuccess === "negates" && rulesetPutsOnSuccess(definition, use.applies)
-                ? "none"
-                : use.save.onSuccess,
+            onSuccess: use.save.onSuccess,
+            // A success that still puts something on (1.857) does not negate it all.
+            ...(rulesetPutsOnSuccess(definition, use.applies) ? { puts: true as const } : {}),
           },
         }
       : {}),
@@ -1811,7 +1809,11 @@ export function rulesetItemUseDoes(use: RulesetItemUseFact): string[] {
           use.save.onSuccess === "half"
             ? " for half"
             : use.save.onSuccess === "negates"
-              ? " negates it"
+              ? use.save.puts
+                ? use.amount
+                  ? " avoids the damage"
+                  : ""
+                : " negates it"
               : use.save.onSuccess === "basic"
                 ? " (basic)"
                 : ""

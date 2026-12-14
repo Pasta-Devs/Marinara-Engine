@@ -639,7 +639,11 @@ export function rulesetCombatEventLine(
       if (event.reason === "already" && event.points !== undefined)
         return key("conditionNotRaised", { target, condition: at(event.points) });
       if (event.under !== undefined)
-        return key("conditionBeneath", { target, condition: at(event.points), over: at(event.under) });
+        return key(event.under === event.points ? "conditionBeside" : "conditionBeneath", {
+          target,
+          condition: at(event.points),
+          over: at(event.under),
+        });
       return key(`condition${event.reason[0]!.toUpperCase()}${event.reason.slice(1)}`, {
         target,
         condition: at(event.points),

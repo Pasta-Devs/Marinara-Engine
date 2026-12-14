@@ -202,12 +202,19 @@ function rulesetItemAttackLines(facts: RulesetItemFacts, t: TFunction, rt: Rules
 }
 
 /** A use's save: "Steel save of 7 for half", or without its number where the item does not give it. */
-function rulesetItemUseSaveText(save: NonNullable<NonNullable<RulesetItemFacts["use"]>["save"]>, t: TFunction): string {
+function rulesetItemUseSaveText(
+  save: NonNullable<NonNullable<RulesetItemFacts["use"]>["save"]>,
+  damage: boolean,
+  t: TFunction,
+): string {
   const saved =
     save.difficulty !== undefined
       ? t("ui.game.gameinventory.useSaveOf", { save: save.save, difficulty: save.difficulty })
       : t("ui.game.gameinventory.useSave", { save: save.save });
   if (save.onSuccess === "half") return t("ui.game.gameinventory.useSaveHalf", { save: saved });
+  // One that still puts something on (1.857) keeps off the damage alone.
+  if (save.onSuccess === "negates" && save.puts)
+    return damage ? t("ui.game.gameinventory.useSaveAvoids", { save: saved }) : saved;
   if (save.onSuccess === "negates") return t("ui.game.gameinventory.useSaveNegates", { save: saved });
   if (save.onSuccess === "basic") return t("ui.game.gameinventory.useSaveBasic", { save: saved });
   return saved;
@@ -232,7 +239,7 @@ export function rulesetItemUseLine(facts: RulesetItemFacts, t: TFunction): strin
         ? t("ui.game.gameinventory.useToHitAt", { toHit: use.toHit, target: use.target })
         : t("ui.game.gameinventory.useToHit", { toHit: use.toHit })
       : "",
-    use.save ? rulesetItemUseSaveText(use.save, t) : "",
+    use.save ? rulesetItemUseSaveText(use.save, !!use.amount, t) : "",
     use.applies?.length
       ? t("ui.game.gameinventory.useApplies", {
           conditions: use.puts ? rulesetPutsText(use.puts, t) : use.applies.join(", "),

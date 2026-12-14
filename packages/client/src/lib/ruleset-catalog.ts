@@ -733,7 +733,12 @@ export function formatCatalogMechanics(
     const { onSuccess } = mechanics.save;
     parts.push(
       puts?.onSuccess && (onSuccess === "negates" || onSuccess === "none")
-        ? t("game.ruleset.catalog.mechanics.saveResult", { save })
+        ? t(
+            onSuccess === "negates" && mechanics.amount
+              ? "game.ruleset.catalog.mechanics.saveResultDamage"
+              : "game.ruleset.catalog.mechanics.saveResult",
+            { save },
+          )
         : t(SAVE_KEYS[onSuccess], { save }),
     );
   }

@@ -433,7 +433,9 @@ function RulesetCombatantDetail({
       ))}
       {combatant.damageModifiers?.map((source, index) => (
         <p key={`damage-${index}`} className="m-0">
-          <span className="font-semibold text-[var(--foreground)]">{source.name}.</span>{" "}
+          <span className="font-semibold text-[var(--foreground)]">
+            {rulesetConditionName({ label: source.name, points: source.points }, t)}.
+          </span>{" "}
           {source.facts.map((fact) => rulesetEffectPhrase(fact, t)).join("; ")}
         </p>
       ))}
