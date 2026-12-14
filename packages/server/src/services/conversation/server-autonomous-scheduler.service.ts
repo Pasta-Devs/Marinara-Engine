@@ -313,7 +313,7 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
     chatMeta: Record<string, unknown>,
     claimedAt: number | undefined,
     delayMs: number,
-    storyFollow: { chat: { mode?: string | null; connectedChatId?: string | null } } | null = null,
+    followedStoryTime = false,
   ) => {
     const scheduledAt = Date.now();
     const timer = setTimeout(() => {
@@ -328,9 +328,14 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
             clearGenerationInProgress(chatId, claimedAt);
             return;
           }
-          // A turn in the followed Roleplay during the busy delay is contact: skip this check-in (#10811).
-          if (storyFollow) {
-            const source = await resolveStoryClockSource(storyFollow.chat, chatMeta, chats);
+          // A turn in the followed Roleplay during the busy delay is contact: skip this check-in (#10811). Reload
+          // the chat first: the link or the switch may have changed during the delay.
+          let followsStoryTime = false;
+          if (followedStoryTime) {
+            const current = await chats.getById(chatId);
+            const currentMeta = current ? parseMetadata(current.metadata) : {};
+            const source = current ? await resolveStoryClockSource(current, currentMeta, chats) : null;
+            followsStoryTime = current ? chatFollowsLinkedStoryTime(current, currentMeta) : false;
             if (source && (await readFollowedChatUserContactAt(source, chats)) > scheduledAt) {
               clearGenerationInProgress(chatId, claimedAt);
               return;
@@ -343,7 +348,7 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
             chatMeta,
             claimedAt,
             undefined,
-            storyFollow !== null,
+            followsStoryTime,
           );
           if (generated) {
             logger.info("[autonomous-scheduler] Generated autonomous message for chat %s (after delay)", chatId);
@@ -436,7 +441,7 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
             freshMeta,
             generationStartedAt,
             delayMs,
-            followsStoryTime ? { chat: freshChat } : null,
+            followsStoryTime,
           );
           return;
         }
