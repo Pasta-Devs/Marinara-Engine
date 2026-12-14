@@ -2176,6 +2176,7 @@ Before 1.838, `data` was the flat persona row (`data.appearance`, `data.tags` as
 
 - It is synchronous. It reads the settings Speak has already loaded and never calls the server. Until they have loaded, the default settings apply.
 - The result is plain text on one line for synthesis. Keep showing the original text.
+- It cleans text only. It does not pick out dialogue for **Only read dialogues**, and it does not split a reply into speakers or choose voices; Speak does those separately. With **Only read dialogues** on, `cleanSpeechText('She walks. "Hello."')` still returns the narration, so a package that voices narration decides for itself whether to skip it.
 - Pass the cleaned text to both `prepareAudio` and the later `speak` or `speakSequence`. The cache finds a clip by its `cacheKey` alone, so a clip prepared from the raw text would play in place of the cleaned line.
 
 It needs no permission. Older Engines leave the method out, so check `typeof ttsService.cleanSpeechText === "function"` and keep your own cleanup as the fallback. Declare 1.858 only when the package cannot work without it.
