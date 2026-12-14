@@ -19,6 +19,7 @@ import {
   isSameZonedLogicalDay,
 } from "./timezone.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
+import { logger } from "../../lib/logger.js";
 
 // Temporal keyword patterns
 // Maps regex patterns in the user's message to time windows to pull from.
@@ -269,65 +270,85 @@ export async function buildAwarenessBlock(
   if (chatMessages.size === 0) return null;
 
   // 4. Format into the awareness block using the active preset's structure.
+  // The budget is filled newest first: the most recently active chat goes first, and inside each chat bursts are
+  // taken from the newest backwards, so what gets dropped when the window is too big is the oldest part of it.
   const maxChars = maxTokenEstimate * 4; // rough token → char estimate
   const conversationBlocks: string[] = [];
   const renderAwareness = (blocks: string[]) => formatAwarenessContextBlock(blocks, wrapFormat);
+  const lastMessageTime = (data: { messages: MessageRow[] }) =>
+    new Date(data.messages[data.messages.length - 1]!.createdAt).getTime();
+  const chatsByRecency = [...chatMessages.values()].sort((a, b) => lastMessageTime(b) - lastMessageTime(a));
+  const today = new Date();
+  // Bursts from an earlier day than today carry a date header, dated by their first line that is kept.
+  const dateHeaderFor = (msg: MessageRow) =>
+    isSameZonedLogicalDay(new Date(msg.createdAt), today, timeZone) ? [] : [`[${fmtDate(msg.createdAt, timeZone)}]`];
+  let keptMessages = 0;
+  let windowMessages = 0;
+  for (const data of chatsByRecency) windowMessages += data.messages.length;
 
-  for (const [, data] of chatMessages) {
+  for (const data of chatsByRecency) {
     const bursts = groupIntoBursts(data.messages);
     const safeChatName = sanitizePromptLeaf(data.chatName, wrapFormat);
     const safeMembers = data.members.map((member) => sanitizePromptLeaf(member, wrapFormat)).join(", ");
-    const conversationLines = [`Chat: ${safeChatName} (${safeMembers})`];
+    const chatHeader = `Chat: ${safeChatName} (${safeMembers})`;
+    // Chronological lines under the chat header, built by prepending older bursts in front of newer ones.
+    let bodyLines: string[] = [];
+    const fits = (lines: string[]) =>
+      renderAwareness([...conversationBlocks, formatAwarenessConversationBlock([chatHeader, ...lines], wrapFormat)])
+        .length <= maxChars;
+
+    if (!fits([])) break;
+
     let reachedBudget = false;
-    const appendWithinBudget = (line: string): boolean => {
-      const candidateBlock = formatAwarenessConversationBlock([...conversationLines, line], wrapFormat);
-      if (renderAwareness([...conversationBlocks, candidateBlock]).length > maxChars) return false;
-      conversationLines.push(line);
-      return true;
-    };
-
-    const headerOnly = formatAwarenessConversationBlock(conversationLines, wrapFormat);
-    if (renderAwareness([...conversationBlocks, headerOnly]).length > maxChars) break;
-
-    for (const burst of bursts) {
-      const burstStartLength = conversationLines.length;
-      let appendedBurstMessages = 0;
-      // Check if this burst from a different day than the previous needs a date header
-      const burstDate = fmtDate(burst[0]!.createdAt, timeZone);
-      const dateHeader = `[${burstDate}]\n`;
-
-      // Only add date header if the burst is not from today
-      const today = new Date();
-      const burstDay = new Date(burst[0]!.createdAt);
-      const isToday = isSameZonedLogicalDay(burstDay, today, timeZone);
-
-      if (!isToday && !appendWithinBudget(dateHeader.trimEnd())) {
-        reachedBudget = true;
-        break;
-      }
-
-      for (const msg of burst) {
+    for (let burstIndex = bursts.length - 1; burstIndex >= 0; burstIndex--) {
+      const burst = bursts[burstIndex]!;
+      const messageLines = burst.map((msg) => {
         const senderName =
           msg.role === "user"
             ? data.userName
             : msg.characterId
               ? (characterNames.get(msg.characterId) ?? "Unknown")
               : "Unknown";
-        const line = `[${fmtTime(msg.createdAt, timeZone)}] ${sanitizePromptLeaf(senderName, wrapFormat)}: ${sanitizePromptLeaf(msg.content, wrapFormat)}`;
+        return `[${fmtTime(msg.createdAt, timeZone)}] ${sanitizePromptLeaf(senderName, wrapFormat)}: ${sanitizePromptLeaf(msg.content, wrapFormat)}`;
+      });
 
-        if (!appendWithinBudget(line)) {
-          if (appendedBurstMessages === 0) conversationLines.length = burstStartLength;
-          reachedBudget = true;
-          break;
-        }
-        appendedBurstMessages += 1;
+      // Keep as many of this burst's newest messages as fit, all of them when the whole burst does.
+      // A burst can cross midnight, so a cut burst takes its header from its oldest kept message.
+      let kept: string[] = [];
+      let dateHeader: string[] = [];
+      for (let messageIndex = messageLines.length - 1; messageIndex >= 0; messageIndex--) {
+        const candidate = [messageLines[messageIndex]!, ...kept];
+        const candidateHeader = dateHeaderFor(burst[messageIndex]!);
+        if (!fits([...candidateHeader, ...candidate, ...bodyLines])) break;
+        kept = candidate;
+        dateHeader = candidateHeader;
       }
-      if (reachedBudget) break;
+
+      // A burst that cannot add even its newest message ends this chat, and so does one that only partly fit.
+      if (kept.length === 0) {
+        reachedBudget = true;
+        break;
+      }
+      bodyLines = [...dateHeader, ...kept, ...bodyLines];
+      keptMessages += kept.length;
+      if (kept.length < messageLines.length) {
+        reachedBudget = true;
+        break;
+      }
     }
 
-    if (conversationLines.length === 1) break;
-    conversationBlocks.push(formatAwarenessConversationBlock(conversationLines, wrapFormat));
+    if (bodyLines.length === 0) break;
+    conversationBlocks.push(formatAwarenessConversationBlock([chatHeader, ...bodyLines], wrapFormat));
     if (reachedBudget) break;
+  }
+
+  if (keptMessages < windowMessages) {
+    logger.debug(
+      "[awareness] Budget of ~%d tokens kept the newest %d of %d messages from other chats",
+      maxTokenEstimate,
+      keptMessages,
+      windowMessages,
+    );
   }
 
   return conversationBlocks.length > 0 ? renderAwareness(conversationBlocks) : null;
