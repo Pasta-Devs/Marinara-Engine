@@ -79,4 +79,17 @@ const base = { view, pageWidth: 1000, side: "bottom" as const, align: "start" as
   assert.equal(filtered.top + 120, 420 - 6, "A shorter list stays above, next to the anchor");
 }
 
+// A help panel can sit to the right so it does not cover the controls below. It falls back when the screen is narrow.
+{
+  const right = { ...base, side: "right" as const, align: "center" as const, width: 200, height: 80 };
+  const beside = placePopover({ ...right, anchor: anchorAt(100) });
+  assert.equal(beside.left, 146, "Opens the requested gap to the right");
+  assert.equal(beside.top, 70, "Centers short help on its anchor");
+  const nearTop = placePopover({ ...right, anchor: anchorAt(10) });
+  assert.equal(nearTop.top, PAD, "Keeps help inside the top edge");
+  const narrow = placePopover({ ...right, anchor: anchorAt(100, 930) });
+  assert.equal(narrow.top, 126, "Opens below when the panel does not fit on the right");
+  assert.equal(narrow.left, 1000 - PAD - 200, "Keeps fallback inside the narrow space");
+}
+
 console.log("popover-placement: ok");

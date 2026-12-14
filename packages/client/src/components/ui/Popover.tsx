@@ -1,6 +1,6 @@
 // Popover — a layer anchored to an element, plus shared menu rows
 //
-// Anchored below or above its anchor, it flips when there is no room and stays inside the window. It renders into
+// Anchored next to its anchor, it flips when there is no room and stays inside the window. It renders into
 // the anchor's own document, so a popover opened in a popped-out window (`DetachedWindow`) shows there. Escape,
 // outside presses and back close it through `useDismiss`, topmost layer first.
 import {
@@ -18,7 +18,7 @@ import { createPortal } from "react-dom";
 import { Check, ChevronRight } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { useDismiss, type DismissOptions } from "../../hooks/use-dismiss";
-import { placePopover, POPOVER_WINDOW_PADDING } from "../../lib/popover-placement";
+import { placePopover, POPOVER_WINDOW_PADDING, type PopoverPlacementInput } from "../../lib/popover-placement";
 
 /** Above a modal (z 10000), so a popover opened inside a dialog shows. */
 export const POPOVER_Z_INDEX = 10001;
@@ -36,8 +36,8 @@ export interface PopoverProps {
   /** Focused once the popover shows, like `autoFocus`, which can't work here: the popover is hidden until placed. */
   initialFocusRef?: RefObject<HTMLElement | null>;
   children: ReactNode;
-  /** Preferred side; it flips when the other side has more room. Default "bottom". */
-  side?: "top" | "bottom";
+  /** Preferred side. "right" falls back to below or above when there is no room. Default "bottom". */
+  side?: PopoverPlacementInput["side"];
   /** Picks the side as if the panel were this tall, so a panel that a search shortens stays on its side. */
   sideHeight?: number;
   /** Edge of the anchor the popover lines up with. Default "start". */

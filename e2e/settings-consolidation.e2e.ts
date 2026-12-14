@@ -46,6 +46,93 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
 });
 
+for (const language of ["en", "es"]) {
+  test(`Admin Access help stays by the title and opens the guide section (${language})`, async ({ page, isMobile }) => {
+    await page.route("**/api/access/status", (route) =>
+      route.fulfill({
+        json: {
+          loopbackOnly: true,
+          host: "127.0.0.1",
+          basicAuth: false,
+          loginSource: null,
+          loginUser: null,
+          adminSecret: true,
+          adminSecretSource: "env",
+          adminSecretStored: false,
+          allowlist: false,
+          trustedAuthProxy: false,
+          passwordlessPeers: [],
+          loginKeepsOpen: [],
+          viaProxy: false,
+          needsCurrentPassword: false,
+        },
+      }),
+    );
+    if (language === "es") {
+      await page.route("**/api/docs/language", (route) => route.fulfill({ json: { active: language } }));
+      await page.route("**/api/docs/content?path=REMOTE_ACCESS.md&lang=es", (route) =>
+        route.fulfill({
+          json: {
+            path: "REMOTE_ACCESS.md",
+            language,
+            title: "Acceso remoto",
+            content: "# Acceso remoto\n\n## Acceso de administrador y acciones privilegiadas",
+            updatedAt: "",
+          },
+        }),
+      );
+    }
+    await seedUIState(page, {
+      hasCompletedOnboarding: true,
+      sidebarOpen: false,
+      rightPanelOpen: true,
+      rightPanel: "settings",
+      settingsTab: "advanced",
+    });
+    const accessStatus = page.waitForResponse((response) => response.url().endsWith("/api/access/status"));
+    await page.goto("/");
+    const pane = page.locator(".mari-settings-panel-chrome");
+    await pane.getByRole("button", { name: "Server & Updates", exact: true }).click();
+    await accessStatus;
+    await expect(pane.getByPlaceholder("ADMIN_SECRET", { exact: true })).toBeVisible();
+    await expect(pane.getByText("ADMIN_SECRET in .env sets the admin secret.", { exact: false })).toHaveCount(0);
+    await expect(pane.getByRole("button", { name: "Make admin secret" })).toHaveCount(0);
+
+    const helpButton = pane.getByRole("button", { name: "Show help for Admin Access" });
+    const help = page.getByRole("dialog", { name: "Show help for Admin Access" });
+    await expect(help).toHaveCount(0);
+    if (isMobile) {
+      await helpButton.tap();
+    } else {
+      await helpButton.focus();
+      await page.keyboard.press("Enter");
+    }
+    await expect(help).toContainText(
+      "Marinara Engine uses the admin secret as a password for remote administrative actions. Learn more",
+    );
+    const learnMore = help.getByRole("button", { name: "Learn more", exact: true });
+    if (isMobile) {
+      await learnMore.tap();
+    } else {
+      await expect(learnMore).toBeFocused();
+      await page.keyboard.press("Enter");
+    }
+
+    const viewer = page.getByRole("dialog", { name: "Documentation", exact: true });
+    const heading = viewer.getByRole("heading", { name: "Admin Access and privileged actions", exact: true });
+    await expect(help).toHaveCount(0);
+    await expect(heading).toBeInViewport();
+    await expect
+      .poll(() =>
+        heading.evaluate((element) => {
+          const reader = element.closest<HTMLElement>(".overflow-y-auto");
+          return reader ? Math.abs(element.getBoundingClientRect().top - reader.getBoundingClientRect().top) : Infinity;
+        }),
+      )
+      .toBeLessThan(3);
+  });
+}
+
 test("Admin Access migrates the saved secret and keeps manual save and clear in Settings", async ({ page }) => {
   const saved: { method: string; value?: string }[] = [];
   let acceptsCookie = true;
