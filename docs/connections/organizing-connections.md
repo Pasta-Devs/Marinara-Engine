@@ -87,12 +87,16 @@ On a computer, a model's settings open in a floating window, not over a dimmed s
 
 ## Folders
 
-Folders group your models, for example **RP** and **Work**. Choose **Group by folder** in **More actions** to show them. A model sits in one folder.
+Folders group your accounts and models, for example **RP** and **Work**. Choose **Group by folder** in **More actions** to show them.
+
+To file a whole account, drag its card onto a folder, or click **⋯** on the account and choose **Folder**. Its models go with it, and models you add to it later land in the same folder. An account with no models yet can go in a folder too.
+
+A model can also sit in a folder of its own, apart from its account. That folder then shows a second card of the account with just that model, and the chat's model chooser lists it there too. Moving the account later leaves it where it is. To put it back on the main card, choose the account's folder for it, or drag its card onto that folder.
 
 1. Click **⋯** on a model and choose **Folder**.
 2. Pick a folder, or click **New folder…**, type a name, and click **Create**.
 
-A folder can have an icon and a color. To rename or delete a folder, open its **⋯** menu. The same menu has **New subfolder** and **Move folder**: folders can hold folders, see [Folders inside folders](../characters/library-organization.md#folders-inside-folders). Deleting a folder keeps its models: they move to the folder above it, or under **Not in a folder**.
+A folder can have an icon and a color. To rename or delete a folder, open its **⋯** menu. The same menu has **New subfolder** and **Move folder**: folders can hold folders, see [Folders inside folders](../characters/library-organization.md#folders-inside-folders). Deleting a folder keeps its accounts and models: they move to the folder above it, or under **Not in a folder**.
 
 ## Shuffle
 

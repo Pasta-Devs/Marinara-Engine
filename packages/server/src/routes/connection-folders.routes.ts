@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import {
   createConnectionFolderSchema,
+  moveConnectionAccountToFolderSchema,
   moveConnectionToFolderSchema,
   reorderConnectionsInFolderSchema,
 } from "@marinara-engine/shared";
@@ -21,6 +22,15 @@ export async function connectionFoldersRoutes(app: FastifyInstance) {
       if (!folder) return notFound(reply, "Folder not found");
     }
     await storage.moveConnection(connectionId, folderId);
+    return reply.send({ ok: true });
+  });
+
+  // Move a Connection (account) card with its Models into (or out of) a folder, empty cards included (#10799)
+  app.post("/move-account", async (req, reply) => {
+    const { accountId, folderId, orderedConnectionIds } = moveConnectionAccountToFolderSchema.parse(req.body);
+    const moved = await storage.moveAccount(accountId, folderId, orderedConnectionIds);
+    if (moved === "folder") return notFound(reply, "Folder not found");
+    if (!moved) return notFound(reply, "Connection not found");
     return reply.send({ ok: true });
   });
 
