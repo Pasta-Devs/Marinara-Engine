@@ -8315,7 +8315,7 @@
   "settings.controls.chatWidgetTextColor.label": "Text color",
   "settings.controls.confirmBeforeDelete.help": "Saves your preference for deletion prompts. Deletion dialogs don’t use it yet.",
   "settings.controls.confirmBeforeDelete.label": "Confirm before deleting",
-  "settings.controls.contextMenus.help": "Show Marinara action menus when right-clicking supported items on desktop. Hold Shift while right-clicking or select text first to open the browser menu.",
+  "settings.controls.contextMenus.help": "Show Marinara action menus on desktop right-click (hold Shift or select text for the browser menu).",
   "settings.controls.contextMenus.label": "Right-click context menus",
   "settings.controls.contextMenus.surface.chat": "Chat messages & avatars",
   "settings.controls.contextMenus.surface.chatBackground": "Chat background",

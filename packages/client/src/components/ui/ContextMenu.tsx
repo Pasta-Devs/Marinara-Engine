@@ -105,14 +105,14 @@ export function ContextMenu({
   // Keyboard users land inside the menu, and return to where they were when it closes.
   useEffect(() => {
     if (!autoFocus) return;
-    const previous = doc.activeElement instanceof HTMLElement ? doc.activeElement : null;
+    const previous = doc.activeElement instanceof win.HTMLElement ? doc.activeElement : null;
     const menu = ref.current;
     (
       menu?.querySelector<HTMLButtonElement>('button[aria-checked="true"]:not(:disabled)') ??
       menu?.querySelector<HTMLButtonElement>("button:not(:disabled)")
     )?.focus({ preventScroll: true });
     return () => previous?.focus({ preventScroll: true });
-  }, [autoFocus, doc]);
+  }, [autoFocus, doc, win]);
 
   // Arrow keys reach the menu even while focus is still on the page, except from a text field. A point-anchored
   // menu can't follow the page, so scrolling the page behind it or resizing the window closes it.
@@ -122,7 +122,7 @@ export function ContextMenu({
       const active = doc.activeElement;
       if (!menu) return;
       const typing =
-        active instanceof HTMLElement &&
+        active instanceof win.HTMLElement &&
         !menu.contains(active) &&
         active.matches("input, textarea, select, [contenteditable]");
       if (!typing) moveMenuFocus(menu, e);
