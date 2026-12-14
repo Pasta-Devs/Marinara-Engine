@@ -34,6 +34,23 @@ export function chatFollowsLinkedStoryTime(chat: ChatLike, meta: Record<string, 
 }
 
 /**
+ * For a Roleplay's prompt: its linked Conversation follows its time, so that chat is in-world DMs with the same
+ * characters, not an out-of-character one. `metadata` may be the stored JSON string.
+ */
+export function linkedConversationFollowsRoleplayTime(conversation: ChatLike & { metadata?: unknown }): boolean {
+  let meta: unknown = conversation.metadata;
+  if (typeof meta === "string") {
+    try {
+      meta = JSON.parse(meta);
+    } catch {
+      return false;
+    }
+  }
+  if (!meta || typeof meta !== "object") return false;
+  return chatFollowsLinkedStoryTime(conversation, meta as Record<string, unknown>);
+}
+
+/**
  * The chat whose time this Conversation follows, or null. The Connected Chats link wins over a DM thread's origin.
  * A missing or deleted source, or one that is not a Roleplay or Game chat, means real time.
  */

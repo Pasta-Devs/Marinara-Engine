@@ -197,6 +197,38 @@ try {
     assert.match(block(true), /Ylli's status: idle/, "a reply you asked for keeps your status");
   }
 
+  // ── The Roleplay side: a following Conversation is in-world DMs, so no out-of-character instruction ──
+  {
+    const { injectConnectedConversationPromptBlocks } =
+      await import("../../../packages/server/src/routes/generate/connected-conversation-injections.js");
+    const roleplayPrompt = async (convMetadata: unknown) => {
+      const finalMessages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
+        { role: "system", content: "sys" },
+        { role: "user", content: "hi" },
+      ];
+      await injectConnectedConversationPromptBlocks({
+        chatMode: "roleplay",
+        connectedChatId: "conv",
+        isSceneChat: false,
+        chatId: "rp",
+        chats: {
+          listPendingInfluences: async () => [],
+          markInfluenceConsumed: async () => undefined,
+          listNotes: async () => [],
+          getById: async () => ({ mode: "conversation", name: "DMs", connectedChatId: "rp", metadata: convMetadata }),
+        },
+        finalMessages,
+      });
+      return finalMessages.map((m) => m.content).join("\n");
+    };
+    assert.match(await roleplayPrompt("{}"), /<ooc_instruction>/, "a plain link keeps the out-of-character channel");
+    assert.doesNotMatch(
+      await roleplayPrompt(JSON.stringify({ conversationFollowRoleplayTime: true })),
+      /<ooc_instruction>/,
+      "a Conversation following this Roleplay's time gets no out-of-character instruction",
+    );
+  }
+
   // ── The real route: a recent Roleplay turn holds back the check-in, without re-reading the Roleplay ──
   {
     const writeShard = (table: string, key: string, rows: unknown[]) => {

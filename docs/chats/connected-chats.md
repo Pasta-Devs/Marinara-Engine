@@ -39,6 +39,7 @@ When it is on, your time with the characters in the linked chat counts as time w
 - Autonomous messages wait while you play the linked chat. A new turn there ends a running series of follow-up messages, as a reply in the Conversation would. Timing, cooldowns and the daily limit are unchanged.
 - Autonomous messages no longer tell the characters that you have been quiet or away.
 - **Last contact** on the presence card counts the characters' messages in the linked chat.
+- The linked Roleplay no longer offers its characters the `<ooc>` tag, since the Conversation is now part of the story rather than a chat outside it.
 
 ## Cross-Chat Awareness
 
