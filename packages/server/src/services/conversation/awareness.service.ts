@@ -17,6 +17,7 @@ import {
   formatZonedConversationTime,
   getZonedDayBounds,
   isSameZonedLogicalDay,
+  resolveConversationTimeZone,
 } from "./timezone.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 import { logger } from "../../lib/logger.js";
@@ -149,9 +150,6 @@ function groupIntoBursts(msgs: MessageRow[]): MessageRow[][] {
   return bursts;
 }
 
-/** How many times a chat is refilled while the day summaries of its cut messages settle. */
-const MAX_SUMMARY_REFILLS = 3;
-
 /**
  * Stored day summaries for the days that cut messages came from, oldest first, within maxChars. Newer days win the
  * room, and today never has one: a day is summarized after it ends.
@@ -163,12 +161,12 @@ function formatDroppedDaySummaries(
   maxChars: number,
   timeZone: string | undefined,
   wrapFormat: WrapFormat,
-): string[] {
+): Array<{ dayKey: string; line: string }> {
   const todayKey = formatZonedConversationDate(new Date(), timeZone, rolloverHour);
   const dayKeys = [
     ...new Set(dropped.map((msg) => formatZonedConversationDate(new Date(msg.createdAt), timeZone, rolloverHour))),
   ].filter((key) => key !== todayKey && daySummaries[key]);
-  const lines: string[] = [];
+  const lines: Array<{ dayKey: string; line: string }> = [];
   let room = maxChars;
   for (const key of dayKeys.reverse()) {
     const entry = daySummaries[key]!;
@@ -180,11 +178,16 @@ function formatDroppedDaySummaries(
     // budget check still holds. Cut before escaping only if that overrun ever matters.
     const fitted = prefix.length + text.length <= room ? text : `${text.slice(0, room - prefix.length - 1)}…`;
     const line = prefix + sanitizePromptLeaf(fitted, wrapFormat);
-    lines.unshift(line);
+    lines.unshift({ dayKey: key, line });
     room -= line.length + 1;
   }
   return lines;
 }
+
+/** Room set aside per summary line for the newline and indentation the conversation wrapper adds. */
+const SUMMARY_LINE_OVERHEAD = 16;
+/** Below this much room a day summary is too cut down to be worth its place. */
+const MIN_SUMMARY_ROOM = 120;
 
 const AWARENESS_INTRODUCTION =
   "These are your other active conversations. You naturally remember what happens in them — reference or react to them as a real person would.";
@@ -280,6 +283,7 @@ export async function buildAwarenessBlock(
       messages: MessageRow[];
       daySummaries: Record<string, DaySummaryEntry>;
       rolloverHour: number;
+      summaryTimeZone: string | undefined;
     }
   >();
 
@@ -313,6 +317,8 @@ export async function buildAwarenessBlock(
         messages: filteredRows,
         daySummaries: normalizeDaySummaries(metadata.daySummaries),
         rolloverHour: Math.max(0, Math.min(11, Math.floor(Number(metadata.dayRolloverHour ?? 4) || 0))),
+        // Summaries are keyed by days in the sibling chat's own timezone, which can differ from this chat's.
+        summaryTimeZone: resolveConversationTimeZone(metadata) ?? timeZone,
       });
     }
   }
@@ -341,13 +347,15 @@ export async function buildAwarenessBlock(
     const safeChatName = sanitizePromptLeaf(data.chatName, wrapFormat);
     const safeMembers = data.members.map((member) => sanitizePromptLeaf(member, wrapFormat)).join(", ");
     const chatHeader = `Chat: ${safeChatName} (${safeMembers})`;
-    const fits = (lines: string[]) =>
+    const fits = (lines: string[], reserve = 0) =>
       renderAwareness([...conversationBlocks, formatAwarenessConversationBlock([chatHeader, ...lines], wrapFormat)])
-        .length <= maxChars;
+        .length +
+        reserve <=
+      maxChars;
 
     if (!fits([])) break;
 
-    const fill = (summaryLines: string[]) => {
+    const fill = (summaryLines: string[], reserve = 0) => {
       // Chronological lines under the chat header, built by prepending older bursts in front of newer ones.
       let bodyLines: string[] = [];
       let kept = 0;
@@ -371,7 +379,7 @@ export async function buildAwarenessBlock(
         for (let messageIndex = messageLines.length - 1; messageIndex >= 0; messageIndex--) {
           const candidate = [messageLines[messageIndex]!, ...keptLines];
           const candidateHeader = dateHeaderFor(burst[messageIndex]!);
-          if (!fits([...summaryLines, ...candidateHeader, ...candidate, ...bodyLines])) break;
+          if (!fits([...summaryLines, ...candidateHeader, ...candidate, ...bodyLines], reserve)) break;
           keptLines = candidate;
           dateHeader = candidateHeader;
         }
@@ -392,23 +400,53 @@ export async function buildAwarenessBlock(
     };
 
     // When older messages are cut, the chat's stored day summaries stand in for the days they came from, above the
-    // newest messages. A summary costs no model call, and its part is capped so recent messages still lead.
+    // newest messages. A summary costs no model call. Room for them is set aside first (a quarter of the budget, plus
+    // a little per line for the wrapper's indentation), the summaries of the days cut with that room set aside are
+    // written into it, and the messages are filled again around them. The summaries never take more than the room set
+    // aside, so the second fill keeps at least as many messages and every day it cuts already has its summary.
     let summaryLines: string[] = [];
     let result = fill(summaryLines);
-    for (let attempt = 0; attempt < MAX_SUMMARY_REFILLS && result.kept < data.messages.length; attempt++) {
-      const nextSummaryLines = formatDroppedDaySummaries(
-        data.messages.slice(0, data.messages.length - result.kept),
-        data.daySummaries,
-        data.rolloverHour,
-        Math.floor(maxChars / 4),
-        timeZone,
-        wrapFormat,
-      );
-      if (nextSummaryLines.join("\n") === summaryLines.join("\n")) break;
-      const withSummaries = fill(nextSummaryLines);
-      if (withSummaries.kept === 0) break;
-      summaryLines = nextSummaryLines;
-      result = withSummaries;
+    if (result.kept < data.messages.length) {
+      const dayCount = new Set(
+        data.messages.map((msg) =>
+          formatZonedConversationDate(new Date(msg.createdAt), data.summaryTimeZone, data.rolloverHour),
+        ),
+      ).size;
+      // A very long newest message can leave less than the full room; set aside less rather than drop it.
+      let summaryRoom = Math.floor(maxChars / 4);
+      let reserved = fill([], summaryRoom + SUMMARY_LINE_OVERHEAD * dayCount);
+      while (reserved.kept === 0 && summaryRoom > MIN_SUMMARY_ROOM) {
+        summaryRoom = Math.max(MIN_SUMMARY_ROOM, Math.floor(summaryRoom / 2));
+        reserved = fill([], summaryRoom + SUMMARY_LINE_OVERHEAD * dayCount);
+      }
+      const candidateLines =
+        reserved.kept > 0
+          ? formatDroppedDaySummaries(
+              data.messages.slice(0, data.messages.length - reserved.kept),
+              data.daySummaries,
+              data.rolloverHour,
+              summaryRoom,
+              data.summaryTimeZone,
+              wrapFormat,
+            )
+          : [];
+      if (candidateLines.length > 0) {
+        const withSummaries = fill(candidateLines.map(({ line }) => line));
+        // The summaries can take less than the room set aside, so the final fill may bring a whole day back; that
+        // day's summary goes. Dropping lines only shortens the block, so it stays within budget.
+        const stillCut = new Set(
+          data.messages
+            .slice(0, data.messages.length - withSummaries.kept)
+            .map((msg) =>
+              formatZonedConversationDate(new Date(msg.createdAt), data.summaryTimeZone, data.rolloverHour),
+            ),
+        );
+        // Escaping never outgrows the room set aside, but keep the newest messages if it ever did.
+        if (withSummaries.kept > 0) {
+          summaryLines = candidateLines.filter(({ dayKey }) => stillCut.has(dayKey)).map(({ line }) => line);
+          result = withSummaries;
+        }
+      }
     }
 
     if (result.bodyLines.length === 0) break;

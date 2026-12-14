@@ -16,7 +16,7 @@ process.env.LOG_LEVEL = "silent";
 try {
   const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
   const { chats, messages } = await import("../../../packages/server/src/db/schema/index.js");
-  const { buildAwarenessBlock } =
+  const { buildAwarenessBlock, formatAwarenessContextBlock, formatAwarenessConversationBlock } =
     await import("../../../packages/server/src/services/conversation/awareness.service.js");
 
   const timeZone = "UTC";
@@ -262,6 +262,209 @@ try {
     assert.ok(block);
     assert.match(block, /IVYMESSAGE/);
     assert.doesNotMatch(block, /IVYSUMMARY/);
+  }
+
+  const dayKeyAt = (daysAgo: number, timeZone: string) =>
+    new Intl.DateTimeFormat("en-GB", { timeZone, day: "2-digit", month: "2-digit", year: "numeric" })
+      .format(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - daysAgo, 1)))
+      .replace(/\//g, ".");
+
+  {
+    // Summaries are keyed by the sibling chat's own timezone. 01:00 UTC is still the evening before in Los Angeles.
+    const laKey = dayKeyAt(2, "America/Los_Angeles");
+    await db.insert(chats).values([
+      conversationChat("tz-a", "Chat A", at(23, 0), "char-tz"),
+      {
+        ...conversationChat("tz-b", "Chat B", at(12, 0), "char-tz"),
+        metadata: JSON.stringify({
+          conversationTimeZone: "America/Los_Angeles",
+          dayRolloverHour: 0,
+          daySummaries: { [laKey]: { summary: "LASUMMARY", keyDetails: [] } },
+        }),
+      },
+    ]);
+    const twoDaysAgo = (minute: number) =>
+      new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 2, 1, minute)).toISOString();
+    await db.insert(messages).values([
+      { id: "tz-b-old", chatId: "tz-b", role: "user", content: body("TZOLD").repeat(4), createdAt: twoDaysAgo(0) },
+      ...Array.from({ length: 10 }, (_, index) => ({
+        id: `tz-b-${index}`,
+        chatId: "tz-b",
+        role: "user",
+        content: body(`TZ${pad(index)}`),
+        createdAt: at(9, index * 3),
+      })),
+    ]);
+    const block = await buildAwarenessBlock(
+      db,
+      "tz-a",
+      ["char-tz"],
+      new Map([["char-tz", "Tess"]]),
+      "Kai",
+      "What happened last week?",
+      1500,
+      timeZone,
+      "xml",
+    );
+    assert.ok(block);
+    assert.doesNotMatch(block, /TZOLD/);
+    assert.ok(block.includes(`[${laKey}] Summary of that day: LASUMMARY`), "the sibling's own day key is used");
+  }
+
+  {
+    // A long newest message leaves little room. The summaries that fit are for the newest cut days, never for a day
+    // whose messages are all kept, and the newest message is kept.
+    const summaries: Record<string, { summary: string; keyDetails: string[] }> = {};
+    const lengths = [500, 55, 55, 55, 55, 55, 5318];
+    const rows = lengths.map((length, index) => {
+      const daysAgo = lengths.length - index;
+      summaries[dayKeyAt(daysAgo, "UTC")] = { summary: `STEP${index} ${"s".repeat(70)}`, keyDetails: [] };
+      return {
+        id: `step-b-${index}`,
+        chatId: "step-b",
+        role: "user",
+        content: `DAY${index} ${"x".repeat(length)}`,
+        createdAt: new Date(
+          Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - daysAgo, 12),
+        ).toISOString(),
+      };
+    });
+    await db.insert(chats).values([
+      conversationChat("step-a", "Chat A", at(23, 0), "char-step"),
+      {
+        ...conversationChat("step-b", "X", rows[rows.length - 1]!.createdAt, "char-step"),
+        metadata: JSON.stringify({ dayRolloverHour: 0, daySummaries: summaries }),
+      },
+    ]);
+    await db.insert(messages).values(rows);
+    const block = await buildAwarenessBlock(
+      db,
+      "step-a",
+      ["char-step"],
+      new Map([["char-step", "R"]]),
+      "K",
+      "What happened last week?",
+      1500,
+      timeZone,
+      "xml",
+    );
+    assert.ok(block);
+    assert.ok(block.length <= 1500 * 4);
+    assert.match(block, /DAY6 /, "the newest message is kept");
+    const cutDays = lengths.map((_, index) => index).filter((index) => !block.includes(`DAY${index} `));
+    const summarized = lengths.map((_, index) => index).filter((index) => block.includes(`STEP${index} `));
+    assert.ok(cutDays.length > 0 && summarized.length > 0);
+    assert.ok(
+      summarized.every((index) => cutDays.includes(index)),
+      "only cut days are summarized",
+    );
+    assert.ok(summarized.includes(Math.max(...cutDays)), "the newest cut day gets its summary first");
+    assert.deepEqual(
+      summarized,
+      cutDays.slice(cutDays.length - summarized.length),
+      "summaries cover the newest cut days without gaps",
+    );
+  }
+
+  {
+    // Short summaries can leave room for a whole day the reserved fill cut. That day comes back without its summary.
+    const days = [
+      { daysAgo: 3, label: "BIGDAY", length: 7000 },
+      { daysAgo: 2, label: "MIDDAY", length: 1000 },
+      { daysAgo: 1, label: "LASTDAY", length: 3500 },
+    ];
+    const summaries: Record<string, { summary: string; keyDetails: string[] }> = {};
+    for (const day of days) summaries[dayKeyAt(day.daysAgo, "UTC")] = { summary: `SUM-${day.label}`, keyDetails: [] };
+    await db.insert(chats).values([
+      conversationChat("back-a", "Chat A", at(23, 0), "char-back"),
+      {
+        ...conversationChat("back-b", "Y", at(12, 0), "char-back"),
+        metadata: JSON.stringify({ dayRolloverHour: 0, daySummaries: summaries }),
+      },
+    ]);
+    await db.insert(messages).values(
+      days.map((day) => ({
+        id: `back-b-${day.label}`,
+        chatId: "back-b",
+        role: "user",
+        content: `${day.label} ${"x".repeat(day.length)}`,
+        createdAt: new Date(
+          Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - day.daysAgo, 12),
+        ).toISOString(),
+      })),
+    );
+    const block = await buildAwarenessBlock(
+      db,
+      "back-a",
+      ["char-back"],
+      new Map([["char-back", "B"]]),
+      "K",
+      "What happened recently?",
+      1500,
+      timeZone,
+      "xml",
+    );
+    assert.ok(block);
+    assert.ok(block.length <= 1500 * 4);
+    assert.match(block, /LASTDAY /);
+    assert.match(block, /MIDDAY /, "the middle day fits again once the summaries are written");
+    assert.doesNotMatch(block, /SUM-MIDDAY/, "a day whose messages are all kept has no summary");
+    assert.match(block, /SUM-BIGDAY/, "the day still cut keeps its summary");
+  }
+
+  {
+    // A newest message that leaves only about 200 characters still gets the smallest summary room, not none.
+    const oldKey = dayKeyAt(2, "UTC");
+    const newKey = dayKeyAt(1, "UTC");
+    const newAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 1, 12)).toISOString();
+    const chatHeader = "Chat: Z (Zed, K)";
+    const base = formatAwarenessContextBlock(
+      [formatAwarenessConversationBlock([chatHeader, `[${newKey}]`, "[12:00] K: NEWEST "], "xml")],
+      "xml",
+    ).length;
+    const newestLength = 1500 * 4 - base - 200;
+    await db.insert(chats).values([
+      conversationChat("min-a", "Chat A", at(23, 0), "char-min"),
+      {
+        ...conversationChat("min-b", "Z", newAt, "char-min"),
+        metadata: JSON.stringify({
+          dayRolloverHour: 0,
+          daySummaries: { [oldKey]: { summary: "MINSUMMARY of the day before", keyDetails: [] } },
+        }),
+      },
+    ]);
+    await db.insert(messages).values([
+      {
+        id: "min-b-old",
+        chatId: "min-b",
+        role: "user",
+        content: `OLDMESSAGE ${"o".repeat(400)}`,
+        createdAt: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 2, 12)).toISOString(),
+      },
+      {
+        id: "min-b-new",
+        chatId: "min-b",
+        role: "user",
+        content: `NEWEST ${"n".repeat(newestLength)}`,
+        createdAt: newAt,
+      },
+    ]);
+    const block = await buildAwarenessBlock(
+      db,
+      "min-a",
+      ["char-min"],
+      new Map([["char-min", "Zed"]]),
+      "K",
+      "What happened recently?",
+      1500,
+      timeZone,
+      "xml",
+    );
+    assert.ok(block);
+    assert.ok(block.length <= 1500 * 4);
+    assert.match(block, /NEWEST /);
+    assert.doesNotMatch(block, /OLDMESSAGE/);
+    assert.match(block, /MINSUMMARY/, "the last try sets aside the minimum room");
   }
 
   await db._fileStore.close();
