@@ -2170,6 +2170,16 @@ if (item) {
 
 Before 1.838, `data` was the flat persona row (`data.appearance`, `data.tags` as JSON text). Read both shapes, preferring the record fields and `data.extensions.<key>`, so one package version works on older and newer Engines. The writes (`createPersona`, `updatePersona`) take the same fields as before.
 
+### Capability API 1.858: clean speech text the way Speak does
+
+`services.tts.ttsService.cleanSpeechText(text)` returns the text a line should speak after the user's saved text to speech settings clean it. Speak and auto-play run every line through the same cleanup, so a package that voices its own lines with `speak` or `speakSequence` skips what the user chose to skip there, such as bracketed text, tag content and code blocks, and drops markdown and scene tags. It returns `""` when nothing is left to say, so skip that line.
+
+- It is synchronous. It reads the settings Speak has already loaded and never calls the server. Until they have loaded, the default settings apply.
+- The result is plain text on one line for synthesis. Keep showing the original text.
+- Pass the cleaned text to both `prepareAudio` and the later `speak` or `speakSequence`. The cache finds a clip by its `cacheKey` alone, so a clip prepared from the raw text would play in place of the cleaned line.
+
+It needs no permission. Older Engines leave the method out, so check `typeof ttsService.cleanSpeechText === "function"` and keep your own cleanup as the fallback. Declare 1.858 only when the package cannot work without it.
+
 ### Capability API 1.835: prepare voice clips ahead
 
 `services.tts.ttsService.prepareAudio(text, options?)` makes a line's clip into the shared audio cache without playing it. Call it with the same text and options a later `speak` or `speakSequence` will use: `cacheKey`, `cacheAliases`, `voice`, `speaker`, `tone` and `audioConnectionId`. That call then starts playing at once, with no second synthesis.
@@ -2726,6 +2736,8 @@ If the saved speech selection itself is unavailable, playback refuses rather tha
 connection. Packages that require a particular connection should validate the saved ID before playback.
 
 To make voice clips before their lines play, see [Capability API 1.835](#capability-api-1835-prepare-voice-clips-ahead).
+
+To clean a line's text the way Speak does before you voice it, see [Capability API 1.858](#capability-api-1858-clean-speech-text-the-way-speak-does).
 
 - `createPlayer()` returns an independent player with `unlock()`, `playMusic(tag, assets?)`,
   `stopMusic(immediate?)`, `playSfx(tag, assets?, loopCount?)`, `setVolumes({ music, sfx })`,

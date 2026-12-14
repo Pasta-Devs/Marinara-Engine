@@ -1716,7 +1716,11 @@ const capabilityPackageManifestBaseSchema = z
 //        player itself. The source joins the music-source picker as `package:<id>`, Music DJ hands it each play
 //        intent, Game Mode hands it the current scene (`setScene`) and the user gets a volume/stop player for it.
 //        Soft seam: feature-detect the function. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 857 } as const);
+// 1.858: `services.tts.ttsService.cleanSpeechText(text)` returns a line's text after the user's saved TTS settings
+//        clean it, the same cleanup Speak and auto-play give theirs (cleanTTSInputText), or "" when nothing is left
+//        to say. Soft seam: an older Engine leaves it undefined, so a package feature-detects it and declares 1.858
+//        only when it cannot work without it. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 858 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
