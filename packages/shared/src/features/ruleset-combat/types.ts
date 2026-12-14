@@ -3686,8 +3686,11 @@ export type RulesetCombatEvent =
         /** Slipped free of by its holder (1.486): Freedom of Movement. */
         | "slipped";
       stacks?: number;
-      /** The number it holds now (1.857), as one that holds a number goes on or is lowered. */
+      /** The number it holds (1.857): the one it went on at or was lowered to, or with "already" the one
+       *  held, which what would have gone on did not raise. */
       points?: number;
+      /** The higher number it went on beneath (1.857), which is the one that counts until it is over. */
+      under?: number;
     }
   /** A number that attacks move: what came off it or went on it, why, and what it is now. A style
    *  that takes carries the damage dice that decided it, as a damage event does. */

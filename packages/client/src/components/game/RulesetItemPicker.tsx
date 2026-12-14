@@ -26,6 +26,7 @@ import {
   CATALOG_VISIBLE_LIMIT,
   catalogFilterViews,
   filterCatalogEntries,
+  rulesetPutsText,
 } from "../../lib/ruleset-catalog";
 import { Modal } from "../ui/Modal";
 import { GAME_DIALOG_CLASS } from "../../lib/chat-widget-colors";
@@ -232,7 +233,11 @@ export function rulesetItemUseLine(facts: RulesetItemFacts, t: TFunction): strin
         : t("ui.game.gameinventory.useToHit", { toHit: use.toHit })
       : "",
     use.save ? rulesetItemUseSaveText(use.save, t) : "",
-    use.applies?.length ? t("ui.game.gameinventory.useApplies", { conditions: use.applies.join(", ") }) : "",
+    use.applies?.length
+      ? t("ui.game.gameinventory.useApplies", {
+          conditions: use.puts ? rulesetPutsText(use.puts, t) : use.applies.join(", "),
+        })
+      : "",
     use.temporary ? t("ui.game.gameinventory.useTemporary", { amount: use.temporary }) : "",
     use.restore ? t("ui.game.gameinventory.useRestore", { amount: use.restore.amount, pool: use.restore.pool }) : "",
     use.range !== undefined ? t("game.ruleset.catalog.mechanics.range", { distance: distance(use.range) }) : "",

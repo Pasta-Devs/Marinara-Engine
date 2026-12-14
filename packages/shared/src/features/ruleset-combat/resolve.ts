@@ -692,12 +692,15 @@ function begin(
       firstSightings(ctx);
       // Spread, or taken back, by auras as everybody now stands (1.263).
       for (const change of rulesetSyncAuras(definition, next)) {
+        const on = change.active && rulesetCombatant(next, change.targetId);
+        const points = on ? rulesetConditionPoints(definition, on, change.condition) : undefined;
         ctx.events.push({
           type: "condition",
           targetId: change.targetId,
           condition: change.condition,
           active: change.active,
           reason: change.active ? "aura" : "parted",
+          ...(points !== undefined ? { points } : {}),
         });
       }
       next.cursor = state.cursor + rolls;
@@ -4492,7 +4495,15 @@ function applyConditionId(
   // With a number (1.857), one that neither raises what is held nor may outlast it changes nothing.
   const entries = rule?.value && stackEntry(ctx, rule, target, putOn);
   if (entries && !entries.includes(putOn)) {
-    ctx.events.push({ type: "condition", targetId: target.id, condition, active: false, reason: "already" });
+    const holds = rulesetConditionPoints(ctx.definition, target, condition);
+    ctx.events.push({
+      type: "condition",
+      targetId: target.id,
+      condition,
+      active: false,
+      reason: "already",
+      ...(holds !== undefined ? { points: holds } : {}),
+    });
     return;
   }
   // One holder at a time from one source (1.189): an oathbow's sworn enemy leaves the last one.
@@ -4524,6 +4535,9 @@ function applyConditionId(
           active: true,
           reason: "applied",
           ...(points !== undefined ? { points } : {}),
+          ...(points !== undefined && !target.tracked.includes(putOn)
+            ? { under: rulesetConditionPoints(ctx.definition, target, condition) }
+            : {}),
         },
   );
   // Those it takes the place of are over (1.857), unless the same use put it on again.

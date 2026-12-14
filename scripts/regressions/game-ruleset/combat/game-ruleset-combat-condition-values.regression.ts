@@ -48,9 +48,14 @@
  *   - A number is worth what it raises, and one already held as high is worth nothing; a list with a result
  *     for each band is worth each result by its chance, a success included.
  *   - A guard with a change for each point turns a blow aside by what it raises.
+ *
+ * And of the screen:
+ *   - The log, the status panel, the turn order, a square, the sheet and a card name a condition with its
+ *     number, and the sheet raises and lowers it.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -86,6 +91,8 @@ import {
   rulesetForecastsByTarget,
   rulesetHitChances,
   rulesetItemBook,
+  rulesetItemFacts,
+  rulesetItemUseText,
   rulesetKindsCounted,
   rulesetLetGoOfHeld,
   rulesetMovementAllowance,
@@ -1253,7 +1260,7 @@ try {
     assert.deepEqual(numbers(cast(open(), "fright 1", "fright 2")), [7, 16, 5]);
     const lower = use(cast(open(), "fright 2"), "fright 1");
     assert.deepEqual(numbers(lower.state), [7, 16, 5]);
-    assert.deepEqual(eventsOf(lower.events, "frightened"), [{ reason: "already", active: false }]);
+    assert.deepEqual(eventsOf(lower.events, "frightened"), [{ reason: "already", active: false, points: 2 }]);
     // Clumsy 1, melee and ranged.
     const clumsy = cast(open(), "clumsy");
     assert.deepEqual(numbers(clumsy), [9, 17, 6]);
@@ -1373,7 +1380,7 @@ try {
     assert.deepEqual(pile(cast(open(), "slow 1 for 6", "slow 1"), "slowed"), [[1, null]]);
     assert.deepEqual(pile(cast(open(), "slow 1", "slow 1 for 6"), "slowed"), [[1, null]]);
     assert.deepEqual(eventsOf(use(cast(open(), "slow 1"), "slow 1").events, "slowed"), [
-      { reason: "already", active: false },
+      { reason: "already", active: false, points: 1 },
     ]);
     // A clock on somebody else's turns cannot be weighed against the holder's, so neither is dropped.
     assert.deepEqual(pile(cast(open(), "slow 1 for 2", "slow 1 of mine"), "slowed").length, 2);
@@ -1751,7 +1758,11 @@ try {
     const held = use(open(), first, { by: "friend", at: "hero" }).state;
     const again = use(held, "Cow", { by: "fighter", at: "hero" });
     assert.deepEqual(pile(again.state, "frightened", "hero"), [[first === "Cower" ? 3 : 2, null]], first);
-    assert.deepEqual(eventsOf(again.events, "frightened"), [{ reason: "already", active: false }], first);
+    assert.deepEqual(
+      eventsOf(again.events, "frightened"),
+      [{ reason: "already", active: false, points: first === "Cower" ? 3 : 2 }],
+      first,
+    );
   }
 
   // It is kept where whoever put it on may end it: by falling, or by a cure of what their kind put on.
@@ -4441,6 +4452,211 @@ try {
         director.party[0].statusEffects.map((one: { name: string }) => one.name),
         ["Frightened 2"],
       );
+    }
+  }
+
+  // ── The number on the screen.
+  {
+    const clientRequire = createRequire(new URL("../../../../packages/client/package.json", import.meta.url));
+    const React = clientRequire("react");
+    // The Node regression host compiles JSX in classic mode; the client uses the automatic runtime.
+    Object.assign(globalThis, { React });
+    const { createElement } = React;
+    const { renderToStaticMarkup } = clientRequire("react-dom/server");
+    const { I18nextProvider } = await import("../../../../packages/client/node_modules/react-i18next/dist/es/index.js");
+    const { QueryClient, QueryClientProvider } =
+      await import("../../../../packages/client/node_modules/@tanstack/react-query/build/modern/index.js");
+    const i18n = clientRequire("i18next").createInstance();
+    await i18n.init({
+      lng: "en",
+      interpolation: { escapeValue: false },
+      resources: {
+        en: {
+          translation: JSON.parse(
+            readFileSync(
+              new URL("../../../../packages/client/src/localization/locales/en.json", import.meta.url),
+              "utf8",
+            ),
+          ),
+        },
+      },
+      keySeparator: false,
+    });
+    const t = i18n.t as any;
+    const { directedRulesetView } =
+      await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
+    const { rulesetCombatEventLine, rulesetCombatNames } =
+      await import("../../../../packages/client/src/lib/ruleset-combat-log.js");
+    const { rulesetBoardCells, rulesetCellSentences } =
+      await import("../../../../packages/client/src/lib/ruleset-combat-board.js");
+    const { GameRulesetSheet } = await import("../../../../packages/client/src/components/game/GameRulesetSheet.js");
+    const { RulesetCombatStatus } =
+      await import("../../../../packages/client/src/components/game/RulesetCombatStatus.js");
+    const { RulesetTurnOrder } = await import("../../../../packages/client/src/components/game/RulesetTurnOrder.js");
+    const viewOf = (encounter: RulesetEncounterState) =>
+      directedRulesetView(rules, {
+        style: "ruleset",
+        rulesetFight: { encounter, controllers: {}, bosses: [], events: [], adjustments: [] },
+      } as any)!;
+    const html = (component: unknown) =>
+      renderToStaticMarkup(
+        createElement(
+          QueryClientProvider,
+          { client: new QueryClient() },
+          createElement(I18nextProvider, { i18n }, component),
+        ),
+      ) as string;
+    const plain = (markup: string) => markup.replace(/<[^>]*>/g, "|").replace(/\|+/g, "|");
+    const line = (
+      step: { state: RulesetEncounterState; events: RulesetCombatEvent[] },
+      type: string,
+      condition?: string,
+    ) =>
+      step.events
+        .filter((one) => one.type === type && (!condition || ("condition" in one && one.condition === condition)))
+        .map((one) => rulesetCombatEventLine(one as any, rulesetCombatNames(rules, viewOf(step.state), t), t));
+
+    // The log, off what a fight says as each of these happens.
+    const said = (step: Parameters<typeof line>[0], condition = "frightened") => line(step, "condition", condition);
+    const two = use(open(), "fright 2");
+    assert.deepEqual(said(two), ["Fighter gains Frightened 2."]);
+    assert.deepEqual(said(use(two.state, "fright 3")), ["Fighter gains Frightened 3."], "a higher one");
+    assert.deepEqual(said(use(two.state, "fright 1")), ["Fighter already has Frightened 2, so nothing changes."]);
+    assert.deepEqual(said(endTurn(two.state)), ["Fighter's Frightened falls to 1."]);
+    assert.deepEqual(said(endTurn(endTurn(two.state).state)), ["Frightened runs out on Fighter."]);
+    assert.deepEqual(
+      said(use(cast(open(), "slow 2 for 1"), "slow 1 for 6"), "slowed"),
+      ["Fighter gains Slowed 1 as well. It counts once Slowed 2 is over."],
+      "a lower one that outlasts it is not said to be what they are at",
+    );
+    assert.deepEqual(said(use(open(), "off guard"), "off_guard"), ["Fighter gains Off guard."]);
+    assert.deepEqual(said(use(open(rules, {}, true), "menace", { at: "friend" }), "slowed"), [
+      "Fighter is now Slowed 1, from an aura nearby.",
+    ]);
+    // A roll and a defense name the number beside what it did to them.
+    {
+      const scared = cast(open(), "fright 2");
+      const swing = line(use(scared, "Sword", { by: "fighter", at: "hero", faces: [14] }), "attack")[0]!;
+      assert.match(swing, /14 \+ 9 - 2 \(Frightened 2\) = 21/);
+      const back = use(scared, "burst", { faces: [10] });
+      assert.match(line(back, "save")[0]!, /\(Frightened 2\)/);
+      const ours = structuredClone(scared);
+      who(ours, "friend").side = "party";
+      const struck = use(ours, "Sword", { by: "friend", at: "fighter", faces: [10] });
+      assert.match(line(struck, "attack")[0]!, /from 18: - 2 \(Frightened 2\)/);
+    }
+
+    // Wherever a fighter's conditions are listed: its number, its rounds, and both.
+    {
+      const state = open(rules, { conditions: ["frightened"], conditionPoints: { frightened: 2 } }, true);
+      who(state).tracked.push({ condition: "slowed", rounds: 3, points: 2 }, { condition: "off_guard", rounds: 4 });
+      const view = viewOf(state);
+      const listed = {
+        status: plain(html(createElement(RulesetCombatStatus, { definition: rules, view }))),
+        "turn order": ["hero", "fighter"]
+          .map((selectedId) =>
+            plain(
+              html(
+                createElement(RulesetTurnOrder, {
+                  definition: rules,
+                  view,
+                  units: [],
+                  selectedId,
+                  onSelect: () => {},
+                  onControl: () => {},
+                  locked: false,
+                }),
+              ),
+            ),
+          )
+          .join(),
+        "a square": rulesetBoardCells(view as any, { stage: "list" } as any)
+          .flatMap((cell) => rulesetCellSentences(cell, view as any, t))
+          .join(" ")
+          .replace(/ rounds?\)/g, ")"),
+      };
+      for (const [where, shown] of Object.entries(listed))
+        for (const name of ["Frightened 2", "Slowed 2 (3)", "Off guard (4)"])
+          assert.ok(shown.includes(name), `${where} says ${name}: ${shown}`);
+    }
+
+    // The sheet: a chip with its number, lowered and raised by a button each, and 0 taking it off.
+    {
+      const build = rulesetSheetBuildSchema.parse({ abilities: {}, fields: { level: 3, hp_max: 80 } });
+      const sheet = (live: Record<string, unknown>, props: Record<string, unknown> = {}) =>
+        html(
+          createElement(GameRulesetSheet, {
+            definition: rules,
+            cardName: "Hero",
+            envelope: { build },
+            live,
+            readOnly: false,
+            onEnvelopeSave: () => {},
+            onLiveChange: () => {},
+            ...props,
+          }),
+        );
+      const at = (points: number) => ({
+        conditions: ["frightened", "off_guard"],
+        conditionPoints: { frightened: points },
+      });
+      const button = (markup: string, label: string) =>
+        [...markup.matchAll(/<button[^>]*>/g)].map(([one]) => one).find((one) => one.includes(`aria-label="${label}"`));
+      const middle = sheet(at(2));
+      assert.match(plain(middle), /Frightened 2/);
+      assert.ok(button(middle, "Lower Frightened 2 for Hero"));
+      assert.ok(button(middle, "Raise Frightened 2 for Hero"));
+      assert.doesNotMatch(button(middle, "Raise Frightened 2 for Hero")!, /disabled=""/);
+      assert.match(button(sheet(at(4)), "Raise Frightened 4 for Hero")!, /disabled=""/, "at its most");
+      assert.doesNotMatch(button(sheet(at(1)), "Lower Frightened 1 for Hero")!, /disabled=""/, "1 goes down to none");
+      // One with no number is the chip it was, and nothing is offered on a sheet nobody may change.
+      assert.ok(button(middle, "Take Off guard off Hero") && !button(middle, "Raise Off guard for Hero"));
+      const read = sheet(at(2), { readOnly: true });
+      assert.match(plain(read), /Frightened 2/);
+      assert.equal([...read.matchAll(/(Lower|Raise|Take) Frightened/g)].length, 0);
+    }
+
+    // A card says what each result of the save puts on, at which number.
+    {
+      const { catalogMechanicsLabels, formatCatalogMechanics } =
+        await import("../../../../packages/client/src/lib/ruleset-catalog.js");
+      const { rulesetItemUseLine } =
+        await import("../../../../packages/client/src/components/game/RulesetItemPicker.js");
+      const results = "Success: Frightened 1; Failure: Frightened 2; Critical failure: Frightened 3, Fleeing";
+      const spell = (mechanics: Record<string, unknown>) =>
+        formatCatalogMechanics(mechanics as any, catalogMechanicsLabels(rules, { units: undefined } as any), t);
+      const fears = spell({ kind: "debuff", save: { save: "wis_save", onSuccess: "negates" }, applies: fear() });
+      assert.ok(fears.includes(results), fears);
+      assert.doesNotMatch(fears, /nothing on a success/, "a success puts something on");
+      assert.match(
+        spell({ kind: "debuff", applies: [{ condition: "slowed", value: 2, duration: "instant" }] }),
+        /Slowed 2/,
+      );
+      // One that names no number and no result reads as it did.
+      const was = spell({
+        kind: "debuff",
+        save: { save: "wis_save", onSuccess: "negates" },
+        applies: [{ condition: "off_guard", duration: "instant" }],
+      });
+      assert.match(was, /nothing on a success/);
+      assert.doesNotMatch(was, /Off guard/);
+
+      const wand = (use: Record<string, unknown>) =>
+        rulesetItemFacts(rules, { category: "gear", use: { kind: "debuff", budget: "action", ...use } } as any);
+      const save = { save: "wis_save", onSuccess: "negates", difficulty: { const: 15 } };
+      const scares = wand({ save, applies: fear() });
+      assert.ok(rulesetItemUseLine(scares, t).includes(results), rulesetItemUseLine(scares, t));
+      assert.doesNotMatch(rulesetItemUseLine(scares, t), /negates/);
+      assert.ok(rulesetItemUseText(scares.use!).includes(results), rulesetItemUseText(scares.use!));
+      assert.doesNotMatch(rulesetItemUseText(scares.use!), /negates/);
+      assert.match(
+        rulesetItemUseLine(wand({ applies: [{ condition: "drained", value: 2, duration: "instant" }] }), t),
+        /Drained 2/,
+      );
+      const guards = wand({ save, applies: [{ condition: "off_guard", duration: "instant" }] });
+      assert.match(rulesetItemUseLine(guards, t), /negates it.*Off guard/);
+      assert.deepEqual(guards.use!.applies, ["Off guard"]);
+      assert.equal("puts" in guards.use!, false);
     }
   }
 } finally {

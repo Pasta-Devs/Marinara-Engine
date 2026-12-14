@@ -8,6 +8,7 @@ import { parseRulesetCombatDice, rulesetChargesStart, rulesetFoundStored } from 
 import {
   rulesetCoinAmount,
   RULESET_ITEM_CHARGES_MAX,
+  rulesetAppliedValueRef,
   rulesetItemIssues,
   type RulesetCatalogEntry,
   type RulesetCatalogItem,
@@ -19,6 +20,7 @@ import {
   type RulesetValueRef,
   type RulesetSheetBuild,
 } from "../../schemas/ruleset.schema.js";
+import { rulesetConditionSaid, rulesetPointsHeld } from "./live-state.js";
 import { normalizeCharacterLookupName } from "../../utils/character-lookup-name.js";
 import {
   gameInventoryBagKey,
@@ -161,6 +163,54 @@ export interface RulesetItemFacts {
   toggle?: { label: string; budget: string };
 }
 
+function labelOf(words: ReadonlyArray<{ id: string; label: string }> | undefined, id: string): string {
+  return words?.find((word) => word.id === id)?.label ?? id;
+}
+
+/** The conditions one result of a save puts on (1.857), each with the number it goes on at. With no
+ *  `result`, they go on as any applied condition does: whenever it lands, or its save fails. */
+export interface RulesetPutsFact {
+  result?: string;
+  conditions: Array<{ label: string; points?: number }>;
+}
+
+/** What an item's or a spell's `applies` puts on, by result, best first, and each number it can say
+ *  without a sheet. Undefined where none holds a number or names a result. */
+export function rulesetPutsFacts(
+  definition: RulesetDefinition,
+  applies: RulesetItemUse["applies"],
+): RulesetPutsFact[] | undefined {
+  const said = (applies ?? []).map((entry) => {
+    const value = definition.combat?.conditions?.find((one) => one.condition === entry.condition)?.value;
+    const ref = entry.value === undefined ? undefined : rulesetAppliedValueRef(entry.value);
+    return {
+      on: entry.on,
+      condition: {
+        label: labelOf(definition.sheet.live.conditions, entry.condition),
+        ...(value && (ref === undefined || ref.const !== undefined)
+          ? { points: rulesetPointsHeld(value, ref?.const) }
+          : {}),
+      },
+    };
+  });
+  if (!said.some((one) => one.on || one.condition.points !== undefined)) return undefined;
+  const plain = said.filter((one) => !one.on).map((one) => one.condition);
+  return [
+    ...(plain.length ? [{ conditions: plain }] : []),
+    ...(definition.resolution.outcomes?.tiers ?? []).flatMap((tier) => {
+      const conditions = said.filter((one) => one.on?.includes(tier.id)).map((one) => one.condition);
+      return conditions.length ? [{ result: tier.label, conditions }] : [];
+    }),
+  ];
+}
+
+/** Whether a made save still puts something on (1.857), so nothing may say it negates it. */
+export function rulesetPutsOnSuccess(definition: RulesetDefinition, applies: RulesetItemUse["applies"]): boolean {
+  return (definition.resolution.outcomes?.tiers ?? []).some(
+    (tier) => tier.success && applies?.some((entry) => entry.on?.includes(tier.id)),
+  );
+}
+
 /** What using an item does, as labels and numbers: the budget it spends (none when free), what it
  *  heals or deals, what it adds to hit where it rolls, the save it asks, the conditions it applies,
  *  its temporary points, how far it reaches, and what using it spends of it. */
@@ -176,6 +226,8 @@ export interface RulesetItemUseFact {
   target?: number;
   save?: { save: string; difficulty?: number; onSuccess: "none" | "half" | "negates" | "basic" };
   applies?: string[];
+  /** The same by number and by result of the save (1.857), where one holds a number or names a result. */
+  puts?: RulesetPutsFact[];
   temporary?: string;
   range?: number;
   area?: { shape: "burst" | "cone" | "line" | "box" | "wall"; size: number };
@@ -332,8 +384,6 @@ function rulesetItemUseFacts(
   item: RulesetCatalogItem,
   use: RulesetItemUse,
 ): RulesetItemUseFact {
-  const labelOf = (words: ReadonlyArray<{ id: string; label: string }>, id: string) =>
-    words.find((word) => word.id === id)?.label ?? id;
   const read = (value: unknown): unknown => {
     if (value === null || typeof value !== "object" || Array.isArray(value)) return value;
     const stat = (value as { stat?: unknown }).stat;
@@ -355,6 +405,7 @@ function rulesetItemUseFacts(
   const max = held === undefined ? undefined : Math.min(RULESET_ITEM_CHARGES_MAX, Math.trunc(held));
   const dealt = amount(use.amount);
   const temporary = amount(use.temporary);
+  const puts = rulesetPutsFacts(definition, use.applies);
   return {
     ...(!use.free && use.budget ? { budget: labelOf(definition.combat?.economy.budgets ?? [], use.budget) } : {}),
     ...(!use.free && use.actions !== undefined && use.actions > 1 ? { actions: use.actions } : {}),
@@ -372,13 +423,18 @@ function rulesetItemUseFacts(
           save: {
             save: labelOf(definition.sheet.saves, use.save.save),
             ...(difficulty !== undefined ? { difficulty } : {}),
-            onSuccess: use.save.onSuccess,
+            // What a success still puts on is said with the rest of it.
+            onSuccess:
+              use.save.onSuccess === "negates" && rulesetPutsOnSuccess(definition, use.applies)
+                ? "none"
+                : use.save.onSuccess,
           },
         }
       : {}),
     ...(use.applies?.length
       ? { applies: use.applies.map((entry) => labelOf(definition.sheet.live.conditions, entry.condition)) }
       : {}),
+    ...(puts ? { puts } : {}),
     ...(temporary ? { temporary } : {}),
     ...(use.range !== undefined ? { range: use.range } : {}),
     ...(use.area ? { area: { shape: use.area.shape, size: use.area.size } } : {}),
@@ -491,8 +547,6 @@ function rulesetItemAttackFacts(
   attack: RulesetItemAttack,
 ): RulesetItemAttackFact {
   const stats = new Map((definition.items?.stats ?? []).map((stat) => [stat.id, stat]));
-  const labelOf = (words: ReadonlyArray<{ id: string; label: string }>, id: string) =>
-    words.find((word) => word.id === id)?.label ?? id;
   const read = (value: unknown): unknown => {
     if (value === null || typeof value !== "object" || Array.isArray(value)) return value;
     const stat = (value as { stat?: unknown }).stat;
@@ -1036,8 +1090,6 @@ export function rulesetItemFacts(
   layerOptions?: RulesetLayerOptions | null,
 ): RulesetItemFacts {
   const block = definition.items;
-  const labelOf = (words: ReadonlyArray<{ id: string; label: string }> | undefined, id: string) =>
-    words?.find((word) => word.id === id)?.label ?? id;
   const stats = (block?.stats ?? []).flatMap((stat): RulesetItemStatFact[] => {
     const value = item.stats?.[stat.id];
     if (value === undefined || value === false || value === "") return [];
@@ -1765,7 +1817,15 @@ export function rulesetItemUseDoes(use: RulesetItemUseFact): string[] {
                 : ""
         }`
       : "",
-    ...(use.applies ?? []),
+    ...(use.puts
+      ? [
+          use.puts
+            .map(({ result, conditions }) =>
+              [result, conditions.map(rulesetConditionSaid).join(", ")].filter(Boolean).join(": "),
+            )
+            .join("; "),
+        ]
+      : (use.applies ?? [])),
     use.temporary ? `${use.temporary} temporary` : "",
     use.restore ? `restores ${use.restore.amount} ${use.restore.pool}` : "",
     use.range !== undefined ? `range ${use.range}${use.unit ? ` ${use.unit}` : ""}` : "",
