@@ -209,7 +209,7 @@ try {
   assert.ok(roleplayPrompt, "the Roleplay reply reached the model");
   assert.ok(
     roleplayPrompt.includes(
-      '<text_message sender=\\"Raven\\">\\nYou could just say hello like a normal person instead of lurking in doorways.',
+      "[Text message from Raven]\\nYou could just say hello like a normal person instead of lurking in doorways.",
     ),
     roleplayPrompt,
   );

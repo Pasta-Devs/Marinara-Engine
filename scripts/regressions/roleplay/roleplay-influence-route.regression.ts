@@ -22,6 +22,8 @@ const { createChatsStorage } = await import("../../../packages/server/src/servic
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { handleConversationSideEffectCommand } =
+  await import("../../../packages/server/src/services/generation/conversation-side-effect-command-runtime.js");
 const { characterDataSchema } = await import("../../../packages/shared/src/schemas/character.schema.js");
 
 const prompts: string[] = [];
@@ -103,7 +105,23 @@ try {
     content: "hurry up, I'm outside",
   });
   assert.ok(anchor);
-  await chats.createInfluence(conversation.id, roleplay.id, "Raven is waiting outside.", anchor.id);
+  // Raven's reply passes it on: the influence is queued and its card stands in the Roleplay story at once (#10825).
+  assert.ok(
+    await handleConversationSideEffectCommand({
+      command: { type: "influence", content: "Raven is waiting outside." } as any,
+      characterId: raven.id,
+      chatId: conversation.id,
+      messageId: anchor.id,
+      chars: createCharactersStorage(db),
+      chats,
+    }),
+  );
+  const storyRow = (await chats.listMessages(roleplay.id)).find((message) => {
+    const extra = typeof message.extra === "string" ? JSON.parse(message.extra) : message.extra;
+    return extra?.roleplayStoryInfluence?.characterName === "Raven";
+  });
+  assert.ok(storyRow, "the story card row");
+  assert.equal(storyRow.role, "system");
   const generate = (payload: Record<string, unknown>) =>
     app.inject({ method: "POST", url: "/api/generate/", payload: { chatId: roleplay.id, ...payload } });
   const pending = async () => (await chats.listPendingInfluences(roleplay.id)).map((row) => row.content);
@@ -123,6 +141,11 @@ try {
   assert.ok(!turn.body.includes('"type":"error"'), turn.body);
   const turnPrompt = prompts.slice(before).find((prompt) => prompt.includes("I look around"))!;
   assert.ok(turnPrompt.includes("- Raven is waiting outside."), turnPrompt);
+  assert.equal(
+    turnPrompt.split("Raven is waiting outside.").length,
+    2,
+    "the hidden story card stays out of the prompt",
+  );
   assert.ok(turnPrompt.includes("[Raven]: hurry up, I'm outside"), turnPrompt);
   const saved = (await chats.listMessages(roleplay.id)).filter((message) => message.role === "assistant").at(-1)!;
   assert.equal(saved.content, content);

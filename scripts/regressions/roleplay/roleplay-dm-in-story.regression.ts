@@ -135,4 +135,36 @@ const send = (chats: ReturnType<typeof store>["chats"], rawText = raw) =>
   assert.deepEqual(getRoleplayDirectMessages({ roleplayCommandActivity: broken.activity() }), []);
 }
 
+// --- The narrator's history keeps a sent DM where its card is, marked so the seeded Clean HTML regex (which strips every
+// tag from history) leaves it readable as a text, not as narration.
+{
+  const { conversationPromptHistoryContent } =
+    await import("../../../packages/server/src/routes/generate/conversation-prompt-formatting.js");
+  const { CLEAN_HTML_FIND_REGEX } = await import("../../../packages/server/src/db/seed-regex.js");
+  const before = "*Her phone buzzes.*";
+  const history = conversationPromptHistoryContent(
+    {
+      role: "assistant",
+      content: `${before}\n\n*She puts it away.*`,
+      extra: {
+        roleplayCommandActivity: [
+          {
+            command: { type: "dm", character: "Raven", message: "Cafe on 5th." },
+            raw: '[dm: character="Raven" message="Cafe on 5th."]',
+            contentOffset: before.length,
+            contentAnchor: before,
+            dm: { chatId: "convo", messageId: "m1", characterName: "Raven" },
+          },
+        ],
+      },
+    },
+    "roleplay",
+  );
+  const cleaned = history.replace(new RegExp(CLEAN_HTML_FIND_REGEX, "g"), "");
+  assert.equal(
+    cleaned,
+    "*Her phone buzzes.*\n\n[Text message from Raven]\nCafe on 5th.\n[End of text message]\n\n*She puts it away.*",
+  );
+}
+
 console.log("roleplay-dm-in-story: ok");

@@ -112,11 +112,12 @@ export function conversationPromptHistoryContent(
     const extra = parseExtra(message.extra);
     const documents = getRoleplayDocuments(extra);
     let content = typeof message.content === "string" ? message.content : "";
-    // The DM command is stripped from the saved reply, so the narrator remembers it here, where its card is.
+    // The DM command is stripped from the saved reply, so the narrator remembers it here, where its card is. Brackets,
+    // not a tag: the seeded "Clean HTML (Outgoing Prompt)" regex strips tags from history before the model sees it.
     const sentDms = getRoleplayDirectMessages(extra)
       .map(({ activity, command, dm }) => ({
         offset: Math.min(getRoleplayCommandContentOffset(content, activity), content.length),
-        text: `<text_message sender="${dm.characterName}">\n${command.message.slice(0, 4000)}\n</text_message>`,
+        text: `[Text message from ${dm.characterName}]\n${command.message.slice(0, 4000)}\n[End of text message]`,
       }))
       .sort((a, b) => b.offset - a.offset);
     for (const { offset, text } of sentDms) {
