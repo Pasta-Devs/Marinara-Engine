@@ -218,7 +218,7 @@ import { PushNotificationSettings } from "./settings/PushNotificationSettings";
 import { UiStyleSettings } from "./settings/UiStyleSettings";
 import { PromptOverridesEditor } from "./settings/PromptOverridesEditor";
 import { BackgroundPicker } from "./settings/BackgroundPicker";
-import { AccessStatusSettings, AdminSecretMaker } from "./settings/AccessStatusSettings";
+import { AccessStatusSettings, AdminAccessHeading, AdminSecretMaker } from "./settings/AccessStatusSettings";
 import { RequestTimeoutSettings } from "./settings/RequestTimeoutSettings";
 import { FEATURE_SWITCHES_CONTROL_ID, FeatureSwitchesSettings } from "./settings/FeatureSwitchesSettings";
 import { CustomGenerationParametersSettings } from "./settings/CustomGenerationParametersSettings";
@@ -7695,7 +7695,7 @@ function AdvancedSettings() {
       >
         <div className="flex flex-col gap-2">
           <div className="flex min-w-0 flex-col gap-2">
-            <div className="text-xs font-semibold">{localizeUi("settings.sections.adminAccess.title")}</div>
+            <AdminAccessHeading />
             <input
               type="password"
               value={adminSecret}

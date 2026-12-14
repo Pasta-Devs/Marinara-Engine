@@ -236,6 +236,7 @@ export function ModalRenderer() {
           open
           onClose={closeModal}
           initialDoc={(modal?.props?.initialDoc as string | null) ?? null}
+          initialHeading={(modal?.props?.initialHeading as string | null) ?? null}
           initialSearchTerm={(modal?.props?.initialSearchTerm as string) ?? ""}
           packageId={modal?.props?.packageId as string | undefined}
           packageName={modal?.props?.packageName as string | undefined}
