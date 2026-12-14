@@ -42,7 +42,7 @@ const { injectConnectedConversationPromptBlocks } =
     findRoleplayDmThread([context, { role: "assistant", characterId: "kit", extra: {} }, ...chatter(2)], "rp"),
     { characterId: "kit" },
   );
-  assert.deepEqual(findRoleplayDmThread([context], "rp"), { characterId: null });
+  assert.equal(findRoleplayDmThread([context], "rp"), null, "a context row whose DM never arrived is no thread");
 
   const chatsById: Record<string, { id: string; mode: string; name: string }> = {
     rp: { id: "rp", mode: "roleplay", name: "Night Market" },

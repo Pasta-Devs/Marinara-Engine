@@ -795,7 +795,11 @@ import {
 import { appendConversationCustomAssetAdvertisements } from "./generate/conversation-custom-assets.js";
 import { injectConnectedConversationPromptBlocks } from "./generate/connected-conversation-injections.js";
 import { resolveConversationConnectedChatContext } from "./generate/conversation-connected-context.js";
-import { describeRoleplayDmThread, roleplayDmThreadPromptLine } from "../services/conversation/roleplay-dm-thread.js";
+import {
+  characterNameLookup,
+  describeRoleplayDmThread,
+  roleplayDmThreadPromptLine,
+} from "../services/conversation/roleplay-dm-thread.js";
 import {
   buildConversationCurrentContextBlock,
   replaceConversationContextBlockForTarget,
@@ -4674,11 +4678,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 conversation: chat,
                 messages: allChatMessages,
                 getChat: (id) => chats.getById(id),
-                characterName: async (id) => {
-                  const row = await chars.getById(id);
-                  const data = row ? (typeof row.data === "string" ? JSON.parse(row.data) : row.data) : null;
-                  return typeof data?.name === "string" && data.name.trim() ? data.name : null;
-                },
+                characterName: characterNameLookup(chars),
               });
           const roleplayDmThreadOptions = {
             influenceEnabled: conversationCommandsEnabled && isConversationCommandEnabled(chatMeta, "influence"),
@@ -5033,11 +5033,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             input.impersonate || input.continueMessageId ? "none" : input.regenerateMessageId ? "replay" : "queue",
           replayExtra: regenMsg ? parseExtra(regenMsg.extra) : null,
           personaName,
-          characterName: async (characterId) => {
-            const row = await chars.getById(characterId);
-            const data = row ? (typeof row.data === "string" ? JSON.parse(row.data) : row.data) : null;
-            return typeof data?.name === "string" && data.name.trim() ? data.name : null;
-          },
+          characterName: characterNameLookup(chars),
         });
 
         const noodlePromptContext = getCapabilityService<{
@@ -12854,7 +12850,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             if (influencesUsed) {
               // Only the first reply of the turn owns them; a failed reply never gets here, so they stay queued.
               connectedInfluenceUse = null;
-              await influencesUsed.consume();
+              // The reply is saved with them; if marking them used fails, they stay queued and the reply goes on.
+              await influencesUsed.consume().catch((error) => {
+                logger.warn(error, "[generate] Could not mark connected influences used for chat %s", input.chatId);
+              });
             }
             // Activation statistics count successfully saved replies, not Continue chunks.
             if (!input.continueMessageId) {

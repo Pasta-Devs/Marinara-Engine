@@ -39,8 +39,9 @@ export function findRoleplayDmThread(
       return { characterId: typeof message.characterId === "string" ? message.characterId : null };
     const context = parseJsonRecord(extra.roleplayDmContext);
     if (message.role === "system" && context.sourceChatId === roleplayChatId) {
+      // Only when the DM it introduced followed; a row whose DM never arrived is no thread.
       const next = recent.slice(index + 1).find((row) => row.role === "assistant");
-      return { characterId: typeof next?.characterId === "string" ? next.characterId : null };
+      if (next) return { characterId: typeof next.characterId === "string" ? next.characterId : null };
     }
   }
   return null;
@@ -101,4 +102,12 @@ export function roleplayDmThreadPromptLine(
     `This exchange answers a text ${thread.characterName ?? "a character"} sent in the roleplay "${thread.roleplayName}". It is texting: being together in person happens in that roleplay.`,
     `If it leads to meeting ${who}, ${handoff}${options.sceneEnabled ? " instead of starting a [scene]" : ""}. Other plans in this chat are not affected.`,
   ].join(" ");
+}
+
+/** A character's name by id for these prompts; null when the row is missing, unreadable or nameless. */
+export function characterNameLookup(chars: { getById(id: string): Promise<{ data: unknown } | null> }) {
+  return async (characterId: string): Promise<string | null> => {
+    const name = parseJsonRecord((await chars.getById(characterId))?.data).name;
+    return typeof name === "string" && name.trim() ? name : null;
+  };
 }

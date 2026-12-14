@@ -176,6 +176,7 @@ import { applyAllSegmentEdits } from "../../services/game/segment-edits.js";
 import { applyRegexScriptsToPromptMessages } from "../../services/regex/regex-application.js";
 import { sendSseEvent, startSseReply } from "./sse.js";
 import { injectConnectedConversationPromptBlocks } from "./connected-conversation-injections.js";
+import { characterNameLookup } from "../../services/conversation/roleplay-dm-thread.js";
 import {
   keepsHistoryCacheBoundary,
   postProcessMessages,
@@ -2322,11 +2323,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         ? parseExtra(allChatMessages.find((message) => message.id === regenerateMessageId)?.extra)
         : null,
       personaName,
-      characterName: async (characterId) => {
-        const row = await chars.getById(characterId);
-        const data = row ? (typeof row.data === "string" ? JSON.parse(row.data) : row.data) : null;
-        return typeof data?.name === "string" && data.name.trim() ? data.name : null;
-      },
+      characterName: characterNameLookup(chars),
     });
 
     // Optional injection: tracker context (read-only snapshot)
