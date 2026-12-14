@@ -164,7 +164,7 @@ export function createConnectionFoldersStorage(db: DB) {
           );
           await tx
             .update(connectionAccounts)
-            .set({ folderId: shown, folderSetAt: timestamp })
+            .set({ folderId: shown, folderSetAt: timestamp, updatedAt: timestamp })
             .where(eq(connectionAccounts.id, otherId));
         }
         for (let i = 0; i < orderedIds.length; i++) {

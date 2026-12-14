@@ -84,12 +84,18 @@ export function useMoveConnectionToFolder() {
 const accountMoveKey = ["connection-account-move"] as const;
 
 /**
- * Whether an account move is still running, from any caller (the Folder menu or a drag): read when deciding, so a
- * choice of the folder the cache still shows queues a move back instead of being dropped.
+ * Whether a move of this account is still running, from any caller (the Folder menu or a drag): read when deciding,
+ * so a choice of the folder the cache still shows queues a move back instead of being dropped. Other accounts' moves
+ * don't count.
  */
 export function useAccountMovePending() {
   const qc = useQueryClient();
-  return () => qc.isMutating({ mutationKey: accountMoveKey }) > 0;
+  return (accountId: string) =>
+    qc.isMutating({
+      mutationKey: accountMoveKey,
+      predicate: (mutation) =>
+        (mutation.state.variables as MoveConnectionAccountToFolderInput | undefined)?.accountId === accountId,
+    }) > 0;
 }
 
 export function useMoveConnectionAccountToFolder() {

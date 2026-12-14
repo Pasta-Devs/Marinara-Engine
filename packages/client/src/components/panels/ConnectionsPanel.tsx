@@ -540,7 +540,7 @@ export function ConnectionsPanel() {
         return;
       }
       const group = grouped.all.find((item) => item.account.id === accountId);
-      if ((folder || root) && group && (connectionGroupFolder(group) !== folderId || accountMovePending()))
+      if ((folder || root) && group && (connectionGroupFolder(group) !== folderId || accountMovePending(accountId)))
         moveAccountToFolder(accountId, folderId);
     },
   });
