@@ -17,6 +17,7 @@
 //     own reply, so a new reason cannot reach a player as a raw code or a shrug.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -75,6 +76,7 @@ import {
   rulesetZoneTint,
   RULESET_ZONE_TINTS,
 } from "../../../packages/client/src/lib/ruleset-combat-board.js";
+import { RulesetBudgetPip } from "../../../packages/client/src/components/game/RulesetBudgetPip.js";
 import {
   RULESET_MENU_KINDS,
   rulesetDefaultTargets,
@@ -83,6 +85,8 @@ import {
   rulesetOptionForecastText,
   rulesetOptionLabel,
   rulesetOptionNeedsTargets,
+  rulesetOptionPipProps,
+  rulesetOptionSpendsText,
   rulesetPickTarget,
   rulesetSendsOnPick,
   rulesetHeightenPick,
@@ -102,6 +106,7 @@ import {
 import { fiveEText } from "../fixtures/ruleset-harness.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const clientRequire = createRequire(join(repositoryRoot, "packages", "client", "package.json"));
 const readSource = (path: string) => readFileSync(join(repositoryRoot, path), "utf8");
 
 const messages = JSON.parse(readSource("packages/client/src/localization/locales/en.json")) as Record<string, string>;
@@ -3146,6 +3151,124 @@ function drawn(...rows: string[]): TacticalGrid {
     assert.ok(line && /^Tap /u.test(line) && !/Enter|Escape/u.test(line), `${key}: ${line}`);
   }
   assert.equal(messages["game.combat.ruleset.menu.fleeConfirmTouch"], "Leave the fight? Tap again");
+}
+
+// ── The attack penalty and an action's price on screen (1.856) ──
+
+{
+  const state = createRulesetEncounter({
+    definition: fiveE,
+    seed: 7,
+    combatants: [brenna, corwin, lurker()],
+    roller: dice(10, 8, 3),
+  });
+  const attackAt = (
+    bonuses: Array<{ condition: string; value: number; multipleAttack?: number }>,
+    total: number,
+  ): string =>
+    line(fiveE, state, {
+      type: "attack",
+      actorId: "brenna",
+      targetId: "lurker",
+      optionId: "sword",
+      label: "Longsword",
+      rolls: [12],
+      kept: 12,
+      modifier: 9,
+      bonuses,
+      total,
+      defense: 13,
+      outcome: "hit",
+      mode: "normal",
+    } as DirectedRulesetEvent) ?? "";
+  const penalty = (place: number) => ({ condition: "", multipleAttack: place, value: -5 });
+  assert.match(attackAt([penalty(2)], 16), /: 12 \+ 9 - 5 \(second attack\) = 16 against/u);
+  assert.match(attackAt([penalty(3)], 16), /12 \+ 9 - 5 \(third attack\) = 16 against/u);
+  assert.match(attackAt([penalty(4)], 16), /12 \+ 9 - 5 \(attack 4\) = 16 against/u);
+  assert.match(attackAt([penalty(11)], 16), /\(attack 11\) = 16 against/u);
+  // A condition's own bonus is named as it always was, beside the penalty.
+  assert.match(
+    attackAt([{ condition: "bless", value: 3 }, penalty(2)], 19),
+    /12 \+ 9 \+ 3 \(bless\) - 5 \(second attack\) = 19 against/u,
+  );
+  // A bonus with no place in the turn keeps printing as it did.
+  assert.match(attackAt([{ condition: "", value: -5 }], 16), /12 \+ 9 - 5 \(\) = 16 against/u);
+
+  // What an option that costs more than one says it spends, in the ruleset's own budget name.
+  const budgetLabel = (id: string) => fiveE.combat!.economy.budgets.find((budget) => budget.id === id)?.label ?? id;
+  const menu = menuOf(fiveE, state, "brenna");
+  const sword = menu.find((option) => option.label === "Longsword")!;
+  assert.equal(rulesetOptionCostText({ ...sword, price: 2 }, budgetLabel, t), "Spends 2 × Action");
+  assert.equal(
+    rulesetOptionCostText({ ...sword, price: 3, ammo: 12 }, budgetLabel, t),
+    "Spends 3 × Action · 12 to shoot",
+  );
+  assert.equal(rulesetOptionCostText(sword, budgetLabel, t), "Spends Action", "no price reads as it always did");
+  assert.equal(rulesetOptionSpendsText({ ...sword, price: 2 }, budgetLabel, t), "Spends 2 × Action");
+  assert.equal(rulesetOptionSpendsText(sword, budgetLabel, t), undefined, "no price, nothing more to say");
+  assert.equal(rulesetOptionSpendsText({ ...sword, budget: undefined, price: 2 }, budgetLabel, t), undefined);
+
+  // The pip carries the number and says the same to a screen reader; without a price it is untouched.
+  const mark = { id: "action", label: "Action", short: "A", fill: "#ff8597", count: 1 };
+  const React = clientRequire("react");
+  // tsx compiles the component with the classic runtime, which reads React off the global.
+  (globalThis as { React?: unknown }).React = React;
+  const { createElement } = React;
+  const { renderToStaticMarkup } = clientRequire("react-dom/server");
+  const pip = (price?: number, title?: string) =>
+    renderToStaticMarkup(
+      createElement(RulesetBudgetPip, {
+        mark,
+        size: "sm",
+        ...(price ? { price } : {}),
+        ...(title ? { title } : {}),
+      }),
+    );
+  assert.match(pip(2, "Spends 2 × Action"), /aria-label="Spends 2 × Action"[^>]*>A2<\/span>/u);
+  assert.match(pip(3), />A3<\/span>/u);
+  assert.match(pip(), /aria-label="Action"[^>]*>A<\/span>/u);
+  assert.match(pip(1), />A<\/span>/u, "a price of one is no price");
+
+  // The menu's own wiring, from an option of a real priced ruleset: Dodge at two of three actions.
+  const priced = parsed(fiveEText, (doc) => {
+    doc.combat.economy.budgets[0].count = 3;
+    doc.combat.standardCosts = { dodge: 2 };
+  });
+  const pricedState = createRulesetEncounter({
+    definition: priced,
+    seed: 7,
+    combatants: [brenna, corwin, lurker()],
+    roller: dice(10, 8, 3),
+  });
+  const pricedMenu = menuOf(priced, pricedState, "brenna");
+  const dodge = pricedMenu.find((option) => option.kind === "standard" && option.label === "dodge")!;
+  assert.equal(dodge.price, 2, "the ruleset prices Dodge at two");
+  const pricedLabel = (id: string) => priced.combat!.economy.budgets.find((budget) => budget.id === id)?.label ?? id;
+  const wired = rulesetOptionPipProps(dodge, pricedLabel, t);
+  assert.deepEqual(wired, { price: 2, title: "Spends 2 × Action" });
+  assert.match(
+    renderToStaticMarkup(createElement(RulesetBudgetPip, { mark, size: "sm", ...wired })),
+    /aria-label="Spends 2 × Action"[^>]*>A2<\/span>/u,
+  );
+  assert.deepEqual(
+    rulesetOptionPipProps(
+      pricedMenu.find((option) => option.label === "Longsword")!,
+      pricedLabel,
+      t,
+    ),
+    {},
+  );
+
+  // Having some of a budget and too little of it is told apart from having none.
+  const serverSaid = readSource("packages/server/src/services/game/ruleset-combat-director.service.ts");
+  assert.ok(
+    serverSaid.includes('"short-budget": "They do not have enough left to spend on it this turn."'),
+    "the server's own sentence covers being short",
+  );
+  assert.equal(
+    rulesetRefusalText("ruleset_combat_short-budget", "x", t),
+    "They do not have enough left to spend on it this turn.",
+  );
 }
 
 console.log("ruleset-combat-screen-client regression passed");

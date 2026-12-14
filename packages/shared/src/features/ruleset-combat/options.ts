@@ -227,6 +227,22 @@ export function rulesetStandardBudget(combat: RulesetCombat): string {
   return combat.economy.budgets[0]!.id;
 }
 
+/** How much of its budget one use of an action spends (Capability API 1.856): one when it says nothing. */
+export function rulesetActionPrice(action: Pick<RulesetCombatAction, "price">): number {
+  return action.price ?? 1;
+}
+
+/** What a standard action spends of the standard budget (Capability API 1.856): its `standardCosts`, or
+ *  one. Granted on another budget it costs one of that. */
+export function rulesetStandardPrice(combat: RulesetCombat, name: string): number {
+  return (combat.standardCosts as Record<string, number | undefined> | undefined)?.[name] ?? 1;
+}
+
+/** Whether this much of one budget is left to spend (Capability API 1.856): two never pay together. */
+export function rulesetCanPay(actor: RulesetCombatant, budget: string, price = 1): boolean {
+  return (actor.budgets[budget] ?? 0) >= price;
+}
+
 /** The standard action one option id names. An ability that lets its holder buy one with another
  *  budget writes that budget after an `@`, which no standard action's own name may hold. */
 export function rulesetStandardName(optionId: string): string {
@@ -2068,8 +2084,19 @@ export function rulesetContestChance(
   target: RulesetCombatant,
   contest: RulesetCombatContest,
   state?: RulesetEncounterState,
+  /** The action it is made with, for a contest that takes the place of a strike (1.856): the actor's
+   *  side gives up what a later attack of the turn does. */
+  action?: RulesetCombatAction,
 ): number | null {
-  const mine = contestTotals(definition, combat, actor, rulesetContestCheck(actor, contest, "attacker"), state);
+  const later = state && action ? rulesetMultipleAttack(combat, action, rulesetAttacksMade(state, actor)) : null;
+  const mine = contestTotals(
+    definition,
+    combat,
+    actor,
+    rulesetContestCheck(actor, contest, "attacker"),
+    state,
+    later?.value ?? 0,
+  );
   // Breaking free of a hold that names its escape DC is a roll against that number, which the
   // actor meets to win (1.103).
   const escapeDc = rulesetEscapeDc(actor, contest, target);
@@ -2095,6 +2122,8 @@ function contestTotals(
   combatant: RulesetCombatant,
   check: { check?: string; modifier: number },
   state: RulesetEncounterState | undefined,
+  /** What a later attack of the turn takes off a summed total (1.856). */
+  shift = 0,
 ): Array<[number, number]> | null {
   // What is narrowed to the ability the check is made with counts (1.188).
   const ability = rulesetCheckAbility(definition, check.check);
@@ -2138,7 +2167,7 @@ function contestTotals(
     const share = thrown[sum]!;
     if (share === 0) continue;
     for (const [amount, chance] of bonus) {
-      const key = sum + check.modifier + amount;
+      const key = sum + check.modifier + amount + shift;
       totals.set(key, (totals.get(key) ?? 0) + share * chance);
     }
   }
@@ -3274,16 +3303,18 @@ export function rulesetSequencePartAvailable(
 }
 
 /** A sequence with no part left that can happen would be paid for and do nothing. */
-export function rulesetSequenceCanHappen(actor: RulesetCombatant, action: RulesetCombatAction): boolean {
+export function rulesetSequenceCanHappen(
+  state: RulesetEncounterState,
+  actor: RulesetCombatant,
+  action: RulesetCombatAction,
+): boolean {
   if (!action.sequence) return true;
-  return action.sequence.some(
-    (step) =>
-      !step.skipped &&
-      rulesetSequencePartAvailable(
-        actor,
-        actor.actions.find((entry) => entry.id === step.actionId),
-      ),
-  );
+  return action.sequence.some((step) => {
+    const part = actor.actions.find((entry) => entry.id === step.actionId);
+    // Only up in the air (1.787): a wyvern's claws.
+    if (part?.whileFlying && !rulesetUpInTheAir(state, actor)) return false;
+    return !step.skipped && rulesetSequencePartAvailable(actor, part);
+  });
 }
 
 /** What an action is expected to do. A sequence forecasts the SUM of its parts and no single chance
@@ -3312,12 +3343,29 @@ function forecastFor(
     // use left that is named twice lands once, and a part that recharges lands once and is spent.
     const usesLeft = new Map<string, number>();
     const spent = new Set<string>();
-    const total = action.sequence.reduce((sum, step) => {
+    // The attacks of the turn made before the next strike (1.856): what the actor has made, and each
+    // strike of the sequence that rolls to hit after the ones before it, as the roll counts them.
+    let placed = rulesetAttacksMade(state, actor);
+    // The steps that will not be made, so nothing that follows one hitting (1.643) is either.
+    const unmade = new Set<number>();
+    const total = action.sequence.reduce((sum, step, index) => {
+      if (step.ifHit !== undefined && unmade.has(step.ifHit)) {
+        unmade.add(index);
+        return sum;
+      }
       const part = byId.get(step.actionId);
-      if (step.skipped || !rulesetSequencePartAvailable(actor, part) || spent.has(part.id)) return sum;
+      // Nor one made only up in the air (1.787), from the ground.
+      const grounded = part?.whileFlying && !rulesetUpInTheAir(state, actor);
+      if (step.skipped || grounded || !rulesetSequencePartAvailable(actor, part) || spent.has(part.id)) {
+        unmade.add(index);
+        return sum;
+      }
       // Read against one target, a part that cannot reach them lands nothing on them: a captain's
       // scimitars at somebody across the field.
-      if (against && rulesetPositionOf(against) && rulesetGap(actor, against) > rulesetActionReach(part)) return sum;
+      if (against && rulesetPositionOf(against) && rulesetGap(actor, against) > rulesetActionReach(part)) {
+        unmade.add(index);
+        return sum;
+      }
       // Rolled for (1.643): what its dice come to on average.
       let strikes = step.dice ? rulesetStepAverageTimes(step) : rulesetStepTimes(actor, step);
       if (part.uses) {
@@ -3326,18 +3374,36 @@ function forecastFor(
         strikes = Math.min(strikes, uses);
         usesLeft.set(key, uses - strikes);
       }
+      if (strikes <= 0) unmade.add(index);
       if (part.recharge && strikes > 0) {
         strikes = 1;
         spent.add(part.id);
       }
       // Against one target, each part as likely to land on them as it is: a dagger thrown far, at
-      // disadvantage, counts for less than the same dagger beside them.
-      const lands = against ? (hitChanceAgainst(definition, combat, state, actor, part, against) ?? 1) : 1;
+      // disadvantage, counts for less than the same dagger beside them. Each strike has its own place
+      // in the turn, so its own odds where later attacks give something up.
+      const first = placed;
+      if (part.toHit !== undefined && placed !== undefined) placed += strikes;
+      let lands = strikes;
+      if (against) {
+        lands = 0;
+        for (let one = 0; one < Math.ceil(strikes); one++) {
+          const chance = hitChanceAgainst(
+            definition,
+            combat,
+            state,
+            actor,
+            part,
+            against,
+            first === undefined ? null : Math.floor(first + one),
+          );
+          lands += Math.min(1, strikes - one) * (chance ?? 1);
+        }
+      }
       return (
         sum +
         (part.damage
           ? lands *
-            strikes *
             modifiedAverage(
               averageHarm(
                 definition,
@@ -3364,7 +3430,9 @@ function forecastFor(
   const target = against ?? firstTarget(definition, state, actor, action) ?? firstAreaTarget(state, actor, action);
   // A contest's chance is the share it would WIN against the first one it may be taken against.
   if (action.contest) {
-    const chance = target ? rulesetContestChance(definition, combat, actor, target, action.contest, state) : null;
+    const chance = target
+      ? rulesetContestChance(definition, combat, actor, target, action.contest, state, action)
+      : null;
     return chance === null ? undefined : { hitChance: Math.round(chance * 1000) / 1000 };
   }
   if (action.toHit !== undefined && target) {
@@ -3712,6 +3780,77 @@ export function rulesetToHitAgainst(
   return rulesetAgainstHere(definition, action, target, actor).reduce((sum, entry) => sum + (entry.toHit ?? 0), 0);
 }
 
+/**
+ * What a later attack of the actor's own turn takes off its roll (1.856): `made` attacks came before
+ * this one, and the step it takes is the one for its place (the last repeats). A lighter attack takes
+ * the lighter steps when the ruleset has them. Null where `made` is undefined (the attack took no
+ * place in a turn), for the first attack, for anything that is no attack, and where the ruleset has no
+ * `multipleAttack`. `nth` is the place in the turn, from 2.
+ */
+export function rulesetMultipleAttack(
+  combat: RulesetCombat,
+  action: RulesetCombatAction,
+  made: number | null | undefined,
+): { value: number; nth: number } | null {
+  const rule = combat.attackRoll?.multipleAttack;
+  if (!rule || made === undefined || made === null || made < 1 || !rulesetIsAttack(action)) return null;
+  const steps = action.lighter && rule.lighter ? rule.lighter.steps : rule.steps;
+  return { value: steps[Math.min(made, steps.length) - 1]!, nth: made + 1 };
+}
+
+let placeless = false;
+
+/**
+ * Runs `read` with every attack in it taking no place in a turn (1.856): a lair action and a legendary
+ * action or cast are made between turns, on a turn that is borrowed, and give up nothing for the attacks
+ * their maker made on their own. The roll and every forecast of it read this the same way.
+ */
+export function rulesetPlaceless<T>(read: () => T): T {
+  const before = placeless;
+  placeless = true;
+  try {
+    return read();
+  } finally {
+    placeless = before;
+  }
+}
+
+/** Whether attacks here take no place in a turn (see `rulesetPlaceless`). */
+export function rulesetIsPlaceless(): boolean {
+  return placeless;
+}
+
+let placedFrom: { actorId: string; made: number } | undefined;
+
+/**
+ * Runs `read` with what `actor` readied taking its place after the attacks they had made when they
+ * readied it (1.856), not those their turn has counted since. Only the penalty reads it: a cap on attacks
+ * a turn goes on reading the turn's own count. One saved without that count takes the turn's.
+ */
+export function rulesetPlacedAsReadied<T>(actor: RulesetCombatant, read: () => T): T {
+  const made = actor.readied?.attacks;
+  if (made === undefined) return read();
+  const before = placedFrom;
+  placedFrom = { actorId: actor.id, made };
+  try {
+    return read();
+  } finally {
+    placedFrom = before;
+  }
+}
+
+/** Whose readied attack is being read or made here, and after how many attacks (see `rulesetPlacedAsReadied`). */
+export function rulesetPlacedFrom(): { actorId: string; made: number } | undefined {
+  return placedFrom;
+}
+
+/** The attacks the actor made before the next one it makes, for the odds of that attack: undefined off
+ *  its own turn, where nothing is counted and nothing is given up (1.856). */
+export function rulesetAttacksMade(state: RulesetEncounterState, actor: RulesetCombatant): number | undefined {
+  if (placeless || !rulesetOnOwnTurn(state, actor)) return undefined;
+  return placedFrom?.actorId === actor.id ? placedFrom.made : (actor.flags.attacks ?? 0);
+}
+
 /** The entries of a weapon's `against` this target meets: what it is (1.187), and a condition the
  *  wielder put on it (1.189), an oathbow's sworn enemy. Both, where an entry names both. */
 export function rulesetAgainstHere(
@@ -3848,7 +3987,7 @@ function optionFrom(
   // Chosen with what it changes, never on its own (1.253): Metamagic.
   if (action.alters) return null;
   // A sequence whose parts are all gone, or all spent, would spend a budget and do nothing.
-  if (!rulesetSequenceCanHappen(actor, action)) return null;
+  if (!rulesetSequenceCanHappen(state, actor, action)) return null;
   // Breaking free is only there while something holds on.
   if (action.contest?.from && !rulesetContestHolder(state, actor, action.contest)) return null;
   // Only for one who holds what it asks for (1.578): the Grappler feat's pin.
@@ -3904,7 +4043,9 @@ function optionFrom(
   if (rulesetBonusSpellBarred(definition, combat, state, actor, action, budget)) return null;
   let oneStrike = false;
   let inReach = false;
-  if (!free && (actor.budgets[budget] ?? 0) < 1) {
+  // Its whole price out of one budget (1.856): its own, or else a grant's.
+  const price = rulesetActionPrice(action);
+  if (!free && !rulesetCanPay(actor, budget, price)) {
     if (following?.budget) return null;
     if (atItsMoment) return null;
     const weapon =
@@ -3915,7 +4056,7 @@ function optionFrom(
     const tags = action.itemUse ? (actor.sheet?.items?.[action.itemUse.item]?.item.tags ?? []) : [];
     const grant = economy.grants.find(
       (entry) =>
-        (actor.budgets[entry.budget] ?? 0) >= 1 &&
+        rulesetCanPay(actor, entry.budget, price) &&
         !action.sequence &&
         ((entry.attacks === true &&
           weapon &&
@@ -3947,7 +4088,7 @@ function optionFrom(
     kind: action.kind,
     label: action.label,
     ...(icons.length ? { icons } : {}),
-    ...(free ? {} : { budget }),
+    ...(free ? {} : { budget, ...(price > 1 ? { price } : {}) }),
     ...(following ? { followUp: true as const } : {}),
     ...(oneStrike ? { oneStrike: true as const } : {}),
     // A melee grant's thrown weapon is swung (1.239): its reach is all it has.
@@ -4486,7 +4627,7 @@ export function rulesetAlterOffers(
   });
 }
 
-/** Whether the actor has this budget left to spend on the action now, on their own turn: one of it,
+/** Whether the actor has this budget left to spend on the action now, on their own turn: its price of it,
  *  and no spell before it this turn that bars it (1.710). Off their turn nothing is spent from it. */
 function budgetLeftFor(
   definition: RulesetDefinition,
@@ -4496,7 +4637,7 @@ function budgetLeftFor(
   budget: string,
 ): boolean {
   if (!rulesetOnOwnTurn(state, actor)) return true;
-  if ((actor.budgets[budget] ?? 0) < 1) return false;
+  if (!rulesetCanPay(actor, budget, rulesetActionPrice(action))) return false;
   return !definition.combat || !rulesetBonusSpellBarred(definition, definition.combat, state, actor, action, budget);
 }
 
@@ -4533,6 +4674,9 @@ function attackRollAgainst(
   actor: RulesetCombatant,
   action: RulesetCombatAction & { toHit: number },
   target: RulesetCombatant,
+  /** How many attacks of its turn came before this one: what it has made so far, unless a sequence
+   *  reads its later strikes. Null where this one takes no place in a turn. */
+  made?: number | null,
 ) {
   const defense = rulesetDefenseAgainst(definition, combat, state, target, actor, action).defense;
   const mode = rulesetAttackMode(definition, combat, actor, target, { state, optionId: action.id, action });
@@ -4541,8 +4685,12 @@ function attackRollAgainst(
       ({ modifier }) => rulesetAttackModifierReaches(modifier, state, actor, target, action, definition),
     ),
   );
-  // What the weapon adds against what the target is (1.187), as the roll will.
-  const toHit = action.toHit + rulesetToHitAgainst(definition, action, target, actor);
+  // What the weapon adds against what the target is (1.187), and what a later attack of the turn
+  // gives up (1.856), as the roll will.
+  const toHit =
+    action.toHit +
+    rulesetToHitAgainst(definition, action, target, actor) +
+    (rulesetMultipleAttack(combat, action, made === undefined ? rulesetAttacksMade(state, actor) : made)?.value ?? 0);
   return { defense, mode, bonus, toHit };
 }
 
@@ -4585,6 +4733,8 @@ function hitChanceAgainst(
   actor: RulesetCombatant,
   action: RulesetCombatAction,
   target: RulesetCombatant,
+  /** The attacks of its turn made before this one, where it is not the next (a sequence's later strikes). */
+  made?: number | null,
 ): number | null {
   if (action.toHit === undefined) return null;
   const symbol = symbolDiceAgainst(definition, combat, state, actor, action, target);
@@ -4596,6 +4746,7 @@ function hitChanceAgainst(
     actor,
     { ...action, toHit: action.toHit },
     target,
+    made,
   );
   return rulesetCombatIsPool(combat)
     ? rulesetPoolChance(
@@ -5492,6 +5643,36 @@ export function rulesetLentAttack(
 }
 
 /**
+ * The attack action given up for a called creature's (1.488): `first`, and `base`, what it is paid for as.
+ * With no strike in hand it is paid for now, so where the first costs more than is left, another out of the
+ * same budget that can be chosen and is paid for on this turn stands in for it (1.856).
+ */
+export function rulesetLendingAttack(
+  definition: RulesetDefinition,
+  state: RulesetEncounterState,
+  actor: RulesetCombatant,
+): { first?: RulesetCombatAction; base?: RulesetCombatAction } {
+  // Their weapons', or a stat block's own attacks.
+  const own = actor.actions.filter(
+    (entry) => (entry.kind === "attack" || entry.kind === "block") && !entry.catalog && rulesetIsAttack(entry),
+  );
+  const first = own.find((entry) => entry.strikes !== undefined) ?? own[0];
+  if (!first) return {};
+  const payable = (entry: RulesetCombatAction) => rulesetCanPay(actor, entry.budget, rulesetActionPrice(entry));
+  if ((actor.strikesLeft ?? 0) > 0 || payable(first)) return { first, base: first };
+  const combat = definition.combat;
+  const base = own.find(
+    (entry) =>
+      entry.budget === first.budget &&
+      payable(entry) &&
+      !!combat &&
+      // On the menu and paid for: one that is free carries no budget.
+      optionFrom(definition, combat, state, actor, entry)?.budget === first.budget,
+  );
+  return { first, base };
+}
+
+/**
  * Giving up one attack of their attack action for a creature they called to make one of its own
  * (1.488), out of the budget a `lendsStrikes` holding on them names, its can't-harm passed by: 5e's
  * Pact of the Chain. Offered while a strike of the attack action is in hand, or the action itself
@@ -5508,12 +5689,9 @@ function lendOptions(
     (entry) => entry.lendsStrikes,
   )?.lendsStrikes;
   if (!lends) return [];
-  // Their weapons', or a stat block's own attacks.
-  const own = actor.actions.filter(
-    (entry) => (entry.kind === "attack" || entry.kind === "block") && !entry.catalog && rulesetIsAttack(entry),
-  );
-  const base = own.find((entry) => entry.strikes !== undefined) ?? own[0];
-  if (!base || ((actor.strikesLeft ?? 0) < 1 && (actor.budgets[base.budget] ?? 0) < 1)) return [];
+  const { base } = rulesetLendingAttack(definition, state, actor);
+  if (!base) return [];
+  const price = rulesetActionPrice(base);
   const out: RulesetCombatOption[] = [];
   for (const called of state.combatants) {
     if (called.calledBy !== actor.id || called.calledTurned || !rulesetCombatStanding(called) || called.defeated)
@@ -5535,7 +5713,10 @@ function lendOptions(
           spends: lends.budget,
           attackBudget: base.budget,
           strikes: base.strikes ?? 1,
+          ...(price > 1 ? { price } : {}),
         },
+        // Said on the menu where the attack action is still to be paid for (1.856); a strike in hand is not.
+        ...(price > 1 && (actor.strikesLeft ?? 0) < 1 ? { budget: base.budget, price } : {}),
       };
       if (rulesetOptionTargets(definition, state, actor.id, option).length > 0) out.push(option);
     }
@@ -5823,10 +6004,12 @@ export function rulesetUncompelledOptions(
   const budget = rulesetStandardBudget(combat);
   options.push(...endingOptions(definition, combat, actor, state));
   for (const action of combat.standard ?? []) {
-    if ((actor.budgets[budget] ?? 0) < 1) break;
+    // Each at its own price (1.856), so one too dear leaves the rest on the menu.
+    const price = rulesetStandardPrice(combat, action);
+    if (!rulesetCanPay(actor, budget, price)) continue;
     // Readying for real (1.288): one entry for each option it may ready, and what it waits for.
     if (action === "ready" && combat.readying) {
-      options.push(...readyOptions(options, budget));
+      options.push(...readyOptions(options, budget, price));
       continue;
     }
     options.push(
@@ -5835,6 +6018,7 @@ export function rulesetUncompelledOptions(
         kind: "standard",
         label: action,
         budget,
+        ...(price > 1 ? { price } : {}),
         // Help is the one that reaches somebody else; the rest are the actor's own stance.
         targets: action === "help" ? { side: "ally", count: 1 } : { side: "self", count: 0 },
         ...(action === "help" && combat.standardEffects?.help?.beside ? { besideOnly: true as const } : {}),
@@ -6022,7 +6206,8 @@ export function rulesetSignatureOptions(
   const options: RulesetCombatOption[] = [...lair];
   for (const action of actor.actions) {
     if (!action.signature || action.signature.cost > points) continue;
-    if (!rulesetActionAvailable(actor, action, state, definition) || !rulesetSequenceCanHappen(actor, action)) continue;
+    if (!rulesetActionAvailable(actor, action, state, definition) || !rulesetSequenceCanHappen(state, actor, action))
+      continue;
     // A cast (1.284) offers each spell its maker could cast on its own turn, aimed as it would be.
     if (action.casting) {
       options.push(...rulesetSignatureCasts(definition, state, actor, action, points));
@@ -6094,10 +6279,12 @@ export function rulesetLairOptions(
   const options: RulesetCombatOption[] = [];
   for (const budget of new Set(lairs.map((action) => action.budget))) {
     const view = rulesetBorrowedTurn(state, actor.id, budget);
-    for (const option of rulesetLentLairTurn(() => rulesetCombatOptions(definition, view, actor.id))) {
+    for (const option of rulesetPlaceless(() =>
+      rulesetLentLairTurn(() => rulesetCombatOptions(definition, view, actor.id)),
+    )) {
       const own = lairs.find((action) => action.id === option.id);
       if (!own || option.budget !== budget) continue;
-      const { budget: _budget, ...rest } = option;
+      const { budget: _budget, price: _price, ...rest } = option;
       options.push({ ...rest, id: `${RULESET_LAIR_OPTION_PREFIX}${option.id}`, lairOf: option.id });
     }
   }
@@ -6109,7 +6296,8 @@ export const RULESET_LAIR_OPTION_PREFIX = "lair>";
 
 /**
  * The fight as its maker's own turn would show it, for a legendary cast (1.284): no window open,
- * its turn, and one of the budget the cast is made with, whatever its own turn left.
+ * its turn, and enough of the budget the cast is made with for the dearest thing it does with it
+ * (1.856), whatever its own turn left.
  */
 export function rulesetBorrowedTurn(
   state: RulesetEncounterState,
@@ -6120,23 +6308,25 @@ export function rulesetBorrowedTurn(
   return {
     ...rest,
     turn: Math.max(0, state.order.indexOf(actorId)),
-    combatants: state.combatants.map((combatant) =>
-      combatant.id === actorId
-        ? { ...combatant, budgets: { ...combatant.budgets, [budget]: Math.max(1, combatant.budgets[budget] ?? 0) } }
-        : combatant,
-    ),
+    combatants: state.combatants.map((combatant) => {
+      if (combatant.id !== actorId) return combatant;
+      const prices = combatant.actions.filter((action) => action.budget === budget).map(rulesetActionPrice);
+      const lent = Math.max(1, combatant.budgets[budget] ?? 0, ...prices);
+      return { ...combatant, budgets: { ...combatant.budgets, [budget]: lent } };
+    }),
   };
 }
 
 /**
  * What the Ready action may ready (1.288): each option on the menu taken with the same budget (an
  * attack, a spell, an item's use), and walking, each waiting for an opponent to come where it can
- * reach them or for one to use something.
+ * reach them or for one to use something. Only what costs one of it (1.856); readying costs `price`.
  */
-function readyOptions(menu: RulesetCombatOption[], budget: string): RulesetCombatOption[] {
+function readyOptions(menu: RulesetCombatOption[], budget: string, price: number): RulesetCombatOption[] {
   const readiable = menu.filter(
     (option) =>
       (option.budget === budget &&
+        option.price === undefined &&
         ["attack", "ability", "block", "contest", "item"].includes(option.kind) &&
         !option.followUp &&
         !option.signature) ||
@@ -6148,6 +6338,7 @@ function readyOptions(menu: RulesetCombatOption[], budget: string): RulesetComba
       kind: "standard" as const,
       label: "ready",
       budget,
+      ...(price > 1 ? { price } : {}),
       targets: { side: "self" as const, count: 0 },
       ...(option.cost ? { cost: option.cost } : {}),
       ...(option.payWith ? { payWith: option.payWith } : {}),
@@ -6217,7 +6408,10 @@ export function rulesetReadiedOption(
   const own = actor.actions.find((entry) => entry.id === readied.optionId);
   if (!own) return undefined;
   const view = rulesetBorrowedTurn(state, actor.id, own.budget);
-  const find = () => rulesetCombatOptions(definition, view, actor.id).find((option) => option.id === readied.optionId);
+  const find = () =>
+    rulesetPlacedAsReadied(actor, () =>
+      rulesetCombatOptions(definition, view, actor.id).find((option) => option.id === readied.optionId),
+    );
   const option = readied.paid ? rulesetWithFreeUse(actor.id, own.id, find) : find();
   if (!option) return undefined;
   return { ...option, id: RULESET_READIED_OPTION, budget: readying.budget, readied: true };
@@ -6356,11 +6550,11 @@ function rulesetSignatureCasts(
   points: number,
 ): RulesetCombatOption[] {
   const view = rulesetBorrowedTurn(state, actor.id, action.budget);
-  return rulesetCombatOptions(definition, view, actor.id).flatMap((spell) => {
+  return rulesetPlaceless(() => rulesetCombatOptions(definition, view, actor.id)).flatMap((spell) => {
     const own = actor.actions.find((entry) => entry.id === spell.id);
     if (!own || !rulesetIsSpell(own) || spell.budget !== action.budget) return [];
     if (action.casting!.cantripsOnly && rulesetPaidLevel(definition, actor, own) !== 0) return [];
-    const { budget: _budget, ...rest } = spell;
+    const { budget: _budget, price: _price, ...rest } = spell;
     return [
       {
         ...rest,
@@ -6905,7 +7099,7 @@ export function rulesetReactionsAt(
       // could not pay for it", again and again, for one who had not prepared it).
       // One whose budget is spent this round says that, not that it could not pay.
       if (missed && rulesetActionAvailable(actor, action, state, definition))
-        missed(action, (actor.budgets[action.budget] ?? 0) < 1 ? "used" : "cost");
+        missed(action, rulesetCanPay(actor, action.budget, rulesetActionPrice(action)) ? "cost" : "used");
       return false;
     }
     // A bystander's distance is to the creature it protects. An explicit range still limits the
