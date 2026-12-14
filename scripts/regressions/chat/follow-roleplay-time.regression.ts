@@ -201,7 +201,7 @@ try {
   {
     const { injectConnectedConversationPromptBlocks } =
       await import("../../../packages/server/src/routes/generate/connected-conversation-injections.js");
-    const roleplayPrompt = async (convMetadata: unknown) => {
+    const roleplayPrompt = async (convMetadata: unknown, convLinksTo = "rp") => {
       const finalMessages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
         { role: "system", content: "sys" },
         { role: "user", content: "hi" },
@@ -215,7 +215,12 @@ try {
           listPendingInfluences: async () => [],
           markInfluenceConsumed: async () => undefined,
           listNotes: async () => [],
-          getById: async () => ({ mode: "conversation", name: "DMs", connectedChatId: "rp", metadata: convMetadata }),
+          getById: async () => ({
+            mode: "conversation",
+            name: "DMs",
+            connectedChatId: convLinksTo,
+            metadata: convMetadata,
+          }),
         },
         finalMessages,
       });
@@ -226,6 +231,11 @@ try {
       await roleplayPrompt(JSON.stringify({ conversationFollowRoleplayTime: true })),
       /<ooc_instruction>/,
       "a Conversation following this Roleplay's time gets no out-of-character instruction",
+    );
+    assert.match(
+      await roleplayPrompt(JSON.stringify({ conversationFollowRoleplayTime: true }), "other-rp"),
+      /<ooc_instruction>/,
+      "a Conversation that now follows another Roleplay leaves this one's instruction in place",
     );
   }
 

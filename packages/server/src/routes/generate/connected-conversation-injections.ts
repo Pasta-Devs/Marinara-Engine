@@ -93,7 +93,7 @@ export async function injectConnectedConversationPromptBlocks(args: {
     const convChat = await chats.getById(connectedChatId as string);
     // A Conversation that follows this Roleplay's time is in-world DMs, so the fourth-wall <ooc> channel doesn't fit
     // (#10811). The <ooc> extraction stays; without the instruction the model doesn't use it.
-    if (convChat && convChat.mode === "conversation" && !linkedConversationFollowsRoleplayTime(convChat)) {
+    if (convChat && convChat.mode === "conversation" && !linkedConversationFollowsRoleplayTime(convChat, chatId)) {
       const oocInstruction = [
         `<ooc_instruction>`,
         `You have a connected out-of-character conversation: "${convChat.name}".`,

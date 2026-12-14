@@ -34,10 +34,15 @@ export function chatFollowsLinkedStoryTime(chat: ChatLike, meta: Record<string, 
 }
 
 /**
- * For a Roleplay's prompt: its linked Conversation follows its time, so that chat is in-world DMs with the same
- * characters, not an out-of-character one. `metadata` may be the stored JSON string.
+ * For a Roleplay's prompt: its linked Conversation follows this Roleplay's time, so that chat is in-world DMs with the
+ * same characters, not an out-of-character one. `metadata` may be the stored JSON string.
  */
-export function linkedConversationFollowsRoleplayTime(conversation: ChatLike & { metadata?: unknown }): boolean {
+export function linkedConversationFollowsRoleplayTime(
+  conversation: ChatLike & { metadata?: unknown },
+  roleplayChatId: string,
+): boolean {
+  // The Connected Chats link wins over a DM origin, so the Conversation must link back to this Roleplay.
+  if (conversation.connectedChatId !== roleplayChatId) return false;
   let meta: unknown = conversation.metadata;
   if (typeof meta === "string") {
     try {

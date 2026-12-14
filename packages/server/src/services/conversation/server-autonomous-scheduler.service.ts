@@ -313,9 +313,8 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
     chatMeta: Record<string, unknown>,
     claimedAt: number | undefined,
     delayMs: number,
-    followedStoryTime = false,
+    checkedAt: number,
   ) => {
-    const scheduledAt = Date.now();
     const timer = setTimeout(() => {
       void (async () => {
         try {
@@ -328,18 +327,15 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
             clearGenerationInProgress(chatId, claimedAt);
             return;
           }
-          // A turn in the followed Roleplay during the busy delay is contact: skip this check-in (#10811). Reload
-          // the chat first: the link or the switch may have changed during the delay.
-          let followsStoryTime = false;
-          if (followedStoryTime) {
-            const current = await chats.getById(chatId);
-            const currentMeta = current ? parseMetadata(current.metadata) : {};
-            const source = current ? await resolveStoryClockSource(current, currentMeta, chats) : null;
-            followsStoryTime = source !== null;
-            if (source && (await readFollowedChatUserContactAt(source, chats)) > scheduledAt) {
-              clearGenerationInProgress(chatId, claimedAt);
-              return;
-            }
+          // A turn in the followed Roleplay since the eligibility check is contact: skip this check-in (#10811).
+          // Reload the chat: the link or the switch may have changed during the delay, in either direction.
+          const current = await chats.getById(chatId);
+          const currentMeta = current ? parseMetadata(current.metadata) : {};
+          const source = current ? await resolveStoryClockSource(current, currentMeta, chats) : null;
+          const followsStoryTime = source !== null;
+          if (source && (await readFollowedChatUserContactAt(source, chats)) > checkedAt) {
+            clearGenerationInProgress(chatId, claimedAt);
+            return;
           }
           const generated = await generateAutonomousMessage(
             chatId,
@@ -380,6 +376,8 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
       if (parseMetadata(chat.metadata).multiplayer && (!multiplayer || !(await multiplayer.canGenerate(chat.id)))) {
         return;
       }
+      // A followed Roleplay turn after this moment cancels a delayed check-in (#10811).
+      const checkedAt = Date.now();
       const checkResponse = await app.inject({
         method: "POST",
         url: "/api/conversation/autonomous/check",
@@ -435,15 +433,7 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
         const delayMs = getBusyDelay(status, schedule);
         if (delayMs > 0) {
           handedOffToTimer = true;
-          scheduleDelayedGeneration(
-            chat.id,
-            characterId,
-            schedule,
-            freshMeta,
-            generationStartedAt,
-            delayMs,
-            followsStoryTime,
-          );
+          scheduleDelayedGeneration(chat.id, characterId, schedule, freshMeta, generationStartedAt, delayMs, checkedAt);
           return;
         }
       }
