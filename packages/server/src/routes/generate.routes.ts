@@ -16794,7 +16794,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 if (sideEffectHandled && command.type === "influence") {
                   sendSseEvent(reply, {
                     type: "assistant_action",
-                    data: { action: "influence_sent", chatId: input.chatId, messageId },
+                    data: {
+                      action: "influence_sent",
+                      chatId: input.chatId,
+                      messageId,
+                      targetChatId: (await chats.getById(input.chatId))?.connectedChatId ?? null,
+                    },
                   });
                 }
 

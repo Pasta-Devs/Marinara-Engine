@@ -2,6 +2,7 @@ import {
   getRoleplayArtifacts,
   getRoleplayConnectedInfluences,
   getRoleplayDocuments,
+  getRoleplayCommandContentOffset,
   getRoleplayDirectMessages,
   getRoleplayWhispers,
   type WrapFormat,
@@ -110,7 +111,19 @@ export function conversationPromptHistoryContent(
   if (chatMode === "roleplay" && message.role === "assistant") {
     const extra = parseExtra(message.extra);
     const documents = getRoleplayDocuments(extra);
-    const content = typeof message.content === "string" ? message.content : "";
+    let content = typeof message.content === "string" ? message.content : "";
+    // The DM command is stripped from the saved reply, so the narrator remembers it here, where its card is.
+    const sentDms = getRoleplayDirectMessages(extra)
+      .map(({ activity, command, dm }) => ({
+        offset: Math.min(getRoleplayCommandContentOffset(content, activity), content.length),
+        text: `<text_message sender="${dm.characterName}">\n${command.message.slice(0, 4000)}\n</text_message>`,
+      }))
+      .sort((a, b) => b.offset - a.offset);
+    for (const { offset, text } of sentDms) {
+      const before = content.slice(0, offset).trimEnd();
+      const after = content.slice(offset).trimStart();
+      content = [before, text, after].filter(Boolean).join("\n\n");
+    }
     if (Array.isArray(documents))
       return [
         // An influence was used once, before this reply; this keeps it remembered on later turns (#10825).
@@ -124,10 +137,6 @@ export function conversationPromptHistoryContent(
           .filter((document) => document && typeof document.title === "string" && typeof document.content === "string")
           .map((document) => `Document: ${document.title}\n${document.content}`),
         ...getRoleplayArtifacts(extra).map(({ artifact }) => `Artifact: ${artifact.memory}`),
-        // The DM command is stripped from the saved reply, so this is how the narrator remembers it sent one.
-        ...getRoleplayDirectMessages(extra).map(
-          ({ command, dm }) => `Text message from ${dm.characterName}: ${command.message.slice(0, 4000)}`,
-        ),
       ].join("\n\n");
   }
   if (chatMode === "conversation" && message.role === "assistant") {

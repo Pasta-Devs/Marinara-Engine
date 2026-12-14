@@ -254,7 +254,7 @@ export const ConversationMessage = memo(function ConversationMessage({
       : null;
   const roleplayDmContext =
     isSystem && extra.roleplayDmContext && typeof extra.roleplayDmContext === "object"
-      ? (extra.roleplayDmContext as { sourceChatName?: unknown })
+      ? (extra.roleplayDmContext as { sourceChatName?: unknown; sourceChatId?: unknown })
       : null;
   const generationReplay = hasGenerationReplayDetails(extra.generationReplay) ? extra.generationReplay : null;
   const canRegenerate = !isUser || generationReplay !== null;
@@ -1101,6 +1101,7 @@ export const ConversationMessage = memo(function ConversationMessage({
           sourceChatName={
             typeof roleplayDmContext.sourceChatName === "string" ? roleplayDmContext.sourceChatName : null
           }
+          openChatId={typeof roleplayDmContext.sourceChatId === "string" ? roleplayDmContext.sourceChatId : null}
           text={message.content}
           messageId={message.id}
           messageRef={msgRef}

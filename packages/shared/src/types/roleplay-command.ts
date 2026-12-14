@@ -79,7 +79,7 @@ export interface RoleplayCommandActivity {
   /** What an html command made: the markup for the player, and the plain text the narrator keeps in later turns. */
   artifact?: { html: string; memory: string };
   /** Where a dm command's message landed, written once it is posted: the Conversation chat, the message, the sender. */
-  dm?: { chatId: string; messageId: string; characterName: string };
+  dm?: { chatId: string; messageId: string; characterName: string; characterId?: string | null };
   /** Exact before/after text makes interruption reversible without overwriting later edits. */
   interruption?: {
     targetMessageId: string;
@@ -162,6 +162,33 @@ export function getRoleplayArtifacts(extra: Record<string, unknown>) {
  * An influence a Roleplay reply used, saved on that reply (`extra.connectedInfluences`): a swipe of the reply replays
  * it instead of losing it, later turns remember it, and the reply shows where it came from (#10825).
  */
+/**
+ * A Roleplay row that shows what the linked Conversation passed on, in the story where it happened (#10825). The row
+ * is hidden from the model: the reply that uses the influence gets it in its prompt and keeps it in its history.
+ */
+export interface RoleplayStoryInfluence {
+  influenceId: string;
+  sourceChatId: string;
+  sourceChatName: string | null;
+  characterId: string | null;
+  characterName: string | null;
+}
+
+export function getRoleplayStoryInfluence(extra: Record<string, unknown>): RoleplayStoryInfluence | null {
+  const item = extra.roleplayStoryInfluence;
+  if (!item || typeof item !== "object") return null;
+  const record = item as Record<string, unknown>;
+  if (typeof record.influenceId !== "string" || typeof record.sourceChatId !== "string") return null;
+  const text = (value: unknown) => (typeof value === "string" && value.trim() ? value : null);
+  return {
+    influenceId: record.influenceId,
+    sourceChatId: record.sourceChatId,
+    sourceChatName: text(record.sourceChatName),
+    characterId: text(record.characterId),
+    characterName: text(record.characterName),
+  };
+}
+
 export interface RoleplayConnectedInfluence {
   id: string;
   content: string;

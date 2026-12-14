@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalLink, Theater } from "lucide-react";
 import { getConversationSentInfluences } from "@marinara-engine/shared";
@@ -6,46 +6,78 @@ import { cn } from "../../lib/utils";
 import { openChatAtMessage } from "../../lib/chat-insights";
 import { useChats } from "../../hooks/use-chats";
 
+/** Measures whether clamped text is cut off, again when the width changes (a rotated phone, a resized window). */
+function useClamped(text: string, expanded: boolean) {
+  const [clamped, setClamped] = useState(false);
+  const ref = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element || expanded) return;
+    const measure = () => setClamped(element.scrollHeight > element.clientHeight + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [text, expanded]);
+  return { ref, clamped };
+}
+
+function OpenChatButton({ chatId }: { chatId: string | null }) {
+  const { t } = useTranslation();
+  const { data: chats } = useChats();
+  if (!chatId || !chats?.some((chat) => chat.id === chatId)) return null;
+  return (
+    <button
+      type="button"
+      className="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-2 text-sm text-[var(--primary)] hover:bg-[var(--primary)]/10 focus-visible:outline focus-visible:outline-[var(--primary)]"
+      onClick={(event) => {
+        event.stopPropagation();
+        openChatAtMessage(chatId);
+      }}
+    >
+      <ExternalLink size="0.875rem" aria-hidden />
+      <span>{t("roleplay.linkedChat.openChat")}</span>
+    </button>
+  );
+}
+
+function ShowAllButton({ expanded, onToggle }: { expanded: boolean; onToggle: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      aria-expanded={expanded}
+      onClick={(event) => {
+        event.stopPropagation();
+        onToggle();
+      }}
+      className="mt-1 inline-flex items-center text-xs font-medium text-[var(--primary)] hover:underline pointer-coarse:min-h-11"
+    >
+      {t(expanded ? "roleplay.linkedChat.showLess" : "roleplay.linkedChat.showAll")}
+    </button>
+  );
+}
+
 /**
- * Something that crossed a Roleplay ↔ Conversation link, shown where it belongs (#10825): a DM the narrator sent
- * (Text from Raven), what a Conversation reply passed on (Passed to <roleplay>), and what a Roleplay reply used
- * (From your texts with Raven). Laid out like the whisper card, clamped like #10821's From <roleplay> card. Open chat
- * goes to the other chat while it still exists; the card stays as a record when it doesn't.
+ * A DM the narrator sent, inside the Roleplay reply where it was written (#10825): laid out like the whisper card,
+ * four lines, then Show all. Open chat goes to the Conversation while it still exists.
  */
 export function LinkedChatCard({
   icon,
   title,
   text,
-  lines,
   chatId,
   kind,
 }: {
   icon: ReactNode;
   title: string;
   text: string;
-  /** How many lines show before Show all. */
-  lines: 2 | 4;
   /** The chat Open chat goes to. */
   chatId: string | null;
-  kind: "dm" | "passed-to" | "from-texts";
+  kind: "dm";
 }) {
-  const { t } = useTranslation();
-  const { data: chats } = useChats();
   const [expanded, setExpanded] = useState(false);
-  const [clamped, setClamped] = useState(false);
-  const textRef = useRef<HTMLSpanElement>(null);
-  const canOpen = !!chatId && !!chats?.some((chat) => chat.id === chatId);
-
-  useLayoutEffect(() => {
-    const element = textRef.current;
-    if (!element || expanded) return;
-    const measure = () => setClamped(element.scrollHeight > element.clientHeight + 1);
-    measure();
-    // A rotated phone or a resized window can clamp text that fit before, or the reverse.
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [text, expanded]);
+  const { ref, clamped } = useClamped(text, expanded);
 
   return (
     <span
@@ -59,43 +91,72 @@ export function LinkedChatCard({
           {icon}
           <span className="break-words">{title}</span>
         </span>
-        {canOpen && (
-          <button
-            type="button"
-            className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm text-[var(--primary)] hover:bg-[var(--primary)]/10 focus-visible:outline focus-visible:outline-[var(--primary)]"
-            onClick={(event) => {
-              event.stopPropagation();
-              if (chatId) openChatAtMessage(chatId);
-            }}
-          >
-            <ExternalLink size="0.875rem" aria-hidden />
-            <span>{t("roleplay.linkedChat.openChat")}</span>
-          </button>
-        )}
+        <OpenChatButton chatId={chatId} />
       </span>
       <span
-        ref={textRef}
+        ref={ref as Ref<HTMLSpanElement>}
         className={cn(
           "mt-2 block whitespace-pre-wrap break-words text-sm leading-relaxed",
-          !expanded && (lines === 2 ? "line-clamp-2" : "line-clamp-4"),
+          !expanded && "line-clamp-4",
         )}
       >
         {text}
       </span>
-      {(clamped || expanded) && (
-        <button
-          type="button"
-          aria-expanded={expanded}
-          onClick={(event) => {
-            event.stopPropagation();
-            setExpanded((value) => !value);
-          }}
-          className="mt-1 inline-flex items-center text-xs font-medium text-[var(--primary)] hover:underline pointer-coarse:min-h-11"
-        >
-          {t(expanded ? "roleplay.linkedChat.showLess" : "roleplay.linkedChat.showAll")}
-        </button>
-      )}
+      {(clamped || expanded) && <ShowAllButton expanded={expanded} onToggle={() => setExpanded((value) => !value)} />}
     </span>
+  );
+}
+
+/**
+ * The slim card for a note that crossed the link (#10820, #10825): From <roleplay> in the Conversation, Passed to
+ * <roleplay> under a Conversation reply, From your texts with Raven in the Roleplay. Two lines, then Show all.
+ */
+export function LinkedChatNote({
+  icon,
+  title,
+  text,
+  chatId,
+  kind,
+  leading,
+}: {
+  icon: ReactNode;
+  title: string;
+  text: string;
+  chatId: string | null;
+  kind: "from-roleplay" | "passed-to" | "from-texts";
+  /** Before the icon, such as the multi-select checkbox. */
+  leading?: ReactNode;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const { ref, clamped } = useClamped(text, expanded);
+  return (
+    <div
+      className="flex items-start gap-3 rounded-lg border border-[var(--border)] bg-[var(--secondary)]/90 px-4 py-3 text-left shadow-sm"
+      data-linked-chat-card={kind}
+      data-no-message-quick-edit
+      onDoubleClick={(event) => event.stopPropagation()}
+    >
+      {leading}
+      {icon}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 break-words pt-0.5 text-sm font-semibold text-[var(--foreground)]">{title}</div>
+          <div className="-my-2 -mr-2">
+            <OpenChatButton chatId={chatId} />
+          </div>
+        </div>
+        <p
+          ref={ref as Ref<HTMLParagraphElement>}
+          className={cn(
+            "whitespace-pre-wrap break-words text-xs text-[var(--marinara-chat-chrome-panel-muted)]",
+            !expanded && "line-clamp-2",
+          )}
+        >
+          {text}
+        </p>
+        {(clamped || expanded) && <ShowAllButton expanded={expanded} onToggle={() => setExpanded((value) => !value)} />}
+      </div>
+    </div>
   );
 }
 
@@ -105,22 +166,22 @@ export function ConversationPassedToCards({ extra }: { extra: Record<string, unk
   const sent = getConversationSentInfluences(extra);
   if (sent.length === 0) return null;
   return (
-    <span className="block px-3">
+    <div className="flex flex-col items-center gap-2 px-4 py-2">
       {sent.map((influence) => (
-        <LinkedChatCard
-          key={influence.influenceId}
-          kind="passed-to"
-          icon={<Theater size="0.875rem" className="shrink-0" aria-hidden />}
-          title={
-            influence.targetChatName
-              ? t("roleplay.linkedChat.passedTo", { name: influence.targetChatName })
-              : t("roleplay.linkedChat.passedToRoleplay")
-          }
-          text={influence.content}
-          lines={2}
-          chatId={influence.targetChatId}
-        />
+        <div key={influence.influenceId} className="w-full max-w-xl">
+          <LinkedChatNote
+            kind="passed-to"
+            icon={<Theater size="1.25rem" className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" aria-hidden />}
+            title={
+              influence.targetChatName
+                ? t("roleplay.linkedChat.passedTo", { name: influence.targetChatName })
+                : t("roleplay.linkedChat.passedToRoleplay")
+            }
+            text={influence.content}
+            chatId={influence.targetChatId}
+          />
+        </div>
       ))}
-    </span>
+    </div>
   );
 }

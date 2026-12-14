@@ -12279,8 +12279,6 @@
   "ui.chat.conversationmessage.retryFailedReply": "Retry",
   "ui.chat.conversationmessage.roleplayDmContextFrom": "From {{name}}",
   "ui.chat.conversationmessage.roleplayDmContextFromRoleplay": "From the roleplay",
-  "ui.chat.conversationmessage.roleplayDmContextShowAll": "Show all",
-  "ui.chat.conversationmessage.roleplayDmContextShowLess": "Show less",
   "ui.chat.conversationmessageactions.hideFromAi": "Hide from AI",
   "ui.chat.conversationmessageactions.unhideFromAi": "Unhide from AI",
   "ui.chat.conversationmessagebubble.stillTyping": "Still typing",

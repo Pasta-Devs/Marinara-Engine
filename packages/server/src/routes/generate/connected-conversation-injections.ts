@@ -6,6 +6,7 @@ import {
 
 import { roleplayLinkIsInWorld } from "../../services/conversation/roleplay-dm-thread.js";
 import { stripConversationPromptTimestamps } from "../../services/conversation/transcript-sanitize.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 import { isMessageHiddenFromAI } from "./generate-route-utils.js";
 
 type PromptMessage = {
@@ -44,10 +45,15 @@ const INFLUENCE_EXCERPT_MESSAGES = 4;
 const INFLUENCE_EXCERPT_CHARS = 300;
 const INFLUENCES_WITH_EXCERPTS = 3;
 
+/**
+ * Opens the last user message with the block, so it sits after the history and right before what was just said. A
+ * separate system message there got folded into an earlier user message, out of order (#10825).
+ */
 function injectBeforeLastUser(messages: PromptMessage[], content: string): void {
   const lastUserIdx = messages.map((m) => m.role).lastIndexOf("user");
-  if (lastUserIdx >= 0) {
-    messages.splice(lastUserIdx, 0, { role: "system", content });
+  const last = lastUserIdx >= 0 ? messages[lastUserIdx] : undefined;
+  if (last && typeof last.content === "string") {
+    messages[lastUserIdx] = { ...last, content: `${content}\n\n${last.content}` };
   } else {
     messages.push({ role: "system", content });
   }
@@ -154,9 +160,21 @@ export async function injectConnectedConversationPromptBlocks(args: {
         const messages = await rowsOf(row.sourceChatId as string);
         const at = messages.findIndex((message) => message.id === row.anchorMessageId);
         if (at < 0) continue;
+        // A reply thread to this Roleplay's DM starts at that DM: older texts are another conversation.
+        let threadStart = 0;
+        for (let index = at; index >= Math.max(0, at - 10); index--) {
+          const extra = parseJsonRecord(messages[index]!.extra);
+          if (
+            parseJsonRecord(extra.roleplayDmOrigin).sourceChatId === chatId ||
+            parseJsonRecord(extra.roleplayDmContext).sourceChatId === chatId
+          ) {
+            threadStart = index;
+            break;
+          }
+        }
         const excerpt: string[] = [];
         for (const message of messages
-          .slice(0, at + 1)
+          .slice(threadStart, at + 1)
           .filter(
             (message) => (message.role === "user" || message.role === "assistant") && !isMessageHiddenFromAI(message),
           )

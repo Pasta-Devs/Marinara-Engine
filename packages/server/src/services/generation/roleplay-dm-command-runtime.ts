@@ -184,7 +184,7 @@ async function runRoleplayDmCommand(
     if (typeof dmMessageId !== "string" || !dmMessageId) return;
     await patchDmActivity(args.chats, command, (item) => ({
       ...item,
-      dm: { chatId: deliveredChatId, messageId: dmMessageId, characterName: targetName },
+      dm: { chatId: deliveredChatId, messageId: dmMessageId, characterName: targetName, characterId: targetCharId },
     }));
   };
 

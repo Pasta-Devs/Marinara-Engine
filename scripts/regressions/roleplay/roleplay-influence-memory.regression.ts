@@ -9,7 +9,7 @@ const { conversationPromptHistoryContent } =
   await import("../../../packages/server/src/routes/generate/conversation-prompt-formatting.js");
 const { handleConversationSideEffectCommand } =
   await import("../../../packages/server/src/services/generation/conversation-side-effect-command-runtime.js");
-const { getRoleplayConnectedInfluences, getConversationSentInfluences } =
+const { getRoleplayConnectedInfluences, getRoleplayStoryInfluence, getConversationSentInfluences } =
   await import("../../../packages/shared/src/types/roleplay-command.js");
 
 type Influence = { id: string; content: string; sourceChatId: string; anchorMessageId: string | null; used: boolean };
@@ -92,7 +92,15 @@ const promptOf = () => [
   assert.ok(!block.includes("too old to show"), "only the last four texts up to the anchor");
   assert.ok(!block.includes("hidden from the model"));
   assert.ok(!block.includes("after the anchor"));
-  assert.equal(finalMessages.at(-1)!.content, "I walk in.", "the block goes before the last user message");
+  // The block opens the last user message: after the history, right before what was just said, in one message so
+  // no later step can fold it into an earlier one.
+  assert.ok(
+    finalMessages.every((message) => message.role === "user" || !message.content.includes("<ooc_influences>")),
+    "no separate system message for the block",
+  );
+  assert.equal(finalMessages.at(-1)!.role, "user");
+  assert.ok(finalMessages.at(-1)!.content.startsWith("<ooc_influences>"));
+  assert.ok(finalMessages.at(-1)!.content.endsWith("\n\nI walk in."));
   assert.deepEqual(use.influences, [
     {
       id: "i1",
@@ -329,13 +337,18 @@ const promptOf = () => [
     m1: { commandOnly: true, hiddenFromUser: true, hiddenFromAI: true },
   };
   const created: unknown[] = [];
+  const storyRows: unknown[] = [];
   const chats = {
     async getById(id: string) {
       return id === "dm"
         ? { connectedChatId: "rp", characterIds: [] }
         : id === "rp"
-          ? { connectedChatId: "dm", name: "Night Market" }
+          ? { connectedChatId: "dm", name: "Night Market", mode: "roleplay" }
           : null;
+    },
+    async createMessage(input: Record<string, unknown>) {
+      storyRows.push(input);
+      return input;
     },
     async createInfluence(...args: unknown[]) {
       created.push(args);
@@ -353,8 +366,8 @@ const promptOf = () => [
     },
   };
   const chars = {
-    async getById() {
-      return null;
+    async getById(id: string) {
+      return id === "raven" ? { data: { name: "Raven" } } : null;
     },
     async list() {
       return [];
@@ -378,6 +391,48 @@ const promptOf = () => [
   ]);
   assert.equal(extras.m1!.hiddenFromUser, false);
   assert.equal(extras.m1!.hiddenFromAI, true, "the command text stays out of the model's view");
+  // The Roleplay gets the card in its story right away, out of the model's view (the reply that uses it carries it).
+  assert.equal(storyRows.length, 1);
+  const story = storyRows[0] as { chatId: string; role: string; content: string; extra: Record<string, unknown> };
+  assert.equal(story.chatId, "rp");
+  assert.equal(story.role, "system");
+  assert.equal(story.content, "Raven is on her way.");
+  assert.equal(story.extra.hiddenFromAI, true);
+  assert.deepEqual(getRoleplayStoryInfluence(story.extra), {
+    influenceId: "inf-1",
+    sourceChatId: "dm",
+    sourceChatName: null,
+    characterId: "raven",
+    characterName: "Raven",
+  });
+}
+
+// --- A reply thread to this Roleplay's DM: the texts start at the DM, older ones are another conversation.
+{
+  const store = makeStore();
+  const rows = await store.listMessages("dm");
+  store.listMessages = async (chatId: string) =>
+    chatId === "dm"
+      ? rows.map((row) => (row.id === "c5" ? { ...row, extra: { roleplayDmOrigin: { sourceChatId: "rp" } } } : row))
+      : [];
+  store.influences.push({ id: "t1", content: "On my way.", sourceChatId: "dm", anchorMessageId: "c6", used: false });
+  const finalMessages = promptOf();
+  await injectConnectedConversationPromptBlocks({
+    chatMode: "roleplay",
+    connectedChatId: "dm",
+    isSceneChat: false,
+    chatId: "rp",
+    chats: store,
+    finalMessages,
+    influenceMode: "queue",
+    personaName: "Ylli",
+    characterName,
+  });
+  const block = finalMessages.at(-1)!.content;
+  assert.match(block, /\[Raven\]: hurry up/);
+  assert.match(block, /\[Raven\]: x{10}/, "the DM itself is in");
+  assert.ok(!block.includes("where are you"), "texts before the DM are left out");
+  assert.ok(!block.includes("on my way, five minutes"));
 }
 
 // --- Saved records that lost their shape are dropped, not shown.

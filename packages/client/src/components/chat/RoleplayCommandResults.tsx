@@ -17,7 +17,6 @@ import {
   getRoleplayCommandActivity,
   getRoleplayCommandNoticeVisibility,
   type RoleplayCommandActivity,
-  type RoleplayConnectedInfluence as RoleplayConnectedInfluenceRecord,
   type RoleplayCommandNoticeDisplay,
 } from "@marinara-engine/shared";
 import { useUpdateMessageExtra } from "../../hooks/use-chats";
@@ -41,40 +40,22 @@ export function RoleplayDirectMessage({
   characterName,
   text,
   chatId,
+  avatar,
 }: {
   characterName: string;
   text: string;
   chatId: string;
+  /** The sender's avatar, in place of the message icon. */
+  avatar?: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
     <LinkedChatCard
       kind="dm"
-      icon={<MessageSquare size="0.875rem" className="shrink-0" aria-hidden />}
+      icon={avatar ?? <MessageSquare size="0.875rem" className="shrink-0" aria-hidden />}
       title={t("roleplay.linkedChat.textFrom", { name: characterName })}
       text={text}
-      lines={4}
       chatId={chatId}
-    />
-  );
-}
-
-/** Something from the linked Conversation that this reply used, at its top (#10825). */
-export function RoleplayConnectedInfluence({ influence }: { influence: RoleplayConnectedInfluenceRecord }) {
-  const { t } = useTranslation();
-  const title = influence.characterName
-    ? t("roleplay.linkedChat.fromTextsWith", { name: influence.characterName })
-    : influence.sourceChatName
-      ? t("roleplay.linkedChat.fromChat", { name: influence.sourceChatName })
-      : t("roleplay.linkedChat.fromLinkedChat");
-  return (
-    <LinkedChatCard
-      kind="from-texts"
-      icon={<MessageSquare size="0.875rem" className="shrink-0" aria-hidden />}
-      title={title}
-      text={influence.content}
-      lines={2}
-      chatId={influence.sourceChatId}
     />
   );
 }

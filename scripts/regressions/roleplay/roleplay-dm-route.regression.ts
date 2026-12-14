@@ -162,7 +162,7 @@ try {
   assert.deepEqual(
     (deliveredExtra.roleplayCommandActivity as Array<Record<string, any>>).find((item) => item.command.type === "dm")!
       .dm,
-    { chatId: conversation.id, messageId: dmRows[1]!.id, characterName: "Raven" },
+    { chatId: conversation.id, messageId: dmRows[1]!.id, characterName: "Raven", characterId: raven!.id },
   );
 
   // The Conversation's next prompt reads the row as Roleplay context, never as the user's own line.
@@ -180,6 +180,11 @@ try {
     conversationPrompt.includes('Context from the roleplay \\"Story clock test RP\\", not a message in this chat.'),
     conversationPrompt,
   );
+  // On its own day too, the context stays in the history right before the DM, not in the system prompt (#10825).
+  const contextTurn = (JSON.parse(conversationPrompt) as Array<{ role: string; content: string }>).find((message) =>
+    message.content.includes("Context from the roleplay"),
+  );
+  assert.equal(contextTurn?.role, "user", conversationPrompt);
   assert.ok(conversationPrompt.includes("never as XML or HTML tags"), "the Conversation commands block asks too");
   // Answering Raven's DM is texting: meeting her in person goes back to the Roleplay, not into a [scene] (#10825).
   assert.ok(
@@ -204,7 +209,7 @@ try {
   assert.ok(roleplayPrompt, "the Roleplay reply reached the model");
   assert.ok(
     roleplayPrompt.includes(
-      "Text message from Raven: You could just say hello like a normal person instead of lurking in doorways.",
+      '<text_message sender=\\"Raven\\">\\nYou could just say hello like a normal person instead of lurking in doorways.',
     ),
     roleplayPrompt,
   );

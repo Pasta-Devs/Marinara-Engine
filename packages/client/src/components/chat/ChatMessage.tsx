@@ -12,7 +12,7 @@ import {
   normalizeAvatarCrop,
   getRoleplayWhispers,
   getRoleplayDirectMessages,
-  getRoleplayConnectedInfluences,
+  getRoleplayStoryInfluence,
   getRoleplayCommandActivity,
   getRoleplayCommandNoticeDisplay,
   getRoleplayArtifacts,
@@ -29,7 +29,6 @@ import {
   RoleplayArtifact,
   RoleplayWhisper,
   RoleplayDirectMessage,
-  RoleplayConnectedInfluence,
   replaceRoleplayCommandMarkers,
 } from "./RoleplayCommandResults";
 import { splitRoleplayParagraphs } from "../../lib/roleplay-vn-paragraphs";
@@ -202,6 +201,7 @@ import { RoleplayRulesetCheckCard } from "./RoleplayRulesetCheckCard";
 import { extractRoleplayRulesetRecords } from "../../lib/roleplay-ruleset-records";
 import { Spinner } from "../ui/Spinner";
 import { Avatar } from "../ui/Avatar";
+import { RoleplayDmContextCard } from "./RoleplayDmContextCard";
 import { Popover } from "../ui/Popover";
 
 const TTSScriptModal = lazy(() => import("./TTSScriptModal").then((m) => ({ default: m.TTSScriptModal })));
@@ -2310,6 +2310,25 @@ export const ChatMessage = memo(function ChatMessage({
   );
 
   // Parse message extra for conversation start flag
+  // The sender's avatar on a linked-chat card (#10825); the card keeps its icon when the character is unknown here.
+  const linkedChatAvatar = useCallback(
+    (characterId: string | null | undefined, name: string, className: string) => {
+      const character = characterId ? characterMap?.get(characterId) : undefined;
+      if (!character) return undefined;
+      return (
+        <Avatar
+          src={character.avatarUrl}
+          crop={character.avatarCrop}
+          className={cn("shrink-0", className)}
+          fallbackFrameClassName="bg-[var(--marinara-chat-chrome-highlight-bg)]"
+          fallbackClassName="text-[0.625rem] font-semibold text-[var(--marinara-chat-chrome-highlight-text)]"
+          fallback={(character.name || name).trim().charAt(0).toUpperCase() || "?"}
+        />
+      );
+    },
+    [characterMap],
+  );
+
   const extra = useMemo(() => {
     if (!message.extra) return {};
     return typeof message.extra === "string" ? JSON.parse(message.extra) : message.extra;
@@ -3445,21 +3464,13 @@ export const ChatMessage = memo(function ChatMessage({
             kind: "whisper" as const,
             offset: getRoleplayCommandContentOffset(fullText, whisper.activity),
           })),
-          // A DM the narrator sent shows where it was written; what the reply used from the linked chat, at its top.
+          // A DM the narrator sent shows where it was written.
           // Between paragraphs it opens the next one, as an illustration does, so no empty line is left below it.
           ...getRoleplayDirectMessages(extra).map((direct) => {
             let offset = getRoleplayCommandContentOffset(fullText, direct.activity);
             while (fullText[offset] === "\n" || fullText[offset] === "\r") offset++;
             return { ...direct, kind: "dm" as const, offset };
           }),
-          ...(isUser
-            ? []
-            : getRoleplayConnectedInfluences(extra).map((influence, index) => ({
-                kind: "influence" as const,
-                index,
-                influence,
-                offset: 0,
-              }))),
           // Only commands saved with a place (Render in-line was on) show their images in the text.
           ...getRoleplayCommandActivity(extra).flatMap((activity, index) => {
             const images = illustrationsByCommand.get(index);
@@ -3607,11 +3618,7 @@ export const ChatMessage = memo(function ChatMessage({
           characterName={command.dm.characterName}
           text={command.command.message}
           chatId={command.dm.chatId}
-        />
-      ) : command.kind === "influence" ? (
-        <RoleplayConnectedInfluence
-          key={`influence-${message.id}-${message.activeSwipeIndex}-${command.influence.id}`}
-          influence={command.influence}
+          avatar={linkedChatAvatar(command.dm.characterId, command.dm.characterName, "h-5 w-5")}
         />
       ) : command.kind === "whisper" ? (
         <RoleplayWhisper
@@ -3649,6 +3656,7 @@ export const ChatMessage = memo(function ChatMessage({
       isStreaming,
       isUser,
       renderRoleplayImageAttachment,
+      linkedChatAvatar,
     ],
   );
 
@@ -4458,6 +4466,47 @@ export const ChatMessage = memo(function ChatMessage({
           />
         )}
       </>
+    );
+  }
+
+  // What the linked Conversation passed on, in the Roleplay story where it happened (#10825).
+  const storyInfluence = isSystem && isRoleplay ? getRoleplayStoryInfluence(extra) : null;
+  if (storyInfluence) {
+    return (
+      <RoleplayDmContextCard
+        kind="from-texts"
+        sourceChatName={storyInfluence.sourceChatName}
+        title={
+          storyInfluence.characterName
+            ? localizeUi("roleplay.linkedChat.fromTextsWith", { name: storyInfluence.characterName })
+            : storyInfluence.sourceChatName
+              ? localizeUi("roleplay.linkedChat.fromChat", { name: storyInfluence.sourceChatName })
+              : localizeUi("roleplay.linkedChat.fromLinkedChat")
+        }
+        icon={linkedChatAvatar(storyInfluence.characterId, storyInfluence.characterName ?? "", "mt-0.5 h-6 w-6")}
+        openChatId={storyInfluence.sourceChatId}
+        text={message.content}
+        messageId={message.id}
+        messageRef={msgRef}
+        className={cn(multiSelectMode && isSelected && cn("rounded-lg", MESSAGE_SELECTION_SURFACE_CLASS))}
+        showActions={showActions}
+        onClick={handleMobileTap}
+        onDelete={!multiSelectMode && onDelete ? () => onDelete(message.id) : undefined}
+        selection={
+          multiSelectMode && onToggleSelect
+            ? {
+                selected: !!isSelected,
+                onToggle: () =>
+                  onToggleSelect({
+                    messageId: message.id,
+                    orderIndex: messageOrderIndex ?? 0,
+                    checked: !isSelected,
+                    shiftKey: false,
+                  }),
+              }
+            : undefined
+        }
+      />
     );
   }
 

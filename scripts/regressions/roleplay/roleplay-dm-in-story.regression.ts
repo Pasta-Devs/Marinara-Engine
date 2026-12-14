@@ -112,7 +112,12 @@ const send = (chats: ReturnType<typeof store>["chats"], rawText = raw) =>
   await send(delivered.chats);
   const dmRow = delivered.rows.find((row) => row.role === "assistant")!;
   assert.deepEqual(dmRow.extra, { roleplayDmOrigin: { sourceChatId: "rp", sourceMessageId: "reply" } });
-  assert.deepEqual(delivered.activity()[1]!.dm, { chatId: "convo", messageId: dmRow.id, characterName: "Raven" });
+  assert.deepEqual(delivered.activity()[1]!.dm, {
+    chatId: "convo",
+    messageId: dmRow.id,
+    characterName: "Raven",
+    characterId: "raven",
+  });
   assert.equal(delivered.activity()[0], whisperRecord, "the whisper beside it is untouched");
   const [card] = getRoleplayDirectMessages({ roleplayCommandActivity: delivered.activity() });
   assert.equal(card?.index, 1);

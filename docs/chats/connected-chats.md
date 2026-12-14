@@ -67,9 +67,10 @@ Characters write these tags inside their messages. You do not need to do anythin
 
 Cards show what went from one chat to the other. Each has an **Open chat** button to the other chat, and long text has **Show all**. When the other chat is deleted, the card stays as a record without the button.
 
-- **Text from Raven**, in a Roleplay reply: a direct message the narrator sent, shown where it was written in the story.
+- **Text from Raven**, in a Roleplay reply: a direct message the narrator sent, with Raven's picture, shown where it was written in the story.
+- **From** and the Roleplay's name, above a DM in the Conversation: the Roleplay message the DM answers.
 - **Passed to** and the Roleplay's name, under a Conversation reply: what that reply passed on with `<influence>`.
-- **From your texts with Raven**, at the top of a Roleplay reply: what that reply used from the Conversation. The reply that used it also saw the last few texts that led to it.
+- **From your texts with Raven**, in the Roleplay right after the narrator's last reply: what the Conversation passed on. It appears as soon as it is sent. Your next Roleplay reply uses it and sees the last few texts that led to it, back to Raven's DM when it answers one.
 
 ### Conversation Notes
 
