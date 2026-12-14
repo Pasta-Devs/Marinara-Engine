@@ -94,10 +94,10 @@ test("Character Schedule Manager keeps cropped portraits in their slots", async 
   const prefix = `Schedule portrait ${info.project.name} ${Date.now().toString(36)}`;
   let ids: string[] = [];
   let connectionId = "";
-  let previousScheduleModel: string | null | undefined;
   try {
     ids = await seed(page, request, prefix);
-    // A language Model for the Schedules job, so the picker's default row names it. Main stays untouched.
+    // A language Model for the Schedules job, so the picker's default row names it. Neither Main nor the saved job
+    // changes: only this page reads the job as set, since other projects share the server.
     const connection = await request.post("/api/connections", {
       data: {
         name: `${prefix} model`,
@@ -109,14 +109,12 @@ test("Character Schedule Manager keeps cropped portraits in their slots", async 
     });
     expect(connection.ok(), await connection.text()).toBeTruthy();
     connectionId = ((await connection.json()) as { id: string }).id;
-    const settings = await request.get("/api/app-settings/feature-model-connections");
-    expect(settings.ok(), await settings.text()).toBeTruthy();
-    previousScheduleModel =
-      ((await settings.json()) as { scheduleConnectionId?: string | null }).scheduleConnectionId ?? null;
-    const job = await request.put("/api/app-settings/feature-model-connections", {
-      data: { scheduleConnectionId: connectionId },
+    await page.route("**/api/app-settings/feature-model-connections", async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const response = await route.fetch();
+      const settings = (await response.json()) as Record<string, unknown>;
+      await route.fulfill({ response, json: { ...settings, scheduleConnectionId: connectionId } });
     });
-    expect(job.ok(), await job.text()).toBeTruthy();
     await page.goto("/");
     await page.getByRole("button", { name: "Character Schedule Manager", exact: true }).click();
     const manager = page.getByRole("dialog", { name: "Character schedule manager", exact: true });
@@ -191,11 +189,6 @@ test("Character Schedule Manager keeps cropped portraits in their slots", async 
     const zoomedEditor = page.getByRole("dialog", { name: `Edit ${zoomed} Schedule`, exact: true });
     expectZoomedPlacement(await placement(zoomedEditor.locator(`img[src$="${avatarPath}"]`)));
   } finally {
-    if (previousScheduleModel !== undefined) {
-      await request.put("/api/app-settings/feature-model-connections", {
-        data: { scheduleConnectionId: previousScheduleModel },
-      });
-    }
     if (connectionId) await request.delete(`/api/connections/${connectionId}`);
     for (const id of ids) await request.delete(`/api/characters/${id}`);
   }
