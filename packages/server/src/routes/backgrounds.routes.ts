@@ -61,6 +61,7 @@ import {
 } from "@marinara-engine/shared";
 import { parseJsonRecord, trimmedStringOrNull } from "../utils/large-json.js";
 import { notFound } from "../utils/not-found.js";
+import { forgetBackgroundPictures, moveBackgroundPictures } from "../services/generation/background-picture-ranking.js";
 
 const BG_DIR = dataPath(DATA_DIR, "backgrounds");
 
@@ -829,6 +830,9 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     // Rebuild game asset manifest
     buildAssetManifest();
 
+    // Its picture vector moves with it, so the renamed picture is not read again.
+    await moveBackgroundPictures([[filename, newFilename]]);
+
     return {
       success: true,
       oldFilename: filename,
@@ -916,6 +920,9 @@ export async function backgroundsRoutes(app: FastifyInstance) {
 
     // Rebuild game asset manifest
     buildAssetManifest();
+
+    // Its picture vector goes with it.
+    await forgetBackgroundPictures([filename]);
 
     return { success: true };
   });

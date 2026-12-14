@@ -23,11 +23,27 @@ const VECTORS_FILE = join(BACKGROUNDS_DIR, ".picture-vectors.json");
 
 type Kept = { space: string; vectors: Record<string, { stamp: string; vector: number[] }> };
 let kept: Kept | null = null;
-/** Vectors in memory not written yet (a failed write or embedding left them): written with the next warm. */
-let unsaved = false;
+/** Changes to the vectors in memory, and how many of them the file has: the rest is written with the next warm. */
+let changes = 0;
+let written = 0;
 /** Pictures the model gave no vector for, tried again after a growing wait so they do not hold back the rest. */
 const unreadPictures = new PictureRetryDelays();
 let warming: Promise<void> | null = null;
+/** Reads and writes of the vectors file, one at a time, so two edits cannot each write over the other's. */
+let fileTurn: Promise<unknown> = Promise.resolve();
+
+function inFileTurn<T>(work: () => Promise<T>): Promise<T> {
+  const run = fileTurn.then(work, work);
+  fileTurn = run.catch(() => undefined);
+  return run;
+}
+
+/** Write a snapshot; only the changes made before it count as written, so one made during the write stays pending. */
+async function writeKept(store: Kept): Promise<void> {
+  const upTo = changes;
+  await writeFileAtomic(VECTORS_FILE, JSON.stringify(store));
+  written = Math.max(written, upTo);
+}
 
 function load(space: string): Kept {
   if (kept?.space === space) return kept;
@@ -42,6 +58,63 @@ function load(space: string): Kept {
     // Missing or unreadable: made again.
   }
   return (kept = { space, vectors: {} });
+}
+
+/**
+ * Change the kept vectors right away, in memory and in the file, instead of waiting for the next reading pass: a
+ * deleted picture leaves nothing behind, and a renamed one keeps its vector (renaming keeps its size and time).
+ */
+function editKeptVectors(edit: (vectors: Kept["vectors"]) => boolean): Promise<void> {
+  // In memory right away, so a reading pass that starts meanwhile sees it; pending until written, so a failed write
+  // is tried again with the next warm.
+  if (kept && edit(kept.vectors)) changes += 1;
+  return inFileTurn(async () => {
+    let onDisk: Partial<Kept> | null = null;
+    try {
+      if (lstatSync(VECTORS_FILE, { throwIfNoEntry: false })?.isFile()) {
+        onDisk = JSON.parse(readFileSync(VECTORS_FILE, "utf-8")) as Partial<Kept>;
+      }
+    } catch {
+      onDisk = null;
+    }
+    if (!onDisk?.vectors || typeof onDisk.vectors !== "object") return;
+    if (kept && onDisk.space === kept.space) {
+      // The file holds this space: write what is in memory, which also has any vectors not written yet.
+      if (written === changes && !edit(onDisk.vectors)) return;
+      await writeKept(kept);
+    } else if (edit(onDisk.vectors)) {
+      await writeFileAtomic(VECTORS_FILE, JSON.stringify(onDisk));
+    }
+  });
+}
+
+/** Drop the picture vectors of deleted backgrounds. */
+export async function forgetBackgroundPictures(filenames: readonly string[]): Promise<void> {
+  await editKeptVectors((vectors) => {
+    let changed = false;
+    for (const filename of filenames) {
+      if (filename in vectors) {
+        delete vectors[filename];
+        changed = true;
+      }
+    }
+    return changed;
+  }).catch((error: unknown) => logger.warn(error, "[background-pictures] Could not drop deleted pictures' vectors"));
+}
+
+/** Keep a renamed background's picture vector under its new name. */
+export async function moveBackgroundPictures(renamed: ReadonlyArray<readonly [string, string]>): Promise<void> {
+  await editKeptVectors((vectors) => {
+    let changed = false;
+    for (const [from, to] of renamed) {
+      const vector = vectors[from];
+      if (!vector) continue;
+      delete vectors[from];
+      vectors[to] = vector;
+      changed = true;
+    }
+    return changed;
+  }).catch((error: unknown) => logger.warn(error, "[background-pictures] Could not move renamed pictures' vectors"));
 }
 
 function backgroundFile(filename: string): { path: string; stamp: string } | null {
@@ -62,7 +135,7 @@ function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: str
     for (const filename of Object.keys(store.vectors)) {
       if (!filenames.includes(filename)) {
         delete store.vectors[filename];
-        unsaved = true;
+        changes += 1;
       }
     }
     // Pictures that failed before go after the rest, once their wait is over.
@@ -95,14 +168,15 @@ function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: str
           break pictures;
         }
         unreadPictures.read();
+        // Deleted, renamed or replaced while it was read: its vector would no longer match a picture.
+        if (backgroundFile(filename)?.stamp !== file.stamp) continue;
         store.vectors[filename] = { stamp: file.stamp, vector: vector.map((value) => Math.round(value * 1e6) / 1e6) };
-        unsaved = true;
+        changes += 1;
       }
     }
-    if (unsaved) {
-      await writeFileAtomic(VECTORS_FILE, JSON.stringify(store));
-      unsaved = false;
-    }
+    await inFileTurn(async () => {
+      if (written !== changes) await writeKept(store);
+    });
   })()
     .catch((error: unknown) => logger.warn(error, "[background-pictures] Could not embed library backgrounds"))
     .finally(() => {
