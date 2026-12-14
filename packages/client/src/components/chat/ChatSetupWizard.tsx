@@ -1288,8 +1288,6 @@ function ConversationQuickSetup({
     conversationSystemPromptDraft,
     baseConversationPrompt,
     availableConversationCommandIds,
-    connectionOptions,
-    metadata.imageGenConnectionId,
     metadata.multiplayerSetup,
   ]);
 

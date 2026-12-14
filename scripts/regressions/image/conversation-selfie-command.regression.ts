@@ -801,6 +801,7 @@ try {
   await connections.update(image.id, { defaultForAgents: true });
   assert.equal(await resolveConversationSelfieConnectionId(emptyMeta, connections), image.id, "the Images default");
   assert.match(await reminderFor(emptyMeta, [aster.id]), /\[selfie\]/u, "the default Images model offers [selfie]");
+  await selfie({ chatMeta: emptyMeta }); // drawn by the default Images model: one image request
   assert.equal(
     await resolveConversationSelfieConnectionId({ imageGenConnectionId: "chat-pick" }, connections),
     "chat-pick",
