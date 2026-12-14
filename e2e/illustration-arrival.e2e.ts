@@ -179,6 +179,12 @@ async function verifyAutomaticIllustration(
       },
       { type, data },
     );
+  let otherChatId: string | undefined;
+  const selectChat = (id: string) =>
+    page.evaluate(async (chatId) => {
+      const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+      useChatStore.getState().setActiveChatId(chatId);
+    }, id);
   try {
     await openChat(page, chat.id, showReasonToast);
     await page.locator("textarea.mari-chat-input-textarea").fill("Illustrate this reply.");
@@ -206,8 +212,39 @@ async function verifyAutomaticIllustration(
       await expect(reasonToast).toHaveCount(0);
     }
 
+    const backgroundReason = "Another illustration is queued in the original chat.";
+    if (showReasonToast) {
+      const otherChat = await request.post("/api/chats", {
+        data: { name: "Other chat during illustration", mode: "roleplay", characterIds: [] },
+      });
+      expect(otherChat.ok()).toBeTruthy();
+      const { id } = (await otherChat.json()) as { id: string };
+      otherChatId = id;
+      await selectChat(id);
+      await expect(page.locator(`[data-message-id="${message.id}"]`)).toHaveCount(0);
+      await page.evaluate((reason) => {
+        const observation = new MutationObserver(() => {
+          const notices = document.querySelectorAll("[data-sonner-toast]");
+          if ([...notices].some((notice) => notice.textContent?.includes(reason))) {
+            document.documentElement.dataset.backgroundIllustratorToast = "seen";
+            observation.disconnect();
+          }
+        });
+        observation.observe(document.body, { childList: true, subtree: true });
+      }, backgroundReason);
+      await emit("illustration_queued", { messageId: message.id, reason: backgroundReason });
+    }
+
     const image = await saveIllustration(request, chat.id, message.id);
     await emit("illustration", { messageId: message.id, imageUrl: image.url, galleryId: image.id, reason });
+
+    if (otherChatId) {
+      await page.evaluate(
+        () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+      );
+      await expect(page.locator("html[data-background-illustrator-toast]")).toHaveCount(0);
+      await selectChat(chat.id);
+    }
 
     // A slow background/agent tail still owns the SSE, but this image is durable.
     await expect(page.getByRole("img", { name: "Arrival illustration", exact: true })).toBeVisible();
@@ -227,6 +264,7 @@ async function verifyAutomaticIllustration(
     });
     await expect(page.getByRole("img", { name: "Arrival illustration", exact: true })).toBeVisible();
   } finally {
+    if (otherChatId) await request.delete(`/api/chats/${otherChatId}`);
     await request.delete(`/api/chats/${chat.id}`);
   }
 }

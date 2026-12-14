@@ -3229,7 +3229,7 @@ export function useGenerate() {
             }
 
             case "illustration_queued": {
-              showIllustratorReasonToast(event.data);
+              if (isActiveChat()) showIllustratorReasonToast(event.data);
               illustrationQueued = true;
               break;
             }
@@ -4412,7 +4412,7 @@ export function useGenerate() {
               break;
             }
             case "illustration_queued": {
-              showIllustratorReasonToast(event.data);
+              if (isActiveChat()) showIllustratorReasonToast(event.data);
               if (isIllustratorOnlyRetry) {
                 useChatStore.getState().setBackgroundIllustration(chatId, true);
               }
