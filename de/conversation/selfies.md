@@ -24,7 +24,7 @@ Wenn es nicht funktioniert hat: **Illustrator Settings** erscheint nur, wenn Ill
 Alle liegen in den **Illustrator Settings** und gelten nur für den aktuellen Chat.
 
 - **Selfie model**: das Bild-Konto, das das Bild zeichnet. Standard ist **None (selfies disabled)**.
-- **Prompt Model**: das Textmodell, das die Bildbeschreibung schreibt. Standard ist **Agent default**.
+- **Prompt Model**: das Textmodell, das die Bildbeschreibung schreibt. Standard ist **Agent default**: das eigene Modell des Illustrators, sonst dein Agents-Modell, sonst das Modell des Chats. Das Feld nennt das Modell, das es verwenden wird.
 - **Image Style**: ein gespeicherter Satz von Kunststil-Wörtern, etwa „anime“. Standard ist der Standardstil aus den Style Profiles unter Advanced settings. Siehe [Stilprofile für Bilder](../media/style-profiles.md).
 - **Images Per Generation**: wie viele Varianten pro Illustration oder Selfie entstehen.
 - **Resolution**: die Bildgröße. Sie erscheint erst, wenn du **Selfie model** gesetzt hast. Standard ist 896x1152.

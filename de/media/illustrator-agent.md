@@ -57,7 +57,7 @@ Um ein einzelnes Bild in einem anderen Stil zu zeichnen, ohne die Auswahl des Ch
 
 ## Das Prompt-Modell wählen
 
-Das **Prompt Model** ist das Textmodell, das den Bild-Prompt schreibt. Es zeichnet nicht. Wähle es in der Liste **Prompt Model** auf der Karte. Standard ist **Main chat model**: Damit wird das Modell deines Chats mitgenutzt. Soll ein anderes Modell die Prompts schreiben, wähle ein anderes Textmodell.
+Das **Prompt Model** ist das Textmodell, das den Bild-Prompt schreibt. Es zeichnet nicht. Wähle es in der Liste **Prompt Model** auf der Karte. Standard ist **Agent default**: das eigene Modell des Illustrators, falls du ihm eines gegeben hast, sonst dein Agents-Modell, sonst das Modell des Chats. Bilder für Game-Szenen nutzen das Szenenmodell, dann das Modell des Chats, dann dein Agents-Modell. Das Feld nennt das Modell, das es verwenden wird, und Selfies, Videos und Bilder aus dem Eingabefeld nutzen dasselbe. Soll ein anderes Modell die Prompts schreiben, wähle ein anderes Textmodell.
 
 Das Bild selbst zeichnet das Bildmodell, das du unter **Bevor du loslegst** festgelegt hast.
 
