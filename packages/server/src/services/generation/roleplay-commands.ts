@@ -361,7 +361,7 @@ export class RoleplayCommandStreamFilter {
 
   flush(): string {
     // An incomplete reserved command is private too.
-    const visible = this.pending === "[" ? "[" : "";
+    const visible = this.pending === "[" || isDirectMessageTagPrefix(this.pending) ? this.pending : "";
     this.pending = "";
     return visible;
   }

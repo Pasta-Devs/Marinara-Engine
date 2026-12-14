@@ -251,6 +251,7 @@ export async function buildConversationCommandsReminder(args: {
 
   const commandLines: string[] = [
     `Here are your optional, hidden commands you may use if you wish to, but only when they genuinely fit the conversation:`,
+    `Write the commands in this list exactly in the square-bracket form shown, never as XML or HTML tags.`,
     ``,
   ];
   let availableCommandCount = 0;
