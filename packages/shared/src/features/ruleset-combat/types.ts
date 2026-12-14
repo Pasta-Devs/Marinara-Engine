@@ -275,8 +275,11 @@ export interface RulesetCombatApplies {
   raisesMax?: { dice?: string; flat?: number; perStep?: number };
   /** A creature of one of these threat tiers or below is destroyed in its place (1.266). */
   destroysUpTo?: Array<{ tier: string; when?: RulesetSheetBounds }>;
-  /** A number off its applier's sheet, fixed as it goes on, for the condition's `temporary` (1.274). */
-  value?: RulesetValueRef;
+  /** A number off its applier's sheet, fixed as it goes on, for the condition's `temporary` (1.274), or
+   *  the whole number a condition that holds a `value` goes on at (1.857). */
+  value?: RulesetValueRef | number;
+  /** The result bands of its action's save that put it on (1.857). */
+  on?: string[];
   /** Days it lasts, off its applier's sheet as it goes on (1.663): no clock in the fight. */
   lastsDays?: RulesetLastsDays;
   /** Put on by an item's use, it ends once that item is no longer worn (1.664). */

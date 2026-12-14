@@ -6560,7 +6560,7 @@ export function rulesetConditionEconomy(
   const economy: RulesetConditionEconomy = { budgets: new Map(), grants: [], exclusive: [] };
   for (const entry of rulesetActiveConditions(definition, combat, combatant, state)) {
     for (const change of entry.budgets ?? []) {
-      economy.budgets.set(change.budget, (economy.budgets.get(change.budget) ?? 0) + change.flat);
+      economy.budgets.set(change.budget, (economy.budgets.get(change.budget) ?? 0) + (change.flat ?? 0));
     }
     if (entry.grants) economy.grants.push(entry.grants);
     if (entry.exclusive) economy.exclusive.push(entry.exclusive);

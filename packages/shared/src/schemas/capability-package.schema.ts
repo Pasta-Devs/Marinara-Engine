@@ -1712,7 +1712,13 @@ const capabilityPackageManifestBaseSchema = z
 //        use, a bestiary action or a contest, `actions: { column }` on an ability list, and
 //        `combat.standardCosts` for the standard actions. Not a soft seam: an Engine that cannot read them
 //        refuses the whole ruleset file, so a package that ships any declares 1.856. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 856 } as const);
+// 1.857: a ruleset's combat condition may hold a number (#10565): `value` on a `combat.conditions` entry
+//        (a whole number up to `max`, counted down by `decreases`), `perValue` on its modifiers and
+//        budgets, a whole-number `value` and `on` (the result bands that put it on) on a condition an
+//        action applies, and `kind` on a modifier of a condition, a level or an item, so changes of one
+//        kind do not add up. Not a soft seam: an Engine that cannot read them refuses the whole ruleset
+//        file, so a package that ships any declares 1.857. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 857 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

@@ -12,6 +12,7 @@ import { rulesetCombatantBehavior, rulesetCombatantMind } from "./mind.js";
 import {
   rulesetPoolMaxSuccesses,
   rulesetRowEntryRef,
+  rulesetAppliedValueRef,
   rulesetSheetBuildSchema,
   type RulesetAbsorbs,
   type RulesetCatalogItem,
@@ -1786,7 +1787,9 @@ function applySelf(
   }
   for (const applies of action.appliesSelf ?? []) {
     if (!rulesetSheetWithin(ctx.definition, actor, applies.when)) continue;
-    const value = applies.value ? rulesetSheetValue(ctx.definition, actor, applies.value) : undefined;
+    const value = applies.value
+      ? rulesetSheetValue(ctx.definition, actor, rulesetAppliedValueRef(applies.value))
+      : undefined;
     applyConditionId(ctx, actor, applies.condition, applies, {
       ...(value !== undefined ? { value } : {}),
       ...(rulesetIsSpell(action) ? { level: rulesetPaidLevel(ctx.definition, actor, action, payWith) } : {}),
@@ -4138,8 +4141,9 @@ function applyConditionId(
   if (rulesetOnOwnTurn(ctx.state, target)) {
     const entry = ctx.combat.conditions?.find((one) => one.condition === condition);
     for (const change of entry?.budgets ?? []) {
-      if (change.flat >= 0 || target.budgets[change.budget] === undefined) continue;
-      target.budgets[change.budget] = Math.max(0, target.budgets[change.budget]! + change.flat);
+      const flat = change.flat ?? 0;
+      if (flat >= 0 || target.budgets[change.budget] === undefined) continue;
+      target.budgets[change.budget] = Math.max(0, target.budgets[change.budget]! + flat);
     }
   }
 }
@@ -18925,7 +18929,9 @@ function resolveActionBodyIn(
           break;
         }
         // A number off its applier's sheet, fixed as it goes on (1.274): Heroism's modifier.
-        const value = applies.value ? rulesetSheetValue(ctx.definition, actor, applies.value) : undefined;
+        const value = applies.value
+          ? rulesetSheetValue(ctx.definition, actor, rulesetAppliedValueRef(applies.value))
+          : undefined;
         applyConditionId(ctx, target, applies.condition, applies, {
           ...(value !== undefined ? { value } : {}),
           // A spell's, the level it was cast at (1.299): what magical darkness puts its light out by.

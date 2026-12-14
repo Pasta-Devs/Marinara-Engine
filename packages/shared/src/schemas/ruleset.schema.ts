@@ -233,6 +233,11 @@ export const rulesetValueRefSchema = z
   });
 
 export type RulesetValueRef = z.infer<typeof rulesetValueRefSchema>;
+/** The value an applied condition carries as a reference: a plain whole number (Capability API 1.857) is
+ *  the constant it says, and a reference is as it was. */
+export function rulesetAppliedValueRef(value: RulesetValueRef | number): RulesetValueRef {
+  return typeof value === "number" ? { const: value } : value;
+}
 /** How many days an applied condition lasts outside a fight: a number off the sheet, until midnight
  *  (1.751), or rolled (1.756), resting days counting `restingCounts` each. */
 export type RulesetLastsDays = RulesetValueRef | "midnight" | { dice: string; restingCounts?: number };
@@ -5799,7 +5804,11 @@ export interface RulesetCatalogApplies {
   harmsPerCostStep?: { dice?: string; flat?: number };
   raisesMax?: { dice?: string; flat?: number; perStep?: number };
   destroysUpTo?: RulesetDestroysUpTo[];
-  value?: RulesetValueRef;
+  /** A number read off the sheet of whoever applies it (1.274), or, for a condition that holds a
+   *  `value`, the whole number it goes on at (1.857). */
+  value?: RulesetValueRef | number;
+  /** The result bands (`resolution.outcomes.tiers` ids) of the action's save that put it on (1.857). */
+  on?: string[];
   lastsDays?: RulesetLastsDays;
   whileItemWorn?: true;
   targetHolds?: RulesetTargetHolds;
@@ -6053,7 +6062,11 @@ const catalogAppliesSchema: z.ZodType<RulesetCatalogApplies, unknown> = z
     /** A number read off the sheet of whoever applies it, fixed as it goes on (Capability API
      *  1.274), for the condition's `temporary` to give: 5e's Heroism, its caster's spellcasting
      *  modifier. */
-    value: (rulesetValueRefSchema as z.ZodType<RulesetValueRef, unknown>).optional(),
+    value: z.union([rulesetValueRefSchema as z.ZodType<RulesetValueRef, unknown>, z.number().int()]).optional(),
+    /** Put on only when its action's save lands in one of these result bands (Capability API 1.857), a
+     *  successful one included, as `resolution.outcomes.tiers` names them: Fear's frightened 1 on a
+     *  success. Without it, as before, on a failed save. */
+    on: uniqueIds(8).optional(),
     /** With `duration: "until-dispelled"`, it lasts this many days, read off the sheet of whoever
      *  applies it as it goes on (Capability API 1.663): no clock in the fight, and on a sheet it is
      *  still on as the fight ends, counted down by the days that pass. 5e's Quivering Palm, "a
@@ -6101,6 +6114,13 @@ const catalogAppliesSchema: z.ZodType<RulesetCatalogApplies, unknown> = z
   })
   .strict()
   .superRefine((applies, ctx) => {
+    if (typeof applies.value === "number" && (applies.value < 1 || applies.value > 100)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["value"],
+        message: "A condition's value is a whole number from 1 to 100",
+      });
+    }
     if (applies.endsOnTarget?.includes(applies.condition)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -13425,6 +13445,13 @@ const combatModifierBaseSchema = z
      *  attacks and spells deal an extra 1d8 necrotic damage to the target". */
     alsoUnrolled: z.literal(true).optional(),
     flat: z.number().int().min(-100).max(100).optional(),
+    /** A flat change times the value its condition holds (Capability API 1.857): `-1` under frightened
+     *  2 is -2. Only a condition that declares a `value` takes it. */
+    perValue: z.number().int().min(-100).max(100).optional(),
+    /** The kind of change it is (Capability API 1.857), a name the ruleset picks: on any one number the
+     *  best bonus and the worst penalty of each kind count, and changes of different kinds, or of none,
+     *  add. A flat or `perValue` change only. */
+    kind: sheetId.optional(),
     dice: catalogDice.optional(),
     minus: z.literal(true).optional(),
     times: z.union([z.literal(0.5), z.literal(2)]).optional(),
@@ -13538,6 +13565,24 @@ const combatModifierBaseSchema = z
       add("orDamage", '"orDamage" moves a held-back change to attacks ("rescue") onto the damage');
     if (modifier.proficient && modifier.to !== "checks") add("proficient", '"proficient" narrows checks');
     if (modifier.for !== undefined && modifier.to !== "checks") add("for", '"for" narrows checks to their purpose');
+    if (modifier.perValue !== undefined) {
+      for (const key of ["flat", "dice", "times", "mode", "atLeast"] as const) {
+        if (modifier[key] !== undefined)
+          add("perValue", `"perValue" is a flat change times a value, so it goes without "${key}"`);
+      }
+      if (modifier.perValue === 0) add("perValue", "A perValue of 0 changes nothing");
+    }
+    if (modifier.kind !== undefined) {
+      for (const key of ["dice", "times", "diceTimes", "criticalDice", "mode", "add", "atLeast", "rescue"] as const) {
+        if (modifier[key] !== undefined)
+          add(
+            "kind",
+            `"kind" names a flat or perValue change that competes with others of its kind, so it goes without "${key}"`,
+          );
+      }
+      if (modifier.flat === undefined && modifier.perValue === undefined)
+        add("kind", '"kind" names the kind of a flat or perValue change, so it needs one of them');
+    }
     if (modifier.atLeast !== undefined) {
       if (modifier.to !== "defense") add("atLeast", '"atLeast" is a floor under defense only');
       if (
@@ -13551,6 +13596,7 @@ const combatModifierBaseSchema = z
     }
     if (
       modifier.flat === undefined &&
+      modifier.perValue === undefined &&
       modifier.dice === undefined &&
       modifier.times === undefined &&
       modifier.diceTimes === undefined &&
@@ -13581,19 +13627,27 @@ const combatModifierBaseSchema = z
     }
     if (
       modifier.to === "attacks-taken" &&
-      (modifier.mode === undefined || modifier.flat !== undefined || modifier.dice !== undefined)
+      (modifier.mode === undefined ||
+        modifier.flat !== undefined ||
+        modifier.perValue !== undefined ||
+        modifier.dice !== undefined)
     ) {
       add("to", '"attacks-taken" rolls attacks against the holder twice, so it takes a "mode" and nothing else');
     }
     if (
       modifier.to === "checks-taken" &&
-      (modifier.mode === undefined || modifier.flat !== undefined || modifier.dice !== undefined)
+      (modifier.mode === undefined ||
+        modifier.flat !== undefined ||
+        modifier.perValue !== undefined ||
+        modifier.dice !== undefined)
     ) {
       add("to", '"checks-taken" rolls checks to find the holder twice, so it takes a "mode" and nothing else');
     }
     if (
       modifier.to === "save-difficulty" &&
-      (modifier.flat === undefined || modifier.dice !== undefined || modifier.times !== undefined)
+      ((modifier.flat === undefined && modifier.perValue === undefined) ||
+        modifier.dice !== undefined ||
+        modifier.times !== undefined)
     ) {
       add("to", '"save-difficulty" moves the difficulty of the saves the holder calls for by a flat amount only');
     }
@@ -13663,7 +13717,10 @@ const combatModifierBaseSchema = z
         '"rescue" adds dice or a positive flat number, or a value off the sheet, to the holder\'s own attack, save or check, and nothing else',
       );
     }
-    if (modifier.to === "health-max" && (modifier.times !== 0.5 || modifier.flat !== undefined)) {
+    if (
+      modifier.to === "health-max" &&
+      (modifier.times !== 0.5 || modifier.flat !== undefined || modifier.perValue !== undefined)
+    ) {
       add("times", 'The health maximum is only halved: "times": 0.5 and nothing else');
     }
   });
@@ -13671,6 +13728,49 @@ const combatModifierBaseSchema = z
  *  to write (1.553). */
 export interface RulesetCombatModifierDeclaration extends z.infer<typeof combatModifierBaseSchema> {}
 const combatModifierSchema: z.ZodType<RulesetCombatModifierDeclaration, unknown> = combatModifierBaseSchema;
+
+/** `perValue` multiplies the value of the condition that holds the modifier (Capability API 1.857), so a
+ *  level, an item or an applied effect, which hold none, take only a flat change. */
+function modifiersTakeNoPerValue(
+  holder: string,
+  modifiers: readonly { perValue?: number }[] | undefined,
+  ctx: z.RefinementCtx,
+): void {
+  modifiers?.forEach((modifier, index) => {
+    if (modifier.perValue !== undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["modifiers", index, "perValue"],
+        message: `"perValue" multiplies the value of a condition that declares one, and ${holder} holds none, so write "flat"`,
+      });
+    }
+  });
+}
+
+/** The number a combat condition holds (Capability API 1.857): a whole number from 1 to `max`, and what
+ *  counts it down as its holder's turn starts or ends. */
+export interface RulesetConditionValue {
+  max: number;
+  decreases?: { at: "turn-start" | "turn-end"; by: number };
+}
+const conditionValueSchema: z.ZodType<RulesetConditionValue, unknown> = z
+  .object({
+    max: z.number().int().min(1).max(100),
+    decreases: z
+      .object({ at: z.enum(["turn-start", "turn-end"]), by: z.number().int().min(1).max(100) })
+      .strict()
+      .optional(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    if (value.decreases && value.decreases.by > value.max) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["decreases", "by"],
+        message: `"by" is at most the value's "max" of ${value.max}`,
+      });
+    }
+  });
 
 /** What a condition does to saves has to be about saves: `saves` narrows the save effects and the
  *  modifiers to saves, and nothing else reads it. */
@@ -13829,6 +13929,7 @@ const combatLevelSchema = z
   })
   .strict()
   .superRefine((entry, ctx) => {
+    modifiersTakeNoPerValue("a level", entry.modifiers, ctx);
     if ((entry.track === undefined) === (entry.derived === undefined)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -15358,10 +15459,27 @@ const combatConditionSchema = z
      *   lethargy is.
      */
     budgets: z
-      .array(z.object({ budget: sheetId, flat: z.number().int().min(-10).max(10) }).strict())
+      .array(
+        z
+          .object({
+            budget: sheetId,
+            flat: z.number().int().min(-10).max(10).optional(),
+            /** That much for each of the condition's `value` (Capability API 1.857): slowed 2 with `-1`
+             *  takes two actions. One of `flat` and `perValue`. */
+            perValue: z.number().int().min(-10).max(10).optional(),
+          })
+          .strict()
+          .refine((entry) => (entry.flat === undefined) !== (entry.perValue === undefined), {
+            message: 'A budget changes by "flat" or by "perValue", one of the two',
+          }),
+      )
       .min(1)
       .max(4)
       .optional(),
+    /** The number it holds (Capability API 1.857): put on, it is a whole number from 1 to `max`, 1 where
+     *  nothing says more, counted down by `decreases`. A modifier's or budget's `perValue` is for each
+     *  of it. Put on again, the higher number stays and numbers never add. */
+    value: conditionValueSchema.optional(),
     grants: conditionGrantsSchema.optional(),
     exclusive: z.tuple([sheetId, sheetId]).optional(),
     attacksPerTurn: z.number().int().min(0).max(10).optional(),
@@ -15558,6 +15676,33 @@ const combatConditionSchema = z
     if (entry.exclusive && entry.exclusive[0] === entry.exclusive[1]) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["exclusive"], message: "Two different budgets" });
     }
+    if (entry.value !== undefined) {
+      for (const key of ["stacks", "oneAtATime"] as const) {
+        if (entry[key] !== undefined)
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [key],
+            message: `A condition that holds a "value" is one number, so it goes without "${key}"`,
+          });
+      }
+    } else {
+      entry.modifiers?.forEach((modifier, index) => {
+        if (modifier.perValue !== undefined)
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["modifiers", index, "perValue"],
+            message: '"perValue" multiplies the condition\'s "value", so the condition declares one',
+          });
+      });
+      entry.budgets?.forEach((budget, index) => {
+        if (budget.perValue !== undefined)
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["budgets", index, "perValue"],
+            message: '"perValue" multiplies the condition\'s "value", so the condition declares one',
+          });
+      });
+    }
     if (entry.stacks !== undefined && !entry.harms) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -15629,6 +15774,7 @@ export const rulesetContextualSchema = z
   })
   .strict()
   .superRefine((entry, ctx) => {
+    modifiersTakeNoPerValue("an applied effect", entry.modifiers, ctx);
     if (!entry.effects && !entry.modifiers && !entry.check)
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -15829,6 +15975,7 @@ const rulesetItemEffectObjectSchema = z
         });
       }
     }
+    modifiersTakeNoPerValue("an item", entry.modifiers, ctx);
     savesNeedSomethingToNarrow(entry, ctx);
     skillsNeedSomethingToNarrow(entry, ctx);
   });
@@ -20058,6 +20205,10 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
     basicSaveIssues({ ...def, catalogs: undefined }, [], (path, message) => issue(path, message));
   }
 
+  // The conditions an action puts on, against the ruleset's own (1.857). Inline catalogs are read entry by
+  // entry in rulesetCatalogEntryIssues.
+  conditionValueIssues(def, { ...def, catalogs: undefined }, (path, message) => issue(path, message));
+
   // Combat. Everything the block names has to exist and be the right sort of thing, because a fight
   // runs on these numbers and a dangling name would be a missing attack bonus in the middle of a
   // turn rather than a message an author can act on.
@@ -22346,7 +22497,7 @@ function targetTestIssues(
     applies?: ReadonlyArray<{
       targetIs?: RulesetTargetIs;
       destroysUpTo?: RulesetDestroysUpTo[];
-      value?: RulesetValueRef;
+      value?: RulesetValueRef | number;
     }>;
     targetTypes?: {
       is?: RulesetTargetIs;
@@ -22394,7 +22545,7 @@ function targetTestIssues(
   );
   // The value it is put on with (1.274) is read off its applier's sheet.
   carrier.applies?.forEach((entry, index) => {
-    if (!entry.value) return;
+    if (!entry.value || typeof entry.value === "number") return;
     const names = rulesetSheetNames(definition.sheet, definition.items);
     for (const found of rulesetValueRefIssues(entry.value, names, names.derived)) {
       add([...at, "applies", index, "value", found.key], found.message);
@@ -24811,6 +24962,7 @@ export function rulesetItemIssues(definition: RulesetDefinition, item: RulesetCa
   if (definition.combat?.attackRoll?.outcomes !== "resolution")
     basicSaveIssues(item, [], (_path, message) => found.push(message));
   lighterIssues(definition, [{ item }], (_path, message) => found.push(message));
+  conditionValueIssues(definition, item, (_path, message) => found.push(message));
   return found;
 }
 
@@ -25488,6 +25640,164 @@ export function eachRulesetActionPrice856(document: unknown, visit: (path: (stri
   each(combat?.abilities, ["combat", "abilities"], read);
 }
 
+/** The keys under which a condition an action puts on is written, as one entry or a list of them. */
+const RULESET_APPLIES_KEYS = ["applies", "appliesSelf", "saved"] as const;
+
+/** Where one condition an action puts on is written, for `eachRulesetApplied`. */
+interface RulesetAppliedSite {
+  /** The entry's own path, and the list it is in. */
+  path: (string | number)[];
+  list: Record<string, unknown>[];
+  /** Which of `RULESET_APPLIES_KEYS` it is under, and whether that key's own object rolls a save, or
+   *  is the `failedBy` of one that does. */
+  key: string;
+  rollsSave: boolean;
+  failedBy: boolean;
+}
+
+/** Every condition an action puts on inside `value`: an object with a `condition` and a `duration`
+ *  under one of `RULESET_APPLIES_KEYS`, wherever the key is written. Read by that shape and that key, so
+ *  a map keyed by an author's own ids is no list of them. `visit` also gets whether the object holding
+ *  the list rolls a save (it has one), or is the `failedBy` of one that does. */
+function eachRulesetApplied(
+  value: unknown,
+  visit: (entry: Record<string, unknown>, site: RulesetAppliedSite) => void,
+  path: (string | number)[] = [],
+  holder?: { key: string; parent: Record<string, unknown> },
+  depth = 0,
+): void {
+  if (depth > 40 || value === null || typeof value !== "object") return;
+  if (Array.isArray(value)) {
+    value.forEach((one, index) => eachRulesetApplied(one, visit, [...path, index], holder, depth + 1));
+    return;
+  }
+  const node = value as Record<string, unknown>;
+  for (const [key, one] of Object.entries(node)) {
+    if (RULESET_FREE_DATA_KEYS.has(key)) continue;
+    if ((RULESET_APPLIES_KEYS as readonly string[]).includes(key)) {
+      const single = one !== null && typeof one === "object" && !Array.isArray(one);
+      const list = (Array.isArray(one) ? one : single ? [one] : []).filter(
+        (entry): entry is Record<string, unknown> =>
+          entry !== null &&
+          typeof entry === "object" &&
+          typeof (entry as Record<string, unknown>).condition === "string" &&
+          (entry as Record<string, unknown>).duration !== undefined,
+      );
+      const failedBy = holder?.key === "failedBy";
+      list.forEach((entry) =>
+        visit(entry, {
+          path: [...path, key, ...(Array.isArray(one) ? [(one as unknown[]).indexOf(entry)] : [])],
+          list,
+          key,
+          rollsSave: node.save !== undefined || (failedBy && holder?.parent.save !== undefined),
+          failedBy,
+        }),
+      );
+    }
+    eachRulesetApplied(one, visit, [...path, key], { key, parent: node }, depth + 1);
+  }
+}
+
+/** Every use of the keys of Capability API 1.857 in a ruleset or a catalog file: `value` on a combat
+ *  condition, `perValue` and `kind` on the modifiers of a condition, a level, an item and an applied
+ *  effect and `perValue` on a condition's budget, and a whole-number `value` or an `on` on a condition an
+ *  action puts on. Read by position, never by key name alone: only the objects that accept the keys are
+ *  looked at, because a field, a budget or a map may use the same names as ids the author chose, and an
+ *  applied `value` that is a reference (1.274) is not new. `visit` gets the path of the key. The import
+ *  check and the package gate read these alike. */
+export function eachRulesetConditionValue857(document: unknown, visit: (path: (string | number)[]) => void): void {
+  const plain = (value: unknown): Record<string, unknown> | undefined =>
+    value !== null && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : undefined;
+  const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+  const each = (value: unknown, path: (string | number)[], inside: (one: unknown, at: (string | number)[]) => void) =>
+    list(value).forEach((one, index) => inside(one, [...path, index]));
+  const modifiers = (holder: unknown, path: (string | number)[]) =>
+    each(plain(holder)?.modifiers, [...path, "modifiers"], (one, at) => {
+      const modifier = plain(one);
+      if (modifier?.perValue !== undefined) visit([...at, "perValue"]);
+      if (modifier?.kind !== undefined) visit([...at, "kind"]);
+    });
+  const entry = (value: unknown, at: (string | number)[]) => {
+    const one = plain(value);
+    if (!one) return;
+    modifiers(plain(one.mechanics)?.contextual, [...at, "mechanics", "contextual"]);
+    const item = plain(one.item);
+    if (item) {
+      modifiers(item.worn, [...at, "item", "worn"]);
+      modifiers(item.carried, [...at, "item", "carried"]);
+      each(item.requires, [...at, "item", "requires"], (row, where) =>
+        modifiers(plain(row)?.otherwise, [...where, "otherwise"]),
+      );
+    }
+  };
+  const root = plain(document);
+  if (!root) return;
+  each(root.entries, ["entries"], entry);
+  each(root.catalogs, ["catalogs"], (catalog, at) => each(plain(catalog)?.entries, [...at, "entries"], entry));
+  const combat = plain(root.combat);
+  each(combat?.conditions, ["combat", "conditions"], (condition, at) => {
+    const one = plain(condition);
+    if (!one) return;
+    if (one.value !== undefined) visit([...at, "value"]);
+    modifiers(one, at);
+    each(one.budgets, [...at, "budgets"], (budget, where) => {
+      if (plain(budget)?.perValue !== undefined) visit([...where, "perValue"]);
+    });
+  });
+  each(combat?.levels, ["combat", "levels"], modifiers);
+  eachRulesetApplied(document, (applied, site) => {
+    if (typeof applied.value === "number") visit([...site.path, "value"]);
+    if (applied.on !== undefined) visit([...site.path, "on"]);
+  });
+}
+
+/** The conditions an action puts on, against the ruleset's own: a whole-number `value` (1.857) goes on a
+ *  condition that declares one, no higher than its `max`; `on` names the result bands of the save of the
+ *  action it is on, which the ruleset reads (`combat.attackRoll.outcomes`), never a success among the
+ *  extra things a bad failure puts on; and one condition put on more than once with an `on` each does
+ *  not name the same band twice. */
+function conditionValueIssues(
+  definition: RulesetDefinition,
+  value: unknown,
+  add: (path: (string | number)[], message: string) => void,
+): void {
+  const declared = new Map((definition.combat?.conditions ?? []).map((one) => [one.condition, one]));
+  const tiers = new Map((definition.resolution.outcomes?.tiers ?? []).map((tier) => [tier.id, tier]));
+  eachRulesetApplied(value, (applied, site) => {
+    const condition = applied.condition as string;
+    if (typeof applied.value === "number") {
+      const held = declared.get(condition)?.value;
+      if (!held) {
+        add(
+          [...site.path, "value"],
+          `"${condition}" holds no value, so write one under its combat.conditions entry before an action puts it on at ${applied.value}`,
+        );
+      } else if (applied.value > held.max) {
+        add([...site.path, "value"], `"${condition}" holds a value of ${held.max} at most, not ${applied.value}`);
+      }
+    }
+    if (!Array.isArray(applied.on)) return;
+    const on = [...site.path, "on"];
+    if (definition.combat?.attackRoll?.outcomes !== "resolution")
+      add(on, '"on" reads the outcome bands of a save, so it needs combat.attackRoll.outcomes "resolution"');
+    if (!site.rollsSave || site.key !== "applies")
+      add(on, '"on" reads the result of a save, so it goes on what an action that rolls one applies');
+    for (const band of applied.on) {
+      const tier = typeof band === "string" ? tiers.get(band) : undefined;
+      if (tiers.size > 0 && !tier) add(on, `"${String(band)}" is not one of the bands of resolution.outcomes.tiers`);
+      else if (tier?.success && site.failedBy)
+        add(on, `"${tier.id}" is a success, and what a bad failure puts on goes on a failure`);
+    }
+    const before = site.list.slice(0, site.list.indexOf(applied));
+    for (const band of applied.on) {
+      if (before.some((other) => other.condition === condition && Array.isArray(other.on) && other.on.includes(band)))
+        add(on, `"${String(band)}" is already named by another "${condition}" in this list`);
+    }
+  });
+}
+
 /** An attack marked lighter (1.856) takes steps the ruleset has to write. Only entries can carry the mark. */
 function lighterIssues(
   definition: RulesetDefinition,
@@ -25515,6 +25825,7 @@ export function rulesetCatalogEntryIssues(
   const add = (path: (string | number)[], message: string) => issues.push({ path, message });
   if (definition.combat?.attackRoll?.outcomes !== "resolution") basicSaveIssues(entries, [], add);
   lighterIssues(definition, entries, (path, message) => add(path.slice(1), message));
+  conditionValueIssues(definition, entries, add);
   if (catalog.asset)
     builderChoicesIssues(
       {
