@@ -105,6 +105,16 @@ try {
   assert.ok((await rowOf(added)).sortOrder > legacyRows.length, "and goes after the arranged Models");
   assert.equal(await cardFolder(legacy), folder, "the card stays in its folder");
 
+  // Another card moving into the folder renumbers its rows; an older card must not flip to a Model filed elsewhere.
+  const elsewhere = await addFolder("elsewhere");
+  await folderStorage.moveConnection(legacyRows[1]!, elsewhere);
+  const mover = await addAccount("fixture-openai-key-5555");
+  await folderStorage.moveAccount(mover, folder, [legacyRows[1]!, legacyRows[0]!, added]);
+  assert.equal(await cardFolder(legacy), folder, "the older card keeps the folder it showed");
+  assert.equal((await accountOf(legacy)).folderId, folder, "and is pinned there");
+  await folderStorage.moveConnection(legacyRows[1]!, folder);
+  assert.equal(await folderStorage.moveAccount(mover, "gone-folder", []), "folder", "a missing folder is refused");
+
   // An older card whose catalog anchor (a chat row with no model id, which the panel does not list) was never
   // arranged: the panel placed it by its listed Models, so a new Model must follow those, not the anchor.
   const anchored = await addAccount("fixture-openai-key-4444");

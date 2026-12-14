@@ -121,13 +121,16 @@ export function createConnectionFoldersStorage(db: DB) {
      * (the target folder's rows in their new order) get their order. A Model follows its card while it sits in the
      * card's folder; one filed in a folder of its own stays there. The catalog anchor, never listed, always follows.
      * One transaction, so a card never lands half-moved. An account without listed Models moves too: its own folder
-     * places the card. False when the account is gone.
+     * places the card. False when the account is gone, "folder" when the folder is.
      */
     async moveAccount(accountId: string, folderId: string | null, orderedIds: string[]) {
       const timestamp = now();
       return db.transaction(async (tx) => {
         const [account] = await tx.select().from(connectionAccounts).where(eq(connectionAccounts.id, accountId));
         if (!account) return false;
+        // Checked inside the transaction, so a folder deleted a moment earlier never gets the card.
+        if (folderId && !(await tx.select().from(apiConnectionFolders).where(eq(apiConnectionFolders.id, folderId)))[0])
+          return "folder" as const;
         const rows = await tx.select().from(apiConnections).where(eq(apiConnections.accountId, accountId));
         const loadedModel = accountAllowsLoadedModel(account);
         const anchor = (row: (typeof rows)[number]) => isAccountCatalogAnchor(row, loadedModel);
@@ -142,6 +145,27 @@ export function createConnectionFoldersStorage(db: DB) {
         for (const row of rows) {
           if (!anchor(row) && (row.folderId ?? null) !== from) continue;
           await tx.update(apiConnections).set({ folderId, updatedAt: timestamp }).where(eq(apiConnections.id, row.id));
+        }
+        // A card whose folder was never chosen follows its first Model, and the new order may put a Model from another
+        // folder first. Pin such cards to the folder they show now before renumbering.
+        const others = new Set<string>();
+        for (const id of orderedIds) {
+          const [row] = await tx.select().from(apiConnections).where(eq(apiConnections.id, id));
+          if (row?.accountId && row.accountId !== accountId) others.add(row.accountId);
+        }
+        for (const otherId of others) {
+          const [other] = await tx.select().from(connectionAccounts).where(eq(connectionAccounts.id, otherId));
+          if (!other || other.folderId || other.folderSetAt) continue;
+          const otherLoaded = accountAllowsLoadedModel(other);
+          const otherRows = await tx.select().from(apiConnections).where(eq(apiConnections.accountId, otherId));
+          const shown = connectionAccountFolder(
+            other,
+            otherRows.filter((row) => !isAccountCatalogAnchor(row, otherLoaded)),
+          );
+          await tx
+            .update(connectionAccounts)
+            .set({ folderId: shown, folderSetAt: timestamp })
+            .where(eq(connectionAccounts.id, otherId));
         }
         for (let i = 0; i < orderedIds.length; i++) {
           await tx

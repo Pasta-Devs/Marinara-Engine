@@ -142,7 +142,8 @@ export function useFolderChooser() {
   const chooseForAccount = async (account: { id: string; name: string }, current: string | null) => {
     try {
       const folderId = await ask({ kind: "account", name: account.name, current });
-      if (folderId === undefined || folderId === current) return false;
+      // While a move is pending, `current` is stale: choosing it again must still queue a move back.
+      if (folderId === undefined || (folderId === current && !moveAccount.isPending)) return false;
       await moveAccount.mutateAsync({ accountId: account.id, folderId, orderedConnectionIds: [] });
       return true;
     } catch (error) {

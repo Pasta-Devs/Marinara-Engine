@@ -535,7 +535,7 @@ export function ConnectionsPanel() {
         return;
       }
       const group = grouped.all.find((item) => item.account.id === accountId);
-      if ((folder || root) && group && connectionGroupFolder(group) !== folderId)
+      if ((folder || root) && group && (connectionGroupFolder(group) !== folderId || moveAccount.isPending))
         moveAccountToFolder(accountId, folderId);
     },
   });

@@ -28,12 +28,9 @@ export async function connectionFoldersRoutes(app: FastifyInstance) {
   // Move a Connection (account) card with its Models into (or out of) a folder, empty cards included (#10799)
   app.post("/move-account", async (req, reply) => {
     const { accountId, folderId, orderedConnectionIds } = moveConnectionAccountToFolderSchema.parse(req.body);
-    if (folderId) {
-      const folder = await storage.getById(folderId);
-      if (!folder) return notFound(reply, "Folder not found");
-    }
-    if (!(await storage.moveAccount(accountId, folderId, orderedConnectionIds)))
-      return notFound(reply, "Connection not found");
+    const moved = await storage.moveAccount(accountId, folderId, orderedConnectionIds);
+    if (moved === "folder") return notFound(reply, "Folder not found");
+    if (!moved) return notFound(reply, "Connection not found");
     return reply.send({ ok: true });
   });
 
