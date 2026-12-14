@@ -9,7 +9,7 @@ import {
   getEffectiveLastUserContactAt,
   getRecentAutonomousClientPresence,
 } from "./autonomous.service.js";
-import { chatFollowsLinkedStoryTime, readFollowedChatUserContactAt, resolveStoryClockSource } from "./story-clock.js";
+import { readFollowedChatUserContactAt, resolveStoryClockSource } from "./story-clock.js";
 import { isIntentOnCooldown, resolveIntent, type MessageIntent } from "./intent.service.js";
 import { getBusyDelay, getEffectiveCurrentStatus, type WeekSchedule } from "./schedule.service.js";
 import { resolveConversationTimeZone, toZonedWallClockDate } from "./timezone.js";
@@ -335,7 +335,7 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
             const current = await chats.getById(chatId);
             const currentMeta = current ? parseMetadata(current.metadata) : {};
             const source = current ? await resolveStoryClockSource(current, currentMeta, chats) : null;
-            followsStoryTime = current ? chatFollowsLinkedStoryTime(current, currentMeta) : false;
+            followsStoryTime = source !== null;
             if (source && (await readFollowedChatUserContactAt(source, chats)) > scheduledAt) {
               clearGenerationInProgress(chatId, claimedAt);
               return;
@@ -411,7 +411,8 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
       const freshChat = await chats.getById(chat.id);
       if (!freshChat) return;
       const freshMeta = parseMetadata(freshChat.metadata);
-      const followsStoryTime = chatFollowsLinkedStoryTime(freshChat, freshMeta);
+      // Only a link that still resolves changes the wording; a deleted Roleplay falls back to real time (#10811).
+      const followsStoryTime = (await resolveStoryClockSource(freshChat, freshMeta, chats)) !== null;
       const promptTimeZone = resolveConversationTimeZone(freshMeta);
       const nowInstant = new Date();
       const promptNow = toZonedWallClockDate(nowInstant, promptTimeZone);

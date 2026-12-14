@@ -124,6 +124,12 @@ try {
       "rp-origin",
       "a deleted link falls through to the DM origin",
     );
+    // The prompt wording keys off this result too, so a dangling id keeps the "away" wording (Dottore, #10815).
+    assert.equal(
+      await resolve({ mode: "conversation", connectedChatId: null }, { ...on, dmOriginChatId: "deleted-rp" }),
+      null,
+      "a DM thread whose Roleplay was deleted follows nothing",
+    );
     assert.equal(
       await resolve({ mode: "conversation", connectedChatId: "convo" }, on),
       null,
