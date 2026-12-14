@@ -24,7 +24,7 @@
 이 설정은 모두 **Illustrator Settings**에 있으며 현재 채팅에만 적용됩니다.
 
 - **Selfie model**: 그림을 그리는 이미지 계정입니다. 기본값은 **None (selfies disabled)**(없음 (셀카 비활성화))입니다.
-- **Prompt Model**(프롬프트 모델): 그림 설명을 쓰는 텍스트 모델입니다. 기본값은 **Agent default**입니다.
+- **Prompt Model**(프롬프트 모델): 그림 설명을 쓰는 텍스트 모델입니다. 기본값은 **Agent default**이며, Illustrator 전용 모델이 있으면 그 모델을, 없으면 Agents 모델을, 그것도 없으면 채팅의 모델을 씁니다. 이 필드에는 실제로 쓰일 모델이 표시됩니다.
 - **Image Style**(이미지 스타일): "anime"처럼 그림체를 나타내는 단어를 모아 저장해 둔 것입니다. 기본값은 Advanced 설정의 스타일 프로필에 있는 기본 스타일입니다. [이미지 스타일 프로필](../media/style-profiles.md)을 참고하세요.
 - **Images Per Generation**(생성당 이미지 수): 그림이나 셀카마다 몇 가지 변형을 만들지 정합니다.
 - **Resolution**(해상도): 이미지 크기입니다. **Selfie model**을 정한 뒤에만 표시됩니다. 기본값은 896x1152입니다.
