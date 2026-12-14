@@ -1,6 +1,6 @@
 // Connection account folders (#10799): an account card has its own folder. A card without Models can move into a
-// folder; new, moved-in and duplicated Models take the card's folder and a place after its Models, so the card stays
-// put; deleting a folder moves its cards to the parent. Cards from before keep following their first Model.
+// folder; new and moved-in Models take the card's folder and a place after its Models, and a duplicate sits next to
+// its source in the same folder, so the card stays put; deleting a folder moves its cards to the parent. Cards from before keep following their first Model.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -131,16 +131,35 @@ try {
   assert.equal((await rowOf(traveller)).folderId, folder);
   assert.equal(await cardFolder(empty), folder);
 
-  // ── Moving a card out takes all of its Models along; the listed order is saved ──
+  // ── A Model filed in a folder of its own stays there when its card moves ──
+  const own = await addFolder("carbon");
+  await folderStorage.moveConnection(second, own);
+  assert.equal(await cardFolder(empty), folder, "an override does not move the card");
+
+  // ── Moving a card out takes the Models that follow it; the listed order is saved ──
   const out = await json("POST", "/folders/move-account", {
     accountId: empty,
     folderId: null,
-    orderedConnectionIds: [second, first],
+    orderedConnectionIds: [traveller, first],
   });
   assert.equal(out.status, 200, out.body);
   assert.equal((await accountOf(empty)).folderId, null);
-  for (const row of await rowsOf(empty)) assert.equal(row.folderId, null, `${row.id} follows its card`);
-  assert.ok((await rowOf(second)).sortOrder < (await rowOf(first)).sortOrder);
+  // "No folder" was chosen: the override can't pull the card into its folder, however the Models sort.
+  assert.equal(await cardFolder(empty), null, "a card moved out stays out");
+  assert.equal(
+    connectionAccountFolder({ folderId: null, folderSetAt: "2026-12-14" }, [{ id: "a", folderId: own, sortOrder: 0 }]),
+    null,
+  );
+  for (const row of await rowsOf(empty)) {
+    if (row.id === second) assert.equal(row.folderId, own, "the override stays in its own folder");
+    else assert.equal(row.folderId, null, `${row.id} follows its card`);
+  }
+  assert.ok((await rowOf(traveller)).sortOrder < (await rowOf(first)).sortOrder);
+  // Moving the card into the override's folder brings them together again.
+  await folderStorage.moveAccount(empty, own, []);
+  for (const row of await rowsOf(empty)) assert.equal(row.folderId, own);
+  await folderStorage.moveAccount(empty, null, []);
+  for (const row of await rowsOf(empty)) assert.equal(row.folderId, null);
 
   // ── Unknown folder or account ──
   assert.equal(

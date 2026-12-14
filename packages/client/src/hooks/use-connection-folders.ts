@@ -84,6 +84,8 @@ export function useMoveConnectionToFolder() {
 export function useMoveConnectionAccountToFolder() {
   const qc = useQueryClient();
   return useMutation({
+    // A second drop waits for the first move to settle, so the last one wins.
+    scope: { id: "connection-account-move" },
     mutationFn: (data: MoveConnectionAccountToFolderInput) => api.post("/connection-folders/move-account", data),
     onSuccess: () =>
       Promise.all([

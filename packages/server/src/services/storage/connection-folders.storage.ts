@@ -1,9 +1,15 @@
 import { eq } from "../../db/file-query.js";
-import type { CreateConnectionFolderInput, UpdateFolderInput } from "@marinara-engine/shared";
+import {
+  connectionAccountFolder,
+  isAccountCatalogAnchor,
+  type CreateConnectionFolderInput,
+  type UpdateFolderInput,
+} from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { apiConnectionFolders, apiConnections, connectionAccounts } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
 import { assertFolderNesting, parentAfterRemoval } from "./folder-nesting.js";
+import { accountAllowsLoadedModel } from "./connection-accounts.storage.js";
 
 export function createConnectionFoldersStorage(db: DB) {
   return {
@@ -111,27 +117,36 @@ export function createConnectionFoldersStorage(db: DB) {
     },
 
     /**
-     * Move an account card (#10799): the account and every one of its Models go to `folderId`, and `orderedIds` (the
-     * target folder's rows in their new order) get their order. One transaction, so a card never lands half-moved.
-     * An account without Models moves too: its own folder places the card. False when the account is gone.
+     * Move an account card (#10799): the account and the Models that follow it go to `folderId`, and `orderedIds`
+     * (the target folder's rows in their new order) get their order. A Model follows its card while it sits in the
+     * card's folder; one filed in a folder of its own stays there. The catalog anchor, never listed, always follows.
+     * One transaction, so a card never lands half-moved. An account without listed Models moves too: its own folder
+     * places the card. False when the account is gone.
      */
     async moveAccount(accountId: string, folderId: string | null, orderedIds: string[]) {
       const timestamp = now();
       return db.transaction(async (tx) => {
         const [account] = await tx.select().from(connectionAccounts).where(eq(connectionAccounts.id, accountId));
         if (!account) return false;
+        const rows = await tx.select().from(apiConnections).where(eq(apiConnections.accountId, accountId));
+        const loadedModel = accountAllowsLoadedModel(account);
+        const anchor = (row: (typeof rows)[number]) => isAccountCatalogAnchor(row, loadedModel);
+        const from = connectionAccountFolder(
+          account,
+          rows.filter((row) => !anchor(row)),
+        );
         await tx
           .update(connectionAccounts)
-          .set({ folderId, updatedAt: timestamp })
+          .set({ folderId, folderSetAt: timestamp, updatedAt: timestamp })
           .where(eq(connectionAccounts.id, accountId));
-        await tx
-          .update(apiConnections)
-          .set({ folderId, updatedAt: timestamp })
-          .where(eq(apiConnections.accountId, accountId));
+        for (const row of rows) {
+          if (!anchor(row) && (row.folderId ?? null) !== from) continue;
+          await tx.update(apiConnections).set({ folderId, updatedAt: timestamp }).where(eq(apiConnections.id, row.id));
+        }
         for (let i = 0; i < orderedIds.length; i++) {
           await tx
             .update(apiConnections)
-            .set({ sortOrder: i + 1, folderId, updatedAt: timestamp })
+            .set({ sortOrder: i + 1, updatedAt: timestamp })
             .where(eq(apiConnections.id, orderedIds[i]!));
         }
         return true;

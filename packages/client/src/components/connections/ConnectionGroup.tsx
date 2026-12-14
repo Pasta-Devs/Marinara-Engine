@@ -9,6 +9,7 @@ import {
   Check,
   ChevronDown,
   Copy,
+  Folder,
   ListChecks,
   KeyRound,
   MoreHorizontal,
@@ -205,6 +206,8 @@ export function ConnectionGroup({
   draggedIds,
   modelDragProps,
   panelSelectionMode,
+  folderLabel,
+  onChooseFolder,
 }: {
   account: ConnectionAccountListItem;
   rows: ConnectionRowData[];
@@ -225,6 +228,9 @@ export function ConnectionGroup({
   dragBindings?: HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string | undefined>;
   /** Toolbar-level multi-select is active on the parent panel; keeps card-level model selection exclusive. */
   panelSelectionMode?: boolean;
+  /** The card's folder, shown under the menu's Folder item, which moves the whole account (#10799). */
+  folderLabel?: string;
+  onChooseFolder?: () => void;
 }) {
   const { t } = useTranslation();
   const voiceRowId = useVoiceRowId();
@@ -416,8 +422,9 @@ export function ConnectionGroup({
           "rounded-xl ring-1 ring-[var(--primary)]/25 hover:bg-[var(--primary)]/10 hover:ring-[var(--primary)]/60",
       )}
       data-connection-account-id={account.id}
-      data-drag-id={account.id}
-      data-drag-order-id={account.id}
+      // A split card (#10799) brings its own drag id.
+      data-drag-id={dragBindings?.["data-drag-id"] ?? account.id}
+      data-drag-order-id={dragBindings ? dragBindings["data-drag-order-id"] : account.id}
       data-drag-kind="connection"
       aria-label={account.name}
     >
@@ -521,6 +528,16 @@ export function ConnectionGroup({
                   onError: (error) => toast.error(t("connections.accounts.duplicateFailed", { error: error.message })),
                 }),
             },
+            ...(onChooseFolder
+              ? [
+                  {
+                    label: t("connections.folders.folder"),
+                    hint: folderLabel,
+                    icon: <Folder size="0.75rem" />,
+                    onSelect: onChooseFolder,
+                  },
+                ]
+              : []),
             {
               // Off in one step: its models stop running and chats fall back, without opening the editor.
               label: t(account.enabled ? "connections.accounts.turnOff" : "connections.accounts.turnOn"),

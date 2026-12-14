@@ -89,9 +89,9 @@ On a computer, a model's settings open in a floating window, not over a dimmed s
 
 Folders group your accounts and models, for example **RP** and **Work**. Choose **Group by folder** in **More actions** to show them.
 
-To file a whole account, drag its card onto a folder. Its models go with it, and models you add to it later land in the same folder. An account with no models yet can go in a folder too.
+To file a whole account, drag its card onto a folder, or click **⋯** on the account and choose **Folder**. Its models go with it, and models you add to it later land in the same folder. An account with no models yet can go in a folder too.
 
-A model can also sit in a folder of its own, apart from its account. The chat's model chooser then lists it under that folder, while this panel keeps it on its account's card.
+A model can also sit in a folder of its own, apart from its account. That folder then shows a second card of the account with just that model, and the chat's model chooser lists it there too. Moving the account later leaves it where it is. To put it back on the main card, choose the account's folder for it, or drag its card onto that folder.
 
 1. Click **⋯** on a model and choose **Folder**.
 2. Pick a folder, or click **New folder…**, type a name, and click **Create**.

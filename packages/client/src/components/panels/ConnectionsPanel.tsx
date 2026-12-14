@@ -72,6 +72,7 @@ import {
   useConnectionFolders,
   useCreateConnectionFolder,
   useMoveConnectionAccountToFolder,
+  useMoveConnectionToFolder,
   useReorderConnectionFolders,
   useReorderConnections,
   useUpdateConnectionFolder,
@@ -111,6 +112,16 @@ type ConnectionGroupData = {
   rows: ConnectionRowData[];
   visibleRows?: ConnectionRowData[];
 };
+
+/**
+ * A Model filed in a folder of its own shows there on a split copy of its account card (#10799). The copy drags as
+ * `split:<accountId>:<folderId>` (empty folder id: no folder), so a drop moves only its Models.
+ */
+const splitDragId = (accountId: string, folderId: string | null) => `split:${accountId}:${folderId ?? ""}`;
+function readSplitDragId(id: string): { accountId: string; folderId: string | null } | null {
+  const match = /^split:([^:]+):(.*)$/.exec(id);
+  return match ? { accountId: match[1]!, folderId: match[2] || null } : null;
+}
 
 /** Two columns from this panel width; below it a row drills in. */
 const WIDE_PANEL_PX = 768;
@@ -284,9 +295,25 @@ export function ConnectionsPanel() {
   // narrows the rows and keeps a folder while it or a subfolder holds a match; an empty folder shows only without them.
   const sortedFolders = useMemo(() => sortPanelFolders(folders ?? [], sort), [folders, sort]);
   const connectionFolderTree = useMemo(() => folderTree(sortedFolders), [sortedFolders]);
+  // Where each account card lives (#10799), and each Model's own folder; a folder that is gone counts as none.
+  const knownFolderIds = useMemo(() => new Set(sortedFolders.map((folder) => folder.id)), [sortedFolders]);
+  const cardHome = useMemo(
+    () =>
+      new Map(
+        grouped.all.map((group) => {
+          const id = connectionGroupFolder(group);
+          return [group.account.id, id && knownFolderIds.has(id) ? id : null] as const;
+        }),
+      ),
+    [grouped.all, knownFolderIds],
+  );
+  const accountRowsOf = useMemo(
+    () => new Map(grouped.all.map((group) => [group.account.id, group.rows])),
+    [grouped.all],
+  );
   const folderGroups = useMemo(() => {
     if (!byFolder) return [];
-    const known = new Set(sortedFolders.map((folder) => folder.id));
+    const known = knownFolderIds;
     const own = new Map(
       [...sortedFolders, null].map((folder) => {
         const rowsWithoutAccount = sortByModelId(
@@ -295,10 +322,15 @@ export function ConnectionsPanel() {
               !row.accountId && (folder ? row.folderId === folder.id : !row.folderId || !known.has(row.folderId)),
           ),
         );
+        // A card lists the Models filed in this folder: on its home folder the ones that follow it, elsewhere a split
+        // copy with the Models filed there on their own (#10799).
+        const here = folder?.id ?? null;
         const groups = sortConnectionGroups(
-          grouped.all.filter((group) => {
-            const groupFolder = connectionGroupFolder(group);
-            return folder ? groupFolder === folder.id : !groupFolder || !known.has(groupFolder);
+          grouped.all.flatMap((group) => {
+            const rows = group.rows.filter(
+              (row) => (row.folderId && known.has(row.folderId) ? row.folderId : null) === here,
+            );
+            return cardHome.get(group.account.id) === here || rows.length ? [{ ...group, rows }] : [];
           }),
           sort,
           accountManualOrder?.ids,
@@ -329,9 +361,11 @@ export function ConnectionsPanel() {
   }, [
     accountManualOrder?.ids,
     byFolder,
+    cardHome,
     connectionFolderTree,
     connectionsList,
     grouped.all,
+    knownFolderIds,
     needsAttention,
     query,
     sort,
@@ -464,9 +498,26 @@ export function ConnectionsPanel() {
     },
     [accountManualOrder?.ids, grouped.all, moveAccount, setSort, sort, t],
   );
+  /** A split card's drop: its Models go to the folder (back onto the main card when it is the account's own). */
+  const moveToFolder = useMoveConnectionToFolder();
+  const moveSplitRows = useCallback(
+    async (accountId: string, from: string | null, folderId: string | null) => {
+      const rows = (accountRowsOf.get(accountId) ?? []).filter(
+        (row) => (row.folderId && knownFolderIds.has(row.folderId) ? row.folderId : null) === from,
+      );
+      try {
+        for (const row of rows) await moveToFolder.mutateAsync({ connectionId: row.id, folderId });
+      } catch (error) {
+        toastError(error, t("connections.accounts.editor.saveFailed"));
+      }
+    },
+    [accountRowsOf, knownFolderIds, moveToFolder, t],
+  );
   const dragAccount = useTouchFolderDrag({
     getDragIds: (id) => [id],
     onReorder: (ids, target, edge, visibleIds) => {
+      // Split cards don't take part in the card order.
+      if ([...ids, target].some((id) => readSplitDragId(id))) return;
       seedCustomOrder();
       accountOrder.reorder(ids, target, edge, visibleIds);
       reorderAccountCards(ids, target, edge, visibleIds);
@@ -477,6 +528,12 @@ export function ConnectionsPanel() {
       const folder = hit?.closest<HTMLElement>("[data-connection-folder-id]");
       const root = hit?.closest("[data-connection-folder-root]");
       const folderId = folder?.dataset.connectionFolderId || null;
+      const split = readSplitDragId(accountId);
+      if (split) {
+        if ((folder || root) && split.folderId !== folderId)
+          void moveSplitRows(split.accountId, split.folderId, folderId);
+        return;
+      }
       const group = grouped.all.find((item) => item.account.id === accountId);
       if ((folder || root) && group && connectionGroupFolder(group) !== folderId)
         moveAccountToFolder(accountId, folderId);
@@ -877,24 +934,44 @@ export function ConnectionsPanel() {
       .join(" · ");
     return renderRow(row, modelSubtitle(row, upstream, !!account?.loadedModel), where || undefined, catalog);
   };
-  const accountRow = ({ account, rows, visibleRows = rows }: ConnectionGroupData, providerName: string) => (
+  /** `split`: the folder of a split copy (#10799); undefined for the card on its home folder. */
+  const accountRow = (
+    { account, rows, visibleRows = rows }: ConnectionGroupData,
+    providerName: string,
+    split?: string | null,
+  ) => (
     <ConnectionGroup
       key={account.id}
       account={account}
-      rows={rows}
+      // All of the account's Models pick the anchor, the stars and Add model; the card lists `visibleRows`.
+      rows={accountRowsOf.get(account.id) ?? rows}
       visibleRows={visibleRows}
+      folderLabel={(() => {
+        const home = cardHome.get(account.id) ?? null;
+        return (home && folderPathLabel(folders ?? [], home)) || t("connections.folders.noFolder");
+      })()}
+      onChooseFolder={() => void chooseFolder.account(account, cardHome.get(account.id) ?? null)}
       providerName={providerName}
       draggedIds={draggedModelIds}
       modelDragProps={modelDragProps}
       panelSelectionMode={selectionMode}
-      dragBindings={{
-        "data-drag-id": account.id,
-        "data-drag-order-id": account.id,
-        "data-drag-kind": "connection",
-        "aria-keyshortcuts": "Alt+ArrowUp Alt+ArrowDown",
-        onMouseDown: (event) => startAccountDrag(event, account.id),
-        onTouchStart: (event) => startAccountDrag(event, account.id),
-      }}
+      dragBindings={
+        split === undefined
+          ? {
+              "data-drag-id": account.id,
+              "data-drag-order-id": account.id,
+              "data-drag-kind": "connection",
+              "aria-keyshortcuts": "Alt+ArrowUp Alt+ArrowDown",
+              onMouseDown: (event) => startAccountDrag(event, account.id),
+              onTouchStart: (event) => startAccountDrag(event, account.id),
+            }
+          : {
+              "data-drag-id": splitDragId(account.id, split),
+              "data-drag-kind": "connection",
+              onMouseDown: (event) => startAccountDrag(event, splitDragId(account.id, split)),
+              onTouchStart: (event) => startAccountDrag(event, splitDragId(account.id, split)),
+            }
+      }
       open={query ? !searchFolded.includes(account.id) : !collapsedConnections.includes(account.id)}
       onToggle={() =>
         query
@@ -958,7 +1035,11 @@ export function ConnectionsPanel() {
             return group ? [renderFolderGroup(group)] : [];
           })}
         {visibleGroups.map((group) =>
-          accountRow(group, PROVIDERS[group.account.provider as APIProvider]?.name ?? group.account.provider),
+          accountRow(
+            group,
+            PROVIDERS[group.account.provider as APIProvider]?.name ?? group.account.provider,
+            cardHome.get(group.account.id) === (folder?.id ?? null) ? undefined : (folder?.id ?? null),
+          ),
         )}
         {visibleStandalone.map((row) => renderRow(row))}
       </div>

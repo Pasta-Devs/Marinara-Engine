@@ -421,6 +421,7 @@ export function toAccountListItem(account: ConnectionAccountRow, modelCount: num
     icon: account.icon ?? null,
     imagePath: account.imagePath ?? null,
     folderId: account.folderId ?? null,
+    folderSetAt: account.folderSetAt ?? null,
     billing: connectionBilling(account),
     balanceSource: connectionBalanceSource({ ...account, apiKey: key }),
     usageKeys: Object.fromEntries(
@@ -498,6 +499,7 @@ function accountFromGroup(rows: ConnectionRow[], plainKey: string, hasSibling = 
     icon: null,
     imagePath: null,
     folderId: null,
+    folderSetAt: null,
     modelCatalogs: null,
     usageKeys: null,
     profileImportReviewRequired: rows.some((row) => row.profileImportReviewRequired === "true") ? "true" : "false",
@@ -675,6 +677,7 @@ export function createConnectionAccountsStorage(db: DB) {
         icon: input.icon ?? null,
         imagePath: null as string | null,
         folderId: null as string | null,
+        folderSetAt: null as string | null,
         modelCatalogs: null as string | null,
         usageKeys: null as string | null,
         profileImportReviewRequired: "false",

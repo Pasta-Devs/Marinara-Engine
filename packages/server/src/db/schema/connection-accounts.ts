@@ -26,6 +26,8 @@ export const connectionAccounts = fileTable("connection_accounts", {
   imagePath: text("image_path"),
   /** The Connections folder of the account card (#10799). Null on older rows: the first Model's folder places it. */
   folderId: text("folder_id"),
+  /** When the card's folder was last chosen; set, a null `folderId` means "no folder" rather than an older row. */
+  folderSetAt: text("folder_set_at"),
   /**
    * The model lists last fetched for this Connection, one per row provider, as JSON
    * `{ [provider]: { fetchedAt, models } }`. A re-fetchable cache shared by every linked Model of that provider.

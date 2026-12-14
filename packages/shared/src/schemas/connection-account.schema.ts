@@ -79,6 +79,8 @@ export interface ConnectionAccountListItem {
   imagePath: string | null;
   /** The Connections folder the account card sits in; null = the folder of its first Model (cards from before #10799). */
   folderId: string | null;
+  /** When the card's folder was chosen (#10799); null on cards that never had one chosen. */
+  folderSetAt: string | null;
   /** "plan" for plan services (Arli, subscriptions), "free" for Horde/Pollinations, else null. */
   billing: ConnectionBilling;
   /** Where this Connection's own balance comes from, or null. */
@@ -105,14 +107,14 @@ export function isAccountCatalogAnchor(
 
 /**
  * The folder an account card sits in (#10799): its own folder, else the folder of its first Model by sort order (cards
- * saved before accounts had one). New and moved-in Models take this folder, so the card never follows a stray Model.
+ * whose folder was never chosen). A card moved to "no folder" has `folderSetAt`, so a Model filed apart can't pull it. New and moved-in Models take this folder, so the card never follows a stray Model.
  * `rows` are the Models the card lists: without catalog anchors (`isAccountCatalogAnchor`), as the panel shows them.
  */
 export function connectionAccountFolder(
-  account: { folderId?: string | null },
+  account: { folderId?: string | null; folderSetAt?: string | null },
   rows: readonly { id: string; folderId?: string | null; sortOrder?: number | null }[],
 ): string | null {
-  if (account.folderId) return account.folderId;
+  if (account.folderId || account.folderSetAt) return account.folderId ?? null;
   const rank = (value: number | null | undefined) => (Number.isFinite(value) ? value! : Number.MAX_SAFE_INTEGER);
   return (
     [...rows].sort((a, b) => rank(a.sortOrder) - rank(b.sortOrder) || a.id.localeCompare(b.id))[0]?.folderId ?? null
