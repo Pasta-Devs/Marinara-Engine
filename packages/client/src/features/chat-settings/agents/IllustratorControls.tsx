@@ -19,10 +19,16 @@ export function IllustratorPromptConnectionSelect({
   chat,
   connectionId,
   includeLocalSidecar,
+  defaultConnectionId,
 }: {
   chat: Chat;
   connectionId: string;
   includeLocalSidecar: boolean;
+  /**
+   * The Model an empty Prompt Model writes with (`null` = Main): the Illustrator agent's own, or Game's scene
+   * model, else the chat's. The server never uses the Agents default here (#10800).
+   */
+  defaultConnectionId: string | null;
 }) {
   const { t } = useTranslation();
   const { t: localizeUi } = useUiTranslation();
@@ -38,8 +44,8 @@ export function IllustratorPromptConnectionSelect({
         value={connectionId || null}
         onChange={(next) => update(next ?? "")}
         includeLocalSidecar={includeLocalSidecar}
-        defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.agentDefault")}
-        inherits="agents"
+        defaultLabel={t("connections.select.default")}
+        inherits={{ connectionId: defaultConnectionId }}
       />
       <span className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
         {localizeUi("ui.chat.chatsettingsdrawer.choosesTheTextModelThatWritesIllustratorSelfiePrompts")}
