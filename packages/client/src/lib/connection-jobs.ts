@@ -148,6 +148,7 @@ const JOB_LIST = [
     feature: "scheduleConnectionId",
     fallbackFeature: "scheduleFallbackConnectionId",
     follows: "main",
+    add: false,
   },
 ] as const satisfies readonly Job[];
 
