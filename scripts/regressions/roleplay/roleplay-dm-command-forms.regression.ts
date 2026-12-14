@@ -2,7 +2,10 @@
 // tag has to send the DM and leave the Roleplay text, finished and while it streams, like the bracket form.
 import assert from "node:assert/strict";
 import { parseDirectMessageCommands } from "../../../packages/server/src/services/conversation/character-commands.js";
-import { RoleplayCommandStreamFilter } from "../../../packages/server/src/services/generation/roleplay-commands.js";
+import {
+  parseRoleplayCommands,
+  RoleplayCommandStreamFilter,
+} from "../../../packages/server/src/services/generation/roleplay-commands.js";
 import { parseRoleplayDmReplyCommands } from "../../../packages/server/src/routes/generate/reply-commands.js";
 
 const dm = (text: string) => {
@@ -101,6 +104,11 @@ for (const size of [1, 2, 3, 7, 1000]) {
     "Text me <dm me later>, a < b, <dm>x</dm> <d",
   );
   assert.equal(streamed("Ends with <dm", size), "Ends with <dm");
+  // The prompt's `</commands>` copied into the reply (mimo, 2026-12-14) never shows; prose about commands does.
+  const wrapped = '"Sit. Breathe."\n</commands>';
+  assert.equal(streamed(wrapped, size), '"Sit. Breathe."\n', `size ${size}`);
+  assert.equal(streamed('<commands >\n[notes: content="x"]\n</COMMANDS>\nA', size), "\n\n\nA", `size ${size}`);
+  assert.equal(streamed("Her <commands are> law. a </c", size), "Her <commands are> law. a </c", `size ${size}`);
   // A tag that never gets its </dm> ends at its `>` when the reply ends: the prose after it is kept, as in the
   // saved text (the multiplayer room view pushes a finished message and flushes).
   assert.equal(
@@ -318,3 +326,13 @@ console.log("roleplay-dm-command-forms: ok");
 }
 
 console.log("roleplay-dm-command-forms: context row ok");
+
+// The saved text drops the copied wrapper too, keeps a roll's place in the original text, and leaves the user's own
+// messages alone.
+{
+  assert.equal(parseRoleplayCommands('"Sit. Breathe."\n</commands>').content, '"Sit. Breathe."\n');
+  const text = '<commands>\nA [roll: dice="1d20"] B\n</commands>';
+  const parsed = parseRoleplayCommands(text);
+  assert.equal(parsed.content, "\nA  B\n");
+  assert.equal(text.slice(parsed.roll!.start, parsed.roll!.end), '[roll: dice="1d20"]');
+}

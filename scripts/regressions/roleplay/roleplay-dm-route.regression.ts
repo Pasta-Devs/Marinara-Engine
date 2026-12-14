@@ -28,7 +28,7 @@ const { characterDataSchema } = await import("../../../packages/shared/src/schem
 const reply =
   "*Raven sits in the dim café corner. A moment later, your phone buzzes.*\n\n" +
   '<dm: character="Raven" message="You could just say hello like a normal person instead of lurking in doorways. It\'s unsettling." />\n\n' +
-  "*I tuck the phone away without looking up from my book.* There.";
+  "*I tuck the phone away without looking up from my book.* There.\n</commands>";
 const prompts: string[] = [];
 let content = reply;
 const provider = createServer(async (req, res) => {
@@ -118,12 +118,14 @@ try {
     .join("");
   assert.ok(streamed.includes("your phone buzzes"), streamed);
   assert.ok(!streamed.includes("<dm") && !streamed.includes("lurking in doorways"), streamed);
+  assert.ok(!streamed.includes("commands>"), streamed);
 
   // The saved reply has no tag; the prose around it stays.
   const roleplayMessages = await chats.listMessages(roleplay.id);
   const saved = roleplayMessages.filter((message) => message.role === "assistant").at(-1);
   assert.ok(saved, "the Roleplay reply was saved");
   assert.ok(!saved.content.includes("<dm") && !saved.content.includes("lurking"), saved.content);
+  assert.ok(!saved.content.includes("commands>"), saved.content);
   assert.ok(saved.content.includes("I tuck the phone away"), saved.content);
 
   // The linked Conversation: a context row (not a user row), then Raven's DM.

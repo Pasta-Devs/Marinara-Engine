@@ -33,6 +33,12 @@ const COMMAND_NAMES = [...ROLEPLAY_COMMAND_KEYS, "dismiss_notes", "dismiss_memor
 const COMMAND_START = new RegExp(`\\[(${COMMAND_NAMES.join("|")})(?=\\s|:|\\]|$)\\s*:?\\s*`, "giu");
 const PREFIXES = COMMAND_NAMES.map((name) => `[${name}`);
 const MAX_COMMAND_LENGTH = 32_000;
+/** A bare `<commands>` or `</commands>`: the prompt's block wrapper, which some models copy into the reply (#10820). */
+const COMMANDS_WRAPPER = /<\/?commands\s*>/giu;
+
+function stripCommandsWrapper(text: string): string {
+  return text.replace(COMMANDS_WRAPPER, "");
+}
 
 export function roleplayCommandKey(command: RoleplayCommand): RoleplayCommandKey {
   if (command.type === "dismiss_notes") return "notes";
@@ -185,7 +191,9 @@ function parseCommands(
   while ((match = starts.exec(text))) {
     // DMs retain their existing resolver and visible fallback for invalid targets.
     if (match[1]!.toLowerCase() === "dm") continue;
-    content += text.slice(cursor, match.index);
+    content += userPrivateOnly
+      ? text.slice(cursor, match.index)
+      : stripCommandsWrapper(text.slice(cursor, match.index));
     const end = commandEnd(text, match.index);
     if (end < 0) {
       recordInvalid(match[1]!.toLowerCase(), text.slice(match.index));
@@ -208,7 +216,7 @@ function parseCommands(
     cursor = end;
     starts.lastIndex = end;
   }
-  content += text.slice(cursor);
+  content += userPrivateOnly ? text.slice(cursor) : stripCommandsWrapper(text.slice(cursor));
   const lastBracket = content.lastIndexOf("[");
   const suffix = content.slice(lastBracket).toLowerCase();
   if (
@@ -279,9 +287,16 @@ export function prepareUserRoleplayCommands(args: {
   };
 }
 
-/** `<`, `<d` or `<dm` at the end of a chunk: the next one may make it a tag-form DM command. */
-function isDirectMessageTagPrefix(text: string): boolean {
-  return text.length > 0 && "<dm".startsWith(text.toLowerCase());
+/**
+ * `<`, `<d`, `<dm` or the start of `<commands>` / `</commands>` at the end of a chunk: the next one may make it a
+ * tag-form DM command or the copied block wrapper.
+ */
+function isHeldTagPrefix(text: string): boolean {
+  const lower = text.toLowerCase();
+  if (!lower) return false;
+  if ("<dm".startsWith(lower)) return true;
+  const trimmed = lower.trimEnd();
+  return ["<commands", "</commands"].some((tag) => tag.startsWith(lower) || trimmed === tag);
 }
 
 /** Hold possible prefixes across chunks so private command text never flashes in the chat. */
@@ -300,6 +315,13 @@ export class RoleplayCommandStreamFilter {
       // A DM written as a tag (`<dm: … />`, #10820) is hidden like `[dm: …]`; a `<dm …>` without a
       // character or message is prose and passes through.
       const tagStart = directMessageTagStart(this.pending);
+      COMMANDS_WRAPPER.lastIndex = 0;
+      const wrapper = COMMANDS_WRAPPER.exec(this.pending);
+      if (wrapper && (!match || wrapper.index < match.index) && (tagStart < 0 || wrapper.index < tagStart)) {
+        visible += this.pending.slice(0, wrapper.index);
+        this.pending = this.pending.slice(wrapper.index + wrapper[0].length);
+        continue;
+      }
       if (tagStart >= 0 && (!match || tagStart < match.index)) {
         visible += this.pending.slice(0, tagStart);
         this.pending = this.pending.slice(tagStart);
@@ -344,7 +366,7 @@ export class RoleplayCommandStreamFilter {
               prefix.startsWith(suffix) || (suffix.startsWith(prefix) && /^\s*$/.test(suffix.slice(prefix.length))),
           );
         const lastAngle = this.pending.lastIndexOf("<");
-        const keepAngle = lastAngle >= 0 && isDirectMessageTagPrefix(this.pending.slice(lastAngle));
+        const keepAngle = lastAngle >= 0 && isHeldTagPrefix(this.pending.slice(lastAngle));
         const holdFrom = Math.min(keep ? lastBracket : Infinity, keepAngle ? lastAngle : Infinity);
         if (holdFrom !== Infinity) {
           visible += this.pending.slice(0, holdFrom);
@@ -372,7 +394,7 @@ export class RoleplayCommandStreamFilter {
       }
     }
     // An incomplete reserved command is private too.
-    const visible = this.pending === "[" || isDirectMessageTagPrefix(this.pending) ? this.pending : "";
+    const visible = this.pending === "[" || isHeldTagPrefix(this.pending) ? this.pending : "";
     this.pending = "";
     return visible;
   }
