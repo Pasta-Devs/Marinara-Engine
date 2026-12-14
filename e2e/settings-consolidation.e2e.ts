@@ -68,16 +68,27 @@ for (const language of ["en", "es"]) {
         },
       }),
     );
+    const translatedGuide = { path: "REMOTE_ACCESS.md", title: "Acceso remoto", dir: "", language, updatedAt: "" };
+    const translatedHeading = "Acceso de administrador y acciones privilegiadas";
     if (language === "es") {
       await page.route("**/api/docs/language", (route) => route.fulfill({ json: { active: language } }));
+      await page.route("**/api/docs?lang=es", (route) =>
+        route.fulfill({ json: { root: "docs", language, docs: [translatedGuide] } }),
+      );
       await page.route("**/api/docs/content?path=REMOTE_ACCESS.md&lang=es", (route) =>
         route.fulfill({
           json: {
-            path: "REMOTE_ACCESS.md",
+            ...translatedGuide,
+            content: `# ${translatedGuide.title}\n\n## ${translatedHeading}`,
+          },
+        }),
+      );
+      await page.route("**/api/docs/search?q=administrador&lang=es", (route) =>
+        route.fulfill({
+          json: {
+            query: "administrador",
             language,
-            title: "Acceso remoto",
-            content: "# Acceso remoto\n\n## Acceso de administrador y acciones privilegiadas",
-            updatedAt: "",
+            results: [{ ...translatedGuide, matches: 1, snippets: [{ line: 3, text: translatedHeading }] }],
           },
         }),
       );
@@ -130,6 +141,16 @@ for (const language of ["en", "es"]) {
         }),
       )
       .toBeLessThan(3);
+
+    if (language === "es" && !isMobile) {
+      await viewer.getByRole("button", { name: /Acceso remoto.*REMOTE_ACCESS/ }).click();
+      await expect(heading).toBeInViewport();
+      await viewer.getByRole("searchbox", { name: "Search documentation" }).fill("administrador");
+      await viewer.getByRole("button", { name: /Acceso remoto.*administrador/ }).click();
+      const localizedHeading = viewer.getByRole("heading", { name: translatedHeading, exact: true });
+      await expect(localizedHeading).toBeInViewport();
+      await expect(localizedHeading.locator("mark")).toHaveText("administrador");
+    }
   });
 }
 

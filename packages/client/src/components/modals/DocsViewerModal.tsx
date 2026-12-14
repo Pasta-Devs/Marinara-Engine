@@ -544,12 +544,13 @@ export function DocsViewerModal({
   );
 
   const selectDoc = (path: string, scrollTerm: string | null = null, heading: string | null = null) => {
-    // Re-selecting the open doc must not reset the saved reading place.
-    if (path !== selected) {
+    const changingGuide = path !== selected;
+    if (changingGuide) {
       if (!packageId) writeSavedPlace({ doc: path, scrollTop: 0 });
       setSelectedState(path);
-      setUseEnglishGuide(false);
     }
+    // Search results use the configured language, including results for the guide already open.
+    if (changingGuide || scrollTerm !== null) setUseEnglishGuide(false);
     restoreScrollRef.current = false;
     setPendingScrollTerm(scrollTerm);
     setPendingHeading(heading);
