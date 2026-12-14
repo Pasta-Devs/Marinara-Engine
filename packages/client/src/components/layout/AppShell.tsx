@@ -1019,9 +1019,12 @@ export function AppShell({
     if (!activeChatId || isClearingAutonomousUnread) return;
     const metadata = parseChatMetadata(activeChat?.metadata);
     const unreadCount = typeof metadata.autonomousUnreadCount === "number" ? metadata.autonomousUnreadCount : 0;
-    const persistedUnread = unreadCount > 0;
+    // Paused Character Exchanges also wait for the chat to be opened (#10835).
+    const exchangesUnseen =
+      typeof metadata.autonomousExchangeRunsUnseen === "number" ? metadata.autonomousExchangeRunsUnseen : 0;
+    const persistedUnread = unreadCount > 0 || exchangesUnseen > 0;
     if (!persistedUnread && !useChatStore.getState().unreadCounts.has(activeChatId)) return;
-    const clearKey = `${activeChatId}:${unreadCount}:${metadata.autonomousUnreadAt ?? ""}`;
+    const clearKey = `${activeChatId}:${unreadCount}:${exchangesUnseen}:${metadata.autonomousUnreadAt ?? ""}`;
     if (lastAutonomousUnreadClearRef.current === clearKey) return;
     clearUnread(activeChatId);
     clearAutonomousUnread(activeChatId, {

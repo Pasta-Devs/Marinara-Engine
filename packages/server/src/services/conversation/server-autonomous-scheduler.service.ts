@@ -8,9 +8,10 @@ import {
   getActivityState,
   getEffectiveLastUserContactAt,
   getRecentAutonomousClientPresence,
+  EXCHANGE_MAX_REPLIES,
 } from "./autonomous.service.js";
 import { readFollowedChatUserContactAt, resolveStoryClockSource } from "./story-clock.js";
-import { isIntentOnCooldown, resolveIntent, type MessageIntent } from "./intent.service.js";
+import { isExchangeIntent, isIntentOnCooldown, resolveIntent, type MessageIntent } from "./intent.service.js";
 import { getBusyDelay, getEffectiveCurrentStatus, type WeekSchedule } from "./schedule.service.js";
 import { resolveConversationTimeZone, toZonedWallClockDate } from "./timezone.js";
 import type { MultiplayerAutonomy } from "../multiplayer/autonomy.js";
@@ -44,6 +45,8 @@ type AutonomousCheckResult = {
   inactivityMs?: number;
   generationStartedAt?: number;
   autonomousIntentKey?: string;
+  /** False for a Grouped Character Exchange opener: no reply chain follows it (#10835). */
+  chainExchangeReplies?: boolean;
 };
 
 function resolveAvailableIntent(
@@ -85,7 +88,9 @@ function shouldConsiderChat(chat: RawChat): boolean {
   const meta = parseMetadata(chat.metadata);
   if (meta.internalAssistant === "professor-mari") return false;
   if (meta.multiplayerSetup === true && !meta.multiplayer) return false;
-  return meta.autonomousMessages === true && meta.sceneStatus !== "active";
+  // Character Exchanges run on their own, also with check-ins off (#10835); shared rooms take one speaker at a time.
+  const exchangesOn = meta.characterExchanges === true && !meta.multiplayer;
+  return (meta.autonomousMessages === true || exchangesOn) && meta.sceneStatus !== "active";
 }
 
 function parseSsePayload(payload: string): { done: boolean; discarded: boolean; saved: boolean; error: string | null } {
@@ -212,7 +217,11 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
   ): Promise<boolean> => {
     const promptTimeZone = resolveConversationTimeZone(chatMeta);
     const promptNow = toZonedWallClockDate(new Date(), promptTimeZone);
-    const { intent, onCooldown, disabled } = resolveAvailableIntent(chatId, characterId, schedule, chatMeta, promptNow);
+    // A character exchange turn (#10835) is not a check-in: no check-in intent, cooldown or "away" wording.
+    const exchangeTurn = isExchangeIntent(checkIntentKey);
+    const { intent, onCooldown, disabled } = exchangeTurn
+      ? { intent: undefined, onCooldown: false, disabled: false }
+      : resolveAvailableIntent(chatId, characterId, schedule, chatMeta, promptNow);
     if (onCooldown || disabled) {
       clearGenerationInProgress(chatId, claimedAt);
       return false;
@@ -254,7 +263,7 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
         streaming: false,
         userStatus: "idle",
         // A chat following a Roleplay's time doesn't tell the model you are away: you may be in that Roleplay (#10811).
-        ...(followsStoryTime ? {} : { userActivity: "away or offline" }),
+        ...(followsStoryTime || exchangeTurn ? {} : { userActivity: "away or offline" }),
         autonomous: true,
         skipPresenceDelay: true,
         autonomousIntentKey,
@@ -360,6 +369,43 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
     timer.unref?.();
   };
 
+  // The replies of a Character Exchange (#10835): one character at a time answers the last speaker, as the browser
+  // does, until nobody wants to or the exchange's reply cap is reached. Each hop rechecks that the browser hasn't
+  // taken over and nothing else is generating.
+  const runExchangeReplies = async (chatId: string, firstSpeakerId: string) => {
+    const activeGenerations = (app as unknown as { activeGenerations?: Map<string, unknown> }).activeGenerations;
+    let lastSpeakerId = firstSpeakerId;
+    for (let hop = 0; hop < EXCHANGE_MAX_REPLIES; hop++) {
+      if (stopped || getRecentAutonomousClientPresence(chatId, RECENT_CLIENT_PRESENCE_MS)) return;
+      if (activeGenerations?.has(chatId)) return;
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/conversation/autonomous/exchange",
+        headers: androidLocalAuthInjectHeaders(),
+        payload: { chatId, lastSpeakerCharId: lastSpeakerId },
+      });
+      if (response.statusCode !== 200) return;
+      const exchange = JSON.parse(response.payload) as AutonomousCheckResult;
+      const nextId = exchange.shouldTrigger ? exchange.characterIds?.[0] : null;
+      if (!nextId) return;
+      const current = await chats.getById(chatId);
+      if (!current) {
+        clearGenerationInProgress(chatId, exchange.generationStartedAt);
+        return;
+      }
+      const generated = await generateAutonomousMessage(
+        chatId,
+        nextId,
+        null,
+        parseMetadata(current.metadata),
+        exchange.generationStartedAt,
+        exchange.autonomousIntentKey ?? "exchange_reply",
+      );
+      if (!generated) return;
+      lastSpeakerId = nextId;
+    }
+  };
+
   const evaluateChat = async (chat: RawChat) => {
     if (runningChats.has(chat.id)) return;
     if (isChatOnFailureBackoff(chat.id)) return;
@@ -418,7 +464,7 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
       const statusOverrides = presence.statusOverrides;
       const schedule = freshSchedules[characterId] ?? null;
 
-      if (schedule) {
+      if (schedule && !isExchangeIntent(result.autonomousIntentKey)) {
         const { status } = getEffectiveCurrentStatus(
           schedule,
           statusOverrides[characterId],
@@ -449,6 +495,10 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
       );
       if (generated) {
         logger.info("[autonomous-scheduler] Generated autonomous message for chat %s", chat.id);
+        // A Grouped opener already holds the group in one message; anything else may get replies (#10835).
+        const chainsReplies =
+          freshMeta.characterExchanges === true && !freshMeta.multiplayer && result.chainExchangeReplies !== false;
+        if (chainsReplies) await runExchangeReplies(chat.id, characterId);
       }
     } catch (err) {
       clearGenerationInProgress(chat.id, generationStartedAt);

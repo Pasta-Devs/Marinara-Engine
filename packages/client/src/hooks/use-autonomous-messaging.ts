@@ -21,6 +21,7 @@ interface AutonomousCheckResult {
   generationStartedAt?: number;
   autonomousIntent?: string;
   autonomousIntentKey?: string;
+  chainExchangeReplies?: boolean;
 }
 
 interface BusyDelayResult {
@@ -88,7 +89,7 @@ export function useAutonomousMessaging(
 
   // Polling logic
   useEffect(() => {
-    if (!chatId || !enabled) return;
+    if (!chatId || (!enabled && !exchangesEnabled)) return;
 
     const poll = async () => {
       // Skip API calls while tab is hidden to prevent a burst of requests on return.
@@ -132,10 +133,14 @@ export function useAutonomousMessaging(
         if (result.shouldTrigger && result.characterIds.length > 0) {
           const characterId = result.characterIds[0]!;
 
-          // Check for busy delay
-          const delay = await api.post<BusyDelayResult>("/conversation/busy-delay", { chatId, characterId });
+          const isExchange =
+            result.autonomousIntentKey === "exchange_opener" || result.autonomousIntentKey === "exchange_reply";
+          // Exchange participants are already filtered for availability by the server.
+          const delayMs = isExchange
+            ? 0
+            : (await api.post<BusyDelayResult>("/conversation/busy-delay", { chatId, characterId })).delayMs;
 
-          if (delay.delayMs > 0) {
+          if (delayMs > 0) {
             busyGenerationStartedAtRef.current = result.generationStartedAt;
             // Wait for the busy delay, then generate
             busyTimerRef.current = setTimeout(() => {
@@ -163,12 +168,24 @@ export function useAutonomousMessaging(
                 schedulePoll();
                 return;
               }
-              triggerAutonomousGeneration(characterId, result.autonomousIntentKey, true, generationStartedAt);
-            }, delay.delayMs);
+              triggerAutonomousGeneration(
+                characterId,
+                result.autonomousIntentKey,
+                true,
+                generationStartedAt,
+                result.chainExchangeReplies,
+              );
+            }, delayMs);
             return; // Don't schedule next poll until generation completes
           }
 
-          await triggerAutonomousGeneration(characterId, result.autonomousIntentKey, false, result.generationStartedAt);
+          await triggerAutonomousGeneration(
+            characterId,
+            result.autonomousIntentKey,
+            isExchange,
+            result.generationStartedAt,
+            result.chainExchangeReplies,
+          );
           return; // Generation will schedule next poll when done
         }
       } catch {
@@ -183,10 +200,14 @@ export function useAutonomousMessaging(
       autonomousIntentKey?: string,
       skipPresenceDelay = false,
       generationStartedAt?: number,
+      chainExchangeReplies?: boolean,
     ) => {
       const currentUserStatus = useUIStore.getState().userStatus;
-      if (shouldSuppressAutonomousMessages(currentUserStatus)) {
+      const suppressed = shouldSuppressAutonomousMessages(currentUserStatus);
+      if (suppressed) {
         await recordClientPresence(currentUserStatus);
+      }
+      if (suppressed || generatingRef.current || useChatStore.getState().abortControllers.has(chatId)) {
         if (typeof generationStartedAt === "number") {
           await api
             .post("/conversation/autonomous/clear-in-progress", { chatId, startedAt: generationStartedAt })
@@ -227,7 +248,7 @@ export function useAutonomousMessaging(
       }
 
       // In group chats: check if another character wants to reply to what was just said
-      if (produced && exchangesEnabled) {
+      if (produced && exchangesEnabled && chainExchangeReplies !== false) {
         try {
           const exchange = await api.post<AutonomousCheckResult>("/conversation/autonomous/exchange", {
             chatId,
@@ -236,13 +257,23 @@ export function useAutonomousMessaging(
           if (exchange.shouldTrigger && exchange.characterIds.length > 0) {
             // Short delay to feel natural, then trigger the exchange
             shouldSchedulePoll = false;
+            busyGenerationStartedAtRef.current = exchange.generationStartedAt;
             busyTimerRef.current = setTimeout(
               () => {
+                busyTimerRef.current = null;
+                busyGenerationStartedAtRef.current = undefined;
                 if (
                   !shouldSuppressAutonomousMessages(useUIStore.getState().userStatus) &&
+                  !generatingRef.current &&
                   !useChatStore.getState().abortControllers.has(chatId)
                 ) {
-                  triggerAutonomousGeneration(exchange.characterIds[0]!);
+                  triggerAutonomousGeneration(
+                    exchange.characterIds[0]!,
+                    exchange.autonomousIntentKey,
+                    true,
+                    exchange.generationStartedAt,
+                    exchange.chainExchangeReplies,
+                  );
                 } else {
                   if (typeof exchange.generationStartedAt === "number") {
                     void api

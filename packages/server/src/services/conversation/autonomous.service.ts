@@ -21,7 +21,8 @@ export interface AutonomousCheckResult {
     | "none"
     | "generation_in_progress"
     | "daily_budget_exhausted"
-    | "intent_cooldown";
+    | "intent_cooldown"
+    | "exchange_cap";
   /** How long the user has been inactive (ms) */
   inactivityMs: number;
   /** Timestamp when a generation claim started, if one was created */
@@ -69,6 +70,51 @@ export interface ChatActivityState {
    * messages move, so a Roleplay turn never looks like an unanswered DM here.
    */
   followedChatUserContactAt?: number;
+  /** Character exchange replies saved since the last other message (#10835); capped per exchange. */
+  exchangeReplyCount?: number;
+}
+
+/**
+ * Character exchange limits (#10835). An exchange is one opener plus its replies.
+ * ponytail: fixed numbers; make them chat settings if people ask for longer or more frequent exchanges.
+ */
+/** Exchanges you haven't seen before they pause; opening the chat lets them go on. */
+export const EXCHANGE_UNSEEN_CAP = 2;
+/** Exchanges since your last message in the chat, read or not; only writing there lets them go on. */
+export const EXCHANGE_SINCE_USER_MESSAGE_CAP = 6;
+/** Replies in one exchange after its opening message (Individual groups). */
+export const EXCHANGE_MAX_REPLIES = 3;
+
+function readExchangeRunCount(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+export function readExchangeRuns(chatMeta: Record<string, unknown>): { unseen: number; sinceUserMessage: number } {
+  return {
+    unseen: readExchangeRunCount(chatMeta.autonomousExchangeRunsUnseen),
+    sinceUserMessage: readExchangeRunCount(chatMeta.autonomousExchangeRunsSinceUserMessage),
+  };
+}
+
+export function exchangeRunsCapped(chatMeta: Record<string, unknown>): boolean {
+  const runs = readExchangeRuns(chatMeta);
+  return runs.unseen >= EXCHANGE_UNSEEN_CAP || runs.sinceUserMessage >= EXCHANGE_SINCE_USER_MESSAGE_CAP;
+}
+
+/** Metadata patch for a saved exchange opener: one more exchange you haven't seen and haven't answered. */
+export function buildExchangeOpenerPatch(chatMeta: Record<string, unknown>): Record<string, number> {
+  const runs = readExchangeRuns(chatMeta);
+  return {
+    autonomousExchangeRunsUnseen: runs.unseen + 1,
+    autonomousExchangeRunsSinceUserMessage: runs.sinceUserMessage + 1,
+  };
+}
+
+/** Counts a saved autonomous message toward the current exchange: replies add up, anything else starts over. */
+export function recordAutonomousExchangeTurn(chatId: string, isExchangeReply: boolean): void {
+  const state = activityStates.get(chatId);
+  if (!state) return;
+  state.exchangeReplyCount = isExchangeReply ? (state.exchangeReplyCount ?? 0) + 1 : 0;
 }
 
 export type DailyBudgetMeta = {
@@ -203,6 +249,7 @@ export function recordUserActivity(
     existing.lastUserMessageAt = now;
     existing.lastMessageRole = "user";
     existing.autonomousMessages.clear(); // Reset — user is active again
+    existing.exchangeReplyCount = 0;
     if (!opts.preserveGenerationInProgress) {
       existing.generationInProgressSince = null;
     }
@@ -565,8 +612,8 @@ export function checkAutonomousMessaging(
 
 /**
  * For group chats: check if characters should chat with each other.
- * This is triggered after an assistant message, to see if another character
- * wants to respond to what was just said.
+ * Asked after a check-in or an exchange turn saved a message, to see if another
+ * character wants to respond to what was just said (at most EXCHANGE_MAX_REPLIES per exchange, #10835).
  */
 export function checkCharacterExchange(
   chatId: string,
@@ -596,6 +643,7 @@ export function checkCharacterExchange(
   // Only allow character exchanges if user has been inactive for at least 30 seconds
   const inactivityMs = Date.now() - state.lastUserMessageAt;
   if (inactivityMs < 30_000) return noTrigger;
+  if ((state.exchangeReplyCount ?? 0) >= EXCHANGE_MAX_REPLIES) return { ...noTrigger, reason: "exchange_cap" };
 
   const eligible: Array<{ id: string; weight: number }> = [];
 
@@ -629,6 +677,85 @@ export function checkCharacterExchange(
     reason: "character_exchange",
     inactivityMs,
   };
+}
+
+/**
+ * For group chats with Character Exchanges on (#10835): should a character start a conversation with the others?
+ * Independent of check-ins. Due once the chat has been quiet (any message, or a turn in a followed Roleplay) for the
+ * character's check-in threshold, times one more for each exchange since the user last wrote, so openers slow down
+ * while nobody answers them. Only characters who are due are weighed, by Talkativeness. The caller handles the
+ * exchange caps, the daily limit and paused or scene-busy characters.
+ */
+export function checkExchangeOpener(
+  chatId: string,
+  characterSchedules: Record<string, WeekSchedule>,
+  opts: {
+    statusOverrides?: Record<string, ConversationStatusOverride>;
+    actualNow?: Date;
+    scheduleNow?: Date;
+    exchangesSinceUserMessage?: number;
+    random?: () => number;
+  } = {},
+): AutonomousCheckResult {
+  const noTrigger: AutonomousCheckResult = {
+    shouldTrigger: false,
+    characterIds: [],
+    reason: "none",
+    inactivityMs: 0,
+  };
+
+  const state = activityStates.get(chatId);
+  // Only after the user has written in this chat once, as with check-ins.
+  if (!state || state.lastUserMessageAt === 0) return noTrigger;
+  if (state.generationInProgressSince) {
+    if (Date.now() - state.generationInProgressSince > GENERATION_TIMEOUT_MS) {
+      state.generationInProgressSince = null;
+    } else {
+      return { ...noTrigger, reason: "generation_in_progress" };
+    }
+  }
+
+  const now = Date.now();
+  const inactivityMs = now - state.lastUserMessageAt;
+  if (inactivityMs < 30_000) return noTrigger;
+  // Contact in a followed Roleplay counts as activity, so openers wait while the user plays there (#10811).
+  const lastActivityAt = Math.max(getEffectiveLastUserContactAt(state), state.lastAssistantMessageAt);
+  const quietMs = now - lastActivityAt;
+  const slowdown = 1 + Math.max(0, Math.floor(opts.exchangesSinceUserMessage ?? 0));
+  const actualNow = opts.actualNow ?? new Date();
+  const scheduleNow = opts.scheduleNow ?? actualNow;
+
+  const due: Array<{ id: string; weight: number }> = [];
+  for (const [charId, schedule] of Object.entries(characterSchedules)) {
+    const { status } = getEffectiveCurrentStatus(
+      schedule,
+      opts.statusOverrides?.[charId],
+      actualNow,
+      "free time",
+      scheduleNow,
+    );
+    if (status === "offline" || status === "dnd") continue;
+    // 0 means this character never messages unprompted.
+    if (!(schedule.inactivityThresholdMinutes > 0) || !(schedule.talkativeness > 0)) continue;
+    if (quietMs < schedule.inactivityThresholdMinutes * 60 * 1000 * slowdown) continue;
+    due.push({ id: charId, weight: schedule.talkativeness });
+  }
+  if (due.length === 0) return noTrigger;
+
+  // Weighted order by Talkativeness: the first is the opener, the rest are fallbacks if the limit stops it.
+  const random = opts.random ?? Math.random;
+  const ordered: string[] = [];
+  const pool = [...due];
+  while (pool.length > 0) {
+    const total = pool.reduce((sum, entry) => sum + entry.weight, 0);
+    let roll = random() * total;
+    let index = pool.findIndex((entry) => (roll -= entry.weight) < 0);
+    if (index < 0) index = pool.length - 1;
+    ordered.push(pool[index]!.id);
+    pool.splice(index, 1);
+  }
+
+  return { shouldTrigger: true, characterIds: ordered, reason: "character_exchange", inactivityMs };
 }
 
 /**

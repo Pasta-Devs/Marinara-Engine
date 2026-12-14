@@ -17,6 +17,7 @@ import {
   applyScheduleLinkEdits,
   findScheduleLinkGroups,
   hashScheduleDays,
+  normalizeGroupChatMode,
   normalizeLinkStamps,
   normalizeScheduleLinks,
   normalizeSharedPlans,
@@ -64,7 +65,12 @@ import {
   markGenerationInProgress,
   clearGenerationInProgress,
   initializeActivityFromMessages,
+  checkExchangeOpener,
+  exchangeRunsCapped,
+  readExchangeRuns,
+  type AutonomousCheckResult,
 } from "../services/conversation/autonomous.service.js";
+import { resolveActiveCharacterIds } from "./generate/generate-route-utils.js";
 import { getActiveTurnGame } from "../services/turn-games/turn-game-runner.service.js";
 import {
   chatFollowsLinkedStoryTime,
@@ -1463,8 +1469,13 @@ export async function conversationRoutes(app: FastifyInstance) {
     const nowInstant = new Date();
     const promptNow = toZonedWallClockDate(nowInstant, promptTimeZone);
 
-    // Check if autonomous messages are enabled
-    if (!meta.autonomousMessages) {
+    const characterIds: string[] =
+      typeof chat.characterIds === "string" ? JSON.parse(chat.characterIds) : chat.characterIds;
+    const checkInsOn = meta.autonomousMessages === true;
+    // Character Exchanges start on their own, with or without check-ins (#10835). Not in shared rooms, which
+    // generate for one character at a time.
+    const exchangesOn = meta.characterExchanges === true && !meta.multiplayer && characterIds.length > 1;
+    if (!checkInsOn && !exchangesOn) {
       return reply.send({ shouldTrigger: false, characterIds: [], reason: "disabled", inactivityMs: 0 });
     }
 
@@ -1473,8 +1484,6 @@ export async function conversationRoutes(app: FastifyInstance) {
     }
 
     const { schedules, statusOverrides } = await chats.resolveConversationPresenceState(chatId);
-    const characterIds: string[] =
-      typeof chat.characterIds === "string" ? JSON.parse(chat.characterIds) : chat.characterIds;
     const isGroup = characterIds.length > 1;
     const sharedCadence = isGroup && sharesAutonomousDailyBudget(meta);
     const hasRoutineSchedules = hasSchedules(schedules);
@@ -1575,13 +1584,15 @@ export async function conversationRoutes(app: FastifyInstance) {
     const turnGameActiveResponse = () =>
       reply.send({ shouldTrigger: false, characterIds: [], reason: "turn_game_active", inactivityMs: 0 });
 
-    const result = checkAutonomousMessaging(chatId, filteredSchedules, isGroup, {
-      maxFollowups: req.body.maxFollowups,
-      statusOverrides,
-      actualNow: nowInstant,
-      scheduleNow: promptNow,
-      sharedCadence,
-    });
+    const result: AutonomousCheckResult = checkInsOn
+      ? checkAutonomousMessaging(chatId, filteredSchedules, isGroup, {
+          maxFollowups: req.body.maxFollowups,
+          statusOverrides,
+          actualNow: nowInstant,
+          scheduleNow: promptNow,
+          sharedCadence,
+        })
+      : { shouldTrigger: false, characterIds: [], reason: "none", inactivityMs: 0 };
     if (result.reason === "generation_in_progress") return reply.send(result);
 
     if (result.shouldTrigger) {
@@ -1610,14 +1621,9 @@ export async function conversationRoutes(app: FastifyInstance) {
       if (blockedReason) return reply.send(blockedAutonomousResponse(blockedReason));
     }
 
-    const longAbsence = resolveLongAbsenceCandidate(
-      chatId,
-      filteredSchedules,
-      statusOverrides,
-      meta,
-      nowInstant,
-      promptNow,
-    );
+    const longAbsence = checkInsOn
+      ? resolveLongAbsenceCandidate(chatId, filteredSchedules, statusOverrides, meta, nowInstant, promptNow)
+      : null;
     if (longAbsence) {
       if ("blockedReason" in longAbsence) return reply.send(blockedAutonomousResponse(longAbsence.blockedReason));
       if (await turnGameBlocks()) return turnGameActiveResponse();
@@ -1636,7 +1642,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     // Offline catch-up: if any character is now online and last messages are from user
     // This catches the case where user sent messages while character was offline.
     // Now that they're online, trigger a catch-up generation.
-    if (hasRoutineSchedules) {
+    if (checkInsOn && hasRoutineSchedules) {
       const catchUpCandidates = characterIds.flatMap((cid) => {
         if (sceneBusyCharIds.includes(cid)) return [];
         const schedule = autonomySchedules[cid];
@@ -1685,6 +1691,49 @@ export async function conversationRoutes(app: FastifyInstance) {
             });
           }
           if (blockedReason) return reply.send(blockedAutonomousResponse(blockedReason));
+        }
+      }
+    }
+
+    // No check-in is due: maybe the characters start something among themselves (#10835).
+    if (exchangesOn) {
+      if (exchangeRunsCapped(meta)) return reply.send({ ...result, reason: "exchange_cap" });
+      // Paused members and characters busy in a scene neither open nor count as company.
+      const activeIds = new Set(resolveActiveCharacterIds(characterIds, meta, { allowEmpty: true }));
+      const openerSchedules = Object.fromEntries(
+        Object.entries(filteredSchedules).filter(([characterId]) => activeIds.has(characterId)),
+      );
+      if (Object.keys(openerSchedules).length >= 2) {
+        const opener = checkExchangeOpener(chatId, openerSchedules, {
+          statusOverrides,
+          actualNow: nowInstant,
+          scheduleNow: promptNow,
+          exchangesSinceUserMessage: readExchangeRuns(meta).sinceUserMessage,
+        });
+        if (opener.reason === "generation_in_progress") return reply.send(opener);
+        if (opener.shouldTrigger) {
+          if (await turnGameBlocks()) return turnGameActiveResponse();
+          // With a shared limit, an opener never takes the day's last check-in (#7055), as exchange replies don't.
+          const openerId = opener.characterIds.find(
+            (characterId) =>
+              !isAutonomousDailyBudgetExhausted(
+                characterId,
+                autonomySchedules[characterId],
+                sharesAutonomousDailyBudget(meta)
+                  ? { ...meta, ...buildAutonomousDailyBudgetPatch(meta, characterId) }
+                  : meta,
+              ),
+          );
+          if (!openerId) return reply.send(blockedAutonomousResponse("daily_budget_exhausted"));
+          const generationStartedAt = markGenerationInProgress(chatId);
+          return reply.send({
+            ...opener,
+            characterIds: [openerId],
+            generationStartedAt,
+            autonomousIntentKey: "exchange_opener",
+            // Grouped: the one request already holds several speakers, so no reply chain follows it.
+            chainExchangeReplies: normalizeGroupChatMode(meta.groupChatMode) === "individual",
+          });
         }
       }
     }
@@ -1754,6 +1803,9 @@ export async function conversationRoutes(app: FastifyInstance) {
     if (!meta.characterExchanges) {
       return reply.send({ shouldTrigger: false, characterIds: [], reason: "exchanges_disabled", inactivityMs: 0 });
     }
+    if (meta.sceneStatus === "active") {
+      return reply.send({ shouldTrigger: false, characterIds: [], reason: "scene_active", inactivityMs: 0 });
+    }
 
     const { schedules, statusOverrides } = await chats.resolveConversationPresenceState(chatId);
     // Exchanges only read status and talkativeness, so the user status here does not matter.
@@ -1801,7 +1853,12 @@ export async function conversationRoutes(app: FastifyInstance) {
         });
       }
       const generationStartedAt = markGenerationInProgress(chatId);
-      return reply.send({ ...result, characterIds: [allowedCharacterId], generationStartedAt });
+      return reply.send({
+        ...result,
+        characterIds: [allowedCharacterId],
+        generationStartedAt,
+        autonomousIntentKey: "exchange_reply",
+      });
     }
     return reply.send(result);
   });

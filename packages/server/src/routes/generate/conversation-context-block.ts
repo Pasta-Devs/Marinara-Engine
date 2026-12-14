@@ -1,6 +1,11 @@
 import { normalizeTextForMatch, type WrapFormat } from "@marinara-engine/shared";
 
-import { getIntentHint, isMessageIntent } from "../../services/conversation/intent.service.js";
+import {
+  getExchangeIntentHint,
+  getIntentHint,
+  isExchangeIntent,
+  isMessageIntent,
+} from "../../services/conversation/intent.service.js";
 import {
   formatZonedConversationDate,
   formatZonedConversationTime,
@@ -67,7 +72,11 @@ export function buildConversationCurrentContextBlock(args: {
   const autonomousIntentKey = typeof args.autonomousIntentKey === "string" ? args.autonomousIntentKey : "";
   // Following a Roleplay's time, an autonomous turn leaves out the user's status: "idle / away" would read as
   // absence while you may be playing that Roleplay (#10811).
-  const shouldIncludeUserStatus = args.userStatus !== "invisible" && !(args.followsStoryTime && autonomousIntentKey);
+  // A character exchange (#10835) is not about the user, so their status stays out of it too.
+  const shouldIncludeUserStatus =
+    args.userStatus !== "invisible" &&
+    !(args.followsStoryTime && autonomousIntentKey) &&
+    !isExchangeIntent(autonomousIntentKey);
   const userStatusLabel = userStatusLabels[args.userStatus ?? "active"] ?? "online";
   const userActivity = args.userActivity?.replace(/\s+/g, " ").trim().slice(0, 120) ?? "";
   const userStatusLine = userActivity ? `${userStatusLabel} - ${userActivity}` : userStatusLabel;
@@ -87,7 +96,9 @@ export function buildConversationCurrentContextBlock(args: {
       : null;
   const intentHint = isMessageIntent(autonomousIntentKey)
     ? getIntentHint(autonomousIntentKey, { followsStoryTime: args.followsStoryTime })
-    : "";
+    : isExchangeIntent(autonomousIntentKey)
+      ? getExchangeIntentHint(autonomousIntentKey)
+      : "";
 
   const contextLines = [
     ...statusLines,

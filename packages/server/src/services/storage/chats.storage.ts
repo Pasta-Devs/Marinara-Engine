@@ -638,6 +638,20 @@ function applyOrdinalStamp(merged: MetadataPatch, stamp: OrdinalStamp | null): v
   else delete merged[METADATA_WRITE_ORDINALS_KEY];
 }
 
+function hasExchangeRunsSinceUserMessage(metadata: unknown): boolean {
+  let parsed: unknown = metadata;
+  if (typeof parsed === "string") {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      return false;
+    }
+  }
+  const value = (parsed as { autonomousExchangeRunsSinceUserMessage?: unknown } | null)
+    ?.autonomousExchangeRunsSinceUserMessage;
+  return typeof value === "number" && value > 0;
+}
+
 function readUnreadCount(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
 }
@@ -2523,15 +2537,18 @@ export function createChatsStorage(db: DB) {
           if (
             current.autonomousUnreadCount === undefined &&
             current.autonomousUnreadCharacterIds === undefined &&
-            current.autonomousUnreadAt === undefined
+            current.autonomousUnreadAt === undefined &&
+            current.autonomousExchangeRunsUnseen === undefined
           ) {
             return current;
           }
 
+          // Opening the chat also lets paused Character Exchanges go on (#10835).
           return {
             autonomousUnreadCount: undefined,
             autonomousUnreadCharacterIds: undefined,
             autonomousUnreadAt: undefined,
+            autonomousExchangeRunsUnseen: undefined,
           };
         },
         { touchUpdatedAt: false },
@@ -2851,7 +2868,7 @@ export function createChatsStorage(db: DB) {
       const resolvedTimestamp = resolveTimestamps(timestampOverrides).createdAt;
       const explicitTimestamp = normalizeTimestampOverrides(timestampOverrides)?.createdAt;
       const chatRows = await db
-        .select({ lastMessageAt: chats.lastMessageAt })
+        .select({ lastMessageAt: chats.lastMessageAt, metadata: chats.metadata })
         .from(chats)
         .where(eq(chats.id, input.chatId))
         .limit(1);
@@ -2884,6 +2901,13 @@ export function createChatsStorage(db: DB) {
         createdAt: timestamp,
       });
       await db.update(chats).set({ lastMessageAt: timestamp, updatedAt: timestamp }).where(eq(chats.id, input.chatId));
+      // Writing in the chat lets Character Exchanges that hit their cap go on (#10835). Every live user message
+      // comes through here, whichever route sent it.
+      if (input.role === "user" && hasExchangeRunsSinceUserMessage(chatRows[0]?.metadata)) {
+        await this.patchMetadata(input.chatId, () => ({ autonomousExchangeRunsSinceUserMessage: undefined }), {
+          touchUpdatedAt: false,
+        });
+      }
       return this.getMessage(id);
     },
 
