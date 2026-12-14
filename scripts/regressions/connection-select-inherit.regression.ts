@@ -29,6 +29,11 @@ assert.equal(resolveInherited("agents", [a], [a], a), a, "no agents flag falls b
 assert.equal(resolveInherited({ connectionId: null }, rows, rows, a), a);
 assert.equal(resolveInherited({ connectionId: "b" }, rows, rows, a), b);
 assert.equal(resolveInherited({ connectionId: "gone" }, rows, rows, a), null);
+// agentsOr (#10800): the agents default when set, else that Connection, else Main.
+const c = { id: "c", model: "Chat own" };
+assert.equal(resolveInherited({ agentsOr: "c" }, [a, b, c], [a, b, c], a), b);
+assert.equal(resolveInherited({ agentsOr: "c" }, [a, c], [a, c], a), c, "no agents flag uses the chat's Model");
+assert.equal(resolveInherited({ agentsOr: null }, [a, c], [a, c], a), a, "a chat that follows Main uses Main");
 assert.equal(
   inheritLabel("Same as chat", "Claude Sonnet", (_k: string, v: Record<string, string>) => `${v.label} (→ ${v.model})`),
   "Same as chat (→ Claude Sonnet)",

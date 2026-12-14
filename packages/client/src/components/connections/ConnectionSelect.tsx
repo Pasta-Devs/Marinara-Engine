@@ -23,10 +23,8 @@ export type ConnectionChoiceFilter = (row: ConnectionModelRow) => boolean;
 
 export const choiceLabel = (row: ConnectionModelRow) => row.name?.trim() || row.model?.trim() || row.id;
 
-/**
- * What an empty choice falls back to: Main, the agents' default, one Connection (`null` = Main), or the agents'
- * default when one is set, else that Connection (`agentsOr`, as summaries and Illustrator prompts run).
- */
+/** What an empty choice falls back to: Main, the agents' default, one Connection (`null` = Main), or `agentsOr`. */
+// `agentsOr`: the agents' default when one is set, else that Connection, as summaries and Illustrator prompts run.
 export type InheritsFrom = "main" | "agents" | { connectionId: string | null } | { agentsOr: string | null };
 
 export function resolveInherited<R extends { id: string }>(
