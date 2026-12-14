@@ -96,7 +96,8 @@ export function Avatar({
           loading={loading}
           decoding={decoding}
           draggable={draggable}
-          className={cn("h-full w-full object-cover", imgClassName)}
+          // !m-0: inside a message, `.mari-message-content img` adds a margin that shifts the picture out of its crop.
+          className={cn("!m-0 h-full w-full object-cover", imgClassName)}
           style={getAvatarCropStyle(crop)}
           onError={() => setFailedSrc(src)}
         />
