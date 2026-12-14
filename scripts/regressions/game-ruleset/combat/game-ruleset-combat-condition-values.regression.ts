@@ -3456,9 +3456,41 @@ try {
           conditionOf(d, "paralyzed").failsSaves = ["wis_save"];
         }),
       );
-      const held = combat(false, {}, failing);
-      who(held).tracked.push({ condition: "paralyzed", rounds: null });
-      assert.deepEqual(on(does(held, "Fear", [], { definition: failing }).state), ["frightened 2", "paralyzed"]);
+      const held = (definition = failing) => {
+        const state = combat(false, {}, definition);
+        who(state).tracked.push({ condition: "paralyzed", rounds: null });
+        return state;
+      };
+      assert.deepEqual(on(does(held(), "Fear", [], { definition: failing }).state), ["frightened 2", "paralyzed"]);
+      // Nor is it a failure by any number, whatever goes on somebody who failed by enough: on an action, on a
+      // hit, and in an aura.
+      assert.deepEqual(on(does(held(), "Worse", [], { definition: failing }).state), ["frightened 2", "paralyzed"]);
+      const struck = held();
+      who(struck, "ally").tracked.push({ condition: "poisoning", rounds: null });
+      struck.turn = struck.order.indexOf("ally");
+      assert.deepEqual(on(does(struck, "Sword", [15, 15], { by: "ally", definition: failing }).state), [
+        "frightened 2",
+        "paralyzed",
+      ]);
+      const near = (definition: Rules) => {
+        const state = held(definition);
+        who(state, "hero").tracked.push({ condition: "ghastly", rounds: null });
+        state.turn = state.order.indexOf("fighter") - 1;
+        const step = advanceRulesetTurn(definition, state, dice());
+        assert.equal(currentRulesetActor(step.state)!.id, "fighter");
+        return on(step.state);
+      };
+      assert.deepEqual(near(failing), ["frightened 2", "paralyzed"]);
+      // An aura that names no results takes it for a failure by the whole difficulty, as before.
+      const plain = accepted(
+        byResult((d) => {
+          conditionOf(d, "paralyzed").failsSaves = ["wis_save"];
+          const { save } = conditionOf(d, "ghastly").auras[0];
+          save.applies = [{ condition: "weary", duration: "instant" }];
+          save.failedBy.applies = [{ condition: "fleeing", duration: "instant" }];
+        }),
+      );
+      assert.deepEqual(near(plain), ["fleeing", "paralyzed"]);
       assert.deepEqual(on(does(combat(), "Soothe", [], { at: ["ally"] }).state, "ally"), FEAR.failure);
       assert.deepEqual(on(does(combat(false, { type: "beast" }), "Beastly", []).state), FEAR.success);
     }
@@ -3615,6 +3647,39 @@ try {
       assert.equal(harmed(step.events), result.endsWith("success") ? 1 : 7);
     });
 
+    // Walked over and taken in: the action rolls the engulf's own save.
+    {
+      const engulfing = accepted(
+        byResult((d) => {
+          d.combat.sizes = { order: ["medium", "large"].map((id) => ({ id, label: id })), default: "medium" };
+          const action = wailing(d);
+          for (const key of ["save", "damage", "area", "targets", "toHit", "recharge"]) delete action[key];
+          Object.assign(action, {
+            budget: "action",
+            engulf: { upToSize: "medium", save: { save: "wis_save", difficulty: 15 } },
+            applies: fear(),
+          });
+        }),
+      );
+      const engulf = engulfing
+        .catalogs![0]!.entries!.flatMap((one) => one.creature?.actions ?? [])
+        .find((one) => one.id === "wailing_note")!;
+      results.forEach((result) => {
+        const state = createRulesetEncounter({
+          definition: engulfing,
+          seed: 1,
+          roller: () => 10,
+          combatants: [
+            { id: "hero", name: "Hero", side: "party", block: block({ actions: [engulf] }) },
+            { id: "fighter", name: "Fighter", side: "enemy", block: block() },
+          ],
+        } as any);
+        state.turn = state.order.indexOf("hero");
+        const step = does(state, engulf.name, [...Array(10).fill(FACES[result])], { definition: engulfing });
+        assert.deepEqual(on(step.state), FEAR[result], `engulfed, ${result}`);
+      });
+    }
+
     // Drunk outside a fight.
     {
       const book = rulesetItemBook(ruled, { gear: ruled.catalogs!.find((one) => one.id === "gear")!.entries! });
@@ -3711,6 +3776,33 @@ try {
       });
     accepted(calling());
     refused(calling(["failure"]), /what it calls rolls no save/);
+    // Picked one at a time as it is used, a condition listed once for each result would be a pick for each.
+    const picking = (...applies: Record<string, unknown>[]) =>
+      byResult((d) => void Object.assign(spellOf(d, "fear").mechanics, { appliesOneOf: true, applies }));
+    const weary = { condition: "weary", duration: "instant" };
+    accepted(picking({ ...fear()[1]!, on: ["failure", "critical_failure"] }, weary));
+    refused(
+      picking(fear()[0]!, fear()[1]!, weary),
+      /"appliesOneOf" picks one entry, so "frightened" is listed once, with every result it goes on at in its "on"/,
+    );
+    // One result may be named twice where no payment ever puts both on, and not where one might.
+    const paid = (first: Record<string, unknown>, second: Record<string, unknown>) =>
+      byResult((d) => {
+        spellOf(d, "fear").mechanics.applies = [first, second].map((extra, index) => ({
+          condition: "frightened",
+          value: index + 1,
+          on: ["failure"],
+          duration: "instant",
+          ...extra,
+        }));
+      });
+    const twice = /"failure" is already named by another "frightened" in this list/;
+    accepted(paid({ paidSteps: { atMost: 0 } }, { paidSteps: { atLeast: 1 } }));
+    accepted(paid({ paidSteps: { atLeast: 3 } }, { paidSteps: { atLeast: 1, atMost: 2 } }));
+    accepted(paid({ paidSteps: { atMost: 0 }, on: undefined }, { paidSteps: { atLeast: 1 } }));
+    refused(paid({ paidSteps: { atMost: 1 } }, { paidSteps: { atLeast: 1 } }), twice);
+    refused(paid({ paidSteps: { atMost: 1 } }, {}), twice);
+    refused(paid({ targetIs: { types: ["beast"] } }, { targetIs: { types: ["undead"] } }), twice);
     // Nor do the weapon strikes an entry makes over an area.
     const sweeping = (on?: string[]) =>
       byResult((d) => {

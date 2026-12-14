@@ -20219,7 +20219,12 @@ function aurasAtTurn(ctx: RulesetCombatContext, actor: RulesetCombatant): void {
     // Failed by enough, something worse goes on instead (1.268): a medusa's petrifying.
     const rolled = [...ctx.events].reverse().find((event) => event.type === "save" && event.actorId === actor.id);
     const missedBy = rolled?.type === "save" ? rolled.difficulty - rolled.total : 0;
-    const applies = !saved && save.failedBy && missedBy >= save.failedBy.atLeast ? save.failedBy.applies : save.applies;
+    // With no roll, missed by the whole difficulty; but where results put different things on (1.857), that
+    // is a plain failure, so what it fails by is not read.
+    const byResult = [...save.applies, ...(save.failedBy?.applies ?? [])].some((one) => one.on);
+    const unread = byResult && rolled?.type === "save" && !!rolled.automatic;
+    const worse = !saved && !unread && save.failedBy && missedBy >= save.failedBy.atLeast;
+    const applies = worse ? save.failedBy!.applies : save.applies;
     for (const applied of parentsFirst(ctx, appliesOn(ctx, applies as RulesetCombatApplies[], thrown))) {
       applyConditionId(ctx, actor, applied.condition, applied, {
         sourceId: holder.id,

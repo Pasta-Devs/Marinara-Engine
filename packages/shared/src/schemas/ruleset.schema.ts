@@ -25710,12 +25710,14 @@ function eachRulesetApplied(
           (entry as Record<string, unknown>).duration !== undefined,
       );
       const failedBy = holder?.key === "failedBy";
+      // An engulf's own save is the one its action rolls (1.403).
+      const engulfs = (node.engulf as Record<string, unknown> | undefined)?.save !== undefined;
       list.forEach((entry) =>
         visit(entry, {
           path: [...path, key, ...(Array.isArray(one) ? [(one as unknown[]).indexOf(entry)] : [])],
           list,
           key,
-          rollsSave: node.save !== undefined || (failedBy && holder?.parent.save !== undefined),
+          rollsSave: node.save !== undefined || engulfs || (failedBy && holder?.parent.save !== undefined),
           failedBy,
           holder: node,
         }),
@@ -25780,12 +25782,22 @@ export function eachRulesetConditionValue857(document: unknown, visit: (path: (s
   });
 }
 
+/** Whether no payment puts both of these on (1.517): the steps one asks for end before the other's start. */
+function paidApart(one: Record<string, unknown>, other: Record<string, unknown>): boolean {
+  const [a, b] = [one, other].map((applied) => {
+    const steps = applied.paidSteps as { atLeast?: number; atMost?: number } | undefined;
+    return { from: steps?.atLeast ?? 0, to: steps?.atMost ?? Infinity };
+  });
+  return a!.to < b!.from || b!.to < a!.from;
+}
+
 /** The conditions an action puts on, against the ruleset's own: a whole-number `value` (1.857) goes on a
  *  condition that declares one, no higher than its `max`; `raisesMax` goes on one that declares none, as
  *  several may hold such a condition and each would raise it; `on` names the result bands of the save of the
  *  action it is on, which the ruleset reads (`combat.attackRoll.outcomes`), never a success among the
  *  extra things a bad failure puts on; and one condition put on more than once with an `on` each does
- *  not name the same band twice. Nor does `on` go where its result would put nothing on: where the action
+ *  not name the same band twice, unless no payment puts both on, nor stand beside "appliesOneOf", which
+ *  would make a pick of each. Nor does `on` go where its result would put nothing on: where the action
  *  never rolls its save, where a failure fells its target, on a band no save reaches, or at a result that
  *  leaves out the condition it ends with. */
 function conditionValueIssues(
@@ -25849,7 +25861,14 @@ function conditionValueIssues(
         add(on, `a failed save drops or slays whoever rolled it, so "${tier.id}" puts nothing on them`);
     }
     const same = site.list.filter((other) => other.condition === condition);
-    if (same.some((other) => !Array.isArray(other.on)))
+    if (holder.appliesOneOf && same.length > 1) {
+      add(
+        on,
+        `"appliesOneOf" picks one entry, so "${condition}" is listed once, with every result it goes on at in its "on"; to put it on differently at each result, leave out "appliesOneOf"`,
+      );
+      return;
+    }
+    if (same.some((other) => !Array.isArray(other.on) && !paidApart(applied, other)))
       add(on, `"${condition}" is put on more than once in this list, so each entry says its result with "on"`);
     // What is kept up later starts again at one number of rounds for each condition, whatever put it on.
     if (holder.sustains && same.some((other) => JSON.stringify(other.duration) !== JSON.stringify(applied.duration)))
@@ -25859,7 +25878,15 @@ function conditionValueIssues(
       );
     const before = site.list.slice(0, site.list.indexOf(applied));
     for (const band of applied.on) {
-      if (before.some((other) => other.condition === condition && Array.isArray(other.on) && other.on.includes(band)))
+      if (
+        before.some(
+          (other) =>
+            other.condition === condition &&
+            Array.isArray(other.on) &&
+            other.on.includes(band) &&
+            !paidApart(applied, other),
+        )
+      )
         add(on, `"${String(band)}" is already named by another "${condition}" in this list`);
     }
   });
