@@ -442,7 +442,10 @@ export function ConnectionsPanel() {
         grouped.all.filter((group) => connectionGroupFolder(group) === folderId),
         orderedIds,
         orderedIds,
-      ).map((row) => row.id);
+      )
+        // A Model filed in a folder of its own stays there (#10799): only the rows in this folder are reordered.
+        .filter((row) => (row.folderId ?? null) === folderId)
+        .map((row) => row.id);
       setSort("custom");
       if (orderedConnectionIds.length) reorderConnections.mutate({ orderedConnectionIds, folderId });
     },

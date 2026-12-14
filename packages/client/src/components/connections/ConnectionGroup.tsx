@@ -1,7 +1,7 @@
 // ConnectionGroup — a Connection card: a heading that folds the card (name, model count, host, one status
 // word), its ⋯ menu ("Edit connection" first) and its model well. What is left on the account shows on the
 // Connection's page; the card only warns when it is gone or nearly gone.
-import { useEffect, useState, type ComponentProps, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useId, useState, type ComponentProps, type HTMLAttributes, type ReactNode } from "react";
 import { ConnectionModelList } from "./ConnectionModelList";
 import { ServiceRow } from "./ServiceRow";
 import { getConnectionIdentity, modelKindOf, modelSubtitle } from "../../lib/connection-identity";
@@ -368,7 +368,8 @@ export function ConnectionGroup({
   const endpoint = identity.endpoint;
   // No starred models yet: the card says nothing rather than "0 starred" while every job lists the account's catalog.
   const count = visibleRows.length ? t("connections.list.starred", { count: visibleRows.length }) : undefined;
-  const modelsId = `connection-models-${account.id}`;
+  // Per card: a split card (#10799) lists the same account next to its home card.
+  const modelsId = `connection-models-${useId()}`;
   // One status word: Ready is plain text; Needs key and Off are the word itself as the fix.
   const keyRejected = testErrorCode === "AUTH_REJECTED";
   const testLabel = keyRejected ? t("connections.accounts.lastTestFailedLabel") : t("connections.accounts.testFailed");
