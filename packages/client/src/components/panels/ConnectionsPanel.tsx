@@ -71,6 +71,7 @@ import { modelSubtitle } from "../../lib/connection-identity";
 import {
   useConnectionFolders,
   useCreateConnectionFolder,
+  useAccountMovePending,
   useMoveConnectionAccountToFolder,
   useMoveConnectionToFolder,
   useReorderConnectionFolders,
@@ -224,6 +225,7 @@ export function ConnectionsPanel() {
   const reorderFolders = useReorderConnectionFolders();
   const reorderConnections = useReorderConnections();
   const moveAccount = useMoveConnectionAccountToFolder();
+  const accountMovePending = useAccountMovePending();
   const testFailures = useUIStore((s) => s.connectionTestFailures);
 
   const [search, setSearch] = useState("");
@@ -538,7 +540,7 @@ export function ConnectionsPanel() {
         return;
       }
       const group = grouped.all.find((item) => item.account.id === accountId);
-      if ((folder || root) && group && (connectionGroupFolder(group) !== folderId || moveAccount.isPending))
+      if ((folder || root) && group && (connectionGroupFolder(group) !== folderId || accountMovePending()))
         moveAccountToFolder(accountId, folderId);
     },
   });

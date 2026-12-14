@@ -81,11 +81,23 @@ export function useMoveConnectionToFolder() {
 }
 
 /** Moves an account card and its Models into a folder (#10799); an account without Models moves too. */
+const accountMoveKey = ["connection-account-move"] as const;
+
+/**
+ * Whether an account move is still running, from any caller (the Folder menu or a drag): read when deciding, so a
+ * choice of the folder the cache still shows queues a move back instead of being dropped.
+ */
+export function useAccountMovePending() {
+  const qc = useQueryClient();
+  return () => qc.isMutating({ mutationKey: accountMoveKey }) > 0;
+}
+
 export function useMoveConnectionAccountToFolder() {
   const qc = useQueryClient();
   return useMutation({
     // A second drop waits for the first move to settle, so the last one wins.
     scope: { id: "connection-account-move" },
+    mutationKey: accountMoveKey,
     mutationFn: (data: MoveConnectionAccountToFolderInput) => api.post("/connection-folders/move-account", data),
     onSuccess: () =>
       Promise.all([

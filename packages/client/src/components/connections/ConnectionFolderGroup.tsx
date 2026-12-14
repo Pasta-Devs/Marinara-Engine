@@ -34,6 +34,7 @@ import {
   useConnectionFolders,
   useCreateConnectionFolder,
   useDeleteConnectionFolder,
+  useAccountMovePending,
   useMoveConnectionAccountToFolder,
   useMoveConnectionToFolder,
   useUpdateConnectionFolder,
@@ -97,6 +98,7 @@ export function useFolderChooser() {
   const createFolder = useCreateConnectionFolder();
   const moveToFolder = useMoveConnectionToFolder();
   const moveAccount = useMoveConnectionAccountToFolder();
+  const accountMovePending = useAccountMovePending();
   const [pending, setPending] = useState<FolderChoice | null>(null);
   const resolveChoice = useRef<((key: string | null) => void) | null>(null);
   useEffect(() => () => resolveChoice.current?.(null), []);
@@ -143,7 +145,7 @@ export function useFolderChooser() {
     try {
       const folderId = await ask({ kind: "account", name: account.name, current });
       // While a move is pending, `current` is stale: choosing it again must still queue a move back.
-      if (folderId === undefined || (folderId === current && !moveAccount.isPending)) return false;
+      if (folderId === undefined || (folderId === current && !accountMovePending())) return false;
       await moveAccount.mutateAsync({ accountId: account.id, folderId, orderedConnectionIds: [] });
       return true;
     } catch (error) {
