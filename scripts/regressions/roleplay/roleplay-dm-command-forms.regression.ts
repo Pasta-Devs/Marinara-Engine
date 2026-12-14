@@ -55,6 +55,11 @@ assert.deepEqual(dm("A <dm: character=“Raven” message=“quiet > loud”/> B
   text: "A  B",
   dms: [{ character: "Raven", message: "quiet > loud" }],
 });
+// A paired tag with a message= ends at its </dm>; message= wins over the body.
+assert.deepEqual(dm('A <dm character="Raven" message="hi">hi there</dm> B'), {
+  text: "A  B",
+  dms: [{ character: "Raven", message: "hi" }],
+});
 // Two DMs, one of each form, keep their order.
 assert.deepEqual(
   dm('<dm character="Jessica" message="one" />\n[dm: character="Raven" message="two"]').dms.map((d) => d.message),
@@ -96,6 +101,8 @@ for (const size of [1, 2, 3, 7, 1000]) {
     "Text me <dm me later>, a < b, <dm>x</dm> <d",
   );
   assert.equal(streamed("Ends with <dm", size), "Ends with <dm");
+  // A paired tag with message= never shows its body or </dm> while streaming.
+  assert.equal(streamed('A <dm character="Raven" message="hi">hi there</dm> B', size), "A  B", `size ${size}`);
 }
 
 console.log("roleplay-dm-command-forms: ok");
@@ -117,14 +124,19 @@ console.log("roleplay-dm-command-forms: ok");
     listMessages: async (chatId: string) =>
       rows.filter((row) => (row as never as { chatId: string }).chatId === chatId),
     create: async () => null,
-    createMessage: async (input: { chatId: string; role: string; characterId: string | null; content: string }) => {
-      const row = { id: `m${++nextId}`, ...input, extra: {}, createdAt: new Date().toISOString() };
+    createMessage: async (input: {
+      chatId: string;
+      role: string;
+      characterId: string | null;
+      content: string;
+      extra?: Record<string, unknown>;
+    }) => {
+      const row = { id: `m${++nextId}`, ...input, extra: input.extra ?? {}, createdAt: new Date().toISOString() };
       rows.push(row);
       return row;
     },
-    updateMessageExtra: async (id: string, partial: Record<string, unknown>) => {
-      const row = rows.find((candidate) => candidate.id === id)!;
-      row.extra = { ...row.extra, ...partial };
+    updateMessageExtra: async () => {
+      throw new Error("the context row is tagged in the same insert");
     },
     patchMetadata: async () => {},
     markAutonomousUnread: async () => {},

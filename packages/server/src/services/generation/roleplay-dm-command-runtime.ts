@@ -41,6 +41,7 @@ type ChatsStore = {
     role: string;
     characterId: string | null;
     content: string;
+    extra?: Record<string, unknown>;
     // createdAt is part of the contract so adapters cannot silently omit the
     // timestamp the lastMessageRole ordering guard depends on.
   }): Promise<{ id?: unknown; createdAt: string } | null>;
@@ -123,14 +124,13 @@ async function runRoleplayDmCommand(
     });
     if (alreadyMirrored) return null;
 
+    // The tag goes in with the row: an untagged system row would reach the model as a plain instruction.
     const contextMsg = await args.chats.createMessage({
       chatId: targetChatId,
       role: "system",
       characterId: null,
       content: sourceUserText,
-    });
-    if (typeof contextMsg?.id === "string") {
-      await args.chats.updateMessageExtra(contextMsg.id, {
+      extra: {
         roleplayDmSourceChatId: args.chatId,
         roleplayDmSourceUserMessageId: sourceUserMessage.id,
         roleplayDmTargetCharacterId: targetCharId,
@@ -139,8 +139,8 @@ async function runRoleplayDmCommand(
           sourceChatName: args.sourceChat.name ?? null,
           sourceUserMessageId: sourceUserMessage.id,
         },
-      });
-    }
+      },
+    });
     // The user did act, in the Roleplay; the DM below then makes the character the last speaker, as before.
     recordUserActivity(targetChatId);
     return contextMsg;

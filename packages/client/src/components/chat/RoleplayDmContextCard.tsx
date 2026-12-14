@@ -32,7 +32,12 @@ export function RoleplayDmContextCard({
   useLayoutEffect(() => {
     const element = textRef.current;
     if (!element || expanded) return;
-    setClamped(element.scrollHeight > element.clientHeight + 1);
+    const measure = () => setClamped(element.scrollHeight > element.clientHeight + 1);
+    measure();
+    // A rotated phone or a resized window can clamp text that fit before, or the reverse.
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
   }, [text, expanded]);
 
   const title = sourceChatName?.trim()
@@ -78,7 +83,7 @@ export function RoleplayDmContextCard({
                   event.stopPropagation();
                   setExpanded((value) => !value);
                 }}
-                className="mt-1 text-xs font-medium text-[var(--primary)] hover:underline"
+                className="mt-1 inline-flex items-center text-xs font-medium text-[var(--primary)] hover:underline pointer-coarse:min-h-11"
               >
                 {expanded
                   ? localizeUi("ui.chat.conversationmessage.roleplayDmContextShowLess")

@@ -1708,9 +1708,8 @@ export function readDirectMessageTag(
   const selfClosing = params.endsWith("/");
   if (selfClosing) params = params.slice(0, -1).trim();
   const isCommand = /\b(?:character|message)\s*=/i.test(params);
-  if (selfClosing || !isCommand || parseQuotedParam(params, "message") !== undefined) {
-    return { end: close + 1, params, isCommand };
-  }
+  if (selfClosing || !isCommand) return { end: close + 1, params, isCommand };
+  // A paired tag ends at its `</dm>`, whether the message is its body or a `message=` (then the body is dropped).
   const rest = text.slice(close + 1);
   const closing = /<\/dm\s*>/i.exec(rest);
   const nextTag = directMessageTagStart(rest);
@@ -1722,6 +1721,8 @@ export function readDirectMessageTag(
       isCommand,
     };
   }
+  // No `</dm>` (yet): a finished reply ends the tag at its `>`; a stream holds it, since a body may follow, so the
+  // tag's tail never flashes. Prose after an unclosed tag then shows when the reply ends.
   return final || nextTag >= 0 ? { end: close + 1, params, isCommand } : "incomplete";
 }
 
