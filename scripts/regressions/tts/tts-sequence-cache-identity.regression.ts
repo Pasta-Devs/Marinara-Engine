@@ -31,6 +31,7 @@ import {
   getCachedTTSAudioBlob,
   getOrCreateCachedTTSAudioBlob,
 } from "../../../packages/client/src/lib/tts-audio-cache.js";
+import { queryClient } from "../../../packages/client/src/lib/query-client.js";
 
 class FixtureAudio extends EventTarget {
   src = "";
@@ -152,6 +153,43 @@ try {
   }
   check(states.includes("playing:identity"), "the line playing while another is prepared still plays");
   check(sent.length === beforePrepare + 3, "a line is prepared while another plays to its end");
+
+  // 1.858: a package's line is cleaned with the saved TTS settings Speak reads (useTTSConfig's query), so it speaks
+  // the text Speak would send, and "" means nothing is left to say.
+  const packageLine = "<thought>Unsaid.</thought> **Hello** [sighs] there, [main] friend.\n```js\ncode()\n```";
+  check(
+    ttsService.cleanSpeechText(packageLine) === "Unsaid. Hello [sighs] there, friend.",
+    "before the settings load, a package's line gets the default cleanup",
+  );
+  const skipAsides = ttsConfigSchema.parse({
+    source: "openai",
+    voice: "narrator",
+    dialogueOnly: false,
+    skipTagContent: true,
+    skipBracketedText: true,
+  });
+  queryClient.setQueryData(["tts", "config"], skipAsides);
+  try {
+    const spoken = ttsService.cleanSpeechText(packageLine);
+    check(spoken === "Hello there, friend.", "a package's line skips what the saved settings skip");
+    check(
+      spoken === buildTTSVoiceRequests(packageLine, skipAsides)[0]?.text,
+      "a package's line speaks the text Speak would send",
+    );
+    check(ttsService.cleanSpeechText("<aside>Unsaid.</aside> [beat]") === "", "a line with nothing to say is empty");
+    queryClient.setQueryData(["tts", "config"], {
+      ...skipAsides,
+      skipTagContent: false,
+      skipBracketedText: false,
+      skipCodeBlocks: false,
+    });
+    check(
+      ttsService.cleanSpeechText(packageLine) === "Unsaid. Hello [sighs] there, friend. code()",
+      "a changed setting applies to the next line",
+    );
+  } finally {
+    queryClient.removeQueries({ queryKey: ["tts", "config"], exact: true });
+  }
 
   // A minimal transaction fixture exercises the actual persistent-cache branch without adding a dependency.
   // The companion browser proof uses real Chromium IndexedDB; this fixture makes the regression portable in Node.

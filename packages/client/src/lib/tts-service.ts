@@ -1,11 +1,13 @@
 // TTS Service — Server-proxied audio playback
-import { TTS_DIALOGUE_PAUSE_MAX_SECONDS } from "@marinara-engine/shared";
+import { TTS_DIALOGUE_PAUSE_MAX_SECONDS, type TTSConfigResponse } from "@marinara-engine/shared";
 import {
   deleteCachedTTSAudioKeys,
   getCachedTTSAudioBlob,
   getOrCreateCachedTTSAudioBlob,
   ttsRequestCacheKey,
 } from "./tts-audio-cache";
+import { cleanTTSInputText } from "./tts-dialogue";
+import { queryClient } from "./query-client";
 import { SILENT_AUDIO_DATA_URI } from "./silent-audio";
 import { translate } from "../localization/i18n";
 
@@ -495,6 +497,15 @@ class TTSService {
   async prepareAudio(text: string, options: TTSSpeakOptions = {}): Promise<void> {
     if (!text.trim() || !options.cacheKey) return;
     await this.getAudioBlob(text, options);
+  }
+
+  /**
+   * Capability API 1.858: the text a line speaks after the user's saved TTS settings clean it, the same cleanup Speak
+   * and auto-play give theirs (cleanTTSInputText), or "" when nothing is left to say. It reads the settings Speak
+   * already loaded (useTTSConfig's query) and never asks the server; until they load, the default cleanup applies.
+   */
+  cleanSpeechText(text: string): string {
+    return cleanTTSInputText(text, queryClient.getQueryData<TTSConfigResponse>(["tts", "config"]));
   }
 
   /** Check whether a clip for this request is currently stored in the audio cache. */
