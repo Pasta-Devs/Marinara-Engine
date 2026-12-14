@@ -875,6 +875,87 @@ test("reselecting Main keeps the chat following it, and unavailable search picks
   }
 });
 
+// #10800: a job that follows the Agents default names that Model in its picker, not Main, and Main stays pickable.
+test("a job following the Agents default shows that Model as Now and can pick Main (#10800)", async ({
+  page,
+  request,
+}, testInfo) => {
+  const flagged = (flag: string) =>
+    connectionRows(request).then((rows) => rows.find((row) => row[flag] === true || row[flag] === "true"));
+  const previousMain = await flagged("isDefault");
+  const previousAgents = await flagged("defaultForAgents");
+  const { main, other, cleanup, suffix } = await setup(page, request, testInfo, "dark");
+  // Automatic summaries live in a conversation chat's settings.
+  const created = await request.post("/api/chats", {
+    data: { name: `Summary picker ${suffix}`, mode: "conversation", characterIds: [] },
+  });
+  expect(created.ok()).toBeTruthy();
+  const chat = (await created.json()) as { id: string };
+  const summaryConnectionId = async () => {
+    const saved = (await (await request.get(`/api/chats/${chat.id}`)).json()) as { metadata?: unknown };
+    const metadata = (
+      typeof saved.metadata === "string" ? JSON.parse(saved.metadata || "{}") : (saved.metadata ?? {})
+    ) as { summaryConnectionId?: string | null };
+    return metadata.summaryConnectionId ?? null;
+  };
+  try {
+    expect((await request.patch(`/api/connections/${main.id}`, { data: { isDefault: true } })).ok()).toBeTruthy();
+    expect(
+      (await request.patch(`/api/connections/${other.id}`, { data: { defaultForAgents: true } })).ok(),
+    ).toBeTruthy();
+    await page.addInitScript((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), chat.id);
+    await page.goto("/");
+
+    await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+    const section = page
+      .locator(".mari-chat-settings-drawer")
+      .locator('[data-chat-settings-section="conversation-automatic-summarization"]');
+    const sectionToggle = section.locator('[role="button"][aria-expanded]');
+    if ((await sectionToggle.getAttribute("aria-expanded")) === "false") await sectionToggle.click();
+    const field = section.locator("[data-connection-value]");
+    await field.scrollIntoViewIfNeeded();
+    await expect(field).toContainText(`Backup ${suffix}`);
+
+    const openPicker = async () => {
+      await field.click();
+      const picker = page.getByRole("dialog", { name: "Model for Summary", exact: true });
+      await expect(picker).toBeVisible();
+      return picker;
+    };
+    let picker = await openPicker();
+    // The Now row and the default button name the Agents Model, not Main.
+    const now = picker.locator('[data-switcher-section="now"] [data-switcher-entry]');
+    await expect(now).toHaveAttribute("data-switcher-entry", other.id);
+    await expect(picker.locator("[data-switcher-default]")).toHaveAttribute("aria-pressed", "true");
+    await expect(picker.locator("[data-switcher-default]")).toHaveAttribute("title", new RegExp(`^Backup ${suffix}`));
+    await capture(page, testInfo, "summary-picker-follows-agents");
+
+    // Main is not the current pick, so choosing it pins the job to Main.
+    const mainAccount = (await connectionRow(request, main.id))!.accountId as string;
+    const mainModels = await showModels(picker, testInfo, mainAccount);
+    const mainRow = mainModels.locator(`[data-switcher-section="saved"] [data-switcher-entry="${main.id}"]`);
+    await expect(mainRow).not.toHaveAttribute("aria-current", "true");
+    await mainRow.click();
+    await expect(picker).toHaveCount(0);
+    await expect.poll(summaryConnectionId).toBe(main.id);
+    await expect(field).toContainText(`Router ${suffix}`);
+
+    // And the default button follows the Agents default again.
+    picker = await openPicker();
+    await showNow(picker);
+    await picker.locator("[data-switcher-default]").click();
+    await expect(picker).toHaveCount(0);
+    await expect.poll(summaryConnectionId).toBeNull();
+  } finally {
+    await request.delete(`/api/chats/${chat.id}`);
+    await cleanup();
+    if (previousMain) await request.patch(`/api/connections/${previousMain.id}`, { data: { isDefault: true } });
+    if (previousAgents) {
+      await request.patch(`/api/connections/${previousAgents.id}`, { data: { defaultForAgents: true } });
+    }
+  }
+});
+
 // Catalogs stay available even when a saved setting from the old chooser disables them.
 for (const theme of ["dark", "light"] as const) {
   test(`catalog browsing survives a legacy disabled preference in ${theme} theme`, async ({
