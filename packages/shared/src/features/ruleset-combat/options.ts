@@ -60,6 +60,7 @@ import {
   rulesetOutcomeBand,
 } from "../rulesets/sheet-math.js";
 import { rulesetMaterialFor } from "../rulesets/material.js";
+import { rulesetKindsCounted } from "../rulesets/modifier-kinds.js";
 import { normalizeCharacterLookupName } from "../../utils/character-lookup-name.js";
 import { parseRulesetCombatDice, rulesetAverageDamage } from "./dice.js";
 import {
@@ -1500,6 +1501,23 @@ export function rulesetAbove(
   return !!grid && !!actor && !!from && !!at && rulesetLevelOf(grid, actor) > rulesetLevelOf(grid, target);
 }
 
+/** Whether a change to defense counts against this attack. */
+function defenseModifierReaches(
+  modifier: RulesetConditionModifier["modifier"],
+  state: RulesetEncounterState,
+  target: RulesetCombatant,
+  attacker: RulesetCombatant | undefined,
+  action: RulesetCombatAction | undefined,
+): boolean {
+  return (
+    // Only against an attacker that has hit them already this turn (1.430): Multiattack Defense.
+    (!modifier.afterHitBy ||
+      (!!attacker && target.hitBy?.at === `${state.round}:${state.turn}` && target.hitBy.ids.includes(attacker.id))) &&
+    // Only against one kind of attack (1.509): Arrow-Catching Shield's ranged ones.
+    (!modifier.blow || (!!attacker && !!action && rulesetBlowKind(state, attacker, target, action) === modifier.blow))
+  );
+}
+
 /**
  * What an attack against this combatant is rolled against: their own defense, plus the cover between
  * them and the one attacking, when the ruleset says cover adds anything, less what striking down from
@@ -1517,16 +1535,11 @@ export function rulesetDefenseAgainst(
   action?: RulesetCombatAction,
 ): { defense: number; cover: number; guards: RulesetConditionBonus[]; unguarded: number } {
   // What the target's own conditions add. Defense is never rolled, so each is its flat number.
-  const modifiers = rulesetConditionModifiers(definition, combat, target, "defense", state).filter(
-    // Only against an attacker that has hit them already this turn (1.430): Multiattack Defense.
-    ({ modifier }) =>
-      (!modifier.afterHitBy ||
-        (!!attacker &&
-          target.hitBy?.at === `${state.round}:${state.turn}` &&
-          target.hitBy.ids.includes(attacker.id))) &&
-      // Only against one kind of attack (1.509): Arrow-Catching Shield's ranged ones.
-      (!modifier.blow ||
-        (!!attacker && !!action && rulesetBlowKind(state, attacker, target, action) === modifier.blow)),
+  const modifiers = rulesetKindsCounted(
+    rulesetConditionModifiers(definition, combat, target, "defense", state).filter(({ modifier }) =>
+      defenseModifierReaches(modifier, state, target, attacker, action),
+    ),
+    (one) => one.modifier,
   );
   const guards = modifiers
     .filter(({ modifier }) => modifier.atLeast === undefined)
@@ -1643,9 +1656,11 @@ export interface RulesetBonusDice {
   dice: Array<{ count: number; sides: number; sign: 1 | -1 }>;
 }
 
+/** `modifiers` is everything that reaches this one roll, so kinds (1.857) are counted here as
+ *  `rollBonuses` counts them for the roll itself. */
 export function rulesetBonusDice(modifiers: readonly RulesetConditionModifier[]): RulesetBonusDice {
   const bonus: RulesetBonusDice = { flat: 0, dice: [] };
-  for (const { modifier } of modifiers) {
+  for (const { modifier } of rulesetKindsCounted(modifiers, (one) => one.modifier)) {
     bonus.flat += modifier.flat ?? 0;
     const dice = modifier.dice ? parseRulesetCombatDice(modifier.dice) : null;
     if (!dice) continue;
@@ -3708,9 +3723,12 @@ export function rulesetDamageModifiers(
   const holder = taken ? target : actor;
   if (!holder) return [];
   return rulesetConditionModifiers(definition, combat, holder, taken ? "damage-taken" : "damage", state).filter(
-    ({ condition, level, item, modifier }) => {
+    (entry) => {
+      const { condition, level, item, modifier } = entry;
       // Only a fall's own damage (1.413): Slow Fall.
       if (modifier.falls) return false;
+      // Had already this turn, it hides no other of its kind (1.857).
+      if (modifier.kind && modifier.oncePer && !taken && !rulesetOncePerTurnLeft(state, holder, entry)) return false;
       if (unrolled && !modifier.alsoUnrolled) return false;
       if (modifier.attacks && modifier.attacks !== "any" && modifier.attacks !== (weapon ? "weapon" : "spell"))
         return false;
@@ -3735,6 +3753,33 @@ export function rulesetDamageModifiers(
   );
 }
 
+/** The changes to one blow's damage that count (1.857), dealt or taken but never the two together: kinds
+ *  compete within the damage type a change names, so a typed one hides none that names no type. */
+export function rulesetDamageKindsCounted(modifiers: readonly RulesetConditionModifier[]): RulesetConditionModifier[] {
+  return rulesetKindsCounted(modifiers, ({ modifier: { kind, flat, damageType } }) => ({
+    ...(kind === undefined ? {} : { kind: `${kind} ${damageType?.toLowerCase() ?? ""}` }),
+    ...(flat === undefined ? {} : { flat }),
+  }));
+}
+
+/** What a change once on each of its holder's own turns (1.429) is counted under: its condition, level
+ *  or item, and what it changes. */
+export function rulesetOnceKey(entry: RulesetConditionModifier): string {
+  return `once:${entry.item ? "item" : entry.level !== undefined ? `level${entry.level}` : "condition"}:${entry.condition}`;
+}
+
+/** Whether a change once on each of its holder's own turns (1.429) is still to be had: their own turn,
+ *  and not had in it. Nothing is spent. */
+export function rulesetOncePerTurnLeft(
+  state: RulesetEncounterState,
+  holder: RulesetCombatant,
+  entry: RulesetConditionModifier,
+): boolean {
+  if (!rulesetOnOwnTurn(state, holder)) return false;
+  const at = `${state.round}:${state.turn}`;
+  return holder.oncePerTurn?.at !== at || !holder.oncePerTurn.keys.includes(rulesetOnceKey(entry));
+}
+
 /** Whether a blow's damage, its own or any clause of it, is of one of these types (1.792), read
  *  without case: a clause with no type of its own is the blow's kind. */
 export function rulesetDamageCarries(damage: RulesetCombatDamage, types: readonly string[]): boolean {
@@ -3751,9 +3796,11 @@ function modifiedAverage(
   /** The blow's own damage, whose dice a `diceTimes` throws again (1.197). */
   own?: RulesetCombatDamage,
 ): number {
-  for (const { modifier } of modifiers) {
-    // Only on a blow carrying one of its types (1.792), as the blow says it deals them.
-    if (modifier.onTypes && !(own && rulesetDamageCarries(own, modifier.onTypes))) continue;
+  // Only on a blow carrying one of its types (1.792), as the blow says it deals them.
+  const reaching = modifiers.filter(
+    ({ modifier }) => !modifier.onTypes || (!!own && rulesetDamageCarries(own, modifier.onTypes)),
+  );
+  for (const { modifier } of rulesetDamageKindsCounted(reaching)) {
     const dice =
       modifier.diceTimes && own && own.count > 0
         ? { count: own.count * (modifier.diceTimes - 1), sides: own.sides, flat: 0 }
@@ -3762,17 +3809,7 @@ function modifiedAverage(
           : null;
     average += (modifier.flat ?? 0) + (dice ? (modifier.minus ? -1 : 1) * rulesetAverageDamage(dice) : 0);
   }
-  return Math.max(
-    0,
-    average *
-      modifiers.reduce(
-        (times, { modifier }) =>
-          modifier.onTypes && !(own && rulesetDamageCarries(own, modifier.onTypes))
-            ? times
-            : times * (modifier.times ?? 1),
-        1,
-      ),
-  );
+  return Math.max(0, average * reaching.reduce((times, { modifier }) => times * (modifier.times ?? 1), 1));
 }
 
 /** What a weapon adds to hit against this target, by what it is (1.187): a mace of smiting's +2 more
@@ -6763,14 +6800,25 @@ export function rulesetAnswerDeflects(
   if (!target) return null;
   const applied = new Set((action.applies ?? []).map((entry) => entry.condition));
   const active = new Set(rulesetCombatConditions(definition, target));
-  const gain = (combat.conditions ?? [])
+  const given = (combat.conditions ?? [])
     .filter((entry) => applied.has(entry.condition) && !active.has(entry.condition))
     .flatMap((entry) => entry.modifiers ?? [])
-    .reduce((total, modifier) => total + (modifier.to === "defense" ? (modifier.flat ?? 0) : 0), 0);
-  if (gain === 0) return null;
+    .filter((modifier) => modifier.to === "defense");
+  const sum = (modifiers: RulesetConditionModifier["modifier"][]) =>
+    modifiers.reduce((total, modifier) => total + (modifier.flat ?? 0), 0);
+  if (sum(given) === 0) return null;
   if (held.roll.natural) return false;
   const attacker = window.resume?.kind === "action" ? rulesetCombatant(state, window.resume.actorId) : undefined;
   const blow = attacker && window.resume?.kind === "action" ? actionOf(attacker, window.resume.optionId) : undefined;
+  // What it adds beside what they hold already (1.857): a bonus no better than one of its kind adds nothing.
+  const reaches = (modifier: RulesetConditionModifier["modifier"]) =>
+    defenseModifierReaches(modifier, state, target, attacker, blow);
+  const counted = (modifiers: RulesetConditionModifier["modifier"][]) =>
+    sum(rulesetKindsCounted(modifiers, (one) => one));
+  const own = rulesetConditionModifiers(definition, combat, target, "defense", state)
+    .map(({ modifier }) => modifier)
+    .filter(reaches);
+  const gain = counted([...own, ...given.filter((modifier) => !modifier.kind || reaches(modifier))]) - counted(own);
   return held.roll.total < rulesetDefenseAgainst(definition, combat, state, target, attacker, blow).defense + gain;
 }
 

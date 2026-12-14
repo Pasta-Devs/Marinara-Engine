@@ -23,6 +23,12 @@
  *     takes what was put on with that one only.
  *   - What is stored with no number or a bad one, what a sheet and an aura hold, and the fight's end.
  *   - A condition that holds no number is stored and told as before.
+ *
+ * And of modifiers of one kind:
+ *   - The best bonus and the worst penalty of each kind count on each number, once what never reaches it is
+ *     out: attack, defense, saves, checks, speed, the difficulty of saves, damage each way, a fall, a check
+ *     outside a fight. Different kinds, and those with none, add. Only what counted is named or spent.
+ *   - Seeded random sets of them, where the rolls on every face, the menu's odds and this file's own sum agree.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -41,16 +47,28 @@ import {
   parseRulesetDefinition,
   rowsFromCatalogEntry,
   rulesetActiveConditions,
+  rollRulesetCheckModifiers,
+  rulesetAnswerDeflects,
   rulesetAppliedValueRef,
   rulesetCatalogEntryIssues,
+  rulesetCheckEffects,
+  rulesetCheckSources,
   rulesetCombatant,
   rulesetCombatConditions,
   rulesetCombatOptions,
   rulesetConditionPoints,
+  rulesetContestChance,
+  rulesetContestCheck,
   rulesetDefenseAgainst,
   rulesetEncounterSummary,
+  rulesetForecastsByTarget,
+  rulesetHitChances,
+  rulesetKindsCounted,
   rulesetLetGoOfHeld,
+  rulesetMovementAllowance,
   rulesetOptionTargets,
+  rulesetSaveDifficultyShift,
+  rulesetSaveFailChances,
   rulesetSheetBuildSchema,
   settleRulesetFledFight,
   type RulesetCombatEvent,
@@ -1854,10 +1872,736 @@ try {
     assert.deepEqual(eventsOf(again.events, "heartened"), [{ reason: "applied", active: true }]);
     assert.equal("value" in entryOf(cast(open(), "slow 2"), "slowed")!, false, "the condition's number is stored once");
   }
+
+  // ── Modifiers of one kind.
+  // For each number the best bonus and the worst penalty of each kind count, over conditions, levels and
+  // items together, and only those that reach that roll. Different kinds add, and so do those with none.
+  type Change = Record<string, any>;
+  type Holding = {
+    /** One list of changes for each condition held, with the number it is held at and who put it on. */
+    conditions?: { changes: Change[]; points?: number; source?: string; saves?: string[] }[];
+    /** One list for each level of the holder's track, all reached. */
+    levels?: Change[][];
+    /** One list for each item worn. Only the hero has a sheet to wear one on. */
+    items?: Change[][];
+  };
+  type Side = "hero" | "fighter";
+  const sides: Side[] = ["hero", "fighter"];
+  const kindRules = accepted(
+    fightDocument((d) => {
+      // A step of the walk is one unit, so a change to speed is read off it as it is.
+      d.combat.distance.perCell = 1;
+      for (const side of sides) d.sheet.live.tracks.push({ id: `woe_${side}`, label: `Woe ${side}`, min: 0, max: 6 });
+    }),
+  );
+  const baseDamage = 20;
+  /** The two of them, with the same weapons and the same wail, holding what each is given. */
+  const stage = (held: Partial<Record<Side, Holding>>, edit: (combat: Record<string, any>) => void = () => {}) => {
+    const combat: Record<string, any> = {
+      ...structuredClone(kindRules.combat!),
+      levels: sides.flatMap((side) =>
+        (held[side]?.levels ?? []).map((modifiers, index) => ({
+          track: `woe_${side}`,
+          at: index + 1,
+          effects: [],
+          modifiers,
+        })),
+      ),
+    };
+    for (const side of sides)
+      held[side]?.conditions?.forEach(({ changes, points, saves }, index) =>
+        combat.conditions.push({
+          condition: `${side}_${index}`,
+          effects: [],
+          ...(points === undefined ? {} : { value: { max: 4 } }),
+          ...(saves ? { saves } : {}),
+          modifiers: changes,
+        }),
+      );
+    edit(combat);
+    const definition = { ...kindRules, combat } as unknown as Rules;
+    const state = open(definition);
+    const weapon = (id: string, extra: Record<string, unknown>) => ({
+      ...structuredClone(who(state).actions.find((one) => one.id === id)!),
+      damage: { count: 0, sides: 0, flat: baseDamage, type: "slashing" },
+      ...extra,
+    });
+    const actions = [
+      weapon("sword", { ability: "str" }),
+      weapon("bow", { ability: "dex" }),
+      {
+        ...structuredClone(who(state).actions.find((one) => one.id === "trip")!),
+        id: "wail",
+        label: "Wail",
+        save: { save: "dex_save", difficulty: 16, onSuccess: "negates" },
+        applies: [{ condition: "fleeing", duration: "instant" }],
+      },
+    ] as (typeof state.combatants)[number]["actions"];
+    for (const side of sides) {
+      const holder = who(state, side);
+      // Those and the contests, without the hero's spells here and below, so many rolls stay quick.
+      holder.actions = [...structuredClone(actions), ...holder.actions.filter((one) => one.contest)];
+      held[side]?.conditions?.forEach(({ points, source }, index) =>
+        holder.tracked.push({
+          condition: `${side}_${index}`,
+          rounds: null,
+          ...(points === undefined ? {} : { points }),
+          ...(source ? { source } : {}),
+        }),
+      );
+      const reached = held[side]?.levels?.length ?? 0;
+      if (holder.sheet) {
+        holder.sheet.build.lists = {};
+        holder.sheet.catalogs = {};
+        holder.sheet.live = { ...holder.sheet.live, tracks: { [`woe_${side}`]: reached } } as typeof holder.sheet.live;
+        holder.sheet.items = (held[side]?.items ?? []).map((modifiers, index) => ({
+          name: `ring ${index}`,
+          quantity: 1,
+          worn: true,
+          item: { category: "gear", worn: { modifiers } },
+        })) as unknown as typeof holder.sheet.items;
+      } else holder.tracks = { [`woe_${side}`]: reached };
+    }
+    return { definition, state };
+  };
+  type Stage = ReturnType<typeof stage>;
+  /** One action as it is rolled, `face` on every d20 and `small` on every other die. */
+  const roll = ({ definition, state }: Stage, by: Side, label: string, face: number, small = 1) => {
+    state.turn = state.order.indexOf(by);
+    who(state, by).budgets.action = 3;
+    const action = who(state, by).actions.find((one) => one.label === label);
+    assert.ok(action, `${by} has ${label}`);
+    const step = applyRulesetCombatChoice(
+      definition,
+      state,
+      { actorId: by, optionId: action.id, targetIds: [by === "hero" ? "fighter" : "hero"] },
+      (faces) => (faces === 20 ? face : small),
+    );
+    assert.ok(!step.events.some((one) => one.type === "refused"), JSON.stringify(step.events));
+    return step;
+  };
+  const eventOf = <T extends RulesetCombatEvent["type"]>(events: RulesetCombatEvent[], type: T) =>
+    events.find((one): one is Extract<RulesetCombatEvent, { type: T }> => one.type === type)!;
+  const harmOf = (events: RulesetCombatEvent[], at: Side) =>
+    events.reduce((sum, one) => sum + (one.type === "damage" && one.targetId === at ? one.dealt : 0), 0);
+  const bonusOf = (step: { events: RulesetCombatEvent[] }) =>
+    (eventOf(step.events, "attack").bonuses ?? []).map((one) => [one.condition, one.value]);
+  const speedOf = ({ definition, state }: Stage, side: Side) =>
+    rulesetMovementAllowance(definition, definition.combat!, who(state, side), state);
+
+  {
+    assert.deepEqual(
+      rulesetKindsCounted<{ id: number; kind?: string; flat?: number }>(
+        [
+          { id: 1, kind: "status", flat: -1 },
+          { id: 2, flat: -4 },
+          { id: 3, kind: "status", flat: -2 },
+          { id: 4, kind: "status", flat: 1 },
+          { id: 5, kind: "item", flat: 1 },
+          { id: 6, kind: "status", flat: -2 },
+          { id: 7, flat: -4 },
+        ],
+        (one) => one,
+      ).map((one) => one.id),
+      [2, 3, 4, 5, 7],
+      "the first of equal ones, in the order given",
+    );
+    // Frightened 2 and clumsy 1: -2 on every one of them, where they used to add.
+    const both = cast(open(), "fright 2", "clumsy");
+    assert.deepEqual(numbers(both), [7, 16, 5]);
+    assert.deepEqual(numbers(both, "Bow"), [7, 16, 5]);
+    const shot = use(structuredClone(both), "Bow", { by: "fighter", at: "hero", faces: [10] });
+    assert.deepEqual(eventOf(shot.events, "attack").bonuses, [{ condition: "frightened", points: 2, value: -2 }]);
+    assert.deepEqual(
+      rulesetDefenseAgainst(rules, rules.combat!, both, who(both), who(both, "hero")).guards.map((one) => one.value),
+      [-2],
+    );
+    // Frightened runs down to 1 and both are the same: one of them counts.
+    assert.deepEqual(numbers(endTurn(both).state, "Bow"), [8, 17, 6]);
+  }
+
+  // What never reaches a roll hides nothing on it: -3 at range only, and -1 on every attack.
+  {
+    const attack = (changes: Change[][], label = "Sword") =>
+      bonusOf(
+        roll(stage({ fighter: { conditions: changes.map((list) => ({ changes: list })) } }), "fighter", label, 10),
+      );
+    const far = [{ to: "attacks", flat: -3, kind: "status", blow: "ranged" }];
+    const all = [{ to: "attacks", flat: -1, kind: "status" }];
+    assert.deepEqual(attack([far, all]), [["fighter_1", -1]]);
+    assert.deepEqual(attack([far, all], "Bow"), [["fighter_0", -3]]);
+    // A bonus and a penalty of one kind both count.
+    assert.deepEqual(
+      attack([[{ to: "attacks", flat: 1, kind: "status" }], [{ to: "attacks", flat: -2, kind: "status" }]]),
+      [
+        ["fighter_0", 1],
+        ["fighter_1", -2],
+      ],
+    );
+    // Two kinds add, and so do two with none.
+    assert.equal(attack([all, [{ to: "attacks", flat: -2, kind: "circumstance" }]]).length, 2);
+    assert.equal(attack([[{ to: "attacks", flat: -1 }], [{ to: "attacks", flat: -1 }], all]).length, 3);
+    // Dice have no kind, so they add to whatever counts.
+    assert.deepEqual(attack([all, [{ to: "attacks", dice: "1d4" }], [{ to: "attacks", flat: -4, kind: "status" }]]), [
+      ["fighter_1", 1],
+      ["fighter_2", -4],
+    ]);
+    // An item's against a condition's and a level's.
+    const worn = stage({
+      hero: {
+        conditions: [{ changes: [{ to: "attacks", flat: 1, kind: "item" }] }],
+        levels: [[{ to: "attacks", flat: 2, kind: "item" }]],
+        items: [[{ to: "attacks", flat: 3, kind: "item" }]],
+      },
+    });
+    assert.deepEqual(bonusOf(roll(worn, "hero", "Sword", 10)), [["ring 0", 3]]);
+    // A later attack of the turn gives up its step beside them.
+    const later = stage({ fighter: { conditions: [{ changes: all }, { changes: all }] } }, (combat) => {
+      combat.attackRoll.multipleAttack = { steps: [-5, -10] };
+    });
+    who(later.state).flags.attacks = 1;
+    later.state.turn = later.state.order.indexOf("fighter");
+    const second = eventOf(roll(later, "fighter", "Sword", 10).events, "attack");
+    assert.deepEqual(
+      second.bonuses?.map((one) => one.value),
+      [-1, -5],
+    );
+    // 9 - 1 - 5 against 18: a 15 or better.
+    assert.equal(rulesetHitChances(later.definition, later.state, "fighter", "sword", ["hero"]).hero, 0.3);
+  }
+
+  // Speed, the difficulty of the saves they call for, and a death save that counts as a save.
+  {
+    const slow = (flat: number, extra: Change = { kind: "status" }) => ({
+      changes: [
+        { to: "speed", flat, ...extra },
+        { to: "save-difficulty", flat, ...extra },
+      ],
+    });
+    const two = stage({ fighter: { conditions: [slow(-5), slow(-10), slow(-1, {}), slow(5)] } });
+    assert.equal(speedOf(two, "fighter"), 30 - 10 - 1 + 5);
+    assert.equal(rulesetSaveDifficultyShift(two.definition, who(two.state), two.state), -6);
+    assert.equal(eventOf(roll(two, "fighter", "Wail", 10).events, "save").difficulty, 10);
+    // What is kept off their walk hides none of the others.
+    const freed = stage({ fighter: { conditions: [slow(-5), slow(-10)] } }, (combat) => {
+      combat.conditions.find((one: { condition: string }) => one.condition === "warded").speedKeptFrom = {
+        catalogs: ["spells"],
+      };
+    });
+    who(freed.state).tracked.push({ condition: "warded", rounds: null });
+    who(freed.state).tracked.find((one) => one.condition === "fighter_1")!.catalog = "spells";
+    assert.equal(speedOf(freed, "fighter"), 25);
+    // What adds to every save adds to this one.
+    const dying = stage(
+      { hero: { conditions: [-1, -2].map((flat) => ({ changes: [{ to: "saves", flat, kind: "status" }] })) } },
+      (combat) => void (combat.dying.asSave = true),
+    );
+    const hero = who(dying.state, "hero");
+    Object.assign(hero, { down: true, dying: true });
+    hero.sheet!.live = { ...hero.sheet!.live, pools: { hp: { value: 0 } } } as unknown as typeof hero.sheet.live;
+    dying.state.turn = (dying.state.order.indexOf("hero") + dying.state.order.length - 1) % dying.state.order.length;
+    const death = eventOf(advanceRulesetTurn(dying.definition, dying.state, () => 11).events, "dying");
+    assert.ok(death, "a death save was rolled");
+    assert.deepEqual(
+      death.bonuses?.map((one) => one.value),
+      [-2],
+    );
+  }
+
+  // Damage: each side on its own, each type on its own, and only what counted is spent.
+  {
+    const strike = (held: Partial<Record<Side, Holding>>) => {
+      const set = stage(held);
+      set.state.turn = set.state.order.indexOf("fighter");
+      const step = roll(set, "fighter", "Sword", 10);
+      return {
+        dealt: harmOf(step.events, "hero"),
+        forecast: rulesetForecastsByTarget(set.definition, set.state, "fighter", "sword", ["hero"]).hero?.averageDamage,
+        left: [...who(step.state).tracked, ...who(step.state, "hero").tracked].map((one) => one.condition),
+        step,
+        set,
+      };
+    };
+    const harm = (flat: number, extra: Change = {}) => ({
+      changes: [{ to: "damage", flat, kind: "status", ...extra }],
+    });
+    const hurt = (flat: number, extra: Change = {}) => ({
+      changes: [{ to: "damage-taken", flat, kind: "status", ...extra }],
+    });
+    const worse = strike({ fighter: { conditions: [harm(-2), harm(-5)] } });
+    assert.deepEqual([worse.dealt, worse.forecast], [15, 15]);
+    // What the maker deals and what the target takes are two numbers.
+    assert.equal(strike({ fighter: { conditions: [harm(3)] }, hero: { conditions: [hurt(2), hurt(1)] } }).dealt, 25);
+    // A typed one hides none that names no type, nor one of another type.
+    const typed = strike({
+      fighter: {
+        conditions: [harm(-4, { damageType: "slashing" }), harm(-2), harm(6, { damageType: "fire" }), harm(1)],
+      },
+    });
+    assert.deepEqual([typed.dealt, typed.forecast], [21, 21]);
+    assert.equal(
+      strike({ fighter: { conditions: [harm(2, { damageType: "fire" }), harm(3, { damageType: "Fire" })] } }).dealt,
+      23,
+    );
+    // One only for a blow that carries fire hides nothing on one that does not.
+    const oil = strike({ fighter: { conditions: [harm(5, { onTypes: ["fire"] }), harm(2)] } });
+    assert.deepEqual([oil.dealt, oil.forecast], [22, 22]);
+    // Spent on use: the one that counted is spent, the other is kept for a blow it counts on.
+    const spent = strike({
+      fighter: { conditions: [harm(2, { spentOnUse: true }), harm(3, { spentOnUse: true })] },
+      hero: { conditions: [hurt(2, { spentOnUse: true }), hurt(1, { spentOnUse: true })] },
+    });
+    assert.equal(spent.dealt, 25);
+    assert.deepEqual(spent.left, ["fighter_0", "hero_1"]);
+    // Once a turn: had already, it hides no other of its kind, in the blow or on the menu.
+    const once = strike({ fighter: { conditions: [harm(6, { oncePer: "own-turn" }), harm(2)] } });
+    assert.equal(once.dealt, 26);
+    const after = { definition: once.set.definition, state: once.step.state };
+    assert.equal(harmOf(roll(after, "fighter", "Sword", 10).events, "hero"), 22);
+    assert.equal(
+      rulesetForecastsByTarget(after.definition, after.state, "fighter", "sword", ["hero"]).hero?.averageDamage,
+      22,
+    );
+    // And one that did not count has not been had.
+    const unused = strike({ fighter: { conditions: [harm(2, { oncePer: "own-turn" }), harm(6)] } });
+    assert.equal(unused.dealt, 26);
+    assert.equal(who(unused.step.state).oncePerTurn, undefined);
+  }
+
+  // A fall's own harm: the one that counted is spent by it.
+  {
+    const ledge = stage(
+      {
+        hero: {
+          conditions: [-2, -5].map((flat) => ({
+            changes: [{ to: "damage-taken", falls: true, flat, kind: "status" }],
+          })),
+        },
+      },
+      (combat) => {
+        combat.distance.perCell = 5;
+        combat.elevation = {
+          levelHeight: 5,
+          falling: { per: 10, dice: { count: 2, sides: 6 }, max: 20, type: "bludgeoning" },
+        };
+      },
+    );
+    const { state } = ledge;
+    state.board = {
+      grid: { width: 12, height: 1, tiles: [Array(12).fill("plains")], elevation: [[4, 4, ...Array(10).fill(0)]] },
+    } as unknown as typeof state.board;
+    for (const [id, x] of [
+      ["fighter", 0],
+      ["hero", 1],
+      ["friend", 11],
+    ] as const)
+      Object.assign(who(state, id), { x, y: 0 });
+    state.turn = state.order.indexOf("fighter");
+    who(state).budgets.action = 3;
+    const shove = rulesetCombatOptions(ledge.definition, state, "fighter").find((one) => one.label === "Shove away")!;
+    const faces = [20, 1];
+    const fallen = applyRulesetCombatChoice(
+      ledge.definition,
+      state,
+      { actorId: "fighter", optionId: shove.id, targetIds: ["hero"] },
+      () => faces.shift() ?? 4,
+    );
+    assert.equal(harmOf(fallen.events, "hero"), 16 - 5, JSON.stringify(fallen.events));
+    assert.deepEqual(
+      who(fallen.state, "hero").tracked.map((one) => one.condition),
+      ["hero_0"],
+    );
+  }
+
+  // A guard no better than one of its kind already on them turns nothing aside, and is not worth taking.
+  {
+    const guard = (own: Change | null, given: Change) => {
+      const set = stage({ hero: { conditions: own ? [{ changes: [own] }] : [] } }, (combat) => {
+        combat.conditions.find((one: { condition: string }) => one.condition === "parrying").modifiers = [given];
+      });
+      who(set.state, "hero").actions.push({
+        ...structuredClone(who(set.state).actions.find((one) => one.id === "trip")!),
+        id: "parry",
+        label: "Parry",
+        budget: "reaction",
+        reaction: { on: "hit" },
+        targets: { side: "self", count: 1 },
+        applies: [{ condition: "parrying", duration: { rounds: 1 }, endsAfter: "attacked" }],
+      } as any);
+      const { defense } = rulesetDefenseAgainst(
+        set.definition,
+        set.definition.combat!,
+        set.state,
+        who(set.state, "hero"),
+        who(set.state),
+        who(set.state).actions.find((one) => one.id === "sword"),
+      );
+      // A hit by one, so a defense two higher turns it aside.
+      const held = roll(set, "fighter", "Sword", defense + 1 - 9);
+      assert.ok(held.state.window, "the hit is held for an answer");
+      return rulesetAnswerDeflects(set.definition, held.state, who(held.state, "hero"), "parry");
+    };
+    const two = { to: "defense", flat: 2, kind: "circumstance" };
+    assert.equal(guard(null, two), true);
+    assert.equal(guard(two, two), false);
+    assert.equal(guard({ ...two, flat: 1 }, two), false, "one better is not enough against a hit by one");
+    assert.equal(guard({ ...two, kind: "status" }, two), true);
+    assert.equal(guard({ to: "defense", flat: 2 }, { to: "defense", flat: 2 }), true);
+    assert.equal(guard({ ...two, blow: "ranged" }, two), true, "what they hold never reaches a swing");
+    assert.equal(guard(null, { ...two, blow: "ranged" }), false, "nor does what is given");
+  }
+
+  // A check outside a fight counts them over conditions, levels and items at once, after its own narrowing.
+  {
+    const outside = accepted(
+      fightDocument((d) => {
+        conditionOf(d, "off_guard").modifiers = [
+          { to: "checks", flat: -2, kind: "status" },
+          { to: "checks", flat: -4, kind: "status", skills: ["stealth"] },
+          { to: "saves", flat: -1, kind: "status" },
+          { to: "saves", flat: -3, kind: "status", saves: ["con_save"] },
+        ];
+        d.combat.levels[0].modifiers = [{ to: "checks", flat: -1, kind: "status" }];
+      }),
+    );
+    const ring = {
+      name: "Cursed ring",
+      quantity: 1,
+      worn: true,
+      item: {
+        category: "gear",
+        worn: {
+          modifiers: [
+            { to: "checks", flat: -3, kind: "status", skills: ["athletics"] },
+            { to: "checks", flat: 1, kind: "item" },
+          ],
+        },
+      },
+    };
+    const sources = rulesetCheckSources(
+      outside,
+      rulesetSheetBuildSchema.parse({ abilities: {}, fields: {} }),
+      { conditions: ["off_guard"], tracks: { exhaustion: 1 } },
+      [ring] as any,
+    );
+    const changed = (target: Parameters<typeof rulesetCheckEffects>[1]) =>
+      rulesetCheckEffects(sources, target).modifiers.map((one) => one.modifier.flat);
+    assert.deepEqual(changed({ type: "skill", id: "athletics", label: "Athletics" }), [-3, 1]);
+    assert.deepEqual(changed({ type: "skill", id: "stealth", label: "Stealth" }), [-4, 1]);
+    assert.deepEqual(changed({ type: "skill", id: "arcana", label: "Arcana" }), [-2, 1]);
+    assert.deepEqual(changed({ type: "save", id: "dex_save", label: "Dexterity save" }), [-1]);
+    assert.deepEqual(changed({ type: "save", id: "con_save", label: "Constitution save" }), [-3]);
+  }
+
+  // Random sets of conditions, levels, items, kinds and narrowings: what is rolled on every face of the die,
+  // what the menu forecasts, and what this file works out by itself from what was put on all agree.
+  // Left out, as the menu reads neither for any ruleset: a check narrowed to a skill (a contest's odds name
+  // none), and the difficulty a caster's own conditions shift (a save's odds read the one written).
+  {
+    const SEED = 20260;
+    const CASES = 300;
+    // Every face is thrown in these; in the rest a 10 is, and the others are counted off it, as throwing all
+    // of them takes most of a minute. No face of this ruleset's die counts for more than its number.
+    const EVERY_FACE = 20;
+    let drawn = 0;
+    // mulberry32: the same cases on every machine.
+    const random = () => {
+      drawn = (drawn + 0x6d2b79f5) | 0;
+      let mixed = Math.imul(drawn ^ (drawn >>> 15), 1 | drawn);
+      mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+      return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+    };
+    const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)]!;
+    const chance = (share: number) => random() < share;
+    const blows = [{ blow: "ranged" }, { blow: "melee" }];
+    const types = [
+      { damageType: "fire" },
+      { damageType: "slashing" },
+      { onTypes: ["fire"] },
+      { onTypes: ["slashing"] },
+    ];
+    const narrowings: Record<string, Change[]> = {
+      attacks: [...blows, { ability: "str" }, { ability: "dex" }],
+      defense: [...blows, { afterHitBy: true }],
+      saves: [
+        { saves: ["dex_save"] },
+        { saves: ["con_save"] },
+        { against: { conditions: ["fleeing"] } },
+        { against: { conditions: ["slowed"] } },
+      ],
+      checks: [{ abilities: ["str"] }, { abilities: ["dex"] }],
+      damage: [...blows, { ability: "str" }, ...types],
+      "damage-taken": [...blows, { fromSource: true }, ...types],
+      speed: [{}],
+      "save-difficulty": [{}],
+    };
+    const change = (perValue: boolean, dice: Set<string>): Change => {
+      const to = pick(Object.keys(narrowings));
+      const narrowed = chance(0.5) ? pick(narrowings[to]!) : {};
+      // One die for each number at most, so every face of both can be gone through.
+      if (chance(0.1) && ["attacks", "saves", "checks", "damage"].includes(to) && !dice.has(to)) {
+        dice.add(to);
+        return { to, dice: "1d4", ...(chance(0.5) ? { minus: true } : {}), ...narrowed };
+      }
+      if (chance(0.05) && (to === "speed" || to === "damage")) return { to, times: pick([0.5, 2]), ...narrowed };
+      const size = pick(perValue ? [1, 2] : [1, 2, 3, 4]) * pick([1, -1]);
+      const kind = pick([undefined, "status", "status", "circumstance", "item"]);
+      return {
+        to,
+        [perValue ? "perValue" : "flat"]: size,
+        ...(kind ? { kind } : {}),
+        ...narrowed,
+        ...(to.startsWith("damage") && chance(0.2) ? { spentOnUse: true } : {}),
+      };
+    };
+    const list = (count: number, perValue: boolean, dice: Set<string>) =>
+      Array.from({ length: count }, () => change(perValue, dice));
+    const holding = (side: Side): Holding => {
+      const dice = new Set<string>();
+      return {
+        conditions: [0, 1, 2].map(() => {
+          const points = chance(0.5) ? pick([1, 2, 3]) : undefined;
+          return {
+            changes: list(pick([2, 4, 6]), points !== undefined, dice),
+            ...(points === undefined ? {} : { points }),
+            ...(chance(0.5) ? { source: side === "hero" ? "fighter" : "hero" } : {}),
+            ...(chance(0.2) ? { saves: [pick(["dex_save", "con_save"])] } : {}),
+          };
+        }),
+        levels: [list(2, false, dice), list(2, false, dice)],
+        ...(side === "hero" ? { items: [list(2, false, dice), list(2, false, dice)] } : {}),
+      };
+    };
+    /** One change as this file reads it: what it comes to, the condition it is of, and who put that on. */
+    type Own = Change & { value: number; from: string; applied?: boolean };
+    const ownOf = (side: Side, held: Holding): Own[] => [
+      ...(held.conditions ?? []).flatMap(({ changes, points, source, saves }, index) =>
+        changes.map((one) => ({
+          ...one,
+          ...(one.to === "saves" && saves && !one.saves ? { saves } : {}),
+          value: one.flat ?? (one.perValue ?? 0) * (points ?? 0),
+          from: `${side}_${index}`,
+          applied: source !== undefined,
+        })),
+      ),
+      ...[...(held.levels ?? []), ...(held.items ?? [])].flatMap((changes) =>
+        changes.map((one) => ({ ...one, value: one.flat ?? 0, from: "" })),
+      ),
+    ];
+    /** The ones that count, worked out here: of each kind the greatest and the least, the first of equals. */
+    const counting = (own: Own[], group: (one: Own) => string = (one) => one.kind) =>
+      own.filter((one) => {
+        if (!one.kind) return true;
+        const rivals = own.filter(
+          (other) => other.kind && group(other) === group(one) && Math.sign(other.value) === Math.sign(one.value),
+        );
+        const most = Math.max(...rivals.map((other) => Math.abs(other.value)));
+        return rivals.find((other) => Math.abs(other.value) === most) === one;
+      });
+    const byType = (one: Own) => `${one.kind}/${one.damageType}`;
+    const sum = (own: Own[], small: number) =>
+      own.reduce((total, one) => total + one.value + (one.dice ? (one.minus ? -small : small) : 0), 0);
+    const near = (forecast: number | null | undefined, share: number, what: string, within = 0.00051) =>
+      assert.ok(
+        typeof forecast === "number" && Math.abs(forecast - share) < within,
+        `${what}: the menu says ${forecast}, the dice ${share}`,
+      );
+    const faces = Array.from({ length: 20 }, (_, index) => index + 1);
+    const smalls = (...lists: Own[][]) => (lists.flat().some((one) => one.dice) ? [1, 2, 3, 4] : [1]);
+
+    let hits = 0;
+    let hidden = 0;
+    for (let index = 0; index < CASES; index++) {
+      drawn = SEED + index;
+      const held = { hero: holding("hero"), fighter: holding("fighter") };
+      const by = pick(sides);
+      const at = by === "hero" ? "fighter" : "hero";
+      const label = pick(["Sword", "Bow"]);
+      const weapon = label.toLowerCase();
+      const [blow, ability] = label === "Bow" ? ["ranged", "dex"] : ["melee", "str"];
+      const hitBefore = chance(0.5);
+      try {
+        const set = stage(held);
+        const { definition, state } = set;
+        const combat = definition.combat!;
+        state.turn = state.order.indexOf(by);
+        if (hitBefore) who(state, at).hitBy = { at: `${state.round}:${state.turn}`, ids: [by] };
+        const own = { hero: ownOf("hero", held.hero), fighter: ownOf("fighter", held.fighter) };
+        const reaching = (side: Side, to: string, reaches: (one: Own) => boolean = () => true) =>
+          own[side].filter((one) => one.to === to && one.times === undefined && reaches(one));
+        const count = (...args: Parameters<typeof reaching>) => {
+          const all = reaching(...args);
+          const counted = counting(all);
+          hidden += all.length - counted.length;
+          return counted;
+        };
+        /** What each face comes to, thrown by `total`, which is told the small die's face as well. */
+        const thrown = (list: number[], total: (face: number, small: number) => number) =>
+          list.flatMap((small) => {
+            if (index < EVERY_FACE) return faces.map((face) => total(face, small));
+            const ten = total(10, small);
+            return faces.map((face) => ten - 10 + face);
+          });
+        const ofBlow = (one: Own) => (!one.blow || one.blow === blow) && (!one.ability || one.ability === ability);
+
+        // The attack and the defense, on every face.
+        const toHit = count(by, "attacks", ofBlow);
+        const guard = count(at, "defense", (one) => ofBlow(one) && (!one.afterHitBy || hitBefore));
+        const defense = who(state, at).defense + sum(guard, 0);
+        const guarded = rulesetDefenseAgainst(
+          definition,
+          combat,
+          state,
+          who(state, at),
+          who(state, by),
+          who(state, by).actions.find((one) => one.id === weapon),
+        );
+        assert.equal(guarded.defense, defense, "defense");
+        assert.equal(guarded.guards.length, guard.length, "guards");
+        const attacks = thrown(smalls(toHit), (face, small) => {
+          const attack = eventOf(roll(set, by, label, face, small).events, "attack");
+          assert.equal(attack.total, face + 9 + sum(toHit, small), "attack total");
+          assert.equal(attack.bonuses?.length ?? 0, toHit.length, "attack bonuses");
+          assert.equal(attack.defense, defense, "attack defense");
+          assert.equal(attack.outcome === "miss", attack.total < attack.defense, "attack outcome");
+          return attack.total;
+        });
+        const share = (totals: number[], wins: (total: number) => boolean) =>
+          totals.filter(wins).length / totals.length;
+        near(
+          rulesetHitChances(definition, state, by, weapon, [at])[at],
+          share(attacks, (total) => total >= defense),
+          "hit chance",
+        );
+
+        // The save, against the difficulty as it is written and as it is shifted.
+        const saves = count(
+          at,
+          "saves",
+          (one) =>
+            (!one.saves || one.saves.includes("dex_save")) &&
+            (!one.against || one.against.conditions.includes("fleeing")),
+        );
+        const shift = sum(count(by, "save-difficulty"), 0);
+        const saved = thrown(smalls(saves), (face, small) => {
+          const save = eventOf(roll(set, by, "Wail", face, small).events, "save");
+          assert.equal(save.total, face + (who(state, at).saves.dex_save ?? 0) + sum(saves, small), "save total");
+          assert.equal(save.bonuses?.length ?? 0, saves.length, "save bonuses");
+          assert.equal(save.difficulty, 16 + shift, "save difficulty");
+          return save.total;
+        });
+        near(
+          rulesetSaveFailChances(definition, state, by, "wail", [at])[at],
+          share(saved, (total) => total < 16),
+          "save chance",
+        );
+
+        // The contest: each side's totals, and every pair of them.
+        const grapple = who(state, by).actions.find((one) => one.label === "Grapple")!;
+        const check = {
+          [by]: rulesetContestCheck(who(state, by), grapple.contest!, "attacker"),
+          [at]: rulesetContestCheck(who(state, at), grapple.contest!, "defender"),
+        } as Record<Side, { check: string; modifier: number }>;
+        const checks = Object.fromEntries(
+          sides.map((side) => {
+            const made = check[side].check === "might" ? "str" : "dex";
+            return [side, count(side, "checks", (one) => !one.abilities || one.abilities.includes(made))];
+          }),
+        ) as Record<Side, Own[]>;
+        const totalsOf = (side: Side) =>
+          thrown(smalls(checks[side]), (face, small) => {
+            const contest = eventOf(roll(set, by, "Grapple", face, small).events, "contest");
+            const made = side === by ? contest.attacker : contest.defender;
+            assert.equal(made.total, face + check[side].modifier + sum(checks[side], small), `${side} check total`);
+            assert.equal(made.bonuses?.length ?? 0, checks[side].length, `${side} check bonuses`);
+            return made.total;
+          });
+        const [mine, theirs] = [totalsOf(by), totalsOf(at)];
+        near(
+          rulesetContestChance(definition, combat, who(state, by), who(state, at), grapple.contest!, state, grapple),
+          mine.reduce((won, total) => won + share(theirs, (other) => total > other), 0) / mine.length,
+          "contest chance",
+        );
+
+        // How far each of them walks.
+        for (const side of sides) {
+          const times = own[side].reduce((all, one) => all * (one.to === "speed" ? (one.times ?? 1) : 1), 1);
+          const speed = (30 + sum(count(side, "speed"), 0)) * times;
+          assert.equal(speedOf(set, side), speed <= 0 ? 0 : Math.max(1, Math.floor(speed)), `${side} speed`);
+        }
+
+        // The harm of a plain hit, what the menu says it is worth, and what it spent.
+        const harms = (one: Own) => ofBlow(one) && (!one.onTypes || one.onTypes.includes("slashing"));
+        const dealt = counting(reaching(by, "damage", harms), byType);
+        const taken = counting(
+          reaching(at, "damage-taken", (one) => harms(one) && (!one.fromSource || !!one.applied)),
+          byType,
+        );
+        const times = own[by].reduce(
+          (all, one) => (one.to === "damage" && harms(one) ? all * (one.times ?? 1) : all),
+          1,
+        );
+        near(
+          rulesetForecastsByTarget(definition, state, by, weapon, [at])[at]?.averageDamage,
+          Math.max(0, baseDamage + sum(dealt, 2.5)) * times,
+          "average damage",
+          0.0051,
+        );
+        const face = faces.find((one) => Math.floor((one + 9 + sum(toHit, 1) - defense) / 10) === 0);
+        if (face) {
+          hits++;
+          const step = roll(set, by, label, face);
+          const parts: Record<string, number> = { slashing: baseDamage };
+          for (const one of [...dealt, ...taken]) {
+            const type = one.damageType ?? "slashing";
+            parts[type] = (parts[type] ?? 0) + sum([one], 1);
+          }
+          const harm = Object.values(parts).reduce((all, part) => all + Math.max(0, part) * times, 0);
+          assert.equal(harmOf(step.events, at), Math.floor(harm), "damage");
+          const used = new Set([...dealt, ...taken].flatMap((one) => (one.spentOnUse ? [one.from] : [])));
+          for (const side of sides)
+            assert.deepEqual(
+              who(step.state, side).tracked.map((one) => one.condition),
+              [0, 1, 2].map((one) => `${side}_${one}`).filter((one) => !used.has(one)),
+              `what the blow spent of the ${side}'s`,
+            );
+        }
+
+        // The same on a check and a save outside a fight, for what is written as a plain number.
+        const written = own.hero.filter((one) => one.perValue === undefined && one.times === undefined);
+        const sources = written.map(({ value: _value, from, applied: _applied, ...modifier }) => ({
+          name: from,
+          modifiers: [modifier],
+        })) as unknown as Parameters<typeof rulesetCheckEffects>[0];
+        const outside = (target: Parameters<typeof rulesetCheckEffects>[1]) =>
+          rollRulesetCheckModifiers(rulesetCheckEffects(sources, target).modifiers, () => 3).total;
+        const plain = (to: string, reaches: (one: Own) => boolean) =>
+          sum(counting(written.filter((one) => one.to === to && reaches(one))), 3);
+        assert.equal(
+          outside({ type: "ability", id: "str", label: "Strength" }),
+          plain("checks", (one) => !one.abilities || one.abilities.includes("str")),
+          "a check outside a fight",
+        );
+        assert.equal(
+          outside({ type: "save", id: "con_save", label: "Constitution save" }),
+          plain("saves", (one) => !one.against && (!one.saves || one.saves.includes("con_save"))),
+          "a save outside a fight",
+        );
+      } catch (error) {
+        console.error(
+          `case ${index} of seed ${SEED}: ${by} uses ${label}${hitBefore ? ", having hit them already" : ""}`,
+          JSON.stringify(held),
+        );
+        throw error;
+      }
+    }
+    assert.ok(hits > CASES * 0.8, `only ${hits} cases landed a plain hit`);
+    assert.ok(hidden > CASES, `only ${hidden} changes were hidden by another of their kind`);
+  }
 } finally {
   if (previousDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = previousDataDir;
   rmSync(dataDir, { recursive: true, force: true });
 }
 
-console.log("combat condition values: parse checks, the 1.857 gate and the number in a fight passed");
+console.log("combat condition values: parse checks, the 1.857 gate, the number in a fight and kinds passed");

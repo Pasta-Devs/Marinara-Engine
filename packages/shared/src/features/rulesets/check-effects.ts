@@ -21,6 +21,7 @@ import type {
 } from "../../schemas/ruleset.schema.js";
 import { parseRulesetCombatDice } from "../ruleset-combat/dice.js";
 import { evaluateRulesetSheetLive, readRulesetLive, rulesetEntryNamed } from "./live-state.js";
+import { rulesetKindsCounted } from "./modifier-kinds.js";
 import {
   resolveRulesetValueRef,
   rulesetHeldItemDoes,
@@ -414,6 +415,8 @@ export function rulesetCheckEffects(
       }
     }
   }
+  // Of one kind only the best and the worst count (1.857), over every source at once.
+  found.modifiers = rulesetKindsCounted(found.modifiers, (one) => one.modifier);
   return found;
 }
 

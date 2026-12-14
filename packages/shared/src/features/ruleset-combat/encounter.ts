@@ -72,6 +72,7 @@ import {
 } from "../rulesets/check-effects.js";
 import { rulesetItemGateDifficulty, rulesetItemGateLabel } from "../rulesets/item-book.js";
 import { rulesetCatalogEntriesByRef } from "../rulesets/scaled-rows.js";
+import { rulesetKindsCounted } from "../rulesets/modifier-kinds.js";
 import { rulesetPlanMemo, withRulesetPlanMemo } from "../rulesets/plan-memo.js";
 import {
   lookupStepTable,
@@ -1692,6 +1693,9 @@ export interface RulesetConditionModifier {
  * whatever the roll is for. A change to checks narrowed to some skills reaches a fight only on a check
  * that names one of them (an item's gate), since its contests roll the fight's own checks; a change
  * that only rolls twice adds nothing here.
+ *
+ * Every one of them, those of one kind (1.857) included: a caller narrows the list to its own roll first
+ * and then counts kinds with `rulesetKindsCounted`, so what the roll never reaches hides nothing.
  */
 export function rulesetConditionModifiers(
   definition: RulesetDefinition,
@@ -6686,7 +6690,8 @@ export function rulesetMovementAllowance(
       !ignoring?.has(condition) && !(kept.has(condition) && ((modifier.flat ?? 0) < 0 || (modifier.times ?? 1) < 1)),
   );
   let speed = base;
-  for (const { modifier } of changes) speed += modifier.flat ?? 0;
+  // Of one kind only the best and the worst count (1.857).
+  for (const { modifier } of rulesetKindsCounted(changes, (one) => one.modifier)) speed += modifier.flat ?? 0;
   for (const { modifier } of changes) speed *= modifier.times ?? 1;
   // Bearing more than it carries at its full pace (1.641): half speed, or the speed it keeps then
   // (1.660), a Broom of Flying's 30 feet.

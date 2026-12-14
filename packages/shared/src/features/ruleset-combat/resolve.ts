@@ -49,6 +49,7 @@ import {
   type RulesetOutcomeBand,
 } from "../rulesets/sheet-math.js";
 import { rulesetMaterialFor } from "../rulesets/material.js";
+import { rulesetKindsCounted } from "../rulesets/modifier-kinds.js";
 import {
   RULESET_PICK_UP_OPTION_PREFIX,
   RULESET_AVERT_OPTION_PREFIX,
@@ -251,7 +252,10 @@ import {
   rulesetLegendaryMoveCells,
   rulesetLendingAttack,
   rulesetLentMovement,
+  rulesetDamageKindsCounted,
   rulesetDamageModifiers,
+  rulesetOnceKey,
+  rulesetOncePerTurnLeft,
   rulesetHolderValue,
   rulesetWeaponBlow,
   rulesetWeaponNow,
@@ -3534,14 +3538,16 @@ function spendAsked(
 }
 
 /** What conditions add to one roll, each rolled now: a flat number as it is, dice thrown (and taken
- *  away where the modifier says `minus`). */
+ *  away where the modifier says `minus`). `modifiers` is everything that reaches this one roll, so
+ *  kinds (1.857) are counted here, and what does not count is neither added nor named. */
 function rollBonuses(
   ctx: RulesetCombatContext,
   modifiers: RulesetConditionModifier[],
   /** Whose sheet a value it adds is read off (1.429). */
   holder?: RulesetCombatant,
 ): RulesetConditionBonus[] {
-  return modifiers.map(({ condition, level, derived, item, points, modifier }) => {
+  const counted = rulesetKindsCounted(modifiers, (one) => one.modifier);
+  return counted.map(({ condition, level, derived, item, points, modifier }) => {
     let value = modifier.flat ?? 0;
     const dice = modifier.dice ? parseRulesetCombatDice(modifier.dice) : null;
     const rolls = dice ? rollRulesetDice(ctx.roll, dice.count, dice.sides) : undefined;
@@ -3587,7 +3593,7 @@ function rescueBonuses(
         (one.modifier.add ? (rulesetHolderValue(ctx.definition, combatant, one.modifier.add) ?? 0) : 0) >=
         short &&
       // Once on each of its holder's own turns (1.429): Foe Slayer.
-      (!one.modifier.oncePer || oncePerTurnLeft(ctx, combatant, one)),
+      (!one.modifier.oncePer || rulesetOncePerTurnLeft(ctx.state, combatant, one)),
   );
   if (!rescue) {
     // None given them, a die of their own from one of their entries (1.256): Peerless Skill, Dark
@@ -3611,7 +3617,7 @@ function rescueBonuses(
   const bonuses = rollBonuses(ctx, [rescue], combatant).map((bonus) => ({ ...bonus, rescue: true as const }));
   // Once a turn, it is that turn's, and the condition stays (1.429).
   if (rescue.modifier.oncePer) {
-    spendOncePerTurn(ctx, combatant, onceKey(rescue));
+    spendOncePerTurn(ctx, combatant, rulesetOnceKey(rescue));
     return bonuses;
   }
   // A level's or an item's stays: only a condition put on the holder is spent.
@@ -8281,10 +8287,10 @@ export function rulesetSaveDifficultyShift(
 ): number {
   const combat = definition.combat;
   if (!combat) return 0;
-  return rulesetConditionModifiers(definition, combat, combatant, "save-difficulty", state).reduce(
-    (total, entry) => total + (entry.modifier.flat ?? 0),
-    0,
-  );
+  return rulesetKindsCounted(
+    rulesetConditionModifiers(definition, combat, combatant, "save-difficulty", state),
+    (one) => one.modifier,
+  ).reduce((total, entry) => total + (entry.modifier.flat ?? 0), 0);
 }
 
 /** The fight with one combatant's actions changed (1.328). */
@@ -10950,9 +10956,12 @@ function lessenFall(
   harm: { rolls: number[]; flat: number; amount: number },
   damageType: string | undefined,
 ): void {
-  const lessening = rulesetConditionModifiers(ctx.definition, ctx.combat, target, "damage-taken", ctx.state).filter(
-    ({ modifier }) =>
-      modifier.falls && (!modifier.damageType || modifier.damageType.toLowerCase() === damageType?.toLowerCase()),
+  // Of one kind only what counts (1.857), so one that does not is not spent either.
+  const lessening = rulesetDamageKindsCounted(
+    rulesetConditionModifiers(ctx.definition, ctx.combat, target, "damage-taken", ctx.state).filter(
+      ({ modifier }) =>
+        modifier.falls && (!modifier.damageType || modifier.damageType.toLowerCase() === damageType?.toLowerCase()),
+    ),
   );
   if (lessening.length === 0) return;
   for (const { modifier } of lessening) {
@@ -16637,24 +16646,6 @@ function noteHitBy(ctx: RulesetCombatContext, target: RulesetCombatant, attacker
   if (!target.hitBy.ids.includes(attacker.id)) target.hitBy.ids.push(attacker.id);
 }
 
-/** What a change once on each of its holder's own turns (1.429) is counted under: its condition, level
- *  or item, and what it changes. */
-function onceKey(entry: RulesetConditionModifier): string {
-  return `once:${entry.item ? "item" : entry.level !== undefined ? `level${entry.level}` : "condition"}:${entry.condition}`;
-}
-
-/** Whether a change once on each of its holder's own turns (1.429) is still to be had: their own turn,
- *  and not had in it. Nothing is spent. */
-function oncePerTurnLeft(
-  ctx: RulesetCombatContext,
-  holder: RulesetCombatant,
-  entry: RulesetConditionModifier,
-): boolean {
-  if (!rulesetOnOwnTurn(ctx.state, holder)) return false;
-  const at = `${ctx.state.round}:${ctx.state.turn}`;
-  return holder.oncePerTurn?.at !== at || !holder.oncePerTurn.keys.includes(onceKey(entry));
-}
-
 /** Whether something its maker may do once a turn is still to be done in this one, noting it done
  *  when it is (1.187). Any turn counts, the maker's own or anybody else's. */
 function spendOncePerTurn(ctx: RulesetCombatContext, actor: RulesetCombatant, key: string): boolean {
@@ -19065,9 +19056,18 @@ function resolveActionBodyIn(
     // Conditions a change spends once it adds (1.792), with whoever holds them.
     const spentOnUse: { holder: RulesetCombatant; entry: RulesetTrackedCondition }[] = [];
     if (parts.length) {
-      for (const one of modifiers) {
+      const reaching = modifiers.filter(
+        ({ modifier }) => !modifier.onTypes || modifier.onTypes.some((type) => carried.has(type.toLowerCase())),
+      );
+      // What counts of one kind (1.857), the maker's and the target's each on their own. What does not
+      // count is not spent by the blow, nor had for this turn.
+      const counted = new Set([
+        ...rulesetDamageKindsCounted(reaching.filter((one) => !takenModifiers.includes(one))),
+        ...rulesetDamageKindsCounted(reaching.filter((one) => takenModifiers.includes(one))),
+      ]);
+      for (const one of reaching) {
+        if (!counted.has(one)) continue;
         const { modifier } = one;
-        if (modifier.onTypes && !modifier.onTypes.some((type) => carried.has(type.toLowerCase()))) continue;
         // The blow's own dice again, as many more times as it says (1.197), its flat part left be.
         const own = action.damage;
         // On a critical only, more of the blow's own dice, not doubled (1.247): Brutal Critical.
@@ -19083,8 +19083,8 @@ function resolveActionBodyIn(
         if (!dice && modifier.flat === undefined && modifier.add === undefined) continue;
         // Once on each of its holder's own turns (1.429), spent by the first blow it adds to.
         if (modifier.oncePer && !takenModifiers.includes(one)) {
-          if (!oncePerTurnLeft(ctx, actor, one)) continue;
-          spendOncePerTurn(ctx, actor, onceKey(one));
+          if (!rulesetOncePerTurnLeft(ctx.state, actor, one)) continue;
+          spendOncePerTurn(ctx, actor, rulesetOnceKey(one));
         }
         if (modifier.minus && takenModifiers.includes(one)) lessened = true;
         if (modifier.spentOnUse && one.level === undefined && !one.item && !one.derived) {
@@ -19130,13 +19130,7 @@ function resolveActionBodyIn(
             ...(critical ? { critical: true } : {}),
           });
       }
-      const times = modifiers.reduce(
-        (value, { modifier }) =>
-          modifier.onTypes && !modifier.onTypes.some((type) => carried.has(type.toLowerCase()))
-            ? value
-            : value * (modifier.times ?? 1),
-        1,
-      );
+      const times = reaching.reduce((value, { modifier }) => value * (modifier.times ?? 1), 1);
       // Round the scaled TOTAL down once, carrying a fraction across clauses in their written order.
       let total = 0;
       for (const part of parts) {
