@@ -114,6 +114,8 @@ export function useBackgroundAutonomousPolling() {
   useEffect(() => {
     mountedRef.current = true;
     const delayTimers = busyDelayTimers.current;
+    // The Set is never replaced, so cleanup can use the one captured here.
+    const generatingFor = generatingForRef.current;
 
     const poll = async () => {
       if (!mountedRef.current) return;
@@ -429,7 +431,7 @@ export function useBackgroundAutonomousPolling() {
       clearTimeout(pollTimerRef.current);
       for (const [timer, lock] of delayTimers) {
         clearTimeout(timer);
-        generatingForRef.current.delete(lock.chatId);
+        generatingFor.delete(lock.chatId);
         void api
           .post("/conversation/autonomous/clear-in-progress", {
             chatId: lock.chatId,

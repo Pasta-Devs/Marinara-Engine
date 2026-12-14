@@ -357,6 +357,9 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
           );
           if (generated) {
             logger.info("[autonomous-scheduler] Generated autonomous message for chat %s (after delay)", chatId);
+            if (currentMeta.characterExchanges === true && !currentMeta.multiplayer) {
+              await runExchangeReplies(chatId, characterId);
+            }
           }
         } catch (err) {
           clearGenerationInProgress(chatId, claimedAt);

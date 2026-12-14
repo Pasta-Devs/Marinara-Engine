@@ -90,6 +90,12 @@ export function useAutonomousMessaging(
   // Polling logic
   useEffect(() => {
     if (!chatId || (!enabled && !exchangesEnabled)) return;
+    // Set by cleanup: a check still in flight when the chat or the switches change must not start a generation.
+    let cancelled = false;
+    const releaseClaim = (startedAt?: number) => {
+      if (typeof startedAt !== "number") return;
+      void api.post("/conversation/autonomous/clear-in-progress", { chatId, startedAt }).catch(() => {});
+    };
 
     const poll = async () => {
       // Skip API calls while tab is hidden to prevent a burst of requests on return.
@@ -119,6 +125,10 @@ export function useAutonomousMessaging(
           chatId,
           userStatus: toAutonomousPresenceStatus(userStatus),
         });
+        if (cancelled) {
+          releaseClaim(result.generationStartedAt);
+          return;
+        }
 
         // No per-tick character-list invalidation here (#4704): it refetched
         // the full character list every 30s but never served its stated
@@ -254,6 +264,10 @@ export function useAutonomousMessaging(
             chatId,
             lastSpeakerCharId: characterId,
           });
+          if (cancelled) {
+            releaseClaim(exchange.generationStartedAt);
+            return;
+          }
           if (exchange.shouldTrigger && exchange.characterIds.length > 0) {
             // Short delay to feel natural, then trigger the exchange
             shouldSchedulePoll = false;
@@ -308,6 +322,7 @@ export function useAutonomousMessaging(
     pollTimerRef.current = setTimeout(poll, 10_000);
 
     return () => {
+      cancelled = true;
       if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
       if (busyTimerRef.current) {
         clearTimeout(busyTimerRef.current);

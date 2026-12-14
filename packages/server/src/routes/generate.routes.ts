@@ -9248,8 +9248,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         // one whose replay a branch dropped), takes the single/Merged path that rewrites or re-impersonates it (#8682).
         const regenGroupChatIndividual =
           isGroupChat && usesIndividualGroupGeneration && input.regenerateMessageId && regenMsg?.role !== "user";
+        // A Grouped exchange opener answers no user message, so an @mention in an older one doesn't pick its speaker.
         const explicitlyMentionedConversationCharacterIds =
-          chatMode === "conversation" && isGroupChat && !input.impersonate ? getExplicitlyMentionedCharacterIds() : [];
+          chatMode === "conversation" && isGroupChat && !input.impersonate && !groupExchangeOpenerId
+            ? getExplicitlyMentionedCharacterIds()
+            : [];
         const mentionedConversationCharacters = charInfo.filter((character) =>
           explicitlyMentionedConversationCharacterIds.includes(character.id),
         );
