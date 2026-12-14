@@ -7611,6 +7611,7 @@
   "roleplay.commands.enableDescription": "Enable hidden commands for this roleplay. Each command starts off.",
   "roleplay.commands.errors.disabled": "This command is disabled in this chat.",
   "roleplay.commands.errors.invalidPrivate": "This private command could not be read. Your original text is preserved below.",
+  "roleplay.commands.errors.dmFailed": "The direct message could not be sent.",
   "roleplay.commands.errors.whisperRecipient": "Whispers need one unambiguous character in this chat.",
   "roleplay.commands.failed": "A roleplay command could not be completed: {{error}}",
   "roleplay.commands.html.description": "Let the narrator make a specific in-world artifact, such as a spellbook page, a sign, or a terminal readout. Each one is a separate model request.",

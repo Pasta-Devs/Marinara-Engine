@@ -1,6 +1,7 @@
 import {
   getRoleplayArtifacts,
   getRoleplayDocuments,
+  getRoleplayDirectMessages,
   getRoleplayWhispers,
   type WrapFormat,
 } from "@marinara-engine/shared";
@@ -116,6 +117,10 @@ export function conversationPromptHistoryContent(
           .filter((document) => document && typeof document.title === "string" && typeof document.content === "string")
           .map((document) => `Document: ${document.title}\n${document.content}`),
         ...getRoleplayArtifacts(extra).map(({ artifact }) => `Artifact: ${artifact.memory}`),
+        // The DM command is stripped from the saved reply, so this is how the narrator remembers it sent one.
+        ...getRoleplayDirectMessages(extra).map(
+          ({ command, dm }) => `Text message from ${dm.characterName}: ${command.message.slice(0, 4000)}`,
+        ),
       ].join("\n\n");
   }
   if (chatMode === "conversation" && message.role === "assistant") {

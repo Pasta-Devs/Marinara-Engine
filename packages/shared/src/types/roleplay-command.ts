@@ -78,6 +78,8 @@ export interface RoleplayCommandActivity {
   whisperRecipient?: RoleplayWhisperRecipient;
   /** What an html command made: the markup for the player, and the plain text the narrator keeps in later turns. */
   artifact?: { html: string; memory: string };
+  /** Where a dm command's message landed, written once it is posted: the Conversation chat, the message, the sender. */
+  dm?: { chatId: string; messageId: string; characterName: string };
   /** Exact before/after text makes interruption reversible without overwriting later edits. */
   interruption?: {
     targetMessageId: string;
@@ -154,6 +156,25 @@ export function getRoleplayArtifacts(extra: Record<string, unknown>) {
       ? [{ activity, index, artifact: activity.artifact }]
       : [],
   );
+}
+
+/** Direct messages this reply sent, as posted: the card shows them and the narrator's history remembers them. */
+export function getRoleplayDirectMessages(extra: Record<string, unknown>) {
+  return getRoleplayCommandActivity(extra).flatMap((activity, index) => {
+    const { command, dm } = activity;
+    return !activity.deleted &&
+      !activity.error &&
+      command.type === "dm" &&
+      typeof command.message === "string" &&
+      command.message.trim().length > 0 &&
+      dm &&
+      typeof dm.chatId === "string" &&
+      dm.chatId.length > 0 &&
+      typeof dm.messageId === "string" &&
+      typeof dm.characterName === "string"
+      ? [{ activity, index, command, dm }]
+      : [];
+  });
 }
 
 export function getRoleplayWhispers(extra: Record<string, unknown>) {

@@ -128,6 +128,18 @@ try {
   assert.ok(!saved.content.includes("commands>"), saved.content);
   assert.ok(saved.content.includes("I tuck the phone away"), saved.content);
 
+  // The DM's activity knows where it was written and where it went (#10825): the card sits after the buzz and opens
+  // Raven's DM in the linked Conversation.
+  const savedExtra = typeof saved.extra === "string" ? JSON.parse(saved.extra) : saved.extra;
+  const dmActivity = (savedExtra.roleplayCommandActivity as Array<Record<string, any>>).find(
+    (item) => item.command.type === "dm",
+  );
+  assert.ok(dmActivity, JSON.stringify(savedExtra.roleplayCommandActivity));
+  assert.equal(
+    saved.content.slice(0, dmActivity.contentOffset).trimEnd(),
+    "*Raven sits in the dim café corner. A moment later, your phone buzzes.*",
+  );
+
   // The linked Conversation: a context row (not a user row), then Raven's DM.
   const dmRows = await chats.listMessages(conversation.id);
   assert.deepEqual(
@@ -142,6 +154,16 @@ try {
   );
   const contextExtra = typeof dmRows[0]!.extra === "string" ? JSON.parse(dmRows[0]!.extra) : dmRows[0]!.extra;
   assert.equal(contextExtra.roleplayDmContext.sourceChatName, "Story clock test RP");
+  // The DM row says which Roleplay reply sent it, and the reply's activity points back at the row.
+  const dmExtra = typeof dmRows[1]!.extra === "string" ? JSON.parse(dmRows[1]!.extra) : dmRows[1]!.extra;
+  assert.deepEqual(dmExtra.roleplayDmOrigin, { sourceChatId: roleplay.id, sourceMessageId: saved.id });
+  const delivered = (await chats.getMessage(saved.id))!;
+  const deliveredExtra = typeof delivered.extra === "string" ? JSON.parse(delivered.extra) : delivered.extra;
+  assert.deepEqual(
+    (deliveredExtra.roleplayCommandActivity as Array<Record<string, any>>).find((item) => item.command.type === "dm")!
+      .dm,
+    { chatId: conversation.id, messageId: dmRows[1]!.id, characterName: "Raven" },
+  );
 
   // The Conversation's next prompt reads the row as Roleplay context, never as the user's own line.
   content = "Hey.";
@@ -159,6 +181,23 @@ try {
     conversationPrompt,
   );
   assert.ok(conversationPrompt.includes("never as XML or HTML tags"), "the Conversation commands block asks too");
+
+  // The Roleplay's next turn remembers the DM it sent, though the command was stripped from the reply.
+  const beforeRoleplay = prompts.length;
+  const again = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: roleplay.id, userMessage: "*I wave from the door.*" },
+  });
+  assert.equal(again.statusCode, 200, again.body);
+  const roleplayPrompt = prompts.slice(beforeRoleplay).find((prompt) => prompt.includes("I wave from the door"));
+  assert.ok(roleplayPrompt, "the Roleplay reply reached the model");
+  assert.ok(
+    roleplayPrompt.includes(
+      "Text message from Raven: You could just say hello like a normal person instead of lurking in doorways.",
+    ),
+    roleplayPrompt,
+  );
 } finally {
   provider.closeAllConnections();
   if (provider.listening) await new Promise<void>((done) => provider.close(() => done()));

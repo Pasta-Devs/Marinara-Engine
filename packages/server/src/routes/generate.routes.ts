@@ -664,6 +664,7 @@ import {
   parseDirectMessageCommands,
   parseMergedSpeakerSegments,
   type CharacterCommand,
+  type DirectMessageCommand,
 } from "../services/conversation/character-commands.js";
 import {
   buildIllustratorPromptSources,
@@ -9851,6 +9852,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           const roleplayInlinePrefixes = new Map<RoleplayCommandActivity, string>();
           // The reply text before each command, so a reply split at scene breaks keeps it with its part.
           const roleplayActivityPlaces = new Map<RoleplayCommandActivity, string>();
+          // Each DM this reply sends, with its activity, so the saved place can be handed to the DM runtime.
+          const roleplayDmSent: Array<{ activity: RoleplayCommandActivity; command: DirectMessageCommand }> = [];
           let roleplayParsedLength = 0;
           const responderToolDefs =
             chatMode === "roleplay"
@@ -10814,6 +10817,16 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             });
             roleplayActivity.push(...parsed.activity);
             if (parsed.commands.length > 0) parsedCommands = [...parsedCommands, ...parsed.commands];
+            // Earlier commands' saved text still holds the DM commands this pass removed.
+            for (const [item, prefix] of roleplayInlinePrefixes)
+              roleplayInlinePrefixes.set(item, parsed.rewrite(prefix));
+            for (const [item, place] of roleplayActivityPlaces) roleplayActivityPlaces.set(item, parsed.rewrite(place));
+            // A DM's card goes where the narrator wrote it, saved like a whisper's place.
+            for (const [item, prefix] of parsed.prefixes) {
+              roleplayInlinePrefixes.set(item, prefix);
+              roleplayActivityPlaces.set(item, prefix);
+            }
+            roleplayDmSent.push(...parsed.sent);
             fullResponse = parsed.text;
             if (parsed.changed) contentReplaced = true;
           }
@@ -12599,6 +12612,20 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     ? { activityIndex: (partActivity === savedActivity ? previousActivity.length : 0) + index }
                     : {}),
                 });
+              }
+              // The same place for each DM, so its runtime writes where the message landed onto this exact record.
+              for (const { activity, command } of roleplayDmSent) {
+                const part = replyParts?.find((item) =>
+                  item.activity.some((entry) => entry.command === activity.command),
+                );
+                const partActivity = replyParts ? part?.activity : roleplayActivity;
+                const index = partActivity?.findIndex((entry) => entry.command === activity.command) ?? -1;
+                if (index < 0) continue;
+                command.roleplayActivityTarget = {
+                  messageId: (part?.message ?? savedMsg).id,
+                  swipeIndex: savedSwipeIndex ?? 0,
+                  activityIndex: (partActivity === savedActivity ? previousActivity.length : 0) + index,
+                };
               }
             }
             extraUpdate.generationReplay = buildGenerationReplay(input);
