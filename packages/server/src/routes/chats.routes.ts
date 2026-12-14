@@ -196,6 +196,7 @@ import {
 } from "../services/chat-summary/connection-resolution.js";
 import { generateMissingConversationSummaries } from "../services/conversation/auto-summary.service.js";
 import { clearChatActivity, recordUserReaction } from "../services/conversation/autonomous.service.js";
+import { resolveConversationTimeZone } from "../services/conversation/timezone.js";
 import { insertMemoryChunks, rebuildMemoryChunks } from "../services/memory-recall.js";
 import { createAdvancedMemoryService } from "../services/advanced-memory.js";
 import { copyAdvancedMemoryRecords, remapAdvancedMemoryMetadata } from "../services/advanced-memory-transfer.js";
@@ -2734,6 +2735,8 @@ export async function chatsRoutes(app: FastifyInstance) {
       personaName,
       charIdToName,
       rolloverHour: Math.max(0, Math.min(11, Math.floor((chatMeta.dayRolloverHour as number | undefined) ?? 4))),
+      // Key days the way generation does, by the chat's own timezone, so other chats can find them.
+      timeZone: resolveConversationTimeZone(chatMeta),
       maxTokens: clampRoleplaySummaryMaxTokens(chatMeta.summaryMaxTokens),
       maxMissingDays,
     });

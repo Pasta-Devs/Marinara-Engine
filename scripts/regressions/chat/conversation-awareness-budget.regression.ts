@@ -12,6 +12,8 @@ process.env.DATA_DIR = root;
 process.env.FILE_STORAGE_DIR = join(root, "storage");
 process.env.NODE_ENV = "test";
 process.env.LOG_LEVEL = "silent";
+// The server's own day is UTC here, for the legacy-key case.
+process.env.TZ = "UTC";
 
 try {
   const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
@@ -413,7 +415,7 @@ try {
   }
 
   {
-    // A newest message that leaves only about 200 characters still gets the smallest summary room, not none.
+    // A newest message that leaves only about 200 characters still leaves room for a short summary.
     const oldKey = dayKeyAt(2, "UTC");
     const newKey = dayKeyAt(1, "UTC");
     const newAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 1, 12)).toISOString();
@@ -464,7 +466,149 @@ try {
     assert.ok(block.length <= 1500 * 4);
     assert.match(block, /NEWEST /);
     assert.doesNotMatch(block, /OLDMESSAGE/);
-    assert.match(block, /MINSUMMARY/, "the last try sets aside the minimum room");
+    assert.match(block, /MINSUMMARY/, "a short summary still fits beside a long newest message");
+  }
+
+  const noonDaysAgo = (daysAgo: number) =>
+    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - daysAgo, 12)).toISOString();
+  const seedChat = async (
+    character: string,
+    summaries: Record<string, { summary: string; keyDetails: string[] }>,
+    rows: Array<{ label: string; content: string; createdAt: string }>,
+    extraMetadata: Record<string, unknown> = {},
+  ) => {
+    await db.insert(chats).values([
+      conversationChat(`${character}-a`, "Chat A", at(23, 0), character),
+      {
+        ...conversationChat(`${character}-b`, "X", rows[rows.length - 1]!.createdAt, character),
+        metadata: JSON.stringify({ dayRolloverHour: 0, daySummaries: summaries, ...extraMetadata }),
+      },
+    ]);
+    await db.insert(messages).values(
+      rows.map((row) => ({
+        id: `${character}-${row.label}`,
+        chatId: `${character}-b`,
+        role: "user",
+        content: row.content,
+        createdAt: row.createdAt,
+      })),
+    );
+    return buildAwarenessBlock(
+      db,
+      `${character}-a`,
+      [character],
+      new Map([[character, "R"]]),
+      "K",
+      "What happened last week?",
+      1500,
+      timeZone,
+      "xml",
+    );
+  };
+
+  {
+    // The newest message leaves only about 150 characters, over a week of cut days. The room for a summary is
+    // measured from the lines actually written, not set aside per day, so a short one still fits.
+    const lead = formatAwarenessContextBlock(
+      [formatAwarenessConversationBlock(["Chat: X (R, K)", `[${dayKeyAt(1, "UTC")}]`, "[12:00] K: TOP "], "xml")],
+      "xml",
+    ).length;
+    const block = await seedChat(
+      "char-tight",
+      { [dayKeyAt(7, "UTC")]: { summary: `TIGHTSUM ${"t".repeat(54)}`, keyDetails: [] } },
+      [
+        { label: "old", content: `OLDEST ${"o".repeat(300)}`, createdAt: noonDaysAgo(7) },
+        ...Array.from({ length: 5 }, (_, i) => ({
+          label: `d${i}`,
+          content: `D${i} ${"y".repeat(300)}`,
+          createdAt: noonDaysAgo(6 - i),
+        })),
+        { label: "top", content: `TOP ${"z".repeat(1500 * 4 - lead - 150)}`, createdAt: noonDaysAgo(1) },
+      ],
+    );
+    assert.ok(block);
+    assert.doesNotMatch(block, /OLDEST/);
+    assert.match(block, /TOP /);
+    assert.match(block, /TIGHTSUM/, "the room is measured from the lines actually written");
+  }
+
+  {
+    // A long summary for a day that turns out to fit whole never takes the room of the days that are cut.
+    const block = await seedChat(
+      "char-pack",
+      {
+        [dayKeyAt(4, "UTC")]: { summary: "PACKSUM-A", keyDetails: [] },
+        [dayKeyAt(3, "UTC")]: { summary: "PACKSUM-B", keyDetails: [] },
+        [dayKeyAt(2, "UTC")]: { summary: `PACKSUM-C ${"c".repeat(1200)}`, keyDetails: [] },
+      },
+      [
+        { label: "a", content: `PACKA ${"a".repeat(7000)}`, createdAt: noonDaysAgo(4) },
+        { label: "b", content: `PACKB ${"b".repeat(200)}`, createdAt: noonDaysAgo(3) },
+        { label: "c", content: `PACKC ${"c".repeat(200)}`, createdAt: noonDaysAgo(2) },
+        { label: "d", content: `PACKD ${"d".repeat(4728)}`, createdAt: noonDaysAgo(1) },
+      ],
+    );
+    assert.ok(block);
+    assert.ok(block.length <= 1500 * 4);
+    for (const kept of ["PACKB", "PACKC", "PACKD"]) assert.match(block, new RegExp(`${kept} `));
+    assert.match(block, /PACKSUM-A/);
+    assert.doesNotMatch(block, /PACKSUM-B|PACKSUM-C/);
+  }
+
+  {
+    // A summary written before the chat had its timezone is keyed by the server's day, and is still found.
+    const messageAt = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 2, 1),
+    ).toISOString();
+    const block = await seedChat(
+      "char-legacy",
+      { [dayKeyAt(2, "UTC")]: { summary: "LEGACYSUM", keyDetails: [] } },
+      [
+        { label: "old", content: `LEGACYOLD ${"l".repeat(5000)}`, createdAt: messageAt },
+        { label: "new", content: `LEGACYNEW ${"n".repeat(3000)}`, createdAt: noonDaysAgo(1) },
+      ],
+      { conversationTimeZone: "America/Los_Angeles" },
+    );
+    assert.ok(block);
+    assert.doesNotMatch(block, /LEGACYOLD/);
+    assert.match(block, /LEGACYSUM/);
+  }
+
+  {
+    // A server-day key that is another chat day's own key is never borrowed for the cut day before it.
+    const earlyAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 2, 1)).toISOString();
+    const lateAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 2, 20)).toISOString();
+    const block = await seedChat(
+      "char-borrow",
+      { [dayKeyAt(2, "UTC")]: { summary: "NEXTDAYSUM", keyDetails: [] } },
+      [
+        { label: "early", content: `EARLYCUT ${"e".repeat(5000)}`, createdAt: earlyAt },
+        { label: "late", content: `LATEKEPT ${"k".repeat(100)}`, createdAt: lateAt },
+        { label: "new", content: `NEWKEPT ${"n".repeat(3000)}`, createdAt: noonDaysAgo(1) },
+      ],
+      { conversationTimeZone: "America/Los_Angeles" },
+    );
+    assert.ok(block);
+    assert.doesNotMatch(block, /EARLYCUT/);
+    assert.match(block, /LATEKEPT /);
+    assert.doesNotMatch(block, /NEXTDAYSUM/, "the next day's own summary is not shown under the cut day");
+  }
+
+  {
+    // About 80 characters are free: a short summary that fits whole is kept, though a cut-down one would be too short.
+    const lead = formatAwarenessContextBlock(
+      [formatAwarenessConversationBlock(["Chat: X (R, K)", `[${dayKeyAt(1, "UTC")}]`, "[12:00] K: SHORTTOP "], "xml")],
+      "xml",
+    ).length;
+    const block = await seedChat("char-short", { [dayKeyAt(2, "UTC")]: { summary: "SHORTSUM fits", keyDetails: [] } }, [
+      { label: "old", content: `SHORTOLD ${"o".repeat(300)}`, createdAt: noonDaysAgo(2) },
+      { label: "top", content: `SHORTTOP ${"z".repeat(1500 * 4 - lead - 80)}`, createdAt: noonDaysAgo(1) },
+    ]);
+    assert.ok(block);
+    assert.ok(block.length <= 1500 * 4);
+    assert.doesNotMatch(block, /SHORTOLD/);
+    assert.match(block, /SHORTTOP /);
+    assert.match(block, /SHORTSUM fits/, "a short summary that fits whole is kept");
   }
 
   await db._fileStore.close();
