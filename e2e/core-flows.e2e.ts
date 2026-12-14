@@ -14,6 +14,7 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { HomeCustomWidgetCatalog } from "@marinara-engine/shared";
 import { downloadExport } from "./export-save.js";
+import { showMessageActions } from "./message-actions.js";
 import { openEditorSection } from "./editor-sections.js";
 import { chooseBackgroundCardAction } from "./background-card-actions.js";
 import { chooseMoreAction, openLibraryImport } from "./library-toolbar.js";
@@ -2400,7 +2401,8 @@ for (const layout of ["Roleplay", "Classic Conversation", "Bubble Conversation"]
 
         const messageRow = page.locator(`[data-message-id="${message.id}"]`);
         await messageRow.scrollIntoViewIfNeeded();
-        if (layout === "Roleplay") await messageRow.hover();
+        // A tap on the hidden Roleplay bar only shows it (#10590).
+        if (layout === "Roleplay") await showMessageActions(messageRow);
         else await messageRow.dispatchEvent("click");
         const peekPrompt = messageRow.getByRole("button", { name: "Peek prompt", exact: true });
         const copy = messageRow.getByRole("button", { name: "Copy", exact: true });

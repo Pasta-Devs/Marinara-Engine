@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { showMessageActions } from "./message-actions.js";
 import { chooseOption } from "./select-field.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
@@ -63,6 +64,7 @@ test("a message's private note can be shown to one chosen Roleplay character", a
     const messageRow = page.locator(`[data-message-id="${message.id}"]`);
     await expect(messageRow).toContainText("I open the door.");
     await messageRow.focus();
+    await showMessageActions(messageRow);
     await messageRow.getByRole("button", { name: "Bookmark, pin or note" }).click();
     const menu = page.getByRole("dialog", { name: "Bookmark, pin or note" });
     const noteBox = menu.getByRole("textbox", { name: "Private note" });
@@ -116,6 +118,7 @@ test("a message's private note can be shown to one chosen Roleplay character", a
     await page.reload();
     await expect(messageRow).toContainText("I open the door.");
     await messageRow.focus();
+    await showMessageActions(messageRow);
     await messageRow.getByRole("button", { name: "Bookmark, pin or note" }).click();
     await expect(menu).toContainText("Needs a one-character chat, or a group chat with individual replies.");
     await expect(share).toBeChecked();
