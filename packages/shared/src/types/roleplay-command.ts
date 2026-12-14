@@ -158,6 +158,72 @@ export function getRoleplayArtifacts(extra: Record<string, unknown>) {
   );
 }
 
+/**
+ * An influence a Roleplay reply used, saved on that reply (`extra.connectedInfluences`): a swipe of the reply replays
+ * it instead of losing it, later turns remember it, and the reply shows where it came from (#10825).
+ */
+export interface RoleplayConnectedInfluence {
+  id: string;
+  content: string;
+  /** The linked Conversation it came from; null when it came from somewhere else, such as a package. */
+  sourceChatId: string | null;
+  sourceChatName: string | null;
+  /** The Conversation message that sent it. */
+  anchorMessageId: string | null;
+  /** Who sent that message, as named when the influence was used. */
+  characterName: string | null;
+  /** Worded as in-world text messages when it was used, not as an out-of-character note. */
+  inWorld: boolean;
+}
+
+const optionalText = (value: unknown) => (typeof value === "string" && value.length > 0 ? value : null);
+
+export function getRoleplayConnectedInfluences(extra: Record<string, unknown>): RoleplayConnectedInfluence[] {
+  if (!Array.isArray(extra.connectedInfluences)) return [];
+  return extra.connectedInfluences.flatMap((item): RoleplayConnectedInfluence[] =>
+    item && typeof item.id === "string" && typeof item.content === "string" && item.content.trim()
+      ? [
+          {
+            id: item.id,
+            content: item.content,
+            sourceChatId: optionalText(item.sourceChatId),
+            sourceChatName: optionalText(item.sourceChatName),
+            anchorMessageId: optionalText(item.anchorMessageId),
+            characterName: optionalText(item.characterName),
+            inWorld: item.inWorld === true,
+          },
+        ]
+      : [],
+  );
+}
+
+/** An influence a Conversation message sent to its linked Roleplay (`extra.sentInfluences`), for its card. */
+export interface ConversationSentInfluence {
+  influenceId: string;
+  targetChatId: string;
+  targetChatName: string | null;
+  content: string;
+}
+
+export function getConversationSentInfluences(extra: Record<string, unknown>): ConversationSentInfluence[] {
+  if (!Array.isArray(extra.sentInfluences)) return [];
+  return extra.sentInfluences.flatMap((item): ConversationSentInfluence[] =>
+    item &&
+    typeof item.influenceId === "string" &&
+    typeof item.targetChatId === "string" &&
+    typeof item.content === "string"
+      ? [
+          {
+            influenceId: item.influenceId,
+            targetChatId: item.targetChatId,
+            targetChatName: optionalText(item.targetChatName),
+            content: item.content,
+          },
+        ]
+      : [],
+  );
+}
+
 /** Direct messages this reply sent, as posted: the card shows them and the narrator's history remembers them. */
 export function getRoleplayDirectMessages(extra: Record<string, unknown>) {
   return getRoleplayCommandActivity(extra).flatMap((activity, index) => {

@@ -1,5 +1,6 @@
 import {
   getRoleplayArtifacts,
+  getRoleplayConnectedInfluences,
   getRoleplayDocuments,
   getRoleplayDirectMessages,
   getRoleplayWhispers,
@@ -112,6 +113,12 @@ export function conversationPromptHistoryContent(
     const content = typeof message.content === "string" ? message.content : "";
     if (Array.isArray(documents))
       return [
+        // An influence was used once, before this reply; this keeps it remembered on later turns (#10825).
+        ...getRoleplayConnectedInfluences(extra).map((influence) =>
+          influence.inWorld
+            ? `From the texts${influence.characterName ? ` with ${influence.characterName}` : ""}: ${influence.content}`
+            : `Out-of-character note from "${influence.sourceChatName ?? "the connected conversation"}": ${influence.content}`,
+        ),
         content.trim() || !getRoleplayWhispers(extra).length ? content : "[Private whisper]",
         ...documents
           .filter((document) => document && typeof document.title === "string" && typeof document.content === "string")

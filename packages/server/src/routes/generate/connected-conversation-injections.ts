@@ -1,7 +1,12 @@
-import type { ChatMode } from "@marinara-engine/shared";
+import {
+  getRoleplayConnectedInfluences,
+  type ChatMode,
+  type RoleplayConnectedInfluence,
+} from "@marinara-engine/shared";
 
 import { linkedConversationFollowsRoleplayTime } from "../../services/conversation/story-clock.js";
 import { stripConversationPromptTimestamps } from "../../services/conversation/transcript-sanitize.js";
+import { isMessageHiddenFromAI } from "./generate-route-utils.js";
 
 type PromptMessage = {
   role: "system" | "user" | "assistant";
@@ -9,8 +14,10 @@ type PromptMessage = {
   [key: string]: unknown;
 };
 
+type InfluenceRow = { id: string; content?: unknown; sourceChatId?: unknown; anchorMessageId?: unknown };
+
 type ConnectedConversationStore = {
-  listPendingInfluences(chatId: string): Promise<Array<{ id: string; content?: unknown }>>;
+  listPendingInfluences(chatId: string): Promise<InfluenceRow[]>;
   markInfluenceConsumed(id: string, targetChatId?: string): Promise<unknown>;
   listNotes(chatId: string): Promise<Array<{ content?: unknown }>>;
   getById(chatId: string): Promise<{
@@ -19,7 +26,23 @@ type ConnectedConversationStore = {
     connectedChatId?: string | null;
     metadata?: unknown;
   } | null>;
+  listMessages(
+    chatId: string,
+  ): Promise<Array<{ id: string; role?: unknown; characterId?: unknown; content?: unknown; extra?: unknown }>>;
 };
+
+/**
+ * How this generation treats influences. `queue`: use the pending ones; the caller saves them on the reply and marks
+ * them used once it is saved. `replay`: a swipe or regenerate uses the ones saved on the reply it replaces and
+ * never takes new ones from the queue. `preview`: Peek shows the pending ones and leaves them queued. `none`: no
+ * influences (impersonate, continue). A Game chat keeps its old behaviour: it uses and marks the queue at once.
+ */
+export type ConnectedInfluenceMode = "queue" | "replay" | "preview" | "none";
+
+/** The messages that led to an influence, shown with it for the one turn that uses it. */
+const INFLUENCE_EXCERPT_MESSAGES = 4;
+const INFLUENCE_EXCERPT_CHARS = 300;
+const INFLUENCES_WITH_EXCERPTS = 3;
 
 function injectBeforeLastUser(messages: PromptMessage[], content: string): void {
   const lastUserIdx = messages.map((m) => m.role).lastIndexOf("user");
@@ -37,32 +60,109 @@ export async function injectConnectedConversationPromptBlocks(args: {
   chatId: string;
   chats: ConnectedConversationStore;
   finalMessages: PromptMessage[];
-}): Promise<void> {
+  influenceMode?: ConnectedInfluenceMode;
+  /** The reply a `replay` replaces: its extra holds the influences it used. */
+  replayExtra?: Record<string, unknown> | null;
+  personaName?: string;
+  characterName?: (characterId: string) => Promise<string | null>;
+  /** Peek: show what the reply would get, and never mark anything used, whatever the mode. */
+  readOnly?: boolean;
+}): Promise<{ influences: RoleplayConnectedInfluence[]; consume: () => Promise<void> }> {
   const { chatMode, connectedChatId, isSceneChat, chatId, chats, finalMessages } = args;
+  const mode = args.influenceMode ?? "queue";
+  let influences: RoleplayConnectedInfluence[] = [];
+  let consume = async () => {};
   if ((chatMode === "roleplay" || chatMode === "game") && connectedChatId && !isSceneChat) {
-    const pendingInfluences = await chats.listPendingInfluences(chatId);
-    if (pendingInfluences.length > 0) {
-      const influenceLines = pendingInfluences
-        .map((inf) => stripConversationPromptTimestamps(String(inf.content ?? "")))
-        .filter((content) => content.length > 0)
-        .map((content) => `- ${content}`);
+    const linked = await chats.getById(connectedChatId as string);
+    const linkedConversation = linked?.mode === "conversation" ? (connectedChatId as string) : null;
+    const nameOf = async (characterId: unknown) =>
+      typeof characterId === "string" && args.characterName ? await args.characterName(characterId) : null;
+    // Only an influence from the linked Conversation, anchored on one of its messages, gets that message's context.
+    const sourceRows = new Map<string, Awaited<ReturnType<ConnectedConversationStore["listMessages"]>>>();
+    const rowsOf = async (sourceChatId: string) => {
+      if (!sourceRows.has(sourceChatId)) sourceRows.set(sourceChatId, await chats.listMessages(sourceChatId));
+      return sourceRows.get(sourceChatId)!;
+    };
+    const fromLinked = (sourceChatId: unknown, anchorMessageId: unknown) =>
+      !!linkedConversation && sourceChatId === linkedConversation && typeof anchorMessageId === "string";
 
-      if (influenceLines.length > 0) {
-        const influenceBlock = [
+    let rows: RoleplayConnectedInfluence[] = [];
+    if (chatMode === "game" || mode === "queue" || mode === "preview") {
+      const queued = await chats.listPendingInfluences(chatId);
+      for (const row of queued) {
+        const content = stripConversationPromptTimestamps(String(row.content ?? ""));
+        if (!content) continue;
+        const linkedRow = fromLinked(row.sourceChatId, row.anchorMessageId);
+        const anchor = linkedRow
+          ? (await rowsOf(row.sourceChatId as string)).find((message) => message.id === row.anchorMessageId)
+          : undefined;
+        rows.push({
+          id: row.id,
+          content,
+          sourceChatId: anchor ? (row.sourceChatId as string) : null,
+          sourceChatName: anchor ? (linked?.name ?? null) : null,
+          anchorMessageId: anchor ? anchor.id : null,
+          characterName: anchor ? await nameOf(anchor.characterId) : null,
+          inWorld: false,
+        });
+      }
+      if (args.readOnly || mode === "preview") {
+        // Peek leaves the queue as it is.
+      } else if (chatMode === "game") {
+        for (const row of queued) await chats.markInfluenceConsumed(row.id, chatId);
+      } else if (mode === "queue") {
+        const ids = queued.map((row) => row.id);
+        consume = async () => {
+          for (const id of ids) await chats.markInfluenceConsumed(id, chatId);
+        };
+      }
+    } else if (mode === "replay") {
+      rows = getRoleplayConnectedInfluences(args.replayExtra ?? {});
+    }
+    if (chatMode === "roleplay") influences = rows;
+
+    if (rows.length > 0) {
+      // The newest few carry the messages that led to them; this turn only, so they never go stale.
+      const withExcerpts = new Set(rows.slice(-INFLUENCES_WITH_EXCERPTS).map((row) => row.id));
+      const influenceLines: string[] = [];
+      for (const row of rows) {
+        influenceLines.push(`- ${row.content}`);
+        if (chatMode !== "roleplay" || !withExcerpts.has(row.id) || !fromLinked(row.sourceChatId, row.anchorMessageId))
+          continue;
+        const messages = await rowsOf(row.sourceChatId as string);
+        const at = messages.findIndex((message) => message.id === row.anchorMessageId);
+        if (at < 0) continue;
+        const excerpt: string[] = [];
+        for (const message of messages
+          .slice(0, at + 1)
+          .filter(
+            (message) => (message.role === "user" || message.role === "assistant") && !isMessageHiddenFromAI(message),
+          )
+          .slice(-INFLUENCE_EXCERPT_MESSAGES)) {
+          const body = stripConversationPromptTimestamps(String(message.content ?? "")).trim();
+          if (!body) continue;
+          const speaker =
+            message.role === "user"
+              ? (args.personaName ?? "User")
+              : ((await nameOf(message.characterId)) ?? "Character");
+          const clipped = body.length > INFLUENCE_EXCERPT_CHARS ? `${body.slice(0, INFLUENCE_EXCERPT_CHARS)}…` : body;
+          excerpt.push(`    [${speaker}]: ${clipped.replace(/\s*\n\s*/g, " ")}`);
+        }
+        if (excerpt.length > 0)
+          influenceLines.push(`  The messages that led to it, for context only (not new events):`, ...excerpt);
+      }
+
+      injectBeforeLastUser(
+        finalMessages,
+        [
           `<ooc_influences>`,
           chatMode === "game"
             ? `The following out-of-character notes come from a connected conversation. They represent things the players discussed or decided outside the game. Use them to steer the next scene, NPC reactions, objectives, or world state when appropriate — don't mention them explicitly as "OOC" in the narrative.`
             : `The following out-of-character notes come from a connected conversation. They represent things the players discussed or decided outside of the roleplay. Weave them naturally into the story — don't mention them explicitly as "OOC" in the narrative.`,
           ...influenceLines,
           `</ooc_influences>`,
-        ].join("\n");
-
-        injectBeforeLastUser(finalMessages, influenceBlock);
-      }
-
-      for (const inf of pendingInfluences) {
-        await chats.markInfluenceConsumed(inf.id, chatId);
-      }
+        ].join("\n"),
+      );
     }
   }
 
@@ -113,4 +213,6 @@ export async function injectConnectedConversationPromptBlocks(args: {
       }
     }
   }
+
+  return { influences, consume };
 }

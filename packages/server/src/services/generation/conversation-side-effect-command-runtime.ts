@@ -1,5 +1,5 @@
 import { currentRoomGeneration } from "../multiplayer/generation-policy.js";
-import { normalizeTextForMatch } from "@marinara-engine/shared";
+import { getConversationSentInfluences, normalizeTextForMatch } from "@marinara-engine/shared";
 
 import { logger } from "../../lib/logger.js";
 import { withCharacterUpdateQueue } from "../storage/characters.storage.js";
@@ -20,7 +20,12 @@ type CharactersStore = {
 };
 
 type ChatsStore = {
-  getById(id: string): Promise<{ connectedChatId?: unknown; characterIds?: unknown } | null>;
+  getById(id: string): Promise<{ connectedChatId?: unknown; characterIds?: unknown; name?: unknown } | null>;
+  /** Records on the sending message what it passed on, for its card. Optional for test stores. */
+  updateMessageExtra?(
+    id: string,
+    update: (existing: Record<string, unknown>) => Record<string, unknown> | null,
+  ): Promise<unknown>;
   createInfluence(
     sourceChatId: string,
     targetChatId: string,
@@ -205,7 +210,27 @@ async function handleInfluenceCommand(
   const influenceContent = stripConversationPromptTimestamps(command.content);
   if (!influenceContent) return;
 
-  await args.chats.createInfluence(args.chatId, connectedId, influenceContent, args.messageId ?? undefined);
+  const influenceId = await args.chats.createInfluence(
+    args.chatId,
+    connectedId,
+    influenceContent,
+    args.messageId ?? undefined,
+  );
+  if (args.messageId && typeof influenceId === "string" && args.chats.updateMessageExtra) {
+    const target = await args.chats.getById(connectedId);
+    const sent = {
+      influenceId,
+      targetChatId: connectedId,
+      targetChatName: typeof target?.name === "string" && target.name.trim() ? target.name : null,
+      content: influenceContent,
+    };
+    // The message shows a "Passed to" card. A reply that only passed something on stops being hidden for it; its
+    // command text stays out of view (#10825).
+    await args.chats.updateMessageExtra(args.messageId, (existing) => ({
+      sentInfluences: [...getConversationSentInfluences(existing), sent],
+      ...(existing.commandOnly === true && existing.hiddenFromUser === true ? { hiddenFromUser: false } : {}),
+    }));
+  }
   logger.info(
     "[commands] OOC influence queued for connected chat %s (contentLength=%d)",
     connectedId,

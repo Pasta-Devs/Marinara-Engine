@@ -2171,6 +2171,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         },
       };
       let regenMsg: any;
+      // The influences this turn's Roleplay reply used: saved on the first reply saved, then marked used.
+      let connectedInfluenceUse: Awaited<ReturnType<typeof injectConnectedConversationPromptBlocks>> | null = null;
       let regenerateUserMessage: SimpleMessage | null = null;
       let regenerateUserSourceMessage: SimpleMessage | null = null;
 
@@ -4986,13 +4988,23 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
 
         // Skip OOC injection entirely for scene chats — scenes are self-contained
         const isSceneChat = chatMeta.sceneStatus === "active";
-        await injectConnectedConversationPromptBlocks({
+        // The influences a Roleplay reply uses are saved on it and marked used once it is saved (#10825).
+        connectedInfluenceUse = await injectConnectedConversationPromptBlocks({
           chatMode,
           connectedChatId: roomPolicy ? null : chat.connectedChatId,
           isSceneChat,
           chatId: input.chatId,
           chats,
           finalMessages,
+          influenceMode:
+            input.impersonate || input.continueMessageId ? "none" : input.regenerateMessageId ? "replay" : "queue",
+          replayExtra: regenMsg ? parseExtra(regenMsg.extra) : null,
+          personaName,
+          characterName: async (characterId) => {
+            const row = await chars.getById(characterId);
+            const data = row ? (typeof row.data === "string" ? JSON.parse(row.data) : row.data) : null;
+            return typeof data?.name === "string" && data.name.trim() ? data.name : null;
+          },
         });
 
         const noodlePromptContext = getCapabilityService<{
@@ -12628,6 +12640,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 };
               }
             }
+            const influencesUsed = chatMode === "roleplay" && !input.continueMessageId ? connectedInfluenceUse : null;
+            if (influencesUsed) extraUpdate.connectedInfluences = influencesUsed.influences;
             extraUpdate.generationReplay = buildGenerationReplay(input);
             // Every group reply retains this request's intent, even after other replies or system notes follow it.
             extraUpdate.lorebookGenerationTriggers = [...lorebookGenerationTriggers];
@@ -12712,6 +12726,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 "encryptedReasoning",
                 "advancedMemorySnapshot",
                 "startsNewAssistantBubble",
+                // The first part is the reply that used them; a regenerate of it replays them (#10825).
+                "connectedInfluences",
               ];
               const pick = (keys: string[]) =>
                 Object.fromEntries(keys.filter((key) => key in extraUpdate).map((key) => [key, extraUpdate[key]]));
@@ -12801,6 +12817,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 savedSwipeIndex !== null
                   ? await chats.updateMessageExtraForSwipe(savedMsg.id, savedSwipeIndex, extraUpdate)
                   : await chats.updateMessageExtra(savedMsg.id, extraUpdate);
+            }
+            if (influencesUsed) {
+              // Only the first reply of the turn owns them; a failed reply never gets here, so they stay queued.
+              connectedInfluenceUse = null;
+              await influencesUsed.consume();
             }
             // Activation statistics count successfully saved replies, not Continue chunks.
             if (!input.continueMessageId) {
