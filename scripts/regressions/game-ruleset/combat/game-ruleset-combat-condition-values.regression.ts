@@ -19,6 +19,8 @@
  *   - The worked examples' attack, AC and Reflex, with fixed dice, and slowed's actions.
  *   - Put on again: the higher counts, a lower one that outlasts it waits beneath, the longer of two
  *     equal ones stays, a cure takes all of it and a concentration only its own.
+ *   - Whatever ends one of them (its save, its source, a dispel, the fight's end) leaves the rest, and
+ *     takes what was put on with that one only.
  *   - What is stored with no number or a bad one, what a sheet and an aura hold, and the fight's end.
  *   - A condition that holds no number is stored and told as before.
  */
@@ -47,7 +49,10 @@ import {
   rulesetConditionPoints,
   rulesetDefenseAgainst,
   rulesetEncounterSummary,
+  rulesetLetGoOfHeld,
+  rulesetOptionTargets,
   rulesetSheetBuildSchema,
+  settleRulesetFledFight,
   type RulesetCombatEvent,
   type RulesetCombatRoller,
   type RulesetEncounterState,
@@ -812,6 +817,14 @@ try {
     rows: [{ list: "spells", values: { name: id, level: 1, prepared: true } }],
     mechanics: { kind: "debuff", range: 60, applies: [{ duration: "instant", ...applies }], ...extra },
   });
+  /** Slowed for a round, and warded for as long as that slowed is on. */
+  const linked = (id: string, value: number, { reverse = false, ...extra }: Record<string, unknown> = {}) => {
+    const applies = [
+      { condition: "slowed", value, duration: { rounds: 1 } },
+      { condition: "warded", duration: "instant", endsWith: "slowed" },
+    ];
+    return puts(id, { condition: "slowed" }, { ...extra, applies: reverse ? applies.reverse() : applies });
+  };
   const spells = [
     ...[1, 2, 3, 4].map((value) => puts(`fright ${value}`, { condition: "frightened", value })),
     puts("fright 1 for 6", { condition: "frightened", value: 1, duration: { rounds: 6 } }),
@@ -834,6 +847,11 @@ try {
       "slow 2 save ends",
       { condition: "slowed", value: 2, duration: "until-save", saveEnds: { save: "wis_save", at: "turn-end" } },
       { save: { save: "dex_save", onSuccess: "negates" } },
+    ),
+    puts(
+      "slow me 2 held",
+      { condition: "slowed", value: 2, duration: { rounds: 10 } },
+      { targets: "self", concentration: true },
     ),
     puts("slow me 2 for 3", { condition: "slowed", value: 2, duration: { rounds: 3 } }, { targets: "self" }),
     puts("weary me", { condition: "weary" }, { targets: "self", concentration: true }),
@@ -862,11 +880,72 @@ try {
     puts("dread", { condition: "dread" }),
     puts("menace", { condition: "menacing" }),
     puts("remedy", { condition: "fleeing" }, { ends: { conditions: ["slowed", "frightened"] } }),
+    {
+      ...puts("remedy of beasts", { condition: "fleeing" }),
+      mechanics: { kind: "utility", range: 60, ends: { conditions: ["slowed"], from: { types: ["beast"] } } },
+    },
+    {
+      ...puts("dispel", { condition: "fleeing" }),
+      mechanics: { kind: "utility", range: 60, endsSpells: { catalogs: ["spells"] } },
+    },
+    // Each of these is saved against as it goes on, and a 1 fails.
+    ...[
+      { id: "slow 2 until saved", value: 2, saveEnds: {} },
+      { id: "slow 2 for 6 or saved", value: 2, duration: { rounds: 6 }, saveEnds: {} },
+      {
+        id: "slow 2 for 2 or saved on my turn",
+        value: 2,
+        duration: { rounds: 2 },
+        saveEnds: { at: "source-turn-start" },
+      },
+      { id: "slow 2 for 10 or saved twice", value: 2, duration: { rounds: 10 }, saveEnds: { successes: 2 } },
+      { id: "slow 1 until saved twice", value: 1, saveEnds: { successes: 2 } },
+      { id: "slow 2 until it worsens", value: 2, saveEnds: { failures: { count: 1, becomes: "off_guard" } } },
+    ].map(({ id, saveEnds, ...applies }) =>
+      puts(
+        id,
+        {
+          condition: "slowed",
+          duration: "until-save",
+          ...applies,
+          saveEnds: { save: "wis_save", at: "turn-end", ...saveEnds },
+        },
+        { save: { save: "dex_save", onSuccess: "negates" } },
+      ),
+    ),
+    puts("slow 1 for 4 of my turns", {
+      condition: "slowed",
+      value: 1,
+      duration: { rounds: 4, of: "source", at: "turn-start" },
+    }),
+    // A second condition that lasts as long as the first, written after it and before it.
+    ...[1, 2].map((value) => linked(`slow ${value} and ward`, value)),
+    linked("ward and slow 1", 1, { reverse: true }),
+    linked("slow me 2 and ward", 2, { targets: "self" }),
+    puts(
+      "ward and slow me 2",
+      { condition: "warded" },
+      {
+        targets: "self",
+        applies: [
+          { condition: "warded", duration: { rounds: 1 } },
+          { condition: "slowed", value: 2, duration: "instant", endsWith: "warded" },
+        ],
+      },
+    ),
+    puts("slow 2 for 1 and stout", {
+      condition: "slowed",
+      value: 2,
+      duration: { rounds: 1 },
+      raisesMax: { flat: 5 },
+    }),
+    puts("grudge", { condition: "grudge", duration: { rounds: 1 } }),
   ];
   const fightDocument = (edit?: (d: Record<string, any>) => void) =>
     valued((d) => {
       // The action economy of three actions a turn, and no `on`: which results put a condition on is not read here.
       d.combat.economy.budgets.find((one: { id: string }) => one.id === "action").count = 3;
+      d.combat.creatureTypes = { types: [{ id: "beast", label: "Beast" }] };
       delete wailing(d).applies;
       wailing(d).applies = [{ condition: "fleeing", duration: "instant" }];
       for (const [id, label] of [
@@ -881,6 +960,7 @@ try {
         ["weary", "Weary"],
         ["sore", "Sore"],
         ["weighed", "Weighed"],
+        ["grudge", "Grudge"],
       ])
         d.sheet.live.conditions.push({ id, label });
       d.combat.conditions.push(
@@ -904,6 +984,19 @@ try {
           onDamaged: { applies: [{ condition: "slowed", value: 1, duration: { rounds: 6 } }] },
         },
         { condition: "weighed", budgets: [{ budget: "action", flat: -1 }] },
+        {
+          condition: "grudge",
+          onEnd: {
+            applies: [
+              {
+                condition: "frightened",
+                value: 2,
+                duration: { rounds: 5, of: "source" },
+                endsAfter: "own-attack",
+              },
+            ],
+          },
+        },
         // A condition with no number of its own keeps reading its applier's.
         { condition: "heartened", temporary: { at: "turn-start", value: true } },
         // One that puts another on as it goes on, and one that spreads another.
@@ -936,6 +1029,18 @@ try {
           name: "Cow",
           budget: "action",
           applies: [{ condition: "frightened", value: 2, duration: "instant" }],
+        },
+        {
+          id: "trip",
+          name: "Trip",
+          budget: "action",
+          applies: [{ condition: "slowed", value: 1, duration: { rounds: 6 } }],
+        },
+        {
+          id: "floor",
+          name: "Floor",
+          budget: "action",
+          applies: [{ condition: "slowed", value: 2, duration: "instant" }],
         },
       ],
       ...extra,
@@ -1014,11 +1119,21 @@ try {
   };
   const cast = (state: RulesetEncounterState, ...labels: string[]) =>
     labels.reduce((now, label) => use(now, label).state, state);
+  const castOnSelf = (state: RulesetEncounterState, ...labels: string[]) =>
+    labels.reduce((now, label) => use(now, label, { at: "hero" }).state, state);
+  /** The hero slowed by a creature, with no spell: 1 for 6 rounds. */
+  const tripped = (definition = rules) => use(open(definition), "Trip", { by: "friend", at: "hero", definition }).state;
   /** Their turn ended, as if it were theirs now. */
   const endTurn = (state: RulesetEncounterState, id = "fighter", definition = rules) => {
     const next = structuredClone(state);
     next.turn = next.order.indexOf(id);
     return advanceRulesetTurn(definition, next, () => 10);
+  };
+  /** The same, with one face on every die. */
+  const turnWith = (state: RulesetEncounterState, face: number, id = "fighter") => {
+    const next = structuredClone(state);
+    next.turn = next.order.indexOf(id);
+    return advanceRulesetTurn(rules, next, () => face);
   };
   /** Round the order until it is their turn. */
   const toTurn = (state: RulesetEncounterState, id = "fighter", definition = rules) => {
@@ -1408,6 +1523,226 @@ try {
     assert.deepEqual(listed(party), ["slowed"]);
     liftRulesetFightEffects(rules, party);
     assert.deepEqual(rulesetCombatConditions(rules, who(party, "hero")), ["slowed"]);
+  }
+
+  // Saved against, what waited takes over, whatever its own rounds: a save may come at any time.
+  for (const [lower, higher, left] of [
+    ["slow 1 for 6", "slow 2 until saved", 5],
+    ["slow 2 until saved", "slow 1 for 6", 5],
+    ["slow 1", "slow 2 until saved", null],
+    ["slow 1 for 6", "slow 2 for 6 or saved", 5],
+  ] as const) {
+    const saves = (label: string) => ({ faces: label.includes("saved") ? [1] : [] });
+    const both = use(use(open(), lower, saves(lower)).state, higher, saves(higher)).state;
+    assert.equal(pile(both, "slowed").length, 2, `${lower}, ${higher}`);
+    assert.deepEqual(pile(turnWith(both, 20).state, "slowed"), [[1, left]], `${lower}, ${higher}`);
+  }
+
+  // Two held off by different saves are each saved against by themselves; the same one again is not two.
+  {
+    const once = use(open(), "slow 1 until saved twice", { faces: [1] }).state;
+    const both = use(once, "slow 2 until saved", { faces: [1] }).state;
+    assert.deepEqual(pile(both, "slowed"), [
+      [2, null],
+      [1, null],
+    ]);
+    assert.equal(pile(use(once, "slow 1 until saved twice", { faces: [1] }).state, "slowed").length, 1);
+  }
+
+  // The fight's end: what was put on with the entry that goes, goes too, though its condition stays.
+  {
+    const both = use(use(open(), "slow me 1", { at: "hero" }).state, "slow me 2 and ward", { at: "hero" }).state;
+    assert.ok(entryOf(both, "warded", "hero"));
+    const events = liftRulesetFightEffects(rules, both);
+    assert.deepEqual(rulesetCombatConditions(rules, who(both, "hero")), ["slowed"]);
+    assert.deepEqual(eventsOf(events, "warded"), [{ reason: "linked", active: false }]);
+  }
+
+  // And there, what goes with a condition leaves what others hold of it.
+  {
+    const ended = castOnSelf(open(), "slow me 1", "ward and slow me 2");
+    const events = liftRulesetFightEffects(rules, ended);
+    assert.equal(entryOf(ended, "warded", "hero"), undefined);
+    assert.deepEqual(pile(ended, "slowed", "hero"), [[1, null]]);
+    assert.deepEqual(eventsOf(events, "slowed").at(-1), { reason: "lowered", active: true, points: 1 });
+  }
+
+  // And what waits beneath an aura's comes off a sheet with it.
+  {
+    const near = open(rules, {}, true);
+    who(near, "friend").side = "party";
+    for (const [id, x] of [
+      ["friend", 1],
+      ["hero", 2],
+      ["fighter", 3],
+    ] as const)
+      Object.assign(who(near, id), { x });
+    who(near, "friend").tracked.push({ condition: "menacing", rounds: null });
+    const spread = endTurn(near, "fighter").state;
+    assert.equal(entryOf(spread, "slowed", "hero")?.aura, "friend");
+    const both = use(spread, "Trip", { by: "fighter", at: "hero" }).state;
+    assert.equal(pile(both, "slowed", "hero").length, 2);
+    liftRulesetFightEffects(rules, both);
+    assert.deepEqual(rulesetCombatConditions(rules, who(both, "hero")), []);
+  }
+
+  // What lasts as long as a condition is not put on where that condition was refused.
+  for (const label of ["slow 1 and ward", "ward and slow 1"]) {
+    const refusedOne = use(cast(open(), "slow 2"), label);
+    assert.deepEqual(pile(refusedOne.state, "slowed"), [[2, null]], label);
+    assert.equal(entryOf(refusedOne.state, "warded"), undefined, label);
+    // Waiting beneath, it is on, and so is what goes with it.
+    const waiting = cast(open(), "slow 2 until it attacks", label);
+    assert.equal(pile(waiting, "slowed").length, 2);
+    assert.ok(entryOf(waiting, "warded"), label);
+    assert.equal(entryOf(endTurn(waiting).state, "warded"), undefined, label);
+  }
+
+  // What was put on with one that a higher, longer one replaces goes with it.
+  {
+    const replaced = use(cast(open(), "slow 1 and ward"), "slow 2");
+    assert.deepEqual(pile(replaced.state, "slowed"), [[2, null]]);
+    assert.equal(entryOf(replaced.state, "warded"), undefined);
+    assert.deepEqual(eventsOf(replaced.events, "warded"), [{ reason: "linked", active: false }]);
+    // The same use again keeps what it put on.
+    assert.ok(entryOf(cast(open(), "slow 2 and ward", "slow 2 and ward"), "warded"));
+  }
+
+  // Counted saves still to make as the fight ends: each one's, the one that counts and those beneath it.
+  {
+    const lower = use(open(), "slow 1 until saved twice", { faces: [1] }).state;
+    const counted = use(lower, "slow 2 for 10 or saved twice", { faces: [1] }).state;
+    const timed = use(lower, "slow 2 for 1").state;
+    for (const state of [lower, counted, timed])
+      assert.equal(entryOf(settleRulesetFledFight(rules, state, () => 20).state, "slowed"), undefined);
+  }
+
+  // A save or a harm that ends the one that counts does not stop the clock of what waits beneath it.
+  {
+    const lower = cast(open(), "slow 1 for 4 of my turns");
+    const both = use(lower, "slow 2 for 2 or saved on my turn", { faces: [1] }).state;
+    const before = both.order[(both.order.indexOf("hero") + both.order.length - 1) % both.order.length]!;
+    assert.deepEqual(pile(turnWith(both, 20, before).state, "slowed"), [[1, 3]]);
+    assert.deepEqual(
+      pile(turnWith(both, 1, before).state, "slowed").map(([, rounds]) => rounds),
+      [before === "fighter" ? 1 : 2, 3],
+    );
+  }
+
+  // The highest number counts, when one put on as a turn ended has not gone down with the rest.
+  {
+    const ended = endTurn(cast(open(), "fright 2", "grudge"));
+    assert.deepEqual(
+      pile(ended.state, "frightened").map(([held]) => held),
+      [2, 1],
+    );
+    assert.equal(points(ended.state, "frightened"), 2);
+  }
+
+  // A cure of what beasts put on is offered where a beast's waits beneath somebody else's.
+  {
+    const state = tripped();
+    (who(state, "friend").block as any).type = "beast";
+    const beneath = castOnSelf(state, "slow me 2 for 1");
+    const option = rulesetCombatOptions(rules, beneath, "hero").find((one) => one.label === "remedy of beasts")!;
+    assert.deepEqual(rulesetOptionTargets(rules, beneath, "hero", option), ["hero"]);
+    assert.deepEqual(pile(use(beneath, "remedy of beasts", { at: "hero" }).state, "slowed", "hero"), [[2, 1]]);
+  }
+
+  // A dispel takes off what spells put on, and what anything else did stays.
+  {
+    for (const label of ["slow me 2 for 3", "slow me 2 held"]) {
+      const dispelled = use(castOnSelf(tripped(), label), "dispel", { at: "hero" });
+      assert.deepEqual(pile(dispelled.state, "slowed", "hero"), [[1, 6]], label);
+      assert.deepEqual(eventsOf(dispelled.events, "slowed"), [{ reason: "lowered", active: true, points: 1 }], label);
+      assert.equal(who(dispelled.state, "hero").concentrating ?? null, null);
+    }
+    // Found beneath a higher one that no spell put on.
+    const floored = use(castOnSelf(open(), "slow me 1"), "Floor", { by: "friend", at: "hero" }).state;
+    assert.equal(pile(floored, "slowed", "hero").length, 2);
+    const left = use(floored, "dispel", { at: "hero" });
+    assert.deepEqual(pile(left.state, "slowed", "hero"), [[2, null]]);
+    assert.deepEqual(eventsOf(left.events, "slowed"), []);
+    // All of them where spells put on all of them.
+    const spelled = use(castOnSelf(open(), "slow me 1", "slow me 2 for 1"), "dispel", { at: "hero" }).state;
+    assert.equal(entryOf(spelled, "slowed", "hero"), undefined);
+  }
+
+  // The health one of them raised goes with that one.
+  {
+    const both = cast(open(), "slow 2 for 1 and stout", "slow 1 for 6");
+    assert.equal(who(both).health!.value, 205);
+    const ended = endTurn(both).state;
+    assert.deepEqual(pile(ended, "slowed"), [[1, 5]]);
+    assert.equal(who(ended).health!.value, 200);
+  }
+
+  // Moved to somebody else, or let go of, whoever's it was: what another put on takes over.
+  {
+    const marks = accepted(fightDocument((d) => void (conditionOf(d, "slowed").onePerSource = true)));
+    const marked = use(tripped(marks), "Floor", {
+      by: "fighter",
+      at: "hero",
+      definition: marks,
+    }).state;
+    who(marked, "friend").side = "party";
+    const moved = use(marked, "Floor", { by: "fighter", at: "friend", definition: marks });
+    assert.deepEqual(pile(moved.state, "slowed", "hero"), [[1, 6]], "moved");
+  }
+  {
+    const drags = accepted(fightDocument((d) => void (conditionOf(d, "slowed").dragged = {})));
+    const held = use(tripped(drags), "Floor", {
+      by: "fighter",
+      at: "hero",
+      definition: drags,
+    }).state;
+    const freed = rulesetLetGoOfHeld(drags, held, () => 10, "fighter", ["hero"]);
+    assert.deepEqual(pile(freed.state, "slowed", "hero"), [[1, 6]], "freed");
+  }
+
+  // Gone with the other condition it was put on with.
+  {
+    const both = castOnSelf(tripped(), "ward and slow me 2");
+    assert.deepEqual(pile(both, "slowed", "hero"), [
+      [2, null],
+      [1, 6],
+    ]);
+    assert.deepEqual(pile(endTurn(both, "hero").state, "slowed", "hero"), [[1, 5]], "linked");
+  }
+
+  // Turned into something worse.
+  {
+    const both = use(cast(open(), "slow 1 for 6"), "slow 2 until it worsens", { faces: [1] }).state;
+    const worse = turnWith(both, 1).state;
+    assert.deepEqual(pile(worse, "slowed"), [[1, 5]], "worsened");
+    assert.ok(entryOf(worse, "off_guard"));
+  }
+
+  // Put on both by a contest, for as long as the hold it came from: the tie is read as it goes on.
+  {
+    const pins = accepted(
+      fightDocument((d) => {
+        d.combat.contests.push({
+          id: "pin",
+          label: "Pin",
+          budget: "action",
+          attacker: { checks: ["might"] },
+          defender: { checks: ["might", "agility"] },
+          onWin: { both: { applies: ["slowed"], whileTargetHolds: "grappled" } },
+        });
+      }),
+    );
+    const start = use(open(pins), "slow 1 for 6", { definition: pins }).state;
+    who(start).tracked.push({ condition: "grappled", rounds: null, source: "hero" });
+    const pinned = use(start, "Pin", { faces: [20, 1], definition: pins }).state;
+    assert.deepEqual(
+      pile(pinned, "slowed").map(([, rounds]) => rounds),
+      [6, null],
+    );
+    who(pinned).tracked.find((one) => one.condition === "grappled")!.rounds = 1;
+    const parted = endTurn(pinned, "fighter", pins).state;
+    assert.deepEqual(pile(parted, "slowed"), [[1, 5]], "contest");
+    assert.equal(entryOf(parted, "slowed", "hero"), undefined);
   }
 
   // Nothing is added to a condition that holds no number, or to what it says: the older `value` is as it was.

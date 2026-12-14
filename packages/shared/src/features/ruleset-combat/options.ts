@@ -136,6 +136,7 @@ import {
   rulesetItemCallRoll,
   rulesetNoteFight,
   rulesetAllEntries,
+  rulesetHeldEntries,
 } from "./encounter.js";
 import {
   rulesetAirborne,
@@ -2495,7 +2496,7 @@ function rulesetCureReaches(
   if (action.revives || action.save || action.contest || action.summons || action.zone) return true;
   if (action.stabilizes && combatant.dying && !combatant.stable && !combatant.defeated) return true;
   const ends = new Set(action.ends?.conditions ?? []);
-  return combatant.tracked.some(
+  return rulesetAllEntries(combatant).some(
     (entry) => ends.has(entry.condition) && rulesetPutOnBy(definition, state, entry, action.ends?.from),
   );
 }
@@ -4263,9 +4264,9 @@ function optionFrom(
     const ends = action.endsSpells;
     const choices: NonNullable<RulesetCombatOption["endsChoices"]> = {};
     for (const id of rulesetOptionTargets(definition, state, actor.id, option)) {
-      const held = (rulesetCombatant(state, id)?.tracked ?? []).filter(
-        (entry) => entry.catalog !== undefined && ends.catalogs.includes(entry.catalog) && !entry.kept,
-      );
+      const held = (rulesetCombatant(state, id)?.tracked ?? [])
+        .flatMap(rulesetHeldEntries)
+        .filter((entry) => entry.catalog !== undefined && ends.catalogs.includes(entry.catalog) && !entry.kept);
       const seen = new Set<string>();
       const list = held.flatMap((entry) => {
         if (seen.has(entry.condition)) return [];

@@ -1640,7 +1640,7 @@ function answerHit(
     const difficulty = rule.save?.difficulty ?? by?.save?.difficulty ?? by?.saveDifficulty ?? 10;
     const sourceId = source?.id ?? target.id;
     if (rule.save && rollSave(ctx, attacker, rule.save.save, difficulty, sourceId)) continue;
-    for (const applies of rule.applies) {
+    for (const applies of parentsFirst(ctx, rule.applies)) {
       applyConditionId(ctx, attacker, applies.condition, applies, {
         sourceId,
         difficulty,
@@ -1685,7 +1685,7 @@ function entersSpaces(ctx: RulesetCombatContext, mover: RulesetCombatant): void 
         });
         afterBlow(ctx, one, dealt, false);
       }
-      for (const applies of rule.applies ?? []) {
+      for (const applies of parentsFirst(ctx, rule.applies ?? [])) {
         if (one.defeated) break;
         applyConditionId(ctx, one, applies.condition, applies, {
           sourceId: mover.id,
@@ -1743,7 +1743,7 @@ function ownHit(
       thrown.difficulty - thrown.total >= rule.failedBy.atLeast
         ? rule.failedBy.applies
         : [];
-    for (const applies of [...(rule.applies ?? []), ...worse]) {
+    for (const applies of parentsFirst(ctx, [...(rule.applies ?? []), ...worse])) {
       applyConditionId(ctx, target, applies.condition, applies, {
         sourceId: attacker.id,
         ...(rule.save ? { difficulty: rule.save.difficulty } : {}),
@@ -1788,7 +1788,7 @@ function applySelf(
     )
       return;
   }
-  for (const applies of action.appliesSelf ?? []) {
+  for (const applies of parentsFirst(ctx, action.appliesSelf ?? [])) {
     if (!rulesetSheetWithin(ctx.definition, actor, applies.when)) continue;
     const value = applies.value
       ? rulesetSheetValue(ctx.definition, actor, rulesetAppliedValueRef(applies.value))
@@ -1808,7 +1808,7 @@ function applySelf(
 function harmedInto(ctx: RulesetCombatContext, target: RulesetCombatant, kinds: ReadonlySet<string>): void {
   for (const rule of target.block?.whenHarmedBy ?? []) {
     if (!rule.by.some((kind) => kinds.has(kind.trim().toLowerCase()))) continue;
-    for (const applies of rule.applies)
+    for (const applies of parentsFirst(ctx, rule.applies))
       applyConditionId(ctx, target, applies.condition, applies, { sourceId: target.id });
   }
 }
@@ -3894,32 +3894,41 @@ function appliedNumber(
 type RulesetConditionRule = NonNullable<RulesetCombat["conditions"]>[number];
 
 /** What an entry may end by besides its rounds (1.857): two that end by the same things are told apart by
- *  their rounds alone. Whoever put it on counts only where it ends by something of theirs. */
+ *  their rounds alone. Whoever put it on always counts, since they may fall, stop concentrating, let go,
+ *  be kept out or have what they put on cured. An end rolled for, or one spent as the condition does
+ *  something, comes to each use of an action by itself.
+ *  ponytail: two spells of one caster and one level are told apart by no dispel, so one that ends a single
+ *  spell takes both; keep the action of every catalog's entry here if that comes to matter. */
 function endsBy(rule: RulesetConditionRule, entry: RulesetTrackedCondition): string {
-  const bySource =
-    entry.concentration ||
-    entry.endsAfter === "attacked-by-source" ||
-    entry.endsAway ||
-    entry.untilLair ||
-    entry.endsWith ||
-    rule.endsWhenSource ||
-    rule.endsWhenSourceDown ||
-    rule.endsWhenHolder?.cantHearSource;
+  const drops = !!rule.harms?.save?.drops;
+  const spent =
+    rule.hangsOn ||
+    rule.duplicates ||
+    rule.stopsTime ||
+    rule.endable ||
+    rule.attaches ||
+    rule.modifiers?.some((modifier) => modifier.rescue || modifier.spentOnUse);
   return JSON.stringify([
+    entry.source,
     entry.concentration,
     entry.endsAfter,
     entry.endsWhenHolder,
     entry.endsAway,
     entry.untilLair,
     entry.endsWith,
-    entry.endsWith && entry.action,
     entry.whileHeld,
     entry.thisAction,
     entry.aura,
     entry.kept,
     entry.days,
     entry.wornItem,
-    bySource && entry.source,
+    entry.saveEnds,
+    entry.checkEnds,
+    (entry.saveEnds || drops) && entry.difficulty,
+    (entry.endsWith || entry.saveEnds || entry.checkEnds || drops || spent) && entry.action,
+    // What a dispel, magical darkness and a field that suppresses magic go by.
+    entry.catalog,
+    entry.level,
   ]);
 }
 
@@ -3956,6 +3965,31 @@ function stackEntry(
   return stack;
 }
 
+/** Whether what an entry was put on with to last as long (1.202) is still on its holder, put on by the same
+ *  source with the same use: as the one that counts or waiting beneath it (1.857). */
+function tiedStill(target: RulesetCombatant, linked: RulesetTrackedCondition): boolean {
+  return rulesetAllEntries(target).some((one) => one.condition === linked.endsWith && sameUse(one, linked));
+}
+
+/** What a list puts on, with what ends with a condition that holds a number (1.857) after that condition,
+ *  as whether it goes on is read off it. Any other list is as it was written. */
+function parentsFirst<T extends RulesetCombatApplies>(ctx: RulesetCombatContext, list: readonly T[]): readonly T[] {
+  const ordered: T[] = [];
+  let rest = list.filter((one) => one.endsWith !== undefined && holdsNumber(ctx, one.endsWith));
+  if (!rest.length) return list;
+  ordered.push(...list.filter((one) => !rest.includes(one)));
+  while (rest.length) {
+    const ready = rest.filter((one) => !rest.some((other) => other !== one && other.condition === one.endsWith));
+    ordered.push(...(ready.length ? ready : rest));
+    rest = ready.length ? rest.filter((one) => !ready.includes(one)) : [];
+  }
+  return ordered;
+}
+
+function holdsNumber(ctx: RulesetCombatContext, condition: string): boolean {
+  return !!ctx.combat.conditions?.find((one) => one.condition === condition)?.value;
+}
+
 /** Holds a condition by exactly these entries (1.857), highest first. What it kept off healing, and the
  *  temporary points it gave, stay with the condition, on whichever of them counts now. */
 function holdEntries(target: RulesetCombatant, condition: string, entries: RulesetTrackedCondition[]): void {
@@ -3982,18 +4016,22 @@ function trackCarried(definition: RulesetDefinition, target: RulesetCombatant, c
 }
 
 /** What ends with one entry while others still hold its condition (1.857): what was put on with it to last
- *  as long, the aura its end keeps off its holder, and a concentration that now holds nobody. */
+ *  as long, the aura its end keeps off its holder, the health maximum it raised, the one who held them
+ *  inside by it, and a concentration that now holds nobody. */
 function entryEnded(
   ctx: RulesetCombatContext,
   target: RulesetCombatant,
   entry: RulesetTrackedCondition,
-  reason: RulesetConditionGone,
+  reason?: RulesetConditionGone,
 ): void {
   if (entry.auraSafeOnEnd) keepOff(target, entry.auraSafeOnEnd);
   for (const linked of rulesetAllEntries(target)) {
     if (linked.endsWith !== entry.condition || !sameUse(linked, entry) || !stillOn(target, linked)) continue;
-    endEntry(ctx, target, linked, "linked");
+    if (!tiedStill(target, linked)) endEntry(ctx, target, linked, "linked");
   }
+  if (entry.raisedMax && target.health && !target.sheet)
+    target.health.value = Math.min(target.health.value, healthOf(ctx, target).max);
+  if (target.insideOf === entry.source) leaveInside(ctx, target);
   if (reason !== "concentration") releaseHold(ctx, entry);
 }
 
@@ -4009,7 +4047,10 @@ function settleEntries(
   was = rulesetConditionPoints(ctx.definition, target, top.condition),
 ): void {
   const entries = rulesetHeldEntries(top);
-  const left = entries.filter((one) => !ended.has(one));
+  // Sorted again, as one put on since a countdown began has not gone down with the rest.
+  const value = ctx.combat.conditions?.find((one) => one.condition === top.condition)?.value;
+  const held = (one: RulesetTrackedCondition) => (value ? rulesetPointsHeld(value, one.points) : 0);
+  const left = entries.filter((one) => !ended.has(one)).sort((a, b) => held(b) - held(a));
   if (!left.length) {
     delete top.beneath;
     for (const one of entries) if (one !== top) entryEnded(ctx, target, one, reason);
@@ -4085,8 +4126,7 @@ function runDown(
     if (points > 0) one.points = points;
     else ended.add(one);
   }
-  if (ended.size || rulesetPointsHeld(value, top.points) !== was)
-    settleEntries(ctx, holder, top, ended, "expired", was);
+  if (ended.size || step) settleEntries(ctx, holder, top, ended, "expired", was);
 }
 
 function applyConditionId(
@@ -4111,8 +4151,24 @@ function applyConditionId(
     catalog?: string;
     /** Its rounds start with its holder's next turn (1.857), this being the middle of one. */
     fromNextTurn?: boolean;
+    /** What it lasts no longer than (1.553), read as a condition with a number is weighed (1.857). */
+    whileHeld?: RulesetTrackedCondition["whileHeld"];
   } = {},
 ): void {
+  // It would last as long as a condition with a number (1.857) that this use did not put on.
+  if (
+    applies.endsWith !== undefined &&
+    applies.endsWith !== condition &&
+    holdsNumber(ctx, applies.endsWith) &&
+    !tiedStill(target, {
+      condition,
+      rounds: null,
+      endsWith: applies.endsWith,
+      ...(extra.sourceId ? { source: extra.sourceId } : {}),
+      ...(extra.action ? { action: [...extra.action] } : {}),
+    })
+  )
+    return;
   const putter = extra.sourceId ? rulesetCombatant(ctx.state, extra.sourceId) : undefined;
   // Nothing anybody does puts a condition on the fallen: a body is not chilled. One only sent away
   // (banished, hurled) is still somebody.
@@ -4310,6 +4366,7 @@ function applyConditionId(
     ...(extra.level !== undefined ? { level: extra.level } : {}),
     ...(extra.steps !== undefined ? { steps: extra.steps } : {}),
     ...(extra.catalog ? { catalog: extra.catalog } : {}),
+    ...(extra.whileHeld && rule?.value ? { whileHeld: { ...extra.whileHeld } } : {}),
   };
   // With a number (1.857), one that neither raises what is held nor may outlast it changes nothing.
   const entries = rule?.value && stackEntry(rule, target, putOn);
@@ -4328,6 +4385,7 @@ function applyConditionId(
   }
   // Put on again while it holds, one that stacks counts one more (1.189), up to its most.
   const before = target.tracked.find((entry) => entry.condition === condition);
+  const replaced = entries && before ? rulesetHeldEntries(before).filter((one) => !entries.includes(one)) : [];
   const stacks = rule?.stacks && before ? Math.min(rule.stacks, (before.stacks ?? 1) + 1) : undefined;
   if (stacks !== undefined) putOn.stacks = stacks;
   if (entries) holdEntries(target, condition, entries);
@@ -4347,6 +4405,8 @@ function applyConditionId(
           ...(points !== undefined ? { points } : {}),
         },
   );
+  // Those it takes the place of are over (1.857), unless the same use put it on again.
+  for (const one of replaced) if (!entries?.some((now) => sameUse(now, one))) entryEnded(ctx, target, one);
   // Waiting beneath a higher number (1.857), it changes nothing until that runs out.
   if (!target.tracked.includes(putOn)) return;
   // What it puts on as well (1.765), staying after it ends until it comes off on its own: unconscious's
@@ -4629,11 +4689,18 @@ function placeInside(holder: RulesetCombatant, inside: RulesetCombatant): void {
 
 /** Whether something its holder put on still keeps it inside (1.403). */
 function keptInside(ctx: RulesetCombatContext, target: RulesetCombatant): boolean {
-  return target.tracked.some(
+  return rulesetAllEntries(target).some(
     (entry) =>
       entry.source === target.insideOf &&
       !!ctx.combat.conditions?.find((one) => one.condition === entry.condition)?.inside,
   );
+}
+
+/** Out of whoever held them inside (1.403), once nothing of theirs keeps them there. */
+function leaveInside(ctx: RulesetCombatContext, target: RulesetCombatant): void {
+  if (!target.insideOf || keptInside(ctx, target)) return;
+  if (rulesetInsideCorpse(ctx.state, target)) freeInCorpse(ctx, target);
+  else letOut(ctx, target);
 }
 
 /** Let out of whoever held them inside (1.403): set down on the nearest open cell beside them. */
@@ -5223,10 +5290,7 @@ function removeCondition(
   if (target.carriedBy && !rulesetSealed(ctx.definition, target, ctx.state)) delete target.carriedBy;
   // Out of whoever held them inside (1.403), once nothing of theirs keeps them there: still inside
   // where they have fallen and may be climbed out of (1.405).
-  if (target.insideOf && !keptInside(ctx, target)) {
-    if (rulesetInsideCorpse(ctx.state, target)) freeInCorpse(ctx, target);
-    else letOut(ctx, target);
-  }
+  leaveInside(ctx, target);
   // What an aura put on, ended, keeps that aura off them where it says so (1.269).
   if (removed?.auraSafeOnEnd) keepOff(target, removed.auraSafeOnEnd);
   if (target.sheet) writeRulesetSheet(ctx.definition, target, { op: "condition", condition, active: false });
@@ -5494,12 +5558,14 @@ function tickConditionsNow(ctx: RulesetCombatContext, actor: RulesetCombatant, a
     const stasis = rulesetStasis(ctx.definition, holder, ctx.state);
     for (const entry of [...holder.tracked]) {
       if (stasis && entry.condition !== stasis) continue;
+      const held = numbered.has(entry.condition) && new Set(rulesetHeldEntries(entry));
       // What it harms them with as this one's turn starts or ends (1.403): a gelatinous cube's acid.
       if (entry.source === actor.id) harmFromCondition(ctx, holder, entry, `source-${at}`);
-      if (!holder.tracked.includes(entry)) continue;
+      if (!held && !holder.tracked.includes(entry)) continue;
       // Its save, made as this one's turn starts (1.483): Prismatic Spray's Violet ray.
       if (
         at === "turn-start" &&
+        holder.tracked.includes(entry) &&
         entry.source === actor.id &&
         entry.saveEnds?.at === "source-turn-start" &&
         entry.difficulty !== undefined &&
@@ -5516,16 +5582,14 @@ function tickConditionsNow(ctx: RulesetCombatContext, actor: RulesetCombatant, a
           { conditions: [entry.condition], ...(entry.action ? { action: entry.action } : {}) },
           leanInSight(ctx, holder, entry),
         );
-        if (savedAgainst(ctx, holder, entry, saved)) continue;
+        if (savedAgainst(ctx, holder, entry, saved) && !held) continue;
       }
-      if (numbered.has(entry.condition)) {
-        runDown(
-          ctx,
-          holder,
-          entry,
-          new Set(rulesetHeldEntries(entry)),
-          (one) => one.source === actor.id && ticksOnSource(ctx, holder, one) && at === (one.clock ?? "turn-end"),
-        );
+      // Each counted as it stood (1.857), whichever of them that harm or that save left on top.
+      if (held) {
+        const top = holder.tracked.find((one) => one.condition === entry.condition);
+        const runs = (one: RulesetTrackedCondition) =>
+          one.source === actor.id && ticksOnSource(ctx, holder, one) && at === (one.clock ?? "turn-end");
+        if (top) runDown(ctx, holder, top, held, runs);
         continue;
       }
       if (entry.source !== actor.id || !ticksOnSource(ctx, holder, entry)) continue;
@@ -5778,11 +5842,12 @@ const COUNTED_SAVES_AFTER_FIGHT_MAX = 50;
 function rollOutCountedSaves(ctx: RulesetCombatContext): void {
   for (const holder of ctx.state.combatants) {
     if (holder.defeated) continue;
-    for (const entry of [...holder.tracked]) {
+    // What waits beneath a higher number (1.857) is saved against too, as it would have come to count.
+    for (const entry of holder.tracked.flatMap(rulesetHeldEntries)) {
       const ends = entry.saveEnds;
       if (!ends || ends.at === "damaged" || ends.at === "days" || entry.difficulty === undefined) continue;
       if (ends.successes === undefined && ends.failures === undefined) continue;
-      for (let turn = 0; turn < COUNTED_SAVES_AFTER_FIGHT_MAX && holder.tracked.includes(entry); turn += 1) {
+      for (let turn = 0; turn < COUNTED_SAVES_AFTER_FIGHT_MAX && stillOn(holder, entry); turn += 1) {
         const saved = rollSave(ctx, holder, ends.save, entry.difficulty, entry.source, undefined, {
           conditions: [entry.condition],
           ...(entry.action ? { action: entry.action } : {}),
@@ -6623,7 +6688,7 @@ function flashOne(
   if (!cells.some((cell) => rulesetSeesCell(ctx.definition, view, one, cell))) return;
   const difficulty = action.save?.difficulty ?? action.saveDifficulty ?? 10;
   if (rollSave(ctx, one, flash.save, difficulty, caster.id)) return;
-  for (const applies of flash.applies) {
+  for (const applies of parentsFirst(ctx, flash.applies)) {
     applyConditionId(ctx, one, applies.condition, applies, {
       sourceId: caster.id,
       difficulty,
@@ -10413,8 +10478,11 @@ function resolveContest(
     const tie = { holderId: target.id, condition: contest.both.whileTargetHolds };
     for (const condition of contest.both.applies) {
       for (const one of [target, actor]) {
-        applyConditionId(ctx, one, condition, { condition, duration: "instant" }, { sourceId: actor.id });
-        const put = rulesetAllEntries(one).find((entry) => entry.condition === condition && entry.source === actor.id);
+        const extra = { sourceId: actor.id, whileHeld: tie };
+        applyConditionId(ctx, one, condition, { condition, duration: "instant" }, extra);
+        // With a number (1.857), the tie was weighed as it went on: one refused leaves the rest as they were.
+        if (holdsNumber(ctx, condition)) continue;
+        const put = one.tracked.find((entry) => entry.condition === condition && entry.source === actor.id);
         if (put) put.whileHeld = { ...tie };
       }
     }
@@ -10447,7 +10515,7 @@ function fellByBlow(
     clearDyingTracks(ctx, target);
     ctx.events.push({ type: "stabilized", targetId: target.id, sourceId: actor.id });
   }
-  for (const applies of rule.applies ?? []) {
+  for (const applies of parentsFirst(ctx, rule.applies ?? [])) {
     applyConditionId(ctx, target, applies.condition, applies, {
       sourceId: actor.id,
       action: [action.id, action.label],
@@ -11078,8 +11146,33 @@ export function liftRulesetFightEffects(
     if (!combatant.defeated || combatant.away)
       events.push({ type: "condition", targetId: combatant.id, condition, active: false, reason });
     // What was put on to last only as long as it goes with it (1.202), clock or none.
-    for (const entry of [...combatant.tracked])
-      if (entry.endsWith === condition) lift(combatant, entry.condition, "linked");
+    for (const entry of rulesetAllEntries(combatant)) if (entry.endsWith === condition) unlink(combatant, entry);
+  };
+  /** Holds a condition by what is left of it (1.857), and takes off what was put on with the rest. */
+  const keep = (combatant: RulesetCombatant, top: RulesetTrackedCondition, left: RulesetTrackedCondition[]) => {
+    const went = rulesetHeldEntries(top).filter((one) => !left.includes(one));
+    const was = rulesetConditionPoints(definition, combatant, top.condition);
+    holdEntries(combatant, top.condition, left);
+    const points = rulesetConditionPoints(definition, combatant, top.condition);
+    if (points !== undefined && points !== was && (!combatant.defeated || combatant.away))
+      events.push({
+        type: "condition",
+        targetId: combatant.id,
+        condition: top.condition,
+        active: true,
+        reason: "lowered",
+        points,
+      });
+    for (const linked of rulesetAllEntries(combatant))
+      if (went.some((one) => linked.endsWith === one.condition && sameUse(linked, one))) unlink(combatant, linked);
+  };
+  /** One put on to last as long as what is now over (1.202), and only that one where others hold it too. */
+  const unlink = (combatant: RulesetCombatant, linked: RulesetTrackedCondition) => {
+    const top = combatant.tracked.find((one) => rulesetHeldEntries(one).includes(linked));
+    if (!top || tiedStill(combatant, linked)) return;
+    const left = rulesetHeldEntries(top).filter((one) => one !== linked);
+    if (left.length) keep(combatant, top, left);
+    else lift(combatant, linked.condition, "linked");
   };
   for (const combatant of state.combatants) {
     for (const rule of definition.combat?.conditions ?? []) {
@@ -11087,20 +11180,9 @@ export function liftRulesetFightEffects(
     }
     // What stays after the fight takes over from what does not (1.857).
     for (const entry of [...combatant.tracked]) {
+      if (!entry.beneath || !combatant.tracked.includes(entry)) continue;
       const left = rulesetHeldEntries(entry).filter((one) => !endsWithFight(definition, one));
-      if (!entry.beneath || !left.length) continue;
-      const was = rulesetConditionPoints(definition, combatant, entry.condition);
-      holdEntries(combatant, entry.condition, left);
-      const points = rulesetConditionPoints(definition, combatant, entry.condition);
-      if (points === undefined || points === was || (combatant.defeated && !combatant.away)) continue;
-      events.push({
-        type: "condition",
-        targetId: combatant.id,
-        condition: entry.condition,
-        active: true,
-        reason: "lowered",
-        points,
-      });
+      if (left.length) keep(combatant, entry, left);
     }
     // A save it is made against as days pass (1.526) goes onto the sheet it stays on: Feeblemind.
     if (combatant.sheet && !combatant.defeated) {
@@ -11158,7 +11240,12 @@ export function liftRulesetFightEffects(
     }
     // What an aura spread or the fight kept on (1.263) was never on a sheet, so it simply goes.
     if (combatant.tracked.some((entry) => entry.aura || entry.kept)) {
-      combatant.tracked = combatant.tracked.filter((entry) => !entry.aura && !entry.kept);
+      // What waits beneath it (1.857) is its holder's own, and comes off below.
+      combatant.tracked = combatant.tracked.flatMap((entry) =>
+        entry.aura || entry.kept
+          ? rulesetRestacked(rulesetHeldEntries(entry).filter((one) => !one.aura && !one.kept))
+          : [entry],
+      );
     }
     if (combatant.crashedTurns !== undefined) {
       delete combatant.crashedTurns;
@@ -12581,7 +12668,7 @@ function callCreatures(
     for (const id of ids) {
       const called = rulesetCombatant(ctx.state, id);
       if (!called) continue;
-      for (const applies of action.applies ?? []) {
+      for (const applies of parentsFirst(ctx, action.applies ?? [])) {
         applyConditionId(ctx, called, applies.condition, applies, {
           sourceId: actor.id,
           action: [action.id, action.label],
@@ -15523,7 +15610,7 @@ function allHitLands(
   const target = rulesetCombatant(ctx.state, targetId);
   if (!target || target.defeated || !rulesetCombatStanding(actor)) return;
   if (rule.targetIs && !rulesetTargetIs(ctx.definition, target, rule.targetIs)) return;
-  for (const applies of rule.applies ?? []) {
+  for (const applies of parentsFirst(ctx, rule.applies ?? [])) {
     applyConditionId(ctx, target, applies.condition, applies, {
       sourceId: actor.id,
       action: [action.id, action.label],
@@ -16527,7 +16614,7 @@ function slayOnHit(
   if (charges && left < charges.cost) return;
   if (entry.save && rollSave(ctx, target, entry.save.save, entry.save.difficulty, actor.id)) {
     // Spared, it takes what a made save leaves instead (1.192): a mace of disruption's fright.
-    for (const applies of entry.saved ?? []) {
+    for (const applies of parentsFirst(ctx, entry.saved ?? [])) {
       applyConditionId(ctx, target, applies.condition, applies, {
         sourceId: actor.id,
         difficulty: entry.save.difficulty,
@@ -16658,6 +16745,8 @@ function endSpellsOn(
   const ends = action.endsSpells!;
   const reach = ends.upTo === "paid" ? paid : ends.upTo;
   const found = target.tracked
+    // Waiting beneath another (1.857) as well: only what these entries put on comes off.
+    .flatMap(rulesetHeldEntries)
     .filter((entry) => entry.catalog !== undefined && ends.catalogs.includes(entry.catalog) && !entry.kept)
     // Only what its user picked (1.427), where they picked.
     .filter((entry) => !ends.chosen || !ctx.endsChosen || ctx.endsChosen.has(entry.condition))
@@ -16666,7 +16755,7 @@ function endSpellsOn(
   const done = new Set<RulesetTrackedCondition>();
   for (const entry of found) {
     if (left <= 0) break;
-    if (done.has(entry) || !target.tracked.includes(entry)) continue;
+    if (done.has(entry) || !stillOn(target, entry)) continue;
     const level = entry.level ?? 0;
     if (reach !== undefined && level > reach) {
       const label =
@@ -16689,12 +16778,10 @@ function endSpellsOn(
     left--;
     const source = entry.source ? rulesetCombatant(ctx.state, entry.source) : undefined;
     if (entry.concentration && source?.concentrating) {
-      for (const one of ctx.state.combatants.flatMap((who) => who.tracked))
+      for (const one of ctx.state.combatants.flatMap(rulesetAllEntries))
         if (one.concentration && one.source === source.id) done.add(one);
       endConcentration(ctx, source, "dispelled");
-      // What others put on at a lower number (1.857) goes as well, as with any cure.
-      if (entry.points !== undefined) removeCondition(ctx, target, entry.condition, "cured");
-    } else removeCondition(ctx, target, entry.condition, "cured");
+    } else endEntry(ctx, target, entry, "cured");
     done.add(entry);
   }
 }
@@ -19270,7 +19357,7 @@ function resolveActionBodyIn(
         }
       }
       // Not on whoever it catches where it goes on what it calls (1.479).
-      for (const applies of slain || warded || riderless || action.appliesToCalled ? [] : putting) {
+      for (const applies of slain || warded || riderless || action.appliesToCalled ? [] : parentsFirst(ctx, putting)) {
         if (imposing.has(applies.condition)) continue;
         // Read off whoever applies it, as it applies (1.167): Rage's bonus by barbarian level.
         if (!rulesetSheetWithin(ctx.definition, actor, applies.when)) continue;
@@ -19977,8 +20064,8 @@ function aurasAtTurn(ctx: RulesetCombatContext, actor: RulesetCombatant): void {
     const rolled = [...ctx.events].reverse().find((event) => event.type === "save" && event.actorId === actor.id);
     const missedBy = rolled?.type === "save" ? rolled.difficulty - rolled.total : 0;
     const applies = save.failedBy && missedBy >= save.failedBy.atLeast ? save.failedBy.applies : save.applies;
-    for (const applied of applies) {
-      applyConditionId(ctx, actor, applied.condition, applied as RulesetCombatApplies, {
+    for (const applied of parentsFirst(ctx, applies as RulesetCombatApplies[])) {
+      applyConditionId(ctx, actor, applied.condition, applied, {
         sourceId: holder.id,
         difficulty,
       });
@@ -20048,7 +20135,7 @@ function rollAtTurnStart(ctx: RulesetCombatContext, actor: RulesetCombatant): vo
     const conditions = rule.applies.map((one) => one.condition);
     ctx.events.push({ type: "turnRoll", actorId: actor.id, roll, atLeast: rule.atLeast, conditions });
     if (roll < rule.atLeast) continue;
-    for (const applies of rule.applies)
+    for (const applies of parentsFirst(ctx, rule.applies))
       applyConditionId(ctx, actor, applies.condition, applies, { sourceId: actor.id });
   }
 }
