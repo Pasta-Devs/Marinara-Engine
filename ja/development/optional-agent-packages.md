@@ -88,7 +88,7 @@ globalThis.__MARINARA_HOST__ = {
 | `capabilityApi` | Engineの`supportedCapabilityApi`。たとえば`{ major: 1, minor: 341 }`です。 |
 | `stores` | 実際に動いているzustandストア`ui`、`chat`、`agent`、`sidecar`、`dialog`、`gallery`、`encounter`、`gameState`、`backfill`。`chat`には保留中の空間遷移のスライスが含まれます。 |
 | `services.tts` | `lib/tts-service.ts`モジュール(`ttsService`、`playWhenAvailable`、...)。 |
-| `services.audio` | Capability API 1.381以降の`lib/audio-service.ts`モジュール。独立した音楽と効果音のプレイヤー、共有アセットマニフェスト、デフォルトの音楽選択を提供します。[パッケージの音声](#package-audio)を参照してください。 |
+| `services.audio` | Capability API 1.381以降の`lib/audio-service.ts`モジュール。独立した音楽と効果音のプレイヤー、共有アセットマニフェスト、デフォルトの音楽選択を提供します。1.857以降は、パッケージが提供する音楽ソースの登録も行います。[パッケージの音声](#package-audio)を参照してください。 |
 | `services.dialogs` | `lib/app-dialogs.ts`モジュール(`showAlertDialog`、`showConfirmDialog`、`showPromptDialog`、`showChoiceDialog`)。 |
 | `services.imageDownloads` | Capability API 1.385以降では、ギャラリーの既存の補助関数`downloadUrlToDevice`、`shouldUseIosImageShare`、`prepareImageSave`、`savePreparedImageToDevice`を提供します。 |
 | `modules` | ライブラリーのモジュール。bare specifier(パスを含まないモジュール名)をキーにします(後述)。 |
@@ -1764,6 +1764,18 @@ Capability API **1.381**以降では、`__MARINARA_HOST__.services.audio`がEngi
   除外されます。合う音楽を維持するには、現在のタグを渡してください。音量が変わったときではなく、キューが
   変わったときに再選択してください。同梱のキューが同じトラックを使うこともあります。このヘルパーは音楽を生成せず、
   雰囲気ごとに別の曲があることも保証しません。
+
+Capability API **1.857**以降では、`registerMusicSource(packageId, source)`を使うと、パッケージはクリップを再生するだけでなく、
+音楽プレイヤーそのものになれます。Engineはこのソースを音楽ソースのピッカーに`package:<id>`として表示します。
+この`<id>`は、Music DJエージェントの設定にある、そのパッケージ用のMusic DJプロンプトテンプレートの名前でもあります。
+このときMusic DJはSpotifyやYouTubeのツールを使わずに動き、`local_music_control`のインテントを1つずつ
+`source.play(intent)`に渡します。Game Modeでは、シーンが変わるたびにEngineが`source.setScene({ state, tier })`を呼び出します。
+ソースは`{ id, label, play(intent), stop() }`を持ち、任意で`setVolume(v)`、`setMuted(m)`、`setActive(active, chatId?)`、
+`setScene(scene)`も持てます。音声とプレイヤーの状態はパッケージが保持し、Engineは共有のミニプレイヤーを表示して
+ユーザーの選択を転送するだけです。`registerMusicSource`は登録を解除する関数を返します。同じパッケージから同じIDを
+もう一度登録すると置き換わり、別のパッケージが同じIDを登録しようとすると拒否されます。ユーザーがプレイヤーをオフにするか
+別のソースを選ぶと、Engineは`setActive(false)`を呼び出してから`stop()`を呼び出します。ソースのメソッドが投げた例外は
+ログに記録され、呼び出し元には渡されません。古いEngineに備えて、この関数の有無を確認してから使ってください。
 
 Engineが返した生成結果`{ tag, path }`は、
 `player.playMusic(tag, { [tag]: { path } })`で再生してください。生成とプロバイダー選択はサーバー側にとどめます。パッケージは

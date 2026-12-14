@@ -88,7 +88,7 @@ Ta właściwość nie jest zapisywalna ani konfigurowalna, a przestrzeń nazw or
 | `capabilityApi` | `supportedCapabilityApi` silnika, na przykład `{ major: 1, minor: 341 }`. |
 | `stores` | Działające magazyny Zustand `ui`, `chat`, `agent`, `sidecar`, `dialog`, `gallery`, `encounter`, `gameState` i `backfill`. `chat` zawiera wycinek oczekujących przejść przestrzennych. |
 | `services.tts` | Moduł `lib/tts-service.ts` (`ttsService`, `playWhenAvailable`, ...). |
-| `services.audio` | Od wersji 1.381 API możliwości moduł `lib/audio-service.ts`: niezależne odtwarzacze muzyki/efektów, współdzielony manifest zasobów i domyślny wybór muzyki. Zobacz [Dźwięk pakietu](#package-audio). |
+| `services.audio` | Od wersji 1.381 API możliwości moduł `lib/audio-service.ts`: niezależne odtwarzacze muzyki/efektów, współdzielony manifest zasobów i domyślny wybór muzyki; od wersji 1.857 rejestruje też źródło muzyki dostarczane przez pakiet. Zobacz [Dźwięk pakietu](#package-audio). |
 | `services.dialogs` | Moduł `lib/app-dialogs.ts` (`showAlertDialog`, `showConfirmDialog`, `showPromptDialog`, `showChoiceDialog`). |
 | `services.imageDownloads` | Od Capability API 1.385: istniejące funkcje galerii `downloadUrlToDevice`, `shouldUseIosImageShare`, `prepareImageSave` i `savePreparedImageToDevice`. |
 | `modules` | Moduły bibliotek według samego specyfikatora (poniżej). |
@@ -1809,6 +1809,21 @@ Jak tworzyć klipy głosowe, zanim ich kwestie zostaną odtworzone, opisuje [Cap
   muzykę. Wybieraj ponownie przy zmianie wskazówki, a nie głośności. Wbudowane wskazówki mogą
   wskazywać ten sam utwór: ta funkcja nie generuje muzyki ani nie gwarantuje osobnej kompozycji
   dla każdego nastroju.
+
+Od wersji **1.857** API możliwości `registerMusicSource(packageId, source)` pozwala pakietowi samemu być
+odtwarzaczem muzyki, a nie tylko odtwarzać klipy. Aplikacja Marinara Engine pokazuje to źródło w selektorze
+źródła muzyki jako `package:<id>`, gdzie `<id>` jest też nazwą szablonu promptu Music DJ tego pakietu
+w ustawieniach agenta Music DJ. Music DJ działa wtedy bez narzędzi Spotify ani YouTube i przekazuje każdą
+intencję `local_music_control` do `source.play(intent)`; w trybie Game Mode silnik wywołuje
+`source.setScene({ state, tier })` przy każdej zmianie sceny. Źródło to obiekt
+`{ id, label, play(intent), stop() }` z opcjonalnymi metodami `setVolume(v)`, `setMuted(m)`,
+`setActive(active, chatId?)` i `setScene(scene)`. Pakiet przechowuje dźwięk i stan odtwarzacza; silnik
+tylko pokazuje wspólny mini odtwarzacz i przekazuje dalej wybory użytkownika. `registerMusicSource` zwraca
+funkcję wyrejestrowującą źródło; ponowna rejestracja tego samego identyfikatora przez ten sam pakiet
+zastępuje źródło, a rejestracja go przez inny pakiet zostaje odrzucona. Gdy użytkownik wyłączy odtwarzacz
+albo wybierze inne źródło, silnik wywołuje `setActive(false)`, a potem `stop()`. Wyjątek zgłoszony przez
+metodę źródła jest zapisywany w dzienniku, a nie przekazywany dalej. Starsze wersje aplikacji
+Marinara Engine nie mają tej funkcji, więc przed wywołaniem sprawdź jej istnienie.
 
 Wygenerowany wynik `{ tag, path }` zwrócony przez aplikację Marinara Engine odtwórz przez
 `player.playMusic(tag, { [tag]: { path } })`. Generowanie i wybór dostawcy pozostają po stronie serwera;
