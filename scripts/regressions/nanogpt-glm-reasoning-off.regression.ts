@@ -26,7 +26,6 @@ async function send(model: string, connectionDefaults: unknown, chatParameters: 
     connection: { provider: "nanogpt", model, apiKey: "synthetic", defaultParameters: connectionDefaults },
     baseUrl: `http://127.0.0.1:${port}/v1`,
     chatMode: "roleplay",
-    isSceneChat: false,
     chatParameters,
     managedParameterDefinitions: [],
     modelAccessPolicy: resolveModelAccessPolicy({ provider: "nanogpt", model }),

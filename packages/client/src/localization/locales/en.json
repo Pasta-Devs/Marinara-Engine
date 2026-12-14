@@ -6258,7 +6258,6 @@
   "generationParameters.source.outputCap": "output token cap",
   "generationParameters.source.preset": "from preset",
   "generationParameters.source.provider": "provider requirement",
-  "generationParameters.source.scene": "forced by scene chat",
   "home.achievements.allObtained": "Everything is unlocked",
   "home.achievements.category.collection": "Collection",
   "home.achievements.category.community": "Community",

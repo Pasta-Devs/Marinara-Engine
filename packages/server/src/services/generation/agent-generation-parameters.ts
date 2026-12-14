@@ -109,7 +109,6 @@ export function resolveConnectionGenerationParameters(
       defaultParameters: source.defaultParameters,
     },
     chatMode: "agent",
-    isSceneChat: false,
     chatParameters: chatReasoning,
     managedParameterDefinitions: source.managedParameterDefinitions ?? [],
     modelAccessPolicy: resolveModelAccessPolicy({

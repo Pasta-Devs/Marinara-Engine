@@ -72,7 +72,7 @@ In a chat's **Advanced Parameters**, only **Max Output Tokens** and **Reasoning 
 
 ## Default values
 
-These are the values the editor shows, not always what is sent. Without a preset, generation starts at 4096 output tokens before account and chat overrides. An active scene can use 8192. The **Effective** line shows the resolved value.
+These are the values the editor shows, not always what is sent. Without a preset, generation starts at 4096 output tokens before account and chat overrides. The **Effective** line shows the resolved value.
 
 | Parameter | Starting value | Sent by default |
 | --- | --- | --- |
@@ -160,10 +160,11 @@ Marinara resolves each parameter through this list. Later items override earlier
 1. The preset's **Parameters**, or built-in defaults when no preset is used. Output starts at 4096 tokens, because presets cannot set output limits. In Roleplay, an account's preset override beats the chat's selected preset.
 2. The account's **Chat defaults**.
 3. This chat's **Advanced Parameters**.
-4. Mode rules. An active scene chat sets output to 8192, reasoning to **Maximum** and verbosity to **High**. Game uses saved account and chat parameters without forcing sampling, reasoning or a minimum output size.
-5. Output limits. Game applies the model's known output limit, and the account's **Max output tokens override** caps requests in every mode. Available context can reduce the budget further.
+4. Output limits. Game applies the model's known output limit, and the account's **Max output tokens override** caps requests in every mode. Available context can reduce the budget further.
 
-The **Effective** line beside a parameter shows the value that wins and which layer it came from, for example **Effective: 16384 · this chat**, or **Effective: 4096 · output token cap** when an account cap applies. A disabled Send switch shows **not sent**. Services can still require parameters or adjust unsupported values. Custom Parameters and context fitting may change the final request. Resetting chat parameters removes only this chat's override (item 3). The value then comes from the account's **Chat defaults** if set, otherwise from the preset. Mode rules and output limits (items 4 and 5) still apply afterwards.
+The **Effective** line beside a parameter shows the value that wins and which layer it came from, for example **Effective: 16384 · this chat**, or **Effective: 4096 · output token cap** when an account cap applies. A disabled Send switch shows **not sent**. Services can still require parameters or adjust unsupported values. Custom Parameters and context fitting may change the final request. Resetting chat parameters removes only this chat's override (item 3). The value then comes from the account's **Chat defaults** if set, otherwise from the preset. Output limits (item 4) still apply afterwards.
+
+No mode adds its own values on top. A [scene](../roleplay/scenes.md) follows these layers like any Roleplay chat. Game uses saved account and chat parameters without forcing sampling, reasoning or a minimum output size.
 
 ## Parameters for agents
 
@@ -178,6 +179,8 @@ In Roleplay, a chat's **Reasoning Effort** and its Send switch also apply to Ill
 - **Room to think:** when the account saves a Reasoning Effort, or the model is Gemini 4 Argon, Carbon, Hydrogen or Neon, Marinara adds room for thinking on top of the agent's **Max Output Tokens**, within the account's output cap, the model's limit and the free context. A custom endpoint gets it even when it does not send the level.
 
 Installed agent packages follow the same account values. A value the account saves and sends replaces what the package asks for, and anything unset keeps the package's own setting. **Reasoning Effort** or **Max Output Tokens** switched off on the account is not sent, even if the package asks. Temperature and Verbosity start switched off, so the package's own value stays.
+
+Planning a scene and the summary that **End Scene** writes follow the account values the same way. Planning keeps its own limit of 16384 output tokens unless the account saves a larger one, so a small saved **Max Output Tokens** does not cut the plan short.
 
 ## Some models ignore some parameters
 

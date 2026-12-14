@@ -4300,7 +4300,6 @@ export async function chatsRoutes(app: FastifyInstance) {
             ? resolveReasoningMacroValue({
                 connection,
                 chatMode,
-                isSceneChat: chatMeta.sceneStatus === "active",
                 chatParameters: chatMeta.chatParameters,
                 baseReasoningEffort:
                   preset &&

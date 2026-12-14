@@ -215,7 +215,6 @@ try {
       await injectConnectedConversationPromptBlocks({
         chatMode: "roleplay",
         connectedChatId: "conv",
-        isSceneChat: false,
         chatId: "rp",
         chats: {
           listPendingInfluences: async () => [],

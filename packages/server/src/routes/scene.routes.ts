@@ -51,6 +51,7 @@ import type {
 import { resolveBaseUrl as resolveSceneConnectionBaseUrl } from "./generate/generate-route-utils.js";
 import { assemblePrompt } from "../services/prompt/assembler.js";
 import { parsePromptPresetChoices } from "../services/generation/conversation-context-utils.js";
+import { resolveCapabilityChatOptions } from "../services/generation/agent-generation-parameters.js";
 import { withDeadline } from "../services/capability-packages/capability-prompt-context.service.js";
 import {
   SCENE_ORIGIN_TIMEOUT_MS,
@@ -791,8 +792,7 @@ export async function sceneRoutes(app: FastifyInstance) {
     try {
       result = await provider.chatComplete(summaryPrompt, {
         model: conn.model,
-        temperature: 0.8,
-        maxTokens: summaryMaxTokens,
+        ...resolveCapabilityChatOptions(conn, { temperature: 0.8, maxTokens: summaryMaxTokens }),
       });
     } catch (error) {
       logger.error(
@@ -1350,10 +1350,11 @@ export async function sceneRoutes(app: FastifyInstance) {
       "[scene/plan] Final scene planning prompt:\n%s",
       debugJson(planPrompt),
     );
+    // The connection's saved parameters apply as on any other call through it; what it leaves unset keeps the
+    // planner's own. Its Max Tokens only raises the 16384: the 4096 a new connection saves would cut the JSON plan off.
     const result = await provider.chatComplete(planPrompt, {
       model: conn.model,
-      temperature: 0.9,
-      maxTokens: 16384,
+      ...resolveCapabilityChatOptions(conn, { temperature: 0.9, maxTokens: 16384 }),
     });
 
     // Parse JSON from response

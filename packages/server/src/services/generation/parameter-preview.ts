@@ -78,7 +78,6 @@ export async function previewGenerationParameters(
     connection: { ...connection, apiKey: "" },
     baseUrl: resolveBaseUrl(connection),
     chatMode,
-    isSceneChat: metadata?.sceneStatus === "active",
     chatParameters: metadata?.chatParameters,
     managedParameterDefinitions: definitions,
     modelAccessPolicy: policy,

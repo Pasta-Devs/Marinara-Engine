@@ -1240,7 +1240,6 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     const promptReasoning = resolveReasoningMacroValue({
       connection: conn,
       chatMode,
-      isSceneChat: false,
       chatParameters: chatMeta.chatParameters,
       baseReasoningEffort:
         !effectivePresetId || !effectivePreset || isStockMarinaraUniversalPreset(effectivePreset)

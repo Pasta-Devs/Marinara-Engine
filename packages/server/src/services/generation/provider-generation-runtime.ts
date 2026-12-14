@@ -71,7 +71,6 @@ type GenerationParameterValues = {
 export type GenerationParameterArgs = {
   connection: Pick<GenerationConnection, "provider" | "model" | "maxTokensOverride" | "defaultParameters">;
   chatMode: string;
-  isSceneChat: boolean;
   chatParameters: unknown;
   managedParameterDefinitions: ManagedGenerationParameterDefinition[];
   modelAccessPolicy: Parameters<typeof mergeModelContextLimit>[0];
@@ -182,10 +181,6 @@ export function resolveGenerationParameters(args: GenerationParameterArgs): Reso
     ),
   );
 
-  if (args.isSceneChat) {
-    forceParameters("scene", { maxTokens: 8192, reasoningEffort: "maximum", verbosity: "high" });
-  }
-
   if (args.chatMode === "game") {
     const capped = clampGenerationMaxOutputTokens({
       provider: args.connection.provider,
@@ -263,14 +258,12 @@ export function resolveGenerationParameters(args: GenerationParameterArgs): Reso
 export function resolveReasoningMacroValue(args: {
   connection: Pick<GenerationConnection, "provider" | "model" | "maxTokensOverride" | "defaultParameters">;
   chatMode: string;
-  isSceneChat: boolean;
   chatParameters: unknown;
   baseReasoningEffort: GenerationParameterValues["reasoningEffort"] | undefined;
 }): string {
   const { resolvedEffort } = resolveGenerationParameters({
     connection: args.connection,
     chatMode: args.chatMode,
-    isSceneChat: args.isSceneChat,
     chatParameters: args.chatParameters,
     managedParameterDefinitions: [],
     modelAccessPolicy: { suppressModelParameters: false },

@@ -3672,7 +3672,6 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         const promptReasoning = resolveReasoningMacroValue({
           connection: conn,
           chatMode,
-          isSceneChat: chatMeta.sceneStatus === "active",
           chatParameters: chatMeta.chatParameters,
           baseReasoningEffort:
             presetId &&
@@ -5081,7 +5080,6 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 : { model: conn.model, provider: conn.provider };
           },
           chatMode,
-          isSceneChat,
           chatParameters: chatMeta.chatParameters,
           managedParameterDefinitions,
           modelAccessPolicy,

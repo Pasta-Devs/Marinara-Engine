@@ -21,7 +21,12 @@ const { resolveSceneBusyCharacterIds } =
 const { BUILT_IN_AGENT_MANIFESTS, replaceBuiltInAgentDefinitions } =
   await import("../../packages/shared/dist/index.js");
 const app = await buildApp();
-const requests: Array<{ messages: Array<{ content: string }> }> = [];
+const requests: Array<{
+  messages: Array<{ content: string }>;
+  max_completion_tokens?: number;
+  reasoning_effort?: string;
+  verbosity?: string;
+}> = [];
 const plan = {
   name: "Scene: Library",
   description: "A library.",
@@ -52,7 +57,7 @@ try {
   await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
   const address = provider.address();
   assert.ok(address && typeof address !== "string");
-  const api = async (method: "GET" | "POST" | "PATCH", url: string, payload?: object) => {
+  const api = async (method: "GET" | "POST" | "PATCH" | "PUT", url: string, payload?: object) => {
     const response = await app.inject({ method, url, payload });
     assert.equal(response.statusCode, 200, response.body);
     return response.json();
@@ -1029,6 +1034,51 @@ try {
   );
   assert.deepEqual(stillActive.metadata.sceneBusyCharIds, [ids[1]]);
   assert.equal(stillActive.connectedChatId, automatic.chatId);
+
+  // A scene asks with the parameters a Roleplay chat would: the connection's, then the chat's own. It used to send
+  // 8192 tokens, Maximum and High whatever was set (#10809). Planning and the summary take the connection's too.
+  const thinking = await api("POST", "/api/connections", {
+    name: "Scene reasoning fixture",
+    provider: "custom",
+    model: "gpt-5.5",
+    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+  });
+  await api("PUT", `/api/connections/${thinking.id}/default-parameters`, {
+    maxTokens: 1500,
+    reasoningEffort: "low",
+    verbosity: null,
+  });
+  const sceneTurn = async () => {
+    providerContent = "The scene goes on.";
+    const turn = await app.inject({
+      method: "POST",
+      url: "/api/generate/",
+      payload: { chatId: automatic.chatId, connectionId: thinking.id, userMessage: "Look around.", streaming: false },
+    });
+    assert.equal(turn.statusCode, 200, turn.body);
+    const { max_completion_tokens, reasoning_effort, verbosity } = requests.at(-1)!;
+    return { max_completion_tokens, reasoning_effort, verbosity };
+  };
+  assert.deepEqual(
+    await sceneTurn(),
+    { max_completion_tokens: 1500, reasoning_effort: "low", verbosity: undefined },
+    "a scene reply uses the connection's parameters",
+  );
+  await api("PATCH", `/api/chats/${automatic.chatId}/metadata`, {
+    chatParameters: { maxTokens: 900, reasoningEffort: "medium" },
+  });
+  assert.deepEqual(
+    await sceneTurn(),
+    { max_completion_tokens: 900, reasoning_effort: "medium", verbosity: undefined },
+    "then the scene chat's own Advanced Parameters",
+  );
+  providerContent = JSON.stringify(plan);
+  await api("POST", "/api/scene/plan", { chatId: origin.id, connectionId: thinking.id, prompt: "Visit the library" });
+  assert.equal(requests.at(-1)!.reasoning_effort, "low", "planning uses the connection's reasoning");
+  assert.ok(requests.at(-1)!.max_completion_tokens! >= 16384, "the connection's 1500 does not cut the plan short");
+  providerContent = "They looked around the library.";
+  await api("POST", "/api/scene/conclude", { sceneChatId: automatic.chatId, connectionId: thinking.id });
+  assert.equal(requests.at(-1)!.reasoning_effort, "low", "the scene summary uses the connection's reasoning");
 } finally {
   mock.timers.reset();
   await new Promise<void>((resolve) => provider.close(() => resolve()));
