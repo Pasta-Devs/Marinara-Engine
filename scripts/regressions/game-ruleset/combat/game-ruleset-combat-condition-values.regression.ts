@@ -5,8 +5,9 @@
  * on a condition an action applies.
  *
  * What is pinned here for the parse and the package gate:
- *   - The two JSON blocks of the design (frightened and slowed with a value, a Fear that puts on
- *     something different for each result of the save) parse; so does a value with no countdown, an
+ *   - A frightened condition with a value, a counted-down end and per-value penalties of one kind, a slowed
+ *     condition whose budget changes per value, and a Fear that puts on something different for each
+ *     result of the save parse; so does a value with no countdown, an
  *     `applies.value` read off a sheet as before, and a `kind` on a condition, a level and an item.
  *   - Each wrong use is refused with a message that says what to write.
  *   - A package that ships any key declares 1.857, whether the key is in the ruleset, a catalog file or
@@ -49,7 +50,8 @@ try {
     return result.ok ? [] : result.issues;
   };
   const refused = (document: unknown, pattern: RegExp) => {
-    const issues = issuesOf(document);
+    // The message only: the path in front of it would match a pattern that names a key.
+    const issues = issuesOf(document).map((issue) => issue.replace(/^[^:]*: /, ""));
     assert.ok(
       issues.some((issue) => pattern.test(issue)),
       `expected ${pattern}, got: ${issues.join(" | ") || "no issue"}`,
@@ -68,7 +70,7 @@ try {
     { id: "failure", label: "Failure", atLeast: -9 },
     { id: "critical_failure", label: "Critical failure", critical: true },
   ];
-  // The design's two blocks.
+  // A frightened condition and a slowed condition that hold a number.
   const frightened = () => ({
     condition: "frightened",
     value: { max: 4, decreases: { at: "turn-end", by: 1 } },
@@ -123,7 +125,7 @@ try {
   assert.deepEqual(rulesetAppliedValueRef(2), { const: 2 });
   assert.deepEqual(rulesetAppliedValueRef({ abilityMod: "wis" }), { abilityMod: "wis" });
 
-  // Accepted: both blocks of the design.
+  // Accepted: the conditions above.
   const parsed = accepted(valued());
   assert.deepEqual(conditionOf(parsed as any, "frightened").value, { max: 4, decreases: { at: "turn-end", by: 1 } });
   assert.equal(conditionOf(parsed as any, "slowed").budgets[0].perValue, -1);
@@ -163,62 +165,58 @@ try {
   const perValueOnA = (to: string, extra: Record<string, unknown>) => (d: Record<string, any>) => {
     conditionOf(d, "blinded").modifiers = [{ to, perValue: -1, ...extra }];
   };
-  refused(valued(perValueOnA("attacks", {})), /perValue.*value/i);
+  refused(valued(perValueOnA("attacks", {})), /"perValue" multiplies the condition's "value"/);
   refused(
     valued((d) => void (conditionOf(d, "frightened").modifiers[0].flat = -1)),
-    /perValue.*flat|flat.*perValue/i,
+    /"perValue" is a flat change times a value, so it goes without "flat"/,
   );
-  for (const [what, extra] of [
-    ["dice", { dice: "1d4" }],
-    ["times", { times: 2 }],
-    ["mode", { mode: "disadvantage" }],
-  ] as const) {
+  for (const key of ["dice", "times", "mode"] as const) {
+    const extra = { dice: "1d4", times: 2, mode: "disadvantage" }[key];
     refused(
-      valued((d) => void Object.assign(conditionOf(d, "frightened").modifiers[0], extra)),
-      /perValue/i,
+      valued((d) => void Object.assign(conditionOf(d, "frightened").modifiers[0], { [key]: extra })),
+      new RegExp(`so it goes without "${key}"`),
     );
-    void what;
   }
   refused(
     valued((d) => {
       conditionOf(d, "frightened").modifiers[0] = { to: "defense", perValue: -1, atLeast: 10 };
     }),
-    /perValue/i,
+    /"perValue" is a flat change times a value, so it goes without "atLeast"/,
   );
   refused(
     valued((d) => void (conditionOf(d, "frightened").modifiers[0].perValue = 0)),
-    /perValue.*0|0.*perValue/i,
+    /A perValue of 0 changes nothing/,
   );
   refused(
     valued((d) => void (conditionOf(d, "frightened").modifiers[0].perValue = 101)),
-    /perValue/i,
+    /Too big/,
   );
   refused(
     valued((d) => void (conditionOf(d, "frightened").modifiers[0].perValue = -1.5)),
-    /perValue/i,
+    /expected int/,
   );
   refused(
     valued((d) => void (conditionOf(d, "slowed").budgets = [{ budget: "action", perValue: -1, flat: -1 }])),
-    /exactly one|flat.*perValue|perValue.*flat/i,
+    /changes by "flat" or by "perValue", one of the two/,
   );
   refused(
     valued((d) => void (conditionOf(d, "slowed").budgets = [{ budget: "action" }])),
-    /flat|perValue/i,
+    /changes by "flat" or by "perValue", one of the two/,
   );
   refused(
     valued((d) => void delete conditionOf(d, "slowed").value),
-    /perValue.*value|value.*perValue/i,
+    /"perValue" multiplies the condition's "value"/,
   );
   refused(
     valued((d) => {
       delete conditionOf(d, "frightened").value;
     }),
-    /perValue.*value|value.*perValue/i,
+    /"perValue" multiplies the condition's "value"/,
   );
   // A level and an item have no value of their own.
   refused(
     valued((d) => void (d.combat.levels[0].modifiers = [{ to: "checks", perValue: -1 }])),
-    /perValue.*(level|value)|(level|value).*perValue/i,
+    /a level holds none, so write "flat"/,
   );
   refused(
     valued((d) => {
@@ -236,7 +234,7 @@ try {
         ],
       });
     }),
-    /perValue.*(item|value)|(item|value).*perValue/i,
+    /an item holds none, so write "flat"/,
   );
 
   // Refused: a kind beside what cannot compete, or with nothing to compare.
@@ -249,86 +247,86 @@ try {
     ["add", { add: { const: 2 }, flat: undefined, perValue: undefined, to: "damage" }],
     ["atLeast", { atLeast: 10, flat: undefined, perValue: undefined, to: "defense" }],
     ["rescue", { rescue: true, flat: 2, perValue: undefined, to: "attacks" }],
-    ["nothing", { flat: undefined, perValue: undefined, to: "attacks", mode: "advantage" }],
+    ["nothing", { to: "attacks", critical: true }],
   ] as const) {
     refused(
       valued((d) => {
         conditionOf(d, "blinded").modifiers = [JSON.parse(JSON.stringify({ kind: "status", ...extra }))];
       }),
-      /kind/i,
+      what === "nothing" ? /so it needs one of them/ : new RegExp(`so it goes without "${what}"`),
     );
-    void what;
   }
   refused(
     valued((d) => void (conditionOf(d, "frightened").modifiers[0].kind = "")),
-    /kind/i,
+    /An id is lowercase letters/,
   );
 
   // Refused: a value that cannot be counted.
   refused(
     valued((d) => void (conditionOf(d, "frightened").value.max = 0)),
-    /max|value/i,
+    /Too small/,
   );
   refused(
     valued((d) => void (conditionOf(d, "frightened").value.max = 101)),
-    /max|value/i,
+    /Too big/,
   );
   refused(
     valued((d) => void (conditionOf(d, "frightened").value.max = 2.5)),
-    /max|value/i,
+    /expected int/,
   );
   refused(
     valued((d) => void (conditionOf(d, "frightened").value.decreases.by = 0)),
-    /by|decreases/i,
+    /Too small/,
   );
   refused(
     valued((d) => void (conditionOf(d, "frightened").value.decreases.by = 5)),
-    /by.*max|decreases/i,
+    /"by" is at most the value's "max" of 4/,
   );
   refused(
     valued((d) => void (conditionOf(d, "frightened").value.decreases.at = "turn-middle")),
-    /at|decreases/i,
+    /Invalid option/,
   );
   refused(
     valued((d) => void (conditionOf(d, "frightened").value.extra = true)),
-    /extra|unrecognized/i,
+    /Unrecognized key: "extra"/,
   );
   refused(
     valued((d) => void (conditionOf(d, "frightened").stacks = 2)),
-    /value.*stacks|stacks.*value/i,
+    /holds a "value" is one number, so it goes without "stacks"/,
   );
   refused(
     valued((d) => void (conditionOf(d, "frightened").oneAtATime = "fear")),
-    /value.*oneAtATime|oneAtATime.*value/i,
+    /holds a "value" is one number, so it goes without "oneAtATime"/,
   );
 
   // Refused: what an action puts on.
   const putOn = (entry: Record<string, unknown>) => (d: Record<string, any>) => {
     wailing(d).applies = [{ condition: "frightened", duration: "instant", ...entry }];
   };
-  refused(valued(putOn({ value: 0 })), /value/i);
-  refused(valued(putOn({ value: -1 })), /value/i);
-  refused(valued(putOn({ value: 101 })), /value/i);
-  refused(valued(putOn({ value: 1.5 })), /value/i);
-  refused(valued(putOn({ value: 5 })), /value.*(most|max)|(most|max).*value/i);
-  refused(valued(putOn({ value: 1, condition: "blinded" })), /value/i);
-  refused(valued(putOn({ on: [] })), /on/i);
-  refused(valued(putOn({ on: ["success", "success"] })), /once|unique|on/i);
-  refused(valued(putOn({ on: Array.from({ length: 9 }, (_, i) => `band${i}`) })), /on/i);
-  refused(valued(putOn({ on: ["glancing"] })), /glancing/);
+  const wholeNumber = /A condition's value is a whole number from 1 to 100/;
+  refused(valued(putOn({ value: 0 })), wholeNumber);
+  refused(valued(putOn({ value: -1 })), wholeNumber);
+  refused(valued(putOn({ value: 101 })), wholeNumber);
+  refused(valued(putOn({ value: 1.5 })), /Invalid input/);
+  refused(valued(putOn({ value: 5 })), /"frightened" holds a value of 4 at most, not 5/);
+  refused(valued(putOn({ value: 1, condition: "blinded" })), /"blinded" holds no value/);
+  refused(valued(putOn({ on: [] })), /Too small/);
+  refused(valued(putOn({ on: ["success", "success"] })), /Each is named once/);
+  refused(valued(putOn({ on: Array.from({ length: 9 }, (_, i) => `band${i}`) })), /Too big/);
+  refused(valued(putOn({ on: ["glancing"] })), /"glancing" is not one of the bands/);
   refused(
     valued((d) => {
       delete d.combat.attackRoll.outcomes;
       Object.assign(d.combat.attackRoll, { naturals: { max: "critical", min: "miss" } });
       putOn({ on: ["success"] })(d);
     }),
-    /on.*outcomes|outcomes.*on/i,
+    /needs combat.attackRoll.outcomes "resolution"/,
   );
   refused(
     valued((d) => {
       Object.assign(claw(d), { applies: [{ condition: "frightened", on: ["success"], duration: "instant" }] });
     }),
-    /on.*save|save.*on/i,
+    /goes on what an action that rolls one applies/,
   );
   // What a bad failure puts on goes on a failure, so a success is refused there and a failure is not.
   const badFailure = (band: string) => (d: Record<string, any>) => {
@@ -354,9 +352,19 @@ try {
         { condition: "frightened", value: 2, on: ["failure"], duration: "instant" },
       ];
     }),
-    /failure/,
+    /"failure" is already named by another "frightened" in this list/,
   );
-  // And a condition applied twice with one entry lacking `on` is as it was before the keys.
+  // A condition repeated where only some entries have `on` is refused: the others would put it on whatever the result.
+  refused(
+    valued((d) => {
+      wailing(d).applies = [
+        { condition: "frightened", value: 1, duration: "instant" },
+        { condition: "frightened", value: 2, on: ["critical_failure"], duration: "instant" },
+      ];
+    }),
+    /"frightened" is put on more than once in this list, so each entry says its result with "on"/,
+  );
+  // A condition applied twice with no `on` on any entry is as it was before the keys.
   accepted(
     valued((d) => {
       wailing(d).applies = [
@@ -406,14 +414,96 @@ try {
       [],
     );
     assert.ok(
-      fileIssues([{ condition: "frightened", value: 9, duration: "instant" }]).some((one) => /value/i.test(one)),
+      fileIssues([{ condition: "frightened", value: 9, duration: "instant" }]).some((one) =>
+        /"frightened" holds a value of 4 at most, not 9/.test(one),
+      ),
     );
     assert.ok(
       fileIssues([{ condition: "frightened", on: ["glancing"], duration: "instant" }]).some((one) =>
         /glancing/.test(one),
       ),
     );
-    assert.ok(fileIssues([{ condition: "blinded", value: 1, duration: "instant" }]).some((one) => /value/i.test(one)));
+    assert.ok(
+      fileIssues([{ condition: "blinded", value: 1, duration: "instant" }]).some((one) =>
+        /"blinded" holds no value/.test(one),
+      ),
+    );
+  }
+
+  // An item whose attack or use puts a condition on is read as an entry is, inline and in a file.
+  {
+    const gearWith = (item: Record<string, unknown>) => (d: Record<string, any>) => {
+      d.items = { categories: [{ id: "gear", label: "Gear" }], slots: [{ id: "hands", label: "Hands", count: 2 }] };
+      d.catalogs.push({
+        id: "gear",
+        label: "Gear",
+        holds: "items",
+        entries: [{ id: "wand", label: "Wand", item: { category: "gear", ...item } }],
+      });
+    };
+    const putsOn = (applies: unknown[]) => ({
+      use: {
+        kind: "attack",
+        budget: "action",
+        saveDifficulty: 12,
+        save: { save: "wis_save", onSuccess: "negates" },
+        applies,
+      },
+    });
+    const fearsome = (saved: unknown[]) => ({
+      slots: { hands: 1 },
+      attack: {
+        budget: "action",
+        damage: { dice: "1d6" },
+        slay: [{ healthAtMost: 5, save: { save: "wis_save", difficulty: 12 }, saved }],
+      },
+    });
+    const there = [{ condition: "frightened", value: 2, on: ["failure"], duration: "instant" }];
+    // The saved ones are the item's use, which rolls a save.
+    accepted(valued(gearWith(putsOn(there))));
+    refused(
+      valued(gearWith(putsOn([{ condition: "frightened", value: 9, duration: "instant" }]))),
+      /"frightened" holds a value of 4 at most, not 9/,
+    );
+    refused(
+      valued(gearWith(putsOn([{ condition: "frightened", on: ["glancing"], duration: "instant" }]))),
+      /"glancing" is not one of the bands/,
+    );
+    // What a weapon's slay leaves a target that saves is put on at a number, but not by result.
+    accepted(valued(gearWith(fearsome([{ condition: "frightened", value: 2, duration: "instant" }]))));
+    refused(
+      valued(gearWith(fearsome([{ condition: "frightened", on: ["failure"], duration: "instant" }]))),
+      /goes on what an action that rolls one applies/,
+    );
+    // And the same item in a catalog file of the ruleset.
+    const definition = accepted(
+      valued((d) => {
+        gearWith({})(d);
+        d.catalogs.at(-1).asset = "catalogs/gear.json";
+        delete d.catalogs.at(-1).entries;
+      }),
+    );
+    const fileOf = (item: Record<string, unknown>) =>
+      parseRulesetCatalogFile(definition, "gear", {
+        schemaVersion: 1,
+        catalog: "gear",
+        entries: [{ id: "wand", label: "Wand", item: { category: "gear", ...item } }],
+      });
+    const problems = (item: Record<string, unknown>) => {
+      const result = fileOf(item);
+      return result.ok ? [] : result.issues;
+    };
+    assert.deepEqual(problems(putsOn(there)), []);
+    assert.ok(
+      problems(putsOn([{ condition: "frightened", value: 9, duration: "instant" }])).some((one) =>
+        /holds a value of 4 at most, not 9/.test(one),
+      ),
+    );
+    assert.ok(
+      problems(fearsome([{ condition: "frightened", on: ["failure"], duration: "instant" }])).some((one) =>
+        /goes on what an action that rolls one applies/.test(one),
+      ),
+    );
   }
 
   // A ruleset without the keys parses as before: not one of them is written in the example.
@@ -501,6 +591,43 @@ try {
         id: "fear",
         label: "Fear",
         mechanics: { kind: "utility", contextual: { modifiers: [{ to: "checks", flat: 1, kind: "circumstance" }] } },
+      },
+    ],
+    [
+      "an item use's applied number and bands",
+      {
+        id: "wand",
+        label: "Wand",
+        item: {
+          category: "gear",
+          use: {
+            kind: "attack",
+            budget: "action",
+            save: { save: "wis_save", onSuccess: "negates" },
+            applies: [{ condition: "frightened", value: 2, on: ["failure"], duration: "instant" }],
+          },
+        },
+      },
+    ],
+    [
+      "an item attack slay's saved number",
+      {
+        id: "wand",
+        label: "Wand",
+        item: {
+          category: "gear",
+          attack: {
+            budget: "action",
+            damage: { dice: "1d6" },
+            slay: [
+              {
+                healthAtMost: 5,
+                save: { save: "wis_save", difficulty: 12 },
+                saved: [{ condition: "frightened", value: 2, duration: "instant" }],
+              },
+            ],
+          },
+        },
       },
     ],
     [
@@ -609,6 +736,39 @@ try {
   for (const [what, edit] of bystanders) {
     assert.doesNotMatch(gate(856, doc(edit)) ?? "", /1\.857/, `${what} is not gated`);
   }
+  // A creature's own sheet lists are the author's data: a list called `applies` with the columns
+  // `condition`, `duration` and `value` is no condition put on, and its row is not read as one.
+  for (const id of ["afflictions", "applies"]) {
+    const withList = doc((d) => {
+      d.sheet.lists.push({
+        id,
+        label: "Afflictions",
+        maxItems: 5,
+        columns: [
+          { id: "condition", label: "Condition", type: "text", maxLength: 40 },
+          { id: "duration", label: "Duration", type: "number", min: 0, max: 9 },
+          { id: "value", label: "Value", type: "number", min: 0, max: 9 },
+        ],
+      });
+      const creature = d.catalogs[0].entries.find((entry: any) => entry.creature.sheet).creature;
+      creature.sheet.lists = {
+        ...(creature.sheet.lists ?? {}),
+        [id]: [{ condition: "Cursed", duration: 3, value: 2 }],
+      };
+    });
+    accepted(withList);
+    assert.deepEqual(
+      (() => {
+        const paths: string[] = [];
+        eachRulesetConditionValue857(withList, (path) => paths.push(path.join(".")));
+        return paths;
+      })(),
+      [],
+      `a sheet list called ${id} is not read`,
+    );
+    assert.doesNotMatch(getCapabilityPackageInstallIssue(manifest(856) as any, withList) ?? "", /1\.857/);
+  }
+
   // The walker reads by position, so these are not carriers either.
   const found = (document: unknown) => {
     const paths: string[] = [];

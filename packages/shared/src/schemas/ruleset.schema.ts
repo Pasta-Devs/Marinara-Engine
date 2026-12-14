@@ -20207,7 +20207,9 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
 
   // The conditions an action puts on, against the ruleset's own (1.857). Inline catalogs are read entry by
   // entry in rulesetCatalogEntryIssues.
-  conditionValueIssues(def, { ...def, catalogs: undefined }, (path, message) => issue(path, message));
+  conditionValueIssues(def, { combat: { conditions: def.combat?.conditions } }, (path, message) =>
+    issue(path, message),
+  );
 
   // Combat. Everything the block names has to exist and be the right sort of thing, because a fight
   // runs on these numbers and a dangling name would be a missing attack bonus in the middle of a
@@ -25643,6 +25645,28 @@ export function eachRulesetActionPrice856(document: unknown, visit: (path: (stri
 /** The keys under which a condition an action puts on is written, as one entry or a list of them. */
 const RULESET_APPLIES_KEYS = ["applies", "appliesSelf", "saved"] as const;
 
+/** Keys holding the author's own data, whose inner names and columns are theirs: a creature's sheet and
+ *  its lists, an entry's rows, a combat attack list's `always` rows. A list of rows called `applies`
+ *  with the columns `condition` and `duration` is no condition put on. */
+const RULESET_AUTHOR_DATA_KEYS = new Set([...RULESET_FREE_DATA_KEYS, "sheet", "lists", "rows", "always"]);
+
+/** The only places in a ruleset or a catalog file that put conditions on: a catalog entry (a file's
+ *  `entries`, the ruleset's own and each catalog's inline ones) and `combat.conditions`. The top-level
+ *  `sheet`, `items`, `battle` and the rest hold none. Paths in the result are the document's own. */
+function rulesetAppliedScope(document: unknown): unknown {
+  const root =
+    document !== null && typeof document === "object" && !Array.isArray(document)
+      ? (document as Record<string, any>)
+      : {};
+  return {
+    entries: root.entries,
+    catalogs: Array.isArray(root.catalogs)
+      ? root.catalogs.map((catalog: any) => ({ entries: catalog?.entries }))
+      : undefined,
+    combat: { conditions: root.combat?.conditions },
+  };
+}
+
 /** Where one condition an action puts on is written, for `eachRulesetApplied`. */
 interface RulesetAppliedSite {
   /** The entry's own path, and the list it is in. */
@@ -25673,7 +25697,7 @@ function eachRulesetApplied(
   }
   const node = value as Record<string, unknown>;
   for (const [key, one] of Object.entries(node)) {
-    if (RULESET_FREE_DATA_KEYS.has(key)) continue;
+    if (RULESET_AUTHOR_DATA_KEYS.has(key)) continue;
     if ((RULESET_APPLIES_KEYS as readonly string[]).includes(key)) {
       const single = one !== null && typeof one === "object" && !Array.isArray(one);
       const list = (Array.isArray(one) ? one : single ? [one] : []).filter(
@@ -25747,7 +25771,7 @@ export function eachRulesetConditionValue857(document: unknown, visit: (path: (s
     });
   });
   each(combat?.levels, ["combat", "levels"], modifiers);
-  eachRulesetApplied(document, (applied, site) => {
+  eachRulesetApplied(rulesetAppliedScope(document), (applied, site) => {
     if (typeof applied.value === "number") visit([...site.path, "value"]);
     if (applied.on !== undefined) visit([...site.path, "on"]);
   });
@@ -25790,6 +25814,9 @@ function conditionValueIssues(
       else if (tier?.success && site.failedBy)
         add(on, `"${tier.id}" is a success, and what a bad failure puts on goes on a failure`);
     }
+    const same = site.list.filter((other) => other.condition === condition);
+    if (same.some((other) => !Array.isArray(other.on)))
+      add(on, `"${condition}" is put on more than once in this list, so each entry says its result with "on"`);
     const before = site.list.slice(0, site.list.indexOf(applied));
     for (const band of applied.on) {
       if (before.some((other) => other.condition === condition && Array.isArray(other.on) && other.on.includes(band)))
