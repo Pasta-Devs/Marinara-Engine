@@ -957,6 +957,26 @@ test("a job following the Agents default shows that Model as Now and can pick Ma
     await picker.locator("[data-switcher-default]").click();
     await expect(picker).toHaveCount(0);
     await expect.poll(summaryConnectionId).toBeNull();
+
+    // With the on-device Local Model as the Agents default (stubbed: no model is downloaded here), it outranks the
+    // flagged Agents row, as on the server: the field and the Now row name the Local Model.
+    await page.route("**/api/sidecar/status", async (route) => {
+      const response = await route.fetch();
+      const json = (await response.json()) as { modelDownloaded: boolean; config: Record<string, unknown> };
+      await route.fulfill({
+        response,
+        json: { ...json, modelDownloaded: true, config: { ...json.config, useAsAgentsDefault: true } },
+      });
+    });
+    await page.reload();
+    await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+    if ((await sectionToggle.getAttribute("aria-expanded")) === "false") await sectionToggle.click();
+    await field.scrollIntoViewIfNeeded();
+    await expect(field).toContainText("Built-in model");
+    picker = await openPicker();
+    await expect(now).toHaveAttribute("data-switcher-entry", "__local_sidecar__");
+    await expect(picker.locator("[data-switcher-default]")).toHaveAttribute("aria-pressed", "true");
+    await capture(page, testInfo, "summary-picker-follows-local-model");
   } finally {
     await request.delete(`/api/chats/${chat.id}`);
     await cleanup();

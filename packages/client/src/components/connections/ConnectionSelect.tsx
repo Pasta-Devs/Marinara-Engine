@@ -11,6 +11,7 @@ import { isConnectionFlagTrue } from "../../lib/connection-filters";
 import { FLAG_JOBS, matchesKind } from "../../lib/connection-jobs";
 import type { JobKey } from "../../lib/connection-jobs";
 import { cn } from "../../lib/utils";
+import { useSidecarStore } from "../../stores/sidecar.store";
 import { ModelTile } from "./ModelRow";
 
 // The window loads on first open, so a screen of compact fields does not pull it into startup.
@@ -32,9 +33,12 @@ export function resolveInherited<R extends { id: string }>(
   rows: readonly R[],
   allRows: readonly R[] | undefined,
   main: R | null,
+  /** The on-device Local Model while it is the agents' default; it outranks a flagged row, as on the server. */
+  localAgentsDefault?: R | null,
 ): R | null {
   if (inherits === "main") return main;
-  const agentsRow = () => rows.find((row) => isConnectionFlagTrue((row as Record<string, unknown>).defaultForAgents));
+  const agentsRow = () =>
+    localAgentsDefault ?? rows.find((row) => isConnectionFlagTrue((row as Record<string, unknown>).defaultForAgents));
   if (inherits === "agents") return agentsRow() ?? main;
   if ("agentsOr" in inherits)
     return agentsRow() ?? resolveInherited({ connectionId: inherits.agentsOr }, rows, allRows, main);
@@ -109,10 +113,22 @@ export function useConnectionChoices({
     return { rows, groups, standalone, resolved, resolvedAccount, accountOf, accountIdOf };
   }, [accounts, kind, rawRows, rowFilter, value]);
 
+  // The server picks the Local Model as the agents' default once a model is downloaded (resolveAgentsDefaultConnectionId).
+  const localIsAgentsDefault = useSidecarStore((state) => state.config.useAsAgentsDefault && state.modelDownloaded);
+  const localAgentsDefault: ConnectionChoiceRow | null =
+    localIsAgentsDefault && kind === "chat"
+      ? { id: LOCAL_SIDECAR_CONNECTION_ID, name: t("connections.select.localModel") }
+      : null;
   const inheritedRow =
     inherits === undefined
       ? undefined
-      : resolveInherited(inherits, view.rows, rawRows as ConnectionChoiceRow[] | undefined, view.resolved);
+      : resolveInherited(
+          inherits,
+          view.rows,
+          rawRows as ConnectionChoiceRow[] | undefined,
+          view.resolved,
+          localAgentsDefault,
+        );
   const defaultText =
     defaultLabel !== undefined && inheritedRow
       ? inheritLabel(defaultLabel, choiceLabel(inheritedRow), t)

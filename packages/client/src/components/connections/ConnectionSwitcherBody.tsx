@@ -1019,8 +1019,11 @@ export function ConnectionSwitcherBody({
     subtitle: localModelHint ?? (builtInReady ? undefined : t("connections.builtin.notDownloadedSetUp")),
     choice: { connectionId: LOCAL_SIDECAR_CONNECTION_ID },
   };
+  // An empty field that follows the Local Model (the agents' or Schedules default) shows it as Now.
+  const followsLocal =
+    !!followDefault?.active && !followDefault.own && followDefault.rowId === LOCAL_SIDECAR_CONNECTION_ID;
   const nowEntry: Entry | null =
-    currentId === LOCAL_SIDECAR_CONNECTION_ID
+    currentId === LOCAL_SIDECAR_CONNECTION_ID || followsLocal
       ? localEntry
       : currentRow && current
         ? entryOfRow(currentRow, currentGroup, current.model ? current : undefined)
@@ -1033,6 +1036,7 @@ export function ConnectionSwitcherBody({
   const matchesNow = (choice: ChatModelChoice) =>
     sameChoice(choice, current) ||
     (!!followDefault?.active && !followDefault.own && choice.connectionId === defaultRow?.id && !choice.model) ||
+    (followsLocal && choice.connectionId === LOCAL_SIDECAR_CONNECTION_ID) ||
     (!!choice.model && !!nowRuns && runsKey(choice, rows) === nowRuns);
   const isNow = (entry: Entry) => matchesNow(entry.choice);
   const leads = (group: SwitcherGroup | undefined, model: string, facts?: CachedModelFacts) =>
@@ -1554,7 +1558,9 @@ export function ConnectionSwitcherBody({
       ]
         .filter(Boolean)
         .join(" · ")
-    : "";
+    : followsLocal
+      ? t("connections.switcher.localModel")
+      : "";
   const extraRows = (extras ?? []).map((extra) => (
     <button
       key={extra.value}
