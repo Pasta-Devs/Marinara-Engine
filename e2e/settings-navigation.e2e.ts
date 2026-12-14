@@ -24,6 +24,29 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
+test("Illustrator reason toasts are off by default and persist after reload", async ({ page }, info) => {
+  const pane = page.locator(".mari-settings-panel-chrome");
+  const search = pane.getByRole("searchbox", { name: "Search all settings", exact: true });
+  const topic = pane.locator("#settings-topic-notifications");
+  await topic.click();
+  await expect(pane.getByRole("combobox", { name: "Notification position", exact: true })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("illustrator-toast-setting.png"), animations: "disabled" });
+  const toggle = pane.getByRole("switch", { name: "Illustrator reason toasts", exact: true });
+  await expect(toggle).toBeVisible();
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await page.reload();
+  await search.fill("Illustrator reason toasts");
+  await search.press("Enter");
+  await expect(toggle).toBeChecked();
+  await toggle.click();
+  await page.reload();
+  await search.fill("Illustrator reason toasts");
+  await search.press("Enter");
+  await expect(toggle).not.toBeChecked();
+});
+
 test("Settings search keeps composition keys in the input", async ({ page }) => {
   const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
   const results = page.locator("#settings-search-results");
@@ -159,7 +182,8 @@ test("Show all keeps retained search reachable through Topics", async ({ page })
   await expect(page.getByRole("button", { name: "Back to search results", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Topics", exact: true }).click();
   await expect(search).toHaveValue("Chat Font Size");
-  await page.getByRole("button", { name: "Back to search results", exact: true }).click();
+  // Switching the view leaves the opened result (#10553), so the kept query reopens its results from the search box.
+  await search.click();
   await expect(page.locator("#settings-search-results")).toBeVisible();
 });
 

@@ -218,7 +218,7 @@ import { PushNotificationSettings } from "./settings/PushNotificationSettings";
 import { UiStyleSettings } from "./settings/UiStyleSettings";
 import { PromptOverridesEditor } from "./settings/PromptOverridesEditor";
 import { BackgroundPicker } from "./settings/BackgroundPicker";
-import { AccessStatusSettings, AdminSecretMaker } from "./settings/AccessStatusSettings";
+import { AccessStatusSettings, AdminAccessHeading, AdminSecretMaker } from "./settings/AccessStatusSettings";
 import { RequestTimeoutSettings } from "./settings/RequestTimeoutSettings";
 import { FEATURE_SWITCHES_CONTROL_ID, FeatureSwitchesSettings } from "./settings/FeatureSwitchesSettings";
 import { CustomGenerationParametersSettings } from "./settings/CustomGenerationParametersSettings";
@@ -1526,12 +1526,20 @@ export function SettingsPanel() {
     const stopWatching = () => {
       observer?.disconnect();
       document.removeEventListener("focusin", cancelOutsideFocus);
+      document.removeEventListener("focusin", cancelForDialog);
     };
     const cancelOutsideFocus = (event: FocusEvent) => {
       if (!(event.target instanceof Node) || settingsRootRef.current?.contains(event.target)) return;
       stopWatching();
       setSearchJump(null);
     };
+    // A dialog that takes focus before the jump lands keeps it. WebKit can hold the frames below back until the
+    // section has loaded, past the loading check further down, so this listens from the start.
+    const cancelForDialog = (event: FocusEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest('[aria-modal="true"]')) return;
+      cancelOutsideFocus(event);
+    };
+    document.addEventListener("focusin", cancelForDialog);
     let frame = window.requestAnimationFrame(() => {
       frame = window.requestAnimationFrame(() => {
         const panel = activePanelRef.current;
@@ -2254,6 +2262,8 @@ function GeneralSettings() {
   const enableStreaming = useUIStore((s) => s.enableStreaming);
   const notificationPosition = useUIStore((s) => s.notificationPosition);
   const setNotificationPosition = useUIStore((s) => s.setNotificationPosition);
+  const showIllustratorReasonToasts = useUIStore((s) => s.showIllustratorReasonToasts);
+  const setShowIllustratorReasonToasts = useUIStore((s) => s.setShowIllustratorReasonToasts);
   const setEnableStreaming = useUIStore((s) => s.setEnableStreaming);
   const streamingSpeed = useUIStore((s) => s.streamingSpeed);
   const setStreamingSpeed = useUIStore((s) => s.setStreamingSpeed);
@@ -2385,6 +2395,13 @@ function GeneralSettings() {
             className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 ring-1 ring-[var(--border)]"
           />
         </div>
+        <ToggleSetting
+          anchorId={getSettingsControlAnchorId("illustrator-reason-toasts")}
+          label={localizeUi("settings.notifications.illustratorReasonToasts.label")}
+          checked={showIllustratorReasonToasts}
+          onChange={setShowIllustratorReasonToasts}
+          help={localizeUi("settings.notifications.illustratorReasonToasts.help")}
+        />
         <ConversationSoundSetting />
         <PushNotificationSettings />
       </SettingsSection>
@@ -7695,7 +7712,7 @@ function AdvancedSettings() {
       >
         <div className="flex flex-col gap-2">
           <div className="flex min-w-0 flex-col gap-2">
-            <div className="text-xs font-semibold">{localizeUi("settings.sections.adminAccess.title")}</div>
+            <AdminAccessHeading />
             <input
               type="password"
               value={adminSecret}

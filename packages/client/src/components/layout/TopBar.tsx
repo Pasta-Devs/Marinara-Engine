@@ -45,6 +45,7 @@ import { cn } from "../../lib/utils";
 import { SpotifyMiniPlayer } from "../spotify/SpotifyMiniPlayer";
 import { YouTubePlayer } from "../chat/YouTubePlayer";
 import { LocalMusicPlayer } from "../chat/LocalMusicPlayer";
+import { PackageMusicPlayer } from "../music/PackageMusicPlayer";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { useMariAppearancePack } from "../../hooks/use-mari-appearance-pack";
 import { usePullToOpenOmnibar } from "../../hooks/use-pull-to-open-omnibar";
@@ -646,6 +647,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
             <LocalMusicPlayer />
           </>
         ) : null}
+        <PackageMusicPlayer />
         <MariTopbarStatus state={mariEdgeGlow} />
         <CombatTopbarControls />
       </div>

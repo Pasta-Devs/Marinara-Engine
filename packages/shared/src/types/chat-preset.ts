@@ -102,6 +102,8 @@ export const CHAT_PRESET_EXCLUDED_METADATA_KEYS: readonly string[] = [
   "scheduleWeekStart",
   "spotifyRecentTracks",
   "autonomousUnreadCount",
+  // "Follow roleplay time" belongs to one linked Conversation (#10811).
+  "conversationFollowRoleplayTime",
   "autonomousUnreadCharacterIds",
   "autonomousUnreadAt",
   "sceneOriginChatId",

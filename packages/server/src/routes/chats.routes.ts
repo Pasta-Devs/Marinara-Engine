@@ -2186,6 +2186,12 @@ export async function chatsRoutes(app: FastifyInstance) {
     ) {
       return reply.status(400).send({ error: "slurp2ActivityContextEnabled must be a boolean" });
     }
+    if (
+      Object.prototype.hasOwnProperty.call(incoming, "conversationFollowRoleplayTime") &&
+      typeof incoming.conversationFollowRoleplayTime !== "boolean"
+    ) {
+      return reply.status(400).send({ error: "conversationFollowRoleplayTime must be a boolean" });
+    }
     return withChatMetadataPatchQueue(req.params.id, async () => {
       // Check the pair this patch will actually save, after earlier queued changes have landed.
       // A ruleset-only change must also agree with the saved style (classic when unspecified).
@@ -4294,7 +4300,6 @@ export async function chatsRoutes(app: FastifyInstance) {
             ? resolveReasoningMacroValue({
                 connection,
                 chatMode,
-                isSceneChat: chatMeta.sceneStatus === "active",
                 chatParameters: chatMeta.chatParameters,
                 baseReasoningEffort:
                   preset &&

@@ -3,6 +3,7 @@ import {
   BUILT_IN_AGENTS,
   CONVERSATION_COMMAND_AGENT_IDS,
   getTurnGameEngine,
+  normalizeMusicPlayerSource,
   readConversationCommandToggles as readStoredConversationCommandToggles,
   type ChatMode,
   type ConversationCommandKey,
@@ -23,6 +24,8 @@ import {
   type CapabilityTurnGameCommand,
 } from "../capability-packages/capability-command-registry.service.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
+import { createConnectionsStorage } from "../storage/connections.storage.js";
+import { resolveConversationSelfieConnectionId } from "./conversation-selfie-connection.js";
 
 type ChatRowForCommands = {
   id: string;
@@ -189,11 +192,7 @@ export async function buildConversationCommandsReminder(args: {
   const hapticCommandEnabled =
     isConversationCommandAvailable("haptic") && isConversationCommandEnabled(chatMeta, "haptic");
   const activeMusicCommandSource =
-    args.musicPlayerEnabled === false
-      ? null
-      : args.musicPlayerSource === "youtube" || args.musicPlayerSource === "custom"
-        ? args.musicPlayerSource
-        : "spotify";
+    args.musicPlayerEnabled === false ? null : normalizeMusicPlayerSource(args.musicPlayerSource);
 
   // Discover other chats this character is in (for cross_post targets + memory targets)
   const allChatsForCrossPost = currentRoomGeneration() ? [] : await args.chats.list();
@@ -228,8 +227,11 @@ export async function buildConversationCommandsReminder(args: {
     }
   }
 
-  // Check if selfie is enabled for this chat (user picked an image gen connection)
-  const hasImageGen = !!chatMeta.imageGenConnectionId;
+  // Selfies need an image model: the chat's Selfie model, else the default Images model.
+  const hasImageGen =
+    chatMode === "conversation" && isConversationCommandEnabled(chatMeta, "selfie")
+      ? !!(await resolveConversationSelfieConnectionId(chatMeta, createConnectionsStorage(args.db)))
+      : !!chatMeta.imageGenConnectionId;
   let conversationSpotifyCommandsAvailable = false;
   let conversationYoutubeCommandsAvailable = false;
   if (chatMode === "conversation" && musicCommandEnabled && activeMusicCommandSource === "spotify") {
@@ -254,6 +256,7 @@ export async function buildConversationCommandsReminder(args: {
 
   const commandLines: string[] = [
     `Here are your optional, hidden commands you may use if you wish to, but only when they genuinely fit the conversation:`,
+    `Write the commands in this list exactly in the square-bracket form shown, never as XML or HTML tags.`,
     ``,
   ];
   let availableCommandCount = 0;

@@ -17,7 +17,12 @@ import {
   type RoleplayWhisperRecipient,
   type WrapFormat,
 } from "@marinara-engine/shared";
-import { parseQuotedParam } from "../conversation/character-commands.js";
+import {
+  directMessageSpans,
+  directMessageTagStart,
+  parseQuotedParam,
+  readDirectMessageTag,
+} from "../conversation/character-commands.js";
 import { wrapContent } from "../prompt/format-engine.js";
 import { normalizeCharacterLookupName } from "../game/name-normalization.js";
 import { parseExtra } from "./prompt-attachments.js";
@@ -33,6 +38,19 @@ const COMMAND_NAMES = [...ROLEPLAY_COMMAND_KEYS, "dismiss_notes", "dismiss_memor
 const COMMAND_START = new RegExp(`\\[(${COMMAND_NAMES.join("|")})(?=\\s|:|\\]|$)\\s*:?\\s*`, "giu");
 const PREFIXES = COMMAND_NAMES.map((name) => `[${name}`);
 const MAX_COMMAND_LENGTH = 32_000;
+/** A bare `<commands>` or `</commands>`: the prompt's block wrapper, which some models copy into the reply (#10820). */
+const COMMANDS_WRAPPER = /<\/?commands\s*>/giu;
+
+/** Drop the wrapper from reply text, never from inside a DM's values (the DM parser reads those later). */
+function stripCommandsWrapper(text: string): string {
+  let out = "";
+  let cursor = 0;
+  for (const span of directMessageSpans(text)) {
+    out += text.slice(cursor, span.start).replace(COMMANDS_WRAPPER, "") + text.slice(span.start, span.end);
+    cursor = span.end;
+  }
+  return out + text.slice(cursor).replace(COMMANDS_WRAPPER, "");
+}
 
 export function roleplayCommandKey(command: RoleplayCommand): RoleplayCommandKey {
   if (command.type === "dismiss_notes") return "notes";
@@ -185,7 +203,9 @@ function parseCommands(
   while ((match = starts.exec(text))) {
     // DMs retain their existing resolver and visible fallback for invalid targets.
     if (match[1]!.toLowerCase() === "dm") continue;
-    content += text.slice(cursor, match.index);
+    content += userPrivateOnly
+      ? text.slice(cursor, match.index)
+      : stripCommandsWrapper(text.slice(cursor, match.index));
     const end = commandEnd(text, match.index);
     if (end < 0) {
       recordInvalid(match[1]!.toLowerCase(), text.slice(match.index));
@@ -208,7 +228,7 @@ function parseCommands(
     cursor = end;
     starts.lastIndex = end;
   }
-  content += text.slice(cursor);
+  content += userPrivateOnly ? text.slice(cursor) : stripCommandsWrapper(text.slice(cursor));
   const lastBracket = content.lastIndexOf("[");
   const suffix = content.slice(lastBracket).toLowerCase();
   if (
@@ -279,6 +299,18 @@ export function prepareUserRoleplayCommands(args: {
   };
 }
 
+/**
+ * `<`, `<d`, `<dm` or the start of `<commands>` / `</commands>` at the end of a chunk: the next one may make it a
+ * tag-form DM command or the copied block wrapper.
+ */
+function isHeldTagPrefix(text: string): boolean {
+  const lower = text.toLowerCase();
+  if (!lower) return false;
+  if ("<dm".startsWith(lower)) return true;
+  const trimmed = lower.trimEnd();
+  return ["<commands", "</commands"].some((tag) => tag.startsWith(lower) || trimmed === tag);
+}
+
 /** Hold possible prefixes across chunks so private command text never flashes in the chat. */
 export class RoleplayCommandStreamFilter {
   private pending = "";
@@ -292,6 +324,32 @@ export class RoleplayCommandStreamFilter {
     let visible = "";
     while (this.pending) {
       const match = new RegExp(COMMAND_START).exec(this.pending);
+      // A DM written as a tag (`<dm: … />`, #10820) is hidden like `[dm: …]`; a `<dm …>` without a
+      // character or message is prose and passes through.
+      const tagStart = directMessageTagStart(this.pending);
+      COMMANDS_WRAPPER.lastIndex = 0;
+      const wrapper = COMMANDS_WRAPPER.exec(this.pending);
+      if (wrapper && (!match || wrapper.index < match.index) && (tagStart < 0 || wrapper.index < tagStart)) {
+        visible += this.pending.slice(0, wrapper.index);
+        this.pending = this.pending.slice(wrapper.index + wrapper[0].length);
+        continue;
+      }
+      if (tagStart >= 0 && (!match || tagStart < match.index)) {
+        visible += this.pending.slice(0, tagStart);
+        this.pending = this.pending.slice(tagStart);
+        const tag = readDirectMessageTag(this.pending, 0, false);
+        if (tag === "incomplete") {
+          if (this.pending.length > MAX_COMMAND_LENGTH) {
+            this.dropping = true;
+            this.pending = "";
+          }
+          return visible;
+        }
+        const end = tag ? tag.end : 1;
+        if (!tag?.isCommand) visible += this.pending.slice(0, end);
+        this.pending = this.pending.slice(end);
+        continue;
+      }
       if (match) {
         visible += this.pending.slice(0, match.index);
         this.pending = this.pending.slice(match.index);
@@ -319,9 +377,12 @@ export class RoleplayCommandStreamFilter {
             (prefix) =>
               prefix.startsWith(suffix) || (suffix.startsWith(prefix) && /^\s*$/.test(suffix.slice(prefix.length))),
           );
-        if (keep) {
-          visible += this.pending.slice(0, lastBracket);
-          this.pending = this.pending.slice(lastBracket);
+        const lastAngle = this.pending.lastIndexOf("<");
+        const keepAngle = lastAngle >= 0 && isHeldTagPrefix(this.pending.slice(lastAngle));
+        const holdFrom = Math.min(keep ? lastBracket : Infinity, keepAngle ? lastAngle : Infinity);
+        if (holdFrom !== Infinity) {
+          visible += this.pending.slice(0, holdFrom);
+          this.pending = this.pending.slice(holdFrom);
         } else {
           visible += this.pending;
           this.pending = "";
@@ -333,8 +394,19 @@ export class RoleplayCommandStreamFilter {
   }
 
   flush(): string {
+    // A `<dm …>` still waiting for its `</dm>` ends at its `>` once the reply is over, and the prose held after it
+    // is let through (the multiplayer room view runs a finished message through push and flush, #10820).
+    if (!this.dropping && directMessageTagStart(this.pending) === 0) {
+      const tag = readDirectMessageTag(this.pending, 0, true);
+      if (tag && tag !== "incomplete") {
+        const head = tag.isCommand ? "" : this.pending.slice(0, tag.end);
+        const rest = this.pending.slice(tag.end);
+        this.pending = "";
+        return head + this.push(rest) + this.flush();
+      }
+    }
     // An incomplete reserved command is private too.
-    const visible = this.pending === "[" ? "[" : "";
+    const visible = this.pending === "[" || isHeldTagPrefix(this.pending) ? this.pending : "";
     this.pending = "";
     return visible;
   }
@@ -882,7 +954,7 @@ export function buildRoleplayCommandsReminder(args: {
     );
   if (!lines.length) return "";
   const body = [
-    'Optional, user-hidden commands you may include in your response, if appropriate. Put text values in double quotes; escape embedded quotes as \\" and newlines as \\n. You may issue one, many, or no commands.',
+    'Optional, user-hidden commands you may include in your response, if appropriate. Put text values in double quotes; escape embedded quotes as \\" and newlines as \\n. Write each command exactly in the square-bracket form shown, never as an XML or HTML tag. You may issue one, many, or no commands.',
     ...lines,
   ].join("\n");
   return args.format === "none" ? `Commands:\n${body}` : wrapContent(body, "Commands", args.format);

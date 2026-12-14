@@ -1225,9 +1225,7 @@ function ConversationQuickSetup({
     const selfieSetup = resolveConversationSelfieSetup({
       commandToggles: conversationCommandToggles,
       selfieCommandAvailable: availableConversationCommandIds.has("selfie"),
-      currentConnectionId: metadata.imageGenConnectionId,
       selfieCommandEnabled,
-      connections: connectionOptions,
     });
     try {
       await updateMeta.mutateAsync({
@@ -1239,7 +1237,6 @@ function ConversationQuickSetup({
         conversationSetupComplete: true,
         chatParameters: customizeParameters ? generationParameters : null,
         customSystemPrompt,
-        ...(selfieSetup.imageGenConnectionId ? { imageGenConnectionId: selfieSetup.imageGenConnectionId } : {}),
       });
     } catch (error) {
       // Not saved: Start can be tried again.
@@ -1291,8 +1288,6 @@ function ConversationQuickSetup({
     conversationSystemPromptDraft,
     baseConversationPrompt,
     availableConversationCommandIds,
-    connectionOptions,
-    metadata.imageGenConnectionId,
     metadata.multiplayerSetup,
   ]);
 

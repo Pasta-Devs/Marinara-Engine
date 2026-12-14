@@ -152,7 +152,11 @@ try {
         illustratorRetryTargets: ["illustration"],
         illustratorPromptReviewOverride: {
           prompt: "A small synthetic laboratory",
-          resultData: { shouldGenerate: true, prompt: "A small synthetic laboratory" },
+          resultData: {
+            shouldGenerate: true,
+            prompt: "A small synthetic laboratory",
+            reason: "The lab has just been revealed.",
+          },
         },
       }),
     });
@@ -180,6 +184,20 @@ try {
       }),
     ]);
     const stream = await sseResponse.promise;
+    if (!otherAgent) {
+      await waitUntil(async () => {
+        const events = sseOutput.split("\n\n").slice(0, -1);
+        return events.some((event) => {
+          if (!event.startsWith("data: ")) return false;
+          const { type, data } = JSON.parse(event.slice("data: ".length));
+          return (
+            type === "illustration_queued" &&
+            data.messageId === message.id &&
+            data.reason === "The lab has just been revealed."
+          );
+        });
+      }, "The queue event must carry the reason while the image provider is still running");
+    }
     const active = async () =>
       (await app.inject({ method: "GET", url: `/api/generate/status/${chat.id}` })).json().active === true;
     assert.equal(await active(), true);

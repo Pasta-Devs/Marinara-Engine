@@ -226,6 +226,21 @@ export function createAgentSettingsRenderers(agents: ChatAgents, drawer: AgentSe
       chat={chat}
       connectionId={illustratorPromptConnectionId}
       includeLocalSidecar={!isGame && sidecarModelDownloaded}
+      // What the server writes prompts with when the field is empty. Game images: the scene model, else the chat's,
+      // else the agents default (resolveDynamicGameImagePromptConnection). Otherwise the Illustrator's own Model, else
+      // the agents default, else the chat's (resolveIllustratorPromptDefaultConnectionId, #10800).
+      inherits={(() => {
+        const gameConnectionId = isGame
+          ? (metadata.gameSceneConnectionId as string | undefined) ||
+            ((metadata.gameSetupConfig as Record<string, unknown> | null | undefined)?.sceneConnectionId as
+              string | undefined) ||
+            chat.connectionId
+          : null;
+        if (isGame) return gameConnectionId ? { connectionId: gameConnectionId } : "agents";
+        return illustratorConfig?.connectionId
+          ? { connectionId: illustratorConfig.connectionId }
+          : { agentsOr: chat.connectionId ?? null };
+      })()}
     />
   );
   const renderIllustratorImageConnectionSelect = () => (

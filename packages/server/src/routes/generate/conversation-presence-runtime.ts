@@ -231,28 +231,23 @@ export async function resolveConversationPresenceRuntime(args: {
       const cStatus = effectiveStatus(character);
       return (rank[cStatus] ?? 0) > (rank[worst] ?? 0) ? cStatus : worst;
     }, "online");
+    // Both delays follow the character's own Advanced timing when it is set (#10808).
+    const responderDelay = (character: { charId: string; status: string }) => {
+      const status = effectiveStatus(character) as "online" | "idle" | "dnd" | "offline";
+      const schedule = schedules[character.charId];
+      return hasMentions ? getMentionDelay(status, schedule) : getDirectMessageDelay(status, schedule);
+    };
     if (args.deferPresenceDelayToResponders) {
       responderDelays = Object.fromEntries(
-        respondingConvoCharInfo.map((character) => {
-          const status = effectiveStatus(character) as "online" | "idle" | "dnd" | "offline";
-          const delayMs = hasMentions
-            ? getMentionDelay(status)
-            : getDirectMessageDelay(status, schedules[character.charId]);
-          return [character.charId, { delayMs, status }];
-        }),
+        respondingConvoCharInfo.map((character) => [
+          character.charId,
+          { delayMs: responderDelay(character), status: effectiveStatus(character) },
+        ]),
       );
     }
     const delayMs = args.deferPresenceDelayToResponders
       ? 0
-      : hasMentions
-        ? getMentionDelay(worstStatus as "online" | "idle" | "dnd" | "offline")
-        : respondingConvoCharInfo.reduce((maxDelay, character) => {
-            const schedule = schedules[character.charId];
-            return Math.max(
-              maxDelay,
-              getDirectMessageDelay(effectiveStatus(character) as "online" | "idle" | "dnd" | "offline", schedule),
-            );
-          }, 0);
+      : respondingConvoCharInfo.reduce((maxDelay, character) => Math.max(maxDelay, responderDelay(character)), 0);
 
     if (delayMs > 0) {
       args.writeSse({
@@ -351,7 +346,10 @@ export async function resolveConversationPresenceRuntime(args: {
         .filter((character) => withinAutonomousBudget(character) && effectiveStatus(character) !== "offline")
         .map((character) => {
           const status = effectiveStatus(character) as "online" | "idle" | "dnd";
-          return [character.charId, { status, delayMs: args.skipPresenceDelay ? 0 : getMentionDelay(status) }];
+          return [
+            character.charId,
+            { status, delayMs: args.skipPresenceDelay ? 0 : getMentionDelay(status, schedules[character.charId]) },
+          ];
         }),
     ),
   };

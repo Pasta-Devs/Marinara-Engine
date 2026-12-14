@@ -47,6 +47,8 @@ import {
   isTrackerRowsUpdate,
   MIN_AGENT_MAX_TOKENS,
   normalizeCustomAgentCapabilities,
+  musicPackageSourceId,
+  isPackageMusicProvider,
   getAgentCardContextMode,
   getAgentContextSources,
   previousAgentOutputText,
@@ -217,13 +219,29 @@ export interface AgentToolContext {
   executeToolCall: (call: LLMToolCall) => Promise<string>;
 }
 
-type MusicProvider = "spotify" | "youtube" | "custom";
+/** The Music DJ provider: an Engine player, or a package's source id (`package:` player source, prefix removed). */
+type MusicProvider = string;
 type CustomMusicSource = "game-assets" | "folder";
 
 function getMusicProvider(settings: Record<string, unknown> | null | undefined): MusicProvider {
   const raw = settings?.musicProvider ?? settings?.musicPlayerSource;
   if (raw === "custom") return "custom";
-  return raw === "youtube" ? "youtube" : "spotify";
+  if (raw === "youtube") return "youtube";
+  const packageId = musicPackageSourceId(raw);
+  if (packageId) return packageId;
+  if (isPackageMusicProvider(raw)) return raw;
+  return "spotify";
+}
+
+function musicProviderLabel(provider: MusicProvider): string {
+  if (provider === "custom") return "Custom local music";
+  if (provider === "youtube") return "YouTube";
+  if (provider === "spotify") return "Spotify";
+  return provider
+    .split(/[-_]/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
 }
 
 function getCustomMusicSource(settings: Record<string, unknown> | null | undefined): CustomMusicSource {
@@ -248,13 +266,30 @@ function musicDjUsesCustom(config: Pick<AgentExecConfig, "type" | "settings">): 
   return config.type === "spotify" && getMusicProvider(config.settings) === "custom";
 }
 
+function musicDjUsesPackageProvider(config: Pick<AgentExecConfig, "type" | "settings">): boolean {
+  return config.type === "spotify" && isPackageMusicProvider(getMusicProvider(config.settings));
+}
+
 function musicDjUsesJsonOnlyProvider(config: Pick<AgentExecConfig, "type" | "settings">): boolean {
-  return musicDjUsesYoutube(config) || musicDjUsesCustom(config);
+  return musicDjUsesYoutube(config) || musicDjUsesCustom(config) || musicDjUsesPackageProvider(config);
 }
 
 function getDefaultPromptForAgent(config: Pick<AgentExecConfig, "type" | "settings">): string {
   if (musicDjUsesYoutube(config)) return getDefaultAgentPrompt("youtube");
   if (musicDjUsesCustom(config)) return getDefaultAgentPrompt("local-music");
+  if (musicDjUsesPackageProvider(config)) {
+    // The package ships its prompt beside its source, under the template id that is the source id.
+    const provider = getMusicProvider(config.settings);
+    const templates = Array.isArray(config.settings?.promptTemplates) ? config.settings.promptTemplates : [];
+    const option = templates.find(
+      (entry): entry is { id: string; promptTemplate: string } =>
+        !!entry &&
+        typeof entry === "object" &&
+        (entry as { id?: unknown }).id === provider &&
+        typeof (entry as { promptTemplate?: unknown }).promptTemplate === "string",
+    );
+    if (option) return option.promptTemplate;
+  }
   return getDefaultAgentPrompt(config.type);
 }
 
@@ -2625,13 +2660,16 @@ function buildSpotifyAgentMessages(config: AgentExecConfig, template: string, co
   const isGame = context.chatMode === "game";
   const turnLabel = isGame ? "game" : "roleplay";
   const musicProvider = getMusicProvider(config.settings);
-  const providerLabel =
-    musicProvider === "custom" ? "Custom local music" : musicProvider === "youtube" ? "YouTube" : "Spotify";
+  const providerLabel = musicProviderLabel(musicProvider);
   const extras = buildAgentExtras(
     context,
     [musicProvider === "custom" ? "custom-music" : musicProvider],
     allSourcesWithAgentLorebookChoice(config),
   );
+  // A package source has no built-in retry block of its own; it reads the shared Music DJ constraint note.
+  if (isPackageMusicProvider(musicProvider) && context.memory._customMusicDjConstraints) {
+    extras.rules += `\n<music_dj_constraints>\n${JSON.stringify(context.memory._customMusicDjConstraints)}\n</music_dj_constraints>`;
+  }
   const systemPrompt = joinAgentPromptBlocks([
     [`<role>`, `You are the Music DJ agent using ${providerLabel} for the current ${turnLabel} turn.`, `</role>`].join(
       "\n",
@@ -2693,6 +2731,12 @@ function buildSpotifyAgentMessages(config: AgentExecConfig, template: string, co
       isGame
         ? `Pick one exact local track path for this game turn only, or return "none" if no listed track fits.`
         : `Pick one exact local track path for this roleplay turn, or return "none" if no listed track fits.`,
+    );
+  } else if (isPackageMusicProvider(musicProvider)) {
+    userParts.push(
+      isGame
+        ? `Pick the music intent for this game turn only and return the JSON the template asks for; the ${providerLabel} player applies it.`
+        : `Pick the music intent for this roleplay turn and return the JSON the template asks for; the ${providerLabel} player applies it.`,
     );
   } else {
     userParts.push(
@@ -3947,6 +3991,8 @@ const TEXT_RESULT_TYPES = new Set<AgentResultType>(["context_injection", "direct
 export function resolveAgentResultType(config: Pick<AgentExecConfig, "type" | "settings">): AgentResultType {
   if (musicDjUsesYoutube(config)) return "youtube_control";
   if (musicDjUsesCustom(config)) return "local_music_control";
+  // A package source reads the same non-Spotify control payload; the client hands it to the active source.
+  if (musicDjUsesPackageProvider(config)) return "local_music_control";
   if (config.type === "html") return "text_rewrite";
   const configured = config.settings?.resultType;
   if (typeof configured === "string" && AGENT_RESULT_TYPES.has(configured as AgentResultType)) {

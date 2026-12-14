@@ -63,6 +63,7 @@ export function ConnectedChatsSection({
   // Package integrations only show while their package is installed and usable.
   const noodleTimelineContextEnabled = metadata.noodleTimelineContextEnabled === true;
   const slurp2ActivityContextEnabled = metadata.slurp2ActivityContextEnabled === true;
+  const conversationFollowRoleplayTime = metadata.conversationFollowRoleplayTime === true;
   const isConversation = chatMode === "conversation";
   const picker = LINK_PICKERS[chatMode];
   const linked = chat.connectedChatId ? (allChats ?? []).find((c: Chat) => c.id === chat.connectedChatId) : undefined;
@@ -196,6 +197,26 @@ export function ConnectedChatsSection({
             )}
           </>
         )}
+        {/* Follow roleplay time (#10811): a Conversation linked to a Roleplay or Game, or a Roleplay DM thread, can
+            count your time in that chat as time with its characters. Off by default, so an OOC link stays OOC. */}
+        {isConversation &&
+          ((linked && (linked.mode === "roleplay" || linked.mode === "game")) ||
+            typeof metadata.dmOriginChatId === "string") && (
+            <SettingsSwitch
+              label={localizeUi("ui.chat.chatsettingsdrawer.followRoleplayTime")}
+              description={localizeUi("ui.chat.chatsettingsdrawer.followRoleplayTimeDescription")}
+              checked={conversationFollowRoleplayTime}
+              onChange={(checked) => updateMeta.mutate({ id: chat.id, conversationFollowRoleplayTime: checked })}
+              labelPosition="start"
+              className={cn(
+                "justify-between rounded-md px-3 py-2.5 text-left",
+                conversationFollowRoleplayTime
+                  ? "bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]/30"
+                  : "bg-[var(--secondary)] hover:bg-[var(--accent)]",
+              )}
+              labelClassName="text-xs font-medium"
+            />
+          )}
         {noodleInstalled && (
           <SettingsSwitch
             label={localizeUi("ui.chat.chatsettingsdrawer.allowNoodleReferences")}

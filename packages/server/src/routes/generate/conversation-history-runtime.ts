@@ -202,6 +202,28 @@ export function resolveConversationMembershipHistoryEvent(
   return legacyMatch?.[1] === "joined" || legacyMatch?.[1] === "left" ? legacyMatch[1] : null;
 }
 
+/**
+ * The prompt line for a Roleplay DM context row (#10820): the Roleplay message a DM answered, labelled so the model
+ * doesn't read it as something the user wrote in this chat. Null for every other message.
+ */
+export function roleplayDmContextPromptLine(
+  message: ConversationHistoryMessage | null | undefined,
+  personaName: string,
+  /** The row's prompt text after prompt-only regexes; the stored row only identifies the context. */
+  preparedContent?: unknown,
+): string | null {
+  if (message?.role !== "system") return null;
+  const context = parseExtra(message.extra).roleplayDmContext as { sourceChatName?: unknown } | null | undefined;
+  if (!context || typeof context !== "object") return null;
+  const text = stripConversationPromptTimestamps(
+    String(typeof preparedContent === "string" ? preparedContent : (message.content ?? "")),
+  ).trim();
+  if (!text) return null;
+  const roleplay = typeof context.sourceChatName === "string" && context.sourceChatName.trim();
+  const source = roleplay ? `the roleplay "${roleplay}"` : "the roleplay";
+  return `(Context from ${source}, not a message in this chat. ${personaName} wrote there: ${text})`;
+}
+
 function hasTaggedConversationMembershipEvent(message: ConversationHistoryMessage | null | undefined): boolean {
   const taggedEvent = parseExtra(message?.extra).conversationMembershipEvent;
   return taggedEvent === "joined" || taggedEvent === "left";
@@ -310,7 +332,10 @@ export async function prepareConversationPromptHistory(args: {
     messages: summarySourceMessages.map((message) => ({
       id: typeof message.id === "string" ? message.id : undefined,
       role: String(message.role ?? ""),
-      content: typeof message.content === "string" ? message.content : String(message.content ?? ""),
+      // A Roleplay DM context row is summarized as the labelled line the prompt shows, not as a bare "System" line.
+      content:
+        roleplayDmContextPromptLine(message, args.personaName) ??
+        (typeof message.content === "string" ? message.content : String(message.content ?? "")),
       characterId: typeof message.characterId === "string" ? message.characterId : null,
       createdAt: typeof message.createdAt === "string" ? message.createdAt : null,
     })),
@@ -513,15 +538,18 @@ function bucketConversationHistory(args: {
   );
 
   for (let i = 0; i < args.finalMessages.length; i++) {
-    const msg = args.finalMessages[i]!;
     const raw = args.chatMessages[i];
+    const dmContextLine = roleplayDmContextPromptLine(raw, args.personaName, args.finalMessages[i]!.content);
+    const msg = dmContextLine === null ? args.finalMessages[i]! : { ...args.finalMessages[i]!, content: dmContextLine };
     const membershipEvent = resolveConversationMembershipHistoryEvent(raw);
     const isLegacySetupMembershipEvent =
       membershipEvent !== null &&
       !hasTaggedConversationMembershipEvent(raw) &&
       (firstConversationTurnIndex < 0 || i < firstConversationTurnIndex);
     if (isLegacySetupMembershipEvent) continue;
-    const narratorTimestamp = raw?.role === "narrator" && raw.createdAt ? new Date(raw.createdAt as string) : null;
+    // A Roleplay DM context row ages out with its day like a narrator message.
+    const narratorTimestamp =
+      (raw?.role === "narrator" || dmContextLine !== null) && raw?.createdAt ? new Date(raw.createdAt as string) : null;
     const isPastNarratorHistory =
       msg.role === "system" &&
       narratorTimestamp !== null &&
@@ -540,6 +568,7 @@ function bucketConversationHistory(args: {
     let author: string;
     if (membershipEvent !== null) author = "System";
     else if (raw.role === "narrator") author = "Narrator";
+    else if (dmContextLine !== null) author = "Context";
     else if (msg.role === "user") author = args.personaName;
     else {
       author =

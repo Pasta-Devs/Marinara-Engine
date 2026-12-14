@@ -39,7 +39,6 @@ const level = (args: Partial<Parameters<typeof resolveReasoningMacroValue>[0]> =
   resolveReasoningMacroValue({
     connection: { provider: "anthropic", model: "claude-opus-5-5", defaultParameters: null },
     chatMode: "roleplay",
-    isSceneChat: false,
     chatParameters: null,
     baseReasoningEffort: "medium",
     ...args,
@@ -64,7 +63,5 @@ assert.equal(
   "low",
 );
 assert.equal(level({ chatParameters: { reasoningEffort: null } }), "low");
-// Scenes always run at the top level.
-assert.equal(level({ isSceneChat: true, baseReasoningEffort: null }), "max");
 
 console.log("reasoning macro regression passed");

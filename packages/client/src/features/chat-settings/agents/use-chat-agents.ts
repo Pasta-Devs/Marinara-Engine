@@ -97,6 +97,7 @@ import {
   type MusicProvider,
 } from "../../../components/chat/AgentAddSetupFields";
 import { CHAT_RESOURCE_AGENT_SETUP_EVENT, takePendingChatAgentSetupIds } from "../../../lib/chat-resource-drag";
+import { musicProviderForPlayerSource } from "@marinara-engine/shared";
 import { type KnowledgeAgentType, normalizeKnowledgeAgentSourceSettings } from "./knowledge-agent-settings";
 import {
   buildAgentAddPreview,
@@ -341,6 +342,14 @@ export function useChatAgents({
   );
   const conversationCommandsEnabled = metadata.characterCommands !== false;
   const selfieConnectionId = typeof metadata.imageGenConnectionId === "string" ? metadata.imageGenConnectionId : "";
+  // What selfies draw with: the chat's own Selfie model, else, once Selfies was turned on, the default Images model,
+  // as on the server (conversation-selfie-connection.ts, #10823).
+  const selfieImageConnectionId =
+    selfieConnectionId ||
+    (conversationCommandToggles.selfie === true
+      ? (connectionRows.find((c) => c.provider === "image_generation" && String(c.defaultForAgents) === "true")?.id ??
+        "")
+      : "");
   const selfieCommandAllowed = conversationCommandToggles.selfie !== false;
   const selfieSettingsOpen =
     selfieCommandAllowed && (conversationCommandToggles.selfie === true || selfieConnectionId.length > 0);
@@ -2046,7 +2055,7 @@ export function useChatAgents({
       const config = agentConfigsByType.get("spotify") ?? null;
       const nextSettings: Record<string, unknown> = {
         ...mergeBuiltInAgentSettings("spotify", config?.settings),
-        musicProvider: provider,
+        musicProvider: musicProviderForPlayerSource(provider),
         musicPlayerSource: provider,
         customMusicSource,
         customMusicFolder,
@@ -2282,6 +2291,7 @@ export function useChatAgents({
     conversationCommandToggles,
     conversationCommandsEnabled,
     selfieConnectionId,
+    selfieImageConnectionId,
     selfieSettingsOpen,
     selfieFeatureEnabled,
     toggleConversationSelfies,

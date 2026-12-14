@@ -6,7 +6,9 @@ import { encryptApiKey, decryptApiKey } from "../../utils/crypto.js";
 import { maskConnectionHeaderSecrets, sealConnectionHeaderSecrets } from "../../utils/stored-secrets.js";
 import {
   MAX_PINNED_MODELS,
+  connectionAccountFolder,
   connectionBilling,
+  isAccountCatalogAnchor,
   CHAT_MODEL_OVERRIDE_KEY,
   CHAT_RECENT_MODELS_KEY,
   GENERATION_PARAMETER_KEYS,
@@ -25,6 +27,7 @@ import { sweepDanglingConnectionReferences } from "./connection-reference-cleanu
 import { withAllChatMetadataQueues } from "./chats.storage.js";
 import {
   ACCOUNT_MIRRORED_INPUT_KEYS,
+  accountAllowsLoadedModel,
   accountBlocksRows,
   credentialOrigin,
   credentialVendor,
@@ -236,6 +239,24 @@ function takenFromAccount(account: ConnectionAccountRow, provider: string): Part
   };
 }
 
+/**
+ * Where a Model joining an account goes (#10799): the account card's folder, after the account's other Models. A new
+ * row otherwise lands with no folder and sort order 0, ahead of the arranged ones, and takes the card out of its folder.
+ */
+function placementIn(
+  account: ConnectionAccountRow,
+  linked: readonly ConnectionRow[],
+): { folderId: string | null; sortOrder?: number } {
+  // The card is placed by the Models it lists, as the panel does: an anchor (never arranged) must not decide.
+  const loadedModel = accountAllowsLoadedModel(account);
+  const folderId = connectionAccountFolder(
+    account,
+    linked.filter((row) => !isAccountCatalogAnchor(row, loadedModel)),
+  );
+  if (!linked.length) return { folderId };
+  return { folderId, sortOrder: Math.max(0, ...linked.map((row) => row.sortOrder ?? 0)) + 1 };
+}
+
 /** The account row has no media source, so a media account's vendor comes from its oldest linked row. */
 function representativeOf(linked: ConnectionRow[]): ConnectionRow | undefined {
   return [...linked].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))[0];
@@ -312,6 +333,10 @@ async function moveAcrossServices(
     .update(apiConnections)
     .set({
       ...takenFromAccount(account, provider),
+      ...placementIn(
+        account,
+        linked.filter((candidate) => candidate.id !== row.id),
+      ),
       provider,
       baseUrl: account.baseUrl,
       // Another service's server: the old own address means nothing there.
@@ -909,6 +934,8 @@ export function createConnectionsStorage(db: DB) {
         claudeFastMode: String(input.claudeFastMode ?? false),
         treatAsLocalEndpoint: String(input.treatAsLocalEndpoint ?? false),
         accountId: null as string | null,
+        folderId: null as string | null,
+        sortOrder: 0,
         createdAt: timestamp,
         updatedAt: timestamp,
       };
@@ -928,7 +955,14 @@ export function createConnectionsStorage(db: DB) {
         values.profileImportReviewRequired = account.profileImportReviewRequired;
         if (sameType) values.baseUrl = account.baseUrl;
         // Models of one provider under an account share the pins; the catalog lives on the account.
-        const peer = (await db.select().from(apiConnections).where(eq(apiConnections.accountId, account.id)))
+        const linked = (await db
+          .select()
+          .from(apiConnections)
+          .where(eq(apiConnections.accountId, account.id))) as ConnectionRow[];
+        const placed = placementIn(account, linked);
+        values.folderId = placed.folderId;
+        values.sortOrder = placed.sortOrder ?? 0;
+        const peer = linked
           .filter((row) => row.provider === input.provider)
           .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""))[0];
         // The schema defaults the pins to [], so an empty list also takes the shared one.
@@ -1422,6 +1456,9 @@ export function createConnectionsStorage(db: DB) {
         showUsageWeekly: source.showUsageWeekly,
         claudeFastMode: source.claudeFastMode,
         treatAsLocalEndpoint: source.treatAsLocalEndpoint,
+        // The copy stays in the source's folder and place, so it never takes its account card out of a folder.
+        folderId: source.folderId,
+        sortOrder: source.sortOrder,
         createdAt: timestamp,
         updatedAt: timestamp,
       });
@@ -1664,6 +1701,10 @@ export function createConnectionsStorage(db: DB) {
           .update(apiConnections)
           .set({
             ...takenFromAccount(account, row.provider),
+            ...placementIn(
+              account,
+              linked.filter((candidate) => candidate.id !== row.id),
+            ),
             ...(row.provider === account.provider ? { baseUrl: account.baseUrl } : {}),
             // The own address was a path on the old Connection's server.
             modelBaseUrl: null,

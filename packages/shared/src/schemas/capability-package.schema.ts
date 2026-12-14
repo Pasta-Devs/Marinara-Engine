@@ -1712,6 +1712,14 @@ const capabilityPackageManifestBaseSchema = z
 //        use, a bestiary action or a contest, `actions: { column }` on an ability list, and
 //        `combat.standardCosts` for the standard actions. Not a soft seam: an Engine that cannot read them
 //        refuses the whole ruleset file, so a package that ships any declares 1.856. No permission.
+// 1.857: `__MARINARA_HOST__.services.audio.registerMusicSource(packageId, source)` lets a package supply the music
+//        player itself. The source joins the music-source picker as `package:<id>`, Music DJ hands it each play
+//        intent, Game Mode hands it the current scene (`setScene`) and the user gets a volume/stop player for it.
+//        Soft seam: feature-detect the function. No permission.
+// 1.858: `services.tts.ttsService.cleanSpeechText(text)` returns a line's text after the user's saved TTS settings
+//        clean it, the same cleanup Speak and auto-play give theirs (cleanTTSInputText), or "" when nothing is left
+//        to say. Soft seam: an older Engine leaves it undefined, so a package feature-detects it and declares 1.858
+//        only when it cannot work without it. No permission.
 // 1.859: a ruleset's combat condition may hold a number (#10565): `value` on a `combat.conditions` entry
 //        (a whole number up to `max`, counted down by `decreases`), `perValue` on its modifiers and
 //        budgets, a whole-number `value` and `on` (the result bands that put it on) on a condition an

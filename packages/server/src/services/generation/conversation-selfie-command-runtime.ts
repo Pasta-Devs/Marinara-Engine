@@ -48,6 +48,8 @@ import {
   type IllustratorPromptConnection,
   type IllustratorPromptConnectionsStore,
 } from "./illustrator-prompt-runtime.js";
+import { resolveIllustratorPromptDefaultConnectionId } from "./agent-resolution.js";
+import { NO_SELFIE_CONNECTION_ERROR, resolveConversationSelfieConnectionId } from "./conversation-selfie-connection.js";
 import { resolveImageConnectionFallback } from "./media-connection-fallback.js";
 import { resolveBaseUrl } from "./connection-base-url.js";
 import { readLorebookReferenceImages, type LorebookImageEntry } from "./lorebook-image-prompt.js";
@@ -73,6 +75,7 @@ type ChatsStore = {
 
 type ConnectionsStore = IllustratorPromptConnectionsStore & {
   getFallbackForImageGeneration(): Promise<Record<string, any> | null>;
+  getDefaultForImageGeneration(): Promise<Record<string, any> | null>;
 };
 
 type PromptCharacter = {
@@ -291,15 +294,12 @@ export async function handleConversationSelfieCommand(args: {
   if (args.command.type !== "selfie") return false;
   const command = args.command as SelfieCommand;
 
-  const imgConnId = typeof args.chatMeta.imageGenConnectionId === "string" ? args.chatMeta.imageGenConnectionId : "";
+  const imgConnId = (await resolveConversationSelfieConnectionId(args.chatMeta, args.connections)) ?? "";
   if (!imgConnId) {
-    logger.warn("[commands] Selfie requested but no imageGenConnectionId set on chat metadata");
+    logger.warn("[commands] Selfie requested but neither the chat nor the Images job has an image model");
     args.sendEvent({
       type: "selfie_error",
-      data: {
-        characterId: args.characterId,
-        error: "No image generation connection configured for this chat. Set one in Chat Settings.",
-      },
+      data: { characterId: args.characterId, error: NO_SELFIE_CONNECTION_ERROR },
     });
     return true;
   }
@@ -378,7 +378,10 @@ async function generateSelfie(
   const promptRuntime = await resolveIllustratorPromptRuntime({
     chatMetadata: args.chatMeta,
     defaultConnection: args.promptConnection,
-    defaultConnectionId: args.promptConnectionId,
+    defaultConnectionId: await resolveIllustratorPromptDefaultConnectionId({
+      db: args.db,
+      chatConnectionId: args.promptConnectionId,
+    }),
     connections: args.connections,
     resolveBaseUrl,
     onFallback: reportFallback,

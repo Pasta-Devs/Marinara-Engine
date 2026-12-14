@@ -8,7 +8,7 @@ The **Connected Chats** section of **Chat Settings** holds two different feature
 
 A link joins one Conversation to one Roleplay or Game chat. Each chat can have only one link at a time.
 
-- The Conversation reads the linked story chat's recent messages automatically, on every turn.
+- The Conversation reads the linked story chat's recent messages automatically, on every turn, along with its current scene from the World State tracker (location, time, date, weather).
 - The story chat does not read the Conversation back. Characters pass information the other way with tags, described below.
 
 ## Linking a Conversation to a Roleplay or Game chat
@@ -29,6 +29,17 @@ To start from a Game chat, open its **Chat Settings → Connected Chats**, click
 ### Remove a link
 
 Open **Chat Settings → Connected Chats** and click the unlink button (labeled **Disconnect**). This also clears pending influences and saved notes tied to the link. Deleting a chat disconnects it too.
+
+## Follow roleplay time
+
+**Follow roleplay time** is a toggle in the **Connected Chats** section of a Conversation that is linked to a Roleplay or Game chat. A Conversation that a Roleplay character opened with a direct message shows it too, and then follows that Roleplay. It is off by default, so a link used for out-of-character talk keeps working as before.
+
+When it is on, your time with the characters in the linked chat counts as time with them in the Conversation:
+
+- Autonomous messages wait while you play the linked chat. A new turn there ends a running series of follow-up messages, as a reply in the Conversation would. Timing, cooldowns and the daily limit are unchanged.
+- Autonomous messages no longer tell the characters that you have been quiet or away.
+- **Last contact** on the presence card counts the characters' messages in the linked chat.
+- The linked Roleplay no longer offers its characters the `<ooc>` tag, since the Conversation is now part of the story rather than a chat outside it.
 
 ## Cross-Chat Awareness
 
@@ -58,4 +69,4 @@ To keep the control inside Chat Settings, choose **Put back in Chat Settings**. 
 
 - **Discord webhook URL**: a box with no label, only a placeholder that starts with `https://discord.com/api/webhooks/`. Paste a webhook URL to mirror the chat's messages to a Discord channel. It has its own guide.
 - **Allow Noodle references**: lets the Noodle timeline pull recent messages from this chat. It is off by default and appears only when Noodle is installed.
-- **Allow character DMs** (Roleplay): lets a Roleplay character open a new Conversation direct message with you from inside the story. It is off by default and works even with no link.
+- **Allow character DMs** (Roleplay): lets a Roleplay character open a new Conversation direct message with you from inside the story. It is off by default and works even with no link. If the Roleplay is linked to a Conversation, the message arrives there instead. Above the message, a **From** card with the Roleplay's name shows the Roleplay message it answers. The character reads that card as context from the story, not as something you wrote in the DM.

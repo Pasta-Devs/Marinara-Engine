@@ -409,6 +409,28 @@ for (const openShortcuts of [false, true]) {
       await page.goto("/");
       const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
       await search.fill("Conversation call clips");
+      // WebKit can hold animation frames back (CI run 49056629554), so the search jump's frames came after the
+      // settings had loaded and Keyboard Shortcuts had taken focus. Hold them the same way until both have happened.
+      if (openShortcuts)
+        await page.evaluate(() => {
+          const held = new Map<number, FrameRequestCallback>();
+          let next = -1;
+          const { requestAnimationFrame: request, cancelAnimationFrame: cancel } = window;
+          window.requestAnimationFrame = (callback) => {
+            held.set(next, callback);
+            return next--;
+          };
+          window.cancelAnimationFrame = (id) => {
+            if (!held.delete(id)) cancel(id);
+          };
+          Object.assign(window, {
+            releaseFrames: () => {
+              window.requestAnimationFrame = request;
+              window.cancelAnimationFrame = cancel;
+              for (const callback of held.values()) request(callback);
+            },
+          });
+        });
       await search.press("Enter");
       await expect(page.locator('#settings-section-video-generation [aria-busy="true"]')).toBeVisible();
       const clips = page.locator("#settings-control-video-call-clips");
@@ -419,6 +441,10 @@ for (const openShortcuts of [false, true]) {
         await expect(shortcuts).toBeVisible();
         finishLoading();
         await expect(clips).toBeAttached();
+        await page.evaluate(async () => {
+          (window as typeof window & { releaseFrames: () => void }).releaseFrames();
+          for (let frame = 0; frame < 3; frame += 1) await new Promise((resolve) => requestAnimationFrame(resolve));
+        });
         await expect(clips).not.toHaveAttribute("data-settings-search-target", "true");
         await expect.poll(() => shortcuts.evaluate((dialog) => dialog.contains(document.activeElement))).toBe(true);
       } else {

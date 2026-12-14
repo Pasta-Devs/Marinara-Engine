@@ -224,6 +224,8 @@ import {
   normalizeImagePromptInstructions,
   normalizeVideoPromptInstructions,
   normalizeIllustratorVideoMode,
+  normalizeMusicPlayerSource,
+  isPackageMusicProvider,
   normalizeTextForMatch,
   stripLeadingMessageTimestamps,
   parseManagedGenerationParameterDefinitions,
@@ -686,6 +688,7 @@ import {
   stripConversationPromptTimestamps,
 } from "../services/conversation/transcript-sanitize.js";
 import { normalizePromptTimeZone, toZonedWallClockDate } from "../services/conversation/timezone.js";
+import { resolveStoryClockSource } from "../services/conversation/story-clock.js";
 import { countConversationMessagesAfterSummaryAnchor } from "../services/conversation/auto-summary.service.js";
 import { shouldAttachSummariesToAgents } from "../services/generation/roleplay-summary-retrieval.js";
 import { executeKnowledgeRetrieval } from "../services/agents/knowledge-retrieval.js";
@@ -2550,11 +2553,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       // uses the same visible Agent list.
       logger.info("[generate] chatId=%s, chatMode=%s", input.chatId, chatMode);
       const activeMusicPlayerSource =
-        input.musicPlayerEnabled === false
-          ? null
-          : input.musicPlayerSource === "youtube" || input.musicPlayerSource === "custom"
-            ? input.musicPlayerSource
-            : "spotify";
+        input.musicPlayerEnabled === false ? null : normalizeMusicPlayerSource(input.musicPlayerSource);
       const chatEnableAgents = shouldEnableAgentsForGeneration({
         chatEnableAgents: chatMeta.enableAgents === true,
         impersonate: input.impersonate,
@@ -3673,7 +3672,6 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         const promptReasoning = resolveReasoningMacroValue({
           connection: conn,
           chatMode,
-          isSceneChat: chatMeta.sceneStatus === "active",
           chatParameters: chatMeta.chatParameters,
           baseReasoningEffort:
             presetId &&
@@ -4717,6 +4715,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }
 
           // Build the context injection (last user-role message before generation)
+          // "Follow roleplay time" (#10811), only while the link still resolves; a shared multiplayer room has none.
+          const followsStoryTime = !roomPolicy && (await resolveStoryClockSource(chat, chatMeta, chats)) !== null;
           const contextBlock = buildConversationCurrentContextBlock({
             nowInstant,
             promptTimeZone,
@@ -4728,6 +4728,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             userActivity: input.userActivity,
             mentionedCharacterNames: input.mentionedCharacterNames,
             autonomousIntentKey: input.autonomousIntentKey,
+            followsStoryTime,
             wrapFormat,
           });
           conversationContextBlockValue = contextBlock ?? "";
@@ -4746,6 +4747,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   userActivity: input.userActivity,
                   mentionedCharacterNames: input.mentionedCharacterNames,
                   autonomousIntentKey: input.autonomousIntentKey,
+                  followsStoryTime,
                   primaryCharacterId: character.charId,
                   wrapFormat,
                 }),
@@ -5078,7 +5080,6 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 : { model: conn.model, provider: conn.provider };
           },
           chatMode,
-          isSceneChat,
           chatParameters: chatMeta.chatParameters,
           managedParameterDefinitions,
           modelAccessPolicy,
@@ -7400,7 +7401,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             agent.settings?.musicProvider !== "youtube" &&
             agent.settings?.musicPlayerSource !== "youtube" &&
             agent.settings?.musicProvider !== "custom" &&
-            agent.settings?.musicPlayerSource !== "custom",
+            agent.settings?.musicPlayerSource !== "custom" &&
+            !isPackageMusicProvider(agent.settings?.musicProvider) &&
+            !isPackageMusicProvider(agent.settings?.musicPlayerSource),
         );
         if (spotifyMusicAgents.length > 0) {
           agentContext.memory._spotifyDjConstraints = buildSpotifyDjConstraints({ chatMode, chatMeta });
@@ -15617,7 +15620,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   const resolvedImageConnection = imgConnFull;
                   sendSseEvent(reply, {
                     type: "illustration_queued",
-                    data: { messageId },
+                    data: { messageId, reason: illData.reason },
                   });
                   // Queue image generation to run after the result loop so it doesn't
                   // block other agents (game state, trackers, rewrite agents).

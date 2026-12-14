@@ -45,7 +45,12 @@ test("Roleplay Gallery illustrate, background and slash illustrate work without 
   );
   await page.route("**/api/generate/retry-agents", (route) => {
     calls.push(route.request().postDataJSON());
-    return route.fulfill({ contentType: "text/event-stream", body: 'data: {"type":"done","data":""}\n\n' });
+    const queued = calls.length === 1 ? { reason: "The scene calls for an illustration." } : {};
+    const event = calls.length <= 2 ? `data: ${JSON.stringify({ type: "illustration_queued", data: queued })}\n\n` : "";
+    return route.fulfill({
+      contentType: "text/event-stream",
+      body: `${event}data: {"type":"done","data":""}\n\n`,
+    });
   });
   await seedUIState(page, {
     hasCompletedOnboarding: true,
@@ -55,6 +60,7 @@ test("Roleplay Gallery illustrate, background and slash illustrate work without 
     trackerPanelEnabled: false,
     trackerPanelOpen: false,
     reviewImagePromptsBeforeSend: false,
+    showIllustratorReasonToasts: true,
     theme: info.project.name === "desktop-chromium" ? "light" : "dark",
   });
   await page.addInitScript(
@@ -77,12 +83,14 @@ test("Roleplay Gallery illustrate, background and slash illustrate work without 
     await page.screenshot({ path: info.outputPath("manual-illustration-available.png"), animations: "disabled" });
     await illustrate.click();
     await expect.poll(() => calls.length).toBe(1);
+    await expect(page.getByText("The scene calls for an illustration.", { exact: true })).toBeVisible();
     await expect(illustrate).toBeEnabled();
     await closeChatSettings(page);
     const input = page.locator("textarea[data-chat-composer]");
     await input.fill("/illustrate ");
     await page.locator(".mari-chat-send-btn").click();
     await expect.poll(() => calls.length).toBe(2);
+    await expect(page.getByText("Generating an illustration", { exact: true })).toBeVisible();
     for (const call of calls)
       expect(call).toMatchObject({
         chatId: chat.id,

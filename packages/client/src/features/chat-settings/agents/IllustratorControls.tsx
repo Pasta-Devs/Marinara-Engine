@@ -9,7 +9,7 @@ import { useTranslation, useTranslation as useUiTranslation } from "react-i18nex
 import { useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { AgentDefaultStatus } from "../../../components/chat/AgentSettingsControls";
 import { NeedsModelChip, agentModelNeed } from "../../../components/connections/NeedsModelChip";
-import { ConnectionSelect } from "../../../components/connections/ConnectionSelect";
+import { ConnectionSelect, type InheritsFrom } from "../../../components/connections/ConnectionSelect";
 import { DraftNumberInput } from "../../../components/ui/DraftNumberInput";
 import { Select } from "../../../components/ui/Select";
 import { useUIStore } from "../../../stores/ui.store";
@@ -19,10 +19,13 @@ export function IllustratorPromptConnectionSelect({
   chat,
   connectionId,
   includeLocalSidecar,
+  inherits,
 }: {
   chat: Chat;
   connectionId: string;
   includeLocalSidecar: boolean;
+  /** What an empty Prompt Model writes with, as the server resolves it (#10800). */
+  inherits: InheritsFrom;
 }) {
   const { t } = useTranslation();
   const { t: localizeUi } = useUiTranslation();
@@ -39,7 +42,7 @@ export function IllustratorPromptConnectionSelect({
         onChange={(next) => update(next ?? "")}
         includeLocalSidecar={includeLocalSidecar}
         defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.agentDefault")}
-        inherits="agents"
+        inherits={inherits}
       />
       <span className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
         {localizeUi("ui.chat.chatsettingsdrawer.choosesTheTextModelThatWritesIllustratorSelfiePrompts")}

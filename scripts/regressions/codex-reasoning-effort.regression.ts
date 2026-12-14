@@ -165,14 +165,13 @@ try {
     { effort: "xhigh" },
   );
 
-  // Codex follows the effort only once the connection or the chat picks a level; until then preset, built-in and scene
-  // levels keep the model's default, so existing Codex chats do not jump to Maximum.
+  // Codex follows the effort only once the connection or the chat picks a level; until then preset and built-in levels
+  // keep the model's default, so existing Codex chats do not jump to Maximum.
   const runtime = (args: {
     provider?: string;
     model?: string;
     connection?: Record<string, unknown> | null;
     chat?: Record<string, unknown> | null;
-    scene?: boolean;
   }) => {
     const provider = args.provider ?? "openai_chatgpt";
     const model = args.model ?? "gpt-6.1-sol";
@@ -186,7 +185,6 @@ try {
       },
       baseUrl: base,
       chatMode: "roleplay",
-      isSceneChat: !!args.scene,
       chatParameters: args.chat ?? null,
       managedParameterDefinitions: [],
       modelAccessPolicy: resolveModelAccessPolicy({ provider, model }),
@@ -215,18 +213,10 @@ try {
   const sent = (args: Parameters<typeof runtime>[0]) => runtime(args).providerReasoningEffort;
   assert.equal(sent({}), undefined, "a preset or built-in Maximum keeps Codex's default");
   assert.equal(runtime({}).parameterSources.reasoningEffort, "defaults");
-  assert.equal(sent({ scene: true }), undefined, "scene chats keep Codex's default");
-  assert.equal(sent({ scene: true, connection: { reasoningEffort: "medium" } }), "max", "then scenes force Maximum");
   assert.equal(sent({ connection: { reasoningEffort: "medium" } }), "medium", "the connection's level is sent");
   assert.equal(sent({ connection: { reasoningEffort: "maximum" } }), "max");
   assert.equal(sent({ model: "gpt-5.5", connection: { reasoningEffort: "maximum" } }), "xhigh");
   assert.equal(sent({ connection: { reasoningEffort: null } }), undefined, "Default on the connection sends nothing");
-  // Default is not a level: turning on custom parameters (which saves Default for Codex) keeps scenes on Codex's default.
-  assert.equal(
-    sent({ scene: true, connection: { reasoningEffort: null } }),
-    undefined,
-    "Default keeps scenes on default",
-  );
   assert.equal(runtime({ connection: { reasoningEffort: null } }).parameterSources.reasoningEffort, "connection");
   assert.equal(
     sent({ connection: { reasoningEffort: "high" }, chat: { reasoningEffort: "low" } }),

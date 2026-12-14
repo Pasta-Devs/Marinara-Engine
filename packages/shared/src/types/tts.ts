@@ -229,6 +229,8 @@ const ttsConfigBaseSchema = z.object({
   skipTagContent: z.boolean().default(false),
   skipCodeBlocks: z.boolean().default(true),
   skipBracketedText: z.boolean().default(false),
+  /** Keep Unicode emojis, `:name:` emoji shortcodes and `sticker:name:` tokens out of speech. */
+  skipEmojis: z.boolean().default(true),
   /** Use a short auxiliary LLM call to separate Roleplay dialogue by speaker before autoplay. */
   roleplaySpeakerExtractorEnabled: z.boolean().default(false),
   /** Empty uses the connection marked as the default for agents. */

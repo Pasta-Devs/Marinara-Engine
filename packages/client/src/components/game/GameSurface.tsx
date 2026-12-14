@@ -93,6 +93,7 @@ import { cleanNpcAvatarDisplayName, normalizeNpcAvatarName } from "../../lib/gam
 import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
 import { useChatStore } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
+import { getActivePackageMusicSource, musicSourcesVersion, subscribeMusicSources } from "../../lib/music-sources";
 import { useCombatScreenStore } from "../../stores/combat-screen.store";
 import {
   CHAT_SETTINGS_WINDOW_ID,
@@ -2638,8 +2639,10 @@ function GameSurfaceComponent({
   const useSpotifyGameMusic = gameMusicDjEnabled && musicPlayerSource === "spotify";
   const useYoutubeGameMusic = gameMusicDjEnabled && musicPlayerSource === "youtube";
   const useCustomGameMusic = gameMusicDjEnabled && musicPlayerSource === "custom";
-  const useJsonMusicDjGameMusic = useYoutubeGameMusic || useCustomGameMusic;
+  const usePackageGameMusic = gameMusicDjEnabled && musicPlayerSource.startsWith("package:");
+  const useJsonMusicDjGameMusic = useYoutubeGameMusic || useCustomGameMusic || usePackageGameMusic;
   const useMusicDjPlayerMusic = useSpotifyGameMusic || useJsonMusicDjGameMusic;
+  const packageMusicRevision = useSyncExternalStore(subscribeMusicSources, musicSourcesVersion, musicSourcesVersion);
   const activeGameMetaId = typeof chatMeta.gameId === "string" ? chatMeta.gameId : "";
   const sceneRuntimeScopeKey = `${activeChatId}:${activeGameMetaId}`;
   const { data: connectionsList } = useConnections();
@@ -3172,6 +3175,15 @@ function GameSurfaceComponent({
   // the rest of the combat state. Drives music:tier:<tier> selection.
   const [combatMusicTier, setCombatMusicTier] = useState<MusicEnemyTier | null>(null);
   combatMusicTierRef.current = combatMusicTier;
+  // A package source follows the game's own scene. The Engine still owns scene analysis; the package only hears the
+  // state and the fight's tier, so it can move its music without the Music DJ speaking every turn.
+  useEffect(() => {
+    if (!usePackageGameMusic) return;
+    getActivePackageMusicSource(musicPlayerSource)?.setScene?.({
+      state: gameState ?? null,
+      tier: gameState === "combat" ? (combatMusicTier ?? null) : null,
+    });
+  }, [usePackageGameMusic, musicPlayerSource, packageMusicRevision, gameState, combatMusicTier]);
   // Guards the fire-once-per-battle auto background generation for tactical combat,
   // keyed by combatStartMessageId so a subsequent battle fires again.
   const tacticalAutoBackgroundFiredRef = useRef<string | null>(null);
@@ -7288,7 +7300,9 @@ function GameSurfaceComponent({
       toast.success(
         musicPlayerSource === "custom"
           ? localizeUi("ui.game.gamesurfacecomponent.musicDjPickingAFreshLocalTrack")
-          : localizeUi("ui.game.gamesurfacecomponent.musicDjPickingAFreshYoutubeTrack"),
+          : musicPlayerSource.startsWith("package:")
+            ? localizeUi("ui.game.gamesurfacecomponent.musicDjPickingAFreshTrack")
+            : localizeUi("ui.game.gamesurfacecomponent.musicDjPickingAFreshYoutubeTrack"),
         { duration: 1800 },
       );
     } catch (error) {
