@@ -57,7 +57,7 @@ Pour dessiner une seule image dans un autre style sans changer le choix du chat,
 
 ## Choisir le modèle de rédaction du prompt
 
-Le **Prompt Model** est le modèle de texte qui écrit le prompt d'image. Il ne dessine pas. Choisis-le dans la liste **Prompt Model** de la carte. La valeur par défaut est **Main chat model** (modèle principal du chat), qui réutilise le modèle de ton chat. Choisis un autre modèle de texte si tu veux que ce soit un autre modèle qui rédige les prompts.
+Le **Prompt Model** est le modèle de texte qui écrit le prompt d'image. Il ne dessine pas. Choisis-le dans la liste **Prompt Model** de la carte. La valeur par défaut est **Agent default** : le modèle propre à l'Illustrator si tu lui en as donné un, sinon ton modèle Agents, sinon le modèle du chat. Les images de scène de Game Mode utilisent le modèle de scène, puis le modèle du chat, puis ton modèle Agents. Le champ indique le modèle qu'il va utiliser, et les selfies, les vidéos et les images du compositeur utilisent le même. Choisis un autre modèle de texte si tu veux que ce soit un autre modèle qui rédige les prompts.
 
 Le modèle d'image qui dessine l'image est celui que tu as défini dans **Avant de commencer**.
 
