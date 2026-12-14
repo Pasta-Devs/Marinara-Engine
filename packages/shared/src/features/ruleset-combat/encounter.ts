@@ -54,6 +54,7 @@ import {
   applyRulesetSheetOp,
   evaluateRulesetSheetLive,
   readRulesetLive,
+  rulesetLiveConditionLasts,
   rulesetLiveConditionPoints,
   rulesetLiveWornOff,
   rulesetPointsHeld,
@@ -599,6 +600,21 @@ export function rulesetConditionPoints(
   if (live?.conditions?.includes(condition) && (counts.length === entries.length || !counts.length))
     return rulesetLiveConditionPoints(value, live, condition);
   return rulesetPointsHeld(value, counts[0]?.points);
+}
+
+/** The entry for a condition with a number that a sheet holds before the fight has put it on (1.857). */
+export function rulesetCarriedEntry(
+  value: { max: number },
+  live: RulesetLiveState,
+  condition: string,
+): RulesetTrackedCondition {
+  const clocked = rulesetLiveConditionLasts(live, condition) !== Infinity;
+  return {
+    condition,
+    rounds: null,
+    points: rulesetLiveConditionPoints(value, live, condition),
+    carried: clocked ? { clocked } : {},
+  };
 }
 
 /** Every condition on this combatant. A party member's are the sheet's own, so one they walked into
@@ -8083,9 +8099,13 @@ function openCrashes(
       events.push({ type: "condition", targetId: combatant.id, condition, active: false, reason: "immune" });
       continue;
     }
-    // At the number a sheet that has it already holds it at (1.857).
-    const points = rulesetConditionPoints(definition, combatant, condition);
-    combatant.tracked.push({ condition, rounds: null, ...(points !== undefined ? { points } : {}) });
+    const value = combat.conditions?.find((one) => one.condition === condition)?.value;
+    const live = combatant.sheet?.live;
+    combatant.tracked.push(
+      value && live?.conditions?.includes(condition)
+        ? rulesetCarriedEntry(value, live, condition)
+        : { condition, rounds: null, ...(value ? { points: 1 } : {}) },
+    );
     if (combatant.sheet) writeRulesetSheet(definition, combatant, { op: "condition", condition, active: true });
     events.push({ type: "condition", targetId: combatant.id, condition, active: true, reason: "applied" });
   }

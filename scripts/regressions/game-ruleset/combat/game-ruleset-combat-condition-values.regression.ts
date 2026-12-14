@@ -926,6 +926,14 @@ try {
     puts("clumsy", { condition: "clumsy", value: 1 }),
     puts("quicken", { condition: "quickened" }),
     puts("drain", { condition: "drained", value: 2 }),
+    puts("drain 3 for 1", { condition: "drained", value: 3, duration: { rounds: 1 } }, { targets: "self" }),
+    ...[2, 3].map((value) =>
+      puts(
+        `drain ${value} for a day`,
+        { condition: "drained", value, duration: "until-dispelled", lastsDays: { const: 1 } },
+        { targets: "self" },
+      ),
+    ),
     puts("heartened", { condition: "heartened", value: { const: 3 } }, { targets: "self" }),
     puts("slow me 1", { condition: "slowed", value: 1 }, { targets: "self" }),
     puts("slow me 2 for 1", { condition: "slowed", value: 2, duration: { rounds: 1 } }, { targets: "self" }),
@@ -3952,6 +3960,39 @@ try {
       assert.deepEqual([plain.conditions, "conditionPoints" in plain], [["off_guard"], false]);
     }
 
+    // How long the sheet keeps it goes with the number that counts as the fight ends.
+    {
+      const at = (points: number, clocks: Record<string, unknown> = {}) => ({
+        conditions: ["drained"],
+        ...(points > 1 ? { conditionPoints: { drained: points } } : {}),
+        ...clocks,
+      });
+      const days = (count: number) => ({ dayClocks: { drained: count } });
+      const worn = { wornFrom: { drained: "ring" } };
+      const saved = { daySaves: { drained: { save: "wis_save", difficulty: 12, every: 30, waited: 4 } } };
+      const after = (stored: Record<string, unknown>, label: string, turns = 0) => {
+        let state = onSelf(open(rules, stored), label);
+        for (let turn = 0; turn < turns; turn++) state = ending(state);
+        liftRulesetFightEffects(rules, state);
+        return live(state);
+      };
+      // Raised by something with no clock, it has none.
+      for (const clocks of [days(1), worn, saved, { ...days(6), dayRests: { drained: 2 } }])
+        assert.deepEqual(after(at(1, clocks), "drain"), at(2), JSON.stringify(clocks));
+      assert.deepEqual(after(at(1, days(5)), "drain 3 for a day"), at(3, days(1)));
+      // What the sheet brought in counts again once a higher one is over, and is as it was.
+      for (const clocks of [days(5), worn, saved]) {
+        assert.deepEqual(after(at(2, clocks), "drain 3 for 1"), at(2, clocks), "over with the fight");
+        assert.deepEqual(after(at(2, clocks), "drain 3 for 1", 1), at(2, clocks), "over before it");
+        assert.deepEqual(after(at(3, clocks), "drain"), at(3, clocks), "a lower one changes nothing");
+      }
+      // Of two at one number, the longer.
+      assert.deepEqual(after(at(2, days(5)), "drain"), at(2));
+      assert.deepEqual(after(at(2), "drain 2 for a day"), at(2));
+      assert.deepEqual(after(at(2, days(5)), "drain 2 for a day"), at(2, days(5)));
+      assert.deepEqual(after(at(2, worn), "drain 2 for a day"), at(2, worn));
+    }
+
     // A check outside a fight: the same penalties, named with the number, and of one kind only the worst.
     {
       const outside = accepted(
@@ -3994,7 +4035,37 @@ try {
               tonic("drains", { condition: "drained", value: 2, duration: "instant" }),
               tonic("drains-by-level", { condition: "drained", value: { field: "level" }, duration: "instant" }),
               tonic("drains-for-a-day", { condition: "drained", duration: "until-dispelled", lastsDays: { const: 1 } }),
+              tonic("drains-three", { condition: "drained", value: 3, duration: "instant" }),
+              tonic("drains-two-for-a-day", {
+                condition: "drained",
+                value: 2,
+                duration: "until-dispelled",
+                lastsDays: { const: 1 },
+              }),
+              {
+                id: "poisons",
+                label: "poisons",
+                item: {
+                  category: "gear",
+                  stack: 1,
+                  use: {
+                    kind: "attack",
+                    budget: "action",
+                    targets: "self",
+                    amount: { flat: 1 },
+                    applies: [
+                      { condition: "drained", value: 2, duration: "until-dispelled", lastsDays: { const: 1 } },
+                      { condition: "off_guard", duration: "until-dispelled", lastsDays: { const: 1 } },
+                    ],
+                  },
+                },
+              },
               tonic("guards", { condition: "off_guard", duration: "instant" }),
+              tonic("guards-for-a-day", {
+                condition: "off_guard",
+                duration: "until-dispelled",
+                lastsDays: { const: 1 },
+              }),
             ],
           });
         }),
@@ -4026,7 +4097,31 @@ try {
       assert.deepEqual(drink("drains-by-level"), [drained(3), ["Drained 3"]]);
       assert.deepEqual(drink("drains-for-a-day"), [{ ...drained(), dayClocks: { drained: 1 } }, ["Drained 1"]]);
       assert.deepEqual(drink("drains-for-a-day", drained(2)), [drained(2), ["Drained 2"]], "no clock of a lower one");
+      // A higher number lasts as long as what raised it; of two at one number, the longer stays.
+      const days = (count: number) => ({ dayClocks: { drained: count } });
+      const worn = { wornFrom: { drained: "ring" } };
+      const saved = { daySaves: { drained: { save: "wis_save", difficulty: 12, every: 30 } } };
+      for (const clocks of [days(1), worn, saved, { ...days(6), dayRests: { drained: 2 } }])
+        assert.deepEqual(drink("drains-three", { ...drained(), ...clocks })[0], drained(3), JSON.stringify(clocks));
+      assert.deepEqual(drink("drains-two-for-a-day", { ...drained(), ...worn })[0], { ...drained(2), ...days(1) });
+      assert.deepEqual(drink("drains-two-for-a-day", drained(2))[0], drained(2));
+      assert.deepEqual(drink("drains-two-for-a-day", { ...drained(2), ...days(9) })[0], { ...drained(2), ...days(9) });
+      assert.deepEqual(drink("drains-two-for-a-day", { ...drained(2), ...worn })[0], { ...drained(2), ...worn });
+      assert.deepEqual(drink("drains", { ...drained(2), ...days(9) })[0], drained(2));
+      assert.deepEqual(drink("drains", { ...drained(3), ...days(9) })[0], { ...drained(3), ...days(9) });
       assert.deepEqual(drink("guards"), [{ conditions: ["off_guard"] }, ["Off guard"]]);
+      // What harms its user goes by the same rule, where one that holds no number has no clock.
+      const poisoned = (stored: Record<string, unknown>) => {
+        const { pools: _harm, ...left } = drink("poisons", stored)[0] as Record<string, unknown>;
+        return left;
+      };
+      const both = { ...drained(2), conditions: ["drained", "off_guard"] };
+      assert.deepEqual(poisoned({ ...drained(), ...worn }), { ...both, ...days(1) });
+      assert.deepEqual(poisoned({ ...drained(2), ...days(9) }), { ...both, ...days(9) });
+      // One that holds no number takes its last clock, as it always has.
+      const guarded = (count: number) => ({ conditions: ["off_guard"], dayClocks: { off_guard: count } });
+      assert.deepEqual(drink("guards-for-a-day", guarded(9))[0], guarded(1));
+      assert.deepEqual(drink("guards", guarded(9))[0], guarded(9));
     }
 
     // The Game Master is told of the number, and of the conditions that hold one, only where some do.

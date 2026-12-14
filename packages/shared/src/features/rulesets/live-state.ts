@@ -832,6 +832,44 @@ function conditionValue(definition: RulesetDefinition, condition: string): { max
   return definition.combat?.conditions?.find((one) => one.condition === condition)?.value;
 }
 
+/** Whether the condition a command names, by its id or its label, holds a number (1.857). */
+export function rulesetConditionHoldsNumber(definition: RulesetDefinition, named: string): boolean {
+  const condition = definition.sheet.live.conditions.find(
+    (entry) => sameName(entry.id, named) || sameName(entry.label, named),
+  );
+  return !!condition && !!conditionValue(definition, condition.id);
+}
+
+/** How long what keeps a condition on outside a fight lasts, to compare two at one number (1.857): its
+ *  days; more than any days for one that ends with no count, as the item it came from is taken off or a
+ *  save is made; and nothing longer than one with neither. */
+export function rulesetClockLasts(days: number | undefined, ends: boolean): number {
+  return days ?? (ends ? Number.MAX_SAFE_INTEGER : Infinity);
+}
+
+/** The same, of a condition as a live state holds it. */
+export function rulesetLiveConditionLasts(stored: unknown, condition: string): number {
+  const live = readStoredLiveStateAsIs(stored);
+  return rulesetClockLasts(
+    own(live.dayClocks, condition),
+    own(live.wornFrom, condition) !== undefined || own(live.daySaves, condition) !== undefined,
+  );
+}
+
+/** A live state whose `condition` nothing takes off by itself: what that went by was for a number it is
+ *  no longer at (1.857). */
+// ponytail: a sheet holds one number and one clock of a condition, so a lower one that would have
+// outlasted a higher, timed one is forgotten. Keeping it needs a list of entries here, as a fight has.
+export function rulesetLiveWithoutClocks(stored: unknown, condition: string): RulesetLiveState {
+  const state = readStoredLiveStateAsIs(stored);
+  for (const key of ["dayClocks", "dayRests", "daySaves", "wornFrom"] as const) {
+    if (!state[key]) continue;
+    delete state[key]![condition];
+    if (Object.keys(state[key]!).length === 0) delete state[key];
+  }
+  return state;
+}
+
 /** A condition's number as it may be held (1.857): whole, and from 1 to the most it goes to. Anything
  *  that is no number is the 1 a condition is put on at when nothing says more. */
 export function rulesetPointsHeld(value: { max: number }, points: unknown): number {

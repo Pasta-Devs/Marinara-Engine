@@ -1194,7 +1194,45 @@ const fighter = buildFor({ level: 1, hp_max: 12 });
   assert.deepEqual(read(`state="on"`), op);
   assert.deepEqual(read(`state="off" value="2"`), { ...op, active: false });
   assert.deepEqual(read(`state="off" value="lots"`), { ...op, active: false });
-  for (const bad of ["lots", "2.5", ""]) assert.equal(read(`state="on" value="${bad}"`), null, bad);
+  // Whether the condition holds a number is the ruleset's to say, so one that does not read as one is
+  // left out of the command, and refused only where a number is meant.
+  for (const bad of ["lots", "2.5", "", "NaN"]) assert.deepEqual(read(`state="on" value="${bad}"`), op, bad);
+  const answered = (body: string, definition = valued, live = {}, who = "Tam") => {
+    const tag = `[sheet: who="${who}" op="condition" ${body}]`;
+    const ctx = { definition, cards: [{ name: "Tam", build: fighter }], playerName: "Tam", live };
+    const { live: after, content, outcomes } = applySheetCommandTags(tag, ctx);
+    return [after, content, outcomes[0]!.reason ?? "ok"];
+  };
+  for (const bad of ["lots", "2.5", "", "NaN"]) {
+    const refused = `[sheet: who="Tam" op="condition" condition="Frightened" state="on" result="refused" reason="bad-amount"]`;
+    assert.deepEqual(answered(`condition="Frightened" value="${bad}"`), [{}, refused, "bad-amount"], bad);
+    assert.deepEqual(answered(`condition="Frightened" value="${bad}"`, valued, { tam: at(3) })[0], { tam: at(3) }, bad);
+    assert.deepEqual(answered(`condition="Frightened" state="off" value="${bad}"`, valued, { tam: at(3) })[0], {}, bad);
+  }
+  // On one that holds none it says nothing, and is not recorded, whatever it is and whatever comes of it.
+  for (const definition of [fiveE, valued])
+    for (const value of ["on", "severe", "3 rounds", "2", "0", "-1", "NaN"]) {
+      const on = `[sheet: who="Tam" op="condition" condition="Prone" state="on" result="ok" now="Prone on"]`;
+      const given = `condition="Prone" value="${value}"`;
+      assert.deepEqual(answered(given, definition), [{ tam: { conditions: ["prone"] } }, on, "ok"], value);
+      assert.deepEqual(
+        answered(`state="on" ${given}`, definition),
+        [{ tam: { conditions: ["prone"] } }, on, "ok"],
+        value,
+      );
+      assert.deepEqual(
+        answered(given, definition, {}, "Nobody")[1],
+        `[sheet: who="Nobody" op="condition" condition="Prone" state="on" result="refused" reason="unknown-character"]`,
+      );
+      assert.deepEqual(
+        answered(`condition="Hexed" value="${value}"`, definition)[1],
+        `[sheet: who="Tam" op="condition" condition="Hexed" state="on" result="refused" reason="unknown-condition"]`,
+      );
+    }
+  assert.doesNotMatch(
+    serializeSheetCommandTag({ op: { ...op, value: Number.NaN }, raw: "" }, { ok: false, reason: "bad-amount" }),
+    /NaN|value/,
+  );
   assert.equal(
     serializeSheetCommandTag({ who: "Tam", op: { ...op, value: 2 }, raw: "" }, { ok: true, now: "Frightened 2 on" }),
     `[sheet: who="Tam" op="condition" condition="Frightened" state="on" value="2" result="ok" now="Frightened 2 on"]`,

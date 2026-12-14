@@ -32,8 +32,11 @@ import {
 import {
   evaluateRulesetSheetLive,
   readRulesetLive,
+  rulesetClockLasts,
+  rulesetLiveConditionLasts,
   rulesetLiveConditionPoints,
   rulesetLiveWithDayClock,
+  rulesetLiveWithoutClocks,
   rulesetLiveWithWardsOff,
   rulesetLiveWithDaySave,
   rulesetLiveWithWornFrom,
@@ -193,6 +196,7 @@ import {
   rulesetItemCallRoll,
   rulesetNoteFight,
   rulesetAllEntries,
+  rulesetCarriedEntry,
   rulesetConditionPoints,
   rulesetHeldEntries,
   rulesetRestacked,
@@ -4017,6 +4021,7 @@ function endsBy(
     entry.kept,
     entry.days,
     entry.wornItem,
+    entry.carried?.clocked,
     entry.saveEnds,
     entry.checkEnds,
     (entry.saveEnds || drops) && entry.difficulty,
@@ -4139,7 +4144,7 @@ function trackCarried(definition: RulesetDefinition, target: RulesetCombatant, c
   if (!value || !live?.conditions?.includes(condition)) return;
   const entries = target.tracked.filter((one) => one.condition === condition).flatMap(rulesetHeldEntries);
   if (!entries.every(heldByFight)) return;
-  const carried = { condition, rounds: null, points: rulesetLiveConditionPoints(value, live, condition) };
+  const carried = rulesetCarriedEntry(value, live, condition);
   holdEntries(definition, target, condition, [carried, ...entries.filter((one) => one.kept)]);
 }
 
@@ -11334,6 +11339,7 @@ export function liftRulesetFightEffects(
       const left = rulesetHeldEntries(entry).filter((one) => !endsWithFight(definition, one));
       if (left.length) keep(combatant, entry, left);
     }
+    for (const rule of definition.combat?.conditions ?? []) if (rule.value) settleClocks(definition, combatant, rule);
     // A save it is made against as days pass (1.526) goes onto the sheet it stays on: Feeblemind.
     if (combatant.sheet && !combatant.defeated) {
       for (const entry of combatant.tracked) {
@@ -11442,6 +11448,28 @@ export function liftRulesetFightEffects(
     }
   }
   return events;
+}
+
+/** What takes a condition with a number off its holder's sheet once the fight is over (1.857) goes with
+ *  the entry that counts then: of those at the highest number, the one that lasts longest. The sheet
+ *  keeps its own clock only where that is what it brought in; what another goes by is written next. */
+function settleClocks(definition: RulesetDefinition, holder: RulesetCombatant, rule: RulesetConditionRule): void {
+  const top = holder.tracked.find((entry) => entry.condition === rule.condition);
+  if (!top || !rule.value || !holder.sheet || holder.defeated) return;
+  const { live } = holder.sheet;
+  const points = (one: RulesetTrackedCondition) => rulesetPointsHeld(rule.value!, one.points);
+  const lasts = (one: RulesetTrackedCondition) =>
+    one.carried
+      ? rulesetLiveConditionLasts(live, rule.condition)
+      : rulesetClockLasts(one.days, one.wornItem !== undefined || one.saveEnds?.at === "days");
+  const entries = rulesetHeldEntries(top);
+  const [counts] = entries
+    .filter((one) => !endsWithFight(definition, one))
+    .sort((a, b) => points(b) - points(a) || (lasts(a) === lasts(b) ? 0 : lasts(b) - lasts(a)));
+  if (!counts) return;
+  if (counts !== top)
+    holdEntries(definition, holder, rule.condition, [counts, ...entries.filter((one) => one !== counts)]);
+  if (!counts.carried) holder.sheet.live = rulesetLiveWithoutClocks(holder.sheet.live, rule.condition);
 }
 
 /** Whether the end of the fight ends this: a clock's, a use's, a concentration's, an aura's, what the

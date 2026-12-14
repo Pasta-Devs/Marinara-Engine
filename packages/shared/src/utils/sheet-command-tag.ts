@@ -36,6 +36,9 @@ export interface ParsedSheetCommandTag {
   op: RulesetSheetOp | null;
   /** The value the Game Master said it leaves, as they wrote it. */
   claimed?: string;
+  /** The `value` of a condition command that puts one on says no whole number, and is left out of `op`.
+   *  Only the ruleset says whether that condition takes one (1.857), so whoever applies it judges. */
+  badValue?: true;
 }
 
 /** Longest name a `who=` may carry, the same ceiling the check tag uses. */
@@ -188,8 +191,11 @@ export function parseSheetCommandTagBody(body: string): ParsedSheetCommandTag {
     if (!condition || active === null) return parsed;
     // The number it is set to (1.857), which says nothing of one that comes off.
     const value = active && values.has("value") ? readInteger(values.get("value")) : undefined;
-    if (value === null) return parsed;
-    return { ...parsed, op: { op: "condition", condition, active, ...(value !== undefined ? { value } : {}) } };
+    return {
+      ...parsed,
+      op: { op: "condition", condition, active, ...(typeof value === "number" ? { value } : {}) },
+      ...(value === null ? { badValue: true as const } : {}),
+    };
   }
   if (name === "state") {
     // `state=` names the state here; on a condition it is on or off. The op decides which.
@@ -390,7 +396,7 @@ export function serializeSheetCommandTag(
     } else if (op.op === "condition") {
       attribute("condition", op.condition);
       attribute("state", op.active ? "on" : "off");
-      if (op.active && op.value !== undefined) attribute("value", String(op.value));
+      if (op.active && Number.isInteger(op.value)) attribute("value", String(op.value));
     } else if (op.op === "state") {
       attribute("state", op.state);
       attribute("value", op.value);

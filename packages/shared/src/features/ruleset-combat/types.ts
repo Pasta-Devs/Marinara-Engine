@@ -2057,6 +2057,9 @@ export interface RulesetTrackedCondition {
   whileHeld?: { holderId: string; condition: string };
   /** Removed once the action that opened its window finishes (1.131). */
   thisAction?: true;
+  /** Brought into the fight on its holder's sheet, at a number (1.857). `clocked` where the sheet says
+   *  what takes it off, days or an item or a save, which stays there for when the fight is over. */
+  carried?: { clocked?: true };
   condition: string;
   /** The point it was put on from (1.457), where its behavior is measured `from` there: a zone's
    *  middle. */

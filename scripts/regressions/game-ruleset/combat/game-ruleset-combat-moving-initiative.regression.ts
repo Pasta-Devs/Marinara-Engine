@@ -68,7 +68,10 @@ try {
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
   const gravewatchText = read("../../../../docs/examples/rulesets/gravewatch.json");
   const emberText = read("../../../../docs/examples/rulesets/ember-roads.json");
-  const english = JSON.parse(read("../../../../packages/client/src/localization/locales/en.json")) as Record<string, string>;
+  const english = JSON.parse(read("../../../../packages/client/src/localization/locales/en.json")) as Record<
+    string,
+    string
+  >;
 
   const edited = (text: string, edit: (doc: Record<string, any>) => void) => {
     const doc = JSON.parse(text) as Record<string, any>;
@@ -605,6 +608,32 @@ try {
     assert.equal(reeling(steady, unshaken, "rats"), false);
     const immune = unshaken.opening.find((event) => event.type === "condition");
     assert.deepEqual(immune && immune.type === "condition" && [immune.targetId, immune.reason], ["rats", "immune"]);
+  }
+
+  // ── Crashed as it opens with the condition on their sheet already, at a number (1.857): that number ──
+  {
+    const numbered = variantOf((doc) => {
+      delete doc.combat.initiative.plus;
+      doc.combat.conditions.push({
+        condition: "reeling",
+        value: { max: 4, decreases: { at: "turn-end", by: 1 } },
+        modifiers: [{ to: "attacks", perValue: -1 }],
+      });
+    });
+    const ada = warden(numbered, "ada");
+    ada.live = { conditions: ["reeling"], conditionPoints: { reeling: 3 } };
+    // Ada opens at nought (2, 3), the rats above her.
+    const state = fight(numbered, [ada, creature("rats", "grave-rats")], 2, 3, 7, 8, 9);
+    const at = (now: RulesetEncounterState) => {
+      const held = rulesetCombatant(now, "ada")!;
+      const entry = held.tracked.find((one) => one.condition === "reeling");
+      return [entry?.points, held.sheet!.live.conditionPoints?.reeling];
+    };
+    assert.equal(rulesetCombatant(state, "ada")!.crashedTurns, 0);
+    assert.deepEqual(at(state), [3, 3]);
+    const turned = structuredClone(state);
+    turned.turn = turned.order.indexOf("ada");
+    assert.deepEqual(at(endTurn(numbered, turned, "ada").state), [2, 2], "and it counts down from there");
   }
 
   // ── The fight ending lifts every crash ──
