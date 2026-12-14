@@ -65,7 +65,7 @@ globalThis.__MARINARA_HOST__ = {
 | `capabilityApi` | Engine 的 `supportedCapabilityApi`，例如 `{ major: 1, minor: 341 }`。 |
 | `stores` | 实时的 zustand store：`ui`、`chat`、`agent`、`sidecar`、`dialog`、`gallery`、`encounter`、`gameState` 和 `backfill`。`chat` 包含待处理空间过渡的状态切片。 |
 | `services.tts` | `lib/tts-service.ts` 模块（`ttsService`、`playWhenAvailable` 等）。 |
-| `services.audio` | 从 Capability API 1.381 起提供的 `lib/audio-service.ts` 模块：独立的音乐/音效播放器、共享素材清单和默认音乐选择。见[包音频](#package-audio)。 |
+| `services.audio` | 从 Capability API 1.381 起提供的 `lib/audio-service.ts` 模块：独立的音乐/音效播放器、共享素材清单和默认音乐选择；从 1.857 起还可注册由包提供的音乐来源。见[包音频](#package-audio)。 |
 | `services.dialogs` | `lib/app-dialogs.ts` 模块（`showAlertDialog`、`showConfirmDialog`、`showPromptDialog`、`showChoiceDialog`）。 |
 | `services.imageDownloads` | 从 Capability API 1.385 起提供图库现有的 `downloadUrlToDevice`、`shouldUseIosImageShare`、`prepareImageSave` 和 `savePreparedImageToDevice` 辅助函数。 |
 | `modules` | 库模块，以裸模块说明符为键（见下文）。 |
@@ -1719,6 +1719,8 @@ Engine 用 `view="widget"` 挂载包的客户端元素。除常见的 `packageId
 - 为已挂载的包界面保留一个播放器，卸载时调用 `dispose()`。这会永久停止该播放器的音频，释放其上下文和手势监听器，并使之后的调用不再生效。它不会停止 Game 或另一个包的播放器。界面重新挂载时，创建新播放器。
 - `getAssetManifest()` 通过 Engine API 客户端获取 `/api/game-assets/manifest`，返回 `{ scannedAt, count, assets, byCategory }`。每个素材包含 `tag`、`category`、`subcategory`、`name`、`path` 和 `ext`。将 `manifest.assets` 传给播放方法；需要时在添加生成素材后重新获取。
 - `selectDefaultMusic(cue, manifest, { currentTag?, genre? }?)` 返回已有的音乐标签，或 `null`。情境包括 `home`、`combat`、`boss`、`happy`、`tense`、`sad` 和 `bond`。它复用 Game 音乐评分器，只使用按状态组织的音乐库；另一个 Game 的区域/等级曲目和生成的包情境曲目不参与选择。传入当前标签，让合适的音乐保持稳定。情境改变时再选，不要在音量变化时重新选择。自带的不同情境可能共用曲目：这个辅助函数不生成音乐，也不保证每种情绪都有独立曲目。
+
+从 Capability API **1.857** 起，`registerMusicSource(packageId, source)` 让包本身成为音乐播放器，而不只是播放音频片段。Engine 会在音乐来源选择器中以 `package:<id>` 列出该来源，其中 `<id>` 同时也是 Music DJ 智能体设置里该包的 Music DJ 提示词模板的名称。此时 Music DJ 运行时不使用 Spotify 或 YouTube 工具，并把每个 `local_music_control` 意图交给 `source.play(intent)`；在 Game Mode 中，每当场景变化，Engine 都会调用 `source.setScene({ state, tier })`。来源的结构是 `{ id, label, play(intent), stop() }`，另可选 `setVolume(v)`、`setMuted(m)`、`setActive(active, chatId?)` 和 `setScene(scene)`。音频和播放器状态由包保管；Engine 只显示共享的迷你播放器，并转发用户的选择。`registerMusicSource` 返回一个注销函数；同一个包再次注册相同 ID 会替换原有来源，其他包注册该 ID 则会被拒绝。用户关闭播放器或选择其他来源时，Engine 会先调用 `setActive(false)`，再调用 `stop()`。来源方法抛出的错误会写入日志，而不会继续向外传递。旧版 Engine 可能没有该函数，请先做特性检测。
 
 对于 Engine 返回的生成结果 `{ tag, path }`，可用 `player.playMusic(tag, { [tag]: { path } })` 播放。生成和服务商选择保留在服务端；包不能自行重复向服务商发请求，也不能访问保存的凭据。按需启用的生成音乐和音效应使用 Engine 的生成端点，并为每个包的世界和情境保留独立的生成上下文键。生成曲目失败或不可用时，可以回退到 `selectDefaultMusic`。
 

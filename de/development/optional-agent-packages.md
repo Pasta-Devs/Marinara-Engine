@@ -89,7 +89,7 @@ Die Eigenschaft ist weder beschreibbar noch konfigurierbar, und der Namensraum s
 | `capabilityApi` | Die `supportedCapabilityApi` der Engine, zum Beispiel `{ major: 1, minor: 341 }`. |
 | `stores` | Die laufenden Zustand-Stores `ui`, `chat`, `agent`, `sidecar`, `dialog`, `gallery`, `encounter`, `gameState` und `backfill`. `chat` enthält den Slice für ausstehende räumliche Übergänge. |
 | `services.tts` | Das Modul `lib/tts-service.ts` (`ttsService`, `playWhenAvailable`, ...). |
-| `services.audio` | Ab Capability API 1.381 das Modul `lib/audio-service.ts`: unabhängige Player für Musik und Soundeffekte, das gemeinsame Asset-Manifest und die Standardmusikauswahl. Siehe [Audio in Paketen](#package-audio). |
+| `services.audio` | Ab Capability API 1.381 das Modul `lib/audio-service.ts`: unabhängige Player für Musik und Soundeffekte, das gemeinsame Asset-Manifest und die Standardmusikauswahl; ab 1.857 registriert es außerdem eine von einem Paket bereitgestellte Musikquelle. Siehe [Audio in Paketen](#package-audio). |
 | `services.dialogs` | Das Modul `lib/app-dialogs.ts` (`showAlertDialog`, `showConfirmDialog`, `showPromptDialog`, `showChoiceDialog`). |
 | `services.imageDownloads` | Ab Capability API 1.385: die vorhandenen Galerie-Hilfsfunktionen `downloadUrlToDevice`, `shouldUseIosImageShare`, `prepareImageSave` und `savePreparedImageToDevice`. |
 | `modules` | Bibliotheksmodule mit dem Bare Specifier als Schlüssel (siehe unten). |
@@ -1825,6 +1825,19 @@ Wie du Sprachclips erstellst, bevor ihre Zeilen abgespielt werden, steht unter [
   sind ausgeschlossen. Übergib den aktuellen Tag, damit passende Musik stabil bleibt. Wähle erneut, wenn sich die Stimmung
   ändert, statt bei Lautstärkeänderungen. Mehrere Stimmungen können denselben mitgelieferten Titel verwenden: Dieser Helfer erzeugt
   keine Musik und verspricht keine eigene Komposition für jede Stimmung.
+
+Ab Capability API **1.857** kann ein Paket mit `registerMusicSource(packageId, source)` selbst der Musikplayer
+sein, statt nur Clips abzuspielen. Die Engine führt die Quelle in der Auswahl der Musikquellen als
+`package:<id>` auf; `<id>` bezeichnet zugleich die Prompt-Vorlage des Pakets für Music DJ in den Einstellungen des Agenten Music DJ.
+Music DJ läuft dann ohne Spotify- oder YouTube-Tools und übergibt jede `local_music_control`-Absicht
+an `source.play(intent)`; im Game Mode ruft die Engine bei jedem Szenenwechsel `source.setScene({ state, tier })`
+auf. Die Quelle ist `{ id, label, play(intent), stop() }`, dazu optional
+`setVolume(v)`, `setMuted(m)`, `setActive(active, chatId?)` und `setScene(scene)`. Audio und Zustand des Players
+bleiben beim Paket; die Engine zeigt nur den gemeinsamen Miniplayer an und leitet weiter, was der Nutzer
+gewählt hat. `registerMusicSource` liefert eine Funktion zum Abmelden zurück. Registriert dasselbe Paket dieselbe ID
+erneut, ersetzt das die bisherige Quelle; die Registrierung derselben ID durch ein anderes Paket wird abgelehnt. Schaltet der Nutzer
+den Player aus oder wählt eine andere Quelle, ruft die Engine `setActive(false)` und danach `stop()` auf. Wirft eine Methode
+der Quelle einen Fehler, wird er protokolliert statt weitergegeben. Ältere Engines haben diese Funktion nicht: Prüfe sie per Feature-Detection.
 
 Ein generiertes `{ tag, path }`, das die Engine zurückgibt, spielst du mit
 `player.playMusic(tag, { [tag]: { path } })` ab. Generierung und Anbieterauswahl bleiben auf dem Server; Pakete

@@ -88,7 +88,7 @@ globalThis.__MARINARA_HOST__ = {
 | `capabilityApi` | Engine의 `supportedCapabilityApi`입니다. 예: `{ major: 1, minor: 341 }`. |
 | `stores` | 실제로 동작 중인 zustand 스토어 `ui`, `chat`, `agent`, `sidecar`, `dialog`, `gallery`, `encounter`, `gameState`, `backfill`입니다. `chat`에는 대기 중인 공간 전환 슬라이스가 포함됩니다. |
 | `services.tts` | `lib/tts-service.ts` 모듈(`ttsService`, `playWhenAvailable`, ...)입니다. |
-| `services.audio` | Capability API 1.381부터 제공하는 `lib/audio-service.ts` 모듈입니다. 독립적인 음악/효과음 플레이어, 공유 에셋 매니페스트, 기본 음악 선택을 제공합니다. [패키지 오디오](#package-audio)를 참고하세요. |
+| `services.audio` | Capability API 1.381부터 제공하는 `lib/audio-service.ts` 모듈입니다. 독립적인 음악/효과음 플레이어, 공유 에셋 매니페스트, 기본 음악 선택을 제공하며, 1.857부터는 패키지가 제공하는 음악 소스도 등록합니다. [패키지 오디오](#package-audio)를 참고하세요. |
 | `services.dialogs` | `lib/app-dialogs.ts` 모듈(`showAlertDialog`, `showConfirmDialog`, `showPromptDialog`, `showChoiceDialog`)입니다. |
 | `services.imageDownloads` | Capability API 1.385부터 갤러리의 기존 도우미 함수 `downloadUrlToDevice`, `shouldUseIosImageShare`, `prepareImageSave`, `savePreparedImageToDevice`를 제공합니다. |
 | `modules` | 베어 지정자를 키로 하는 라이브러리 모듈입니다(아래 참고). |
@@ -1775,6 +1775,19 @@ Capability API **1.381**부터 `__MARINARA_HOST__.services.audio`는 Engine이 �
   트랙은 제외합니다. 알맞은 음악을 안정적으로 유지하려면 현재 태그를 전달하세요. 음량이 바뀔 때가 아니라 큐가
   바뀔 때 다시 고르세요. 기본 제공 큐끼리는 같은 트랙을 공유할 수 있습니다. 이 도우미는 음악을 생성하거나
   분위기마다 다른 곡을 보장하지 않습니다.
+
+Capability API **1.857**부터 `registerMusicSource(packageId, source)`를 쓰면 패키지가 클립 재생에 그치지 않고
+음악 플레이어 자체가 될 수 있습니다. Engine은 이 소스를 음악 소스 선택기에 `package:<id>`로 표시하며,
+`<id>`는 Music DJ 에이전트 설정에 있는 그 패키지의 Music DJ 프롬프트 템플릿 이름이기도 합니다.
+그러면 Music DJ는 Spotify나 YouTube 도구 없이 실행되며 각 `local_music_control` 의도를 `source.play(intent)`에
+넘깁니다. Game Mode에서는 장면이 바뀔 때마다 Engine이 `source.setScene({ state, tier })`를 호출합니다.
+소스는 `{ id, label, play(intent), stop() }`이며, 선택 사항으로 `setVolume(v)`, `setMuted(m)`,
+`setActive(active, chatId?)`, `setScene(scene)`을 더할 수 있습니다. 오디오와 플레이어 상태는 패키지가 관리하며,
+Engine은 공용 미니 플레이어를 표시하고 사용자가 고른 내용을 전달하기만 합니다. `registerMusicSource`는
+등록 해제 함수를 반환합니다. 같은 패키지에서 같은 ID를 다시 등록하면 기존 소스를 교체하고, 다른 패키지가
+그 ID를 등록하려 하면 거부합니다. 사용자가 플레이어를 끄거나 다른 소스를 고르면 Engine은 `setActive(false)`를
+호출한 뒤 `stop()`을 호출합니다. 소스 메서드가 던진 예외는 전달하지 않고 로그에 기록합니다.
+이전 Engine을 고려해 이 함수의 지원 여부를 확인해 사용하세요.
 
 Engine이 반환한 생성 결과 `{ tag, path }`는
 `player.playMusic(tag, { [tag]: { path } })`으로 재생하세요. 생성과 제공자 선택은 서버 측에서 처리합니다. 패키지는

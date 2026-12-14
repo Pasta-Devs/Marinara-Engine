@@ -88,7 +88,7 @@ La propriété n'est ni accessible en écriture ni configurable, et l'espace de 
 | `capabilityApi`     | Le `supportedCapabilityApi` du moteur, par exemple `{ major: 1, minor: 341 }`.                                                                                                          |
 | `stores`            | Les stores zustand actifs `ui`, `chat`, `agent`, `sidecar`, `dialog`, `gallery`, `encounter`, `gameState` et `backfill`. `chat` inclut la tranche des transitions spatiales en attente. |
 | `services.tts`      | Le module `lib/tts-service.ts` (`ttsService`, `playWhenAvailable`, ...).                                                                                                                |
-| `services.audio` | À partir de Capability API 1.381, le module `lib/audio-service.ts` : lecteurs indépendants de musique et d'effets sonores, manifeste partagé des ressources et sélection de la musique par défaut. Consulte [Audio des paquets](#package-audio). |
+| `services.audio` | À partir de Capability API 1.381, le module `lib/audio-service.ts` : lecteurs indépendants de musique et d'effets sonores, manifeste partagé des ressources et sélection de la musique par défaut ; à partir de la version 1.857, il enregistre aussi une source musicale fournie par un package. Consulte [Audio des paquets](#package-audio). |
 | `services.dialogs`  | Le module `lib/app-dialogs.ts` (`showAlertDialog`, `showConfirmDialog`, `showPromptDialog`, `showChoiceDialog`).                                                                        |
 | `services.imageDownloads` | Depuis Capability API 1.385, les fonctions existantes de la galerie `downloadUrlToDevice`, `shouldUseIosImageShare`, `prepareImageSave` et `savePreparedImageToDevice`. |
 | `modules`           | Les modules de bibliothèques, indexés par spécificateur nu (voir plus bas).                                                                                                             |
@@ -2004,6 +2004,19 @@ Pour créer des clips de voix avant la lecture de leurs répliques, consulte [Ca
   pour le contexte d'un paquet. Passe le tag actuel pour conserver une musique qui convient. Choisis de nouveau lorsque l'ambiance
   change, plutôt que lors des changements de volume. Plusieurs ambiances peuvent partager une piste fournie : cette fonction ne génère
   pas de musique et ne garantit pas une composition distincte pour chaque humeur.
+
+À partir de Capability API **1.857**, `registerMusicSource(packageId, source)` permet à un package d'être lui-même le lecteur
+de musique, au lieu de seulement lire des clips. Le moteur affiche la source dans le sélecteur de source musicale sous la forme
+`package:<id>`, où `<id>` désigne aussi le modèle de prompt Music DJ du package dans les réglages de l'agent Music DJ.
+Music DJ fonctionne alors sans outils Spotify ni YouTube et transmet chaque intention `local_music_control`
+à `source.play(intent)` ; en Game Mode, le moteur appelle `source.setScene({ state, tier })`
+à chaque changement de scène. La source est `{ id, label, play(intent), stop() }`, avec en plus les méthodes facultatives
+`setVolume(v)`, `setMuted(m)`, `setActive(active, chatId?)` et `setScene(scene)`. Le package garde
+l'audio et l'état du lecteur ; le moteur se contente d'afficher le mini-lecteur partagé et de transmettre ce que l'utilisateur
+a choisi. `registerMusicSource` renvoie une fonction qui annule l'enregistrement ; réenregistrer le même identifiant depuis le même
+package remplace la source, et l'enregistrement de cet identifiant par un autre package est refusé. Quand l'utilisateur désactive
+le lecteur ou choisit une autre source, le moteur appelle `setActive(false)` puis `stop()`. Une erreur levée par une méthode de la source
+est journalisée au lieu d'être transmise. Les anciens moteurs n'ont pas cette fonction : détecte sa présence.
 
 Pour lire un résultat généré `{ tag, path }` renvoyé par le moteur, utilise
 `player.playMusic(tag, { [tag]: { path } })`. La génération et le choix du fournisseur restent côté serveur ; les paquets
