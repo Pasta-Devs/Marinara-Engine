@@ -63,6 +63,12 @@ export interface ChatActivityState {
   lastMessageRole?: string | null;
   /** Last status reported by a connected client autonomous poller. */
   clientPresence?: { status: AutonomousClientPresenceStatus; updatedAt: number };
+  /**
+   * When the user last wrote in the Roleplay or Game this Conversation follows ("Follow roleplay time", #10811).
+   * Counts as contact for inactivity and follow-ups. Kept apart from lastUserMessageAt, which only this chat's own
+   * messages move, so a Roleplay turn never looks like an unanswered DM here.
+   */
+  followedChatUserContactAt?: number;
 }
 
 export type DailyBudgetMeta = {
@@ -73,6 +79,20 @@ export type DailyBudgetMeta = {
 // In-memory activity tracker
 // Keyed by chatId. This is intentionally in-memory since it's just timing state.
 const activityStates = new Map<string, ChatActivityState>();
+
+/** The latest contact with the user: in this chat, or in the chat it follows (#10811). */
+export function getEffectiveLastUserContactAt(state: ChatActivityState | undefined): number {
+  if (!state) return 0;
+  return Math.max(state.lastUserMessageAt, state.followedChatUserContactAt ?? 0);
+}
+
+/** Sets (or clears, with 0) the followed chat's latest user message for a chat that already has activity state. */
+export function setFollowedChatUserContact(chatId: string, contactAt: number): void {
+  const state = activityStates.get(chatId);
+  if (!state) return;
+  if (contactAt > 0) state.followedChatUserContactAt = contactAt;
+  else delete state.followedChatUserContactAt;
+}
 
 export function getActivityState(chatId: string): ChatActivityState | undefined {
   return activityStates.get(chatId);
@@ -400,8 +420,11 @@ export function checkAutonomousMessaging(
   // A lone reaction (no text after it) is the latest user action when it's newer
   // than the last user message. It opens a shorter gate for the FIRST autonomous
   // response and never accelerates follow-ups, so characters stay un-needy.
-  const hasLoneReaction = lastReactionAt > state.lastUserMessageAt;
-  const inactivityMs = state.lastUserMessageAt > 0 ? now - state.lastUserMessageAt : 0;
+  // Contact in a followed Roleplay counts as contact here (#10811); only this chat's own messages make one.
+  const lastContactAt = getEffectiveLastUserContactAt(state);
+  const followedContactAt = state.followedChatUserContactAt ?? 0;
+  const hasLoneReaction = lastReactionAt > lastContactAt;
+  const inactivityMs = state.lastUserMessageAt > 0 ? now - lastContactAt : 0;
   const timeSinceReaction = hasLoneReaction ? now - lastReactionAt : Infinity;
 
   // Nothing to act on — the user has neither messaged nor reacted
@@ -421,6 +444,8 @@ export function checkAutonomousMessaging(
   let chatLastSentAt = 0;
   if (opts.sharedCadence) {
     for (const sent of state.autonomousMessages.values()) {
+      // A Roleplay turn after a check-in ends that chain, as a message here does.
+      if (sent.lastSentAt < followedContactAt) continue;
       chatSentCount += sent.count;
       chatLastSentAt = Math.max(chatLastSentAt, sent.lastSentAt);
     }
@@ -444,7 +469,10 @@ export function checkAutonomousMessaging(
         ? schedule.inactivityThresholdMinutes * 60 * 1000 * 3 // 3x threshold when busy
         : schedule.inactivityThresholdMinutes * 60 * 1000;
 
-    const prevAutonomous = state.autonomousMessages.get(charId);
+    const storedAutonomous = state.autonomousMessages.get(charId);
+    // A Roleplay turn after this character's last check-in ends its follow-up chain (#10811).
+    const prevAutonomous =
+      storedAutonomous && storedAutonomous.lastSentAt >= followedContactAt ? storedAutonomous : undefined;
     const ownSentCount = prevAutonomous?.count ?? 0;
     const sentCount = opts.sharedCadence ? chatSentCount : ownSentCount;
     const lastSentAt = opts.sharedCadence ? chatLastSentAt : (prevAutonomous?.lastSentAt ?? 0);

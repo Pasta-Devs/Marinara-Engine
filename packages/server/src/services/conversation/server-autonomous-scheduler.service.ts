@@ -6,8 +6,10 @@ import { createChatsStorage } from "../storage/chats.storage.js";
 import {
   clearGenerationInProgress,
   getActivityState,
+  getEffectiveLastUserContactAt,
   getRecentAutonomousClientPresence,
 } from "./autonomous.service.js";
+import { chatFollowsLinkedStoryTime, readFollowedChatUserContactAt, resolveStoryClockSource } from "./story-clock.js";
 import { isIntentOnCooldown, resolveIntent, type MessageIntent } from "./intent.service.js";
 import { getBusyDelay, getEffectiveCurrentStatus, type WeekSchedule } from "./schedule.service.js";
 import { resolveConversationTimeZone, toZonedWallClockDate } from "./timezone.js";
@@ -54,7 +56,8 @@ function resolveAvailableIntent(
   if (!schedule) return { intent: null, onCooldown: false, disabled: false };
 
   const state = getActivityState(chatId);
-  const msSinceUserLastSpoke = state ? Date.now() - state.lastUserMessageAt : 0;
+  // Contact in a followed Roleplay counts (#10811).
+  const msSinceUserLastSpoke = state ? Date.now() - getEffectiveLastUserContactAt(state) : 0;
   const hadUnansweredUserMessage = state ? state.lastUserMessageAt > state.lastAssistantMessageAt : false;
   const intent = resolveIntent(schedule, msSinceUserLastSpoke, hadUnansweredUserMessage, now);
 
@@ -205,6 +208,7 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
     chatMeta: Record<string, unknown>,
     claimedAt?: number,
     checkIntentKey?: string,
+    followsStoryTime = false,
   ): Promise<boolean> => {
     const promptTimeZone = resolveConversationTimeZone(chatMeta);
     const promptNow = toZonedWallClockDate(new Date(), promptTimeZone);
@@ -249,7 +253,8 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
         forCharacterId: characterId,
         streaming: false,
         userStatus: "idle",
-        userActivity: "away or offline",
+        // A chat following a Roleplay's time doesn't tell the model you are away: you may be in that Roleplay (#10811).
+        ...(followsStoryTime ? {} : { userActivity: "away or offline" }),
         autonomous: true,
         skipPresenceDelay: true,
         autonomousIntentKey,
@@ -308,7 +313,9 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
     chatMeta: Record<string, unknown>,
     claimedAt: number | undefined,
     delayMs: number,
+    storyFollow: { chat: { mode?: string | null; connectedChatId?: string | null } } | null = null,
   ) => {
+    const scheduledAt = Date.now();
     const timer = setTimeout(() => {
       void (async () => {
         try {
@@ -321,7 +328,23 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
             clearGenerationInProgress(chatId, claimedAt);
             return;
           }
-          const generated = await generateAutonomousMessage(chatId, characterId, schedule, chatMeta, claimedAt);
+          // A turn in the followed Roleplay during the busy delay is contact: skip this check-in (#10811).
+          if (storyFollow) {
+            const source = await resolveStoryClockSource(storyFollow.chat, chatMeta, chats);
+            if (source && (await readFollowedChatUserContactAt(source, chats)) > scheduledAt) {
+              clearGenerationInProgress(chatId, claimedAt);
+              return;
+            }
+          }
+          const generated = await generateAutonomousMessage(
+            chatId,
+            characterId,
+            schedule,
+            chatMeta,
+            claimedAt,
+            undefined,
+            storyFollow !== null,
+          );
           if (generated) {
             logger.info("[autonomous-scheduler] Generated autonomous message for chat %s (after delay)", chatId);
           }
@@ -383,6 +406,7 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
       const freshChat = await chats.getById(chat.id);
       if (!freshChat) return;
       const freshMeta = parseMetadata(freshChat.metadata);
+      const followsStoryTime = chatFollowsLinkedStoryTime(freshChat, freshMeta);
       const promptTimeZone = resolveConversationTimeZone(freshMeta);
       const nowInstant = new Date();
       const promptNow = toZonedWallClockDate(nowInstant, promptTimeZone);
@@ -405,7 +429,15 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
         const delayMs = getBusyDelay(status, schedule);
         if (delayMs > 0) {
           handedOffToTimer = true;
-          scheduleDelayedGeneration(chat.id, characterId, schedule, freshMeta, generationStartedAt, delayMs);
+          scheduleDelayedGeneration(
+            chat.id,
+            characterId,
+            schedule,
+            freshMeta,
+            generationStartedAt,
+            delayMs,
+            followsStoryTime ? { chat: freshChat } : null,
+          );
           return;
         }
       }
@@ -417,6 +449,7 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
         freshMeta,
         generationStartedAt,
         result.autonomousIntentKey,
+        followsStoryTime,
       );
       if (generated) {
         logger.info("[autonomous-scheduler] Generated autonomous message for chat %s", chat.id);

@@ -52,6 +52,8 @@ import {
   checkCharacterExchange,
   getActivityState,
   getAutonomousDailyBudget,
+  getEffectiveLastUserContactAt,
+  setFollowedChatUserContact,
   isAutonomousDailyBudgetExhausted,
   sharesAutonomousDailyBudget,
   recordUserActivity,
@@ -62,6 +64,13 @@ import {
   initializeActivityFromMessages,
 } from "../services/conversation/autonomous.service.js";
 import { getActiveTurnGame } from "../services/turn-games/turn-game-runner.service.js";
+import {
+  chatFollowsLinkedStoryTime,
+  mergeLastContact,
+  readFollowedChatLastContact,
+  readFollowedChatUserContactAt,
+  resolveStoryClockSource,
+} from "../services/conversation/story-clock.js";
 import {
   normalizePromptTimeZone,
   resolveConversationTimeZone,
@@ -184,7 +193,8 @@ function resolveAutonomousIntentPayload(
 ): AutonomousIntentPayload {
   if (!schedule) return { onCooldown: false };
   const state = getActivityState(chatId);
-  const msSinceUserLastSpoke = state?.lastUserMessageAt ? Date.now() - state.lastUserMessageAt : 0;
+  // Contact in a followed Roleplay counts, so a long-absence check-in waits while you play there (#10811).
+  const msSinceUserLastSpoke = state?.lastUserMessageAt ? Date.now() - getEffectiveLastUserContactAt(state) : 0;
   const hadUnansweredUserMessage = state ? state.lastUserMessageAt > state.lastAssistantMessageAt : false;
   const intent = resolveIntent(schedule, msSinceUserLastSpoke, hadUnansweredUserMessage, now);
   // A shared-limit group checks in after a long absence once, not once per character (#7055).
@@ -1315,7 +1325,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     const chat = await chats.getById(req.params.chatId);
     if (!chat) return notFound(reply, "Chat not found");
 
-    const [presence, lastContactMap] = await Promise.all([
+    const [presence, ownLastContact] = await Promise.all([
       chats.resolveConversationPresenceState(req.params.chatId),
       chats.lastContactByCharacter(req.params.chatId),
     ]);
@@ -1323,6 +1333,11 @@ export async function conversationRoutes(app: FastifyInstance) {
     const characterIds: string[] =
       typeof chat.characterIds === "string" ? JSON.parse(chat.characterIds) : chat.characterIds;
     const meta = typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : (chat.metadata ?? {});
+    // "Follow roleplay time" (#10811): a character's messages in the followed Roleplay count as contact too.
+    const storySource = await resolveStoryClockSource(chat, meta, chats);
+    const lastContactMap = storySource
+      ? mergeLastContact(ownLastContact, await readFollowedChatLastContact(storySource, chats), characterIds)
+      : ownLastContact;
 
     const now = new Date();
     const scheduleNow = toZonedWallClockDate(now, resolveConversationTimeZone(meta));
@@ -1508,6 +1523,18 @@ export async function conversationRoutes(app: FastifyInstance) {
       }
     }
 
+    // "Follow roleplay time" (#10811): your latest turn in the followed Roleplay or Game counts as contact. Only a row
+    // read per check; the cached lookup reads that chat's messages again only after they change (#5592).
+    // ponytail: a client that delays its own request after this check (presence delay, minutes) is not rechecked, so a
+    // Roleplay turn inside that window can still let one check-in through. The server's busy-delay timer rechecks;
+    // move the recheck into /api/generate for autonomous requests if that window shows up in use.
+    if (chatFollowsLinkedStoryTime(chat, meta)) {
+      const storySource = await resolveStoryClockSource(chat, meta, chats);
+      setFollowedChatUserContact(chatId, storySource ? await readFollowedChatUserContactAt(storySource, chats) : 0);
+    } else {
+      setFollowedChatUserContact(chatId, 0);
+    }
+
     // Filter out characters busy in an active scene
     const sceneBusyCharIds = meta.multiplayer ? [] : await resolveSceneBusyCharacterIds(chats, chatId, meta);
     const filteredSchedules = { ...autonomySchedules };
@@ -1583,7 +1610,7 @@ export async function conversationRoutes(app: FastifyInstance) {
         shouldTrigger: true,
         characterIds: [longAbsence.characterId],
         reason: "user_inactivity",
-        inactivityMs: state?.lastUserMessageAt ? Date.now() - state.lastUserMessageAt : 0,
+        inactivityMs: state?.lastUserMessageAt ? Date.now() - getEffectiveLastUserContactAt(state) : 0,
         generationStartedAt,
         ...longAbsence.intent,
       });

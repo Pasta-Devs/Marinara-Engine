@@ -4,7 +4,7 @@ import { sanitizeConnectedGameTranscript } from "../../services/generation/gener
 import { isConversationCommandEnabled } from "../../services/generation/conversation-command-runtime.js";
 import { wrapContent } from "../../services/prompt/format-engine.js";
 import { sanitizePromptLeaf } from "../../services/prompt/prompt-escaping.js";
-import { parseGameStateRow } from "./generate-route-utils.js";
+import { parseGameStateRow, resolveVisibleGameStateAnchor } from "./generate-route-utils.js";
 
 type ConnectedChatRow = {
   id: string;
@@ -15,6 +15,9 @@ type ConnectedChatRow = {
 };
 
 type ConnectedChatMessage = {
+  id?: string | null;
+  activeSwipeIndex?: number | null;
+  extra?: unknown;
   role?: string | null;
   characterId?: string | null;
   content?: unknown;
@@ -36,7 +39,24 @@ type ConnectedCharactersStore = {
 type ConnectedGameStateStore = {
   getLatestCommitted(chatId: string): Promise<Record<string, unknown> | null>;
   getLatest(chatId: string): Promise<Record<string, unknown> | null>;
+  getForGeneration(
+    chatId: string,
+    options?: { preferLatestVisible?: boolean; visibleAnchor?: { messageId: string; swipeIndex: number } | null },
+  ): Promise<Record<string, unknown> | null | undefined>;
 };
+
+/** "Location: … | Time: … | Date: …" from a tracker snapshot, or null when it holds none of them. */
+function sceneDetailsLine(state: ReturnType<typeof parseGameStateRow> | null, safe: (value: unknown) => string) {
+  if (!state) return null;
+  const details = [
+    state.location ? `Location: ${safe(state.location)}` : null,
+    state.time ? `Time: ${safe(state.time)}` : null,
+    state.date ? `Date: ${safe(state.date)}` : null,
+    state.weather ? `Weather: ${safe(state.weather)}` : null,
+    state.temperature ? `Temperature: ${safe(state.temperature)}` : null,
+  ].filter(Boolean);
+  return details.length > 0 ? details.join(" | ") : null;
+}
 
 export async function resolveConversationConnectedChatContext(args: {
   connectedChatId: unknown;
@@ -88,8 +108,19 @@ export async function resolveConversationConnectedChatContext(args: {
       recentMessageLines.push(`[${safe(speaker)}]: ${safe(String(m.content ?? "").slice(0, 500))}`);
     }
     const safeConnectedChatName = safe(connectedChat.name ?? "Connected roleplay");
+    // The Roleplay's World State as its tracker shows it: the visible swipe, then committed, then latest (#10811).
+    // A linked Game already passed its scene; a linked Roleplay passed only messages.
+    const visibleRpStateRow = await args.gameStateStore.getForGeneration(connectedChat.id, {
+      preferLatestVisible: true,
+      visibleAnchor: resolveVisibleGameStateAnchor(rpMessages),
+    });
+    const rpScene = sceneDetailsLine(visibleRpStateRow ? parseGameStateRow(visibleRpStateRow) : null, safe);
     connectedChatBlock = wrapContent(
-      [`Connected roleplay: ${safeConnectedChatName}`, nestedSection(recentMessageLines.join("\n"), "Recent Messages")]
+      [
+        `Connected roleplay: ${safeConnectedChatName}`,
+        rpScene ? nestedSection(rpScene, "Scene") : null,
+        nestedSection(recentMessageLines.join("\n"), "Recent Messages"),
+      ]
         .filter(Boolean)
         .join("\n\n"),
       "Connected Roleplay",
@@ -156,15 +187,9 @@ export async function resolveConversationConnectedChatContext(args: {
       nestedSection(`Session ${safe(sessionNumber)} (${safe(sessionStatus)}), state: ${safe(activeState)}`, "Status"),
     ];
     if (linkedGameState) {
-      const sceneDetails = [
-        linkedGameState.location ? `Location: ${safe(linkedGameState.location)}` : null,
-        linkedGameState.time ? `Time: ${safe(linkedGameState.time)}` : null,
-        linkedGameState.date ? `Date: ${safe(linkedGameState.date)}` : null,
-        linkedGameState.weather ? `Weather: ${safe(linkedGameState.weather)}` : null,
-        linkedGameState.temperature ? `Temperature: ${safe(linkedGameState.temperature)}` : null,
-      ].filter(Boolean);
-      if (sceneDetails.length > 0) {
-        gameSections.push(nestedSection(sceneDetails.join(" | "), "Scene"));
+      const sceneDetails = sceneDetailsLine(linkedGameState, safe);
+      if (sceneDetails) {
+        gameSections.push(nestedSection(sceneDetails, "Scene"));
       }
       if (linkedGameState.presentCharacters.length > 0) {
         gameSections.push(
