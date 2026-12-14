@@ -344,6 +344,17 @@ try {
         ]);
         assert.deepEqual(kept(), ["cleanup-x.png", "cleanup-y.png"], "both renamed vectors are kept");
 
+        // A ranking that starts while a rename waits for its turn on the file does not read the renamed picture again.
+        const readsBeforeQueued = reads;
+        const earlier = forgetBackgroundPictures(["cleanup-none.png"]);
+        renameSync(join(backgrounds, "cleanup-y.png"), join(backgrounds, "cleanup-z.png"));
+        const queuedMove = moveBackgroundPictures([["cleanup-y.png", "cleanup-z.png"]]);
+        const xz = [{ filename: "cleanup-x.png" }, { filename: "cleanup-z.png" }];
+        await rankLibraryBackgroundsByPicture(null as never, "a place", xz, 2, undefined, fixture);
+        await Promise.all([earlier, queuedMove, settleBackgroundPictureRanking()]);
+        assert.equal(reads, readsBeforeQueued, "the renamed picture keeps its vector");
+        assert.deepEqual(kept(), ["cleanup-x.png", "cleanup-z.png"]);
+
         // A picture deleted while it is being read gets no vector.
         writeFileSync(join(backgrounds, "cleanup-brief.png"), await png(30, 30, 30));
         const deleting = {
@@ -357,7 +368,7 @@ try {
         await rankLibraryBackgroundsByPicture(
           null as never,
           "a place",
-          [{ filename: "cleanup-x.png" }, { filename: "cleanup-y.png" }, { filename: "cleanup-brief.png" }],
+          [...xz, { filename: "cleanup-brief.png" }],
           3,
           undefined,
           deleting,
