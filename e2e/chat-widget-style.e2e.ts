@@ -162,7 +162,7 @@ async function openAppearance(page: Page) {
 }
 
 async function setChatStyleApplication(controls: Locator, role: keyof typeof APPLY_NONE, enabled: boolean) {
-  const label = `Apply preset ${role}`;
+  const label = `Use widget ${role} in chat`;
   const checkbox = controls.getByRole("switch", { name: label, exact: true });
   if ((await checkbox.isChecked()) !== enabled) await controls.getByText(label, { exact: true }).click();
   await expect(checkbox).toBeChecked({ checked: enabled });
@@ -702,7 +702,7 @@ test("widget font, shape and color choices survive reload and a fresh browser, a
     const preset = await measureWidgets(page);
     let controls = await openAppearance(page);
     for (const role of ["font", "shape", "colors"] as const) {
-      await expect(controls.getByRole("switch", { name: `Apply preset ${role}`, exact: true })).not.toBeChecked();
+      await expect(controls.getByRole("switch", { name: `Use widget ${role} in chat`, exact: true })).not.toBeChecked();
     }
     await setChatStyleApplication(controls, "font", true);
     await expect.poll(async () => (await readPreferences(page)).apply).toEqual({ ...APPLY_NONE, font: true });

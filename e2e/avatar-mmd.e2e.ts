@@ -457,6 +457,8 @@ test("MMD setup imports, maps and removes model-specific motion for character an
         if ((await page.locator("html").getAttribute("data-theme")) !== theme) {
           await clickTopbarPanel(page, "settings");
           await page.getByRole("tab", { name: "Appearance", exact: true }).click();
+          // Settings opens on its topics (#10553); the color scheme is under App Style.
+          await page.locator("#settings-topic-app-style").click();
           await chooseOption(
             page,
             page.locator('#settings-control-theme-mode [role="combobox"]'),

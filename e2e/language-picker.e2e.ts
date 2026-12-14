@@ -156,6 +156,7 @@ test("soup/language picker fits phone, tablet and desktop in both visual themes"
   await mockUILanguagePacks(page);
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
+  await page.locator("#settings-topic-application").click();
   for (const visualTheme of ["default", "sillytavern"] as const) {
     for (const theme of ["dark", "light"] as const) {
       await page.evaluate(
