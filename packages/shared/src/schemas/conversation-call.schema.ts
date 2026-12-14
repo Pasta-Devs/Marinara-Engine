@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { musicPlayerSourceSchema } from "../utils/music-player-source.js";
 
 export const conversationCallStatusSchema = z.enum(["ringing", "active", "ended", "declined", "missed"]);
 export const conversationCallModeSchema = z.enum(["audio", "video"]);
@@ -6,7 +7,7 @@ export const conversationCallInitiatorSchema = z.enum(["user", "character"]);
 export const conversationCallMessageKindSchema = z.enum(["speech", "text", "system", "command", "soundboard"]);
 export const conversationCallTurnModeSchema = z.enum(["voice", "text", "command"]);
 export const conversationCallAudioInputModeSchema = z.enum(["system", "auto", "transcribe", "local_whisper"]);
-export const conversationCallMusicPlayerSourceSchema = z.enum(["spotify", "youtube", "custom"]);
+export const conversationCallMusicPlayerSourceSchema = musicPlayerSourceSchema;
 
 export const startConversationCallSchema = z.object({
   chatId: z.string().min(1),

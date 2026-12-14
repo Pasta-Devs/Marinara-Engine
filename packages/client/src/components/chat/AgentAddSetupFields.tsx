@@ -29,6 +29,7 @@ import {
 } from "../../hooks/use-knowledge-sources";
 import { api } from "../../lib/api-client";
 import { showAlertDialog } from "../../lib/app-dialogs";
+import { getPackageMusicSource } from "../../lib/music-sources";
 import { cn } from "../../lib/utils";
 import {
   DEFAULT_SPRITE_DISPLAY_MODES,
@@ -52,10 +53,17 @@ import {
 } from "../../features/chat-settings/agents/knowledge-agent-settings";
 import { SpriteDisplayModeToggle } from "../../features/chat-settings/agents/ExpressionSpriteSettings";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import {
+  isBuiltInMusicPlayerSource,
+  isPackageMusicPlayerSource,
+  musicPlayerSourceForPackage,
+  musicProviderForPlayerSource,
+  type MusicPlayerSource,
+} from "@marinara-engine/shared";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
 
-export type MusicProvider = "spotify" | "youtube" | "custom";
+export type MusicProvider = MusicPlayerSource;
 export type CustomMusicSource = "game-assets" | "folder";
 
 export type AgentAddSetupState = {
@@ -140,7 +148,8 @@ function readString(value: unknown, fallback = ""): string {
 }
 
 function normalizeMusicProvider(value: unknown, fallback: MusicProvider): MusicProvider {
-  return value === "spotify" || value === "youtube" || value === "custom" ? value : fallback;
+  if (isBuiltInMusicPlayerSource(value) || isPackageMusicPlayerSource(value)) return value;
+  return musicPlayerSourceForPackage(value) ?? fallback;
 }
 
 export function normalizeCustomMusicFolder(value: unknown): string {
@@ -368,7 +377,7 @@ export function applyAgentAddSetupToAgentSettings(
     }
   }
   if (agentId === "spotify") {
-    next.musicProvider = setup.musicProvider;
+    next.musicProvider = musicProviderForPlayerSource(setup.musicProvider);
     next.customMusicFolder = normalizeCustomMusicFolder(setup.customMusicFolder);
     // Every folder edited here is saved to its own place, whichever "Apply to" is showing on Add, so the save
     // matches "In use" (#8901). The default and source start from these settings, so unedited they stay as they are.
@@ -1129,7 +1138,9 @@ function MusicDjSetupFields({
           ? localizeUi("ui.agents.agenteditor.spotify")
           : value.musicProvider === "youtube"
             ? localizeUi("ui.chat.youtubeplayer.youtube")
-            : localizeUi("settings.notifications.customSound.status.custom")}
+            : value.musicProvider === "custom"
+              ? localizeUi("settings.notifications.customSound.status.custom")
+              : (getPackageMusicSource(value.musicProvider)?.label ?? value.musicProvider.replace(/^package:/, ""))}
         .
       </p>
       {value.musicProvider === "spotify" ? (
@@ -1223,6 +1234,10 @@ function MusicDjSetupFields({
       ) : value.musicProvider === "youtube" ? (
         <p className="rounded-lg bg-[var(--background)]/75 px-3 py-2 text-[0.625rem] text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
           {localizeUi("ui.chat.musicdjsetupfields.youtubeModeUsesTheMusicDjAgentSSaved")}
+        </p>
+      ) : value.musicProvider !== "custom" ? (
+        <p className="rounded-lg bg-[var(--background)]/75 px-3 py-2 text-[0.625rem] text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
+          {localizeUi("ui.chat.chatsettingsdrawer.packageMusicModePlaysFromTheActivePackage")}
         </p>
       ) : (
         <div className="space-y-2 rounded-lg bg-[var(--background)]/75 px-3 py-2 ring-1 ring-[var(--border)]">

@@ -39,6 +39,7 @@ import {
   AgentSuiteButton,
   EnableAgentsSwitch,
   getMusicProviderLabel,
+  useMusicProviderChoices,
   NoAgentsDownloaded,
 } from "./agents-section-parts";
 
@@ -86,6 +87,7 @@ export function GameAgentsSection({
   setShowAgentSuiteModal,
 }: GameAgentsSectionProps) {
   const { t: localizeUi } = useUiTranslation();
+  const musicProviderChoices = useMusicProviderChoices();
   const { t } = useTranslation();
   const {
     builtInAgentCards,
@@ -269,7 +271,7 @@ export function GameAgentsSection({
           <AgentSettingsSegmentedControl<MusicProvider>
             value={musicPlayerSource}
             columns={3}
-            options={(["spotify", "youtube", "custom"] as const).map((provider) => ({
+            options={musicProviderChoices.map((provider) => ({
               id: provider,
               label: getMusicProviderLabel(provider),
             }))}

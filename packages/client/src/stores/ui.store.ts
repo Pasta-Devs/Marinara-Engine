@@ -30,6 +30,8 @@ import {
   type QuoteFormat,
   type ScenePromptPreferences,
   type ScenePackageOrigin,
+  normalizeMusicPlayerSource,
+  type MusicPlayerSource as SharedMusicPlayerSource,
 } from "@marinara-engine/shared";
 import type { LegacyNoodleNavigationState as NoodleNavigationState } from "../lib/legacy-noodle-navigation";
 import { isCssGradient, MARINARA_GRADIENT_PRESET, RAINBOW_GRADIENT_PRESET } from "../lib/css-colors";
@@ -180,7 +182,9 @@ export function normalizeSidebarSide(value: unknown): SidebarSide {
 }
 export type TrackerThoughtBubbleDisplay = "inline" | "floating";
 export type TrackerStatDisplayMode = "bars" | "gauges";
-export type MusicPlayerSource = "spotify" | "youtube" | "custom";
+/** The Engine's own music players, or `package:<id>` for a source an installed package registered (Capability API
+ *  1.857). */
+export type MusicPlayerSource = SharedMusicPlayerSource;
 export const TRACKER_TEMPERATURE_UNITS = ["celsius", "fahrenheit"] as const;
 export type TrackerTemperatureUnit = (typeof TRACKER_TEMPERATURE_UNITS)[number];
 export { QUICK_REPLIES_SETTINGS_CONTROL_ID } from "../lib/settings-registry";
@@ -1310,6 +1314,8 @@ export interface UIState {
   youtubePlayerVolume: number;
   /** User-set local Custom music player volume (0–100). The DJ can also steer this. */
   localMusicPlayerVolume: number;
+  /** User-set volume (0–100) for a package's registered music source. */
+  packageMusicPlayerVolume: number;
   /** User-set Conversation Call character voice volume (0–100). */
   conversationCallVoiceVolume: number;
   /** When true, mute character voices in Conversation Calls. */
@@ -1854,6 +1860,7 @@ export interface UIState {
   setMusicPlayerSource: (v: MusicPlayerSource) => void;
   setYoutubePlayerVolume: (v: number) => void;
   setLocalMusicPlayerVolume: (v: number) => void;
+  setPackageMusicPlayerVolume: (v: number) => void;
   setConversationCallVoiceVolume: (v: number) => void;
   setConversationCallVoiceMuted: (v: boolean) => void;
   setSpotifyMobileWidgetCollapsed: (v: boolean) => void;
@@ -2330,6 +2337,7 @@ export function pickSyncedSettings(state: UIState) {
     musicPlayerSource: state.musicPlayerSource,
     youtubePlayerVolume: state.youtubePlayerVolume,
     localMusicPlayerVolume: state.localMusicPlayerVolume,
+    packageMusicPlayerVolume: state.packageMusicPlayerVolume,
     conversationCallVoiceVolume: state.conversationCallVoiceVolume,
     conversationCallVoiceMuted: state.conversationCallVoiceMuted,
     spotifyMobileWidgetCollapsed: state.spotifyMobileWidgetCollapsed,
@@ -2977,6 +2985,7 @@ export function pickPersistedUIState(current: UIState) {
     musicPlayerSource: state.musicPlayerSource,
     youtubePlayerVolume: state.youtubePlayerVolume,
     localMusicPlayerVolume: state.localMusicPlayerVolume,
+    packageMusicPlayerVolume: state.packageMusicPlayerVolume,
     conversationCallVoiceVolume: state.conversationCallVoiceVolume,
     conversationCallVoiceMuted: state.conversationCallVoiceMuted,
     spotifyMobileWidgetCollapsed: state.spotifyMobileWidgetCollapsed,
@@ -3380,6 +3389,7 @@ export const useUIStore = create<UIState>()(
         musicPlayerSource: "youtube" as MusicPlayerSource,
         youtubePlayerVolume: 70,
         localMusicPlayerVolume: 70,
+        packageMusicPlayerVolume: 70,
         conversationCallVoiceVolume: 100,
         conversationCallVoiceMuted: false,
         spotifyMobileWidgetCollapsed: true,
@@ -4384,6 +4394,8 @@ export const useUIStore = create<UIState>()(
           }),
         setYoutubePlayerVolume: (v) => set({ youtubePlayerVolume: Math.max(0, Math.min(100, Math.round(v))) }),
         setLocalMusicPlayerVolume: (v) => set({ localMusicPlayerVolume: Math.max(0, Math.min(100, Math.round(v))) }),
+        setPackageMusicPlayerVolume: (v) =>
+          set({ packageMusicPlayerVolume: Math.max(0, Math.min(100, Math.round(v))) }),
         setConversationCallVoiceVolume: (v) =>
           set({ conversationCallVoiceVolume: Math.max(0, Math.min(100, Math.round(v))) }),
         setConversationCallVoiceMuted: (v) => set({ conversationCallVoiceMuted: v }),
@@ -5148,11 +5160,7 @@ export const useUIStore = create<UIState>()(
         if (version <= 44) {
           const spotifyEnabled = persisted.spotifyPlayerEnabled === true;
           const youtubeEnabled = persisted.youtubePlayerEnabled !== false;
-          if (
-            persisted.musicPlayerSource !== "spotify" &&
-            persisted.musicPlayerSource !== "youtube" &&
-            persisted.musicPlayerSource !== "custom"
-          ) {
+          if (normalizeMusicPlayerSource(persisted.musicPlayerSource) !== persisted.musicPlayerSource) {
             persisted.musicPlayerSource = spotifyEnabled ? "spotify" : "youtube";
           }
           if (persisted.musicPlayerEnabled === undefined) {

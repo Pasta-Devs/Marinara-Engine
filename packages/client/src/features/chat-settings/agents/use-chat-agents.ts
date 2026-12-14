@@ -97,6 +97,7 @@ import {
   type MusicProvider,
 } from "../../../components/chat/AgentAddSetupFields";
 import { CHAT_RESOURCE_AGENT_SETUP_EVENT, takePendingChatAgentSetupIds } from "../../../lib/chat-resource-drag";
+import { musicProviderForPlayerSource } from "@marinara-engine/shared";
 import { type KnowledgeAgentType, normalizeKnowledgeAgentSourceSettings } from "./knowledge-agent-settings";
 import {
   buildAgentAddPreview,
@@ -2046,7 +2047,7 @@ export function useChatAgents({
       const config = agentConfigsByType.get("spotify") ?? null;
       const nextSettings: Record<string, unknown> = {
         ...mergeBuiltInAgentSettings("spotify", config?.settings),
-        musicProvider: provider,
+        musicProvider: musicProviderForPlayerSource(provider),
         musicPlayerSource: provider,
         customMusicSource,
         customMusicFolder,

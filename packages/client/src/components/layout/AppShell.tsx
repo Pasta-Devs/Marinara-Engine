@@ -11,6 +11,13 @@ import { PanelHomes, PanelSlot } from "./PanelHome";
 import { SpotifyMobileWidget } from "../spotify/SpotifyMiniPlayer";
 import { YouTubeMobileWidget } from "../chat/YouTubePlayer";
 import { LocalMusicMobileWidget } from "../chat/LocalMusicPlayer";
+import { PackageMusicMobileWidget, usePackageMusicLifecycle } from "../music/PackageMusicPlayer";
+import {
+  availableMusicSources,
+  getPackageMusicSource,
+  musicSourcesVersion,
+  subscribeMusicSources,
+} from "../../lib/music-sources";
 import { ChatResourceMobileDropDock } from "../chat/ChatResourceMobileDropDock";
 import {
   getTrackerPanelWidthForProfile,
@@ -73,6 +80,7 @@ import {
   useRef,
   useCallback,
   useMemo,
+  useSyncExternalStore,
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
@@ -342,6 +350,25 @@ export function AppShell({
   const musicDjInstalled = (installedCapabilities.data ?? []).some(
     (capability) => capability.id === "spotify" && capability.status === "active",
   );
+  const activeMusicSource = useUIStore((state) => state.musicPlayerSource);
+  const musicPlayerEnabled = useUIStore((state) => state.musicPlayerEnabled);
+  const musicSourcesRevision = useSyncExternalStore(subscribeMusicSources, musicSourcesVersion, musicSourcesVersion);
+  // A package that was uninstalled leaves its `package:` source saved. Let its client module load first, then fall back
+  // to a player that mounts so the music surface never sits on a source that cannot play. Without Music DJ only another
+  // package's source mounts; with none, the saved source waits for its package or Music DJ.
+  useEffect(() => {
+    if (!musicPlayerEnabled || !activeMusicSource.startsWith("package:")) return;
+    if (getPackageMusicSource(activeMusicSource)) return;
+    const timer = window.setTimeout(() => {
+      const current = useUIStore.getState().musicPlayerSource;
+      if (current !== activeMusicSource || getPackageMusicSource(current)) return;
+      const fallback = availableMusicSources(musicDjInstalled)[0];
+      if (fallback) useUIStore.getState().setMusicPlayerSource(fallback);
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [activeMusicSource, musicPlayerEnabled, musicSourcesRevision, musicDjInstalled]);
+  // The package source's one lifecycle owner: the desktop and phone players only draw its controls.
+  usePackageMusicLifecycle();
 
   // Background autonomous polling for inactive conversation chats
   useBackgroundAutonomousPolling();
@@ -1975,6 +2002,7 @@ export function AppShell({
             <LocalMusicMobileWidget />
           </>
         ) : null}
+        <PackageMusicMobileWidget />
       </div>
     </div>
   );

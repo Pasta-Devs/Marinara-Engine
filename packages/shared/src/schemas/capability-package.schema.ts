@@ -1712,7 +1712,11 @@ const capabilityPackageManifestBaseSchema = z
 //        use, a bestiary action or a contest, `actions: { column }` on an ability list, and
 //        `combat.standardCosts` for the standard actions. Not a soft seam: an Engine that cannot read them
 //        refuses the whole ruleset file, so a package that ships any declares 1.856. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 856 } as const);
+// 1.857: `__MARINARA_HOST__.services.audio.registerMusicSource(packageId, source)` lets a package supply the music
+//        player itself. The source joins the music-source picker as `package:<id>`, Music DJ hands it each play
+//        intent, Game Mode hands it the current scene (`setScene`) and the user gets a volume/stop player for it.
+//        Soft seam: feature-detect the function. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 857 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
