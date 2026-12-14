@@ -556,7 +556,6 @@ export async function promptsRoutes(app: FastifyInstance) {
         ? resolveReasoningMacroValue({
             connection,
             chatMode: chat.mode,
-            isSceneChat: chatMeta.sceneStatus === "active",
             chatParameters: chatMeta.chatParameters,
             baseReasoningEffort: isStockMarinaraUniversalPreset(preset)
               ? DEFAULT_GENERATION_PARAMS.reasoningEffort
