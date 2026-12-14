@@ -4,6 +4,7 @@ import { useMutation, useMutationState, useQuery, useQueryClient } from "@tansta
 import type {
   ConnectionFolder,
   CreateConnectionFolderInput,
+  MoveConnectionAccountToFolderInput,
   MoveConnectionToFolderInput,
   ReorderConnectionsInFolderInput,
   ReorderFoldersInput,
@@ -11,6 +12,7 @@ import type {
 } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
 import { connectionKeys } from "./use-connections";
+import { connectionAccountKeys } from "./use-connection-accounts";
 import { commitFolderParent, withPendingParents, type PendingFolderMove } from "../lib/folder-tree";
 
 export const connectionFolderKeys = {
@@ -57,7 +59,7 @@ export function useUpdateConnectionFolder() {
   });
 }
 
-/** The server moves the folder's Models out (no folder) before it deletes the folder. */
+/** The server moves the folder's Models and account cards to its parent before it deletes the folder. */
 export function useDeleteConnectionFolder() {
   const qc = useQueryClient();
   return useMutation({
@@ -65,6 +67,7 @@ export function useDeleteConnectionFolder() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: connectionFolderKeys.list() });
       qc.invalidateQueries({ queryKey: connectionKeys.list() });
+      qc.invalidateQueries({ queryKey: connectionAccountKeys.list() });
     },
   });
 }
@@ -74,6 +77,19 @@ export function useMoveConnectionToFolder() {
   return useMutation({
     mutationFn: (data: MoveConnectionToFolderInput) => api.post("/connection-folders/move-connection", data),
     onSuccess: () => qc.invalidateQueries({ queryKey: connectionKeys.list() }),
+  });
+}
+
+/** Moves an account card and its Models into a folder (#10799); an account without Models moves too. */
+export function useMoveConnectionAccountToFolder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: MoveConnectionAccountToFolderInput) => api.post("/connection-folders/move-account", data),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: connectionKeys.list() }),
+        qc.invalidateQueries({ queryKey: connectionAccountKeys.list() }),
+      ]),
   });
 }
 

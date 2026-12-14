@@ -449,10 +449,12 @@ try {
   assert.equal(moved2.maxContext, 1000000);
   assert.equal(moved2.maxTokensOverride, 64000, "clamped to the model's output limit");
   assert.deepEqual(
-    [moved2.isDefault, moved2.fallbackForAgents, moved2.promptPresetId, moved2.icon, moved2.folderId],
-    ["true", "true", "preset-1", "letters:CS", "folder-1"],
-    "roles, preset, picture and folder stay",
+    [moved2.isDefault, moved2.fallbackForAgents, moved2.promptPresetId, moved2.icon],
+    ["true", "true", "preset-1", "letters:CS"],
+    "roles, preset and picture stay",
   );
+  // The folder follows the card it now sits in (#10799), so it never pulls that card into its old folder.
+  assert.equal(moved2.folderId, null);
   assert.deepEqual(
     [moved2.claudeFastMode, moved2.anthropicExtendedCacheTtl, moved2.openrouterProvider],
     ["false", "true", null],

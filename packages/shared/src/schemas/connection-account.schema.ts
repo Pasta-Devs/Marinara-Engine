@@ -76,6 +76,8 @@ export interface ConnectionAccountListItem {
   /** Picture: `icon` (brand/letters) or an uploaded `imagePath`; both null = the service logo. */
   icon: string | null;
   imagePath: string | null;
+  /** The Connections folder the account card sits in; null = the folder of its first Model (cards from before #10799). */
+  folderId: string | null;
   /** "plan" for plan services (Arli, subscriptions), "free" for Horde/Pollinations, else null. */
   billing: ConnectionBilling;
   /** Where this Connection's own balance comes from, or null. */
@@ -87,6 +89,21 @@ export interface ConnectionAccountListItem {
   state: ConnectionAccountState;
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * The folder an account card sits in (#10799): its own folder, else the folder of its first Model by sort order (cards
+ * saved before accounts had one). New and moved-in Models take this folder, so the card never follows a stray Model.
+ */
+export function connectionAccountFolder(
+  account: { folderId?: string | null },
+  rows: readonly { id: string; folderId?: string | null; sortOrder?: number | null }[],
+): string | null {
+  if (account.folderId) return account.folderId;
+  const rank = (value: number | null | undefined) => (Number.isFinite(value) ? value! : Number.MAX_SAFE_INTEGER);
+  return (
+    [...rows].sort((a, b) => rank(a.sortOrder) - rank(b.sortOrder) || a.id.localeCompare(b.id))[0]?.folderId ?? null
+  );
 }
 
 /**

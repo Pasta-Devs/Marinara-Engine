@@ -68,6 +68,13 @@ export const reorderConnectionsInFolderSchema = z.object({
   folderId: nonEmptyIdSchema.nullable(),
 });
 
+/** A Connection (account) card moves with its Models; `orderedConnectionIds` is the new order of the target folder. */
+export const moveConnectionAccountToFolderSchema = z.object({
+  accountId: nonEmptyIdSchema,
+  folderId: nonEmptyIdSchema.nullable(),
+  orderedConnectionIds: uniqueIdsSchema,
+});
+
 export type CreateConnectionFolderInput = z.infer<typeof createConnectionFolderSchema>;
 export type CreateChatFolderInput = z.infer<typeof createChatFolderSchema>;
 export type UpdateFolderInput = z.infer<typeof updateFolderSchema>;
@@ -76,3 +83,4 @@ export type MoveChatToFolderInput = z.infer<typeof moveChatToFolderSchema>;
 export type ReorderChatsInFolderInput = z.infer<typeof reorderChatsInFolderSchema>;
 export type MoveConnectionToFolderInput = z.infer<typeof moveConnectionToFolderSchema>;
 export type ReorderConnectionsInFolderInput = z.infer<typeof reorderConnectionsInFolderSchema>;
+export type MoveConnectionAccountToFolderInput = z.infer<typeof moveConnectionAccountToFolderSchema>;

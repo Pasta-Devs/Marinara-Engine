@@ -71,6 +71,7 @@ import { modelSubtitle } from "../../lib/connection-identity";
 import {
   useConnectionFolders,
   useCreateConnectionFolder,
+  useMoveConnectionAccountToFolder,
   useReorderConnectionFolders,
   useReorderConnections,
   useUpdateConnectionFolder,
@@ -211,6 +212,7 @@ export function ConnectionsPanel() {
   const setActiveTab = useUIStore((s) => s.setConnectionsPanelTab);
   const reorderFolders = useReorderConnectionFolders();
   const reorderConnections = useReorderConnections();
+  const moveAccount = useMoveConnectionAccountToFolder();
   const testFailures = useUIStore((s) => s.connectionTestFailures);
 
   const [search, setSearch] = useState("");
@@ -442,7 +444,8 @@ export function ConnectionsPanel() {
   const moveAccountToFolder = useCallback(
     (accountId: string, folderId: string | null) => {
       const group = grouped.all.find((item) => item.account.id === accountId);
-      if (!group?.rows.length) return;
+      // An account without Models moves too (#10799): its own folder places the card.
+      if (!group) return;
       const targetGroups = sortConnectionGroups(
         grouped.all.filter((item) => connectionGroupFolder(item) === folderId && item.account.id !== accountId),
         sort,
@@ -454,9 +457,12 @@ export function ConnectionsPanel() {
       ];
       const orderedRows = reorderConnectionGroups([...targetGroups, group], insertedAccountIds, insertedAccountIds);
       setSort("custom");
-      reorderConnections.mutate({ orderedConnectionIds: orderedRows.map((row) => row.id), folderId });
+      moveAccount.mutate(
+        { accountId, folderId, orderedConnectionIds: orderedRows.map((row) => row.id) },
+        { onError: (error) => toastError(error, t("connections.accounts.editor.saveFailed")) },
+      );
     },
-    [accountManualOrder?.ids, grouped.all, reorderConnections, setSort, sort],
+    [accountManualOrder?.ids, grouped.all, moveAccount, setSort, sort, t],
   );
   const dragAccount = useTouchFolderDrag({
     getDragIds: (id) => [id],

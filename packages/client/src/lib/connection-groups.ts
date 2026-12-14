@@ -1,6 +1,12 @@
 // Connection groups: pure helpers that arrange saved Models (api_connections rows)
 // under their Connection (account) for the switcher, the panel and ConnectionSelect.
-import { PROVIDERS, isChatProvider, type APIProvider, type ConnectionAccountListItem } from "@marinara-engine/shared";
+import {
+  PROVIDERS,
+  connectionAccountFolder,
+  isChatProvider,
+  type APIProvider,
+  type ConnectionAccountListItem,
+} from "@marinara-engine/shared";
 import { isConnectionFlagTrue } from "./connection-filters";
 import { sortBasicPanelItems, type BasicPanelSort } from "./panel-sort";
 
@@ -29,15 +35,9 @@ export type ConnectionGroup<R extends ConnectionModelRow = ConnectionModelRow> =
   rows: R[];
 };
 
-/** The first saved Model places the whole account card; old split folders stay intact until a card moves. */
+/** The account's own folder places the whole card (#10799); a card from before that follows its first saved Model. */
 export function connectionGroupFolder(group: ConnectionGroup): string | null {
-  return (
-    [...group.rows].sort(
-      (a, b) =>
-        (Number.isFinite(a.sortOrder) ? a.sortOrder! : Number.MAX_SAFE_INTEGER) -
-          (Number.isFinite(b.sortOrder) ? b.sortOrder! : Number.MAX_SAFE_INTEGER) || a.id.localeCompare(b.id),
-    )[0]?.folderId ?? null
-  );
+  return connectionAccountFolder(group.account, group.rows);
 }
 
 /** Existing Model sortOrder also orders account cards. Empty accounts use the saved library order. */

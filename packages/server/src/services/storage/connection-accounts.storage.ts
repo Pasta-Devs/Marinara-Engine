@@ -420,6 +420,7 @@ export function toAccountListItem(account: ConnectionAccountRow, modelCount: num
     maxParallelJobs: account.maxParallelJobs ?? null,
     icon: account.icon ?? null,
     imagePath: account.imagePath ?? null,
+    folderId: account.folderId ?? null,
     billing: connectionBilling(account),
     balanceSource: connectionBalanceSource({ ...account, apiKey: key }),
     usageKeys: Object.fromEntries(
@@ -496,6 +497,7 @@ function accountFromGroup(rows: ConnectionRow[], plainKey: string, hasSibling = 
     maxParallelJobs: null,
     icon: null,
     imagePath: null,
+    folderId: null,
     modelCatalogs: null,
     usageKeys: null,
     profileImportReviewRequired: rows.some((row) => row.profileImportReviewRequired === "true") ? "true" : "false",
@@ -672,6 +674,7 @@ export function createConnectionAccountsStorage(db: DB) {
         maxParallelJobs: input.maxParallelJobs ?? null,
         icon: input.icon ?? null,
         imagePath: null as string | null,
+        folderId: null as string | null,
         modelCatalogs: null as string | null,
         usageKeys: null as string | null,
         profileImportReviewRequired: "false",

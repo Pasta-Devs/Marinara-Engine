@@ -1,7 +1,7 @@
 import { eq } from "../../db/file-query.js";
 import type { CreateConnectionFolderInput, UpdateFolderInput } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
-import { apiConnectionFolders, apiConnections } from "../../db/schema/index.js";
+import { apiConnectionFolders, apiConnections, connectionAccounts } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
 import { assertFolderNesting, parentAfterRemoval } from "./folder-nesting.js";
 
@@ -70,8 +70,8 @@ export function createConnectionFoldersStorage(db: DB) {
     },
 
     /**
-     * Delete a folder. Its connections and subfolders move to its parent (#10402), or to the top level when it had
-     * none.
+     * Delete a folder. Its connections, account cards (#10799) and subfolders move to its parent (#10402), or to the
+     * top level when it had none.
      */
     async remove(id: string) {
       await db.transaction(async (tx) => {
@@ -83,6 +83,7 @@ export function createConnectionFoldersStorage(db: DB) {
           removed,
         );
         await tx.update(apiConnections).set({ folderId: parentId }).where(eq(apiConnections.folderId, id));
+        await tx.update(connectionAccounts).set({ folderId: parentId }).where(eq(connectionAccounts.folderId, id));
         await tx
           .update(apiConnectionFolders)
           .set({ parentId, updatedAt: now() })
@@ -107,6 +108,34 @@ export function createConnectionFoldersStorage(db: DB) {
 
     async moveConnection(connectionId: string, folderId: string | null) {
       await db.update(apiConnections).set({ folderId, updatedAt: now() }).where(eq(apiConnections.id, connectionId));
+    },
+
+    /**
+     * Move an account card (#10799): the account and every one of its Models go to `folderId`, and `orderedIds` (the
+     * target folder's rows in their new order) get their order. One transaction, so a card never lands half-moved.
+     * An account without Models moves too: its own folder places the card. False when the account is gone.
+     */
+    async moveAccount(accountId: string, folderId: string | null, orderedIds: string[]) {
+      const timestamp = now();
+      return db.transaction(async (tx) => {
+        const [account] = await tx.select().from(connectionAccounts).where(eq(connectionAccounts.id, accountId));
+        if (!account) return false;
+        await tx
+          .update(connectionAccounts)
+          .set({ folderId, updatedAt: timestamp })
+          .where(eq(connectionAccounts.id, accountId));
+        await tx
+          .update(apiConnections)
+          .set({ folderId, updatedAt: timestamp })
+          .where(eq(apiConnections.accountId, accountId));
+        for (let i = 0; i < orderedIds.length; i++) {
+          await tx
+            .update(apiConnections)
+            .set({ sortOrder: i + 1, folderId, updatedAt: timestamp })
+            .where(eq(apiConnections.id, orderedIds[i]!));
+        }
+        return true;
+      });
     },
 
     async reorderConnections(orderedIds: string[], folderId: string | null) {

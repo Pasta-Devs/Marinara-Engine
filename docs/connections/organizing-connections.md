@@ -92,6 +92,8 @@ Folders group your models, for example **RP** and **Work**. Choose **Group by fo
 1. Click **⋯** on a model and choose **Folder**.
 2. Pick a folder, or click **New folder…**, type a name, and click **Create**.
 
+To file a whole account, drag its card onto a folder. Its models go with it, and models you add to it later land in the same folder. An account with no models yet can go in a folder too.
+
 A folder can have an icon and a color. To rename or delete a folder, open its **⋯** menu. The same menu has **New subfolder** and **Move folder**: folders can hold folders, see [Folders inside folders](../characters/library-organization.md#folders-inside-folders). Deleting a folder keeps its models: they move to the folder above it, or under **Not in a folder**.
 
 ## Shuffle
