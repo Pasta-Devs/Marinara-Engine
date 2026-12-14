@@ -4862,6 +4862,28 @@ export function rulesetSaveDifficultyShift(
   ).reduce((total, entry) => total + (entry.modifier.flat ?? 0), 0);
 }
 
+/** An action, or a part of one, with every save it calls for moved `by` (1.328): a save's own difficulty,
+ *  wherever it is written on it, and a save difficulty given for saves that end what it puts on. Never
+ *  a check's, and never inside a stat block it calls up (1.325), whose creatures are their own. */
+export function rulesetSavesMoved<T>(part: T, by: number): T {
+  if (by === 0) return part;
+  const walk = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(walk);
+    if (!value || typeof value !== "object") return value;
+    const out: Record<string, unknown> = {};
+    const record = value as Record<string, unknown>;
+    for (const [key, entry] of Object.entries(record)) {
+      if (key === "block") out[key] = entry;
+      else if (key === "saveDifficulty" && typeof entry === "number") out[key] = entry + by;
+      else if (key === "difficulty" && typeof entry === "number" && typeof record.save === "string")
+        out[key] = entry + by;
+      else out[key] = walk(entry);
+    }
+    return out;
+  };
+  return walk(part) as T;
+}
+
 /** A save option's chance each target fails its save, for a player picking one (playtest): the save
  *  as it will be thrown, its own modifier and what its conditions add against the difficulty, rolled
  *  twice where they say so. Nought for one that saves outright or has a Legendary Resistance left,

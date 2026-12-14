@@ -1375,7 +1375,9 @@ export interface RulesetCombatAction {
   /** The source's own save difficulty, for a save-ends on an action with no save of its own. */
   saveDifficulty?: number;
   /** How far the saves it calls for are moved while a step is resolved (1.328). Never in a fight
-   *  between steps. */
+   *  between steps. The step's end takes it off every save on the action, so whatever sets a save, or
+   *  damage or conditions that hold one, on an action already there must move it by this first, and
+   *  whatever copies one off it into anything else must take this off (`rulesetSavesMoved`). */
   savesMoved?: number;
   applies?: RulesetCombatApplies[];
   /** What it puts on its own user as it is made (1.307): Sunbeam's mote. */

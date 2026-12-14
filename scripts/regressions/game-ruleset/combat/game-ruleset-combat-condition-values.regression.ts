@@ -71,6 +71,7 @@ import {
   rulesetSaveFailChances,
   rulesetSheetBuildSchema,
   rulesetStandingAtStart,
+  rulesetSyncAbilities,
   rulesetWindowOptions,
   settleRulesetFledFight,
   type RulesetCombatEvent,
@@ -1988,6 +1989,39 @@ try {
   };
   const eventOf = <T extends RulesetCombatEvent["type"]>(events: RulesetCombatEvent[], type: T) =>
     events.find((one): one is Extract<RulesetCombatEvent, { type: T }> => one.type === type)!;
+  /** The same rules, or the same fight, with nothing that changes the difficulty of a save. */
+  const unshifted = <T>(value: T): T => {
+    if (Array.isArray(value)) return value.filter((one) => one?.to !== "save-difficulty").map(unshifted) as T;
+    if (!value || typeof value !== "object") return value;
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, unshifted(entry)])) as T;
+  };
+  /** Every difficulty on an action somebody has or keeps put by, and in what waits on a window. Not those a
+   *  condition on somebody was put on at, nor what a sheet or a stat block says. */
+  const difficultiesIn = (state: RulesetEncounterState) => {
+    const found: string[] = [];
+    const walk = (value: unknown, path: string) => {
+      if (!value || typeof value !== "object") return;
+      for (const [key, entry] of Object.entries(value)) {
+        if (key === "sheet" || key === "block" || key === "tracked") continue;
+        assert.notEqual(key, "savesMoved", `${path} is left marked`);
+        if (key === "difficulty" || key === "saveDifficulty") found.push(`${path}.${key} ${entry}`);
+        else walk(entry, `${path}.${key}`);
+      }
+    };
+    for (const one of state.combatants) walk(one, one.id);
+    walk(state.window, "window");
+    return found;
+  };
+  /** Takes a step, and checks that what it stores is what the same step stores without the change. */
+  const stepped = <Step extends { state: RulesetEncounterState }>(
+    { definition, state }: Stage,
+    take: (definition: Rules, state: RulesetEncounterState) => Step,
+  ): Step => {
+    const step = take(definition, state);
+    const without = take({ ...definition, combat: unshifted(definition.combat) }, unshifted(state));
+    assert.deepEqual(difficultiesIn(step.state), difficultiesIn(without.state), "stored as written");
+    return step;
+  };
   const harmOf = (events: RulesetCombatEvent[], at: Side) =>
     events.reduce((sum, one) => sum + (one.type === "damage" && one.targetId === at ? one.dealt : 0), 0);
   const bonusOf = (step: { events: RulesetCombatEvent[] }) =>
@@ -2366,11 +2400,9 @@ try {
       more: Record<string, unknown> = {},
     ) => {
       const window = state.window?.id;
-      const step = applyRulesetCombatChoice(
-        definition,
-        state,
-        { actorId, optionId, targetIds, ...(window === undefined ? {} : { window }), ...more },
-        () => 10,
+      const choice = { actorId, optionId, targetIds, ...(window === undefined ? {} : { window }), ...more };
+      const step = stepped({ definition, state }, (rules, now) =>
+        applyRulesetCombatChoice(rules, now, choice, () => 10),
       );
       assert.ok(!step.events.some((one) => one.type === "refused"), JSON.stringify(step.events));
       return step;
@@ -2495,7 +2527,7 @@ try {
       const ending = currentRulesetActor(set.state)!.id;
       const next =
         by === "turn"
-          ? advanceRulesetTurn(set.definition, set.state, () => 10)
+          ? stepped(set, (rules, now) => advanceRulesetTurn(rules, now, () => 10))
           : choose(set, set.state, ending, "end-turn");
       assert.deepEqual(savesOf(next.events), [["fighter", 14]], `zone, ${by}`);
       asWritten(next.state, set.state);
@@ -2508,7 +2540,7 @@ try {
       const resume = { kind: "action", actorId: "fighter", optionId: "wail", targetIds: ["hero"], roll: {} };
       who(set.state).casting = { ...resume, label: "Wail", left: 1, paid: [] } as never;
       set.state.turn = (set.state.order.indexOf("fighter") + set.state.order.length - 1) % set.state.order.length;
-      const landed = advanceRulesetTurn(set.definition, set.state, () => 10);
+      const landed = stepped(set, (rules, now) => advanceRulesetTurn(rules, now, () => 10));
       assert.deepEqual(savesOf(landed.events), [["fighter", 14]], "casting");
       asWritten(landed.state, set.state);
     }
@@ -2528,9 +2560,9 @@ try {
     {
       const set = stage({});
       scare(set.state, "fighter", 2);
-      const begun = rulesetStandingAtStart(set.definition, set.state, [
-        { casterId: "fighter", entry: "Wail", on: ["hero"] },
-      ]);
+      const begun = stepped(set, (rules, now) =>
+        rulesetStandingAtStart(rules, now, [{ casterId: "fighter", entry: "Wail", on: ["hero"] }]),
+      );
       assert.deepEqual(begun.skipped, []);
       const put = entryOf(begun.state, "fleeing", "hero");
       assert.equal(put?.difficulty, 14, "at the start");
@@ -2578,6 +2610,167 @@ try {
       const bound = choose(set, set.state, "hero", "bind", [], { mode: "keen" });
       assert.equal(who(bound.state, "hero").conjured?.bind?.was?.[0]?.save?.difficulty, 16, "put by");
       assert.equal(JSON.stringify(bound.state).includes("savesMoved"), false);
+    }
+
+    // An item's numbers read off the sheet again in the middle of it, as what changes an ability begins and
+    // ends: on its user's own turn, and on somebody else's.
+    for (const turn of ["hero", "fighter"]) {
+      const set = stage({}, (combat) =>
+        combat.conditions.push({ condition: "mighty", effects: [], abilities: { str: { set: 21 } } }),
+      );
+      const { definition, state } = set;
+      const hero = who(state, "hero");
+      const save = { save: "dex_save", onSuccess: "negates" };
+      hero.sheet!.items = [
+        {
+          name: "Wand",
+          quantity: 9,
+          worn: true,
+          item: {
+            category: "gear",
+            use: {
+              kind: "attack",
+              budget: "action",
+              range: 60,
+              saveDifficulty: 17,
+              save,
+              amount: { flat: 1 },
+              plus: [{ flat: 1, save: { save: "dex_save", onSuccess: "none" } }],
+            },
+          },
+        },
+      ] as never;
+      hero.actions.push({ ...structuredClone(wailOf(state)), id: "use:0", label: "Wand" } as never);
+      scare(state, "hero", 2);
+      const wand = (now: RulesetEncounterState) =>
+        difficultiesIn({ ...now, combatants: [who(now, "hero")] }).flatMap((one) =>
+          one.startsWith("hero.actions.7.") ? [one.slice("hero.actions.7.".length)] : [],
+        );
+      const at = (difficulty: number) => [
+        `save.difficulty ${difficulty}`,
+        `damage.plus.0.save.difficulty ${difficulty}`,
+      ];
+      let now = state;
+      for (const mighty of [true, false, true, false]) {
+        now = structuredClone(now);
+        const { tracked } = who(now, "hero");
+        if (mighty) tracked.push({ condition: "mighty", rounds: null });
+        else who(now, "hero").tracked = tracked.filter((one) => one.condition !== "mighty");
+        now.turn = now.order.indexOf(turn);
+        who(now, turn).budgets.action = 3;
+        now = choose(set, now, turn, "wail", [turn === "hero" ? "fighter" : "hero"]).state;
+        assert.deepEqual(wand(now).sort(), at(17).sort(), `read again on the turn of ${turn}`);
+      }
+      who(now, "hero").budgets.action = 3;
+      now.turn = now.order.indexOf("hero");
+      assert.deepEqual(savesOf(choose(set, now, "hero", "use:0", ["fighter"]).events), [["hero", 15]]);
+
+      // What is left of the step in which they are read reads them moved, as everything else is.
+      const during = structuredClone(now);
+      who(during, "hero").tracked.push({ condition: "mighty", rounds: null });
+      const marked = who(during, "hero").actions.find((one) => one.id === "use:0")!;
+      marked.savesMoved = -2;
+      assert.deepEqual(rulesetSyncAbilities(definition, during), ["hero"]);
+      delete marked.savesMoved;
+      assert.deepEqual(wand(during).sort(), at(15).sort());
+    }
+
+    // Added to a blow that waits while its maker is asked for more: moved as the blow lands.
+    {
+      const set = stage({});
+      const { state } = set;
+      const reaction = { on: "hit", by: "self", at: "target" };
+      const save = { save: "dex_save", difficulty: 16 };
+      for (const id of ["smite", "more"])
+        who(state).actions.push({
+          ...structuredClone(wailOf(state)),
+          id,
+          label: id,
+          save: undefined,
+          applies: undefined,
+          budget: "reaction",
+          free: true,
+          reaction,
+          addsToBlow: true,
+          addsWith: { save },
+          damage: {
+            count: 0,
+            sides: 0,
+            flat: 3,
+            plus: [{ count: 0, sides: 0, flat: 1, save: { ...save, onSuccess: "none" } }],
+          },
+          onHit: [{ atLeast: 0, condition: "fleeing", duration: "instant", save }],
+        } as never);
+      scare(state, "fighter", 2);
+      state.turn = state.order.indexOf("fighter");
+      who(state).budgets.action = 3;
+      let step = stepped(set, (rules, now) =>
+        applyRulesetCombatChoice(rules, now, { actorId: "fighter", optionId: "sword", targetIds: ["hero"] }, (faces) =>
+          faces === 20 ? 19 : 1,
+        ),
+      );
+      assert.deepEqual(step.state.window?.waiting, ["fighter"]);
+      step = choose(set, step.state, "fighter", "smite", ["hero"]);
+      assert.ok(step.state.window, "asked for more");
+      assert.ok(difficultiesIn(step.state).some((one) => one.startsWith("window.") && one.endsWith(" 16")));
+      scare(step.state, "fighter", 1);
+      step = stepped({ ...set, state: step.state }, (rules, now) =>
+        applyRulesetCombatChoice(
+          rules,
+          now,
+          { actorId: "fighter", optionId: "pass", targetIds: [], window: now.window!.id },
+          () => 1,
+        ),
+      );
+      assert.deepEqual(savesOf(step.events), [
+        ["fighter", 15],
+        ["fighter", 15],
+      ]);
+    }
+
+    // Called to strike as one of its caller's own attacks does: at the number written on it, which what its
+    // caller holds does not move, then or later.
+    {
+      const set = stage({});
+      const { state } = set;
+      const sword = who(state).actions.find((one) => one.id === "sword")!;
+      const save = { save: "dex_save", difficulty: 16, onSuccess: "none" };
+      Object.assign(sword.damage!, { plus: [{ count: 0, sides: 0, flat: 1, save }] });
+      who(state).actions.push({
+        id: "call",
+        kind: "utility",
+        label: "Call",
+        budget: "action",
+        targets: { side: "self", count: 0 },
+        calls: {
+          block: block({ actions: [block().actions[0]] }),
+          name: "Blade",
+          creature: { catalogId: "creatures", entryId: "blade" },
+          count: { count: 0, sides: 0, flat: 1 },
+          fromCaller: { action: "sword" },
+        },
+      } as never);
+      scare(state, "fighter", 2);
+      state.turn = state.order.indexOf("fighter");
+      who(state).budgets.action = 3;
+      const called = choose(set, state, "fighter", "call").state;
+      const blade = called.combatants.find((one) => one.calledBy === "fighter")!;
+      const struck = (points?: number) => {
+        const now = structuredClone(called);
+        if (points) scare(now, blade.id, points);
+        now.turn = now.order.indexOf(blade.id);
+        who(now, blade.id).budgets.action = 3;
+        const option = who(now, blade.id).actions.find((one) => one.toHit !== undefined)!;
+        return savesOf(
+          applyRulesetCombatChoice(
+            set.definition,
+            now,
+            { actorId: blade.id, optionId: option.id, targetIds: ["hero"] },
+            (faces) => (faces === 20 ? 19 : 1),
+          ).events,
+        );
+      };
+      assert.deepEqual([struck(), struck(1)], [[[blade.id, 16]], [[blade.id, 15]]]);
     }
 
     // Stored to be cast later: moved as it is cast, not as it is stored as well.
@@ -2918,7 +3111,7 @@ try {
         const face = faces.find((one) => Math.floor((one + 9 + sum(toHit, 1) - defense) / 10) === 0);
         if (face) {
           hits++;
-          const step = roll(set, by, label, face);
+          const step = stepped(set, (rules, now) => roll({ definition: rules, state: now }, by, label, face));
           const parts: Record<string, number> = { slashing: baseDamage };
           for (const one of [...dealt, ...taken]) {
             const type = one.damageType ?? "slashing";

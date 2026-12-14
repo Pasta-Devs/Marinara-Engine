@@ -257,6 +257,7 @@ import {
   rulesetOnceKey,
   rulesetOncePerTurnLeft,
   rulesetSaveDifficultyShift,
+  rulesetSavesMoved,
   rulesetHolderValue,
   rulesetWeaponBlow,
   rulesetWeaponNow,
@@ -8270,7 +8271,15 @@ function withSaveDifficulties<Step extends { state: RulesetEncounterState }>(
     : {
         ...state,
         combatants: state.combatants.map((one, index) =>
-          by[index] ? { ...one, actions: one.actions.map((action) => shiftedDifficulty(action, by[index]!)) } : one,
+          by[index]
+            ? {
+                ...one,
+                actions: one.actions.map((action) => ({
+                  ...rulesetSavesMoved(action, by[index]!),
+                  savesMoved: by[index]!,
+                })),
+              }
+            : one,
         ),
       };
   shiftingSaves = true;
@@ -8285,27 +8294,6 @@ function withSaveDifficulties<Step extends { state: RulesetEncounterState }>(
   return { ...step, state: { ...step.state, combatants: step.state.combatants.map(withActionsAsWritten) } };
 }
 
-/** An action with every save it calls for moved `by`, and marked as moved: a save's own difficulty,
- *  wherever it is written on it, and a save difficulty given for saves that end what it puts on. Never
- *  a check's, and never inside a stat block it calls up (1.325), whose creatures are their own. */
-function shiftedDifficulty(action: RulesetCombatAction, by: number): RulesetCombatAction {
-  const walk = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(walk);
-    if (!value || typeof value !== "object") return value;
-    const out: Record<string, unknown> = {};
-    const record = value as Record<string, unknown>;
-    for (const [key, entry] of Object.entries(record)) {
-      if (key === "block") out[key] = entry;
-      else if (key === "saveDifficulty" && typeof entry === "number") out[key] = entry + by;
-      else if (key === "difficulty" && typeof entry === "number" && typeof record.save === "string")
-        out[key] = entry + by;
-      else out[key] = walk(entry);
-    }
-    return out;
-  };
-  return { ...(walk(action) as RulesetCombatAction), savesMoved: by };
-}
-
 /** A combatant with every action a step moved put back as it is written, wherever it keeps one: in
  *  hand, or put by for when a shape or a bound weapon is given up. One made during the step was never
  *  moved, and stays as it is. */
@@ -8318,7 +8306,7 @@ function withActionsAsWritten(combatant: RulesetCombatant): RulesetCombatant {
     }
     const moved = (value as RulesetCombatAction).savesMoved;
     if (moved !== undefined) {
-      const { savesMoved: _moved, ...written } = shiftedDifficulty(value as RulesetCombatAction, -moved);
+      const { savesMoved: _moved, ...written } = rulesetSavesMoved(value as RulesetCombatAction, -moved);
       return written;
     }
     let out: Record<string, unknown> | undefined;
@@ -11888,16 +11876,18 @@ function takeReaction(
     const steps = choice.payWith ? rulesetCostSteps(definition, action, choice.payWith, taking) : 0;
     // A higher payment's dice, or a charge more's (1.273).
     const stepAmount = action.use?.perCostStep ?? action.itemUse?.charges?.step?.amount;
-    const damage = action.damage
-      ? (({ alternatives: _alternatives, ...rest }) => rest)(structuredClone(action.damage))
+    // As it is written (1.328): it waits for whoever is still to answer, and is moved as it is rolled.
+    const written = rulesetSavesMoved(action, -(action.savesMoved ?? 0));
+    const damage = written.damage
+      ? (({ alternatives: _alternatives, ...rest }) => rest)(structuredClone(written.damage))
       : undefined;
     (holding.held.adds ??= []).push({
       label: action.label,
       ...(damage ? { damage } : {}),
-      ...(action.addsWith?.save ? { save: { ...action.addsWith.save } } : {}),
+      ...(written.addsWith?.save ? { save: { ...written.addsWith.save } } : {}),
       ...(action.addsWith?.drain ? { drain: action.addsWith.drain } : {}),
       ...(stepAmount && steps > 0 ? { extra: { amount: { ...stepAmount }, times: steps } } : {}),
-      ...(action.onHit?.length ? { onHit: structuredClone(action.onHit) } : {}),
+      ...(written.onHit?.length ? { onHit: structuredClone(written.onHit) } : {}),
     });
     ctx.events.push({
       type: "added",
@@ -12681,7 +12671,8 @@ function callCreatures(
         for (const one of called.actions) {
           if (one.toHit === undefined || !one.damage) continue;
           one.toHit = own.toHit;
-          one.damage = structuredClone(own.damage);
+          // As it is written (1.328): what its caller holds moves their own saves, not the called one's.
+          one.damage = structuredClone(rulesetSavesMoved(own.damage, -(own.savesMoved ?? 0)));
         }
       }
       for (const one of called.actions) {
@@ -19043,7 +19034,9 @@ function resolveActionBodyIn(
     }
     // What its maker added to the blow while it was held (1.241): each amount rolled with what its
     // higher payment adds, doubled by a critical, and each clause only on a target it reaches.
-    const adds = held && target.id === held.targetId && !spends ? (held.adds ?? []) : [];
+    // Its saves are kept as written, and moved as the blow's own are (1.328).
+    const adds =
+      held && target.id === held.targetId && !spends ? rulesetSavesMoved(held.adds ?? [], action.savesMoved ?? 0) : [];
     for (const add of adds) {
       // Only its conditions (1.534), or kept off by a made save of its own: Drain Life's.
       if (!add.damage) continue;

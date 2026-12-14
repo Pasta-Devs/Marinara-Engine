@@ -124,7 +124,13 @@ import {
 } from "./grid.js";
 import { rulesetCombatAdvantage, rulesetCombatIsPool, rulesetPoolDie, throwRulesetCombatPool } from "./pool.js";
 import { rulesetActionItemIndex, rulesetDroppedItems, rulesetHeldDrawPlan, rulesetHeldReady } from "./ammo.js";
-import { rulesetMountLoad, rulesetPaidLevel, rulesetReactionsAt, rulesetSheetWithin } from "./options.js";
+import {
+  rulesetMountLoad,
+  rulesetPaidLevel,
+  rulesetReactionsAt,
+  rulesetSavesMoved,
+  rulesetSheetWithin,
+} from "./options.js";
 import { rulesetCanSee, rulesetHidingTraits, rulesetLightAt, rulesetStaysHidden } from "./sight.js";
 import { RULESET_MOVE_MODES } from "./types.js";
 import type {
@@ -8551,10 +8557,12 @@ export function rulesetSyncAbilities(
     for (const action of combatant.actions) {
       const now = fresh.actions.find((one) => one.id === action.id);
       if (!now) continue;
+      // Read as written, and moved as the action is while a step of the fight is resolved (1.328).
+      const by = action.savesMoved ?? 0;
       if (now.toHit !== undefined) action.toHit = now.toHit;
-      if (now.damage) action.damage = now.damage;
+      if (now.damage) action.damage = rulesetSavesMoved(now.damage, by);
       if (now.heal) action.heal = now.heal;
-      if (now.save) action.save = now.save;
+      if (now.save) action.save = rulesetSavesMoved(now.save, by);
     }
     changed.push(combatant.id);
   }
