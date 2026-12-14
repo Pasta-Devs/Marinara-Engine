@@ -64,6 +64,7 @@ function ModelPickerSlot({
   rowFilter,
   embedding = false,
   unsetIsOwn = false,
+  defaultRowId,
   restoreFocusRef,
   header,
   confirmCurrent = false,
@@ -91,6 +92,8 @@ function ModelPickerSlot({
   embedding?: boolean;
   /** An empty value is its own "nothing" row, not "follows Main" (the "If it fails" slot). */
   unsetIsOwn?: boolean;
+  /** The Model an empty value runs on when it is not Main (Summary follows the Agents default). */
+  defaultRowId?: string;
   restoreFocusRef?: RefObject<HTMLElement | null>;
   /** Above the list: the slot switch of a job with an "If it fails" Model. */
   header?: ReactNode;
@@ -426,6 +429,7 @@ function ModelPickerSlot({
             ? {
                 active: !value,
                 own: kind !== "chat" || decision || embedding || unsetIsOwn,
+                rowId: defaultRowId,
                 label: defaultText,
                 onSelect: async () => {
                   if (value) commit(null);
@@ -555,6 +559,7 @@ export function ModelPicker({
             defaultText: noFallback,
             includeDefault: true,
             unsetIsOwn: true,
+            defaultRowId: undefined,
             includeLocalSidecar: false,
             extraOptions: [],
           }

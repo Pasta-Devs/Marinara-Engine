@@ -1175,6 +1175,7 @@ export function CharacterScheduleEditorModal({
               value={generationConnectionId}
               onChange={setGenerationConnectionId}
               defaultLabel={scheduleDefault.label}
+              defaultRowId={scheduleDefault.id || undefined}
               extraOptions={
                 hasRandomPool
                   ? [{ value: "random", label: localizeUi("ui.chat.characterscheduleeditormodal.randomConnection") }]
