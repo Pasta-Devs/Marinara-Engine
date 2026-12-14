@@ -38,6 +38,7 @@ import {
   type QuoteFormat,
   type ScenePromptPreferences,
   type ScenePackageOrigin,
+  isJsonRecord,
 } from "@marinara-engine/shared";
 import type { LegacyNoodleNavigationState as NoodleNavigationState } from "../lib/legacy-noodle-navigation";
 import { isCssGradient, MARINARA_GRADIENT_PRESET, RAINBOW_GRADIENT_PRESET } from "../lib/css-colors";
@@ -2317,7 +2318,7 @@ export function shownMariAppearancePack(state: UIState, playHours: number | null
 
 /** A synced value from an older or broken copy can be anything; only a plain object of flags is a map. */
 export function isUltrawideHiddenMap(value: unknown): value is Record<string, boolean> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
+  return isJsonRecord(value);
 }
 
 function clampA11y(value: unknown, min: number, max: number, fallback: number) {

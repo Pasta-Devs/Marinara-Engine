@@ -155,6 +155,7 @@ import { UwLayout, UwPanel, UwPanelHint, UwShowPanel, useUwPanelOn } from "./ult
 import { useUwHoverPick, uwStep } from "./ultrawide/uw-select";
 import { LorebookDetail, PresetDetail } from "./ultrawide/LibraryDetailPanels";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { isJsonRecord } from "@marinara-engine/shared";
 
 // ── Shared pieces ──
 
@@ -1673,7 +1674,7 @@ export function useRegexImport() {
         if (entries.length === 0) result.skipped.push(localize("No valid regex scripts found in file."));
         for (const [index, entry] of entries.entries()) {
           const normalized = normalizeRegexImportEntry(entry, base + index);
-          const name = isRecordEntry(entry) ? String(entry.scriptName ?? entry.name ?? "") : "";
+          const name = isJsonRecord(entry) ? String(entry.scriptName ?? entry.name ?? "") : "";
           if (!normalized) {
             const reason = regexImportSkipReason(entry) ?? localize("missing name or find pattern.");
             result.skipped.push(name ? `${name}: ${reason}` : reason);
@@ -1693,10 +1694,6 @@ export function useRegexImport() {
     }
     return results;
   };
-}
-
-function isRecordEntry(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 /** Duplicate, export, delete and on/off for regex scripts: shared by the list page and the Regex viewer. */

@@ -35,11 +35,9 @@ import { openLibraryPane, openLibrarySection } from "./library-navigation";
 import { OvViewer, type OvViewerGroup, type OvViewerKit } from "./LibraryViewers";
 import { useKitMenu, useKitSelection, type KitAction } from "./LibraryKit";
 import type { RailCrumb } from "./EditorRail";
+import { isJsonRecord } from "@marinara-engine/shared";
 
 const NEW_ID = "new";
-
-const isJsonRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 export function RulesetsViewer() {
   const { t } = useTranslation();

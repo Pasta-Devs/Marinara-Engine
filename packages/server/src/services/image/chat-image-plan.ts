@@ -25,6 +25,7 @@ import { resolveIllustratorImageConnectionId } from "../generation/illustrator-b
 import { avatarImageService } from "../avatars/generation/generation-context.js";
 import { imageConnectionTakesReferencePicture } from "./image-generation.js";
 import { resolveConnectionImageDefaults, resolveImageGenerationService } from "./image-generation-defaults.js";
+import { trimmedStringOrNull } from "../../utils/large-json.js";
 
 export type ImagePlanSource =
   | "chat"
@@ -96,10 +97,6 @@ export type ImagePlanIllustrator = {
   settings: Record<string, unknown>;
 } | null;
 
-function readId(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
 function describe(connection: ImagePlanConnection, source: ImagePlanSource): ImagePlanModel {
   return {
     id: connection.id,
@@ -149,13 +146,13 @@ export async function resolveChatImagePlan(args: {
   const imagesDefaultId = async () => (await connections.getDefaultForImageGeneration())?.id ?? null;
   if (selfie) {
     // An empty selfie model follows the Images default, as the selfie command does.
-    const chosen = readId(meta.imageGenConnectionId);
+    const chosen = trimmedStringOrNull(meta.imageGenConnectionId);
     image = await firstSet(connections, [
       { id: chosen, source: "chat" },
       { id: chosen ? null : resolveSelfieImageConnectionId(meta, await imagesDefaultId()), source: "imagesDefault" },
     ]);
   } else {
-    const chatLevelPick = readId(
+    const chatLevelPick = trimmedStringOrNull(
       args.chatMode === "game" ? meta.gameImageConnectionId : meta.illustratorImageConnectionId,
     );
     const resolvedId = resolveIllustratorImageConnectionId(args.chatMode, meta, agentSettings.imageConnectionId);
@@ -175,11 +172,13 @@ export async function resolveChatImagePlan(args: {
       : null;
 
   // Prompt writer.
-  const chatModelId = readId(args.chatConnectionId);
+  const chatModelId = trimmedStringOrNull(args.chatConnectionId);
   const mainId = chatModelId ? null : ((await connections.getDefault())?.id ?? null);
   const writer = await firstSet(connections, [
-    { id: readId(meta.illustratorPromptConnectionId), source: "chat" },
-    ...(selfie ? [] : [{ id: readId(args.illustrator?.connectionId), source: "illustratorModel" as const }]),
+    { id: trimmedStringOrNull(meta.illustratorPromptConnectionId), source: "chat" },
+    ...(selfie
+      ? []
+      : [{ id: trimmedStringOrNull(args.illustrator?.connectionId), source: "illustratorModel" as const }]),
     { id: chatModelId, source: "chatModel" },
     { id: mainId, source: "main" },
   ]);
@@ -191,10 +190,10 @@ export async function resolveChatImagePlan(args: {
     ? resolveConnectionImageDefaults(image.connection as Parameters<typeof resolveConnectionImageDefaults>[0])
     : null;
   const stylePicks: Array<{ id: string | null; source: ImagePlanSource }> = [
-    { id: readId((setup as Record<string, unknown>).imageStyleProfileId), source: "gameSetup" },
-    { id: readId(meta.imageStyleProfileId), source: "chat" },
-    { id: readId(imageDefaults?.styleProfileId), source: "modelStyle" },
-    { id: readId(args.styleProfiles.defaultProfileId), source: "styleDefault" },
+    { id: trimmedStringOrNull((setup as Record<string, unknown>).imageStyleProfileId), source: "gameSetup" },
+    { id: trimmedStringOrNull(meta.imageStyleProfileId), source: "chat" },
+    { id: trimmedStringOrNull(imageDefaults?.styleProfileId), source: "modelStyle" },
+    { id: trimmedStringOrNull(args.styleProfiles.defaultProfileId), source: "styleDefault" },
   ];
   const describeStyle = (picks: typeof stylePicks) => {
     const pick = picks.find((candidate) => candidate.id) ?? { id: null, source: "none" as const };

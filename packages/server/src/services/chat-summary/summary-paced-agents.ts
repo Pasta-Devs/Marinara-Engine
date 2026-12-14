@@ -18,18 +18,7 @@ import {
   isAutomaticRoleplaySummaryEnabled,
 } from "../generation/roleplay-summary-runtime.js";
 import { withCharacterUpdateQueue } from "../storage/characters.storage.js";
-
-function parseCardData(raw: unknown): Record<string, unknown> {
-  if (typeof raw === "string") {
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
-}
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 type MessageLike = { id?: string | null; role?: string | null };
 
@@ -123,7 +112,7 @@ export async function applyCardUpdates(
   return withCharacterUpdateQueue(characterId, async () => {
     const row = await characters.getById(characterId);
     if (!row) return false;
-    const data = parseCardData(row.data);
+    const data = parseJsonRecord(row.data);
     await characters.update(
       characterId,
       applyCharacterCardFieldUpdates(data, updates, overrideStale) as never,

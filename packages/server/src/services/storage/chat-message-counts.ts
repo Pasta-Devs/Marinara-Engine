@@ -9,25 +9,15 @@
 import type { DB } from "../../db/connection.js";
 import { chats, messages } from "../../db/schema/index.js";
 import { eq } from "../../db/file-query.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 type CountDb = Pick<DB, "select" | "update" | "count">;
-
-function readMetadata(raw: unknown): Record<string, unknown> {
-  if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw as Record<string, unknown>;
-  if (typeof raw !== "string" || !raw) return {};
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
-}
 
 const readId = (value: unknown) => (typeof value === "string" && value ? value : null);
 
 /** Whether the chat is a branch of another chat (it copied the parent's history up to the fork). */
 export function isBranchChat(metadata: unknown): boolean {
-  return readId(readMetadata(metadata).branchParentChatId) !== null;
+  return readId(parseJsonRecord(metadata).branchParentChatId) !== null;
 }
 
 /**
@@ -41,7 +31,7 @@ export function branchCopiedMessageCount(
   orderedMessages: readonly { id: string; createdAt: string | null }[],
   previous?: number | null,
 ): number | null {
-  const meta = readMetadata(metadata);
+  const meta = parseJsonRecord(metadata);
   if (!readId(meta.branchParentChatId)) return null;
   const forkId = readId(meta.branchMessageId);
   if (!forkId) return 0;

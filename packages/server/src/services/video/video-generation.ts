@@ -20,7 +20,6 @@ import {
 import { runSharedGpuTurn } from "../generation/shared-gpu-turns.js";
 import { mediaJobStarted, runAsMediaJob } from "../background-work.js";
 import { cancelComfyUiPromptOnAbort, COMFYUI_SUBMIT_CANCEL_WAIT_MS } from "../image/comfyui-cancel.js";
-import { randomUUID } from "node:crypto";
 import { resolveLocalBackendHeaders } from "../image/image-generation.js";
 import {
   COMFYUI_MAX_REFERENCE_IMAGES,
@@ -753,7 +752,7 @@ async function generateComfyUiVideo(
   // The prompt's id is ours (ComfyUI 0.3.57 and later keep it), so Stop can cancel a prompt ComfyUI accepted before
   // its answer arrived: a render gate can hold that answer until the render ends.
   const sendToComfy = (url: string, init: RequestInit) => comfyUiVideoFetch(url, init, extraHeaders);
-  const ownPromptId = randomUUID();
+  const ownPromptId = globalThis.crypto.randomUUID();
   const { queueResponse, queueText } = await cancelComfyUiPromptOnAbort(
     request.signal,
     base,

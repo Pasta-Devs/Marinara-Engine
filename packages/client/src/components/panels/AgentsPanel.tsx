@@ -138,14 +138,10 @@ import { Select } from "../ui/Select";
 import { PanelSection } from "../ui/PanelSection";
 import { PanelVirtualList } from "./PanelVirtualList";
 import { COARSE_POINTER_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import { isJsonRecord } from "@marinara-engine/shared";
 
-type JsonRecord = Record<string, unknown>;
 const AGENT_GRADIENT_SURFACE =
   "mari-panel-gradient-surface mari-panel-gradient--agents text-[var(--mari-panel-gradient-text)]";
-
-function isJsonRecord(value: unknown): value is JsonRecord {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 function createBuiltInAgentConfigRow(
   agent: Pick<(typeof BUILT_IN_AGENTS)[number], "id" | "name" | "description" | "phase">,

@@ -4,6 +4,7 @@
  * The ComfyUI model editor shows this as the Workflow check, and the image prompt review uses the same
  * reading to say where each reference picture goes.
  */
+import { isJsonRecord } from "./json-record.js";
 
 /** ComfyUI takes at most this many reference pictures (`%reference_image_01%` to `_04%`). */
 export const COMFY_WORKFLOW_REFERENCE_SLOTS = 4;
@@ -56,10 +57,6 @@ export function findComfyReferenceSlots(workflowText: string): number[] {
   return slots;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function isFileLoader(classType: unknown): boolean {
   // LoadImage, LoadImageMask and similar file pickers; base64 loaders carry the picture itself.
   return typeof classType === "string" && /^LoadImage(Mask)?$/i.test(classType.trim());
@@ -73,7 +70,7 @@ function literalFile(value: unknown): string | null {
 }
 
 function titleOf(node: Record<string, unknown>): string | null {
-  const meta = isRecord(node._meta) ? node._meta : null;
+  const meta = isJsonRecord(node._meta) ? node._meta : null;
   const title =
     (meta && typeof meta.title === "string" ? meta.title : null) ??
     (typeof node.title === "string" ? node.title : null);
@@ -102,12 +99,12 @@ export function checkComfyWorkflow(workflowText: string | null | undefined): Com
     return result;
   }
   result.parsed = true;
-  if (!isRecord(root)) return result;
+  if (!isJsonRecord(root)) return result;
 
   if (Array.isArray(root.nodes)) {
     result.uiFormat = true;
     for (const node of root.nodes) {
-      if (!isRecord(node) || !isFileLoader(node.type)) continue;
+      if (!isJsonRecord(node) || !isFileLoader(node.type)) continue;
       const file = Array.isArray(node.widgets_values) ? literalFile(node.widgets_values[0]) : null;
       if (file) result.literalLoaders.push({ nodeId: String(node.id ?? "?"), title: titleOf(node), file });
     }
@@ -115,8 +112,8 @@ export function checkComfyWorkflow(workflowText: string | null | undefined): Com
   }
 
   for (const [nodeId, node] of Object.entries(root)) {
-    if (!isRecord(node) || !isFileLoader(node.class_type)) continue;
-    const inputs = isRecord(node.inputs) ? node.inputs : null;
+    if (!isJsonRecord(node) || !isFileLoader(node.class_type)) continue;
+    const inputs = isJsonRecord(node.inputs) ? node.inputs : null;
     const file = literalFile(inputs?.image);
     if (file) result.literalLoaders.push({ nodeId, title: titleOf(node), file });
   }

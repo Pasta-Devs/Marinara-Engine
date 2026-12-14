@@ -27,6 +27,7 @@ import {
   noodlePosts,
 } from "../../db/schema/index.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 const NON_CHAT_PROVIDERS = new Set(["image_generation", "video_generation", "audio_generation", "audio", "decision"]);
 const SPRITE_FILE = /\.(png|jpg|jpeg|gif|webp|avif|svg)$/iu;
@@ -34,16 +35,6 @@ const SPRITE_FILE = /\.(png|jpg|jpeg|gif|webp|avif|svg)$/iu;
 const INTERNAL_ASSISTANT = "professor-mari";
 /** Every Roleplay starts on this background, so it is not one the person picked. */
 const DEFAULT_BACKGROUND = /(^|\/)Black\.jpg$/iu;
-
-function parseObject(value: unknown): Record<string, unknown> {
-  if (typeof value !== "string" || !value) return {};
-  try {
-    const parsed = JSON.parse(value) as unknown;
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
-}
 
 function parseArray(value: unknown): unknown[] {
   if (Array.isArray(value)) return value;
@@ -66,7 +57,7 @@ const filled = (value: unknown) =>
         : !!value;
 
 function extensionsOf(data: string): Record<string, unknown> {
-  const card = parseObject(data);
+  const card = parseJsonRecord(data);
   const extensions = card.extensions;
   return extensions && typeof extensions === "object" ? (extensions as Record<string, unknown>) : {};
 }
@@ -130,7 +121,7 @@ export function createDiscoveryProgressService(db: DB) {
     // Chats. Professor Mari's own chat is left out everywhere, and a chat whose setup was never finished doesn't
     // count as started.
     const chatsWithMeta = chatRows
-      .map((chat) => ({ chat, meta: parseObject(chat.metadata) }))
+      .map((chat) => ({ chat, meta: parseJsonRecord(chat.metadata) }))
       .filter(({ meta }) => meta.internalAssistant !== INTERNAL_ASSISTANT);
     const ownChatRows = chatsWithMeta.map(({ chat }) => chat);
     const byMode = (mode: string) => chatsWithMeta.filter((row) => row.chat.mode === mode);
@@ -140,7 +131,8 @@ export function createDiscoveryProgressService(db: DB) {
       chatsWithMeta.some(
         ({ meta }) => meta.enableAgents === true && parseArray(meta.activeAgentIds).some((id) => id === type),
       );
-    const anyMeta = (test: (meta: Record<string, unknown>) => unknown) => chatsWithMeta.some(({ meta }) => !!test(meta));
+    const anyMeta = (test: (meta: Record<string, unknown>) => unknown) =>
+      chatsWithMeta.some(({ meta }) => !!test(meta));
 
     // Started means talked in, not only made (her call, Nov 30): the app ticks these when the first reply comes
     // back. Messages aren't read here, so for chats from before that, one whose last message came well after it
@@ -315,7 +307,7 @@ export function createDiscoveryProgressService(db: DB) {
     mark(
       "V1",
       personaRows.some((persona) => {
-        const card = parseObject(persona.data);
+        const card = parseJsonRecord(persona.data);
         const ext = extensionsOf(persona.data);
         return filled(ext.aboutMe) || filled(ext.convoDisplayName) || filled(card.aboutMe);
       }),
@@ -377,7 +369,7 @@ export function createDiscoveryProgressService(db: DB) {
     );
     mark(
       "M8",
-      connectionRows.some((row) => filled(parseObject(row.defaultParameters))),
+      connectionRows.some((row) => filled(parseJsonRecord(row.defaultParameters))),
     );
 
     // Settings profiles
