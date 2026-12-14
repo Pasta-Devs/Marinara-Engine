@@ -61,6 +61,7 @@ import {
   rulesetHeldItemDoes,
   rulesetOutcomeBand,
   type RulesetOutcomeBand,
+  type RulesetSheetItem,
 } from "../rulesets/sheet-math.js";
 import { rulesetMaterialFor } from "../rulesets/material.js";
 import { rulesetKindsCounted } from "../rulesets/modifier-kinds.js";
@@ -4882,10 +4883,33 @@ export function rulesetSaveDifficultyShift(
 ): number {
   const combat = definition.combat;
   if (!combat) return 0;
+  // Read every step for everybody, so skipped where nothing they could hold moves it.
+  if (!rulesetConditionsMoveSaves(combat) && !combatant.sheet?.items?.some(itemMovesSaves)) return 0;
   return rulesetKindsCounted(
     rulesetConditionModifiers(definition, combat, combatant, "save-difficulty", state),
     (one) => one.modifier,
   ).reduce((total, entry) => total + (entry.modifier.flat ?? 0), 0);
+}
+
+const movesSaves = (holder: { modifiers?: readonly { to: string }[] } | undefined) =>
+  !!holder?.modifiers?.some((modifier) => modifier.to === "save-difficulty");
+
+const conditionsMoveSaves = new WeakMap<RulesetCombat, boolean>();
+
+/** Whether a ruleset's conditions or levels move a save difficulty anywhere, read once for each. */
+function rulesetConditionsMoveSaves(combat: RulesetCombat): boolean {
+  let moves = conditionsMoveSaves.get(combat);
+  if (moves === undefined) {
+    moves = [...(combat.conditions ?? []), ...(combat.levels ?? [])].some(movesSaves);
+    conditionsMoveSaves.set(combat, moves);
+  }
+  return moves;
+}
+
+/** Whether an item moves it while worn or carried, or while its wearer falls short of what it requires. */
+function itemMovesSaves(held: RulesetSheetItem): boolean {
+  const item = held.truly?.item ?? held.item;
+  return movesSaves(item.worn) || movesSaves(item.carried) || !!item.requires?.some((one) => movesSaves(one.otherwise));
 }
 
 /** An action, or a part of one, with every save it calls for moved `by` (1.328): a save's own difficulty,

@@ -1868,6 +1868,95 @@ try {
     assert.deepEqual(eventsOf(both.events, "frightened"), [{ reason: "applied", active: true, points: 2 }], what);
   }
 
+  // A stat block's own action that goes by what it put on itself, beside the same condition from somebody else.
+  const facing = (own: unknown, other?: unknown) =>
+    createRulesetEncounter({
+      definition: rules,
+      seed: 1,
+      roller: () => 10,
+      combatants: [
+        { id: "hero", name: "Hero", side: "party", block: block() },
+        { id: "fighter", name: "Fighter", side: "enemy", block: block({ actions: [...block().actions, own] }) },
+        {
+          id: "friend",
+          name: "Friend",
+          side: "enemy",
+          block: block({ actions: [...block().actions, ...(other ? [other] : [])] }),
+        },
+      ],
+    } as any);
+  const mayUse = (state: RulesetEncounterState, find: (option: { label: string; sustain?: unknown }) => boolean) => {
+    const now = structuredClone(state);
+    now.turn = now.order.indexOf("fighter");
+    who(now).budgets.action = 3;
+    const option = rulesetCombatOptions(rules, now, "fighter").find(find as never);
+    return option && rulesetOptionTargets(rules, now, "fighter", option).includes("hero") ? { now, option } : undefined;
+  };
+  // One that spares whoever its fear has left: its lower number waits beneath another's, so its end is seen.
+  for (const [what, presence] of [
+    ["by its list", { applies: [{ condition: "frightened", value: 1, duration: "instant" }] }],
+    [
+      "by what is worse",
+      {
+        save: {
+          save: "wis_save",
+          difficulty: 25,
+          onSuccess: "negates",
+          failedBy: { atLeast: 5, applies: [{ condition: "frightened", value: 1, duration: "instant" }] },
+        },
+        applies: [{ condition: "fleeing", duration: "instant" }],
+      },
+    ],
+  ] as const) {
+    for (const scared of [false, true]) {
+      let state = facing({
+        id: "presence",
+        name: "Presence",
+        budget: "action",
+        oncePerTarget: { whenEnds: true },
+        ...presence,
+      });
+      if (scared) state = use(state, "Cower", { by: "friend", at: "hero" }).state;
+      state = use(state, "Presence", { by: "fighter", at: "hero", faces: "save" in presence ? [10] : [] }).state;
+      assert.ok(
+        mayUse(state, (one) => one.label === "Presence"),
+        "while it lasts",
+      );
+      for (let turn = 0; turn < 4; turn++) state = endTurn(state, "hero").state;
+      assert.equal(entryOf(state, "frightened", "hero"), undefined);
+      assert.ok(
+        !mayUse(state, (one) => one.label === "Presence"),
+        `${what}, ${scared ? "beneath another's" : "alone"}`,
+      );
+    }
+  }
+  // One its user may keep up, put on before or after somebody else's that lasts longer.
+  {
+    const clumsy = (rounds: number) => ({
+      budget: "action",
+      applies: [{ condition: "clumsy", value: 1, duration: { rounds } }],
+    });
+    const gaze = { id: "gaze", name: "Gaze", sustains: { budget: "action" }, ...clumsy(2) };
+    for (const order of [
+      ["Gaze", "Curse"],
+      ["Curse", "Gaze"],
+    ]) {
+      let state = facing(gaze, { id: "curse", name: "Curse", ...clumsy(3) });
+      for (const label of order)
+        state = use(state, label, { by: label === "Gaze" ? "fighter" : "friend", at: "hero" }).state;
+      for (let turn = 0; turn < 4; turn++) {
+        state = endTurn(state, "hero").state;
+        const kept = mayUse(state, (one) => one.sustain !== undefined);
+        assert.ok(kept, `${order.join(", ")}: kept up after ${turn + 1}`);
+        const choice = { actorId: "fighter", optionId: kept.option.id, targetIds: ["hero"] };
+        const step = applyRulesetCombatChoice(rules, kept.now, choice, () => 10);
+        assert.ok(step.events.some((one) => one.type === "sustained"));
+        state = step.state;
+      }
+      assert.deepEqual(pile(state, "clumsy", "hero"), [[1, 2]], "its own is left, its rounds as they began");
+    }
+  }
+
   // What ends the condition that gave it ends the one use that counts, so another use waits.
   {
     const definition = accepted(
@@ -2505,6 +2594,16 @@ try {
     assert.equal(worth(scared, 16), worth(calm, 14));
   }
 
+  // Moved by an item alone, in a ruleset where no condition or level moves it.
+  {
+    const set = stage({ hero: { items: [[{ to: "save-difficulty", flat: -2 }]] } }, (combat) => {
+      const scared = conditionOf({ combat }, "frightened");
+      scared.modifiers = scared.modifiers.filter((one: { to: string }) => one.to !== "save-difficulty");
+    });
+    assert.equal(rulesetSaveDifficultyShift(set.definition, who(set.state, "hero"), set.state), -2);
+    assert.equal(rulesetSaveDifficultyShift(set.definition, who(set.state, "fighter"), set.state), 0);
+  }
+
   // A save is rolled against its own caster's difficulty, moved once by what they hold as the step begins,
   // whoever's choice or turn the step is, and every action is as it was written between steps.
   {
@@ -2661,6 +2760,75 @@ try {
           : choose(set, set.state, ending, "end-turn");
       assert.deepEqual(savesOf(next.events), [["fighter", 14]], `zone, ${by}`);
       asWritten(next.state, set.state);
+    }
+
+    // Their own turn ending and the next one's starting are one step, and what they hold falls between the two:
+    // a save their turn's end asks for is against the number held then, and the next turn's against what is left.
+    for (const [points, ending, starting] of [
+      [2, 14, 15],
+      [1, 15, 16],
+    ] as const) {
+      for (const bought of [false, true]) {
+        const set = stage({}, undefined, true);
+        const { state } = set;
+        scare(state, "fighter", points);
+        const zone = { rounds: 100, anchor: "point", triggers: ["turn-start", "turn-end"], atCast: false };
+        Object.assign(wailOf(state), {
+          zone,
+          area: { shape: "burst", size: 5 },
+        });
+        who(state).zones = [
+          { actionId: "wail", label: "Wail", ...zone, cells: [0, 4].map((x) => ({ x, y: 0 })) } as never,
+        ];
+        state.order = ["fighter", "hero", "friend"];
+        state.turn = 0;
+        // A window between the two turns, where somebody may buy an action of their own.
+        if (bought) {
+          const friend = who(state, "friend");
+          friend.signature = { points: 1, max: 1 } as never;
+          friend.actions.push({
+            ...structuredClone(friend.actions[0]!),
+            id: "quick",
+            label: "Quick",
+            signature: { cost: 1 },
+          });
+        }
+        let step = choose(set, state, "fighter", "end-turn");
+        const saves = savesOf(step.events);
+        assert.equal(!!step.state.window, bought);
+        asWritten(step.state, state);
+        if (bought) {
+          step = choose(set, step.state, "friend", "pass");
+          saves.push(...savesOf(step.events));
+          asWritten(step.state, state);
+        }
+        assert.equal(currentRulesetActor(step.state)!.id, "hero");
+        assert.deepEqual(
+          saves,
+          [
+            ["fighter", ending],
+            ["fighter", starting],
+          ],
+          `falling from ${points}${bought ? ", with a window between" : ""}`,
+        );
+      }
+    }
+
+    // A long cast landing as their own turn starts, after what they hold has fallen with that turn.
+    for (const [points, difficulty] of [
+      [2, 15],
+      [1, 16],
+    ] as const) {
+      const set = stage({}, (combat) => {
+        conditionOf({ combat }, "frightened").value.decreases.at = "turn-start";
+      });
+      scare(set.state, "fighter", points);
+      const resume = { kind: "action", actorId: "fighter", optionId: "wail", targetIds: ["hero"], roll: {} };
+      who(set.state).casting = { ...resume, label: "Wail", left: 1, paid: [] } as never;
+      set.state.turn = (set.state.order.indexOf("fighter") + set.state.order.length - 1) % set.state.order.length;
+      const landed = stepped(set, (rules, now) => advanceRulesetTurn(rules, now, () => 10));
+      assert.deepEqual(savesOf(landed.events), [["fighter", difficulty]], "casting, after it fell");
+      asWritten(landed.state, set.state);
     }
 
     // A long cast landing as their own turn starts, which nobody chose.
@@ -2983,8 +3151,9 @@ try {
   {
     const SEED = 20260;
     const CASES = 300;
-    // Every face is thrown in these; in the rest a 10 is, and the others are counted off it, as throwing all
-    // of them takes most of a minute. No face of this ruleset's die counts for more than its number.
+    // Every face is thrown in these, beside the first face of a small die; in the rest, and beside the small
+    // die's other faces, a 10 is, and the others are counted off it, as throwing all of them takes most of a
+    // minute. No face of this ruleset's die counts for more than its number.
     const EVERY_FACE = 20;
     let drawn = 0;
     // mulberry32: the same cases on every machine.
@@ -3126,8 +3295,8 @@ try {
         };
         /** What each face comes to, thrown by `total`, which is told the small die's face as well. */
         const thrown = (list: number[], total: (face: number, small: number) => number) =>
-          list.flatMap((small) => {
-            if (index < EVERY_FACE) return faces.map((face) => total(face, small));
+          list.flatMap((small, at) => {
+            if (index < EVERY_FACE && at === 0) return faces.map((face) => total(face, small));
             const ten = total(10, small);
             return faces.map((face) => ten - 10 + face);
           });
@@ -3199,9 +3368,13 @@ try {
             return [side, count(side, "checks", made)];
           }),
         ) as Record<Side, Own[]>;
+        // One roll of the contest reads both sides, so each throw is made once for the two of them.
+        const contests = new Map<string, Extract<RulesetCombatEvent, { type: "contest" }>>();
         const totalsOf = (side: Side) =>
           thrown(smalls(checks[side]), (face, small) => {
-            const contest = eventOf(roll(set, by, "Grapple", face, small).events, "contest");
+            const key = `${face}/${small}`;
+            const contest = contests.get(key) ?? eventOf(roll(set, by, "Grapple", face, small).events, "contest");
+            contests.set(key, contest);
             const made = side === by ? contest.attacker : contest.defender;
             assert.equal(made.total, face + check[side].modifier + sum(checks[side], small), `${side} check total`);
             assert.equal(made.bonuses?.length ?? 0, checks[side].length, `${side} check bonuses`);

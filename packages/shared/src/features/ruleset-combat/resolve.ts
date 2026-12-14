@@ -3916,8 +3916,8 @@ type RulesetConditionRule = NonNullable<RulesetCombat["conditions"]>[number];
 /** Conditions an action may take off one entry at a time (1.859). */
 interface EndedAlone {
   /** Only what somebody in particular put on: a cure narrowed by `from` (1.236), `endsOnTarget` (1.407),
-   *  ground that keeps its source out (1.459), a mark its caster moves on (1.604), and an aura whose end
-   *  keeps its holder's off them (1.269). */
+   *  ground that keeps its source out (1.459), a mark its caster moves on (1.604), and an aura or an action
+   *  whose end keeps its holder's off them (1.269, 1.674). */
   bySource: Set<string>;
   /** Only the use that counts: an `endsCondition` (1.236). */
   byUse: Set<string>;
@@ -3935,6 +3935,10 @@ function noteEndedAlone(value: unknown, into: EndedAlone): void {
       for (const applies of one.applies ?? []) into.bySource.add(applies.condition);
     if (one.save?.immuneWhenEnds)
       for (const applies of [...(one.save.applies ?? []), ...(one.save.failedBy?.applies ?? [])])
+        into.bySource.add(applies.condition);
+    // An action's, under the name a stat block writes it by and the one the fight keeps it by.
+    if ((one.sparedAfter ?? one.oncePerTarget)?.whenEnds)
+      for (const applies of [...(one.applies ?? []), ...(one.save?.failedBy?.applies ?? [])])
         into.bySource.add(applies.condition);
     if (typeof one.endsCondition === "string") into.byUse.add(one.endsCondition);
   }
@@ -3972,6 +3976,7 @@ function endsBy(
 ): string {
   const drops = !!rule.harms?.save?.drops;
   const user = entry.source ? rulesetCombatant(ctx.state, entry.source) : undefined;
+  const putBy = entry.action?.[0];
   const byUse = !!(
     entry.endsWith ||
     entry.saveEnds ||
@@ -3984,8 +3989,11 @@ function endsBy(
     rule.attaches ||
     rule.modifiers?.some((modifier) => modifier.rescue || modifier.spentOnUse) ||
     alone.byUse.has(entry.condition) ||
-    // Its rounds drawn from an item's charges (1.623), which may run out first.
-    (entry.rounds !== null && user?.actions.find((one) => one.id === entry.action?.[0])?.chargesPerRound)
+    // Its rounds drawn from an item's charges (1.623), which may run out first, or started again by whoever
+    // put it on (1.431), which may go on past any other's.
+    (entry.rounds !== null &&
+      putBy !== undefined &&
+      user?.actions.some((one) => (one.id === putBy && one.chargesPerRound) || one.sustain?.of === putBy))
   );
   const bySource =
     byUse ||
@@ -8259,8 +8267,8 @@ function whyNotOffered(
  * same events. `payWith` pays the price out of a higher pool of the same family, under the rule the
  * sheet's own `use` command already follows.
  */
-/** Whether a step is being resolved with everybody's save difficulties already moved (1.328). */
-let shiftingSaves = false;
+/** Set while a step is resolved with everybody's save difficulties moved (1.328): whether anybody's are. */
+let shiftingSaves: { moved: boolean } | undefined;
 
 export function applyRulesetCombatChoice(
   definition: RulesetDefinition,
@@ -8311,7 +8319,8 @@ function withItemDrawn(
  * step may resolve somebody else's action: one held while its target was asked about it, a zone on
  * another's turn. Read as the step begins and kept to its end, so a save is moved once whatever
  * resolves within it; a lair action, a legendary cast or a readied action taken inside is part of it.
- * The fight handed back has its actions as they are written.
+ * Only a change of turn reads it again (`savesMovedNow`). The fight handed back has its actions as they
+ * are written.
  */
 function withSaveDifficulties<Step extends { state: RulesetEncounterState }>(
   definition: RulesetDefinition,
@@ -8320,33 +8329,46 @@ function withSaveDifficulties<Step extends { state: RulesetEncounterState }>(
 ): Step {
   if (shiftingSaves) return run(state);
   const by = state.combatants.map((one) => rulesetSaveDifficultyShift(definition, one, state));
-  const moves = by.some((one) => one !== 0);
-  const view = !moves
+  const shifting = { moved: by.some((one) => one !== 0) };
+  const view = !shifting.moved
     ? state
     : {
         ...state,
         combatants: state.combatants.map((one, index) =>
-          by[index]
-            ? {
-                ...one,
-                actions: one.actions.map((action) => ({
-                  ...rulesetSavesMoved(action, by[index]!),
-                  savesMoved: by[index]!,
-                })),
-              }
-            : one,
+          by[index] ? { ...one, actions: actionsMovedTo(one.actions, by[index]!) } : one,
         ),
       };
-  shiftingSaves = true;
+  shiftingSaves = shifting;
   let step: Step;
   try {
     step = run(view);
   } finally {
-    shiftingSaves = false;
+    shiftingSaves = undefined;
   }
-  if (!moves) return step;
+  if (!shifting.moved) return step;
   if (step.state === view) return { ...step, state };
   return { ...step, state: { ...step.state, combatants: step.state.combatants.map(withActionsAsWritten) } };
+}
+
+/** These actions with the saves they call for moved `by` from what is written, however far they were. */
+function actionsMovedTo(actions: readonly RulesetCombatAction[], by: number): RulesetCombatAction[] {
+  return actions.map((action) => {
+    const { savesMoved = 0, ...rest } = action;
+    const moved = rulesetSavesMoved(rest, by - savesMoved);
+    return by === 0 ? moved : { ...moved, savesMoved: by };
+  });
+}
+
+/** Everybody's difficulties read again in the middle of a step, for a change of turn: one turn's end and
+ *  the next one's start are a single step, and what moves them may fall or end between two saves of it. */
+function savesMovedNow(ctx: RulesetCombatContext): void {
+  if (!shiftingSaves) return;
+  for (const one of ctx.state.combatants) {
+    const by = rulesetSaveDifficultyShift(ctx.definition, one, ctx.state);
+    if (one.actions.every((action) => (action.savesMoved ?? 0) === by)) continue;
+    one.actions = actionsMovedTo(one.actions, by);
+    shiftingSaves.moved = true;
+  }
 }
 
 /** A combatant with every action a step moved put back as it is written, wherever it keeps one: in
@@ -19995,6 +20017,7 @@ function beginNextTurn(
   /** The same actor again, time stopped (1.507): no step along the order and no new round. */
   again = false,
 ): void {
+  savesMovedNow(ctx);
   // A turn put in after another (1.320), the Hourglass's, is taken once and leaves the order again.
   // Taken, or passed over by somebody who could not take it.
   if (!again && ctx.state.interjected !== undefined && ctx.state.turn >= ctx.state.interjected) {
@@ -20130,6 +20153,7 @@ function beginNextTurn(
     burnAtTurn(ctx, actor);
     zonesAtTurn(ctx, actor, "turn-start");
     tickConditions(ctx, actor, "turn-start");
+    savesMovedNow(ctx);
     // After the clocks, so what an aura's save puts on "until the start of its next turn" lasts it.
     if (!actor.defeated) aurasAtTurn(ctx, actor);
     // What strikes by itself for them as their turn starts (1.539): a Faithful Hound's bite.
