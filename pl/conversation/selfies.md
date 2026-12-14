@@ -24,7 +24,7 @@ Jeśli to nie zadziałało: sekcja **Illustrator Settings** pokazuje się tylko 
 Wszystkie leżą w **Illustrator Settings** i dotyczą tylko bieżącego czatu.
 
 - **Selfie model**: konto obrazów, które rysuje obraz. Domyślnie **None (selfies disabled)**.
-- **Prompt Model** (model promptu): model tekstowy, który pisze opis obrazu. Domyślnie **Agent default**: własny model Illustratora, w przeciwnym razie twój model Agents, a w przeciwnym razie model czatu. Pole podaje model, którego użyje.
+- **Prompt Model** (model promptu): model tekstowy, który pisze opis obrazu. Domyślnie **Agent default** (ustawienie domyślne agenta): własny model agenta Illustrator, w przeciwnym razie twój model Agents, a w przeciwnym razie model czatu. Pole podaje model, którego użyje.
 - **Image Style** (styl obrazu): zapisany zestaw słów opisujących styl graficzny, takich jak "anime". Domyślnie jest to styl domyślny z Style Profiles w ustawieniach zaawansowanych. Zobacz [Profile stylu obrazów](../media/style-profiles.md).
 - **Images Per Generation** (obrazy na generowanie): ile wariantów zrobić dla każdej ilustracji lub selfie.
 - **Resolution** (rozdzielczość): rozmiar obrazu. Pokazuje się dopiero po ustawieniu **Selfie model**. Domyślnie 896x1152.
