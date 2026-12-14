@@ -436,15 +436,15 @@ const VN_TTS_LINE_PREFIX_RE =
 const VN_TTS_METADATA_TAG_RE =
   /\[(?:main|side|extra|action|thought|whisper(?::[^\]\r\n]+)?|neutral|happy|sad|angry|surprised|scared|disgusted|thinking|laughing|crying|blushing|smirk|embarrassed|determined|confused|sleepy|custom)\]/gi;
 
-/** Comments and whole blocks that are never speech, such as code and styles. */
-function stripTTSNonSpeechBlocks(value: string): string {
-  return value
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<(style|script|template|code|pre|svg|math)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ");
-}
+/** A delivery cue such as "[sighs]", kept in speech while emotion indicators are on. */
+const TTS_CUE_RE = /\[[^\]\r\n]*\]/g;
+/** Inline code, which is never read. */
+const TTS_INLINE_CODE_RE = /`[^`\n]*`/g;
 
 function stripTTSMarkup(value: string, preserveSpeakerTags = false): string {
-  const withoutNonSpeechBlocks = stripTTSNonSpeechBlocks(value);
+  const withoutNonSpeechBlocks = value
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<(style|script|template|code|pre|svg|math)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ");
 
   if (!preserveSpeakerTags) return withoutNonSpeechBlocks.replace(/<[^>]+>/g, " ");
   return withoutNonSpeechBlocks.replace(/<(?!\/?speaker(?:=|\s|>))[^>]+>/gi, " ");
@@ -516,11 +516,12 @@ export function filterTTSText(value: string, options: TTSReadOptions = {}): stri
  * is left to say.
  */
 export function cleanTTSInputText(value: string, options: TTSReadOptions = {}): string {
+  const preserveEmotions = options.preserveEmotionIndicators ?? options.roleplaySpeakerExtractorEmotionsEnabled;
   const markupFree = stripTTSMarkup(filterTTSText(value, options));
   const emojiFree = options.skipEmojis ? skipTTSEmojis(markupFree) : markupFree;
   let cleaned = emojiFree
     .replace(VN_TTS_LINE_PREFIX_RE, "")
-    .replace(/`[^`\n]*`/g, " ")
+    .replace(TTS_INLINE_CODE_RE, " ")
     .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/^\s{0,3}#{1,6}\s+/gm, "")
@@ -535,23 +536,25 @@ export function cleanTTSInputText(value: string, options: TTSReadOptions = {}): 
     .replace(/\{(shake|shout|whisper|glow|pulse|wave|flicker|drip|bounce|tremble|glitch|expand):([^}]+)\}/gi, "$2");
   // Speaker/scene structure never belongs in speech, even when audio cues are kept.
   cleaned = cleaned.replace(/\[(?:main|side|extra|action|thought|whisper:[^\]\r\n]+)\]/gi, " ");
-  if (!(options.preserveEmotionIndicators ?? options.roleplaySpeakerExtractorEmotionsEnabled)) {
+  if (!preserveEmotions) {
     cleaned = cleaned.replace(/\[[a-z_]+:[^\]]*\]/gi, "").replace(VN_TTS_METADATA_TAG_RE, " ");
   }
   cleaned = cleaned
     .replace(/\s+/g, " ")
     .replace(/\s+([,.;:!?])/g, "$1")
     .trim();
-  // What stood only around skipped emojis, such as "👍." or "😂 `code` !!", is no speech either, so nothing is
-  // synthesized for an emoji-only or sticker-only message. The check runs on the cleaned line, after code and markup.
-  return emojiFree === markupFree || /[\p{L}\p{N}]/u.test(cleaned) ? cleaned : "";
+  // What stood only around skipped emojis, such as "👍.", "😂 `code` !!" or a kept cue as in "[Happy] 😂", is no
+  // speech either, so nothing is synthesized for an emoji-only or sticker-only message. The check runs on the cleaned
+  // line, after code and markup.
+  const speech = preserveEmotions ? cleaned.replace(TTS_CUE_RE, " ") : cleaned;
+  return emojiFree === markupFree || /[\p{L}\p{N}]/u.test(speech) ? cleaned : "";
 }
 
 const DEFAULT_TTS_CHUNK_CHAR_LIMIT = 900;
 
 /** Keep cue punctuation/spacing out of split decisions while retaining original text offsets. */
 function matchTTSChunkPieces(value: string, pattern: RegExp): string[] {
-  const protectedText = value.replace(/\[[^\]\r\n]*\]/g, (cue) => cue.replace(/[.!?…。！？,;:\s]/g, "\uE000"));
+  const protectedText = value.replace(TTS_CUE_RE, (cue) => cue.replace(/[.!?…。！？,;:\s]/g, "\uE000"));
   return [...protectedText.matchAll(pattern)].map((match) => value.slice(match.index, match.index + match[0].length));
 }
 
@@ -664,14 +667,16 @@ export function buildTTSVoiceRequests(
   persona?: TTSVoicePersona | null,
   isAmbiguousSpeaker?: (speaker?: string | null) => boolean,
 ): TTSVoiceRequest[] {
-  // Whole non-speech blocks go first, so a "Name:" line inside one cannot split it open and get read.
-  const normalized = stripTTSNonSpeechBlocks(filterTTSText(decodeEncodedSpeakerTags(text), config));
+  // Markup goes first, speaker tags apart, so a "Name:" line inside a non-speech block or a tag's attribute cannot
+  // split it open and get read.
+  const normalized = stripTTSMarkup(filterTTSText(decodeEncodedSpeakerTags(text), config), true);
   const hasSpeakerTags = /<speaker="[^"]*">/i.test(normalized);
   const shouldExtractUtterances = config.dialogueOnly || hasSpeakerTags;
-  // Speaker tags win over name prefixes, as in the Conversation bubble (parseGroupedSpeakerSegments).
+  // Speaker tags win over name prefixes, as in the Conversation bubble (parseGroupedSpeakerSegments). Inline code is
+  // never read, so it goes before the split for the same reason.
   const parts = hasSpeakerTags
     ? [{ text: normalized, speaker: fallbackSpeaker }]
-    : splitTTSNamePrefixes(normalized, fallbackSpeaker, resolveCharacterIdForSpeaker);
+    : splitTTSNamePrefixes(normalized.replace(TTS_INLINE_CODE_RE, " "), fallbackSpeaker, resolveCharacterIdForSpeaker);
   const utterances = parts.flatMap(({ text: part, speaker: partSpeaker }) =>
     hasSpeakerTags && !config.dialogueOnly
       ? extractSpeakerTaggedUtterances(part, partSpeaker, true, config)

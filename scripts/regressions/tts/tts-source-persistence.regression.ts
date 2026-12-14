@@ -397,6 +397,27 @@ assert.equal(
   "Hi 👋 sticker:cat: there",
 );
 assert.equal(cleanTTSInputText("[sighs] Fine 🙄", emotionalConfig), "[sighs] Fine", "emotion cues stay");
+assert.deepEqual(
+  buildExtractedRoleplayTTSVoiceRequests([{ kind: "dialogue", speaker: "Lilya", text: "[Happy] 😂" }], emotionalConfig),
+  [],
+  "a cue left alone once the emoji goes is no speech",
+);
+assert.equal(cleanTTSInputText("[Happy] 😂", { ...emotionalConfig, skipEmojis: false }), "[Happy] 😂");
+assert.deepEqual(
+  prefixLines('<div title="\nLilya: hidden\n">Visible.</div>'),
+  [["Visible.", "mira-voice"]],
+  "a name line inside a tag does not split the tag open",
+);
+assert.deepEqual(
+  prefixLines('<p title="\nLilya: hidden\n"><speaker="Lilya">Hi.</speaker></p>'),
+  [["Hi.", "lilya-voice"]],
+  "speaker tags survive the markup that goes before the split",
+);
+assert.deepEqual(
+  prefixLines("`Lilya: do not read`\nVisible."),
+  [["Visible.", "mira-voice"]],
+  "a name line inside inline code does not split the code open",
+);
 
 const legacySubSecondPause = ttsConfigSchema.parse({ dialoguePauseMs: 300 });
 assert.equal(legacySubSecondPause.dialoguePauseMs, 1000);
