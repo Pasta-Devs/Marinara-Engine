@@ -55,12 +55,15 @@ for (const theme of ["dark", "light"] as const) {
         ],
       }),
     );
-    const open = () =>
-      page.evaluate(async () => {
+    const open = async () => {
+      await page.evaluate(async () => {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.getState().setSettingsTab("generations");
         useUIStore.getState().openRightPanel("settings");
       });
+      // Settings opens on its topics (#10553).
+      await page.locator("#settings-topic-overall-generations").click();
+    };
     await page.goto("/");
     await open();
     const toggle = page.getByRole("switch", { name: "Save generated images as WebP", exact: true });

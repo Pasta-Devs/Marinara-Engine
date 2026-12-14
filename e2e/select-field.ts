@@ -35,6 +35,9 @@ export async function pickerLabels(page: Page, trigger: Locator): Promise<string
   const rows = picker.locator("[data-pick-row]");
   await expect(rows.first()).toBeVisible();
   const labels = (await rows.allInnerTexts()).map((label) => label.trim());
+  // The picker takes focus on the next frame. Until then Escape goes to the field's own window, which closes instead
+  // (a phone's Search and Professor Mari settings sheet in CI run 49056629554), so wait for the picker to have it.
+  await expect.poll(() => picker.evaluate((dialog) => dialog.contains(document.activeElement))).toBe(true);
   await page.keyboard.press("Escape");
   await expect(picker).toHaveCount(0);
   return labels;

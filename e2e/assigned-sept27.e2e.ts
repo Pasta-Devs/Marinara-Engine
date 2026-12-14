@@ -217,11 +217,11 @@ test("gallery auto-save setting defaults on and persists off across reload", asy
     };
     await openSettings();
     const toggle = page.getByRole("switch", {
-      name: "Automatically save generated images to character galleries",
+      name: "Save generated images to character galleries",
       exact: true,
     });
     await expect(toggle).toBeChecked();
-    await page.getByText("Automatically save generated images to character galleries", { exact: true }).click();
+    await page.getByText("Save generated images to character galleries", { exact: true }).click();
     await expect(toggle).not.toBeChecked();
     await expect
       .poll(

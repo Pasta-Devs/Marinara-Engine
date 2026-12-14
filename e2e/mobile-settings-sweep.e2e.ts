@@ -158,6 +158,8 @@ for (const theme of ["dark", "light"] as const) {
     try {
       await prepare(page, theme, { rightPanelOpen: true, rightPanel: "settings", settingsTab: "addons" });
       await page.goto("/");
+      // Settings opens on its topics (#10553).
+      await page.locator("#settings-topic-extension-history").click();
       const limit = page.getByLabel("Previous revisions to keep", { exact: true });
       await expect(limit).toHaveAttribute("data-value", "10");
       await limit.click();
@@ -176,6 +178,7 @@ for (const theme of ["dark", "light"] as const) {
       await page.getByRole("button", { name: "Remove older revisions", exact: true }).click();
       await expect(limit).toHaveAttribute("data-value", "0");
       await page.reload();
+      await page.locator("#settings-topic-extension-history").click();
       await expect(limit).toHaveAttribute("data-value", "0");
       await testInfo.attach(`retention-${theme}`, {
         body: await limit.locator("xpath=ancestor::section[1]").screenshot(),
@@ -208,6 +211,8 @@ for (const theme of ["dark", "light"] as const) {
     });
     await prepare(page, theme, { rightPanelOpen: true, rightPanel: "settings", settingsTab: "addons" });
     await page.goto("/");
+    // Settings opens on its topics (#10553).
+    await page.locator("#settings-topic-extension-history").click();
     const limit = page.getByLabel("Previous revisions to keep", { exact: true });
     await expect(limit).toHaveAttribute("data-value", "3");
     await chooseOption(page, limit, "5");

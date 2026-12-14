@@ -1400,6 +1400,8 @@ test("a long Select opens on its picked row", async ({ page }, testInfo) => {
   });
   await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), version);
   await page.goto("/");
+  // Settings opens on its topics (#10553); the UI Editor is under App Style.
+  await page.locator("#settings-topic-app-style").click();
   const field = page.getByRole("combobox", { name: "What to change", exact: true }).first();
   await field.scrollIntoViewIfNeeded();
   await field.click();

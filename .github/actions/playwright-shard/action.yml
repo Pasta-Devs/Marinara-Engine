@@ -78,6 +78,10 @@ runs:
         # land together. The listing names the project's current files, including ones with no time recorded yet.
         selection=()
         if (( ${{ inputs.total-shards }} > 1 )); then
+          # The listing loads the spec files, and some import app code that needs the shared package built. The
+          # servers would build it only later, so build it here and let them skip it.
+          pnpm --filter @marinara-engine/shared build:preserve
+          export PLAYWRIGHT_SKIP_SHARED_BUILD=true
           # Every shard must run the same deal, so a listing failure fails the job: a per-job --shard fallback would
           # run a different partition, silently skipping the files the deal gave this shard and repeating others.
           files=$(node scripts/e2e-shard.mjs \

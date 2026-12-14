@@ -182,7 +182,8 @@ test("Show all keeps retained search reachable through Topics", async ({ page })
   await expect(page.getByRole("button", { name: "Back to search results", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Topics", exact: true }).click();
   await expect(search).toHaveValue("Chat Font Size");
-  await page.getByRole("button", { name: "Back to search results", exact: true }).click();
+  // Switching the view leaves the opened result (#10553), so the kept query reopens its results from the search box.
+  await search.click();
   await expect(page.locator("#settings-search-results")).toBeVisible();
 });
 

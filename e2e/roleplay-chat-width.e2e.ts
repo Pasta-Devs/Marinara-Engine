@@ -56,10 +56,8 @@ async function fixture(request: APIRequestContext) {
 async function appearance(page: Page) {
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
-  await page
-    .getByRole("group", { name: "Appearance by chat mode", exact: true })
-    .getByRole("button", { name: "Roleplay", exact: true })
-    .click();
+  // The Roleplay settings are a topic of their own (#10553).
+  await page.locator("#settings-topic-roleplay-messages").click();
   await page.getByText("Custom chat width", { exact: true }).scrollIntoViewIfNeeded();
 }
 

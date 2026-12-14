@@ -4,6 +4,7 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { seedUIState } from "./ui-state-fixture.js";
 import { openChatMessageSearch } from "./chat-settings-tools.js";
 import { clickTopbarChats } from "./topbar-navigation.js";
+import { showMessageActions } from "./message-actions.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -124,6 +125,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
       const messageRow = page.locator(`[data-message-id="${messageId}"]`);
       await expect(messageRow).toContainText("Synthetic message for marks and restore.");
       await messageRow.focus();
+      await showMessageActions(messageRow);
       await messageRow.getByRole("button", { name: "Bookmark, pin or note" }).click();
       const marksMenu = page.getByRole("dialog", { name: "Bookmark, pin or note" });
       await expect(marksMenu.getByRole("button", { name: "Bookmark message" })).toBeFocused();
