@@ -20054,7 +20054,7 @@ test("Settings profile import reuses its preview upload and skips one invalid as
 
     const confirmation = page.getByRole("dialog", { name: "Import Profile" });
     await expect(confirmation).toContainText("Found: 2 files");
-    await expect(confirmation).toContainText("Marinara saves a safety copy");
+    await expect(confirmation).toContainText("Marinara saves a safety copy, then replaces matching items");
     await confirmation.getByRole("button", { name: "Import", exact: true }).click();
 
     const status = page.locator('[role="status"][aria-live="polite"]');

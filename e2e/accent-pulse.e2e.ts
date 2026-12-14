@@ -409,7 +409,8 @@ for (const theme of ["dark", "light"] as const) {
         await renderedColor("var(--sidebar)"),
       );
       await expect(page.locator(".mari-right-panel-header:visible")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-      // A section draws its surface on its group of rows, like Mari's side panels (#10553).
+      // A section draws its surface on its group of rows, like Mari's side panels (#10553), not on itself.
+      await expect(page.locator("#settings-section-app-style")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
       await expect(page.locator("#settings-section-app-style > .mari-settings-section__content")).toHaveCSS(
         "background-color",
         await renderedColor("var(--sidebar)"),
