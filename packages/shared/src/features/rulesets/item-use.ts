@@ -57,10 +57,12 @@ import {
 } from "./live-state.js";
 import {
   resolveRulesetValueRef,
+  rulesetAppliesOn,
   rulesetBasicSaveShare,
   rulesetCheckAdjust,
   rulesetCheckModifier,
   rulesetOutcomeBand,
+  type RulesetOutcomeBand,
   rulesetSymbolPoolRatings,
   rollSymbolPoolCheck,
   rollDiceHighestCheck,
@@ -401,7 +403,8 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
         parts.push({ kind: "raise", amount: raise.by, label: ability?.label ?? id, now: String(scores[id]) });
       }
     }
-    for (const applies of use.applies ?? []) {
+    // Nothing is rolled here, so where results put different things on (1.857), a plain failure's go on.
+    for (const applies of rulesetAppliesOn(definition.resolution.outcomes, use.applies, false)) {
       // Read off the user as it applies (1.167), what came before it included.
       if (applies.when && !sheetWithin(applies.when)) continue;
       if (!write({ op: "condition", condition: applies.condition, active: true })) continue;
@@ -438,6 +441,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     let saveSaid: string | undefined;
     // Whether the save landed in a critical band of its result, for a basic save (1.855).
     let savedCritical = false;
+    let band: RulesetOutcomeBand | undefined;
     if (use.save && use.saveDifficulty !== undefined) {
       const held = rulesetSheetItems({ itemOf: input.itemOf }, stacks, stack.holder);
       const evaluated = evaluateRulesetSheetLive(definition, user.build, live, held);
@@ -462,11 +466,12 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
         },
         roll,
       );
-      // A basic save (1.855) reads only its band, as a fight's save does: by the margin and the kept
-      // die's natural, never the check's own natural success (a natural 20 short of the DC fails).
+      // A basic save (1.855), and one whose results put different things on (1.857), reads only its band, as
+      // a fight's save does: by the margin and the kept die's natural, never the check's own natural success
+      // (a natural 20 short of the DC fails).
       const { resolution } = definition;
-      const band =
-        use.save.onSuccess === "basic" &&
+      band =
+        (use.save.onSuccess === "basic" || use.applies?.some((applies) => applies.on)) &&
         definition.combat?.attackRoll?.outcomes === "resolution" &&
         resolution.kind === "dice-sum" &&
         resolution.outcomes &&
@@ -516,15 +521,14 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
         });
       }
     } else if (saveSaid) parts.push({ kind: "harm", amount: 0, rolls: dealt?.rolls ?? [], save: saveSaid });
-    if (!saved)
-      for (const applies of use.applies ?? []) {
-        if (applies.when && !sheetWithin(applies.when)) continue;
-        if (!write({ op: "condition", condition: applies.condition, active: true })) continue;
-        const label =
-          definition.sheet.live.conditions.find((condition) => condition.id === applies.condition)?.label ??
-          applies.condition;
-        parts.push({ kind: "condition", label });
-      }
+    for (const applies of rulesetAppliesOn(definition.resolution.outcomes, use.applies, saved, band)) {
+      if (applies.when && !sheetWithin(applies.when)) continue;
+      if (!write({ op: "condition", condition: applies.condition, active: true })) continue;
+      const label =
+        definition.sheet.live.conditions.find((condition) => condition.id === applies.condition)?.label ??
+        applies.condition;
+      parts.push({ kind: "condition", label });
+    }
   }
 
   // Used again before its user rested (1.744): past the first such use, its save, failed costing them.

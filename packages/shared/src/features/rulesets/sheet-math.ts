@@ -1469,6 +1469,29 @@ export function rulesetBasicSaveShare(saved: boolean, critical: boolean): number
   return saved ? (critical ? 0 : 0.5) : critical ? 2 : 1;
 }
 
+/**
+ * What a save puts on (Capability API 1.857): an entry with `on` where the band the save landed in is one it
+ * names, a success too, and an entry without one where the save failed. A save made or failed some other way
+ * than its band says (a Legendary Resistance, a friend who lets it in), or with no roll, is a plain success
+ * or failure, as it is for the damage of a basic save.
+ */
+export function rulesetAppliesOn<T extends { on?: readonly string[] }>(
+  outcomes: RulesetResolution["outcomes"],
+  applies: readonly T[] | undefined,
+  saved: boolean,
+  band?: RulesetOutcomeBand,
+): readonly T[] {
+  if (!applies?.some((one) => one.on)) return saved ? [] : (applies ?? []);
+  const settled =
+    band?.success === saved
+      ? band
+      : outcomes &&
+        (rulesetOutcomeBandFor(outcomes, { success: saved, critical: false }) ??
+          // Every band of that result is a critical one.
+          outcomes.tiers.find((tier) => !tier.on && tier.success === saved));
+  return applies.filter((one) => (one.on ? !!settled && one.on.includes(settled.id) : !saved));
+}
+
 /** The first band, best first, that is the result a fight settled on after the roll (1.855): what
  *  Adamantine leaves of a critical hit is the ruleset's own band for a plain hit. */
 export function rulesetOutcomeBandFor(

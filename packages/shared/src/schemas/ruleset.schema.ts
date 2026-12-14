@@ -25677,6 +25677,8 @@ interface RulesetAppliedSite {
   key: string;
   rollsSave: boolean;
   failedBy: boolean;
+  /** The object that key is on. */
+  holder: Record<string, unknown>;
 }
 
 /** Every condition an action puts on inside `value`: an object with a `condition` and a `duration`
@@ -25715,6 +25717,7 @@ function eachRulesetApplied(
           key,
           rollsSave: node.save !== undefined || (failedBy && holder?.parent.save !== undefined),
           failedBy,
+          holder: node,
         }),
       );
     }
@@ -25782,7 +25785,9 @@ export function eachRulesetConditionValue857(document: unknown, visit: (path: (s
  *  several may hold such a condition and each would raise it; `on` names the result bands of the save of the
  *  action it is on, which the ruleset reads (`combat.attackRoll.outcomes`), never a success among the
  *  extra things a bad failure puts on; and one condition put on more than once with an `on` each does
- *  not name the same band twice. */
+ *  not name the same band twice. Nor does `on` go where its result would put nothing on: where the action
+ *  never rolls its save, where a failure fells its target, on a band no save reaches, or at a result that
+ *  leaves out the condition it ends with. */
 function conditionValueIssues(
   definition: RulesetDefinition,
   value: unknown,
@@ -25790,6 +25795,9 @@ function conditionValueIssues(
 ): void {
   const declared = new Map((definition.combat?.conditions ?? []).map((one) => [one.condition, one]));
   const tiers = new Map((definition.resolution.outcomes?.tiers ?? []).map((tier) => [tier.id, tier]));
+  const failing = [...tiers.values()].filter((tier) => !tier.success && !tier.on).map((tier) => tier.id);
+  const bandsOf = (applied: Record<string, unknown>): string[] =>
+    Array.isArray(applied.on) ? (applied.on as string[]) : failing;
   eachRulesetApplied(value, (applied, site) => {
     const condition = applied.condition as string;
     if (typeof applied.value === "number") {
@@ -25808,21 +25816,47 @@ function conditionValueIssues(
         [...site.path, "raisesMax"],
         `"${condition}" holds a value, so it goes without "raisesMax": raise the health with a condition of its own`,
       );
+    const parents = site.list.filter((other) => other !== applied && other.condition === applied.endsWith);
+    if (parents.some((one) => one.on) || (applied.on && parents.length)) {
+      const alone = bandsOf(applied).find((band) => !parents.some((one) => bandsOf(one).includes(band)));
+      if (alone !== undefined)
+        add(
+          [...site.path, "endsWith"],
+          `"${condition}" ends with "${applied.endsWith}", which a result of "${alone}" does not put on, so it would end with nothing`,
+        );
+    }
     if (!Array.isArray(applied.on)) return;
     const on = [...site.path, "on"];
+    const { holder } = site;
     if (definition.combat?.attackRoll?.outcomes !== "resolution")
       add(on, '"on" reads the outcome bands of a save, so it needs combat.attackRoll.outcomes "resolution"');
     if (!site.rollsSave || site.key !== "applies")
       add(on, '"on" reads the result of a save, so it goes on what an action that rolls one applies');
+    if (
+      holder.strikesWith !== undefined ||
+      (holder.calls !== undefined &&
+        (holder.appliesToCalled || (!holder.area && holder.amount === undefined && holder.damage === undefined)))
+    )
+      add(on, '"on" reads the result of a save, and a weapon an action strikes with or what it calls rolls no save');
+    const fells = holder.dropsOnFailedSave || (holder.slaysOnFailedSave && holder.slaysHealthAtMost === undefined);
     for (const band of applied.on) {
       const tier = typeof band === "string" ? tiers.get(band) : undefined;
       if (tiers.size > 0 && !tier) add(on, `"${String(band)}" is not one of the bands of resolution.outcomes.tiers`);
       else if (tier?.success && site.failedBy)
         add(on, `"${tier.id}" is a success, and what a bad failure puts on goes on a failure`);
+      else if (tier?.on) add(on, `"${tier.id}" is reached by a critical alone, which no save in a fight is`);
+      else if (tier && !tier.success && fells)
+        add(on, `a failed save drops or slays whoever rolled it, so "${tier.id}" puts nothing on them`);
     }
     const same = site.list.filter((other) => other.condition === condition);
     if (same.some((other) => !Array.isArray(other.on)))
       add(on, `"${condition}" is put on more than once in this list, so each entry says its result with "on"`);
+    // What is kept up later starts again at one number of rounds for each condition, whatever put it on.
+    if (holder.sustains && same.some((other) => JSON.stringify(other.duration) !== JSON.stringify(applied.duration)))
+      add(
+        on,
+        `"sustains" starts "${condition}" again at one number of rounds, so every result puts it on for the same "duration"`,
+      );
     const before = site.list.slice(0, site.list.indexOf(applied));
     for (const band of applied.on) {
       if (before.some((other) => other.condition === condition && Array.isArray(other.on) && other.on.includes(band)))

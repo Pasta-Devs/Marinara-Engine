@@ -278,7 +278,8 @@ export interface RulesetCombatApplies {
   /** A number off its applier's sheet, fixed as it goes on, for the condition's `temporary` (1.274), or
    *  the whole number a condition that holds a `value` goes on at (1.857). */
   value?: RulesetValueRef | number;
-  /** The result bands of its action's save that put it on (1.857). */
+  /** The result bands of its action's save that put it on (1.857), a success among them. Without it, it goes
+   *  on as that save fails. */
   on?: string[];
   /** Days it lasts, off its applier's sheet as it goes on (1.663): no clock in the fight. */
   lastsDays?: RulesetLastsDays;

@@ -29,6 +29,15 @@
  *     out: attack, defense, saves, checks, speed, the difficulty of saves, damage each way, a fall, a check
  *     outside a fight. Different kinds, and those with none, add. Only what counted is named or spent.
  *   - Seeded random sets of them, where the rolls on every face, the menu's odds and this file's own sum agree.
+ *
+ * And of `on`, the results of a save that put a condition on:
+ *   - A fear spell's four results with fixed dice, whatever a success leaves of the damage, and one cast at
+ *     four targets. An entry with no `on` goes on when the save fails, as before.
+ *   - A save made or failed with no roll is a plain success or failure, and one a bonus rescued is the band
+ *     of its new total.
+ *   - A hit, a charge, a lasting area, an aura, what a condition does to whoever hits its holder or is hit by
+ *     them, and an item used outside a fight read it alike, and a concentration holds what a success put on.
+ *   - A result that could never put the condition on is refused.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -45,6 +54,7 @@ import {
   liftRulesetFightEffects,
   parseRulesetCatalogFile,
   parseRulesetDefinition,
+  RULESET_MOVE_OPTION,
   rowsFromCatalogEntry,
   rulesetActiveConditions,
   rollRulesetCheckModifiers,
@@ -63,6 +73,7 @@ import {
   rulesetEncounterSummary,
   rulesetForecastsByTarget,
   rulesetHitChances,
+  rulesetItemBook,
   rulesetKindsCounted,
   rulesetLetGoOfHeld,
   rulesetMovementAllowance,
@@ -74,6 +85,7 @@ import {
   rulesetSyncAbilities,
   rulesetWindowOptions,
   settleRulesetFledFight,
+  useRulesetItemOutsideFight,
   type RulesetCombatEvent,
   type RulesetCombatRoller,
   type RulesetEncounterState,
@@ -973,10 +985,11 @@ try {
     ),
     puts("slow me 1 for 1", { condition: "slowed", value: 1, duration: { rounds: 1 } }, { targets: "self" }),
     puts("grudge", { condition: "grudge", duration: { rounds: 1 } }),
+    puts("fear", { condition: "frightened" }, { save: { save: "wis_save", onSuccess: "negates" }, applies: fear() }),
   ];
   const fightDocument = (edit?: (d: Record<string, any>) => void) =>
     valued((d) => {
-      // The action economy of three actions a turn, and no `on`: which results put a condition on is not read here.
+      // The action economy of three actions a turn.
       d.combat.economy.budgets.find((one: { id: string }) => one.id === "action").count = 3;
       d.combat.creatureTypes = { types: [{ id: "beast", label: "Beast" }] };
       delete wailing(d).applies;
@@ -3159,10 +3172,563 @@ try {
     assert.ok(hits > CASES * 0.8, `only ${hits} cases landed a plain hit`);
     assert.ok(hidden > CASES, `only ${hidden} changes were hidden by another of their kind`);
   }
+
+  // ── What each result of a save puts on.
+  {
+    // A 20 is one band better and a 1 one worse, so against DC 15 at +3 a 1 fails critically, a 10 fails, a 12
+    // succeeds and a 20 succeeds critically.
+    const FACES = { critical_failure: 1, failure: 10, success: 12, critical_success: 20 } as const;
+    const gear = {
+      id: "gear",
+      label: "Gear",
+      holds: "items",
+      entries: [
+        {
+          id: "draught",
+          label: "Draught",
+          item: {
+            category: "gear",
+            stack: 1,
+            use: {
+              kind: "attack",
+              budget: "action",
+              targets: "self",
+              amount: { flat: 8 },
+              saveDifficulty: 15,
+              save: { save: "wis_save", onSuccess: "half" },
+              applies: [...fear(), { condition: "weary", duration: "instant" }],
+            },
+          },
+        },
+      ],
+    };
+    const byResult = (edit?: (d: Record<string, any>) => void) =>
+      fightDocument((d) => {
+        d.resolution.outcomes.naturals = "shift";
+        d.items = { categories: [{ id: "gear", label: "Gear" }] };
+        d.catalogs.push(structuredClone(gear));
+        const save = { save: "wis_save", difficulty: 15 };
+        for (const id of ["evasive", "lucky", "blessed", "spiked", "poisoning", "ghastly", "ghastly_once"])
+          d.sheet.live.conditions.push({ id, label: id });
+        d.combat.conditions.push(
+          { condition: "evasive", effects: [], evasion: ["wis_save"] },
+          // Added only to a save that fell short, and said in its total.
+          { condition: "lucky", modifiers: [{ to: "saves", flat: 5, rescue: true }] },
+          { condition: "blessed", modifiers: [{ to: "saves", flat: 20, rescue: true }] },
+          { condition: "spiked", effects: [], whenHit: { save, applies: fear() } },
+          {
+            condition: "poisoning",
+            effects: [],
+            onHit: {
+              save: { ...save, onSuccess: "negates" },
+              damage: { flat: 6 },
+              applies: fear().slice(0, 3),
+              failedBy: {
+                atLeast: 2,
+                applies: [
+                  { condition: "fleeing", on: ["critical_failure"], duration: "instant" },
+                  { condition: "weary", duration: "instant" },
+                ],
+              },
+            },
+          },
+          {
+            condition: "ghastly",
+            effects: [],
+            auras: [
+              {
+                distance: 500,
+                side: "enemies",
+                save: { ...save, applies: fear().slice(0, 3), failedBy: { atLeast: 10, applies: fear().slice(2) } },
+              },
+            ],
+          },
+          {
+            condition: "ghastly_once",
+            effects: [],
+            auras: [{ distance: 500, side: "enemies", save: { ...save, immuneOnSuccess: true, applies: fear() } }],
+          },
+        );
+        edit?.(d);
+      });
+    const ruled = accepted(byResult());
+    const save = (onSuccess: string) => ({ save: "wis_save", difficulty: 15, onSuccess });
+    const act = (name: string, extra: Record<string, unknown>) => ({ id: name, name, budget: "action", ...extra });
+    const caster = block({
+      actions: [
+        ...["none", "half", "negates", "basic"].map((onSuccess) =>
+          act(onSuccess, { save: save(onSuccess), damage: { flat: 8 }, applies: fear() }),
+        ),
+        act("Fear", { save: save("negates"), applies: fear(), targetCount: 4 }),
+        act("Mixed", {
+          save: save("negates"),
+          applies: [
+            { condition: "weary", duration: "instant" },
+            { condition: "frightened", value: 1, on: ["success"], duration: "instant" },
+          ],
+        }),
+        act("Plain", { save: save("negates"), applies: [{ condition: "weary", duration: "instant" }] }),
+        act("Beastly", { save: { ...save("negates"), succeeds: { is: { types: ["beast"] } } }, applies: fear() }),
+        act("Soothe", { targets: "any", save: { ...save("negates"), alliesMayFail: true }, applies: fear() }),
+        act("Bite", { toHit: 9, reach: 5, damage: { flat: 1 }, save: save("none"), applies: fear() }),
+        act("Worse", {
+          save: {
+            ...save("negates"),
+            failedBy: {
+              atLeast: 5,
+              applies: [
+                { condition: "fleeing", on: ["critical_failure"], duration: "instant" },
+                { condition: "weary", duration: "instant" },
+              ],
+            },
+          },
+          applies: fear().slice(0, 3),
+        }),
+        act("Narrow", {
+          save: save("negates"),
+          applies: [
+            { condition: "frightened", value: 1, on: ["success"], targetIs: { types: ["beast"] }, duration: "instant" },
+            { condition: "weary", on: ["success"], targetHealthAtMost: 10, duration: "instant" },
+            { condition: "slowed", value: 1, on: ["success"], duration: "instant" },
+          ],
+        }),
+        act("Held", { concentration: true, save: save("negates"), applies: fear() }),
+        act("Ram", {
+          toHit: 9,
+          reach: 5,
+          damage: { flat: 1 },
+          charge: { atLeast: 10, save: { save: "wis_save", difficulty: 15 }, push: 10, applies: fear() },
+        }),
+        act("Hook", {
+          toHit: 9,
+          reach: 5,
+          damage: { flat: 1 },
+          contest: { attacker: ["might"], defender: ["might"] },
+          charge: { atLeast: 10, save: { save: "wis_save", difficulty: 15 }, applies: fear() },
+        }),
+        act("Picky", {
+          ridersIs: { types: ["beast"] },
+          save: save("half"),
+          damage: { flat: 8 },
+          applies: fear(),
+        }),
+        act("Cloud", {
+          area: { shape: "burst", size: 5 },
+          range: { normal: 100 },
+          save: save("half"),
+          damage: { flat: 8 },
+          applies: fear(),
+          zone: { rounds: 5, triggers: ["enter", "turn-start"], atCast: false },
+        }),
+        act("Dazzle", {
+          area: { shape: "burst", size: 5 },
+          range: { normal: 100 },
+          save: save("half"),
+          damage: { flat: 8 },
+          zone: {
+            rounds: 5,
+            triggers: ["enter"],
+            atCast: false,
+            layers: {
+              rows: [{ id: "red", label: "Red" }],
+              spares: "allies",
+              flash: { within: 20, save: "wis_save", applies: fear(), triggers: ["appears"] },
+            },
+          },
+        }),
+      ],
+    });
+    const combat = (grid = false, target: Record<string, unknown> = {}, definition = ruled) => {
+      const state = createRulesetEncounter({
+        definition,
+        seed: 1,
+        roller: () => 10,
+        combatants: [
+          { id: "hero", name: "Hero", side: "party", block: caster },
+          ...["fighter", "second", "third", "fourth"].map((id) => ({
+            id,
+            name: id,
+            side: "enemy",
+            block: block(target),
+          })),
+          { id: "ally", name: "Ally", side: "party", block: block() },
+        ],
+        ...(grid
+          ? {
+              board: {
+                grid: { width: 30, height: 3, tiles: Array.from({ length: 3 }, () => Array(30).fill("plains")) },
+                placements: {
+                  hero: { x: 0, y: 1 },
+                  fighter: { x: 6, y: 1 },
+                  second: { x: 20, y: 0 },
+                  third: { x: 21, y: 0 },
+                  fourth: { x: 22, y: 0 },
+                  ally: { x: 29, y: 2 },
+                },
+              },
+            }
+          : {}),
+      } as any);
+      state.turn = state.order.indexOf("hero");
+      return state;
+    };
+    type Choice = { by?: string; at?: string[]; to?: { x: number; y: number }; definition?: Rules };
+    const does = (
+      state: RulesetEncounterState,
+      label: string,
+      faces: number[],
+      { by = "hero", at = ["fighter"], to, definition = ruled }: Choice = {},
+    ) => {
+      const option = rulesetCombatOptions(definition, state, by).find((one) => one.label === label);
+      assert.ok(option, `${by} has ${label}`);
+      const step = applyRulesetCombatChoice(
+        definition,
+        state,
+        { actorId: by, optionId: option.id, targetIds: to ? [] : at, ...(to ? { at: to } : {}) },
+        dice(...faces),
+      );
+      assert.ok(!step.events.some((one) => one.type === "refused"), JSON.stringify(step.events));
+      // Nothing is stored or told as an undefined key, which a saved fight would come back without.
+      assert.deepEqual(JSON.parse(JSON.stringify(step)), step);
+      return step;
+    };
+    /** Who holds what, with its number where it has one. */
+    const on = (state: RulesetEncounterState, id = "fighter") =>
+      who(state, id)
+        .tracked.map((one) => (one.points === undefined ? one.condition : `${one.condition} ${one.points}`))
+        .sort();
+    const harmed = (events: RulesetCombatEvent[]) =>
+      events.flatMap((one) => (one.type === "damage" ? [one.amount] : [])).reduce((all, one) => all + one, 0);
+    const FEAR = {
+      critical_failure: ["fleeing", "frightened 3"],
+      failure: ["frightened 2"],
+      success: ["frightened 1"],
+      critical_success: [],
+    };
+    const results = Object.keys(FACES) as Array<keyof typeof FACES>;
+
+    // A fear spell's four results, whatever a success leaves of its damage.
+    for (const [onSuccess, dealt] of Object.entries({
+      none: [8, 8, 8, 8],
+      half: [8, 8, 4, 4],
+      negates: [8, 8, 0, 0],
+      basic: [16, 8, 4, 0],
+    })) {
+      results.forEach((result, index) => {
+        const step = does(combat(), onSuccess, [FACES[result]]);
+        assert.deepEqual(on(step.state), FEAR[result], `${onSuccess}: ${result}`);
+        assert.equal(harmed(step.events), dealt[index], `${onSuccess}: what a ${result} takes`);
+      });
+    }
+    // The order it is told in: the save, the harm, what goes on.
+    assert.deepEqual(
+      does(combat(), "half", [12]).events.map((one) => one.type),
+      ["budget", "save", "damage", "condition"],
+    );
+    // And off the target's own sheet-built caster: a catalog entry's action carries the results too.
+    assert.deepEqual(points(use(open(), "fear", { faces: [10] }).state, "frightened"), 1);
+    assert.deepEqual(points(use(open(), "fear", { faces: [5] }).state, "frightened"), 2);
+
+    // An entry that names no result goes on when the save fails, as it always did, beside one that names some.
+    assert.deepEqual(
+      results.map((result) => on(does(combat(), "Mixed", [FACES[result]]).state)),
+      [["weary"], ["weary"], ["frightened 1"], []],
+    );
+    assert.deepEqual(
+      results.map((result) => on(does(combat(), "Plain", [FACES[result]]).state)),
+      [["weary"], ["weary"], [], []],
+    );
+
+    // One cast, four targets, four results.
+    {
+      const { state } = does(combat(), "Fear", [1, 12, 20, 10], { at: ["fighter", "second", "third", "fourth"] });
+      assert.deepEqual(
+        ["fighter", "second", "third", "fourth"].map((id) => on(state, id)),
+        [FEAR.critical_failure, FEAR.success, [], FEAR.failure],
+      );
+    }
+
+    // No roll: the plain result. Failed because something they hold fails it, or because a friend lets it in;
+    // made because it is what it can't work on.
+    {
+      const failing = accepted(
+        byResult((d) => {
+          conditionOf(d, "paralyzed").failsSaves = ["wis_save"];
+        }),
+      );
+      const held = combat(false, {}, failing);
+      who(held).tracked.push({ condition: "paralyzed", rounds: null });
+      assert.deepEqual(on(does(held, "Fear", [], { definition: failing }).state), ["frightened 2", "paralyzed"]);
+      assert.deepEqual(on(does(combat(), "Soothe", [], { at: ["ally"] }).state, "ally"), FEAR.failure);
+      assert.deepEqual(on(does(combat(false, { type: "beast" }), "Beastly", []).state), FEAR.success);
+    }
+    // Rescued outright, whatever the roll was: a plain success.
+    {
+      const step = does(combat(false, { legendaryResistance: 1 }), "Fear", [1]);
+      assert.ok(step.events.some((one) => one.type === "legendaryResistance"));
+      assert.deepEqual(on(step.state), FEAR.success);
+    }
+    // Rescued by a bonus, the band its new total lands in: 18 is a success, 33 a critical one, and 14 fails still.
+    for (const [condition, face, then] of [
+      ["lucky", 10, FEAR.success],
+      ["lucky", 6, FEAR.failure],
+      ["blessed", 10, FEAR.critical_success],
+    ] as const) {
+      const state = combat();
+      who(state).tracked.push({ condition, rounds: null });
+      const left = on(does(state, "Fear", [face]).state).filter((one) => one !== condition);
+      assert.deepEqual(left, then, `${condition} on a ${face}`);
+    }
+
+    // Spared the harm of a success, they still have what a success puts on.
+    {
+      const state = combat();
+      who(state).tracked.push({ condition: "evasive", rounds: null });
+      const step = does(state, "half", [12]);
+      assert.equal(harmed(step.events), 0);
+      assert.deepEqual(on(step.state), ["evasive", "frightened 1"]);
+    }
+
+    // Immune, or not what an entry narrows itself to: as on a failure.
+    {
+      const { state, events } = does(combat(false, { conditionImmunities: ["frightened"] }), "Fear", [12]);
+      assert.deepEqual(on(state), []);
+      assert.deepEqual(eventsOf(events, "frightened"), [{ reason: "immune", active: false }]);
+      assert.deepEqual(on(does(combat(), "Narrow", [12]).state), ["slowed 1"]);
+      assert.deepEqual(on(does(combat(false, { type: "beast", health: 10 }), "Narrow", [12]).state), [
+        "frightened 1",
+        "slowed 1",
+        "weary",
+      ]);
+    }
+
+    // Failed by enough, what is worse goes on instead, its own results read too: a critical failure by 11, then
+    // failures by 9 and by 2.
+    assert.deepEqual(
+      [1, 3, 10, 12].map((face) => on(does(combat(), "Worse", [face]).state)),
+      [["fleeing", "weary"], ["weary"], ["frightened 2"], ["frightened 1"]],
+    );
+
+    // A hit that then asks for a save, and one that missed and asks for none.
+    assert.deepEqual(
+      results.map((result) => on(does(combat(), "Bite", [15, FACES[result]]).state)),
+      results.map((result) => FEAR[result]),
+    );
+    assert.deepEqual(on(does(combat(), "Bite", [2]).state), []);
+
+    // Held by concentration: what a success put on is held as what a failure does, and nothing on anybody is not.
+    for (const [face, holding] of [
+      [12, "Held"],
+      [10, "Held"],
+      [20, undefined],
+    ] as const)
+      assert.equal(who(does(combat(), "Held", [face]).state, "hero").concentrating?.label, holding, `a ${face}`);
+
+    // A charge's own save.
+    const walked = () =>
+      applyRulesetCombatChoice(
+        ruled,
+        combat(true),
+        { actorId: "hero", optionId: RULESET_MOVE_OPTION, targetIds: [], to: { x: 5, y: 1 } },
+        dice(),
+      ).state;
+    results.forEach((result) => {
+      const step = does(walked(), "Ram", [15, FACES[result]]);
+      assert.deepEqual(on(step.state), FEAR[result], `a charge, ${result}`);
+      assert.equal(who(step.state).x, result.endsWith("failure") ? 8 : 6, "pushed only by a failure");
+    });
+
+    // What goes on after a blow only where its maker wins a contest, or only on some, whatever the save's result.
+    assert.deepEqual(on(does(walked(), "Hook", [15, 12, 20, 1]).state), FEAR.success);
+    assert.deepEqual(on(does(walked(), "Hook", [15, 12, 1, 20]).state), []);
+    assert.deepEqual(on(does(walked(), "Hook", [15, 10, 1, 20]).state), []);
+    assert.deepEqual(on(does(combat(), "Picky", [12]).state), []);
+    assert.deepEqual(on(does(combat(false, { type: "beast" }), "Picky", [12]).state), FEAR.success);
+
+    // An area left standing: as a turn starts in it, and as somebody walks in.
+    results.forEach((result) => {
+      const there = does(combat(true), "Cloud", [], { to: { x: 6, y: 1 } }).state;
+      assert.deepEqual(on(there), []);
+      there.turn = there.order.indexOf("fighter") - 1;
+      const step = advanceRulesetTurn(ruled, there, dice(FACES[result]));
+      assert.equal(currentRulesetActor(step.state)!.id, "fighter");
+      assert.deepEqual(on(step.state), FEAR[result], `a turn started in it, ${result}`);
+    });
+    {
+      const there = does(combat(true), "Cloud", [], { to: { x: 16, y: 0 } }).state;
+      there.turn = there.order.indexOf("second");
+      const step = applyRulesetCombatChoice(
+        ruled,
+        there,
+        { actorId: "second", optionId: RULESET_MOVE_OPTION, targetIds: [], to: { x: 16, y: 0 } },
+        dice(12),
+      );
+      assert.deepEqual(on(step.state, "second"), FEAR.success);
+    }
+
+    // A layered wall's flash, on whoever sees it near.
+    results.forEach((result) => {
+      const step = does(combat(true), "Dazzle", [FACES[result]], { to: { x: 10, y: 1 } });
+      assert.deepEqual(on(step.state), FEAR[result], `flashed, ${result}`);
+    });
+
+    // An aura's save as a turn starts, what is worse on a failure by 10 or more, and who it lets be.
+    const starting = (condition: string, face: number) => {
+      const state = combat();
+      who(state, "hero").tracked.push({ condition, rounds: null });
+      state.turn = state.order.indexOf("fighter") - 1;
+      const step = advanceRulesetTurn(ruled, state, dice(face));
+      assert.equal(currentRulesetActor(step.state)!.id, "fighter");
+      return step.state;
+    };
+    assert.deepEqual(
+      results.map((result) => on(starting("ghastly", FACES[result]))),
+      results.map((result) => FEAR[result]),
+    );
+    {
+      const state = starting("ghastly_once", 12);
+      assert.deepEqual(on(state), FEAR.success);
+      assert.deepEqual(who(state).auraSafe, ["hero/ghastly_once"]);
+    }
+
+    // Whoever hits somebody saves against what that does to them, and whoever they hit against what they carry.
+    results.forEach((result) => {
+      const spiked = combat();
+      who(spiked).tracked.push({ condition: "spiked", rounds: null });
+      spiked.turn = spiked.order.indexOf("ally");
+      const struck = does(spiked, "Sword", [15, FACES[result]], { by: "ally" });
+      assert.deepEqual(on(struck.state, "ally"), FEAR[result], `hitting them, ${result}`);
+      const poisoning = combat();
+      who(poisoning, "ally").tracked.push({ condition: "poisoning", rounds: null });
+      poisoning.turn = poisoning.order.indexOf("ally");
+      const step = does(poisoning, "Sword", [15, FACES[result]], { by: "ally" });
+      assert.deepEqual(
+        on(step.state),
+        {
+          critical_failure: ["fleeing", "frightened 3", "weary"],
+          failure: ["frightened 2", "weary"],
+          success: ["frightened 1"],
+          critical_success: [],
+        }[result],
+        `hit by them, ${result}`,
+      );
+      assert.equal(harmed(step.events), result.endsWith("success") ? 1 : 7);
+    });
+
+    // Drunk outside a fight.
+    {
+      const book = rulesetItemBook(ruled, { gear: ruled.catalogs!.find((one) => one.id === "gear")!.entries! });
+      results.forEach((result) => {
+        const used = useRulesetItemOutsideFight({
+          definition: ruled,
+          itemOf: book.itemOf,
+          stacks: [{ id: "s", name: "Draught", quantity: 1, item: "gear/draught" }] as never,
+          stackId: "s",
+          user: {
+            name: "Hero",
+            build: rulesetSheetBuildSchema.parse({
+              abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 16, cha: 10 },
+              fields: { level: 2, hp_max: 80 },
+            }),
+            live: {},
+          },
+          roll: dice(FACES[result]),
+        });
+        assert.ok(used.ok, JSON.stringify(used));
+        const active = (used.live.conditions ?? []).slice().sort();
+        assert.deepEqual(
+          active,
+          {
+            critical_failure: ["fleeing", "frightened", "weary"],
+            failure: ["frightened", "weary"],
+            success: ["frightened"],
+            critical_success: [],
+          }[result],
+          `drunk outside a fight, ${result}`,
+        );
+      });
+    }
+
+    // Refused: a result that could never put it on.
+    const wails = (edit: (action: Record<string, any>, d: Record<string, any>) => void) =>
+      byResult((d) => edit(wailing(d), d));
+    // It would end with a condition that result does not put on, and so with nothing.
+    const tied = (parent: string[] | undefined, child: string[] | undefined) =>
+      wails((action) => {
+        action.applies = [
+          { condition: "frightened", duration: "instant", ...(parent ? { on: parent } : {}) },
+          { condition: "fleeing", duration: "instant", endsWith: "frightened", ...(child ? { on: child } : {}) },
+        ];
+      });
+    accepted(tied(undefined, undefined));
+    accepted(tied(undefined, ["critical_failure"]));
+    accepted(tied(["failure", "critical_failure"], undefined));
+    const parentless = /"fleeing" ends with "frightened", which a result of "\w+" does not put on/;
+    refused(tied(["failure"], ["failure", "critical_failure"]), parentless);
+    refused(tied(undefined, ["success"]), parentless);
+    refused(tied(["failure"], undefined), parentless);
+    // One set of rounds is kept up for each condition, whatever result put it on.
+    const kept = (rounds: number[]) =>
+      wails((action) => {
+        action.sustains = { budget: "bonus" };
+        action.applies = rounds.map((one, index) => ({
+          condition: "slowed",
+          value: index + 1,
+          on: [["success"], ["failure"]][index],
+          duration: { rounds: one },
+        }));
+      });
+    accepted(kept([2, 2]));
+    refused(kept([1, 5]), /"sustains" starts "slowed" again at one number of rounds/);
+    // Felled by a failure, they are given nothing else.
+    refused(
+      wails((action) => void Object.assign(action, { dropsOnFailedSave: true, applies: fear() })),
+      /a failed save drops or slays whoever rolled it, so "\w+" puts nothing on them/,
+    );
+    accepted(
+      wails((action) => {
+        action.dropsOnFailedSave = true;
+        action.applies = fear().slice(0, 1);
+      }),
+    );
+    // A band on a critical is reached by no save in a fight.
+    refused(
+      wails((action, d) => {
+        d.resolution.outcomes.tiers.push({ id: "wonder", label: "Wonder", on: "critical-success", success: true });
+        action.applies = [{ condition: "frightened", on: ["wonder"], duration: "instant" }];
+      }),
+      /"wonder" is reached by a critical alone, which no save in a fight is/,
+    );
+    // What an entry calls is put under its conditions with no save.
+    const calling = (on?: string[]) =>
+      byResult((d) => {
+        const [creatures] = d.catalogs;
+        Object.assign(spellOf(d, "fear").mechanics, {
+          calls: { creature: `${creatures.id}/${creatures.entries[0].id}`, count: { flat: 1 } },
+          appliesToCalled: true,
+          applies: [{ condition: "fleeing", duration: "instant", ...(on ? { on } : {}) }],
+        });
+      });
+    accepted(calling());
+    refused(calling(["failure"]), /what it calls rolls no save/);
+    // Nor do the weapon strikes an entry makes over an area.
+    const sweeping = (on?: string[]) =>
+      byResult((d) => {
+        spellOf(d, "fear").mechanics = {
+          kind: "utility",
+          strikesWith: "melee",
+          area: { shape: "burst", size: 5, around: true },
+          save: { save: "wis_save", onSuccess: "negates" },
+          applies: [{ condition: "fleeing", duration: "instant", ...(on ? { on } : {}) }],
+        };
+      });
+    accepted(sweeping());
+    refused(sweeping(["failure"]), /a weapon an action strikes with or what it calls rolls no save/);
+  }
 } finally {
   if (previousDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = previousDataDir;
   rmSync(dataDir, { recursive: true, force: true });
 }
 
-console.log("combat condition values: parse checks, the 1.857 gate, the number in a fight and kinds passed");
+console.log("combat condition values: parse checks, the 1.857 gate, the number in a fight, kinds and results passed");

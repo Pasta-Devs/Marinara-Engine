@@ -43,6 +43,7 @@ import {
 import {
   resolveRulesetValueRef,
   rulesetAbilityModifier,
+  rulesetAppliesOn,
   rulesetBasicSaveShare,
   rulesetOutcomeBand,
   rulesetOutcomeBandFor,
@@ -1645,8 +1646,8 @@ function answerHit(
     const by = held?.action ? source?.actions.find((one) => one.id === held.action![0]) : undefined;
     const difficulty = rule.save?.difficulty ?? by?.save?.difficulty ?? by?.saveDifficulty ?? 10;
     const sourceId = source?.id ?? target.id;
-    if (rule.save && rollSave(ctx, attacker, rule.save.save, difficulty, sourceId)) continue;
-    for (const applies of parentsFirst(ctx, rule.applies)) {
+    const thrown = rule.save ? rollSaveBanded(ctx, attacker, rule.save.save, difficulty, sourceId) : { saved: false };
+    for (const applies of parentsFirst(ctx, appliesOn(ctx, rule.applies, thrown))) {
       applyConditionId(ctx, attacker, applies.condition, applies, {
         sourceId,
         difficulty,
@@ -1720,7 +1721,10 @@ function ownHit(
     if (rule.damageTypes && !rule.damageTypes.some((type) => type.trim().toLowerCase() === blowType)) continue;
     const own = attacker.tracked.find((one) => one.condition === entry.condition);
     // Its save first (1.683): a poison's Constitution save.
-    const saved = rule.save ? rollSave(ctx, target, rule.save.save, rule.save.difficulty, attacker.id) : false;
+    const result = rule.save
+      ? rollSaveBanded(ctx, target, rule.save.save, rule.save.difficulty, attacker.id)
+      : { saved: false };
+    const { saved } = result;
     const thrown = rule.save
       ? [...ctx.events].reverse().find((event) => event.type === "save" && event.actorId === target.id)
       : undefined;
@@ -1740,16 +1744,17 @@ function ownHit(
       });
       afterBlow(ctx, target, dealt, false);
     }
-    if (saved || target.defeated) continue;
+    if (target.defeated) continue;
     // Failed badly (1.683): drow poison's unconsciousness on a failure by 5.
     const worse =
+      !saved &&
       rule.failedBy &&
       thrown?.type === "save" &&
       !thrown.automatic &&
       thrown.difficulty - thrown.total >= rule.failedBy.atLeast
         ? rule.failedBy.applies
         : [];
-    for (const applies of parentsFirst(ctx, [...(rule.applies ?? []), ...worse])) {
+    for (const applies of parentsFirst(ctx, appliesOn(ctx, [...(rule.applies ?? []), ...worse], result))) {
       applyConditionId(ctx, target, applies.condition, applies, {
         sourceId: attacker.id,
         ...(rule.save ? { difficulty: rule.save.difficulty } : {}),
@@ -2900,7 +2905,8 @@ function rayRows(
 }
 
 /** A save as `rollSave` makes it, with the band its roll landed in where the fight reads the outcome
- *  bands (1.855), for a basic save's damage. No band where nothing was rolled or no band was read.
+ *  bands (1.855), for a basic save's damage and what each result puts on (1.857). No band where nothing
+ *  was rolled or no band was read.
  *  Its parameters are spelled out: passed on as `...args`, the arguments made CodeQL's
  *  js/polynomial-redos query take five times longer (#10666). */
 function rollSaveBanded(
@@ -2926,6 +2932,16 @@ function rollSaveBanded(
  *  is a plain success or failure. */
 function basicSaveShare(saved: boolean, band?: RulesetOutcomeBand): number {
   return rulesetBasicSaveShare(saved, !!band && band.success === saved && band.critical);
+}
+
+/** What a save puts on (1.857): all its `applies` on a failure, and whatever names the band it landed in
+ *  with `on`, made or failed. */
+function appliesOn<T extends RulesetCombatApplies>(
+  ctx: RulesetCombatContext,
+  applies: readonly T[] | undefined,
+  { saved, band }: { saved: boolean; band?: RulesetOutcomeBand },
+): readonly T[] {
+  return rulesetAppliesOn(ctx.definition.resolution.outcomes, applies, saved, band);
 }
 
 /** What a clause's own save leaves of it (1.855 adds basic): half on a made save, a basic save's share
@@ -6775,8 +6791,8 @@ function flashOne(
   };
   if (!cells.some((cell) => rulesetSeesCell(ctx.definition, view, one, cell))) return;
   const difficulty = action.save?.difficulty ?? action.saveDifficulty ?? 10;
-  if (rollSave(ctx, one, flash.save, difficulty, caster.id)) return;
-  for (const applies of parentsFirst(ctx, flash.applies)) {
+  const thrown = rollSaveBanded(ctx, one, flash.save, difficulty, caster.id);
+  for (const applies of parentsFirst(ctx, appliesOn(ctx, flash.applies, thrown))) {
     applyConditionId(ctx, one, applies.condition, applies, {
       sourceId: caster.id,
       difficulty,
@@ -18571,6 +18587,13 @@ function resolveActionBodyIn(
     let saved = false;
     // The band the target's save landed in, where the fight reads the outcome bands (1.855).
     let saveBand: RulesetOutcomeBand | undefined;
+    const putOn = (putting: readonly RulesetCombatApplies[]) =>
+      applyActionConditions(ctx, actor, action, target, putting, against, payWith, steps);
+    // What goes on somebody who made the save (1.857), whatever else of it they are spared.
+    const resisted = () =>
+      action.ridersIs && !rulesetTargetIs(ctx.definition, target, action.ridersIs)
+        ? []
+        : appliesOn(ctx, action.applies, { saved: true, band: saveBand });
     if (action.save && (careful.has(target.id) || savesOutright(ctx, target, action.save))) {
       // Nothing to roll (1.181): immune to what it is, or not the kind of creature it works on.
       ctx.events.push({
@@ -18637,6 +18660,7 @@ function resolveActionBodyIn(
       // Pushed out of the area for saving (1.631): a Bead of Force.
       if (saved && action.pushesOutSaved) pushOutOfArea(ctx, actor, action, target);
       if (saved && action.save.onSuccess === "negates") {
+        putOn(resisted());
         spendUsed();
         continue;
       }
@@ -18669,7 +18693,12 @@ function resolveActionBodyIn(
     // Only on a target that is what it names (1.698): no contest with one too big for the Harpoon,
     // and nothing put on, pushed, pulled or sent away; its damage lands all the same.
     const riderless = !!action.ridersIs && !rulesetTargetIs(ctx.definition, target, action.ridersIs);
-    if (action.contested?.riders && !saved && !riderless && !wonContest(ctx, actor, action, target)) saved = true;
+    const outdone =
+      !!action.contested?.riders &&
+      !riderless &&
+      (!saved || resisted().length > 0) &&
+      !wonContest(ctx, actor, action, target);
+    if (outdone) saved = true;
     // A save for some of it: half, or what a basic save's band leaves (1.855).
     const partial = action.save?.onSuccess === "half" || action.save?.onSuccess === "basic";
     // A save its holder evades with (1.250): nothing on a success, half on a failure, whatever band a
@@ -18683,6 +18712,7 @@ function resolveActionBodyIn(
     const sculpted = careful.has(target.id) && !!action.altered?.sparesWhole && partial;
     if ((evades || sculpted) && saved) {
       ctx.events.push({ type: "evaded", targetId: target.id, label: action.label });
+      putOn(resisted());
       spendUsed();
       continue;
     }
@@ -19421,7 +19451,7 @@ function resolveActionBodyIn(
       // Tracks moved and sealed health given back (1.201), before the conditions it puts on.
       for (const entry of cureTracks ?? []) moveTrack(ctx, actor, target, entry.track, entry.by);
       if (cureUnseals) unsealHealth(ctx, actor, target);
-      // Its health as it lands (1.450), read once: Divine Word's tiers, and its kill at the lowest.
+      // Its health as it lands (1.450): Divine Word's kill at the lowest.
       const healthNow = healthOf(ctx, target).value;
       const dies =
         action.killsAtMost !== undefined &&
@@ -19445,81 +19475,9 @@ function resolveActionBodyIn(
         !missed.success &&
         ((failedBy.atLeast !== undefined && missed.difficulty - missed.total >= failedBy.atLeast) ||
           (failedBy.resultAtMost !== undefined && missed.total <= failedBy.resultAtMost));
-      const putting = worse ? failedBy.applies : (action.applies ?? []);
-      // Not while its applier already holds what it names on somebody (1.740), nor what ends with it:
-      // a chain devil already grappling, and the restraint of its grapple.
-      const imposing = new Set(
-        putting
-          .filter((one) => one.unlessImposing && rulesetImposes(ctx.state, actor, one.unlessImposing))
-          .map((one) => one.condition),
-      );
-      for (let grew = imposing.size > 0; grew;) {
-        grew = false;
-        for (const one of putting) {
-          if (one.endsWith !== undefined && imposing.has(one.endsWith) && !imposing.has(one.condition)) {
-            imposing.add(one.condition);
-            grew = true;
-          }
-        }
-      }
+      const putting = appliesOn(ctx, worse ? failedBy.applies : action.applies, { saved, band: saveBand });
       // Not on whoever it catches where it goes on what it calls (1.479).
-      for (const applies of slain || warded || riderless || action.appliesToCalled ? [] : parentsFirst(ctx, putting)) {
-        if (imposing.has(applies.condition)) continue;
-        // Read off whoever applies it, as it applies (1.167): Rage's bonus by barbarian level.
-        if (!rulesetSheetWithin(ctx.definition, actor, applies.when)) continue;
-        if (!rulesetTargetIs(ctx.definition, target, applies.targetIs)) continue;
-        if (applies.targetHealthAtMost !== undefined && healthNow > applies.targetHealthAtMost) continue;
-        // Only by an attack rolled with advantage (1.676): a cloaker's bite on the head.
-        if (applies.withAdvantage) {
-          const swing = [...ctx.events]
-            .reverse()
-            .find((event) => event.type === "attack" && event.actorId === actor.id && event.targetId === target.id);
-          if (swing?.type !== "attack" || swing.mode !== "advantage") continue;
-        }
-        // Destroyed in its place, at or below the tier its applier reaches (1.266): Destroy Undead.
-        if (destroyedByTier(ctx, actor, target, applies)) {
-          if (!wardedOutright(ctx, target)) slay(ctx, target, actor.id, action.label);
-          break;
-        }
-        // A number off its applier's sheet, fixed as it goes on (1.274): Heroism's modifier.
-        const value = applies.value
-          ? rulesetSheetValue(ctx.definition, actor, rulesetAppliedValueRef(applies.value))
-          : undefined;
-        applyConditionId(ctx, target, applies.condition, applies, {
-          ...(value !== undefined ? { value } : {}),
-          // A spell's, the level it was cast at (1.299): what magical darkness puts its light out by.
-          ...(rulesetIsSpell(action)
-            ? { level: rulesetPaidLevel(ctx.definition, actor, action, payWith) }
-            : action.again && actor.concentrating?.level !== undefined
-              ? { level: actor.concentrating.level }
-              : {}),
-          // And how far above its base cost (1.300): what an action the condition gives grows by.
-          ...(rulesetIsSpell(action) && steps > 0 ? { steps } : {}),
-          // What put it on, for an entry that ends what a catalog's entries put on (1.424).
-          ...(action.catalog ? { catalog: action.catalog } : {}),
-          // What it harms with grows with the higher cost it was put on with (1.255): Acid Arrow.
-          ...(applies.harmsPerCostStep && steps > 0
-            ? { harmsMore: harmsPerSteps(applies.harmsPerCostStep, steps) }
-            : {}),
-          sourceId: actor.id,
-          action: against.action,
-          // The action's own save when it has one, otherwise what its source says saves are rolled
-          // against. Never zero by default: that would let everybody shake a condition off.
-          ...(action.save
-            ? { difficulty: action.save.difficulty }
-            : action.saveDifficulty !== undefined
-              ? { difficulty: action.saveDifficulty }
-              : {}),
-          ...(action.concentration ? { concentration: true } : {}),
-        });
-        // Spared once what it put on ends (1.674): a dragon's Frightful Presence.
-        if (action.sparedAfter?.whenEnds) {
-          const on = rulesetAllEntries(target).find(
-            (entry) => entry.condition === applies.condition && entry.source === actor.id,
-          );
-          if (on) on.auraSafeOnEnd = rulesetSparedKey(actor, action);
-        }
-      }
+      if (!slain && !warded && !riderless && !action.appliesToCalled) putOn(putting);
       // Pushed away from its maker (1.182), once whatever else it does has landed, and farther for
       // each charge more spent on it (1.271): a Ring of the Ram's.
       const pushedMore = (ctx.moreCharges ?? 0) * (action.itemUse?.charges?.step?.push ?? 0);
@@ -19548,7 +19506,7 @@ function resolveActionBodyIn(
         rulesetTargetIs(ctx.definition, target, action.dismissesIs)
       )
         dismiss(ctx, actor, action, target);
-    }
+    } else if (!outdone) putOn(resisted());
     spendUsed();
   }
   // A spending blow that landed spends the whole number, back to the base; one that landed on nobody
@@ -19562,6 +19520,92 @@ function resolveActionBodyIn(
     }
   }
   return null;
+}
+
+/** Puts an action's conditions on one of its targets, once everything else it does to them has landed. */
+function applyActionConditions(
+  ctx: RulesetCombatContext,
+  actor: RulesetCombatant,
+  action: RulesetCombatAction,
+  target: RulesetCombatant,
+  putting: readonly RulesetCombatApplies[],
+  against: RulesetSaveAgainst,
+  payWith: string | undefined,
+  steps: number,
+): void {
+  // Its health as it lands (1.450), read once: Divine Word's tiers.
+  const healthNow = healthOf(ctx, target).value;
+  // Not while its applier already holds what it names on somebody (1.740), nor what ends with it:
+  // a chain devil already grappling, and the restraint of its grapple.
+  const imposing = new Set(
+    putting
+      .filter((one) => one.unlessImposing && rulesetImposes(ctx.state, actor, one.unlessImposing))
+      .map((one) => one.condition),
+  );
+  for (let grew = imposing.size > 0; grew;) {
+    grew = false;
+    for (const one of putting) {
+      if (one.endsWith !== undefined && imposing.has(one.endsWith) && !imposing.has(one.condition)) {
+        imposing.add(one.condition);
+        grew = true;
+      }
+    }
+  }
+  for (const applies of parentsFirst(ctx, putting)) {
+    if (imposing.has(applies.condition)) continue;
+    // Read off whoever applies it, as it applies (1.167): Rage's bonus by barbarian level.
+    if (!rulesetSheetWithin(ctx.definition, actor, applies.when)) continue;
+    if (!rulesetTargetIs(ctx.definition, target, applies.targetIs)) continue;
+    if (applies.targetHealthAtMost !== undefined && healthNow > applies.targetHealthAtMost) continue;
+    // Only by an attack rolled with advantage (1.676): a cloaker's bite on the head.
+    if (applies.withAdvantage) {
+      const swing = [...ctx.events]
+        .reverse()
+        .find((event) => event.type === "attack" && event.actorId === actor.id && event.targetId === target.id);
+      if (swing?.type !== "attack" || swing.mode !== "advantage") continue;
+    }
+    // Destroyed in its place, at or below the tier its applier reaches (1.266): Destroy Undead.
+    if (destroyedByTier(ctx, actor, target, applies)) {
+      if (!wardedOutright(ctx, target)) slay(ctx, target, actor.id, action.label);
+      break;
+    }
+    // A number off its applier's sheet, fixed as it goes on (1.274): Heroism's modifier.
+    const value = applies.value
+      ? rulesetSheetValue(ctx.definition, actor, rulesetAppliedValueRef(applies.value))
+      : undefined;
+    applyConditionId(ctx, target, applies.condition, applies, {
+      ...(value !== undefined ? { value } : {}),
+      // A spell's, the level it was cast at (1.299): what magical darkness puts its light out by.
+      ...(rulesetIsSpell(action)
+        ? { level: rulesetPaidLevel(ctx.definition, actor, action, payWith) }
+        : action.again && actor.concentrating?.level !== undefined
+          ? { level: actor.concentrating.level }
+          : {}),
+      // And how far above its base cost (1.300): what an action the condition gives grows by.
+      ...(rulesetIsSpell(action) && steps > 0 ? { steps } : {}),
+      // What put it on, for an entry that ends what a catalog's entries put on (1.424).
+      ...(action.catalog ? { catalog: action.catalog } : {}),
+      // What it harms with grows with the higher cost it was put on with (1.255): Acid Arrow.
+      ...(applies.harmsPerCostStep && steps > 0 ? { harmsMore: harmsPerSteps(applies.harmsPerCostStep, steps) } : {}),
+      sourceId: actor.id,
+      action: against.action,
+      // The action's own save when it has one, otherwise what its source says saves are rolled
+      // against. Never zero by default: that would let everybody shake a condition off.
+      ...(action.save
+        ? { difficulty: action.save.difficulty }
+        : action.saveDifficulty !== undefined
+          ? { difficulty: action.saveDifficulty }
+          : {}),
+      ...(action.concentration ? { concentration: true } : {}),
+    });
+    // Spared once what it put on ends (1.674): a dragon's Frightful Presence.
+    if (action.sparedAfter?.whenEnds) {
+      const on = rulesetAllEntries(target).find(
+        (entry) => entry.condition === applies.condition && entry.source === actor.id,
+      );
+      if (on) on.auraSafeOnEnd = rulesetSparedKey(actor, action);
+    }
+  }
 }
 
 /** The style an attack is made in: the one it was chosen or held in, whatever has happened to its
@@ -20167,18 +20211,16 @@ function aurasAtTurn(ctx: RulesetCombatContext, actor: RulesetCombatant): void {
       (save.appliedDifficulty
         ? holder.tracked.find((entry) => entry.condition === condition)?.difficulty
         : undefined) ?? save.difficulty;
-    const saved = rollSave(ctx, actor, save.save, difficulty, holder.id, undefined, {
+    const thrown = rollSaveBanded(ctx, actor, save.save, difficulty, holder.id, undefined, {
       conditions: save.applies.map((applied) => applied.condition),
     });
-    if (saved) {
-      if (save.immuneOnSuccess) actor.auraSafe = [...(actor.auraSafe ?? []), key];
-      continue;
-    }
+    const { saved } = thrown;
+    if (saved && save.immuneOnSuccess) actor.auraSafe = [...(actor.auraSafe ?? []), key];
     // Failed by enough, something worse goes on instead (1.268): a medusa's petrifying.
     const rolled = [...ctx.events].reverse().find((event) => event.type === "save" && event.actorId === actor.id);
     const missedBy = rolled?.type === "save" ? rolled.difficulty - rolled.total : 0;
-    const applies = save.failedBy && missedBy >= save.failedBy.atLeast ? save.failedBy.applies : save.applies;
-    for (const applied of parentsFirst(ctx, applies as RulesetCombatApplies[])) {
+    const applies = !saved && save.failedBy && missedBy >= save.failedBy.atLeast ? save.failedBy.applies : save.applies;
+    for (const applied of parentsFirst(ctx, appliesOn(ctx, applies as RulesetCombatApplies[], thrown))) {
       applyConditionId(ctx, actor, applied.condition, applied, {
         sourceId: holder.id,
         difficulty,
