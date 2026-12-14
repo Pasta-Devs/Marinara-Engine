@@ -81,6 +81,8 @@ Abra **Advanced timing** dentro de **Tuning** para mais três controles.
 - **Delay while you're away**: minutos extras antes de o personagem responder enquanto o status dele é **Away**. Deixe em branco para um tempo aleatório de 1 a 3 minutos. Você pode usar de 0 a 120.
 - **Delay while you're busy**: o mesmo enquanto o status dele é **Busy**. Deixe em branco para um tempo aleatório de 2 a 5 minutos. Você pode usar de 0 a 120.
 
+Uma resposta a `@mention` também respeita esses atrasos, então com 0 o personagem responde na hora. Com o campo em branco, uma resposta a `@mention` chega mais cedo: de 5 a 15 segundos enquanto o status é **Away**, e de 30 a 90 segundos enquanto é **Busy**.
+
 ### Tempo em comum: vincule as agendas dos personagens
 
 Vincule personagens que passam parte do dia juntos, como colegas de casa, membros de uma equipe ou um casal. Assim, **Schedule AI** planeja a semana deste personagem em torno da agenda dos outros. Um vínculo não altera a agenda do outro personagem.

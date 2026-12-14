@@ -74,7 +74,7 @@ Na seção **Advanced Parameters** de um chat, só **Max Output Tokens** e **Rea
 
 ## Valores padrão
 
-Estes são os valores que o editor mostra, nem sempre o que é enviado. Sem um preset, a geração começa com 4096 tokens de saída antes das substituições da conta e do chat. Uma cena ativa pode usar 8192. A linha **Effective** (valor efetivo) mostra o valor resolvido.
+Estes são os valores que o editor mostra, nem sempre o que é enviado. Sem um preset, a geração começa com 4096 tokens de saída antes das substituições da conta e do chat. A linha **Effective** (valor efetivo) mostra o valor resolvido.
 
 | Parâmetro | Valor inicial | Enviado por padrão |
 | --- | --- | --- |
@@ -162,10 +162,11 @@ Marinara resolve cada parâmetro por esta lista. Os itens posteriores substituem
 1. Os **Parameters** do preset, ou os padrões integrados quando nenhum preset é usado. A saída começa em 4096 tokens, porque os presets não podem definir limites de saída. Em Roleplay, o preset definido como substituição na conta tem prioridade sobre o preset selecionado no chat.
 2. Os **Chat defaults** da conta.
 3. Os **Advanced Parameters** deste chat.
-4. Regras do modo. Um chat de cena ativo define a saída como 8192, o raciocínio como **Maximum** e a verbosidade como **High**. Game usa os parâmetros salvos da conta e do chat sem impor amostragem, raciocínio nem tamanho mínimo de saída.
-5. Limites de saída. Game aplica o limite de saída conhecido do modelo, e **Max output tokens override** (substituição do máximo de tokens de saída) da conta limita as requisições em todos os modos. O contexto disponível pode reduzir ainda mais o orçamento.
+4. Limites de saída. Game aplica o limite de saída conhecido do modelo, e **Max output tokens override** (substituição do máximo de tokens de saída) da conta limita as requisições em todos os modos. O contexto disponível pode reduzir ainda mais o orçamento.
 
-A linha **Effective** ao lado de um parâmetro mostra o valor que prevalece e de qual camada ele veio, por exemplo **Effective: 16384 · this chat**, ou **Effective: 4096 · output token cap** quando um limite da conta se aplica. Um botão de envio desligado mostra **not sent**. Os serviços ainda podem exigir parâmetros ou ajustar valores não aceitos. Custom Parameters e o ajuste ao contexto podem mudar a requisição final. Redefinir os parâmetros do chat remove só a substituição deste chat (item 3). O valor passa então a vir dos **Chat defaults** da conta, se estiverem definidos, ou do preset. As regras do modo e os limites de saída (itens 4 e 5) continuam valendo depois disso.
+A linha **Effective** ao lado de um parâmetro mostra o valor que prevalece e de qual camada ele veio, por exemplo **Effective: 16384 · this chat**, ou **Effective: 4096 · output token cap** quando um limite da conta se aplica. Um botão de envio desligado mostra **not sent**. Os serviços ainda podem exigir parâmetros ou ajustar valores não aceitos. Custom Parameters e o ajuste ao contexto podem mudar a requisição final. Redefinir os parâmetros do chat remove só a substituição deste chat (item 3). O valor passa então a vir dos **Chat defaults** da conta, se estiverem definidos, ou do preset. Os limites de saída (item 4) continuam valendo depois disso.
+
+Nenhum modo acrescenta valores próprios por cima. Uma [cena](../roleplay/scenes.md) segue essas camadas como qualquer chat de Roleplay. Game usa os parâmetros salvos da conta e do chat sem impor amostragem, raciocínio nem tamanho mínimo de saída.
 
 <a id="parameters-for-agents"></a>
 
@@ -182,6 +183,8 @@ No Roleplay, o **Reasoning Effort** do chat e o seletor de envio desse parâmetr
 - **Espaço para pensar:** quando a conta salva um Reasoning Effort, ou o modelo é Gemini 4 Argon, Carbon, Hydrogen ou Neon, Marinara acrescenta espaço para raciocínio além do **Max Output Tokens** do agente, dentro do limite de saída da conta, do limite do modelo e do contexto livre. Um endpoint personalizado recebe esse espaço mesmo quando não envia o nível.
 
 Os pacotes de agentes instalados seguem os mesmos valores da conta. Um valor que a conta salva e envia substitui o que o pacote pede, e o que fica sem definição mantém a configuração do próprio pacote. **Reasoning Effort** ou **Max Output Tokens** desligados na conta não são enviados, mesmo que o pacote peça. Temperature e Verbosity começam desligados, então o valor do próprio pacote se mantém.
+
+O planejamento de uma cena e o resumo que **End Scene** (encerrar a cena) escreve seguem os valores da conta do mesmo jeito. O planejamento mantém o próprio limite de 16384 tokens de saída, a menos que a conta salve um maior, então um **Max Output Tokens** pequeno salvo na conta não corta o plano no meio.
 
 ## Alguns modelos ignoram alguns parâmetros
 

@@ -81,6 +81,8 @@ Oben zeigt **Routine profile** eine Zusammenfassung der Woche in einfacher Sprac
 - **Delay while you're away**: zusätzliche Minuten, bevor der Charakter antwortet, während sein Status **Away** ist. Lass es leer für zufällige 1 bis 3 Minuten. Du kannst 0 bis 120 nutzen.
 - **Delay while you're busy**: dasselbe, während sein Status **Busy** ist. Lass es leer für zufällige 2 bis 5 Minuten. Du kannst 0 bis 120 nutzen.
 
+Auch die Antwort auf eine `@mention` wartet diese Verzögerungen ab, sodass der Charakter mit 0 sofort antwortet. Bleibt ein Feld leer, kommt die Antwort auf eine `@mention` früher: nach 5 bis 15 Sekunden im Status **Away**, nach 30 bis 90 Sekunden im Status **Busy**.
+
 <a id="shared-time-link-characters-schedules"></a>
 
 ### Gemeinsame Zeit: Zeitpläne von Charakteren verknüpfen

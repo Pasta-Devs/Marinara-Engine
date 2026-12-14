@@ -111,6 +111,8 @@ Die Stimme eines Charakters kannst du auch im **Character Editor** auf dem Tab *
 
 Ein Charakter ohne eigene Stimme verwendet die Stimme einer Karte mit passendem Namen, etwa die des Originals einer AU-Kopie. Andernfalls nutzt er die gemeinsame Stimme. Siehe [Charaktere anlegen und bearbeiten](../characters/creating-and-editing-characters.md).
 
+Eine Zeile, die mit dem Namen eines Charakters im Chat oder deiner Persona und einem Doppelpunkt beginnt, etwa `Lilya: I was hoping you'd stop by!`, wird mit der Stimme dieses Charakters vorgelesen. Name und Doppelpunkt selbst werden nicht vorgelesen. Der **Convo Display Name** eines Charakters funktioniert genauso.
+
 ### Erzählerstimme
 
 Erzählung ist Text, den kein einzelner Charakter spricht, etwa eine Szenenbeschreibung oder die Zeilen eines Game Masters.
@@ -175,11 +177,12 @@ Liest nichts die Antwort vor, wird jeder Sound abgespielt, sobald er fertig ist.
 
 ### Textfilter und Emotionsanweisungen
 
-Diese Filter gelten für die manuelle und die automatische Wiedergabe, einschließlich Game-Erzählung und Sprechererkennung in Roleplay. Codeblöcke werden standardmäßig übersprungen. Die anderen beiden Filter sind anfangs aus.
+Diese Filter gelten für die manuelle und die automatische Wiedergabe, einschließlich Game-Erzählung und Sprechererkennung in Roleplay. Codeblöcke, Emojis und Sticker werden standardmäßig übersprungen. Die anderen beiden Filter sind anfangs aus.
 
 - **Skip text inside HTML and custom tags** (Text in HTML- und eigenen Tags überspringen): entfernt den eingeschlossenen Text, etwa einen verborgenen Block `<simulation>...</simulation>`. Sprecher-Tags für die Stimmenwahl bleiben erhalten.
 - **Skip fenced code blocks** (abgegrenzte Codeblöcke überspringen).
 - **Skip text inside square brackets** (Text in eckigen Klammern überspringen).
+- **Skip emojis and stickers** (Emojis und Sticker überspringen): lässt Emojis, Emoji-Codes wie `:wave:` und Sticker weg. Eine Nachricht, die nur aus Emojis oder Stickern besteht, wird nicht vorgelesen.
 
 Schalte **Roleplay speaker extractor** ein, damit **Enable emotion indicators** (Emotionshinweise aktivieren) erscheint. Damit kommen Sprechanweisungen hinzu, ohne dass sich der Wortlaut der Dialoge ändert. Sind die Emotionshinweise eingeschaltet, geht Text in eckigen Klammern an den Sprachdienst, auch wenn **Skip text inside square brackets** eingeschaltet ist. Das kann auch Notizen einschließen. Sollen Notizen in Klammern nicht vorgelesen werden, schalte die Emotionshinweise aus und lass das Überspringen eingeschaltet. Anweisungen wie `[Low, steady voice, restrained urgency]` bleiben vollständig, wenn eine lange Zeile aufgeteilt wird. Bekannte Sprecher- und Szenenmarkierungen werden weiterhin entfernt. Das Sprachmodell entscheidet, wie es jede Anweisung umsetzt. Ist für die Aufgabe **Voice** ein Modell gewählt und sind **Game narration** und die Emotionshinweise eingeschaltet, können auch Szenen-, Party- und Kampfdialoge im Game Mode Anweisungen enthalten.
 
@@ -190,7 +193,7 @@ Sobald für die Aufgabe **Voice** ein Modell gewählt ist, erscheint in der Werk
 - Klick auf **Speak**, um die Nachricht vorzulesen. Während das Audio geladen wird, zeigt die Schaltfläche einen Ladezustand.
 - Ist **Roleplay speaker extractor** eingeschaltet, lässt **Speak** bei einer Roleplay-Antwort zuerst die Sprechererkennung ermitteln, wer welche Zeile sagt, sofern Auto-play das nicht schon erledigt hat. Das ist eine zusätzliche Anfrage, und während der Wartezeit zeigt die Schaltfläche den Ladezustand.
 - Ein erneuter Klick während der Wiedergabe stoppt sie. Der Tooltip lautet dann **Stop speaking**.
-- Eine Nachricht ohne lesbaren Text, etwa nur mit einem Bild, zeigt **No dialogue to speak** und bleibt deaktiviert.
+- Eine Nachricht ohne lesbaren Text, etwa nur mit einem Bild oder, bei eingeschaltetem **Skip emojis and stickers**, nur mit Emojis und Stickern, zeigt **No dialogue to speak** und bleibt deaktiviert. Ist **Roleplay speaker extractor** eingeschaltet, bleibt **Speak** bei einer Roleplay-Antwort, die nur aus Emojis oder Stickern besteht, aktiviert, liest aber nichts vor.
 
 Während eine Nachricht gesprochen wird, erscheinen die Schaltflächen **Pause speaking**, **Resume speaking** und **Restart speaking**. Die Schaltfläche mit dem Lautsprechersymbol öffnet den Regler **Line volume** (Zeilenlautstärke) von 0 bis 100 Prozent (Standard 50). Er ist unabhängig vom Mischpult im Game Mode und von der Anruflautstärke in Conversation.
 

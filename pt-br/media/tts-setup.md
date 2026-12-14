@@ -111,6 +111,8 @@ Você também pode escolher a voz de um personagem na aba **Voice** do **Charact
 
 Um personagem sem voz própria usa a voz de um card com nome correspondente, como o original de uma cópia AU. Caso contrário, ele usa a voz compartilhada. Veja [Criando e editando personagens](../characters/creating-and-editing-characters.md).
 
+Uma linha que começa com o nome de um personagem do chat ou da sua persona seguido de dois-pontos, como `Lilya: I was hoping you'd stop by!`, é lida com a voz desse personagem, e o nome e os dois-pontos não são lidos. O **Convo Display Name** de um personagem funciona do mesmo jeito.
+
 ### Voz do narrador
 
 A narração é o texto que nenhum personagem em particular fala, como a descrição de uma cena ou as falas do mestre do jogo.
@@ -175,11 +177,12 @@ Quando nada lê a resposta, cada som toca assim que fica pronto.
 
 ### Filtros de texto e orientações de emoção
 
-Esses filtros se aplicam à reprodução manual e à leitura automática, incluindo a narração do Game e a identificação de falantes em Roleplay. Os blocos de código são ignorados por padrão. Os outros dois começam desligados.
+Esses filtros se aplicam à reprodução manual e à leitura automática, incluindo a narração do Game e a identificação de falantes em Roleplay. Os blocos de código, os emojis e os stickers são ignorados por padrão. Os outros dois começam desligados.
 
 - **Skip text inside HTML and custom tags** (ignorar texto dentro de tags HTML e personalizadas): remove o texto contido nelas, como um bloco oculto `<simulation>...</simulation>`. As tags de falante usadas para escolher vozes ficam.
 - **Skip fenced code blocks** (ignorar blocos de código delimitados).
 - **Skip text inside square brackets** (ignorar texto entre colchetes).
+- **Skip emojis and stickers** (ignorar emojis e stickers): deixa de fora emojis, atalhos de emoji como `:wave:` e stickers. Uma mensagem só com emojis ou stickers não é lida.
 
 Ative **Roleplay speaker extractor** para ver **Enable emotion indicators** (ativar indicadores de emoção). Isso acrescenta orientações de voz sem mudar as palavras do diálogo. Com os indicadores de emoção ativados, o texto entre colchetes vai para o serviço de voz mesmo quando **Skip text inside square brackets** está ativado. Isso pode incluir notas. Para que as notas entre colchetes fiquem fora da fala, desative os indicadores de emoção e mantenha a opção de ignorar ativada. Orientações como `[Low, steady voice, restrained urgency]` ficam inteiras quando uma linha longa é dividida. As marcações conhecidas de falante e de cena continuam sendo removidas. O modelo de voz decide como usar cada orientação. Quando há um modelo selecionado na tarefa **Voice**, e **Game narration** e os indicadores de emoção ativados, os diálogos de cena, da equipe e de combate do Game também podem incluir orientações.
 
@@ -190,7 +193,7 @@ Com um modelo selecionado na tarefa **Voice**, o botão **Speak** (ícone de mic
 - Clique em **Speak** para ler a mensagem. O botão mostra um estado de carregamento enquanto busca o áudio.
 - Com **Roleplay speaker extractor** ativado, **Speak** em uma resposta de Roleplay primeiro usa a identificação de falantes para descobrir quem diz cada linha, a menos que o Auto-play já tenha feito isso. É uma requisição a mais, e o botão fica em estado de carregamento durante a espera.
 - Clique de novo durante a reprodução para parar. A dica mostra **Stop speaking**.
-- Uma mensagem sem texto legível, como uma que tenha só uma imagem, mostra **No dialogue to speak** e fica desativada.
+- Uma mensagem sem texto legível, como uma que tenha só uma imagem, ou só emojis e stickers enquanto **Skip emojis and stickers** está ativado, mostra **No dialogue to speak** e fica desativada. Com **Roleplay speaker extractor** ativado, **Speak** continua habilitado em uma resposta de Roleplay só com emojis ou stickers, mas não lê nada.
 
 Enquanto uma mensagem é falada, aparecem os botões **Pause speaking**, **Resume speaking** e **Restart speaking**. O botão com ícone de alto-falante abre o controle deslizante **Line volume** (volume da fala), de 0 a 100% (50 por padrão). Ele é separado do mixer do Game Mode e do volume da chamada no Conversation.
 

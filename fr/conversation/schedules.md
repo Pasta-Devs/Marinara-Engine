@@ -81,6 +81,8 @@ Ouvre **Advanced timing** dans **Tuning** pour trois contrôles de plus.
 - **Delay while you're away** : des minutes en plus avant que le personnage réponde quand son statut est **Away**. Laisse vide pour un délai aléatoire de 1 à 3 minutes. Tu peux utiliser de 0 à 120.
 - **Delay while you're busy** : la même chose quand son statut est **Busy**. Laisse vide pour un délai aléatoire de 2 à 5 minutes. Tu peux utiliser de 0 à 120.
 
+Une réponse déclenchée par une `@mention` attend aussi ces délais : avec 0, le personnage répond donc tout de suite. Si tu laisses un champ vide, cette réponse arrive plus vite : de 5 à 15 secondes quand le statut est **Away**, de 30 à 90 secondes quand il est **Busy**.
+
 <a id="shared-time-link-characters-schedules"></a>
 
 ### Temps partagé : lier les emplois du temps des personnages

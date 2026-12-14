@@ -111,6 +111,8 @@ Tu peux aussi définir la voix d'un personnage sur l'onglet **Voice** du **Chara
 
 Un personnage sans voix personnelle utilise la voix d'une fiche au nom correspondant, par exemple l'original d'une copie AU (univers alternatif). Sinon, il utilise la voix partagée. Voir [Créer et modifier des personnages](../characters/creating-and-editing-characters.md).
 
+Une ligne qui commence par le nom d'un personnage du chat ou de ton persona suivi de deux-points, comme `Lilya: I was hoping you'd stop by!`, est lue avec la voix de ce personnage, et le nom et les deux-points ne sont pas lus. Le **Convo Display Name** (nom d'affichage Convo) d'un personnage fonctionne de la même façon.
+
 ### Voix du narrateur
 
 La narration, c'est le texte qu'aucun personnage ne prononce, comme une description de scène ou les répliques d'un Game Master (le maître du jeu).
@@ -175,11 +177,12 @@ Quand rien ne lit la réponse, chaque son se joue dès qu'il est prêt.
 
 ### Filtres de texte et consignes d'émotion
 
-Ces filtres s'appliquent à la lecture manuelle et à la lecture automatique, y compris à la narration Game et à l'identification des locuteurs en Roleplay. Les blocs de code sont ignorés par défaut. Les deux autres filtres sont désactivés au départ.
+Ces filtres s'appliquent à la lecture manuelle et à la lecture automatique, y compris à la narration Game et à l'identification des locuteurs en Roleplay. Les blocs de code, les emojis et les stickers sont ignorés par défaut. Les deux autres filtres sont désactivés au départ.
 
 - **Skip text inside HTML and custom tags** (ignorer le texte dans les balises HTML et personnalisées) : retire le texte contenu, par exemple un bloc caché `<simulation>...</simulation>`. Les balises de locuteur utilisées pour choisir les voix restent.
 - **Skip fenced code blocks** (ignorer les blocs de code délimités).
 - **Skip text inside square brackets** (ignorer le texte entre crochets).
+- **Skip emojis and stickers** (ignorer les emojis et les stickers) : laisse de côté les emojis, les codes d'emoji comme `:wave:` et les stickers. Un message qui ne contient que des emojis ou des stickers n'est pas lu.
 
 Active **Roleplay speaker extractor** pour afficher **Enable emotion indicators** (activer les indications d'émotion). Ce réglage ajoute des consignes vocales sans changer les mots du dialogue. Quand les indications d'émotion sont activées, le texte entre crochets est envoyé au service de synthèse vocale même si **Skip text inside square brackets** est activé. Cela peut inclure des notes. Pour que les notes entre crochets ne soient pas lues, désactive les indications d'émotion et laisse l'option d'exclusion activée. Les consignes comme `[Low, steady voice, restrained urgency]` restent entières quand une longue réplique est découpée. Les étiquettes de locuteur et de scène reconnues sont toujours retirées. Le modèle vocal décide comment utiliser chaque consigne. Quand un modèle est choisi pour la tâche **Voice** et que **Game narration** et les indications d'émotion sont activés, les dialogues de scène, d'équipe et de combat en Game Mode peuvent aussi contenir des consignes.
 
@@ -190,7 +193,7 @@ Dès qu'un modèle est défini pour la tâche **Voice**, un bouton **Speak** (un
 - Clique sur **Speak** pour le lire. Le bouton affiche un état de chargement pendant la récupération de l'audio.
 - Quand **Roleplay speaker extractor** est activé, **Speak** sur une réponse Roleplay lance d'abord l'identification des locuteurs pour savoir qui dit chaque réplique, sauf si Auto-play l'a déjà fait. Cela ajoute une requête, et le bouton reste en chargement pendant l'attente.
 - Clique de nouveau pendant la lecture pour l'arrêter. L'infobulle indique **Stop speaking**.
-- Un message sans texte lisible, par exemple une image seule, affiche **No dialogue to speak** et reste désactivé.
+- Un message sans texte lisible, par exemple une image seule, ou seulement des emojis et des stickers quand **Skip emojis and stickers** est activé, affiche **No dialogue to speak** et reste désactivé. Quand **Roleplay speaker extractor** est activé, **Speak** reste actif sur une réponse Roleplay qui ne contient que des emojis ou des stickers, mais ne lit rien.
 
 Pendant la lecture d'un message, les boutons **Pause speaking** (mettre la lecture en pause), **Resume speaking** (reprendre la lecture) et **Restart speaking** (relancer la lecture) apparaissent. Le bouton en forme de haut-parleur ouvre un curseur **Line volume** (volume de la réplique), de 0 à 100 pour cent (50 par défaut). Il est indépendant du mixeur de Game Mode et du volume des appels en Conversation.
 

@@ -80,6 +80,8 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 - **Delay while you're away**(离开时的延迟)：角色状态为 **Away** 时，回复前额外等待的分钟数。留空则随机等待 1 到 3 分钟。可以设为 0 到 120。
 - **Delay while you're busy**(忙碌时的延迟)：角色状态为 **Busy** 时的相同设置。留空则随机等待 2 到 5 分钟。可以设为 0 到 120。
 
+对 `@mention` 的回复同样会等待这些延迟，所以设为 0 时角色会立即回答。如果留空，`@mention` 的回复会来得更快：**Away** 状态下为 5 到 15 秒，**Busy** 状态下为 30 到 90 秒。
+
 ### 共处时间：关联角色的日程
 
 把每天会一起活动的角色关联起来，例如室友、小队成员或伴侣。**Schedule AI** 就会根据对方的日程安排这个角色的一周。关联本身不会改变对方的日程。

@@ -111,6 +111,8 @@ También puedes elegir la voz de un personaje en la pestaña **Voice** del **Cha
 
 Un personaje sin una voz personal usa la voz de una tarjeta con un nombre coincidente, como el original de una copia AU. De lo contrario, usa la voz compartida. Consulta [Crear y editar personajes](../characters/creating-and-editing-characters.md).
 
+Una línea que empieza con el nombre de un personaje del chat o de tu persona seguido de dos puntos, como `Lilya: I was hoping you'd stop by!`, se lee con la voz de ese personaje, y el nombre y los dos puntos no se leen. El **Convo Display Name** (nombre visible en Convo) de un personaje funciona igual.
+
 ### Voz del narrador
 
 La narración es texto que no dice ningún personaje concreto, como la descripción de una escena o las líneas de un game master.
@@ -177,11 +179,12 @@ Cuando nada lee la respuesta, cada sonido se reproduce en cuanto está listo.
 
 ### Filtros de texto e indicaciones de emoción
 
-Estos filtros se aplican a la reproducción manual y a la automática, incluidas la narración de Game y la identificación de hablantes en Roleplay. Los bloques de código se omiten de forma predeterminada. Los otros dos empiezan desactivados.
+Estos filtros se aplican a la reproducción manual y a la automática, incluidas la narración de Game y la identificación de hablantes en Roleplay. Los bloques de código, los emojis y los stickers se omiten de forma predeterminada. Los otros dos empiezan desactivados.
 
 - **Skip text inside HTML and custom tags** (Omitir el texto dentro de etiquetas HTML y personalizadas): elimina el texto encerrado, como un bloque oculto `<simulation>...</simulation>`. Se conservan las etiquetas de hablante que se usan para elegir voces.
 - **Skip fenced code blocks** (Omitir los bloques de código delimitados).
 - **Skip text inside square brackets** (Omitir el texto entre corchetes).
+- **Skip emojis and stickers** (Omitir emojis y stickers): deja fuera los emojis, los códigos de emoji como `:wave:` y los stickers. Un mensaje que solo tiene emojis o stickers no se lee.
 
 Activa **Roleplay speaker extractor** para ver **Enable emotion indicators** (Activar indicadores de emoción). Esta opción añade indicaciones de voz sin cambiar las palabras del diálogo. Con los indicadores de emoción activados, el texto entre corchetes llega al servicio de voz incluso si **Skip text inside square brackets** está activado. Esto puede incluir notas. Para que las notas entre corchetes no se lean, desactiva los indicadores de emoción y deja activada la opción de omitir. Las indicaciones como `[Low, steady voice, restrained urgency]` se mantienen completas cuando una línea larga se divide. Se siguen eliminando las etiquetas conocidas de hablante y de escena. El modelo de voz decide cómo usar cada indicación. Con un modelo en la tarea **Voice**, **Game narration** y los indicadores de emoción activados, los diálogos de escena, del grupo y de combate de Game también pueden incluir indicaciones.
 
@@ -192,7 +195,7 @@ Cuando la tarea **Voice** tiene un modelo, aparece un botón **Speak** (un icono
 - Haz clic en **Speak** para leerlo. El botón muestra un estado de carga mientras obtiene el audio.
 - Con **Roleplay speaker extractor** activado, **Speak** en una respuesta de Roleplay usa primero la identificación de hablantes para saber quién dice cada línea, salvo que Auto-play ya lo haya hecho. Es una solicitud adicional, y el botón muestra el estado de carga durante la espera.
 - Vuelve a hacer clic mientras se reproduce para detenerlo. El tooltip (texto de ayuda) dice **Stop speaking** (Detener la voz).
-- Un mensaje sin texto legible, como uno que solo tiene una imagen, muestra **No dialogue to speak** (No hay diálogo que leer) y permanece desactivado.
+- Un mensaje sin texto legible, como uno que solo tiene una imagen, o solo emojis y stickers mientras **Skip emojis and stickers** está activado, muestra **No dialogue to speak** (No hay diálogo que leer) y permanece desactivado. Con **Roleplay speaker extractor** activado, **Speak** sigue activo en una respuesta de Roleplay que solo tiene emojis o stickers, pero no lee nada.
 
 Mientras un mensaje se reproduce, aparecen los botones **Pause speaking** (Pausar la voz), **Resume speaking** (Reanudar la voz) y **Restart speaking** (Reiniciar la voz). El botón con el icono de altavoz abre un control deslizante **Line volume** (Volumen de línea) de 0 a 100 por ciento (50 de forma predeterminada). Es independiente del mezclador de Game Mode y del volumen de llamada de Conversation.
 
