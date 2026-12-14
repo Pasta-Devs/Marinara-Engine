@@ -24,7 +24,7 @@
 これらはすべて**Illustrator Settings**にあり、現在のチャットだけに適用されます。
 
 - **Selfie model**: 絵を描く画像アカウントです。デフォルトは**None (selfies disabled)**です。
-- **Prompt Model**: 画像の説明を書くテキストモデルです。デフォルトは**Agent default**です。
+- **Prompt Model**: 画像の説明を書くテキストモデルです。デフォルトは**Agent default**(エージェントのデフォルト)で、Illustrator専用のモデル、なければAgentsのモデル、それもなければチャットのモデルを使います。この欄には実際に使われるモデルが表示されます。
 - **Image Style**: 「anime」のような、絵のスタイルを表す言葉を保存したものです。デフォルトは、詳細設定のスタイルプロファイルにあるデフォルトのスタイルです。[画像スタイルプロファイル](../media/style-profiles.md)を参照してください。
 - **Images Per Generation**: イラストや自撮り写真1回で作るバリエーションの数です。
 - **Resolution**: 画像のサイズです。**Selfie model**を設定した後にだけ表示されます。デフォルトは896x1152です。

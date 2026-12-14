@@ -1,6 +1,6 @@
 {
   "language": "es",
-  "sourceCommit": "fe968341a488dc92d781972d77b7409443c88a7b",
+  "sourceCommit": "92a4312e7f4ffaa2fe2c021d262f46f928468e45",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -289,8 +289,8 @@
     },
     {
       "path": "conversation/selfies.md",
-      "sha256": "f38410c4a8d632dfd279ec8288e48f14090ba77010eee80a3d7817f2abd99c88",
-      "bytes": 14277
+      "sha256": "f905a33d745898646724422ea38c6c47cde3d0e583c1829b5af6fe3726cb2545",
+      "bytes": 14432
     },
     {
       "path": "conversation/table-games.md",
@@ -659,8 +659,8 @@
     },
     {
       "path": "media/illustrator-agent.md",
-      "sha256": "cadea9129d160aa4e922b8e298efe1a3f406574a7cf2a695bc074834451be89a",
-      "bytes": 22779
+      "sha256": "b42a53ca4c677cc8a646c849717f8199897a5e82f3ed448a41e775e02951d7e3",
+      "bytes": 23095
     },
     {
       "path": "media/image-providers.md",
