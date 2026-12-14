@@ -3,7 +3,7 @@
 // Pulls recent messages from OTHER chats that share a character,
 // so the character naturally "remembers" what's happening elsewhere.
 
-import type { WrapFormat } from "@marinara-engine/shared";
+import type { DaySummaryEntry, WrapFormat } from "@marinara-engine/shared";
 
 import { eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
@@ -17,9 +17,11 @@ import {
   formatZonedConversationTime,
   getZonedDayBounds,
   isSameZonedLogicalDay,
+  resolveConversationTimeZone,
 } from "./timezone.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 import { logger } from "../../lib/logger.js";
+import { normalizeDaySummaries } from "./auto-summary.service.js";
 
 // Temporal keyword patterns
 // Maps regex patterns in the user's message to time windows to pull from.
@@ -96,6 +98,7 @@ interface ChatRow {
   mode: string;
   personaId: string | null;
   personaCharacterId: string | null;
+  metadata: unknown;
 }
 
 interface MessageRow {
@@ -147,6 +150,11 @@ function groupIntoBursts(msgs: MessageRow[]): MessageRow[][] {
   return bursts;
 }
 
+/** Summaries take at most this share of the awareness budget, so the newest messages keep most of it. */
+const SUMMARY_BUDGET_SHARE = 4;
+/** Below this many characters of text a day summary is too cut down to be worth its place. */
+const MIN_SUMMARY_TEXT = 60;
+
 const AWARENESS_INTRODUCTION =
   "These are your other active conversations. You naturally remember what happens in them — reference or react to them as a real person would.";
 
@@ -197,6 +205,7 @@ export async function buildAwarenessBlock(
       mode: chats.mode,
       personaId: chats.personaId,
       personaCharacterId: chats.personaCharacterId,
+      metadata: chats.metadata,
     })
     .from(chats)
     .where(eq(chats.mode, "conversation"));
@@ -233,7 +242,17 @@ export async function buildAwarenessBlock(
 
   const chatMessages = new Map<
     string,
-    { chatName: string; members: string[]; userName: string; messages: MessageRow[] }
+    {
+      chatName: string;
+      members: string[];
+      userName: string;
+      messages: MessageRow[];
+      /** Times of every message in the chat, in or out of the requested window, oldest first. */
+      allTimes: number[];
+      daySummaries: Record<string, DaySummaryEntry>;
+      rolloverHour: number;
+      summaryTimeZone: string | undefined;
+    }
   >();
 
   for (const chat of siblingChats) {
@@ -258,11 +277,17 @@ export async function buildAwarenessBlock(
     const filteredRows = rows.filter((row) => !isMessageHiddenFromAI(row) && isWithinRequestedWindow(row.createdAt));
 
     if (filteredRows.length > 0) {
+      const metadata = parseJsonRecord(chat.metadata);
       chatMessages.set(chat.id, {
         chatName: chat.name,
         members: memberNames,
         userName: chatUserName,
         messages: filteredRows,
+        allTimes: rows.map((row) => new Date(row.createdAt).getTime()),
+        daySummaries: normalizeDaySummaries(metadata.daySummaries),
+        rolloverHour: Math.max(0, Math.min(11, Math.floor(Number(metadata.dayRolloverHour ?? 4) || 0))),
+        // Summaries are keyed by days in the sibling chat's own timezone, which can differ from this chat's.
+        summaryTimeZone: resolveConversationTimeZone(metadata) ?? timeZone,
       });
     }
   }
@@ -291,55 +316,176 @@ export async function buildAwarenessBlock(
     const safeChatName = sanitizePromptLeaf(data.chatName, wrapFormat);
     const safeMembers = data.members.map((member) => sanitizePromptLeaf(member, wrapFormat)).join(", ");
     const chatHeader = `Chat: ${safeChatName} (${safeMembers})`;
-    // Chronological lines under the chat header, built by prepending older bursts in front of newer ones.
-    let bodyLines: string[] = [];
     const fits = (lines: string[]) =>
       renderAwareness([...conversationBlocks, formatAwarenessConversationBlock([chatHeader, ...lines], wrapFormat)])
         .length <= maxChars;
 
     if (!fits([])) break;
 
-    let reachedBudget = false;
-    for (let burstIndex = bursts.length - 1; burstIndex >= 0; burstIndex--) {
-      const burst = bursts[burstIndex]!;
-      const messageLines = burst.map((msg) => {
-        const senderName =
-          msg.role === "user"
-            ? data.userName
-            : msg.characterId
-              ? (characterNames.get(msg.characterId) ?? "Unknown")
-              : "Unknown";
-        return `[${fmtTime(msg.createdAt, timeZone)}] ${sanitizePromptLeaf(senderName, wrapFormat)}: ${sanitizePromptLeaf(msg.content, wrapFormat)}`;
-      });
+    // Fill newest first, keeping at most `limit` messages.
+    const fill = (limit = Infinity) => {
+      // Chronological lines under the chat header, built by prepending older bursts in front of newer ones.
+      let bodyLines: string[] = [];
+      let kept = 0;
+      let reachedBudget = false;
+      for (let burstIndex = bursts.length - 1; burstIndex >= 0; burstIndex--) {
+        const burst = bursts[burstIndex]!;
+        const messageLines = burst.map((msg) => {
+          const senderName =
+            msg.role === "user"
+              ? data.userName
+              : msg.characterId
+                ? (characterNames.get(msg.characterId) ?? "Unknown")
+                : "Unknown";
+          return `[${fmtTime(msg.createdAt, timeZone)}] ${sanitizePromptLeaf(senderName, wrapFormat)}: ${sanitizePromptLeaf(msg.content, wrapFormat)}`;
+        });
 
-      // Keep as many of this burst's newest messages as fit, all of them when the whole burst does.
-      // A burst can cross midnight, so a cut burst takes its header from its oldest kept message.
-      let kept: string[] = [];
-      let dateHeader: string[] = [];
-      for (let messageIndex = messageLines.length - 1; messageIndex >= 0; messageIndex--) {
-        const candidate = [messageLines[messageIndex]!, ...kept];
-        const candidateHeader = dateHeaderFor(burst[messageIndex]!);
-        if (!fits([...candidateHeader, ...candidate, ...bodyLines])) break;
-        kept = candidate;
-        dateHeader = candidateHeader;
+        // Keep as many of this burst's newest messages as fit, all of them when the whole burst does.
+        // A burst can cross midnight, so a cut burst takes its header from its oldest kept message.
+        let keptLines: string[] = [];
+        let dateHeader: string[] = [];
+        for (let messageIndex = messageLines.length - 1; messageIndex >= 0; messageIndex--) {
+          if (kept + keptLines.length >= limit) break;
+          const candidate = [messageLines[messageIndex]!, ...keptLines];
+          const candidateHeader = dateHeaderFor(burst[messageIndex]!);
+          if (!fits([...candidateHeader, ...candidate, ...bodyLines])) break;
+          keptLines = candidate;
+          dateHeader = candidateHeader;
+        }
+
+        // A burst that cannot add even its newest message ends this chat, and so does one that only partly fit.
+        if (keptLines.length === 0) {
+          reachedBudget = true;
+          break;
+        }
+        bodyLines = [...dateHeader, ...keptLines, ...bodyLines];
+        kept += keptLines.length;
+        if (keptLines.length < messageLines.length) {
+          reachedBudget = true;
+          break;
+        }
       }
+      return { bodyLines, kept, reachedBudget };
+    };
 
-      // A burst that cannot add even its newest message ends this chat, and so does one that only partly fit.
-      if (kept.length === 0) {
-        reachedBudget = true;
+    // When older messages are cut, the chat's stored day summaries stand in for the days they came from, above the
+    // kept messages. They cost no model call and are written into the room the messages leave, newest cut day first,
+    // up to a quarter of the budget. If not even the newest cut day's summary fits, the oldest kept message gives way,
+    // one at a time, until it does or until a quarter of the budget is free. Today never has a summary yet.
+    const summaryCap = Math.floor(maxChars / SUMMARY_BUDGET_SHARE);
+    const dayKeyOf = (msg: MessageRow, zone: string | undefined) =>
+      formatZonedConversationDate(new Date(msg.createdAt), zone, data.rolloverHour);
+    const todayKey = formatZonedConversationDate(today, data.summaryTimeZone, data.rolloverHour);
+    // Keyed once per message, and only once a summary is looked for: retries below only move the cut boundary.
+    let messageKeys: { chat: string[]; server: string[] } | undefined;
+    // A server-day key that is also the chat's own key for a day it has messages on (in or out of the requested
+    // window) belongs to that day, never a legacy one. Days only move forward with time, so a binary search over the
+    // chat's message times finds the first message on or after that day.
+    const dayOrder = (dayKey: string) => {
+      const [day, month, year] = dayKey.split(".");
+      return Number(`${year}${month}${day}`);
+    };
+    const ownDayCache = new Map<string, boolean>();
+    const isOwnChatDay = (dayKey: string) => {
+      if (dayKey === todayKey) return true;
+      let own = ownDayCache.get(dayKey);
+      if (own === undefined) {
+        const target = dayOrder(dayKey);
+        const keyAt = (index: number) =>
+          formatZonedConversationDate(new Date(data.allTimes[index]!), data.summaryTimeZone, data.rolloverHour);
+        let low = 0;
+        let high = data.allTimes.length;
+        while (low < high) {
+          const middle = (low + high) >>> 1;
+          if (dayOrder(keyAt(middle)) < target) low = middle + 1;
+          else high = middle;
+        }
+        own = low < data.allTimes.length && keyAt(low) === dayKey;
+        ownDayCache.set(dayKey, own);
+      }
+      return own;
+    };
+    // The stored summaries of the days the `cutCount` oldest messages came from, newest day first.
+    const cutDaySummaries = (cutCount: number) => {
+      if (!messageKeys) {
+        const chat = data.messages.map((msg) => dayKeyOf(msg, data.summaryTimeZone));
+        const server = data.messages.map((msg) => dayKeyOf(msg, undefined));
+        messageKeys = { chat, server };
+      }
+      const { chat: chatKeys, server: serverKeys } = messageKeys;
+      const days = new Map<string, DaySummaryEntry>();
+      const legacyKeysUsed = new Set<string>();
+      for (let index = cutCount - 1; index >= 0; index--) {
+        const key = chatKeys[index]!;
+        if (key === todayKey || days.has(key)) continue;
+        let entry = data.daySummaries[key];
+        if (!entry) {
+          // Summaries written before the chat had a timezone are keyed by the server's own day.
+          const legacyKey = serverKeys[index]!;
+          if (data.daySummaries[legacyKey] && !legacyKeysUsed.has(legacyKey) && !isOwnChatDay(legacyKey)) {
+            entry = data.daySummaries[legacyKey];
+            legacyKeysUsed.add(legacyKey);
+          }
+        }
+        if (entry) days.set(key, entry);
+      }
+      return days;
+    };
+    const summarizeCutDays = (cutCount: number, bodyLines: string[]) => {
+      const days = cutDaySummaries(cutCount);
+      const lines: string[] = [];
+      let capLeft = summaryCap;
+      for (const [key, entry] of days) {
+        const keyDetails = entry.keyDetails.length > 0 ? ` Key details: ${entry.keyDetails.join("; ")}` : "";
+        const text = `${entry.summary.trim()}${keyDetails}`.replace(/\s+/g, " ");
+        const prefix = `[${key}] Summary of that day: `;
+        const emptyLength = renderAwareness([
+          ...conversationBlocks,
+          formatAwarenessConversationBlock([chatHeader, prefix, ...lines, ...bodyLines], wrapFormat),
+        ]).length;
+        // The prefix counts against the summaries' share too.
+        const room = Math.min(capLeft - prefix.length, maxChars - emptyLength);
+        // A summary that fits whole is kept however short; one that must be cut keeps at least MIN_SUMMARY_TEXT.
+        if (room < Math.min(MIN_SUMMARY_TEXT, text.length)) break;
+        const fitted = text.length <= room ? text : `${text.slice(0, room - 1)}…`;
+        const line = prefix + sanitizePromptLeaf(fitted, wrapFormat);
+        if (!fits([line, ...lines, ...bodyLines])) break;
+        lines.unshift(line);
+        capLeft -= line.length;
+      }
+      return lines;
+    };
+
+    let summaryLines: string[] = [];
+    let result = fill();
+    // Only shrink when some day the loop could cut has a summary; checked once over every message it could cut.
+    const canSummarize =
+      result.kept < data.messages.length &&
+      Object.keys(data.daySummaries).length > 0 &&
+      cutDaySummaries(data.messages.length).size > 0;
+    for (let limit = result.kept; canSummarize && limit > 0 && limit < data.messages.length; limit--) {
+      const body = limit === result.kept ? result : fill(limit);
+      const lines = summarizeCutDays(data.messages.length - body.kept, body.bodyLines);
+      if (lines.length > 0) {
+        summaryLines = lines;
+        result = { ...body, reachedBudget: true };
         break;
       }
-      bodyLines = [...dateHeader, ...kept, ...bodyLines];
-      keptMessages += kept.length;
-      if (kept.length < messageLines.length) {
-        reachedBudget = true;
-        break;
-      }
+      const free =
+        maxChars -
+        renderAwareness([
+          ...conversationBlocks,
+          formatAwarenessConversationBlock([chatHeader, ...body.bodyLines], wrapFormat),
+        ]).length;
+      if (free >= summaryCap) break;
     }
 
-    if (bodyLines.length === 0) break;
-    conversationBlocks.push(formatAwarenessConversationBlock([chatHeader, ...bodyLines], wrapFormat));
-    if (reachedBudget) break;
+    if (result.bodyLines.length === 0) break;
+    keptMessages += result.kept;
+    conversationBlocks.push(
+      formatAwarenessConversationBlock([chatHeader, ...summaryLines, ...result.bodyLines], wrapFormat),
+    );
+    if (result.reachedBudget) break;
   }
 
   if (keptMessages < windowMessages) {
