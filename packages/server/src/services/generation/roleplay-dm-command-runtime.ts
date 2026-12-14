@@ -41,7 +41,7 @@ type ChatsStore = {
     role: string;
     characterId: string | null;
     content: string;
-    extra?: Record<string, unknown>;
+    extra?: unknown;
     // createdAt is part of the contract so adapters cannot silently omit the
     // timestamp the lastMessageRole ordering guard depends on.
   }): Promise<{ id?: unknown; createdAt: string } | null>;
