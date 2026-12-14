@@ -47,6 +47,9 @@ import { withConnectionFallbackProvider, type FallbackConnection } from "../llm/
 import type { GenerationFallbackNotifier } from "./fallback-notification.js";
 import { resolveKnownMaxOutputTokens } from "./output-token-limits.js";
 import { trimmedStringOrNull } from "../../utils/large-json.js";
+import type { DB } from "../../db/connection.js";
+import { createAgentsStorage } from "../storage/agents.storage.js";
+import { createConnectionsStorage } from "../storage/connections.storage.js";
 
 type ConnectionsStore = {
   getWithKey(id: string): Promise<any | null>;
@@ -128,13 +131,12 @@ export function resolveAgentConnectionRequest(args: {
     });
   }
 
-  const promptConnectionId = trimmedStringOrNull(args.chatMetadata?.illustratorPromptConnectionId);
-  const configuredConnectionId = trimmedStringOrNull(args.configuredConnectionId);
-  const requestedConnectionId = promptConnectionId ?? configuredConnectionId;
-
+  // The chat's Prompt Model, then the agent's own, then the agents default, as every Illustrator prompt (#10800).
   return resolveAgentConnectionId({
-    requestedConnectionId,
-    defaultAgentConnectionId: promptConnectionId ? null : configuredConnectionId ? args.defaultAgentConnectionId : null,
+    requestedConnectionId:
+      trimmedStringOrNull(args.chatMetadata?.illustratorPromptConnectionId) ??
+      trimmedStringOrNull(args.configuredConnectionId),
+    defaultAgentConnectionId: args.defaultAgentConnectionId,
     localSidecarAvailable: args.localSidecarAvailable,
   });
 }
@@ -159,6 +161,28 @@ export function resolveAgentsDefaultConnectionId(args: {
 }): string | null {
   if (args.useLocalSidecarAsAgentsDefault && args.localSidecarAvailable) return LOCAL_SIDECAR_CONNECTION_ID;
   return args.rowDefaultConnectionId;
+}
+
+/**
+ * What writes an Illustrator prompt when the chat's Prompt Model is empty, on every path that has no agent run of its
+ * own (selfies, videos, composer pictures, gallery rewrites): the Illustrator agent's own Model, then the agents
+ * default, then the chat's (`null` = Main). Illustrator runs resolve the same way through
+ * `resolveAgentConnectionRequest` (#10800). Game scene images keep their scene model first.
+ */
+export async function resolveIllustratorPromptDefaultConnectionId(args: {
+  db: DB;
+  chatConnectionId: string | null | undefined;
+}): Promise<string | null> {
+  const illustrator = await createAgentsStorage(args.db).getByType("illustrator");
+  return (
+    trimmedStringOrNull(illustrator?.connectionId) ??
+    resolveAgentsDefaultConnectionId({
+      useLocalSidecarAsAgentsDefault: localModels.chat.getConfig().useAsAgentsDefault,
+      localSidecarAvailable: localModels.chat.getConfiguredModelRef() !== null,
+      rowDefaultConnectionId: (await createConnectionsStorage(args.db).getDefaultForAgents())?.id ?? null,
+    }) ??
+    trimmedStringOrNull(args.chatConnectionId)
+  );
 }
 
 /**

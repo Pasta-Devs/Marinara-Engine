@@ -326,7 +326,6 @@ import {
   buildDefaultAgentConnectionWarning,
   buildLocalSidecarUnavailableWarning,
   isLocalSidecarConnectionId,
-  resolveAgentConnectionId,
   type AgentConnectionWarning,
 } from "./agent-connection-guards.js";
 import {
@@ -388,6 +387,7 @@ import { resolveCustomWritableLorebookIds } from "../../services/generation/agen
 import {
   getAgentFallbackPrompt,
   musicAgentUsesSource,
+  resolveAgentConnectionRequest,
   resolveAgentsDefaultConnectionId,
   resolveEffectiveAgentSettings,
 } from "../../services/generation/agent-resolution.js";
@@ -418,7 +418,7 @@ import {
 } from "../../services/generation/spotify-agent-runtime.js";
 import { readPersonaFields } from "@marinara-engine/shared";
 import { pickFromRandomPool } from "../../services/connections/random-pool.js";
-import { parseJsonRecord, trimmedStringOrNull } from "../../utils/large-json.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 /** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
@@ -2061,32 +2061,6 @@ async function persistRetryMacroVariables(
   signal.throwIfAborted();
 }
 
-function resolveRetryAgentConnectionRequest(args: {
-  agentType: string;
-  configuredConnectionId: string | null | undefined;
-  defaultAgentConnectionId: string | null | undefined;
-  chatMeta: Record<string, unknown>;
-  localSidecarAvailable: boolean;
-}): string | null | "skip-local-sidecar" {
-  if (args.agentType !== "illustrator") {
-    return resolveAgentConnectionId({
-      requestedConnectionId: args.configuredConnectionId,
-      defaultAgentConnectionId: args.defaultAgentConnectionId,
-      localSidecarAvailable: args.localSidecarAvailable,
-    });
-  }
-
-  const promptConnectionId = trimmedStringOrNull(args.chatMeta.illustratorPromptConnectionId);
-  const configuredConnectionId = trimmedStringOrNull(args.configuredConnectionId);
-  const requestedConnectionId = promptConnectionId ?? configuredConnectionId;
-
-  return resolveAgentConnectionId({
-    requestedConnectionId,
-    defaultAgentConnectionId: promptConnectionId ? null : configuredConnectionId ? args.defaultAgentConnectionId : null,
-    localSidecarAvailable: args.localSidecarAvailable,
-  });
-}
-
 /** Exported for the agent-connection-parameters regression. */
 export async function resolveRetryAgents(args: {
   agentTypes: string[];
@@ -2417,11 +2391,11 @@ export async function resolveRetryAgents(args: {
     : null;
 
   for (const cfg of enabledConfigs) {
-    const effectiveConnectionId = resolveRetryAgentConnectionRequest({
+    const effectiveConnectionId = resolveAgentConnectionRequest({
       agentType: cfg.type as string,
       configuredConnectionId: cfg.connectionId as string | null,
       defaultAgentConnectionId,
-      chatMeta,
+      chatMetadata: chatMeta,
       localSidecarAvailable: localSidecarAvailableForTrackers,
     });
 
@@ -2512,11 +2486,11 @@ export async function resolveRetryAgents(args: {
   const warnings: AgentConnectionWarning[] = [];
 
   for (const builtIn of builtInFallbackConfigs) {
-    const builtInConnectionId = resolveRetryAgentConnectionRequest({
+    const builtInConnectionId = resolveAgentConnectionRequest({
       agentType: builtIn.id,
       configuredConnectionId: null,
       defaultAgentConnectionId,
-      chatMeta,
+      chatMetadata: chatMeta,
       localSidecarAvailable: localSidecarAvailableForTrackers,
     });
 

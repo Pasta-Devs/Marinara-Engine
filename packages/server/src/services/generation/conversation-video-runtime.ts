@@ -47,6 +47,7 @@ import {
 } from "./conversation-selfie-command-runtime.js";
 import { appendGoverningVideoPromptInstructions, withGoverningVideoFormat } from "./image-prompt-instructions.js";
 import { resolveIllustratorPromptRuntime, type IllustratorPromptConnection } from "./illustrator-prompt-runtime.js";
+import { resolveIllustratorPromptDefaultConnectionId } from "./agent-resolution.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 
 export interface ConversationVideoPreview {
@@ -167,7 +168,10 @@ export async function generateConversationVideo(args: {
     const promptRuntime = await resolveIllustratorPromptRuntime({
       chatMetadata: args.chatMeta,
       defaultConnection: args.promptConnection,
-      defaultConnectionId: args.promptConnectionId,
+      defaultConnectionId: await resolveIllustratorPromptDefaultConnectionId({
+        db: args.db,
+        chatConnectionId: args.promptConnectionId,
+      }),
       connections,
       resolveBaseUrl,
     });
@@ -337,7 +341,10 @@ async function fitVideoContext(
     const promptRuntime = await resolveIllustratorPromptRuntime({
       chatMetadata: args.chatMeta,
       defaultConnection: args.promptConnection,
-      defaultConnectionId: args.promptConnectionId,
+      defaultConnectionId: await resolveIllustratorPromptDefaultConnectionId({
+        db: args.db,
+        chatConnectionId: args.promptConnectionId,
+      }),
       connections,
       resolveBaseUrl,
     });

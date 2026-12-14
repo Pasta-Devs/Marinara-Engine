@@ -48,6 +48,7 @@ import {
   type IllustratorPromptConnection,
   type IllustratorPromptConnectionsStore,
 } from "./illustrator-prompt-runtime.js";
+import { resolveIllustratorPromptDefaultConnectionId } from "./agent-resolution.js";
 import { resolveImageConnectionFallback } from "./media-connection-fallback.js";
 import { resolveBaseUrl } from "./connection-base-url.js";
 import { readLorebookReferenceImages, type LorebookImageEntry } from "./lorebook-image-prompt.js";
@@ -378,7 +379,10 @@ async function generateSelfie(
   const promptRuntime = await resolveIllustratorPromptRuntime({
     chatMetadata: args.chatMeta,
     defaultConnection: args.promptConnection,
-    defaultConnectionId: args.promptConnectionId,
+    defaultConnectionId: await resolveIllustratorPromptDefaultConnectionId({
+      db: args.db,
+      chatConnectionId: args.promptConnectionId,
+    }),
     connections: args.connections,
     resolveBaseUrl,
     onFallback: reportFallback,

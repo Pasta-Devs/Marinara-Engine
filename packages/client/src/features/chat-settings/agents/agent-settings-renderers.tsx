@@ -226,16 +226,24 @@ export function createAgentSettingsRenderers(agents: ChatAgents, drawer: AgentSe
       chat={chat}
       connectionId={illustratorPromptConnectionId}
       includeLocalSidecar={!isGame && sidecarModelDownloaded}
-      // What the server writes prompts with when the field is empty: Game's scene model (resolveDynamicGameImagePromptConnection),
-      // else the Illustrator agent's own model (resolveAgentConnectionRequest), else the chat's model.
-      defaultConnectionId={
-        (isGame
-          ? (metadata.gameSceneConnectionId as string | undefined) ||
-            ((metadata.gameSetupConfig as Record<string, unknown> | null | undefined)?.sceneConnectionId as
-              string | undefined)
-          : illustratorConfig?.connectionId) ||
-        chat.connectionId ||
-        null
+      // What the server writes prompts with when the field is empty. Game images: the scene model, else the chat's
+      // (resolveDynamicGameImagePromptConnection). Otherwise the Illustrator's own Model, else the agents default
+      // (resolveIllustratorPromptDefaultConnectionId, #10800).
+      // ponytail: with no agents default the server falls to the chat's Model, "agents" to Main; they differ only for a
+      // chat with a Model of its own. Upgrade: an InheritsFrom that chains agents → a connection.
+      inherits={
+        isGame
+          ? {
+              connectionId:
+                (metadata.gameSceneConnectionId as string | undefined) ||
+                ((metadata.gameSetupConfig as Record<string, unknown> | null | undefined)?.sceneConnectionId as
+                  string | undefined) ||
+                chat.connectionId ||
+                null,
+            }
+          : illustratorConfig?.connectionId
+            ? { connectionId: illustratorConfig.connectionId }
+            : "agents"
       }
     />
   );

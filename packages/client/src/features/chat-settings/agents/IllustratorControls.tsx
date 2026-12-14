@@ -9,7 +9,7 @@ import { useTranslation, useTranslation as useUiTranslation } from "react-i18nex
 import { useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { AgentDefaultStatus } from "../../../components/chat/AgentSettingsControls";
 import { NeedsModelChip, agentModelNeed } from "../../../components/connections/NeedsModelChip";
-import { ConnectionSelect } from "../../../components/connections/ConnectionSelect";
+import { ConnectionSelect, type InheritsFrom } from "../../../components/connections/ConnectionSelect";
 import { DraftNumberInput } from "../../../components/ui/DraftNumberInput";
 import { Select } from "../../../components/ui/Select";
 import { useUIStore } from "../../../stores/ui.store";
@@ -19,16 +19,13 @@ export function IllustratorPromptConnectionSelect({
   chat,
   connectionId,
   includeLocalSidecar,
-  defaultConnectionId,
+  inherits,
 }: {
   chat: Chat;
   connectionId: string;
   includeLocalSidecar: boolean;
-  /**
-   * The Model an empty Prompt Model writes with (`null` = Main): the Illustrator agent's own, or Game's scene
-   * model, else the chat's. The server never uses the Agents default here (#10800).
-   */
-  defaultConnectionId: string | null;
+  /** What an empty Prompt Model writes with, as the server resolves it (#10800). */
+  inherits: InheritsFrom;
 }) {
   const { t } = useTranslation();
   const { t: localizeUi } = useUiTranslation();
@@ -44,8 +41,8 @@ export function IllustratorPromptConnectionSelect({
         value={connectionId || null}
         onChange={(next) => update(next ?? "")}
         includeLocalSidecar={includeLocalSidecar}
-        defaultLabel={t("connections.select.default")}
-        inherits={{ connectionId: defaultConnectionId }}
+        defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.agentDefault")}
+        inherits={inherits}
       />
       <span className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
         {localizeUi("ui.chat.chatsettingsdrawer.choosesTheTextModelThatWritesIllustratorSelfiePrompts")}

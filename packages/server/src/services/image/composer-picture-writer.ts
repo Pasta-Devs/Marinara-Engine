@@ -4,13 +4,12 @@ import { logger, logDebugOverride } from "../../lib/logger.js";
 import { tryParseJsonRecord } from "../../lib/json-repair.js";
 import { parseJsonRecord, trimmedStringOrNull } from "../../utils/large-json.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
-import { resolveAgentsDefaultConnectionId } from "../generation/agent-resolution.js";
+import { resolveIllustratorPromptDefaultConnectionId } from "../generation/agent-resolution.js";
 import { resolveBaseUrl } from "../generation/connection-base-url.js";
 import { normalizeAgentMaxTokens } from "../generation/generation-parameters.js";
 import { appendImagePromptInstructions } from "../generation/image-prompt-instructions.js";
 import { resolveIllustratorPromptRuntime } from "../generation/illustrator-prompt-runtime.js";
 import type { ChatMessage } from "../llm/base-provider.js";
-import { localModels } from "../sidecar/local-models.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { NOVELAI_CHARACTER_PROMPT_RULES, sanitizeCharacterPrompts } from "./character-prompts.js";
@@ -70,16 +69,10 @@ export async function writeComposerPicturePrompt(args: {
   try {
     const illustrator = await createAgentsStorage(args.db).getByType("illustrator");
     visibleMaxTokens = normalizeAgentMaxTokens(parseJsonRecord(illustrator?.settings).maxTokens);
-    defaultConnectionId =
-      args.chat.mode === "conversation"
-        ? args.chat.connectionId
-        : (trimmedStringOrNull(illustrator?.connectionId) ??
-          resolveAgentsDefaultConnectionId({
-            useLocalSidecarAsAgentsDefault: localModels.chat.getConfig().useAsAgentsDefault,
-            localSidecarAvailable: localModels.chat.getConfiguredModelRef() !== null,
-            rowDefaultConnectionId: (await connections.getDefaultForAgents())?.id ?? null,
-          }) ??
-          args.chat.connectionId);
+    defaultConnectionId = await resolveIllustratorPromptDefaultConnectionId({
+      db: args.db,
+      chatConnectionId: args.chat.connectionId,
+    });
   } catch (error) {
     // Reading the settings failed: that is not the same as having no Prompt Model.
     logger.warn(error, "[gallery/generate-image/writer] Prompt Model settings unreadable for chat %s", args.chat.id);
