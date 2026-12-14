@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page, type TestInfo } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { crc32 } from "node:zlib";
@@ -9,7 +9,7 @@ const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.u
 const requireServer = createRequire(new URL("../packages/server/package.json", import.meta.url));
 const sharp = requireServer("sharp");
 
-async function openChat(page: Page, chatId: string) {
+async function openChat(page: Page, chatId: string, showIllustratorReasonToasts?: boolean) {
   await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
   await seedUIState(page, {
     hasCompletedOnboarding: true,
@@ -17,6 +17,7 @@ async function openChat(page: Page, chatId: string) {
     sidebarOpen: false,
     messagesPerPage: 20,
     enableStreaming: true,
+    showIllustratorReasonToasts,
     streamingSpeed: 100,
     chatHelpSeenModes: ["conversation", "roleplay", "game"],
   });
@@ -143,10 +144,11 @@ for (const mode of ["roleplay", "conversation"] as const) {
   }
 }
 
-test("a saved automatic illustration appears before the remaining agent stream closes", async ({
-  page,
-  request,
-}, testInfo) => {
+async function verifyAutomaticIllustration(
+  { page, request }: { page: Page; request: APIRequestContext },
+  testInfo: TestInfo,
+  showReasonToast?: boolean,
+) {
   // Control only the provider SSE timing; persistence and image serving use the real server.
   await page.addInitScript(() => {
     const nativeFetch = window.fetch.bind(window);
@@ -178,7 +180,7 @@ test("a saved automatic illustration appears before the remaining agent stream c
       { type, data },
     );
   try {
-    await openChat(page, chat.id);
+    await openChat(page, chat.id, showReasonToast);
     await page.locator("textarea.mari-chat-input-textarea").fill("Illustrate this reply.");
     await page.locator("button.mari-chat-send-btn").click();
     await expect.poll(() => page.evaluate(() => "illustrationStream" in window)).toBe(true);
@@ -191,12 +193,21 @@ test("a saved automatic illustration appears before the remaining agent stream c
     await emit("message_saved", message);
     await emit("assistant_message_ready", message);
     await emit("agent_start", { phase: "post_generation" });
-    await emit("illustration_queued", { messageId: message.id });
+    const reason = "The scene reveals the test kitchen.";
+    await emit("illustration_queued", { messageId: message.id, reason });
     await emit("done", "");
     await expect(page.locator(`[data-message-id="${message.id}"]`)).toBeVisible();
     await expect(page.locator('[data-message-id="__streaming__"]')).toHaveCount(0);
+    const reasonToast = page.getByText(reason, { exact: true });
+    if (showReasonToast) {
+      await expect(reasonToast).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath("illustrator-reason-toast.png"), animations: "disabled" });
+    } else {
+      await expect(reasonToast).toHaveCount(0);
+    }
+
     const image = await saveIllustration(request, chat.id, message.id);
-    await emit("illustration", { messageId: message.id, imageUrl: image.url, galleryId: image.id });
+    await emit("illustration", { messageId: message.id, imageUrl: image.url, galleryId: image.id, reason });
 
     // A slow background/agent tail still owns the SSE, but this image is durable.
     await expect(page.getByRole("img", { name: "Arrival illustration", exact: true })).toBeVisible();
@@ -218,7 +229,14 @@ test("a saved automatic illustration appears before the remaining agent stream c
   } finally {
     await request.delete(`/api/chats/${chat.id}`);
   }
-});
+}
+
+for (const showReasonToast of [undefined, true]) {
+  test(`a saved automatic illustration arrives with reason toasts ${showReasonToast ? "on" : "off"}`, ({
+    page,
+    request,
+  }, info) => verifyAutomaticIllustration({ page, request }, info, showReasonToast));
+}
 
 test("a background illustration handoff cannot overwrite the next generation's stream", async ({ page, request }) => {
   await page.addInitScript(() => {

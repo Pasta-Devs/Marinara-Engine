@@ -4467,7 +4467,7 @@ async function applyRetryResultEffects(args: {
             assertRetryActive();
             sendSseEvent(reply, {
               type: "illustration_queued",
-              data: { messageId: retryMessageId },
+              data: { messageId: retryMessageId, reason: illData.reason },
             });
             // Optional picture check, as on a live turn.
             const pictureCheckMode = normalizePictureCheckMode(chatMeta.pictureCheck);

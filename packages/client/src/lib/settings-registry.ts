@@ -493,6 +493,16 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Select",
   },
   {
+    id: "illustrator-reason-toasts",
+    sectionId: "notifications",
+    labelKey: "settings.notifications.illustratorReasonToasts.label",
+    label: "Illustrator reason toasts",
+    description: "Show a brief notification with the Illustrator’s reason when it starts generating an image.",
+    descriptionKey: "settings.notifications.illustratorReasonToasts.help",
+    aliases: ["illustration", "image generation", "popup"],
+    kind: "Toggle",
+  },
+  {
     id: "notification-conversation-sound",
     sectionId: "notifications",
     labelKey: "settings.search.notificationConversationSound.label",

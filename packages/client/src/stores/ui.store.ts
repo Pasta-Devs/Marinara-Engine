@@ -1401,6 +1401,7 @@ export interface UIState {
   gameNotificationSound: boolean;
   notificationSoundsOnlyWhenUnfocused: boolean;
   notificationPosition: "top" | "bottom";
+  showIllustratorReasonToasts: boolean;
   chatWizardDefaults: Partial<Record<ChatWizardMode, ChatWizardDefaults>>;
   conversationBrowserNotifications: boolean;
   conversationMobileNotifications: boolean;
@@ -1911,6 +1912,7 @@ export interface UIState {
   setGameNotificationSound: (v: boolean) => void;
   setNotificationSoundsOnlyWhenUnfocused: (v: boolean) => void;
   setNotificationPosition: (v: "top" | "bottom") => void;
+  setShowIllustratorReasonToasts: (enabled: boolean) => void;
   setChatWizardDefaults: (mode: ChatWizardMode, defaults: ChatWizardDefaults | null) => void;
   setConversationBrowserNotifications: (v: boolean) => void;
   setConversationMobileNotifications: (v: boolean) => void;
@@ -2399,6 +2401,7 @@ export function pickSyncedSettings(state: UIState) {
     gameNotificationSound: state.gameNotificationSound,
     notificationSoundsOnlyWhenUnfocused: state.notificationSoundsOnlyWhenUnfocused,
     notificationPosition: state.notificationPosition,
+    showIllustratorReasonToasts: state.showIllustratorReasonToasts,
     chatWizardDefaults: state.chatWizardDefaults,
     conversationBrowserNotifications: state.conversationBrowserNotifications,
     conversationMobileNotifications: state.conversationMobileNotifications,
@@ -3063,6 +3066,7 @@ export function pickPersistedUIState(current: UIState) {
     gameNotificationSound: state.gameNotificationSound,
     notificationSoundsOnlyWhenUnfocused: state.notificationSoundsOnlyWhenUnfocused,
     notificationPosition: state.notificationPosition,
+    showIllustratorReasonToasts: state.showIllustratorReasonToasts,
     chatWizardDefaults: state.chatWizardDefaults,
     conversationBrowserNotifications: state.conversationBrowserNotifications,
     conversationMobileNotifications: state.conversationMobileNotifications,
@@ -3436,6 +3440,7 @@ export const useUIStore = create<UIState>()(
         gameNotificationSound: true,
         notificationSoundsOnlyWhenUnfocused: false,
         notificationPosition: "top",
+        showIllustratorReasonToasts: false,
         chatWizardDefaults: {},
         conversationBrowserNotifications: false,
         conversationMobileNotifications: false,
@@ -4585,6 +4590,7 @@ export const useUIStore = create<UIState>()(
         setGameNotificationSound: (v) => set({ gameNotificationSound: v }),
         setNotificationSoundsOnlyWhenUnfocused: (v) => set({ notificationSoundsOnlyWhenUnfocused: v }),
         setNotificationPosition: (v) => set({ notificationPosition: v === "bottom" ? "bottom" : "top" }),
+        setShowIllustratorReasonToasts: (enabled) => set({ showIllustratorReasonToasts: enabled }),
         setChatWizardDefaults: (mode, defaults) =>
           set((state) => {
             const next = { ...state.chatWizardDefaults };

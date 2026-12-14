@@ -155,6 +155,12 @@ function wardrobeChangeText(change: Record<string, unknown>): string | null {
     : translate("generation.wardrobe.outfitCleared", { name });
 }
 
+function showIllustratorReasonToast(data: unknown) {
+  if (!useUIStore.getState().showIllustratorReasonToasts) return;
+  const reason = (data as { reason?: unknown } | null)?.reason;
+  toast((typeof reason === "string" && reason.trim()) || translate("generation.illustration.started"), { icon: "🎨" });
+}
+
 function showWardrobeChanges(data: unknown) {
   const changes = (data as { changes?: unknown } | null)?.changes;
   for (const change of Array.isArray(changes) ? changes : []) {
@@ -3212,7 +3218,6 @@ export function useGenerate() {
             case "illustration": {
               recordClientRuntimeEvent("image-arrived");
               illustrationSettled = true;
-              // #10595: no toast. The image appears on the message, and a large popup covered the reply on phones.
               // Roleplay can already have handed off to the durable row while other
               // agents still own this stream. Show its saved image immediately;
               // only defer when the live message presentation still owns the row.
@@ -3224,6 +3229,7 @@ export function useGenerate() {
             }
 
             case "illustration_queued": {
+              showIllustratorReasonToast(event.data);
               illustrationQueued = true;
               break;
             }
@@ -4398,7 +4404,6 @@ export function useGenerate() {
               recordClientRuntimeEvent("image-arrived");
               const illData = event.data as { galleryId?: unknown };
               if (typeof illData.galleryId === "string") options?.onIllustration?.(illData.galleryId);
-              // #10595: no toast, as in a chat's own generation.
               // Refresh messages so the illustration attachment appears
               if (isActiveChat()) {
                 qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
@@ -4407,6 +4412,7 @@ export function useGenerate() {
               break;
             }
             case "illustration_queued": {
+              showIllustratorReasonToast(event.data);
               if (isIllustratorOnlyRetry) {
                 useChatStore.getState().setBackgroundIllustration(chatId, true);
               }

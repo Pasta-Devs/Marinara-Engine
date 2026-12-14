@@ -15617,7 +15617,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   const resolvedImageConnection = imgConnFull;
                   sendSseEvent(reply, {
                     type: "illustration_queued",
-                    data: { messageId },
+                    data: { messageId, reason: illData.reason },
                   });
                   // Queue image generation to run after the result loop so it doesn't
                   // block other agents (game state, trackers, rewrite agents).
