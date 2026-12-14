@@ -12,7 +12,10 @@
  *   - The whole ruleset is read with its catalog files in, whatever else it carries, by this reader and
  *     so by a catalog install too: a name of an entry in a file that has no such entry, a `usesOf` no
  *     entry's counter answers to, an `ignoresSurpriseWith` entry with no mechanics, and a creature
- *     carrying something that is no item are refused.
+ *     carrying something that is no item are refused. Only those: a counter answers to every name a
+ *     sheet finds it by (its scaled texts, its entry's label); a borrowed catalog's entries, or a
+ *     counter a borrowed catalog of rows may write, are left to the game; an Experience's overlay may
+ *     name what it adds itself; a catalog file of no entries reads as it always has.
  *   - A dry run keeps nothing; the import follows privilege and the import policy.
  *   - A version is its ruleset AND its catalogs: the same text with another catalog is a conflict; a
  *     catalog file is kept once whatever versions name it, and goes with the last of them; one version
@@ -29,14 +32,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import {
+  applyExperienceRulesetOverlay,
   capabilityCatalogPackageSchema,
+  parseBorrowedRulesetCatalog,
   parseRulesetCatalogFile,
   parseRulesetDefinition,
+  readExperienceRulesetOverlay,
   RULESET_CATALOG_EARLIER_MAX_BYTES,
   RULESET_CATALOG_MAX_BYTES,
   RULESET_EARLIER_MAX_BYTES,
   RULESET_MAX_BYTES,
   supportedCapabilityApi,
+  type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-packages-"));
@@ -458,6 +465,148 @@ try {
       ),
       null,
     );
+
+    // ── What these names may be, wherever they are read: only a name nothing answers to is refused ──
+    const tricksRow = (docs: Docs, id: string) =>
+      knack(docs, id).rows.find((row: Record<string, any>) => row.list === "tricks");
+    const spends = (usesOf: string, edit: (docs: Docs) => void) =>
+      readRulesetPackageFile(
+        fileOf(
+          packageDocs((docs) => {
+            edit(docs);
+            knack(docs, "hold-the-line").mechanics.usesOf = usesOf;
+          }),
+        ),
+      );
+    // A counter that starts as "Base" and a sheet's numbers make "Rage" (1.411) is spent as "Rage".
+    const scaledCounter = (docs: Docs) => {
+      tricksRow(docs, "second-breath").values.name = "Base";
+      tricksRow(docs, "second-breath").scaled = { name: { from: { const: 1 }, texts: [[1, "Rage"]] } };
+    };
+    for (const name of ["Rage", "Base"]) {
+      const read = spends(name, scaledCounter);
+      assert.ok(read.ok, `${name}: ${JSON.stringify(read).slice(0, 300)}`);
+    }
+    // One whose counter is named otherwise is found by its entry's label, as a sheet finds it.
+    const byLabel = spends("Second Breath", (docs) => (tricksRow(docs, "second-breath").values.name = "Breaths"));
+    assert.ok(byLabel.ok, JSON.stringify(byLabel).slice(0, 300));
+    assert.ok(!spends("Rgae", scaledCounter).ok, "a name no counter answers to");
+    // A catalog file of no entries reads as it always has, without the `feeds` an inline one of rows needs.
+    const emptyFile = readRulesetPackageFile(
+      fileOf(
+        packageDocs((docs) => {
+          docs.ruleset.catalogs.push({ id: "homebrew", label: "Homebrew", asset: "catalogs/homebrew.json" });
+          docs.catalogs.homebrew = { schemaVersion: 1, catalog: "homebrew", entries: [] };
+        }),
+      ),
+    );
+    assert.ok(emptyFile.ok, JSON.stringify(emptyFile).slice(0, 300));
+    // A borrowed bestiary writes no rows, so a wrong counter is refused beside it; a borrowed catalog of
+    // rows may write any, so there the name is left to the game.
+    const borrowing = (holds: "creatures" | "rows", usesOf: string) => {
+      const ruleset = structuredClone(example);
+      ruleset.catalogs.push({
+        id: "lent",
+        label: "Lent",
+        holds,
+        ...(holds === "rows" ? { feeds: ["knacks"] } : {}),
+        from: { ruleset: "old-roads", catalog: "lent" },
+      });
+      ruleset.catalogs[0].entries.find((one: Record<string, any>) => one.id === "hold-the-line").mechanics.usesOf =
+        usesOf;
+      return parseRulesetDefinition(ruleset);
+    };
+    assert.ok(borrowing("creatures", "Second Breath").ok, JSON.stringify(borrowing("creatures", "Second Breath")));
+    const wrongBeside = borrowing("creatures", "Rgae");
+    assert.ok(
+      !wrongBeside.ok && /mechanics\.usesOf: No entry writes a counter named "Rgae"/.test(wrongBeside.issues.join()),
+      JSON.stringify(wrongBeside).slice(0, 300),
+    );
+    assert.ok(borrowing("rows", "Rgae").ok, "a borrowed catalog's rows are not here to read");
+    // What is borrowed is written in its lender's names: an item the borrower lacks, an entry it has with
+    // no mechanics. A fight leaves them out, and the entry is kept.
+    {
+      const [knacks, trouble] = example.catalogs as Array<Record<string, any>>;
+      const lentTo = (holds: "creatures" | "rows") =>
+        (borrowing(holds, "Second Breath") as { definition: RulesetDefinition }).definition;
+      const warden0 = trouble!.entries.find((one: Record<string, any>) => one.id === "toll-warden");
+      const lentCreature = parseBorrowedRulesetCatalog(lentTo("creatures"), "lent", trouble!, {
+        schemaVersion: 1,
+        catalog: "lent",
+        entries: [
+          { ...warden0, id: "old-warden", creature: { ...warden0.creature, inventory: [{ item: "equipment/club" }] } },
+        ],
+      });
+      assert.ok(lentCreature.ok && lentCreature.dropped.length === 0, JSON.stringify(lentCreature).slice(0, 300));
+      const breath0 = knacks!.entries.find((one: Record<string, any>) => one.id === "second-breath");
+      const lentKnack = parseBorrowedRulesetCatalog(lentTo("rows"), "lent", knacks!, {
+        schemaVersion: 1,
+        catalog: "lent",
+        entries: [
+          {
+            ...breath0,
+            id: "old-breath",
+            rows: [breath0.rows[0]],
+            mechanics: { ...breath0.mechanics, ignoresSurpriseWith: "knacks/road-sense" },
+          },
+        ],
+      });
+      assert.ok(lentKnack.ok && lentKnack.dropped.length === 0, JSON.stringify(lentKnack).slice(0, 300));
+    }
+    // An Experience's overlay (1.355) names what it adds itself: a creature carrying an item it adds, an
+    // entry spending a counter it adds, and one shaking off surprise with an entry it adds.
+    {
+      const roads = parseRulesetDefinition(example);
+      assert.ok(roads.ok);
+      const [knacks, trouble, outfitter] = example.catalogs as Array<{ entries: Array<Record<string, any>> }>;
+      const entry = (catalog: typeof knacks, id: string) =>
+        structuredClone(catalog!.entries.find((one) => one.id === id)!);
+      const renamed = (one: Record<string, any>, id: string, label: string) => ({
+        ...one,
+        id,
+        label,
+        ...(one.rows
+          ? { rows: one.rows.map((row: Record<string, any>) => ({ ...row, values: { ...row.values, name: label } })) }
+          : {}),
+      });
+      const overlayOf = (usesOf: string, carries: string) =>
+        readExperienceRulesetOverlay(
+          JSON.stringify({
+            overlayVersion: 1,
+            catalogs: {
+              knacks: [
+                renamed(entry(knacks, "second-breath"), "rage", "Rage"),
+                {
+                  ...renamed(entry(knacks, "hold-the-line"), "frenzy", "Frenzy"),
+                  mechanics: { ...entry(knacks, "hold-the-line").mechanics, usesOf },
+                },
+                {
+                  ...renamed(entry(knacks, "road-sense"), "feral-instinct", "Feral Instinct"),
+                  mechanics: { ...entry(knacks, "second-breath").mechanics, ignoresSurpriseWith: "knacks/rage" },
+                },
+              ],
+              outfitter: [renamed(entry(outfitter, "road-rations"), "ember-lamp", "Ember lamp")],
+              road_trouble: [
+                {
+                  ...renamed(entry(trouble, "toll-warden"), "lamp-warden", "Lamp Warden"),
+                  creature: { ...entry(trouble, "toll-warden").creature, inventory: [{ item: carries }] },
+                },
+              ],
+            },
+          }),
+        );
+      const merge = (usesOf: string, carries: string) => {
+        const read = overlayOf(usesOf, carries);
+        assert.ok(read.ok, JSON.stringify(read));
+        return applyExperienceRulesetOverlay(roads.definition, read.overlay, false);
+      };
+      const fits = merge("Rage", "outfitter/ember-lamp");
+      assert.ok(fits.ok, JSON.stringify(fits).slice(0, 400));
+      const misspelt = merge("Rgae", "outfitter/ember-lamp");
+      assert.ok(!misspelt.ok && /No entry writes a counter named "Rgae"/.test(misspelt.issues.join()));
+      const noLamp = merge("Rage", "outfitter/no-lamp");
+      assert.ok(!noLamp.ok && /Unknown entry "outfitter\/no-lamp"/.test(noLamp.issues.join()));
+    }
 
     // ── Imported: privileged, behind the policy, a dry run keeps nothing ──
     const untrusted = await post("/import-package", { package: good }, { host: "evil.example" });
