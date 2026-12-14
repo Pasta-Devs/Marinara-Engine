@@ -18,6 +18,7 @@ import { normalizeCustomMusicSource } from "../../../packages/client/src/compone
 import {
   availableMusicSources,
   deliverMusicDjControl,
+  getActivePackageMusicSource,
   getPackageMusicSource,
   playPackageMusic,
   registerMusicSource,
@@ -741,70 +742,51 @@ cases.push(
       const warnings: unknown[][] = [];
       console.warn = (...args: unknown[]) => void warnings.push(args);
       try {
+        syncActivePackageMusic(getPackageMusicSource("package:regression-broken"), null, 70);
         assert.doesNotThrow(() => playPackageMusic("package:regression-broken", { mood: "tense" }));
         assert.doesNotThrow(() =>
-          deliverMusicDjControl(
-            "package:regression-broken",
-            { musicPlayerSource: "package:regression-broken", musicPlayerEnabled: true },
-            {},
-            () => {},
-          ),
+          deliverMusicDjControl("package:regression-broken", "package:regression-broken", {}, () => {}),
         );
         assert.equal(warnings.length, 2);
         assert.match(String((warnings[0]?.[1] as Error | undefined)?.message), /synth failed/);
       } finally {
         console.warn = originalWarn;
+        syncActivePackageMusic(null, null, 0);
         unregister();
       }
     },
   },
   {
-    name: "Music DJ's result reaches only the player the request went out with",
+    name: "Music DJ's result reaches only the player the request went out with, while that player holds it",
     run() {
       const calls: string[] = [];
       const unregisterA = registerMusicSource("regression-package", recordingMusicSource("regression-a", calls));
       const unregisterB = registerMusicSource("regression-package", recordingMusicSource("regression-b", calls));
       const playLocal = () => calls.push("local");
       try {
-        deliverMusicDjControl(
-          "package:regression-a",
-          { musicPlayerSource: "package:regression-b", musicPlayerEnabled: true },
-          { mood: "calm" },
-          playLocal,
-        );
-        deliverMusicDjControl(
-          "package:regression-a",
-          { musicPlayerSource: "custom", musicPlayerEnabled: true },
-          { mood: "calm" },
-          playLocal,
-        );
-        deliverMusicDjControl(
-          "custom",
-          { musicPlayerSource: "package:regression-a", musicPlayerEnabled: true },
-          { path: "music/calm.mp3" },
-          playLocal,
-        );
-        deliverMusicDjControl(
-          "package:regression-a",
-          { musicPlayerSource: "package:regression-a", musicPlayerEnabled: false },
-          { mood: "calm" },
-          playLocal,
-        );
-        assert.deepEqual(calls, [], "a result for a player the user has left or turned off is dropped");
-        deliverMusicDjControl(
-          "package:regression-a",
-          { musicPlayerSource: "package:regression-a", musicPlayerEnabled: true },
-          { mood: "calm" },
-          playLocal,
-        );
-        deliverMusicDjControl(
-          "custom",
-          { musicPlayerSource: "custom", musicPlayerEnabled: true },
-          { path: "music/calm.mp3" },
-          playLocal,
-        );
+        syncActivePackageMusic(getPackageMusicSource("package:regression-a"), "chat-1", 70);
+        calls.length = 0;
+        deliverMusicDjControl("package:regression-a", "package:regression-b", { mood: "calm" }, playLocal);
+        deliverMusicDjControl("package:regression-a", "custom", { mood: "calm" }, playLocal);
+        deliverMusicDjControl("custom", "package:regression-a", { path: "music/calm.mp3" }, playLocal);
+        assert.deepEqual(calls, [], "a result for a player the user has left is dropped");
+        deliverMusicDjControl("package:regression-a", "package:regression-a", { mood: "calm" }, playLocal);
+        deliverMusicDjControl("custom", "custom", { path: "music/calm.mp3" }, playLocal);
         assert.deepEqual(calls, ['regression-a.play:{"mood":"calm"}', "local"]);
+
+        // The player turned off, or the recovery screen unmounted it: the source was stopped and stays quiet.
+        syncActivePackageMusic(null, null, 0);
+        calls.length = 0;
+        deliverMusicDjControl("package:regression-a", "package:regression-a", { mood: "tense" }, playLocal);
+        assert.equal(getActivePackageMusicSource("package:regression-a"), null);
+        deliverMusicDjControl("custom", "custom", { path: "music/calm.mp3" }, playLocal);
+        assert.deepEqual(
+          calls,
+          ["local"],
+          "a package result is dropped while no player holds it; Custom still records",
+        );
       } finally {
+        syncActivePackageMusic(null, null, 0);
         unregisterA();
         unregisterB();
       }

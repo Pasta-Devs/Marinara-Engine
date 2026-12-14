@@ -93,7 +93,7 @@ import { cleanNpcAvatarDisplayName, normalizeNpcAvatarName } from "../../lib/gam
 import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
 import { useChatStore } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
-import { getPackageMusicSource, musicSourcesVersion, subscribeMusicSources } from "../../lib/music-sources";
+import { getActivePackageMusicSource, musicSourcesVersion, subscribeMusicSources } from "../../lib/music-sources";
 import { useCombatScreenStore } from "../../stores/combat-screen.store";
 import {
   CHAT_SETTINGS_WINDOW_ID,
@@ -3179,7 +3179,7 @@ function GameSurfaceComponent({
   // state and the fight's tier, so it can move its music without the Music DJ speaking every turn.
   useEffect(() => {
     if (!usePackageGameMusic) return;
-    getPackageMusicSource(musicPlayerSource)?.setScene?.({
+    getActivePackageMusicSource(musicPlayerSource)?.setScene?.({
       state: gameState ?? null,
       tier: combatMusicTier ?? null,
     });

@@ -157,25 +157,34 @@ export function playPackageMusic(value: string | null | undefined, intent: unkno
   return true;
 }
 
+let ownedSource: { entry: PackageMusicSourceEntry; chatId: string | null; volume: number } | null = null;
+
+/**
+ * The package source the player holds under a stored player source, or null while the player is off, plays something
+ * else, or is not mounted because the recovery screen replaced the app. Music DJ results and Game Mode scenes reach a
+ * package only through this, since its `play` and `setScene` make sound at once.
+ */
+export function getActivePackageMusicSource(value: string | null | undefined): PackageMusicSourceEntry | null {
+  const entry = getPackageMusicSource(value);
+  return entry && ownedSource?.entry === entry ? entry : null;
+}
+
 /**
  * Deliver Music DJ's `local_music_control` result. The server chose its provider and prompt from `submittedSource`, the
  * player the request went out with, so a result that arrives after the user switched players is dropped instead of
- * reaching the new one. A package source gets it through playPackageMusic, and only while the player is on: its `play`
- * makes sound at once, and a source turned off mid-generation was already stopped. The Custom player gets it through
- * `playLocal`, which only records the pick.
+ * reaching the new one. A package source gets it only while the player holds it (getActivePackageMusicSource); the
+ * Custom player gets it through `playLocal`, which only records the pick.
  */
 export function deliverMusicDjControl(
   submittedSource: string,
-  current: { musicPlayerSource: string; musicPlayerEnabled: boolean },
+  currentSource: string,
   intent: unknown,
   playLocal: () => void,
 ): void {
-  if (current.musicPlayerSource !== submittedSource) return;
+  if (currentSource !== submittedSource) return;
   if (!isPackageMusicPlayerSource(submittedSource)) playLocal();
-  else if (current.musicPlayerEnabled) playPackageMusic(submittedSource, intent);
+  else if (getActivePackageMusicSource(submittedSource)) playPackageMusic(submittedSource, intent);
 }
-
-let ownedSource: { entry: PackageMusicSourceEntry; chatId: string | null; volume: number } | null = null;
 
 /**
  * Hand the active package source its chat and volume (0 to 100; 0 is mute). AppShell alone calls this, so the desktop
@@ -189,11 +198,14 @@ export function syncActivePackageMusic(
   volume: number,
 ): void {
   const previous = ownedSource?.entry === entry ? ownedSource : null;
+  const ownerChanged = (ownedSource?.entry ?? null) !== entry;
   if (ownedSource && !previous) {
     ownedSource.entry.setActive?.(false, null);
     ownedSource.entry.stop();
   }
   ownedSource = entry ? { entry, chatId, volume } : null;
+  // Game Mode re-sends its scene once the player holds a new source.
+  if (ownerChanged) notify();
   if (!entry) return;
   const muted = volume <= 0;
   const wasMuted = previous ? previous.volume <= 0 : null;
