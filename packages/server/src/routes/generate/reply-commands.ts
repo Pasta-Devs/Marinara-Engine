@@ -88,8 +88,12 @@ export function parseConversationReplyCommands(
       isConversationCommandEnabled(o.chatMeta, "selfie") && conversationSelfiesTurnedOn(o.chatMeta),
     existingCommands: commands,
   });
-  if (recoveredSelfieCommand) {
-    commands = [...commands, recoveredSelfieCommand];
+  // The same package and toggle checks as an explicit [selfie]; the model is checked later by the selfie handler.
+  const [enabledRecoveredSelfie] = recoveredSelfieCommand
+    ? filterEnabledConversationCommands([recoveredSelfieCommand], o.chatMeta)
+    : [];
+  if (enabledRecoveredSelfie) {
+    commands = [...commands, enabledRecoveredSelfie];
     // Recovered (implicit) selfies have no speaker prefix to attribute to;
     // fall back to the generation's character.
     if (commandCharacterIds) commandCharacterIds = [...commandCharacterIds, o.targetCharId];
