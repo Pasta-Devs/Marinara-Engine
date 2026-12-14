@@ -178,6 +178,27 @@ const send = (chats: ReturnType<typeof store>["chats"], rawText = raw) =>
   );
   assert.ok(twoAtOnce.indexOf("First.") < twoAtOnce.indexOf("Second."), twoAtOnce);
   assert.ok(twoAtOnce.indexOf("Second.") < twoAtOnce.indexOf("She puts it away"), twoAtOnce);
+  // Spaces before two DMs at one place: both markers stay whole and in order.
+  const spaced = conversationPromptHistoryContent(
+    {
+      role: "assistant",
+      content: "Alpha.   Beta.",
+      extra: {
+        roleplayCommandActivity: ["First.", "Second."].map((message, index) => ({
+          command: { type: "dm", character: "Raven", message },
+          raw: `[dm: character="Raven" message="${message}"]`,
+          contentOffset: 9,
+          contentAnchor: "Alpha.   ",
+          dm: { chatId: "convo", messageId: `s${index}`, characterName: "Raven" },
+        })),
+      },
+    },
+    "roleplay",
+  );
+  assert.equal(
+    spaced,
+    "Alpha.\n\n[Text message from Raven]\nFirst.\n[End of text message]\n\n[Text message from Raven]\nSecond.\n[End of text message]\n\nBeta.",
+  );
   const cleaned = history.replace(new RegExp(CLEAN_HTML_FIND_REGEX, "g"), "");
   assert.equal(
     cleaned,
