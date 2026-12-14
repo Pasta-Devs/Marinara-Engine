@@ -1667,9 +1667,8 @@ const DIRECT_MESSAGE_TAG_START = /<dm(?=\s|:)/gi;
 
 /** Where the next tag-form DM command (`<dm:` or `<dm `) starts at or after `from`, or -1. */
 export function directMessageTagStart(text: string, from = 0): number {
-  const re = new RegExp(DIRECT_MESSAGE_TAG_START);
-  re.lastIndex = from;
-  return re.exec(text)?.index ?? -1;
+  DIRECT_MESSAGE_TAG_START.lastIndex = from;
+  return DIRECT_MESSAGE_TAG_START.exec(text)?.index ?? -1;
 }
 
 /**

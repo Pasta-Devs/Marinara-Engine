@@ -360,6 +360,17 @@ export class RoleplayCommandStreamFilter {
   }
 
   flush(): string {
+    // A `<dm …>` still waiting for its `</dm>` ends at its `>` once the reply is over, and the prose held after it
+    // is let through (the multiplayer room view runs a finished message through push and flush, #10820).
+    if (!this.dropping && directMessageTagStart(this.pending) === 0) {
+      const tag = readDirectMessageTag(this.pending, 0, true);
+      if (tag && tag !== "incomplete") {
+        const head = tag.isCommand ? "" : this.pending.slice(0, tag.end);
+        const rest = this.pending.slice(tag.end);
+        this.pending = "";
+        return head + this.push(rest) + this.flush();
+      }
+    }
     // An incomplete reserved command is private too.
     const visible = this.pending === "[" || isDirectMessageTagPrefix(this.pending) ? this.pending : "";
     this.pending = "";

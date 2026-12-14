@@ -101,6 +101,14 @@ for (const size of [1, 2, 3, 7, 1000]) {
     "Text me <dm me later>, a < b, <dm>x</dm> <d",
   );
   assert.equal(streamed("Ends with <dm", size), "Ends with <dm");
+  // A tag that never gets its </dm> ends at its `>` when the reply ends: the prose after it is kept, as in the
+  // saved text (the multiplayer room view pushes a finished message and flushes).
+  assert.equal(
+    streamed('A <dm: character="Raven" message="hi"> B [notes: content="x"] C', size),
+    "A  B  C",
+    `size ${size}`,
+  );
+  assert.equal(streamed('A <dm character="Raven" message="hi"> B', size), "A  B", `size ${size}`);
   // A paired tag with message= never shows its body or </dm> while streaming.
   assert.equal(streamed('A <dm character="Raven" message="hi">hi there</dm> B', size), "A  B", `size ${size}`);
 }
