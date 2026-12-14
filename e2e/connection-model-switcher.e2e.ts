@@ -933,7 +933,10 @@ test("a job following the Agents default shows that Model as Now and can pick Ma
     // Main is not the current pick, so choosing it pins the job to Main.
     const mainAccount = (await connectionRow(request, main.id))!.accountId as string;
     const mainModels = await showModels(picker, testInfo, mainAccount);
-    const mainRow = mainModels.locator(`[data-switcher-section="saved"] [data-switcher-entry="${main.id}"]`);
+    // A long list folds the saved Model under Saved; a short one keeps it in All models.
+    const mainRow = mainModels
+      .locator(`:is([data-switcher-section="saved"], [data-switcher-section="all"]) [data-switcher-entry="${main.id}"]`)
+      .first();
     await expect(mainRow).not.toHaveAttribute("aria-current", "true");
     await mainRow.click();
     await expect(picker).toHaveCount(0);
