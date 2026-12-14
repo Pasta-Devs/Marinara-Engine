@@ -11899,6 +11899,8 @@
   "ui.chat.chatsettingsdrawer.finalGenerationPrompts": "Final Generation Prompts",
   "ui.chat.chatsettingsdrawer.floatingKeepsTheDraggableStoryboardPanelBackgroundPlacesThe": "Floating keeps the draggable storyboard panel. Background places the active storyboard frame behind the game UI and disables generated location backgrounds.",
   "ui.chat.chatsettingsdrawer.flowTheSelectedPlannerCreatesEachKeyframePlanStoryboard": "Flow: the selected planner creates each keyframe plan, Storyboard Illustration Prompt formats the image request, and Storyboard Video Prompt formats the animation request when videos are enabled.",
+  "ui.chat.chatsettingsdrawer.followRoleplayTime": "Follow roleplay time",
+  "ui.chat.chatsettingsdrawer.followRoleplayTimeDescription": "Your time with these characters in the linked roleplay counts as time with them here, so they don't message you about being away.",
   "ui.chat.chatsettingsdrawer.formatsEachPlannedKeyframeIntoTheFinalPromptSent": "Formats each planned keyframe into the final prompt sent to the image model.",
   "ui.chat.chatsettingsdrawer.forOfficialNovelaiV4V45StoryboardsSendVisible": "For official NovelAI V4/V4.5 storyboards, send visible characters through native Add Character captions and positions. Turn off to keep every character in the shared legacy prompt.",
   "ui.chat.chatsettingsdrawer.forValue1Characters": " for {{value1}} characters",

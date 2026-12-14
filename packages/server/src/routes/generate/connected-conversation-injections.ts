@@ -1,5 +1,6 @@
 import type { ChatMode } from "@marinara-engine/shared";
 
+import { linkedConversationFollowsRoleplayTime } from "../../services/conversation/story-clock.js";
 import { stripConversationPromptTimestamps } from "../../services/conversation/transcript-sanitize.js";
 
 type PromptMessage = {
@@ -12,7 +13,12 @@ type ConnectedConversationStore = {
   listPendingInfluences(chatId: string): Promise<Array<{ id: string; content?: unknown }>>;
   markInfluenceConsumed(id: string, targetChatId?: string): Promise<unknown>;
   listNotes(chatId: string): Promise<Array<{ content?: unknown }>>;
-  getById(chatId: string): Promise<{ mode?: string | null; name?: string | null } | null>;
+  getById(chatId: string): Promise<{
+    mode?: string | null;
+    name?: string | null;
+    connectedChatId?: string | null;
+    metadata?: unknown;
+  } | null>;
 };
 
 function injectBeforeLastUser(messages: PromptMessage[], content: string): void {
@@ -85,7 +91,9 @@ export async function injectConnectedConversationPromptBlocks(args: {
 
   if (chatMode === "roleplay" && connectedChatId && !isSceneChat) {
     const convChat = await chats.getById(connectedChatId as string);
-    if (convChat && convChat.mode === "conversation") {
+    // A Conversation that follows this Roleplay's time is in-world DMs, so the fourth-wall <ooc> channel doesn't fit
+    // (#10811). The <ooc> extraction stays; without the instruction the model doesn't use it.
+    if (convChat && convChat.mode === "conversation" && !linkedConversationFollowsRoleplayTime(convChat, chatId)) {
       const oocInstruction = [
         `<ooc_instruction>`,
         `You have a connected out-of-character conversation: "${convChat.name}".`,

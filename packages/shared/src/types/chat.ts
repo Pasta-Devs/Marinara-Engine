@@ -638,6 +638,11 @@ export interface ChatMetadata {
   noodleTimelineContextEnabled?: boolean;
   /** When true, the Slurp package may add this chat's characters' recent Slurp activity to the prompt. Off unless set. */
   slurp2ActivityContextEnabled?: boolean;
+  /**
+   * "Follow roleplay time" (#10811): a Conversation counts your time in its linked Roleplay or Game, or in the Roleplay
+   * a DM thread came from, as contact. Off unless true. Not copied by chat presets: it belongs to the link.
+   */
+  conversationFollowRoleplayTime?: boolean;
   /** Per-chat ephemeral / enabled overrides for lorebook entries (entryId → state).
    *  Tracked per-chat so ephemeral countdown in one chat doesn't affect others. */
   entryStateOverrides?: Record<string, { ephemeral?: number | null; enabled?: boolean }>;

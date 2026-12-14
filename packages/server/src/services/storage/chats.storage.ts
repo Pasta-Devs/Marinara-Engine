@@ -2690,6 +2690,17 @@ export function createChatsStorage(db: DB) {
 
     // Messages
 
+    /** When the user last wrote in a chat (ISO), or null. A Conversation following a Roleplay's time counts it as contact. */
+    async latestUserMessageAt(chatId: string): Promise<string | null> {
+      const rows = await db
+        .select({ createdAt: messages.createdAt })
+        .from(messages)
+        .where(and(eq(messages.chatId, chatId), eq(messages.role, "user")))
+        .orderBy(desc(messages.createdAt))
+        .limit(1);
+      return rows[0]?.createdAt ?? null;
+    },
+
     async lastContactByCharacter(chatId: string): Promise<Record<string, string>> {
       // Aggregate in JS because the file-native query builder intentionally
       // exposes only row selection, filtering, ordering, and pagination.

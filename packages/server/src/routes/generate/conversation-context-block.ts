@@ -32,6 +32,8 @@ export function buildConversationCurrentContextBlock(args: {
   userActivity?: string | null;
   mentionedCharacterNames?: string[] | null;
   autonomousIntentKey?: unknown;
+  /** "Follow roleplay time" is on (#10811): autonomous turns don't call the user quiet or away. */
+  followsStoryTime?: boolean;
   /** Character receiving this prompt in Individual group mode. */
   primaryCharacterId?: string | null;
   /** @deprecated Group behavior is derived from convoCharInfo. Kept for caller compatibility. */
@@ -62,7 +64,10 @@ export function buildConversationCurrentContextBlock(args: {
     idle: "idle / away from the computer",
     dnd: "do not disturb",
   };
-  const shouldIncludeUserStatus = args.userStatus !== "invisible";
+  const autonomousIntentKey = typeof args.autonomousIntentKey === "string" ? args.autonomousIntentKey : "";
+  // Following a Roleplay's time, an autonomous turn leaves out the user's status: "idle / away" would read as
+  // absence while you may be playing that Roleplay (#10811).
+  const shouldIncludeUserStatus = args.userStatus !== "invisible" && !(args.followsStoryTime && autonomousIntentKey);
   const userStatusLabel = userStatusLabels[args.userStatus ?? "active"] ?? "online";
   const userActivity = args.userActivity?.replace(/\s+/g, " ").trim().slice(0, 120) ?? "";
   const userStatusLine = userActivity ? `${userStatusLabel} - ${userActivity}` : userStatusLabel;
@@ -80,8 +85,9 @@ export function buildConversationCurrentContextBlock(args: {
     latestVisiblePromptTurn?.role === "assistant" && !args.userMessage?.trim()
       ? `No new message from ${args.personaName} was sent in this request; this is a proactive/autonomous turn. Do not write ${args.personaName}'s side of the conversation.`
       : null;
-  const autonomousIntentKey = typeof args.autonomousIntentKey === "string" ? args.autonomousIntentKey : "";
-  const intentHint = isMessageIntent(autonomousIntentKey) ? getIntentHint(autonomousIntentKey) : "";
+  const intentHint = isMessageIntent(autonomousIntentKey)
+    ? getIntentHint(autonomousIntentKey, { followsStoryTime: args.followsStoryTime })
+    : "";
 
   const contextLines = [
     ...statusLines,

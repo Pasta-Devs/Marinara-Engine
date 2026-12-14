@@ -15,6 +15,13 @@ const INTENT_HINTS: Record<MessageIntent, string> = {
   transition_ping: "You just moved from one thing to another and thought of the user.",
 };
 
+// A chat following a Roleplay's time (#10811): you may have just been with these characters there, so the hints don't
+// say you were quiet or away. Real timing and cooldowns are unchanged.
+const FOLLOWING_STORY_TIME_INTENT_HINTS: Partial<Record<MessageIntent, string>> = {
+  check_in: "You have a free moment and thought of the user.",
+  long_absence_check_in: "You have a free moment and want to reach out to the user.",
+};
+
 const MEAL_KEYWORDS = ["eating", "lunch", "dinner", "breakfast", "brunch", "meal", "food"];
 const LONG_ABSENCE_MS = 18 * 60 * 60 * 1000;
 const GOOD_NIGHT_WINDOW_MINUTES = 90;
@@ -107,8 +114,8 @@ export function resolveIntent(
   return "check_in";
 }
 
-export function getIntentHint(intent: MessageIntent): string {
-  return INTENT_HINTS[intent];
+export function getIntentHint(intent: MessageIntent, opts: { followsStoryTime?: boolean } = {}): string {
+  return (opts.followsStoryTime ? FOLLOWING_STORY_TIME_INTENT_HINTS[intent] : undefined) ?? INTENT_HINTS[intent];
 }
 
 export function isMessageIntent(value: string): value is MessageIntent {

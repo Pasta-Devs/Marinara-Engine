@@ -688,6 +688,7 @@ import {
   stripConversationPromptTimestamps,
 } from "../services/conversation/transcript-sanitize.js";
 import { normalizePromptTimeZone, toZonedWallClockDate } from "../services/conversation/timezone.js";
+import { resolveStoryClockSource } from "../services/conversation/story-clock.js";
 import { countConversationMessagesAfterSummaryAnchor } from "../services/conversation/auto-summary.service.js";
 import { shouldAttachSummariesToAgents } from "../services/generation/roleplay-summary-retrieval.js";
 import { executeKnowledgeRetrieval } from "../services/agents/knowledge-retrieval.js";
@@ -4715,6 +4716,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }
 
           // Build the context injection (last user-role message before generation)
+          // "Follow roleplay time" (#10811), only while the link still resolves; a shared multiplayer room has none.
+          const followsStoryTime = !roomPolicy && (await resolveStoryClockSource(chat, chatMeta, chats)) !== null;
           const contextBlock = buildConversationCurrentContextBlock({
             nowInstant,
             promptTimeZone,
@@ -4726,6 +4729,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             userActivity: input.userActivity,
             mentionedCharacterNames: input.mentionedCharacterNames,
             autonomousIntentKey: input.autonomousIntentKey,
+            followsStoryTime,
             wrapFormat,
           });
           conversationContextBlockValue = contextBlock ?? "";
@@ -4744,6 +4748,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   userActivity: input.userActivity,
                   mentionedCharacterNames: input.mentionedCharacterNames,
                   autonomousIntentKey: input.autonomousIntentKey,
+                  followsStoryTime,
                   primaryCharacterId: character.charId,
                   wrapFormat,
                 }),

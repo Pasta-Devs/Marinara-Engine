@@ -300,6 +300,55 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "a linked Roleplay passes the World State of its visible swipe (#10811)",
+    async run() {
+      const reads: unknown[] = [];
+      const result = await resolveConversationConnectedChatContext({
+        connectedChatId: "rp-chat",
+        conversationCommandsEnabled: false,
+        chatMeta: {},
+        personaName: "Mari",
+        chats: {
+          async getById() {
+            return { id: "rp-chat", name: "Dorm", mode: "roleplay", characterIds: JSON.stringify(["char-kitty"]) };
+          },
+          async listMessages() {
+            return [
+              { id: "m1", role: "user", content: "Hi." },
+              { id: "m2", role: "assistant", characterId: "char-kitty", content: "Hey.", activeSwipeIndex: 1 },
+            ];
+          },
+        },
+        chars: {
+          async getById() {
+            return { data: JSON.stringify({ name: "Kitty" }) };
+          },
+        },
+        gameStateStore: {
+          async getLatestCommitted() {
+            return { date: "Monday, 23rd June, 2025", time: "9:00 AM", location: "Old room" };
+          },
+          async getLatest() {
+            return null;
+          },
+          async getForGeneration(_chatId: string, options?: unknown) {
+            reads.push(options);
+            return { date: "Tuesday, 24th June, 2025 | Gameday 24", time: "6:48 PM", location: "Kitty's Dorm Room" };
+          },
+        },
+        wrapFormat: "xml",
+      });
+      assert.deepEqual(reads, [{ preferLatestVisible: true, visibleAnchor: { messageId: "m2", swipeIndex: 1 } }]);
+      assert.ok(result.connectedChatBlock);
+      assert.match(
+        result.connectedChatBlock,
+        /<scene>\s*Location: Kitty's Dorm Room \| Time: 6:48 PM \| Date: Tuesday, 24th June, 2025 \| Gameday 24\s*<\/scene>/,
+      );
+      assert.equal(result.connectedChatBlock.includes("Old room"), false);
+      assert.ok(result.connectedChatBlock.indexOf("<scene>") < result.connectedChatBlock.indexOf("<recent_messages>"));
+    },
+  },
+  {
     name: "connected Roleplay and Game context honors the active wrap format",
     async run() {
       const chars = {
@@ -312,6 +361,9 @@ const cases: RegressionCase[] = [
           return null;
         },
         async getLatest() {
+          return null;
+        },
+        async getForGeneration() {
           return null;
         },
       };
