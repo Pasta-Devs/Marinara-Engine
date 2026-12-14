@@ -3785,24 +3785,19 @@ try {
       picking(fear()[0]!, fear()[1]!, weary),
       /"appliesOneOf" picks one entry, so "frightened" is listed once, with every result it goes on at in its "on"/,
     );
-    // One result may be named twice where no payment ever puts both on, and not where one might.
-    const paid = (first: Record<string, unknown>, second: Record<string, unknown>) =>
+    // One result is named once for each condition, whatever payment each entry asks for.
+    refused(
       byResult((d) => {
-        spellOf(d, "fear").mechanics.applies = [first, second].map((extra, index) => ({
+        spellOf(d, "fear").mechanics.applies = [{ atMost: 0 }, { atLeast: 1 }].map((paidSteps, index) => ({
           condition: "frightened",
           value: index + 1,
           on: ["failure"],
           duration: "instant",
-          ...extra,
+          paidSteps,
         }));
-      });
-    const twice = /"failure" is already named by another "frightened" in this list/;
-    accepted(paid({ paidSteps: { atMost: 0 } }, { paidSteps: { atLeast: 1 } }));
-    accepted(paid({ paidSteps: { atLeast: 3 } }, { paidSteps: { atLeast: 1, atMost: 2 } }));
-    accepted(paid({ paidSteps: { atMost: 0 }, on: undefined }, { paidSteps: { atLeast: 1 } }));
-    refused(paid({ paidSteps: { atMost: 1 } }, { paidSteps: { atLeast: 1 } }), twice);
-    refused(paid({ paidSteps: { atMost: 1 } }, {}), twice);
-    refused(paid({ targetIs: { types: ["beast"] } }, { targetIs: { types: ["undead"] } }), twice);
+      }),
+      /"failure" is already named by another "frightened" in this list/,
+    );
     // Nor do the weapon strikes an entry makes over an area.
     const sweeping = (on?: string[]) =>
       byResult((d) => {
