@@ -1,50 +1,30 @@
-// Selfies in Conversation mode: which image connection a selfie uses and the setup it starts from.
+// Selfies in Conversation mode: the setup the wizard persists. It saves the Selfie command toggle and no image model:
+// an empty Selfie model follows the default Images model when a selfie is drawn (#10823).
 import assert from "node:assert/strict";
-import {
-  resolveConversationSelfieConnectionId,
-  resolveConversationSelfieSetup,
-} from "../../../packages/client/src/lib/conversation-selfie-setup.js";
+import { resolveConversationSelfieSetup } from "../../../packages/client/src/lib/conversation-selfie-setup.js";
 
-const conversationImageConnections = [
-  { id: "text", provider: "openai", defaultForAgents: true },
-  { id: "image-secondary", provider: "image_generation", defaultForAgents: false },
-  { id: "image-default", provider: "image_generation", defaultForAgents: "true" },
-];
-assert.equal(
-  resolveConversationSelfieConnectionId({
-    currentConnectionId: null,
-    selfieCommandEnabled: true,
-    connections: conversationImageConnections,
-  }),
-  "image-default",
-);
-assert.equal(
-  resolveConversationSelfieConnectionId({
-    currentConnectionId: "image-explicit",
-    selfieCommandEnabled: true,
-    connections: conversationImageConnections,
-  }),
-  "image-explicit",
-);
-assert.equal(
-  resolveConversationSelfieConnectionId({
-    currentConnectionId: null,
-    selfieCommandEnabled: false,
-    connections: conversationImageConnections,
-  }),
-  null,
+assert.deepEqual(
+  resolveConversationSelfieSetup({ commandToggles: {}, selfieCommandAvailable: true, selfieCommandEnabled: true }),
+  { conversationCommandToggles: { selfie: true } },
+  "setup turns the Selfie command on and leaves the image model to the default Images model",
 );
 assert.deepEqual(
   resolveConversationSelfieSetup({
-    commandToggles: {},
+    commandToggles: { react: true },
     selfieCommandAvailable: true,
-    selfieCommandEnabled: true,
-    currentConnectionId: null,
-    connections: conversationImageConnections,
+    selfieCommandEnabled: false,
   }),
-  {
-    conversationCommandToggles: { selfie: true },
-    imageGenConnectionId: "image-default",
-  },
-  "Conversation setup should persist both the enabled Selfie command and its default image connection",
+  { conversationCommandToggles: { react: true, selfie: false } },
+  "turning selfies off keeps the other toggles",
 );
+assert.deepEqual(
+  resolveConversationSelfieSetup({
+    commandToggles: { react: true },
+    selfieCommandAvailable: false,
+    selfieCommandEnabled: true,
+  }),
+  { conversationCommandToggles: { react: true } },
+  "without the Illustrator package the Selfie toggle is left alone",
+);
+
+console.log("conversation-selfie-setup regression passed");

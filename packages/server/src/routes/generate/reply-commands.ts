@@ -17,6 +17,7 @@ import {
   resolveRoleplayDmTarget,
 } from "../../services/generation/roleplay-dm-utils.js";
 import { recoverImplicitSelfieCommand } from "../../services/generation/selfie-command-recovery.js";
+import { conversationSelfiesTurnedOn } from "../../services/generation/conversation-selfie-connection.js";
 
 type ReplyCharacter = { id: string; name: string };
 
@@ -82,14 +83,17 @@ export function parseConversationReplyCommands(
   const recoveredSelfieCommand = recoverImplicitSelfieCommand({
     response: o.implicitSelfieText === undefined ? text : parseCharacterCommands(o.implicitSelfieText).cleanContent,
     latestUserMessage: o.latestUserMessage,
+    // A missing image model is reported by the selfie handler, which names both places to set one.
     imageGenerationEnabled:
-      isConversationCommandEnabled(o.chatMeta, "selfie") &&
-      typeof o.chatMeta.imageGenConnectionId === "string" &&
-      o.chatMeta.imageGenConnectionId.trim().length > 0,
+      isConversationCommandEnabled(o.chatMeta, "selfie") && conversationSelfiesTurnedOn(o.chatMeta),
     existingCommands: commands,
   });
-  if (recoveredSelfieCommand) {
-    commands = [...commands, recoveredSelfieCommand];
+  // The same package and toggle checks as an explicit [selfie]; the model is checked later by the selfie handler.
+  const [enabledRecoveredSelfie] = recoveredSelfieCommand
+    ? filterEnabledConversationCommands([recoveredSelfieCommand], o.chatMeta)
+    : [];
+  if (enabledRecoveredSelfie) {
+    commands = [...commands, enabledRecoveredSelfie];
     // Recovered (implicit) selfies have no speaker prefix to attribute to;
     // fall back to the generation's character.
     if (commandCharacterIds) commandCharacterIds = [...commandCharacterIds, o.targetCharId];

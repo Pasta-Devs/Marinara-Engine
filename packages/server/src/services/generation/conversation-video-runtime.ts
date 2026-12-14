@@ -49,6 +49,7 @@ import { appendGoverningVideoPromptInstructions, withGoverningVideoFormat } from
 import { resolveIllustratorPromptRuntime, type IllustratorPromptConnection } from "./illustrator-prompt-runtime.js";
 import { resolveIllustratorPromptDefaultConnectionId } from "./agent-resolution.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
+import { resolveConversationSelfieConnectionId } from "./conversation-selfie-connection.js";
 
 export interface ConversationVideoPreview {
   prompt: string;
@@ -90,14 +91,13 @@ type FirstFramePlan =
  * Whether this chat takes selfies: Generated Selfies on and a Selfie Connection set, the same test as the
  * Chat Settings drawer. With selfies off, the Selfie Connection is hidden there, so it must not be used here.
  */
-export function conversationSelfiesAvailable(chatMeta: Record<string, unknown>): boolean {
+export async function conversationSelfiesAvailable(
+  chatMeta: Record<string, unknown>,
+  connections: Parameters<typeof resolveConversationSelfieConnectionId>[1],
+): Promise<boolean> {
   const toggles = parseJsonRecord(chatMeta.conversationCommandToggles);
-  return (
-    chatMeta.characterCommands !== false &&
-    toggles.selfie !== false &&
-    typeof chatMeta.imageGenConnectionId === "string" &&
-    chatMeta.imageGenConnectionId.trim().length > 0
-  );
+  if (chatMeta.characterCommands === false || toggles.selfie === false) return false;
+  return !!(await resolveConversationSelfieConnectionId(chatMeta, connections));
 }
 
 export async function generateConversationVideo(args: {
@@ -423,7 +423,7 @@ async function planFirstFrame(
     // readable one it stays a prompt-only clip.
     return readAvatarFrame(args).catch(() => ({ kind: "none" as const, image: undefined, tag: null, path: null }));
   }
-  const selfiesOn = conversationSelfiesAvailable(args.chatMeta);
+  const selfiesOn = await conversationSelfiesAvailable(args.chatMeta, createConnectionsStorage(args.db));
   // Selfies off or no Selfie Connection is a setting to fix, not a failed request.
   if (mode === "picture" && !selfiesOn) {
     throw new ChatVideoError(

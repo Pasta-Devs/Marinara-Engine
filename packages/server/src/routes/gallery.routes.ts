@@ -87,6 +87,10 @@ import {
   type SelfiePersonaSubject,
 } from "../services/generation/conversation-selfie-command-runtime.js";
 import { loadCharacterPromptInfo } from "../services/generation/character-prompt-context.js";
+import {
+  NO_SELFIE_CONNECTION_ERROR,
+  resolveConversationSelfieConnectionId,
+} from "../services/generation/conversation-selfie-connection.js";
 import { appendImagePromptInstructions } from "../services/generation/image-prompt-instructions.js";
 import {
   imageConnectionTakesEntryPictures,
@@ -2322,13 +2326,9 @@ export async function galleryRoutes(app: FastifyInstance) {
     }
 
     const meta = parseChatMetadata(chat.metadata);
-    const imageConnectionId = trimmedStringOrNull(meta.imageGenConnectionId);
-    if (!imageConnectionId) {
-      return reply.status(400).send({
-        error: "No image generation connection configured for this chat. Set one in Conversation Chat Settings.",
-      });
-    }
     const connections = createConnectionsStorage(app.db);
+    const imageConnectionId = await resolveConversationSelfieConnectionId(meta, connections);
+    if (!imageConnectionId) return reply.status(400).send({ error: NO_SELFIE_CONNECTION_ERROR });
     const imageConn = await connections.getWithKey(imageConnectionId);
     if (!imageConn) return notFound(reply, "Image generation connection not found.");
     if (imageConn.provider !== "image_generation") {

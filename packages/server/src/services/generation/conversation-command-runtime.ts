@@ -24,6 +24,8 @@ import {
   type CapabilityTurnGameCommand,
 } from "../capability-packages/capability-command-registry.service.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
+import { createConnectionsStorage } from "../storage/connections.storage.js";
+import { resolveConversationSelfieConnectionId } from "./conversation-selfie-connection.js";
 
 type ChatRowForCommands = {
   id: string;
@@ -225,8 +227,11 @@ export async function buildConversationCommandsReminder(args: {
     }
   }
 
-  // Check if selfie is enabled for this chat (user picked an image gen connection)
-  const hasImageGen = !!chatMeta.imageGenConnectionId;
+  // Selfies need an image model: the chat's Selfie model, else the default Images model.
+  const hasImageGen =
+    chatMode === "conversation" && isConversationCommandEnabled(chatMeta, "selfie")
+      ? !!(await resolveConversationSelfieConnectionId(chatMeta, createConnectionsStorage(args.db)))
+      : !!chatMeta.imageGenConnectionId;
   let conversationSpotifyCommandsAvailable = false;
   let conversationYoutubeCommandsAvailable = false;
   if (chatMode === "conversation" && musicCommandEnabled && activeMusicCommandSource === "spotify") {

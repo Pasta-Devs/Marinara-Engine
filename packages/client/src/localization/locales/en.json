@@ -12092,6 +12092,8 @@
   "ui.chat.chatsettingsdrawer.selectImageConnection": "Select image provider",
   "ui.chat.chatsettingsdrawer.selectVideoConnection": "Select video provider",
   "ui.chat.chatsettingsdrawer.selfieConnection": "Selfie model",
+  "ui.chat.chatsettingsdrawer.selfieImagesDefault": "Default Images model",
+  "ui.chat.chatsettingsdrawer.selfieNoImageModel": "None (no default Images model)",
   "ui.chat.chatsettingsdrawer.semanticSummaryRetrieval": "Semantic summary retrieval",
   "ui.chat.chatsettingsdrawer.sendMatchingCharacterAndPersonaAvatarsOrSpritesAs": "Send matching character and persona avatars or sprites as reference images for generated scene illustrations.",
   "ui.chat.chatsettingsdrawer.sendPersonaPublicFace": "Send Public Face",

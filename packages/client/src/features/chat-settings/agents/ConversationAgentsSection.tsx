@@ -71,6 +71,7 @@ export function ConversationAgentsSection({
     toggleConversationSelfies,
     selfieSettingsOpen,
     selfieConnectionId,
+    selfieImageConnectionId,
     imageSelfieWidth,
     imageSelfieHeight,
     videoConnectionsList,
@@ -152,7 +153,12 @@ export function ConversationAgentsSection({
                           updateMeta.mutate({ id: chat.id, imageGenConnectionId: connectionId })
                         }
                         kind="image"
-                        defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.noneSelfiesDisabled")}
+                        inherits="agents"
+                        defaultLabel={localizeUi(
+                          selfieImageConnectionId
+                            ? "ui.chat.chatsettingsdrawer.selfieImagesDefault"
+                            : "ui.chat.chatsettingsdrawer.selfieNoImageModel",
+                        )}
                       />
                     </label>
                     {renderIllustratorPromptConnectionSelect()}
@@ -162,7 +168,7 @@ export function ConversationAgentsSection({
                       {localizeUi("ui.chat.chatsettingsdrawer.usedForCharacterSelfiesWhenCommandsAreEnabledThe")}
                     </p>
 
-                    {selfieConnectionId ? (
+                    {selfieImageConnectionId ? (
                       <div className="mt-2 space-y-1">
                         <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
                           {localizeUi("ui.connections.videogenerationdefaultspanel.resolution")}
