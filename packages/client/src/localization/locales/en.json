@@ -10426,6 +10426,8 @@
   "ui.cards.imagesTab.selfieInstructionsPlaceholder": "e.g. Uses grainy 35mm film, photographs old architecture, and prefers candid, imperfect framing…",
   "ui.cards.imagesTab.subtitle": "How this character looks in pictures: the character sheet, selfie instructions, sprites and gallery.",
   "ui.cards.imagesTab.subtitlePersona": "How this persona looks in pictures: the character sheet, sprites and gallery.",
+  "ui.contextMenu.edit": "Edit",
+  "ui.contextMenu.startNewChat": "Start new chat",
   "ui.cards.move.failed": "Couldn't move this card.",
   "ui.cards.move.foldersNotRestored": "Moved back, but it couldn't go back into its folders.",
   "ui.cards.move.movedToCharacters": "Moved {{name}} to Characters",

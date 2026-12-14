@@ -1,6 +1,9 @@
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
 import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { useLibraryOrder } from "../../hooks/use-library-order";
+import { useContextMenu } from "../../hooks/use-context-menu";
+import { useMoveCard } from "../../hooks/use-move-card";
+import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { TagFilterActiveChips, TagFilterPicker } from "../ui/TagFilterPicker";
 import { matchesTagFilter, type TagMatchMode } from "../../lib/tag-filter";
 import { useState, useRef, useCallback, useEffect, useMemo, type ReactNode } from "react";
@@ -23,7 +26,21 @@ import {
 import { useUIStore } from "../../stores/ui.store";
 import { sortFoldersByTokens, sortItemsByTokens, sortPanelFolders, type LibrarySort } from "../../lib/panel-sort";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
-import { Trash2, User, VenetianMask, Camera, Copy, Check, FolderInput, UserMinus, Bot, Hash } from "lucide-react";
+import {
+  Trash2,
+  User,
+  VenetianMask,
+  Camera,
+  Copy,
+  Check,
+  FolderInput,
+  UserMinus,
+  Bot,
+  Hash,
+  Pencil,
+  Upload,
+  ArrowRightLeft,
+} from "lucide-react";
 import {
   confirmNonEmptyFolderDelete,
   promptFolderParent,
@@ -109,6 +126,7 @@ export function PersonasPanel() {
   const { t: localizeUi } = useUiTranslation();
   const deletePersona = useDeletePersona();
   const duplicatePersona = useDuplicatePersona();
+  const moveCard = useMoveCard();
   const updatePersona = useUpdatePersona();
   const uploadAvatar = useUploadPersonaAvatar();
   const { data: personaGroupsRaw } = usePersonaGroups();
@@ -131,6 +149,66 @@ export function PersonasPanel() {
   const [excludedTags, setExcludedTags] = useState<string[]>([]);
   const [tagMode, setTagMode] = useState<TagMatchMode>("all");
   const [selectionMode, setSelectionMode] = useState(false);
+  const personaContextMenu = useContextMenu<{ id: string; name: string }>({
+    surface: "library",
+    disabled: selectionMode,
+  });
+  const buildPersonaMenuItems = useCallback(
+    ({ id, name }: { id: string; name: string }): ContextMenuItem[] => [
+      {
+        label: localizeUi("ui.contextMenu.edit"),
+        icon: <Pencil size="0.75rem" />,
+        onSelect: () => openPersonaDetail(id),
+      },
+      {
+        label: localizeUi("ui.personas.personaeditor.exportPersona"),
+        icon: <Upload size="0.75rem" />,
+        dividerBefore: true,
+        onSelect: () => {
+          setPendingExportIds([id]);
+          setExportDialogOpen(true);
+        },
+      },
+      {
+        label: localizeUi("ui.cards.move.toCharacters"),
+        icon: <ArrowRightLeft size="0.75rem" />,
+        onSelect: () => void moveCard({ id, name, from: "persona" }),
+      },
+      {
+        label: localizeUi("ui.presets.sectionstab.duplicate"),
+        icon: <Copy size="0.75rem" />,
+        onSelect: () => {
+          duplicatePersona.mutate(id, {
+            onSuccess: () => {
+              toast.success(localizeUi("ui.panels.characterspanel.duplicatedValue1", { value1: name }));
+            },
+          });
+        },
+      },
+      {
+        label: localizeUi("lorebook.editor.batch.delete"),
+        icon: <Trash2 size="0.75rem" />,
+        destructive: true,
+        dividerBefore: true,
+        onSelect: () => {
+          void (async () => {
+            if (
+              !(await showConfirmDialog({
+                title: localizeUi("ui.panels.personaspanel.deletePersona"),
+                message: localizeUi("ui.panels.characterspanel.deleteValue1ThisCannotBeUndone", { value1: name }),
+                confirmLabel: localizeUi("lorebook.editor.batch.delete"),
+                tone: "destructive",
+              }))
+            ) {
+              return;
+            }
+            deletePersona.mutate(id);
+          })();
+        },
+      },
+    ],
+    [deletePersona, duplicatePersona, localizeUi, moveCard, openPersonaDetail],
+  );
   const [selectedPersonaIds, setSelectedPersonaIds] = useState<Set<string>>(new Set());
   const [exportingSelected, setExportingSelected] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
@@ -797,7 +875,11 @@ export function PersonasPanel() {
                     }}
                     draggable={nativePersonaDragEnabled}
                     onContextMenu={(event) => {
-                      if (touchSafePersonaDragMode) event.preventDefault();
+                      if (touchSafePersonaDragMode) {
+                        event.preventDefault();
+                        return;
+                      }
+                      personaContextMenu.open(event, { id: pid, name: p.name });
                     }}
                     onDragStart={(event) => {
                       if (!nativePersonaDragEnabled) {
@@ -1129,7 +1211,11 @@ export function PersonasPanel() {
               }}
               draggable={nativePersonaDragEnabled}
               onContextMenu={(event) => {
-                if (touchSafePersonaDragMode) event.preventDefault();
+                if (touchSafePersonaDragMode) {
+                  event.preventDefault();
+                  return;
+                }
+                personaContextMenu.open(event, { id: persona.id, name: persona.name });
               }}
               onDragStart={(event) => {
                 if (!nativePersonaDragEnabled) {
@@ -1365,6 +1451,15 @@ export function PersonasPanel() {
         }}
         onSelect={(format) => void handleExportSelected(format, pendingExportIds ?? undefined)}
       />
+      {personaContextMenu.menu && (
+        <ContextMenu
+          x={personaContextMenu.menu.x}
+          y={personaContextMenu.menu.y}
+          targetDocument={personaContextMenu.menu.targetDocument}
+          onClose={personaContextMenu.close}
+          items={buildPersonaMenuItems(personaContextMenu.menu.data)}
+        />
+      )}
     </div>
   );
 }

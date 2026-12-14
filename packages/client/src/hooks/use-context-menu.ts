@@ -10,6 +10,14 @@ export interface ContextMenuGuardOptions {
   allowSelection?: boolean;
 }
 
+function asElement(value: EventTarget | null): Element | null {
+  if (!value || typeof value !== "object") return null;
+  if ("closest" in value && typeof (value as Element).closest === "function") {
+    return value as Element;
+  }
+  return null;
+}
+
 /**
  * Returns true when a `contextmenu` event should fall through to the browser's native menu:
  * - Shift+Right-Click escape hatch
@@ -23,12 +31,13 @@ export function shouldYieldNativeContextMenu(
 ): boolean {
   if (event.shiftKey) return true;
 
-  const target = event.target instanceof Element ? event.target : null;
-  const currentTarget = event.currentTarget instanceof Element ? event.currentTarget : null;
-  const doc = target?.ownerDocument ?? currentTarget?.ownerDocument ?? document;
-  const win = doc.defaultView ?? window;
+  const target = asElement(event.target);
+  const currentTarget = asElement(event.currentTarget);
+  const doc =
+    target?.ownerDocument ?? currentTarget?.ownerDocument ?? (typeof document !== "undefined" ? document : null);
+  const win = doc?.defaultView ?? (typeof window !== "undefined" ? window : null);
 
-  if (typeof win.matchMedia === "function" && win.matchMedia(TOUCH_ONLY_POINTER_QUERY).matches) {
+  if (win && typeof win.matchMedia === "function" && win.matchMedia(TOUCH_ONLY_POINTER_QUERY).matches) {
     return true;
   }
 
@@ -36,7 +45,7 @@ export function shouldYieldNativeContextMenu(
     return true;
   }
 
-  if (!options?.allowSelection) {
+  if (!options?.allowSelection && win && typeof win.getSelection === "function") {
     const selected = win.getSelection()?.toString() ?? "";
     if (selected.trim().length > 0) return true;
   }
@@ -110,9 +119,7 @@ export function useContextMenu<T = void>(options?: UseContextMenuOptions) {
       activeMenuCloser = close;
 
       const targetDocument =
-        (event.currentTarget instanceof Element ? event.currentTarget.ownerDocument : null) ??
-        (event.target instanceof Element ? event.target.ownerDocument : null) ??
-        document;
+        asElement(event.currentTarget)?.ownerDocument ?? asElement(event.target)?.ownerDocument ?? document;
 
       setMenu({
         x: event.clientX,

@@ -761,7 +761,8 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "input-editing",
     labelKey: "settings.controls.contextMenus.label",
     label: "Right-click context menus",
-    description: "Show custom right-click action menus on supported items. Hold Shift while right-clicking for the browser menu.",
+    description:
+      "Show custom right-click action menus on supported items. Hold Shift while right-clicking for the browser menu.",
     descriptionKey: "settings.search.contextMenus.description",
     aliases: ["right click", "context menu", "shortcut menu", "library", "chat background"],
     kind: "Toggle",
