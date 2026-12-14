@@ -330,6 +330,40 @@ try {
         await settleBackgroundPictureRanking();
         assert.equal(reads, before, "the renamed picture is not read again");
         assert.deepEqual(ranked, ["cleanup-renamed.png"], "and is ranked right away");
+
+        // Two renames at once both keep their vectors.
+        writeFileSync(join(backgrounds, "cleanup-second.png"), await png(120, 40, 200));
+        const both = [{ filename: "cleanup-renamed.png" }, { filename: "cleanup-second.png" }];
+        await rankLibraryBackgroundsByPicture(null as never, "a place", both, 2, undefined, fixture);
+        await settleBackgroundPictureRanking();
+        renameSync(join(backgrounds, "cleanup-renamed.png"), join(backgrounds, "cleanup-x.png"));
+        renameSync(join(backgrounds, "cleanup-second.png"), join(backgrounds, "cleanup-y.png"));
+        await Promise.all([
+          moveBackgroundPictures([["cleanup-renamed.png", "cleanup-x.png"]]),
+          moveBackgroundPictures([["cleanup-second.png", "cleanup-y.png"]]),
+        ]);
+        assert.deepEqual(kept(), ["cleanup-x.png", "cleanup-y.png"], "both renamed vectors are kept");
+
+        // A picture deleted while it is being read gets no vector.
+        writeFileSync(join(backgrounds, "cleanup-brief.png"), await png(30, 30, 30));
+        const deleting = {
+          ...fixture,
+          async embedPictures(documents: Array<{ picture: string }>) {
+            unlinkSync(join(backgrounds, "cleanup-brief.png"));
+            await forgetBackgroundPictures(["cleanup-brief.png"]);
+            return documents.map(() => [0, 1]);
+          },
+        };
+        await rankLibraryBackgroundsByPicture(
+          null as never,
+          "a place",
+          [{ filename: "cleanup-x.png" }, { filename: "cleanup-y.png" }, { filename: "cleanup-brief.png" }],
+          3,
+          undefined,
+          deleting,
+        );
+        await settleBackgroundPictureRanking();
+        assert.equal(kept().includes("cleanup-brief.png"), false, "the deleted picture's vector is not kept");
       },
     },
   ]);
