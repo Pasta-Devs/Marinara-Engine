@@ -141,7 +141,7 @@ Open **Schedule AI** to have the model rewrite the schedule. Pick one **Week act
 4. Click the button that names your action, such as **Rewrite week**.
 5. Click **Save schedule** to keep the result. Until then it is a draft only (**Unsaved draft**).
 
-If it did not work: your draft is kept. A failed call is not retried, so click the button again. Click **Stop** or close the editor to cancel a running request. If the editor shows **Edit generated schedule JSON**, the model returned text it could not read. Correct the text there and click **Apply to draft**.
+If it did not work: your draft is kept. When the call still fails after the **If it fails** model, click the button again. A reply the model wrote in the wrong shape is not sent to the **If it fails** model. Click **Stop** or close the editor to cancel a running request. If the editor shows **Edit generated schedule JSON**, the model returned text it could not read. Correct the text there and click **Apply to draft**.
 
 ### Daily blocks
 

@@ -151,6 +151,33 @@ try {
     requests.slice(before).map((request) => request.model),
     ["job-model", "job-fallback-model"],
   );
+  // The Agents fallback stands in only while the job has no fallback: a set one that cannot answer (here: the job
+  // Model itself) leaves the failure as it is.
+  const agentsFallback = await connections.create({
+    ...base,
+    name: "Agents fallback",
+    model: "agents-fallback-model",
+    fallbackForAgents: true,
+  });
+  failingModels.delete("job-fallback-model");
+  await setJob({ scheduleConnectionId: job.id, scheduleFallbackConnectionId: job.id });
+  before = requests.length;
+  response = await draft();
+  assert.notEqual(response.statusCode, 200, "An unusable job fallback is not replaced by the Agents fallback");
+  assert.deepEqual(
+    requests.slice(before).map((request) => request.model),
+    ["job-model"],
+  );
+  await setJob({ scheduleConnectionId: job.id });
+  before = requests.length;
+  response = await draft();
+  assert.equal(response.statusCode, 200, response.body);
+  assert.deepEqual(
+    requests.slice(before).map((request) => request.model),
+    ["job-model", "agents-fallback-model"],
+    "Without a job fallback the Agents fallback answers",
+  );
+  await connections.remove(agentsFallback.id);
   failingModels.clear();
   await setJob({});
   const beforeInvalid = requests.length;

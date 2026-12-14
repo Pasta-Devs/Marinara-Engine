@@ -147,7 +147,7 @@ export async function appSettingsRoutes(app: FastifyInstance) {
       impersonateConnectionId: [LOCAL_SIDECAR_CONNECTION_ID, "random"],
       // The local model cannot read images.
       visionConnectionId: [],
-      scheduleConnectionId: ["random"],
+      scheduleConnectionId: [LOCAL_SIDECAR_CONNECTION_ID, "random"],
       mariFallbackConnectionId: [],
       omnibarAsideFallbackConnectionId: [],
       impersonateFallbackConnectionId: [],

@@ -488,14 +488,11 @@ export async function conversationRoutes(app: FastifyInstance) {
     conn: NonNullable<Awaited<ReturnType<typeof connections.getWithKey>>>,
     baseUrl: string,
   ) {
-    // The Schedules job's own "If it fails" Model answers first; unset, the agents fallback does.
-    const fallbackConnection =
-      (await readJobFallback(
-        connections,
-        await readFeatureModelConnections(app.db),
-        "scheduleFallbackConnectionId",
-        conn.id,
-      )) ?? (await connections.getFallbackForAgents());
+    // The Schedules job's own "If it fails" Model answers when it is set; unset, the agents fallback does.
+    const featureModels = await readFeatureModelConnections(app.db);
+    const fallbackConnection = featureModels.scheduleFallbackConnectionId
+      ? await readJobFallback(connections, featureModels, "scheduleFallbackConnectionId", conn.id)
+      : await connections.getFallbackForAgents();
     return withConnectionFallbackProvider({
       primary: createLLMProvider(
         conn.provider,

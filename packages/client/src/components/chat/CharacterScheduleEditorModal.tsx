@@ -11,6 +11,7 @@ import {
   applyScheduleLinkEdits,
   getScheduleLinksToPlanAround,
   hashScheduleDays,
+  LOCAL_SIDECAR_CONNECTION_ID,
   planScheduleLinkWrites,
   resolveScheduleLinks,
   scheduleLinksSeenFrom,
@@ -488,7 +489,9 @@ export function CharacterScheduleEditorModal({
   const generationUnavailable =
     connectionsLoading ||
     (!!chatId && chatLoading) ||
-    (!selectedConnection && !(connectionId === "random" && hasRandomPool));
+    (!selectedConnection &&
+      !(connectionId === "random" && hasRandomPool) &&
+      connectionId !== LOCAL_SIDECAR_CONNECTION_ID);
   const generationBusy = isGeneratingSummary || isGeneratingWeek || !!generatingDay;
   const closeEditor = () => {
     generationAbortRef.current?.abort();

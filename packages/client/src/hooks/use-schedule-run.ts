@@ -5,9 +5,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { orderScheduleGeneration } from "@marinara-engine/shared";
+import { LOCAL_SIDECAR_CONNECTION_ID, orderScheduleGeneration } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
 import { useUIStore } from "../stores/ui.store";
+import { useSidecarStore } from "../stores/sidecar.store";
 import { rosterScheduleLinkCards, type ScheduleLinkRosterEntry } from "../lib/character-schedule-links";
 import { characterKeys, useCharacters } from "./use-characters";
 import { personaCacheKeys } from "../lib/persona-cache";
@@ -46,15 +47,21 @@ export function useScheduleModelDefault(chatConnectionId?: string | null) {
     >,
   ).filter((connection) => !isConnectionFlagTrue(connection.profileImportReviewRequired));
   const hasRandomPool = availableConnections.some((connection) => isConnectionFlagTrue(connection.useForRandom));
+  // The built-in model is not a row: when it is Main, the server's Main is the built-in model.
+  const builtInIsMain = useSidecarStore((state) => state.config.useAsMainDefault && state.modelDownloaded);
   const id =
     featureModels?.scheduleConnectionId ||
     chatConnectionId ||
-    availableConnections.find((connection) => isConnectionFlagTrue(connection.isDefault))?.id ||
+    (builtInIsMain
+      ? LOCAL_SIDECAR_CONNECTION_ID
+      : availableConnections.find((connection) => isConnectionFlagTrue(connection.isDefault))?.id) ||
     "";
   const name =
     id === "random"
       ? t("ui.chat.characterscheduleeditormodal.randomConnection")
-      : availableConnections.find((connection) => connection.id === id)?.name;
+      : id === LOCAL_SIDECAR_CONNECTION_ID
+        ? t("connections.select.localModel")
+        : availableConnections.find((connection) => connection.id === id)?.name;
   const label = name
     ? t("connections.picker.scheduleJobDefault", { name })
     : t("ui.chat.characterscheduleeditormodal.chooseConnection");

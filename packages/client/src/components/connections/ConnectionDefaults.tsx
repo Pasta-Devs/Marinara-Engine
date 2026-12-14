@@ -605,7 +605,7 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
           label: t(extra.key),
           icon: <extra.icon size="0.875rem" className="mx-[0.3125rem] shrink-0 text-foreground/55" aria-hidden />,
         })),
-        includeLocalSidecar: !lite && job.key !== "vision" && job.key !== "schedules",
+        includeLocalSidecar: !lite && job.key !== "vision",
       };
     }
     const role = FLAG_JOBS.find((entry) => entry.key === job.key);
