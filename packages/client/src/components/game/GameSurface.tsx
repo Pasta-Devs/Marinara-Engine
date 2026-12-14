@@ -3181,7 +3181,7 @@ function GameSurfaceComponent({
     if (!usePackageGameMusic) return;
     getActivePackageMusicSource(musicPlayerSource)?.setScene?.({
       state: gameState ?? null,
-      tier: combatMusicTier ?? null,
+      tier: gameState === "combat" ? (combatMusicTier ?? null) : null,
     });
   }, [usePackageGameMusic, musicPlayerSource, packageMusicRevision, gameState, combatMusicTier]);
   // Guards the fire-once-per-battle auto background generation for tactical combat,

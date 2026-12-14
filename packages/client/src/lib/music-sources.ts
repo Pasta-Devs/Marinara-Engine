@@ -198,20 +198,21 @@ export function syncActivePackageMusic(
   volume: number,
 ): void {
   const previous = ownedSource?.entry === entry ? ownedSource : null;
-  const ownerChanged = (ownedSource?.entry ?? null) !== entry;
+  const changed = (ownedSource?.entry ?? null) !== entry || (entry !== null && previous?.chatId !== chatId);
   if (ownedSource && !previous) {
     ownedSource.entry.setActive?.(false, null);
     ownedSource.entry.stop();
   }
   ownedSource = entry ? { entry, chatId, volume } : null;
-  // Game Mode re-sends its scene once the player holds a new source.
-  if (ownerChanged) notify();
-  if (!entry) return;
-  const muted = volume <= 0;
-  const wasMuted = previous ? previous.volume <= 0 : null;
-  if (!previous || previous.chatId !== chatId) entry.setActive?.(true, chatId);
-  if (!previous || previous.volume !== volume) entry.setVolume?.(Math.max(0, Math.min(100, volume)) / 100);
-  if (wasMuted !== muted) entry.setMuted?.(muted);
+  if (entry) {
+    const muted = volume <= 0;
+    const wasMuted = previous ? previous.volume <= 0 : null;
+    if (!previous || previous.chatId !== chatId) entry.setActive?.(true, chatId);
+    if (!previous || previous.volume !== volume) entry.setVolume?.(Math.max(0, Math.min(100, volume)) / 100);
+    if (wasMuted !== muted) entry.setMuted?.(muted);
+  }
+  // Game Mode re-sends its scene once the player holds a new source or has handed it a new chat.
+  if (changed) notify();
 }
 
 export function stopPackageMusic(value: string | null | undefined): void {

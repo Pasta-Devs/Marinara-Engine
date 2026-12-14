@@ -22,6 +22,7 @@ import {
   getPackageMusicSource,
   playPackageMusic,
   registerMusicSource,
+  subscribeMusicSources,
   syncActivePackageMusic,
   type PackageMusicSource,
 } from "../../../packages/client/src/lib/music-sources.js";
@@ -806,7 +807,7 @@ cases.push(
     },
   },
   {
-    name: "One owner activates, mutes and stops a package source, including one without setActive or setVolume",
+    name: "One owner activates, mutes and stops a package source, and tells subscribers after a new source or chat",
     run() {
       const calls: string[] = [];
       const unregisterQuiet = registerMusicSource(
@@ -824,23 +825,30 @@ cases.push(
         syncActivePackageMusic(entry, chatId, volume);
         return [...calls];
       };
+      // Game Mode re-sends its scene on this notice, so it must come after the source has its new chat.
+      const unsubscribe = subscribeMusicSources(() => calls.push("notify"));
       try {
-        assert.deepEqual(step(quiet, "chat-1", 70), ["regression-quiet.muted:false"]);
+        assert.deepEqual(step(quiet, "chat-1", 70), ["regression-quiet.muted:false", "notify"]);
         assert.deepEqual(step(quiet, "chat-1", 70), [], "the same state again sends nothing, whoever asks");
         assert.deepEqual(step(quiet, "chat-1", 0), ["regression-quiet.muted:true"], "mute reaches setMuted");
         assert.deepEqual(step(quiet, "chat-1", 40), ["regression-quiet.muted:false"], "so does unmute");
         assert.deepEqual(
           step(loud, "chat-1", 40),
-          ["regression-quiet.stop", "regression-loud.active:true:chat-1", "regression-loud.volume:0.4"],
+          ["regression-quiet.stop", "regression-loud.active:true:chat-1", "regression-loud.volume:0.4", "notify"],
           "the replaced source is stopped even without setActive",
         );
-        assert.deepEqual(step(loud, "chat-2", 40), ["regression-loud.active:true:chat-2"]);
+        assert.deepEqual(
+          step(loud, "chat-2", 40),
+          ["regression-loud.active:true:chat-2", "notify"],
+          "a chat change tells subscribers after setActive",
+        );
         assert.deepEqual(
           step(null, "chat-2", 40),
-          ["regression-loud.active:false:null", "regression-loud.stop"],
+          ["regression-loud.active:false:null", "regression-loud.stop", "notify"],
           "turning the player off deactivates and stops the source",
         );
       } finally {
+        unsubscribe();
         syncActivePackageMusic(null, null, 0);
         unregisterQuiet();
         unregisterLoud();
