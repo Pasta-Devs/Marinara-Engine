@@ -795,13 +795,20 @@ try {
   );
 
   // An empty Selfie model follows the default Images model (#10823). With neither, [selfie] is not offered at all.
-  const emptyMeta = { ...chatMeta, imageGenConnectionId: "" };
+  const emptyMeta = { ...chatMeta, imageGenConnectionId: "", conversationCommandToggles: { selfie: true } };
+  const neverTurnedOn = { ...chatMeta, imageGenConnectionId: "" };
   assert.equal(await resolveConversationSelfieConnectionId(emptyMeta, connections), null);
   assert.doesNotMatch(await reminderFor(emptyMeta, [aster.id]), /\[selfie\]/u, "no image model: no selfie command");
   await connections.update(image.id, { defaultForAgents: true });
   assert.equal(await resolveConversationSelfieConnectionId(emptyMeta, connections), image.id, "the Images default");
   assert.match(await reminderFor(emptyMeta, [aster.id]), /\[selfie\]/u, "the default Images model offers [selfie]");
   await selfie({ chatMeta: emptyMeta }); // drawn by the default Images model: one image request
+  assert.equal(
+    await resolveConversationSelfieConnectionId(neverTurnedOn, connections),
+    null,
+    "a chat that never turned Selfies on does not start them because a default Images model exists",
+  );
+  assert.doesNotMatch(await reminderFor(neverTurnedOn, [aster.id]), /\[selfie\]/u);
   assert.equal(
     await resolveConversationSelfieConnectionId({ imageGenConnectionId: "chat-pick" }, connections),
     "chat-pick",

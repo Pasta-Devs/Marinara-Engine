@@ -965,7 +965,6 @@ import { handleConversationScheduleCommand } from "../services/generation/conver
 import { handleConversationCrossPostCommand } from "../services/generation/conversation-cross-post-command-runtime.js";
 import { handleHapticCommand } from "../services/generation/haptic-command-runtime.js";
 import { handleConversationSelfieCommand } from "../services/generation/conversation-selfie-command-runtime.js";
-import { resolveConversationSelfieConnectionId } from "../services/generation/conversation-selfie-connection.js";
 import { startConversationVideoCommand } from "../services/generation/conversation-video-runtime.js";
 import { createRoleplayClipTools, resolveIllustratorVideoOffer } from "../services/video/roleplay-illustrator-clips.js";
 import {
@@ -10794,7 +10793,6 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             const parsed = parseConversationReplyCommands(fullResponse, {
               chatId: input.chatId,
               chatMeta,
-              selfieConnectionId: await resolveConversationSelfieConnectionId(chatMeta, connections),
               charInfo,
               targetCharId,
               speakerAttribution: isGroupChat && groupChatMode === "merged" && chatMode === "conversation",
