@@ -4,6 +4,7 @@ import { sanitizeConnectedGameTranscript } from "../../services/generation/gener
 import { isConversationCommandEnabled } from "../../services/generation/conversation-command-runtime.js";
 import { wrapContent } from "../../services/prompt/format-engine.js";
 import { sanitizePromptLeaf } from "../../services/prompt/prompt-escaping.js";
+import { roleplayLinkIsInWorld } from "../../services/conversation/roleplay-dm-thread.js";
 import { parseGameStateRow, resolveVisibleGameStateAnchor } from "./generate-route-utils.js";
 
 type ConnectedChatRow = {
@@ -12,6 +13,7 @@ type ConnectedChatRow = {
   mode?: string | null;
   characterIds?: unknown;
   metadata?: unknown;
+  connectedChatId?: string | null;
 };
 
 type ConnectedChatMessage = {
@@ -59,6 +61,8 @@ function sceneDetailsLine(state: ReturnType<typeof parseGameStateRow> | null, sa
 }
 
 export async function resolveConversationConnectedChatContext(args: {
+  /** This Conversation, to tell whether its link to a Roleplay is in-world. */
+  chatId?: string;
   connectedChatId: unknown;
   conversationCommandsEnabled: boolean;
   chatMeta: Record<string, unknown>;
@@ -132,7 +136,29 @@ export async function resolveConversationConnectedChatContext(args: {
         `You have access to context from a connected roleplay: "${safeConnectedChatName}".`,
         `Recent messages from that roleplay are provided so you can naturally reference or discuss events happening there.`,
       ];
-      if (connectedInfluenceCommandEnabled) {
+      const inWorld =
+        !!args.chatId &&
+        roleplayLinkIsInWorld(connectedChat, {
+          id: args.chatId,
+          mode: "conversation",
+          connectedChatId: args.connectedChatId as string,
+          metadata: args.chatMeta,
+        });
+      if (connectedInfluenceCommandEnabled && inWorld) {
+        // In-world (#10825): these texts are part of the story, so an influence passes on what the characters there
+        // should know or do because of them, not out-of-character steering.
+        connectedInstructionLines.push(
+          ``,
+          `These texts are part of the story in "${safeConnectedChatName}": the characters there are the same people.`,
+          `If something said in THIS conversation should change what happens there (a meeting arranged, a confession, a plan, news), pass it on with an influence tag:`,
+          `<influence>what the characters in the roleplay should know or do because of these texts</influence>`,
+          `Example: if ${safe(args.personaName)} texts "I'll be at the café in ten minutes", you could reply normally AND include:`,
+          `<influence>${safe(args.personaName)} texted that they'll be at the café in ten minutes.</influence>`,
+          ``,
+          `Influences reach the roleplay's next reply. Use them only when these texts should change something there.`,
+          `The influence tag is stripped from your visible message. The rest of your response is shown normally.`,
+        );
+      } else if (connectedInfluenceCommandEnabled) {
         connectedInstructionLines.push(
           ``,
           `If something said in THIS conversation should affect or influence the roleplay, you can create an influence tag:`,

@@ -795,6 +795,7 @@ import {
 import { appendConversationCustomAssetAdvertisements } from "./generate/conversation-custom-assets.js";
 import { injectConnectedConversationPromptBlocks } from "./generate/connected-conversation-injections.js";
 import { resolveConversationConnectedChatContext } from "./generate/conversation-connected-context.js";
+import { describeRoleplayDmThread, roleplayDmThreadPromptLine } from "../services/conversation/roleplay-dm-thread.js";
 import {
   buildConversationCurrentContextBlock,
   replaceConversationContextBlockForTarget,
@@ -924,7 +925,10 @@ import {
   normalizeHapticAgentCommand,
   normalizeHapticAgentCommands,
 } from "../services/generation/haptic-runtime.js";
-import { buildConversationCommandsReminder } from "../services/generation/conversation-command-runtime.js";
+import {
+  buildConversationCommandsReminder,
+  isConversationCommandEnabled,
+} from "../services/generation/conversation-command-runtime.js";
 import {
   DIRECTOR_SECRET_PLOT_LAST_MESSAGE_KEY,
   appendSecretPlotSystemMessage,
@@ -4663,7 +4667,35 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             wrapFormat,
           );
 
+          // A reply thread to a Roleplay DM is texting; meeting in person continues in that Roleplay (#10825).
+          const roleplayDmThread = roomPolicy
+            ? null
+            : await describeRoleplayDmThread({
+                conversation: chat,
+                messages: allChatMessages,
+                getChat: (id) => chats.getById(id),
+                characterName: async (id) => {
+                  const row = await chars.getById(id);
+                  const data = row ? (typeof row.data === "string" ? JSON.parse(row.data) : row.data) : null;
+                  return typeof data?.name === "string" && data.name.trim() ? data.name : null;
+                },
+              });
+          const roleplayDmThreadOptions = {
+            influenceEnabled: conversationCommandsEnabled && isConversationCommandEnabled(chatMeta, "influence"),
+            sceneEnabled: conversationCommandsEnabled && isConversationCommandEnabled(chatMeta, "scene"),
+          };
+          if (roleplayDmThread) {
+            conversationSystemPrompt +=
+              "\n\n" +
+              wrapContent(
+                roleplayDmThreadPromptLine(roleplayDmThread, roleplayDmThreadOptions),
+                "Roleplay DM Thread",
+                wrapFormat,
+              );
+          }
+
           conversationCommandsReminder = await buildConversationCommandsReminder({
+            roleplayDmThread,
             enabled: conversationCommandsEnabled,
             chatMode,
             chatMeta,
@@ -4784,6 +4816,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
 
           const { connectedChatBlock, systemPromptAppend: connectedChatSystemPrompt } =
             await resolveConversationConnectedChatContext({
+              chatId: input.chatId,
               connectedChatId: roomPolicy ? null : chat.connectedChatId,
               conversationCommandsEnabled,
               chatMeta,

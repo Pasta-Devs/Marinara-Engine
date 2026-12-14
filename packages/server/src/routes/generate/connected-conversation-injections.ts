@@ -4,7 +4,7 @@ import {
   type RoleplayConnectedInfluence,
 } from "@marinara-engine/shared";
 
-import { linkedConversationFollowsRoleplayTime } from "../../services/conversation/story-clock.js";
+import { roleplayLinkIsInWorld } from "../../services/conversation/roleplay-dm-thread.js";
 import { stripConversationPromptTimestamps } from "../../services/conversation/transcript-sanitize.js";
 import { isMessageHiddenFromAI } from "./generate-route-utils.js";
 
@@ -72,9 +72,24 @@ export async function injectConnectedConversationPromptBlocks(args: {
   const mode = args.influenceMode ?? "queue";
   let influences: RoleplayConnectedInfluence[] = [];
   let consume = async () => {};
+  // In-world (#10825): the linked Conversation is text messages between the story's characters, so what comes from it
+  // is worded as texts, not as out-of-character notes, and the fourth-wall <ooc> channel is not offered.
+  let inWorld = false;
+  let linkedName = "the linked chat";
+  const persona = args.personaName ?? "the user";
   if ((chatMode === "roleplay" || chatMode === "game") && connectedChatId && !isSceneChat) {
     const linked = await chats.getById(connectedChatId as string);
     const linkedConversation = linked?.mode === "conversation" ? (connectedChatId as string) : null;
+    if (linked?.name) linkedName = linked.name;
+    const self = chatMode === "roleplay" && linkedConversation ? await chats.getById(chatId) : null;
+    inWorld =
+      !!self &&
+      !!linked &&
+      roleplayLinkIsInWorld(
+        // This chat is the Roleplay linked to connectedChatId; its row only adds its own switches.
+        { id: chatId, mode: "roleplay", connectedChatId: connectedChatId as string, metadata: self.metadata },
+        { ...linked, id: connectedChatId as string },
+      );
     const nameOf = async (characterId: unknown) =>
       typeof characterId === "string" && args.characterName ? await args.characterName(characterId) : null;
     // Only an influence from the linked Conversation, anchored on one of its messages, gets that message's context.
@@ -103,7 +118,7 @@ export async function injectConnectedConversationPromptBlocks(args: {
           sourceChatName: anchor ? (linked?.name ?? null) : null,
           anchorMessageId: anchor ? anchor.id : null,
           characterName: anchor ? await nameOf(anchor.characterId) : null,
-          inWorld: false,
+          inWorld,
         });
       }
       if (args.readOnly || mode === "preview") {
@@ -149,19 +164,30 @@ export async function injectConnectedConversationPromptBlocks(args: {
           excerpt.push(`    [${speaker}]: ${clipped.replace(/\s*\n\s*/g, " ")}`);
         }
         if (excerpt.length > 0)
-          influenceLines.push(`  The messages that led to it, for context only (not new events):`, ...excerpt);
+          influenceLines.push(
+            `  The ${inWorld ? "texts" : "messages"} that led to it, for context only (not new events):`,
+            ...excerpt,
+          );
       }
 
       injectBeforeLastUser(
         finalMessages,
-        [
-          `<ooc_influences>`,
-          chatMode === "game"
-            ? `The following out-of-character notes come from a connected conversation. They represent things the players discussed or decided outside the game. Use them to steer the next scene, NPC reactions, objectives, or world state when appropriate — don't mention them explicitly as "OOC" in the narrative.`
-            : `The following out-of-character notes come from a connected conversation. They represent things the players discussed or decided outside of the roleplay. Weave them naturally into the story — don't mention them explicitly as "OOC" in the narrative.`,
-          ...influenceLines,
-          `</ooc_influences>`,
-        ].join("\n"),
+        (inWorld
+          ? [
+              `<story_texts>`,
+              `These came up in ${persona}'s text messages with the characters ("${linkedName}"). They happened in the story: the characters who sent or got them know them. Let them shape what happens next. A character only quotes a text when they would look at their phone.`,
+              ...influenceLines,
+              `</story_texts>`,
+            ]
+          : [
+              `<ooc_influences>`,
+              chatMode === "game"
+                ? `The following out-of-character notes come from a connected conversation. They represent things the players discussed or decided outside the game. Use them to steer the next scene, NPC reactions, objectives, or world state when appropriate — don't mention them explicitly as "OOC" in the narrative.`
+                : `The following out-of-character notes come from a connected conversation. They represent things the players discussed or decided outside of the roleplay. Weave them naturally into the story — don't mention them explicitly as "OOC" in the narrative.`,
+              ...influenceLines,
+              `</ooc_influences>`,
+            ]
+        ).join("\n"),
       );
     }
   }
@@ -175,14 +201,23 @@ export async function injectConnectedConversationPromptBlocks(args: {
         .map((content) => `- ${content}`);
 
       if (noteLines.length > 0) {
-        const noteBlock = [
-          `<conversation_notes>`,
-          chatMode === "game"
-            ? `Durable notes from a connected conversation. These persist across every turn until the user clears them and represent things the players have established as ongoing truth — character knowledge, world facts, recurring dynamics. Use them to inform NPC behavior, world state, and scene framing — don't reference them explicitly as "notes" in the narrative.`
-            : `Durable notes from a connected conversation. These persist across every turn until the user clears them and represent things the character has been told to durably remember about themselves, the user, or the world. Use them to inform behavior, knowledge, and reactions naturally — don't reference them explicitly as "notes" in the narrative.`,
-          ...noteLines,
-          `</conversation_notes>`,
-        ].join("\n");
+        const noteBlock = (
+          inWorld
+            ? [
+                `<story_notes>`,
+                `Lasting facts from ${persona}'s text messages with the characters ("${linkedName}"). They stay true going forward, and the characters involved know them. Use them naturally; don't call them notes.`,
+                ...noteLines,
+                `</story_notes>`,
+              ]
+            : [
+                `<conversation_notes>`,
+                chatMode === "game"
+                  ? `Durable notes from a connected conversation. These persist across every turn until the user clears them and represent things the players have established as ongoing truth — character knowledge, world facts, recurring dynamics. Use them to inform NPC behavior, world state, and scene framing — don't reference them explicitly as "notes" in the narrative.`
+                  : `Durable notes from a connected conversation. These persist across every turn until the user clears them and represent things the character has been told to durably remember about themselves, the user, or the world. Use them to inform behavior, knowledge, and reactions naturally — don't reference them explicitly as "notes" in the narrative.`,
+                ...noteLines,
+                `</conversation_notes>`,
+              ]
+        ).join("\n");
 
         injectBeforeLastUser(finalMessages, noteBlock);
       }
@@ -191,9 +226,9 @@ export async function injectConnectedConversationPromptBlocks(args: {
 
   if (chatMode === "roleplay" && connectedChatId && !isSceneChat) {
     const convChat = await chats.getById(connectedChatId as string);
-    // A Conversation that follows this Roleplay's time is in-world DMs, so the fourth-wall <ooc> channel doesn't fit
-    // (#10811). The <ooc> extraction stays; without the instruction the model doesn't use it.
-    if (convChat && convChat.mode === "conversation" && !linkedConversationFollowsRoleplayTime(convChat, chatId)) {
+    // An in-world link is DMs between the characters, so the fourth-wall <ooc> channel doesn't fit (#10811, #10825).
+    // The <ooc> extraction stays; without the instruction the model doesn't use it.
+    if (convChat && convChat.mode === "conversation" && !inWorld) {
       const oocInstruction = [
         `<ooc_instruction>`,
         `You have a connected out-of-character conversation: "${convChat.name}".`,
