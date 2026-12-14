@@ -113,11 +113,27 @@ export async function parseRoleplayDmReplyCommands(
   const activity: RoleplayCommandActivity[] = [];
   const executableCommands: DirectMessageCommand[] = [];
   const parsed = parseDirectMessageCommands(text);
-  if (parsed.commands.length === 0) return { text, changed: false, commands: executableCommands, activity };
+  if (parsed.commands.length === 0 && parsed.ignored.length === 0) {
+    return { text, changed: false, commands: executableCommands, activity };
+  }
+
+  // A recognized DM with no character or message was hidden while streaming, so it stays out of the saved text too.
+  // By position, last first: the same text may also sit inside a real command's value.
+  let nextResponse = parsed.ignored.reduceRight(
+    (reply, span) => reply.slice(0, span.start) + reply.slice(span.end),
+    text,
+  );
+  if (parsed.commands.length === 0) {
+    return {
+      text: nextResponse.replace(/\n{3,}/g, "\n\n").trim(),
+      changed: true,
+      commands: executableCommands,
+      activity,
+    };
+  }
 
   const allCharacters = await o.listCharacters();
   const skippedTargets: string[] = [];
-  let nextResponse = text;
 
   for (const command of parsed.commands) {
     const target = resolveRoleplayDmTarget(command.character, o.charInfo, allCharacters);

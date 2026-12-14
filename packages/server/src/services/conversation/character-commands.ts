@@ -1663,29 +1663,117 @@ export function parseCharacterCommandsBySpeaker(
   return { commands: base.commands, commandCharacterIds, cleanContent: base.cleanContent };
 }
 
+const DIRECT_MESSAGE_TAG_START = /<dm(?=\s|:)/gi;
+
+/** Where the next tag-form DM command (`<dm:` or `<dm `) starts at or after `from`, or -1. */
+export function directMessageTagStart(text: string, from = 0): number {
+  DIRECT_MESSAGE_TAG_START.lastIndex = from;
+  return DIRECT_MESSAGE_TAG_START.exec(text)?.index ?? -1;
+}
+
+/**
+ * Reads the tag form of a DM command that starts at `start`: `<dm: … />`, `<dm … />`, `<dm …>` or
+ * `<dm character="…">text</dm>`. Models under XML-heavy presets write it instead of `[dm: …]` (#10820).
+ * Returns "incomplete" while the tag is still open, so a stream filter can keep holding it; `final` ends a
+ * body-less `<dm …>` at its `>` instead of waiting for a `</dm>`. Null: not a tag after all.
+ * `isCommand` is false for a tag with neither `character=` nor `message=`, which is prose and stays visible.
+ */
+export function readDirectMessageTag(
+  text: string,
+  start: number,
+  final: boolean,
+): { end: number; params: string; body?: string; isCommand: boolean } | "incomplete" | null {
+  let quote = "";
+  let close = -1;
+  for (let i = start + 3; i < text.length; i++) {
+    const char = text[i]!;
+    if (quote) {
+      if (char === "\\") i++;
+      else if (char === quote) quote = "";
+    } else if (char === '"' || char === "\u201c") {
+      quote = char === "\u201c" ? "\u201d" : char;
+    } else if (char === "<") {
+      return null;
+    } else if (char === ">") {
+      close = i;
+      break;
+    }
+  }
+  if (close < 0) return "incomplete";
+  let params = text
+    .slice(start + 3, close)
+    .replace(/^\s*:?/, "")
+    .trim();
+  const selfClosing = params.endsWith("/");
+  if (selfClosing) params = params.slice(0, -1).trim();
+  const isCommand = /\b(?:character|message)\s*=/i.test(params);
+  if (selfClosing || !isCommand) return { end: close + 1, params, isCommand };
+  // A paired tag ends at its `</dm>`, whether the message is its body or a `message=` (then the body is dropped).
+  const rest = text.slice(close + 1);
+  const closing = /<\/dm\s*>/i.exec(rest);
+  const nextTag = directMessageTagStart(rest);
+  if (closing && (nextTag < 0 || nextTag > closing.index)) {
+    return {
+      end: close + 1 + closing.index + closing[0].length,
+      params,
+      body: rest.slice(0, closing.index),
+      isCommand,
+    };
+  }
+  // No `</dm>` (yet): a finished reply ends the tag at its `>`; a stream holds it, since a body may follow, so the
+  // tag's tail never flashes. Prose after an unclosed tag then shows when the reply ends.
+  return final || nextTag >= 0 ? { end: close + 1, params, isCommand } : "incomplete";
+}
+
 /** Parse Roleplay-only direct-message commands without enabling the wider Conversation command set. */
+/** Where each `[dm …]` / `<dm …>` command sits in `content`, in order; one quoted inside another is part of it. */
+export function directMessageSpans(
+  content: string,
+): Array<{ start: number; end: number; params: string; body?: string }> {
+  const found: Array<{ start: number; end: number; params: string; body?: string }> = [];
+  for (const match of content.matchAll(DIRECT_MESSAGE_RE)) {
+    found.push({ start: match.index, end: match.index + match[0].length, params: match[1]! });
+  }
+  for (let start = directMessageTagStart(content); start >= 0;) {
+    const tag = readDirectMessageTag(content, start, true);
+    if (tag && tag !== "incomplete" && tag.isCommand) {
+      found.push({ start, end: tag.end, params: tag.params, body: tag.body });
+      start = directMessageTagStart(content, tag.end);
+    } else start = directMessageTagStart(content, start + 1);
+  }
+  found.sort((a, b) => a.start - b.start);
+  const spans: typeof found = [];
+  for (const match of found) {
+    // A bracket command quoted inside a tag's value (or the reverse) is part of that command.
+    if (match.start >= (spans.at(-1)?.end ?? 0)) spans.push(match);
+  }
+  return spans;
+}
+
 export function parseDirectMessageCommands(content: string): {
   cleanContent: string;
   commands: DirectMessageCommand[];
+  /** Recognized `[dm …]` / `<dm …>` with no character or message: removed like a command, never sent. */
+  ignored: Array<{ start: number; end: number }>;
 } {
   const commands: DirectMessageCommand[] = [];
-
-  for (const match of content.matchAll(DIRECT_MESSAGE_RE)) {
-    const params = match[1]!;
-    const character = parseQuotedParam(params, "character");
-    const message = parseQuotedParam(params, "message");
+  const ignored: Array<{ start: number; end: number }> = [];
+  let cleanContent = "";
+  let cursor = 0;
+  for (const match of directMessageSpans(content)) {
+    const raw = content.slice(match.start, match.end);
+    const character = parseQuotedParam(match.params, "character");
+    const message = parseQuotedParam(match.params, "message") ?? match.body;
     const cleanMessage = message ? stripConversationPromptTimestamps(message.trim()) : "";
     if (character && cleanMessage) {
-      commands.push({ type: "dm", character, message: cleanMessage, raw: match[0] });
-    }
+      commands.push({ type: "dm", character, message: cleanMessage, raw });
+    } else ignored.push({ start: match.start, end: match.end });
+    cleanContent += content.slice(cursor, match.start);
+    cursor = match.end;
   }
+  cleanContent = (cleanContent + content.slice(cursor)).replace(/\n{3,}/g, "\n\n").trim();
 
-  const cleanContent = content
-    .replace(DIRECT_MESSAGE_RE, "")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-
-  return { cleanContent, commands };
+  return { cleanContent, commands, ignored };
 }
 
 /**

@@ -69,4 +69,4 @@ To keep the control inside Chat Settings, choose **Put back in Chat Settings**. 
 
 - **Discord webhook URL**: a box with no label, only a placeholder that starts with `https://discord.com/api/webhooks/`. Paste a webhook URL to mirror the chat's messages to a Discord channel. It has its own guide.
 - **Allow Noodle references**: lets the Noodle timeline pull recent messages from this chat. It is off by default and appears only when Noodle is installed.
-- **Allow character DMs** (Roleplay): lets a Roleplay character open a new Conversation direct message with you from inside the story. It is off by default and works even with no link.
+- **Allow character DMs** (Roleplay): lets a Roleplay character open a new Conversation direct message with you from inside the story. It is off by default and works even with no link. If the Roleplay is linked to a Conversation, the message arrives there instead. Above the message, a **From** card with the Roleplay's name shows the Roleplay message it answers. The character reads that card as context from the story, not as something you wrote in the DM.

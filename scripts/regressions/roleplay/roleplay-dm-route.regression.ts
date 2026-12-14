@@ -1,0 +1,169 @@
+// A Roleplay reply that writes the dm command as a tag (#10820), through the real generate route: the tag never
+// streams, the saved reply has none, the linked Conversation gets a context row and the DM, and its next prompt reads
+// the row as Roleplay context rather than as the user's own line.
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const dir = mkdtempSync(join(tmpdir(), "marinara-roleplay-dm-route-"));
+process.env.DATA_DIR = dir;
+process.env.FILE_STORAGE_DIR = join(dir, "storage");
+process.env.NODE_ENV = "test";
+process.env.MARINARA_LITE = "true";
+process.env.LOG_LEVEL = "silent";
+const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
+const Fastify = requireServer("fastify") as typeof import("fastify").default;
+const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
+const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { characterDataSchema } = await import("../../../packages/shared/src/schemas/character.schema.js");
+
+// mimo-v2.6-pro's reply from the report, split into small chunks so the tag crosses chunk edges.
+const reply =
+  "*Raven sits in the dim café corner. A moment later, your phone buzzes.*\n\n" +
+  '<dm: character="Raven" message="You could just say hello like a normal person instead of lurking in doorways. It\'s unsettling." />\n\n' +
+  "*I tuck the phone away without looking up from my book.* There.\n</commands>";
+const prompts: string[] = [];
+let content = reply;
+const provider = createServer(async (req, res) => {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(Buffer.from(chunk));
+  const body = JSON.parse(Buffer.concat(chunks).toString());
+  prompts.push(JSON.stringify(body.messages));
+  const delta = (text: string) =>
+    `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: text }, finish_reason: null }] })}\n\n`;
+  if (body.stream) {
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    for (let i = 0; i < content.length; i += 5) res.write(delta(content.slice(i, i + 5)));
+    res.end(
+      `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
+    );
+  } else {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(
+      JSON.stringify({ choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }] }),
+    );
+  }
+});
+
+const db = await getDB();
+const chats = createChatsStorage(db);
+const app = Fastify();
+app.decorate("db", db);
+app.setErrorHandler((await import("../../../packages/server/src/middleware/error-handler.js")).errorHandler);
+await app.register(generateRoutes, { prefix: "/api/generate" });
+try {
+  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
+  const address = provider.address();
+  assert.ok(address && typeof address === "object");
+  const connection = await createConnectionsStorage(db).create({
+    name: "Local fixture",
+    provider: "custom",
+    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    model: "fixture",
+    apiKey: "fixture",
+    maxContext: 8192,
+    maxContextSource: "server",
+  });
+  assert.ok(connection);
+  const raven = await createCharactersStorage(db).create(characterDataSchema.parse({ name: "Raven" }));
+  assert.ok(raven);
+  const roleplay = await chats.create({
+    name: "Story clock test RP",
+    mode: "roleplay",
+    characterIds: [raven.id],
+    connectionId: connection.id,
+    promptPresetId: null,
+  });
+  const conversation = await chats.create({
+    name: "Story clock test DMs",
+    mode: "conversation",
+    characterIds: [raven.id],
+    connectionId: connection.id,
+    promptPresetId: null,
+  });
+  assert.ok(roleplay && conversation);
+  await chats.connectChats(roleplay.id, conversation.id);
+  await chats.patchMetadata(roleplay.id, { roleplayDmCommandsEnabled: true });
+
+  const ooc = "ooc request: could you make use of the dm command to send a dm?";
+  const turn = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: roleplay.id, userMessage: ooc },
+  });
+  assert.equal(turn.statusCode, 200, turn.body);
+  assert.ok(!turn.body.includes('"type":"error"'), turn.body);
+  assert.ok(prompts[0]!.includes("never as an XML or HTML tag"), "the Roleplay commands block asks for brackets");
+
+  // Nothing of the tag reaches the client while streaming.
+  const streamed = turn.body
+    .split("\n")
+    .filter((line) => line.startsWith("data: "))
+    .map((line) => {
+      try {
+        return JSON.parse(line.slice(6)) as { type?: string; data?: unknown };
+      } catch {
+        return null;
+      }
+    })
+    .filter((event) => event?.type === "token" && typeof event.data === "string")
+    .map((event) => event!.data as string)
+    .join("");
+  assert.ok(streamed.includes("your phone buzzes"), streamed);
+  assert.ok(!streamed.includes("<dm") && !streamed.includes("lurking in doorways"), streamed);
+  assert.ok(!streamed.includes("commands>"), streamed);
+
+  // The saved reply has no tag; the prose around it stays.
+  const roleplayMessages = await chats.listMessages(roleplay.id);
+  const saved = roleplayMessages.filter((message) => message.role === "assistant").at(-1);
+  assert.ok(saved, "the Roleplay reply was saved");
+  assert.ok(!saved.content.includes("<dm") && !saved.content.includes("lurking"), saved.content);
+  assert.ok(!saved.content.includes("commands>"), saved.content);
+  assert.ok(saved.content.includes("I tuck the phone away"), saved.content);
+
+  // The linked Conversation: a context row (not a user row), then Raven's DM.
+  const dmRows = await chats.listMessages(conversation.id);
+  assert.deepEqual(
+    dmRows.map(({ role, content: text }) => ({ role, text })),
+    [
+      { role: "system", text: ooc },
+      {
+        role: "assistant",
+        text: "You could just say hello like a normal person instead of lurking in doorways. It's unsettling.",
+      },
+    ],
+  );
+  const contextExtra = typeof dmRows[0]!.extra === "string" ? JSON.parse(dmRows[0]!.extra) : dmRows[0]!.extra;
+  assert.equal(contextExtra.roleplayDmContext.sourceChatName, "Story clock test RP");
+
+  // The Conversation's next prompt reads the row as Roleplay context, never as the user's own line.
+  content = "Hey.";
+  const before = prompts.length;
+  const next = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: conversation.id, userMessage: "no, it's perfect, thanks Raven." },
+  });
+  assert.equal(next.statusCode, 200, next.body);
+  const conversationPrompt = prompts.slice(before).find((prompt) => prompt.includes("thanks Raven"));
+  assert.ok(conversationPrompt, "the Conversation reply reached the model");
+  assert.ok(
+    conversationPrompt.includes('Context from the roleplay \\"Story clock test RP\\", not a message in this chat.'),
+    conversationPrompt,
+  );
+  assert.ok(conversationPrompt.includes("never as XML or HTML tags"), "the Conversation commands block asks too");
+} finally {
+  provider.closeAllConnections();
+  if (provider.listening) await new Promise<void>((done) => provider.close(() => done()));
+  await app.close();
+  await closeDB();
+  rmSync(dir, { recursive: true, force: true });
+}
+console.log("roleplay-dm-route: ok");

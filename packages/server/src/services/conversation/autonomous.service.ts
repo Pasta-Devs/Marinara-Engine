@@ -304,9 +304,28 @@ export function clearGenerationInProgress(chatId: string, startedAt?: number): v
  * This handles server restarts and fresh page loads — we look at the most recent
  * messages to reconstruct timing state so autonomous messaging can resume.
  */
+/**
+ * A Roleplay DM's context row (#10820) stands for the user's Roleplay turn the DM answered, as the user row it
+ * replaced did, so a restart rebuilds the same activity for the DM chat.
+ */
+function isUserActivityRow(message: { role: string; extra?: unknown }): boolean {
+  if (message.role === "user") return true;
+  if (message.role !== "system" || message.extra == null) return false;
+  let extra: unknown = message.extra;
+  if (typeof extra === "string") {
+    try {
+      extra = JSON.parse(extra);
+    } catch {
+      return false;
+    }
+  }
+  const context = (extra as { roleplayDmContext?: unknown } | null)?.roleplayDmContext;
+  return typeof context === "object" && context !== null;
+}
+
 export function initializeActivityFromMessages(
   chatId: string,
-  messages: Array<{ role: string; createdAt?: string; characterId?: string | null }>,
+  messages: Array<{ role: string; createdAt?: string; characterId?: string | null; extra?: unknown }>,
 ): void {
   // A PARTIAL state routinely exists before the seed runs:
   // recordAutonomousClientPresence creates a zeroed one at the top of the
@@ -327,14 +346,15 @@ export function initializeActivityFromMessages(
   for (let i = messages.length - 1; i >= 0; i--) {
     const msg = messages[i]!;
     const ts = msg.createdAt ? new Date(msg.createdAt).getTime() : 0;
-    if (msg.role === "user" && !lastUserAt) lastUserAt = ts;
+    if (isUserActivityRow(msg) && !lastUserAt) lastUserAt = ts;
     if (msg.role === "assistant" && !lastAssistantAt) lastAssistantAt = ts;
     if (lastUserAt && lastAssistantAt) break;
   }
 
   if (!lastUserAt) return; // No user messages — can't initialize
 
-  const lastMessageRole = messages[messages.length - 1]!.role ?? null;
+  const lastMessage = messages[messages.length - 1]!;
+  const lastMessageRole = isUserActivityRow(lastMessage) ? "user" : (lastMessage.role ?? null);
   if (existing) {
     existing.lastUserMessageAt = lastUserAt;
     existing.lastAssistantMessageAt = lastAssistantAt;
