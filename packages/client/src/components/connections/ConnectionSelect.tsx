@@ -115,20 +115,27 @@ export function useConnectionChoices({
 
   // The server picks the Local Model as the agents' default once a model is downloaded (resolveAgentsDefaultConnectionId).
   const localIsAgentsDefault = useSidecarStore((state) => state.config.useAsAgentsDefault && state.modelDownloaded);
-  const localAgentsDefault: ConnectionChoiceRow | null =
-    localIsAgentsDefault && kind === "chat"
-      ? { id: LOCAL_SIDECAR_CONNECTION_ID, name: t("connections.select.localModel") }
-      : null;
+  const localModelRow: ConnectionChoiceRow = {
+    id: LOCAL_SIDECAR_CONNECTION_ID,
+    name: t("connections.select.localModel"),
+  };
+  const localAgentsDefault = localIsAgentsDefault && kind === "chat" ? localModelRow : null;
+  // An inherited id with no saved row (the Local Model, the utility slot) keeps its identity: the picker shows it, or
+  // nothing, as current, never Main.
+  const inheritedId =
+    inherits !== undefined && typeof inherits === "object" && "connectionId" in inherits ? inherits.connectionId : null;
   const inheritedRow =
     inherits === undefined
       ? undefined
-      : resolveInherited(
-          inherits,
-          view.rows,
-          rawRows as ConnectionChoiceRow[] | undefined,
-          view.resolved,
-          localAgentsDefault,
-        );
+      : inheritedId === LOCAL_SIDECAR_CONNECTION_ID
+        ? localModelRow
+        : resolveInherited(
+            inherits,
+            view.rows,
+            rawRows as ConnectionChoiceRow[] | undefined,
+            view.resolved,
+            localAgentsDefault,
+          );
   const defaultText =
     defaultLabel !== undefined && inheritedRow
       ? inheritLabel(defaultLabel, choiceLabel(inheritedRow), t)
@@ -191,6 +198,7 @@ export function useConnectionChoices({
     ...view,
     defaultText,
     inheritedRow,
+    inheritedId,
     local,
     missing,
     current,
@@ -397,7 +405,7 @@ export function ConnectionSelect({
             value={value}
             onChange={(next) => (next !== (valueRef.current || null) ? onChangeRef.current(next) : undefined)}
             defaultText={choices.defaultText}
-            defaultRowId={defaultRowId ?? choices.inheritedRow?.id}
+            defaultRowId={defaultRowId ?? choices.inheritedRow?.id ?? choices.inheritedId ?? undefined}
             includeDefault={!required}
             fallback={fallback}
             includeLocalSidecar={includeLocalSidecar}
