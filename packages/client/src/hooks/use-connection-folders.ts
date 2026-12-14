@@ -126,6 +126,11 @@ export function useReorderConnections() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: ReorderConnectionsInFolderInput) => api.post("/connection-folders/reorder-connections", data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: connectionKeys.list() }),
+    // A reorder can pin an older account card to its folder (#10799), so the accounts refresh too.
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: connectionKeys.list() }),
+        qc.invalidateQueries({ queryKey: connectionAccountKeys.list() }),
+      ]),
   });
 }
