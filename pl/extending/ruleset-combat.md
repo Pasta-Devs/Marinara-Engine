@@ -1008,11 +1008,13 @@ Testy przeciwstawne wymagają Capability API 1.43 w zestawie dostarczanym jako p
 
 ### Późniejsze ataki i akcje kosztujące więcej
 
-Niektóre systemy dają turze trzy akcje, każą niektórym rzeczom kosztować dwie z nich i odejmują karę od każdego ataku po pierwszym. Mówią o tym dwie grupy kluczy i obie wymagają Capability API 1.856. Zestaw zasad, który nie zapisuje żadnej z nich, działa jak dotąd, poza trzema kosztami, które były błędne, a teraz są poprawne dla każdego zestawu zasad:
+Niektóre systemy dają turze trzy akcje, każą niektórym rzeczom kosztować dwie z nich i odejmują karę od każdego ataku po pierwszym. Mówią o tym dwie grupy kluczy i obie wymagają Capability API 1.856. Zestaw zasad, który nie zapisuje żadnej z nich, działa jak dotąd, poza trzema kosztami, jedną prognozą i jedną pozycją menu, które były błędne, a teraz są poprawne dla każdego zestawu zasad:
 
 - Teleportacja połączona z darmowym uderzeniem kosztuje tyle, ile kosztuje teleportacja, gdy uderzenie wykonuje się pierwsze. Wcześniej była darmowa.
 - Darmowe zaklęcie rzucone przez takie, które powiela inne, kosztuje tyle, ile kosztuje to drugie. Wcześniej było darmowe.
 - Wariant zaklęcia bez własnego wiersza na liście, rzucony przez stworzenie, dopuszczony przez stan albo przechowywany w przedmiocie lub stworzeniu, zużywa budżet listy swojego zaklęcia. Wcześniej zużywał pierwszy budżet zestawu zasad.
+- Oczekiwane obrażenia `sequence` pomijają dalszą akcję, której pierwszy atak nie sięga tego celu, oraz atak wykonywany tylko w powietrzu (`whileFlying`) przez stworzenie na ziemi. Wcześniej liczyły jedno i drugie, a tę liczbę odczytuje przeciwnik wybierający akcję.
+- Stworzeniu na ziemi nie jest oferowana `sequence` złożona wyłącznie z ataków `whileFlying`. Wcześniej zużywała akcję i nic nie robiła.
 
 #### Kara za późniejsze ataki
 
@@ -1032,8 +1034,8 @@ Zapisz `multipleAttack` w `attackRoll`. Pierwszy atak w turze nie przyjmuje kary
 
 - **Co liczy się jako atak.** Wszystko, co rzuca na trafienie: broń, atak zaklęciem, akcja stworzenia, każdy atak wewnątrz `sequence` i test oznaczony `strike`. Kara testu dotyczy tylko rzutu atakującego, nigdy rzutu obrońcy.
 - **Jeden atak, bez względu na liczbę celów.** Jedno użycie wycelowane w kilka celów albo na obszar to jeden atak. Każdy rzut w nim przyjmuje tę samą karę.
-- **Tylko we własnej turze atakującego.** Atak wykonany jako reakcja we własnej turze liczy się jak każdy inny. Atak wykonany poza własną turą nie przyjmuje kary i nie jest liczony, podobnie jak akcja leża i akcja legendarna.
-- **Atak przygotowany** zajmuje miejsce, które miał, gdy jego użytkownik go przygotowywał. Przygotowany po jednym ataku jest drugim atakiem. Atak wykonany po przygotowaniu tego nie zmienia.
+- **Tylko we własnej turze atakującego.** Atak wykonany jako reakcja we własnej turze liczy się jak każdy inny. Atak wykonany poza własną turą nie przyjmuje kary i nie jest liczony, chyba że został przygotowany (zob. następny punkt). Akcje leża i akcje legendarne również nie przyjmują kary i nie są liczone.
+- **Atak przygotowany** zajmuje miejsce, które miał, gdy jego użytkownik go przygotowywał, i karę tego miejsca, nawet gdy wychodzi w turze kogoś innego. Przygotowany po jednym ataku jest drugim atakiem. Atak wykonany po przygotowaniu tego nie zmienia.
 - **Atak wstrzymany do późniejszej tury** liczy się raz, gdy trafia, a nie w turze, w której został zaczęty.
 - **Lżejsze ataki.** O tym, które kroki przyjmuje, decyduje wykonywany atak. Oznacz broń kolumną typu tak lub nie i nazwij tę kolumnę w `lighter.column` albo zapisz `lighter: true` w `mechanics` wpisu katalogu, w akcji stworzenia lub w `attack` przedmiotu. Zapisanie `lighter` gdziekolwiek bez `lighter.steps` jest odrzucane.
 - **Tylko sumowane kości.** Walka `dice-pool` lub `symbol-pool` odrzuca `multipleAttack`.

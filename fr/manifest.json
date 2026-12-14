@@ -1,6 +1,6 @@
 {
   "language": "fr",
-  "sourceCommit": "de8c0d4ca702855b8c19569d5d6628133cda7c51",
+  "sourceCommit": "fe968341a488dc92d781972d77b7409443c88a7b",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -259,8 +259,8 @@
     },
     {
       "path": "contrib/engine-foundations-overview.md",
-      "sha256": "b5d38ba93fdfff09c63b2f18b9c8e3eb315dafc18c28cabb3c09ea687774efc7",
-      "bytes": 33480
+      "sha256": "ae8e6399feab6c283528c7afbe7130dcc312c828f210075741dec64bb3818115",
+      "bytes": 33485
     },
     {
       "path": "conversation/calls.md",
@@ -449,8 +449,8 @@
     },
     {
       "path": "extending/ruleset-combat.md",
-      "sha256": "271575234d6d778086234aa4f84a12d25f4e63dfb91cdddbd9e61d8d694bb403",
-      "bytes": 172658
+      "sha256": "84e79a8a16c560f95ddff549aeed9ebb35dbcdcd9044f80e350c96cc4ecbd30b",
+      "bytes": 173374
     },
     {
       "path": "extending/ruleset-items.md",

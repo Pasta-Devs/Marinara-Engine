@@ -1013,11 +1013,13 @@ Vergleichende Proben brauchen bei einem als Paket ausgelieferten Regelsatz Capab
 
 ### Spätere Angriffe und Aktionen, die mehr kosten
 
-Manche Systeme geben einem Zug drei Aktionen, lassen manches zwei davon kosten und ziehen von jedem Angriff nach dem ersten einen Abzug ab. Zwei Gruppen von Schlüsseln drücken das aus, und beide brauchen Capability API 1.856. Ein Regelsatz, der keinen davon schreibt, spielt wie bisher, abgesehen von drei Kosten, die vorher falsch waren und jetzt für jeden Regelsatz richtig sind:
+Manche Systeme geben einem Zug drei Aktionen, lassen manches zwei davon kosten und ziehen von jedem Angriff nach dem ersten einen Abzug ab. Zwei Gruppen von Schlüsseln drücken das aus, und beide brauchen Capability API 1.856. Ein Regelsatz, der keinen davon schreibt, spielt wie bisher, abgesehen von drei Kosten, einer Vorhersage und einem Menüeintrag, die vorher falsch waren und jetzt für jeden Regelsatz richtig sind:
 
 - Eine Teleportation, gepaart mit einem freien Schlag, kostet, was die Teleportation kostet, wenn der Schlag zuerst kommt. Vorher war sie kostenlos.
 - Ein freier Zauber, über einen gewirkt, der andere vervielfacht, kostet, was dieser kostet. Vorher war er kostenlos.
 - Eine Variante eines Zaubers ohne eigene Listenzeile – gewirkt von einer Kreatur, erlaubt von einem Zustand oder gespeichert in einem Gegenstand oder einer Kreatur – verbraucht das Budget der Liste ihres Zaubers. Vorher verbrauchte sie das erste Budget des Regelsatzes.
+- Der erwartete Schaden einer `sequence` lässt eine Folgeaktion aus, deren erster Angriff dieses Ziel nicht erreichen kann, und bei einer Kreatur am Boden einen Angriff, der nur in der Luft ausgeführt wird (`whileFlying`). Vorher zählte er beides mit, und ein Gegner, der eine Aktion wählt, liest diese Zahl.
+- Eine `sequence`, die nur aus `whileFlying`-Angriffen besteht, wird einer Kreatur am Boden nicht angeboten. Vorher verbrauchte sie die Aktion und bewirkte nichts.
 
 #### Ein Abzug auf spätere Angriffe
 
@@ -1037,8 +1039,8 @@ Schreib `multipleAttack` in `attackRoll`. Der erste Angriff eines Zuges nimmt ke
 
 - **Was als Angriff zählt.** Alles, was auf einen Treffer würfelt: eine Waffe, ein Zauberangriff, die Aktion einer Kreatur, jeder Angriff innerhalb einer `sequence` und eine vergleichende Probe mit `strike`. Der Abzug einer vergleichenden Probe liegt nur auf dem Wurf des Angreifers, nie auf dem des Verteidigers.
 - **Ein Angriff, egal wie viele Ziele.** Eine einzelne Nutzung auf mehrere Ziele oder über eine Fläche ist ein Angriff. Jeder Wurf darin nimmt denselben Abzug.
-- **Nur im eigenen Zug des Angreifers.** Ein Angriff als Reaktion während des eigenen Zuges zählt wie jeder andere. Ein Angriff außerhalb des eigenen Zuges nimmt keinen Abzug und wird nicht gezählt, und eine Hortaktion oder eine legendäre Aktion ebenso wenig.
-- **Ein bereitgehaltener Angriff** nimmt den Platz ein, den er hatte, als sein Nutzer ihn bereithielt. Nach einem Angriff bereitgehalten, ist er der zweite Angriff. Ein Angriff nach dem Bereithalten ändert daran nichts.
+- **Nur im eigenen Zug des Angreifers.** Ein Angriff als Reaktion während des eigenen Zuges zählt wie jeder andere. Ein Angriff außerhalb des eigenen Zuges nimmt keinen Abzug und wird nicht gezählt, sofern er nicht bereitgehalten wurde (siehe den nächsten Punkt). Auch Hortaktionen und legendäre Aktionen nehmen keinen Abzug und werden nicht gezählt.
+- **Ein bereitgehaltener Angriff** nimmt den Platz ein, den er hatte, als sein Nutzer ihn bereithielt, und nimmt den Abzug dieses Platzes, auch wenn er in einem fremden Zug ausgelöst wird. Nach einem Angriff bereitgehalten, ist er der zweite Angriff. Ein Angriff nach dem Bereithalten ändert daran nichts.
 - **Ein in einen späteren Zug mitgenommener Angriff** zählt einmal, wenn er ausgeführt wird, und nicht in dem Zug, in dem er begonnen wurde.
 - **Leichtere Angriffe.** Der ausgeführte Angriff entscheidet, welche Schritte er nimmt. Markiere eine Waffe mit einer booleschen Spalte und nenne diese Spalte in `lighter.column`, oder schreib `lighter: true` an die `mechanics` eines Katalogeintrags, an die Aktion einer Kreatur oder an das `attack` eines Gegenstands. Wird `lighter` irgendwo ohne `lighter.steps` geschrieben, wird es abgelehnt.
 - **Nur summierte Würfel.** Ein `dice-pool`- oder `symbol-pool`-Kampf lehnt `multipleAttack` ab.

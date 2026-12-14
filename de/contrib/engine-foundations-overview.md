@@ -177,7 +177,7 @@ Alle Verhaltensänderungen hier sind Umgebungsoptionen, die standardmäßig aus 
 
 **Bisheriger Stand.** `packages/server/src/index.ts` behandelt SIGINT, SIGTERM und außerhalb Windows SIGHUP mit `shutdown(signal)`, ignoriert Wiederholungen mit Warnung, aktiviert die 8-s-Frist `armShutdownDeadline` und wartet vor `closeDB()` auf alle Laufzeitstopps. Diese Reihenfolge bleibt.
 
-**Ergänzungen.** `lib/shutdown-signals.ts` und `lib/shutdown-steps.ts`, genutzt von `index.ts` und `app.ts`:
+**Ergänzungen.** `platform/shutdown-signals.ts` und `lib/shutdown-steps.ts`, genutzt von `index.ts` und `app.ts`:
 
 - `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS`: Ctrl+Break und Schließen der Konsole führen dieselbe geordnete Beendigung aus, innerhalb der etwa 5 s von Windows.
 - `SHUTDOWN_FORCE_EXIT_ON_REPEAT`: Ein zweites Ctrl+C mehr als 1,5 s nach dem ersten erzwingt das Beenden.

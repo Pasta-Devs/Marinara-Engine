@@ -177,7 +177,7 @@ node scripts/run-regressions.mjs --filter logging-
 
 **기존 동작.** `packages/server/src/index.ts`는 `shutdown(signal)`으로 SIGINT/SIGTERM 및 Windows 외의 SIGHUP를 처리하고, 반복은 warn과 함께 무시합니다. 8초 `armShutdownDeadline`를 설정하고 모든 런타임 정지를 기다린 뒤 `closeDB()`을 호출합니다. 순서는 유지합니다.
 
-**추가 사항.** `index.ts`/`app.ts`가 쓰는 `lib/shutdown-signals.ts`/`lib/shutdown-steps.ts`:
+**추가 사항.** `index.ts`/`app.ts`가 쓰는 `platform/shutdown-signals.ts`/`lib/shutdown-steps.ts`:
 
 - `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS`: Ctrl+Break와 콘솔 닫기에도 같은 정상 종료를 수행하며 Windows의 약 5초 안에 맞춥니다.
 - `SHUTDOWN_FORCE_EXIT_ON_REPEAT`: 첫 Ctrl+C 뒤 1.5초를 넘겨 두 번째 입력이 오면 강제 종료합니다.

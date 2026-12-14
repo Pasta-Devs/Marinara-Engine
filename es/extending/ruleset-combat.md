@@ -1013,11 +1013,13 @@ Los enfrentamientos requieren Capability API 1.43 en un conjunto empaquetado.
 
 ### Ataques posteriores y acciones que cuestan más
 
-Algunos sistemas dan a un turno tres acciones, hacen que algunas cosas cuesten dos de ellas y quitan una penalización a cada ataque después del primero. Dos grupos de claves dicen eso, y ambos necesitan Capability API 1.856. Un conjunto de reglas que no escriba ninguno de ellos juega como lo hacía, salvo por tres costes que antes estaban mal y ahora son correctos para todos los conjuntos de reglas:
+Algunos sistemas dan a un turno tres acciones, hacen que algunas cosas cuesten dos de ellas y quitan una penalización a cada ataque después del primero. Dos grupos de claves dicen eso, y ambos necesitan Capability API 1.856. Un conjunto de reglas que no escriba ninguno de ellos juega como lo hacía, salvo por tres costes, una previsión y una entrada del menú que antes estaban mal y ahora son correctos para todos los conjuntos de reglas:
 
 - Un teletransporte acompañado de un golpe gratuito cuesta lo que cuesta el teletransporte cuando el golpe va primero. Antes era gratuito.
 - Un conjuro gratuito lanzado mediante uno que duplica a otros cuesta lo que cuesta el que duplica. Antes era gratuito.
 - Una variante de un conjuro sin fila propia en una lista, lanzada por una criatura, permitida por un estado o almacenada en un objeto o en una criatura, gasta el presupuesto de la lista de su conjuro. Antes gastaba el primer presupuesto del conjunto de reglas.
+- El daño esperado de una `sequence` deja fuera una acción siguiente cuyo primer ataque no puede alcanzar a ese objetivo y, para una criatura en el suelo, un ataque que solo se hace en el aire (`whileFlying`). Antes contaba los dos, y un oponente que elige una acción lee este número.
+- Una `sequence` formada solo por ataques `whileFlying` no se ofrece a una criatura en el suelo. Antes gastaba la acción y no hacía nada.
 
 #### Una penalización en los ataques posteriores
 
@@ -1037,8 +1039,8 @@ Escribe `multipleAttack` dentro de `attackRoll`. El primer ataque de un turno no
 
 - **Qué cuenta como ataque.** Todo lo que tira para acertar: un arma, un ataque de conjuro, la acción de una criatura, cada ataque dentro de una `sequence` y un enfrentamiento marcado como `strike`. La penalización de un enfrentamiento recae solo en la tirada de quien ataca, nunca en la de quien se defiende.
 - **Un ataque, sin importar cuántos objetivos.** Un solo uso dirigido a varios objetivos, o sobre un área, es un ataque. Cada tirada dentro de él lleva la misma penalización.
-- **Solo en el turno de quien ataca.** Un ataque hecho como reacción durante su propio turno cuenta como cualquier otro. Un ataque hecho fuera de su turno no lleva penalización y no se cuenta, y tampoco una acción de guarida ni una acción legendaria.
-- **Un ataque preparado** toma el lugar que tenía cuando su usuario lo preparó. Preparado después de un ataque, es el segundo ataque. Un ataque hecho después de prepararlo no cambia eso.
+- **Solo en el turno de quien ataca.** Un ataque hecho como reacción durante su propio turno cuenta como cualquier otro. Un ataque hecho fuera de su turno no lleva penalización y no se cuenta, salvo que estuviera preparado (consulta el punto siguiente). Las acciones de guarida y las acciones legendarias tampoco llevan penalización ni se cuentan.
+- **Un ataque preparado** toma el lugar que tenía cuando su usuario lo preparó, y la penalización de ese lugar, aunque se active en el turno de otra persona. Preparado después de un ataque, es el segundo ataque. Un ataque hecho después de prepararlo no cambia eso.
 - **Un ataque reservado para un turno posterior** cuenta una vez, cuando llega, y no en el turno en que se comenzó.
 - **Ataques ligeros.** El ataque que se está haciendo decide qué pasos lleva. Marca un arma con una columna de sí o no y nombra esa columna en `lighter.column`, o escribe `lighter: true` en el `mechanics` de una entrada de catálogo, en la acción de una criatura o en el `attack` de un objeto. Escribir `lighter` en cualquier parte sin `lighter.steps` se rechaza.
 - **Solo dados sumados.** Un combate `dice-pool` o `symbol-pool` rechaza `multipleAttack`.

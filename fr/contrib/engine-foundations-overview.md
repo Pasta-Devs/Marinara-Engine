@@ -177,7 +177,7 @@ Tous ces changements utilisent des variables désactivées par défaut, sauf `ST
 
 **Existant.** `packages/server/src/index.ts` traite SIGINT, SIGTERM et SIGHUP hors Windows avec `shutdown(signal)`, ignore les répétitions avec warn, arme `armShutdownDeadline` de 8 s et attend tous les runtimes avant `closeDB()`. Cet ordre reste.
 
-**Ajouts.** `lib/shutdown-signals.ts` et `lib/shutdown-steps.ts`, utilisés par `index.ts` et `app.ts` :
+**Ajouts.** `platform/shutdown-signals.ts` et `lib/shutdown-steps.ts`, utilisés par `index.ts` et `app.ts` :
 
 - `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` : Ctrl+Break et fermeture de console effectuent le même arrêt propre, dans les quelque 5 s accordées par Windows.
 - `SHUTDOWN_FORCE_EXIT_ON_REPEAT` : un second Ctrl+C plus de 1,5 s après le premier force la sortie.

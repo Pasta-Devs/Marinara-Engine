@@ -1009,11 +1009,13 @@ Disputas exigem Capability API 1.43 num conjunto empacotado.
 
 ### Ataques posteriores e ações que custam mais
 
-Alguns sistemas dão três ações a um turno, fazem algumas coisas custarem duas delas e aplicam uma penalidade a cada ataque depois do primeiro. Dois grupos de chaves dizem isso, e os dois exigem Capability API 1.856. Um conjunto de regras que não escreve nenhum deles joga como antes, exceto por três custos que estavam errados e agora estão certos para todo conjunto de regras:
+Alguns sistemas dão três ações a um turno, fazem algumas coisas custarem duas delas e aplicam uma penalidade a cada ataque depois do primeiro. Dois grupos de chaves dizem isso, e os dois exigem Capability API 1.856. Um conjunto de regras que não escreve nenhum deles joga como antes, exceto por três custos, uma previsão e uma opção de menu que estavam errados e agora estão certos para todo conjunto de regras:
 
 - Um teleporte junto de um golpe grátis custa o que custa o teleporte quando o golpe vem primeiro. Antes era grátis.
 - Uma magia grátis lançada por meio de uma que duplica outras custa o que essa custa. Antes era grátis.
 - Uma variante de uma magia sem linha própria numa lista, lançada por uma criatura, liberada por uma condição ou guardada num item ou numa criatura, gasta o orçamento da lista da sua magia. Antes gastava o primeiro orçamento do conjunto de regras.
+- O dano esperado de uma `sequence` deixa de fora uma etapa seguinte cujo primeiro ataque não alcança esse alvo, e um ataque feito só no ar (`whileFlying`) por uma criatura no chão. Antes contava os dois, e um oponente que escolhe uma ação lê esse número.
+- Uma `sequence` feita só de ataques `whileFlying` não é oferecida a uma criatura no chão. Antes gastava a ação e não fazia nada.
 
 #### Uma penalidade nos ataques posteriores
 
@@ -1033,8 +1035,8 @@ Escreva `multipleAttack` dentro de `attackRoll`. O primeiro ataque de um turno n
 
 - **O que conta como ataque.** Qualquer coisa que role para acertar: uma arma, uma magia de ataque, a ação de uma criatura, cada ataque dentro de uma `sequence` e uma disputa marcada como `strike`. A penalidade de uma disputa recai só na rolagem de quem ataca, nunca na do defensor.
 - **Um ataque, quantos alvos forem.** Um único uso que mira vários alvos, ou cobre uma área, é um ataque. Toda rolagem nele recebe a mesma penalidade.
-- **Só no próprio turno de quem ataca.** Um ataque feito como reação durante o próprio turno conta como qualquer outro. Um ataque feito fora do próprio turno não recebe penalidade e não é contado, e uma ação de covil ou uma ação lendária também não.
-- **Um ataque preparado** ocupa o lugar que tinha quando quem o preparou o preparou. Preparado depois de um ataque, ele é o segundo ataque. Um ataque feito depois de preparar não muda isso.
+- **Só no próprio turno de quem ataca.** Um ataque feito como reação durante o próprio turno conta como qualquer outro. Um ataque feito fora do próprio turno não recebe penalidade e não é contado, a menos que tenha sido preparado (veja o próximo ponto). Ações de covil e ações lendárias também não recebem penalidade nem são contadas.
+- **Um ataque preparado** ocupa o lugar que tinha quando quem o usa o preparou, e recebe a penalidade desse lugar, mesmo quando dispara no turno de outra pessoa. Preparado depois de um ataque, ele é o segundo ataque. Um ataque feito depois de preparar não muda isso.
 - **Um ataque guardado para um turno posterior** conta uma vez, quando acerta, e não no turno em que começou.
 - **Ataques mais leves.** O ataque em curso decide quais passos ele recebe. Marque uma arma com uma coluna de sim ou não e nomeie essa coluna em `lighter.column`, ou escreva `lighter: true` no `mechanics` de uma entrada de catálogo, na ação de uma criatura ou no `attack` de um item. Escrever `lighter` em qualquer lugar sem `lighter.steps` é recusado.
 - **Só com dados somados.** Uma luta `dice-pool` ou `symbol-pool` recusa `multipleAttack`.

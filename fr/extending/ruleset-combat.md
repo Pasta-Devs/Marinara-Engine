@@ -1011,11 +1011,13 @@ Les confrontations relèvent de Capability API 1.43 pour un ensemble en package.
 
 ### Attaques suivantes et actions qui coûtent plus cher
 
-Certains systèmes donnent trois actions à un tour, font coûter deux de ces actions à certaines choses, et imposent une pénalité à chaque attaque après la première. Deux groupes de clés le disent, et tous deux nécessitent Capability API 1.856. Un ensemble de règles qui n'en écrit aucun joue comme avant, à trois coûts près qui étaient faux et sont désormais justes pour tout ensemble de règles :
+Certains systèmes donnent trois actions à un tour, font coûter deux de ces actions à certaines choses, et imposent une pénalité à chaque attaque après la première. Deux groupes de clés le disent, et tous deux nécessitent Capability API 1.856. Un ensemble de règles qui n'en écrit aucun joue comme avant, à trois coûts, une prévision et une entrée du menu près, qui étaient faux et sont désormais justes pour tout ensemble de règles :
 
 - Une téléportation jumelée à une frappe gratuite coûte ce que coûte la téléportation quand la frappe passe en premier. Elle était gratuite auparavant.
 - Un sort gratuit lancé par un sort qui duplique les autres coûte ce que coûte ce dernier. Il était gratuit auparavant.
 - Une variante d'un sort sans ligne propre dans une liste, lancée par une créature, permise par un état, ou rangée dans un objet ou une créature, dépense le budget de la liste de son sort. Elle dépensait le premier budget de l'ensemble de règles auparavant.
+- Les dégâts attendus d'une `sequence` laissent de côté une action de suivi dont la première attaque ne peut pas atteindre cette cible, ainsi qu'une attaque faite uniquement en l'air (`whileFlying`) par une créature au sol. Ils comptaient les deux auparavant, et un adversaire qui choisit une action lit ce nombre.
+- Une `sequence` faite uniquement d'attaques `whileFlying` n'est pas proposée à une créature au sol. Elle dépensait l'action sans rien faire auparavant.
 
 #### Une pénalité sur les attaques suivantes
 
@@ -1035,8 +1037,8 @@ Certains systèmes donnent trois actions à un tour, font coûter deux de ces ac
 
 - **Ce qui compte comme une attaque.** Tout ce qui lance pour toucher : une arme, une attaque de sort, l'action d'une créature, chaque attaque d'une `sequence` et une confrontation marquée `strike`. La pénalité d'une confrontation ne touche que le jet de l'attaquant, jamais celui du défenseur.
 - **Une attaque, quel que soit le nombre de cibles.** Une seule utilisation visant plusieurs cibles, ou couvrant une zone, est une attaque. Chaque jet qu'elle contient prend la même pénalité.
-- **Seulement pendant le tour de l'attaquant.** Une attaque faite en réaction pendant son propre tour compte comme n'importe quelle autre. Une attaque faite hors de son tour ne subit aucune pénalité et n'est pas comptée, et une action de repaire ou une action légendaire non plus.
-- **Une attaque préparée** prend la place qu'elle avait quand son utilisateur l'a préparée. Préparée après une attaque, elle est la deuxième attaque. Une attaque faite après la préparation n'y change rien.
+- **Seulement pendant le tour de l'attaquant.** Une attaque faite en réaction pendant son propre tour compte comme n'importe quelle autre. Une attaque faite hors de son tour ne subit aucune pénalité et n'est pas comptée, sauf si elle a été préparée (voir le point suivant). Les actions de repaire et les actions légendaires ne subissent aucune pénalité et ne sont pas comptées non plus.
+- **Une attaque préparée** prend la place qu'elle avait quand son utilisateur l'a préparée, et la pénalité de cette place, même quand elle part au tour de quelqu'un d'autre. Préparée après une attaque, elle est la deuxième attaque. Une attaque faite après la préparation n'y change rien.
 - **Une attaque reportée à un tour ultérieur** compte une fois, quand elle porte, et pas au tour où elle a été commencée.
 - **Les attaques légères.** L'attaque effectuée décide des échelons qu'elle prend. Marque une arme d'une colonne booléenne et nomme cette colonne dans `lighter.column`, ou écris `lighter: true` sur le `mechanics` d'une entrée de catalogue, l'action d'une créature ou l'`attack` d'un objet. Écrire `lighter` quelque part sans `lighter.steps` est refusé.
 - **Dés additionnés seulement.** Un combat `dice-pool` ou `symbol-pool` refuse `multipleAttack`.

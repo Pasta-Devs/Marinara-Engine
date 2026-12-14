@@ -177,7 +177,7 @@ node scripts/run-regressions.mjs --filter logging-
 
 **मौजूदा व्यवस्था।** `packages/server/src/index.ts`, `shutdown(signal)` से SIGINT/SIGTERM और Windows के बाहर SIGHUP संभालता है। दोहराव warn देकर अनदेखा करता है, 8 सेकंड `armShutdownDeadline` तय करता है और सभी runtime रुकने के बाद `closeDB()` करता है। क्रम बना रहता है।
 
-**नई चीज़ें।** `index.ts`/`app.ts` में उपयोग होने वाले `lib/shutdown-signals.ts`/`lib/shutdown-steps.ts`:
+**नई चीज़ें।** `index.ts`/`app.ts` में उपयोग होने वाले `platform/shutdown-signals.ts`/`lib/shutdown-steps.ts`:
 
 - `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS`: Ctrl+Break और कंसोल बंद करने पर वही साफ़ shutdown, Windows के लगभग 5 सेकंड में।
 - `SHUTDOWN_FORCE_EXIT_ON_REPEAT`: पहले Ctrl+C के 1.5 सेकंड से अधिक बाद दूसरा आने पर मजबूर exit।
