@@ -732,6 +732,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const [skipTagContent, setSkipTagContent] = useState(false);
   const [skipCodeBlocks, setSkipCodeBlocks] = useState(true);
   const [skipBracketedText, setSkipBracketedText] = useState(false);
+  const [skipEmojis, setSkipEmojis] = useState(true);
   const [roleplaySpeakerExtractorEnabled, setRoleplaySpeakerExtractorEnabled] = useState(false);
   const [roleplaySpeakerExtractorConnectionId, setRoleplaySpeakerExtractorConnectionId] = useState("");
   const [roleplaySpeakerExtractorEmotionsEnabled, setRoleplaySpeakerExtractorEmotionsEnabled] = useState(false);
@@ -856,6 +857,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     setSkipTagContent(savedConfig.skipTagContent ?? false);
     setSkipCodeBlocks(savedConfig.skipCodeBlocks ?? true);
     setSkipBracketedText(savedConfig.skipBracketedText ?? false);
+    setSkipEmojis(savedConfig.skipEmojis ?? true);
     setRoleplaySpeakerExtractorEnabled(savedConfig.roleplaySpeakerExtractorEnabled ?? false);
     setRoleplaySpeakerExtractorConnectionId(savedConfig.roleplaySpeakerExtractorConnectionId ?? "");
     setRoleplaySpeakerExtractorEmotionsEnabled(savedConfig.roleplaySpeakerExtractorEmotionsEnabled ?? false);
@@ -950,6 +952,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     skipTagContent,
     skipCodeBlocks,
     skipBracketedText,
+    skipEmojis,
     roleplaySpeakerExtractorEnabled,
     roleplaySpeakerExtractorConnectionId,
     roleplaySpeakerExtractorEmotionsEnabled,
@@ -1876,6 +1879,14 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
           onChange={(value) => {
             setSkipBracketedText(value);
             mark({ skipBracketedText: value });
+          }}
+        />
+        <ToggleRow
+          label={localizeUi("tts.filters.emojis")}
+          checked={skipEmojis}
+          onChange={(value) => {
+            setSkipEmojis(value);
+            mark({ skipEmojis: value });
           }}
         />
       </div>

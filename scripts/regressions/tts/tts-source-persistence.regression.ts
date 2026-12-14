@@ -342,6 +342,56 @@ assert.ok(
   "Speaker extraction must receive filtered text",
 );
 
+// #10798: a chat character's "Name:" line prefix picks the voice and is never read, as the Conversation bubble hides
+// it, and spoken lines skip emojis, shortcodes and stickers (on by default).
+assert.equal(legacyConfigWithoutDialoguePause.skipEmojis, true);
+const prefixCast = [
+  ["mira-id", { name: "Mira" }],
+  ["lilya-id", { name: "Lilya" }],
+  ["kai-id", { name: "Kai Okada", convoDisplayName: "Kai" }],
+] as const;
+const prefixConfig = ttsConfigSchema.parse({
+  voice: "shared-voice",
+  voiceMode: "per-character",
+  voiceAssignments: [
+    { characterId: "mira-id", characterName: "Mira", voice: "mira-voice" },
+    { characterId: "lilya-id", characterName: "Lilya", voice: "lilya-voice" },
+    { characterId: "kai-id", characterName: "Kai Okada", voice: "kai-voice" },
+  ],
+});
+const prefixLines = (text: string, config: TTSConfig = prefixConfig) =>
+  buildTTSVoiceRequests(text, config, "Mira", "mira-id", (speaker) =>
+    findTTSCharacterIdBySpeakerName(speaker, prefixCast),
+  ).map((request) => [request.text, request.voice]);
+assert.deepEqual(prefixLines("Hello! How are you doing today?\n\nLilya: I was hoping you'd stop by!"), [
+  ["Hello! How are you doing today?", "mira-voice"],
+  ["I was hoping you'd stop by!", "lilya-voice"],
+]);
+assert.deepEqual(
+  prefixLines("Kai: Morning.\nStill here.\nNote: keep this."),
+  [["Morning. Still here. Note: keep this.", "kai-voice"]],
+  "a Conversation display name is a prefix; a word that names nobody stays in the line",
+);
+assert.deepEqual(
+  prefixLines('Lilya: "Stay," she said.', ttsConfigSchema.parse({ ...prefixConfig, dialogueOnly: true })),
+  [["Stay,", "lilya-voice"]],
+);
+const emojiDefaults = ttsConfigSchema.parse({});
+assert.equal(
+  cleanTTSInputText("Hi 👋🏽 there :wave: sticker:party_cat: 🇺🇸 👨‍👩‍👧 :fire::fire: 1️⃣ ok!", emojiDefaults),
+  "Hi there ok!",
+);
+assert.equal(
+  cleanTTSInputText("Meet at 10:30:45, std::vector:: too.", emojiDefaults),
+  "Meet at 10:30:45, std::vector:: too.",
+);
+assert.deepEqual(buildTTSVoiceRequests("😂👍!!\n\nsticker:kekw:", emojiDefaults), [], "nothing to synthesize");
+assert.equal(
+  cleanTTSInputText("Hi 👋 sticker:cat: there", { ...emojiDefaults, skipEmojis: false }),
+  "Hi 👋 sticker:cat: there",
+);
+assert.equal(cleanTTSInputText("[sighs] Fine 🙄", emotionalConfig), "[sighs] Fine", "emotion cues stay");
+
 const legacySubSecondPause = ttsConfigSchema.parse({ dialoguePauseMs: 300 });
 assert.equal(legacySubSecondPause.dialoguePauseMs, 1000);
 

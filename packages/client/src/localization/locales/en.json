@@ -9165,6 +9165,7 @@
   "tts.errors.timeoutConnection": "No audio after {{seconds}} s. To wait longer, raise Request timeout in the {{name}} audio connection.",
   "tts.filters.brackets": "Skip text inside square brackets",
   "tts.filters.code": "Skip fenced code blocks",
+  "tts.filters.emojis": "Skip emojis and stickers",
   "tts.filters.tags": "Skip text inside HTML and custom tags",
   "tts.language.modelSupport": "The selected model must support this language.",
   "tts.models.nanoGptHint": "NanoGPT model ID:",
