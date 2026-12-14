@@ -55,7 +55,6 @@ import {
   MessageCircle,
   Bot,
   UserPlus,
-  Pencil,
   Upload,
   ArrowRightLeft,
 } from "lucide-react";
@@ -627,72 +626,6 @@ export function CharactersPanel() {
     disabled: selectionMode,
   });
 
-  const buildCharacterMenuItems = useCallback(
-    ({ id, name }: { id: string; name: string }): ContextMenuItem[] => [
-      {
-        label: localizeUi("ui.contextMenu.edit"),
-        icon: <Pencil size="0.75rem" />,
-        onSelect: () => openCharacterDetailFromPanel(id),
-      },
-      {
-        label: localizeUi("ui.contextMenu.startNewChat"),
-        icon: <MessageCircle size="0.75rem" />,
-        onSelect: () => openModal("start-character-chat", { characterId: id, characterName: name }),
-      },
-      {
-        label: localizeUi("ui.characters.charactereditor.exportCharacter"),
-        icon: <Upload size="0.75rem" />,
-        dividerBefore: true,
-        onSelect: () => {
-          setPendingExportIds([id]);
-          setExportDialogOpen(true);
-        },
-      },
-      ...(id !== PROFESSOR_MARI_ID
-        ? [
-            {
-              label: localizeUi("ui.cards.move.toPersonas"),
-              icon: <ArrowRightLeft size="0.75rem" />,
-              onSelect: () => void moveCard({ id, name, from: "character" }),
-            },
-          ]
-        : []),
-      {
-        label: localizeUi("ui.presets.sectionstab.duplicate"),
-        icon: <Copy size="0.75rem" />,
-        onSelect: () => {
-          duplicateCharacter.mutate(id, {
-            onSuccess: () => {
-              toast.success(localizeUi("ui.panels.characterspanel.duplicatedValue1", { value1: name }));
-            },
-          });
-        },
-      },
-      {
-        label: localizeUi("lorebook.editor.batch.delete"),
-        icon: <Trash2 size="0.75rem" />,
-        destructive: true,
-        dividerBefore: true,
-        onSelect: () => {
-          void (async () => {
-            if (
-              !(await showConfirmDialog({
-                title: localizeUi("ui.panels.characterspanel.deleteCharacter"),
-                message: localizeUi("ui.panels.characterspanel.deleteValue1ThisCannotBeUndone", { value1: name }),
-                confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-                tone: "destructive",
-              }))
-            ) {
-              return;
-            }
-            deleteCharacter.mutate(id);
-          })();
-        },
-      },
-    ],
-    [deleteCharacter, duplicateCharacter, localizeUi, moveCard, openCharacterDetailFromPanel, openModal],
-  );
-
   useLayoutEffect(() => {
     const node = panelScrollRef.current;
     if (!node || isLoading) return;
@@ -943,6 +876,105 @@ export function CharactersPanel() {
       setMovingSelected(false);
     }
   }, [selectedCharacterIds, parsedGroups, moveCharactersToFolder, exitSelectionMode, localizeUi, movingSelected]);
+
+  const buildCharacterMenuItems = useCallback(
+    ({ id, name }: { id: string; name: string }): ContextMenuItem[] => [
+      {
+        label: localizeUi("ui.contextMenu.startNewChat"),
+        icon: <MessageCircle size="0.75rem" />,
+        onSelect: () => openModal("start-character-chat", { characterId: id, characterName: name }),
+      },
+      {
+        label: localizeUi("ui.contextMenu.moveToFolder"),
+        icon: <FolderInput size="0.75rem" />,
+        dividerBefore: true,
+        onSelect: () => {
+          void (async () => {
+            const targetFolderId = await promptMoveToFolder({
+              folders: parsedGroups,
+              message: localizeUi("ui.panels.characterspanel.chooseFolderForValue1Character", {
+                value1: 1,
+                value2: "",
+              }),
+              noFolderLabel: localizeUi("ui.panels.characterspanel.noFolder"),
+              onCreateFolder: async () => {
+                const folderName = await promptNewFolderName(localizeUi);
+                if (!folderName) return null;
+                const created = (await createGroup.mutateAsync({ name: folderName, characterIds: [] })) as
+                  { id?: string } | undefined;
+                return created?.id ?? null;
+              },
+            });
+            if (targetFolderId === undefined) return;
+            try {
+              await moveCharactersToFolder([id], targetFolderId);
+            } catch (error) {
+              toastError(error, localizeUi("ui.panels.characterspanel.failedToMoveCharacters"));
+            }
+          })();
+        },
+      },
+      {
+        label: localizeUi("ui.characters.charactereditor.exportCharacter"),
+        icon: <Upload size="0.75rem" />,
+        onSelect: () => {
+          setPendingExportIds([id]);
+          setExportDialogOpen(true);
+        },
+      },
+      ...(id !== PROFESSOR_MARI_ID
+        ? [
+            {
+              label: localizeUi("ui.cards.move.toPersonas"),
+              icon: <ArrowRightLeft size="0.75rem" />,
+              onSelect: () => void moveCard({ id, name, from: "character" }),
+            },
+          ]
+        : []),
+      {
+        label: localizeUi("ui.presets.sectionstab.duplicate"),
+        icon: <Copy size="0.75rem" />,
+        onSelect: () => {
+          duplicateCharacter.mutate(id, {
+            onSuccess: () => {
+              toast.success(localizeUi("ui.panels.characterspanel.duplicatedValue1", { value1: name }));
+            },
+          });
+        },
+      },
+      {
+        label: localizeUi("lorebook.editor.batch.delete"),
+        icon: <Trash2 size="0.75rem" />,
+        destructive: true,
+        dividerBefore: true,
+        onSelect: () => {
+          void (async () => {
+            if (
+              !(await showConfirmDialog({
+                title: localizeUi("ui.panels.characterspanel.deleteCharacter"),
+                message: localizeUi("ui.panels.characterspanel.deleteValue1ThisCannotBeUndone", { value1: name }),
+                confirmLabel: localizeUi("lorebook.editor.batch.delete"),
+                tone: "destructive",
+              }))
+            ) {
+              return;
+            }
+            deleteCharacter.mutate(id);
+          })();
+        },
+      },
+    ],
+    [
+      createGroup,
+      deleteCharacter,
+      duplicateCharacter,
+      localizeUi,
+      moveCard,
+      moveCharactersToFolder,
+      openModal,
+      parsedGroups,
+    ],
+  );
 
   const handleDeleteSelected = useCallback(async () => {
     const ids = [...selectedCharacterIds];

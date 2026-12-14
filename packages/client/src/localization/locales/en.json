@@ -14403,7 +14403,7 @@
   "ui.connections.videogenerationdefaultspanel.value1Setup": "{{value1}} setup",
   "ui.connections.videogenerationdefaultspanel.veoAccepts46Or8SecondsCharacterLoop": "Veo accepts 4, 6, or 8 seconds. Character loop references use the avatar as the first and last frame and run at 8 seconds.",
   "ui.connections.videogenerationdefaultspanel.videoDefaults": "Video defaults",
-  "ui.contextMenu.edit": "Edit",
+  "ui.contextMenu.moveToFolder": "Move to folder",
   "ui.contextMenu.startNewChat": "Start new chat",
   "ui.decision.visionRequired": "Needs a decision model that reads pictures. Choose Liquid d1, Valen or Winnow in Connections › On this device › Built-in model (decisions).",
   "ui.decision.visionRequiredLabel": "Why this is unavailable",

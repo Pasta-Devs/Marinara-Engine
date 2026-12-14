@@ -31,7 +31,6 @@ import {
   Hash,
   FileSpreadsheet,
   FileText,
-  Pencil,
   Upload,
 } from "lucide-react";
 import { useUIStore, type LorebookPanelCategory, type LorebookPanelSort } from "../../stores/ui.store";
@@ -1345,14 +1344,33 @@ export function LorebooksPanel() {
             const lb = lorebookContextMenu.menu.data;
             return [
               {
-                label: localizeUi("ui.contextMenu.edit"),
-                icon: <Pencil size="0.75rem" />,
-                onSelect: () => openLorebookDetail(lb.id),
+                label: localizeUi("ui.contextMenu.moveToFolder"),
+                icon: <FolderInput size="0.75rem" />,
+                onSelect: () => {
+                  void (async () => {
+                    const targetFolderId = await promptMoveToFolder({
+                      folders: lorebookFolders,
+                      message: localizeUi("ui.folders.chooseFolderForItems", { count: 1 }),
+                      onCreateFolder: async () => {
+                        const folderName = await promptNewFolderName(localizeUi);
+                        if (!folderName) return null;
+                        const created = await createLorebookFolder.mutateAsync({ name: folderName });
+                        folderExpansion.expand(created.id);
+                        return created.id;
+                      },
+                    });
+                    if (targetFolderId === undefined) return;
+                    try {
+                      await moveLorebookItem.mutateAsync({ itemIds: [lb.id], folderId: targetFolderId });
+                    } catch (error) {
+                      toastError(error, localizeUi("ui.folders.moveFailed"));
+                    }
+                  })();
+                },
               },
               {
                 label: localizeUi("ui.lorebooks.lorebookeditor.exportLorebook"),
                 icon: <Upload size="0.75rem" />,
-                dividerBefore: true,
                 onSelect: () => {
                   setPendingExportIds([lb.id]);
                   setExportDialogOpen(true);
